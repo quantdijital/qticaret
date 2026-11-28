@@ -1,5 +1,6 @@
 import type { Translate } from "@qticaret/ui"
 import { isStoreApiError } from "../store-api/errors"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * A line's add or quantity change asked for more units than are for sale
@@ -39,7 +40,7 @@ export function availableUnitsOf(error: unknown): number | null {
  */
 export function insufficientStockPath(error: unknown): string {
   const units = availableUnitsOf(error)
-  return `/sepet?hata=${INSUFFICIENT_STOCK}${units === null ? "" : `&${STOCK_COUNT_PARAM}=${String(units)}`}`
+  return `${pathTo("cart")}?hata=${INSUFFICIENT_STOCK}${units === null ? "" : `&${STOCK_COUNT_PARAM}=${String(units)}`}`
 }
 
 /** The cart page's sentence for the refusal, with the count from the address when it is one. */

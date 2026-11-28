@@ -1,6 +1,7 @@
 import { FileText, UserRoundPlus } from "lucide-react"
 import type { OrderPageView, Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
+import { pathTo } from "@qticaret/ui/routes"
 
 const WELL = "flex flex-col gap-5 rounded-tile gf-pane p-5 sm:p-7"
 
@@ -66,7 +67,10 @@ export function OrderAside({ view, t }: { view: OrderPageView; t: Translate }) {
         <p className="text-md text-text-2">
           {t(view.guest ? "order.track_guest" : "order.track_account")}
         </p>
-        <a href={view.guest ? "/siparis" : "/hesap/siparisler"} className="gf-link self-start">
+        <a
+          href={view.guest ? pathTo("orderLookup") : pathTo("accountOrders")}
+          className="gf-link self-start"
+        >
           {t(view.guest ? "menu.system.order_lookup" : "account.orders")}
         </a>
       </section>
@@ -80,7 +84,7 @@ export function OrderAside({ view, t }: { view: OrderPageView; t: Translate }) {
             {t("order.account_title")}
           </h2>
           <p className="text-md">{t("order.account_text")}</p>
-          <a href="/hesap/kayit" className="gf-btn gf-btn--quiet self-start">
+          <a href={pathTo("accountRegister")} className="gf-btn gf-btn--quiet self-start">
             {t("order.account_create")}
           </a>
         </section>

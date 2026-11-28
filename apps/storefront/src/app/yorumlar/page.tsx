@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import type { StoreReviewPhoto, StoreReviewReply } from "@qticaret/types"
 import { t } from "@/lib/i18n"
+import { localeMetadata } from "@/lib/seo/locale-metadata"
 import { breadcrumbJsonLd } from "@/lib/seo/breadcrumbs"
 import { pageTitle } from "@/lib/seo/paging"
 import { JsonLd } from "@/lib/seo/JsonLd"
@@ -13,6 +14,7 @@ import { reviewPhotos, reviewReply, shopRatingView } from "@/lib/views/card-extr
 import { reviewFilterView, reviewsPath, starsOf } from "@/lib/views/review-filter"
 import { reviewedProductPictures } from "@/lib/views/review-cards"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 const PAGE_SIZE = 20
 const DATE = new Intl.DateTimeFormat("tr-TR", {
@@ -58,7 +60,7 @@ export async function generateMetadata({
   // A star filter narrows the page as a listing's filter does (docs/13 §7):
   // out of the index, its links followed, the whole list its canonical
   const filtered = starsOf(query) !== undefined
-  return {
+  return localeMetadata({
     title: {
       absolute: pageTitle(`${t("reviews.title")} | ${site.shop.name}`, page, site.shop.name, t),
     },
@@ -67,7 +69,7 @@ export async function generateMetadata({
       ? { canonical: `https://${site.canonical_host}${reviewsPath(filtered ? 1 : page)}` }
       : null,
     robots: !site.indexing ? "noindex,nofollow" : filtered ? "noindex,follow" : "index,follow",
-  }
+  })
 }
 
 /**
@@ -114,8 +116,8 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
     <>
       <JsonLd
         blocks={breadcrumbJsonLd(site.canonical_host, [
-          { name: t("home.label"), path: "/" },
-          { name: t("reviews.title"), path: "/yorumlar" },
+          { name: t("home.label"), path: pathTo("home") },
+          { name: t("reviews.title"), path: pathTo("reviews") },
         ])}
       />
       <theme.ReviewsPage
@@ -123,7 +125,7 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
         view={{
           title: t("reviews.title"),
           breadcrumbs: [
-            { label: t("home.label"), path: "/" },
+            { label: t("home.label"), path: pathTo("home") },
             { label: t("reviews.title"), path: null },
           ],
           average: rating?.average ?? null,

@@ -5,6 +5,7 @@ import { z } from "zod"
 import type { ActionResult } from "@qticaret/ui"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeCall, storeDelete, storePost } from "@/lib/store-api/server"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** A signed-in customer saves a product (F10 wishlist); a guest is asked to sign in. */
 export async function addFavorite(_state: ActionResult, form: FormData): Promise<ActionResult> {
@@ -31,7 +32,7 @@ export async function addFavorite(_state: ActionResult, form: FormData): Promise
             : "product.favorite_failed",
     }
   }
-  revalidatePath("/hesap/favoriler")
+  revalidatePath(pathTo("accountFavorites"))
   return { ok: true, error: null }
 }
 
@@ -49,7 +50,7 @@ export async function removeFavorite(form: FormData): Promise<void> {
       }
     )
   }
-  revalidatePath("/hesap/favoriler")
+  revalidatePath(pathTo("accountFavorites"))
 }
 
 const Billing = z.discriminatedUnion("type", [
@@ -103,6 +104,6 @@ export async function saveBilling(_state: ActionResult, form: FormData): Promise
     const key = error.messageKey ?? ""
     return { ok: false, error: key.startsWith("billing_profile.") ? key : "account.save_failed" }
   }
-  revalidatePath("/hesap/bilgiler")
+  revalidatePath(pathTo("accountProfile"))
   return { ok: true, error: null }
 }

@@ -3,6 +3,7 @@
 import { RotateCw } from "lucide-react"
 import type { Translate } from "@qticaret/ui"
 import { Container } from "./parts/Container"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * A page the server could not make (adr/0046 Ek 2026-11-05): one graphite
@@ -32,7 +33,7 @@ export function ErrorPage({ t, retry }: { t: Translate; retry: () => void }) {
             <RotateCw className="size-5" aria-hidden="true" strokeWidth={2} />
             {t("error.retry")}
           </button>
-          <a href="/" className="gf-link self-start sm:self-auto">
+          <a href={pathTo("home")} className="gf-link self-start sm:self-auto">
             {t("error.home")}
           </a>
         </div>

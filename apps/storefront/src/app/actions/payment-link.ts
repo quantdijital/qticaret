@@ -11,6 +11,7 @@ import type { StoreApiError } from "@/lib/store-api/errors"
 import { storePost } from "@/lib/store-api/server"
 import { paymentLinkPath, paymentLinkTokenOf } from "@/lib/views/payment-link"
 import type { PaymentLinkOutcome } from "@/lib/views/payment-link"
+import { pathTo } from "@qticaret/ui/routes"
 
 const CART_ID = /^cart_[0-9A-Za-z]{10,64}$/
 
@@ -63,7 +64,7 @@ export async function openPaymentLink(form: FormData): Promise<void> {
   await rememberCart(cartId)
   // The header's cart is part of every page
   revalidatePath("/", "layout")
-  redirect("/odeme")
+  redirect(pathTo("checkout"))
 }
 
 /**
@@ -81,8 +82,8 @@ export async function leaveLinkCart(): Promise<void> {
     if (!isStoreApiError(error)) {
       throw error
     }
-    redirect("/sepet?hata=cart.update_failed")
+    redirect(`${pathTo("cart")}?hata=cart.update_failed`)
   }
   revalidatePath("/", "layout")
-  redirect("/sepet")
+  redirect(pathTo("cart"))
 }

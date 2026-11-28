@@ -1,7 +1,9 @@
 import type { Resolution, SiteMaintenance, SiteSeo } from "@qticaret/types"
+import type { PrefixedLocale } from "@qticaret/ui/routes"
 import { NO_TRACKING, trackingIdsOf } from "../analytics/ids"
 import type { TrackingIds } from "../analytics/ids"
 import { storefrontEnv } from "../env"
+import { localesOf } from "./edge-locales"
 import { storeRequest, storeUrl } from "./core"
 import { isNotFound } from "./errors"
 import { storeCaches } from "./registry"
@@ -71,6 +73,8 @@ export interface EdgeSite {
   suspended: boolean
   /** The measurement tags the shop connected: the CSP opens their hosts (docs/20). */
   tracking: TrackingIds
+  /** The storefront languages the shop turned on besides Turkish (docs/24 B-2); absent: none. */
+  locales?: readonly PrefixedLocale[]
 }
 
 const OPEN: EdgeMaintenance = {
@@ -126,7 +130,11 @@ export async function edgeSite(visitorIp: string | null): Promise<EdgeSite> {
   }
   try {
     const { data } = await storeRequest<
-      Omit<SiteSeo, "maintenance"> & { maintenance?: unknown; shop?: { name?: unknown } }
+      Omit<SiteSeo, "maintenance"> & {
+        maintenance?: unknown
+        shop?: { name?: unknown }
+        storefront_locales?: unknown
+      }
     >("/store/seo/site", { visitorIp })
     const value: EdgeSite = {
       indexing: data.indexing,
@@ -137,6 +145,7 @@ export async function edgeSite(visitorIp: string | null): Promise<EdgeSite> {
       // Anything but `true` is open: an older backend, a malformed answer
       suspended: data.suspended === true,
       tracking: trackingIdsOf(data.tracking),
+      locales: localesOf(data.storefront_locales),
     }
     edgeCache.set(SITE, { value, until: Date.now() + SITE_TTL_MS })
     return value

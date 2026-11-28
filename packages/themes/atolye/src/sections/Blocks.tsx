@@ -41,6 +41,7 @@ import { Steps } from "./Steps"
 import { Departures } from "./Departures"
 import { Story } from "./Story"
 import { StripGallery } from "./StripGallery"
+import { pathTo } from "@qticaret/ui/routes"
 
 export type Subscribe = (state: PlaceOrderResult, form: FormData) => Promise<PlaceOrderResult>
 
@@ -117,7 +118,7 @@ function BlockView({
       const head = {
         id: headingId(section.id),
         title: section.title,
-        all: section.more ?? { label: t("home.all_categories"), path: "/kategoriler" },
+        all: section.more ?? { label: t("home.all_categories"), path: pathTo("categories") },
         ownAll: Boolean(section.more),
         t,
         marks: section.editor,

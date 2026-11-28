@@ -9,6 +9,7 @@ import { robotsOnly } from "@/lib/seo/metadata"
 import { summaryOf } from "@/lib/views/checkout"
 import { linePicturesOf, productPathsOf } from "@/lib/views/line-paths"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("checkout.card_title"))
 
@@ -24,7 +25,7 @@ export default async function CardPage() {
   const cart = await checkoutCart()
   const frame = cart ? await paymentFrame(cart.id) : null
   if (!frame || !cart) {
-    redirect("/odeme")
+    redirect(pathTo("checkout"))
   }
   const [current, paths, pictures, wholesale] = await Promise.all([
     sessionCurrent(cart.id, frame.session),
@@ -34,7 +35,7 @@ export default async function CardPage() {
     currentWholesale(),
   ])
   if (!current) {
-    redirect("/odeme?hata=payments.cart_changed")
+    redirect(`${pathTo("checkout")}?hata=payments.cart_changed`)
   }
   return (
     <theme.PaymentFramePage
@@ -42,7 +43,7 @@ export default async function CardPage() {
       view={{
         frameUrl: frame.url,
         summary: summaryOf(cart, t, paths, pictures, wholesale.active && wholesale.vatExclusive),
-        backPath: "/odeme",
+        backPath: pathTo("checkout"),
       }}
     />
   )

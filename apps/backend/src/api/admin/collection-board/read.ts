@@ -83,11 +83,14 @@ async function productCounts(
  * would take offline (the panel's warning says the count); the flag itself
  * is not read, so the number stays the same either way.
  */
-async function liveCount(container: MedusaContainer): Promise<number> {
+async function liveCount(
+  container: MedusaContainer,
+  locale: string = CATALOG_LOCALE
+): Promise<number> {
   const entries = await container
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
-      { locale: CATALOG_LOCALE, entity_type: CATALOG_ENTITY_TYPES.collection, status: "active" },
+      { locale, entity_type: CATALOG_ENTITY_TYPES.collection, status: "active" },
       { select: ["entity_id"] }
     )
   if (entries.length === 0) {

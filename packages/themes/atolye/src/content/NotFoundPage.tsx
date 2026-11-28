@@ -2,6 +2,7 @@ import { Search } from "lucide-react"
 import type { NotFoundPageView, Translate } from "@qticaret/ui"
 import { TileGrid } from "../listing/CategoryTiles"
 import { Container } from "../parts/Container"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** What tells a missing page from a removed one: the number set huge, the title and the line. */
 const WORDS = {
@@ -45,7 +46,7 @@ function MissingPage({
         <div className="flex min-w-0 flex-col gap-5 lg:col-span-7">
           <h1 id={id}>{t(words.title)}</h1>
           <p className="max-w-[44ch] text-stage-text-2 lg:text-lead">{t(words.lead)}</p>
-          <form action="/arama" method="get" className="flex flex-col gap-3 sm:flex-row">
+          <form action={pathTo("search")} method="get" className="flex flex-col gap-3 sm:flex-row">
             <label htmlFor={`${id}-ara`} className="sr-only">
               {t("search.label")}
             </label>
@@ -65,7 +66,7 @@ function MissingPage({
             </button>
           </form>
           <p>
-            <a href="/" className="gf-link">
+            <a href={pathTo("home")} className="gf-link">
               {t("not_found.home")}
             </a>
           </p>

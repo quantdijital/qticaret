@@ -17,6 +17,7 @@ import {
   sheetDescription,
 } from "./events"
 import { Sheet } from "./Sheet"
+import { pathTo } from "@qticaret/ui/routes"
 
 export interface CartSheetWords {
   /** "Sepet, 2 ürün": the header link's name. */
@@ -86,7 +87,7 @@ function EmptyCart({
           </ul>
         </nav>
       )}
-      <a href="/" className="gf-btn gf-btn--quiet w-full">
+      <a href={pathTo("home")} className="gf-btn gf-btn--quiet w-full">
         {words.continue}
       </a>
     </div>
@@ -161,7 +162,7 @@ export function CartSheetBody({
           blocked={cart.checkoutBlocked}
           className="w-full"
         />
-        <a href="/sepet" className="gf-btn gf-btn--quiet w-full">
+        <a href={pathTo("cart")} className="gf-btn gf-btn--quiet w-full">
           {words.viewCart}
         </a>
       </div>
@@ -238,7 +239,7 @@ export function CartSheet({
     <>
       <a
         ref={trigger}
-        href="/sepet"
+        href={pathTo("cart")}
         aria-label={total ? `${words.label}, ${total}` : words.label}
         className={`${buttonClass} -mr-2 lg:mr-0`}
         onClick={(event) => {

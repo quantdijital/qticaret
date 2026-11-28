@@ -55,7 +55,8 @@ export function slugSimilarity(a: string, b: string): number {
 export async function suggestTargets(
   container: MedusaContainer,
   path: string,
-  limit = 3
+  limit = 3,
+  locale: string = CATALOG_LOCALE
 ): Promise<Suggestion[]> {
   const slug = toSlug(lastSegment(path))
   const words = slug
@@ -75,7 +76,7 @@ export async function suggestTargets(
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const entries = await registry.listUrlEntries(
     {
-      locale: CATALOG_LOCALE,
+      locale,
       status: "active",
       $or: fragments.map((fragment) => ({ path: { $ilike: containsPattern(fragment) } })),
     },

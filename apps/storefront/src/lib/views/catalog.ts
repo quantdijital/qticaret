@@ -26,6 +26,7 @@ import { hrefOf } from "./listing"
 import { isVatExclusive, shownAmount } from "./price"
 import { variantIdsOf } from "./product"
 import { namedCategories, productsInOrder } from "./section-data"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The catalogue home page's sections as the theme draws them (adr/0049
@@ -145,7 +146,7 @@ export async function heroCatalogView(
   const ownImages = new Map(section.tiles.map((tile) => [tile.category_id, tile.image]))
   return {
     list: listed.map(({ id, card }) => counted(card, id, counts, section.show_count)),
-    all: { label: t("home.all_categories"), path: "/kategoriler" },
+    all: { label: t("home.all_categories"), path: pathTo("categories") },
     tiles: tiles.map(({ id, card }) => {
       const own = ownImages.get(id)
       const shown = own ? { ...card, image: layoutImage(own, card.label) } : card
@@ -188,7 +189,11 @@ export async function heroView(section: StoreHeroSection, t: Translate): Promise
  * (`/magaza?fiyat=min-max`), or its category's page (`/kategori/…`, the
  * same `fiyat=` filter); without a range, the listing unfiltered.
  */
-export const bandPath = (min: number | null, max: number | null, listing = "/magaza"): string =>
+export const bandPath = (
+  min: number | null,
+  max: number | null,
+  listing = pathTo("shop")
+): string =>
   hrefOf(listing, {
     filters: [],
     price: min === null && max === null ? null : { min, max },

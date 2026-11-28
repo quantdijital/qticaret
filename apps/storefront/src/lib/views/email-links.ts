@@ -1,4 +1,5 @@
 import type { ConfirmPageView, Translate } from "@qticaret/ui"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The pages a message's token link opens (adr/0038 Ek 2026-11-02): they
@@ -9,9 +10,9 @@ import type { ConfirmPageView, Translate } from "@qticaret/ui"
 export type EmailLinkKind = "unsubscribe" | "consent" | "stock_alert"
 
 export const EMAIL_LINK_PATHS: Readonly<Record<EmailLinkKind, string>> = {
-  unsubscribe: "/abonelik/cik",
-  consent: "/abonelik/onay",
-  stock_alert: "/stok-bildirimi/onay",
+  unsubscribe: pathTo("subscriptionLeave"),
+  consent: pathTo("subscriptionConfirm"),
+  stock_alert: pathTo("stockAlertConfirm"),
 }
 
 export const EMAIL_LINK_ENDPOINTS: Readonly<Record<EmailLinkKind, string>> = {
@@ -77,7 +78,7 @@ export function emailLinkView(
   t: Translate
 ): ConfirmPageView {
   const prefix = PREFIX[kind]
-  const back = { label: t("email_links.back"), path: "/" }
+  const back = { label: t("email_links.back"), path: pathTo("home") }
   const said = (title: string, text: string): ConfirmPageView => ({
     title,
     text,

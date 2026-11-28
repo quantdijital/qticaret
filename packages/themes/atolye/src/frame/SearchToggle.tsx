@@ -6,6 +6,7 @@ import type { ComponentProps, FocusEvent } from "react"
 import { useHydrated } from "@qticaret/ui/hooks/use-hydrated"
 import { cn } from "@qticaret/ui/lib/utils"
 import { SearchBox } from "./SearchBox"
+import { pathTo } from "@qticaret/ui/routes"
 
 type BoxProps = Omit<ComponentProps<typeof SearchBox>, "className" | "onLeave">
 
@@ -94,7 +95,7 @@ export function SearchToggle({
           {icon}
         </button>
       ) : (
-        <a href="/arama" aria-label={openLabel} className="gf-icon-btn gf-tool">
+        <a href={pathTo("search")} aria-label={openLabel} className="gf-icon-btn gf-tool">
           {icon}
         </a>
       )}

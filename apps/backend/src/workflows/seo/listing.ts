@@ -124,11 +124,12 @@ async function brandIdsOf(container: MedusaContainer, handles: string[]): Promis
   return brands.map((brand) => brand.id)
 }
 
-/** A category's live landing page for this one filter, its path; null when it has none. */
+/** A category's live landing page for this one filter, its path in `locale`; null when it has none. */
 async function landingFor(
   container: MedusaContainer,
   categoryId: string,
-  filter: { key: string; value: string }
+  filter: { key: string; value: string },
+  locale: string
 ): Promise<string | null> {
   const isBrand = filter.key === LISTING_PARAMS.brand
   const value = isBrand ? (await brandIdsOf(container, [filter.value]))[0] : filter.value
@@ -146,7 +147,11 @@ async function landingFor(
     { select: ["id"], take: 1 }
   )
   return landing
-    ? activePathOf(container, { entity_type: CATALOG_ENTITY_TYPES.landing, entity_id: landing.id })
+    ? activePathOf(
+        container,
+        { entity_type: CATALOG_ENTITY_TYPES.landing, entity_id: landing.id },
+        locale
+      )
     : null
 }
 
@@ -171,15 +176,15 @@ const hasListingParams = (request: RequestPath, keys: ReadonlySet<string>): bool
  * The facts a canonical listing query needs from the database, remembered;
  * by language too, as a landing's text will be (docs/24 §5 row 6).
  */
-const factsOf = (container: MedusaContainer, listed: Listed, query: ListingQuery) =>
+const factsOf = (container: MedusaContainer, listed: Listed, query: ListingQuery, locale: string) =>
   remembered(
     container,
-    `${CATALOG_LOCALE}|${listed.entity_type}|${listed.entity_id}|${listingSearch({ ...query, rest: [] })}`,
+    `${locale}|${listed.entity_type}|${listed.entity_id}|${listingSearch({ ...query, rest: [] })}`,
     async () => {
       const single = singleFilter(query)
       const landing =
         single && listed.entity_type === CATALOG_ENTITY_TYPES.category
-          ? await landingFor(container, listed.entity_id, single)
+          ? await landingFor(container, listed.entity_id, single, locale)
           : null
       const isCounted = !landing && (query.filters.length > 0 || query.page > 1)
       return {
@@ -191,12 +196,13 @@ const factsOf = (container: MedusaContainer, listed: Listed, query: ListingQuery
 
 /**
  * The listing's answer for its query. The page itself was found live at
- * `request.path`; this decides what its query makes of it.
+ * `request.path` in `locale`; this decides what its query makes of it.
  */
 export async function listingAnswer(
   container: MedusaContainer,
   listed: Listed,
-  request: RequestPath
+  request: RequestPath,
+  locale: string = CATALOG_LOCALE
 ): Promise<ListingAnswer> {
   if (!LISTING_TYPES.has(listed.entity_type) || request.query.size === 0) {
     return { kind: "plain" }
@@ -210,7 +216,7 @@ export async function listingAnswer(
     return { kind: "not_found" }
   }
   const { query } = read
-  const facts = await factsOf(container, listed, query)
+  const facts = await factsOf(container, listed, query, locale)
   if (facts.landing) {
     return { kind: "redirect", location: listingLocation(facts.landing, { ...query, filters: [] }) }
   }

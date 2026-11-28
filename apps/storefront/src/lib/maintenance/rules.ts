@@ -5,9 +5,10 @@
  * them. Not `server-only`: the proxy runs outside React's server environment.
  */
 import { backendFile, isStaticFile } from "../seo/paths"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The page that takes a bypass link (`/bakim/gir?t=<token>`) and sets its cookie. */
-export const BYPASS_PATH = "/bakim/gir"
+export const BYPASS_PATH = pathTo("maintenanceBypass")
 
 /** The bypass cookie's name before the `__Host-` prefix production adds. */
 export const BYPASS_COOKIE = "qt_bypass"
@@ -78,9 +79,9 @@ export const isNextOwn = (path: string): boolean => NEXT_OWN.test(path)
  * nothing lives below them, so nothing below them is opened by their name.
  */
 const PAYMENT_RETURN_PATHS: ReadonlySet<string> = new Set([
-  "/odeme/sonuc",
-  "/odeme/sonuc/hata",
-  "/odeme/durum",
+  pathTo("checkoutReturn"),
+  pathTo("checkoutReturnError"),
+  pathTo("checkoutStatus"),
 ])
 
 /**
@@ -93,7 +94,10 @@ const PAYMENT_RETURN_PATHS: ReadonlySet<string> = new Set([
  * address a page matches, before the page renders. The bypass link's route
  * takes GET and HEAD only, so it is not listed.
  */
-const OPEN_WRITE_PATHS: ReadonlySet<string> = new Set(["/odeme/sonuc", "/odeme/sonuc/hata"])
+const OPEN_WRITE_PATHS: ReadonlySet<string> = new Set([
+  pathTo("checkoutReturn"),
+  pathTo("checkoutReturnError"),
+])
 
 const isOpenWrite = (path: string, method: string) =>
   method === "POST" && OPEN_WRITE_PATHS.has(path)
@@ -124,7 +128,7 @@ const isCrawlerFile = (path: string) => backendFile(path) !== null
  */
 export function isStorefrontOpenPath(path: string): boolean {
   return (
-    path.startsWith("/onizleme/") ||
+    path.startsWith(`${pathTo("preview")}/`) ||
     PAYMENT_RETURN_PATHS.has(path) ||
     path === BYPASS_PATH ||
     isCrawlerFile(path) ||

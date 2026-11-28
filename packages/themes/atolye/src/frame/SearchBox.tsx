@@ -10,6 +10,7 @@ import { cn } from "@qticaret/ui/lib/utils"
 import { SearchPanel, panelOf, statusOf } from "./SearchPanel"
 import type { SearchPanelWords } from "./SearchPanel"
 import { keepInPanel, usePanelFit } from "./search-panel-fit"
+import { pathTo } from "@qticaret/ui/routes"
 
 export interface SearchWords extends SearchPanelWords {
   label: string
@@ -21,7 +22,7 @@ export interface SearchWords extends SearchPanelWords {
 
 /** The results page's own search, for the field to keep it ("" anywhere else). */
 function searched(): string {
-  return window.location.pathname === "/arama"
+  return window.location.pathname === pathTo("search")
     ? (new URLSearchParams(window.location.search).get("q") ?? "").trim().slice(0, 100)
     : ""
 }
@@ -198,7 +199,7 @@ export function SearchBox({
   return (
     <form
       ref={form}
-      action="/arama"
+      action={pathTo("search")}
       method="get"
       role="search"
       {...fieldMark(marks, "search_placeholder")}

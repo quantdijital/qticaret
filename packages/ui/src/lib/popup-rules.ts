@@ -1,4 +1,5 @@
 import type { PopupPageKind, PopupTargetPage, PopupView } from "../popup-views"
+import { pathTo } from "../routes"
 
 /**
  * The storefront's choice of a pop-up (adr/0080 §3–§4), shared by every
@@ -24,13 +25,13 @@ export const POPUP_BLOCKED_PAGES: readonly PopupPageKind[] = Object.freeze([
  * could never let one in). A prefix stands for itself and what is under it.
  */
 const BLOCKED_PATHS: readonly [string, PopupPageKind][] = [
-  ["/sepet", "cart"],
-  ["/odeme", "checkout"],
+  [pathTo("cart"), "cart"],
+  [pathTo("checkout"), "checkout"],
   // A payment link (adr/0051)
-  ["/ode", "payment"],
-  ["/hesap", "account"],
+  [pathTo("pay"), "payment"],
+  [pathTo("account"), "account"],
   // An order's page and its documents
-  ["/siparis", "account"],
+  [pathTo("orderLookup"), "account"],
 ]
 
 /** The blocked page an address is, or null for any other. */

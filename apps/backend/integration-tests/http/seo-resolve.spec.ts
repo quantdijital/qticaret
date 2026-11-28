@@ -225,6 +225,59 @@ medusaIntegrationTestRunner({
       expect(data.redirects[0]?.hit_count).toBe(2)
     })
 
+    it("resolves in the language asked for, Turkish without one (docs/24 §3 B-4)", async () => {
+      const id = await create("Seramik Kupa")
+      await post(`/admin/products/${id}`, { handle: "el-yapimi-seramik-kupa" })
+      await post("/admin/seo/redirects", {
+        source: "/eski",
+        target: "/urun/el-yapimi-seramik-kupa",
+      })
+      const get = (query: string, headers: Record<string, string> = {}) =>
+        settle(
+          http.get<Resolution>(`/store/seo/resolve?${query}`, {
+            headers: { ...store.headers, ...headers },
+          })
+        )
+
+      const live = { type: "entity", entity_id: id }
+      expect(await resolve("/urun/el-yapimi-seramik-kupa")).toMatchObject(live)
+      expect((await get("path=/urun/el-yapimi-seramik-kupa&locale=tr")).data).toMatchObject(live)
+      // A Turkish-only page, its old path and a rule have no English answer
+      for (const path of ["/urun/el-yapimi-seramik-kupa", "/urun/seramik-kupa", "/eski"]) {
+        const english = await get(`path=${path}&locale=en`)
+        expect(english.status).toBe(200)
+        expect(english.data).toEqual({ type: "not_found", path })
+      }
+      // The Turkish answers did not change for having been asked in English
+      expect(await resolve("/urun/seramik-kupa")).toMatchObject({ type: "redirect", status: 301 })
+      expect(await resolve("/eski")).toMatchObject({ type: "redirect" })
+      // A language the storefront does not serve is refused, a header's is ignored
+      expect((await get("path=/eski&locale=de")).status).toBe(400)
+      expect(
+        (await get("path=/urun/el-yapimi-seramik-kupa", { "x-medusa-locale": "en" })).data
+      ).toMatchObject(live)
+    })
+
+    it("logs a 404 in the language it was asked in", async () => {
+      const report = (query: string) =>
+        settle(
+          http.post(`/store/seo/not-found${query}`, { path: "/yok" }, { headers: store.headers })
+        )
+      expect((await report("")).status).toBe(204)
+      expect((await report("?locale=en")).status).toBe(204)
+      expect((await report("?locale=en")).status).toBe(204)
+      expect((await report("?locale=de")).status).toBe(400)
+      await redirects().flushCounters()
+
+      const { data } = await http.get<{
+        entries: { locale: string; path: string; hits: number }[]
+      }>("/admin/seo/not-found", { headers: admin.headers })
+      expect(data.entries).toEqual([
+        expect.objectContaining({ locale: "en", path: "/yok", hits: 2, suggestions: [] }),
+        expect.objectContaining({ locale: "tr", path: "/yok", hits: 1 }),
+      ])
+    })
+
     it("needs the publishable key on the Store API", async () => {
       const bare = await settle(http.get("/store/seo/resolve?path=/x"))
       expect(bare.status).toBe(400)

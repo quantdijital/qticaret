@@ -4,6 +4,7 @@ import type { AccountActions, AccountPageView, Translate } from "@qticaret/ui"
 import { placeholderWords } from "../parts/placeholders"
 import { BillingForm } from "./BillingForm"
 import { ConsentForm, ProfileForm, type SaveWords } from "./ProfileForms"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * One part of the details page as a tinted well: from 1024 px its title
@@ -110,7 +111,7 @@ export function Profile({
         />
       </Part>
       <Part id="sifre" title={t("account.password")} text={t("account.password_text")}>
-        <a href="/hesap/sifre-sifirla" className="gf-btn gf-btn--quiet self-start">
+        <a href={pathTo("accountRecover")} className="gf-btn gf-btn--quiet self-start">
           <KeyRound className="size-4.5" aria-hidden="true" strokeWidth={2} />
           {t("account.password_link")}
         </a>

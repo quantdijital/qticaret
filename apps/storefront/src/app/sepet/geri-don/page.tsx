@@ -4,6 +4,7 @@ import { headerCart } from "@/lib/cart/cart"
 import { t } from "@/lib/i18n"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("cart.restore_title"))
 
@@ -32,7 +33,7 @@ export default async function RestoreCart({
         warning: token && (current?.items.length ?? 0) > 0 ? t("cart.restore_warning") : null,
         fields: token ? [{ name: "token", value: token }] : [],
         submit: t("cart.restore_submit"),
-        back: { label: t("cart.continue"), path: "/" },
+        back: { label: t("cart.continue"), path: pathTo("home") },
       }}
     />
   )

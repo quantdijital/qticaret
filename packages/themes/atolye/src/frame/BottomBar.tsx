@@ -4,6 +4,7 @@ import type { BottomNavItem, BottomNavView } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
 import { MenuLink } from "./MenuLink"
 import { SearchLink } from "./SearchLink"
+import { pathTo } from "@qticaret/ui/routes"
 
 export interface BottomBarWords {
   label: string
@@ -52,7 +53,7 @@ export function BottomBar({
       >
         <ul className="mx-auto grid max-w-xl grid-cols-5">
           <li>
-            <a href="/" aria-current={current("home")} className={style("home")}>
+            <a href={pathTo("home")} aria-current={current("home")} className={style("home")}>
               {icon(House)}
               {words.home}
             </a>
@@ -71,7 +72,7 @@ export function BottomBar({
           </li>
           <li>
             <a
-              href="/sepet"
+              href={pathTo("cart")}
               aria-current={current("cart")}
               aria-label={words.cartLabel}
               className={style("cart")}
@@ -88,7 +89,11 @@ export function BottomBar({
             </a>
           </li>
           <li>
-            <a href="/hesap" aria-current={current("account")} className={style("account")}>
+            <a
+              href={pathTo("account")}
+              aria-current={current("account")}
+              className={style("account")}
+            >
               {icon(UserRound)}
               {words.account}
             </a>

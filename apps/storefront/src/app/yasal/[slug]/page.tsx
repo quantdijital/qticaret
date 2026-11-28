@@ -1,11 +1,13 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { t } from "@/lib/i18n"
+import { localeMetadata } from "@/lib/seo/locale-metadata"
 import { siteSeo } from "@/lib/store-api/requests"
 import { isLegalSlug, LEGAL_PAGES, legalDocument, publishedLegalLinks } from "@/lib/views/legal"
 import { withOutline } from "@/lib/views/legal-outline"
 import { pageAnchors } from "@/lib/views/page-anchors"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 type Params = Promise<{ slug: string }>
 
@@ -25,14 +27,14 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!document) {
     return { robots: "noindex,nofollow" }
   }
-  return {
+  return localeMetadata({
     title: { absolute: `${document.title} | ${site.shop.name}` },
     alternates: site.canonical_host
-      ? { canonical: `https://${site.canonical_host}/yasal/${slug}` }
+      ? { canonical: `https://${site.canonical_host}${pathTo("legalPage", { slug })}` }
       : null,
     // A legal text is for reading, not for search results
     robots: "noindex,follow",
-  }
+  })
 }
 
 /**
@@ -61,9 +63,9 @@ export default async function LegalPage({ params }: { params: Params }) {
           published && !Number.isNaN(published.getTime())
             ? { label: DATE.format(published), dateTime: published.toISOString() }
             : null,
-        others: links.filter((link) => link.path !== `/yasal/${slug}`),
+        others: links.filter((link) => link.path !== pathTo("legalPage", { slug })),
         breadcrumbs: [
-          { label: t("home.label"), path: "/" },
+          { label: t("home.label"), path: pathTo("home") },
           { label: document.title, path: null },
         ],
       }}

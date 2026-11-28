@@ -11,6 +11,7 @@ import { gateAsk, gated } from "@/lib/store-api/gate"
 import { t } from "@/lib/i18n"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeCall } from "@/lib/store-api/server"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** Typed text as the e-mail carries it: one line; empty is none (the backend checks it again). */
 const text = (max: number) =>
@@ -123,7 +124,7 @@ export async function saveGiftRecipient(form: FormData): Promise<void> {
   const lineId = LINE_ID.safeParse(form.get("line_id"))
   const recipient = recipientOf(form)
   if (!lineId.success || !recipient.ok) {
-    redirect(`/sepet?hata=${recipient.ok ? "cart.update_failed" : recipient.error}`)
+    redirect(`${pathTo("cart")}?hata=${recipient.ok ? "cart.update_failed" : recipient.error}`)
   }
   let failed: string | null = null
   try {
@@ -132,7 +133,7 @@ export async function saveGiftRecipient(form: FormData): Promise<void> {
     failed = giftError(error, "cart.update_failed")
   }
   revalidatePath("/", "layout")
-  redirect(failed ? `/sepet?hata=${failed}` : "/sepet")
+  redirect(failed ? `${pathTo("cart")}?hata=${failed}` : pathTo("cart"))
 }
 
 const Code = z.object({

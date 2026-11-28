@@ -8,9 +8,10 @@ import type {
 import { DATED_PARAMS, DAY_FIELDS, MAX_PAX, NO_DATED, monthWords } from "./dated-search"
 import type { DatedState } from "./dated-search"
 import { calendarView } from "./search-calendar"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** Where the box sends its search. */
-export const SEARCH_FORM_ACTION = "/arama"
+export const SEARCH_FORM_ACTION = pathTo("search")
 
 /** How far ahead the dates reach: this month and the next eleven (the backend's `MONTHS_AHEAD`). */
 const MONTHS_AHEAD = 12

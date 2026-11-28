@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ValidationError, isValidationError } from "../../lib/errors"
 import { logger } from "../../lib/logging"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
 import {
   CATEGORY_URL_STYLES,
   URL_STYLES,
@@ -34,15 +35,9 @@ import type { ClaimInput, PathClaim } from "../../modules/url-registry/service"
  * - A path another record holds refuses the save (`seo.path_taken`).
  */
 
-/**
- * The catalogue's language until F19: the platform's default,
- * `DEFAULT_LOCALE` in `@qticaret/types` (`src/locale.ts`), which owns the
- * value; a test holds the two equal (`catalog-locale.unit.spec.ts`). Not
- * imported: a deployed shop loads only the shared packages' compiled
- * CommonJS copies (adr/0061 Ek C10), and that ES module file is none of them.
- */
-export const CATALOG_LOCALE = "tr"
-const LOCALE = CATALOG_LOCALE
+// The catalogue's default language now lives with the storefront's
+// languages (`lib/seo/locales.ts`); kept here for its many importers
+export { CATALOG_LOCALE }
 
 export const CATALOG_ENTITY_TYPES = {
   product: "product",
@@ -99,10 +94,11 @@ async function rows<T>(
   return data as T[]
 }
 
-/** Claims the paths records do not hold yet, all in one transaction. */
+/** Claims the paths records do not hold yet in `locale`, all in one transaction. */
 export async function claimMissing(
   container: MedusaContainer,
-  wanted: Wanted[]
+  wanted: Wanted[],
+  locale: string = CATALOG_LOCALE
 ): Promise<PathClaim[]> {
   if (wanted.length === 0) {
     return []
@@ -110,7 +106,7 @@ export async function claimMissing(
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const held = await registry.listUrlEntries(
     {
-      locale: LOCALE,
+      locale,
       entity_type: [...new Set(wanted.map((item) => item.entity_type))],
       entity_id: wanted.map((item) => item.entity_id),
       status: "active",
@@ -126,7 +122,7 @@ export async function claimMissing(
   )
   return registry.claimPaths(
     missing.map(({ entity_type, entity_id, path, replaced }) => ({
-      locale: LOCALE,
+      locale,
       entity_type,
       entity_id,
       path,

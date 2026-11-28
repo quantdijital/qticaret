@@ -38,11 +38,15 @@ const LIST_FIELDS = [
 type Listed = Pick<LandingPageRecord, (typeof LIST_FIELDS)[number]>
 
 /** The landing pages' active paths, by id (none while their category has none). */
-async function pathsOf(container: MedusaContainer, ids: string[]): Promise<Map<string, string>> {
+async function pathsOf(
+  container: MedusaContainer,
+  ids: string[],
+  locale: string = CATALOG_LOCALE
+): Promise<Map<string, string>> {
   const entries = ids.length
     ? await container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE).listUrlEntries(
         {
-          locale: CATALOG_LOCALE,
+          locale,
           entity_type: CATALOG_ENTITY_TYPES.landing,
           entity_id: ids,
           status: "active",

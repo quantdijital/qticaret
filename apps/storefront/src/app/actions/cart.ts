@@ -20,6 +20,7 @@ import {
 } from "@/lib/cart/stock-refusal"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { WHOLESALE_NO_CODE } from "@/lib/views/cart-wholesale"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The backend's refusals of a code not for this buyer (K1/K2), passed on as their keys. */
 const RESTRICTED_CODE_REFUSALS: ReadonlySet<string> = new Set([
@@ -108,7 +109,7 @@ export async function changeCartLine(form: FormData): Promise<void> {
     quantity: form.get("remove") === "1" ? 0 : form.get("quantity"),
   })
   if (!parsed.success) {
-    redirect("/sepet?hata=cart.quantity_invalid")
+    redirect(`${pathTo("cart")}?hata=cart.quantity_invalid`)
   }
   try {
     await changeLine(parsed.data.line_id, parsed.data.quantity)
@@ -128,7 +129,7 @@ export async function changeCartLine(form: FormData): Promise<void> {
           (messageFor(error) === "errors.too_many_requests"
             ? "errors.too_many_requests"
             : "cart.update_failed"))
-    redirect(`/sepet?hata=${shown}`)
+    redirect(`${pathTo("cart")}?hata=${shown}`)
   }
   revalidatePath("/", "layout")
 }
@@ -178,7 +179,7 @@ export async function applyPromotion(_state: ActionResult, form: FormData): Prom
 }
 
 /** Takes a code off the cart; a refusal goes back to the page the form was on, with its key. */
-async function takePromotionOff(form: FormData, page: "/sepet" | "/odeme"): Promise<void> {
+async function takePromotionOff(form: FormData, page: "cart" | "checkout"): Promise<void> {
   const parsed = PromotionCode.safeParse(form.get("code"))
   if (parsed.success) {
     try {
@@ -187,7 +188,7 @@ async function takePromotionOff(form: FormData, page: "/sepet" | "/odeme"): Prom
       if (!isStoreApiError(error)) {
         throw error
       }
-      redirect(`${page}?hata=${linkCartRefusal(error) ?? "cart.update_failed"}`)
+      redirect(`${pathTo(page)}?hata=${linkCartRefusal(error) ?? "cart.update_failed"}`)
     }
   }
   revalidatePath("/", "layout")
@@ -195,12 +196,12 @@ async function takePromotionOff(form: FormData, page: "/sepet" | "/odeme"): Prom
 
 /** Takes a code off the cart; a plain form. */
 export async function removeCartPromotion(form: FormData): Promise<void> {
-  await takePromotionOff(form, "/sepet")
+  await takePromotionOff(form, "cart")
 }
 
 /** The same from the checkout's order summary: a refusal comes back to `/odeme`. */
 export async function removeCheckoutPromotion(form: FormData): Promise<void> {
-  await takePromotionOff(form, "/odeme")
+  await takePromotionOff(form, "checkout")
 }
 
 // Our codes: a prefix and four groups of four (adr/0025); typed in any case, with or without dashes
@@ -243,7 +244,7 @@ export async function removeCartGiftCard(form: FormData): Promise<void> {
       if (!isStoreApiError(error)) {
         throw error
       }
-      redirect("/sepet?hata=cart.update_failed")
+      redirect(`${pathTo("cart")}?hata=cart.update_failed`)
     }
   }
   revalidatePath("/", "layout")

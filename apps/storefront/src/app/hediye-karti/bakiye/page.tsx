@@ -5,6 +5,7 @@ import { t } from "@/lib/i18n"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { giftCardActions } from "@/lib/theme-actions"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 // A form for one shopper's code: nothing to index
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("gift.balance_title"))
@@ -26,7 +27,7 @@ export default async function GiftCardBalancePage() {
         title: t("gift.balance_title"),
         text: t("gift.balance_text"),
         breadcrumbs: [
-          { label: t("home.label"), path: "/" },
+          { label: t("home.label"), path: pathTo("home") },
           { label: t("gift.balance_title"), path: null },
         ],
       }}

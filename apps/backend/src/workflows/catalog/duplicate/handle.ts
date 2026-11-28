@@ -26,7 +26,11 @@ type Container = Pick<MedusaContainer, "resolve">
  * and its path in neither URL style is held, reserved for a redirect, or
  * the shop's own (docs/13 §2). Any record's entry counts: the copy is new.
  */
-async function isFree(container: Container, handle: string): Promise<boolean> {
+async function isFree(
+  container: Container,
+  handle: string,
+  locale: string = CATALOG_LOCALE
+): Promise<boolean> {
   const paths = [productPath(handle, "prefixed"), productPath(handle, "flat")]
   if (paths.some(isReservedPath)) {
     return false
@@ -39,7 +43,7 @@ async function isFree(container: Container, handle: string): Promise<boolean> {
     }),
     container
       .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
-      .listUrlEntries({ locale: CATALOG_LOCALE, path: paths }, { select: ["id"], take: 1 }),
+      .listUrlEntries({ locale, path: paths }, { select: ["id"], take: 1 }),
   ])
   return products.length === 0 && entries.length === 0
 }

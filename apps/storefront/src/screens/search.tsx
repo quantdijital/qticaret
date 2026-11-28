@@ -36,9 +36,10 @@ import {
 import { theme } from "@/theme"
 import { ListingContent } from "./listing"
 import { type Query, toSearch } from "./shop"
+import { pathTo } from "@qticaret/ui/routes"
 
 const breadcrumbs = (): BreadcrumbView[] => [
-  { label: t("home.label"), path: "/" },
+  { label: t("home.label"), path: pathTo("home") },
   { label: t("search.title"), path: null },
 ]
 

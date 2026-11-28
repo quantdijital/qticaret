@@ -1,4 +1,5 @@
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { CATALOG_LOCALE } from "../../seo/locales"
 import { URL_REGISTRY_MODULE } from "../../../modules/url-registry"
 import type UrlRegistryModuleService from "../../../modules/url-registry/service"
 import { LINK_CHOICES_FIELD } from "../post-draft"
@@ -28,9 +29,6 @@ export const POST_LINK_PRODUCT_SAMPLE = 200
 
 /** One candidate's longest text in the data block ("Kategori: Üst > Alt"). */
 export const LINK_CHOICE_LENGTH = 140
-
-// The URL registry's locale: one language until F19 (`CATALOG_LOCALE`, workflows/catalog/entity-paths)
-const LOCALE = "tr"
 
 // The registry's entity types (`CATALOG_ENTITY_TYPES`): not imported, its module reads the settings
 const REGISTRY_TYPES: Readonly<Record<PostLinkKind, string>> = {
@@ -103,7 +101,12 @@ async function pathsOf(
   const entries = await container
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
-      { locale: LOCALE, entity_type: REGISTRY_TYPES[kind], entity_id: [...ids], status: "active" },
+      {
+        locale: CATALOG_LOCALE,
+        entity_type: REGISTRY_TYPES[kind],
+        entity_id: [...ids],
+        status: "active",
+      },
       { select: ["entity_id", "path"] }
     )
   return new Map(entries.map((entry) => [entry.entity_id, entry.path]))

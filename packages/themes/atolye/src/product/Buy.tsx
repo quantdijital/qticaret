@@ -35,6 +35,7 @@ import type {
   GiftWords,
   InstallmentWords,
 } from "./words"
+import { pathTo } from "@qticaret/ui/routes"
 
 const FORM = "sepet-formu"
 const ALERT = STOCK_ALERT_ID
@@ -266,7 +267,7 @@ export function Buy({
             <span className="flex flex-wrap items-center gap-x-2 font-semibold text-ok">
               <Check className="size-4" aria-hidden="true" strokeWidth={2.5} />
               {words.added}
-              <a href="/sepet" className="gf-link min-h-0 text-text">
+              <a href={pathTo("cart")} className="gf-link min-h-0 text-text">
                 {words.goToCart}
               </a>
             </span>

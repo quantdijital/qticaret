@@ -42,6 +42,7 @@ import { productMainOf } from "@/lib/views/main-sections"
 import { programTabOf } from "@/lib/views/program"
 import { sectionViews, showsOwnCategory } from "@/lib/views/sections"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 type Entity = Extract<Resolution, { type: "entity" }>
 
@@ -183,7 +184,7 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
         : null,
       t,
     }),
-    loginPath: `/hesap/giris?sonra=${encodeURIComponent(here)}`,
+    loginPath: `${pathTo("accountLogin")}?sonra=${encodeURIComponent(here)}`,
     whatsappHref: whatsapp
       ? `${whatsappHref(whatsapp)}?text=${encodeURIComponent(
           t("product.whatsapp_text", {
