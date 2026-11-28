@@ -6,7 +6,7 @@ import { SEO_REDIRECTS_MODULE } from "../../../modules/seo-redirects"
 import type SeoRedirectsModuleService from "../../../modules/seo-redirects/service"
 import { URL_REGISTRY_MODULE } from "../../../modules/url-registry"
 import type UrlRegistryModuleService from "../../../modules/url-registry/service"
-import { CATALOG_LOCALE } from "../../catalog/entity-paths"
+import { STOREFRONT_LOCALES } from "../../../lib/seo/locales"
 import { followPath } from "../redirects/resolve"
 import { AUDIT_KINDS, MAX_LISTED, kindOfType, namesOf } from "./records"
 
@@ -63,22 +63,24 @@ async function ruleItems(container: MedusaContainer, now: Date): Promise<AuditIt
 /**
  * Records holding many old paths, most first: each keeps a redirect alive.
  * Deleted records are left out (their paths answer 410 or go to a successor).
+ * Counted per storefront language: a slug changes, and piles up, in one
+ * (docs/24 §3 B-4).
  */
 async function crowdedItems(container: MedusaContainer): Promise<AuditItem[]> {
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const counts = new Map<string, { type: string; id: string; paths: number }>()
   for (let skip = 0; ; skip += REGISTRY_PAGE) {
     const entries = await registry.listUrlEntries(
-      { locale: CATALOG_LOCALE, status: "reserved" },
+      { locale: [...STOREFRONT_LOCALES], status: "reserved" },
       {
-        select: ["id", "entity_type", "entity_id"],
+        select: ["id", "locale", "entity_type", "entity_id"],
         skip,
         take: REGISTRY_PAGE,
         order: { id: "ASC" },
       }
     )
     for (const entry of entries) {
-      const key = `${entry.entity_type}:${entry.entity_id}`
+      const key = `${entry.locale}:${entry.entity_type}:${entry.entity_id}`
       const owner = counts.get(key) ?? { type: entry.entity_type, id: entry.entity_id, paths: 0 }
       owner.paths += 1
       counts.set(key, owner)

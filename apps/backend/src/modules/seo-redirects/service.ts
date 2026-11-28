@@ -9,11 +9,13 @@ import type Redis from "ioredis"
 import { createRedisVersionSource, createVersionedCache } from "../../lib/cache"
 import type { VersionedCache } from "../../lib/cache"
 import { logger } from "../../lib/logging"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
 import { createRedisClient } from "../../lib/redis"
 import { orderPatterns, prefixesOf } from "../../lib/seo/redirects"
 import type { CompiledPatternRule, RedirectRule, RedirectStatus } from "../../lib/seo/redirects"
 import { createCounterBuffer } from "./counters"
 import type { CounterBuffer, CounterRow } from "./counters"
+import { notFoundKey, notFoundKeyParts } from "./not-found-key"
 import { SeoNotFound } from "./models/seo-not-found"
 import { SeoRedirect } from "./models/seo-redirect"
 
@@ -181,9 +183,12 @@ class SeoRedirectsModuleService extends MedusaService({ SeoRedirect, SeoNotFound
     this.hits.add(ruleId)
   }
 
-  /** A path that answered 404, with the host of the page that linked to it. */
-  recordNotFound(path: string, refererHost: string | null): void {
-    this.notFound.add(path, refererHost)
+  /**
+   * A path that answered 404 in a storefront language (a checked one: it
+   * becomes a row), with the host of the page that linked to it.
+   */
+  recordNotFound(path: string, refererHost: string | null, locale: string = CATALOG_LOCALE): void {
+    this.notFound.add(notFoundKey(locale, path), refererHost)
   }
 
   /** Writes the counts held in memory (tests, shutdown). */
@@ -211,16 +216,16 @@ class SeoRedirectsModuleService extends MedusaService({ SeoRedirect, SeoNotFound
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
     await executor(sharedContext).execute(
-      `INSERT INTO seo_not_found (id, path, hits, first_seen_at, last_seen_at, last_referer_host)
-       VALUES ${rows.map(() => "(?, ?, ?, ?, ?, ?)").join(", ")}
-       ON CONFLICT (path) WHERE deleted_at IS NULL DO UPDATE SET
+      `INSERT INTO seo_not_found (id, locale, path, hits, first_seen_at, last_seen_at, last_referer_host)
+       VALUES ${rows.map(() => "(?, ?, ?, ?, ?, ?, ?)").join(", ")}
+       ON CONFLICT (locale, path) WHERE deleted_at IS NULL DO UPDATE SET
          hits = seo_not_found.hits + EXCLUDED.hits,
          last_seen_at = GREATEST(seo_not_found.last_seen_at, EXCLUDED.last_seen_at),
          last_referer_host = COALESCE(EXCLUDED.last_referer_host, seo_not_found.last_referer_host),
          updated_at = now()`,
       rows.flatMap((row) => [
         generateEntityId(undefined, "nf"),
-        row.key,
+        ...notFoundKeyParts(row.key),
         row.count,
         row.last,
         row.last,

@@ -166,30 +166,36 @@ export async function ownerState(container: MedusaContainer, owner: UrlOwner): P
   return { kind: "live" }
 }
 
-/** The record's active path, or null when it has none. */
+/** The record's active path in `locale`, or null when it has none there. */
 export async function activePathOf(
   container: MedusaContainer,
-  owner: UrlOwner
+  owner: UrlOwner,
+  locale: string = CATALOG_LOCALE
 ): Promise<string | null> {
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const [entry] = await registry.listUrlEntries(
-    { locale: CATALOG_LOCALE, ...owner, status: "active" },
+    // Only the owner's fields: a caller's whole entry (`ResolvedPath`) carries its status
+    { locale, entity_type: owner.entity_type, entity_id: owner.entity_id, status: "active" },
     { take: 1, select: ["path"] }
   )
   return entry?.path ?? null
 }
 
-/** The first live successor's path down the chain, or null when none is sold. */
+/**
+ * The first live successor's path in `locale` down the chain, or null when
+ * none is sold (or the first has no path in that language).
+ */
 export async function successorPath(
   container: MedusaContainer,
-  successorId: string | null
+  successorId: string | null,
+  locale: string = CATALOG_LOCALE
 ): Promise<string | null> {
   let next = successorId
   for (let step = 0; next !== null && step < MAX_SUCCESSORS; step += 1) {
     const owner = { entity_type: CATALOG_ENTITY_TYPES.product, entity_id: next }
     const state = await ownerState(container, owner)
     if (state.kind === "live") {
-      return activePathOf(container, owner)
+      return activePathOf(container, owner, locale)
     }
     next = state.successorId
   }

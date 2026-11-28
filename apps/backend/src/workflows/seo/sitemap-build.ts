@@ -141,7 +141,8 @@ const kept = (spec: KindSpec, row: Row): boolean =>
 async function entriesOf(
   container: MedusaContainer,
   spec: KindSpec,
-  origin: string
+  origin: string,
+  locale: string = CATALOG_LOCALE
 ): Promise<SitemapEntry[]> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
@@ -173,7 +174,7 @@ async function entriesOf(
       (rows.length > 0
         ? await registry.listUrlEntries(
             {
-              locale: CATALOG_LOCALE,
+              locale,
               entity_type: spec.type,
               entity_id: rows.map((row) => row.id),
               status: "active",
@@ -205,7 +206,8 @@ async function entriesOf(
  * having none.
  */
 export async function sitemapCounts(
-  container: MedusaContainer
+  container: MedusaContainer,
+  locale: string = CATALOG_LOCALE
 ): Promise<{ expected: number; pathless: number }> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
@@ -230,7 +232,7 @@ export async function sitemapCounts(
             (
               await registry.listUrlEntries(
                 {
-                  locale: CATALOG_LOCALE,
+                  locale,
                   entity_type: spec.type,
                   entity_id: ids,
                   status: "active",

@@ -19,7 +19,8 @@ const LIVE = {
 async function targetsOf(
   container: MedusaContainer,
   kind: keyof typeof LIVE,
-  ids: string[]
+  ids: string[],
+  locale: string = CATALOG_LOCALE
 ): Promise<Map<string, CardTarget>> {
   const targets = new Map<string, CardTarget>()
   if (ids.length === 0) {
@@ -34,7 +35,7 @@ async function targetsOf(
     }),
     container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE).listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES[kind],
         entity_id: ids,
         status: "active",

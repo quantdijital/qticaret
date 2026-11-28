@@ -47,12 +47,15 @@ export function searchPeriods(now: Date) {
 }
 
 /** The pages the sitemap lists that matter most: products and categories. */
-export async function sitemapPaths(container: Container): Promise<string[]> {
+export async function sitemapPaths(
+  container: Container,
+  locale: string = CATALOG_LOCALE
+): Promise<string[]> {
   const entries = await container
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         status: "active",
         entity_type: [CATALOG_ENTITY_TYPES.product, CATALOG_ENTITY_TYPES.category],
       },
