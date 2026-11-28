@@ -33,9 +33,8 @@ describe("the menu's groups (the owner, 2026-11-23)", () => {
       ["storefront", ["themeEditor", "looks", "menus"]],
       ["content", ["pages", "content", "media"]],
       // SEO is Settings > SEO now, its one home
-      ["marketing", ["promotions", "bulkMessages", "popups", "reviews"]],
-      // The reports under Marketing (the owner, 2026-11-27)
-      [null, ["reports"]],
+      // The reports last in Marketing (the owner, 2026-11-27/28)
+      ["marketing", ["promotions", "bulkMessages", "popups", "reviews", "reports"]],
     ])
   })
 
