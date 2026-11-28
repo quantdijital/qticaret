@@ -1,0 +1,120 @@
+# ADR-0089: Mağaza içeriğinin çevirisi: dil başına kardeş satır
+
+- **Durum:** Önerildi (Oğuzhan, 2026-11-29; sahip kararıyla C2 burada yazıldı)
+- **Tarih:** 2026-11-29
+- **İlgili:** docs/24 (§1, §2.1, §3 C, §5 satır 3–5, §7 K10, K11, K14, K22, K24), adr/0015 (SEO alanları), adr/0017 ve `modules/url-registry` (adresler), adr/0019 (zengin metin), docs/22–23 (yapay zekâ ve kredi).
+
+## Bağlam
+
+Vitrin birden çok dil konuşacak, ilki İngilizce (docs/24 §1); dil eklemek tek listeye kod eklemektir (`LOCALE_ROOTS` → `STOREFRONT_LOCALES`, `lib/seo/locales.ts`). Medusa'nın çekirdek varlıkları (ürün, varyant, kategori, koleksiyon, tür, etiket) Medusa Translation modülüyle çevrilir (C1, 2.22.7). **Bizim modüllerimizin** (SEO alanları, içerik ve blog, marka, katalog uzantıları, menüler, nitelikler, açılır pencereler, tur programı, tema bölüm metinleri; docs/24 §3 C tablosu) her dil için kendi deposu gerekir.
+
+Kısıtlar:
+- **Türkçe hiç değişmez** (docs/24 kesin şart): bugünkü satırlar, okuyucular ve Türkçe Store API cevabı aynı kalır; İngilizce yazmak Türkçe satıra dokunmaz.
+- **Geri düşüş yok** (K10, K22): çevirisi eksik sayfa o dilde yoktur (404, hreflang ve site haritasında yok); Türkçe metin İngilizce sayfaya girmez.
+- **Yapay zekâ taslağı onaysız yayımlanmaz** (K14).
+- **Slug ve SEO alanları dil başına** (K11); yinelenen başlık denetimi dilleri karıştırmaz.
+- Gövdelerimizin çoğu `json` (zengin metin belgesi, tema `draft/published`, tur `program`).
+
+### Medusa Translation bizim varlıklarımızı taşıyabilir mi? (kurulu 2.22.6 kaynağı)
+
+- `@medusajs/utils` `DmlEntity.getTranslatableEntities()` `model.text().translatable()` alanı olan **her** DML varlığını kaydeder; modülün `onApplicationStart_`'ı bunlardan `translation_settings` satırı kurar. Yani bizim modülün varlığı da kayda girer: **evet, teknik olarak bağlanabilir.**
+- Ama: `translatable()` yalnız `text` özelliğinde var (`dml/properties/text.d.ts`); `json` alanlar çevrilemez.
+- Depo `translation(reference_id, reference, locale_code, translations json, translated_field_count)`, benzersiz `(reference_id, locale_code)`. Durum (taslak/onay) alanı yok; değerler tek JSON'da, dil başına indeks (başlık hash'i) kurulamaz; varlığa yabancı anahtar ve silme zinciri yok.
+- `locale_code` BCP 47 (`en-US`, tohumlar `loaders/defaults.js`); bizim dil kodumuz yalnız dil (`en`, K16).
+- Okuma tarafında Medusa çeviriyi özgün kaydın üstüne bindirir; çeviri yoksa **özgün metin döner** (docs/24 §2.1). Bu, K10/K22'nin tersi.
+
+## Karar
+
+### 1. Depo: aynı tabloda dil başına kardeş satır
+
+Bizim modelin tablosuna üç sütun eklenir; ayrı çeviri tablosu açılmaz:
+
+| Sütun | Anlam |
+|---|---|
+| `locale` (`text`, varsayılan `'tr'`) | satırın dili. `enum` değil: dil eklemek göç istemez |
+| `source_id` (boş olabilir, aynı tabloya yabancı anahtar, `on delete cascade`) | çeviri satırının Türkçe (kaynak) satırı; kaynak satırda boş |
+| `translation_status` (`draft` / `pending_review` / `approved`, varsayılan `approved`) | çeviri satırının onay durumu; kaynak satır hep `approved` |
+
+- **Türkçe satır kaynaktır**, bugünkü yerinde durur, bugünkü bağlantı (module link) ve okuyucular ona bakar. Çeviri satırları bağlanmaz, kaynağa `source_id` ile asılır; `(source_id, locale)` benzersiz.
+- Çeviri satırında **yalnız çevrilen alanlar** dolar. Dilden bağımsız alanlar (kimlikler, sıralar, bayraklar, görsel dosyası, robots ve canonical tercihi) yalnız kaynakta tutulur; çeviri satırındaki karşılıkları boş kalır ve okunmaz.
+- Hash, arama gibi türetilmiş alanlar dil başına hesaplanır; indeksler `locale`'i içerir (yinelenen başlık dil içinde).
+- Tema belgesi gibi yapı ile metnin aynı `json`'da durduğu modelde de ilke aynıdır: **yapı kaynakta, metin dil satırında** (C5, belge içindeki bölüm/blok kimliğine göre metin haritası).
+
+Neden ayrı `<model>_translation` tablosu değil: aynı sütun tipleri, doğrulayıcılar (zod şemaları, uzunluk sınırları, temiz metin, hash) ve okuyucu şekli tekrar kullanılır; bir dilin cevabı Türkçeyle aynı şekildedir. Bedeli: çeviri satırında boş kalan yapısal sütunlar. Kabul edilebilir.
+
+### 2. Medusa Translation yalnız çekirdek varlıklarda
+
+Çekirdek varlıklar C1'deki gibi Medusa Translation'da kalır (ürün başlığı, kategori adı…). Bizim varlıklarımız ona bağlanmaz: `json` gövdeler, onay durumu, dil başına indeks ve silme zinciri olmadan K10/K14/K22 karşılanamaz. Tamamlanma hesabı ikisini de aynı biçimde okur: çekirdek çeviri bir `alan → değer` haritası olarak ortak yardımcıya verilir.
+
+### 3. Zorunlu alanlar ve tamamlanma
+
+Her model için ortak yardımcıda (`apps/backend/src/lib/translations/models.ts`, `TRANSLATION_MODELS`) iki liste: **çevrilen alanlar** ve bunların içinden **zorunlu alanlar**.
+
+- Zorunlu alan **yalnız kaynakta doluysa** sayılır (Türkçesi boş açıklamanın İngilizcesi istenmez).
+- Bir sayfa o dilde **tam** = sayfayı kuran her kaydın (varlık, uzantısı, SEO satırı) zorunlu alanları dolu **ve** çeviri satırı `approved` **ve** url-registry'de o dilde adresi var (C3).
+- İsteğe bağlı alan çevrilmemişse o dilde **gösterilmez**; Türkçesi konmaz.
+- Hesap: `{ required, translated, missing[] }` (+ `complete`); okumada hesaplanır, saklanmaz (C6 listesi gerekirse önbellekler).
+- "Dolu": boşluktan arınmış metin; zengin metin belgesinde en az bir boş olmayan metin düğümü; dizide en az bir dolu öğe.
+
+| Model | Çevrilen alanlar | Zorunlu (kaynakta doluysa) | PR |
+|---|---|---|---|
+| `seo_meta` | `seo_title`, `seo_description`, `focus_keyword`, `og_image_alt` | yok: hepsi şablonun üstüne yazan seçimlik alanlar; boşsa o dilin şablonu ve o dilin varlık metni kullanılır | C2 (bu ADR) |
+| ürün uzantısı | `description_doc`, `summary_doc`, `badge`, ek ürün etiketleri | `description_doc`, `summary_doc` | C4 |
+| kategori / koleksiyon uzantısı, kategori görseli | `description`, `description_doc`, `image_alt`, `alt` | `description_doc` | C4 |
+| marka | `name`, `description`, `description_doc` | `name`, `description_doc` | C4 |
+| içerik kaydı, landing | başlık, `body`, özet, `excerpt`, `image_alt` | başlık, `body` | C4 |
+| içerik terimi, yazar | ad, `facet_value`, `job_title`, `bio` | ad | C4 |
+| menü ve menü bağlantısı | `label`, `title`, `url` (yalnız `url` türünde) | `label`; `url` türünde `url` | C5 |
+| nitelik tanımı ve değerleri | `label`, `unit`, `group`, `options`, `aliases`, `option_title` | `label`, seçenek adları | C4 |
+| açılır pencere | `title`, `body`, `image_alt`, `button_label`, `button_href` | `title`, `body`, `button_label` | C4 |
+| tur (`bookable`) | `program` metinleri, yolcu alanı ve iptal basamağı etiketleri | `program` gün başlıkları ve metinleri | C4 |
+| tema bölüm metinleri | bölüm/blok metinleri | görünen her metin | C5 |
+
+Alan adlarını ilgili PR kesinleştirir ve `TRANSLATION_MODELS`'e yazar; bu tablo kuraldır, liste koddadır.
+
+### 4. Yapay zekâ taslağı ve onay (K14)
+
+- Durumlar: `draft` (yarım, elle), `pending_review` (onay bekliyor), `approved` (yayında sayılır).
+- **Yapay zekânın yazdığı satır her zaman `pending_review`** (ya da `draft`) olur; yapay zekâ `approved` yazamaz. Onaylı satırın üstüne yapay zekâ yazarsa satır `pending_review`'a düşer.
+- **Yalnız insan onaylar.** İnsanın elle kaydettiği çeviri varsayılan olarak `approved`'dır (yazan okumuştur); isterse `draft` bırakır.
+- Yalnız `approved` satır tamamlanmaya ve Store API'ye girer. Toplu onay tek tek ya da örneklem incelemesiyle (C7); başlık, meta ve JSON-LD metni de incelenir. Onay denetim kaydına yazılır.
+- Geçiş kuralı ortak yardımcıdadır (`lib/translations/status.ts`); yazan her iş akışı onu çağırır.
+
+### 5. Slug
+
+Slug url-registry'de dil başına girişle tutulur (`(locale, path)` benzersiz, şema hazır). İngilizce girişi olmayan kaydın İngilizce adresi yoktur; Türkçe slug'a düşülmez. Slug değişince 301 dil içinde kalır (C3, K11).
+
+### 6. API'de dil
+
+- **Store API:** dil yalnız `?locale=` sorgusuyla (`storefrontLocaleOf`); `x-medusa-locale` başlığı yok sayılır (K24). Yoksa varsayılan dil: bugünkü Türkçe cevap aynen. Çeviri dilinde yalnız tam ve onaylı kayıt döner; eksikse kayıt **yoktur** (tekil uçta 404, listede yok), Türkçeye düşülmez. Önbellek anahtarı dili içerir.
+- **Yönetici API'si:** bizim kayıtlarımızın okuma ve yazma uçları `?locale=` alır; yoksa Türkçe (bugünkü davranış). Çeviri dilinde yalnız çevrilen alanlar yazılabilir, ötekiler `translation.field_not_translatable` ile reddedilir. Kaynak satır yoksa boş bir kaynak satır açılır (boş satır "satır yok"la aynı sonucu verir: alanlar şablona düşer).
+- Dil kodu `STOREFRONT_LOCALES`'e karşı doğrulanır; çeviri hedefi varsayılan dil olamaz (`translationLocaleOf`).
+
+### 7. Silme
+
+- Kayıt silinince bağlantının `deleteCascade`'i kaynak satırı siler; modelin `cascades({ delete: ["translations"] })`'ı ve yabancı anahtarın `on delete cascade`'i çeviri satırlarını da götürür.
+- Bir çeviri satırı tek başına silinebilir (o dil eksik olur, sayfa o dilde kaybolur).
+- Bir dil listeden çıkarılırsa satırları silinmez, yalnız sunulmaz; dil geri eklenince döner.
+
+### 8. Yeni dil eklemek
+
+1. `packages/ui/src/routes.ts` `PREFIXED_LOCALES` (backend `LOCALE_ROOTS`) listesine kod; `STOREFRONT_LOCALES` ondan türer.
+2. Göç yok (`locale` metin); yardımcı yeni dili kendiliğinden hedef kabul eder.
+3. Çekirdek varlıklar için Medusa'nın locale kaydına eşleme (C1'deki kod biçimi).
+4. Panelde dil sekmesi ve eksikler listesi listeden türer (C6).
+
+## Alternatifler
+
+| Seçenek | Artı | Eksi |
+|---|---|---|
+| **Aynı tabloda kardeş satır (seçilen)** | Türkçe satır ve okuyucular değişmez; aynı doğrulayıcılar ve şekil; dil başına indeks; silme zinciri; dil eklemek göçsüz | çeviri satırında boş yapısal sütunlar; okuyucu dili seçerken ikinci sorgu ya da ilişki (`translations`) |
+| Ayrı `<model>_translation` tablosu | tablolar temiz, yapısal sütun yok | her model için ikinci tablo ve şema; doğrulayıcı ve okuyucu ikilenir; aynı ilke için daha çok kod |
+| Kayıtta dil başına JSON sütunu (`translations: { en: {...} }`) | göç tek sütun, okuma tek satır | Türkçe satır her İngilizce yazımda değişir (kesin şartla çelişir); dil başına indeks ve benzersizlik yok; eşzamanlı yazım çakışır; durum her alan için JSON içinde |
+| Medusa Translation (bizim varlıklarda da) | çekirdekle tek depo, sorgu dili kendiliğinden bindirir | yalnız `text` alan; onay durumu yok; özgün metne geri düşer (K10/K22'ye aykırı); BCP 47 kodu; dil başına indeks ve silme zinciri yok |
+
+## Sonuçlar
+
+- `seo_meta` bu ADR'yle dile geçer: `locale`, `source_id`, `translation_status`; hash indeksleri `locale`'li; `(source_id, locale)` benzersiz. Türkçe satır ve bağlantı aynı; `GET/PUT /admin/seo/:type/:id?locale=en` İngilizce satırı okur/yazar.
+- Ortak yardımcı `apps/backend/src/lib/translations/`: dil doğrulama, model alanları, tamamlanma, durum geçişleri.
+- **Tüketenler:** C3 adres girişleri (tamamlanmada adres şartı); C4 her modelin dil satırı ve Store API `?locale=`; C5 tema metinleri, menüler ve vitrin "çeviri tamam mı" denetimi; C6 panel sekmesi, tamamlanma göstergesi ve eksikler listesi (`completeness`); C7 yapay zekâ çevirisi (`statusAfterWrite`, `assertTransition`); C8 indekse açma ve advisor'ın dil başına kuralları (yinelenen başlık dil içinde).
+- Açık: İngilizce SEO yazımının denetim kaydı (bugünkü kayıt yalnız Türkçe satırın önce/sonrasını alır; C6'da dil eklenir). Ürün çoğaltma çeviri satırlarını kopyalamaz (C4'te karar).
