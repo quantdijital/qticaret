@@ -1,0 +1,8 @@
+{
+  "_comment": "pnpm seo:smoke's default rows (docs/24 §9.1): the home page and today's 404s under /en; a product, a category, its second page and a blog post are added from the sitemap (or the home page's links). Phase B turns the /en rows into 200s.",
+  "rows": [
+    { "path": "/" },
+    { "path": "/en", "status": 404 },
+    { "path": "/en/urun/seo-smoke-olmayan-urun", "status": 404 }
+  ]
+}

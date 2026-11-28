@@ -20,6 +20,11 @@ export default defineConfig({
   test: {
     environment: "node",
     // e2e/resolved-style: the style check's pure comparison (its capture needs a browser)
-    include: ["src/**/*.spec.{ts,tsx}", "e2e/resolved-style/**/*.spec.ts"],
+    include: [
+      "src/**/*.spec.{ts,tsx}",
+      "e2e/resolved-style/**/*.spec.ts",
+      // e2e/seo-smoke: the live SEO smoke run's pure checks (docs/24 §9.1)
+      "e2e/seo-smoke/**/*.spec.ts",
+    ],
   },
 })

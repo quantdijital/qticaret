@@ -1,0 +1,74 @@
+## /
+html lang: tr
+title: El Yapımı Keten Giyim | Demo Mağaza
+description: El yapımı keten giyim.
+canonical: https://magaza.example/
+robots: index,follow
+og:locale: tr_TR
+og:type: website
+og:url: https://magaza.example/
+hreflang: (none)
+json-ld: WebSite
+json-ld: Organization
+
+## /urun/keten-gomlek
+html lang: tr
+title: Keten Gömlek | Demo Mağaza
+description: Yüzde yüz keten, el dikişi. 1.250,00 TL'den başlayan fiyatlarla.
+canonical: https://magaza.example/urun/keten-gomlek
+robots: index,follow
+og:locale: tr_TR
+og:type: (none)
+og:url: https://magaza.example/urun/keten-gomlek
+hreflang: (none)
+json-ld: Product priceCurrency=TRY
+json-ld: BreadcrumbList
+
+## /kategori/gomlekler
+html lang: tr
+title: Gömlekler Modelleri ve Fiyatları | Demo Mağaza
+description: Demo Mağaza mağazasında Gömlekler kategorisindeki ürünler.
+canonical: https://magaza.example/kategori/gomlekler
+robots: index,follow
+og:locale: tr_TR
+og:type: website
+og:url: https://magaza.example/kategori/gomlekler
+hreflang: (none)
+json-ld: CollectionPage
+json-ld: BreadcrumbList
+
+## /kategori/gomlekler?sayfa=2
+html lang: tr
+title: Gömlekler Modelleri ve Fiyatları – Sayfa 2 | Demo Mağaza
+description: Demo Mağaza mağazasında Gömlekler kategorisindeki ürünler.
+canonical: https://magaza.example/kategori/gomlekler?sayfa=2
+robots: index,follow
+og:locale: tr_TR
+og:type: website
+og:url: https://magaza.example/kategori/gomlekler?sayfa=2
+hreflang: (none)
+json-ld: CollectionPage
+json-ld: BreadcrumbList
+
+## /blog/keten-bakimi
+html lang: tr
+title: Keten Nasıl Yıkanır? | Demo Mağaza
+description: Keteni çekmeden yıkamanın yolları.
+canonical: https://magaza.example/blog/keten-bakimi
+robots: index,follow
+og:locale: tr_TR
+og:type: article
+og:url: https://magaza.example/blog/keten-bakimi
+hreflang: (none)
+json-ld: BlogPosting
+
+## /blog/kategori/rehber?sayfa=2
+html lang: tr
+title: Rehber – Sayfa 2 | Demo Mağaza
+description: Rehber yazıları.
+canonical: https://magaza.example/blog/kategori/rehber?sayfa=2
+robots: index,follow
+og:locale: tr_TR
+og:type: website
+og:url: https://magaza.example/blog/kategori/rehber?sayfa=2
+hreflang: (none)
