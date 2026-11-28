@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { finding } from "../../../lib/seo/audit"
 import type { AuditFinding, AuditItem } from "../../../lib/seo/audit"
+import { CATALOG_LOCALE, storefrontPathIn } from "../../../lib/seo/locales"
 import { SEO_ADVISOR_MODULE } from "../../../modules/seo-advisor"
 import type SeoAdvisorModuleService from "../../../modules/seo-advisor/service"
 import { SEO_REDIRECTS_MODULE } from "../../../modules/seo-redirects"
@@ -44,14 +45,23 @@ export async function notFoundFinding(
     const { resolution } = await followPath(
       container,
       { path: row.path, query: new URLSearchParams() },
-      { countHits: false }
+      { countHits: false, locale: row.locale }
     )
     // A rule or a page answers it now: done, whatever the log says
     if (resolution.type !== "not_found") {
       continue
     }
-    const [best] = open.length < SUGGESTED ? await suggestTargets(container, row.path, 1) : []
-    open.push({ reason: "missing", subject: row.path, count: row.hits, target: best?.path })
+    // A rule has no language yet (the default's): only its paths get a target
+    const isDefault = row.locale === CATALOG_LOCALE
+    const [best] =
+      isDefault && open.length < SUGGESTED ? await suggestTargets(container, row.path, 1) : []
+    open.push({
+      reason: "missing",
+      // The address the visitor asked for, `/en/...` in English
+      subject: storefrontPathIn(row.locale, row.path),
+      count: row.hits,
+      target: best?.path,
+    })
   }
   return finding("S-404-01", open.slice(0, MAX_LISTED), open.length + (total - rows.length))
 }

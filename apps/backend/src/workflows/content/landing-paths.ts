@@ -27,12 +27,13 @@ export interface PathedLanding {
 /** The categories' active paths, by id. */
 async function categoryPaths(
   container: MedusaContainer,
-  ids: string[]
+  ids: string[],
+  locale: string = CATALOG_LOCALE
 ): Promise<Map<string, string>> {
   const entries = ids.length
     ? await container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE).listUrlEntries(
         {
-          locale: CATALOG_LOCALE,
+          locale,
           entity_type: CATALOG_ENTITY_TYPES.category,
           entity_id: ids,
           status: "active",

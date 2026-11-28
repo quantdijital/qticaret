@@ -85,7 +85,8 @@ export const isDated = (row: Pick<FactRow, "product_extension">): boolean =>
  */
 export async function catalogItems(
   container: MedusaContainer,
-  storefront: string
+  storefront: string,
+  locale: string = CATALOG_LOCALE
 ): Promise<FeedItem[]> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const urls = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
@@ -116,7 +117,7 @@ export async function catalogItems(
     const rows = data as FeedProductRow[]
     const entries = await urls.listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES.product,
         entity_id: rows.map((row) => row.id),
         status: "active",

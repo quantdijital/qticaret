@@ -104,7 +104,8 @@ export const isRecordKind = (kind: MenuLinkKind): kind is RecordLinkKind => kind
 async function recordLinks(
   container: Container,
   kind: RecordLinkKind,
-  ids: string[]
+  ids: string[],
+  locale: string = CATALOG_LOCALE
 ): Promise<Map<string, ResolvedLink>> {
   const spec = RECORDS[kind]
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -115,7 +116,7 @@ async function recordLinks(
     container
       .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
       .listUrlEntries(
-        { locale: CATALOG_LOCALE, entity_type: spec.type, entity_id: ids, status: "active" },
+        { locale, entity_type: spec.type, entity_id: ids, status: "active" },
         { select: ["entity_id", "path"] }
       ),
   ])

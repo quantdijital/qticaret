@@ -1,4 +1,6 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ValidationError } from "../../lib/errors"
+import { storefrontLocaleOf } from "../../lib/seo/locales"
 
 /**
  * The Store API's language comes from the URL alone (docs/24 §5 row 6,
@@ -40,6 +42,23 @@ const queryParserOf = (req: MedusaRequest): QueryParser | undefined => {
   const app = (req as { app?: { get?: (name: string) => unknown } }).app
   const parse = app?.get?.("query parser fn")
   return typeof parse === "function" ? (parse as QueryParser) : undefined
+}
+
+/**
+ * The storefront language a Store API call asked for (`?locale=`, read by
+ * Medusa into `req.locale`), checked against the storefront's languages
+ * (`lib/seo/locales.ts`): none is the default, an unknown one is refused
+ * with 400. Not the default instead: the answer would be the Turkish one
+ * under a URL a shared cache keeps apart, so any made-up value would open
+ * one more entry (docs/24 §7 K24), and a storefront asking in a language
+ * the backend does not serve is a mistake to show, not to hide.
+ */
+export function storefrontLocale(req: MedusaRequest): string {
+  const locale = storefrontLocaleOf((req as { locale?: unknown }).locale)
+  if (locale === null) {
+    throw new ValidationError("seo.locale_invalid", { field: "locale" })
+  }
+  return locale
 }
 
 /** Keeps the request's locale only when the URL's query gave it. */

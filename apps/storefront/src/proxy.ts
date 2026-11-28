@@ -168,9 +168,10 @@ export async function proxy(request: NextRequest): Promise<Response> {
     framedBy: isPreviewPath(routePath) ? panelOrigins(env) : [],
     // The card provider's own pages: iyzico's a form may lead to, and PayTR's
     // framed form, whose "pay" posts to its own origin for the whole window
-    formOrigins: routePath.startsWith(pathTo("checkout"))
-      ? [...paymentRedirectOrigins(env), ...paymentFrameOrigins(env)]
-      : [],
+    formOrigins:
+      routePath === pathTo("checkout") || routePath.startsWith(`${pathTo("checkout")}/`)
+        ? [...paymentRedirectOrigins(env), ...paymentFrameOrigins(env)]
+        : [],
     // The shop's measurement tags (docs/20): their hosts only while connected
     tags: { google: site.tracking.ga4 !== null, meta: site.tracking.meta !== null },
   })

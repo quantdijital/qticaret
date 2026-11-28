@@ -67,7 +67,12 @@ export async function shopOf(container: MedusaContainer): Promise<SeoShop> {
 }
 
 /** Categories root first down to `last`, by `mpath`, with their active paths. */
-export async function trailOf(container: MedusaContainer, last: CategoryRow, withLast: boolean) {
+export async function trailOf(
+  container: MedusaContainer,
+  last: CategoryRow,
+  withLast: boolean,
+  locale: string = CATALOG_LOCALE
+) {
   const chain = (last.mpath ?? last.id).split(".")
   const ids = withLast ? chain : chain.slice(0, -1)
   if (ids.length === 0) {
@@ -79,7 +84,7 @@ export async function trailOf(container: MedusaContainer, last: CategoryRow, wit
     query.graph({ entity: "product_category", fields: ["id", "name"], filters: { id: ids } }),
     registry.listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES.category,
         entity_id: ids,
         status: "active",
@@ -205,7 +210,8 @@ async function listingFilters(
  */
 export async function listingItems(
   container: MedusaContainer,
-  owner: { entity_type: string; entity_id: string }
+  owner: { entity_type: string; entity_id: string },
+  locale: string = CATALOG_LOCALE
 ): Promise<{ name: string; path: string }[]> {
   const products = container.resolve(Modules.PRODUCT)
   const filters = await listingFilters(container, owner)
@@ -223,7 +229,7 @@ export async function listingItems(
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES.product,
         entity_id: rows.map((row) => row.id),
         status: "active",

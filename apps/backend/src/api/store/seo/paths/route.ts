@@ -8,7 +8,8 @@ import {
 } from "../../../../workflows/catalog/collection-fields"
 import type { CollectionExtensionRow } from "../../../../workflows/catalog/collection-fields"
 import { collectionsOn } from "../../../../workflows/catalog/collections-flag"
-import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../../../../workflows/catalog/entity-paths"
+import { CATALOG_ENTITY_TYPES } from "../../../../workflows/catalog/entity-paths"
+import { storefrontLocale } from "../../../http/store-locale"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { StoreGetSeoPathsType } from "../validators"
 import { varyOnPublishableKey } from "../../../../lib/http/vary"
@@ -32,7 +33,7 @@ async function shownCollections(container: MedusaContainer, ids: string[]): Prom
 }
 
 /**
- * `GET /store/seo/paths?type=&id=` (adr/0046 §3): where each record lives
+ * `GET /store/seo/paths?type=&id=&locale=` (adr/0046 §3): where each record lives
  * on the storefront, from the URL registry, so a theme links to a product
  * or a category without knowing the shop's URL style. Only active paths;
  * a record without one is left out of the answer, as is a collection whose
@@ -44,6 +45,8 @@ export async function GET(
   res: MedusaResponse
 ): Promise<void> {
   const { type, id } = req.validatedQuery as StoreGetSeoPathsType
+  // A record's path in the language asked for: none there is no path (docs/24 §7 K10)
+  const locale = storefrontLocale(req)
   const ids = type === CATALOG_ENTITY_TYPES.collection ? await shownCollections(req.scope, id) : id
   const entries =
     ids.length === 0
@@ -51,7 +54,7 @@ export async function GET(
       : await req.scope
           .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
           .listUrlEntries(
-            { locale: CATALOG_LOCALE, entity_type: type, entity_id: ids, status: "active" },
+            { locale, entity_type: type, entity_id: ids, status: "active" },
             { select: ["entity_id", "path"], take: ids.length }
           )
   res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300")

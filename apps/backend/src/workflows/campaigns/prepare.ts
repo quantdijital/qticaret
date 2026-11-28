@@ -52,14 +52,19 @@ const lira = (amount: number): string =>
   }).format(amount)
 
 /** The active storefront paths of these records. */
-async function pathsOf(container: MedusaContainer, entityType: string, ids: string[]) {
+async function pathsOf(
+  container: MedusaContainer,
+  entityType: string,
+  ids: string[],
+  locale: string = CATALOG_LOCALE
+) {
   if (ids.length === 0) {
     return new Map<string, string>()
   }
   const entries = await container
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
-      { locale: CATALOG_LOCALE, entity_type: entityType, entity_id: ids, status: "active" },
+      { locale, entity_type: entityType, entity_id: ids, status: "active" },
       { select: ["entity_id", "path"], take: ids.length }
     )
   return new Map(entries.map((entry) => [entry.entity_id, entry.path]))

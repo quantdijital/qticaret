@@ -11,7 +11,7 @@ import { SEO_SITEMAPS_MODULE } from "../../modules/seo-sitemaps"
 import type SeoSitemapsModuleService from "../../modules/seo-sitemaps/service"
 import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 import type UrlRegistryModuleService from "../../modules/url-registry/service"
-import { CATALOG_LOCALE } from "../catalog/entity-paths"
+import { CATALOG_LOCALE, STOREFRONT_LOCALES, storefrontPathIn } from "../../lib/seo/locales"
 import { LIVE_RECORDS, keptRows, kindEnabled, liveFieldsOf, liveOwnerKeys } from "./live-records"
 import type { LiveSpec } from "./live-records"
 import { shopOf } from "./payload-sources"
@@ -30,12 +30,13 @@ const MAX_LOOKBACK_MS = 7 * 24 * 60 * 60 * 1000
 const FIRST_LOOKBACK_MS = 24 * 60 * 60 * 1000
 const MAX_PATHS = 50_000
 
-/** The active paths of the live records of one kind changed since `since`. */
+/** The active paths in `locale` of the live records of one kind changed since `since`. */
 async function changedOf(
   container: MedusaContainer,
   spec: LiveSpec,
   since: Date,
-  room: number
+  room: number,
+  locale: string
 ): Promise<string[]> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
@@ -54,7 +55,7 @@ async function changedOf(
     const ids = keptRows(spec, data as { id: string }[]).map((row) => row.id)
     if (ids.length > 0) {
       const entries = await registry.listUrlEntries(
-        { locale: CATALOG_LOCALE, entity_type: spec.type, entity_id: ids, status: "active" },
+        { locale, entity_type: spec.type, entity_id: ids, status: "active" },
         { select: ["path"] }
       )
       paths.push(...entries.map((entry) => entry.path))
@@ -69,20 +70,25 @@ async function changedOf(
 /**
  * Active paths of live records changed since `since`; paths claimed since
  * whose record did not change (a category moved: the categories and the
- * landing pages below it); and paths reserved since then.
+ * landing pages below it); and paths reserved since then. All in
+ * `locale`, as the registry keeps them (without a language's prefix).
  */
-export async function changedPaths(container: MedusaContainer, since: Date): Promise<string[]> {
+export async function changedPaths(
+  container: MedusaContainer,
+  since: Date,
+  locale: string = CATALOG_LOCALE
+): Promise<string[]> {
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const paths = new Set<string>()
   for (const spec of LIVE_RECORDS) {
-    for (const path of await changedOf(container, spec, since, MAX_PATHS - paths.size)) {
+    for (const path of await changedOf(container, spec, since, MAX_PATHS - paths.size, locale)) {
       paths.add(path)
     }
   }
   const [claimed, given] = await Promise.all(
     (["active", "reserved"] as const).map((status) =>
       registry.listUrlEntries(
-        { locale: CATALOG_LOCALE, status, updated_at: { $gt: since } },
+        { locale, status, updated_at: { $gt: since } },
         { select: ["path", "entity_type", "entity_id"], take: MAX_PATHS }
       )
     )
@@ -97,6 +103,30 @@ export async function changedPaths(container: MedusaContainer, since: Date): Pro
     paths.add(entry.path)
   }
   return [...paths].slice(0, MAX_PATHS)
+}
+
+/**
+ * What changed since `since` in every storefront language, as visitors
+ * reach it (`/en/...` in English; docs/24 §3 B-4), at most `MAX_PATHS` in
+ * all. A language with no paths of its own (English before its slugs,
+ * docs/24 C3) adds nothing.
+ */
+export async function changedStorefrontPaths(
+  container: MedusaContainer,
+  since: Date
+): Promise<string[]> {
+  const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
+  const paths: string[] = []
+  for (const locale of STOREFRONT_LOCALES) {
+    // A language with no path at all is skipped before its records are read
+    const [any] = await registry.listUrlEntries({ locale }, { take: 1, select: ["id"] })
+    if (!any) {
+      continue
+    }
+    const changed = await changedPaths(container, since, locale)
+    paths.push(...changed.map((path) => storefrontPathIn(locale, path)))
+  }
+  return paths.slice(0, MAX_PATHS)
 }
 
 export type AnnounceOutcome =
@@ -124,7 +154,7 @@ export async function announceChanges(
   const since = new Date(
     Math.max(last ?? now.getTime() - FIRST_LOOKBACK_MS, now.getTime() - MAX_LOOKBACK_MS)
   )
-  const paths = await changedPaths(container, since)
+  const paths = await changedStorefrontPaths(container, since)
   if (paths.length === 0) {
     await sitemaps.markIndexNowPinged(now)
     return { skipped: "nothing_changed" }
