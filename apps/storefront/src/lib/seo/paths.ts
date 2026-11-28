@@ -1,6 +1,7 @@
-import { ROUTES } from "@qticaret/ui/routes"
-import type { RouteKey } from "@qticaret/ui/routes"
+import { PREFIXED_LOCALES, ROUTES } from "@qticaret/ui/routes"
+import type { PrefixedLocale, RouteKey } from "@qticaret/ui/routes"
 import { ACCENT_FONT_FILES, FONT_FILES } from "../../app/fonts"
+import { prefixedPathOf } from "./locale-prefix"
 
 type RootOf<P extends string> = P extends `/${infer Root}/${string}`
   ? Root
@@ -45,14 +46,35 @@ export const SYSTEM_ROOTS = [
 ] as const
 
 /**
- * The language roots (backend `LOCALE_ROOTS`, docs/24 §3 "0"): `/en`, and
- * `/en-xx` for a later second market. Mirrored here only, deliberately not
- * in `SYSTEM_ROOTS`: until English pages exist `/en/...` must answer as any
- * unknown address does (resolve asked, case normalised, a 404), and a
- * system root would skip all of that. Not every ISO 639-1 code: Turkish
- * slugs like `su`, `et`, `ay` are codes too.
+ * The language roots (backend `LOCALE_ROOTS`, docs/24 §3 "0"): the route
+ * map's prefixed languages (`/en`), and `/en-xx` for a later second market.
+ * Deliberately not in `SYSTEM_ROOTS`: while the shop has not turned a
+ * language on, `/en/...` answers as any unknown address does (resolve
+ * asked, case normalised, a 404); a language turned on is read after its
+ * prefix (the `enabled` argument below, docs/24 B-2). Not every ISO 639-1
+ * code: Turkish slugs like `su`, `et`, `ay` are codes too.
  */
-export const LOCALE_ROOTS = ["en"] as const
+export const LOCALE_ROOTS = PREFIXED_LOCALES
+
+/**
+ * A prefixed language's system roots: the same pages' roots in its column
+ * of the route map (`sepet` → `cart`). The literals of `SYSTEM_ROOTS` (the
+ * route handlers, roots with no page) have no counterpart: under a prefix
+ * they are unknown addresses.
+ */
+const PREFIXED_SYSTEM_ROOTS: ReadonlyMap<PrefixedLocale, ReadonlySet<string>> = new Map(
+  PREFIXED_LOCALES.map((locale): [PrefixedLocale, ReadonlySet<string>] => [
+    locale,
+    new Set(
+      (Object.keys(ROUTES) as RouteKey[])
+        .filter((key) => {
+          const [, root, deeper] = ROUTES[key].tr.split("/")
+          return deeper === undefined && (SYSTEM_ROOTS as readonly string[]).includes(root ?? "")
+        })
+        .map((key) => (ROUTES[key][locale] as string).split("/")[2] ?? "")
+    ),
+  ])
+)
 
 /**
  * Index pages the storefront makes itself under a reserved root (backend
@@ -134,9 +156,17 @@ export const isStaticFile = (pathname: string): boolean => SERVED_FILES.has(path
 export const isStorefrontIndex = (pathname: string): boolean =>
   (STOREFRONT_INDEXES as readonly string[]).includes(pathname)
 
-export function isSystemPath(pathname: string): boolean {
-  const first = pathname.split("/")[1]?.toLowerCase() ?? ""
-  return (SYSTEM_ROOTS as readonly string[]).includes(first)
+/**
+ * Whether a path is one of the storefront's own pages. `enabled`: the
+ * languages the shop turned on (`enabledLocales`); a path under one is
+ * read after its prefix, against that language's roots (`/en/cart`).
+ */
+export function isSystemPath(pathname: string, enabled: readonly string[] = []): boolean {
+  const prefixed = prefixedPathOf(pathname, enabled)
+  const first = (prefixed?.rest ?? pathname).split("/")[1]?.toLowerCase() ?? ""
+  return prefixed
+    ? (PREFIXED_SYSTEM_ROOTS.get(prefixed.locale)?.has(first) ?? false)
+    : (SYSTEM_ROOTS as readonly string[]).includes(first)
 }
 
 /**
@@ -144,8 +174,9 @@ export function isSystemPath(pathname: string): boolean {
  * record's page and the site search. Never the cart, checkout, account,
  * a token link or a route handler (a payment's return must always land).
  */
-export const isCataloguePage = (pathname: string): boolean =>
-  !isSystemPath(pathname) || pathname === ROUTES.search.tr
+export const isCataloguePage = (pathname: string, enabled: readonly string[] = []): boolean =>
+  !isSystemPath(pathname, enabled) ||
+  pathname === ROUTES.search[prefixedPathOf(pathname, enabled)?.locale ?? "tr"]
 
 /**
  * The query addresses an old platform answered at the home page and on
@@ -177,8 +208,13 @@ const OLD_HOME_QUERY = new Set([
 const OLD_LIST_QUERY = new Set(["paged", "product-page"])
 
 /** Whether the proxy asks resolve about a page view at this address (docs/13 §4). */
-export function resolvesAt(pathname: string, search: string): boolean {
-  if (isSystemPath(pathname)) {
+export function resolvesAt(
+  pathname: string,
+  search: string,
+  enabled: readonly string[] = []
+): boolean {
+  // Under a turned-on language: no record has an address there before phase C (docs/24 K10)
+  if (isSystemPath(pathname) || prefixedPathOf(pathname, enabled)) {
     return false
   }
   if (pathname !== "/" && !isStorefrontIndex(pathname)) {
@@ -207,13 +243,18 @@ export function backendFile(pathname: string): string | null {
  * no trailing slash, no `index.html`, lower case outside the storefront's
  * own pages. Null when the path is already so; a 301 goes there otherwise.
  */
-export function normalizedPath(pathname: string): string | null {
+export function normalizedPath(pathname: string, enabled: readonly string[] = []): string | null {
   let path = pathname.replace(/\/{2,}/g, "/")
   path = path.replace(/\/index\.html?$/i, "/")
   if (path.length > 1) {
     path = path.replace(/\/+$/, "")
   }
-  if (!isSystemPath(path)) {
+  // A turned-on language's prefix in lower case; the rest as a path in that language
+  const prefixed = prefixedPathOf(path, enabled)
+  if (prefixed) {
+    path = `/${prefixed.locale}${prefixed.rest === "/" ? "" : prefixed.rest}`
+  }
+  if (!isSystemPath(path, enabled)) {
     path = path.toLowerCase()
   }
   if (path === "") {

@@ -13,17 +13,19 @@ import {
   notFoundResponse,
 } from "./lib/seo/gone"
 import { contentSecurityPolicy, newNonce } from "./lib/security/csp"
+import { fileResponse } from "./lib/seo/file-response"
+import { LOCALE_HEADER, localeRouteOf } from "./lib/seo/locale-prefix"
 import {
   backendFile,
   canonicalHostRedirect,
   indexNowFile,
   isCataloguePage,
   isFileName,
-  isStaticFile,
   normalizedPath,
   resolvesAt,
 } from "./lib/seo/paths"
 import { rateLimitedFor } from "./lib/store-api/busy"
+import { enabledLocales } from "./lib/store-api/edge-locales"
 import { rateLimitedResponse } from "./lib/store-api/busy-page"
 import {
   backendFileResponse,
@@ -72,7 +74,9 @@ const isPaymentReturn = (pathname: string) =>
  * their own codes, 404s reported and answered with the theme's page, a
  * 503 while the backend's rate limit holds the visitor, and `noindex` on an
  * instance search engines must not index (staging; docs/13 §6) or a page
- * seen through a bypass link.
+ * seen through a bypass link. A storefront language the shop turned on
+ * (`/en/...`, docs/24 B-2) is drawn by the Turkish page's folder, its
+ * language in `x-qt-locale`, `noindex` while phase B lasts.
  */
 export async function proxy(request: NextRequest): Promise<Response> {
   const env = storefrontEnv()
@@ -129,7 +133,9 @@ export async function proxy(request: NextRequest): Promise<Response> {
   }
 
   const isPageView = request.method === "GET" || request.method === "HEAD"
-  const normalized = normalizedPath(pathname)
+  // The languages served under a prefix (none by default: `/en/...` is an unknown address)
+  const locales = enabledLocales(site)
+  const normalized = normalizedPath(pathname, locales)
   // An unclean old address the backend removed: its 410 below, once the page's frame is set
   let goneUnclean = false
   if (normalized !== null) {
@@ -137,7 +143,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     // `/wp-content/uploads/X.JPG`) goes straight to its page, not through its clean form
     // first; one it removed (`/wp-login.php/`, `/Feed/`) answers its 410 at once
     const onward =
-      isPageView && resolvesAt(normalized, search)
+      isPageView && resolvesAt(normalized, search, locales)
         ? await resolveForProxy(`${normalized}${search}`, visitor)
         : null
     if (onward?.type === "redirect") {
@@ -149,22 +155,27 @@ export async function proxy(request: NextRequest): Promise<Response> {
     goneUnclean = true
   }
 
+  // A turned-on language's address (docs/24 §3 B-2): the Turkish folder route that draws it, or
+  // its 404; never resolved, never a redirect. The checks below look at that route
+  const localized = localeRouteOf(pathname, locales, (page) => resolvesAt(page, ""))
+  const routePath = localized?.page ?? pathname
+
   const nonce = newNonce()
   const csp = contentSecurityPolicy(nonce, env.NODE_ENV === "development", {
     frameOrigins: paymentFrameOrigins(env),
-    framedBySelf: isPaymentReturn(pathname),
+    framedBySelf: isPaymentReturn(routePath),
     // The theme editor frames its draft (adr/0049); no other page may be framed by the panel
-    framedBy: isPreviewPath(pathname) ? panelOrigins(env) : [],
+    framedBy: isPreviewPath(routePath) ? panelOrigins(env) : [],
     // The card provider's own pages: iyzico's a form may lead to, and PayTR's
     // framed form, whose "pay" posts to its own origin for the whole window
-    formOrigins: pathname.startsWith(pathTo("checkout"))
+    formOrigins: routePath.startsWith(pathTo("checkout"))
       ? [...paymentRedirectOrigins(env), ...paymentFrameOrigins(env)]
       : [],
     // The shop's measurement tags (docs/20): their hosts only while connected
     tags: { google: site.tracking.ga4 !== null, meta: site.tracking.meta !== null },
   })
   // The dark shop (adr/0053): pages, Server Actions and route handlers alike
-  const gate = await maintenanceGate(request, pathname, site, {
+  const gate = await maintenanceGate(request, routePath, site, {
     nonce,
     csp,
     production: env.NODE_ENV === "production",
@@ -175,30 +186,43 @@ export async function proxy(request: NextRequest): Promise<Response> {
   }
 
   const headers = new Headers(request.headers)
-  // Never the visitor's own: only a preview address sets the one, a removed or missing page the others
+  // Never the visitor's own: only a preview address sets the one, a removed or missing page the
+  // others, a turned-on language's address the language (the URL decides it, docs/24 K24)
   headers.delete(LAYOUT_PREVIEW_HEADER)
   headers.delete(GONE_HEADER)
   headers.delete(NOT_FOUND_HEADER)
-  const preview = LAYOUT_PREVIEW.exec(pathname)?.[1]
+  headers.delete(LOCALE_HEADER)
+  const preview = LAYOUT_PREVIEW.exec(routePath)?.[1]
   if (preview) {
     headers.set(LAYOUT_PREVIEW_HEADER, preview)
   }
+  if (localized) {
+    headers.set(LOCALE_HEADER, localized.locale)
+  }
   headers.set("x-nonce", nonce)
   headers.set("content-security-policy", csp)
-  headers.set(URL_HEADER, `${pathname}${search}`)
+  // The folder route's address: a prefixed page's language rides in `x-qt-locale`
+  headers.set(URL_HEADER, `${routePath}${search}`)
 
   if (goneUnclean) {
     return goneResponse(request.url, headers, csp)
   }
   // The backend's rate limit holds this visitor back (a fast crawler): 503, not the 500 a
   // page would fail with (`busy.ts`); asked again after a resolve that just met it
-  const limited = () => (isPageView && isCataloguePage(pathname) ? rateLimitedFor(visitor) : null)
+  const limited = () =>
+    isPageView && isCataloguePage(pathname, locales) ? rateLimitedFor(visitor) : null
   const waitBefore = limited()
   if (waitBefore !== null) {
     return rateLimitedResponse(waitBefore, request.method === "HEAD")
   }
+  // No page in that language here (a record before phase C): its 404, reported to no Turkish list
+  if (localized?.page === null) {
+    const missing = notFoundResponse(request.url, headers, csp)
+    missing.headers.set("x-robots-tag", "noindex")
+    return missing
+  }
   // The home page and the storefront's own lists only for an old platform's query (adr/0059)
-  if (isPageView && !isFallbackPage(pathname) && resolvesAt(pathname, search)) {
+  if (isPageView && !isFallbackPage(pathname) && resolvesAt(pathname, search, locales)) {
     const resolution = await resolveForProxy(`${pathname}${search}`, visitor)
     if (resolution?.type === "redirect") {
       return NextResponse.redirect(new URL(resolution.location, request.url), resolution.status)
@@ -221,7 +245,11 @@ export async function proxy(request: NextRequest): Promise<Response> {
     }
   }
 
-  const response = NextResponse.next({ request: { headers } })
+  const response = localized?.page
+    ? NextResponse.rewrite(new URL(`${localized.page}${search}`, request.url), {
+        request: { headers },
+      })
+    : NextResponse.next({ request: { headers } })
   response.headers.set("content-security-policy", csp)
   // The visit's first landing (F11.2): kept for its first cart, nothing of the person
   const landingName = env.NODE_ENV === "production" ? `__Host-${LANDING_COOKIE}` : LANDING_COOKIE
@@ -243,13 +271,15 @@ export async function proxy(request: NextRequest): Promise<Response> {
   }
   // A preview (a draft's signed link, the theme editor's draft) is nobody's search result
   // nor a page to follow links from, whatever its meta says (docs/13 §5)
-  if (!site.indexing || isPreviewPath(pathname)) {
+  if (!site.indexing || isPreviewPath(routePath)) {
     response.headers.set("x-robots-tag", "noindex, nofollow")
-  } else if (gate.bypassed) {
-    // The dark shop seen through a bypass link: nobody's search result, never stored
+  } else if (gate.bypassed || localized) {
+    // The dark shop seen through a bypass link: nobody's search result, never stored. A
+    // turned-on language's page, its content still Turkish: the site-wide noindex of phase B
+    // (docs/24 §3 B, K10) until B-5 gives it its own canonical and hreflang
     response.headers.set("x-robots-tag", "noindex")
   }
-  if (gate.bypassed || isPreviewPath(pathname)) {
+  if (gate.bypassed || isPreviewPath(routePath)) {
     response.headers.set("cache-control", "private, no-store")
   }
   return response
@@ -278,25 +308,3 @@ export const config = {
     { source: "/_next/:path*", has: [{ type: "header", key: "content-type" }] },
   ],
 } satisfies ProxyConfig
-
-/**
- * A file's name (`isFileName`): the file itself to GET and HEAD where one
- * lives (`isStaticFile`), else a bare 404, never the catch-all page (a
- * page carries the root layout's Server Actions, adr/0053 Ek 2026-11-15).
- * No other method is a file's: 405.
- */
-function fileResponse(pathname: string, method: string): Response {
-  if (method !== "GET" && method !== "HEAD") {
-    return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } })
-  }
-  if (isStaticFile(pathname)) {
-    return NextResponse.next()
-  }
-  return new Response(method === "HEAD" ? null : "Not Found", {
-    status: 404,
-    headers: {
-      "content-type": "text/plain; charset=utf-8",
-      "x-content-type-options": "nosniff",
-    },
-  })
-}

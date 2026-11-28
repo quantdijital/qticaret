@@ -3,6 +3,7 @@ import { addToCart } from "@/app/actions/cart"
 import { subscribeNewsletter } from "@/app/actions/newsletter"
 import { PopupPage } from "@/components/PopupPage"
 import { JsonLd } from "@/lib/seo/JsonLd"
+import { localeMetadata } from "@/lib/seo/locale-metadata"
 import { metadataOf } from "@/lib/seo/metadata"
 import { siteSeo } from "@/lib/store-api/requests"
 import { homeSections } from "@/lib/views/home"
@@ -11,7 +12,7 @@ import { shopWords } from "@/lib/views/theme-settings"
 import { theme } from "@/theme"
 
 export async function generateMetadata(): Promise<Metadata> {
-  return metadataOf((await siteSeo()).home)
+  return localeMetadata(metadataOf((await siteSeo()).home))
 }
 
 /** The home page as the shop laid it out in the theme editor (adr/0049), with its structured data. */

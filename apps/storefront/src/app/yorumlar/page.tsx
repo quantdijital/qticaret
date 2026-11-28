@@ -2,6 +2,7 @@ import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import type { StoreReviewPhoto, StoreReviewReply } from "@qticaret/types"
 import { t } from "@/lib/i18n"
+import { localeMetadata } from "@/lib/seo/locale-metadata"
 import { breadcrumbJsonLd } from "@/lib/seo/breadcrumbs"
 import { pageTitle } from "@/lib/seo/paging"
 import { JsonLd } from "@/lib/seo/JsonLd"
@@ -59,7 +60,7 @@ export async function generateMetadata({
   // A star filter narrows the page as a listing's filter does (docs/13 §7):
   // out of the index, its links followed, the whole list its canonical
   const filtered = starsOf(query) !== undefined
-  return {
+  return localeMetadata({
     title: {
       absolute: pageTitle(`${t("reviews.title")} | ${site.shop.name}`, page, site.shop.name, t),
     },
@@ -68,7 +69,7 @@ export async function generateMetadata({
       ? { canonical: `https://${site.canonical_host}${reviewsPath(filtered ? 1 : page)}` }
       : null,
     robots: !site.indexing ? "noindex,nofollow" : filtered ? "noindex,follow" : "index,follow",
-  }
+  })
 }
 
 /**

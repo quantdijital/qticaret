@@ -1,13 +1,41 @@
 import { DEFAULT_LOCALE } from "@qticaret/types/locale"
 
 /**
+ * The storefront's languages under a prefix (`/en`, docs/24 §3 B): the one
+ * list every language check derives from (the proxy's prefix, the route
+ * map's columns, the header rules' test). Adding a language (`de`) is this
+ * list, a column in `ROUTES` (the type below asks for it) and a messages
+ * file; no proxy code. Turkish, the default, is unprefixed and not here.
+ * Served only where the shop turned the language on (B-6); until then
+ * `/de/...` answers as any unknown address.
+ */
+export const PREFIXED_LOCALES = ["en"] as const
+export type PrefixedLocale = (typeof PREFIXED_LOCALES)[number]
+
+/**
+ * The languages an address can carry: the default and every prefixed one.
+ * Wider than `Locale` on purpose: `SUPPORTED_LOCALES` is what the platform
+ * serves, and a prefixed language is not served until the shop turns it on.
+ */
+export const ROUTE_LOCALES = [DEFAULT_LOCALE, ...PREFIXED_LOCALES] as const
+export type RouteLocale = (typeof ROUTE_LOCALES)[number]
+
+/** Today's language of every link: the default, until B-3 reads the request's. */
+export const ROUTE_DEFAULT_LOCALE: RouteLocale = DEFAULT_LOCALE
+
+/** Whether a value is one of the prefixed languages (a path's first segment, a setting's entry). */
+export const isPrefixedLocale = (value: string): value is PrefixedLocale =>
+  (PREFIXED_LOCALES as readonly string[]).includes(value)
+
+/**
  * The storefront's own pages, one address per language (docs/24 §3 B-1):
  * every link, redirect and path check of a system page takes its path from
  * here, never from a literal. Turkish is unprefixed and is today's URL,
  * unchanged; English sits under `/en` with English names (Shopify's where
  * there is one: `/cart`, `/checkout`, `/account/login`, `/policies/…`,
- * `/blog/…/tagged`). Nothing serves the English ones yet: the proxy learns
- * the prefix in B-2, and until the shop turns English on `/en/...` is a 404.
+ * `/blog/…/tagged`). The proxy serves a prefixed address by rewriting it to
+ * the Turkish page's folder (B-2), only where the shop turned that language
+ * on; until then `/en/...` is a 404.
  *
  * A `:name` segment is a parameter (`routeTo("order", locale, { id })`).
  * Records (products, categories, pages, posts) are not here: their addresses
@@ -78,19 +106,7 @@ export const ROUTES = {
   // A gift card's balance (adr/0025 Ek 2026-11-03)
   giftCard: { tr: "/hediye-karti", en: "/en/gift-card" },
   giftCardBalance: { tr: "/hediye-karti/bakiye", en: "/en/gift-card/balance" },
-} as const
-
-/**
- * The languages an address can carry. Wider than `Locale` on purpose:
- * `SUPPORTED_LOCALES` is what the platform serves, and English is not
- * served until the shop turns it on (B-6); only `DEFAULT_LOCALE` is passed
- * to `routeTo` today.
- */
-export const ROUTE_LOCALES = ["tr", "en"] as const
-export type RouteLocale = (typeof ROUTE_LOCALES)[number]
-
-/** Today's language of every link: the default, until B-3 reads the request's. */
-export const ROUTE_DEFAULT_LOCALE: RouteLocale = DEFAULT_LOCALE
+} as const satisfies Record<string, Record<RouteLocale, string>>
 
 export type RouteKey = keyof typeof ROUTES
 
