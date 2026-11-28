@@ -4,6 +4,7 @@ import type { Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
 import { CartSheet } from "./CartSheet"
 import { LABELLED } from "./header-words"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The catalog header's tools in its top row (`tools_place: row`, adr/0049
@@ -34,12 +35,12 @@ export function HeaderCatalogTools({
       aria-label={t("nav.account")}
       className={cn("flex shrink-0 items-center lg:gap-1", alone && "lg:ml-auto")}
     >
-      <a href="/hesap" aria-label={account} className={cn(LABELLED, "max-lg:hidden")}>
+      <a href={pathTo("account")} aria-label={account} className={cn(LABELLED, "max-lg:hidden")}>
         <UserRound className="size-6" aria-hidden="true" strokeWidth={1.75} />
         <span aria-hidden="true">{t("nav.account")}</span>
       </a>
       {/* Named as it reads (WCAG 2.5.3): a voice user says the word on screen */}
-      <a href="/hesap/favoriler" aria-label={t("nav.favorites")} className={LABELLED}>
+      <a href={pathTo("accountFavorites")} aria-label={t("nav.favorites")} className={LABELLED}>
         <Heart className="size-6" aria-hidden="true" strokeWidth={1.75} />
         <span aria-hidden="true" className="max-lg:hidden">
           {t("nav.favorites")}

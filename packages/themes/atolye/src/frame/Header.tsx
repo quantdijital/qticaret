@@ -17,6 +17,7 @@ import { Wordmark } from "./Wordmark"
 import { HeaderCatalog } from "./HeaderCatalog"
 import { HeaderInline } from "./HeaderInline"
 import { LABELLED, accountOf, searchOf } from "./header-words"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The header bar's variants this theme draws (`drawnVariant`). */
 export const HEADER_VARIANTS = ["standard", "centered", "catalog", "inline"] as const
@@ -140,14 +141,14 @@ export function Header({
       aria-label={t("nav.account")}
       className={cn("flex items-center lg:gap-1", centered ? "justify-self-end" : "lg:ml-auto")}
     >
-      <a href="/hesap" aria-label={account} className={cn(LABELLED, "max-lg:hidden")}>
+      <a href={pathTo("account")} aria-label={account} className={cn(LABELLED, "max-lg:hidden")}>
         <UserRound className="size-6" aria-hidden="true" strokeWidth={1.75} />
         <span aria-hidden="true" className="max-lg:hidden">
           {t("nav.account")}
         </span>
       </a>
       {/* Named as it reads (WCAG 2.5.3): a voice user says the word on screen */}
-      <a href="/hesap/favoriler" aria-label={t("nav.favorites")} className={LABELLED}>
+      <a href={pathTo("accountFavorites")} aria-label={t("nav.favorites")} className={LABELLED}>
         <Heart className="size-6" aria-hidden="true" strokeWidth={1.75} />
         <span aria-hidden="true" className="max-lg:hidden">
           {t("nav.favorites")}

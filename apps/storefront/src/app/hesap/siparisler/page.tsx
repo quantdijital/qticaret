@@ -6,12 +6,13 @@ import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
 import { accountView, customerOrders, startingCategories } from "@/lib/views/account"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.orders"))
 
 const PAGE_SIZE = 10
 const pagePath = (page: number) =>
-  page > 1 ? `/hesap/siparisler?sayfa=${String(page)}` : "/hesap/siparisler"
+  page > 1 ? `${pathTo("accountOrders")}?sayfa=${String(page)}` : pathTo("accountOrders")
 
 /** `/hesap/siparisler` (D8): every order of the customer, ten a page. */
 export default async function OrdersPage({
@@ -19,7 +20,10 @@ export default async function OrdersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [customer, query] = await Promise.all([requireCustomer("/hesap/siparisler"), searchParams])
+  const [customer, query] = await Promise.all([
+    requireCustomer(pathTo("accountOrders")),
+    searchParams,
+  ])
   const raw = typeof query["sayfa"] === "string" ? query["sayfa"] : "1"
   const page = /^[1-9]\d{0,3}$/.test(raw) ? Number(raw) : 1
   const { orders, count } = await customerOrders((page - 1) * PAGE_SIZE, PAGE_SIZE, t)

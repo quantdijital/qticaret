@@ -8,6 +8,7 @@ import { accountActions } from "@/lib/theme-actions"
 import { accountView } from "@/lib/views/account"
 import { addressSummaryOf } from "@/lib/views/checkout"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.addresses"))
 
@@ -16,7 +17,7 @@ export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.addr
  * more; the newest fills the next checkout.
  */
 export default async function AddressesPage() {
-  const customer = await requireCustomer("/hesap/adresler")
+  const customer = await requireCustomer(pathTo("accountAddresses"))
   const [addresses, provinces] = await Promise.all([customerAddresses(), provinceOptions()])
   return (
     <theme.AccountPage

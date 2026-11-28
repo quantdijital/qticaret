@@ -1,7 +1,8 @@
 import type { BlogTermLinkView, PaginationView, Translate } from "@qticaret/ui"
 import { pagedPath } from "@/lib/seo/paging"
+import { pathTo } from "@qticaret/ui/routes"
 
-export const BLOG_PATH = "/blog"
+export const BLOG_PATH = pathTo("blog")
 
 const PAGE = /^[1-9]\d{0,3}$/
 

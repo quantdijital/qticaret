@@ -16,6 +16,7 @@ import { billingOf } from "@/lib/views/account"
 import { hasBookingLines } from "@/lib/views/booking"
 import { checkoutView, stepOf } from "@/lib/views/checkout"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 // docs/13 §7: checkout pages are noindex,nofollow (backend `system_pages`)
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("checkout.title"))
@@ -46,7 +47,7 @@ export default async function CheckoutPage({
     currentCustomer(),
   ])
   if (!cart || cart.items.length === 0) {
-    redirect("/sepet")
+    redirect(pathTo("cart"))
   }
   const asked = typeof query["adim"] === "string" ? query["adim"] : undefined
   const failed = typeof query["hata"] === "string" ? query["hata"] : null
@@ -63,7 +64,7 @@ export default async function CheckoutPage({
   // A unit another order took since it was put in the cart: seen in the cart, before paying
   // (adr/0026 Ek 2026-11-06); the payment's start checks again
   if (short.length > 0) {
-    redirect(`/sepet?hata=${OUT_OF_STOCK}`)
+    redirect(`${pathTo("cart")}?hata=${OUT_OF_STOCK}`)
   }
   // A gift card waits for its recipient, and is never paid with a card or credit (adr/0025 Ek 2026-11-03)
   const unnamed = gifts.some((gift) => gift.recipient === null)

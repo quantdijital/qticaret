@@ -18,6 +18,7 @@ import { SearchToggle } from "./SearchToggle"
 import { Wordmark } from "./Wordmark"
 import { LABELLED, accountOf, allInOf, searchOf } from "./header-words"
 import { menuWords } from "./menu-words"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** An icon on the menu bar: its ground's colours (`header-catalog.css`), 44 px; hovered, the menus' look. */
 const ON_BAR = "gf-on-bar gf-icon-btn gf-tool text-text transition-colors duration-(--dur-micro)"
@@ -125,7 +126,7 @@ export function HeaderCatalog({
           contact={shop.contact}
           pictures={pictures}
           highlight={catalog.highlight}
-          account={{ label: account, path: "/hesap" }}
+          account={{ label: account, path: pathTo("account") }}
           words={{
             open: t("nav.open_menu"),
             title: t("nav.menu"),
@@ -172,7 +173,11 @@ export function HeaderCatalog({
           />
         ) : (
           <nav aria-label={t("nav.account")} className="flex items-center lg:hidden">
-            <a href="/hesap/favoriler" aria-label={t("nav.favorites")} className={LABELLED}>
+            <a
+              href={pathTo("accountFavorites")}
+              aria-label={t("nav.favorites")}
+              className={LABELLED}
+            >
               <Heart className="size-6" aria-hidden="true" strokeWidth={1.75} />
             </a>
             <CartSheet {...cart} buttonClass={LABELLED} />
@@ -221,10 +226,14 @@ export function HeaderCatalog({
                   shop.categories.length === 0 && barLinks.length > 0 && "ml-0"
                 )}
               >
-                <a href="/hesap" aria-label={account} className={ON_BAR}>
+                <a href={pathTo("account")} aria-label={account} className={ON_BAR}>
                   <UserRound className="size-6" aria-hidden="true" strokeWidth={1.75} />
                 </a>
-                <a href="/hesap/favoriler" aria-label={t("nav.favorites")} className={ON_BAR}>
+                <a
+                  href={pathTo("accountFavorites")}
+                  aria-label={t("nav.favorites")}
+                  className={ON_BAR}
+                >
                   <Heart className="size-6" aria-hidden="true" strokeWidth={1.75} />
                 </a>
                 <CartSheet

@@ -2,6 +2,7 @@
 
 import type { MouseEvent } from "react"
 import { COOKIE_PREFERENCES_EVENT, askFrame, isOwnClick } from "./events"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The footer's "Çerez tercihleri" (D9): opens the notice again where the
@@ -15,7 +16,7 @@ export function CookiePreferencesLink({ label, className }: { label: string; cla
     }
   }
   return (
-    <a href="/cerez-tercihleri" onClick={reopen} className={className}>
+    <a href={pathTo("cookiePreferences")} onClick={reopen} className={className}>
       {label}
     </a>
   )

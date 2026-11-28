@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { t } from "../i18n"
 import { escapeHtml } from "../security/html"
 import { retryAfterSeconds } from "./rules"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The dark shop's page (adr/0053): 503 with `Retry-After`, never stored,
@@ -76,7 +77,7 @@ export function maintenanceHtml(
     `<body><main><p class="shop">${shop}</p><h1>${escapeHtml(title)}</h1>` +
     words.map((line) => `<p>${escapeHtml(line)}</p>`).join("") +
     (when ? `<p class="when">${escapeHtml(when)}</p>` : "") +
-    (options.linkInvalid ? `<p><a href="/">${t("maintenance.home")}</a></p>` : "") +
+    (options.linkInvalid ? `<p><a href="${pathTo("home")}">${t("maintenance.home")}</a></p>` : "") +
     `</main></body></html>`
   )
 }

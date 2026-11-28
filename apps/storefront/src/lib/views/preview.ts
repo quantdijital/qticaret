@@ -1,4 +1,5 @@
 import { isStorefrontIndex, isSystemPath, normalizedPath } from "@/lib/seo/paths"
+import { pathTo } from "@qticaret/ui/routes"
 
 const BASE = "http://storefront.invalid"
 
@@ -59,16 +60,16 @@ export function previewPage(
   }
   url.hash = ""
   url.pathname = normalizedPath(url.pathname) ?? url.pathname
-  if (url.pathname === "/magaza") {
+  if (url.pathname === pathTo("shop")) {
     return { kind: "shop", url }
   }
-  if (url.pathname === "/blog") {
+  if (url.pathname === pathTo("blog")) {
     return { kind: "blog", url }
   }
-  if (system && url.pathname === "/sepet") {
+  if (system && url.pathname === pathTo("cart")) {
     return { kind: "cart", url }
   }
-  if (system && url.pathname === "/arama") {
+  if (system && url.pathname === pathTo("search")) {
     return { kind: "search", url }
   }
   if (url.pathname === "/" || isSystemPath(url.pathname) || isStorefrontIndex(url.pathname)) {

@@ -39,6 +39,7 @@ import { stripGalleryView } from "./strip-gallery"
 import { contactOf } from "./shop"
 import { noteInHand } from "./theme-settings"
 import { withHeadLines } from "./head-lines"
+import { pathTo } from "@qticaret/ui/routes"
 
 export type { ProductContext } from "./section-data"
 
@@ -147,7 +148,7 @@ async function sectionView(
             type: "reviews",
             title: section.title ?? t("home.reviews"),
             reviews,
-            more: { label: t("home.all_reviews"), path: "/yorumlar" },
+            more: { label: t("home.all_reviews"), path: pathTo("reviews") },
             // The newest customer photos beside them (adr/0046 Ek 2026-11-04)
             ...(photos.length > 0 ? { photos } : {}),
             // The shop's average, count and spread (adr/0046 Ek 2026-11-05)

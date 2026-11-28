@@ -7,6 +7,7 @@
  */
 
 import type { CheckoutResultPageView, Translate } from "@qticaret/ui"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** Seconds before each look; their sum is the whole wait (2 minutes). */
 export const WAIT_DELAYS = [2, 2, 3, 3, 4, 5, 6, 8, 10, 12, 15, 15, 15, 20] as const
@@ -38,12 +39,12 @@ export function nextWaitingPath(
   providerStatus: string | null
 ): string {
   if (outcome.state === "refund" || providerStatus === "refund") {
-    return "/odeme/durum?d=iade"
+    return `${pathTo("checkoutStatus")}?d=iade`
   }
   if (providerStatus === "review" || tries >= WAIT_DELAYS.length) {
-    return "/odeme/durum?d=gecikti"
+    return `${pathTo("checkoutStatus")}?d=gecikti`
   }
-  return `/odeme/durum?d=bekliyor&deneme=${String(tries + 1)}`
+  return `${pathTo("checkoutStatus")}?d=bekliyor&deneme=${String(tries + 1)}`
 }
 
 const STATES = {
@@ -69,21 +70,21 @@ export function resultViewOf(
     asked && Object.hasOwn(STATES, asked) ? STATES[asked as keyof typeof STATES] : "late"
   if (state === "pending") {
     const tries = Math.max(1, triesOf(deneme))
-    const retryPath = `/odeme/sonuc?deneme=${String(tries)}`
+    const retryPath = `${pathTo("checkoutReturn")}?deneme=${String(tries)}`
     return {
       view: { state, retryPath, backPath: "/" },
       refreshSeconds: waitDelay(tries - 1),
     }
   }
   if (state === "failed") {
-    return { view: { state, retryPath: null, backPath: "/odeme" }, refreshSeconds: null }
+    return { view: { state, retryPath: null, backPath: pathTo("checkout") }, refreshSeconds: null }
   }
   if (state === "refund") {
     return {
       view: {
         state,
         retryPath: null,
-        backPath: "/sepet",
+        backPath: pathTo("cart"),
         backLabel: t("checkout.result_to_cart"),
         help: { path: "/iletisim", label: t("checkout.result_contact") },
       },
@@ -94,9 +95,9 @@ export function resultViewOf(
     view: {
       state,
       retryPath: null,
-      backPath: "/siparis",
+      backPath: pathTo("orderLookup"),
       backLabel: t("checkout.result_lookup"),
-      help: { path: "/", label: t("not_found.home") },
+      help: { path: pathTo("home"), label: t("not_found.home") },
     },
     refreshSeconds: null,
   }

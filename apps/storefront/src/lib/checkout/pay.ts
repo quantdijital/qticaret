@@ -3,6 +3,7 @@ import { storefrontEnv } from "../env"
 import { isStoreApiError } from "../store-api/errors"
 import { storeCall, storeGet, storePost } from "../store-api/server"
 import type { PaymentOutcome } from "./waiting"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * Starting and finishing a payment (D7, adr/0026, adr/0029). The amount,
@@ -20,7 +21,10 @@ export interface PaymentSession {
 /** Where the provider sends the shopper back: two pages of ours. */
 export function returnUrls(): { success: string; failure: string } {
   const origin = storefrontEnv().STOREFRONT_ORIGIN
-  return { success: `${origin}/odeme/sonuc`, failure: `${origin}/odeme/sonuc/hata` }
+  return {
+    success: `${origin}${pathTo("checkoutReturn")}`,
+    failure: `${origin}${pathTo("checkoutReturnError")}`,
+  }
 }
 
 /** Nothing left to pay: the cart's gift cards cover it (F4.8); the backend's `credit`. */
@@ -149,4 +153,4 @@ export async function paymentOutcome(cartId: string): Promise<PaymentOutcome> {
 
 /** The order page's address, with its key. */
 export const orderPath = (id: string, token: string, fresh = false) =>
-  `/siparis/${encodeURIComponent(id)}?token=${encodeURIComponent(token)}${fresh ? "&yeni=1" : ""}`
+  `${pathTo("order", { id })}?token=${encodeURIComponent(token)}${fresh ? "&yeni=1" : ""}`

@@ -11,6 +11,7 @@ import { fieldOf, hasPicks, pickedLimit, selectionsOf } from "@/lib/addons/selec
 import { addAddonLine, productAddons, saveAddonLine } from "@/lib/cart/addons"
 import { addLine } from "@/lib/cart/cart"
 import { isStoreApiError } from "@/lib/store-api/errors"
+import { pathTo } from "@qticaret/ui/routes"
 
 const PRODUCT_ID = z.string().regex(/^prod_[0-9A-Za-z]{10,64}$/)
 
@@ -94,7 +95,7 @@ export async function saveLineAddons(form: FormData): Promise<void> {
     product_id: form.get("product_id"),
   })
   if (!parsed.success) {
-    redirect("/sepet?hata=cart.update_failed")
+    redirect(`${pathTo("cart")}?hata=cart.update_failed`)
   }
   let failed: string | null = null
   try {
@@ -114,5 +115,5 @@ export async function saveLineAddons(form: FormData): Promise<void> {
     failed = linkCartRefusal(error) ?? addonError(error, "cart.update_failed")
   }
   revalidatePath("/", "layout")
-  redirect(failed ? `/sepet?hata=${failed}` : "/sepet")
+  redirect(failed ? `${pathTo("cart")}?hata=${failed}` : pathTo("cart"))
 }

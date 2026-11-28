@@ -14,6 +14,7 @@ import { breadcrumbsOf } from "@/lib/views/product"
 import { currentTheme } from "@/lib/views/theme-settings"
 import { theme } from "@/theme"
 import type { Query } from "./shop"
+import { pathTo } from "@qticaret/ui/routes"
 
 type Entity = Extract<Resolution, { type: "entity" }>
 interface Posts {
@@ -52,15 +53,15 @@ async function blogList(
 export async function BlogIndexScreen({ query }: { query: Query }) {
   const [site, list, categories] = await Promise.all([
     siteSeo(),
-    blogList("/blog", query["sayfa"], (offset, limit) => blogPosts(offset, limit)),
+    blogList(pathTo("blog"), query["sayfa"], (offset, limit) => blogPosts(offset, limit)),
     blogTerms("category"),
   ])
   return (
     <>
       <JsonLd
         blocks={breadcrumbJsonLd(site.canonical_host, [
-          { name: t("home.label"), path: "/" },
-          { name: t("blog.title"), path: "/blog" },
+          { name: t("home.label"), path: pathTo("home") },
+          { name: t("blog.title"), path: pathTo("blog") },
         ])}
       />
       <theme.BlogIndexPage
@@ -68,11 +69,11 @@ export async function BlogIndexScreen({ query }: { query: Query }) {
         view={{
           title: t("blog.title"),
           breadcrumbs: [
-            { label: t("home.label"), path: "/" },
+            { label: t("home.label"), path: pathTo("home") },
             { label: t("blog.title"), path: null },
           ],
           ...list,
-          terms: blogTermBar(categories, "/blog", t),
+          terms: blogTermBar(categories, pathTo("blog"), t),
           activeTerm: null,
         }}
       />

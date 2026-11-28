@@ -1,5 +1,6 @@
 import type { CheckoutBlockedView } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * "Ödemeye geç": the link to the payment, or, while the cart cannot go
@@ -24,7 +25,7 @@ export function CheckoutLink({
 }) {
   if (!blocked) {
     return (
-      <a href="/odeme" className={cn("gf-btn", className)}>
+      <a href={pathTo("checkout")} className={cn("gf-btn", className)}>
         {label}
       </a>
     )

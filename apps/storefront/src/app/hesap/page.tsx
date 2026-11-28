@@ -5,6 +5,7 @@ import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
 import { accountView, customerOrders, startingCategories } from "@/lib/views/account"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.title"))
 
@@ -17,7 +18,7 @@ export default async function AccountHome({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [customer, query] = await Promise.all([requireCustomer("/hesap"), searchParams])
+  const [customer, query] = await Promise.all([requireCustomer(pathTo("account")), searchParams])
   const { orders } = await customerOrders(0, 3, t)
   const categories = orders.length === 0 ? await startingCategories() : []
   return (

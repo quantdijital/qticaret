@@ -1,4 +1,5 @@
 import type { ReviewFilterView, ReviewStars, ShopRatingView, Translate } from "@qticaret/ui"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The reviews page's star filter (adr/0037 Ek 2026-11-05): `?puan=5` shows
@@ -7,7 +8,7 @@ import type { ReviewFilterView, ReviewStars, ShopRatingView, Translate } from "@
  * shop-wide spread, so their counts never shrink to the page shown.
  */
 
-export const REVIEWS_PATH = "/yorumlar"
+export const REVIEWS_PATH = pathTo("reviews")
 
 type Query = Record<string, string | string[] | undefined>
 

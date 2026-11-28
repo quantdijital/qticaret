@@ -5,6 +5,7 @@ import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
 import { accountView, customerFavorites, startingCategories } from "@/lib/views/account"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.favorites"))
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.favo
  * with none yet, the shop's categories to start from.
  */
 export default async function FavoritesPage() {
-  const customer = await requireCustomer("/hesap/favoriler")
+  const customer = await requireCustomer(pathTo("accountFavorites"))
   const favorites = await customerFavorites()
   const categories = favorites.length === 0 ? await startingCategories() : []
   return (

@@ -49,6 +49,7 @@
     "./section-departures": "./src/store/section-departures.ts",
     "./section-pages": "./src/store/section-pages.ts",
     "./editor-bridge": "./src/editor-bridge.ts",
+    "./locale": "./src/locale.ts",
     "./panel-map": {
       "qt-compiled": "./dist/panel-map/index.js",
       "default": "./src/panel-map/index.ts"

@@ -11,6 +11,7 @@ import { LOCALE_ROOTS, isLocaleRoot, isReservedRootSegment } from "../paths"
 
 const STOREFRONT = join(__dirname, "../../../../../storefront/src")
 const APP = join(STOREFRONT, "app")
+const ROUTE_MAP = join(__dirname, "../../../../../../packages/ui/src/routes.ts")
 
 // A route folder holds a page or a route handler somewhere below it
 const isRoute = (folder: string): boolean =>
@@ -35,13 +36,28 @@ function rootSegments(folder: string): string[] {
   })
 }
 
-/** The string literals of an exported `const NAME = [...] as const` in the storefront's paths file. */
+/**
+ * The string literals of an exported `const NAME = [...] as const` in the
+ * storefront's paths file; a root taken from the route map (`rootOf("cart")`)
+ * is the map's, read by `routeMapRoots`.
+ */
 function listOf(source: string, name: string): string[] {
   const body = new RegExp(`export const ${name} = \\[([\\s\\S]*?)\\] as const`).exec(source)?.[1]
   if (body === undefined) {
     throw new Error(`${name} not found in the storefront's paths file`)
   }
-  return [...body.replace(/\/\/.*$/gm, "").matchAll(/"([^"]+)"/g)].map((match) => match[1] ?? "")
+  return [
+    ...body
+      .replace(/\/\/.*$/gm, "")
+      .replace(/\w+\("[^"]*"\)/g, "")
+      .matchAll(/"([^"]+)"/g),
+  ].map((match) => match[1] ?? "")
+}
+
+/** The Turkish root segment of every system page in the storefront's route map (docs/24 B-1). */
+function routeMapRoots(): string[] {
+  const source = readFileSync(ROUTE_MAP, "utf8")
+  return [...source.matchAll(/\btr: "\/([^"/]+)/g)].map((match) => match[1] ?? "")
 }
 
 describe("the storefront's own root segments", () => {
@@ -55,10 +71,11 @@ describe("the storefront's own root segments", () => {
     expect(isReservedRootSegment(segment)).toBe(true)
   })
 
-  it("reserves the storefront's system roots and index pages in the backend", () => {
+  it("reserves the storefront's system roots, index pages and route map in the backend", () => {
     const source = readFileSync(join(STOREFRONT, "lib/seo/paths.ts"), "utf8")
     const roots = listOf(source, "SYSTEM_ROOTS")
-    const indexes = listOf(source, "STOREFRONT_INDEXES").map((path) => path.split("/")[1] ?? "")
+    // The index pages and every other page root come from the route map
+    const indexes = routeMapRoots()
 
     expect(roots.length).toBeGreaterThan(0)
     expect(indexes.length).toBeGreaterThan(0)

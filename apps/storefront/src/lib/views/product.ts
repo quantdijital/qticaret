@@ -19,6 +19,7 @@ import { isShipped } from "./product-shipping"
 import { productVideos } from "./product-videos"
 import { specGroupsOf, specsOf } from "./specs"
 import { paragraphsOf, pathOf } from "./text"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** A price in kuruş, for the add-ons' running total only (adr/0052); null without one. */
 const kurusOf = (amount: number | null | undefined): number | null =>
@@ -117,12 +118,12 @@ export function breadcrumbsOf(
   const crumbs = seo?.breadcrumbs ?? []
   if (crumbs.length === 0) {
     return [
-      { label: home, path: "/" },
+      { label: home, path: pathTo("home") },
       { label: current, path: null },
     ]
   }
   return [
-    { label: home, path: "/" },
+    { label: home, path: pathTo("home") },
     ...crumbs.map((crumb, index) => ({
       label: crumb.name,
       path: index === crumbs.length - 1 ? null : pathOf(crumb.url),

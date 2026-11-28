@@ -4,6 +4,7 @@ import { Container } from "../parts/Container"
 import { WhatsAppGlyph } from "../parts/WhatsAppGlyph"
 import { SmallPrint } from "./SmallPrint"
 import { Wordmark } from "./Wordmark"
+import { pathTo } from "@qticaret/ui/routes"
 
 const ROUND =
   "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-button text-sm font-semibold no-underline"
@@ -64,7 +65,7 @@ export function CheckoutHeader({ shop, t }: { shop: ShopView; t: Translate }) {
         </p>
         <Help shop={shop} t={t} />
         <a
-          href="/sepet"
+          href={pathTo("cart")}
           className={`${ROUND} max-sm:-mr-2 max-sm:hover:bg-paper-2 sm:transition-colors sm:duration-(--dur-micro) sm:hover:text-text-2`}
         >
           <ShoppingBag className="size-6 sm:hidden" aria-hidden="true" strokeWidth={1.75} />

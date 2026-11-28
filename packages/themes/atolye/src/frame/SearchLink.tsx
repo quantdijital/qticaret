@@ -2,6 +2,7 @@
 
 import type { MouseEvent, ReactNode } from "react"
 import { OPEN_SEARCH_EVENT, askFrame, isOwnClick } from "./events"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** A phone's search field, in the dropping search (`SearchDrop`). */
 export const PHONE_SEARCH = "arama-dar"
@@ -34,7 +35,7 @@ export function SearchLink({
   }
   return (
     <a
-      href="/arama"
+      href={pathTo("search")}
       onClick={focus}
       aria-current={current ? "page" : undefined}
       className={className}

@@ -17,6 +17,7 @@ import {
 } from "./booking-picks"
 import type { BookingWords } from "./booking-words"
 import { Counts as CountFields, Departures } from "./BookingParts"
+import { pathTo } from "@qticaret/ui/routes"
 
 const FORM = "rezervasyon-formu"
 
@@ -177,7 +178,7 @@ export function Booking({
             <span className="flex flex-wrap items-center gap-x-2 font-semibold text-ok">
               <Check className="size-4" aria-hidden="true" strokeWidth={2.5} />
               {words.added}
-              <a href="/sepet" className="gf-link min-h-0 text-text">
+              <a href={pathTo("cart")} className="gf-link min-h-0 text-text">
                 {words.goToCart}
               </a>
             </span>

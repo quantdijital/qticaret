@@ -6,6 +6,7 @@ import type { PostsSectionView, Translate } from "@qticaret/ui"
 import { blogPosts } from "@/lib/store-api/blog"
 import { layoutLink } from "./layout"
 import { postCards } from "./posts"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The shop's newest posts as a theme draws them, up to the section's count;
@@ -21,7 +22,7 @@ export async function postsView(
   if (entries.length === 0) {
     return null
   }
-  const all = { label: t("home.all_posts"), path: "/blog" }
+  const all = { label: t("home.all_posts"), path: pathTo("blog") }
   const view: PostsSectionView = {
     id: section.id,
     type: "posts",

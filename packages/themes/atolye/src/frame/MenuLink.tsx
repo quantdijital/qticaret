@@ -2,6 +2,7 @@
 
 import type { MouseEvent, ReactNode } from "react"
 import { OPEN_MENU_EVENT, askFrame, isOwnClick } from "./events"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The bottom bar's "Kategoriler": opens the menu sheet where the visitor
@@ -23,7 +24,7 @@ export function MenuLink({
   }
   return (
     <a
-      href="/kategoriler"
+      href={pathTo("categories")}
       onClick={open}
       aria-current={current ? "page" : undefined}
       className={className}

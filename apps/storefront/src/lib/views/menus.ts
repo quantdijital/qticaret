@@ -9,19 +9,20 @@ import type {
 } from "@qticaret/ui"
 import { categoryCard } from "./card-extras"
 import { isLegalKind, legalPath } from "./legal"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The storefront's own pages a menu names (adr/0049): their addresses are the storefront's. */
 const SYSTEM_PATHS: Readonly<Record<string, string>> = {
   home: "/",
-  shop: "/magaza",
-  blog: "/blog",
-  reviews: "/yorumlar",
-  cart: "/sepet",
-  account: "/hesap",
-  order_lookup: "/siparis",
-  categories: "/kategoriler",
-  brands: "/markalar",
-  sale: "/kampanyalar",
+  shop: pathTo("shop"),
+  blog: pathTo("blog"),
+  reviews: pathTo("reviews"),
+  cart: pathTo("cart"),
+  account: pathTo("account"),
+  order_lookup: pathTo("orderLookup"),
+  categories: pathTo("categories"),
+  brands: pathTo("brands"),
+  sale: pathTo("sale"),
 }
 
 /**

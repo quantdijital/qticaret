@@ -1,31 +1,44 @@
+import { ROUTES } from "@qticaret/ui/routes"
+import type { RouteKey } from "@qticaret/ui/routes"
 import { ACCENT_FONT_FILES, FONT_FILES } from "../../app/fonts"
+
+type RootOf<P extends string> = P extends `/${infer Root}/${string}`
+  ? Root
+  : P extends `/${infer Root}`
+    ? Root
+    : never
+
+/** A route's Turkish root segment (`cart` → `sepet`), from the route map (`@qticaret/ui/routes`). */
+const rootOf = <K extends RouteKey>(key: K) =>
+  ROUTES[key].tr.split("/")[1] as RootOf<(typeof ROUTES)[K]["tr"]>
 
 /**
  * The storefront's own pages (backend `lib/seo/paths.ts`): they never go
  * through resolve, and their addresses carry ids and tokens whose case
- * matters, so URL normalisation leaves their case alone.
+ * matters, so URL normalisation leaves their case alone. The pages' roots
+ * come from the route map; a literal here is a root with no page of its own.
  */
 export const SYSTEM_ROOTS = [
-  "sepet",
-  "odeme",
-  "hesap",
+  rootOf("cart"),
+  rootOf("checkout"),
+  rootOf("account"),
   "giris",
   "kayit",
   "cikis",
-  "arama",
-  "siparis",
-  "yasal",
-  "onizleme",
+  rootOf("search"),
+  rootOf("orderLookup"),
+  rootOf("legal"),
+  rootOf("preview"),
   // A message's token links (adr/0038 Ek 2026-11-02) and the cookie choices (D9)
-  "abonelik",
-  "stok-bildirimi",
-  "cerez-tercihleri",
+  rootOf("subscription"),
+  rootOf("stockAlert"),
+  rootOf("cookiePreferences"),
   // The maintenance bypass link's page (adr/0053)
-  "bakim",
+  rootOf("maintenance"),
   // A gift card's balance (adr/0025 Ek 2026-11-03): the backend must reserve it too
-  "hediye-karti",
+  rootOf("giftCard"),
   // A payment link's page, `/ode/<token>` (adr/0051): its token's case matters
-  "ode",
+  rootOf("pay"),
   // The storefront's own route handlers (`/api/yenile`, the live search's `/api/search/suggest`):
   // never a record (the backend reserves `api`), never a 404 to report
   "api",
@@ -49,12 +62,12 @@ export const LOCALE_ROOTS = ["en"] as const
  * seo object), so it is no index of ours.
  */
 export const STOREFRONT_INDEXES = [
-  "/blog",
-  "/magaza",
-  "/yorumlar",
+  ROUTES.blog.tr,
+  ROUTES.shop.tr,
+  ROUTES.reviews.tr,
   // Every category, every brand (docs/20 "sayfalar")
-  "/kategoriler",
-  "/markalar",
+  ROUTES.categories.tr,
+  ROUTES.brands.tr,
 ] as const
 
 /**
@@ -63,7 +76,10 @@ export const STOREFRONT_INDEXES = [
  * `etiket` as its handle; the archives under them
  * (`/blog/kategori/{handle}`) go through resolve.
  */
-export const BLOG_ARCHIVE_PREFIXES = { category: "/blog/kategori", tag: "/blog/etiket" } as const
+export const BLOG_ARCHIVE_PREFIXES = {
+  category: ROUTES.blogCategory.tr,
+  tag: ROUTES.blogTag.tr,
+} as const
 
 /**
  * Names a file would have here: the app's metadata files (Next's names),
@@ -129,7 +145,7 @@ export function isSystemPath(pathname: string): boolean {
  * a token link or a route handler (a payment's return must always land).
  */
 export const isCataloguePage = (pathname: string): boolean =>
-  !isSystemPath(pathname) || pathname === "/arama"
+  !isSystemPath(pathname) || pathname === ROUTES.search.tr
 
 /**
  * The query addresses an old platform answered at the home page and on

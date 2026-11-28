@@ -7,6 +7,7 @@ import { CartLine } from "./CartLine"
 import { CartSummary } from "./CartSummary"
 import { PayLink } from "./PayLink"
 import { Upsell } from "./Upsell"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** A note over the lines: an error in the error's colour, anything else plain. */
 function Note({ text, error = false }: { text: string; error?: boolean }) {
@@ -58,7 +59,7 @@ function EmptyCart({ view, t, actions }: Omit<Page, "note">) {
             <ShoppingBag className="size-6" aria-hidden="true" strokeWidth={1.75} />
           </span>
           <p className="flex-1 text-lg font-semibold">{t("cart.empty")}</p>
-          <a href="/" className="gf-btn">
+          <a href={pathTo("home")} className="gf-btn">
             {t("cart.continue")}
           </a>
         </div>
@@ -147,7 +148,7 @@ export function CartPage({
                 <CartLine key={line.id} line={line} t={t} actions={actions} locked={locked} />
               ))}
             </ul>
-            <a href="/" className="gf-link self-start text-sm">
+            <a href={pathTo("home")} className="gf-link self-start text-sm">
               {t("cart.continue")}
             </a>
           </div>

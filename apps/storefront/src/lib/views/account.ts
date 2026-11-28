@@ -13,14 +13,15 @@ import { storeGet } from "@/lib/store-api/server"
 import { DATE, said } from "./account-shared"
 import { displayPhone } from "./frame"
 import { MARKETING_TEXT_VERSION } from "./checkout"
+import { pathTo } from "@qticaret/ui/routes"
 
 export { customerFavorites, startingCategories } from "./account-favorites"
 export { customerOrders } from "./account-orders"
 
 export const AUTH_LINKS = {
-  login: "/hesap/giris",
-  register: "/hesap/kayit",
-  forgot: "/hesap/sifre-sifirla",
+  login: pathTo("accountLogin"),
+  register: pathTo("accountRegister"),
+  forgot: pathTo("accountRecover"),
 }
 
 export function authView(
@@ -55,11 +56,11 @@ export async function membershipTerms(): Promise<ContractView | null> {
 }
 
 const SECTIONS: { section: AccountSection; path: string; key: string }[] = [
-  { section: "overview", path: "/hesap", key: "account.overview" },
-  { section: "orders", path: "/hesap/siparisler", key: "account.orders" },
-  { section: "favorites", path: "/hesap/favoriler", key: "account.favorites" },
-  { section: "addresses", path: "/hesap/adresler", key: "account.addresses" },
-  { section: "profile", path: "/hesap/bilgiler", key: "account.details" },
+  { section: "overview", path: pathTo("account"), key: "account.overview" },
+  { section: "orders", path: pathTo("accountOrders"), key: "account.orders" },
+  { section: "favorites", path: pathTo("accountFavorites"), key: "account.favorites" },
+  { section: "addresses", path: pathTo("accountAddresses"), key: "account.addresses" },
+  { section: "profile", path: pathTo("accountProfile"), key: "account.details" },
 ]
 
 interface ConsentAnswer {
