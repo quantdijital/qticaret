@@ -54,12 +54,11 @@ export async function readRedirects(container: MedusaContainer, query: AdminGetR
   )
   const exact = rows.filter((rule) => rule.match === "exact").map((rule) => rule.source)
   const held = exact.length
-    ? await container
-        .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
-        .listUrlEntries(
-          { locale: CATALOG_LOCALE, path: exact, status: "active" },
-          { select: ["path"] }
-        )
+    ? await container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE).listUrlEntries(
+        // A redirect rule has no language yet: it answers in the default one (resolve.ts)
+        { locale: CATALOG_LOCALE, path: exact, status: "active" },
+        { select: ["path"] }
+      )
     : []
   const shadowed = new Set(held.map((entry) => entry.path))
   return {

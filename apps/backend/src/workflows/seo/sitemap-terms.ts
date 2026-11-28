@@ -20,7 +20,10 @@ interface TermRow {
  * paths, unless marked noindex or canonical elsewhere. An empty archive is
  * noindex, so it stays out.
  */
-export async function termSitemapPaths(container: MedusaContainer): Promise<string[]> {
+export async function termSitemapPaths(
+  container: MedusaContainer,
+  locale: string = CATALOG_LOCALE
+): Promise<string[]> {
   const live = await postCounts(container, null, { live: true })
   const ids = [...live.keys()]
   const found: string[] = []
@@ -41,7 +44,7 @@ export async function termSitemapPaths(container: MedusaContainer): Promise<stri
     }
     const paths = await registry.listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: [...new Set(rows.map((row) => termEntityType(row.kind)))],
         entity_id: rows.map((row) => row.id),
         status: "active",
@@ -59,7 +62,10 @@ export async function termSitemapPaths(container: MedusaContainer): Promise<stri
  * noindex or canonical elsewhere. A page with none is noindex, so it
  * stays out.
  */
-export async function authorSitemapPaths(container: MedusaContainer): Promise<string[]> {
+export async function authorSitemapPaths(
+  container: MedusaContainer,
+  locale: string = CATALOG_LOCALE
+): Promise<string[]> {
   const ids = [...(await authorPostCounts(container, null, { live: true })).keys()]
   const found: string[] = []
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
@@ -79,7 +85,7 @@ export async function authorSitemapPaths(container: MedusaContainer): Promise<st
     }
     const paths = await registry.listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES.post_author,
         entity_id: rows.map((row) => row.id),
         status: "active",

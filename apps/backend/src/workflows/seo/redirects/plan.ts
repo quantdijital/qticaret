@@ -140,6 +140,7 @@ export async function checkAgainstShop(
   const redirects = container.resolve<SeoRedirectsModuleService>(SEO_REDIRECTS_MODULE)
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   if (fields.match === "exact") {
+    // A redirect rule has no language yet: it answers in the default one (resolve.ts)
     const entry = await registry.resolvePath({ locale: CATALOG_LOCALE, path: fields.source })
     if (entry?.status === "active" && (await ownerState(container, entry)).kind === "live") {
       throw new ValidationError("seo.redirect_source_live", { field: "source" })

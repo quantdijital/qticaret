@@ -56,12 +56,16 @@ async function owners(container: MedusaContainer, list: UrlOwner[]): Promise<Map
  * visitors still arrive (docs/13 §2.1): whose they were and what they
  * answer now. Releasing one makes it free for another record.
  */
-export async function readOldPaths(container: MedusaContainer, query: AdminGetOldPathsType) {
+export async function readOldPaths(
+  container: MedusaContainer,
+  query: AdminGetOldPathsType,
+  locale: string = CATALOG_LOCALE
+) {
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const search = query.q?.toLowerCase()
   const [entries, count] = await registry.listAndCountUrlEntries(
     {
-      locale: CATALOG_LOCALE,
+      locale,
       status: "reserved",
       ...(search ? { path: { $ilike: containsPattern(search) } } : {}),
     },
@@ -73,7 +77,7 @@ export async function readOldPaths(container: MedusaContainer, query: AdminGetOl
       const { resolution } = await followPath(
         container,
         { path: entry.path, query: new URLSearchParams() },
-        { countHits: false }
+        { countHits: false, locale }
       )
       const owner = names.get(`${entry.entity_type}:${entry.entity_id}`)
       return {

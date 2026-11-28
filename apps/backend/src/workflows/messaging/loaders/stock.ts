@@ -25,7 +25,8 @@ interface VariantRow {
 export async function loadStockAlert(
   container: Container,
   alertId: string,
-  extra: Readonly<Record<string, string>>
+  extra: Readonly<Record<string, string>>,
+  locale: string = CATALOG_LOCALE
 ): Promise<Loaded<StockAlertVars> | null> {
   const alerts = container.resolve<BackInStockModuleService>(BACK_IN_STOCK_MODULE)
   const [alert] = await alerts.listStockAlerts({ id: alertId }, { take: 1 })
@@ -46,7 +47,7 @@ export async function loadStockAlert(
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES.product,
         entity_id: variant.product.id,
         status: "active",

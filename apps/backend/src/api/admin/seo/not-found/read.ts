@@ -1,4 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { CATALOG_LOCALE } from "../../../../lib/seo/locales"
 import { containsPattern } from "../../../../lib/security"
 import { SEO_REDIRECTS_MODULE } from "../../../../modules/seo-redirects"
 import type SeoRedirectsModuleService from "../../../../modules/seo-redirects/service"
@@ -14,7 +15,9 @@ const ORDERS = {
 /**
  * The 404 log (docs/13 §4): paths visitors asked for and did not find,
  * most asked first. A path a rule or a page answers now says where it
- * goes; the others get likely targets for a one-click 301.
+ * goes; the others get likely targets for a one-click 301. Each path is
+ * followed in the language it was asked in; a rule has no language yet
+ * (the default's), so only the default language's paths get targets.
  */
 export async function readNotFound(container: MedusaContainer, query: AdminGetNotFoundType) {
   const service = container.resolve<SeoRedirectsModuleService>(SEO_REDIRECTS_MODULE)
@@ -28,11 +31,12 @@ export async function readNotFound(container: MedusaContainer, query: AdminGetNo
       const { resolution } = await followPath(
         container,
         { path: row.path, query: new URLSearchParams() },
-        { countHits: false }
+        { countHits: false, locale: row.locale }
       )
-      const open = resolution.type === "not_found"
+      const open = resolution.type === "not_found" && row.locale === CATALOG_LOCALE
       return {
         id: row.id,
+        locale: row.locale,
         path: row.path,
         hits: row.hits,
         first_seen_at: row.first_seen_at,

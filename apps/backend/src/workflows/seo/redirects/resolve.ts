@@ -16,7 +16,7 @@ import type { ResolvedPath } from "../../../modules/url-registry/service"
 import type { SeoPayload } from "../../../lib/seo/resolve"
 import { SALE_PATH } from "../../../lib/seo/url-patterns"
 import { SALE_LISTING } from "../../pricing/sale-products"
-import { CATALOG_LOCALE } from "../../catalog/entity-paths"
+import { CATALOG_LOCALE, isStorefrontLocale } from "../../../lib/seo/locales"
 import { pageWithQuery, redirectThroughListing } from "../listing-resolution"
 import type { ListingView } from "../listing-resolution"
 import { legacyResolution } from "./legacy"
@@ -60,17 +60,22 @@ const withQuery = (path: string, request: RequestPath): string => {
   return query ? `${encodePath(path)}?${query}` : encodePath(path)
 }
 
-/** An old path of a record: its current path, its successor's, or gone (docs/13 §2.4). */
+/**
+ * An old path of a record: its current path, its successor's, or gone
+ * (docs/13 §2.4). Both in the language the old path was found in: a slug
+ * changed in English moves within English (docs/24 §7 K11).
+ */
 async function ownerAnswer(
   container: MedusaContainer,
   entry: ResolvedPath,
   state: OwnerState,
-  request: RequestPath
+  request: RequestPath,
+  locale: string
 ): Promise<Answer> {
   const path =
     state.kind === "live"
-      ? await activePathOf(container, entry)
-      : await successorPath(container, state.successorId)
+      ? await activePathOf(container, entry, locale)
+      : await successorPath(container, state.successorId, locale)
   if (path !== null && path !== request.path) {
     return { type: "redirect", status: 301, location: withQuery(path, request) }
   }
@@ -81,18 +86,33 @@ async function ownerAnswer(
  * One hop (adr/0017): the sale page (`/kampanyalar`), a live record's own
  * path, then the rules (exact, longest prefix, patterns), then the URL
  * registry's old paths. A live page always wins, so no rule can hide it.
+ *
+ * Everything is read in `locale` (docs/24 §3 B-4). The sale page, the
+ * redirect rules and an old platform's addresses have no language yet:
+ * they are the default language's, so another language never follows a
+ * Turkish rule to a Turkish page; there only its own registry answers.
  */
-async function answer(container: MedusaContainer, request: RequestPath): Promise<Answer> {
+async function answer(
+  container: MedusaContainer,
+  request: RequestPath,
+  locale: string
+): Promise<Answer> {
+  const isDefault = locale === CATALOG_LOCALE
   // The sale page is the storefront's own (a reserved path), always there
-  if (request.path === SALE_PATH) {
+  if (isDefault && request.path === SALE_PATH) {
     return { type: "entity", entity_type: SALE_LISTING, entity_id: SALE_LISTING }
   }
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const redirects = container.resolve<SeoRedirectsModuleService>(SEO_REDIRECTS_MODULE)
-  const entry = await registry.resolvePath({ locale: CATALOG_LOCALE, path: request.path })
+  const entry = await registry.resolvePath({ locale, path: request.path })
   const state = entry ? await ownerState(container, entry) : null
   if (entry?.status === "active" && state?.kind === "live") {
     return { type: "entity", entity_type: entry.entity_type, entity_id: entry.entity_id }
+  }
+  if (!isDefault) {
+    return entry && state
+      ? ownerAnswer(container, entry, state, request, locale)
+      : { type: "not_found" }
   }
   const [candidates, patterns] = await Promise.all([
     redirects.candidatesFor(request.path),
@@ -115,10 +135,15 @@ async function answer(container: MedusaContainer, request: RequestPath): Promise
           ruleId: match.rule.id,
         }
   }
-  return entry && state ? ownerAnswer(container, entry, state, request) : { type: "not_found" }
+  return entry && state
+    ? ownerAnswer(container, entry, state, request, locale)
+    : { type: "not_found" }
 }
 
-/** Where a path leads, its hits uncounted: what an old address's rule asks (adr/0059). */
+/**
+ * Where a path leads, its hits uncounted: what an old address's rule asks
+ * (adr/0059). An old platform's addresses are the default language's.
+ */
 const followed =
   (container: MedusaContainer): Follow =>
   async (request, { legacy = true } = {}) =>
@@ -137,12 +162,18 @@ export interface Followed {
  * with one redirect: permanent only when every hop is. A loop (a rule set
  * changed under another) answers not found and is logged. A path nothing
  * here holds may still be an old platform's own address (adr/0059): its
- * rule answers last, unless `legacy` is false.
+ * rule answers last, unless `legacy` is false. `locale` is the language
+ * the path is a page of (a checked storefront language, `?locale=`);
+ * every hop stays in it.
  */
 export async function followPath(
   container: MedusaContainer,
   request: RequestPath,
-  { countHits = true, legacy = true }: { countHits?: boolean; legacy?: boolean } = {}
+  {
+    countHits = true,
+    legacy = true,
+    locale = CATALOG_LOCALE,
+  }: { countHits?: boolean; legacy?: boolean; locale?: string } = {}
 ): Promise<Followed> {
   const redirects = container.resolve<SeoRedirectsModuleService>(SEO_REDIRECTS_MODULE)
   const path = request.path
@@ -159,7 +190,7 @@ export async function followPath(
   let current = request
   let redirect: { status: RedirectCode; location: string } | null = null
   for (let hop = 0; hop < MAX_HOPS; hop += 1) {
-    const next = await answer(container, current)
+    const next = await answer(container, current, locale)
     if ("ruleId" in next && next.ruleId) {
       ruleIds.push(next.ruleId)
     }
@@ -171,7 +202,10 @@ export async function followPath(
         if (next.type === "entity") {
           return done({ ...next, path })
         }
-        const old = legacy ? await legacyResolution(container, request, followed(container)) : null
+        const old =
+          legacy && locale === CATALOG_LOCALE
+            ? await legacyResolution(container, request, followed(container))
+            : null
         return done(old ? { ...old, path } : { type: "not_found", path })
       }
       return done({ type: "redirect", path, ...redirect })
@@ -203,19 +237,28 @@ interface CachedAnswer {
  * Resolves a storefront path as the storefront sent it (`/eski?utm_source=x`),
  * a live page with its `seo` object. With `cache`, answers are kept per
  * process until anything they depend on changes (at most 30 seconds); a
- * cached redirect still counts its rules' hits.
+ * cached redirect still counts its rules' hits. `locale` must be one of
+ * the storefront's languages (`storefrontLocaleOf`): it keys the cache, so
+ * an unchecked value would open entries nobody asks for again.
  */
 export async function resolveStorefrontPath(
   container: MedusaContainer,
   raw: string,
-  { countHits = true, cache = false }: { countHits?: boolean; cache?: boolean } = {}
+  {
+    countHits = true,
+    cache = false,
+    locale = CATALOG_LOCALE,
+  }: { countHits?: boolean; cache?: boolean; locale?: string } = {}
 ): Promise<Resolution> {
+  if (!isStorefrontLocale(locale)) {
+    return { type: "not_found", path: null }
+  }
   const request = parseRequestPath(raw)
   if (request === null) {
     return { type: "not_found", path: null }
   }
   const redirects = container.resolve<SeoRedirectsModuleService>(SEO_REDIRECTS_MODULE)
-  const slot = cache ? await redirects.resolutionSlot(resolutionKey(request)) : null
+  const slot = cache ? await redirects.resolutionSlot(resolutionKey(request, locale)) : null
   const kept = slot?.value as CachedAnswer | undefined
   if (kept) {
     if (countHits) {
@@ -225,12 +268,12 @@ export async function resolveStorefrontPath(
     }
     return kept.resolution
   }
-  const { resolution, ruleIds } = await followPath(container, request, { countHits })
+  const { resolution, ruleIds } = await followPath(container, request, { countHits, locale })
   const answered =
     resolution.type === "entity"
-      ? await pageWithQuery(container, resolution, request)
+      ? await pageWithQuery(container, resolution, request, locale)
       : resolution.type === "redirect"
-        ? await redirectThroughListing(container, resolution)
+        ? await redirectThroughListing(container, resolution, locale)
         : resolution
   slot?.keep({ resolution: answered, ruleIds } satisfies CachedAnswer)
   return answered

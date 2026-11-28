@@ -102,16 +102,17 @@ export async function chooseHandles(
  * in the URL registry (a deleted product's path kept for its 410, a page
  * by the same name in the flat style): claiming one would be refused.
  */
-async function heldHandles(container: Container, handles: readonly string[]): Promise<string[]> {
+async function heldHandles(
+  container: Container,
+  handles: readonly string[],
+  locale: string = CATALOG_LOCALE
+): Promise<string[]> {
   const byPath = new Map(
     handles.flatMap((handle) => URL_STYLES.map((style) => [productPath(handle, style), handle]))
   )
   const held = await container
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
-    .listUrlEntries(
-      { locale: CATALOG_LOCALE, path: [...byPath.keys()] },
-      { select: ["path"], take: null }
-    )
+    .listUrlEntries({ locale, path: [...byPath.keys()] }, { select: ["path"], take: null })
   return held.flatMap((entry) => byPath.get(entry.path) ?? [])
 }
 

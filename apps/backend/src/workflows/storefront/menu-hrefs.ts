@@ -48,7 +48,8 @@ const normalized = (path: string): string => {
  */
 export async function linkFromHref(
   container: Container,
-  { label, href }: { label: string | null; href: string }
+  { label, href }: { label: string | null; href: string },
+  locale: string = CATALOG_LOCALE
 ): Promise<MenuLinkInput> {
   const url = href.trim()
   const own = label ?? url.slice(0, MENU_LIMITS.label)
@@ -63,7 +64,7 @@ export async function linkFromHref(
   const [entry] = await container
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
-      { locale: CATALOG_LOCALE, path, status: "active" },
+      { locale, path, status: "active" },
       { select: ["entity_type", "entity_id"], take: 1 }
     )
   const kind = entry ? KIND_OF_TYPE[entry.entity_type] : undefined

@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { notificationText } from "../../lib/notifications/messages"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import { SEO_REDIRECTS_MODULE } from "../../modules/seo-redirects"
@@ -41,7 +42,8 @@ export async function watchNotFound(container: Container, now: Date = new Date()
   const seen = await container
     .resolve<SeoRedirectsModuleService>(SEO_REDIRECTS_MODULE)
     .listSeoNotFounds(
-      { last_seen_at: { $gt: since } },
+      // The old site's addresses are the default language's; `/en` is ours
+      { locale: CATALOG_LOCALE, last_seen_at: { $gt: since } },
       { select: ["path", "hits"], take: MAX_PATHS, order: { hits: "DESC" } }
     )
   let known = 0

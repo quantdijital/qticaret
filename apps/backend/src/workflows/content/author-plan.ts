@@ -55,7 +55,8 @@ const MAX_SUFFIX = 50
 export async function isAuthorHandleFree(
   container: MedusaContainer,
   handle: string,
-  id: string | null
+  id: string | null,
+  locale: string = CATALOG_LOCALE
 ): Promise<boolean> {
   const [authors, paths] = await Promise.all([
     container
@@ -64,7 +65,7 @@ export async function isAuthorHandleFree(
     container
       .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
       .listUrlEntries(
-        { locale: CATALOG_LOCALE, path: postAuthorPath(handle) },
+        { locale, path: postAuthorPath(handle) },
         { select: ["entity_type", "entity_id"] }
       ),
   ])

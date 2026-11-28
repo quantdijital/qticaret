@@ -63,7 +63,8 @@ async function isHandleFree(
   container: MedusaContainer,
   kind: ContentKind,
   handle: string,
-  id: string | null
+  id: string | null,
+  locale: string = CATALOG_LOCALE
 ): Promise<boolean> {
   const path = kind === "post" ? postPath(handle) : pagePath(handle)
   if (isReservedPath(path)) {
@@ -75,7 +76,7 @@ async function isHandleFree(
       .listContentEntries({ kind, handle }, { select: ["id"] }),
     container
       .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
-      .listUrlEntries({ locale: CATALOG_LOCALE, path }, { select: ["entity_type", "entity_id"] }),
+      .listUrlEntries({ locale, path }, { select: ["entity_type", "entity_id"] }),
   ])
   return (
     entries.every((entry) => entry.id === id) &&
