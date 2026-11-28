@@ -36,7 +36,8 @@
     "lock:presets": "pnpm --filter storefront lock:presets",
     "preset:previews": "pnpm --filter storefront preset:previews",
     "style:capture": "pnpm --filter storefront style:capture",
-    "style:diff": "pnpm --filter storefront style:diff"
+    "style:diff": "pnpm --filter storefront style:diff",
+    "seo:smoke": "pnpm --filter storefront seo:smoke"
   },
   "prettier": "@qticaret/config/prettier",
   "devDependencies": {
