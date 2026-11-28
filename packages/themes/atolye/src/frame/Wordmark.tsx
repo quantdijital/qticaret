@@ -1,6 +1,7 @@
 import { ResponsiveImage } from "@qticaret/ui"
 import type { ImageView } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The shop's mark at the header's start: its logo file when it has one,
@@ -31,7 +32,7 @@ export function Wordmark({
   const height = cn("h-9 w-auto", large ? "lg:h-16" : "lg:h-10")
   return (
     <a
-      href="/"
+      href={pathTo("home")}
       aria-label={logo ? name : undefined}
       className={cn("gf-wordmark flex min-h-11 min-w-0 items-center rounded-inner", className)}
     >

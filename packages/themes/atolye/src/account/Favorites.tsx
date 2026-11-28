@@ -3,6 +3,7 @@ import { ResponsiveImage } from "@qticaret/ui"
 import type { AccountActions, AccountPageView, Translate } from "@qticaret/ui"
 import { ProductCard } from "../parts/ProductCard"
 import { StartAisles } from "./StartAisles"
+import { pathTo } from "@qticaret/ui/routes"
 
 type Favorite = AccountPageView["favorites"][number]
 
@@ -57,7 +58,7 @@ export function Favorites({
             <span className="text-lg font-semibold">{t("account.no_favorites")}</span>
             <span className="text-md text-text-2">{t("account.no_favorites_text")}</span>
           </p>
-          <a href="/" className="gf-btn">
+          <a href={pathTo("home")} className="gf-btn">
             {t("account.start_shopping")}
           </a>
         </div>

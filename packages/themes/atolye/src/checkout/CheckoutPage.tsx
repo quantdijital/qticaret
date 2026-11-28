@@ -12,6 +12,7 @@ import { FoldedSummary, Summary } from "./Summary"
 import { SummaryCode } from "./SummaryCode"
 import { TravelersForm } from "./TravelersForm"
 import { travelerWords } from "./traveler-words"
+import { pathTo } from "@qticaret/ui/routes"
 
 const ORDER: CheckoutStep[] = ["address", "shipping", "payment"]
 
@@ -226,8 +227,12 @@ export function CheckoutPage({
                     errors,
                     fallback: t("checkout.failed"),
                     fixes: [
-                      { errors: CART_FIX_ERRORS, label: t("checkout.fix_in_cart"), path: "/sepet" },
-                      { errors: LINK_ERRORS, label: t("not_found.home"), path: "/" },
+                      {
+                        errors: CART_FIX_ERRORS,
+                        label: t("checkout.fix_in_cart"),
+                        path: pathTo("cart"),
+                      },
+                      { errors: LINK_ERRORS, label: t("not_found.home"), path: pathTo("home") },
                     ],
                   }}
                 />

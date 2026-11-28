@@ -1,6 +1,7 @@
 import { ArrowUp, Plus } from "lucide-react"
 import type { LinkView, ShopView, Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
+import { pathTo } from "@qticaret/ui/routes"
 import { CookiePreferencesLink } from "./CookiePreferencesLink"
 
 const PHONE_LINK = "flex min-h-11 items-center text-sm text-text-2 no-underline hover:text-text"
@@ -9,7 +10,7 @@ const WIDE_LINK =
 
 /** Legal titles too long for a footer row, shown by their usual short name (the full title stays the link's `title`). */
 const SHORT: Readonly<Record<string, string>> = {
-  "/yasal/kvkk-aydinlatma-metni": "footer.legal_short_privacy",
+  [pathTo("legalPage", { slug: "kvkk-aydinlatma-metni" })]: "footer.legal_short_privacy",
 }
 
 /** A legal text's link as a footer row shows it: its short name, the full title its `title`. */

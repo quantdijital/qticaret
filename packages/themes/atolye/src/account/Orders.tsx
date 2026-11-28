@@ -2,6 +2,7 @@ import { ChevronRight, Package, ShoppingBag } from "lucide-react"
 import { ResponsiveImage } from "@qticaret/ui"
 import type { AccountOrderView, ImageView, OrderStepView, Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * Where an order stands in words: a transfer still waiting says so, else
@@ -128,7 +129,7 @@ export function NoOrders({ t }: { t: Translate }) {
         <p className="text-title font-extrabold">{t("account.no_orders")}</p>
         <p className="max-w-[44ch] text-md text-text-2">{t("account.no_orders_text")}</p>
       </div>
-      <a href="/" className="gf-btn">
+      <a href={pathTo("home")} className="gf-btn">
         {t("account.start_shopping")}
       </a>
     </div>

@@ -2,6 +2,7 @@ import { UserRound } from "lucide-react"
 import { fieldMark, sectionMark } from "@qticaret/ui"
 import type { HeaderCatalogView, LinkView } from "@qticaret/ui"
 import { Container } from "../parts/Container"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The note at the strip's start: small and quiet, one line (an ellipsis when long). */
 const NOTE = "mr-auto min-w-0 truncate pr-3 text-text"
@@ -78,7 +79,7 @@ export function HeaderCatalogStrip({
         )}
         {account !== null && (
           <a
-            href="/hesap"
+            href={pathTo("account")}
             className={
               // With a note it already stands at the end, right after the links
               note

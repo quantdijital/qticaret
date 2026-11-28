@@ -131,6 +131,15 @@ export function routeTo<K extends RouteKey>(
   })
 }
 
+/**
+ * A system page's address in today's language (`ROUTE_DEFAULT_LOCALE`):
+ * what every theme and the storefront link with until B-3 hands them the
+ * request's language, so that change has one place to start from.
+ */
+export function pathTo<K extends RouteKey>(key: K, ...params: RouteParamsArg<K>): string {
+  return routeTo(key, ROUTE_DEFAULT_LOCALE, ...params)
+}
+
 /** What a path is: the route, its language and its parameters (decoded). */
 export interface RouteMatch {
   key: RouteKey
