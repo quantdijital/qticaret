@@ -39,7 +39,8 @@ import { stripGalleryView } from "./strip-gallery"
 import { contactOf } from "./shop"
 import { noteInHand } from "./theme-settings"
 import { withHeadLines } from "./head-lines"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 export type { ProductContext } from "./section-data"
 
@@ -148,7 +149,7 @@ async function sectionView(
             type: "reviews",
             title: section.title ?? t("home.reviews"),
             reviews,
-            more: { label: t("home.all_reviews"), path: pathTo("reviews") },
+            more: { label: t("home.all_reviews"), path: routeTo("reviews", localeOf(t)) },
             // The newest customer photos beside them (adr/0046 Ek 2026-11-04)
             ...(photos.length > 0 ? { photos } : {}),
             // The shop's average, count and spread (adr/0046 Ek 2026-11-05)
@@ -199,7 +200,7 @@ async function sectionView(
           t(consentWordsKey(consentStyleOf(section)), {
             shop: identity.company_title ?? site.shop.name,
           }),
-        privacyPath: notice ? legalPath("privacy_notice") : null,
+        privacyPath: notice ? legalPath("privacy_notice", localeOf(t)) : null,
         ...newsletterLookOf(section, t, "page"),
       }
     }

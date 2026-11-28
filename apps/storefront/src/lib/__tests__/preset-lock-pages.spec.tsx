@@ -71,7 +71,7 @@ async function productHtml(): Promise<string> {
  * not wait for: it is called here with the props the screen gave it.
  */
 async function listingHtml(): Promise<string> {
-  const screen = ListingScreen({
+  const screen = await ListingScreen({
     page: entity(PAGE_CATEGORY_PATH, "product_category", PAGE_CATEGORY),
     url: new URL(`${ORIGIN}${PAGE_CATEGORY_PATH}`),
   })

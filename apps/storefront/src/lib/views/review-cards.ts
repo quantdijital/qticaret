@@ -7,6 +7,7 @@ import { storeGet } from "@/lib/store-api/server"
 import { reviewPhotos } from "./card-extras"
 import { productImages } from "./image"
 import { productsInOrder } from "./section-data"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The shop's newest reviews as the home page's section shows them
@@ -15,12 +16,12 @@ import { productsInOrder } from "./section-data"
  * `product_image`, adr/0077 §10 Ek).
  */
 
-const DATE = new Intl.DateTimeFormat("tr-TR", {
+const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 interface ReviewsAnswer {
   reviews: {
@@ -88,7 +89,7 @@ export async function reviewViews(
       title: review.title,
       body: review.body,
       author,
-      date: DATE.format(new Date(review.created_at)),
+      date: dateFormat(localeOf(t), DATE).format(new Date(review.created_at)),
       verified: review.verified_purchase,
       photos: reviewPhotos(review.photos, author, t),
       product: path ? { label: review.product_title, path, ...(image ? { image } : {}) } : null,

@@ -1,5 +1,5 @@
 import { subscribeNewsletter } from "@/app/actions/newsletter"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import type { ProductPreview } from "@/lib/store-api/product-preview"
 import { storefrontSettings } from "@/lib/store-api/requests"
 import { themeActions } from "@/lib/theme-actions"
@@ -22,6 +22,7 @@ export async function ProductPreviewScreen({
   preview: ProductPreview
   variant: string | null
 }) {
+  const t = await requestT()
   const [{ storefront }, layout] = await Promise.all([storefrontSettings(), currentLayout()])
   const shared = sharedSettingsOf(layout, storefront)
   const view = productPreviewView({

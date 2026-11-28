@@ -6,6 +6,7 @@ import type {
   SocialLinkView,
   Translate,
 } from "@qticaret/ui"
+import { dateFormat, localeOf, numberFormat } from "@qticaret/ui/lib/locale"
 
 /**
  * The content pages' extras in words (adr/0046 Ek 2026-11-05, içerik
@@ -13,12 +14,12 @@ import type {
  * card families' installment rates. Pure: the screen fetches, these shape.
  */
 
-const DATE = new Intl.DateTimeFormat("tr-TR", {
+const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 /**
  * A post's date, reading time and author, as its page says them: the
@@ -38,7 +39,9 @@ export function postMeta(
   const written = entry.author_name?.trim() ?? ""
   const name = chosen !== "" ? chosen : written !== "" ? written : null
   return {
-    date: entry.published_at ? DATE.format(new Date(entry.published_at)) : null,
+    date: entry.published_at
+      ? dateFormat(localeOf(t), DATE).format(new Date(entry.published_at))
+      : null,
     dateTime: entry.published_at,
     reading: t("blog.reading", { minutes: entry.reading_minutes }),
     author: name,
@@ -134,10 +137,10 @@ const FAMILIES: Record<string, string> = {
 
 export const familyName = (family: string): string => FAMILIES[family.toLowerCase()] ?? family
 
-const PERCENT = new Intl.NumberFormat("tr-TR", {
+const PERCENT: Intl.NumberFormatOptions = {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
-})
+}
 
 /**
  * The card families' installment rates from the provider's table: the
@@ -157,7 +160,7 @@ export function installmentRates(
         rate:
           option.rate <= 0
             ? t("content.rate_free")
-            : t("content.rate", { rate: PERCENT.format(option.rate) }),
+            : t("content.rate", { rate: numberFormat(localeOf(t), PERCENT).format(option.rate) }),
       }))
     return options.length > 0 ? [{ family: familyName(family.family), options }] : []
   })

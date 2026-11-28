@@ -2,7 +2,8 @@ import { Fragment } from "react"
 import type { LinkView, ListingPageView, SearchHelpView, Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
 import { TileGrid, TileRail } from "./CategoryTiles"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** "Bunu mu demek istediniz: çakı, bıçak": each phrase its own search. */
 export function DidYouMean({ suggestions, t }: { suggestions: LinkView[]; t: Translate }) {
@@ -118,11 +119,11 @@ export function Empty({ view, t }: { view: ListingPageView; t: Translate }) {
         <p className="max-w-[48ch] text-title font-extrabold tracking-[-0.015em]">{words}</p>
         {help && <DidYouMean suggestions={help.suggestions} t={t} />}
         <p className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <a href={pathTo("shop")} className="gf-btn">
+          <a href={routeTo("shop", localeOf(t))} className="gf-btn">
             {t("listing.browse_all")}
           </a>
           {popular.length === 0 && (
-            <a href={pathTo("categories")} className="gf-link">
+            <a href={routeTo("categories", localeOf(t))} className="gf-link">
               {t("search.suggest.browse")}
             </a>
           )}

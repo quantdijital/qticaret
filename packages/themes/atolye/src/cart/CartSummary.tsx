@@ -6,6 +6,7 @@ import { promotionWords } from "./code-words"
 import { CodeForm } from "./CodeForm"
 import { HoldCountdown } from "./HoldCountdown"
 import { PayLink } from "./PayLink"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 const GIFT_CARD_ERRORS = ["cart.gift_card_invalid", "errors.too_many_requests"]
 
@@ -116,6 +117,7 @@ export function CartSummary({
         {view.tax && <p className="text-sm text-text-2">{view.tax.note}</p>}
         <div className="flex flex-col gap-3 max-lg:hidden">
           <PayLink
+            locale={localeOf(t)}
             id="odeme-engeli"
             label={t("cart.checkout")}
             blocked={view.checkoutBlocked}

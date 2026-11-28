@@ -1,13 +1,14 @@
 import type { ImageView, LinkView, PostCardView, Translate } from "@qticaret/ui"
 import type { StoreContentSummary, StoreContentTerm } from "@qticaret/types"
 import { imageView } from "./image"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
-const DATE = new Intl.DateTimeFormat("tr-TR", {
+const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 type Cover = Pick<
   StoreContentSummary,
@@ -36,7 +37,9 @@ export function postCards(entries: StoreContentSummary[], t: Translate): PostCar
     path: entry.path,
     excerpt: entry.excerpt,
     image: coverOf(entry),
-    date: entry.published_at ? DATE.format(new Date(entry.published_at)) : null,
+    date: entry.published_at
+      ? dateFormat(localeOf(t), DATE).format(new Date(entry.published_at))
+      : null,
     dateTime: entry.published_at,
     reading: t("blog.reading", { minutes: entry.reading_minutes }),
     category: entry.category ? termLink(entry.category) : null,

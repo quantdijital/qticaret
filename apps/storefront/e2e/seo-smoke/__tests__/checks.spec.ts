@@ -88,6 +88,38 @@ describe("the smoke run's reading of a page", () => {
   })
 })
 
+describe("the smoke run's English shell check (K22)", () => {
+  /** An `/en/cart` page: its frame in the words given, the shop's Turkish name and menu kept. */
+  const cartPage = (words: { title: string; heading: string; skip: string }) =>
+    [
+      `<!DOCTYPE html><html lang="en"><head><meta charSet="utf-8"/>`,
+      `<title>${words.title} | Demo Mağaza</title><meta property="og:locale" content="en_US"/>`,
+      `</head><body><a href="#main">${words.skip}</a><nav><a href="/kategori/bicak">Bıçaklar</a></nav>`,
+      `<main><h1>${words.heading}</h1></main></body></html>`,
+    ].join("")
+  const row = { path: "/en/cart", status: 200 }
+
+  it("passes an English cart whose shop content alone is Turkish", () => {
+    const english = cartPage({ title: "Your cart", heading: "Your cart", skip: "Skip to content" })
+    const results = checkRow(row, [answer("bot", english)], BASE, null)
+    expect(results.lang.verdict).toBe("ok")
+    expect(results.shell.verdict).toBe("ok")
+  })
+
+  it("fails an English cart that still shows the Turkish shell", () => {
+    const turkish = cartPage({ title: "Sepetim", heading: "Sepetim", skip: "İçeriğe geç" })
+    const results = checkRow(row, [answer("bot", turkish)], BASE, null)
+    expect(results.shell.verdict).toBe("FAIL")
+    expect(results.shell.detail).toContain("Sepetim")
+    expect(results.shell.detail).toContain("İçeriğe geç")
+  })
+
+  it("has nothing to check on a Turkish page", () => {
+    const results = checkRow({ path: "/sepet", status: 200 }, [answer("bot", html())], BASE, null)
+    expect(results.shell.verdict).toBe("-")
+  })
+})
+
 describe("the smoke run's checks", () => {
   const row = { path: "/urun/keten", status: 200 }
   const good = html({ canonical: "https://magaza.example/urun/keten", jsonLd: [PRODUCT_LD] })

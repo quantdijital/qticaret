@@ -1,10 +1,11 @@
 import type { Metadata } from "next"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { localeMetadata } from "@/lib/seo/locale-metadata"
 import { siteSeo } from "@/lib/store-api/requests"
 import { CATEGORIES_PATH, CategoriesScreen } from "@/screens/indexes"
 
 export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
   const site = await siteSeo()
   return localeMetadata({
     title: { absolute: `${t("categories.title")} | ${site.shop.name}` },

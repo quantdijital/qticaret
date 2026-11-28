@@ -1,7 +1,8 @@
 import type { Resolution } from "@qticaret/types"
 import { subscribeNewsletter } from "@/app/actions/newsletter"
 import { themeActions } from "@/lib/theme-actions"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
+import { visitorPath } from "@/lib/i18n/visitor-path"
 import { productEvents } from "@/lib/analytics/payloads"
 import { TrackEvents } from "@/lib/analytics/TrackEvents"
 import { visitorAmounts } from "@/lib/analytics/tags"
@@ -42,7 +43,8 @@ import { productMainOf } from "@/lib/views/main-sections"
 import { programTabOf } from "@/lib/views/program"
 import { sectionViews, showsOwnCategory } from "@/lib/views/sections"
 import { theme } from "@/theme"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 type Entity = Extract<Resolution, { type: "entity" }>
 
@@ -53,6 +55,7 @@ type Entity = Extract<Resolution, { type: "entity" }>
  * place of the storefront's fixed "similar products".
  */
 export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
+  const t = await requestT()
   // The description's and short description's documents as the backend renders them (adr/0055)
   // The shop's own "similar products" for it (S3): in place of its category's when it chose some
   const [product, layout, texts, upsellIds] = await Promise.all([
@@ -112,7 +115,8 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
     // A call-me request's consent links the privacy notice (adr/0076 Ek 2026-11-23)
     requests ? legalDocument("privacy_notice") : Promise.resolve(null),
   ])
-  const here = `${url.pathname}${url.search}`
+  // Back here after signing in, in the visitor's language (the URL is the Turkish folder's)
+  const here = visitorPath(`${url.pathname}${url.search}`, localeOf(t))
   // The badges and colour names are the design's (adr/0049 Ek 2026-11-06): a preview shows its draft's
   const shared = sharedSettingsOf(layout, storefront)
   // What the shopper pays, an automatic promotion included (adr/0023 Ek 2026-11-05).
@@ -154,7 +158,11 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
     ...(product.product_extension?.booking_mode === "departure"
       ? {
           booking: booking
-            ? bookingViewOf(booking, t, privacyNotice ? legalPath("privacy_notice") : null)
+            ? bookingViewOf(
+                booking,
+                t,
+                privacyNotice ? legalPath("privacy_notice", localeOf(t)) : null
+              )
             : EMPTY_BOOKING,
         }
       : {}),
@@ -180,11 +188,11 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
       carriers: shopMarks(marks?.carriers, t),
       shippingPath: storefront.shipping_info_path ?? null,
       returnPolicy: returnPolicy
-        ? { label: returnPolicy.title, path: legalPath("return_policy") }
+        ? { label: returnPolicy.title, path: legalPath("return_policy", localeOf(t)) }
         : null,
       t,
     }),
-    loginPath: `${pathTo("accountLogin")}?sonra=${encodeURIComponent(here)}`,
+    loginPath: `${routeTo("accountLogin", localeOf(t))}?sonra=${encodeURIComponent(here)}`,
     whatsappHref: whatsapp
       ? `${whatsappHref(whatsapp)}?text=${encodeURIComponent(
           t("product.whatsapp_text", {

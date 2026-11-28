@@ -172,6 +172,16 @@ describe("blockedPageOf: the paying and the account pages by their address", () 
     expect(blockedPageOf("/odemeler-hakkinda")).toBeNull()
     expect(blockedPageOf("/kategoriler")).toBeNull()
   })
+
+  it("knows them in every language: the browser sees the prefixed address", () => {
+    expect(blockedPageOf("/en/cart")).toBe("cart")
+    expect(blockedPageOf("/en/checkout")).toBe("checkout")
+    expect(blockedPageOf("/en/pay/abc123")).toBe("payment")
+    expect(blockedPageOf("/en/account/orders")).toBe("account")
+    expect(blockedPageOf("/en/orders/order_1")).toBe("account")
+    expect(blockedPageOf("/en")).toBeNull()
+    expect(blockedPageOf("/en/carts")).toBeNull()
+  })
 })
 
 describe("scrolledPast", () => {

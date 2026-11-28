@@ -11,7 +11,8 @@ import { fieldOf, hasPicks, pickedLimit, selectionsOf } from "@/lib/addons/selec
 import { addAddonLine, productAddons, saveAddonLine } from "@/lib/cart/addons"
 import { addLine } from "@/lib/cart/cart"
 import { isStoreApiError } from "@/lib/store-api/errors"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 const PRODUCT_ID = z.string().regex(/^prod_[0-9A-Za-z]{10,64}$/)
 
@@ -90,12 +91,13 @@ const SaveLine = z.object({
  * to the cart with its message key in the address.
  */
 export async function saveLineAddons(form: FormData): Promise<void> {
+  const locale = await requestLocale()
   const parsed = SaveLine.safeParse({
     line_id: form.get("line_id"),
     product_id: form.get("product_id"),
   })
   if (!parsed.success) {
-    redirect(`${pathTo("cart")}?hata=cart.update_failed`)
+    redirect(`${routeTo("cart", locale)}?hata=cart.update_failed`)
   }
   let failed: string | null = null
   try {
@@ -115,5 +117,5 @@ export async function saveLineAddons(form: FormData): Promise<void> {
     failed = linkCartRefusal(error) ?? addonError(error, "cart.update_failed")
   }
   revalidatePath("/", "layout")
-  redirect(failed ? `${pathTo("cart")}?hata=${failed}` : pathTo("cart"))
+  redirect(failed ? `${routeTo("cart", locale)}?hata=${failed}` : routeTo("cart", locale))
 }

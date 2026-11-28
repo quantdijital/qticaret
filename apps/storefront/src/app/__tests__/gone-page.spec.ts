@@ -6,7 +6,7 @@ const state = vi.hoisted(() => ({ headers: new Headers() }))
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(state.headers) }))
 vi.mock("@/lib/views/category-tiles", () => ({ waysOn: () => Promise.resolve([]) }))
 
-const { default: Gone, metadata } = await import("../%5Fkaldirildi/page")
+const { default: Gone, generateMetadata } = await import("../%5Fkaldirildi/page")
 
 /** `/_kaldirildi` (adr/0046 Ek 2026-11-05): the theme's removed page, reached only through the proxy. */
 describe("the removed page", () => {
@@ -20,7 +20,7 @@ describe("the removed page", () => {
     expect(html).toContain("410")
     expect(html).toContain("Bu sayfa kaldırıldı")
     expect(html).toContain('href="/"')
-    expect(metadata.robots).toBe("noindex")
+    expect((await generateMetadata()).robots).toBe("noindex")
   })
 
   it("is no page by its own address", async () => {

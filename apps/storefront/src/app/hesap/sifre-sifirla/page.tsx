@@ -1,11 +1,14 @@
 import type { Metadata } from "next"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { authActions } from "@/lib/theme-actions"
 import { authView } from "@/lib/views/account"
 import { theme } from "@/theme"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.forgot_title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.forgot_title"))
+}
 
 /** `/hesap/sifre-sifirla` (D8): a reset link by e-mail; the answer never tells whether the address has an account. */
 export default async function ForgotPage({
@@ -13,6 +16,7 @@ export default async function ForgotPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await requestT()
   const query = await searchParams
   return (
     <theme.AuthPage

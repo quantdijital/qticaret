@@ -1,3 +1,4 @@
+import type { RouteLocale } from "@qticaret/ui/routes"
 import type { BookingHoldView, CheckoutBlockedView } from "@qticaret/ui"
 import { CheckoutLink } from "./CheckoutLink"
 import { HeldCheckoutLink } from "./HeldCheckoutLink"
@@ -21,6 +22,7 @@ export function PayLink({
   label: string
   className: string
   reasonClassName?: string
+  locale: RouteLocale
 }) {
   if (hold && !blocked) {
     return <HeldCheckoutLink {...link} hold={hold} reason={expired} />
