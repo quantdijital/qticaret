@@ -1230,6 +1230,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "seo.path_active":
     "Bu adres bir kayıt tarafından kullanılıyor; yalnızca eski adresler serbest bırakılabilir.",
   "seo.path_invalid": "Adres yalnızca küçük harf, rakam ve tireden oluşan bölümler içerebilir.",
+  "seo.path_locale_root":
+    "Adres bir dil kökü (/en) ile başlayamaz; bu kök vitrinin dil sürümlerine ayrılmış.",
   "seo.path_not_owned": "Bu adres başka bir kayda ait.",
   "seo.path_reserved": "Bu adres mağazanın kendi sayfalarına ayrılmış.",
   "seo.path_taken": "Bu adres başka bir kayıt tarafından kullanılıyor.",
@@ -1259,6 +1261,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "seo.redirect_status_invalid": "Durum kodu 301, 302, 307 ya da 410 olmalı.",
   "seo.redirect_target_gone": "Hedef sayfa kaldırılmış (410); başka bir hedef seçin.",
   "seo.redirect_target_invalid": "Hedef bu sitede bir yol olmalı, örn. /urun/keten-gomlek.",
+  "seo.redirect_target_locale_root":
+    "Hedef bir dil kökü (/en) altında olamaz; o dilde henüz sayfa yok.",
   "seo.redirect_target_placeholder": "Hedefteki yer tutucular kaynakta da olmalı.",
   "seo.redirect_target_required": "Hedef adresi girin.",
   "seo.redirect_unknown": "Yönlendirme bulunamadı.",

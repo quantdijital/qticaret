@@ -72,32 +72,57 @@ export const RESERVED_PATHS: ReadonlySet<string> = new Set([
  */
 export const RESERVED_ROOT_PREFIXES: readonly string[] = ["sitemap", "robots"]
 
+/**
+ * The storefront's language roots (docs/24 §3 "0", §5 row 1): Turkish has
+ * no prefix, another language lives under its code (`/en/...`), and a
+ * second market of it under `<code>-<market>` (`/en-eu/...`). A language
+ * is one more line here; it is reserved before it is switched on, so no
+ * record holds its root when its pages arrive.
+ *
+ * Not every ISO 639-1 code: Turkish slugs are short words that are also
+ * language codes (`su`, `et`, `ay`, `ev`); reserving them all would take
+ * real addresses from shops for languages they never sell in.
+ */
+export const LOCALE_ROOTS: readonly string[] = ["en"]
+
+const LOCALE_MARKET_ROOT = new RegExp(`^(?:${LOCALE_ROOTS.join("|")})-[a-z]{2}$`)
+
+/** Whether `segment` (`en`, `en-eu`) is a storefront language root. */
+export const isLocaleRoot = (segment: string): boolean =>
+  LOCALE_ROOTS.includes(segment) || LOCALE_MARKET_ROOT.test(segment)
+
+/** Whether `path` (`/en`, `/en/x`, `/en-eu/x`) lies under a language root, at any depth. */
+export const startsInLocaleRoot = (path: string): boolean => isLocaleRoot(path.split("/")[1] ?? "")
+
+/**
+ * Whether a root segment is one the storefront keeps: a reserved word, a
+ * crawler file's name (`sitemap…`) or a language root.
+ */
+export function isReservedRootSegment(segment: string): boolean {
+  return (
+    RESERVED_ROOT_SEGMENTS.has(segment) ||
+    RESERVED_ROOT_PREFIXES.some((prefix) => segment.startsWith(prefix)) ||
+    isLocaleRoot(segment)
+  )
+}
+
 /** Whether `path` (`/arama`) is a path the storefront keeps for itself. */
 export function isReservedPath(path: string): boolean {
   if (RESERVED_PATHS.has(path)) {
     return true
   }
   const segments = path.split("/").slice(1)
-  const first = segments[0] ?? ""
-  return (
-    segments.length === 1 &&
-    (RESERVED_ROOT_SEGMENTS.has(first) ||
-      RESERVED_ROOT_PREFIXES.some((prefix) => first.startsWith(prefix)))
-  )
+  return segments.length === 1 && isReservedRootSegment(segments[0] ?? "")
 }
 
 /**
  * Whether `path` starts in a root segment the storefront keeps
- * (`/sepet/x`, `/yasal/x`): its own routes answer there whatever the
- * registry holds. A nested category path (adr/0017 Ek 2026-11-23) may not,
- * at any depth; the prefixed styles' paths are what the prefixes are for.
+ * (`/sepet/x`, `/yasal/x`, `/en/x`): its own routes answer there whatever
+ * the registry holds. A nested category path (adr/0017 Ek 2026-11-23) may
+ * not, at any depth; the prefixed styles' paths are what the prefixes are for.
  */
 export function startsInReservedRoot(path: string): boolean {
-  const first = path.split("/")[1] ?? ""
-  return (
-    RESERVED_ROOT_SEGMENTS.has(first) ||
-    RESERVED_ROOT_PREFIXES.some((prefix) => first.startsWith(prefix))
-  )
+  return isReservedRootSegment(path.split("/")[1] ?? "")
 }
 
 /**

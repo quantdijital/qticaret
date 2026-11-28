@@ -96,6 +96,7 @@ import { requestContext } from "./http/request-id"
 import { rejectAmbiguousPath } from "./http/request-path"
 import { adminLimitGuard, storeLimitGuard, uploadSizeGate } from "./http/request-limits"
 import { securityHeaders } from "./http/security-headers"
+import { localeFromQueryOnly } from "./http/store-locale"
 import {
   MEDIA_ROUTES,
   STORE_MEDIA_FIELDS,
@@ -176,6 +177,8 @@ export default defineMiddlewares({
     {
       matcher: "/store/*",
       middlewares: [
+        // docs/24 K24: the language only from `?locale=`, never x-medusa-locale
+        localeFromQueryOnly,
         rateLimit(storeProfileOf),
         storeLimitGuard,
         // adr/0053 Ek 2026-11-17: a dark shop's Store API takes no sale or form

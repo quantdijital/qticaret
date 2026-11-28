@@ -45,6 +45,16 @@ export const SYSTEM_ROOTS = [
 ] as const
 
 /**
+ * The language roots (backend `LOCALE_ROOTS`, docs/24 §3 "0"): `/en`, and
+ * `/en-xx` for a later second market. Mirrored here only, deliberately not
+ * in `SYSTEM_ROOTS`: until English pages exist `/en/...` must answer as any
+ * unknown address does (resolve asked, case normalised, a 404), and a
+ * system root would skip all of that. Not every ISO 639-1 code: Turkish
+ * slugs like `su`, `et`, `ay` are codes too.
+ */
+export const LOCALE_ROOTS = ["en"] as const
+
+/**
  * Index pages the storefront makes itself under a reserved root (backend
  * `RESERVED_ROOT_SEGMENTS`): exactly these paths skip resolve; the records
  * under them (`/blog/{handle}`) still go through it. `/kampanyalar` is

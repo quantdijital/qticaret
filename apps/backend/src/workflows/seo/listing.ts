@@ -25,7 +25,7 @@ import { PRODUCT_ATTRIBUTES_MODULE } from "../../modules/product-attributes"
 import type ProductAttributesModuleService from "../../modules/product-attributes/service"
 import { SEO_REDIRECTS_MODULE } from "../../modules/seo-redirects"
 import type SeoRedirectsModuleService from "../../modules/seo-redirects/service"
-import { CATALOG_ENTITY_TYPES } from "../catalog/entity-paths"
+import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../catalog/entity-paths"
 import { BRAND_FACET_KEY } from "../content/landing-facet"
 import { SALE_LISTING } from "../pricing/sale-products"
 import { countListing } from "./listing-plan"
@@ -167,11 +167,14 @@ const hasListingParams = (request: RequestPath, keys: ReadonlySet<string>): bool
       DATED_KEYS.includes(key)
   )
 
-/** The facts a canonical listing query needs from the database, remembered. */
+/**
+ * The facts a canonical listing query needs from the database, remembered;
+ * by language too, as a landing's text will be (docs/24 §5 row 6).
+ */
 const factsOf = (container: MedusaContainer, listed: Listed, query: ListingQuery) =>
   remembered(
     container,
-    `${listed.entity_type}|${listed.entity_id}|${listingSearch({ ...query, rest: [] })}`,
+    `${CATALOG_LOCALE}|${listed.entity_type}|${listed.entity_id}|${listingSearch({ ...query, rest: [] })}`,
     async () => {
       const single = singleFilter(query)
       const landing =
