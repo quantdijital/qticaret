@@ -130,12 +130,9 @@ export const NAV_GROUPS: NavGroup[] = [
       // adr/0080: storefront pop-ups while the shop has them on (on by default); every role reads
       fromMap("popups", AppWindow),
       fromMap("reviews", MessageSquareText),
+      // The reports last in Marketing, spaced like its other items (the owner, 2026-11-28)
+      fromMap("reports", ChartColumnBig),
     ],
-  },
-  {
-    // The reports on their own under Marketing, no heading (the owner, 2026-11-27)
-    key: null,
-    items: [fromMap("reports", ChartColumnBig)],
   },
 ]
 
