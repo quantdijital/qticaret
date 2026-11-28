@@ -10,6 +10,7 @@ import {
   collectionPath,
   isValidSlug,
   productPath,
+  startsInLocaleRoot,
   startsInReservedRoot,
 } from "../../lib/seo"
 import type { CategoryUrlStyle } from "../../lib/seo"
@@ -33,7 +34,13 @@ import type { ClaimInput, PathClaim } from "../../modules/url-registry/service"
  * - A path another record holds refuses the save (`seo.path_taken`).
  */
 
-// One language until F19 (DEFAULT_LOCALE in packages/types)
+/**
+ * The catalogue's language until F19: the platform's default,
+ * `DEFAULT_LOCALE` in `@qticaret/types` (`src/locale.ts`), which owns the
+ * value; a test holds the two equal (`catalog-locale.unit.spec.ts`). Not
+ * imported: a deployed shop loads only the shared packages' compiled
+ * CommonJS copies (adr/0061 Ek C10), and that ES module file is none of them.
+ */
 export const CATALOG_LOCALE = "tr"
 const LOCALE = CATALOG_LOCALE
 
@@ -184,6 +191,10 @@ function categoryWanted(
     return handleOf(ancestor)
   })
   const path = categoryPath(handles, style)
+  // A language root (`/en/x`) is another language's, whatever the style (docs/24 §3 "0")
+  if (startsInLocaleRoot(path)) {
+    throw new ValidationError("seo.path_locale_root", { field: "handle" })
+  }
   // Without the prefix, a tree under a kept root (`/sepet/x`) would sit under the storefront's own page
   if (style === "nested" && startsInReservedRoot(path)) {
     throw new ValidationError("seo.path_reserved", { field: "handle" })

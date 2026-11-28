@@ -9,6 +9,7 @@ import {
   isStaticFile,
   isStorefrontIndex,
   isSystemPath,
+  LOCALE_ROOTS,
   normalizedPath,
   resolvesAt,
 } from "../paths"
@@ -219,5 +220,17 @@ describe("isCataloguePage (docs/21 2026-11-06, 10)", () => {
     for (const path of ["/sepet", "/odeme/sonuc", "/hesap", "/ode/tok", "/api/search/suggest"]) {
       expect(isCataloguePage(path)).toBe(false)
     }
+  })
+})
+
+describe('the language roots (docs/24 §3 "0")', () => {
+  it("are mirrored, not system roots: /en answers as any unknown address until English pages exist", () => {
+    expect(LOCALE_ROOTS).toEqual(["en"])
+    for (const path of ["/en", "/en/urun/x", "/en-eu/x"]) {
+      expect(isSystemPath(path)).toBe(false)
+      expect(resolvesAt(path, "")).toBe(true)
+      expect(isCataloguePage(path)).toBe(true)
+    }
+    expect(normalizedPath("/EN/Urun/")).toBe("/en/urun")
   })
 })

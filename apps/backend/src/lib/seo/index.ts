@@ -8,11 +8,15 @@ export {
   primaryFocusKeyword,
 } from "./focus-keywords"
 export {
+  LOCALE_ROOTS,
   RECORD_PREFIXES,
   RESERVED_ROOT_SEGMENTS,
   SYSTEM_PAGES,
+  isLocaleRoot,
   isReservedPath,
+  isReservedRootSegment,
   isStorefrontKept,
+  startsInLocaleRoot,
   startsInReservedRoot,
 } from "./paths"
 export { SERP_LIMITS, SERP_TEXT_LENGTH, estimatePixelWidth, fitsSerp } from "./pixel-width"
