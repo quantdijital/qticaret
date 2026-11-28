@@ -8,7 +8,7 @@ import { RETAIL, currentWholesale } from "@/lib/account/wholesale"
 import { headerCart } from "@/lib/cart/cart"
 import { cartShippingEstimate } from "@/lib/cart/shipping-estimate"
 import { cookieConsent, onCookiePreferencesPage } from "@/lib/legal/cookies"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import {
   allCategories,
   legalIdentity,
@@ -44,6 +44,7 @@ import { footerNewsletterOf, footerSectionsOf, joinedBand } from "./footer-group
 import { footerBarOf, headerBarOf } from "./main-sections"
 import { headerMarquee } from "./marquee"
 import { topSliderView } from "./top-slider"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** How to reach the shop, from its store details and legal identity (adr/0048): one source. */
 export function contactOf(identity: LegalIdentity, t: Translate): ContactView {
@@ -59,7 +60,12 @@ export function contactOf(identity: LegalIdentity, t: Translate): ContactView {
 }
 
 /** The footer's newsletter box in the design's words; null when the shop took it out. */
-function newsletterOf(layout: StoreLayout, shop: string, editing: boolean): ShopView["newsletter"] {
+function newsletterOf(
+  layout: StoreLayout,
+  shop: string,
+  editing: boolean,
+  t: Translate
+): ShopView["newsletter"] {
   const section = footerNewsletterOf(layout)
   return section
     ? {
@@ -77,6 +83,7 @@ function newsletterOf(layout: StoreLayout, shop: string, editing: boolean): Shop
 
 /** The frame around every page (D3, docs/19 §4), from the backend's answers. */
 export async function shopView(): Promise<ShopView> {
+  const t = await requestT()
   const [
     site,
     categories,
@@ -243,7 +250,7 @@ export async function shopView(): Promise<ShopView> {
       payments: shopMarks(marks?.payments, t),
       carriers: shopMarks(marks?.carriers, t),
     }),
-    newsletter: newsletterOf(layout, identity.company_title ?? site.shop.name, editing),
+    newsletter: newsletterOf(layout, identity.company_title ?? site.shop.name, editing, t),
     ...(footerSections.length > 0 ? { footerSections } : {}),
     topLinks: topLinks(menus, t),
     footerGroups: footerGroups(footerMenus(menus, t), menu, t),
@@ -253,13 +260,13 @@ export async function shopView(): Promise<ShopView> {
     companyTitle: identity.company_title,
     cookieBanner: cookieBannerOf(
       cookies,
-      cookiePolicy ? legalPath("cookie_policy") : null,
+      cookiePolicy ? legalPath("cookie_policy", localeOf(t)) : null,
       preferencesPage
     ),
     customerName: customer ? (customer.first_name ?? customer.email) : null,
     legalLinks,
-    privacyPath: legalLinks.some((link) => link.path === legalPath("privacy_notice"))
-      ? legalPath("privacy_notice")
+    privacyPath: legalLinks.some((link) => link.path === legalPath("privacy_notice", localeOf(t)))
+      ? legalPath("privacy_notice", localeOf(t))
       : null,
     identityLines: identityLinesOf(identity, t),
     theme: themeView(theme),

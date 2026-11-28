@@ -1,5 +1,7 @@
 import type { ReviewFilterView, ReviewStars, ShopRatingView, Translate } from "@qticaret/ui"
-import { pathTo } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The reviews page's star filter (adr/0037 Ek 2026-11-05): `?puan=5` shows
@@ -8,7 +10,7 @@ import { pathTo } from "@qticaret/ui/routes"
  * shop-wide spread, so their counts never shrink to the page shown.
  */
 
-export const REVIEWS_PATH = pathTo("reviews")
+export const REVIEWS_PATH = routeTo("reviews", ROUTE_DEFAULT_LOCALE)
 
 type Query = Record<string, string | string[] | undefined>
 
@@ -22,12 +24,17 @@ export function starsOf(query: Query): ReviewStars | undefined | null {
 }
 
 /** The page's address: the filter first, then the page number past the first. */
-export function reviewsPath(page: number, stars: ReviewStars | null = null): string {
+export function reviewsPath(
+  page: number,
+  stars: ReviewStars | null = null,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string {
+  const root = routeTo("reviews", locale)
   const query = [
     ...(stars === null ? [] : [`puan=${String(stars)}`]),
     ...(page > 1 ? [`sayfa=${String(page)}`] : []),
   ]
-  return query.length > 0 ? `${REVIEWS_PATH}?${query.join("&")}` : REVIEWS_PATH
+  return query.length > 0 ? `${root}?${query.join("&")}` : root
 }
 
 /**
@@ -47,12 +54,12 @@ export function reviewFilterView(
     options: summary.distribution.map((bar) => ({
       stars: bar.stars,
       count: bar.count,
-      path: bar.count > 0 ? reviewsPath(1, bar.stars) : null,
+      path: bar.count > 0 ? reviewsPath(1, bar.stars, localeOf(t)) : null,
       label: t("reviews.filter_option", { stars: bar.stars, count: bar.count }),
       active: bar.stars === active,
     })),
     active,
     activeLabel: active === null ? null : t("reviews.bar_stars", { stars: active }),
-    clearPath: REVIEWS_PATH,
+    clearPath: routeTo("reviews", localeOf(t)),
   }
 }

@@ -3,7 +3,7 @@ import type { StorePaymentLink } from "@qticaret/types"
 import { openPaymentLink } from "@/app/actions/payment-link"
 import { headerCart } from "@/lib/cart/cart"
 import { isPaymentLinkCart } from "@/lib/cart/payment-link"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { isNotFound } from "@/lib/store-api/errors"
 import { storeGet } from "@/lib/store-api/server"
@@ -15,9 +15,12 @@ import { theme } from "@/theme"
  * the token in its address told to no page it loads (the Referer; the
  * header is `next.config.ts`'s too). One title whatever the link holds.
  */
-export const paymentLinkMetadata: Metadata = {
-  ...robotsOnly("noindex,nofollow", t("payment_link.title")),
-  referrer: "no-referrer",
+export async function paymentLinkMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return {
+    ...robotsOnly("noindex,nofollow", t("payment_link.title")),
+    referrer: "no-referrer",
+  }
 }
 
 /**
@@ -46,6 +49,7 @@ async function paymentLinkOf(token: string): Promise<StorePaymentLink | null> {
  * already a link's, is warned of first.
  */
 export async function PaymentLinkScreen({ token, outcome }: { token: string; outcome: unknown }) {
+  const t = await requestT()
   const shaped = paymentLinkTokenOf(token)
   const answer = paymentLinkOutcomeOf(outcome)
   const [link, current] =

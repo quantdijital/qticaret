@@ -1,4 +1,4 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type {
   BookingCategoryView,
   BookingHoldView,
@@ -7,6 +7,7 @@ import type {
   Translate,
 } from "@qticaret/ui"
 import type { StoreBookingCategory, StoreCartBooking, StoreProductBooking } from "../booking/store"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * Dated products' views (adr/0076 §10): a product page's departures and
@@ -153,11 +154,11 @@ export function bookingViewOf(
         status: slot.status,
         prices: slot.prices.map((price) => ({
           variantId: price.variant_id,
-          price: formatLira(price.amount),
+          price: formatMoney(price.amount, localeOf(t)),
           kurus: Math.round(price.amount * 100),
           // The backend's price-before rule decided it; never beside a higher price
           ...(price.before !== undefined && price.before > price.amount
-            ? { before: formatLira(price.before) }
+            ? { before: formatMoney(price.before, localeOf(t)) }
             : {}),
         })),
       })),

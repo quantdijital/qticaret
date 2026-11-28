@@ -1,10 +1,11 @@
 import "server-only"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { AccountOrderView, ImageView, Translate } from "@qticaret/ui"
 import { storeGet } from "@/lib/store-api/server"
 import { DATE, said, thumbnailOf } from "./account-shared"
 import { orderProgress } from "./order-progress"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 interface StoreOrderRow {
   id: string
@@ -83,9 +84,9 @@ export async function customerOrders(
         placedAt: DATE.format(new Date(order.created_at)),
         status: said(t, "order.status_", order.status),
         paymentStatus: said(t, "order.payment_", order.payment_status),
-        total: formatLira(order.total),
+        total: formatMoney(order.total, localeOf(t)),
         itemCount: (order.items ?? []).reduce((sum, item) => sum + item.quantity, 0),
-        path: pathTo("order", { id: order.id }),
+        path: routeTo("order", localeOf(t), { id: order.id }),
         images: orderImages(order),
         ...(progress === undefined ? {} : { progress }),
       }

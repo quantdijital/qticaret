@@ -1,7 +1,7 @@
 import "server-only"
 import type { ProductCardView, QuestionsView, ReviewsView, Translate } from "@qticaret/ui"
 import type { StoreProduct } from "@qticaret/types"
-import { t as words } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { cardFacts } from "@/lib/store-api/extras"
 import {
@@ -105,6 +105,7 @@ export async function relatedOf(
   product: StoreProduct,
   upsellIds: readonly string[] = []
 ): Promise<ProductCardView[]> {
+  const words = await requestT()
   const linked =
     upsellIds.length > 0
       ? await orEmpty(() => productsInOrder(upsellIds.slice(0, LINKED_SHOWN)), [])

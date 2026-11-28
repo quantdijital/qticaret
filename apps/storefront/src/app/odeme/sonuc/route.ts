@@ -3,8 +3,9 @@ import { forgetPaymentFrame } from "@/lib/checkout/payment-cookie"
 import { orderPath, paymentOutcome } from "@/lib/checkout/pay"
 import { breakOut, framed, seeOther } from "@/lib/checkout/return"
 import { nextWaitingPath, triesOf } from "@/lib/checkout/waiting"
-import { t } from "@/lib/i18n"
-import { pathTo } from "@qticaret/ui/routes"
+import { requestT } from "@/lib/i18n/request"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * `/odeme/sonuc` (D7): where a card payment comes back. The order is the
@@ -15,25 +16,26 @@ import { pathTo } from "@qticaret/ui/routes"
  * 2026-11-06). iyzico adds `payment_status` (review, refund) when it has news.
  */
 async function answer(request: Request): Promise<Response> {
+  const t = await requestT()
   if (framed(request)) {
     return breakOut(request, t("checkout.result_continue"))
   }
   const query = new URL(request.url).searchParams
   const status = query.get("payment_status")
   if (status === "refund") {
-    return seeOther(`${pathTo("checkoutStatus")}?d=iade`)
+    return seeOther(`${routeTo("checkoutStatus", localeOf(t))}?d=iade`)
   }
   const cartId = await cartIdFromCookie()
   if (!cartId) {
-    return seeOther(`${pathTo("checkoutStatus")}?d=gecikti`)
+    return seeOther(`${routeTo("checkoutStatus", localeOf(t))}?d=gecikti`)
   }
   const outcome = await paymentOutcome(cartId)
   if (outcome.state === "ordered") {
     await forgetCart()
     await forgetPaymentFrame()
-    return seeOther(orderPath(outcome.id, outcome.token, true))
+    return seeOther(orderPath(outcome.id, outcome.token, true, localeOf(t)))
   }
-  return seeOther(nextWaitingPath(outcome, triesOf(query.get("deneme")), status))
+  return seeOther(nextWaitingPath(outcome, triesOf(query.get("deneme")), status, localeOf(t)))
 }
 
 export const GET = answer

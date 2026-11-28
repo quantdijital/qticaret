@@ -1,6 +1,6 @@
 import { PaymentLinkScreen, paymentLinkMetadata } from "@/screens/payment-link"
 
-export const metadata = paymentLinkMetadata
+export const generateMetadata = paymentLinkMetadata
 
 /**
  * `/ode/<token>` (adr/0051): the page a payment link from the shop opens

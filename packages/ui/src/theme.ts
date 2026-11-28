@@ -1,5 +1,6 @@
 import type { TurnstileAsk } from "@qticaret/types"
 import type { GatedChallenge } from "./lib/gate"
+import type { RouteLocale } from "./routes"
 import type { ComponentType, ReactNode } from "react"
 import type { AccountActions, AccountPageView, AuthActions, AuthPageView } from "./account-views"
 import type {
@@ -35,8 +36,16 @@ import type {
   ShopView,
 } from "./views"
 
-/** The storefront's words, by key (`src/i18n/tr.json`); `{name}` placeholders filled. */
-export type Translate = (key: string, values?: Record<string, string | number>) => string
+/**
+ * The storefront's words, by key (`src/lib/i18n/{tr,en}.json`); `{name}`
+ * placeholders filled. They are the request's language (docs/24 B-3) and
+ * say which (`locale`), so a theme links (`routeTo(key, localeOf(t))`),
+ * counts and dates in it; words that do not say are the default, Turkish.
+ */
+export interface Translate {
+  (key: string, values?: Record<string, string | number>): string
+  readonly locale?: RouteLocale
+}
 
 /** What an action tells the form that sent it (React's `useActionState`). */
 export interface ActionResult {

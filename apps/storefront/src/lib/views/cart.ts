@@ -1,4 +1,4 @@
-import { formatLira } from "@qticaret/ui"
+import { formatLira, formatMoney } from "@qticaret/ui"
 import type {
   CartLineView,
   CheckoutBlockedView,
@@ -17,6 +17,7 @@ import { lineBookingOf } from "./booking"
 import { lineNetOf, netTotalsOf } from "./cart-tax"
 import { lineImageOf, linePathOf } from "./line-paths"
 import { FREE_SHIPPING_CLASS } from "./own-shipping"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** Kuruş, so float noise never says "0,00 TL more". */
 const kurus = (lira: number): number => Math.round(lira * 100)
@@ -44,7 +45,7 @@ export function freeShippingOf(
     return { message: t("cart.free_shipping_reached"), percent: 100, reached: true }
   }
   return {
-    message: t("cart.free_shipping_left", { amount: formatLira(left / 100) }),
+    message: t("cart.free_shipping_left", { amount: formatMoney(left / 100, localeOf(t)) }),
     percent: Math.floor((kurus(itemTotal) / kurus(threshold)) * 100),
     reached: false,
   }
@@ -143,7 +144,9 @@ export function withShippingNotes(
     if (surcharge?.lineId === view.id) {
       return {
         ...view,
-        shippingNote: t("cart.line_shipping_surcharge", { amount: formatLira(surcharge.amount) }),
+        shippingNote: t("cart.line_shipping_surcharge", {
+          amount: formatMoney(surcharge.amount, localeOf(t)),
+        }),
       }
     }
     return view
@@ -221,7 +224,7 @@ export function miniCartOf(
       lineShipping,
       t
     ),
-    subtotal: formatLira(net ? net.net / 100 : cart.item_total),
+    subtotal: formatMoney(net ? net.net / 100 : cart.item_total, localeOf(t)),
     // Nothing to ship (adr/0076 §6): no free shipping meter, no word of shipping
     freeShipping: ships
       ? freeShippingOf(cart.item_total, threshold, t, allShipFree(cart.items, lineShipping.classes))

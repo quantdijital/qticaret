@@ -13,20 +13,26 @@ import { storeGet } from "@/lib/store-api/server"
 import { DATE, said } from "./account-shared"
 import { displayPhone } from "./frame"
 import { MARKETING_TEXT_VERSION } from "./checkout"
-import { pathTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 export { customerFavorites, startingCategories } from "./account-favorites"
 export { customerOrders } from "./account-orders"
 
-export const AUTH_LINKS = {
-  login: pathTo("accountLogin"),
-  register: pathTo("accountRegister"),
-  forgot: pathTo("accountRecover"),
-}
+/** The sign-in pages' links in a language. */
+export const authLinks = (locale: RouteLocale = ROUTE_DEFAULT_LOCALE) => ({
+  login: routeTo("accountLogin", locale),
+  register: routeTo("accountRegister", locale),
+  forgot: routeTo("accountRecover", locale),
+})
+
+export const AUTH_LINKS = authLinks()
 
 export function authView(
   mode: AuthMode,
-  options: Partial<Omit<AuthPageView, "mode" | "links">> = {}
+  options: Partial<Omit<AuthPageView, "mode" | "links">> = {},
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): AuthPageView {
   return {
     mode,
@@ -38,7 +44,7 @@ export function authView(
     next: options.next ?? null,
     invite: options.invite ?? null,
     ...(options.privacyPath === undefined ? {} : { privacyPath: options.privacyPath }),
-    links: AUTH_LINKS,
+    links: authLinks(locale),
   }
 }
 
@@ -55,13 +61,13 @@ export async function membershipTerms(): Promise<ContractView | null> {
   }
 }
 
-const SECTIONS: { section: AccountSection; path: string; key: string }[] = [
-  { section: "overview", path: pathTo("account"), key: "account.overview" },
-  { section: "orders", path: pathTo("accountOrders"), key: "account.orders" },
-  { section: "favorites", path: pathTo("accountFavorites"), key: "account.favorites" },
-  { section: "addresses", path: pathTo("accountAddresses"), key: "account.addresses" },
-  { section: "profile", path: pathTo("accountProfile"), key: "account.details" },
-]
+const SECTIONS = [
+  { section: "overview", route: "account", key: "account.overview" },
+  { section: "orders", route: "accountOrders", key: "account.orders" },
+  { section: "favorites", route: "accountFavorites", key: "account.favorites" },
+  { section: "addresses", route: "accountAddresses", key: "account.addresses" },
+  { section: "profile", route: "accountProfile", key: "account.details" },
+] as const satisfies readonly { section: AccountSection; route: string; key: string }[]
 
 interface ConsentAnswer {
   consents: Record<"email" | "sms", { consent: { status: string } | null }>
@@ -111,7 +117,7 @@ export function accountView(
     email: customer.email,
     nav: SECTIONS.map((each) => ({
       label: t(each.key),
-      path: each.path,
+      path: routeTo(each.route, localeOf(t)),
       current: each.section === section,
       section: each.section,
     })),

@@ -1,8 +1,9 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { OrderBookingView, Translate } from "@qticaret/ui"
 import type { CancelContactRow, OrderDeparturesRow } from "../orders/bookings"
 import { departureLabel } from "./booking"
 import { displayPhone } from "./frame"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** The backend's refusals of a shopper's departure cancel the page says in its own words. */
 const REFUSALS: ReadonlySet<string> = new Set([
@@ -39,7 +40,7 @@ export function orderBookingsOf(
   }
   return found.departures.map((row) => {
     const fee = row.fee_percent ?? 0
-    const amount = formatLira(row.refund)
+    const amount = formatMoney(row.refund, localeOf(t))
     return {
       slotId: row.slot_id,
       departure: departureLabel(row.starts_at, row.timezone),

@@ -1,6 +1,7 @@
 import type { CheckoutBlockedView } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 /**
  * "Ödemeye geç": the link to the payment, or, while the cart cannot go
@@ -15,6 +16,7 @@ export function CheckoutLink({
   blocked,
   className,
   reasonClassName,
+  locale,
 }: {
   /** The reason's id, one per drawing (the cart draws the button twice). */
   id: string
@@ -22,10 +24,12 @@ export function CheckoutLink({
   blocked: CheckoutBlockedView | null | undefined
   className: string
   reasonClassName?: string
+  /** The page's language, for its links (docs/24 B-3). */
+  locale: RouteLocale
 }) {
   if (!blocked) {
     return (
-      <a href={pathTo("checkout")} className={cn("gf-btn", className)}>
+      <a href={routeTo("checkout", locale)} className={cn("gf-btn", className)}>
         {label}
       </a>
     )

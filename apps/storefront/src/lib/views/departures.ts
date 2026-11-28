@@ -1,11 +1,12 @@
 import "server-only"
 import type { StoreDeparturesSection, StoreUpcomingDeparture } from "@qticaret/types"
 import { departuresSettingsOf, FEW_PLACES_LEFT } from "@qticaret/types/section-departures"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { DepartureDateView, DeparturesSectionView, Translate } from "@qticaret/ui"
 import { upcomingDepartures } from "@/lib/store-api/extras"
 import { pathsOf } from "@/lib/store-api/requests"
 import { withBefore } from "./card-booking"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 // The zone a departure is said in when the product's is not one the runtime knows
 const DEFAULT_ZONE = "Europe/Istanbul"
@@ -84,7 +85,9 @@ export function departureRows(
             : withBefore(
                 {
                   // The card's words ("…'den itibaren"), one phrase for a dated price
-                  current: t("booking.card_from", { price: formatLira(departure.from_price) }),
+                  current: t("booking.card_from", {
+                    price: formatMoney(departure.from_price, localeOf(t)),
+                  }),
                   before: null,
                   from: false,
                   discount: null,

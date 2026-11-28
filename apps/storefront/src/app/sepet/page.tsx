@@ -1,6 +1,6 @@
 import type { Metadata } from "next"
 import type { StoreProductAddon } from "@qticaret/types"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import { themeActions } from "@/lib/theme-actions"
 import { ADDON_ERROR_KEYS } from "@/lib/addons/errors"
 import { viewCartEvents } from "@/lib/analytics/cart-payloads"
@@ -16,7 +16,7 @@ import {
   STOCK_COUNT_PARAM,
   insufficientStockText,
 } from "@/lib/cart/stock-refusal"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { storefrontSettings } from "@/lib/store-api/requests"
 import { LINK_CART_LOCKED } from "@/lib/cart/payment-link"
@@ -40,9 +40,13 @@ import { currentWholesale } from "@/lib/account/wholesale"
 import { cartBooking } from "@/lib/booking/store"
 import { hasBookingLines, holdViewOf, withBookingRead } from "@/lib/views/booking"
 import { theme } from "@/theme"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 // docs/13 §7: the cart is noindex,nofollow (backend `system_pages`)
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("cart.title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("cart.title"))
+}
 
 const CART_ERRORS = new Set([
   "cart.link_invalid",
@@ -70,6 +74,7 @@ export default async function CartPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await requestT()
   const [cart, query, settings, shared, wholesale] = await Promise.all([
     currentCart(),
     searchParams,
@@ -161,13 +166,13 @@ export default async function CartPage({
         actions={themeActions}
         view={{
           lines,
-          items: formatLira(items),
+          items: formatMoney(items, localeOf(t)),
           discount: net
             ? netDiscountOf(net)
             : differs(items, subtotal)
-              ? formatLira(items - subtotal)
+              ? formatMoney(items - subtotal, localeOf(t))
               : null,
-          subtotal: formatLira(subtotal),
+          subtotal: formatMoney(subtotal, localeOf(t)),
           ...(net ? { tax: taxLinesOf(net, t("cart.wholesale_note")) } : {}),
           // A link's code is the link's own, never shown to copy
           promotions: locked ? [] : codesOf(cart),
@@ -177,7 +182,7 @@ export default async function CartPage({
               : null,
           giftNotice:
             gifts.length > 0 && paidByCard ? t("gift_card.not_payable_with_credit") : null,
-          credit: cart?.credit_line_total ? formatLira(cart.credit_line_total) : null,
+          credit: cart?.credit_line_total ? formatMoney(cart.credit_line_total, localeOf(t)) : null,
           // Nothing to ship (adr/0076 §6): no free shipping meter, no shipping row
           freeShipping: ships
             ? freeShippingOf(

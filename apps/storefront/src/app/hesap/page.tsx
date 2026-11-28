@@ -1,13 +1,17 @@
 import type { Metadata } from "next"
 import { requireCustomer } from "@/lib/account/guard"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
 import { accountView, customerOrders, startingCategories } from "@/lib/views/account"
 import { theme } from "@/theme"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.title"))
+}
 
 /**
  * `/hesap` (D8): the signed-in customer's latest orders; with none yet,
@@ -18,7 +22,11 @@ export default async function AccountHome({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [customer, query] = await Promise.all([requireCustomer(pathTo("account")), searchParams])
+  const t = await requestT()
+  const [customer, query] = await Promise.all([
+    requireCustomer(routeTo("account", localeOf(t))),
+    searchParams,
+  ])
   const { orders } = await customerOrders(0, 3, t)
   const categories = orders.length === 0 ? await startingCategories() : []
   return (

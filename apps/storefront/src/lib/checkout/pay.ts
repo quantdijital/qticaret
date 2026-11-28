@@ -3,7 +3,9 @@ import { storefrontEnv } from "../env"
 import { isStoreApiError } from "../store-api/errors"
 import { storeCall, storeGet, storePost } from "../store-api/server"
 import type { PaymentOutcome } from "./waiting"
-import { pathTo } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 /**
  * Starting and finishing a payment (D7, adr/0026, adr/0029). The amount,
@@ -19,11 +21,14 @@ export interface PaymentSession {
 }
 
 /** Where the provider sends the shopper back: two pages of ours. */
-export function returnUrls(): { success: string; failure: string } {
+export function returnUrls(locale: RouteLocale = ROUTE_DEFAULT_LOCALE): {
+  success: string
+  failure: string
+} {
   const origin = storefrontEnv().STOREFRONT_ORIGIN
   return {
-    success: `${origin}${pathTo("checkoutReturn")}`,
-    failure: `${origin}${pathTo("checkoutReturnError")}`,
+    success: `${origin}${routeTo("checkoutReturn", locale)}`,
+    failure: `${origin}${routeTo("checkoutReturnError", locale)}`,
   }
 }
 
@@ -54,7 +59,7 @@ export async function startPayment(
       method: "POST",
       body: offline
         ? { provider_id: providerId }
-        : { provider_id: providerId, return_urls: returnUrls() },
+        : { provider_id: providerId, return_urls: returnUrls(await requestLocale()) },
       ...(Object.keys(gate).length > 0 ? { headers: gate } : {}),
     }
   )
@@ -152,5 +157,10 @@ export async function paymentOutcome(cartId: string): Promise<PaymentOutcome> {
 }
 
 /** The order page's address, with its key. */
-export const orderPath = (id: string, token: string, fresh = false) =>
-  `${pathTo("order", { id })}?token=${encodeURIComponent(token)}${fresh ? "&yeni=1" : ""}`
+export const orderPath = (
+  id: string,
+  token: string,
+  fresh = false,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+) =>
+  `${routeTo("order", locale, { id })}?token=${encodeURIComponent(token)}${fresh ? "&yeni=1" : ""}`
