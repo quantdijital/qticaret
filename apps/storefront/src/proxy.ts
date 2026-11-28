@@ -180,6 +180,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     csp,
     production: env.NODE_ENV === "production",
     visitorIp: visitor,
+    locale: localized?.locale,
   })
   if (gate.blocked) {
     return gate.blocked
@@ -213,7 +214,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     isPageView && isCataloguePage(pathname, locales) ? rateLimitedFor(visitor) : null
   const waitBefore = limited()
   if (waitBefore !== null) {
-    return rateLimitedResponse(waitBefore, request.method === "HEAD")
+    return rateLimitedResponse(waitBefore, request.method === "HEAD", localized?.locale)
   }
   // No page in that language here (a record before phase C): its 404, reported to no Turkish list
   if (localized?.page === null) {
@@ -233,7 +234,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
     }
     const waitAfter = resolution === null ? limited() : null
     if (waitAfter !== null) {
-      return rateLimitedResponse(waitAfter, request.method === "HEAD")
+      return rateLimitedResponse(waitAfter, request.method === "HEAD", localized?.locale)
     }
     // An address nothing lives at: the theme's 404, whole in the first HTML (`lib/seo/gone.ts`).
     // The home page and a list render whatever their query; a prefetch is not a visit

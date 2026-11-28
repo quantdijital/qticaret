@@ -1,8 +1,9 @@
 import { readFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 import { describe, expect, it } from "vitest"
-import { t } from "@/lib/i18n"
-import { ERROR_MESSAGES, errorT } from "@/lib/i18n/error"
+import { t, wordsIn } from "@/lib/i18n"
+import { ERROR_MESSAGES, ERROR_MESSAGES_BY_LOCALE, errorT, errorWordsIn } from "@/lib/i18n/error"
+import { ROUTE_LOCALES } from "@qticaret/ui/routes"
 
 /**
  * The error pages carry their four words on their own (docs/21,
@@ -20,6 +21,18 @@ describe("the error pages' words", () => {
       expect(text).toBe(t(key))
       expect(errorT(key)).toBe(text)
     }
+  })
+
+  it.each(ROUTE_LOCALES)("are the %s dictionary's own too", (locale) => {
+    const words = wordsIn(locale)
+    const errorWords = errorWordsIn(locale)
+    const messages = ERROR_MESSAGES_BY_LOCALE[locale]
+    expect(Object.keys(messages).sort()).toEqual(Object.keys(ERROR_MESSAGES).sort())
+    for (const [key, text] of Object.entries(messages)) {
+      expect(text).toBe(words(key))
+      expect(errorWords(key)).toBe(text)
+    }
+    expect(errorWords.locale).toBe(locale)
   })
 
   it("hold every key the themes' error pages and the global error page ask for", () => {

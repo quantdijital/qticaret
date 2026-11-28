@@ -1,7 +1,7 @@
 import { formatMoney } from "@qticaret/ui"
 import type { PriceView, Translate } from "@qticaret/ui"
 import type { PriceDisplay, StoreCartOffer, StoreVariant } from "@qticaret/types"
-import { t as words } from "../i18n"
+import { wordsIn } from "../i18n"
 import { isWholesaleDisplays } from "./wholesale-displays"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
@@ -117,7 +117,9 @@ export function variantPrice(
     saving: before && discount !== null ? formatMoney(Number(before) - amount, localeOf(t)) : null,
     ...(cartOffer ? { cartOffer } : {}),
     // A wholesaler's one price, without KDV (ADR-0068 §6–§7); never on anyone else's
-    ...(display?.vat_exclusive === true ? { taxNote: words("price.wholesale_note") } : {}),
+    ...(display?.vat_exclusive === true
+      ? { taxNote: wordsIn(localeOf(t))("price.wholesale_note") }
+      : {}),
   }
 }
 
