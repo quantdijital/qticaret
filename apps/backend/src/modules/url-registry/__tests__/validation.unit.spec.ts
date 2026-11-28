@@ -22,8 +22,20 @@ describe("assertClaimable (docs/13 §2.2, adr/0017 Ek 2026-11-23)", () => {
     expect(claim(path)).toThrow("seo.path_reserved")
   })
 
+  it.each(["/en", "/en/sef-bicagi", "/en/urun/sef-bicagi", "/en-eu/x"])(
+    'refuses %s: a language root\'s (docs/24 §3 "0")',
+    (path) => {
+      expect(claim(path)).toThrow("seo.path_locale_root")
+    }
+  )
+
   it.each([
     "/urun/sef-bicagi",
+    // Turkish words that are language codes too stay the shops'
+    "/su",
+    "/et",
+    "/en-iyi-bicaklar",
+    "/urun/en",
     "/kategori/mutfak/bicaklar",
     "/marka/ornek-marka",
     "/koleksiyon/yaz-indirimi",

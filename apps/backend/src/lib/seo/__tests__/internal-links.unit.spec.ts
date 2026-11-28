@@ -59,6 +59,9 @@ describe("internal links (adr/0042 Ek 2026-11-05)", () => {
       "/el-yapimi-caki",
       "/admin",
       "/store/x",
+      // A language root is reserved but has no page yet (docs/24 §3 "0"): a link there is broken
+      "/en",
+      "/en/urun/x",
     ]) {
       expect(isStorefrontPage(path)).toBe(false)
     }

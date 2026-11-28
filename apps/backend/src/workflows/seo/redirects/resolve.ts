@@ -20,6 +20,7 @@ import { CATALOG_LOCALE } from "../../catalog/entity-paths"
 import { pageWithQuery, redirectThroughListing } from "../listing-resolution"
 import type { ListingView } from "../listing-resolution"
 import { legacyResolution } from "./legacy"
+import { resolutionKey } from "./resolution-key"
 import type { Follow } from "./legacy"
 import { activePathOf, ownerState, successorPath } from "./owners"
 import type { OwnerState } from "./owners"
@@ -198,7 +199,6 @@ interface CachedAnswer {
   resolution: Resolution
   ruleIds: string[]
 }
-
 /**
  * Resolves a storefront path as the storefront sent it (`/eski?utm_source=x`),
  * a live page with its `seo` object. With `cache`, answers are kept per
@@ -215,9 +215,7 @@ export async function resolveStorefrontPath(
     return { type: "not_found", path: null }
   }
   const redirects = container.resolve<SeoRedirectsModuleService>(SEO_REDIRECTS_MODULE)
-  const slot = cache
-    ? await redirects.resolutionSlot(`${request.path}?${request.query.toString()}`)
-    : null
+  const slot = cache ? await redirects.resolutionSlot(resolutionKey(request)) : null
   const kept = slot?.value as CachedAnswer | undefined
   if (kept) {
     if (countHits) {

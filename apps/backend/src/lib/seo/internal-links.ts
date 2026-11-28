@@ -62,6 +62,8 @@ const RECORD_PREFIXES = new Set(["urun", "kategori", "marka", "koleksiyon", "blo
  * The storefront's own pages, which no record holds and the registry does
  * not know: the home page, the blog's index, the system and index pages
  * under the reserved roots (`/sepet`, `/arama`, `/yasal/…`, `/magaza`).
+ * Not the language roots (`/en`, paths.ts `LOCALE_ROOTS`): reserved, but no
+ * page answers there yet, so a link to one is checked and reported broken.
  */
 export function isStorefrontPage(path: string): boolean {
   if (path === "/" || path === "/blog") {

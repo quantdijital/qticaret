@@ -1220,6 +1220,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "seo.og_image_unknown": "The share image must be one of the shop's uploaded files.",
   "seo.path_active": "A record uses this path; only old paths can be released.",
   "seo.path_invalid": "A URL may hold only segments of lowercase letters, digits and hyphens.",
+  "seo.path_locale_root":
+    "A URL may not start with a language root (/en); it is kept for the storefront's languages.",
   "seo.path_not_owned": "This URL belongs to another record.",
   "seo.path_reserved": "This URL is reserved for the store's own pages.",
   "seo.path_taken": "Another record already uses this URL.",
@@ -1246,6 +1248,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "seo.redirect_status_invalid": "The status must be 301, 302, 307 or 410.",
   "seo.redirect_target_gone": "The target page is gone (410); choose another target.",
   "seo.redirect_target_invalid": "The target must be a path on this site, e.g. /urun/keten-gomlek.",
+  "seo.redirect_target_locale_root":
+    "The target may not lie under a language root (/en); that language has no pages yet.",
   "seo.redirect_target_placeholder": "The target's placeholders must be in the source too.",
   "seo.redirect_target_required": "Enter the target path.",
   "seo.redirect_unknown": "Redirect not found.",

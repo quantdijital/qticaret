@@ -1,6 +1,6 @@
 import { readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
-import { RESERVED_ROOT_SEGMENTS } from "../paths"
+import { LOCALE_ROOTS, isLocaleRoot, isReservedRootSegment } from "../paths"
 
 /**
  * The storefront's own routes answer before the URL registry does: a
@@ -52,7 +52,7 @@ describe("the storefront's own root segments", () => {
   })
 
   it.each(segments)("keeps /%s reserved in the backend", (segment) => {
-    expect(RESERVED_ROOT_SEGMENTS.has(segment)).toBe(true)
+    expect(isReservedRootSegment(segment)).toBe(true)
   })
 
   it("reserves the storefront's system roots and index pages in the backend", () => {
@@ -63,7 +63,17 @@ describe("the storefront's own root segments", () => {
     expect(roots.length).toBeGreaterThan(0)
     expect(indexes.length).toBeGreaterThan(0)
     for (const segment of [...roots, ...indexes]) {
-      expect([segment, RESERVED_ROOT_SEGMENTS.has(segment)]).toEqual([segment, true])
+      expect([segment, isReservedRootSegment(segment)]).toEqual([segment, true])
     }
+  })
+
+  it("mirrors the backend's language roots in the storefront, outside its system roots", () => {
+    const source = readFileSync(join(STOREFRONT, "lib/seo/paths.ts"), "utf8")
+    const mirrored = listOf(source, "LOCALE_ROOTS")
+    const system = listOf(source, "SYSTEM_ROOTS")
+
+    expect(mirrored).toEqual([...LOCALE_ROOTS])
+    // `/en` answers as any unknown address until English pages exist (docs/24 §3 "0")
+    expect(system.filter((segment) => isLocaleRoot(segment))).toEqual([])
   })
 })

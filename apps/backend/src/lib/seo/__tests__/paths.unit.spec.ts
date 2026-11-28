@@ -1,7 +1,11 @@
 import {
+  LOCALE_ROOTS,
   RESERVED_ROOT_SEGMENTS,
   SYSTEM_PAGES,
+  isLocaleRoot,
   isReservedPath,
+  isStorefrontKept,
+  startsInLocaleRoot,
   startsInReservedRoot,
 } from "../paths"
 
@@ -113,6 +117,60 @@ describe("startsInReservedRoot (adr/0017 Ek 2026-11-23)", () => {
     "leaves %s to records",
     (path) => {
       expect(startsInReservedRoot(path)).toBe(false)
+    }
+  )
+})
+
+describe('language roots (docs/24 §3 "0", §5 row 1)', () => {
+  it.each(["en", "en-eu", "en-us", "en-gb"])("takes %s as a language root", (segment) => {
+    expect(isLocaleRoot(segment)).toBe(true)
+  })
+
+  it.each([
+    // Turkish words that are also ISO 639-1 codes stay the shops' (not every code is reserved)
+    "su",
+    "et",
+    "ay",
+    "ev",
+    "de",
+    "tr",
+    // Words that only start like one
+    "en-iyi-bicaklar",
+    "en-ucuz",
+    "enerji",
+    "en-",
+    "en-e1",
+  ])("leaves %s to records", (segment) => {
+    expect(isLocaleRoot(segment)).toBe(false)
+  })
+
+  it("reserves each language as one line: its root and its markets", () => {
+    expect(LOCALE_ROOTS).toEqual(["en"])
+    for (const root of LOCALE_ROOTS) {
+      expect(root).toMatch(/^[a-z]{2}$/)
+    }
+  })
+
+  it.each(["/en", "/en/urun/sef-bicagi", "/en-eu", "/en-eu/kategori/x"])(
+    "keeps %s from every record, at any depth",
+    (path) => {
+      expect(startsInLocaleRoot(path)).toBe(true)
+      expect(startsInReservedRoot(path)).toBe(true)
+      expect(isStorefrontKept(path)).toBe(true)
+    }
+  )
+
+  it("keeps the root itself as a reserved path, a deeper one as no exact reserved path", () => {
+    expect(isReservedPath("/en")).toBe(true)
+    expect(isReservedPath("/en-eu")).toBe(true)
+    expect(isReservedPath("/en/x")).toBe(false)
+  })
+
+  it.each(["/su", "/et/kuzu", "/urun/en", "/kategori/en/x", "/en-iyi-bicaklar"])(
+    "leaves %s to records",
+    (path) => {
+      expect(startsInLocaleRoot(path)).toBe(false)
+      expect(isStorefrontKept(path)).toBe(false)
     }
   )
 })

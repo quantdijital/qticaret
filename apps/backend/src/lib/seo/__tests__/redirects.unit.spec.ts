@@ -143,8 +143,19 @@ describe("parseSource", () => {
     ["/eski/*", "exact", "seo.redirect_source_wildcard"],
     ["/:a/:b", "pattern", "seo.redirect_pattern_invalid"],
     ["/a/../b", "exact", "seo.redirect_source_invalid"],
+    // The language root itself is the storefront's (docs/24 §3 "0")
+    ["/en", "exact", "seo.redirect_source_reserved"],
+    ["/en-eu", "exact", "seo.redirect_source_reserved"],
   ] as const)("%s (%s) is refused with %s", (raw, match, key) => {
     expect(parseSource(raw, match)).toEqual({ ok: false, key })
+  })
+
+  // An old site's English addresses may still be sent on; the audit script lists them
+  it.each([
+    ["/en/old-page", "exact"],
+    ["/en/*", "prefix"],
+  ] as const)("keeps %s (%s), an old address under a language root", (raw, match) => {
+    expect(parseSource(raw, match).ok).toBe(true)
   })
 })
 
@@ -169,6 +180,10 @@ describe("parseTarget", () => {
     ["/admin", "seo.redirect_target_invalid"],
     ["", "seo.redirect_target_required"],
     ["/eski", "seo.redirect_self"],
+    // A language root has no pages yet (docs/24 §3 "0")
+    ["/en", "seo.redirect_target_locale_root"],
+    ["/EN/urun/x", "seo.redirect_target_locale_root"],
+    ["/en-eu/x", "seo.redirect_target_locale_root"],
   ])("refuses %s", (target, key) => {
     expect(parseTarget(target, exact)).toEqual({ ok: false, key })
   })

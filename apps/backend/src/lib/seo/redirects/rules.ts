@@ -1,4 +1,4 @@
-import { isReservedPath } from "../paths"
+import { isReservedPath, startsInLocaleRoot } from "../paths"
 import { encodePath, isBackendPath, normalizePath } from "./paths"
 import { compilePattern, fillPath, matchPattern } from "./patterns"
 import type { PatternSegment } from "./patterns"
@@ -133,6 +133,10 @@ export function parseTarget(
   const pattern = rule.match === "pattern" ? compilePattern(rule.source) : null
   if (path === null || isBackendPath(path)) {
     return fail("seo.redirect_target_invalid")
+  }
+  // No language but Turkish has pages yet (docs/24 §3 "0"): `/en/...` would answer 404
+  if (startsInLocaleRoot(path)) {
+    return fail("seo.redirect_target_locale_root")
   }
   if (!checkPlaceholders(path, pattern)) {
     return fail("seo.redirect_target_placeholder")

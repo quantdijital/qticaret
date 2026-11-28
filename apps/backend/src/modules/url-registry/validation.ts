@@ -1,5 +1,5 @@
 import { ValidationError } from "../../lib/errors"
-import { SLUG_SEGMENT, isStorefrontKept, isValidSlug } from "../../lib/seo"
+import { SLUG_SEGMENT, isStorefrontKept, isValidSlug, startsInLocaleRoot } from "../../lib/seo"
 
 export interface UrlKey {
   locale: string
@@ -46,9 +46,14 @@ export function assertUrlKey({ locale, path }: UrlKey): void {
  * A record may not take a path the storefront keeps (docs/13 §2.2): a
  * reserved root (`/arama`), nor anything under one that is no record
  * prefix (`/sepet/x`, `/yasal/x`), where the storefront's own routes
- * answer first (adr/0017 Ek 2026-11-23).
+ * answer first (adr/0017 Ek 2026-11-23). Nor anything under a language
+ * root (`/en`, `/en-eu`; docs/24 §3 "0"): another language's pages live
+ * there, a record's own language is its entry's `locale`, never a prefix.
  */
 export function assertClaimable({ path }: UrlKey): void {
+  if (startsInLocaleRoot(path)) {
+    throw new ValidationError("seo.path_locale_root", { field: "path" })
+  }
   if (isStorefrontKept(path)) {
     throw new ValidationError("seo.path_reserved", { field: "path" })
   }
