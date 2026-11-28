@@ -5,6 +5,7 @@ import type { Resolution } from "@qticaret/types"
 import type * as Env from "@/lib/env"
 import { storeCaches } from "@/lib/store-api/registry"
 import { CRAWL_VARIANTS, GOOGLEBOT_UA, forbiddenVary, hasAlternateLink } from "@/test/seo-crawl"
+import { RESOLVED } from "@/lib/seo/__tests__/fixtures/tr-seo-pages"
 import nextConfig from "../../next.config"
 
 const edge = vi.hoisted(() => ({
@@ -33,7 +34,7 @@ vi.mock("@/lib/env", async (original) => ({
 }))
 
 const { proxy } = await import("../proxy")
-const { default: CatchAllPage } = await import("../app/[...path]/page")
+const { default: CatchAllPage, generateMetadata } = await import("../app/[...path]/page")
 
 const HOST = "magaza.example"
 
@@ -75,6 +76,9 @@ const ROWS: readonly Row[] = [
   },
   { path: "/magaza?sayfa=2", expect: "page" },
   { path: "/sitemap.xml", expect: "file" },
+  { path: "/robots.txt", expect: "file" },
+  // Another language's sitemap files carry its code (docs/24 B-5, K20)
+  { path: "/sitemap-products-en-1.xml", expect: "file", english: true },
   // English off (every shop's default): a 404, not a redirect to the Turkish page
   { path: "/en", expect: "not-found" },
   { path: "/en/cart", expect: "not-found" },
@@ -186,7 +190,7 @@ describe.each(ROWS.map((row) => ({ english: false, ...row })))(
         case "file":
           expect(outcome.status).toBe(200)
           expect(edge.backendFileResponse).toHaveBeenCalledWith(
-            "/store/seo/sitemaps/sitemap.xml",
+            row.path === "/robots.txt" ? "/store/seo/robots" : `/store/seo/sitemaps${row.path}`,
             null
           )
           break
@@ -233,6 +237,24 @@ async function expectNotFound(outcome: Awaited<ReturnType<typeof outcomeOf>>) {
     "NEXT_NOT_FOUND"
   )
 }
+
+describe("the Turkish pages' <head> with English off (docs/24 B-5, K6)", () => {
+  it("names no language version: no hreflang on any sample page", async () => {
+    const answers: Record<string, Resolution> = { ...RESOLVED }
+    page.resolvePath.mockImplementation((address: string) =>
+      Promise.resolve(answers[address] ?? { type: "not_found", path: null })
+    )
+    const paths = ROWS.filter((row) => row.expect === "page" && row.resolve && !row.english)
+    expect(paths.length).toBeGreaterThan(2)
+    for (const row of paths) {
+      page.headers = new Headers({ "x-qt-url": row.path })
+      const segments = row.path.split("?")[0]?.split("/").filter(Boolean) ?? []
+      const metadata = await generateMetadata({ params: Promise.resolve({ path: segments }) })
+      expect(metadata.alternates?.canonical, row.path).toBeTruthy()
+      expect(metadata.alternates?.languages, row.path).toBeUndefined()
+    }
+  })
+})
 
 describe("next.config's own headers for Googlebot", () => {
   it("add no redirect, no hreflang Link and no language in Vary on any sample page", async () => {
