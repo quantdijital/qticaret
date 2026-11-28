@@ -1371,6 +1371,13 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "tr_address.dataset_changed":
     "TürkiyeAPI's data changed during the download; the address data is unchanged. Try again.",
   "tr_address.file_required": "Name the file to import.",
+  "translation.ai_cannot_approve":
+    "The AI cannot approve a translation; a person must read and approve it.",
+  "translation.field_not_translatable":
+    "This field does not change by language; edit it in Turkish.",
+  "translation.locale_invalid": "This language is not one of the storefront's languages.",
+  "translation.locale_is_source":
+    "Turkish is the source text and has no translation; edit the Turkish fields without a language.",
   "upload.file_too_large": "The file is too big; upload 10 MB at most.",
   "upload.sheet_empty": "The file has no header row.",
   "upload.sheet_invalid": "The file could not be read; save it as Excel (xlsx) or CSV.",

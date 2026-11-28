@@ -1386,6 +1386,12 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "tr_address.dataset_changed":
     "TürkiyeAPI verisi indirilirken güncellendi; adres verisi değişmedi. Yeniden deneyin.",
   "tr_address.file_required": "İçe aktarılacak dosyayı belirtin.",
+  "translation.ai_cannot_approve":
+    "Yapay zekâ çeviriyi onaylayamaz; çeviriyi bir kişi okuyup onaylamalı.",
+  "translation.field_not_translatable": "Bu alan dile göre değişmez; Türkçe sürümde düzenleyin.",
+  "translation.locale_invalid": "Bu dil vitrinin dilleri arasında yok.",
+  "translation.locale_is_source":
+    "Türkçe asıl metindir, çevirisi olmaz; Türkçe alanları dil seçmeden düzenleyin.",
   "upload.file_too_large": "Dosya çok büyük; en fazla 10 MB yükleyin.",
   "upload.sheet_empty": "Dosyada başlık satırı yok.",
   "upload.sheet_invalid": "Dosya okunamadı; Excel (xlsx) ya da CSV olarak kaydedin.",

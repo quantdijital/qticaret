@@ -47,6 +47,38 @@
           ],
           "mappedType": "enum"
         },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
+        },
         "seo_title": {
           "name": "seo_title",
           "type": "text",
@@ -191,6 +223,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -253,22 +301,40 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_seo_meta_deleted_at\" ON \"seo_meta\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "IDX_seo_meta_entity_type_title_hash",
+          "keyName": "IDX_seo_meta_source_id",
           "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_seo_meta_entity_type_title_hash\" ON \"seo_meta\" (\"entity_type\", \"title_hash\") WHERE title_hash IS NOT NULL AND deleted_at IS NULL"
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_seo_meta_source_id\" ON \"seo_meta\" (\"source_id\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "IDX_seo_meta_entity_type_description_hash",
+          "keyName": "IDX_seo_meta_entity_type_locale_title_hash",
           "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_seo_meta_entity_type_description_hash\" ON \"seo_meta\" (\"entity_type\", \"description_hash\") WHERE description_hash IS NOT NULL AND deleted_at IS NULL"
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_seo_meta_entity_type_locale_title_hash\" ON \"seo_meta\" (\"entity_type\", \"locale\", \"title_hash\") WHERE title_hash IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_seo_meta_entity_type_locale_description_hash",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_seo_meta_entity_type_locale_description_hash\" ON \"seo_meta\" (\"entity_type\", \"locale\", \"description_hash\") WHERE description_hash IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_seo_meta_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_seo_meta_source_id_locale_unique\" ON \"seo_meta\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "seo_meta_pkey",
@@ -280,7 +346,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "seo_meta_source_id_foreign": {
+          "constraintName": "seo_meta_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.seo_meta",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.seo_meta",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     }
   ],

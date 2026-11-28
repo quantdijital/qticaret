@@ -1,30 +1,48 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { publicUploadUrl } from "../../files/public-upload"
 import { ValidationError } from "../../../lib/errors"
 import { refuseSvgImages } from "../../../lib/media/svg-use"
 import { seoTextHash } from "../../../lib/seo"
-import { SEO_ENTITIES, seoEntityFilter } from "../entities"
+import { CATALOG_LOCALE } from "../../../lib/seo/locales"
+import { isTranslatedField, statusAfterWrite, translationLocaleOf } from "../../../lib/translations"
+import type { TranslationActor, TranslationStatus } from "../../../lib/translations"
 import type { SeoEntityType, SeoValues } from "../entities"
+import { countSameSeoText, pageSeoRows } from "./seo-meta-rows"
+import type { StoredSeoMeta } from "./seo-meta-rows"
 
 export interface UpsertSeoMetaInput {
   entity_type: SeoEntityType
   entity_id: string
   /** Fields left out (or undefined) keep their values; null clears one. */
   values: { [K in keyof SeoValues]?: SeoValues[K] | undefined }
+  /**
+   * The language written (adr/0089); none is the default language's
+   * (source) row, as before. Another language writes its sibling row
+   * only, never the source's fields.
+   */
+  locale?: string
+  /** Who writes a language row (default a person) and the state asked for (adr/0089 §4). */
+  actor?: TranslationActor
+  translation_status?: TranslationStatus
 }
 
-type Stored = SeoValues & { id: string; title_hash: string | null; description_hash: string | null }
+type Stored = StoredSeoMeta
 
 export interface SeoMetaPlan {
   entity_type: SeoEntityType
   entity_id: string
-  /** The row to update; null: one is made and linked. */
+  locale: string
+  /** The row to update; null: one is made (and, for the source, linked). */
   id: string | null
+  /**
+   * Another language's write: the source row it hangs off; null makes an
+   * empty one first, which reads like none (the templates apply).
+   */
+  source_id: string | null
   set: Partial<Stored>
   previous: Partial<Stored>
-  /** Other pages of the same type with the same title or description (a warning, not a refusal). */
+  /** Other pages of the same type and language with the same title or description (a warning, not a refusal). */
   duplicates: { seo_title: number; seo_description: number }
 }
 
@@ -36,43 +54,6 @@ const EMPTY: SeoValues = {
   robots_override: null,
   og_image_override: null,
   og_image_alt: null,
-}
-
-async function current(
-  container: MedusaContainer,
-  type: SeoEntityType,
-  id: string
-): Promise<Stored | null> {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: SEO_ENTITIES[type].entity,
-    fields: ["id", "seo_meta.*"],
-    filters: seoEntityFilter(type, id),
-  })
-  const row = data[0] as { id: string; seo_meta?: Stored | null } | undefined
-  if (!row) {
-    throw new MedusaError(MedusaError.Types.NOT_FOUND, "seo.entity_unknown")
-  }
-  return row.seo_meta ?? null
-}
-
-async function countSame(
-  container: MedusaContainer,
-  type: SeoEntityType,
-  field: "title_hash" | "description_hash",
-  hash: string | null,
-  ownId: string | null
-): Promise<number> {
-  if (!hash) {
-    return 0
-  }
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "seo_meta",
-    fields: ["id"],
-    filters: { entity_type: type, [field]: hash },
-  })
-  return (data as { id: string }[]).filter((row) => row.id !== ownId).length
 }
 
 /**
@@ -88,15 +69,36 @@ async function assertOwnFile(container: MedusaContainer, fileId: string): Promis
   await refuseSvgImages(container, [url], "og_image_override")
 }
 
+/** Another language carries the translated fields only: canonical, robots and the image stay on the source. */
+function assertTranslatedFields(changed: Partial<SeoValues>): void {
+  const other = Object.keys(changed).find((field) => !isTranslatedField("seo_meta", field))
+  if (other) {
+    throw new ValidationError("translation.field_not_translatable", { field: other })
+  }
+}
+
 /** Checks a page's SEO save and works out what to write; writes nothing. */
 export const planSeoMetaStep = createStep(
   "seo-plan-seo-meta",
   async (input: UpsertSeoMetaInput, { container }) => {
-    const stored = await current(container, input.entity_type, input.entity_id)
+    const locale =
+      input.locale === undefined || input.locale === CATALOG_LOCALE
+        ? CATALOG_LOCALE
+        : translationLocaleOf(input.locale)
+    const translated = locale !== CATALOG_LOCALE
     // Only the fields the body names change (absent keeps, null clears)
     const changed = Object.fromEntries(
       Object.entries(input.values).filter(([, value]) => value !== undefined)
     ) as Partial<SeoValues>
+    if (translated) {
+      assertTranslatedFields(changed)
+    }
+    const { source, row: stored } = await pageSeoRows(
+      container,
+      input.entity_type,
+      input.entity_id,
+      locale
+    )
     if (changed.og_image_override) {
       await assertOwnFile(container, changed.og_image_override)
     }
@@ -105,34 +107,32 @@ export const planSeoMetaStep = createStep(
       title_hash: seoTextHash(merged.seo_title),
       description_hash: seoTextHash(merged.seo_description),
     }
-    const set: Partial<Stored> = { ...changed, ...hashes }
+    const set: Partial<Stored> = {
+      ...changed,
+      ...hashes,
+      ...(translated
+        ? { translation_status: statusAfterWrite(input.actor ?? "human", input.translation_status) }
+        : {}),
+    }
     const previous: Partial<Stored> = stored
       ? Object.fromEntries(
           Object.keys(set).map((key) => [key, stored[key as keyof Stored] ?? null])
         )
       : {}
     const ownId = stored?.id ?? null
+    const same = (field: "title_hash" | "description_hash") =>
+      countSameSeoText(container, input.entity_type, locale, field, hashes[field], ownId)
     const plan: SeoMetaPlan = {
       entity_type: input.entity_type,
       entity_id: input.entity_id,
+      locale,
       id: ownId,
+      source_id: translated ? (source?.id ?? null) : null,
       set,
       previous,
       duplicates: {
-        seo_title: await countSame(
-          container,
-          input.entity_type,
-          "title_hash",
-          hashes.title_hash,
-          ownId
-        ),
-        seo_description: await countSame(
-          container,
-          input.entity_type,
-          "description_hash",
-          hashes.description_hash,
-          ownId
-        ),
+        seo_title: await same("title_hash"),
+        seo_description: await same("description_hash"),
       },
     }
     return new StepResponse(plan)

@@ -12,14 +12,15 @@ import { planSeoMetaStep } from "./steps/plan-seo-meta"
 import type { UpsertSeoMetaInput } from "./steps/plan-seo-meta"
 import { writeSeoMetaStep } from "./steps/write-seo-meta"
 
-/** Emitted once a page's SEO fields are saved: `{ entity_type, entity_id }`. */
+/** Emitted once a page's SEO fields are saved: `{ entity_type, entity_id, locale }`. */
 export const SEO_META_SAVED = "seo-meta.saved"
 
 /**
  * Saves a page's SEO fields (adr/0015): checked, written and, the first
  * time, linked to the product, category or collection, under a lock per
  * page; every step undoes itself if a later one fails. Duplicate titles
- * or descriptions come back as a warning.
+ * or descriptions come back as a warning. Another language (`locale`,
+ * adr/0089) writes its own row only; the default language's is untouched.
  */
 export const upsertSeoMetaWorkflow = createWorkflow(
   "seo-upsert-seo-meta",
@@ -48,9 +49,10 @@ export const upsertSeoMetaWorkflow = createWorkflow(
     createRemoteLinkStep(links)
     forgetResolutionsStep()
     // The advisor assesses the page again (docs/14)
-    const saved = transform({ input }, ({ input }) => ({
-      entity_type: input.entity_type,
-      entity_id: input.entity_id,
+    const saved = transform({ plan }, ({ plan }) => ({
+      entity_type: plan.entity_type,
+      entity_id: plan.entity_id,
+      locale: plan.locale,
     }))
     emitEventStep({ eventName: SEO_META_SAVED, data: saved })
 
