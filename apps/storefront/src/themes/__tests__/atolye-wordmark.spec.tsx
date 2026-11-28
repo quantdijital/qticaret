@@ -39,7 +39,7 @@ const image = (src: string, alt: string): ImageView => ({
 describe("the header's mark", () => {
   it("draws the logo alone without a dark-ground logo, as before", () => {
     act(() => {
-      root.render(<Wordmark name="Rota" logo={image("/m/a.png", "Rota")} />)
+      root.render(<Wordmark locale="tr" name="Rota" logo={image("/m/a.png", "Rota")} />)
     })
     const images = host.querySelectorAll("img")
     expect(images).toHaveLength(1)
@@ -51,6 +51,7 @@ describe("the header's mark", () => {
     act(() => {
       root.render(
         <Wordmark
+          locale="tr"
           name="Rota"
           logo={image("/m/a.png", "Rota")}
           logoOnDark={image("/m/k.png", "Rota")}
@@ -73,7 +74,9 @@ describe("the header's mark", () => {
 
   it("draws the name without a logo, even with a dark-ground one", () => {
     act(() => {
-      root.render(<Wordmark name="Rota" logo={null} logoOnDark={image("/m/k.png", "")} />)
+      root.render(
+        <Wordmark locale="tr" name="Rota" logo={null} logoOnDark={image("/m/k.png", "")} />
+      )
     })
     expect(host.querySelector("img")).toBe(null)
     expect(host.textContent).toBe("Rota")

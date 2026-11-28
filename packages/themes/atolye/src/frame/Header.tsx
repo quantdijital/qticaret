@@ -17,7 +17,8 @@ import { Wordmark } from "./Wordmark"
 import { HeaderCatalog } from "./HeaderCatalog"
 import { HeaderInline } from "./HeaderInline"
 import { LABELLED, accountOf, searchOf } from "./header-words"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** The header bar's variants this theme draws (`drawnVariant`). */
 export const HEADER_VARIANTS = ["standard", "centered", "catalog", "inline"] as const
@@ -141,14 +142,22 @@ export function Header({
       aria-label={t("nav.account")}
       className={cn("flex items-center lg:gap-1", centered ? "justify-self-end" : "lg:ml-auto")}
     >
-      <a href={pathTo("account")} aria-label={account} className={cn(LABELLED, "max-lg:hidden")}>
+      <a
+        href={routeTo("account", localeOf(t))}
+        aria-label={account}
+        className={cn(LABELLED, "max-lg:hidden")}
+      >
         <UserRound className="size-6" aria-hidden="true" strokeWidth={1.75} />
         <span aria-hidden="true" className="max-lg:hidden">
           {t("nav.account")}
         </span>
       </a>
       {/* Named as it reads (WCAG 2.5.3): a voice user says the word on screen */}
-      <a href={pathTo("accountFavorites")} aria-label={t("nav.favorites")} className={LABELLED}>
+      <a
+        href={routeTo("accountFavorites", localeOf(t))}
+        aria-label={t("nav.favorites")}
+        className={LABELLED}
+      >
         <Heart className="size-6" aria-hidden="true" strokeWidth={1.75} />
         <span aria-hidden="true" className="max-lg:hidden">
           {t("nav.favorites")}
@@ -213,6 +222,7 @@ export function Header({
           </div>
           {/* A long name truncates before it pushes the menu or the cart off a phone's row */}
           <Wordmark
+            locale={localeOf(t)}
             name={shop.name}
             logo={shop.logo}
             className="max-w-[calc(100vw-15rem)] justify-self-center lg:max-w-120"
@@ -225,7 +235,12 @@ export function Header({
           className="gf-head-row flex h-14 items-center gap-1 lg:h-20 lg:gap-(--space-xl)"
         >
           {sheet}
-          <Wordmark name={shop.name} logo={shop.logo} className="mr-auto lg:mr-0" />
+          <Wordmark
+            locale={localeOf(t)}
+            name={shop.name}
+            logo={shop.logo}
+            className="mr-auto lg:mr-0"
+          />
           {wideSearch("max-w-160", "end", "[--gf-search-open:40rem]")}
           {opener}
           {end}

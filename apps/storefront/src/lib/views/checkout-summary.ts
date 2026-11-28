@@ -1,5 +1,5 @@
 import "server-only"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { CheckoutSummaryView, ImageView, Translate } from "@qticaret/ui"
 import { cartShips } from "@/lib/cart/ships"
 import type { CheckoutCart } from "@/lib/checkout/cart"
@@ -8,12 +8,14 @@ import { lineAddonsOf } from "./addons"
 import { holdViewOf, lineBookingOf, withBookingRead } from "./booking"
 import { lineNetOf, netDiscountOf, netTotalsOf, taxLinesOf } from "./cart-tax"
 import { lineImageOf, linePathOf } from "./line-paths"
+import { localeOf } from "@qticaret/ui/lib/locale"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 const kurus = (lira: number) => Math.round(lira * 100)
 
 /** A dated line's departure (adr/0076 §10); nothing on any other line. */
-const bookingOf = (lineId: string, metadata: unknown) => {
-  const booking = lineBookingOf(lineId, metadata, null)
+const bookingOf = (lineId: string, metadata: unknown, locale: RouteLocale) => {
+  const booking = lineBookingOf(lineId, metadata, null, locale)
   return booking ? { booking } : {}
 }
 
@@ -35,7 +37,7 @@ export function withBookingSummary(
   }
   return {
     ...summary,
-    lines: withBookingRead(summary.lines, items, booking),
+    lines: withBookingRead(summary.lines, items, booking, localeOf(t)),
     hold,
     ...(booking.shipping_method_stale ? { notice: t("booking.shipping_stale") } : {}),
   }
@@ -63,24 +65,28 @@ export function summaryOf(
       title: line.title,
       detail: line.variant_title ?? line.subtitle,
       quantity: line.quantity,
-      total: formatLira(net ? lineNetOf(line) : line.total),
+      total: formatMoney(net ? lineNetOf(line) : line.total, localeOf(t)),
       image: lineImageOf(line.thumbnail, line.title, pictures),
       path: linePathOf(paths, line),
-      addons: lineAddonsOf(line.metadata).addons,
-      ...bookingOf(line.id, line.metadata),
+      addons: lineAddonsOf(line.metadata, localeOf(t)).addons,
+      ...bookingOf(line.id, line.metadata, localeOf(t)),
     })),
-    items: formatLira(cart.original_item_total),
-    discount: net ? netDiscountOf(net) : discount > 0 ? formatLira(discount / 100) : null,
-    credit: cart.credit_line_total ? formatLira(cart.credit_line_total) : null,
+    items: formatMoney(cart.original_item_total, localeOf(t)),
+    discount: net
+      ? netDiscountOf(net, localeOf(t))
+      : discount > 0
+        ? formatMoney(discount / 100, localeOf(t))
+        : null,
+    credit: cart.credit_line_total ? formatMoney(cart.credit_line_total, localeOf(t)) : null,
     shipping:
       cart.shipping_methods.length === 0
         ? null
         : cart.shipping_total > 0
-          ? formatLira(cart.shipping_total)
+          ? formatMoney(cart.shipping_total, localeOf(t))
           : t("checkout.free"),
     // Nothing to ship (adr/0076 §6): no shipping row; a shipped basket's view as it was
     ...(cartShips(cart.items) ? {} : { ships: false }),
-    total: formatLira(cart.total),
-    ...(net ? { tax: taxLinesOf(net, t("checkout.wholesale_note")) } : {}),
+    total: formatMoney(cart.total, localeOf(t)),
+    ...(net ? { tax: taxLinesOf(net, t("checkout.wholesale_note"), localeOf(t)) } : {}),
   }
 }

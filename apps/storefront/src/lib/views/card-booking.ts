@@ -1,21 +1,30 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { CardBookingView, PriceView, ProductCardView, Translate } from "@qticaret/ui"
 import type { StoreCardFacts } from "@qticaret/types"
 import { FEW_LEFT } from "./booking"
 import { durationWords } from "./card-look"
 import { percentOff } from "./price"
+import { intlTag, localeOf } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 // The zone a departure is said in when the product's is not one the runtime knows
 const DEFAULT_ZONE = "Europe/Istanbul"
 
 /** "12 Ara" in the zone given; the default zone's if it is not known. */
-export function shortDeparture(startsAt: string, zone: string = DEFAULT_ZONE): string | null {
+export function shortDeparture(
+  startsAt: string,
+  zone: string = DEFAULT_ZONE,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string | null {
   const at = new Date(startsAt)
   if (Number.isNaN(at.getTime())) {
     return null
   }
   const format = (timeZone: string) =>
-    new Intl.DateTimeFormat("tr-TR", { timeZone, day: "numeric", month: "short" }).format(at)
+    new Intl.DateTimeFormat(intlTag(locale), { timeZone, day: "numeric", month: "short" }).format(
+      at
+    )
   try {
     return format(zone)
   } catch {
@@ -44,7 +53,7 @@ export function withCardBooking(
     return card
   }
   const next = booking.next_departure
-    ? shortDeparture(booking.next_departure, booking.timezone)
+    ? shortDeparture(booking.next_departure, booking.timezone, localeOf(t))
     : null
   const duration = card.look?.duration && t ? durationWords(booking.duration_days, t) : null
   const left = next ? booking.left : null
@@ -58,7 +67,11 @@ export function withCardBooking(
   if (booking.currency_code.toLowerCase() !== "try") {
     return { ...card, booking: view }
   }
-  return { ...card, price: bookingPrice(booking.from_price, booking.before), booking: view }
+  return {
+    ...card,
+    price: bookingPrice(booking.from_price, booking.before, localeOf(t)),
+    booking: view,
+  }
 }
 
 /**
@@ -67,17 +80,21 @@ export function withCardBooking(
  * rule, adr/0076 Ek "kart fiyatı promosyonlu"): an ordinary card's
  * discount and saving beside it. Without one it is drawn as before.
  */
-function bookingPrice(fromPrice: number | null, before: number | undefined): PriceView | null {
+function bookingPrice(
+  fromPrice: number | null,
+  before: number | undefined,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): PriceView | null {
   if (fromPrice === null) {
     return null
   }
   const plain: PriceView = {
-    current: formatLira(fromPrice),
+    current: formatMoney(fromPrice, locale),
     before: null,
     from: true,
     discount: null,
   }
-  return withBefore(plain, fromPrice, before)
+  return withBefore(plain, fromPrice, before, locale)
 }
 
 /**
@@ -89,7 +106,8 @@ function bookingPrice(fromPrice: number | null, before: number | undefined): Pri
 export function withBefore(
   plain: PriceView,
   amount: number,
-  before: number | undefined
+  before: number | undefined,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): PriceView {
   const discount = before === undefined ? null : percentOff(before, amount)
   if (before === undefined || discount === null) {
@@ -97,5 +115,10 @@ export function withBefore(
   }
   // In kuruş, so the saving is never a float's hair off
   const saving = (Math.round(before * 100) - Math.round(amount * 100)) / 100
-  return { ...plain, before: formatLira(before), discount, saving: formatLira(saving) }
+  return {
+    ...plain,
+    before: formatMoney(before, locale),
+    discount,
+    saving: formatMoney(saving, locale),
+  }
 }

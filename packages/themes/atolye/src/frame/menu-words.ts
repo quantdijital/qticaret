@@ -1,5 +1,6 @@
 import type { NavCategoryView, Translate } from "@qticaret/ui"
 import { allInOf } from "./header-words"
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /** A menu row's product count: "58" in its pill, "58 ürün" for a screen reader. */
 export interface CountWords {
@@ -26,7 +27,7 @@ export function menuWords(categories: readonly NavCategoryView[], t: Translate):
   const counts: Record<string, CountWords> = {}
   for (const entry of categories.flatMap((category) => [category, ...category.children])) {
     if (typeof entry.count === "number" && entry.count > 0) {
-      const shown = entry.count.toLocaleString("tr-TR")
+      const shown = formatCount(entry.count, localeOf(t))
       counts[entry.path] = { shown, said: t("listing.count", { count: shown }) }
     }
   }

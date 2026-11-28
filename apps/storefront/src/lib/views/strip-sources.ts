@@ -19,6 +19,7 @@ import { PHOTO_REQUESTS } from "./nav-pictures"
 import { productCards, variantIdsOf } from "./product"
 import { productsInOrder } from "./section-data"
 import { cardOptions } from "./theme-settings"
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * What a strip gallery's sources give a strip the shop left empty
@@ -98,7 +99,7 @@ async function categories(ids: readonly string[], t: Translate): Promise<[string
         image: card.image ?? null,
         note:
           typeof count === "number" && count > 0
-            ? t("listing.count", { count: count.toLocaleString("tr-TR") })
+            ? t("listing.count", { count: formatCount(count, localeOf(t)) })
             : null,
       },
     ]

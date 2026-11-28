@@ -8,7 +8,8 @@ import type {
 import { DATED_PARAMS, DAY_FIELDS, MAX_PAX, NO_DATED, monthWords } from "./dated-search"
 import type { DatedState } from "./dated-search"
 import { calendarView } from "./search-calendar"
-import { pathTo } from "@qticaret/ui/routes"
+import { pathTo, routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** Where the box sends its search. */
 export const SEARCH_FORM_ACTION = pathTo("search")
@@ -131,7 +132,7 @@ export function searchFormView(
   const bare = settings.category_style === "tabs" && !settings.tab_all
   const chosen = listed(categories, values.dated.category)
   return {
-    action: SEARCH_FORM_ACTION,
+    action: routeTo("search", localeOf(t)),
     label: t("search.label"),
     submit: t("search.submit"),
     ...(settings.boxed_fields ? { boxed: true as const } : {}),

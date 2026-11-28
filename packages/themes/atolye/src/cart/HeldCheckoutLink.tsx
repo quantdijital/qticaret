@@ -1,5 +1,6 @@
 "use client"
 
+import type { RouteLocale } from "@qticaret/ui/routes"
 import type { BookingHoldView } from "@qticaret/ui"
 import { CheckoutLink } from "./CheckoutLink"
 import { useHoldLeft } from "./HoldCountdown"
@@ -21,6 +22,7 @@ export function HeldCheckoutLink({
   label: string
   className: string
   reasonClassName?: string
+  locale: RouteLocale
 }) {
   const left = useHoldLeft(hold)
   return <CheckoutLink {...link} blocked={left === 0 ? { reason } : null} />

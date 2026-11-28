@@ -1,4 +1,7 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
+import { localeOf } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 import type { AddonFieldView, AddonFormView, LineAddonView, Translate } from "@qticaret/ui"
 import type { StoreLineAddon, StoreLineAddons, StoreProductAddon } from "@qticaret/types"
 
@@ -12,8 +15,8 @@ import type { StoreLineAddon, StoreLineAddons, StoreProductAddon } from "@qticar
 const kurus = (lira: number): number => Math.round(lira * 100)
 
 /** "+35,00 TL"; null for a free pick. */
-const plus = (lira: number): string | null =>
-  Number.isFinite(lira) && kurus(lira) > 0 ? `+${formatLira(lira)}` : null
+const plus = (lira: number, locale: RouteLocale): string | null =>
+  Number.isFinite(lira) && kurus(lira) > 0 ? `+${formatMoney(lira, locale)}` : null
 
 /** A product's add-ons as its page's (and a cart line's) form fields. */
 export function addonFieldsOf(
@@ -33,7 +36,7 @@ export function addonFieldsOf(
     return addon.kind === "text"
       ? {
           ...common,
-          price: plus(addon.price),
+          price: plus(addon.price, localeOf(t)),
           kurus: Math.max(0, kurus(addon.price)),
           maxLength: addon.text.max_length,
           rules: t(`addons.rules_${addon.text.charset === "text" ? "text" : "letters_digits"}`, {
@@ -50,7 +53,7 @@ export function addonFieldsOf(
           choices: addon.choices.map((choice) => ({
             id: choice.id,
             label: choice.label,
-            price: plus(choice.price),
+            price: plus(choice.price, localeOf(t)),
             kurus: Math.max(0, kurus(choice.price)),
           })),
         }
@@ -113,7 +116,10 @@ export interface LineAddons {
 const NONE: LineAddons = { addons: [], nonWithdrawable: false, maxQuantity: null }
 
 /** What a line says of its picks: "Ürün üzerine yazı: Ahmet (+35,00 TL)", one each. */
-export function lineAddonsOf(metadata: unknown): LineAddons {
+export function lineAddonsOf(
+  metadata: unknown,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): LineAddons {
   const record = lineAddonsRecord(metadata)
   if (!record) {
     return NONE
@@ -122,7 +128,7 @@ export function lineAddonsOf(metadata: unknown): LineAddons {
     addons: record.items.map((item) => ({
       label: item.label,
       value: (item.kind === "choice" ? item.choice_label : item.value) ?? null,
-      amount: plus(item.amount),
+      amount: plus(item.amount, locale),
       nonWithdrawable: item.non_withdrawable,
     })),
     nonWithdrawable: record.non_withdrawable,

@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import type { StoreReviewPhoto, StoreReviewReply } from "@qticaret/types"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { localeMetadata } from "@/lib/seo/locale-metadata"
 import { breadcrumbJsonLd } from "@/lib/seo/breadcrumbs"
 import { pageTitle } from "@/lib/seo/paging"
@@ -14,15 +14,16 @@ import { reviewPhotos, reviewReply, shopRatingView } from "@/lib/views/card-extr
 import { reviewFilterView, reviewsPath, starsOf } from "@/lib/views/review-filter"
 import { reviewedProductPictures } from "@/lib/views/review-cards"
 import { theme } from "@/theme"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 const PAGE_SIZE = 20
-const DATE = new Intl.DateTimeFormat("tr-TR", {
+const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 interface Answer {
   reviews: {
@@ -55,6 +56,7 @@ export async function generateMetadata({
 }: {
   searchParams: Promise<Query>
 }): Promise<Metadata> {
+  const t = await requestT()
   const [site, query] = await Promise.all([siteSeo(), searchParams])
   const page = pageOf(query) ?? 1
   // A star filter narrows the page as a listing's filter does (docs/13 §7):
@@ -78,6 +80,7 @@ export async function generateMetadata({
  * 2026-11-05), the shop-wide spread its links.
  */
 export default async function ReviewsIndex({ searchParams }: { searchParams: Promise<Query> }) {
+  const t = await requestT()
   const [query, site] = await Promise.all([searchParams, siteSeo()])
   const page = pageOf(query)
   const asked = starsOf(query)
@@ -85,7 +88,7 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
     notFound()
   }
   const stars = asked ?? null
-  const pagePath = (number: number) => reviewsPath(number, stars)
+  const pagePath = (number: number) => reviewsPath(number, stars, localeOf(t))
   let answer: Answer
   try {
     answer = await storeGet<Answer>("/store/reviews", {
@@ -116,8 +119,8 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
     <>
       <JsonLd
         blocks={breadcrumbJsonLd(site.canonical_host, [
-          { name: t("home.label"), path: pathTo("home") },
-          { name: t("reviews.title"), path: pathTo("reviews") },
+          { name: t("home.label"), path: routeTo("home", localeOf(t)) },
+          { name: t("reviews.title"), path: routeTo("reviews", localeOf(t)) },
         ])}
       />
       <theme.ReviewsPage
@@ -125,7 +128,7 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
         view={{
           title: t("reviews.title"),
           breadcrumbs: [
-            { label: t("home.label"), path: pathTo("home") },
+            { label: t("home.label"), path: routeTo("home", localeOf(t)) },
             { label: t("reviews.title"), path: null },
           ],
           average: rating?.average ?? null,
@@ -141,10 +144,10 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
               title: review.title,
               body: review.body,
               author,
-              date: DATE.format(new Date(review.created_at)),
+              date: dateFormat(localeOf(t), DATE).format(new Date(review.created_at)),
               verified: review.verified_purchase,
               photos: reviewPhotos(review.photos, author, t),
-              reply: reviewReply(review.reply),
+              reply: reviewReply(review.reply, t),
               product: path
                 ? {
                     label: review.product_title,

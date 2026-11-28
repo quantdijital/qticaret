@@ -2,7 +2,7 @@
 
 import { Check, CircleAlert } from "lucide-react"
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type {
   AddonFieldView,
   FormAction,
@@ -35,7 +35,8 @@ import type {
   GiftWords,
   InstallmentWords,
 } from "./words"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { useRouteLocale } from "@qticaret/ui/hooks/use-route-locale"
 
 const FORM = "sepet-formu"
 const ALERT = STOCK_ALERT_ID
@@ -98,6 +99,7 @@ export function Buy({
   maxQuantity?: number | null | undefined
   words: BuyWords
 }) {
+  const locale = useRouteLocale()
   const first = variants.find((each) => each.id === selectedVariantId) ?? variants[0] ?? null
   const [chosen, setChosen] = useState<Record<string, string>>(first?.options ?? {})
   // Refused, the picks, the count and a gift's words stay as they were
@@ -224,7 +226,9 @@ export function Buy({
                   {addons.words.total}
                   {units > 1 && ` (${addons.words.totalCount.replace("{count}", String(units))})`}
                 </span>
-                <span className="tabular text-lg font-extrabold">{formatLira(total / 100)}</span>
+                <span className="tabular text-lg font-extrabold">
+                  {formatMoney(total / 100, locale)}
+                </span>
               </p>
             )}
           </>
@@ -267,7 +271,7 @@ export function Buy({
             <span className="flex flex-wrap items-center gap-x-2 font-semibold text-ok">
               <Check className="size-4" aria-hidden="true" strokeWidth={2.5} />
               {words.added}
-              <a href={pathTo("cart")} className="gf-link min-h-0 text-text">
+              <a href={routeTo("cart", locale)} className="gf-link min-h-0 text-text">
                 {words.goToCart}
               </a>
             </span>
