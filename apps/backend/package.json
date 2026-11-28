@@ -37,6 +37,7 @@
     "messaging:samples": "medusa exec ./src/scripts/messaging-samples.ts",
     "search:rebuild": "medusa exec ./src/scripts/search-rebuild.ts",
     "search:status": "medusa exec ./src/scripts/search-status.ts",
+    "seo:locale-roots-audit": "medusa exec ./src/scripts/locale-roots-audit.ts",
     "links:rewrite": "medusa exec ./src/scripts/content-links.ts",
     "summary:backfill": "medusa exec ./src/scripts/summary-backfill.ts",
     "legacy:backfill": "medusa exec ./src/scripts/legacy-backfill.ts",
