@@ -326,6 +326,11 @@ Vitrin birim testi (proxy + `metadataOf` + site haritası üreticisi, sahte back
 | robots | `/en` sistem yolları kapalı; B'de `/en` `noindex` |
 | TR HTML anlık görüntüsü (K23) | aşamadan önceki görüntüyle fark yalnız izinli satırlar |
 
+**Nerede, nasıl çalışır (PR 0-3):**
+- İstek tablosu tek yerde: `apps/storefront/src/test/seo-crawl.ts` (Googlebot, `tr`, `en-US`, dil çerezi, `x-medusa-locale`, sahte `x-forwarded-host`). Birim testi `apps/storefront/src/__tests__/seo-googlebot.spec.ts` (proxy + catch-all sayfa + `next.config` başlıkları; `ROWS` tablosuna B'de `/en` satırları eklenir). TR anlık görüntüsü `apps/storefront/src/lib/seo/__tests__/tr-seo-snapshot.spec.ts` → `__snapshots__/tr-seo.txt`; bilerek değişirse `vitest run -u` ve PR'da gerekçe. İkisi her PR'da CI'da koşar.
+- Canlı: `pnpm seo:smoke -- --base <url> [--paths <dosya>] [--save <dosya>] [--compare <dosya>] [--host <kanonik host>]` (`apps/storefront/e2e/seo-smoke/`). `--paths` yoksa `default-paths.json` + site haritasından (yoksa ana sayfa bağlantılarından) ürün/kategori/2. sayfa/blog. Aşamadan önce `--save`, sonra `--compare`; çıkış kodu hata ya da farkta 1.
+- Gövde özeti `<script>`'ler (JSON-LD hariç) ve CSP nonce'u atılarak alınır: React flight verisi ve `__next_r` her istekte değişir. Next'in `rel=preload` `Link` başlığı serbest; yasak olan hreflang/`alternate`.
+
 ### 9.2 Search Console kontrol listesi
 
 **Yayından önce:** Türkçe mülkte "Sayfalar" raporu ve en çok tıklanan 20 Türkçe URL'nin URL Denetimi çıktısı kaydedilir (Google'ın seçtiği standart = kendisi); site haritası gönderim durumu; `/en` önekiyle eski URL var mı.
