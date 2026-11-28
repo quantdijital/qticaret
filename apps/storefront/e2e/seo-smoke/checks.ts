@@ -1,6 +1,7 @@
 import { forbiddenVary, hasAlternateLink } from "../../src/test/seo-crawl.ts"
 import { digestOf, offersOf, pageSeoOf, visibleText } from "./html.ts"
 import type { PageSeo } from "./html.ts"
+import { turkishShellIn } from "./shell.ts"
 
 /** One crawl variant's answer for a path (docs/24 §9.1). */
 export interface Fetched {
@@ -29,6 +30,7 @@ export const CHECKS = [
   "vary",
   "digest",
   "lang",
+  "shell",
   "canonical",
   "hreflang",
   "json-ld",
@@ -152,6 +154,12 @@ function langCheck(seo: PageSeo, answer: Fetched, lang: "tr" | "en"): Result {
   return problems.length ? fail(problems.join(", ")) : ok(seo.htmlLang ?? "")
 }
 
+/** An English page's own words are English (K22): no Turkish shell text in its title or body. */
+function shellCheck(seo: PageSeo, html: string): Result {
+  const found = turkishShellIn(seo.title, visibleText(html))
+  return found.length ? fail(`Turkish shell text: ${found.join(" | ")}`) : ok()
+}
+
 /** Every check that needs only this path's answers; hreflang's reciprocity is the caller's. */
 export function checkRow(
   row: Row,
@@ -178,6 +186,7 @@ export function checkRow(
     }),
     digest: differing.length ? fail(`body differs for ${differing.join(", ")}`) : ok(first),
     lang: seo && page ? langCheck(seo, page, lang) : none(),
+    shell: seo && page && lang === "en" ? shellCheck(seo, page.html) : none(),
     canonical: seo ? canonicalCheck(seo, base, row, host) : none(),
     "json-ld": !seo
       ? none()

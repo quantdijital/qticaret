@@ -83,6 +83,7 @@ const ROWS: readonly Row[] = [
   { path: "/en", expect: "localized", english: true, page: "/" },
   { path: "/en/cart", expect: "localized", english: true, page: "/sepet" },
   { path: "/en/shop?page=2", expect: "localized", english: true, page: "/magaza?page=2" },
+  { path: "/en/account/login", expect: "localized", english: true, page: "/hesap/giris" },
   { path: "/en/urun/keten-gomlek", expect: "not-found", english: true },
   { path: "/en/sale", expect: "not-found", english: true },
   // The Turkish pages answer as before with English on
