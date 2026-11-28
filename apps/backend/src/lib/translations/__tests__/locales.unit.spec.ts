@@ -1,9 +1,11 @@
 import { LOCALE_ROOTS } from "../../seo/paths"
+import { CATALOG_LOCALE, STOREFRONT_LOCALES } from "../../seo/locales"
 import { TRANSLATION_LOCALES, isTranslationLocale, unsupportedTranslationLocales } from "../locales"
 
 describe("translation locales", () => {
   it("are the storefront's language roots, the default language not among them", () => {
     expect(TRANSLATION_LOCALES).toEqual(LOCALE_ROOTS)
+    expect([CATALOG_LOCALE, ...TRANSLATION_LOCALES]).toEqual(STOREFRONT_LOCALES)
     expect(TRANSLATION_LOCALES).toContain("en")
     expect(TRANSLATION_LOCALES).not.toContain("tr")
   })
