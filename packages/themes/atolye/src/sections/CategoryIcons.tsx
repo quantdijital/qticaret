@@ -4,6 +4,7 @@ import { cn } from "@qticaret/ui/lib/utils"
 import { Container } from "../parts/Container"
 import { SectionIcon } from "../parts/SectionIcon"
 import { SectionHead } from "./SectionHead"
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /** The disc's ground by the shop's step: the main colour's light tint, the quiet field or a ring. */
 const DISC: Readonly<Record<CategoryIconsView["disc"], string>> = {
@@ -122,7 +123,7 @@ export function CategoryIcons({
                 </span>
                 {typeof item.count === "number" && (
                   <span className="-mt-1.5 text-xs text-text-2">
-                    {t("listing.count", { count: item.count.toLocaleString("tr-TR") })}
+                    {t("listing.count", { count: formatCount(item.count, localeOf(t)) })}
                   </span>
                 )}
               </a>

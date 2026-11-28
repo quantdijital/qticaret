@@ -6,20 +6,26 @@ import type { DepartureDateView, DeparturesSectionView, Translate } from "@qtica
 import { upcomingDepartures } from "@/lib/store-api/extras"
 import { pathsOf } from "@/lib/store-api/requests"
 import { withBefore } from "./card-booking"
-import { localeOf } from "@qticaret/ui/lib/locale"
+import { intlTag, localeOf } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 // The zone a departure is said in when the product's is not one the runtime knows
 const DEFAULT_ZONE = "Europe/Istanbul"
 
 /** A departure's date in its product's zone (the default zone's if that one is not known). */
-export function departureDate(startsAt: string, zone: string): DepartureDateView | null {
+export function departureDate(
+  startsAt: string,
+  zone: string,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): DepartureDateView | null {
   const at = new Date(startsAt)
   if (Number.isNaN(at.getTime())) {
     return null
   }
   const parts = (timeZone: string) => {
     const part = (options: Intl.DateTimeFormatOptions) =>
-      new Intl.DateTimeFormat("tr-TR", { timeZone, ...options }).format(at)
+      new Intl.DateTimeFormat(intlTag(locale), { timeZone, ...options }).format(at)
     return {
       iso: at.toISOString(),
       day: part({ day: "numeric" }),
@@ -54,7 +60,7 @@ export function departureRows(
 ): DeparturesSectionView["rows"] {
   return departures.flatMap((departure) => {
     const path = paths[departure.product.id]
-    const date = departureDate(departure.starts_at, departure.timezone)
+    const date = departureDate(departure.starts_at, departure.timezone, localeOf(t))
     if (!path || !date) {
       return []
     }
@@ -93,7 +99,8 @@ export function departureRows(
                   discount: null,
                 },
                 departure.from_price,
-                departure.before
+                departure.before,
+                localeOf(t)
               ),
       },
     ]

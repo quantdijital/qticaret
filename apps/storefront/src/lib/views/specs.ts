@@ -1,7 +1,8 @@
 import type { StoreAttributeValue } from "@qticaret/types"
 import type { SpecGroupView, SpecView, Translate } from "@qticaret/ui"
+import { localeOf, numberFormat } from "@qticaret/ui/lib/locale"
 
-const NUMBER = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 })
+const NUMBER: Intl.NumberFormatOptions = { maximumFractionDigits: 2 }
 
 /** The chosen options by their labels; one the definition no longer lists by its stored value. */
 function labelsOf(
@@ -31,7 +32,9 @@ function valueOf(attribute: StoreAttributeValue, t: Translate): string | null {
       if (attribute.value_number === null || !Number.isFinite(number)) {
         return null
       }
-      return definition.unit ? `${NUMBER.format(number)} ${definition.unit}` : NUMBER.format(number)
+      return definition.unit
+        ? `${numberFormat(localeOf(t), NUMBER).format(number)} ${definition.unit}`
+        : numberFormat(localeOf(t), NUMBER).format(number)
     }
     case "boolean":
       return attribute.value_boolean === null

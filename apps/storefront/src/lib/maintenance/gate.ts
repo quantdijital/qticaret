@@ -38,7 +38,7 @@ export async function maintenanceGate(
     production: boolean
     visitorIp: string | null
     /** The address's language (docs/24 B-3): the page's words in it, the shop's own as written. */
-    locale?: RouteLocale
+    locale?: RouteLocale | undefined
   }
 ): Promise<MaintenanceGate> {
   // The platform's suspension (adr/0061 Ek C15) before the shop's own maintenance: no

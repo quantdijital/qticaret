@@ -7,7 +7,9 @@ import type {
   Translate,
 } from "@qticaret/ui"
 import type { StoreBookingCategory, StoreCartBooking, StoreProductBooking } from "../booking/store"
-import { localeOf } from "@qticaret/ui/lib/locale"
+import { intlTag, localeOf } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 /**
  * Dated products' views (adr/0076 §10): a product page's departures and
@@ -43,20 +45,24 @@ export function bookingMarkOf(metadata: unknown): BookingMark | null {
 }
 
 /** "Cumartesi, 12 Aralık 2026 · 09:00" in the zone given; the zone's own if it is not known. */
-export function departureLabel(startsAt: string, zone: string = DEFAULT_ZONE): string {
+export function departureLabel(
+  startsAt: string,
+  zone: string = DEFAULT_ZONE,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string {
   const at = new Date(startsAt)
   if (Number.isNaN(at.getTime())) {
     return startsAt
   }
   const format = (timeZone: string) => {
-    const day = new Intl.DateTimeFormat("tr-TR", {
+    const day = new Intl.DateTimeFormat(intlTag(locale), {
       timeZone,
       weekday: "long",
       day: "numeric",
       month: "long",
       year: "numeric",
     }).format(at)
-    const time = new Intl.DateTimeFormat("tr-TR", {
+    const time = new Intl.DateTimeFormat(intlTag(locale), {
       timeZone,
       hour: "2-digit",
       minute: "2-digit",
@@ -98,7 +104,11 @@ export const EMPTY_BOOKING: BookingView = {
 export const REQUEST_MONTHS = 12
 
 /** This month and the next ones in the product's zone: `2027-03` told "Mart 2027". */
-export function requestMonths(zone: string = DEFAULT_ZONE, now: Date = new Date()) {
+export function requestMonths(
+  zone: string = DEFAULT_ZONE,
+  now: Date = new Date(),
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+) {
   let parts: Intl.DateTimeFormatPart[]
   try {
     parts = new Intl.DateTimeFormat("en-CA", {
@@ -115,7 +125,7 @@ export function requestMonths(zone: string = DEFAULT_ZONE, now: Date = new Date(
   }
   const year = Number(parts.find((part) => part.type === "year")?.value)
   const month = Number(parts.find((part) => part.type === "month")?.value) - 1
-  const label = new Intl.DateTimeFormat("tr-TR", {
+  const label = new Intl.DateTimeFormat(intlTag(locale), {
     month: "long",
     year: "numeric",
     timeZone: "UTC",
@@ -149,7 +159,7 @@ export function bookingViewOf(
       .map((slot) => ({
         id: slot.id,
         startsAt: slot.starts_at,
-        label: departureLabel(slot.starts_at, booking.timezone),
+        label: departureLabel(slot.starts_at, booking.timezone, localeOf(t)),
         available: slot.status === "open" ? Math.max(0, slot.available) : 0,
         status: slot.status,
         prices: slot.prices.map((price) => ({
@@ -166,7 +176,11 @@ export function bookingViewOf(
     maxUnits: booking.max_units_per_cart,
     // A call-me request (adr/0076 Ek 2026-11-23); an online-only product's view stays as it was
     ...(booking.sale_mode === "request" || booking.sale_mode === "both"
-      ? { saleMode: booking.sale_mode, privacyPath, requestMonths: requestMonths(booking.timezone) }
+      ? {
+          saleMode: booking.sale_mode,
+          privacyPath,
+          requestMonths: requestMonths(booking.timezone, new Date(), localeOf(t)),
+        }
       : {}),
   }
 }
@@ -179,7 +193,8 @@ export function bookingViewOf(
 export function lineBookingOf(
   lineId: string,
   metadata: unknown,
-  booking: StoreCartBooking | null
+  booking: StoreCartBooking | null,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): CartLineBookingView | null {
   const mark = bookingMarkOf(metadata)
   if (!mark) {
@@ -187,7 +202,7 @@ export function lineBookingOf(
   }
   const read = booking?.lines.find((line) => line.id === lineId)
   return {
-    departure: departureLabel(mark.starts_at),
+    departure: departureLabel(mark.starts_at, DEFAULT_ZONE, locale),
     expired: booking !== null && !(read?.held ?? false),
   }
 }
@@ -196,14 +211,15 @@ export function lineBookingOf(
 export function withBookingRead<Line extends { id: string; booking?: CartLineBookingView | null }>(
   lines: Line[],
   items: readonly { id: string; metadata?: Record<string, unknown> | null }[],
-  booking: StoreCartBooking | null
+  booking: StoreCartBooking | null,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): Line[] {
   if (!booking) {
     return lines
   }
   const byId = new Map(items.map((item) => [item.id, item.metadata]))
   return lines.map((line) => {
-    const told = line.booking ? lineBookingOf(line.id, byId.get(line.id), booking) : null
+    const told = line.booking ? lineBookingOf(line.id, byId.get(line.id), booking, locale) : null
     return told ? { ...line, booking: told } : line
   })
 }

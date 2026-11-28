@@ -30,18 +30,18 @@ import {
 } from "./order-returns"
 import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
 import type { RouteLocale } from "@qticaret/ui/routes"
-import { localeOf } from "@qticaret/ui/lib/locale"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 export { orderGiftOf } from "./order-gift"
 
-const WHEN = new Intl.DateTimeFormat("tr-TR", {
+const WHEN: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/Istanbul",
-})
+}
 
 const kurus = (lira: number) => Math.round(lira * 100)
 
@@ -126,7 +126,10 @@ export function shipmentOf(parcel: ShipmentRow, t: Translate): OrderPageView["sh
     carrier: parcel.carrier,
     trackingNumber: parcel.tracking_number,
     trackingUrl: parcel.tracking_url,
-    status: [t(`order.parcel_${state}`), at ? WHEN.format(new Date(at)) : null]
+    status: [
+      t(`order.parcel_${state}`),
+      at ? dateFormat(localeOf(t), WHEN).format(new Date(at)) : null,
+    ]
       .filter(Boolean)
       .join(" · "),
     items: parcel.items.map((item) => `${item.title} × ${String(item.quantity)}`).join(", "),
@@ -134,8 +137,8 @@ export function shipmentOf(parcel: ShipmentRow, t: Translate): OrderPageView["sh
 }
 
 /** A line's add-on picks and whether they take it outside the right of withdrawal (adr/0052 §8). */
-const picksOf = (metadata: unknown) => {
-  const { addons, nonWithdrawable } = lineAddonsOf(metadata)
+const picksOf = (metadata: unknown, t: Translate) => {
+  const { addons, nonWithdrawable } = lineAddonsOf(metadata, localeOf(t))
   return { addons, nonWithdrawable }
 }
 
@@ -185,7 +188,7 @@ export function orderView(
   const titles = new Map(order.items.map((line) => [line.id, line.title]))
   return {
     displayId: String(order.display_id),
-    placedAt: WHEN.format(new Date(order.created_at)),
+    placedAt: dateFormat(localeOf(t), WHEN).format(new Date(order.created_at)),
     fresh,
     email: order.email,
     status: said(t, "order.status_", order.status),
@@ -201,7 +204,7 @@ export function orderView(
       path: extras.paths ? linePathOf(extras.paths, line) : null,
       gift: orderGiftOf(line.metadata),
       // The picks as sold: the line's own copy, whatever the product's add-ons are now
-      ...picksOf(line.metadata),
+      ...picksOf(line.metadata, t),
     })),
     items: formatMoney(order.original_item_total, localeOf(t)),
     discount: discount > 0 ? formatMoney(discount / 100, localeOf(t)) : null,
@@ -255,7 +258,7 @@ export function orderView(
     returnShippingNote: returnShippingNoteOf(t),
     returns: extras.returns.map((request) => ({
       ...requestWordsOf(request, gifts, t),
-      date: WHEN.format(new Date(request.created_at)),
+      date: dateFormat(localeOf(t), WHEN).format(new Date(request.created_at)),
       refused: refusedOf(request, titles, t),
     })),
     shipments: extras.shipments.map((parcel) => shipmentOf(parcel, t)),
@@ -266,7 +269,7 @@ export function orderView(
       extras.shipments,
       { cashOnDelivery: providers.includes("pp_cod_cod") },
       t,
-      (date) => WHEN.format(date)
+      (date) => dateFormat(localeOf(t), WHEN).format(date)
     ),
     payment: paymentWordsOf(providers, t),
     guest: extras.guest ?? false,

@@ -69,7 +69,7 @@ const STYLE =
 export function maintenanceHtml(
   notice: MaintenanceNotice,
   nonce: string,
-  options: { linkInvalid?: boolean; now?: number; locale?: RouteLocale } = {}
+  options: { linkInvalid?: boolean; now?: number; locale?: RouteLocale | undefined } = {}
 ): string {
   const locale = options.locale ?? ROUTE_DEFAULT_LOCALE
   const t = wordsIn(locale)
@@ -132,7 +132,7 @@ export function maintenanceResponse(
     head?: boolean
     linkInvalid?: boolean
     now?: number
-    locale?: RouteLocale
+    locale?: RouteLocale | undefined
   }
 ): NextResponse {
   const headers = new Headers({

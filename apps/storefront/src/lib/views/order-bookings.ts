@@ -43,7 +43,7 @@ export function orderBookingsOf(
     const amount = formatMoney(row.refund, localeOf(t))
     return {
       slotId: row.slot_id,
-      departure: departureLabel(row.starts_at, row.timezone),
+      departure: departureLabel(row.starts_at, row.timezone, localeOf(t)),
       titles: row.titles.join(", "),
       cancelled: row.cancelled,
       cancellable: row.cancellable,

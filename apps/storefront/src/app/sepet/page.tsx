@@ -122,7 +122,7 @@ export default async function CartPage({
   const giftLines = new Set(gifts.map((gift) => gift.line_id))
   const built = withGiftLines(
     withAddonForms(
-      cartLinesOf(cart, paths, pictures, net ? t("cart.line_vat_excluded") : null),
+      cartLinesOf(cart, paths, pictures, net ? t("cart.line_vat_excluded") : null, localeOf(t)),
       cart ? { ...cart, items: cart.items.filter((line) => !giftLines.has(line.id)) } : null,
       addons,
       t
@@ -135,7 +135,7 @@ export default async function CartPage({
     threshold: settings.free_shipping_threshold,
   }
   const lines = withShippingNotes(
-    withBookingRead(built, cart?.items ?? [], booking),
+    withBookingRead(built, cart?.items ?? [], booking, localeOf(t)),
     cart,
     lineShipping,
     t
@@ -168,12 +168,12 @@ export default async function CartPage({
           lines,
           items: formatMoney(items, localeOf(t)),
           discount: net
-            ? netDiscountOf(net)
+            ? netDiscountOf(net, localeOf(t))
             : differs(items, subtotal)
               ? formatMoney(items - subtotal, localeOf(t))
               : null,
           subtotal: formatMoney(subtotal, localeOf(t)),
-          ...(net ? { tax: taxLinesOf(net, t("cart.wholesale_note")) } : {}),
+          ...(net ? { tax: taxLinesOf(net, t("cart.wholesale_note"), localeOf(t)) } : {}),
           // A link's code is the link's own, never shown to copy
           promotions: locked ? [] : codesOf(cart),
           giftCards:

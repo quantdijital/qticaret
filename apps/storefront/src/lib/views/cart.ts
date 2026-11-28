@@ -1,4 +1,4 @@
-import { formatLira, formatMoney } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type {
   CartLineView,
   CheckoutBlockedView,
@@ -18,6 +18,8 @@ import { lineNetOf, netTotalsOf } from "./cart-tax"
 import { lineImageOf, linePathOf } from "./line-paths"
 import { FREE_SHIPPING_CLASS } from "./own-shipping"
 import { localeOf } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 /** Kuruş, so float noise never says "0,00 TL more". */
 const kurus = (lira: number): number => Math.round(lira * 100)
@@ -166,23 +168,24 @@ export function cartLinesOf(
   cart: Cart | null,
   paths: ReadonlyMap<string, string> = new Map(),
   pictures: ReadonlyMap<string, ImageView> = new Map(),
-  taxNote: string | null = null
+  taxNote: string | null = null,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): CartLineView[] {
   return (cart?.items ?? []).map((line) => {
     // A dated line's departure (adr/0076 §10); its hold is read on the cart page only
-    const booking = lineBookingOf(line.id, line.metadata, null)
+    const booking = lineBookingOf(line.id, line.metadata, null, locale)
     return {
-      ...lineAddonsOf(line.metadata),
+      ...lineAddonsOf(line.metadata, locale),
       id: line.id,
       title: line.title,
       detail: line.variant_title ?? line.subtitle,
       quantity: line.quantity,
-      total: formatLira(taxNote ? lineNetOf(line) : line.total),
+      total: formatMoney(taxNote ? lineNetOf(line) : line.total, locale),
       // Before the promotions' adjustments only: a price list's sale is already the unit price,
       // so the theme reads it as "Promosyon indirimi", never as a price before (adr/0076 Ek 2026-11-25)
       original:
         !taxNote && differs(line.original_total, line.total)
-          ? formatLira(line.original_total)
+          ? formatMoney(line.original_total, locale)
           : null,
       ...(taxNote ? { taxNote } : {}),
       image: lineImageOf(line.thumbnail, line.title, pictures),
@@ -219,7 +222,7 @@ export function miniCartOf(
   const ships = cartShips(cart.items)
   return {
     lines: withShippingNotes(
-      cartLinesOf(cart, paths, pictures, net ? t("cart.line_vat_excluded") : null),
+      cartLinesOf(cart, paths, pictures, net ? t("cart.line_vat_excluded") : null, localeOf(t)),
       cart,
       lineShipping,
       t

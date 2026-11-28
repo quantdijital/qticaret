@@ -29,7 +29,7 @@ const FIXED_T =
 
 const importsFixedT = (source: string): boolean =>
   [...source.matchAll(FIXED_T)].some((match) =>
-    match[1].split(",").some((name) => /^\s*t(\s+as\s+\w+)?\s*$/.test(name))
+    (match[1] ?? "").split(",").some((name) => /^\s*t(\s+as\s+\w+)?\s*$/.test(name))
   )
 
 describe("the fixed Turkish words", () => {

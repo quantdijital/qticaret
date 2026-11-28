@@ -8,7 +8,7 @@ import { MESSAGES } from "@/lib/i18n"
  * the price from the sentence. A new language's file must pass this too.
  */
 const placeholders = (text: string): string[] =>
-  [...text.matchAll(/\{(\w+)/g)].map((match) => match[1]).sort()
+  [...text.matchAll(/\{(\w+)/g)].map((match) => match[1] ?? "").sort()
 
 const TURKISH = MESSAGES[ROUTE_DEFAULT_LOCALE]
 const OTHERS = ROUTE_LOCALES.filter((locale) => locale !== ROUTE_DEFAULT_LOCALE)
@@ -28,7 +28,7 @@ describe("the storefront's words in every language", () => {
   it.each(OTHERS)("%s keeps each key's placeholders", (locale) => {
     const messages = MESSAGES[locale]
     const differ = Object.keys(TURKISH).filter(
-      (key) => placeholders(TURKISH[key]).join() !== placeholders(messages[key] ?? "").join()
+      (key) => placeholders(TURKISH[key] ?? "").join() !== placeholders(messages[key] ?? "").join()
     )
     expect(differ).toEqual([])
   })

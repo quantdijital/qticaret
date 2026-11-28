@@ -5,13 +5,11 @@ import { cn } from "@qticaret/ui/lib/utils"
 import { Container } from "./parts/Container"
 import { CategoryTile } from "./parts/CategoryTile"
 import { Trail } from "./parts/Trail"
-
-/** A count in Turkish digits ("1.240"). */
-const digits = (count: number) => count.toLocaleString("tr-TR")
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /** "24 ürün" under a name; nothing for an empty or uncounted category. */
 const countOf = (category: CategoryTreeView, t: Translate) =>
-  category.count ? t("listing.count", { count: digits(category.count) }) : null
+  category.count ? t("listing.count", { count: formatCount(category.count, localeOf(t)) }) : null
 
 /** Every category the page shows, at every depth it draws. */
 const listedCount = (categories: readonly CategoryTreeView[]) =>
@@ -107,8 +105,11 @@ export function CategoriesPage({ view, t }: { view: CategoriesPageView; t: Trans
   const listed = listedCount(view.categories)
   const lead =
     typeof view.total === "number" && view.total > 0
-      ? t("categories.lead", { products: digits(view.total), count: digits(listed) })
-      : t("categories.lead_count", { count: digits(listed) })
+      ? t("categories.lead", {
+          products: formatCount(view.total, localeOf(t)),
+          count: formatCount(listed, localeOf(t)),
+        })
+      : t("categories.lead_count", { count: formatCount(listed, localeOf(t)) })
   return (
     <Container className="pt-4 lg:pt-6">
       <Trail items={view.breadcrumbs} label={t("nav.breadcrumbs")} />

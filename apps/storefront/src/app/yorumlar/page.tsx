@@ -15,15 +15,15 @@ import { reviewFilterView, reviewsPath, starsOf } from "@/lib/views/review-filte
 import { reviewedProductPictures } from "@/lib/views/review-cards"
 import { theme } from "@/theme"
 import { routeTo } from "@qticaret/ui/routes"
-import { localeOf } from "@qticaret/ui/lib/locale"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 const PAGE_SIZE = 20
-const DATE = new Intl.DateTimeFormat("tr-TR", {
+const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 interface Answer {
   reviews: {
@@ -144,10 +144,10 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
               title: review.title,
               body: review.body,
               author,
-              date: DATE.format(new Date(review.created_at)),
+              date: dateFormat(localeOf(t), DATE).format(new Date(review.created_at)),
               verified: review.verified_purchase,
               photos: reviewPhotos(review.photos, author, t),
-              reply: reviewReply(review.reply),
+              reply: reviewReply(review.reply, t),
               product: path
                 ? {
                     label: review.product_title,

@@ -8,16 +8,16 @@ import { withOutline } from "@/lib/views/legal-outline"
 import { pageAnchors } from "@/lib/views/page-anchors"
 import { theme } from "@/theme"
 import { routeTo } from "@qticaret/ui/routes"
-import { localeOf } from "@qticaret/ui/lib/locale"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 type Params = Promise<{ slug: string }>
 
-const DATE = new Intl.DateTimeFormat("tr-TR", {
+const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const locale = await requestLocale()
@@ -64,7 +64,10 @@ export default async function LegalPage({ params }: { params: Params }) {
         outline,
         updated:
           published && !Number.isNaN(published.getTime())
-            ? { label: DATE.format(published), dateTime: published.toISOString() }
+            ? {
+                label: dateFormat(localeOf(t), DATE).format(published),
+                dateTime: published.toISOString(),
+              }
             : null,
         others: links.filter((link) => link.path !== routeTo("legalPage", localeOf(t), { slug })),
         breadcrumbs: [

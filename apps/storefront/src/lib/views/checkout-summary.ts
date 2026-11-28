@@ -9,12 +9,13 @@ import { holdViewOf, lineBookingOf, withBookingRead } from "./booking"
 import { lineNetOf, netDiscountOf, netTotalsOf, taxLinesOf } from "./cart-tax"
 import { lineImageOf, linePathOf } from "./line-paths"
 import { localeOf } from "@qticaret/ui/lib/locale"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 const kurus = (lira: number) => Math.round(lira * 100)
 
 /** A dated line's departure (adr/0076 §10); nothing on any other line. */
-const bookingOf = (lineId: string, metadata: unknown) => {
-  const booking = lineBookingOf(lineId, metadata, null)
+const bookingOf = (lineId: string, metadata: unknown, locale: RouteLocale) => {
+  const booking = lineBookingOf(lineId, metadata, null, locale)
   return booking ? { booking } : {}
 }
 
@@ -36,7 +37,7 @@ export function withBookingSummary(
   }
   return {
     ...summary,
-    lines: withBookingRead(summary.lines, items, booking),
+    lines: withBookingRead(summary.lines, items, booking, localeOf(t)),
     hold,
     ...(booking.shipping_method_stale ? { notice: t("booking.shipping_stale") } : {}),
   }
@@ -67,12 +68,12 @@ export function summaryOf(
       total: formatMoney(net ? lineNetOf(line) : line.total, localeOf(t)),
       image: lineImageOf(line.thumbnail, line.title, pictures),
       path: linePathOf(paths, line),
-      addons: lineAddonsOf(line.metadata).addons,
-      ...bookingOf(line.id, line.metadata),
+      addons: lineAddonsOf(line.metadata, localeOf(t)).addons,
+      ...bookingOf(line.id, line.metadata, localeOf(t)),
     })),
     items: formatMoney(cart.original_item_total, localeOf(t)),
     discount: net
-      ? netDiscountOf(net)
+      ? netDiscountOf(net, localeOf(t))
       : discount > 0
         ? formatMoney(discount / 100, localeOf(t))
         : null,
@@ -86,6 +87,6 @@ export function summaryOf(
     // Nothing to ship (adr/0076 §6): no shipping row; a shipped basket's view as it was
     ...(cartShips(cart.items) ? {} : { ships: false }),
     total: formatMoney(cart.total, localeOf(t)),
-    ...(net ? { tax: taxLinesOf(net, t("checkout.wholesale_note")) } : {}),
+    ...(net ? { tax: taxLinesOf(net, t("checkout.wholesale_note"), localeOf(t)) } : {}),
   }
 }

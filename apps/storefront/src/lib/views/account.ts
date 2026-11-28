@@ -15,7 +15,7 @@ import { displayPhone } from "./frame"
 import { MARKETING_TEXT_VERSION } from "./checkout"
 import type { RouteLocale } from "@qticaret/ui/routes"
 import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
-import { localeOf } from "@qticaret/ui/lib/locale"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 export { customerFavorites, startingCategories } from "./account-favorites"
 export { customerOrders } from "./account-orders"
@@ -182,8 +182,8 @@ export async function privacyRequestsOf(t: Translate): Promise<AccountPageView["
     return privacy_requests.map((row) => ({
       kind: said(t, "account.privacy_kind_", row.kind),
       status: said(t, "account.privacy_status_", row.status),
-      received: DATE.format(new Date(row.received_at)),
-      due: DATE.format(new Date(row.due_at)),
+      received: dateFormat(localeOf(t), DATE).format(new Date(row.received_at)),
+      due: dateFormat(localeOf(t), DATE).format(new Date(row.due_at)),
     }))
   } catch (error) {
     if (isStoreApiError(error)) {
