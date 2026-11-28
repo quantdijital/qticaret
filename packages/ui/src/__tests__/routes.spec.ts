@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { DEFAULT_LOCALE } from "@qticaret/types/locale"
-import { ROUTES, ROUTE_DEFAULT_LOCALE, ROUTE_LOCALES, routeOf, routeTo } from "../routes"
+import {
+  PREFIXED_LOCALES,
+  ROUTES,
+  ROUTE_DEFAULT_LOCALE,
+  ROUTE_LOCALES,
+  isPrefixedLocale,
+  routeOf,
+  routeTo,
+} from "../routes"
 import type { RouteKey } from "../routes"
 
 const KEYS = Object.keys(ROUTES) as RouteKey[]
@@ -75,11 +83,19 @@ describe("ROUTES", () => {
     }
   })
 
-  it("puts every English address under /en, with the Turkish one's parameters", () => {
-    for (const key of KEYS) {
-      expect(ROUTES[key].en, key).toMatch(/^\/en(\/|$)/)
-      expect(paramsOf(ROUTES[key].en), key).toEqual(paramsOf(ROUTES[key].tr))
+  it("puts every prefixed language's address under its prefix, with the Turkish one's parameters", () => {
+    expect(PREFIXED_LOCALES).toContain("en")
+    expect(ROUTE_LOCALES).toEqual([DEFAULT_LOCALE, ...PREFIXED_LOCALES])
+    for (const locale of PREFIXED_LOCALES) {
+      expect(isPrefixedLocale(locale)).toBe(true)
+      for (const key of KEYS) {
+        const path: string = ROUTES[key][locale]
+        expect(path, `${key}.${locale}`).toMatch(new RegExp(`^/${locale}(/|$)`))
+        expect(paramsOf(path), key).toEqual(paramsOf(ROUTES[key].tr))
+      }
     }
+    expect(isPrefixedLocale(DEFAULT_LOCALE)).toBe(false)
+    expect(isPrefixedLocale("EN")).toBe(false)
   })
 
   it("never gives two routes the same address in one language", () => {

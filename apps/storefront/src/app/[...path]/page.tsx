@@ -1,6 +1,8 @@
 import type { Metadata } from "next"
+import type { Resolution } from "@qticaret/types"
 import { notFound, permanentRedirect, redirect } from "next/navigation"
 import { t } from "@/lib/i18n"
+import { requestPrefixedLocale } from "@/lib/seo/locale-metadata"
 import { metadataOf } from "@/lib/seo/metadata"
 import { resolvePath } from "@/lib/store-api/requests"
 import { pagedSeo } from "@/lib/seo/paging"
@@ -29,8 +31,13 @@ const NOT_FOUND_METADATA: Metadata = {
   robots: "noindex,follow",
 }
 
-async function resolution() {
+async function resolution(): Promise<{ url: URL; page: Resolution }> {
   const url = await requestedUrl()
+  // Drawn under a prefixed language (docs/24 B-2: `/en/policies` comes here): no record has an
+  // address in it before phase C (K10), so never the Turkish registry's answer
+  if ((await requestPrefixedLocale()) !== null) {
+    return { url, page: { type: "not_found", path: null } }
+  }
   return { url, page: await resolvePath(`${url.pathname}${url.search}`) }
 }
 
