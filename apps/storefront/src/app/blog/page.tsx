@@ -5,6 +5,7 @@ import { siteSeo } from "@/lib/store-api/requests"
 import { blogPageOf, blogPagePath } from "@/lib/views/blog"
 import { BlogIndexScreen } from "@/screens/blog"
 import type { Query } from "@/screens/shop"
+import { pathTo } from "@qticaret/ui/routes"
 
 export async function generateMetadata({
   searchParams,
@@ -13,7 +14,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const [site, query] = await Promise.all([siteSeo(), searchParams])
   const page = blogPageOf(query["sayfa"]) ?? 1
-  const path = blogPagePath("/blog", page)
+  const path = blogPagePath(pathTo("blog"), page)
   return {
     title: {
       absolute: pageTitle(`${t("blog.title")} | ${site.shop.name}`, page, site.shop.name, t),

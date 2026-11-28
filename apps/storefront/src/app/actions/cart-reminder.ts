@@ -6,6 +6,7 @@ import { liraRegion } from "@/lib/store-api/requests"
 import { rememberCart } from "@/lib/cart/cookie"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeGet, storePost } from "@/lib/store-api/server"
+import { pathTo } from "@qticaret/ui/routes"
 
 const TOKEN = /^[\w-]{43}$/
 
@@ -24,7 +25,7 @@ export async function restoreCart(form: FormData): Promise<void> {
   const raw = form.get("token")
   const token = typeof raw === "string" ? raw : ""
   if (!TOKEN.test(token)) {
-    redirect("/sepet?hata=cart.link_invalid")
+    redirect(`${pathTo("cart")}?hata=cart.link_invalid`)
   }
   let fresh: string
   try {
@@ -59,11 +60,11 @@ export async function restoreCart(form: FormData): Promise<void> {
     }
     redirect(
       error.status === 429
-        ? "/sepet?hata=errors.too_many_requests"
-        : "/sepet?hata=cart.link_invalid"
+        ? `${pathTo("cart")}?hata=errors.too_many_requests`
+        : `${pathTo("cart")}?hata=cart.link_invalid`
     )
   }
   await rememberCart(fresh)
   revalidatePath("/", "layout")
-  redirect("/sepet")
+  redirect(pathTo("cart"))
 }

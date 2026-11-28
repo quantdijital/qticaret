@@ -28,6 +28,7 @@ import {
   returnShippingNoteOf,
   returnableOf,
 } from "./order-returns"
+import { pathTo } from "@qticaret/ui/routes"
 
 export { orderGiftOf } from "./order-gift"
 
@@ -138,7 +139,7 @@ const picksOf = (metadata: unknown) => {
 
 /** An order page's own address, with its key when it was opened with one. */
 export const orderHref = (id: string, token: string | null, rest = "") =>
-  `/siparis/${encodeURIComponent(id)}${rest}${token ? `?token=${encodeURIComponent(token)}` : ""}`
+  `${pathTo("order", { id })}${rest}${token ? `?token=${encodeURIComponent(token)}` : ""}`
 
 export function orderView(
   order: StoreOrder,
@@ -252,7 +253,7 @@ export function orderView(
     // A dated order's departures with their cancel (adr/0076 Ek D7a); none: drawn as before
     ...bookingsField(extras.bookings ?? null, t, orderHref(order.id, extras.token, "/voucher")),
     breadcrumbs: [
-      { label: t("home.label"), path: "/" },
+      { label: t("home.label"), path: pathTo("home") },
       { label: t("order.title", { id: order.display_id }), path: null },
     ],
   }

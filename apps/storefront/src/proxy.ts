@@ -33,6 +33,7 @@ import {
 } from "./lib/store-api/edge"
 import { visitorIp } from "./lib/store-api/visitor"
 import { REFRESH_PATH } from "./lib/refresh/contract"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The address the page renders, query included; set here, never taken from the browser. */
 export const URL_HEADER = "x-qt-url"
@@ -51,7 +52,7 @@ const LAYOUT_PREVIEW =
   /^\/onizleme\/((?:sfl_[0-9A-Za-z]{1,40}|sfd_[0-9A-Za-z]{1,40}|sfs_[0-9a-f]{32})\.[0-9a-z]{1,12}\.[\w-]{43})(?:\/hizli-bakis)?$/
 
 /** A signed preview's page (`/onizleme/<token>`): a draft product, content entry or design. */
-export const isPreviewPath = (pathname: string) => pathname.startsWith("/onizleme/")
+export const isPreviewPath = (pathname: string) => pathname.startsWith(`${pathTo("preview")}/`)
 
 /** The storefront's own pages for a removed and a missing address: the proxy rewrites to them. */
 const isFallbackPage = (pathname: string) =>
@@ -59,7 +60,7 @@ const isFallbackPage = (pathname: string) =>
 
 /** Where a card provider sends the shopper back (D7): possibly inside its own frame on our page. */
 const isPaymentReturn = (pathname: string) =>
-  pathname === "/odeme/sonuc" || pathname.startsWith("/odeme/sonuc/")
+  pathname === pathTo("checkoutReturn") || pathname.startsWith(`${pathTo("checkoutReturn")}/`)
 
 /**
  * Before every page (adr/0046 §4): in production one 301 to the shop's
@@ -153,10 +154,10 @@ export async function proxy(request: NextRequest): Promise<Response> {
     frameOrigins: paymentFrameOrigins(env),
     framedBySelf: isPaymentReturn(pathname),
     // The theme editor frames its draft (adr/0049); no other page may be framed by the panel
-    framedBy: pathname.startsWith("/onizleme/") ? panelOrigins(env) : [],
+    framedBy: isPreviewPath(pathname) ? panelOrigins(env) : [],
     // The card provider's own pages: iyzico's a form may lead to, and PayTR's
     // framed form, whose "pay" posts to its own origin for the whole window
-    formOrigins: pathname.startsWith("/odeme")
+    formOrigins: pathname.startsWith(pathTo("checkout"))
       ? [...paymentRedirectOrigins(env), ...paymentFrameOrigins(env)]
       : [],
     // The shop's measurement tags (docs/20): their hosts only while connected

@@ -1,3 +1,5 @@
+import { pathTo } from "@qticaret/ui/routes"
+
 /**
  * The storefront's conversion events (docs/20 "vitrin dönüşüm olayları",
  * D9) and how GA4's gtag and Meta's pixel read each one. Pure: the
@@ -240,9 +242,9 @@ export function metaEvent(event: AnalyticsEvent): MetaCall | null {
  */
 const SECRET_PARAMS = new Set(["token", "t", "code", "davet"])
 const SECRET_PATHS: [RegExp, string][] = [
-  [/^\/onizleme\/.+$/, "/onizleme"],
+  [new RegExp(`^${pathTo("preview")}/.+$`), pathTo("preview")],
   // A payment link (adr/0051): its token is the key to someone's order
-  [/^\/ode\/.+$/, "/ode"],
+  [new RegExp(`^${pathTo("pay")}/.+$`), pathTo("pay")],
 ]
 
 /**
@@ -250,7 +252,7 @@ const SECRET_PATHS: [RegExp, string][] = [
  * sentence (adr/0077 §7, KVKK), so a tag never hears them. The browser
  * cannot read the shop's flag, so they are left out whether it is on or not.
  */
-const SEARCH_PATH = "/arama"
+const SEARCH_PATH = pathTo("search")
 const SEARCH_WORDS = "q"
 
 /** The address as a tag may hear it: its keys and tokens taken out, a search's words too, everything else as it is. */

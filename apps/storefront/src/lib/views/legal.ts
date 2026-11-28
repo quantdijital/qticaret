@@ -3,6 +3,7 @@ import { cache } from "react"
 import type { LegalIdentity } from "@qticaret/types"
 import type { Translate } from "@qticaret/ui"
 import { storePublicFind } from "@/lib/store-api/server"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * The shop's legal texts as pages of their own (F13.1, D10): one address
@@ -30,7 +31,7 @@ export const isLegalKind = (value: string): value is LegalKind =>
 
 export const legalPath = (kind: (typeof LEGAL_PAGES)[LegalSlug]): string => {
   const slug = Object.entries(LEGAL_PAGES).find(([, each]) => each === kind)?.[0] ?? ""
-  return `/yasal/${slug}`
+  return pathTo("legalPage", { slug })
 }
 
 export interface LegalDocument {
@@ -63,7 +64,7 @@ export async function publishedLegalLinks(): Promise<{ label: string; path: stri
   const found = await Promise.all(order.map((slug) => legalDocument(LEGAL_PAGES[slug])))
   return order.flatMap((slug, index) => {
     const document = found[index]
-    return document ? [{ label: document.title, path: `/yasal/${slug}` }] : []
+    return document ? [{ label: document.title, path: pathTo("legalPage", { slug }) }] : []
   })
 }
 

@@ -4,6 +4,7 @@ import { orderPath, paymentOutcome } from "@/lib/checkout/pay"
 import { breakOut, framed, seeOther } from "@/lib/checkout/return"
 import { nextWaitingPath, triesOf } from "@/lib/checkout/waiting"
 import { t } from "@/lib/i18n"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * `/odeme/sonuc` (D7): where a card payment comes back. The order is the
@@ -20,11 +21,11 @@ async function answer(request: Request): Promise<Response> {
   const query = new URL(request.url).searchParams
   const status = query.get("payment_status")
   if (status === "refund") {
-    return seeOther("/odeme/durum?d=iade")
+    return seeOther(`${pathTo("checkoutStatus")}?d=iade`)
   }
   const cartId = await cartIdFromCookie()
   if (!cartId) {
-    return seeOther("/odeme/durum?d=gecikti")
+    return seeOther(`${pathTo("checkoutStatus")}?d=gecikti`)
   }
   const outcome = await paymentOutcome(cartId)
   if (outcome.state === "ordered") {

@@ -1,5 +1,6 @@
 import { isBridgePath } from "@qticaret/types/editor-bridge"
 import { isSystemPath, normalizedPath } from "@/lib/seo/paths"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * Where the preview frame goes (adr/0065 §6, Faz 2), as plain functions:
@@ -10,7 +11,7 @@ import { isSystemPath, normalizedPath } from "@/lib/seo/paths"
  */
 
 /** The storefront's own pages a live session draws with the draft (adr/0065 Ek 2026-11-15). */
-export const PREVIEW_SYSTEM_PAGES: readonly string[] = ["/sepet", "/arama"]
+export const PREVIEW_SYSTEM_PAGES: readonly string[] = [pathTo("cart"), pathTo("search")]
 
 const PREVIEW_ROOT = /^\/onizleme\/[^/?#]+/i
 

@@ -41,6 +41,7 @@ import { hasBookingLines } from "./booking"
 import { displayPhone } from "./frame"
 import { travelersView } from "./travelers"
 import { linePicturesOf, productPathsOf } from "./line-paths"
+import { pathTo } from "@qticaret/ui/routes"
 
 export { summaryOf } from "./checkout-summary"
 
@@ -165,10 +166,13 @@ export function invoiceNoteOf(
   if (!signedIn) {
     return {
       text: t("checkout.invoice_guest"),
-      link: { label: t("checkout.invoice_sign_in"), path: "/hesap/giris?sonra=%2Fodeme" },
+      link: {
+        label: t("checkout.invoice_sign_in"),
+        path: `${pathTo("accountLogin")}?sonra=${encodeURIComponent(pathTo("checkout"))}`,
+      },
     }
   }
-  const change = { label: t("checkout.invoice_change"), path: "/hesap/bilgiler#fatura" }
+  const change = { label: t("checkout.invoice_change"), path: `${pathTo("accountProfile")}#fatura` }
   if (!billing) {
     return {
       text: t("checkout.invoice_default"),

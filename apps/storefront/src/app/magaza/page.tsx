@@ -5,6 +5,7 @@ import { siteSeo } from "@/lib/store-api/requests"
 import { stateFromSearch } from "@/lib/views/listing"
 import { allProductsTitle } from "@/lib/views/theme-settings"
 import { type Query, ShopScreen, toSearch } from "@/screens/shop"
+import { pathTo } from "@qticaret/ui/routes"
 
 export async function generateMetadata({
   searchParams,
@@ -16,7 +17,8 @@ export async function generateMetadata({
   // Filters (`stok=var` among them), a price range or a sort narrow the list
   const narrowed = state.filters.length > 0 || state.price !== null || state.sort !== null
   // docs/13 §7: a narrowed list's canonical is the clean page; a plain numbered page names itself
-  const path = state.page > 1 && !narrowed ? `/magaza?sayfa=${String(state.page)}` : "/magaza"
+  const path =
+    state.page > 1 && !narrowed ? `${pathTo("shop")}?sayfa=${String(state.page)}` : pathTo("shop")
   return {
     title: {
       absolute: pageTitle(`${title} | ${site.shop.name}`, state.page, site.shop.name, t),

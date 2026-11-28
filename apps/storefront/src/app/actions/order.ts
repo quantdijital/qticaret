@@ -5,6 +5,7 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeCall } from "@/lib/store-api/server"
+import { pathTo } from "@qticaret/ui/routes"
 
 const ORDER_ID = z.string().regex(/^order_[0-9A-Za-z]{10,64}$/)
 const TOKEN = z
@@ -16,7 +17,7 @@ const TOKEN = z
 const keyed = (token: string | undefined) => (token ? { "x-order-token": token } : {})
 
 const back = (orderId: string, token: string | undefined, note: string) =>
-  `/siparis/${orderId}?${token ? `token=${encodeURIComponent(token)}&` : ""}durum=${note}`
+  `${pathTo("order", { id: orderId })}?${token ? `token=${encodeURIComponent(token)}&` : ""}durum=${note}`
 
 /**
  * The backend's cancel refusals the page says in its own words (`?durum=`):
@@ -58,7 +59,7 @@ export async function cancelOrder(form: FormData): Promise<void> {
     }
     note = (error.messageKey ? CANCEL_REFUSALS[error.messageKey] : undefined) ?? "iptal-olmadi"
   }
-  revalidatePath(`/siparis/${order_id}`)
+  revalidatePath(pathTo("order", { id: order_id }))
   redirect(back(order_id, token, note))
 }
 
@@ -100,7 +101,7 @@ export async function cancelBooking(form: FormData): Promise<void> {
       (error.messageKey ? BOOKING_REFUSALS[error.messageKey] : undefined) ??
       "rezervasyon-iptal-olmadi"
   }
-  revalidatePath(`/siparis/${order_id}`)
+  revalidatePath(pathTo("order", { id: order_id }))
   redirect(back(order_id, token, note))
 }
 
@@ -199,6 +200,6 @@ export async function requestReturn(
             : "order.return_failed",
     }
   }
-  revalidatePath(`/siparis/${order_id}`)
+  revalidatePath(pathTo("order", { id: order_id }))
   return { ok: true, error: null }
 }

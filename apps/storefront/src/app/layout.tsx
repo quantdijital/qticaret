@@ -21,6 +21,7 @@ import { SUGGEST_PATH } from "@/lib/views/search-suggest"
 import { shopView } from "@/lib/views/shop"
 import { currentTheme } from "@/lib/views/theme-settings"
 import { theme, themeFontPreloads, themeSettingsStyle } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 // The chosen theme's stylesheet (adr/0057; `next.config.ts` resolves it)
 import "@qticaret/storefront-theme-styles"
 
@@ -69,7 +70,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const style = themeSettingsStyle(settings)
   const nonce = requestHeaders.get("x-nonce") ?? undefined
   // A design preview in the panel's frame is the shop's own look, not a visit
-  const preview = (requestHeaders.get("x-qt-url") ?? "").startsWith("/onizleme/")
+  const preview = (requestHeaders.get("x-qt-url") ?? "").startsWith(`${pathTo("preview")}/`)
   const measured = !preview && (tags.ga4 !== null || tags.meta !== null)
   // The cart the header shows (asked once per render), for its "added" and "taken out": only to a
   // browser whose visitor allowed a tag

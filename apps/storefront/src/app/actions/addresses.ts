@@ -8,6 +8,7 @@ import { currentCustomer, rememberAddress } from "@/lib/account/auth"
 import { addressFromForm } from "@/lib/checkout/address-form"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeDelete } from "@/lib/store-api/server"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** Drops one of the signed-in customer's saved addresses (Medusa checks it is theirs). */
 export async function removeAddress(form: FormData): Promise<void> {
@@ -24,7 +25,7 @@ export async function removeAddress(form: FormData): Promise<void> {
       }
     )
   }
-  revalidatePath("/hesap/adresler")
+  revalidatePath(pathTo("accountAddresses"))
 }
 
 /**
@@ -35,7 +36,7 @@ export async function removeAddress(form: FormData): Promise<void> {
 export async function addAddress(_state: ActionResult, form: FormData): Promise<ActionResult> {
   const customer = await currentCustomer()
   if (!customer) {
-    redirect("/hesap/giris?sonra=%2Fhesap%2Fadresler")
+    redirect(`${pathTo("accountLogin")}?sonra=${encodeURIComponent(pathTo("accountAddresses"))}`)
   }
   form.set("email", customer.email)
   const parsed = await addressFromForm(form)
@@ -62,6 +63,6 @@ export async function addAddress(_state: ActionResult, form: FormData): Promise<
     }
     return { ok: false, error: "checkout.address_invalid" }
   }
-  revalidatePath("/hesap/adresler")
-  redirect("/hesap/adresler")
+  revalidatePath(pathTo("accountAddresses"))
+  redirect(pathTo("accountAddresses"))
 }

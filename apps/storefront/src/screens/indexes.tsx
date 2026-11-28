@@ -8,20 +8,21 @@ import { brandGroups } from "@/lib/views/brands"
 import { categoryIndex } from "@/lib/views/category-index"
 import { shopWords } from "@/lib/views/theme-settings"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
-export const CATEGORIES_PATH = "/kategoriler"
-export const BRANDS_PATH = "/markalar"
+export const CATEGORIES_PATH = pathTo("categories")
+export const BRANDS_PATH = pathTo("brands")
 
 /** An index page's trail and its BreadcrumbList: Home → the page. */
 async function trailOf(title: string, path: string) {
   const site = await siteSeo()
   return {
     breadcrumbs: [
-      { label: t("home.label"), path: "/" },
+      { label: t("home.label"), path: pathTo("home") },
       { label: title, path: null },
     ],
     jsonLd: breadcrumbJsonLd(site.canonical_host, [
-      { name: t("home.label"), path: "/" },
+      { name: t("home.label"), path: pathTo("home") },
       { name: title, path },
     ]),
   }

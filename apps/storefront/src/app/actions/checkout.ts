@@ -36,12 +36,13 @@ import { gateAsk, gateHeaders } from "@/lib/store-api/gate"
 import { storePost } from "@/lib/store-api/server"
 import { cardProviderOf } from "@/lib/views/checkout"
 import { afterAddressPath } from "@/lib/views/checkout-steps"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The address step (D7): the shopper's contact and delivery address on the cart. */
 export async function saveAddress(_state: ActionResult, form: FormData): Promise<ActionResult> {
   const cart = await checkoutCart()
   if (!cart) {
-    redirect("/sepet")
+    redirect(pathTo("cart"))
   }
   const parsed = await addressFromForm(form)
   if (!parsed.ok) {
@@ -68,7 +69,7 @@ export async function saveAddress(_state: ActionResult, form: FormData): Promise
       country_code: "tr",
     }).catch(() => undefined)
   }
-  revalidatePath("/odeme")
+  revalidatePath(pathTo("checkout"))
   // A cart with nothing to ship goes on to the payment (adr/0076 §6)
   redirect(afterAddressPath(cart))
 }
@@ -79,7 +80,7 @@ const OPTION_ID = z.string().regex(/^so_[0-9A-Za-z]{10,64}$/)
 export async function chooseShipping(_state: ActionResult, form: FormData): Promise<ActionResult> {
   const cart = await checkoutCart()
   if (!cart) {
-    redirect("/sepet")
+    redirect(pathTo("cart"))
   }
   const parsed = OPTION_ID.safeParse(form.get("option_id"))
   if (!parsed.success) {
@@ -92,8 +93,8 @@ export async function chooseShipping(_state: ActionResult, form: FormData): Prom
   } catch (error) {
     return { ok: false, error: checkoutError(error, "checkout.shipping_failed") }
   }
-  revalidatePath("/odeme")
-  redirect("/odeme")
+  revalidatePath(pathTo("checkout"))
+  redirect(pathTo("checkout"))
 }
 
 const NO_CHALLENGE = null
@@ -111,7 +112,7 @@ export async function placeOrder(
 ): Promise<PlaceOrderResult> {
   const cart = await checkoutCart()
   if (!cart) {
-    redirect("/sepet")
+    redirect(pathTo("cart"))
   }
   const parsed = PlaceOrder.safeParse(Object.fromEntries(form))
   if (!parsed.success) {
@@ -151,11 +152,11 @@ export async function placeOrder(
     }
     if (isStoreApiError(error) && error.messageKey === OUT_OF_STOCK) {
       // A unit another order took since it was put in the cart (adr/0026 Ek 2026-11-06): the cart names it
-      redirect(`/sepet?hata=${OUT_OF_STOCK}`)
+      redirect(`${pathTo("cart")}?hata=${OUT_OF_STOCK}`)
     }
     if (shortOfMinimum(error)) {
       // A wholesaler's order under its minimum units (ADR-0068 §8): the cart says both numbers
-      redirect("/sepet")
+      redirect(pathTo("cart"))
     }
     if (pricesChanged(error)) {
       // The page comes back in this answer with the new totals; the shopper pays again, never this action
@@ -192,7 +193,7 @@ async function nextStep(cartId: string, session: PaymentSession): Promise<string
     if (!(await rememberPaymentFrame(cartId, session.id, formUrl))) {
       throw new Error("checkout: the card form's origin is not allowed")
     }
-    return "/odeme/kart"
+    return pathTo("checkoutCard")
   }
   // Only a provider's own page (iyzico's): the allow-list, never any https address
   const url = URL.parse(formUrl)

@@ -4,6 +4,7 @@ import type { AccountOrderView, ImageView, Translate } from "@qticaret/ui"
 import { storeGet } from "@/lib/store-api/server"
 import { DATE, said, thumbnailOf } from "./account-shared"
 import { orderProgress } from "./order-progress"
+import { pathTo } from "@qticaret/ui/routes"
 
 interface StoreOrderRow {
   id: string
@@ -84,7 +85,7 @@ export async function customerOrders(
         paymentStatus: said(t, "order.payment_", order.payment_status),
         total: formatLira(order.total),
         itemCount: (order.items ?? []).reduce((sum, item) => sum + item.quantity, 0),
-        path: `/siparis/${encodeURIComponent(order.id)}`,
+        path: pathTo("order", { id: order.id }),
         images: orderImages(order),
         ...(progress === undefined ? {} : { progress }),
       }

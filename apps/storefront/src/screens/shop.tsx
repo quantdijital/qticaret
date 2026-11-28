@@ -7,6 +7,7 @@ import { categoryTiles } from "@/lib/views/category-tiles"
 import { searchOf, stateFromSearch } from "@/lib/views/listing"
 import { allProductsTitle } from "@/lib/views/theme-settings"
 import { ListingContent } from "./listing"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** A page's query as Next gives it (`searchParams`). */
 export type Query = Record<string, string | string[] | undefined>
@@ -38,7 +39,7 @@ export async function ShopScreen({ query }: { query: Query }) {
   const incoming = await headers()
   const origin = incoming.get("host") ? `http://${incoming.get("host") ?? ""}` : "http://localhost"
   const search = searchOf(state)
-  const url = new URL(`/magaza${search ? `?${search}` : ""}`, origin)
+  const url = new URL(`${pathTo("shop")}${search ? `?${search}` : ""}`, origin)
   // The price form's fields ride along as the address had them
   for (const key of ["fiyat_en_az", "fiyat_en_cok"]) {
     const value = query[key]
@@ -59,12 +60,12 @@ export async function ShopScreen({ query }: { query: Query }) {
         subcategories: await categoryTiles([]),
       })}
       breadcrumbs={(title) => [
-        { label: t("home.label"), path: "/" },
+        { label: t("home.label"), path: pathTo("home") },
         { label: title, path: null },
       ]}
       jsonLd={breadcrumbJsonLd(site.canonical_host, [
-        { name: t("home.label"), path: "/" },
-        { name: title, path: "/magaza" },
+        { name: t("home.label"), path: pathTo("home") },
+        { name: title, path: pathTo("shop") },
       ])}
     />
   )

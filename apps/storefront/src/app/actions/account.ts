@@ -31,6 +31,7 @@ import { cartIdFromCookie, forgetCart } from "@/lib/cart/cookie"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeCall } from "@/lib/store-api/server"
 import { gateAsk, gated, gateHeaders, underGate } from "@/lib/store-api/gate"
+import { pathTo } from "@qticaret/ui/routes"
 
 const NONE = null
 const failed = (error: string): ChallengeResult => ({ ok: false, error, challenge: NONE })
@@ -64,7 +65,7 @@ async function signedIn(token: string, next: string | null): Promise<never> {
     await claimMigration(invite, token).catch(() => undefined)
   }
   revalidatePath("/", "layout")
-  redirect(safeNext(next) ?? "/hesap")
+  redirect(safeNext(next) ?? pathTo("account"))
 }
 
 const Login = z.object({
@@ -97,7 +98,7 @@ export async function loginAction(
     return answered(error, "account.login_failed")
   }
   if (answer.kind === "verify") {
-    redirect("/hesap/dogrula?gonderildi=1")
+    redirect(`${pathTo("accountVerify")}?gonderildi=1`)
   }
   return signedIn(answer.token, next ?? null)
 }
@@ -171,7 +172,7 @@ export async function registerAction(
     return answered(error, "account.register_failed")
   }
   // `yeni`: the account was just made (the sign-up event, docs/20)
-  redirect("/hesap/dogrula?gonderildi=1&yeni=1")
+  redirect(`${pathTo("accountVerify")}?gonderildi=1&yeni=1`)
 }
 
 /**
@@ -241,9 +242,9 @@ export async function verifyAction(
   }
   if (!claimsOf(fresh).actor_id) {
     await forgetPending()
-    redirect("/hesap/giris?dogrulandi=1")
+    redirect(`${pathTo("accountLogin")}?dogrulandi=1`)
   }
-  return signedIn(fresh, "/hesap?hosgeldin=1")
+  return signedIn(fresh, `${pathTo("account")}?hosgeldin=1`)
 }
 
 export async function forgotAction(
@@ -263,7 +264,7 @@ export async function forgotAction(
       return result
     }
   }
-  redirect("/hesap/sifre-sifirla?gonderildi=1")
+  redirect(`${pathTo("accountRecover")}?gonderildi=1`)
 }
 
 const Reset = z.object({
@@ -288,7 +289,7 @@ export async function resetAction(
     return answered(error, "account.reset_link_invalid")
   }
   await endSession()
-  redirect("/hesap/giris?sifre=1")
+  redirect(`${pathTo("accountLogin")}?sifre=1`)
 }
 
 /** Signs out: the session goes, and the cart with it (it is the customer's now). */
@@ -332,5 +333,5 @@ export async function lookupAction(
   } catch (error) {
     return answered(error, "account.lookup_failed")
   }
-  redirect("/siparis?gonderildi=1")
+  redirect(`${pathTo("orderLookup")}?gonderildi=1`)
 }

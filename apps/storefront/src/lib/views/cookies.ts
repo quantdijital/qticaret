@@ -1,4 +1,5 @@
 import type { CookieBannerView } from "@qticaret/ui"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The backend's cookie answer and policy (`GET /store/consents/cookies`). */
 export interface CookieConsent {
@@ -7,7 +8,7 @@ export interface CookieConsent {
 }
 
 /** `/cerez-tercihleri`: the cookie choices on a page of their own (D9). */
-export const COOKIE_PREFERENCES_PATH = "/cerez-tercihleri"
+export const COOKIE_PREFERENCES_PATH = pathTo("cookiePreferences")
 
 /** Whether the banner asks: no answer yet, or one under an older policy. */
 export const bannerDue = (state: CookieConsent): boolean =>

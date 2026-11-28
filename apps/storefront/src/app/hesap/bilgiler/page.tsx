@@ -5,6 +5,7 @@ import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
 import { accountView, billingOf, marketingOf, privacyRequestsOf } from "@/lib/views/account"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.details"))
 
@@ -19,7 +20,10 @@ export default async function ProfilePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [customer, query] = await Promise.all([requireCustomer("/hesap/bilgiler"), searchParams])
+  const [customer, query] = await Promise.all([
+    requireCustomer(pathTo("accountProfile")),
+    searchParams,
+  ])
   const [marketing, billing, privacyRequests] = await Promise.all([
     marketingOf(),
     billingOf(),

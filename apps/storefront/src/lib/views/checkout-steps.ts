@@ -2,12 +2,13 @@ import type { CheckoutStep } from "@qticaret/ui"
 import { cartShips } from "@/lib/cart/ships"
 import { addressComplete } from "@/lib/checkout/cart"
 import type { CheckoutCart } from "@/lib/checkout/cart"
+import { pathTo } from "@qticaret/ui/routes"
 
 export const STEP_PATHS: Record<CheckoutStep, string> = {
-  address: "/odeme?adim=adres",
-  shipping: "/odeme?adim=kargo",
-  travelers: "/odeme?adim=katilimcilar",
-  payment: "/odeme",
+  address: `${pathTo("checkout")}?adim=adres`,
+  shipping: `${pathTo("checkout")}?adim=kargo`,
+  travelers: `${pathTo("checkout")}?adim=katilimcilar`,
+  payment: pathTo("checkout"),
 }
 
 const STEP_OF: Record<string, CheckoutStep> = {

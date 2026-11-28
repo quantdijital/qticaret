@@ -5,6 +5,7 @@ import { z } from "zod"
 import type { ActionResult } from "@qticaret/ui"
 import { accountError } from "@/lib/account/errors"
 import { storeCall, storePost } from "@/lib/store-api/server"
+import { pathTo } from "@qticaret/ui/routes"
 
 const Profile = z.object({
   first_name: z.string().trim().min(1).max(60),
@@ -34,7 +35,7 @@ export async function saveProfile(_state: ActionResult, form: FormData): Promise
   } catch (error) {
     return { ok: false, error: accountError(error, "account.save_failed") }
   }
-  revalidatePath("/hesap", "layout")
+  revalidatePath(pathTo("account"), "layout")
   return { ok: true, error: null }
 }
 
@@ -73,6 +74,6 @@ export async function saveConsents(_state: ActionResult, form: FormData): Promis
   } catch (error) {
     return { ok: false, error: accountError(error, "account.save_failed") }
   }
-  revalidatePath("/hesap/bilgiler")
+  revalidatePath(pathTo("accountProfile"))
   return { ok: true, error: null }
 }

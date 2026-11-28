@@ -3,8 +3,9 @@ import type { ListingAnswer } from "@/lib/store-api/listings"
 import { NO_DATED, datedWords } from "./dated-search"
 import { hrefOf, stateFromSearch, toggled } from "./listing"
 import type { ListingState } from "./listing"
+import { pathTo } from "@qticaret/ui/routes"
 
-export const SEARCH_PATH = "/arama"
+export const SEARCH_PATH = pathTo("search")
 
 /** The longest search the listing route reads (backend `MAX_QUERY_LENGTH`). */
 const MAX_QUERY = 100

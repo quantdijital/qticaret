@@ -6,6 +6,7 @@ import type {
   Translate,
 } from "@qticaret/ui"
 import type { StorePaymentLink, StorePaymentLinkLine } from "@qticaret/types"
+import { pathTo } from "@qticaret/ui/routes"
 
 /**
  * `/ode/<token>` (adr/0051): a payment link staff sent. Opening it changes
@@ -14,7 +15,7 @@ import type { StorePaymentLink, StorePaymentLinkLine } from "@qticaret/types"
  * hidden field, nothing more: no tag hears it (`lib/analytics`), no log.
  */
 
-export const PAYMENT_LINK_ROOT = "/ode"
+export const PAYMENT_LINK_ROOT = pathTo("pay")
 
 // The backend's shape (`PAYMENT_LINK_TOKEN_SHAPE`): `pl_<22>.<end>.<mac>`; anything else is asked nothing
 const TOKEN = /^pl_[0-9A-Za-z_-]{22}\.[0-9a-z]{1,12}\.[\w-]{43}$/

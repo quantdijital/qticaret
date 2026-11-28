@@ -13,6 +13,7 @@ import { reviewPhotos, reviewReply, shopRatingView } from "@/lib/views/card-extr
 import { reviewFilterView, reviewsPath, starsOf } from "@/lib/views/review-filter"
 import { reviewedProductPictures } from "@/lib/views/review-cards"
 import { theme } from "@/theme"
+import { pathTo } from "@qticaret/ui/routes"
 
 const PAGE_SIZE = 20
 const DATE = new Intl.DateTimeFormat("tr-TR", {
@@ -114,8 +115,8 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
     <>
       <JsonLd
         blocks={breadcrumbJsonLd(site.canonical_host, [
-          { name: t("home.label"), path: "/" },
-          { name: t("reviews.title"), path: "/yorumlar" },
+          { name: t("home.label"), path: pathTo("home") },
+          { name: t("reviews.title"), path: pathTo("reviews") },
         ])}
       />
       <theme.ReviewsPage
@@ -123,7 +124,7 @@ export default async function ReviewsIndex({ searchParams }: { searchParams: Pro
         view={{
           title: t("reviews.title"),
           breadcrumbs: [
-            { label: t("home.label"), path: "/" },
+            { label: t("home.label"), path: pathTo("home") },
             { label: t("reviews.title"), path: null },
           ],
           average: rating?.average ?? null,

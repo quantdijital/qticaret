@@ -2,6 +2,7 @@ import type { CardRatingView, QuickViewView, Translate } from "@qticaret/ui"
 import type { PriceDisplay, StoreProduct } from "@qticaret/types"
 import { productPage } from "./product"
 import { paragraphsOf } from "./text"
+import { pathTo } from "@qticaret/ui/routes"
 
 /** The storefront's quick view address (the layout's `quickView.address`): `GET ?id=`. */
 export const QUICK_VIEW_PATH = "/api/quick-view"
@@ -13,7 +14,7 @@ export const QUICK_VIEW_PATH = "/api/quick-view"
  * `QUICK_VIEW_PATH`.
  */
 export const quickViewAddress = (previewToken: string | null): string =>
-  previewToken ? `/onizleme/${previewToken}/hizli-bakis` : QUICK_VIEW_PATH
+  previewToken ? pathTo("previewQuickView", { token: previewToken }) : QUICK_VIEW_PATH
 
 // Medusa's product ids: `prod_` and a ULID; anything else is refused before the backend
 const PRODUCT_ID = /^prod_[0-9A-Za-z]{1,64}$/
