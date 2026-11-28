@@ -27,7 +27,7 @@ export function hasLocaleQuery(target: string, parse: QueryParser | undefined): 
   if (mark === -1 || typeof parse !== "function") {
     return false
   }
-  return Boolean(parse(target.slice(mark + 1)).locale)
+  return Boolean(parse(target.slice(mark + 1))["locale"])
 }
 
 // Typed as strings, but absent on hand-built requests
