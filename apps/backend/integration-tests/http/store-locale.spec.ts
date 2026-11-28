@@ -48,5 +48,26 @@ medusaIntegrationTestRunner({
       // No translations yet: the query names a language and the answer is still whole
       expect(await body(`${url}&locale=en`, { "x-medusa-locale": "tr" })).toEqual(await body(url))
     })
+
+    /**
+     * Medusa's applyLocale threw on a `locale` that qs parses to an array or
+     * object and the request was never answered (patches/
+     * @medusajs__framework@2.22.7.patch). Now a fast 400 in our error shape:
+     * a client asking for two languages at once is told so, rather than
+     * served the default language under a URL that names another.
+     */
+    it.each(["locale=a&locale=b", "locale[]=en", "locale[x]=1"])(
+      "answers ?%s at once with 400 invalid_data",
+      async (query) => {
+        const answer = await settle(
+          http.get<{ type?: string }>(`/store/products?${query}`, {
+            headers: store.headers,
+            timeout: 5000,
+          })
+        )
+        expect(answer.status).toBe(400)
+        expect(answer.data.type).toBe("invalid_data")
+      }
+    )
   },
 })
