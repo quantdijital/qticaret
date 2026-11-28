@@ -1,4 +1,7 @@
-import { localeRootFindings } from "../locale-roots-audit"
+import localeRootsAudit, { localeRootFindings } from "../locale-roots-audit"
+import type { ExecArgs } from "@medusajs/framework/types"
+import { SEO_REDIRECTS_MODULE } from "../../modules/seo-redirects"
+import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 
 const entry = (id: string, path: string) => ({
   id,
@@ -45,5 +48,33 @@ describe('localeRootFindings (docs/24 §3 "0")', () => {
       ["b", "redirect_target"],
       ["c", "redirect_pattern"],
     ])
+  })
+})
+
+describe("localeRootsAudit", () => {
+  it("reads every row, never one default page, and writes nothing", async () => {
+    const configs: unknown[] = []
+    const list = (rows: unknown[]) =>
+      jest.fn((_filters: unknown, config: unknown) => {
+        configs.push(config)
+        return Promise.resolve(rows)
+      })
+    const registry = { listUrlEntries: list([entry("1", "/en/x")]) }
+    const redirects = { listSeoRedirects: list([]) }
+    const container = {
+      resolve: (key: string) => (key === URL_REGISTRY_MODULE ? registry : redirects),
+    }
+    const write = jest.spyOn(process.stdout, "write").mockImplementation(() => true)
+    try {
+      const found = await localeRootsAudit({ container } as unknown as ExecArgs)
+      expect(found.map(({ id }) => id)).toEqual(["1"])
+    } finally {
+      write.mockRestore()
+    }
+    expect(configs).toHaveLength(4)
+    for (const config of configs) {
+      expect(config).toEqual(expect.objectContaining({ take: null }))
+    }
+    expect(SEO_REDIRECTS_MODULE).not.toBe(URL_REGISTRY_MODULE)
   })
 })

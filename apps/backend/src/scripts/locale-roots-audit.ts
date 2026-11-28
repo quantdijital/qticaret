@@ -69,6 +69,9 @@ export function localeRootFindings(
 
 const ENTRY_FIELDS = ["id", "locale", "path", "status", "entity_type", "entity_id"]
 const RULE_FIELDS = ["id", "source", "match", "target", "status"]
+// Every row: a list read stops at Medusa's default page otherwise, and the audit would miss some
+const ALL_ENTRIES = { select: ENTRY_FIELDS, take: null }
+const ALL_RULES = { select: RULE_FIELDS, take: null }
 
 /**
  * `pnpm --filter @qticaret/backend seo:locale-roots-audit` (docs/24 §3 "0",
@@ -88,19 +91,16 @@ export default async function localeRootsAudit({
   // `/en%` reads `/enerji` too; the predicate keeps only the language roots
   const likes = LOCALE_ROOTS.map((root) => `/${root}%`)
   const [entries, sources, targets, patterns] = await Promise.all([
-    registry.listUrlEntries(
-      { $or: likes.map((like) => ({ path: { $like: like } })) },
-      { select: ENTRY_FIELDS }
-    ),
+    registry.listUrlEntries({ $or: likes.map((like) => ({ path: { $like: like } })) }, ALL_ENTRIES),
     redirects.listSeoRedirects(
       { $or: likes.map((like) => ({ source: { $like: like } })) },
-      { select: RULE_FIELDS }
+      ALL_RULES
     ),
     redirects.listSeoRedirects(
       { $or: likes.map((like) => ({ target: { $like: like } })) },
-      { select: RULE_FIELDS }
+      ALL_RULES
     ),
-    redirects.listSeoRedirects({ match: "pattern" }, { select: RULE_FIELDS }),
+    redirects.listSeoRedirects({ match: "pattern" }, ALL_RULES),
   ])
   const rules = new Map<string, RuleRow>()
   for (const rule of [...sources, ...targets, ...patterns] as RuleRow[]) {
