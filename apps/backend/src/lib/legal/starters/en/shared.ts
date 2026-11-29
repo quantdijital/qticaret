@@ -22,7 +22,7 @@ export function draftNoteEn(questions: readonly string[]): Block {
         `DRAFT: This text ${NOTE_MARK_EN} of the platform's Turkish starter and is not legal advice. Have it reviewed by your lawyer before you approve it. This box is for your shop only: it is removed when you approve the text, your customers never see it.`
       ),
       p(
-        `The Turkish starter was checked against the Turkish law in force on ${CHECKED_ON}. Tokens in curly braces are filled from your shop settings and the order; the values (dates, amounts, the order table, the payment method) are printed as in the Turkish text.`
+        `The Turkish starter was checked against the Turkish law in force on ${CHECKED_ON}. Tokens in curly braces are filled from your shop settings and the order; dates, working days, the order table and the payment method are printed in English; amounts are in Turkish lira as charged, written as in the Turkish text (1.500,00 TL).`
       ),
       p("Points to check with your lawyer:"),
       numbered([

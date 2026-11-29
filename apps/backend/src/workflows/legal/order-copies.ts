@@ -6,7 +6,7 @@ import {
   createStep,
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
-import { isLegalKind } from "../../lib/legal"
+import { isLegalKind, legalLocaleOf } from "../../lib/legal"
 import { errorSummary, logger } from "../../lib/logging"
 import { LEGAL_MODULE } from "../../modules/legal"
 import type LegalModuleService from "../../modules/legal/service"
@@ -54,7 +54,12 @@ const keepOrderContractsStep = createStep(
         document_id: document.id,
         locale: document.locale,
         title: document.title,
-        html: await renderContract(container, document.body, order.facts),
+        html: await renderContract(
+          container,
+          document.body,
+          order.facts,
+          legalLocaleOf(document.locale)
+        ),
       })
       if (kept.created) {
         undo.copies.push(kept.id)

@@ -1,6 +1,7 @@
 import { lineAddonsOf } from "../catalog/addons"
 import type { Block, ContentDoc } from "../content"
 import { soldAsGiftCard } from "../promotions/gift-sale"
+import type { LegalLocale } from "./format"
 import { PERSONAL_LINES_TOKEN } from "./tokens"
 
 /*
@@ -28,6 +29,19 @@ const PERSONAL_LINES_SENTENCE =
 const GIFT_CARD_SENTENCE =
   "Aşağıdaki hediye kartlarında cayma hakkı, yalnızca kartlardan hiç harcama yapılmamışken kullanılabilir; kartlardan birinin bakiyesi kullanıldıktan sonra o üründe cayma hakkı kullanılamaz:"
 
+/**
+ * The two sentences in an English text (docs/24 E1): DRAFT translations,
+ * for the shop's lawyer to check with the English starters.
+ */
+const SENTENCES: Readonly<Record<LegalLocale, { personal: string; gift: string }>> = {
+  tr: { personal: PERSONAL_LINES_SENTENCE, gift: GIFT_CARD_SENTENCE },
+  en: {
+    personal:
+      "As the following goods are prepared to the buyer's specifications or clearly personalised, the right of withdrawal cannot be exercised for them under article 15(1)(b) of the Regulation on Distance Contracts:",
+    gift: "For the following gift cards, the right of withdrawal can be exercised only while nothing has been spent from the cards; once any card's balance has been used, the right of withdrawal cannot be exercised for that item:",
+  },
+}
+
 const paragraph = (text: string) => ({
   type: "paragraph" as const,
   content: [{ type: "text" as const, text }],
@@ -52,7 +66,10 @@ const bullets = (texts: readonly string[]): Block => ({
  * then its gift card lines under their own sentence; none for an order
  * without either.
  */
-export function personalLinesBlocks(lines: readonly PersonalLineFacts[]): Block[] {
+export function personalLinesBlocks(
+  lines: readonly PersonalLineFacts[],
+  locale: LegalLocale = "tr"
+): Block[] {
   const named = lines.flatMap((line) => {
     const addons = lineAddonsOf(line.metadata)
     if (!addons?.non_withdrawable) {
@@ -70,8 +87,8 @@ export function personalLinesBlocks(lines: readonly PersonalLineFacts[]): Block[
     .filter((line) => line.gift_card === true || soldAsGiftCard(line.metadata))
     .map((line) => line.title)
   return [
-    ...(named.length ? [paragraph(PERSONAL_LINES_SENTENCE), bullets(named)] : []),
-    ...(gifts.length ? [paragraph(GIFT_CARD_SENTENCE), bullets(gifts)] : []),
+    ...(named.length ? [paragraph(SENTENCES[locale].personal), bullets(named)] : []),
+    ...(gifts.length ? [paragraph(SENTENCES[locale].gift), bullets(gifts)] : []),
   ]
 }
 

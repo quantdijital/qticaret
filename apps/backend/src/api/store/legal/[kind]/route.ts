@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import type { ContentDoc } from "../../../../lib/content"
+import { legalLocaleOf } from "../../../../lib/legal"
 import { CATALOG_LOCALE } from "../../../../lib/seo/locales"
 import { LEGAL_MODULE } from "../../../../modules/legal"
 import type LegalModuleService from "../../../../modules/legal/service"
@@ -34,7 +35,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
         version: translation.version,
         locale,
         title: translation.title,
-        html: await renderLegal(req.scope, translation.body as unknown as ContentDoc),
+        html: await renderLegal(
+          req.scope,
+          translation.body as unknown as ContentDoc,
+          undefined,
+          legalLocaleOf(locale)
+        ),
         published_at: translation.published_at,
         source: { locale: CATALOG_LOCALE, title: source.title },
       },

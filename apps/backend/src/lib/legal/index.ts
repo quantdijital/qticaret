@@ -3,12 +3,13 @@ export {
   addressLine,
   legalDate,
   legalDateTime,
+  legalLocaleOf,
   legalDiscount,
   legalMoney,
   oneLine,
   siteAddress,
 } from "./format"
-export type { AddressFacts } from "./format"
+export type { AddressFacts, LegalLocale } from "./format"
 export { shopTokenValues } from "./shop-values"
 export type { ShopLegalFacts } from "./shop-values"
 export { IDENTITY_FIELDS, identityGaps } from "./identity"
