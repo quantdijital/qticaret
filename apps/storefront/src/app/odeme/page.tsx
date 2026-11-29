@@ -15,6 +15,7 @@ import { checkoutActions } from "@/lib/theme-actions"
 import { billingOf } from "@/lib/views/account"
 import { hasBookingLines } from "@/lib/views/booking"
 import { checkoutView, stepOf } from "@/lib/views/checkout"
+import { withForeignAddress } from "@/lib/views/checkout-foreign"
 import { joinNotices, marketNoticeOf } from "@/lib/views/market-notice"
 import { requestMarket } from "@/lib/store-api/market"
 import { theme } from "@/theme"
@@ -76,15 +77,18 @@ export default async function CheckoutPage({
   }
   // A gift card waits for its recipient, and is never paid with a card or credit (adr/0025 Ek 2026-11-03)
   const unnamed = gifts.some((gift) => gift.recipient === null)
-  const view = await checkoutView(
+  const defaults = customer ? { ...customer, address: saved ?? null } : null
+  const drawn = await checkoutView(
     cart,
     stepOf(cart, asked, asksTravelers(travelers) ? travelers : null),
     error ?? (unnamed ? t("gift_card.recipient_required") : null),
     t,
-    customer ? { ...customer, address: saved ?? null } : null,
+    defaults,
     billing,
     travelers
   )
+  // docs/24 §3 D1: a page abroad while the shop sells there asks for a foreign address
+  const view = await withForeignAddress(drawn, cart, market, t, defaults)
   // A gift line is never paid with credit. Cash on delivery is the backend's to offer: for a
   // payment link's cart only when the shop allows it (adr/0051), absent from the methods otherwise
   const paid =
