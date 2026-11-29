@@ -2,6 +2,7 @@ import { z } from "@medusajs/framework/zod"
 import { LEGAL_KINDS } from "../legal"
 import { isHttpsUrl } from "../security/https-url"
 import { isCleanText } from "../security/text"
+import { translatable } from "../translations/slots"
 
 /**
  * A storefront menu as the panel writes it (adr/0049): a title, where it
@@ -66,7 +67,7 @@ const text = (max: number) =>
     .max(max)
     .refine((value) => isCleanText(value), { message: "storefront_menus.text_invalid" })
 
-const label = text(MENU_LIMITS.label).nullable().default(null)
+const label = translatable(text(MENU_LIMITS.label)).nullable().default(null)
 
 const recordId = z
   .string()
@@ -79,14 +80,17 @@ const link = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("url"),
-      url: z
-        .string()
-        .trim()
-        .refine((value) => isCleanText(value) && (isShopPath(value) || isHttpsUrl(value)), {
-          message: "storefront_menus.url_invalid",
-        }),
+      url: translatable(
+        z
+          .string()
+          .trim()
+          .refine((value) => isCleanText(value) && (isShopPath(value) || isHttpsUrl(value)), {
+            message: "storefront_menus.url_invalid",
+          }),
+        "url"
+      ),
       // An address has no name of its own
-      label: text(MENU_LIMITS.label),
+      label: translatable(text(MENU_LIMITS.label)),
     })
     .strict(),
 ])

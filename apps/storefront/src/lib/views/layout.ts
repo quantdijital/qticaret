@@ -16,6 +16,7 @@ import {
   storefrontSettings,
 } from "@/lib/store-api/requests"
 import { designPreview } from "@/lib/store-api/design-preview"
+import { requestLocale } from "@/lib/i18n/request"
 import { imageView } from "./image"
 import { menuLink } from "./menus"
 import { menusOf, sharedSettingsOf } from "./shared-settings"
@@ -52,7 +53,7 @@ export const previewTokenKind = (token: string): "session" | "link" | "design" |
 export async function currentLayout(): Promise<StoreLayout> {
   const token = await layoutPreviewToken()
   const preview = token ? await previewLayoutOf(token) : null
-  return preview ?? (await storefrontLayout())
+  return preview ?? (await storefrontLayout(await requestLocale()))
 }
 
 /**

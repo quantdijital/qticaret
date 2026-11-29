@@ -3,6 +3,10 @@ import type { StorefrontPreset } from "@qticaret/sector-packs"
 import { presetDocument, presetTheme } from "../document"
 import { presetMarkers, resolvePreset } from "../resolve"
 import type { PresetLink, PresetLookups } from "../resolve"
+import { layoutDocument } from "../../layout"
+import { layoutTextParts } from "../../layout-texts"
+import type { LayoutTextMap } from "../../layout-texts"
+import { localizedLayout } from "../../layout-texts-localize"
 
 const KEPT = { trust_badges: [], color_swatches: null, low_stock: null }
 
@@ -87,4 +91,49 @@ describe("every preset's draft (adr/0063 §2, adr/0073 §4)", () => {
       (preset.layout.pages ?? []).map((page) => page.sections.length)
     )
   })
+
+  /** Every string a value holds. */
+  const strings = (value: unknown): string[] =>
+    typeof value === "string"
+      ? [value]
+      : Array.isArray(value)
+        ? value.flatMap(strings)
+        : value && typeof value === "object"
+          ? Object.values(value).flatMap(strings)
+          : []
+
+  it.each(PRESETS)(
+    "%s holds no source text in a language without texts (adr/0089 Ek C5)",
+    (_key, preset) => {
+      const resolved = resolvePreset(preset.layout, preset.menus, everything(preset))
+      const doc = presetDocument(
+        resolved,
+        presetTheme(preset.theme_settings),
+        { pack: preset.pack, code: preset.code, version: preset.version },
+        KEPT
+      )
+      const parts = layoutTextParts(doc)
+      const sources = new Set(
+        parts
+          .flatMap((part) => part.slots.filter((slot) => slot.kind === "text"))
+          .flatMap((slot) => strings(slot.source))
+      )
+      expect(sources.size).toBeGreaterThan(0)
+      // The look's menu set is the menus' own, never drawn from the design (adr/0064 §2)
+      const { document } = localizedLayout(doc, {})
+      const bare = strings({ ...document, settings: { ...document.settings, menus: null } })
+      expect(bare.filter((each) => sources.has(each))).toEqual([])
+
+      // Every text given: every part whole, the design still one the editor's schema takes
+      const all: LayoutTextMap = Object.fromEntries(
+        parts.map((part) => [
+          part.key,
+          Object.fromEntries(part.slots.map((slot) => [slot.path.join("."), slot.source])),
+        ])
+      )
+      const full = localizedLayout(doc, all)
+      expect(full.reports.filter((report) => !report.complete)).toEqual([])
+      expect(layoutDocument.safeParse(full.document).error?.issues ?? []).toEqual([])
+    }
+  )
 })
