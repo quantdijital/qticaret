@@ -1,4 +1,5 @@
 import type { CalculateShippingOptionPriceContext } from "@medusajs/framework/types"
+import { tableQuoteOf } from "../../../lib/shipping/shop"
 import ShopFulfillmentService from "../service"
 
 const context = (quote?: unknown) =>
@@ -65,6 +66,23 @@ describe("the shop's own delivery at a flat price (shop_shop, adr/0087 §2)", ()
     await expect(provider.validateFulfillmentData({ id: "shop-flat" })).resolves.toEqual({
       option: "shop-flat",
     })
+  })
+
+  it("prices a lira cart, and refuses a cart in another currency: its prices are lira (docs/24 D1-3)", async () => {
+    const inCurrency = (currency_code: string) =>
+      ({ ...context(), currency_code }) as unknown as CalculateShippingOptionPriceContext
+    await expect(provider.calculatePrice(option, {}, inCurrency("try"))).resolves.toMatchObject({
+      calculated_amount: 59.9,
+    })
+    for (const currency of ["usd", "EUR"]) {
+      await expect(provider.calculatePrice(option, {}, inCurrency(currency))).rejects.toThrow(
+        "shipping.lira_only"
+      )
+    }
+    // The carriers' desi table too, before it reads any setting
+    await expect(tableQuoteOf({ items: [], currency_code: "usd" })).rejects.toThrow(
+      "shipping.lira_only"
+    )
   })
 
   it("calculates its own option only, and opens nothing anywhere", async () => {

@@ -243,7 +243,11 @@ medusaIntegrationTestRunner({
         .map(({ body }) => (body["events"] as { name: string; params: { value: number } }[])[0])
         .filter((event) => event?.name === "refund")
 
-      expect(refunds.map((event) => event?.params.value)).toEqual([45.5, expect.any(Number)])
+      // Both read the order (its currency, docs/24 D1-3): which is sent first is not fixed
+      const values = refunds.map((event) => event?.params.value)
+      expect(values).toHaveLength(2)
+      expect(values).toContain(45.5)
+      expect(values.filter((value) => value !== 45.5)).toEqual([expect.any(Number)])
     })
 
     it("refuses a Meta token Meta does not take", async () => {

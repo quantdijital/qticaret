@@ -41,6 +41,7 @@ interface OrderRow {
   id: string
   email: string | null
   created_at: string | Date
+  currency_code?: string | null
   total: MedusaAmount
   shipping_total: MedusaAmount
   shipping_address?: { phone?: string | null } | null
@@ -66,6 +67,7 @@ async function orderOf(container: Container, orderId: string) {
       "id",
       "email",
       "created_at",
+      "currency_code",
       "total",
       "shipping_total",
       "shipping_address.phone",
@@ -87,6 +89,7 @@ async function orderOf(container: Container, orderId: string) {
     email: row.email,
     phone: row.shipping_address?.phone ?? null,
     createdAt: new Date(row.created_at),
+    currency: (row.currency_code ?? "try").toUpperCase(),
     total: lira(row.total),
     shipping: lira(row.shipping_total),
     items: (row.items ?? []).flatMap((item) =>
@@ -256,10 +259,10 @@ const sendRefundConversionStep = createStep(
     if (!ga4) {
       return new StepResponse({ ga4: "not_connected" })
     }
-    const value =
-      input.amount === null
-        ? ((await orderOf(container, input.order_id))?.order.total ?? 0)
-        : input.amount / 100
+    // The order's currency too: an international order's refund is in it (docs/24 D1-3)
+    const found = await orderOf(container, input.order_id)
+    const value = input.amount === null ? (found?.order.total ?? 0) : input.amount / 100
+    const currency = found?.order.currency ?? "TRY"
     const outcome = await attempt(
       container,
       {
@@ -273,7 +276,7 @@ const sendRefundConversionStep = createStep(
         conversionsApi().sendGa4(ga4, {
           clientId,
           adConsent: consent.marketing,
-          events: [ga4Refund(input.order_id, value)],
+          events: [ga4Refund(input.order_id, value, currency)],
         })
     )
     return new StepResponse({ ga4: outcome })

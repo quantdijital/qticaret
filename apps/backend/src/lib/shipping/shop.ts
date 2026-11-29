@@ -138,12 +138,33 @@ export async function tableBaseOf(lines: readonly OrderItemRow[]): Promise<Kurus
   return tablePriceOf((await parcelFor(parcelLinesOf(lines))).desi)
 }
 
+/** A provider context: the cart's lines and its currency (Medusa passes the whole cart). */
+export interface QuotedCart {
+  items?: readonly (CartLine | null)[] | null
+  currency_code?: string | null
+}
+
+/**
+ * Shipping prices are lira (docs/24 §3 D1-3): the flat amount, the desi
+ * table, the free-shipping threshold and the surcharges are kuruş the
+ * panel entered in TL. A cart in another currency is refused rather than
+ * charged lira kuruş as its own currency's cents. A context without a
+ * currency (our own quotes) is lira.
+ */
+export function assertLiraShipping(context: { currency_code?: string | null }): void {
+  const currency = context.currency_code?.toLowerCase()
+  if (currency && currency !== "try") {
+    throw new ValidationError("shipping.lira_only", { field: "currency_code" })
+  }
+}
+
 /**
  * A cart's price by the shop's desi table (adr/0035), through the one
  * shipping quote (adr/0087 §2): the paid lines' parcel, free past the
  * basket threshold or with every product free, plus a class surcharge.
  */
-export async function tableQuoteOf(context: { items?: readonly (CartLine | null)[] | null }) {
+export async function tableQuoteOf(context: QuotedCart) {
+  assertLiraShipping(context)
   const amount = await shippingQuote({
     lines: cartLinesOf(context),
     context: quoteContextOf(context),
@@ -167,10 +188,8 @@ export function flatAmountOf(optionData: Record<string, unknown> | null | undefi
 }
 
 /** A flat-priced option for a cart: its amount, through the one quote (free past the threshold). */
-export async function flatQuoteOf(
-  optionData: Record<string, unknown>,
-  context: { items?: readonly (CartLine | null)[] | null }
-) {
+export async function flatQuoteOf(optionData: Record<string, unknown>, context: QuotedCart) {
+  assertLiraShipping(context)
   const amount = flatAmountOf(optionData)
   return calculatedPriceOf(
     await shippingQuote({

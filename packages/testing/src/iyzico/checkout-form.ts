@@ -19,6 +19,8 @@ export interface FakeCheckoutForm {
   price: string
   paidPrice: string
   currency: string
+  /** The page's language as asked (`locale`), `tr` when not sent. */
+  locale?: string
   callbackUrl: string
   enabledInstallments: number[]
   items: { id: string; price: string }[]
@@ -74,6 +76,7 @@ export function createCheckoutForms(account: IyzicoAccount, pageBase: () => stri
       price,
       paidPrice,
       currency: String(body["currency"]),
+      locale: typeof body["locale"] === "string" ? body["locale"] : "tr",
       callbackUrl,
       enabledInstallments: (body["enabledInstallments"] as number[] | undefined) ?? [1],
       items: items.map((item) => ({ id: String(item["id"]), price: String(item["price"]) })),
