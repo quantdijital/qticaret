@@ -6,8 +6,16 @@ import { listSourceRowsOnly, sourceRowsOnly } from "../source-rows"
 
 const MODULES = join(__dirname, "../../../modules")
 
-/** Each model with language rows (adr/0089, C2 and C4 part 1), by the module holding its table. */
-const TABLES: Record<Exclude<TranslationModel, "seo_meta">, string> = {
+/**
+ * Each model with language rows (adr/0089, C2 and C4 part 1), by the module holding its table.
+ * SEO fields ride their record's row; menus keep their words in their own
+ * `storefront_menu_text` table (adr/0089 Ek C5), not in language rows.
+ */
+type LanguageRowModel = Exclude<
+  TranslationModel,
+  "seo_meta" | "storefront_menu" | "storefront_menu_item"
+>
+const TABLES: Record<LanguageRowModel, string> = {
   content_entry: "content",
   landing_page: "content",
   content_term: "content",
