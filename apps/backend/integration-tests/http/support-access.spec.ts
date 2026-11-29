@@ -132,9 +132,10 @@ medusaIntegrationTestRunner({
         "/admin/translations/approve",
         { locale: "en", records: [{ entity_type: "post", entity_id: "cnt_support_1" }] }
       )
+      // Reached, and answered per record: this post does not exist (its source is read first)
       expect(approve.status).toBe(200)
       expect(approve.data.results).toEqual([
-        expect.objectContaining({ status: "failed", error: "translation.approve_nothing" }),
+        expect.objectContaining({ status: "failed", error: "seo.entity_unknown" }),
       ])
       for (const [method, path] of [
         ["get", "/admin/staff"],
