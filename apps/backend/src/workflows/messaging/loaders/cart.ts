@@ -4,7 +4,9 @@ import type { PaymentFailedVars } from "../../../lib/messaging/templates"
 import type { MedusaAmount } from "../../../lib/money"
 import { brandOf } from "../brand"
 import { lira } from "./order"
-import { GREETING, personName } from "./types"
+import type { MessageLocale } from "../../../lib/errors/messages"
+import { messageLocaleOf } from "../../../lib/messaging/locale"
+import { greetingIn, localeField, personName } from "./types"
 import type { Loaded } from "./types"
 
 /** The storefront's cart page (F18 builds it). */
@@ -16,7 +18,11 @@ interface CartRow {
   completed_at: string | Date | null
   total: MedusaAmount
   shipping_address: { first_name?: string | null } | null
+  metadata?: Record<string, unknown> | null
 }
+
+/** The storefront's cart page per language (`packages/ui` routes `cart`). */
+const CART_PAGES: Readonly<Record<MessageLocale, string>> = { tr: CART_PATH, en: "/en/cart" }
 
 /**
  * A cart whose payment was refused, while it is still unpaid; null once
@@ -29,7 +35,15 @@ export async function loadPaymentFailed(
 ): Promise<Loaded<PaymentFailedVars> | null> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "cart",
-    fields: ["email", "customer_id", "completed_at", "total", "shipping_address.first_name"],
+    fields: [
+      "email",
+      "customer_id",
+      "completed_at",
+      "total",
+      "shipping_address.first_name",
+      // The language checkout recorded (docs/24 E2)
+      "metadata",
+    ],
     filters: { id: cartId },
   })
   const cart = data[0] as CartRow | undefined
@@ -37,14 +51,16 @@ export async function loadPaymentFailed(
     return null
   }
   const { storefrontUrl } = await brandOf(container)
+  const locale = messageLocaleOf(cart.metadata)
   return {
     vars: {
-      customerName: personName(cart.shipping_address?.first_name) ?? GREETING,
+      customerName: personName(cart.shipping_address?.first_name) ?? greetingIn(locale),
       total: lira(cart.total),
-      cartUrl: storefrontUrl ? `${storefrontUrl}${CART_PATH}` : null,
+      cartUrl: storefrontUrl ? `${storefrontUrl}${CART_PAGES[locale]}` : null,
     },
     recipients: { email: cart.email },
     receiverId: cart.customer_id,
     resourceType: "cart",
+    ...localeField(locale),
   }
 }
