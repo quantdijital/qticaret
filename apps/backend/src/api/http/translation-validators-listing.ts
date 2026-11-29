@@ -2,7 +2,9 @@ import { z } from "@medusajs/framework/zod"
 import { listingDescriptionDoc } from "../../lib/catalog/listing-description"
 import { ALT_MAX } from "../../lib/media"
 import { isCleanText } from "../../lib/security/text"
+import { AdminUpdatePopup } from "../admin/popups/validators"
 import { status } from "./translation-validators"
+import { ProgramTexts } from "../../lib/booking/program-language"
 
 /**
  * Language write bodies (`?locale=en`, adr/0089 Ek C4 part 2) of a blog's
@@ -68,4 +70,20 @@ export const AdminTranslateCategoryImage = z.object({ alt, ...status }).strict()
 /** An admin read of one record that may name a language (`?locale=en`); nothing else. */
 export const AdminTranslationLocaleQuery = z
   .object({ locale: z.string().max(16).optional() })
+  .strict()
+
+/** A pop-up's texts and button in the language (adr/0080), as the Turkish save shapes them. */
+export const AdminTranslatePopup = AdminUpdatePopup.pick({
+  title: true,
+  body: true,
+  image_alt: true,
+  button_label: true,
+  button_href: true,
+})
+  .extend(status)
+  .strict()
+
+/** A dated product's program texts in the language (adr/0078): one per Turkish step. */
+export const AdminTranslateProgram = z
+  .object({ program: ProgramTexts.nullable().optional(), ...status })
   .strict()

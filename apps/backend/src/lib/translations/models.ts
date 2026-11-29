@@ -81,6 +81,26 @@ export const TRANSLATION_MODELS = {
     fields: ["alt"],
     required: [],
   },
+  /**
+   * A storefront pop-up (adr/0080): its texts, picture alt and button,
+   * whose link may lead to the language's own page. Where and when it
+   * opens, its picture, campaign and counters stay the source's.
+   */
+  popup: {
+    fields: ["title", "body", "image_alt", "button_label", "button_href"],
+    required: ["title", "body", "button_label", "button_href"],
+  },
+  /**
+   * A dated product's booking settings (adr/0076, adr/0078): its program's
+   * texts (`ProgramTexts`: each step's label, title, text and picture alt,
+   * in the source's order). Traveler fields and cancellation tiers hold no
+   * text (a level, days and shares the storefront words itself); slots,
+   * holds and bookings are never a language's.
+   */
+  bookable: {
+    fields: ["program"],
+    required: ["program"],
+  },
 } as const satisfies Record<string, TranslationModelSpec>
 
 /**

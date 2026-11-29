@@ -22,6 +22,7 @@ import {
   CONTENT_AUTHOR,
   CONTENT_TERM,
 } from "./targets-listing"
+import { BOOKABLE, POPUP } from "./targets-marketing"
 
 // The body's opening kept for lists and descriptions, as the Turkish save keeps it
 const SUMMARY_LENGTH = 300
@@ -175,6 +176,8 @@ const TARGETS: Partial<Record<TranslationModel, TranslationTarget>> = {
   collection_extension: COLLECTION_EXTENSION,
   category_extension: CATEGORY_EXTENSION,
   category_image: CATEGORY_IMAGE,
+  popup: POPUP,
+  bookable: BOOKABLE,
 }
 
 /** The write rules of a model with language rows; a model not yet given them is a bug. */

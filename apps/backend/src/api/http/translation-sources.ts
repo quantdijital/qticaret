@@ -62,3 +62,20 @@ export async function categoryImageIdOf(
   )
   return row?.id ?? null
 }
+
+/** A product's booking settings row id (its program's source). */
+export async function bookableIdOf(
+  container: MedusaContainer,
+  productId: string
+): Promise<string | null> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "product",
+    fields: ["id", "bookable.id"],
+    filters: { id: productId },
+  })
+  const product = data[0] as { bookable?: { id: string } | null } | undefined
+  if (!product) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "catalog.product_unknown")
+  }
+  return product.bookable?.id ?? null
+}

@@ -4,6 +4,8 @@ import { programImageUrls, programOf } from "../../lib/booking/program"
 import type { ProgramTag, ProgramUnit } from "../../lib/booking/program"
 import { renderDoc } from "../../lib/content"
 import { MEDIA_MODULE } from "../../modules/media"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
+import { programInLocale } from "./program-language"
 import type MediaModuleService from "../../modules/media/service"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -13,13 +15,13 @@ interface ProductRow {
   status?: string | null
   sales_channels?: ({ id: string } | null)[] | null
   product_extension?: { booking_mode?: string | null } | null
-  bookable?: { program?: unknown } | null
+  bookable?: { id?: string; program?: unknown } | null
 }
 
 const productOf = async (container: Container, productId: string, fields: string[]) => {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "product",
-    fields: ["id", "product_extension.booking_mode", "bookable.program", ...fields],
+    fields: ["id", "product_extension.booking_mode", "bookable.id", "bookable.program", ...fields],
     filters: { id: productId },
   })
   return data[0] as ProductRow | undefined
@@ -69,7 +71,9 @@ export interface StoreProgram {
 export async function storeProductProgram(
   container: Container,
   productId: string,
-  salesChannelIds: readonly string[]
+  salesChannelIds: readonly string[],
+  // adr/0089: another language's texts (`programInLocale`); null when it has none
+  locale: string = CATALOG_LOCALE
 ): Promise<StoreProgram | null> {
   const product = await productOf(container, productId, ["status", "sales_channels.id"])
   const listed = (product?.sales_channels ?? []).some((channel) =>
@@ -78,10 +82,15 @@ export async function storeProductProgram(
   if (product?.status !== "published" || !listed) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "catalog.product_unknown")
   }
-  const program =
+  const source =
     product.product_extension?.booking_mode === "departure"
       ? programOf(product.bookable?.program)
       : null
+  const translated = locale !== CATALOG_LOCALE
+  const program =
+    source && translated
+      ? await programInLocale(container, product.bookable?.id ?? "", source, locale)
+      : source
   if (!program) {
     return null
   }
@@ -108,7 +117,8 @@ export async function storeProductProgram(
           step.image && asset
             ? {
                 url: asset.url,
-                alt: step.image.alt ?? asset.alt ?? null,
+                // In another language the library's (Turkish) alt never stands in
+                alt: step.image.alt ?? (translated ? null : (asset.alt ?? null)),
                 width: asset.width ?? null,
                 height: asset.height ?? null,
                 derivatives: asset.derivatives ?? null,
