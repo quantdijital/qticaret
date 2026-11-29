@@ -1,5 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { layoutDocument } from "../../../lib/storefront/layout"
+import {
+  layoutPagesComplete,
+  layoutTextReports,
+} from "../../../lib/storefront/layout-texts-localize"
 import type { LayoutTextMap } from "../../../lib/storefront/layout-texts"
 import { pageDesignIn } from "../layout-page-read"
 import type { PageDesign } from "../layout-page-read"
@@ -77,6 +81,25 @@ describe("a content page's design in another language", () => {
     const shown = await pageDesignIn(container, design, PAGE, "en")
     expect(shown?.document.pages[0]?.sections).toEqual([])
     expect(JSON.stringify(shown)).not.toContain("Tecrübe")
+  })
+
+  it("leaves out a help box with none of its words there, not an empty box; the page not whole", async () => {
+    const help = { id: "yardim001", type: "help", title: "Hangi bıçak?", text: "Yazın." }
+    const helped: PageDesign = {
+      document: layoutDocument.parse({ pages: [{ page_id: PAGE, sections: [help] }] }),
+      text_at: {},
+    }
+    textsAre({})
+    const bare = await pageDesignIn(container, helped, PAGE, "en")
+    expect(bare?.document.pages[0]?.sections).toEqual([])
+    const reports = layoutTextReports(helped.document, {})
+    expect(layoutPagesComplete(reports).pages[PAGE]).toBe(false)
+    textsAre({ yardim001: { title: "Which knife?" } })
+    const titled = await pageDesignIn(container, helped, PAGE, "en")
+    expect(titled?.document.pages[0]?.sections).toMatchObject([
+      { id: "yardim001", title: "Which knife?" },
+    ])
+    expect(JSON.stringify(titled)).not.toContain("Yazın")
   })
 
   it("is null for a page without an entry or with its text in an older entry's slot", async () => {
