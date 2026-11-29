@@ -14,7 +14,7 @@ export interface ForeignPricePlan {
   update: { id: string; amount: number }[]
   /** A base price to add: the variant had none. */
   create: number | null
-  /** Base prices to remove: no price left to show (a cleared hand-set price, no rate). */
+  /** Prices to remove: a cleared hand-set price with no conversion to go back to (base or kept). */
   remove: string[]
 }
 
@@ -36,8 +36,10 @@ export interface ForeignPriceFacts {
  * so neither the page nor a locked cart waits for tomorrow's run. Set,
  * the base price and every kept price of a live run take it. Cleared,
  * each goes back to its own run's conversion of the lira price; a base
- * price that has no conversion (no run yet, no lira price) is removed:
- * the variant is not sold in that currency, as the run would leave it.
+ * price that has no conversion (no run yet, no lira price) is removed,
+ * and so is a kept price without one (security review of PR #564, L2: a
+ * locked cart would pay the old hand-set price): the variant is not sold
+ * in that currency, as the run would leave it.
  */
 export function foreignPricePlan(facts: ForeignPriceFacts): ForeignPricePlan {
   const target = (terms: ConversionTerms | null | undefined): number | null =>
@@ -61,7 +63,9 @@ export function foreignPricePlan(facts: ForeignPriceFacts): ForeignPricePlan {
       continue
     }
     const amount = target(facts.runs.get(kept.run_id))
-    if (amount !== null && amount !== kept.amount) {
+    if (amount === null) {
+      plan.remove.push(kept.id)
+    } else if (amount !== kept.amount) {
       plan.update.push({ id: kept.id, amount })
     }
   }

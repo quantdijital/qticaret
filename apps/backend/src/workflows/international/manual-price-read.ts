@@ -22,7 +22,7 @@ const PRICE_FIELDS = [
   "price_set.prices.max_quantity",
 ]
 
-interface VariantRow {
+export interface VariantRow {
   id: string
   title?: string | null
   sku?: string | null
@@ -52,6 +52,15 @@ async function variantsOf(container: Resolver, filters: Record<string, unknown>)
     filters,
   })
   return data as VariantRow[]
+}
+
+/** A variant with its prices, or null. */
+export async function variantById(
+  container: Resolver,
+  variantId: string
+): Promise<VariantRow | null> {
+  const [variant] = await variantsOf(container, { id: variantId })
+  return variant ?? null
 }
 
 /** A variant of the product, or not found (an id of another product's is not found too). */

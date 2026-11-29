@@ -48,6 +48,12 @@ class ExchangeRatesModuleService extends MedusaService({
     return new Map(rows.map((row) => [row.variant_id, row.amount / 100]))
   }
 
+  /** Every hand-set price in a currency, by variant id (Medusa amounts). */
+  async manualPricesIn(currency: string): Promise<Map<string, number>> {
+    const rows = await this.listVariantManualPrices({ currency_code: currency }, { take: null })
+    return new Map(rows.map((row) => [row.variant_id, row.amount / 100]))
+  }
+
   async manualPriceOf(variantId: string, currency: string): Promise<VariantManualPriceRow | null> {
     const [row] = await this.listVariantManualPrices(
       { variant_id: variantId, currency_code: currency },

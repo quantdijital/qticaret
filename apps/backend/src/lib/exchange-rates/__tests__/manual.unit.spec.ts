@@ -79,11 +79,24 @@ describe("foreignPricePlan", () => {
     expect(foreignPricePlan({ ...cleared, last: terms("40"), prices: [] }).remove).toEqual(["base"])
   })
 
-  it("leaves a kept price of an unknown run as it is", () => {
+  it("removes a kept price with nothing to go back to when cleared (review L2)", () => {
+    // No lira price: neither the base nor a locked cart's kept price keeps the old hand-set amount
+    expect(foreignPricePlan(facts({ prices: [] }))).toEqual({
+      update: [],
+      create: null,
+      remove: ["base", "kept1", "kept2"],
+    })
     const plan = foreignPricePlan(
       facts({ foreign: [{ id: "kept9", amount: 5, run_id: "gone" }], last: null })
     )
-    expect(plan.update).toEqual([])
+    expect(plan).toEqual({ update: [], create: null, remove: ["kept9"] })
+  })
+
+  it("never removes a kept price while a hand-set price is set", () => {
+    const plan = foreignPricePlan(
+      facts({ manual: 7, prices: [], foreign: [{ id: "kept9", amount: 5, run_id: "gone" }] })
+    )
+    expect(plan).toEqual({ update: [{ id: "kept9", amount: 7 }], create: 7, remove: [] })
   })
 })
 
