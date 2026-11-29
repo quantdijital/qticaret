@@ -75,7 +75,13 @@ medusaIntegrationTestRunner({
 
     it("opens a content page in English once its row and its design are whole there", async () => {
       expect(
-        (await post("/admin/platform-settings/seo", { storefront_locales: ["en"] })).status
+        (
+          await post("/admin/platform-settings/seo", {
+            storefront_locales: ["en"],
+            // Canonical and hreflang need the shop's host (none: both empty, every kind alike)
+            canonical_host: "magaza.example.com",
+          })
+        ).status
       ).toBe(200)
       const made = await post<{ entry: { id: string; handle: string } }>("/admin/content", {
         kind: "page",
