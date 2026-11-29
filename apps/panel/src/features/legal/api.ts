@@ -110,3 +110,61 @@ export const usePreviewLegal = (kind: LegalKind) =>
         })
       ).html,
   })
+
+/** A language a legal text can be written in besides Turkish (docs/24 E1). */
+export type LegalLocale = "en"
+
+/** A language row's review state (adr/0089 §4): only an approved one is shown and accepted. */
+export type LegalTranslationStatus = "draft" | "pending_review" | "approved"
+
+/**
+ * A kind in a language, as its tab reads it: the Turkish version in force
+ * it translates, its row in the language, the language's text for an
+ * earlier version (to start from), whether the platform has a starter.
+ */
+export interface LegalTranslation {
+  kind: LegalKind
+  locale: LegalLocale
+  source: { id: string; version: number; title: string; published_at: string | null } | null
+  translation: {
+    id: string
+    version: number
+    title: string
+    body: JSONContent
+    translation_status: LegalTranslationStatus
+    updated_at: string | null
+    approved_at: string | null
+  } | null
+  previous: { version: number; title: string; body: JSONContent } | null
+  has_starter: boolean
+}
+
+const translationPath = (kind: LegalKind, locale: LegalLocale) =>
+  `${pathOf(kind)}/translations/${locale}`
+
+export const legalTranslationQuery = (kind: LegalKind, locale: LegalLocale) =>
+  queryOptions({
+    queryKey: [...KEY, kind, "translation", locale],
+    queryFn: async () =>
+      (await sdk.client.fetch<{ translation: LegalTranslation }>(translationPath(kind, locale)))
+        .translation,
+  })
+
+/** The platform's DRAFT starter in the language, marked for a lawyer to check. */
+export const legalTranslationStarterQuery = (kind: LegalKind, locale: LegalLocale) =>
+  queryOptions({
+    queryKey: [...KEY, kind, "translation", locale, "starter"],
+    queryFn: () =>
+      sdk.client.fetch<{ starter: { title: string; body: JSONContent }; tokens: string[] }>(
+        `${translationPath(kind, locale)}/starter`
+      ),
+    staleTime: Infinity,
+  })
+
+/** The language's text written; approved unless kept a draft (`translation_status: "draft"`). */
+export const useSaveLegalTranslation = (kind: LegalKind, locale: LegalLocale) =>
+  useLegalMutation(
+    kind,
+    (body: { title: string; body: JSONContent; translation_status?: "draft" | "approved" }) =>
+      sdk.client.fetch(translationPath(kind, locale), { method: "POST", body })
+  )

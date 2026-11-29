@@ -10,6 +10,7 @@ import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { ToggleGroup, ToggleGroupItem } from "@qticaret/admin-ui/ui/toggle-group"
 import { useCan } from "@/features/auth/api/staff"
 import {
   legalKindQuery,
@@ -19,11 +20,12 @@ import {
   useResetLegalDraft,
   useSaveLegalDraft,
 } from "@/features/legal/api"
-import type { LegalDetail, LegalKind } from "@/features/legal/api"
+import type { LegalDetail, LegalKind, LegalLocale } from "@/features/legal/api"
 import { LegalEditorCard } from "@/features/legal/components/legal-editor-card"
 import { LegalPreviewDialog } from "@/features/legal/components/legal-preview-dialog"
 import { TokensCard, VersionsCard } from "@/features/legal/components/legal-side-cards"
 import { LegalStateCard } from "@/features/legal/components/legal-state-card"
+import { LegalTranslationTab } from "@/features/legal/components/legal-translation-tab"
 import { errorText } from "@/lib/errors"
 
 const L = "settings.legal"
@@ -135,11 +137,53 @@ function Actions({ detail }: { detail: LegalDetail }) {
   )
 }
 
+/** "Türkçe | English": the Turkish text in force, or its English translation (docs/24 E1). */
+function LanguageSwitch({
+  locale,
+  disabled,
+  onChange,
+}: {
+  locale: LegalLocale | null
+  /** The Turkish editor holds unsaved changes, which switching would drop. */
+  disabled: boolean
+  onChange: (locale: LegalLocale | null) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <ToggleGroup
+      type="single"
+      size="sm"
+      variant="outline"
+      className="self-start"
+      disabled={disabled}
+      aria-label={t(`${L}.translation.tabs.label`)}
+      value={locale ?? "tr"}
+      onValueChange={(next) => {
+        if (next) {
+          onChange(next === "en" ? "en" : null)
+        }
+      }}
+    >
+      {(["tr", "en"] as const).map((code) => (
+        <ToggleGroupItem
+          key={code}
+          value={code}
+          className="px-3 text-xs data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+        >
+          {t(`${L}.translation.tabs.${code}`)}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  )
+}
+
 /**
  * One legal text (F13.1): which version is in force and whether a draft
  * waits, the draft or published text in the editor, the tokens it may
  * use, every version published. Publishing makes the draft the text in
- * force; it is never changed again (adr/0041 §1).
+ * force; it is never changed again (adr/0041 §1). "Türkçe | English"
+ * switches to the text in English (docs/24 E1), which translates the
+ * Turkish version in force.
  */
 export function LegalKindPage() {
   const { t } = useTranslation()
@@ -147,6 +191,7 @@ export function LegalKindPage() {
   const query = useQuery(legalKindQuery(kind as LegalKind))
   // The editor's unsaved changes, which dropping or restarting the draft would lose
   const [dirty, setDirty] = useState(false)
+  const [locale, setLocale] = useState<LegalLocale | null>(null)
   const back = { to: "/settings/legal", label: t(`${L}.title`) }
   const detail = query.data
   if (query.isError) {
@@ -164,9 +209,19 @@ export function LegalKindPage() {
         title={t(`${L}.kinds.${kind}.name`)}
         description={t(`${L}.kinds.${kind}.description`)}
         back={back}
-        action={detail ? <Actions detail={detail} /> : undefined}
+        action={detail && !locale ? <Actions detail={detail} /> : undefined}
       />
-      {!detail ? (
+      <LanguageSwitch locale={locale} disabled={dirty} onChange={setLocale} />
+      {locale ? (
+        <PageGrid>
+          <PageColumn span={8}>
+            <LegalTranslationTab kind={kind as LegalKind} locale={locale} />
+          </PageColumn>
+          <PageColumn span={4}>
+            <TokensCard kind={kind as LegalKind} />
+          </PageColumn>
+        </PageGrid>
+      ) : !detail ? (
         <LoadingRows rows={4} />
       ) : !shown ? (
         // Nothing to edit yet: tokens and versions come with the first draft

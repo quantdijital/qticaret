@@ -159,4 +159,36 @@ describe("LegalKindPage", () => {
       expect(screen.queryByRole("button", { name })).toBeNull()
     }
   })
+
+  it("switches to the English text, without the Turkish text's publish action (docs/24 E1)", async () => {
+    const user = userEvent.setup()
+    serve({
+      kind: "distance_sales",
+      published: { ...version(1), body },
+      draft: { ...version(2), published_at: null, body },
+      history: [],
+    })
+    const turkish = fetchMock.getMockImplementation()
+    fetchMock.mockImplementation((path: string, init?: { method?: string }) =>
+      path.endsWith("/translations/en")
+        ? Promise.resolve({
+            translation: {
+              kind: "distance_sales",
+              locale: "en",
+              source: { id: "ldoc_1", version: 1, title: "Mesafeli", published_at: null },
+              translation: null,
+              previous: null,
+              has_starter: true,
+            },
+          })
+        : (turkish?.(path, init) as Promise<unknown>)
+    )
+    renderPage()
+
+    expect(await screen.findByRole("button", { name: "Yayımla" })).toBeInTheDocument()
+    await user.click(screen.getByRole("radio", { name: "English" }))
+
+    expect(await screen.findByText("İngilizce metni başlatın")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Yayımla" })).toBeNull()
+  })
 })
