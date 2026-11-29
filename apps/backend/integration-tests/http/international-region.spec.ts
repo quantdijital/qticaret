@@ -183,6 +183,9 @@ medusaIntegrationTestRunner({
 
     it("keeps a Turkish address in lira", async () => {
       const region = await turnOn()
+      // A foreign cart opens only on a rate young enough (security review of PR #542)
+      useSource(sheet("40", "2026-11-26"))
+      await runExchangeRates(getContainer(), new Date(Date.now() - 60 * 60 * 1000))
       // A Turkish address in the international region is refused
       const abroad = await cart({ region_id: region.id, shipping_address: TR_ADDRESS })
       expect(abroad.status).toBe(400)
@@ -341,6 +344,11 @@ medusaIntegrationTestRunner({
       const stale = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
       expect(stale.status).toBe(400)
       expect(JSON.stringify(stale.data)).toMatch(/international\.sales_closed/)
+      // Nor does an old rate open a new foreign cart (security review of PR #542, I2)
+      const region = await international(getContainer())
+      const refused = await cart({ region_id: region?.id ?? "", shipping_address: DE_ADDRESS })
+      expect(refused.status).toBe(400)
+      expect(JSON.stringify(refused.data)).toMatch(/international\.sales_closed/)
     })
 
     it("ignores a lira fixed promotion on a dollar cart and refuses one with no currency (review M3)", async () => {

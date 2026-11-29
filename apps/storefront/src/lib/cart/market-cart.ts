@@ -45,7 +45,12 @@ export async function cartToLira(cart: {
   id: string
   region_id?: string
   currency_code?: string
+  metadata?: Record<string, unknown> | null
 }): Promise<boolean> {
+  // A payment link's cart is the shop's, priced as it set it (adr/0051): never moved
+  if (isPaymentLinkCart(cart.metadata)) {
+    return false
+  }
   const lira = await liraRegion()
   const target = regionMoveOf(cart.region_id, lira.id)
   if (!target || cart.currency_code?.toLowerCase() === lira.currency_code) {
