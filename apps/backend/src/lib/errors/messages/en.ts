@@ -1389,6 +1389,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "translation.locale_invalid": "This language is not one of the storefront's languages.",
   "translation.locale_is_source":
     "Turkish is the source text and has no translation; edit the Turkish fields without a language.",
+  "translation.nothing_to_write":
+    "Send a translated field, or a review state for a translation that already exists.",
+  "translation.source_missing": "Save the Turkish text first; the translation is written over it.",
   "upload.file_too_large": "The file is too big; upload 10 MB at most.",
   "upload.sheet_empty": "The file has no header row.",
   "upload.sheet_invalid": "The file could not be read; save it as Excel (xlsx) or CSV.",

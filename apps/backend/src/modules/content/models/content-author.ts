@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 
 /**
  * A blog author (adr/0060): the person a post names, with a page of their
@@ -11,6 +12,10 @@ import { model } from "@medusajs/framework/utils"
 export const ContentAuthor = model
   .define("content_author", {
     id: model.id({ prefix: "cauth" }).primaryKey(),
+    // Languages (adr/0089): the source row is the default language's
+    ...languageColumns(),
+    source: model.belongsTo(() => ContentAuthor, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => ContentAuthor, { mappedBy: "source" }),
     name: model.text(),
     handle: model.text(),
     job_title: model.text().nullable(),
@@ -26,7 +31,9 @@ export const ContentAuthor = model
     // A staff account (Medusa `user`) when the writer is one of the team
     user_id: model.text().nullable(),
   })
+  .cascades({ delete: ["translations"] })
   .indexes([
-    { on: ["handle"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" },
+    { on: ["handle"], unique: true, where: "source_id IS NULL" },
     { on: ["user_id"], where: "deleted_at IS NULL AND user_id IS NOT NULL" },
   ])

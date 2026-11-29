@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 import { CONTENT_STATUSES } from "./content-entry"
 
 /** What a landing page narrows its category by: a brand, or one option of a filterable attribute. */
@@ -15,6 +16,10 @@ export const LANDING_FACETS = ["brand", "attribute"] as const
 export const LandingPage = model
   .define("landing_page", {
     id: model.id({ prefix: "land" }).primaryKey(),
+    // Languages (adr/0089): the source row is the default language's
+    ...languageColumns(),
+    source: model.belongsTo(() => LandingPage, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => LandingPage, { mappedBy: "source" }),
     category_id: model.text(),
     facet_kind: model.enum([...LANDING_FACETS]),
     // The attribute's key (`malzeme`), or `marka` for a brand
@@ -39,12 +44,14 @@ export const LandingPage = model
     published_at: model.dateTime().nullable(),
     revised_at: model.dateTime().nullable(),
   })
+  .cascades({ delete: ["translations"] })
   .indexes([
-    { on: ["category_id", "handle"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" },
+    { on: ["category_id", "handle"], unique: true, where: "source_id IS NULL" },
     {
       on: ["category_id", "facet_kind", "facet_key", "facet_value"],
       unique: true,
-      where: "deleted_at IS NULL",
+      where: "source_id IS NULL",
     },
     { on: ["status", "published_at"] },
   ])

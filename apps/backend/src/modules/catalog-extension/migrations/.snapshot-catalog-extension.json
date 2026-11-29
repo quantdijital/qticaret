@@ -20,6 +20,38 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
+        },
         "category_id": {
           "name": "category_id",
           "type": "text",
@@ -51,6 +83,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "json"
+        },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
         },
         "created_at": {
           "name": "created_at",
@@ -120,7 +168,25 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_category_extension_category\" ON \"category_extension\" (\"category_id\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_category_extension_category\" ON \"category_extension\" (\"category_id\") WHERE source_id IS NULL AND deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_category_extension_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_category_extension_source_id\" ON \"category_extension\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_category_extension_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_category_extension_source_id_locale_unique\" ON \"category_extension\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "category_extension_pkey",
@@ -132,7 +198,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "category_extension_source_id_foreign": {
+          "constraintName": "category_extension_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.category_extension",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.category_extension",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -152,6 +228,38 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "text"
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
         },
         "category_id": {
           "name": "category_id",
@@ -187,6 +295,22 @@
         },
         "alt": {
           "name": "alt",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "source_id": {
+          "name": "source_id",
           "type": "text",
           "unsigned": false,
           "autoincrement": false,
@@ -269,7 +393,7 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_category_image_category\" ON \"category_image\" (\"category_id\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_category_image_category\" ON \"category_image\" (\"category_id\") WHERE source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "IDX_category_image_url",
@@ -281,6 +405,24 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_category_image_url\" ON \"category_image\" (\"url\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_category_image_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_category_image_source_id\" ON \"category_image\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_category_image_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_category_image_source_id_locale_unique\" ON \"category_image\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
           "keyName": "category_image_pkey",
           "columnNames": ["id"],
           "composite": false,
@@ -290,7 +432,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "category_image_source_id_foreign": {
+          "constraintName": "category_image_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.category_image",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.category_image",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -444,6 +596,38 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
+        },
         "description": {
           "name": "description",
           "type": "text",
@@ -510,6 +694,22 @@
         },
         "image_alt": {
           "name": "image_alt",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "source_id": {
+          "name": "source_id",
           "type": "text",
           "unsigned": false,
           "autoincrement": false,
@@ -595,6 +795,24 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_collection_extension_image_url\" ON \"collection_extension\" (\"image_url\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_collection_extension_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_collection_extension_source_id\" ON \"collection_extension\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_collection_extension_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_collection_extension_source_id_locale_unique\" ON \"collection_extension\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
           "keyName": "collection_extension_pkey",
           "columnNames": ["id"],
           "composite": false,
@@ -604,7 +822,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "collection_extension_source_id_foreign": {
+          "constraintName": "collection_extension_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.collection_extension",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.collection_extension",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -624,6 +852,38 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "text"
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
         },
         "condition": {
           "name": "condition",
@@ -881,6 +1141,22 @@
           "enumItems": [],
           "mappedType": "array"
         },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -943,6 +1219,24 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_product_extension_deleted_at\" ON \"product_extension\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_product_extension_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_product_extension_source_id\" ON \"product_extension\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_product_extension_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_product_extension_source_id_locale_unique\" ON \"product_extension\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
           "keyName": "product_extension_pkey",
           "columnNames": ["id"],
           "composite": false,
@@ -952,7 +1246,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "product_extension_source_id_foreign": {
+          "constraintName": "product_extension_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.product_extension",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.product_extension",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {

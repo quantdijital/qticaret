@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { docStats, renderDoc, summaryOf } from "../../../lib/content"
 import type { ContentDoc } from "../../../lib/content"
+import { CATALOG_LOCALE } from "../../../lib/seo/locales"
 import { DESCRIPTION_EXCERPT } from "../../../lib/seo/resolve"
 import { fillShopDoc, fillShopText } from "../../../lib/shop/tokens"
 import { CONTENT_MODULE } from "../../../modules/content"
@@ -13,6 +14,13 @@ import type { EntryTerms } from "../../../workflows/content/term-reads"
 import { shopInfoValues } from "../../../workflows/shop/info-values"
 import { authorIdOf } from "../../../workflows/content/author-reads"
 import { entryAuthor, listedAuthors } from "./authors"
+import {
+  authorInLanguage,
+  entryInLanguage,
+  isTranslated,
+  listableIds,
+  listedInLanguage,
+} from "./language"
 import { cardTargets } from "./cards"
 import { bodyImagesOf, coverOf, coversOf } from "./covers"
 import type { StoreGetContentType } from "./validators"
@@ -105,7 +113,12 @@ async function filedPage(
  * statement, however many posts a term holds). Page SEO comes from
  * `/store/seo/resolve`.
  */
-export async function storeContentList(container: MedusaContainer, query: StoreGetContentType) {
+export async function storeContentList(
+  container: MedusaContainer,
+  query: StoreGetContentType,
+  // adr/0089: another language lists only the entries served in it
+  locale: string = CATALOG_LOCALE
+) {
   const page = { offset: query.offset, limit: query.limit }
   const [termIds, authorId] = await Promise.all([
     termsNamed(container, query),
@@ -116,13 +129,15 @@ export async function storeContentList(container: MedusaContainer, query: StoreG
   if (termIds?.length === 0 || authorId === null || (termIds && authorId)) {
     return { entries: [], count: 0, ...page }
   }
-  const [entries, count] = termIds
+  const listable = await listableIds(container, locale)
+  const [found, count] = termIds
     ? await filedPage(container, termIds, query)
     : await service(container).listAndCountContentEntries(
         {
           status: "published",
           ...(query.kind ? { kind: query.kind } : {}),
           ...(authorId ? { kind: "post" as const, author_id: authorId } : {}),
+          ...(listable ? { id: listable } : {}),
         },
         {
           select: [...LIST_FIELDS],
@@ -131,6 +146,8 @@ export async function storeContentList(container: MedusaContainer, query: StoreG
           order: { published_at: "DESC" },
         }
       )
+  const entries = await listedInLanguage(container, found, locale)
+  const translated = isTranslated(locale)
   const [values, terms, covers, authors] = await Promise.all([
     shopInfoValues(container),
     termsOfEntries(
@@ -149,12 +166,15 @@ export async function storeContentList(container: MedusaContainer, query: StoreG
   return {
     entries: entries.map((entry) => {
       const listed = summary(entry)
-      const author = (entry.author_id ? authors.get(entry.author_id) : undefined) ?? null
+      const author = authorInLanguage(
+        (entry.author_id ? authors.get(entry.author_id) : undefined) ?? null,
+        locale
+      )
       return {
         ...listed,
         ...coverOf(covers, entry.image_url),
         excerpt: fillShopText(listed.excerpt, values),
-        ...(terms.get(entry.id) ?? NOT_FILED),
+        ...(translated ? NOT_FILED : (terms.get(entry.id) ?? NOT_FILED)),
         // The author's record names them; the old text stands in for a post without one
         author,
         author_name: author?.name ?? entry.author_name,
@@ -174,15 +194,17 @@ export async function storeContentEntry(
   container: MedusaContainer,
   id: string,
   // A draft's signed preview (`previewEntryOf`) opens it whatever its status
-  { draft = false }: { draft?: boolean } = {}
+  { draft = false, locale = CATALOG_LOCALE }: { draft?: boolean; locale?: string } = {}
 ) {
-  const [entry] = await service(container).listContentEntries(
+  const [found] = await service(container).listContentEntries(
     draft ? { id } : { id, status: "published" },
     { take: 1 }
   )
-  if (!entry) {
+  if (!found) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "content.unknown")
   }
+  // adr/0089: another language serves its approved, complete row, else 404
+  const entry = await entryInLanguage(container, found, locale)
   // The shop's details stand where the text names them (adr/0048)
   const values = await shopInfoValues(container)
   const body = fillShopDoc(entry.body as unknown as ContentDoc, values)
@@ -202,10 +224,10 @@ export async function storeContentEntry(
     ...coverOf(covers, entry.image_url),
     excerpt: fillShopText(listed.excerpt, values),
     // Who wrote it, whole, for the byline and the author box (adr/0060)
-    author,
+    author: authorInLanguage(author, locale),
     author_name: author?.name ?? entry.author_name,
     // A post's category and tags, at their archives' paths (adr/0019 ek 2026-11-03)
-    ...(terms.get(entry.id) ?? NOT_FILED),
+    ...(isTranslated(locale) ? NOT_FILED : (terms.get(entry.id) ?? NOT_FILED)),
     html: renderDoc(body, await cardTargets(container, body)),
     // The text's library pictures: their size and versions (docs/21 2026-11-06)
     images,

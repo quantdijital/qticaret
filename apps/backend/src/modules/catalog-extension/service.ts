@@ -1,5 +1,6 @@
 import type { InferTypeOf } from "@medusajs/framework/types"
 import { MedusaService } from "@medusajs/framework/utils"
+import { listSourceRowsOnly } from "../../lib/translations/source-rows"
 import { CategoryExtension } from "./models/category-extension"
 import { CategoryImage } from "./models/category-image"
 import { CategoryRestriction } from "./models/category-restriction"
@@ -28,6 +29,18 @@ class CatalogExtensionModuleService extends MedusaService({
   CategoryImage,
   CategoryExtension,
   CollectionExtension,
-}) {}
+}) {
+  // Every argument Medusa hands the module (container, options, declaration) goes on
+  constructor(...args: unknown[]) {
+    super(...args)
+    // Other languages are rows of their own (adr/0089); lists see the source rows
+    listSourceRowsOnly(this, [
+      ["ProductExtensions", "ProductExtension"],
+      ["CollectionExtensions", "CollectionExtension"],
+      ["CategoryExtensions", "CategoryExtension"],
+      ["CategoryImages", "CategoryImage"],
+    ])
+  }
+}
 
 export default CatalogExtensionModuleService

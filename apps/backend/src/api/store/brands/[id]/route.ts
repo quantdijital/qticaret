@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { listingDescriptionHtml } from "../../../../lib/catalog/listing-description"
-import { activeBrand, storeBrand } from "../read"
+import { storefrontLocale } from "../../../http/store-locale"
+import { activeBrand, brandInLanguage, storeBrand } from "../read"
 import { varyOnPublishableKey } from "../../../../lib/http/vary"
 
 /**
@@ -10,7 +11,12 @@ import { varyOnPublishableKey } from "../../../../lib/http/vary"
  * (`description`). The same for everyone; kept a minute.
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
-  const brand = await activeBrand(req.scope, req.params["id"] ?? "")
+  // adr/0089: `?locale=en` serves the English row, or 404 when it is not served
+  const brand = await brandInLanguage(
+    req.scope,
+    await activeBrand(req.scope, req.params["id"] ?? ""),
+    storefrontLocale(req)
+  )
   res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
   varyOnPublishableKey(res)
   res.json({
