@@ -884,7 +884,14 @@
       "support_no_panel": "The shop has no panel address yet; finish its setup or verify its domain first.",
       "support_reason_required": "The reason must be at least 10 characters.",
       "support_unavailable": "A shop being set up or closed cannot be entered.",
-      "preset_unknown": "This ready-made look is not in the chosen sector pack."
+      "preset_unknown": "This ready-made look is not in the chosen sector pack.",
+      "confirm_mismatch": "The address typed is not this shop's.",
+      "reopen_needs_restore": "The shop's data is not here; restoring the final backup is done from the command line (runbook).",
+      "retention_window": "The data cannot be deleted before its retention period ends.",
+      "tenant_not_closed": "Only a closed shop allows this.",
+      "tenant_not_provisioning": "Only a shop that never opened can have its setup removed.",
+      "tenant_purged": "This shop's data has already been deleted.",
+      "tenant_went_live": "The shop opened or took an order once; its setup cannot be removed, close it instead."
     },
     "ai_credits": {
       "pack_unknown": "Pack not found or not on sale.",
@@ -1291,7 +1298,10 @@
       "invite": "Invitation",
       "apply_pack": "Sector pack",
       "backup": "Backup",
-      "upgrade": "Version upgrade"
+      "upgrade": "Version upgrade",
+      "close": "Closing",
+      "remove": "Setup removal",
+      "purge": "Permanent deletion"
     },
     "runStatus": {
       "running": "In progress",
@@ -1327,7 +1337,14 @@
       "release": "Version check",
       "backup": "Backup",
       "upgrade_stop": "Stop",
-      "upgrade_start": "Start"
+      "upgrade_start": "Start",
+      "close_stop": "Stop",
+      "close_finish": "Close",
+      "remove_check": "Check",
+      "remove_stop": "Stop",
+      "remove_database": "Drop database",
+      "remove_files": "Delete files and backups",
+      "remove_records": "Clean records"
     },
     "output": {
       "port": "Port {{port}}",
@@ -1358,7 +1375,8 @@
       "presetApplied": "Applied before; the shop's design was left alone",
       "release": "{{from}} → {{to}}",
       "backupSize": "Size {{size}}",
-      "backupFiles": "Files included"
+      "backupFiles": "Files included",
+      "retainUntil": "Data kept until {{date}}"
     },
     "columns": {
       "kind": "Run",
@@ -2032,5 +2050,56 @@
     "steps": "Follow the steps on the Setup tab.",
     "confirmTitle": "Upgrade the version?",
     "confirmText": "The shop moves to version {{to}}. After the backup it is down for a few minutes. If a step fails the run stops, says why and the shop stays stopped; restore the backup taken or start the shop from the Setup tab."
+  },
+  "closure": {
+    "title": "Closing",
+    "describe": {
+      "open": "A final backup is taken, the shop is stopped and closed. Its data is kept for the retention period and it can be reopened meanwhile.",
+      "closing": "Closing did not finish: the storefront is closed. Start closing again to finish it.",
+      "provisioning": "The shop never opened. The unfinished setup's database, files and records are deleted.",
+      "closed": "The shop is closed. It can be reopened while its data is here.",
+      "purged": "The shop is closed and its data has been deleted."
+    },
+    "actions": {
+      "close": "Close shop",
+      "reopen": "Reopen",
+      "remove-setup": "Remove setup",
+      "purge": "Delete permanently"
+    },
+    "notes": {
+      "noProvisioner": "Shop servers are not managed in this environment.",
+      "busy": "A run is under way; actions open when it ends.",
+      "wentLive": "The shop opened or took an order once; its setup cannot be removed.",
+      "purgeOpens": "Permanent deletion opens on {{date}} (legal retention).",
+      "purged": "Data deleted on {{date}}."
+    },
+    "runbook": "Restore from the final backup (runbook)",
+    "confirmLabel": "Type the shop's address to confirm: {{slug}}",
+    "reason": "Reason",
+    "reasonPlaceholder": "e.g. Contract ended",
+    "close": {
+      "title": "Close shop",
+      "text": "The storefront closes at once, a final backup is taken and the shop's server stops. A shop that took orders keeps its data for 10 years; one that never did can be deleted at once.",
+      "submit": "Close shop",
+      "done": "Closing started; steps on the Setup tab."
+    },
+    "reopen": {
+      "title": "Reopen shop",
+      "text": "The shop becomes active or restricted by its payments and its server starts.",
+      "submit": "Reopen",
+      "done": "Reopening; steps on the Setup tab."
+    },
+    "remove": {
+      "title": "Remove setup",
+      "text": "The shop's database, files, backups, domains, contacts and notes are deleted and the record is closed. This cannot be undone.",
+      "submit": "Remove setup",
+      "done": "Removing the setup; steps on the Setup tab."
+    },
+    "purge": {
+      "title": "Delete permanently",
+      "text": "The shop's database, files, final backup, domains, contacts and notes are deleted. Subscription and payment records stay as financial evidence. This cannot be undone.",
+      "submit": "Delete permanently",
+      "done": "Deletion started; steps on the Setup tab."
+    }
   }
 }

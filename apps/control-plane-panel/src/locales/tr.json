@@ -884,7 +884,14 @@
       "support_no_panel": "Mağazanın panel adresi henüz yok; önce kurulumu tamamlayın ya da alan adını doğrulayın.",
       "support_reason_required": "Gerekçe en az 10 karakter olmalı.",
       "support_unavailable": "Kurulumu süren ya da kapanan mağazanın paneline geçilemez.",
-      "preset_unknown": "Bu hazır görünüm seçilen sektör paketinde yok."
+      "preset_unknown": "Bu hazır görünüm seçilen sektör paketinde yok.",
+      "confirm_mismatch": "Yazılan mağaza adresi bu mağazanınkiyle aynı değil.",
+      "reopen_needs_restore": "Mağazanın verisi burada değil; son yedekten geri yükleme komut satırından yapılır (runbook).",
+      "retention_window": "Saklama süresi dolmadan veriler kalıcı silinemez.",
+      "tenant_not_closed": "Bu işlem yalnız kapatılmış mağazada yapılır.",
+      "tenant_not_provisioning": "Kurulum yalnız hiç açılmamış mağazada kaldırılır.",
+      "tenant_purged": "Bu mağazanın verileri zaten kalıcı silindi.",
+      "tenant_went_live": "Mağaza bir kez açıldı ya da sipariş aldı; kurulumu kaldırılamaz, kapatılabilir."
     },
     "ai_credits": {
       "pack_unknown": "Paket bulunamadı ya da satışta değil.",
@@ -1291,7 +1298,10 @@
       "invite": "Davet gönderimi",
       "apply_pack": "Sektör paketi",
       "backup": "Yedek",
-      "upgrade": "Sürüm yükseltme"
+      "upgrade": "Sürüm yükseltme",
+      "close": "Kapatma",
+      "remove": "Kurulumu kaldırma",
+      "purge": "Kalıcı silme"
     },
     "runStatus": {
       "running": "Sürüyor",
@@ -1327,7 +1337,14 @@
       "release": "Sürüm denetimi",
       "backup": "Yedek",
       "upgrade_stop": "Durdurma",
-      "upgrade_start": "Başlatma"
+      "upgrade_start": "Başlatma",
+      "close_stop": "Durdurma",
+      "close_finish": "Kapatma",
+      "remove_check": "Denetim",
+      "remove_stop": "Durdurma",
+      "remove_database": "Veritabanı silme",
+      "remove_files": "Dosya ve yedek silme",
+      "remove_records": "Kayıt temizliği"
     },
     "output": {
       "port": "Port {{port}}",
@@ -1358,7 +1375,8 @@
       "presetApplied": "Daha önce uygulanmıştı; mağazanın tasarımına dokunulmadı",
       "release": "{{from}} → {{to}}",
       "backupSize": "Boyut {{size}}",
-      "backupFiles": "Dosyalar dahil"
+      "backupFiles": "Dosyalar dahil",
+      "retainUntil": "Veriler {{date}} tarihine kadar saklanır"
     },
     "columns": {
       "kind": "Çalışma",
@@ -2032,5 +2050,56 @@
     "steps": "Adımlar Kurulum sekmesinde izlenir.",
     "confirmTitle": "Sürüm yükseltilsin mi?",
     "confirmText": "Mağaza {{to}} sürümüne geçecek. Yedek alındıktan sonra birkaç dakika kapalı kalır. Bir adım başarısız olursa çalışma durur, nedeni yazılır ve mağaza kapalı kalır; alınan yedekten geri dönülebilir ya da mağaza Kurulum sekmesinden başlatılır."
+  },
+  "closure": {
+    "title": "Kapatma",
+    "describe": {
+      "open": "Son yedek alınır, mağaza durdurulur ve kapatılır. Veriler saklama süresince tutulur; bu sürede yeniden açılabilir.",
+      "closing": "Kapatma yarım kaldı: vitrin kapalı. Kapatmayı yeniden başlatarak tamamlayın.",
+      "provisioning": "Mağaza hiç açılmadı. Yarım kalan kurulumun veritabanı, dosyaları ve kayıtları silinir.",
+      "closed": "Mağaza kapatıldı. Verileri duruyorsa yeniden açılabilir.",
+      "purged": "Mağaza kapatıldı ve verileri kalıcı silindi."
+    },
+    "actions": {
+      "close": "Mağazayı kapat",
+      "reopen": "Yeniden aç",
+      "remove-setup": "Kurulumu kaldır",
+      "purge": "Kalıcı sil"
+    },
+    "notes": {
+      "noProvisioner": "Bu ortamda mağaza sunucusu yönetilmiyor.",
+      "busy": "Bir çalışma sürüyor; bitince işlemler açılır.",
+      "wentLive": "Mağaza bir kez açıldı ya da sipariş aldı; kurulumu kaldırılamaz.",
+      "purgeOpens": "Kalıcı silme {{date}} tarihinde açılır (yasal saklama süresi).",
+      "purged": "Veriler {{date}} tarihinde kalıcı silindi."
+    },
+    "runbook": "Son yedekten geri yükleme (runbook)",
+    "confirmLabel": "Onaylamak için mağaza adresini yazın: {{slug}}",
+    "reason": "Gerekçe",
+    "reasonPlaceholder": "Örn. Sözleşme sona erdi",
+    "close": {
+      "title": "Mağazayı kapat",
+      "text": "Vitrin hemen kapanır, son yedek alınır ve mağaza sunucusu durdurulur. Sipariş almış mağazanın verileri 10 yıl saklanır; hiç sipariş almamışsa hemen kalıcı silinebilir.",
+      "submit": "Mağazayı kapat",
+      "done": "Kapatma başladı; adımlar Kurulum sekmesinde."
+    },
+    "reopen": {
+      "title": "Mağazayı yeniden aç",
+      "text": "Mağaza ödeme durumuna göre etkin ya da kısıtlı olur ve sunucusu başlatılır.",
+      "submit": "Yeniden aç",
+      "done": "Mağaza yeniden açılıyor; adımlar Kurulum sekmesinde."
+    },
+    "remove": {
+      "title": "Kurulumu kaldır",
+      "text": "Mağazanın veritabanı, dosyaları, yedekleri, alan adları, yetkilileri ve notları kalıcı silinir; kayıt kapatılır. Geri alınamaz.",
+      "submit": "Kurulumu kaldır",
+      "done": "Kurulum kaldırılıyor; adımlar Kurulum sekmesinde."
+    },
+    "purge": {
+      "title": "Kalıcı sil",
+      "text": "Mağazanın veritabanı, dosyaları, son yedeği, alan adları, yetkilileri ve notları kalıcı silinir. Abonelik ve ödeme kayıtları mali kanıt olarak kalır. Geri alınamaz.",
+      "submit": "Kalıcı sil",
+      "done": "Kalıcı silme başladı; adımlar Kurulum sekmesinde."
+    }
   }
 }

@@ -11,7 +11,17 @@ import { withStepUp } from "@/lib/step-up"
  */
 
 export type RunKind =
-  "create" | "start" | "stop" | "invite" | "apply_pack" | "backup" | "upgrade" | (string & {})
+  | "create"
+  | "start"
+  | "stop"
+  | "invite"
+  | "apply_pack"
+  | "backup"
+  | "upgrade"
+  | "close"
+  | "remove"
+  | "purge"
+  | (string & {})
 export type RunStatus = "running" | "succeeded" | "failed"
 export type StepStatus = "pending" | "running" | "succeeded" | "skipped" | "failed" | "compensated"
 
@@ -125,4 +135,30 @@ export function useShopRuns(id: string, enabled: boolean) {
     seen.current = status
   }, [client, id, status])
   return query
+}
+
+/** F16.11: the owner's closing actions; each takes the slug typed again, some a reason. */
+export type ClosureAction = "close" | "reopen" | "remove-setup" | "purge"
+
+export interface ClosureInput {
+  action: ClosureAction
+  confirm?: string
+  reason?: string
+}
+
+/** Starts a closing action (owner, step-up): its run follows on the "Kurulum" tab. */
+export function useClosureAction(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    gcTime: 0,
+    mutationFn: ({ action, ...body }: ClosureInput) =>
+      withStepUp((headers) =>
+        api<{ run: Run }>(tenantPath(id, `/${action}`), { method: "POST", body, headers })
+      ),
+    onSettled: async () => {
+      await client.invalidateQueries({ queryKey: provisioningKey(id) })
+      await client.invalidateQueries({ queryKey: tenantKey(id) })
+      await client.invalidateQueries({ queryKey: ["tenants", "list"] })
+    },
+  })
 }

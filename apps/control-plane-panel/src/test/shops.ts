@@ -207,4 +207,5 @@ export const SHOP: TenantDetail = {
   },
   version: { reported: null, target: null, matches: null },
   backup: null,
+  closure: { closed_at: null, retain_until: null, purged_at: null, removable: true },
 }
