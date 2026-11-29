@@ -147,30 +147,47 @@ export async function cartResidencyView(
   return viewOf(container, await openCart(container, cartId, salesChannelIds))
 }
 
-interface RecordInput {
+export interface RecordInput {
   cart_id: string
   record: ResidencyRecord
 }
 
-interface Undo {
+export interface Undo {
   cart_id: string
   before: Record<string, unknown> | null
+}
+
+/**
+ * Writes the record on the cart, read again under the cart's lock: a cart
+ * completed since the route's check is refused (409), not written.
+ */
+export async function writeResidency(
+  container: Container,
+  input: RecordInput
+): Promise<Undo | null> {
+  const carts = container.resolve(Modules.CART)
+  const [cart] = await carts.listCarts(
+    { id: input.cart_id },
+    { select: ["id", "metadata", "completed_at"] }
+  )
+  if (!cart) {
+    return null
+  }
+  if (cart.completed_at) {
+    throw new ConflictError("cart.completed")
+  }
+  const before = cart.metadata ?? null
+  await carts.updateCarts(input.cart_id, {
+    metadata: { ...before, [RESIDENCY_KEY]: input.record },
+  })
+  return { cart_id: input.cart_id, before }
 }
 
 const recordResidencyStep = createStep(
   "international-record-residency",
   async (input: RecordInput, { container }) => {
-    const carts = container.resolve(Modules.CART)
-    const [cart] = await carts.listCarts({ id: input.cart_id }, { select: ["id", "metadata"] })
-    if (!cart) {
-      return new StepResponse(false, null)
-    }
-    const before = cart.metadata ?? null
-    await carts.updateCarts(input.cart_id, {
-      metadata: { ...before, [RESIDENCY_KEY]: input.record },
-    })
-    const undo: Undo = { cart_id: input.cart_id, before }
-    return new StepResponse(true, undo)
+    const undo = await writeResidency(container, input)
+    return new StepResponse(undo !== null, undo)
   },
   async (undo: Undo | null | undefined, { container }) => {
     if (!undo) {

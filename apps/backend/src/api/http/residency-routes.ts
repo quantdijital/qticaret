@@ -24,6 +24,6 @@ export const RESIDENCY_ROUTES = [
   {
     matcher: "/store/carts/:id/residency",
     methods: ["GET" as const],
-    middlewares: [validateAndTransformQuery(AdminGetDashboardNoQuery, {})],
+    middlewares: [residencyLimit, validateAndTransformQuery(AdminGetDashboardNoQuery, {})],
   },
 ]

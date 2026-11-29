@@ -1,7 +1,12 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { RESIDENCY_KEY } from "../../../lib/international/residency"
 import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
-import { assertCartResidency, cartResidencyView, declareResidency } from "../residency"
+import {
+  assertCartResidency,
+  cartResidencyView,
+  declareResidency,
+  writeResidency,
+} from "../residency"
 
 interface Cart {
   id: string
@@ -140,5 +145,41 @@ describe("the declaration's store route", () => {
     expect(await refusal(declareResidency(lira, "cart_1", [CHANNEL], answers))).toBe(
       "international.residency_not_asked"
     )
+  })
+})
+
+describe("the declaration's write under the cart lock", () => {
+  const cartsWith = (row: { completed_at?: string | null } | undefined) => {
+    const carts = {
+      listCarts: jest.fn(() =>
+        Promise.resolve(row ? [{ id: "cart_1", metadata: { qt_note: "x" }, ...row }] : [])
+      ),
+      updateCarts: jest.fn(() => Promise.resolve()),
+    }
+    return { carts, container: { resolve: jest.fn(() => carts) } as never }
+  }
+  const input = { cart_id: "cart_1", record: AT_HOME }
+
+  it("refuses a cart completed since the route's check, and writes nothing", async () => {
+    const { carts, container } = cartsWith({ completed_at: "2026-11-29" })
+    expect(await refusal(writeResidency(container, input))).toBe("cart.completed")
+    expect(carts.updateCarts).not.toHaveBeenCalled()
+  })
+
+  it("keeps the cart's other metadata beside the record on an open cart", async () => {
+    const { carts, container } = cartsWith({ completed_at: null })
+    expect(await writeResidency(container, input)).toEqual({
+      cart_id: "cart_1",
+      before: { qt_note: "x" },
+    })
+    expect(carts.updateCarts).toHaveBeenCalledWith("cart_1", {
+      metadata: { qt_note: "x", [RESIDENCY_KEY]: AT_HOME },
+    })
+  })
+
+  it("writes nothing on a missing cart", async () => {
+    const { carts, container } = cartsWith(undefined)
+    expect(await writeResidency(container, input)).toBeNull()
+    expect(carts.updateCarts).not.toHaveBeenCalled()
   })
 })
