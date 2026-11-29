@@ -57,6 +57,8 @@ export interface MissingTranslation extends TranslationStatus {
 
 export interface TranslationSummary {
   types: TranslationTypeCount[]
+  /** A kind past the backend's scan cap: its counts cover its newest records only. */
+  truncated?: boolean
   records: MissingTranslation[]
   count: number
 }

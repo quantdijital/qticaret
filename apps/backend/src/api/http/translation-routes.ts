@@ -1,11 +1,20 @@
 import { validateAndTransformQuery } from "@medusajs/framework/http"
-import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import type {
+  AuthenticatedMedusaRequest,
+  MedusaNextFunction,
+  MedusaRequest,
+  MedusaResponse,
+} from "@medusajs/framework/http"
 import { ValidationError } from "../../lib/errors"
+import type { RateLimitProfile } from "../../lib/security/rate-limit"
+import { invalidCoreTranslationField } from "../../lib/translations/core"
 import { unsupportedTranslationLocales } from "../../lib/translations/locales"
+import { clearTranslationSummaryCache } from "../../workflows/translations/status/summary-cache"
 import {
   AdminGetTranslationStatus,
   AdminGetTranslationSummary,
 } from "../admin/translations/status/validators"
+import { rateLimit } from "./rate-limit"
 
 /**
  * Medusa's translation writes (`POST /admin/translations/batch`, the only
@@ -28,8 +37,32 @@ export function refuseUnsupportedTranslationLocales(
     next(new ValidationError("translations.locale_unsupported", { field: "locale_code" }))
     return
   }
+  // Medusa checks the values' shape only: they reach pages, structured data and feeds
+  const invalid =
+    invalidCoreTranslationField(body.create) ?? invalidCoreTranslationField(body.update)
+  if (invalid) {
+    next(new ValidationError("translations.value_invalid", { field: invalid }))
+    return
+  }
+  // The panel's missing list is measured again after a write
+  clearTranslationSummaryCache()
   next()
 }
+
+/**
+ * The missing list scans every record of a kind (a minute's cache
+ * aside): a staff member's reads are bounded on their own, past the
+ * admin API's general limit.
+ */
+const SUMMARY: RateLimitProfile = {
+  name: "translation_summary",
+  perIdentityAnyIp: { max: 30, windowMs: 60 * 1000 },
+}
+
+const perStaff = (profile: RateLimitProfile) =>
+  rateLimit(() => profile, {
+    identity: (req) => (req as Partial<AuthenticatedMedusaRequest>).auth_context?.actor_id,
+  })
 
 export const TRANSLATION_ROUTES = [
   {
@@ -46,6 +79,6 @@ export const TRANSLATION_ROUTES = [
   {
     matcher: "/admin/translations/summary",
     methods: ["GET" as const],
-    middlewares: [validateAndTransformQuery(AdminGetTranslationSummary, {})],
+    middlewares: [perStaff(SUMMARY), validateAndTransformQuery(AdminGetTranslationSummary, {})],
   },
 ]

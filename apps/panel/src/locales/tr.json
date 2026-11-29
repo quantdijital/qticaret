@@ -15668,7 +15668,8 @@
       "draft": "taslak",
       "empty": "Eksik çeviri yok.",
       "noLanguage": "Vitrinde Türkçeden başka dil açık değil. Dil açmak için: Ayarlar › SEO › Adresler › Vitrin dilleri.",
-      "open": "Çevir"
+      "open": "Çevir",
+      "truncated": "Kayıt çok: sayılar her türün en yeni 20.000 kaydını kapsar."
     }
   }
 }

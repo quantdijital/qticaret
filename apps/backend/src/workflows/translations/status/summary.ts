@@ -4,15 +4,21 @@ import { TRANSLATION_STATUS_ENTITIES, TRANSLATION_STATUS_TYPES } from "./entitie
 import type { TranslationStatusEntity, TranslationStatusType } from "./entities"
 import { translationStatuses } from "./measure"
 import type { RecordTranslationStatus } from "./measure"
+import { cachedMeasure } from "./summary-cache"
 
 // Records measured per round: one query per part and one for the slugs
 const BATCH = 200
+
+/** The records of one kind a list measures at most; past it the counts say so (`truncated`). */
+export const SUMMARY_SCAN_CAP = 20_000
 
 export interface TranslationTypeCount {
   entity_type: TranslationStatusType
   total: number
   complete: number
   incomplete: number
+  /** More records than the scan's cap: counts cover the newest `SUMMARY_SCAN_CAP` only. */
+  truncated: boolean
 }
 
 export interface MissingTranslation extends RecordTranslationStatus {
@@ -23,7 +29,9 @@ export interface MissingTranslation extends RecordTranslationStatus {
 
 export interface TranslationSummary {
   locale: string
+  /** Every kind, or only the one asked for. */
   types: TranslationTypeCount[]
+  truncated: boolean
   /** The incomplete records of the type asked for (every type: none asked), newest first. */
   records: MissingTranslation[]
   count: number
@@ -56,12 +64,12 @@ async function pageOf(
   return { rows, count: metadata?.count ?? rows.length }
 }
 
-/** Every record of a type measured, round by round. */
+/** A kind's records measured, round by round, the newest `SUMMARY_SCAN_CAP` at most. */
 async function measureType(
   container: MedusaContainer,
   type: TranslationStatusType,
   locale: string
-): Promise<{ total: number; missing: MissingTranslation[] }> {
+): Promise<{ total: number; missing: MissingTranslation[]; truncated: boolean }> {
   const missing: MissingTranslation[] = []
   let total = 0
   for (let skip = 0; ; skip += BATCH) {
@@ -79,17 +87,22 @@ async function measureType(
         missing.push({ ...status, entity_type: type, label: labels.get(status.id) ?? "" })
       }
     }
-    if (rows.length < BATCH || skip + BATCH >= count) {
-      return { total, missing }
+    const scanned = skip + BATCH
+    if (rows.length < BATCH || scanned >= count) {
+      return { total, missing, truncated: false }
+    }
+    if (scanned >= SUMMARY_SCAN_CAP) {
+      return { total, missing, truncated: true }
     }
   }
 }
 
 /**
- * The panel's "Eksik çeviriler" (docs/24 §3 C6, §5 row 3): per type, how
+ * The panel's "Eksik çeviriler" (docs/24 §3 C6, §5 row 3): per kind, how
  * many records exist in the language and how many do not yet; and the
- * incomplete ones of one type (or all), a page of them. Worked out on
- * read from the same measure as a record's badge, so the two agree.
+ * incomplete ones, a page of them. Only the kind asked for is measured
+ * (every kind: none asked); each kind's measure is kept a minute
+ * (`summary-cache`). The same measure as a record's badge, so the two agree.
  */
 export async function translationSummary(
   container: MedusaContainer,
@@ -98,21 +111,24 @@ export async function translationSummary(
 ): Promise<TranslationSummary> {
   const types: TranslationTypeCount[] = []
   const records: MissingTranslation[] = []
-  for (const type of TRANSLATION_STATUS_TYPES) {
-    const { total, missing } = await measureType(container, type, locale)
+  const kinds = options.entity_type ? [options.entity_type] : TRANSLATION_STATUS_TYPES
+  for (const type of kinds) {
+    const { total, missing, truncated } = await cachedMeasure(locale, type, () =>
+      measureType(container, type, locale)
+    )
     types.push({
       entity_type: type,
       total,
       complete: total - missing.length,
       incomplete: missing.length,
+      truncated,
     })
-    if (!options.entity_type || options.entity_type === type) {
-      records.push(...missing)
-    }
+    records.push(...missing)
   }
   return {
     locale,
     types,
+    truncated: types.some((type) => type.truncated),
     records: records.slice(options.offset, options.offset + options.limit),
     count: records.length,
     offset: options.offset,

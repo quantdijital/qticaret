@@ -171,9 +171,30 @@ medusaIntegrationTestRunner({
         "/admin/translations/status?entity_type=brand&ids=x&locale=de",
         "/admin/translations/status?entity_type=brand&locale=en",
         "/admin/translations/summary?locale=tr",
+        // An id is letters, digits and underscores, 64 at most
+        "/admin/translations/status?entity_type=brand&ids=brand_1%27%20OR%201%3D1&locale=en",
+        `/admin/translations/status?entity_type=brand&ids=${"a".repeat(65)}&locale=en`,
       ]) {
         expect((await get(url)).status).toBe(400)
       }
+    })
+
+    it("refuses a Medusa translation whose values are not clean text within their sizes", async () => {
+      const id = (await post<{ product: { id: string } }>("/admin/products", product("Bıçak"))).data
+        .product.id
+      const write = (translations: Record<string, unknown>) =>
+        post<{ message?: string }>("/admin/translations/batch", {
+          create: [{ reference: "product", reference_id: id, locale_code: "en", translations }],
+        })
+      for (const translations of [
+        { title: "Knife\u0007" },
+        { title: "x".repeat(256) },
+        { title: 5 },
+        { description: "x".repeat(20_001) },
+      ]) {
+        expect((await write(translations)).status).toBe(400)
+      }
+      expect((await write({ title: "Knife", description: "Forged.\nSharp." })).status).toBe(200)
     })
   },
 })

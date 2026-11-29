@@ -584,6 +584,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Çeviri yalnızca vitrinin dillerinden birine kaydedilir (ör. en).",
   "translations.entity_type_invalid": "Bu kayıt türü için çeviri durumu tutulmuyor.",
   "translations.ids_invalid": "1 ile 100 arasında kayıt seçin.",
+  "translations.value_invalid":
+    "Çeviri yalnız metin içerir, kontrol karakteri olmadan: ad ya da başlık en çok 255, açıklama en çok 20.000 karakter.",
   "abandoned_carts.unknown": "Sepet bulunamadı ya da siparişe dönüştü.",
   "abandoned_carts.no_email": "Bu sepette e-posta adresi yok.",
   "abandoned_carts.wholesale":

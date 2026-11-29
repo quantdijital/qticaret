@@ -4,6 +4,9 @@ import { TRANSLATION_STATUS_TYPES } from "../../../../workflows/translations/sta
 // A list screen's page of records at most
 const MAX_IDS = 100
 
+// A Medusa id (`prod_01…`): letters, digits and underscores
+const ID = /^[A-Za-z0-9_]{1,64}$/
+
 const entityType = z.enum(TRANSLATION_STATUS_TYPES as [string, ...string[]], {
   message: "translations.entity_type_invalid",
 })
@@ -16,7 +19,7 @@ export const AdminGetTranslationStatus = z
   .object({
     entity_type: entityType,
     ids: z
-      .union([z.string(), z.array(z.string())])
+      .union([z.string().max(MAX_IDS * 65), z.array(z.string().max(64)).max(MAX_IDS)])
       .transform((value) =>
         [
           ...new Set(
@@ -26,7 +29,7 @@ export const AdminGetTranslationStatus = z
           ),
         ].slice(0, MAX_IDS + 1)
       )
-      .refine((ids) => ids.length > 0 && ids.length <= MAX_IDS, {
+      .refine((ids) => ids.length > 0 && ids.length <= MAX_IDS && ids.every((id) => ID.test(id)), {
         message: "translations.ids_invalid",
       }),
     locale,

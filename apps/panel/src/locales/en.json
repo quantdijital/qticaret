@@ -15668,7 +15668,8 @@
       "draft": "draft",
       "empty": "No missing translations.",
       "noLanguage": "No storefront language besides Turkish is on. To turn one on: Settings › SEO › Addresses › Storefront languages.",
-      "open": "Translate"
+      "open": "Translate",
+      "truncated": "Many records: counts cover each kind's newest 20,000."
     }
   }
 }

@@ -132,14 +132,17 @@ function MissingList({ locale }: { locale: string }) {
   const { t } = useTranslation()
   const [type, setType] = useState<TypeTab>(ALL)
   const [page, setPage] = useState(1)
+  // Every kind's counts (the tabs), and the chosen kind's page of records; the same query for "Tümü"
+  const counts = useQuery(translationSummaryQuery(locale, undefined, 1))
   const query = useQuery(translationSummaryQuery(locale, type === ALL ? undefined : type, page))
   if (query.isError) {
     return <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
   }
-  if (!query.data) {
+  if (!query.data || !counts.data) {
     return <LoadingRows rows={5} />
   }
-  const { types, records, count } = query.data
+  const { records, count } = query.data
+  const { types, truncated } = counts.data
   const total = types.reduce((sum, each) => sum + each.incomplete, 0)
   return (
     <div className="flex flex-col gap-4">
@@ -173,6 +176,9 @@ function MissingList({ locale }: { locale: string }) {
           </li>
         ))}
       </ul>
+      {truncated ? (
+        <p className="text-xs text-warning-text">{t("translations.missing.truncated")}</p>
+      ) : null}
       {records.length === 0 ? (
         <EmptyState text={t("translations.missing.empty")} />
       ) : (
