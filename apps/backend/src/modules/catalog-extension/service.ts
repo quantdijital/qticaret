@@ -35,10 +35,10 @@ class CatalogExtensionModuleService extends MedusaService({
     super(...args)
     // Other languages are rows of their own (adr/0089); lists see the source rows
     listSourceRowsOnly(this, [
-      "ProductExtensions",
-      "CollectionExtensions",
-      "CategoryExtensions",
-      "CategoryImages",
+      ["ProductExtensions", "ProductExtension"],
+      ["CollectionExtensions", "CollectionExtension"],
+      ["CategoryExtensions", "CategoryExtension"],
+      ["CategoryImages", "CategoryImage"],
     ])
   }
 }

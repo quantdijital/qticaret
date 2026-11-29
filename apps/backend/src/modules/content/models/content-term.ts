@@ -43,7 +43,7 @@ export const ContentEntryTerm = model
     term_kind: model.enum([...CONTENT_TERM_KINDS]),
   })
   .indexes([
-    { on: ["entry_id", "term_id"], unique: true, where: "source_id IS NULL" },
+    { on: ["entry_id", "term_id"], unique: true, where: "deleted_at IS NULL" },
     { on: ["entry_id"], unique: true, where: "term_kind = 'category' AND deleted_at IS NULL" },
     { on: ["term_id"], where: "deleted_at IS NULL" },
   ])

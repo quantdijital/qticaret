@@ -14,7 +14,7 @@ class BrandsModuleService extends MedusaService({ Brand }) {
   constructor(...args: unknown[]) {
     super(...args)
     // A brand's other languages are rows of their own (adr/0089); lists see the source
-    listSourceRowsOnly(this, ["Brands"])
+    listSourceRowsOnly(this, [["Brands", "Brand"]])
   }
 }
 

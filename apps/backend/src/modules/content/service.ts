@@ -34,7 +34,12 @@ class ContentModuleService extends MedusaService({
   constructor(...args: unknown[]) {
     super(...args)
     // Other languages are rows of their own (adr/0089); lists see the source rows
-    listSourceRowsOnly(this, ["ContentEntries", "LandingPages", "ContentTerms", "ContentAuthors"])
+    listSourceRowsOnly(this, [
+      ["ContentEntries", "ContentEntry"],
+      ["LandingPages", "LandingPage"],
+      ["ContentTerms", "ContentTerm"],
+      ["ContentAuthors", "ContentAuthor"],
+    ])
   }
 
   /**

@@ -126,24 +126,38 @@ describe("sourceRowsOnly", () => {
     expect(sourceRowsOnly({ locale: "en" })).toEqual({ locale: "en" })
   })
 
-  it("wraps a service's list and listAndCount methods", async () => {
+  it("wraps a service's list, listAndCount and retrieve methods", async () => {
     const seen: unknown[] = []
+    // "src" is a source row, "lang" a language row hanging off it
+    const rows = [
+      { id: "src", source_id: null },
+      { id: "lang", source_id: "src" },
+    ]
     const service = {
-      listThings: (filters: unknown) => {
+      listThings: (filters: { id?: string; source_id?: string | null }) => {
         seen.push(filters)
-        return Promise.resolve([])
+        return Promise.resolve(
+          rows.filter(
+            (row) =>
+              (filters.id === undefined || row.id === filters.id) &&
+              (!("source_id" in filters) || row.source_id === filters.source_id)
+          )
+        )
       },
       listAndCountThings: (filters: unknown) => {
         seen.push(filters)
         return Promise.resolve([[], 0])
       },
+      retrieveThing: (id: string) => Promise.resolve({ id }),
     }
-    listSourceRowsOnly(service, ["Things"])
-    await service.listThings({ status: "published" })
-    await service.listAndCountThings({ source_id: "s" })
-    expect(seen).toEqual([{ status: "published", source_id: null }, { source_id: "s" }])
+    listSourceRowsOnly(service, [["Things", "Thing"]])
+    await service.listThings({ source_id: "src" })
+    await service.listAndCountThings({ status: "published" })
+    expect(seen).toEqual([{ source_id: "src" }, { status: "published", source_id: null }])
+    await expect(service.retrieveThing("src")).resolves.toEqual({ id: "src" })
+    await expect(service.retrieveThing("lang")).rejects.toThrow("was not found")
     expect(() => {
-      listSourceRowsOnly(service, ["Others"])
+      listSourceRowsOnly(service, [["Others", "Other"]])
     }).toThrow("listOthers")
   })
 })
