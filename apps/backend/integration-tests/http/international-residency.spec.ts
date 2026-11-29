@@ -108,7 +108,12 @@ medusaIntegrationTestRunner({
         )
         expect(shown.status).toBe(200)
         const { version, locale, body_hash } = shown.data.document ?? { version: 0 }
-        documents.push({ kind, version, locale, body_hash })
+        documents.push({
+          kind,
+          version,
+          ...(locale === undefined ? {} : { locale }),
+          ...(body_hash === undefined ? {} : { body_hash }),
+        })
       }
       const accepted = await settle(
         http.post(
