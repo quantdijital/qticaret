@@ -1399,6 +1399,16 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "tr_address.file_required": "İçe aktarılacak dosyayı belirtin.",
   "translation.ai_cannot_approve":
     "Yapay zekâ çeviriyi onaylayamaz; çeviriyi bir kişi okuyup onaylamalı.",
+  "translation.ai_entity_unsupported": "Bu kayıt türü yapay zekâyla çevrilemez.",
+  "translation.ai_nothing":
+    'Çevrilecek metin yok: Türkçe alanlar boş ya da çevirileri zaten onaylı. Onaylı çevirinin üstüne taslak için "üstüne yaz"ı seçin.',
+  "translation.ai_source_personal_data":
+    "Türkçe metinde kişisel veri gibi görünen bir bilgi (e-posta, telefon, IBAN) var; bu kaydı elle çevirin.",
+  "translation.ai_source_too_long":
+    "Bu kaydın metni tek seferde çevrilemeyecek kadar uzun; alanları ayrı ayrı seçin ya da elle çevirin.",
+  "translation.approve_failed": "Bu kaydın çevirisi onaylanamadı; yeniden deneyin.",
+  "translation.approve_nothing": "Bu kayıtta bu dilde onay bekleyen bir çeviri yok.",
+  "translation.approve_repeated": "Aynı kayıt listede bir kez yer almalı.",
   "translation.field_not_translatable": "Bu alan dile göre değişmez; Türkçe sürümde düzenleyin.",
   "translation.locale_invalid": "Bu dil vitrinin dilleri arasında yok.",
   "translation.locale_is_source":

@@ -1384,6 +1384,17 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "tr_address.file_required": "Name the file to import.",
   "translation.ai_cannot_approve":
     "The AI cannot approve a translation; a person must read and approve it.",
+  "translation.ai_entity_unsupported": "This kind of record cannot be translated with AI.",
+  "translation.ai_nothing":
+    'Nothing to translate: the Turkish fields are empty or their translations are already approved. Choose "overwrite" to draft over an approved translation.',
+  "translation.ai_source_personal_data":
+    "The Turkish text holds what looks like personal data (an e-mail, a phone number, an IBAN); translate this record by hand.",
+  "translation.ai_source_too_long":
+    "This record's text is too long to translate at once; choose its fields one by one or translate it by hand.",
+  "translation.approve_failed": "This record's translation could not be approved; try again.",
+  "translation.approve_nothing":
+    "This record has no translation waiting for review in this language.",
+  "translation.approve_repeated": "Name each record once.",
   "translation.field_not_translatable":
     "This field does not change by language; edit it in Turkish.",
   "translation.locale_invalid": "This language is not one of the storefront's languages.",
