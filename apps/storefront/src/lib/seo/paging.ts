@@ -93,10 +93,16 @@ export function pagedSeo(
     selfPath && seo.canonical && isBare(seo.canonical, selfPath)
       ? pagedPath(seo.canonical, page)
       : seo.canonical
+  // docs/24 K18: the same page number in each language, while the page is its own canonical
+  const hreflang =
+    canonical === seo.canonical
+      ? seo.hreflang
+      : seo.hreflang.map((link) => ({ ...link, url: pagedPath(link.url, page) }))
   return {
     ...seo,
     title: titled(seo.title),
     canonical,
+    hreflang,
     openGraph: {
       ...seo.openGraph,
       title: titled(seo.openGraph.title),

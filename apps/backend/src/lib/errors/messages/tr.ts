@@ -580,6 +580,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "customers.phone_invalid": "Telefon numarası geçerli değil; 0532 123 45 67 biçiminde yazın.",
   "customers.guest_only": "Panelden yalnızca misafir müşteri eklenir; hesabı müşteri kendisi açar.",
   "customers.note_too_long": "Not en çok 2000 karakter olabilir.",
+  "translations.locale_unsupported":
+    "Çeviri yalnızca vitrinin dillerinden birine kaydedilir (ör. en).",
   "abandoned_carts.unknown": "Sepet bulunamadı ya da siparişe dönüştü.",
   "abandoned_carts.no_email": "Bu sepette e-posta adresi yok.",
   "abandoned_carts.wholesale":

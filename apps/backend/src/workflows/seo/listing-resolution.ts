@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { LISTING_PAGE_SIZE } from "../../lib/seo/facets"
 import type { ListingQuery } from "../../lib/seo/facets"
 import { listingSeo } from "../../lib/seo/listing-seo"
+import { storefrontPathIn } from "../../lib/seo/locales"
 import { parseRequestPath } from "../../lib/seo/redirects"
 import type { RequestPath } from "../../lib/seo/redirects"
 import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
@@ -51,13 +52,13 @@ export async function pageWithQuery(
   if (listing.kind === "not_found") {
     return { type: "not_found", path: page.path }
   }
-  const seo = await seoPayloadFor(container, page, page.path)
+  const seo = await seoPayloadFor(container, page, page.path, locale)
   if (listing.kind === "plain") {
     return { ...page, seo }
   }
   return {
     ...page,
-    seo: seo ? listingSeo(seo, listing.query, page.path) : seo,
+    seo: seo ? listingSeo(seo, listing.query, storefrontPathIn(locale, page.path)) : seo,
     listing: viewOf(listing.query),
   }
 }
