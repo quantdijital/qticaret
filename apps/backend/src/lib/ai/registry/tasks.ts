@@ -30,6 +30,7 @@ import {
 } from "./product-page-tasks"
 import { QUESTION_ANSWER_TASK, REVIEW_REPLY_TASK, REVIEW_SUMMARY_TASK } from "./review-tasks"
 import { CAMPAIGN_EMAIL_TASK, CAMPAIGN_SMS_TASK } from "./campaign-tasks"
+import { TRANSLATION_TASK } from "./translation-tasks"
 
 /** What a task is asked for: a text record, or a picture of the media library. */
 export type AiTaskEntity = AiEntityType | "media"
@@ -74,6 +75,8 @@ export const AI_GATES = [
   "post_draft",
   // A storefront search's filter: a closed schema and the shop's lists (lib/ai/search-intent)
   "search_intent",
+  // A record's translation: numbered segments held against their sources (lib/ai/translation.ts)
+  "translation",
 ] as const
 export type AiGate = (typeof AI_GATES)[number]
 
@@ -247,6 +250,7 @@ export * from "./listing-tasks"
 export * from "./product-page-tasks"
 export * from "./review-tasks"
 export * from "./campaign-tasks"
+export * from "./translation-tasks"
 
 const TASKS: readonly AiTask[] = [
   SEO_TITLE_TASK,
@@ -272,6 +276,7 @@ const TASKS: readonly AiTask[] = [
   CAMPAIGN_EMAIL_TASK,
   CAMPAIGN_SMS_TASK,
   POST_DRAFT_TASK,
+  TRANSLATION_TASK,
 ]
 
 /**

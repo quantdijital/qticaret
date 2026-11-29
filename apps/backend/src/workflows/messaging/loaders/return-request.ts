@@ -8,7 +8,8 @@ import { RETURN_REQUESTS_MODULE } from "../../../modules/return-requests"
 import type ReturnRequestsModuleService from "../../../modules/return-requests/service"
 import { readContractedReturn } from "../../returns/contracted-return"
 import { messageAddonsOf } from "./line-addons"
-import { GREETING, firstText, moneyOfMinor, personName } from "./types"
+import { messageLocaleOf } from "../../../lib/messaging/locale"
+import { firstText, greetingIn, localeField, moneyOfMinor, personName } from "./types"
 import type { Loaded } from "./types"
 
 interface OrderRow {
@@ -24,6 +25,7 @@ interface OrderRow {
     variant_title?: string | null
     metadata?: Record<string, unknown> | null
   } | null)[]
+  metadata?: Record<string, unknown> | null
 }
 
 /** A return or exchange request as its messages show it, and its order's e-mail; null when gone. */
@@ -50,6 +52,8 @@ export async function loadReturnMessage(
       "items.title",
       "items.variant_title",
       "items.metadata",
+      // The order's language (docs/24 E2)
+      "metadata",
     ],
     filters: { id: request.order_id },
   })
@@ -76,10 +80,11 @@ export async function loadReturnMessage(
     request,
     request.status === "approved" ? await readContractedReturn(container) : null
   )
+  const locale = messageLocaleOf(order.metadata)
   return {
     vars: {
       number: String(order.display_id),
-      customerName: personName(order.shipping_address?.first_name) ?? GREETING,
+      customerName: personName(order.shipping_address?.first_name) ?? greetingIn(locale),
       kind: request.kind,
       items: asked.map(lineOf),
       returnCode: code.return_code,
@@ -95,5 +100,6 @@ export async function loadReturnMessage(
     recipients: { email: order.email },
     receiverId: request.customer_id ?? order.customer_id,
     resourceType: "return_request",
+    ...localeField(locale),
   }
 }

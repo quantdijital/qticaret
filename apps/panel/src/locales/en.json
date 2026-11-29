@@ -8217,6 +8217,26 @@
           "title": "Only {{share}}% of the latest batch was reviewed by a person; at least {{min}}% is recommended.",
           "why": "Human review catches mistakes and repetition in programmatic pages.",
           "how": "Read the page and mark it \"Reviewed by a person\"."
+        },
+        "LANG-01": {
+          "title": "The page has no {{locale}} version ({{missing}}).",
+          "why": "A page whose translation is not complete and approved, or that has no address in that language, is not opened there: it stays out of search engines, hreflang and the sitemap.",
+          "how": "Complete and approve the page's translation and give it an address (slug) in that language."
+        },
+        "LANG-02": {
+          "title": "The {{locale}} search result title is {{length}} characters; {{min}}–{{max}} is recommended.",
+          "why": "Each language ranks on its own: a short title does not describe the page, a long one is cut off in search results.",
+          "how": "Shorten the translated title or add a word that sets the page apart."
+        },
+        "LANG-03": {
+          "title": "The {{locale}} title is the same on {{count}} other pages.",
+          "why": "Pages with the same title in one language compete with each other; the check never mixes languages.",
+          "how": "Add a feature that sets the page apart to its translated title."
+        },
+        "LANG-04": {
+          "title": "Turkish words are left on the {{locale}} page: {{words}}.",
+          "why": "Each language page must be whole on its own; Turkish leftovers weaken it in that language and can match it to the wrong language in AI search.",
+          "how": "Translate the Turkish words left in the translation."
         }
       },
       "summaryHint": "How ready your products are for search engines; refreshed nightly and after every save.",
@@ -13508,6 +13528,33 @@
       "designName": "e.g. Winter look",
       "search_placeholder": "e.g. Search products or brands",
       "strip_note": "e.g. Free shipping over 750 TL"
+    },
+    "translations": {
+      "switch": "Language being edited",
+      "name": {
+        "tr": "Turkish",
+        "en": "English"
+      },
+      "source": "Turkish:",
+      "fieldLabel": "Translation of {{source}}",
+      "required": "Required: without this text the section does not show in this language.",
+      "missing_one": "{{count}} missing",
+      "missing_other": "{{count}} missing",
+      "complete": "Complete",
+      "paneTitle": "{{language}} texts",
+      "paneHint": "Adding, ordering, images and link targets are edited in Turkish; here only the texts. A section missing a required text does not show on the {{language}} storefront. Saved texts go live when the design is published.",
+      "settingsPart": "Shared settings",
+      "noTexts": "This page has no texts to translate.",
+      "saved": "{{language}} texts saved.",
+      "menuTitle": "{{title}} ({{language}})",
+      "menuHint": "What the links open and their order are edited in Turkish; here only the names. A link without a name does not show on the {{language}} storefront; the Turkish is never used instead. Saved names go live at once.",
+      "menuHeading": "Column heading",
+      "noLinks": "This menu has no links.",
+      "linkLabel": "{{language}} name for {{source}}",
+      "linkUrl": "{{language}} address for {{source}}",
+      "ownName": "Left blank, the storefront gives this page its own name.",
+      "noPath": "This record has no {{language}} address; it does not show on the {{language}} storefront. Add it in the record's SEO section.",
+      "menuSaved": "{{language}} menu names saved."
     }
   },
   "bulkMessages": {
@@ -15102,6 +15149,7 @@
       "product_attributes": "Attribute filling",
       "product_faq": "FAQ draft",
       "post_draft": "Blog post draft",
+      "translation": "AI translation",
       "campaign_email": "Newsletter e-mail text",
       "campaign_sms": "SMS campaign text",
       "image_scene": "Place in a scene"

@@ -110,6 +110,7 @@ import {
   restrictStoreVideoFields,
 } from "./http/media-routes"
 import { storeProductVideos } from "./http/store-product-videos"
+import { storeProductLanguage } from "./http/store-product-language"
 import { GIFT_CARD_ROUTES } from "./http/gift-card-routes"
 import { GIFT_CARD_SALE_ROUTES, STORE_GIFT_PRODUCT_FIELDS } from "./http/gift-card-sale-routes"
 import { ORDER_REFUND_ROUTES } from "./http/order-refund-routes"
@@ -287,6 +288,8 @@ export default defineMiddlewares({
         hidePrivateAttributes,
         // adr/0069 §6, §12: the ready videos only, none while the flag is off
         storeProductVideos,
+        // adr/0089: under `?locale=en` our brand and own texts are English or left out
+        storeProductLanguage,
       ],
     },
     // F11.8: the product list's searches counted for the report and the advisor

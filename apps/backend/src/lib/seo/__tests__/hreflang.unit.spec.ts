@@ -89,10 +89,12 @@ describe("hreflangCode (K16)", () => {
   })
 })
 
-describe("hreflangLocales (phase B)", () => {
-  it("names no language while `/en` is noindex, whatever the shop turned on (C8 opens)", () => {
-    expect(hreflangLocales(["en"])).toEqual([])
+describe("hreflangLocales (docs/24 C8)", () => {
+  it("names the turned-on languages the storefront knows; each page then gates its own path", () => {
+    expect(hreflangLocales(["en"])).toEqual(["en"])
+    expect(hreflangLocales(["en", "en", "tr", "xx"])).toEqual(["en"])
     expect(hreflangLocales([])).toEqual([])
+    expect(hreflangLocales(undefined)).toEqual([])
   })
 })
 

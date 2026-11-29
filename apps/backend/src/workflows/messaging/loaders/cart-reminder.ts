@@ -4,7 +4,9 @@ import type { CartReminderVars } from "../../../lib/messaging/templates"
 import type { MedusaAmount } from "../../../lib/money"
 import { CART_RETURN_DAYS } from "../../../modules/cart-reminders/service"
 import { brandOf } from "../brand"
-import { GREETING, money, personName } from "./types"
+import type { MessageLocale } from "../../../lib/errors/messages"
+import { messageLocaleOf } from "../../../lib/messaging/locale"
+import { greetingIn, localeField, money, personName } from "./types"
 import type { Loaded } from "./types"
 
 /**
@@ -29,6 +31,13 @@ interface CartRow {
       } | null)[]
     | null
   shipping_address: { first_name?: string | null } | null
+  metadata?: Record<string, unknown> | null
+}
+
+/** The same page per language (`packages/ui` routes `cartRestore`). */
+const CART_RETURN_PAGES: Readonly<Record<MessageLocale, string>> = {
+  tr: CART_RETURN_PATH,
+  en: "/en/cart/restore",
 }
 
 const filled = (value: string | null | undefined): string => (value ?? "").trim()
@@ -58,6 +67,8 @@ export async function loadCartReminder(
       "items.quantity",
       "items.total",
       "shipping_address.first_name",
+      // The language checkout recorded, when the cart got that far (docs/24 E2)
+      "metadata",
     ],
     filters: { id: cartId },
   })
@@ -68,20 +79,22 @@ export async function loadCartReminder(
   if (!cart?.email || cart.completed_at || items.length === 0 || !storefrontUrl || !token) {
     return null
   }
+  const locale = messageLocaleOf(cart.metadata)
   return {
     vars: {
-      customerName: personName(cart.shipping_address?.first_name) ?? GREETING,
+      customerName: personName(cart.shipping_address?.first_name) ?? greetingIn(locale),
       items: items.map((item) => ({
         title: filled(item.product_title) || filled(item.title),
         detail: filled(item.variant_title) || null,
         quantity: Number(item.quantity),
         total: money(item.total, cart.currency_code),
       })),
-      cartUrl: `${storefrontUrl}${CART_RETURN_PATH}?${new URLSearchParams({ token }).toString()}`,
+      cartUrl: `${storefrontUrl}${CART_RETURN_PAGES[locale]}?${new URLSearchParams({ token }).toString()}`,
       days: CART_RETURN_DAYS,
     },
     recipients: { email: cart.email },
     receiverId: cart.customer_id,
     resourceType: "cart",
+    ...localeField(locale),
   }
 }

@@ -1,9 +1,13 @@
 import "server-only"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
-import { isPrefixedLocale } from "@qticaret/ui/routes"
-import { LOCALE_FORMATS } from "@qticaret/ui/lib/locale"
-import type { PrefixedLocale } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, isPrefixedLocale } from "@qticaret/ui/routes"
+import type { PrefixedLocale, RouteLocale } from "@qticaret/ui/routes"
+import { isPageComplete } from "@/lib/i18n/page-complete-server"
+import { localesOf } from "@/lib/store-api/edge-locales"
+import { siteSeo } from "@/lib/store-api/requests"
+import { closedMetadata, gatedMetadata, isDrawnIn } from "./locale-gate"
+import type { SitePage } from "./locale-gate"
 import { LOCALE_HEADER } from "./locale-prefix"
 
 /**
@@ -17,23 +21,38 @@ export async function requestPrefixedLocale(): Promise<PrefixedLocale | null> {
 }
 
 /**
- * A page's metadata as the request's language allows (docs/24 B-2): the
- * Turkish page's as it is; drawn under a prefix, no canonical nor `og:url`
- * (they name the Turkish page, docs/24 §3 B "Kabul") and `noindex` (the
- * site-wide transition of phase B; the proxy also sends `X-Robots-Tag`).
- * B-5 replaces this with the page's own canonical and hreflang.
+ * The languages besides the default `page` is open in (docs/24 C8): turned
+ * on by the shop, drawn wholly by the storefront, its design whole there.
+ * The design is read only for a language that draws the page.
  */
-export async function localeMetadata(metadata: Metadata): Promise<Metadata> {
+async function openLanguagesOf(page: SitePage): Promise<PrefixedLocale[]> {
+  const site = await siteSeo()
+  const drawn = localesOf(site.storefront_locales).filter((locale) => isDrawnIn(locale, page))
+  const whole = await Promise.all(
+    drawn.map((locale) => isPageComplete(locale, page === "home" ? "home" : "shell"))
+  )
+  return drawn.filter((_, index) => whole[index])
+}
+
+/**
+ * A page's metadata as the request's language and the index gate allow
+ * (docs/24 C8). `page` names one of the storefront's own pages: the gate
+ * gives its default-language page the hreflang of its open versions (the
+ * only change to it) and an open version its own canonical and the set;
+ * a closed version keeps phase B's `noindex,follow` without canonical. No
+ * `page` (the legal texts, Turkish until phase E): always closed under a
+ * prefix, unchanged otherwise.
+ */
+export async function localeMetadata(metadata: Metadata, page?: SitePage): Promise<Metadata> {
   const prefixed = await requestPrefixedLocale()
-  if (prefixed === null) {
-    return metadata
+  const locale: RouteLocale = prefixed ?? ROUTE_DEFAULT_LOCALE
+  if (!page) {
+    return prefixed === null ? metadata : closedMetadata(metadata, prefixed)
   }
-  // og:locale in the page's language (docs/24 K9): `en_US` under `/en`
-  const openGraph = metadata.openGraph
-    ? { ...metadata.openGraph, locale: LOCALE_FORMATS[prefixed].og }
-    : null
-  if (openGraph) {
-    delete openGraph.url
+  const open = await openLanguagesOf(page)
+  if (open.length === 0) {
+    return prefixed === null ? metadata : closedMetadata(metadata, prefixed)
   }
-  return { ...metadata, alternates: null, openGraph, robots: "noindex,follow" }
+  const xDefault = (await siteSeo()).hreflang_x_default ?? null
+  return gatedMetadata(metadata, { page, locale, open, xDefault })
 }

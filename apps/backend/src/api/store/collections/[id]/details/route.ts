@@ -9,6 +9,8 @@ import {
 } from "../../../../../workflows/catalog/collection-fields"
 import type { CollectionExtensionRow } from "../../../../../workflows/catalog/collection-fields"
 import { varyOnPublishableKey } from "../../../../../lib/http/vary"
+import { storefrontLocale } from "../../../../http/store-locale"
+import { collectionTextInLanguage } from "../../../catalog-language"
 
 /**
  * GET /store/collections/:id/details: what a collection's page shows
@@ -27,7 +29,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
   if (!row || !isCollectionShown(row)) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "catalog.collection_unknown")
   }
-  const own = row.collection_extension ?? null
+  // adr/0089: another language's text and alt, none where it has none (the picture is the source's)
+  const own = await collectionTextInLanguage(
+    req.scope,
+    row.collection_extension ?? null,
+    storefrontLocale(req)
+  )
   const url = own?.image_url ?? null
   const [asset] = url
     ? await req.scope

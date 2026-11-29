@@ -3,6 +3,7 @@ import type { Resolution } from "@qticaret/types"
 import { notFound, permanentRedirect, redirect } from "next/navigation"
 import { requestT } from "@/lib/i18n/request"
 import { requestPrefixedLocale } from "@/lib/seo/locale-metadata"
+import { isDrawnIn } from "@/lib/seo/locale-gate"
 import { metadataOf } from "@/lib/seo/metadata"
 import { resolvePath } from "@/lib/store-api/requests"
 import { pagedSeo } from "@/lib/seo/paging"
@@ -33,12 +34,15 @@ const notFoundMetadata = async (): Promise<Metadata> => ({
 
 async function resolution(): Promise<{ url: URL; page: Resolution }> {
   const url = await requestedUrl()
-  // Drawn under a prefixed language (docs/24 B-2: `/en/policies` comes here): no record has an
-  // address in it before phase C (K10), so never the Turkish registry's answer
-  if ((await requestPrefixedLocale()) !== null) {
+  // Drawn under a prefixed language (docs/24 C8): its own registry answers (`resolvePath` reads
+  // in the request's language) and only a kind the storefront draws wholly there is a page
+  // (the backend's gate agrees: `LOCALIZED_PAGE_KINDS`), never the Turkish registry's answer
+  const locale = await requestPrefixedLocale()
+  const page = await resolvePath(`${url.pathname}${url.search}`)
+  if (locale !== null && page.type === "entity" && !isDrawnIn(locale, page.entity_type)) {
     return { url, page: { type: "not_found", path: null } }
   }
-  return { url, page: await resolvePath(`${url.pathname}${url.search}`) }
+  return { url, page }
 }
 
 export async function generateMetadata({ params }: CatchAllProps): Promise<Metadata> {

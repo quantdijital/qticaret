@@ -5,4 +5,13 @@ export { MIN_LANDING_WORDS, MIN_ORIGINALITY } from "./rules-landing"
 export { MIN_LISTING_WORDS } from "./rules-listing"
 export { MIN_PRODUCT_WORDS } from "./rules-product"
 export { CATEGORY_WEIGHTS, RULES_VERSION, SEVERITIES } from "./types"
-export type { AdvisorFacts, Category, IssueFix, PageKind, SeoIssue, Severity } from "./types"
+export type {
+  AdvisorFacts,
+  Category,
+  IssueFix,
+  LanguageFacts,
+  PageKind,
+  SeoIssue,
+  Severity,
+} from "./types"
+export { languageSerpTitle, turkishLeftovers } from "./rules-language"

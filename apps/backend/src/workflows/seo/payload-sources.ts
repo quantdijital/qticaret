@@ -5,13 +5,16 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { isSearchIndexingOn, parseEnv } from "../../lib/env"
 import { hreflangLocales } from "../../lib/seo/hreflang"
+import { gatedPathsOf } from "./locale-gate"
 import type { SeoOverrides, SeoShop, SeoSubject } from "../../lib/seo/resolve"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { SeoSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 import type UrlRegistryModuleService from "../../modules/url-registry/service"
+import { storefrontPathIn } from "../../lib/seo/locales"
 import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../catalog/entity-paths"
+import { coreTranslations, wholeCoreRecordsIn } from "./core-translations"
 import { publicUploadUrl } from "../files/public-upload"
 import { SALE_LISTING, saleProductIds } from "../pricing/sale-products"
 
@@ -25,9 +28,11 @@ const OVERRIDE_FIELDS = [
   "og_image_override",
   "og_image_alt",
 ]
-export const SEO_FIELDS = OVERRIDE_FIELDS.map((field) => `seo_meta.${field}`)
+// Its id finds its language rows (adr/0089 §1)
+export const SEO_FIELDS = ["id", ...OVERRIDE_FIELDS].map((field) => `seo_meta.${field}`)
 
 export interface SeoMetaRow extends SeoOverrides {
+  id?: string | null
   og_image_override: string | null
 }
 
@@ -64,37 +69,22 @@ export async function shopOf(container: MedusaContainer): Promise<SeoShop> {
     indexing: (indexing ??= isSearchIndexingOn(parseEnv())),
     titleTemplates: seo.title_templates,
     descriptionTemplates: seo.description_templates,
-    // docs/24 B-5: the turned-on languages hreflang may name (none in phase B) and x-default
+    // docs/24 C8: the turned-on languages (each page gates its own path) and x-default
     locales: hreflangLocales(seo.storefront_locales),
     xDefault: seo.hreflang_x_default ?? null,
   }
 }
 
 /**
- * A record's active path in each language hreflang may name (docs/24 B-5):
- * empty, and no query, while the shop names none besides Turkish.
+ * A record's active path in Turkish and in each turned-on language the
+ * index gate opened it in (docs/24 C8, `locale-gate.ts`): empty, and no
+ * query, while no turned-on language draws the kind.
  */
-export async function alternatesOf(
+export const alternatesOf = (
   container: MedusaContainer,
   owner: { entity_type: string; entity_id: string },
   locales: readonly string[]
-): Promise<Record<string, string>> {
-  if (locales.length === 0) {
-    return {}
-  }
-  const entries = await container
-    .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
-    .listUrlEntries(
-      {
-        locale: [CATALOG_LOCALE, ...locales],
-        entity_type: owner.entity_type,
-        entity_id: owner.entity_id,
-        status: "active",
-      },
-      { select: ["locale", "path"] }
-    )
-  return Object.fromEntries(entries.map((entry) => [entry.locale, entry.path]))
-}
+): Promise<Record<string, string>> => gatedPathsOf(container, owner, locales)
 
 /** Categories root first down to `last`, by `mpath`, with their active paths. */
 export async function trailOf(
@@ -267,8 +257,23 @@ export async function listingItems(
       { select: ["entity_id", "path"] }
     )
   const paths = new Map(entries.map((entry) => [entry.entity_id, entry.path]))
-  return rows.flatMap((row) => {
-    const path = paths.get(row.id)
-    return path ? [{ name: row.title, path }] : []
+  if (locale === CATALOG_LOCALE) {
+    return rows.flatMap((row) => {
+      const path = paths.get(row.id)
+      return path ? [{ name: row.title, path }] : []
+    })
+  }
+  // docs/24 K10, K22: in another language only the products whole there, by their own titles
+  const ids = rows.map((row) => row.id)
+  const [whole, titles] = await Promise.all([
+    wholeCoreRecordsIn(container, CATALOG_ENTITY_TYPES.product, ids, locale),
+    coreTranslations(container, "product", ids, locale),
+  ])
+  return ids.flatMap((id) => {
+    const path = paths.get(id)
+    const name = titles.get(id)?.["title"]
+    return path && whole.has(id) && typeof name === "string"
+      ? [{ name, path: storefrontPathIn(locale, path) }]
+      : []
   })
 }

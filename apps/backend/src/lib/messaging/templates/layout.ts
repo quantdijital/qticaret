@@ -1,4 +1,5 @@
 import { escapeXml } from "../../clients/xml"
+import { currentMessageLocale } from "../locale"
 import type { Brand, EmailContent } from "./types"
 
 /**
@@ -253,7 +254,7 @@ export function renderEmail(brand: Brand, body: EmailBody): EmailContent {
       ? { label: body.unsubscribe.label, url: body.unsubscribe.url }
       : null
   const html = [
-    `<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(body.subject)}</title></head>`,
+    `<!doctype html><html lang="${currentMessageLocale()}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${e(body.subject)}</title></head>`,
     `<body style="margin:0;padding:0;background:#f3f4f6">`,
     `<div style="display:none;max-height:0;overflow:hidden">${e(body.preheader)}</div>`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px">`,

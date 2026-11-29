@@ -18,6 +18,8 @@ interface MenuListCardProps {
   menus: readonly Menu[]
   selectedId: string | null
   onSelect: (id: string) => void
+  /** The footer columns' order buttons; off while another language's words are edited. */
+  ordering?: boolean
 }
 
 /**
@@ -25,7 +27,7 @@ interface MenuListCardProps {
  * it, the footer's columns in their order. A place with none says what the
  * storefront shows there instead.
  */
-export function MenuListCard({ menus, selectedId, onSelect }: MenuListCardProps) {
+export function MenuListCard({ menus, selectedId, onSelect, ordering = true }: MenuListCardProps) {
   const { t } = useTranslation()
   const order = useOrderFooter()
   const columns = menus.filter((menu) => menu.location === "footer")
@@ -97,7 +99,7 @@ export function MenuListCard({ menus, selectedId, onSelect }: MenuListCardProps)
                             {t(`${M}.linkCount`, { count: links.length })}
                           </span>
                         </button>
-                        {location === "footer" && here.length > 1 ? (
+                        {ordering && location === "footer" && here.length > 1 ? (
                           <div className="flex shrink-0">
                             <Button
                               type="button"

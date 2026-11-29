@@ -1,6 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
+import type { MessageLocale } from "../../lib/errors/messages"
 import { errorSummary, logger } from "../../lib/logging"
+import { DEFAULT_MESSAGE_LOCALE, withMessageLocale } from "../../lib/messaging/locale"
 import { shopEmailTransport } from "../../lib/messaging/email/shop-transport"
 import { normalizeRecipient } from "../../lib/messaging/recipients"
 import type { MessageChannel } from "../../lib/messaging/recipients"
@@ -51,6 +53,8 @@ export interface DeliverInput<N extends MessageTemplateName> {
   key?: string
   /** Channels held back for this send (a checkout's texts from a flooding address, F10 M9). */
   held?: MessageChannel[]
+  /** The order's language (docs/24 E2); Turkish when absent. */
+  locale?: MessageLocale
 }
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -114,20 +118,29 @@ async function channelReady(container: Container, channel: MessageChannel): Prom
   return netgsmAccountOf(account) !== null
 }
 
-function render<N extends MessageTemplateName>(
+/**
+ * The message in its language (docs/24 E2). The shop's own words are
+ * Turkish until it can write them per language (E3): another language
+ * reads the catalog's.
+ */
+export function render<N extends MessageTemplateName>(
   name: N,
   channel: MessageChannel,
   vars: VarsOf<N>,
   brand: Brand,
-  context: EmailContext
+  context: EmailContext,
+  locale: MessageLocale = DEFAULT_MESSAGE_LOCALE
 ) {
   // The registry pairs each name with its own variables; TypeScript cannot follow N through it
   const template = MESSAGE_TEMPLATES[name] as MessageTemplate<VarsOf<N>>
+  const own = locale === DEFAULT_MESSAGE_LOCALE ? context.own : undefined
   if (channel === "email" && template.email) {
-    return template.email(vars, brand, context)
+    const email = template.email
+    return withMessageLocale(locale, () => email(vars, brand, { ...context, own }))
   }
   if (channel === "sms" && template.sms) {
-    return { text: template.sms(vars, brand, context.own) }
+    const sms = template.sms
+    return { text: withMessageLocale(locale, () => sms(vars, brand, own)) }
   }
   throw new Error(`messaging: ${name} has no ${channel} form`)
 }
@@ -245,10 +258,14 @@ export async function deliver<N extends MessageTemplateName>(
     const leavePage = commercialMail
       ? unsubscribePageUrl(recipient.hash, brand.storefrontUrl)
       : null
-    const content = render(input.template, channel, input.vars, brand, {
-      unsubscribeUrl: leavePage,
-      own: texts.own,
-    })
+    const content = render(
+      input.template,
+      channel,
+      input.vars,
+      brand,
+      { unsubscribeUrl: leavePage, own: texts.own },
+      input.locale
+    )
     try {
       const created = await notifications.createNotifications([
         {

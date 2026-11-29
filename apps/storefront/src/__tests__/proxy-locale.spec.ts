@@ -123,7 +123,7 @@ describe("the proxy with English turned on", () => {
     expect(forwarded(english, "x-qt-locale")).toBe("en")
   })
 
-  it("answers a record's address with a 404 that asks and reports nothing", async () => {
+  it("asks a record's address of the English registry only; not there: a 404 reporting nothing", async () => {
     for (const path of ["/en/urun/keten-gomlek", "/en/sepet", "/en/sale", "/en/cart/x"]) {
       const response = await visit(path)
       expect(response.status, path).toBe(404)
@@ -131,8 +131,35 @@ describe("the proxy with English turned on", () => {
       expect(response.headers.get("x-robots-tag"), path).toBe("noindex")
       expect(forwarded(response, "x-qt-locale"), path).toBe("en")
     }
-    expect(edge.resolveForProxy).not.toHaveBeenCalled()
+    expect(edge.resolveForProxy.mock.calls).toEqual([
+      ["/urun/keten-gomlek", null, "en"],
+      ["/sale", null, "en"],
+      ["/cart/x", null, "en"],
+    ])
     expect(edge.reportNotFound).not.toHaveBeenCalled()
+  })
+
+  it("draws a record the English registry opened by the catch-all, its meta deciding robots", async () => {
+    edge.resolveForProxy.mockResolvedValueOnce({
+      type: "entity",
+      path: "/product/linen-shirt",
+      entity_type: "product",
+      entity_id: "p_1",
+    })
+    const response = await visit("/en/product/linen-shirt")
+    expect(response.headers.get("x-middleware-rewrite")).toBe(`${ORIGIN}/product/linen-shirt`)
+    expect(forwarded(response, "x-qt-locale")).toBe("en")
+    expect(forwarded(response, "x-qt-url")).toBe("/product/linen-shirt")
+    expect(response.headers.get("x-robots-tag")).toBeNull()
+    edge.resolveForProxy.mockResolvedValueOnce({
+      type: "redirect",
+      path: "/product/old",
+      status: 301,
+      location: "/product/linen-shirt",
+    })
+    const moved = await visit("/en/product/old")
+    expect(moved.status).toBe(301)
+    expect(moved.headers.get("location")).toBe(`${ORIGIN}/en/product/linen-shirt`)
   })
 
   it("normalises the prefix and a record's case, never a system page's token", async () => {

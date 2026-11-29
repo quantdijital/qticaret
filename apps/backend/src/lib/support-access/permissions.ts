@@ -52,6 +52,7 @@ export const SUPPORT_JOB_TYPES: ReadonlySet<string> = new Set([
   "ai.alt_text",
   "ai.image_edit",
   "ai.seo_fill",
+  "ai.translation",
 ])
 
 export const SUPPORT_DENIED: readonly Rule[] = [

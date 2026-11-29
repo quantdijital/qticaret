@@ -922,6 +922,8 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/vat-rates/default": false,
   "POST /admin/storefront-menus": false,
   "POST /admin/storefront-menus/:id": false,
+  // adr/0089 Ek C5: a menu's words in another language, as the menu's save
+  "POST /admin/storefront-menus/:id/texts": false,
   "DELETE /admin/storefront-menus/:id": false,
   // adr/0076: dated products' settings and departures are the product editors'
   "POST /admin/products/:id/bookable": false,
@@ -936,6 +938,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   // adr/0076 Ek D7b: a voucher's code checked at a departure, a read of the order
   "POST /admin/booking-vouchers/check": true,
   "POST /admin/booking-travelers/erase": false,
+  // docs/24 C7: AI translation drafts and their approval are the catalogue editors'
+  "POST /admin/translations/ai": false,
+  "POST /admin/translations/approve": false,
 }
 
 const ADMIN_DIR = join(__dirname, "../../../api/admin")

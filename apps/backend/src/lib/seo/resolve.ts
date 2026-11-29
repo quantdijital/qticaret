@@ -171,7 +171,24 @@ const OWN_TEMPLATE: Record<Exclude<SeoPageKind, "sale">, keyof SeoShop["titleTem
   post_author: "post",
 }
 
-function templateOf(kind: SeoPageKind, shop: SeoShop): string {
+/**
+ * Another language's titles (docs/24 K22): the shop's templates are its
+ * Turkish (fixed words like "Modelleri ve Fiyatları"), so a page in
+ * another language takes these, names only; its own `seo_title` still wins.
+ */
+const LANGUAGE_TITLE_TEMPLATES: SeoShop["titleTemplates"] = {
+  product: "{ürün_adı} | {marka} | {mağaza}",
+  category: "{kategori} | {mağaza}",
+  brand: "{marka} | {mağaza}",
+  page: "{başlık} | {mağaza}",
+  post: "{başlık} | {mağaza}",
+  landing: "{başlık} | {mağaza}",
+}
+
+function templateOf(kind: SeoPageKind, shop: SeoShop, locale: string): string {
+  if (locale !== CATALOG_LOCALE && kind !== "sale") {
+    return LANGUAGE_TITLE_TEMPLATES[OWN_TEMPLATE[kind]]
+  }
   return kind === "sale" ? SALE_TITLE : shop.titleTemplates[OWN_TEMPLATE[kind]]
 }
 
@@ -184,7 +201,8 @@ function titleOf(subject: SeoSubject, shop: SeoShop): string {
   }
   const values = { ...subject.tokens, [NAME_TOKEN[subject.kind]]: subject.name, mağaza: shop.name }
   return withoutRepeatedParts(
-    renderTemplate(templateOf(subject.kind, shop), values) || subject.name
+    renderTemplate(templateOf(subject.kind, shop, subject.locale ?? CATALOG_LOCALE), values) ||
+      subject.name
   )
 }
 
@@ -193,7 +211,7 @@ function descriptionOf(subject: SeoSubject, shop: SeoShop): string {
   if (own) {
     return own
   }
-  if (subject.kind === "product") {
+  if (subject.kind === "product" && (subject.locale ?? CATALOG_LOCALE) === CATALOG_LOCALE) {
     const filled = renderTemplate(shop.descriptionTemplates.product, {
       ...subject.tokens,
       ürün_adı: subject.name,
@@ -208,7 +226,11 @@ function descriptionOf(subject: SeoSubject, shop: SeoShop): string {
     excerpt(subject.summary ?? "", DESCRIPTION_EXCERPT) ||
     excerpt(subject.description, DESCRIPTION_EXCERPT)
   return (
-    text || excerpt(listingDescription(subject.kind, subject.name, shop.name), DESCRIPTION_EXCERPT)
+    text ||
+    excerpt(
+      listingDescription(subject.kind, subject.name, shop.name, subject.locale),
+      DESCRIPTION_EXCERPT
+    )
   )
 }
 
@@ -221,11 +243,16 @@ export function resolveSeoPayload(subject: SeoSubject, shop: SeoShop): SeoPayloa
     subject.overrides?.canonical_override ?? subject.path
   )
   const robotsOverride = subject.overrides?.robots_override
+  const locale = subject.locale ?? CATALOG_LOCALE
+  // docs/24 C8: a page in another language the index gate left closed (no gated path of its own)
+  const closed = locale !== CATALOG_LOCALE && !Object.hasOwn(subject.alternates ?? {}, locale)
   const robots: RobotsValue = !shop.indexing
     ? "noindex,nofollow"
-    : robotsOverride
-      ? ROBOTS[robotsOverride]
-      : "index,follow"
+    : closed
+      ? "noindex,follow"
+      : robotsOverride
+        ? ROBOTS[robotsOverride]
+        : "index,follow"
   const image = subject.image
   const url = (path: string) => absolute(shop.canonicalHost, path) ?? path
   const breadcrumbs = [...subject.trail, { name: subject.name, path: subject.path }].map(
@@ -258,7 +285,7 @@ export function resolveSeoPayload(subject: SeoSubject, shop: SeoShop): SeoPayloa
       : [],
     hreflang: pageHreflang(
       {
-        locale: subject.locale ?? CATALOG_LOCALE,
+        locale,
         paths: subject.alternates ?? {},
         locales: shop.locales ?? [],
         xDefault: shop.xDefault ?? null,

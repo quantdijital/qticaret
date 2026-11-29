@@ -10,6 +10,7 @@ import { COLLECTION_LIVE_FIELDS, isCollectionShown } from "../catalog/collection
 import type { CollectionExtensionRow } from "../catalog/collection-fields"
 import { collectionsOn } from "../catalog/collections-flag"
 import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../catalog/entity-paths"
+import { storefrontPathIn } from "../../lib/seo/locales"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -120,14 +121,22 @@ async function recordLinks(
         { select: ["entity_id", "path"] }
       ),
   ])
-  const paths = new Map(entries.map((entry) => [entry.entity_id, entry.path]))
+  // Another language's path as a visitor sees it (`/en/…`); its name is the default
+  // language's, so it is not given there: only the shop's wording names it (K22)
+  const other = locale !== CATALOG_LOCALE
+  const paths = new Map(
+    entries.map((entry) => [
+      entry.entity_id,
+      other ? storefrontPathIn(locale, entry.path) : entry.path,
+    ])
+  )
   return new Map(
     (data as Row[]).map((row): [string, ResolvedLink] => {
       const path = paths.get(row.id) ?? null
       return [
         row.id,
         {
-          name: row.name ?? row.title ?? null,
+          name: other ? null : (row.name ?? row.title ?? null),
           path,
           broken: !kindOn || !spec.live(row) || path === null,
         },
@@ -177,10 +186,14 @@ export async function existingRecords(
  * Every link resolved at once (adr/0049): a record by its current name and
  * live path, a legal text by its published title, an address as written.
  * A record gone or not live, or a legal text not published, is broken.
+ * In another language (adr/0089 Ek C5, docs/24 K22) a record opens at its
+ * path in that language (none: broken) and has no name of its own, nor
+ * has a legal text: their names are the default language's.
  */
 export async function resolveLinks(
   container: Container,
-  links: readonly StoredLink[]
+  links: readonly StoredLink[],
+  locale: string = CATALOG_LOCALE
 ): Promise<Map<string, ResolvedLink>> {
   const byKind = new Map<RecordLinkKind, string[]>()
   for (const link of links) {
@@ -192,7 +205,7 @@ export async function resolveLinks(
   const [records, legal] = await Promise.all([
     Promise.all(
       [...byKind].map(
-        async ([kind, ids]) => [kind, await recordLinks(container, kind, ids)] as const
+        async ([kind, ids]) => [kind, await recordLinks(container, kind, ids, locale)] as const
       )
     ),
     needsLegal ? legalTitles(container) : Promise.resolve(new Map<string, string>()),
@@ -206,7 +219,8 @@ export async function resolveLinks(
       }
       if (link.kind === "legal") {
         const title = link.target ? legal.get(link.target) : undefined
-        return [link.id, { name: title ?? null, path: null, broken: title === undefined }]
+        const name = locale === CATALOG_LOCALE ? (title ?? null) : null
+        return [link.id, { name, path: null, broken: title === undefined }]
       }
       if (link.kind === "url") {
         return [link.id, { name: null, path: link.url, broken: link.url === null }]

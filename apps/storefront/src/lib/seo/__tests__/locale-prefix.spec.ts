@@ -94,19 +94,20 @@ describe("the path checks under a turned-on language", () => {
 
 describe("localeRouteOf (docs/24 B-2)", () => {
   it("gives a system page's Turkish folder route, parameters and all", () => {
-    expect(routeOfPage("/en")).toEqual({ locale: "en", page: "/" })
-    expect(routeOfPage("/en/cart")).toEqual({ locale: "en", page: "/sepet" })
-    expect(routeOfPage("/en/shop")).toEqual({ locale: "en", page: "/magaza" })
-    expect(routeOfPage("/en/orders/o_1/voucher")).toEqual({
+    expect(routeOfPage("/en")).toMatchObject({ locale: "en", page: "/" })
+    expect(routeOfPage("/en/cart")).toMatchObject({ locale: "en", page: "/sepet" })
+    expect(routeOfPage("/en/shop")).toMatchObject({ locale: "en", page: "/magaza" })
+    expect(routeOfPage("/en/shop")?.key).toBe("shop")
+    expect(routeOfPage("/en/orders/o_1/voucher")).toMatchObject({
       locale: "en",
       page: "/siparis/o_1/voucher",
     })
-    expect(routeOfPage("/en/pay/a%2Fb")).toEqual({ locale: "en", page: "/ode/a%2Fb" })
-    expect(routeOfPage("/en/preview/tok/quick-view")).toEqual({
+    expect(routeOfPage("/en/pay/a%2Fb")).toMatchObject({ locale: "en", page: "/ode/a%2Fb" })
+    expect(routeOfPage("/en/preview/tok/quick-view")).toMatchObject({
       locale: "en",
       page: "/onizleme/tok/hizli-bakis",
     })
-    expect(routeOfPage("/en/checkout/return")).toEqual({ locale: "en", page: "/odeme/sonuc" })
+    expect(routeOfPage("/en/checkout/return")).toMatchObject({ locale: "en", page: "/odeme/sonuc" })
   })
 
   it("answers a 404 for a record, a Turkish name, a resolved page or a deeper path", () => {
@@ -119,7 +120,7 @@ describe("localeRouteOf (docs/24 B-2)", () => {
       "/en/cart/x",
       "/en/api/yenile",
     ]) {
-      expect(routeOfPage(path), path).toEqual({ locale: "en", page: null })
+      expect(routeOfPage(path), path).toEqual({ locale: "en", page: null, key: null })
     }
   })
 

@@ -43,6 +43,7 @@ export const sendMessageStep = createStep(
         vars: loaded.vars,
         ...(input.key ? { key: input.key } : {}),
         ...(loaded.held ? { held: loaded.held } : {}),
+        ...(loaded.locale ? { locale: loaded.locale } : {}),
       })
     )
   }

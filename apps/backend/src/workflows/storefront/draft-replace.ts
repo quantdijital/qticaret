@@ -4,12 +4,16 @@ import type { LayoutDocument } from "../../lib/storefront/layout"
 import { autoSaveDraftStep } from "./design-steps"
 import { LAYOUT_LOCK, saveDraftSteps } from "./layout"
 import { placePageTextsStep } from "./page-texts-placed"
+import { replaceTextDraftsStep } from "./layout-texts-carry"
+import type { CarriedTexts } from "./layout-texts-carry"
 
 export interface ReplaceDraftInput {
   /** The design the draft becomes (`draftSource`): a kept revision, what is live or the default. */
   source: LayoutDocument
   /** Where its pages from before their text was a section keep it (adr/0073 Ek 2026-11-19 (2) K6). */
   text_at?: Record<string, number>
+  /** The other languages' texts it carried (adr/0089 Ek C5); none: their drafts stay. */
+  texts?: CarriedTexts
   actor: string | null
   reason: "restore" | "discard"
   /**
@@ -49,6 +53,9 @@ export const replaceDraftWorkflow = createWorkflow(
     const saved = saveDraftSteps(
       transform({ source }, ({ source }) => source.document),
       transform({ source }, ({ source }) => source.carried)
+    )
+    replaceTextDraftsStep(
+      transform({ input }, ({ input }) => ({ texts: input.texts ?? null, actor: input.actor }))
     )
     releaseLockStep({ key: LAYOUT_LOCK.key })
     return new WorkflowResponse(

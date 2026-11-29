@@ -9,6 +9,8 @@ import { productPicksOf } from "./product-picks"
 import type { PickAllowed } from "./product-picks"
 import { postDraftOf } from "./post-draft"
 import type { PostDraftAllowed } from "./post-draft"
+import { translationOf } from "./translation"
+import type { TranslationAllowed } from "./translation"
 import type { PromptMessages } from "./prompt"
 import type { AiTask } from "./registry/tasks"
 import { maxTokensOf } from "./run-text"
@@ -105,6 +107,24 @@ export async function runPostDraftTask(input: {
   return runStructured(input, (text) => {
     const result = postDraftOf(text, input.allowed)
     return "problems" in result ? result : { value: result.draft }
+  })
+}
+
+/**
+ * A record's translation (lib/ai/translation.ts, docs/24 C7): the same JSON
+ * call; every segment held against its own source, any one failing
+ * refuses the answer. What comes out is the segments by code as JSON text.
+ */
+export async function runTranslationTask(input: {
+  connector: TextConnector
+  task: AiTask
+  prompt: PromptMessages
+  allowed: TranslationAllowed
+  signal?: AbortSignal
+}): Promise<TextTaskResult> {
+  return runStructured(input, (text) => {
+    const result = translationOf(text, input.allowed)
+    return "problems" in result ? result : { value: result.segments }
   })
 }
 

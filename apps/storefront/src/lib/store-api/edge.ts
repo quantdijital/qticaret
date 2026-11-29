@@ -8,7 +8,7 @@ import { storeRequest, storeUrl } from "./core"
 import { isNotFound } from "./errors"
 import { storeCaches } from "./registry"
 import { publishableKey } from "./publishable-key"
-import { keepResolution, keptResolution } from "./resolutions"
+import { keepResolution, keptResolution, resolutionKeyOf } from "./resolutions"
 import { signedVisitorHeaders } from "./visitor"
 
 /**
@@ -18,19 +18,22 @@ import { signedVisitorHeaders } from "./visitor"
 
 export async function resolveForProxy(
   path: string,
-  visitorIp: string | null
+  visitorIp: string | null,
+  locale: PrefixedLocale | null = null
 ): Promise<Resolution | null> {
-  const kept = keptResolution(path)
+  // A prefixed language's path is its own registry's (docs/24 B-4), kept apart from Turkish
+  const key = resolutionKeyOf(path, locale)
+  const kept = keptResolution(key)
   if (kept) {
     return kept
   }
   try {
     const { data } = await storeRequest<Resolution>("/store/seo/resolve", {
-      query: { path },
+      query: { path, ...(locale ? { locale } : {}) },
       visitorIp,
     })
     // The page asks for the same path next (`resolvePath`): it gets this answer
-    keepResolution(path, data)
+    keepResolution(key, data)
     return data
   } catch {
     // The page asks again and shows the error there; the proxy only routes

@@ -8,6 +8,8 @@ import { isNotFound } from "./errors"
 import { claimsOf, sessionToken } from "../account/session"
 import { shared } from "./shared"
 import { visitorIp } from "./visitor"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import { requestLocale } from "../i18n/request"
 
 /**
  * The current request's shopper address and id (server components and
@@ -34,8 +36,27 @@ async function visit(): Promise<Pick<StoreRequest, "visitorIp" | "requestId" | "
   }
 }
 
+/**
+ * A read's query in the request's language (docs/24 §3 C8): a page drawn
+ * under a prefix (`/en/...`) reads the Store API with `?locale=en`, so
+ * Medusa's records and ours come in that language (ours: only whole ones);
+ * a Turkish page's query goes as it came (K23). A caller naming its own
+ * `locale` keeps it.
+ */
+async function inRequestLanguage(
+  query: Record<string, QueryValue> | undefined
+): Promise<Record<string, QueryValue> | undefined> {
+  if (query && Object.hasOwn(query, "locale")) {
+    return query
+  }
+  const locale = await requestLocale()
+  return locale === ROUTE_DEFAULT_LOCALE ? query : { ...query, locale }
+}
+
 export async function storeGet<T>(path: string, query?: Record<string, QueryValue>): Promise<T> {
-  return (await storeRequest<T>(path, { ...(await visit()), ...(query ? { query } : {}) })).data
+  const asked = await inRequestLanguage(query)
+  return (await storeRequest<T>(path, { ...(await visit()), ...(asked ? { query: asked } : {}) }))
+    .data
 }
 
 export async function storePost<T>(path: string, body: unknown): Promise<T> {
@@ -120,9 +141,10 @@ export async function storePublicGet<T>(
   kept?: { ttlMs: number; key?: string }
 ): Promise<T> {
   const extra = kept?.key ? `#${kept.key}` : ""
+  const asked = await inRequestLanguage(query)
   return shared(
-    `${path}?${JSON.stringify(query ?? {})}${extra}`,
-    () => publicRequest<T>(path, query),
+    `${path}?${JSON.stringify(asked ?? {})}${extra}`,
+    () => publicRequest<T>(path, asked),
     kept?.ttlMs
   )
 }
@@ -138,9 +160,10 @@ export async function storePublicFind<T>(
   path: string,
   query?: Record<string, QueryValue>
 ): Promise<T | null> {
-  return shared(`${path}?${JSON.stringify(query ?? {})}#find`, async () => {
+  const asked = await inRequestLanguage(query)
+  return shared(`${path}?${JSON.stringify(asked ?? {})}#find`, async () => {
     try {
-      return await publicRequest<T>(path, query)
+      return await publicRequest<T>(path, asked)
     } catch (error) {
       if (isNotFound(error)) {
         return null

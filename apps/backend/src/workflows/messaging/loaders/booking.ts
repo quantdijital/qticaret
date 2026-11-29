@@ -14,8 +14,15 @@ import { ORDER_REFUNDS_MODULE } from "../../../modules/order-refunds"
 import type OrderRefundsModuleService from "../../../modules/order-refunds/service"
 import { bookingSheet } from "../../booking/sheet"
 import type { BookingSheet, SheetDeparture } from "../../booking/sheet"
+import type { MessageLocale } from "../../../lib/errors/messages"
+import { departureTime } from "../../../lib/booking/message-facts"
+import {
+  DATE_LOCALE_TAGS,
+  DEFAULT_MESSAGE_LOCALE,
+  messageLocaleOf,
+} from "../../../lib/messaging/locale"
 import { orderUrlOf } from "./order"
-import { GREETING, moneyOfMinor, personName } from "./types"
+import { greetingIn, localeField, moneyOfMinor, personName } from "./types"
 import type { Loaded } from "./types"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -35,6 +42,7 @@ interface OrderRow {
   currency_code?: string | null
   shipping_address?: { first_name?: string | null } | null
   billing_address?: { first_name?: string | null } | null
+  metadata?: Record<string, unknown> | null
 }
 
 async function orderOf(container: Container, orderId: string): Promise<OrderRow | null> {
@@ -48,6 +56,8 @@ async function orderOf(container: Container, orderId: string): Promise<OrderRow 
       "currency_code",
       "shipping_address.first_name",
       "billing_address.first_name",
+      // The order's language (docs/24 E2)
+      "metadata",
     ],
     filters: { id: orderId },
   })
@@ -55,14 +65,23 @@ async function orderOf(container: Container, orderId: string): Promise<OrderRow 
   return (data as unknown as OrderRow[])[0] ?? null
 }
 
-const greetingOf = (order: OrderRow): string =>
+const greetingOf = (order: OrderRow, locale: MessageLocale): string =>
   personName(order.shipping_address?.first_name) ??
   personName(order.billing_address?.first_name) ??
-  GREETING
+  greetingIn(locale)
 
-export const departureVars = (departure: SheetDeparture): BookingDepartureVars => ({
+/** The departure's time as the order's language writes it; the sheet's Turkish one as it was. */
+const whenIn = (departure: SheetDeparture, locale: MessageLocale): string =>
+  locale === DEFAULT_MESSAGE_LOCALE
+    ? departure.when
+    : departureTime(departure.starts_at, departure.timezone, DATE_LOCALE_TAGS[locale])
+
+export const departureVars = (
+  departure: SheetDeparture,
+  locale: MessageLocale = DEFAULT_MESSAGE_LOCALE
+): BookingDepartureVars => ({
   title: departure.product_title,
-  when: departure.when,
+  when: whenIn(departure, locale),
   meetingPoint: departure.meeting_point,
   units: departure.units,
 })
@@ -86,20 +105,29 @@ async function bookingMessage(
   }
   // Ek basit yol: without vouchers no link, the shop's note ("" for the default) in its place
   const flow = await bookingFlow(container)
+  const locale = messageLocaleOf(order.metadata)
   return {
     vars: {
       number: String(order.display_id),
-      customerName: greetingOf(order),
-      departures: departures.map(departureVars),
-      when: first.when,
+      customerName: greetingOf(order, locale),
+      departures: departures.map((departure) => departureVars(departure, locale)),
+      when: whenIn(first, locale),
       terms: first.terms.map((term) => ({ days: term.days_before, percent: term.fee_percent })),
-      voucherUrl: flow.voucher_enabled ? await orderUrlOf(container, order, "/voucher") : null,
-      voucherOffNote: flow.voucher_enabled ? null : (flow.voucher_off_note ?? ""),
+      voucherUrl: flow.voucher_enabled
+        ? await orderUrlOf(container, order, "/voucher", locale)
+        : null,
+      // The shop's own note is Turkish until it can write one per language (E3)
+      voucherOffNote: flow.voucher_enabled
+        ? null
+        : locale === DEFAULT_MESSAGE_LOCALE
+          ? (flow.voucher_off_note ?? "")
+          : "",
       onlineCancel: flow.online_cancel_enabled,
-      orderUrl: await orderUrlOf(container, order),
+      orderUrl: await orderUrlOf(container, order, "", locale),
     },
     ...recipientsOf(order),
     resourceType,
+    ...localeField(locale),
   }
 }
 
@@ -178,16 +206,18 @@ export async function loadBookingCancel(
     return null
   }
   const byHand = extra["by_hand"] === "1"
+  const locale = messageLocaleOf(order.metadata)
   return {
     vars: {
       number: String(order.display_id),
-      customerName: greetingOf(order),
-      departure: departureVars(found.departure),
+      customerName: greetingOf(order, locale),
+      departure: departureVars(found.departure, locale),
       refund: byHand ? null : await refundOf(container, useId, order.currency_code),
       byHand,
-      orderUrl: await orderUrlOf(container, order),
+      orderUrl: await orderUrlOf(container, order, "", locale),
     },
     ...recipientsOf(order),
     resourceType: "booking_slot_use",
+    ...localeField(locale),
   }
 }

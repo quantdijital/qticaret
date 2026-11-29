@@ -12,6 +12,8 @@ import { LAYOUT_LOCK } from "./layout"
 import { defaultLayout } from "./layout-default"
 import { layoutRow, layouts } from "./layout-row"
 import { legacySettings } from "./layout-shared"
+import { draftTextsNow, revisionTexts } from "./layout-texts-carry"
+import type { CarriedTexts } from "./layout-texts-carry"
 
 type Service = ReturnType<typeof layouts>
 
@@ -46,6 +48,7 @@ const createDesignStep = createStep(
   async (input: SaveDesignInput, { container }) => {
     const service = layouts(container)
     let stored: unknown
+    let texts: CarriedTexts
     if (input.revision !== null) {
       const [kept] = await service.listStorefrontLayoutRevisions(
         { revision: input.revision },
@@ -55,12 +58,14 @@ const createDesignStep = createStep(
         throw new MedusaError(MedusaError.Types.NOT_FOUND, "storefront_layout.revision_unknown")
       }
       stored = kept.document
+      texts = await revisionTexts(container, input.revision)
     } else {
       const row = await layoutRow(container)
       stored = row ? row.draft : await defaultLayout(container)
+      texts = await draftTextsNow(container)
     }
     const look = await lookOf(container, stored, await legacySettings(container), "manual")
-    const saved = await createSaved(service, look, input.name, input.actor)
+    const saved = await createSaved(service, look, input.name, input.actor, texts)
     return new StepResponse<DesignRef, string>(saved, saved.id)
   },
   async (id, { container }) => {
