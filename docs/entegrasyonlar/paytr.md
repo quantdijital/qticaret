@@ -129,7 +129,7 @@ Tüm imzalar `base64(HMAC-SHA256(key = merchant_key, mesaj))`.
 - **`email`:** en çok 100, Türkçe karakter yok. `user_name` 60, `user_address` 400, `user_phone` 20, ok/fail URL'leri 400 karakter.
 - **`max_installment`:** 0 (hesabın izin verdiği en çok) ya da 2–12; `no_installment` 1 ise taksit gösterilmez. iFrame taksitleri kendisi gösterir.
 - **`timeout_limit`:** dakika, varsayılan 30. Süre dolarsa ya da sayfa kapanırsa `failed_reason_code` 6 ile başarısız bildirimi gelir. Token ömrü: doğrulanamadı.
-- **Para birimleri:** TL (TRY), EUR, USD, GBP, RUB. 1 TL altı işlem yapılamaz.
+- **Para birimleri:** TL (TRY), EUR, USD, GBP, RUB. 1 TL altı işlem yapılamaz. TL dışı sepet (docs/24 D1-4) kendi para biriminde, `lang=en` ve `no_installment=1` ile gönderilir; başka para birimi çağrıdan önce `payments.currency_unsupported`.
 
 ## Bildirim (Bildirim URL)
 - Adres **mağaza hesabı başına tek**, panelden ayarlanır (Destek & Kurulum > Ayarlar > Bildirim URL Ayarları); istek başına verilemez. Aynı hesabı kullanan dev, staging ve canlı aynı adrese düşer. Bizim panelimiz adresi (`{mağaza adresi}/hooks/paytr`) kopyalanabilir gösterir.
