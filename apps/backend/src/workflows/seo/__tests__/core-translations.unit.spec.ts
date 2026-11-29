@@ -9,13 +9,14 @@ const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", tex
 
 // p_1: English title, description and option texts, its extension's English approved; p_2: no
 // English description; p_3: Medusa's English whole, its extension's still a draft; p_4: no
-// extension; p_5: whole but for one option value (K22)
+// extension; p_5: whole but for one option value; p_6: whole but for a variant title (K22)
 const PRODUCTS = [
   {
     id: "p_1",
     title: "Şef bıçağı",
     description: "Uzun açıklama",
     product_extension: { id: "x_1", summary_doc: doc("Özet"), description_doc: null },
+    variants: [{ id: "var_1", title: "20 cm" }],
     options: [
       {
         id: "o_1",
@@ -42,6 +43,17 @@ const PRODUCTS = [
     product_extension: null,
     options: [{ id: "o_5", title: "Renk", values: [{ id: "v_5", value: "Kırmızı" }] }],
   },
+  {
+    id: "p_6",
+    title: "Bileyici",
+    description: null,
+    product_extension: null,
+    options: [],
+    variants: [
+      { id: "var_6", title: "Tek boy" },
+      { id: "var_7", title: null },
+    ],
+  },
 ]
 const TRANSLATIONS = [
   {
@@ -57,6 +69,8 @@ const TRANSLATIONS = [
   { reference: "product_option_value", reference_id: "v_1", translations: { value: "20 cm" } },
   { reference: "product_option", reference_id: "o_5", translations: { title: "Colour" } },
   { reference: "product_option_value", reference_id: "v_5", translations: { value: "" } },
+  { reference: "product_variant", reference_id: "var_1", translations: { title: "20 cm" } },
+  { reference: "product", reference_id: "p_6", translations: { title: "Sharpener" } },
 ]
 const EXTENSION_ROWS = [
   {
@@ -109,7 +123,7 @@ function container(enabled: string[] = ["en"]) {
   return { resolve: (key: string) => services[key] as never }
 }
 
-const IDS = ["p_1", "p_2", "p_3", "p_4", "p_5"]
+const IDS = ["p_1", "p_2", "p_3", "p_4", "p_5", "p_6"]
 let reads: [string, string[]][] = []
 beforeEach(() => {
   reads = []
@@ -130,8 +144,15 @@ describe("Medusa's records through the index gate (docs/24 C8)", () => {
   it("opens a product whose Medusa translation and extension row are whole and approved", async () => {
     const whole = await wholeCoreRecordsIn(container(), "product", IDS, "en")
     // p_2 lacks its description, p_3's extension row is a draft; p_4 has nothing more to ask;
-    // p_5's option value "Kırmızı" has no English
+    // p_5's option value "Kırmızı" has no English, nor p_6's variant title "Tek boy"
     expect([...whole].sort()).toEqual(["p_1", "p_4"])
+  })
+
+  it("asks the variant titles the Turkish record fills (K22)", async () => {
+    await wholeCoreRecordsIn(container(), "product", IDS, "en")
+    // var_7 has no title in Turkish: nothing to translate, not read; var_1 is
+    // p_1's lone variant, never picked by name, so its title doesn't count
+    expect(reads).toEqual(expect.arrayContaining([["product_variant", ["var_6"]]]))
   })
 
   it("asks only the option titles and values the Turkish record fills (K22)", async () => {
