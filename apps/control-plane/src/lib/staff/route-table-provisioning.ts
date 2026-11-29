@@ -28,3 +28,19 @@ export const PROVISIONING_ROUTES: RouteRule[] = [
     })
   ),
 ]
+
+/**
+ * F16.11: a shop closed, opened again, a setup removed, a closed shop's
+ * data deleted (adr/0061 §2: "owner rolü, yeniden doğrulama, mağaza adını
+ * yazarak onay"): the owner alone, proved again every time. Each acts
+ * outside the control plane and the deletions cannot be undone.
+ */
+export const CLOSURE_ROUTES: RouteRule[] = ["/close", "/reopen", "/remove-setup", "/purge"].map(
+  (action): RouteRule => ({
+    method: "POST",
+    path: `/admin/cp/tenants/:id${action}`,
+    access: ["owner"],
+    stepUp: true,
+    resource: TENANT,
+  })
+)

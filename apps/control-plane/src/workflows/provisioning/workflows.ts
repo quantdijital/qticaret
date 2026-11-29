@@ -18,6 +18,15 @@ import { sampleCatalogStep } from "./steps-samples"
 import { presetStep, profileStep } from "./steps-shop"
 import { contextOf } from "./target"
 import { backupStep, releaseStep, upgradeStartStep, upgradeStopStep } from "./steps-upgrade"
+import {
+  closeFinishStep,
+  closeStopStep,
+  removeCheckStep,
+  removeDatabaseStep,
+  removeFilesStep,
+  removeStopStep,
+} from "./steps-close"
+import { removeRecordsStep } from "./steps-remove"
 
 /**
  * The provisioning workflows (adr/0061 §6.2, Ek C10). Each carries ids
@@ -25,6 +34,14 @@ import { backupStep, releaseStep, upgradeStartStep, upgradeStopStep } from "./st
  * are made, written and dropped inside one step. The run and its steps
  * are recorded by the steps themselves (the `provisioning` module).
  */
+
+const REMOVAL = [
+  "remove_check",
+  "remove_stop",
+  "remove_database",
+  "remove_files",
+  "remove_records",
+] as const
 
 /** The steps of each kind of run, in order: the run's page lists them before they start. */
 export const RUN_STEPS = {
@@ -54,6 +71,11 @@ export const RUN_STEPS = {
   backup: ["backup"],
   // Audit 3.1: "Sürümü yükselt": checked, backed up, stopped, migrated, started, healthy
   upgrade: ["release", "backup", "upgrade_stop", "migrate", "upgrade_start", "health"],
+  // F16.11: "Mağazayı kapat": the final backup, stopped, closed with its retention window
+  close: ["backup", "close_stop", "close_finish"],
+  // F16.11: "Kurulumu kaldır" (never live) and "Kalıcı sil" (closed, past its window)
+  remove: REMOVAL,
+  purge: REMOVAL,
 } as const
 
 export type RunKind = keyof typeof RUN_STEPS
@@ -158,6 +180,35 @@ export const upgradeShopWorkflow = createWorkflow(
   }
 )
 
+/**
+ * F16.11: "Mağazayı kapat". The shop is `closing` already (the route moved
+ * it, so its storefront answers as a suspended one's): its final backup,
+ * then stopped, then `closed`. A failure leaves it `closing`, said why;
+ * the same action runs it again.
+ */
+export const closeShopWorkflow = createWorkflow(
+  { name: "cp-provisioning-close", store: false },
+  (input: WorkflowData<RunInput>) => {
+    backupStep(input)
+    closeStopStep(input)
+    closeFinishStep(input)
+    return new WorkflowResponse({ run_id: input.run_id })
+  }
+)
+
+/** F16.11: a setup that never went live removed, or a closed shop's data deleted for good. */
+export const removeShopWorkflow = createWorkflow(
+  { name: "cp-provisioning-remove", store: false },
+  (input: WorkflowData<RunInput>) => {
+    removeCheckStep(input)
+    removeStopStep(input)
+    removeDatabaseStep(input)
+    removeFilesStep(input)
+    removeRecordsStep(input)
+    return new WorkflowResponse({ run_id: input.run_id })
+  }
+)
+
 export const WORKFLOW_OF = {
   create: provisionShopWorkflow,
   start: startShopWorkflow,
@@ -166,4 +217,7 @@ export const WORKFLOW_OF = {
   apply_pack: applyPackWorkflow,
   backup: backupShopWorkflow,
   upgrade: upgradeShopWorkflow,
+  close: closeShopWorkflow,
+  remove: removeShopWorkflow,
+  purge: removeShopWorkflow,
 } as const

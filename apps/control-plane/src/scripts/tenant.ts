@@ -3,7 +3,6 @@ import { reissuePlanDocuments } from "../lib/fleet/reissue"
 import { followRun, printRun } from "../lib/provisioning/progress"
 import { provisioner } from "../lib/provisioning/provider"
 import { startRun } from "../lib/provisioning/runs"
-import { MANUAL_STATUS_MOVES } from "../lib/tenants/status-moves"
 import type { ManualStatusMove } from "../lib/tenants/status-moves"
 import { CP_AUDIT_MODULE } from "../modules/cp-audit"
 import type CpAuditModuleService from "../modules/cp-audit/service"
@@ -29,6 +28,8 @@ import { moveTenantStatusWorkflow } from "../workflows/tenants/tenant-status"
  */
 
 const out = (line: string) => process.stdout.write(`${line}\n`)
+
+const TERMINAL_MOVES: readonly ManualStatusMove[] = ["suspend", "resume"]
 
 const KINDS: Readonly<Record<string, RunKind>> = {
   stop: "stop",
@@ -115,7 +116,8 @@ export async function runTenantCommand(
   [command = "", slug = "", ...rest]: readonly string[]
 ): Promise<number> {
   const [tenant] = slug ? await tenantsIn(container).listTenants({ slug }, { take: 1 }) : []
-  if (tenant && (MANUAL_STATUS_MOVES as readonly string[]).includes(command)) {
+  // F16.11: a closing and a reopening run with their backup and start: the panel's, not here
+  if (tenant && (TERMINAL_MOVES as readonly string[]).includes(command)) {
     out(`tenant ${tenant.id} ${tenant.slug} (${tenant.status})`)
     return await moveStatus(container, tenant.id, command as ManualStatusMove, rest)
   }

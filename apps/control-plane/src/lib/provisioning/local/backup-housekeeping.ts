@@ -1,7 +1,7 @@
 import { constants } from "node:fs"
-import { open, readFile, readdir, rm, stat } from "node:fs/promises"
+import { lstat, open, readFile, readdir, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { ProvisioningError } from "../provisioner"
 
 /**
@@ -98,5 +98,26 @@ export async function pruneOld(outDir: string, database: string): Promise<void> 
     for (const end of [".dump.age", ".files.tar.age", ".manifest.json"]) {
       await rm(join(outDir, `${base}${end}`), { force: true })
     }
+  }
+}
+
+/**
+ * F16.11: a shop's backups' folder removed for good, under the backups'
+ * lock so no backup writes into it meanwhile. A link is refused (never
+ * followed out of the backups' folder); none there: nothing to do.
+ */
+export async function removeBackupDir(outDir: string, recipientsFile: string): Promise<void> {
+  const found = await lstat(outDir).catch(() => null)
+  if (!found) {
+    return
+  }
+  if (!found.isDirectory()) {
+    throw new ProvisioningError("provisioning.foreign_shop")
+  }
+  const release = await takeLock(join(dirname(recipientsFile), ".lock"))
+  try {
+    await rm(outDir, { recursive: true, force: true })
+  } finally {
+    await release()
   }
 }

@@ -33,7 +33,9 @@ const moveStep = undoableStep(
       const tenants = tenantsIn(container)
       const tenant = await tenants.tenantOf(input.tenant_id)
       const overdue =
-        input.move === "resume" ? await overdueToday(container, input.tenant_id, new Date()) : false
+        input.move === "resume" || input.move === "reopen"
+          ? await overdueToday(container, input.tenant_id, new Date())
+          : false
       const to = moveTarget(input.move, tenant.status, overdue)
       if (to === null) {
         throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "cp.status_transition")

@@ -277,6 +277,12 @@ export class FakeProvisioner implements TenantProvisioner {
     return await Promise.resolve(summary)
   }
 
+  async removeBackups(t: ProvisionTarget) {
+    this.call("removeBackups")
+    this.shop(t).backups = []
+    await Promise.resolve()
+  }
+
   async availableRelease(): Promise<BuiltRelease | null> {
     this.call("availableRelease")
     return await Promise.resolve(fakeState().built)

@@ -13,7 +13,7 @@ import type {
   TenantProvisioner,
 } from "../provisioner"
 import { localAdminUrlProblem } from "./admin-url"
-import { runBackup, sweepStalePassDirs } from "./backup"
+import { removeBackupDir, runBackup, sweepStalePassDirs } from "./backup"
 import { assertFreshBuilds } from "./build-check"
 import { COMMAND_TIMEOUT_MS, argvOf, runCommand } from "./commands"
 import * as database from "./database"
@@ -268,6 +268,12 @@ export class LocalProvisioner implements TenantProvisioner {
       pgExec: this.options.pgExec ?? null,
       logFile: join(layout.logDir, "backup.log"),
     })
+  }
+
+  /** F16.11: the shop's backups' folder, under the backups' lock (no backup runs meanwhile). */
+  async removeBackups(t: ProvisionTarget): Promise<void> {
+    const layout = this.layout(t)
+    await removeBackupDir(layout.backupDir, layout.backupRecipients)
   }
 
   /**

@@ -182,6 +182,25 @@ class FleetModuleService extends FleetReleases {
     )
   }
 
+  /**
+   * F16.11: what the shop's reports say of its orders, for its retention
+   * window: whether it ever reported, and whether any report it kept
+   * (90 days) showed an order (its last order's time, or one this month).
+   */
+  @InjectManager()
+  async orderEvidence(
+    tenantId: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ reported: boolean; had_orders: boolean }> {
+    const [row] = (await (sharedContext.manager as Executor).execute(
+      `SELECT count(*)::int AS reports,
+              coalesce(bool_or(last_order_at IS NOT NULL OR orders_this_month > 0), false) AS orders
+         FROM usage_snapshot WHERE tenant_id = ? AND deleted_at IS NULL`,
+      [tenantId]
+    )) as { reports: number; orders: boolean }[]
+    return { reported: (row?.reports ?? 0) > 0, had_orders: row?.orders === true }
+  }
+
   /** The undo of `registerTenantKey` in a failed issue. */
   @InjectTransactionManager()
   async removeTenantKey(id: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {

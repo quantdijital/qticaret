@@ -155,6 +155,7 @@ describe("the control plane's route table (adr/0061 §3.5)", () => {
       "POST /admin/cp/tenants/:id/charges/:charge_id/pay",
       "POST /admin/cp/tenants/:id/charges/:charge_id/void",
       "POST /admin/cp/tenants/:id/charges/:charge_id/waive",
+      "POST /admin/cp/tenants/:id/close",
       "POST /admin/cp/tenants/:id/domains/:domain_id/primary",
       "POST /admin/cp/tenants/:id/plan",
       "POST /admin/cp/tenants/:id/provisioning",
@@ -164,6 +165,9 @@ describe("the control plane's route table (adr/0061 §3.5)", () => {
       "POST /admin/cp/tenants/:id/provisioning/start",
       "POST /admin/cp/tenants/:id/provisioning/stop",
       "POST /admin/cp/tenants/:id/provisioning/upgrade",
+      "POST /admin/cp/tenants/:id/purge",
+      "POST /admin/cp/tenants/:id/remove-setup",
+      "POST /admin/cp/tenants/:id/reopen",
       "POST /admin/cp/tenants/:id/resume",
       "POST /admin/cp/tenants/:id/reveal-tckn",
       "POST /admin/cp/tenants/:id/subscription",
@@ -293,6 +297,24 @@ describe("the control plane's route table (adr/0061 §3.5)", () => {
         "operator",
       ])
       expect(rule.stepUp === true).toBe(rule.method === "POST")
+      expect(rule.resource).toEqual({ type: "tenant", param: "id" })
+    }
+  })
+
+  it("gives a shop's closing, reopening and deletions to the owner alone, proved again (F16.11)", () => {
+    const closure = CP_ROUTES.filter((rule) =>
+      /\/(close|reopen|remove-setup|purge)$/.test(rule.path)
+    )
+    expect(closure.map((rule) => `${rule.method} ${rule.path}`).sort()).toEqual([
+      "POST /admin/cp/tenants/:id/close",
+      "POST /admin/cp/tenants/:id/purge",
+      "POST /admin/cp/tenants/:id/remove-setup",
+      "POST /admin/cp/tenants/:id/reopen",
+    ])
+    for (const rule of closure) {
+      expect(CP_STAFF_ROLES.filter((role) => decide(rule, staff(role)).allowed)).toEqual(["owner"])
+      expect(rule.stepUp).toBe(true)
+      expect(rule.freshSignIn).toBeUndefined()
       expect(rule.resource).toEqual({ type: "tenant", param: "id" })
     }
   })

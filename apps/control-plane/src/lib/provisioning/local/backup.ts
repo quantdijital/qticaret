@@ -37,7 +37,12 @@ export const BACKUP_TIMEOUT_MS = 60 * 60 * 1000
 const SCRIPT_LIMIT_S = BACKUP_TIMEOUT_MS / 1000 - 120
 const SCRIPT_GRACE_S = 30
 /** Free space a backup needs at least: twice the shop's last one, never under this. */
-export { BACKUPS_KEPT, PASS_DIR_PREFIX, sweepStalePassDirs } from "./backup-housekeeping"
+export {
+  BACKUPS_KEPT,
+  PASS_DIR_PREFIX,
+  removeBackupDir,
+  sweepStalePassDirs,
+} from "./backup-housekeeping"
 export const MIN_FREE_BYTES = 512 * 1024 * 1024
 
 export interface BackupPlan {

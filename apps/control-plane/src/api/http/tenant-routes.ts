@@ -30,6 +30,8 @@ import {
   PostNoteUpdate,
   PostOverride,
   PostStatusMove,
+  PostCloseTenant,
+  PostConfirmSlug,
   PostTenant,
   PostTenantPlan,
   PostTenantUpdate,
@@ -126,6 +128,11 @@ export const TENANT_ROUTE_MIDDLEWARES: MiddlewareRoute[] = [
   // Ek C15: a suspension and its end, each with its reason
   body(`${T}/:id/suspend`, PostStatusMove),
   body(`${T}/:id/resume`, PostStatusMove),
+  // F16.11: the closing, its end and the deletions, each typed again
+  body(`${T}/:id/close`, PostCloseTenant),
+  body(`${T}/:id/reopen`, PostStatusMove),
+  body(`${T}/:id/remove-setup`, PostConfirmSlug),
+  body(`${T}/:id/purge`, PostConfirmSlug),
   body(P, PostPlan),
   body(`${P}/:id`, PostPlanUpdate),
   body(`${P}/:id/price`, PostPlanPrice),
