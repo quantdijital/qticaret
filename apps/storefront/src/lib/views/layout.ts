@@ -110,10 +110,14 @@ export async function currentShared(): Promise<StoreLayoutSettings> {
 
 /**
  * The menus this request prints (adr/0063 §3): a preview's draft may carry
- * the set it would put live; else the shop's live menus.
+ * the set it would put live; else the shop's live menus, in the request's
+ * language (adr/0089 Ek C5).
  */
 export async function currentMenus(): Promise<StoreMenu[]> {
-  const [layout, live] = await Promise.all([currentLayout(), storefrontMenus()])
+  const [layout, live] = await Promise.all([
+    currentLayout(),
+    requestLocale().then((locale) => storefrontMenus(locale)),
+  ])
   return menusOf(layout, live)
 }
 
