@@ -1,23 +1,13 @@
 import { NextResponse } from "next/server"
 import type { NextRequest, ProxyConfig } from "next/server"
-import { LANDING_COOKIE, landingCookieValue, landingOf } from "./lib/cart/landing"
 import { panelOrigins, paymentFrameOrigins, paymentRedirectOrigins, storefrontEnv } from "./lib/env"
 import { maintenanceGate } from "./lib/maintenance/gate"
 import { isNextOwn } from "./lib/maintenance/rules"
-import {
-  GONE_HEADER,
-  GONE_PAGE_PATH,
-  NOT_FOUND_HEADER,
-  NOT_FOUND_PAGE_PATH,
-  goneResponse,
-  notFoundResponse,
-} from "./lib/seo/gone"
+import { GONE_HEADER, NOT_FOUND_HEADER, goneResponse, notFoundResponse } from "./lib/seo/gone"
 import { contentSecurityPolicy, newNonce } from "./lib/security/csp"
 import { fileResponse } from "./lib/seo/file-response"
 import { LOCALE_HEADER, localeRouteOf } from "./lib/seo/locale-prefix"
-import type { LocaleRoute } from "./lib/seo/locale-prefix"
 import { localeRecordOf } from "./lib/seo/locale-records"
-import { isDrawnIn, isSitePage } from "./lib/seo/locale-gate"
 import {
   backendFile,
   canonicalHostRedirect,
@@ -39,40 +29,18 @@ import {
 import { visitorIp } from "./lib/store-api/visitor"
 import { REFRESH_PATH } from "./lib/refresh/contract"
 import { pathTo } from "@qticaret/ui/routes"
+import { setLandingCookie } from "./lib/proxy/landing-cookie"
+import {
+  LAYOUT_PREVIEW,
+  LAYOUT_PREVIEW_HEADER,
+  URL_HEADER,
+  isFallbackPage,
+  isGatedByPage,
+  isPaymentReturn,
+  isPreviewPath,
+} from "./lib/proxy/page-rules"
 
-/** The address the page renders, query included; set here, never taken from the browser. */
-export const URL_HEADER = "x-qt-url"
-
-/**
- * A design preview's token (adr/0049) or the theme editor's live session's
- * (adr/0065): set here only, so the frame shows the draft's header and footer.
- */
-export const LAYOUT_PREVIEW_HEADER = "x-qt-layout-preview"
-
-// The draft's page, or its quick view dialog's answers (`/hizli-bakis`): the dialog asks from the
-// browser, so its request carries the token only in its own address (adr/0049 Ek 2026-11-15).
-// A signed design link (`sfl_`), a saved look's link (`sfd_`, adr/0064) or the theme editor's
-// live session (`sfs_`, adr/0065 §1)
-const LAYOUT_PREVIEW =
-  /^\/onizleme\/((?:sfl_[0-9A-Za-z]{1,40}|sfd_[0-9A-Za-z]{1,40}|sfs_[0-9a-f]{32})\.[0-9a-z]{1,12}\.[\w-]{43})(?:\/hizli-bakis)?$/
-
-/** A signed preview's page (`/onizleme/<token>`): a draft product, content entry or design. */
-export const isPreviewPath = (pathname: string) => pathname.startsWith(`${pathTo("preview")}/`)
-
-/**
- * A turned-on language's storefront page the storefront draws wholly in it
- * (docs/24 C8): its own meta gates it page by page, no blanket header.
- */
-const isGatedByPage = ({ locale, key }: LocaleRoute): boolean =>
-  key !== null && isSitePage(key) && isDrawnIn(locale, key)
-
-/** The storefront's own pages for a removed and a missing address: the proxy rewrites to them. */
-const isFallbackPage = (pathname: string) =>
-  pathname === GONE_PAGE_PATH || pathname === NOT_FOUND_PAGE_PATH
-
-/** Where a card provider sends the shopper back (D7): possibly inside its own frame on our page. */
-const isPaymentReturn = (pathname: string) =>
-  pathname === pathTo("checkoutReturn") || pathname.startsWith(`${pathTo("checkoutReturn")}/`)
+export { LAYOUT_PREVIEW_HEADER, URL_HEADER, isPreviewPath } from "./lib/proxy/page-rules"
 
 /**
  * Before every page (adr/0046 §4): in production one 301 to the shop's
@@ -276,24 +244,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
       })
     : NextResponse.next({ request: { headers } })
   response.headers.set("content-security-policy", csp)
-  // The visit's first landing (F11.2): kept for its first cart, nothing of the person
-  const landingName = env.NODE_ENV === "production" ? `__Host-${LANDING_COOKIE}` : LANDING_COOKIE
-  if (
-    isPageView &&
-    !request.cookies.has(landingName) &&
-    !request.headers.has("next-router-prefetch")
-  ) {
-    const landing = landingOf(new URL(request.url), request.headers.get("referer"))
-    const value = landing ? landingCookieValue(landing) : null
-    if (value) {
-      response.cookies.set(landingName, value, {
-        httpOnly: true,
-        secure: env.NODE_ENV === "production",
-        sameSite: "lax",
-        path: "/",
-      })
-    }
-  }
+  setLandingCookie(request, response, { production: env.NODE_ENV === "production", isPageView })
   // A preview (a draft's signed link, the theme editor's draft) is nobody's search result
   // nor a page to follow links from, whatever its meta says (docs/13 §5)
   if (!site.indexing || isPreviewPath(routePath)) {
