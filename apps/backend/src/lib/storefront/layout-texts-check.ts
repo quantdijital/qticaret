@@ -75,7 +75,12 @@ export function checkedLayoutTexts(doc: LayoutDocument, input: unknown): LayoutT
   return out
 }
 
-/** `texts` without what `doc` no longer has: a publication keeps only its own sections' texts. */
+/**
+ * `texts` without what `doc` no longer takes: a publication keeps only its
+ * own sections' texts, each checked again against the slot as it is now
+ * (a section's items may have changed type or order since the text was
+ * saved); a value its slot no longer takes is dropped, not published.
+ */
 export function prunedLayoutTexts(
   doc: LayoutDocument,
   texts: LayoutTextMap | null | undefined
@@ -84,12 +89,16 @@ export function prunedLayoutTexts(
   for (const part of layoutTextParts(doc)) {
     const own = texts?.[part.key]
     if (!own) continue
-    const kept = Object.fromEntries(
-      part.slots
-        .map((slot) => slotKey(slot.path))
-        .filter((key) => isFilled(own[key]))
-        .map((key) => [key, own[key]])
-    )
+    const kept: Record<string, unknown> = {}
+    for (const slot of part.slots) {
+      const key = slotKey(slot.path)
+      if (!isFilled(own[key])) continue
+      try {
+        kept[key] = checkedValue(slot, own[key], `texts.${part.key}.${key}`)
+      } catch {
+        // Left out: the section shows as incomplete in the language until it is written again
+      }
+    }
     if (Object.keys(kept).length > 0) {
       out[part.key] = kept
     }

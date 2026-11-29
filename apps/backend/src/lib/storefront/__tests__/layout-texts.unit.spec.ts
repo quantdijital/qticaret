@@ -126,4 +126,18 @@ describe("the design's texts by language (adr/0089 Ek C5)", () => {
   it("prunes what a publication no longer has", () => {
     expect(prunedLayoutTexts(doc, { ...english, gone000001: { title: "Gone" } })).toEqual(english)
   })
+
+  it("drops at publication a saved text its slot no longer takes", () => {
+    const stale = {
+      rakamlar01: {
+        title: "x".repeat(61),
+        "items.0.label": { type: "doc", content: [] },
+        "items.1.label": "Happy customers",
+      },
+      duyuru0001: { "lines.0": "Hi {nope_token}" },
+    }
+    expect(prunedLayoutTexts(doc, stale)).toEqual({
+      rakamlar01: { "items.1.label": "Happy customers" },
+    })
+  })
 })
