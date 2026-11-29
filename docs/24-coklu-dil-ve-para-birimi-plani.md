@@ -228,6 +228,12 @@ D1 ilk taslaktaki "yalnız gösterim" değildir: Türkçe vitrinde döviz göste
 - **PR dilimleri:** D2-1 elle fiyat + panel; D2-2 fiyat geçmişi para birimi başına; D2-3 UBL-TR döviz faturası; D2-4 ETGB adımı ve KDV istisnası; D2-5 ETGB limit uyarısı.
 - **Kabul:** ETGB numarası olmadan KDV'siz fatura kesilemez; fatura kuru siparişte saklanan kurdan; mali müşavir cevapları (docs/mali-musavir-sorulari.md §8) uygulanmış.
 - **SEO bozulmaz:** fiyat değişikliği yalnız `/en` pazarında; Merchant verisi ve sayfa aynı anda güncellenir.
+- **D2-1 uygulandı (2026-11-30, sahip kararıyla Oğuzhan; plan sahibi Deniz):**
+  - Saklama: `exchange-rates` modülünde `variant_manual_price` (varyant, para birimi, tutar tam sayı kuruş/cent, yazan). Fiyat koşusu bu satırı olan varyantta çevrim yerine elle fiyatı yazar (taban fiyat ve koşunun `exchange_run_id` kurallı fiyatı), TL fiyatı olmasa da; yani iş elle fiyatı hiç ezmez ve kilitli sepet de onu görür. Koşu sonrası TL zammı denetimi (`staleKeptPrices`) de hedef olarak elle fiyatı alır.
+  - Yazınca hemen uygulanır (yarını beklemez): taban fiyat ve canlı koşuların kurallı fiyatları elle fiyata çekilir; silinince her biri kendi koşusunun çevrimine döner, çevrim yoksa (koşu yok ya da TL fiyatı yok) taban fiyat kaldırılır. Fiyatlar yalnız id + tutarla güncellenir (`rules` verilmez; `keptPriceUpdates` notu). İş akışı `international-set-manual-price` (varyant başına kilit, geri alması var).
+  - API: `GET /admin/products/:id/foreign-prices` (para birimi, satış açık mı, son kur günü, varyant başına kur fiyatı ve elle fiyat), `POST`/`DELETE /admin/products/:id/foreign-prices/:variant_id` (tutar sıfırdan büyük tam sayı cent; para birimi ayardaki yurt dışı para birimi olmalı, `foreign_price.currency_mismatch`). Sahip ve yönetici yazar (operasyon/salt okunur yazamaz); denetim kaydı varyantın fiyatlarıyla önce/sonra. Ayar kartı gibi satış kapalıyken de yazılabilir (önceden hazırlık).
+  - Panel: Ürün › Fiyat sekmesinde "Yurt dışı fiyatı" kartı (yalnız yurt dışı satış açıkken ya da saklı elle fiyat varken): varyant başına "Kurla: $25,99" ve "Elle fiyat (USD)" alanı, "Kur fiyatına dön".
+  - Açık: Merchant İngilizce kaynağı bir sonraki eşitlemede güncellenir (anında tetik yok); toplu elle fiyat (tablo/CSV) yok.
 - **Sahibi:** Deniz. **Yurt dışı kargo** (yabancı adres, uluslararası firma, gümrük, varış ülkesi kısıtları) ayrı projedir.
 
 ## 4. Önerilen sıra ve iş bölümü
