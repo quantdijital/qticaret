@@ -1134,6 +1134,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "platform_settings.hours_invalid":
     "Çalışma saatleri geçerli değil: her aralık açılıştan sonra kapanmalı ve aynı gün içinde çakışmamalı.",
   "platform_settings.phone_invalid": "Geçerli bir Türkiye telefon numarası girin.",
+  "platform_settings.merchant_en_needs_foreign_sales":
+    "İngilizce Merchant Center kaynağı, yurt dışı satış açılmadan açılamaz: fiyatlar o pazarın para biriminde olmalı.",
   "platform_settings.robots_invalid":
     "robots.txt yalnızca User-agent, Allow, Disallow, Sitemap, Crawl-delay satırları ve yorum içerebilir.",
   "platform_settings.section_invalid": "Ayar bölümündeki değerler geçerli değil.",

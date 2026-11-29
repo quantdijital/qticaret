@@ -1125,6 +1125,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "platform_settings.hours_invalid":
     "The opening hours are not valid: each range must close after it opens and not overlap another on the same day.",
   "platform_settings.phone_invalid": "Enter a valid Turkish phone number.",
+  "platform_settings.merchant_en_needs_foreign_sales":
+    "The English Merchant Center source cannot be turned on before selling abroad: its prices must be in that market's currency.",
   "platform_settings.robots_invalid":
     "robots.txt may only hold User-agent, Allow, Disallow, Sitemap, Crawl-delay lines and comments.",
   "platform_settings.section_invalid": "The settings section's values are not valid.",
