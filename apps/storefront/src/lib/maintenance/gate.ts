@@ -1,4 +1,5 @@
 import type { NextRequest } from "next/server"
+import type { RouteLocale } from "@qticaret/ui/routes"
 import type { EdgeSite } from "../store-api/edge"
 import { checkBypass } from "../store-api/edge"
 import { maintenanceResponse, suspendedNotice } from "./page"
@@ -36,6 +37,8 @@ export async function maintenanceGate(
     csp: string
     production: boolean
     visitorIp: string | null
+    /** The address's language (docs/24 B-3): the page's words in it, the shop's own as written. */
+    locale?: RouteLocale | undefined
   }
 ): Promise<MaintenanceGate> {
   // The platform's suspension (adr/0061 Ek C15) before the shop's own maintenance: no
@@ -44,10 +47,11 @@ export async function maintenanceGate(
     return isOpenWhileSuspended(pathname, request.method)
       ? { blocked: null, bypassed: false }
       : {
-          blocked: maintenanceResponse(suspendedNotice(site.shopName), {
+          blocked: maintenanceResponse(suspendedNotice(site.shopName, context.locale), {
             nonce: context.nonce,
             csp: context.csp,
             head: request.method === "HEAD",
+            locale: context.locale,
           }),
         }
   }
@@ -66,7 +70,12 @@ export async function maintenanceGate(
   }
   const response = maintenanceResponse(
     { shopName: site.shopName, ...maintenance },
-    { nonce: context.nonce, csp: context.csp, head: request.method === "HEAD" }
+    {
+      nonce: context.nonce,
+      csp: context.csp,
+      head: request.method === "HEAD",
+      locale: context.locale,
+    }
   )
   // The backend gave no answer: the cookie may still be good, it stays
   if (token !== undefined && answer === "closed") {

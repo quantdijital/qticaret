@@ -46,6 +46,21 @@ describe("store section", () => {
 describe("seo section", () => {
   const { full, patch, defaults } = SECTIONS.seo
 
+  it("turns on no storefront language and chooses x-default itself by default (docs/24 B-5)", () => {
+    expect(defaults).toMatchObject({ storefront_locales: [], hreflang_x_default: null })
+    expect(full.safeParse({ ...defaults, storefront_locales: ["en"] }).success).toBe(true)
+    expect(full.safeParse({ ...defaults, hreflang_x_default: "tr" }).success).toBe(true)
+    for (const storefront_locales of [["tr"], ["xx"], ["en", "en"], ["EN"]]) {
+      expect(full.safeParse({ ...defaults, storefront_locales }).success).toBe(false)
+    }
+    expect(full.safeParse({ ...defaults, hreflang_x_default: "de" }).success).toBe(false)
+    // A shop saved before languages reads as Turkish only
+    expect(parseStored("seo", { canonical_host: "shop.example.com" })).toMatchObject({
+      storefront_locales: [],
+      hreflang_x_default: null,
+    })
+  })
+
   it("ships docs/13 defaults that pass its own checks", () => {
     expect(full.safeParse(defaults).success).toBe(true)
   })

@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { isSearchIndexingOn, parseEnv } from "../../../../lib/env"
 import { robotsTxt } from "../../../../lib/seo/robots"
+import { localeDisallowLines } from "../../../../lib/seo/robots-locales"
 import { PLATFORM_SETTINGS_MODULE } from "../../../../modules/platform-settings"
 import type { SeoSettings } from "../../../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../../../modules/platform-settings/service"
@@ -26,6 +27,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
       preset: seo.ai_crawler_preset,
       indexing: isSearchIndexingOn(parseEnv()),
       filterKeys: await listingFilterKeys(req.scope),
+      // docs/24 B-5: `/en/cart`… closed as `/sepet`… are, only while the language is on
+      localeLines: localeDisallowLines(seo.storefront_locales),
     })
   )
 }

@@ -1,4 +1,5 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 import type {
   PaymentLinkLineView,
   PaymentLinkOrderView,
@@ -6,7 +7,8 @@ import type {
   Translate,
 } from "@qticaret/ui"
 import type { StorePaymentLink, StorePaymentLinkLine } from "@qticaret/types"
-import { pathTo } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 /**
  * `/ode/<token>` (adr/0051): a payment link staff sent. Opening it changes
@@ -15,7 +17,7 @@ import { pathTo } from "@qticaret/ui/routes"
  * hidden field, nothing more: no tag hears it (`lib/analytics`), no log.
  */
 
-export const PAYMENT_LINK_ROOT = pathTo("pay")
+export const PAYMENT_LINK_ROOT = routeTo("pay", ROUTE_DEFAULT_LOCALE)
 
 // The backend's shape (`PAYMENT_LINK_TOKEN_SHAPE`): `pl_<22>.<end>.<mac>`; anything else is asked nothing
 const TOKEN = /^pl_[0-9A-Za-z_-]{22}\.[0-9a-z]{1,12}\.[\w-]{43}$/
@@ -43,32 +45,36 @@ export const paymentLinkOutcomeOf = (value: unknown): PaymentLinkOutcome | null 
   ) ?? null
 
 /** The link's page, with what the button came back with. */
-export const paymentLinkPath = (token: string, outcome?: PaymentLinkOutcome): string =>
-  `${PAYMENT_LINK_ROOT}/${token}${outcome ? `?durum=${PAYMENT_LINK_OUTCOMES[outcome]}` : ""}`
+export const paymentLinkPath = (
+  token: string,
+  outcome?: PaymentLinkOutcome,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string =>
+  `${routeTo("payLink", locale, { token })}${outcome ? `?durum=${PAYMENT_LINK_OUTCOMES[outcome]}` : ""}`
 
-const WHEN = new Intl.DateTimeFormat("tr-TR", {
+const WHEN: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/Istanbul",
-})
-
-/** Kuruş in words: "1.250,00 TL". */
-const lira = (kurus: number): string => formatLira(kurus / 100)
-
-const whenOf = (iso: string): string => {
-  const at = Date.parse(iso)
-  return Number.isFinite(at) ? WHEN.format(new Date(at)) : ""
 }
 
-const lineOf = (line: StorePaymentLinkLine): PaymentLinkLineView => ({
+/** Kuruş in words: "1.250,00 TL". */
+const lira = (kurus: number, locale: RouteLocale): string => formatMoney(kurus / 100, locale)
+
+const whenOf = (iso: string, locale: RouteLocale): string => {
+  const at = Date.parse(iso)
+  return Number.isFinite(at) ? dateFormat(locale, WHEN).format(new Date(at)) : ""
+}
+
+const lineOf = (line: StorePaymentLinkLine, locale: RouteLocale): PaymentLinkLineView => ({
   title: line.title,
   detail: line.variant_title,
   quantity: line.quantity,
-  unitPrice: lira(line.unit_price),
-  total: lira(line.total),
+  unitPrice: lira(line.unit_price, locale),
+  total: lira(line.total, locale),
   image: line.thumbnail
     ? {
         src: line.thumbnail,
@@ -87,15 +93,18 @@ const nameOf = (name: string | null): string | null => {
 }
 
 /** The link's order in words; the links are in lira (adr/0051: a TRY region only). */
-export const paymentLinkOrderOf = (link: StorePaymentLink): PaymentLinkOrderView => ({
+export const paymentLinkOrderOf = (
+  link: StorePaymentLink,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): PaymentLinkOrderView => ({
   number: link.number,
   firstName: nameOf(link.first_name),
-  lines: link.lines.map(lineOf),
-  items: lira(link.items_total),
-  discount: link.discount_total > 0 ? lira(link.discount_total) : null,
-  total: lira(link.total),
+  lines: link.lines.map((line) => lineOf(line, locale)),
+  items: lira(link.items_total, locale),
+  discount: link.discount_total > 0 ? lira(link.discount_total, locale) : null,
+  total: lira(link.total, locale),
   shippingPreset: link.shipping.preset,
-  expires: whenOf(link.expires_at),
+  expires: whenOf(link.expires_at, locale),
 })
 
 const NOTICES: Readonly<Record<PaymentLinkOutcome, string | null>> = {
@@ -125,7 +134,7 @@ export function paymentLinkView(
   const notice = moved ? NOTICES.prices_changed : input.outcome ? NOTICES[input.outcome] : null
   const closed = moved || input.outcome === "out_of_stock"
   return {
-    order: paymentLinkOrderOf(link),
+    order: paymentLinkOrderOf(link, localeOf(t)),
     notice: notice ? t(notice) : null,
     pay: closed
       ? null

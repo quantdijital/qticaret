@@ -1,4 +1,4 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type {
   CartLineView,
   CheckoutBlockedView,
@@ -17,6 +17,9 @@ import { lineBookingOf } from "./booking"
 import { lineNetOf, netTotalsOf } from "./cart-tax"
 import { lineImageOf, linePathOf } from "./line-paths"
 import { FREE_SHIPPING_CLASS } from "./own-shipping"
+import { localeOf } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 /** Kuruş, so float noise never says "0,00 TL more". */
 const kurus = (lira: number): number => Math.round(lira * 100)
@@ -44,7 +47,7 @@ export function freeShippingOf(
     return { message: t("cart.free_shipping_reached"), percent: 100, reached: true }
   }
   return {
-    message: t("cart.free_shipping_left", { amount: formatLira(left / 100) }),
+    message: t("cart.free_shipping_left", { amount: formatMoney(left / 100, localeOf(t)) }),
     percent: Math.floor((kurus(itemTotal) / kurus(threshold)) * 100),
     reached: false,
   }
@@ -143,7 +146,9 @@ export function withShippingNotes(
     if (surcharge?.lineId === view.id) {
       return {
         ...view,
-        shippingNote: t("cart.line_shipping_surcharge", { amount: formatLira(surcharge.amount) }),
+        shippingNote: t("cart.line_shipping_surcharge", {
+          amount: formatMoney(surcharge.amount, localeOf(t)),
+        }),
       }
     }
     return view
@@ -163,23 +168,24 @@ export function cartLinesOf(
   cart: Cart | null,
   paths: ReadonlyMap<string, string> = new Map(),
   pictures: ReadonlyMap<string, ImageView> = new Map(),
-  taxNote: string | null = null
+  taxNote: string | null = null,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): CartLineView[] {
   return (cart?.items ?? []).map((line) => {
     // A dated line's departure (adr/0076 §10); its hold is read on the cart page only
-    const booking = lineBookingOf(line.id, line.metadata, null)
+    const booking = lineBookingOf(line.id, line.metadata, null, locale)
     return {
-      ...lineAddonsOf(line.metadata),
+      ...lineAddonsOf(line.metadata, locale),
       id: line.id,
       title: line.title,
       detail: line.variant_title ?? line.subtitle,
       quantity: line.quantity,
-      total: formatLira(taxNote ? lineNetOf(line) : line.total),
+      total: formatMoney(taxNote ? lineNetOf(line) : line.total, locale),
       // Before the promotions' adjustments only: a price list's sale is already the unit price,
       // so the theme reads it as "Promosyon indirimi", never as a price before (adr/0076 Ek 2026-11-25)
       original:
         !taxNote && differs(line.original_total, line.total)
-          ? formatLira(line.original_total)
+          ? formatMoney(line.original_total, locale)
           : null,
       ...(taxNote ? { taxNote } : {}),
       image: lineImageOf(line.thumbnail, line.title, pictures),
@@ -216,12 +222,12 @@ export function miniCartOf(
   const ships = cartShips(cart.items)
   return {
     lines: withShippingNotes(
-      cartLinesOf(cart, paths, pictures, net ? t("cart.line_vat_excluded") : null),
+      cartLinesOf(cart, paths, pictures, net ? t("cart.line_vat_excluded") : null, localeOf(t)),
       cart,
       lineShipping,
       t
     ),
-    subtotal: formatLira(net ? net.net / 100 : cart.item_total),
+    subtotal: formatMoney(net ? net.net / 100 : cart.item_total, localeOf(t)),
     // Nothing to ship (adr/0076 §6): no free shipping meter, no word of shipping
     freeShipping: ships
       ? freeShippingOf(cart.item_total, threshold, t, allShipFree(cart.items, lineShipping.classes))

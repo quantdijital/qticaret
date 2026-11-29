@@ -2,12 +2,12 @@ import type { ImageView, Translate } from "@qticaret/ui"
 
 // What the account pages share: dates in Turkish, a status in words, a line's photo
 
-export const DATE = new Intl.DateTimeFormat("tr-TR", {
+export const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 /** An order line's photo as a picture, its title the words. */
 export const thumbnailOf = (src: string, alt: string): ImageView => ({

@@ -1,13 +1,16 @@
 import type { Metadata } from "next"
 import { awayIfSignedIn } from "@/lib/account/guard"
 import { safeNext } from "@/lib/account/errors"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { authActions } from "@/lib/theme-actions"
 import { authView } from "@/lib/views/account"
 import { theme } from "@/theme"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.login_title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.login_title"))
+}
 
 type Query = Record<string, string | string[] | undefined>
 
@@ -18,6 +21,7 @@ const NOTICES: Record<string, string> = {
 
 /** `/hesap/giris` (D8): sign in; `?sonra=` the page to come back to. */
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const t = await requestT()
   await awayIfSignedIn()
   const query = await searchParams
   const notice = Object.keys(NOTICES).find((key) => query[key] === "1")

@@ -3,9 +3,14 @@ import type { ListingAnswer } from "@/lib/store-api/listings"
 import { NO_DATED, datedWords } from "./dated-search"
 import { hrefOf, stateFromSearch, toggled } from "./listing"
 import type { ListingState } from "./listing"
-import { pathTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
 
-export const SEARCH_PATH = pathTo("search")
+/** The search page in a language (`/arama`, `/en/search`). */
+export const searchRoot = (locale: RouteLocale = ROUTE_DEFAULT_LOCALE): string =>
+  routeTo("search", locale)
+
+export const SEARCH_PATH = searchRoot()
 
 /** The longest search the listing route reads (backend `MAX_QUERY_LENGTH`). */
 const MAX_QUERY = 100
@@ -31,9 +36,14 @@ export function searchStateOf(search: URLSearchParams): ListingState & { q: stri
  * Where a search moves when the backend read its query in another form
  * (adr/0077 §2): the words first, then the canonical query as given.
  */
-export function canonicalSearchPath(q: string, canonical: string): string {
+export function canonicalSearchPath(
+  q: string,
+  canonical: string,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string {
+  const root = searchRoot(locale)
   const parts = [q ? new URLSearchParams({ q }).toString() : "", canonical].filter(Boolean)
-  return parts.length > 0 ? `${SEARCH_PATH}?${parts.join("&")}` : SEARCH_PATH
+  return parts.length > 0 ? `${root}?${parts.join("&")}` : root
 }
 
 /**
@@ -64,8 +74,8 @@ export function searchTitle(
 }
 
 /** A new search for these words, from its first page. */
-export const searchPath = (q: string): string =>
-  `${SEARCH_PATH}?${new URLSearchParams({ q }).toString()}`
+export const searchPath = (q: string, locale: RouteLocale = ROUTE_DEFAULT_LOCALE): string =>
+  `${searchRoot(locale)}?${new URLSearchParams({ q }).toString()}`
 
 /**
  * A search's help as links (adr/0046 ek 2026-11-03): each "did you mean"
@@ -77,14 +87,18 @@ export const searchPath = (q: string): string =>
 export function searchHelp(
   state: ListingState,
   search: ListingAnswer["search"],
-  categoryPaths: Record<string, string>
+  categoryPaths: Record<string, string>,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): SearchHelpView | null {
   if (!search) {
     return null
   }
   const chosen = state.filters.find(([key]) => key === BRAND)?.[1] ?? []
   const help: SearchHelpView = {
-    suggestions: search.suggestions.map((phrase) => ({ label: phrase, path: searchPath(phrase) })),
+    suggestions: search.suggestions.map((phrase) => ({
+      label: phrase,
+      path: searchPath(phrase, locale),
+    })),
     categories: search.related.categories.flatMap((category) => {
       const path = categoryPaths[category.id]
       return path ? [{ label: category.name, path }] : []
@@ -93,7 +107,7 @@ export function searchHelp(
       .filter((brand) => !chosen.includes(brand.handle))
       .map((brand) => ({
         label: brand.name,
-        path: hrefOf(SEARCH_PATH, toggled(state, BRAND, brand.handle)),
+        path: hrefOf(searchRoot(locale), toggled(state, BRAND, brand.handle)),
       })),
   }
   return help.suggestions.length + help.categories.length + help.brands.length > 0 ? help : null

@@ -29,6 +29,7 @@ import { quickViewWords } from "./frame/quick-view-words"
 import { ScrollCue } from "./frame/ScrollCue"
 import { WhatsApp } from "./frame/WhatsApp"
 import { WhatsAppClear } from "./frame/WhatsAppClear"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The frame every page shares (docs/tema/yon-2026-11-05.md § Frame): a
@@ -137,6 +138,7 @@ export function Layout({
           <BottomBar
             nav={shop.bottomNav}
             cartCount={shop.cartQuantity}
+            locale={localeOf(t)}
             words={{
               label: t("nav.bottom.label"),
               home: t("nav.bottom.home"),

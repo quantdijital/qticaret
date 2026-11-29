@@ -229,7 +229,8 @@ export function backendFile(pathname: string): string | null {
   if (pathname === "/robots.txt") {
     return "/store/seo/robots"
   }
-  if (/^\/sitemap(?:-[a-z]+-\d{1,4})?\.xml$/.test(pathname)) {
+  // Another language's files carry its code (`/sitemap-products-en-1.xml`, docs/24 K20)
+  if (/^\/sitemap(?:-[a-z]+(?:-[a-z]{2}){0,2}-\d{1,4})?\.xml$/.test(pathname)) {
     return `/store/seo/sitemaps${pathname}`
   }
   if (pathname === "/.well-known/security.txt") {

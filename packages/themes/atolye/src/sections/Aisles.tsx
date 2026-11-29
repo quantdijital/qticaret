@@ -4,6 +4,7 @@ import { CategoryTile } from "../parts/CategoryTile"
 import { Container } from "../parts/Container"
 import { aisleColumns } from "./aisle-grid"
 import { SectionHead } from "./SectionHead"
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The shop's categories as aisles, right under the first screen: every
@@ -63,7 +64,7 @@ export function Aisles({
                 sizes="(min-width: 1280px) 15vw, (min-width: 1024px) 19vw, (min-width: 640px) 30vw, 44vw"
                 note={
                   t && typeof category.count === "number"
-                    ? t("listing.count", { count: category.count.toLocaleString("tr-TR") })
+                    ? t("listing.count", { count: formatCount(category.count, localeOf(t)) })
                     : null
                 }
               />

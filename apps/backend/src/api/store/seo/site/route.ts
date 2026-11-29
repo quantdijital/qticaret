@@ -120,7 +120,7 @@ const identityOf = (identity: LegalIdentity) => ({
  * ids from the connected GA4 and Meta accounts, nothing else of them.
  * And whether the platform suspended the shop (adr/0061 Ek C15): the
  * storefront's 503 then, which no bypass link or open path of the shop's
- * opens.
+ * opens. And the storefront languages the shop turned on (docs/24 B-2).
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const [shop, identity, maintenance, tracking, mode] = await Promise.all([
@@ -170,5 +170,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     tracking,
     // adr/0061 Ek C15: only whether the platform suspended it; a restricted shop sells
     suspended: mode === "suspended",
+    // docs/24 B-2, B-5: the languages besides Turkish whose `/en/...` pages the storefront serves
+    storefront_locales: seo.storefront_locales,
   })
 }

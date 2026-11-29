@@ -1,0 +1,12 @@
+{
+  "_comment": "pnpm seo:smoke -- --base <url> --paths e2e/seo-smoke/en-paths.json, on a shop with English turned on (docs/24 B-2/B-3): the English system pages answer 200 with lang=\"en\", en_US and no Turkish shell text (the shell check, K22); a record has no English address before phase C. The Turkish rows stay as they were.",
+  "rows": [
+    { "path": "/" },
+    { "path": "/sepet" },
+    { "path": "/en" },
+    { "path": "/en/cart" },
+    { "path": "/en/shop" },
+    { "path": "/en/account/login" },
+    { "path": "/en/urun/seo-smoke-olmayan-urun", "status": 404 }
+  ]
+}

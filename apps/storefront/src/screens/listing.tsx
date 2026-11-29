@@ -8,7 +8,8 @@ import { listContext, listEvent, listItems } from "@/lib/analytics/payloads"
 import { TrackEvents } from "@/lib/analytics/TrackEvents"
 import { visitorAmounts } from "@/lib/analytics/tags"
 import { currentWholesale } from "@/lib/account/wholesale"
-import { t, withCountWord } from "@/lib/i18n"
+import { withCountWord } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { JsonLd } from "@/lib/seo/JsonLd"
 import {
   allCategories,
@@ -60,6 +61,7 @@ import type { ListingTextSource } from "@/lib/views/listing-text"
 import { cardOptions, currentTheme } from "@/lib/views/theme-settings"
 import { paragraphsOf } from "@/lib/views/text"
 import { theme } from "@/theme"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 type Entity = Extract<Resolution, { type: "entity" }>
 
@@ -90,6 +92,7 @@ async function productsByIds(ids: string[]): Promise<StoreProduct[]> {
  * (`first`), where its text is drawn (adr/0075 §5).
  */
 async function headingOf(page: Entity, first: boolean): Promise<Heading> {
+  const t = await requestT()
   switch (page.entity_type) {
     case "product_category": {
       const [categories, html] = await Promise.all([
@@ -160,7 +163,8 @@ async function headingOf(page: Entity, first: boolean): Promise<Heading> {
  * filters it offers. Every link is written in the backend's canonical
  * form. The price form's two fields come back as one `fiyat`, by a redirect.
  */
-export function ListingScreen({ page, url }: { page: Entity; url: URL }) {
+export async function ListingScreen({ page, url }: { page: Entity; url: URL }) {
+  const t = await requestT()
   const type = page.entity_type as ListingType
   // The backend read the dates (a dated shop's, checked) and left the grid or list as they came
   const asked = stateFromSearch(url.searchParams)
@@ -177,7 +181,7 @@ export function ListingScreen({ page, url }: { page: Entity; url: URL }) {
       state={state}
       url={url}
       heading={() => headingOf(page, state.page === 1)}
-      breadcrumbs={(title) => breadcrumbsOf(page.seo, t("home.label"), title)}
+      breadcrumbs={(title) => breadcrumbsOf(page.seo, t("home.label"), title, localeOf(t))}
       jsonLd={page.seo?.jsonLd ?? []}
       extra={type === "sale" ? { empty: t("sale.empty") } : {}}
     />
@@ -189,6 +193,7 @@ export function ListingScreen({ page, url }: { page: Entity; url: URL }) {
  * it, and the grid itself as the group's main section (Ek 2026-11-14 §7).
  */
 async function listingSections() {
+  const t = await requestT()
   const layout = await currentLayout()
   const { top, bottom } = byPlacement(layout.category)
   const [above, below] = await Promise.all([sectionViews(top, t), sectionViews(bottom, t)])
@@ -229,6 +234,7 @@ export async function ListingContent({
   /** Whether a search tells its words to analytics; off while the shop reads sentences (adr/0077 §7). */
   searchEvent?: boolean
 }) {
+  const t = await requestT()
   const asked = priceAsked(url.searchParams)
   if (asked !== undefined) {
     redirect(hrefOf(url.pathname, withPrice(state, asked)))

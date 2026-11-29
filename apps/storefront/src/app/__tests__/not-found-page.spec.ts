@@ -10,7 +10,7 @@ vi.mock("@/lib/views/category-tiles", () => ({
 }))
 
 const { theme } = await import("@/theme")
-const { default: Missing, metadata } = await import("../%5Fbulunamadi/page")
+const { default: Missing, generateMetadata } = await import("../%5Fbulunamadi/page")
 
 /**
  * `/_bulunamadi` (docs/21 2026-11-06, 4): the 404 an unknown address gets
@@ -43,7 +43,8 @@ describe("the not-found page", () => {
     }
   })
 
-  it("is never indexed and names itself, whatever the shop's title template", () => {
+  it("is never indexed and names itself, whatever the shop's title template", async () => {
+    const metadata = await generateMetadata()
     expect(metadata.robots).toBe("noindex,follow")
     expect(metadata.title).toEqual({ absolute: "Sayfa bulunamadı" })
   })

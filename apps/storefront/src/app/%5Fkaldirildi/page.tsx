@@ -1,15 +1,18 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { GONE_HEADER } from "@/lib/seo/gone"
 import { waysOn } from "@/lib/views/category-tiles"
 import { theme } from "@/theme"
 
 // As the proxy's own short page said it before (adr/0046 §4)
-export const metadata: Metadata = {
-  title: { absolute: t("gone.title") },
-  robots: "noindex",
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return {
+    title: { absolute: t("gone.title") },
+    robots: "noindex",
+  }
 }
 
 /**
@@ -20,6 +23,7 @@ export const metadata: Metadata = {
  * for by its own address, it is no page.
  */
 export default async function Gone() {
+  const t = await requestT()
   if ((await headers()).get(GONE_HEADER) !== "1") {
     notFound()
   }

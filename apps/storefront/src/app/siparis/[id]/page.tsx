@@ -5,7 +5,7 @@ import { TrackEvents } from "@/lib/analytics/TrackEvents"
 import { visitorAmounts } from "@/lib/analytics/tags"
 import { sessionToken } from "@/lib/account/session"
 import { paymentMethods } from "@/lib/checkout/options"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import {
   orderContractKinds,
   orderInvoice,
@@ -24,7 +24,10 @@ import { orderActions } from "@/lib/theme-actions"
 import { theme } from "@/theme"
 
 // An order is the shopper's own: never indexed, never followed
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("order.page_title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("order.page_title"))
+}
 
 /**
  * `/siparis/:id?token=` (D7, adr/0037 §2): an order opened with its key,
@@ -38,6 +41,7 @@ export default async function OrderPage({
   params: Promise<{ id: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await requestT()
   const [{ id }, query] = await Promise.all([params, searchParams])
   // Without a key, the signed-in customer's own order (D8)
   const token = typeof query["token"] === "string" ? query["token"] : null

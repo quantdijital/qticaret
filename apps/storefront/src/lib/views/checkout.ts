@@ -1,5 +1,5 @@
 import "server-only"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type {
   AccountPageView,
   AddressSummaryView,
@@ -31,7 +31,7 @@ import {
   shippingOptions,
 } from "@/lib/checkout/options"
 import type { PaymentMethods } from "@/lib/checkout/options"
-import { STEP_PATHS, stepsOf } from "./checkout-steps"
+import { stepPaths, stepsOf } from "./checkout-steps"
 import { summaryOf, withBookingSummary } from "./checkout-summary"
 import { cartBooking } from "@/lib/booking/store"
 import { asksTravelers } from "@/lib/booking/travelers"
@@ -41,14 +41,15 @@ import { hasBookingLines } from "./booking"
 import { displayPhone } from "./frame"
 import { travelersView } from "./travelers"
 import { linePicturesOf, productPathsOf } from "./line-paths"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 export { summaryOf } from "./checkout-summary"
 
 /** The text version of the marketing consent the checkout offers (F10). */
 export const MARKETING_TEXT_VERSION = "checkout-1"
 
-export { STEP_PATHS, stepOf, stepsOf } from "./checkout-steps"
+export { STEP_PATHS, stepOf, stepPaths, stepsOf } from "./checkout-steps"
 
 export function addressSummaryOf(
   email: string | null,
@@ -109,7 +110,7 @@ export function methodViews(
       kind: "cash_on_delivery",
       label: t("checkout.pay_cod"),
       detail: t("checkout.pay_cod_detail", {
-        fee: formatLira(methods.cash_on_delivery.fee),
+        fee: formatMoney(methods.cash_on_delivery.fee, localeOf(t)),
       }),
     })
   }
@@ -168,11 +169,14 @@ export function invoiceNoteOf(
       text: t("checkout.invoice_guest"),
       link: {
         label: t("checkout.invoice_sign_in"),
-        path: `${pathTo("accountLogin")}?sonra=${encodeURIComponent(pathTo("checkout"))}`,
+        path: `${routeTo("accountLogin", localeOf(t))}?sonra=${encodeURIComponent(routeTo("checkout", localeOf(t)))}`,
       },
     }
   }
-  const change = { label: t("checkout.invoice_change"), path: `${pathTo("accountProfile")}#fatura` }
+  const change = {
+    label: t("checkout.invoice_change"),
+    path: `${routeTo("accountProfile", localeOf(t))}#fatura`,
+  }
   if (!billing) {
     return {
       text: t("checkout.invoice_default"),
@@ -263,14 +267,14 @@ export async function checkoutView(
           price === null
             ? t("checkout.price_unknown")
             : price > 0
-              ? formatLira(price)
+              ? formatMoney(price, localeOf(t))
               : t("checkout.free"),
         detail: option.type?.description ?? null,
       }
     }),
     shippingSelected: chosen?.shipping_option_id ?? null,
     shippingSummary: chosen
-      ? `${chosen.name} · ${chosen.total > 0 ? formatLira(chosen.total) : t("checkout.free")}`
+      ? `${chosen.name} · ${chosen.total > 0 ? formatMoney(chosen.total, localeOf(t)) : t("checkout.free")}`
       : null,
     ...payment,
     marketingVersion: MARKETING_TEXT_VERSION,
@@ -284,7 +288,7 @@ export async function checkoutView(
     // A payment link's cart keeps the code it was made with (adr/0051): no field
     promotions: isPaymentLinkCart(cart.metadata) ? null : codesOf(cart),
     error,
-    editPaths: STEP_PATHS,
+    editPaths: stepPaths(localeOf(t)),
     invoice: invoiceNoteOf(t, customer !== null, billing),
   }
 }

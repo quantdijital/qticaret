@@ -1,7 +1,7 @@
 import "server-only"
 import type { StoreContentSummary, StoreContentTerm } from "@qticaret/types"
 import type { PostCardView, ProductCardView } from "@qticaret/ui"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { blogPosts } from "@/lib/store-api/blog"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { cardProductIds } from "@/lib/views/content-extras"
@@ -23,6 +23,7 @@ export async function relatedPosts(entry: {
   id: string
   category?: StoreContentTerm | null
 }): Promise<PostCardView[]> {
+  const t = await requestT()
   try {
     const [filed, newest] = await Promise.all([
       entry.category

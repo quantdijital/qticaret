@@ -1,7 +1,7 @@
 import type { QuickViewView } from "@qticaret/ui"
 import type { StoreProduct } from "@qticaret/types"
 import { productAddonsOrNone } from "@/lib/cart/addons"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { isNotFound, isStoreApiError } from "@/lib/store-api/errors"
 import { cardFacts } from "@/lib/store-api/extras"
 import { productTexts } from "@/lib/store-api/product-description"
@@ -38,6 +38,7 @@ async function asksMoreThanDialog(product: StoreProduct): Promise<boolean> {
 
 /** The product as the dialog shows it; null when it has no live page (not sold here). */
 async function quickViewFor(id: string): Promise<QuickViewView | null> {
+  const t = await requestT()
   // The product first: an id nobody sells is one call and a 404, and never asks for a path
   // (the shared path cache would keep an empty entry for every id guessed)
   const product = await productById(id)

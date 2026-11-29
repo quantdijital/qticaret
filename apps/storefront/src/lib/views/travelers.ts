@@ -8,6 +8,7 @@ import { countryOptions } from "../booking/countries"
 import type { StoreCartTravelers, StoreTraveler } from "../booking/travelers"
 import type { CheckoutCartLine } from "../checkout/cart"
 import { bookingMarkOf, departureLabel } from "./booking"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** A stored traveler as the form shows it: the number only masked, its field left empty. */
 const entryOf = (traveler: StoreTraveler): TravelerEntryView => ({
@@ -42,7 +43,7 @@ export function travelersView(
   const groups: TravelerGroupView[] = data.needs.map((need) => ({
     slotId: need.slot_id,
     title: titleOf(items, need.slot_id),
-    when: need.starts_at ? departureLabel(need.starts_at) : "",
+    when: need.starts_at ? departureLabel(need.starts_at, undefined, localeOf(t)) : "",
     level: need.level,
     count: need.count,
     people: data.travelers
