@@ -14,6 +14,7 @@ const seoOf = (title: string, canonical: string | null = `${HOST}${ARCHIVE}`): S
     robots: "index,follow",
     openGraph: { title, description: "Bakım yazıları.", url: canonical, siteName: "My L'arte" },
     twitter: { title, description: "Bakım yazıları." },
+    hreflang: [],
   }) as unknown as SeoPayload
 
 // docs/13 §3: a list's later page says which page it is, the shop's name last
