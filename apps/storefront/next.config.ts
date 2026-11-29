@@ -75,8 +75,18 @@ const NOT_PREVIEW = SYSTEM_PATHS.map(({ preview }) => `${preview.slice(1)}/`).jo
 /** A served image file's own CSP (an SVG opened as a document): nothing but its inline styles. */
 const IMAGE_FILE_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 
-const OWN_DIST_DIR = process.env["STOREFRONT_DIST_DIR"]?.trim()
-const OWN_TSCONFIG = process.env["STOREFRONT_TSCONFIG"]?.trim()
+// Development only, and a plain folder of this app's: a production build never moves its output
+const ownPath = (name: string): string | undefined => {
+  const value = process.env[name]?.trim()
+  return process.env.NODE_ENV !== "production" &&
+    value &&
+    !value.startsWith("/") &&
+    !value.split("/").includes("..")
+    ? value
+    : undefined
+}
+const OWN_DIST_DIR = ownPath("STOREFRONT_DIST_DIR")
+const OWN_TSCONFIG = ownPath("STOREFRONT_TSCONFIG")
 
 const config: NextConfig = {
   ...(OWN_DIST_DIR ? { distDir: OWN_DIST_DIR } : {}),

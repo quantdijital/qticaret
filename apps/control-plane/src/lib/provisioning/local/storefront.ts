@@ -1,6 +1,7 @@
-import { mkdir, writeFile } from "node:fs/promises"
+import { mkdir } from "node:fs/promises"
 import { join, relative } from "node:path"
 import type { ShopLayout } from "./layout"
+import { writePrivateFile } from "./private-files"
 import type { ShopProcess } from "./process"
 
 /**
@@ -106,5 +107,6 @@ export function storefrontTsconfigText(layout: ShopLayout): string {
 /** The shop's storefront folder and its tsconfig, written before each start. */
 export async function prepareStorefront(layout: ShopLayout): Promise<void> {
   await mkdir(layout.storefrontShopDir, { recursive: true, mode: 0o700 })
-  await writeFile(layout.storefrontTsconfig, storefrontTsconfigText(layout), { mode: 0o600 })
+  // Written whole through a temporary file: a link put in its place is replaced, never followed
+  await writePrivateFile(layout.storefrontTsconfig, storefrontTsconfigText(layout))
 }
