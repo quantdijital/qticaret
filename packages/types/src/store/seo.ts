@@ -120,6 +120,18 @@ export interface SiteSeo {
    * payment state is nobody's business here. Absent: open.
    */
   suspended?: boolean
+  /**
+   * The storefront languages the shop turned on besides the default
+   * (docs/24 B-2, B-6: `["en"]` serves `/en/...`); a reader checks each
+   * against its route map. Absent (an older backend) or empty: none.
+   */
+  storefront_locales?: string[]
+  /**
+   * docs/24 §5 row 1 "Dil öneri bandı": the storefront may offer a visitor
+   * the page in their browser's language (a closable band, never a
+   * redirect). Absent (an older backend): on, as the setting's default.
+   */
+  language_banner?: boolean
 }
 
 /** The public ids of the shop's measurement tags; the storefront loads each only with the visitor's consent. */

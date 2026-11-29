@@ -74,4 +74,6 @@ export interface FooterBarFields {
   back_to_top_side: FooterBarStep<"back_to_top_side">
   back_to_top_shape: FooterBarStep<"back_to_top_shape">
   back_to_top_mobile: boolean
+  /** The footer's language switcher (docs/24 B-6); absent: shown where the shop serves more languages. */
+  language_switcher?: boolean
 }

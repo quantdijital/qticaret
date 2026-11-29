@@ -3,6 +3,7 @@ import type { LinkView, ShopView, Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
 import { ROUTE_LOCALES, routeTo } from "@qticaret/ui/routes"
 import { CookiePreferencesLink } from "./CookiePreferencesLink"
+import { LanguageSwitch } from "./LanguageSwitch"
 
 const PHONE_LINK = "flex min-h-11 items-center text-sm text-text-2 no-underline hover:text-text"
 const WIDE_LINK =
@@ -112,6 +113,12 @@ export function SmallPrint({ shop, t }: { shop: ShopView; t: Translate }) {
             ))}
           </ul>
         </div>
+        <LanguageSwitch
+          place="footer"
+          show={shop.footerBar?.languageSwitch !== false}
+          label={t("language.switcher")}
+          className="shrink-0"
+        />
         {floating?.mobile !== true && (
           <a
             href="#top"

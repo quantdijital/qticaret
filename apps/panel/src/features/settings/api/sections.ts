@@ -245,6 +245,15 @@ export interface SeoSettings {
   default_og_image: string | null
   /** The storefront home page's title and description (F18); null: the shop's name, none. */
   home: { title: string | null; description: string | null }
+  /**
+   * The storefront languages turned on besides Turkish (docs/24 B-6,
+   * "Vitrin dilleri"): each serves its `/en/...` pages. None by default.
+   */
+  storefront_locales: string[]
+  /** hreflang's x-default target (docs/24 K17): a language, or null for automatic. */
+  hreflang_x_default: string | null
+  /** The storefront's closable band offering the visitor's language (docs/24 §5 row 1); on by default. */
+  language_banner: boolean
 }
 
 const sectionUrl = (section: string) => `/admin/platform-settings/${section}`

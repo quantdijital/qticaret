@@ -1,6 +1,7 @@
 import { ArrowUp } from "lucide-react"
 import type { ReactNode } from "react"
 import type { ShopView, Translate } from "@qticaret/ui"
+import { LanguageSwitch } from "./LanguageSwitch"
 import { cn } from "@qticaret/ui/lib/utils"
 import { Container } from "../parts/Container"
 import { MarkList } from "./FooterParts"
@@ -64,6 +65,12 @@ export function BottomLine({
             <MarkList marks={carriers} label={t("footer.carrier_marks")} />
           </div>
         )}
+        <LanguageSwitch
+          place="footer"
+          show={shop.footerBar?.languageSwitch !== false}
+          label={t("language.switcher")}
+          className="shrink-0"
+        />
         {floating?.mobile !== true && (
           <div className="gf-foot-tools">
             <a href="#top" className={cn(TOOL, "-mr-3 px-3", floating && "lg:hidden")}>
