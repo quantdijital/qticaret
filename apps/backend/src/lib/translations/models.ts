@@ -22,6 +22,23 @@ export const TRANSLATION_MODELS = {
     fields: ["seo_title", "seo_description", "focus_keyword", "og_image_alt"],
     required: [],
   },
+  /**
+   * A menu's title (adr/0089 Ek C5, menus): a footer column's heading, so
+   * needed there; the header's and top row's titles do not show.
+   */
+  storefront_menu: {
+    fields: ["title"],
+    required: ["title"],
+  },
+  /**
+   * A menu link's label and, for an address link, its address. The label is
+   * needed on every link but a storefront page left to its own name: a
+   * record's name is the default language's (`lib/storefront/menu-texts.ts`).
+   */
+  storefront_menu_item: {
+    fields: ["label", "url"],
+    required: ["label", "url"],
+  },
 } as const satisfies Record<string, TranslationModelSpec>
 
 export type TranslationModel = keyof typeof TRANSLATION_MODELS

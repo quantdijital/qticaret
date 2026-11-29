@@ -212,7 +212,9 @@ export async function createSaved(
   service: StorefrontLayoutModuleService,
   look: DesignLook,
   name: string,
-  actor: string | null
+  actor: string | null,
+  /** The other languages' texts kept with it (adr/0089 Ek C5). */
+  texts: Record<string, unknown> | null = null
 ): Promise<DesignRef> {
   const trimmed = name.trim()
   const key = await assertNameFree(service, trimmed, null)
@@ -224,6 +226,7 @@ export async function createSaved(
       document: look.document,
       digest: look.digest,
       summary: look.summary as unknown as Record<string, unknown>,
+      texts,
       created_by: actor,
     })
     .catch(nameTaken)

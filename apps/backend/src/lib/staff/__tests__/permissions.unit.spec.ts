@@ -922,6 +922,8 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/vat-rates/default": false,
   "POST /admin/storefront-menus": false,
   "POST /admin/storefront-menus/:id": false,
+  // adr/0089 Ek C5: a menu's words in another language, as the menu's save
+  "POST /admin/storefront-menus/:id/texts": false,
   "DELETE /admin/storefront-menus/:id": false,
   // adr/0076: dated products' settings and departures are the product editors'
   "POST /admin/products/:id/bookable": false,
