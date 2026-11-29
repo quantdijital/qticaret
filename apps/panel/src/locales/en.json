@@ -778,7 +778,8 @@
         "siteSearch": "Site search",
         "addresses": "Addresses",
         "pages": "Titles and image",
-        "search": "Search engines"
+        "search": "Search engines",
+        "translations": "Translations"
       },
       "summary": {
         "critical_one": "{{products}} product misses something critical",
@@ -15595,6 +15596,79 @@
         "ended_by_owner": "Ended by you: {{time}}",
         "disabled": "Ended when access was turned off: {{time}}"
       }
+    }
+  },
+  "translations": {
+    "languageNames": {
+      "en": "English"
+    },
+    "tabs": {
+      "label": "Editing language",
+      "tr": "Türkçe",
+      "en": "English"
+    },
+    "badge": {
+      "complete": "{{language}}: complete",
+      "partial": "{{language}}: {{translated}}/{{required}} fields",
+      "missing": "Missing: {{fields}}"
+    },
+    "scope": {
+      "label": "Turkish record (read only)",
+      "hint": "Prices, stock, pictures and links are the same in every language; switch to the Turkish tab to change them."
+    },
+    "form": {
+      "title": "{{language}} texts",
+      "hint": "Only the fields that change by language; each shows its Turkish beneath. An optional field left empty is not shown on the {{language}} page, and the Turkish is never put in.",
+      "turkish": "Turkish:",
+      "turkishEmpty": "(empty)",
+      "approved": "Approved (ready to publish)",
+      "approvedHint": "On (default): saved as ready to publish. Off: kept as a draft, not shown on the storefront.",
+      "suggestSlug": "Suggest from title",
+      "slugUrl": "Address: {{url}}",
+      "slugNone": "No address in this language; a page without one is not published in it.",
+      "seo": "Search appearance (SEO, optional)",
+      "saved": "Translation saved."
+    },
+    "fields": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "name": "Name",
+      "description": "Description",
+      "description_doc": "Description",
+      "summary_doc": "Short description",
+      "badge": "Card badge",
+      "body": "Text",
+      "excerpt": "Summary",
+      "image_alt": "Cover image alt text",
+      "slug": "Address (slug)",
+      "seo_title": "SEO title",
+      "seo_description": "SEO description (meta description)",
+      "focus_keyword": "Focus keyword",
+      "og_image_alt": "Share image alt text (og:image:alt)"
+    },
+    "missing": {
+      "title": "Missing translations",
+      "hint": "Records that cannot be published in a storefront language yet: a required field or the address is missing, or it is a draft. A complete record joins that language's storefront, sitemap and hreflang.",
+      "language": "Language",
+      "allTypes": "All",
+      "types": {
+        "product": "Products",
+        "category": "Categories",
+        "collection": "Collections",
+        "brand": "Brands",
+        "post": "Blog posts",
+        "page": "Pages",
+        "landing": "Filter pages"
+      },
+      "typeCount": "{{incomplete}} missing · {{complete}}/{{total}} complete",
+      "record": "Record",
+      "type": "Type",
+      "progress": "Fields",
+      "missingFields": "Missing",
+      "draft": "draft",
+      "empty": "No missing translations.",
+      "noLanguage": "No storefront language besides Turkish is on. To turn one on: Settings › SEO › Addresses › Storefront languages.",
+      "open": "Translate"
     }
   }
 }

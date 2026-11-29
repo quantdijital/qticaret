@@ -18,6 +18,8 @@ import {
   SeoSearchPart,
 } from "@/features/settings/components/seo-settings-cards"
 import { SettingsTabs } from "@/features/settings/components/settings-tabs"
+import { MissingTranslations } from "@/features/translations/components/missing-translations"
+import { useExtraLocales } from "@/features/translations/locales"
 
 /**
  * Settings > SEO, the shop's one SEO home (the owner, 2026-11-23: "SEO
@@ -32,12 +34,14 @@ export function SeoPage() {
   const can = useCapabilities()
   const navigate = useNavigate()
   const counts = useSeoPartCounts()
+  const translating = useExtraLocales().length > 0
   const content: Record<SeoPart, ReactNode> = {
     overview: <SeoOverview />,
     advisor: <AdvisorSummaryCard />,
     audit: <AuditCard />,
     redirects: <RedirectsTab />,
     "site-search": <SiteSearchTab />,
+    translations: <MissingTranslations />,
     addresses: <SeoAddressesPart />,
     pages: <SeoPagesPart />,
     search: <SeoSearchPart />,
@@ -60,12 +64,14 @@ export function SeoPage() {
             resetScroll: false,
           })
         }}
-        tabs={visibleSeoParts(can).map((item) => ({
-          key: item.part,
-          label: t(`settings.seo.tabs.${item.label}`),
-          count: counts[item.part],
-          content: content[item.part],
-        }))}
+        tabs={visibleSeoParts(can)
+          .filter((item) => item.part !== "translations" || translating)
+          .map((item) => ({
+            key: item.part,
+            label: t(`settings.seo.tabs.${item.label}`),
+            count: counts[item.part],
+            content: content[item.part],
+          }))}
       />
     </div>
   )

@@ -13,6 +13,11 @@ const admin = vi.hoisted(() => ({
 const navigate = vi.hoisted(() => vi.fn())
 const params = vi.hoisted(() => ({ id: "sef" }))
 
+// Turkish only: no language tab (docs/24 C6, its own spec in features/translations)
+vi.mock("@/features/translations/locales", () => ({
+  useExtraLocales: () => [],
+  usePageLanguage: () => ({ locales: [], locale: null, setLocale: () => undefined }),
+}))
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock }, admin } }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock("@tanstack/react-router", () => ({

@@ -778,7 +778,8 @@
         "siteSearch": "Site araması",
         "addresses": "Adresler",
         "pages": "Başlıklar ve görsel",
-        "search": "Arama motorları"
+        "search": "Arama motorları",
+        "translations": "Çeviriler"
       },
       "summary": {
         "critical_one": "{{products}} üründe kritik eksik",
@@ -15595,6 +15596,79 @@
         "ended_by_owner": "Siz sonlandırdınız: {{time}}",
         "disabled": "Erişim kapatılınca bitti: {{time}}"
       }
+    }
+  },
+  "translations": {
+    "languageNames": {
+      "en": "İngilizce"
+    },
+    "tabs": {
+      "label": "Düzenleme dili",
+      "tr": "Türkçe",
+      "en": "English"
+    },
+    "badge": {
+      "complete": "{{language}}: tamam",
+      "partial": "{{language}}: {{translated}}/{{required}} alan",
+      "missing": "Eksik: {{fields}}"
+    },
+    "scope": {
+      "label": "Türkçe kayıt (salt okunur)",
+      "hint": "Fiyat, stok, görseller ve bağlantılar her dilde aynıdır; değiştirmek için Türkçe sekmesine geçin."
+    },
+    "form": {
+      "title": "{{language}} metinler",
+      "hint": "Yalnız dile göre değişen alanlar; her alanın altında Türkçesi durur. Boş kalan isteğe bağlı alan {{language}} sayfada gösterilmez, Türkçesi konmaz.",
+      "turkish": "Türkçe:",
+      "turkishEmpty": "(boş)",
+      "approved": "Onaylı (yayına hazır)",
+      "approvedHint": "Açık (varsayılan): kaydedince yayına hazır sayılır. Kapalı: taslak kalır, vitrinde görünmez.",
+      "suggestSlug": "Başlıktan öner",
+      "slugUrl": "Adres: {{url}}",
+      "slugNone": "Bu dilde adres yok; adresi olmayan sayfa bu dilde yayımlanmaz.",
+      "seo": "Arama görünümü (SEO, isteğe bağlı)",
+      "saved": "Çeviri kaydedildi."
+    },
+    "fields": {
+      "title": "Başlık",
+      "subtitle": "Alt başlık",
+      "name": "Ad",
+      "description": "Açıklama",
+      "description_doc": "Açıklama",
+      "summary_doc": "Kısa açıklama",
+      "badge": "Kart rozeti",
+      "body": "Metin",
+      "excerpt": "Özet",
+      "image_alt": "Kapak görseli alt metni (alt)",
+      "slug": "Adres (slug)",
+      "seo_title": "SEO başlığı (title)",
+      "seo_description": "SEO açıklaması (meta description)",
+      "focus_keyword": "Odak anahtar kelime",
+      "og_image_alt": "Paylaşım görseli alt metni (og:image:alt)"
+    },
+    "missing": {
+      "title": "Eksik çeviriler",
+      "hint": "Vitrin dilinde henüz yayımlanamayan kayıtlar: zorunlu alanı ya da adresi eksik, ya da taslakta. Tamamlanan kayıt o dilin vitrinine, site haritasına ve hreflang'e girer.",
+      "language": "Dil",
+      "allTypes": "Tümü",
+      "types": {
+        "product": "Ürünler",
+        "category": "Kategoriler",
+        "collection": "Koleksiyonlar",
+        "brand": "Markalar",
+        "post": "Blog yazıları",
+        "page": "Sayfalar",
+        "landing": "Filtre sayfaları"
+      },
+      "typeCount": "{{incomplete}} eksik · {{complete}}/{{total}} tamam",
+      "record": "Kayıt",
+      "type": "Tür",
+      "progress": "Alanlar",
+      "missingFields": "Eksik",
+      "draft": "taslak",
+      "empty": "Eksik çeviri yok.",
+      "noLanguage": "Vitrinde Türkçeden başka dil açık değil. Dil açmak için: Ayarlar › SEO › Adresler › Vitrin dilleri.",
+      "open": "Çevir"
     }
   }
 }

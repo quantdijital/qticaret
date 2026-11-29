@@ -25,6 +25,9 @@ import { COLLECTION_PATH_PREFIX } from "@/features/collections/paths"
 import { AdvisorCard } from "@/features/seo/advisor/advisor-card"
 import { SeoCard } from "@/features/seo/components/seo-card"
 import { DESCRIPTION_EXCERPT, excerpt } from "@/features/seo/seo-text"
+import { LanguageScope } from "@/features/translations/components/language-bar"
+import { TranslationSection } from "@/features/translations/components/translation-section"
+import { usePageLanguage } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 
@@ -42,6 +45,7 @@ export function CollectionPage() {
   const collection = useQuery(collectionQuery(id))
   const remove = useDeleteCollection()
   const [deleting, setDeleting] = useState(false)
+  const language = usePageLanguage()
 
   if (collection.isError) {
     return (
@@ -87,43 +91,51 @@ export function CollectionPage() {
           </DropdownMenu>
         }
       />
-      <PageGrid>
-        <PageColumn span={8}>
-          <div id="collection-general" className="scroll-mt-20">
-            <CollectionGeneralCard collection={data} />
-          </div>
-          <div id="collection-description" className="scroll-mt-20">
-            <CollectionDescriptionCard key={data.id} collection={data} />
-          </div>
-          <CollectionProductsCard collection={data} />
-          <div id="collection-seo" className="scroll-mt-20">
-            <SeoCard
-              type="collection"
+      <TranslationSection
+        type="collection"
+        id={data.id}
+        reference={{ title: data.title }}
+        language={language}
+      />
+      <LanguageScope locked={language.locale !== null}>
+        <PageGrid>
+          <PageColumn span={8}>
+            <div id="collection-general" className="scroll-mt-20">
+              <CollectionGeneralCard collection={data} />
+            </div>
+            <div id="collection-description" className="scroll-mt-20">
+              <CollectionDescriptionCard key={data.id} collection={data} />
+            </div>
+            <CollectionProductsCard collection={data} />
+            <div id="collection-seo" className="scroll-mt-20">
+              <SeoCard
+                type="collection"
+                id={data.id}
+                context={{
+                  path: `${COLLECTION_PATH_PREFIX}${data.handle}`,
+                  tokens: { kategori: data.title },
+                  fallbackDescription: excerpt(data.description, DESCRIPTION_EXCERPT),
+                }}
+              />
+            </div>
+          </PageColumn>
+          <PageColumn span={4} sticky>
+            <AdvisorCard
+              kind="collection"
               id={data.id}
-              context={{
-                path: `${COLLECTION_PATH_PREFIX}${data.handle}`,
-                tokens: { kategori: data.title },
-                fallbackDescription: excerpt(data.description, DESCRIPTION_EXCERPT),
+              version={data.updated_at}
+              targets={{
+                edit_title: "collection-seo",
+                edit_description: "collection-seo",
+                edit_robots: "collection-seo",
+                edit_body: "collection-description",
+                edit_handle: "collection-general",
               }}
             />
-          </div>
-        </PageColumn>
-        <PageColumn span={4} sticky>
-          <AdvisorCard
-            kind="collection"
-            id={data.id}
-            version={data.updated_at}
-            targets={{
-              edit_title: "collection-seo",
-              edit_description: "collection-seo",
-              edit_robots: "collection-seo",
-              edit_body: "collection-description",
-              edit_handle: "collection-general",
-            }}
-          />
-          <CollectionImageCard collection={data} />
-        </PageColumn>
-      </PageGrid>
+            <CollectionImageCard collection={data} />
+          </PageColumn>
+        </PageGrid>
+      </LanguageScope>
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}

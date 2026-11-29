@@ -17,6 +17,9 @@ import { findingsNote, useSectionFindings } from "@/features/content/section-fin
 import { AdvisorCard } from "@/features/seo/advisor/advisor-card"
 import { SeoCard } from "@/features/seo/components/seo-card"
 import { DESCRIPTION_EXCERPT, excerpt } from "@/features/seo/seo-text"
+import { LanguageScope } from "@/features/translations/components/language-bar"
+import { TranslationSection } from "@/features/translations/components/translation-section"
+import { usePageLanguage } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 
 const route = getRouteApi("/_auth/content/landings/$id")
@@ -90,6 +93,7 @@ export function LandingEntryPage() {
   const { t } = useTranslation()
   const { id } = route.useParams()
   const landing = useQuery(landingQuery(id))
+  const language = usePageLanguage()
   if (landing.isError) {
     return <ErrorState text={errorText(t, landing.error)} onRetry={() => void landing.refetch()} />
   }
@@ -106,23 +110,31 @@ export function LandingEntryPage() {
         badge={<ContentStatusBadge status={data.status} />}
         action={<LandingActions landing={data} />}
       />
-      <EditorLayout
-        main={<LandingMain data={data} />}
-        side={
-          <>
-            <div id="landing-standing" className="scroll-mt-20">
-              <LandingStandingCard landing={data} />
-            </div>
-            <AdvisorCard
-              kind="landing"
-              id={data.id}
-              version={data.updated_at}
-              targets={TARGETS}
-              onTarget={revealSection}
-            />
-          </>
-        }
+      <TranslationSection
+        type="landing"
+        id={data.id}
+        reference={{ title: data.title, body: data.body }}
+        language={language}
       />
+      <LanguageScope locked={language.locale !== null}>
+        <EditorLayout
+          main={<LandingMain data={data} />}
+          side={
+            <>
+              <div id="landing-standing" className="scroll-mt-20">
+                <LandingStandingCard landing={data} />
+              </div>
+              <AdvisorCard
+                kind="landing"
+                id={data.id}
+                version={data.updated_at}
+                targets={TARGETS}
+                onTarget={revealSection}
+              />
+            </>
+          }
+        />
+      </LanguageScope>
     </div>
   )
 }
