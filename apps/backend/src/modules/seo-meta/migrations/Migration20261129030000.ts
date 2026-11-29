@@ -4,12 +4,19 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations"
  * SEO fields per language (adr/0089): every existing row becomes the
  * default language's source row ('tr', approved, no source); another
  * language's texts are sibling rows hanging off it. Duplicate checks are
- * per language, so the hash indexes take the language.
+ * per language, so the hash indexes take the language. Every statement
+ * may run again (columns, constraint and indexes guarded).
+ *
+ * `down` DELETES every language row permanently (they have no meaning
+ * without the columns): back the table up before a rollback.
  */
 export class Migration20261129030000 extends Migration {
   override async up(): Promise<void> {
     this.addSql(
       `alter table if exists "seo_meta" add column if not exists "locale" text not null default 'tr', add column if not exists "translation_status" text check ("translation_status" in ('draft', 'pending_review', 'approved')) not null default 'approved', add column if not exists "source_id" text null;`
+    )
+    this.addSql(
+      `alter table if exists "seo_meta" drop constraint if exists "seo_meta_source_id_foreign";`
     )
     this.addSql(
       `alter table if exists "seo_meta" add constraint "seo_meta_source_id_foreign" foreign key ("source_id") references "seo_meta" ("id") on update cascade on delete cascade;`
@@ -31,8 +38,10 @@ export class Migration20261129030000 extends Migration {
   }
 
   override async down(): Promise<void> {
-    // Language rows have no link and no meaning without the column: they go
-    this.addSql(`delete from "seo_meta" where "source_id" is not null;`)
+    // Permanent: language rows go (see above); guarded for a table without the column
+    this.addSql(
+      `DO $$ BEGIN IF EXISTS (SELECT 1 FROM information_schema.columns WHERE table_name = 'seo_meta' AND column_name = 'source_id') THEN DELETE FROM "seo_meta" WHERE "source_id" IS NOT NULL; END IF; END $$;`
+    )
     this.addSql(
       `alter table if exists "seo_meta" drop constraint if exists "seo_meta_source_id_foreign";`
     )

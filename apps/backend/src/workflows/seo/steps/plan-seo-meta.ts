@@ -5,27 +5,35 @@ import { ValidationError } from "../../../lib/errors"
 import { refuseSvgImages } from "../../../lib/media/svg-use"
 import { seoTextHash } from "../../../lib/seo"
 import { CATALOG_LOCALE } from "../../../lib/seo/locales"
-import { isTranslatedField, statusAfterWrite, translationLocaleOf } from "../../../lib/translations"
+import {
+  isTranslatedField,
+  requireActor,
+  statusAfterWrite,
+  translationLocaleOf,
+} from "../../../lib/translations"
 import type { TranslationActor, TranslationStatus } from "../../../lib/translations"
 import type { SeoEntityType, SeoValues } from "../entities"
 import { countSameSeoText, pageSeoRows } from "./seo-meta-rows"
 import type { StoredSeoMeta } from "./seo-meta-rows"
 
-export interface UpsertSeoMetaInput {
+interface UpsertSeoMetaBase {
   entity_type: SeoEntityType
   entity_id: string
   /** Fields left out (or undefined) keep their values; null clears one. */
   values: { [K in keyof SeoValues]?: SeoValues[K] | undefined }
-  /**
-   * The language written (adr/0089); none is the default language's
-   * (source) row, as before. Another language writes its sibling row
-   * only, never the source's fields.
-   */
-  locale?: string
-  /** Who writes a language row (default a person) and the state asked for (adr/0089 §4). */
-  actor?: TranslationActor
+  /** The state asked for a language row (adr/0089 §4). */
   translation_status?: TranslationStatus
 }
+
+/**
+ * The language written (adr/0089): none (or the default) is the source
+ * row, as before. Another language writes its sibling row only, never
+ * the source's fields, and must say who writes it: no default, so an AI
+ * path cannot approve by forgetting `actor: "ai"` (K14).
+ */
+export type UpsertSeoMetaInput =
+  | (UpsertSeoMetaBase & { locale?: typeof CATALOG_LOCALE; actor?: TranslationActor })
+  | (UpsertSeoMetaBase & { locale: string; actor: TranslationActor })
 
 type Stored = StoredSeoMeta
 
@@ -111,7 +119,12 @@ export const planSeoMetaStep = createStep(
       ...changed,
       ...hashes,
       ...(translated
-        ? { translation_status: statusAfterWrite(input.actor ?? "human", input.translation_status) }
+        ? {
+            translation_status: statusAfterWrite(
+              requireActor(input.actor),
+              input.translation_status
+            ),
+          }
         : {}),
     }
     const previous: Partial<Stored> = stored

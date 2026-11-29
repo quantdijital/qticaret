@@ -55,7 +55,8 @@ export async function PUT(
   const { type, id } = target(req)
   const locale = localeOf(req)
   const { result } = await upsertSeoMetaWorkflow(req.scope).run({
-    input: { entity_type: type, entity_id: id, values: req.validatedBody, locale },
+    // A person saves in the panel (adr/0089 §4)
+    input: { entity_type: type, entity_id: id, values: req.validatedBody, locale, actor: "human" },
   })
   res.json({ ...(await readSeo(req, type, id, locale)), duplicates: result.duplicates })
 }

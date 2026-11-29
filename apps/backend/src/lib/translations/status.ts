@@ -21,6 +21,18 @@ export const isPublishedStatus = (status: TranslationStatus | null | undefined):
   status === "approved"
 
 /**
+ * The writer of a language row, which every write must name: no default,
+ * so a path that forgets it fails instead of approving (K14). A missing
+ * actor is a programming error, not a shopper's or merchant's input.
+ */
+export function requireActor(actor: TranslationActor | undefined): TranslationActor {
+  if (actor !== "human" && actor !== "ai") {
+    throw new Error("translation write without an actor (adr/0089 §4)")
+  }
+  return actor
+}
+
+/**
  * The state a row is left in after its text is written. The AI's text
  * always waits for a person (`pending_review`, or `draft` if asked), also
  * over an approved row; a person's save is approved unless they keep it a

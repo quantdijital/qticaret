@@ -8,6 +8,7 @@ import {
   isPublishedStatus,
   isTranslatedField,
   isTranslationLocale,
+  requireActor,
   statusAfterWrite,
   translationCompleteness,
   translationFieldsOf,
@@ -54,6 +55,13 @@ describe("translation languages (adr/0089 §8)", () => {
 })
 
 describe("review states (K14)", () => {
+  it("need every language write to name its actor: none never defaults to a person", () => {
+    expect(requireActor("human")).toBe("human")
+    expect(requireActor("ai")).toBe("ai")
+    expect(() => requireActor(undefined)).toThrow("without an actor")
+    expect(() => requireActor("robot" as never)).toThrow("without an actor")
+  })
+
   it("leave the AI's text waiting for a person, also over an approved row", () => {
     expect(statusAfterWrite("ai")).toBe("pending_review")
     expect(statusAfterWrite("ai", "draft")).toBe("draft")
