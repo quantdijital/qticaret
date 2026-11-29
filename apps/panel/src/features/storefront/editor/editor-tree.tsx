@@ -9,7 +9,7 @@ import type { AddingAt } from "./section-chooser"
 import { SectionTree } from "./section-tree"
 import { SettingsSearch } from "./settings-search-panel"
 
-interface EditorTreeProps {
+export interface EditorTreeProps {
   doc: LayoutDocument
   page: EditorPage
   /** The page shown, as the settings search tells its sections from others'. */

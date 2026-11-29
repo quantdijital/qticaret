@@ -28,7 +28,7 @@ import { Hint } from "./shared/hint"
 
 const E = "storefront.editor"
 
-interface EditorTopBarProps {
+export interface EditorTopBarProps {
   layout: EditorLayout
   onExit: () => void
   /** The page being edited (adr/0049 §6.3; a content page, adr/0073 §5). */

@@ -1,27 +1,10 @@
-import { useQuery } from "@tanstack/react-query"
 import { Languages } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { ToggleGroup, ToggleGroupItem } from "@qticaret/admin-ui/ui/toggle-group"
-import { sectionQuery } from "@/features/settings/api/sections"
-import type { SeoSettings } from "@/features/settings/api/sections"
-import { STOREFRONT_EXTRA_LOCALES } from "@/features/settings/storefront-languages"
 
 const T = "storefront.translations"
 
-/** The default language: the design and the menus themselves. */
-export const SOURCE_LOCALE = "tr"
-
-/**
- * The storefront languages turned on besides Turkish ("Vitrin dilleri",
- * `storefront_locales`), in the panel's order; none while they load or
- * cannot be read: the editors stay Turkish only.
- */
-export function useExtraLocales(): string[] {
-  const { data } = useQuery(sectionQuery<SeoSettings>("seo"))
-  const on = data?.values.storefront_locales ?? []
-  return STOREFRONT_EXTRA_LOCALES.filter((locale) => on.includes(locale))
-}
-
+import { SOURCE_LOCALE } from "./extra-locales"
 /**
  * Which language the theme editor or the menu screen edits (adr/0089 Ek
  * C5): Turkish (the design itself) or another storefront language (its

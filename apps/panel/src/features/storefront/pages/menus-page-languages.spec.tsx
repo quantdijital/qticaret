@@ -13,7 +13,7 @@ const admin = vi.hoisted<AdminMock>(() => ({
   product: { list: vi.fn() },
   productCollection: { list: vi.fn() },
 }))
-const route = vi.hoisted(() => ({ search: {} as { menu?: string }, navigate: vi.fn() }))
+const route = vi.hoisted(() => ({ search: {}, navigate: vi.fn() }))
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock }, admin } }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))

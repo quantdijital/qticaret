@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { useEffect, useMemo, useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
@@ -59,11 +59,13 @@ export function LayoutTextsPane({
   const save = useSaveLayoutTexts(locale)
   const saved = query.data?.draft
   const [texts, setTexts] = useState<LayoutTextMap>({})
-  useEffect(() => {
-    if (saved) {
-      setTexts(saved)
-    }
-  }, [saved])
+  // The texts as last read: a newer read (the first, the server's answer) replaces the form
+  // (adjusted while drawing, as React has a prop change followed)
+  const [base, setBase] = useState<LayoutTextMap | undefined>(undefined)
+  if (saved && saved !== base) {
+    setBase(saved)
+    setTexts(saved)
+  }
   const parts = useMemo(
     () => partsOfPage(query.data?.parts ?? [], page, contentPage),
     [query.data?.parts, page, contentPage]

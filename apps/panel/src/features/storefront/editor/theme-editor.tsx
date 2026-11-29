@@ -1,10 +1,9 @@
 import { useIsMutating, useQuery } from "@tanstack/react-query"
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { toast } from "sonner"
 import { LeaveGuard } from "@qticaret/admin-ui/patterns/leave-guard"
 import { LAYOUT_ACTION_KEY, layoutQuery } from "@/features/storefront/api/layout"
-import type { AdminLayout, AnySection, LayoutDocument } from "@/features/storefront/api/layout"
+import type { AdminLayout, LayoutDocument } from "@/features/storefront/api/layout"
 import { editorReducer, initialEditorState } from "@/features/storefront/layout/editor-state"
 import { documentProblems } from "@/features/storefront/layout/problems"
 import { findSection } from "@/features/storefront/layout/sections"
@@ -19,39 +18,27 @@ import {
 } from "./editor-layout"
 import type { EditorView } from "./editor-layout"
 import { EditorShell } from "./editor-shell"
-import { EditorTree } from "./editor-tree"
 import { SectionChooser } from "./section-chooser"
 import { SectionFlagsProvider } from "./section-flags-provider"
 import { GoneRecordsContext } from "./gone-records-context"
 import type { AddingAt } from "./section-chooser"
 import { useEditorSidebar } from "./editor-sidebar"
 import { useSidebarSteps } from "./use-sidebar-steps"
-import { EditorTopBar } from "./editor-top-bar"
 import { OpenedForm } from "./opened-form"
 import { formKeyOf, openedAtFirst } from "./opened"
 import type { OpenAtFirst } from "./opened"
 import type { Opened } from "./opened"
 import type { Device } from "./preview-fit"
-import { PreviewFrame } from "./preview-frame"
-import { DraftTools, PublishButton } from "./publish-controls"
-import { LooksMenu } from "./looks-menu"
-import { SamplePicker } from "./sample-picker"
-import { SaveStatus } from "./save-status"
-import { sectionLabel } from "./section-meta"
+import { ThemeEditorBar } from "./theme-editor-bar"
+import { EditorPreviewPane, EditorTreePane } from "./theme-editor-panes"
 import { useContentPageEditing } from "./use-content-page-editing"
 import { useEditorActions } from "./use-editor-actions"
 import { useEditorExit } from "./use-editor-exit"
 import { useEditorPlace } from "./use-editor-place"
 import { useEditorPreview } from "./use-editor-preview"
+import { useEditorLanguage } from "./use-editor-language"
+import { useRemoveSection } from "./use-remove-section"
 import { useUndoKeys } from "./use-undo-keys"
-import { LayoutTextsPane } from "@/features/storefront/translations/layout-texts-pane"
-import {
-  LanguageSwitch,
-  SOURCE_LOCALE,
-  useExtraLocales,
-} from "@/features/storefront/translations/language-switch"
-
-const E = "storefront.editor"
 
 /**
  * The theme editor (adr/0049): full screen, one side panel (the page's
@@ -122,9 +109,10 @@ export function ThemeEditor({
   const { page, target } = place
   const shape = useEditorLayout()
   // The language edited (adr/0089 Ek C5): Turkish is the design; another, its words only
-  const locales = useExtraLocales()
-  const [locale, setLocale] = useState(SOURCE_LOCALE)
-  const translating = locale !== SOURCE_LOCALE && locales.includes(locale)
+  const language = useEditorLanguage(() => {
+    setOpened(null)
+  })
+  const { locale, translating } = language
   const [view, setView] = useState<EditorView>("edit")
   // A phone's preview starts as a phone; a wider screen's as a desktop
   const [device, setDevice] = useState<Device>(() =>
@@ -188,15 +176,7 @@ export function ThemeEditor({
   }, [layout.is_default, autosave])
 
   const exit = useEditorExit(autosave.flush)
-  const remove = (section: AnySection) => {
-    const inFooter = findSection(shownDoc, section.id)?.group === "footer"
-    const { name } = sectionLabel(t, section, inFooter)
-    pages.act({ type: "remove", id: section.id })
-    setOpened(null)
-    toast.success(t(`${E}.row.removed`, { name }), {
-      action: { label: t(`${E}.undo`), onClick: undo },
-    })
-  }
+  const remove = useRemoveSection({ doc: shownDoc, act: pages.act, setOpened, undo })
   const found = opened?.kind === "section" ? findSection(shownDoc, opened.id) : null
   const changed = live.has_changes || autosave.dirty
 
@@ -228,15 +208,10 @@ export function ThemeEditor({
     page,
     formKey,
   })
-  const tree = translating ? (
-    <LayoutTextsPane
+  const tree = (
+    <EditorTreePane
+      translating={translating}
       locale={locale}
-      doc={shownDoc}
-      page={page}
-      contentPage={place.contentPage.id}
-    />
-  ) : (
-    <EditorTree
       doc={shownDoc}
       page={page}
       shown={place.shown}
@@ -270,24 +245,13 @@ export function ThemeEditor({
       }}
     />
   ) : null
-  const tools = (
-    <>
-      <LooksMenu
-        actions={actions}
-        revisions={live.revisions}
-        live={live.revision}
-        changed={changed}
-      />
-      <DraftTools actions={actions} changed={changed} />
-    </>
-  )
 
   return (
     // Flagged sections offered and marked by the shop's flags (adr/0077 §8)
     <SectionFlagsProvider>
       <GoneRecordsContext.Provider value={gone}>
         <div className="relative flex h-dvh flex-col overflow-hidden bg-background">
-          <EditorTopBar
+          <ThemeEditorBar
             layout={shape}
             onExit={() => void exit()}
             page={page}
@@ -301,34 +265,18 @@ export function ThemeEditor({
             canRedo={state.future.length > 0}
             onUndo={undo}
             onRedo={redo}
-            status={
-              <SaveStatus
-                status={autosave.status}
-                dirty={autosave.dirty}
-                blocked={problems.size > 0}
-                onRetry={autosave.retry}
-              />
-            }
-            tools={tools}
-            language={
-              <LanguageSwitch
-                locales={locales}
-                value={translating ? locale : SOURCE_LOCALE}
-                onChange={(next) => {
-                  // The structure is Turkish only: whatever was open closes
-                  setOpened(null)
-                  setLocale(next)
-                }}
-              />
-            }
-            publish={
-              <PublishButton
-                actions={actions}
-                changed={changed}
-                doc={doc}
-                editing={place.contentPage.id}
-              />
-            }
+            save={{
+              status: autosave.status,
+              dirty: autosave.dirty,
+              blocked: problems.size > 0,
+              onRetry: autosave.retry,
+            }}
+            actions={actions}
+            live={live}
+            changed={changed}
+            doc={doc}
+            editing={place.contentPage.id}
+            language={language.switch}
           />
           <EditorChromeContext.Provider value={steps.chrome}>
             <OpenedSectionContext.Provider value={steps.marked}>
@@ -350,23 +298,14 @@ export function ThemeEditor({
                       : steps.up
                   }
                   preview={
-                    <PreviewFrame
+                    <EditorPreviewPane
                       preview={preview}
                       device={device}
                       onDevice={setDevice}
-                      sample={
-                        page === "home" || page === "content" ? null : (
-                          <SamplePicker
-                            page={page}
-                            sample={target.sample}
-                            onChange={target.choose}
-                          />
-                        )
-                      }
-                      missing={target.missing}
+                      page={page}
+                      target={target}
                       notice={notice}
                       announce={announce}
-                      finding={target.finding}
                     />
                   }
                 />

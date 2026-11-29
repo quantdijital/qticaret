@@ -46,7 +46,7 @@ export function SlotField({
         <DocField
           id={id}
           label={label}
-          body={value && typeof value === "object" ? (value as JSONContent) : EMPTY_DOC}
+          body={value && typeof value === "object" ? value : EMPTY_DOC}
           onChange={onChange}
         />
       ) : (

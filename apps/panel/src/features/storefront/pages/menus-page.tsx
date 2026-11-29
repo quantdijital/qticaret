@@ -14,11 +14,8 @@ import { MenuEditor } from "@/features/storefront/components/menu-editor"
 import { MenuListCard } from "@/features/storefront/components/menu-list-card"
 import { NewMenuDialog } from "@/features/storefront/components/new-menu-dialog"
 import { MenuTextsEditor } from "@/features/storefront/translations/menu-texts-editor"
-import {
-  LanguageSwitch,
-  SOURCE_LOCALE,
-  useExtraLocales,
-} from "@/features/storefront/translations/language-switch"
+import { SOURCE_LOCALE, useExtraLocales } from "@/features/storefront/translations/extra-locales"
+import { LanguageSwitch } from "@/features/storefront/translations/language-switch"
 import { errorText } from "@/lib/errors"
 
 const M = "storefront.menus"

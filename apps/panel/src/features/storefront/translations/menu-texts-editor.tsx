@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { TriangleAlert } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
@@ -48,9 +48,13 @@ function MenuWordsForm({ locale, menu }: { locale: string; menu: MenuTexts }) {
   const saved = wordsOf(menu)
   const [words, setWords] = useState<MenuWords>(saved)
   const savedKey = JSON.stringify(saved)
-  useEffect(() => {
-    setWords(JSON.parse(savedKey) as MenuWords)
-  }, [savedKey])
+  // The words as last saved: a newer save (the server's answer) replaces the form
+  // (adjusted while drawing, as React has a prop change followed)
+  const [base, setBase] = useState(savedKey)
+  if (savedKey !== base) {
+    setBase(savedKey)
+    setWords(saved)
+  }
   const changed = JSON.stringify(words) !== savedKey
   const missing = missingWords(menu, words)
   const language = t(`${T}.name.${locale}`)

@@ -17,9 +17,9 @@ import { MENU_LIMITS, isShopPath } from "./menus"
 
 /** One link's words; a header link's children under it. */
 export interface MenuLinkText {
-  label?: string
-  url?: string
-  children?: MenuLinkTexts
+  label?: string | undefined
+  url?: string | undefined
+  children?: MenuLinkTexts | undefined
 }
 export type MenuLinkTexts = Record<string, MenuLinkText>
 
