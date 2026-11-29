@@ -139,23 +139,34 @@ describe("a clip through the job", () => {
       "SIGKILL"
     )
 
-    const stopped = healthy((args) => (args.includes("libvpx-vp9") ? { hang: true } : null))
+    // The job's signal fires while the WebM pass runs: once its program has started
+    // (the next turn after spawn), not after a wall-clock wait a loaded machine outruns
     const controller = new AbortController()
-    const run = transcodeClip(join(dir, "source"), "mov", dir, {
-      spawn: stopped.spawn,
-      env,
-      slots: slots(),
-      nice: null,
-      signal: controller.signal,
+    const stopped = healthy((args) => {
+      if (!args.includes("libvpx-vp9")) {
+        return null
+      }
+      setImmediate(() => {
+        controller.abort()
+      })
+      return { hang: true }
     })
-    setTimeout(() => {
-      controller.abort()
-    }, 50)
-    const aborted = await failureOf(run)
+    const aborted = await failureOf(
+      transcodeClip(join(dir, "source"), "mov", dir, {
+        spawn: stopped.spawn,
+        env,
+        slots: slots(),
+        nice: null,
+        signal: controller.signal,
+      })
+    )
     expect(aborted.failure.kind).toBe("infra")
     expect(aborted.message).toContain("stopped")
     // The WebM pass was killed; the poster's never started
-    expect(stopped.calls.filter((call) => call.command === "ffmpeg")).toHaveLength(2)
+    const encodes = stopped.calls.filter((call) => call.command === "ffmpeg")
+    expect(encodes).toHaveLength(2)
+    expect(encodes[1]?.args).toContain("libvpx-vp9")
+    expect(encodes[1]?.kill).toHaveBeenCalledWith("SIGKILL")
   })
 
   it("refuses an output that kept a tag the source carried", async () => {
