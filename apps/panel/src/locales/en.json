@@ -1709,7 +1709,10 @@
         "noteHint": "Left empty, the text above is shown.",
         "cancelNoteHint": "Left empty, the text above is shown. The phone and e-mail of the shop profile are added below the note.",
         "noteTooLong": "The note may be at most {{max}} characters.",
-        "noteInvalid": "The note must be one line, without invisible characters."
+        "noteInvalid": "The note must be one line, without invisible characters.",
+        "residency": "Ask citizenship and residence",
+        "residencyTerm": "(Decree No. 32)",
+        "residencyHint": "When selling abroad (a cart not in lira), a buyer of a dated or service product is asked before paying whether they are a Turkish citizen and whether they live in Turkey. A Turkish citizen living in Turkey pays in lira. The declaration shows on the order."
       },
       "tabs": {
         "carriers": "Carriers",
@@ -5696,7 +5699,14 @@
         "recipientNamed": "Recipient: {{name}} ({{email}})",
         "pending": "The card is issued and e-mailed to the recipient once payment is taken."
       },
-      "paymentAndInvoice": "Payment and invoice"
+      "paymentAndInvoice": "Payment and invoice",
+      "residency": {
+        "line": "Declared: {{citizen}}, {{resident}}",
+        "citizen": "Turkish citizen",
+        "notCitizen": "not a Turkish citizen",
+        "resident": "living in Turkey",
+        "notResident": "not living in Turkey"
+      }
     },
     "providers": {
       "pp_system_default": "Manual payment",

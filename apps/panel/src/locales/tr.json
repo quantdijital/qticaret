@@ -1709,7 +1709,10 @@
         "noteHint": "Boş bırakırsanız yukarıdaki metin gösterilir.",
         "cancelNoteHint": "Boş bırakırsanız yukarıdaki metin gösterilir. Mağaza profilindeki telefon ve e-posta notun altına eklenir.",
         "noteTooLong": "Not en çok {{max}} karakter olabilir.",
-        "noteInvalid": "Not tek satır olmalı; görünmeyen karakter içeremez."
+        "noteInvalid": "Not tek satır olmalı; görünmeyen karakter içeremez.",
+        "residency": "Uyruk/ikamet beyanı iste",
+        "residencyTerm": "(32 sayılı Karar)",
+        "residencyHint": "Yurt dışı satışta (TL dışı sepet) tarihli ya da hizmet ürünü alan müşteriye ödemeden önce T.C. vatandaşı olup olmadığı ve Türkiye'de yerleşik olup olmadığı sorulur. Türkiye'de yerleşik T.C. vatandaşı TL ile öder. Beyan siparişte görünür."
       },
       "tabs": {
         "carriers": "Kargo firmaları",
@@ -5696,7 +5699,14 @@
         "recipientNamed": "Alıcı: {{name}} ({{email}})",
         "pending": "Kart, ödeme alınınca üretilip alıcıya e-postayla gönderilir."
       },
-      "paymentAndInvoice": "Ödeme ve fatura"
+      "paymentAndInvoice": "Ödeme ve fatura",
+      "residency": {
+        "line": "Beyan: {{citizen}}, {{resident}}",
+        "citizen": "T.C. vatandaşı",
+        "notCitizen": "T.C. vatandaşı değil",
+        "resident": "Türkiye'de yerleşik",
+        "notResident": "Türkiye'de yerleşik değil"
+      }
     },
     "providers": {
       "pp_system_default": "Manuel ödeme",

@@ -1,4 +1,4 @@
-import { ListOrdered, Mail, Pencil, Phone, UserRound } from "lucide-react"
+import { Landmark, ListOrdered, Mail, Pencil, Phone, UserRound } from "lucide-react"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import type { ReactNode } from "react"
@@ -8,6 +8,7 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import type { OrderDetail } from "@/features/orders/api/orders"
 import { AddressSections } from "./address-sections"
 import type { AddressKind } from "./address-form"
+import { residencyOf } from "@/features/orders/residency"
 import { EmailForm } from "./email-form"
 
 function Line({ icon: Icon, children }: { icon: typeof Mail; children: ReactNode }) {
@@ -45,6 +46,7 @@ export function CustomerCard({
   const phone = customer?.phone ?? order.shipping_address?.phone
   const email = order.email ?? customer?.email
   const emailEditable = order.status !== "canceled" && editing === null
+  const residency = residencyOf(order.metadata)
   return (
     <SectionCard title={t("orders.detail.customer")}>
       <div className="flex flex-col gap-4">
@@ -102,6 +104,24 @@ export function CustomerCard({
               <a href={`tel:${phone}`} className="tabular-nums hover:underline">
                 {phone}
               </a>
+            </Line>
+          ) : null}
+          {residency ? (
+            <Line icon={Landmark}>
+              <span className="text-muted-foreground">
+                {t("orders.detail.residency.line", {
+                  citizen: t(
+                    residency.turkish_citizen
+                      ? "orders.detail.residency.citizen"
+                      : "orders.detail.residency.notCitizen"
+                  ),
+                  resident: t(
+                    residency.resident_in_turkey
+                      ? "orders.detail.residency.resident"
+                      : "orders.detail.residency.notResident"
+                  ),
+                })}
+              </span>
             </Line>
           ) : null}
           {customer?.id ? (
