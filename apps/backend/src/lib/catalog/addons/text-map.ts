@@ -22,6 +22,8 @@ export type AddonTextMap = Record<string, AddonTexts>
 // Invisible and direction-changing characters disguise text in lists and e-mails
 const FORMAT_CHARACTER = /\p{Cf}/u
 const ID = /^[a-z0-9_-]{1,32}$/iu
+// Never a key an object inherits; an addon id is a plain word of ours
+const INHERITED = new Set(["__proto__", "constructor", "prototype"])
 
 const line = (max: number, message: string) =>
   z
@@ -33,7 +35,9 @@ const line = (max: number, message: string) =>
     .transform((text) => (text === "" ? null : text))
     .nullable()
 
-const id = z.string().refine((value) => ID.test(value), { message: "addons.id_invalid" })
+const id = z
+  .string()
+  .refine((value) => ID.test(value) && !INHERITED.has(value), { message: "addons.id_invalid" })
 
 /** The map a language write sends: at most the add-ons' and choices' texts. */
 export const AddonTextsInput = z.record(

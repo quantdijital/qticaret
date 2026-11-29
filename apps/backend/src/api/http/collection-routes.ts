@@ -5,7 +5,11 @@ import { CATALOG_COLLECTIONS } from "../../modules/platform-settings/features"
 import { rejectOffCollectionReads } from "../validation/collection-reads"
 import { requireFeature, requireFeatureForWrites } from "./require-feature"
 import { validateBodyByLocale } from "./translation-body"
-import { AdminTranslateCollection } from "./translation-validators-listing"
+import { requireUserActor } from "./actor"
+import {
+  AdminTranslateCollection,
+  AdminTranslationLocaleQuery,
+} from "./translation-validators-listing"
 
 /**
  * `catalog.collections` off: the admin's collection writes (Medusa's
@@ -33,6 +37,12 @@ export const COLLECTION_ROUTES = [
     matcher: "/admin/collection-board",
     methods: ["GET" as const],
     middlewares: [validateAndTransformQuery(AdminGetCollectionBoard, {})],
+  },
+  {
+    // adr/0089: an admin read of one collection's text may name a language
+    matcher: "/admin/collections/:id/details",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor, validateAndTransformQuery(AdminTranslationLocaleQuery, {})],
   },
   {
     matcher: "/admin/collections/:id/details",
