@@ -7403,6 +7403,15 @@
     }
   },
   "reports": {
+    "otherCurrencies": {
+      "title": "Other currencies",
+      "hint": "International orders in their own currency; never converted or added to the TL figures.",
+      "currency": "Currency",
+      "orders": "Orders",
+      "sales": "Sales",
+      "tax": "VAT",
+      "net": "Net collected"
+    },
     "description": "The chosen period's sales, where they came from, their VAT, collections, stock and storefront searches",
     "export": {
       "excel": "Download as Excel",

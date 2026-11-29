@@ -15,6 +15,8 @@ import {
 import { financeReportQuery } from "@/features/reports/api/finance"
 import type { FinanceReport } from "@/features/reports/api/finance"
 import { ReportExportButton } from "@/features/reports/components/report-export"
+import { OtherCurrencies } from "@/features/reports/components/other-currencies"
+import { financeCurrencyRows } from "@/features/reports/components/other-currency-rows"
 import { StatementChecksCard } from "@/features/reports/components/statement-checks-card"
 import { ReportTiles } from "@/features/reports/components/report-tiles"
 import type { ReportTile } from "@/features/reports/components/report-tiles"
@@ -79,6 +81,7 @@ export function FinanceReportPage() {
   return (
     <>
       <ReportTiles label={t(`${F}.tiles.label`)} tiles={tiles} />
+      <OtherCurrencies rows={data ? financeCurrencyRows(data.other_currencies) : undefined} />
       {!data ? (
         <Skeleton className="h-96 rounded-lg" />
       ) : (
