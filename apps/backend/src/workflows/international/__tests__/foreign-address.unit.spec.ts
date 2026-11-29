@@ -4,7 +4,11 @@ import { TR_ADDRESS_MODULE } from "../../../modules/tr-address"
 import { validateTrAddress } from "../../../modules/tr-address/validation"
 import type TrAddressModuleService from "../../../modules/tr-address/service"
 import { assertTrAddresses } from "../../tr-address/assert-tr-addresses"
-import { assertNewCartTurkeyInLira, assertUpdatedCartTurkeyInLira } from "../turkey-in-lira"
+import {
+  assertCartTurkeyInLira,
+  assertNewCartTurkeyInLira,
+  assertUpdatedCartTurkeyInLira,
+} from "../turkey-in-lira"
 
 /**
  * docs/24 §3 D1: the storefront's foreign address form sends an address
@@ -132,5 +136,78 @@ describe("Turkey stays in lira with foreign addresses in the form", () => {
       refusal
     )
     await expect(assertUpdatedCartTurkeyInLira(shop, "cart_2", null, "fr")).resolves.toBeUndefined()
+  })
+})
+
+describe("a Turkish invoice address stays in lira too (PR #558 review)", () => {
+  const billingRefusal = {
+    ...refusal,
+    field: "billing_address.country_code",
+  }
+
+  it("refuses a new foreign-currency cart billed to Turkey and takes it in lira", async () => {
+    const shop = container({ region: REGIONS })
+    await expect(assertNewCartTurkeyInLira(shop, "reg_eur", "de", "TR")).rejects.toMatchObject(
+      billingRefusal
+    )
+    await expect(assertNewCartTurkeyInLira(shop, "reg_eur", "de", "de")).resolves.toBeUndefined()
+    await expect(assertNewCartTurkeyInLira(shop, "reg_try", "tr", "tr")).resolves.toBeUndefined()
+  })
+
+  it("refuses a foreign-currency cart's invoice address changed to Turkey", async () => {
+    const shop = container({
+      cart: {
+        id: "cart_3",
+        region_id: "reg_eur",
+        currency_code: "eur",
+        shipping_address: { country_code: "de" },
+        billing_address: { country_code: "de" },
+      },
+      region: REGIONS,
+    })
+    await expect(
+      assertUpdatedCartTurkeyInLira(shop, "cart_3", null, undefined, "tr")
+    ).rejects.toMatchObject(billingRefusal)
+    await expect(
+      assertUpdatedCartTurkeyInLira(shop, "cart_3", null, undefined, "at")
+    ).resolves.toBeUndefined()
+  })
+
+  it("moves a lira cart billed to Turkey abroad only with its new foreign invoice address", async () => {
+    const shop = container({
+      cart: {
+        id: "cart_4",
+        region_id: "reg_try",
+        currency_code: "try",
+        shipping_address: { country_code: "tr" },
+        billing_address: { country_code: "tr" },
+      },
+      region: REGIONS,
+    })
+    // The storefront's foreign form writes both addresses with the region
+    await expect(
+      assertUpdatedCartTurkeyInLira(shop, "cart_4", "reg_eur", "de", "de")
+    ).resolves.toBeUndefined()
+    // Only the delivery address moved: the stored Turkish invoice address stays
+    await expect(
+      assertUpdatedCartTurkeyInLira(shop, "cart_4", "reg_eur", "de", undefined)
+    ).rejects.toMatchObject(billingRefusal)
+  })
+
+  it("refuses at checkout a foreign-currency cart shipped abroad and billed to Turkey", async () => {
+    const cart = (billing: string | null, currency = "usd") =>
+      container({
+        cart: {
+          id: "cart_5",
+          currency_code: currency,
+          shipping_address: { country_code: "de" },
+          billing_address: billing ? { country_code: billing } : null,
+        },
+      })
+    await expect(assertCartTurkeyInLira(cart("Tr"), "cart_5")).rejects.toMatchObject(billingRefusal)
+    await expect(assertCartTurkeyInLira(cart("de"), "cart_5")).resolves.toBeUndefined()
+    await expect(assertCartTurkeyInLira(cart(null), "cart_5")).resolves.toBeUndefined()
+    // A lira cart may be billed anywhere, Turkey included
+    await expect(assertCartTurkeyInLira(cart("tr", "try"), "cart_5")).resolves.toBeUndefined()
   })
 })

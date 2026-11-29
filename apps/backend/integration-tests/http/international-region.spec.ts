@@ -373,6 +373,27 @@ medusaIntegrationTestRunner({
       expect(JSON.stringify(refused.data)).toMatch(/international\.sales_closed/)
     })
 
+    it("refuses a foreign-currency cart shipped abroad and billed to Turkey (PR #558 review)", async () => {
+      const { cartId } = await pricedCart("fatura-ulkesi")
+      // The Store API refuses the Turkish invoice address on the dollar cart
+      const billed = await settle(
+        http.post(
+          `/store/carts/${cartId}`,
+          { billing_address: TR_ADDRESS },
+          { headers: storefront.headers }
+        )
+      )
+      expect(billed.status).toBe(400)
+      expect(JSON.stringify(billed.data)).toMatch(/international\.turkey_address_in_lira/)
+      // However it got there (a saved address id skips the hook), checkout refuses it
+      await getContainer()
+        .resolve(Modules.CART)
+        .updateCarts(cartId, { billing_address: { ...TR_ADDRESS, country_code: "TR" } })
+      const paid = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(paid.status).toBe(400)
+      expect(JSON.stringify(paid.data)).toMatch(/international\.turkey_address_in_lira/)
+    })
+
     it("stops paying in another currency while a new Turkish contract has no English text (PR #550, M1)", async () => {
       const { cartId } = await pricedCart("yeni-surum")
       // A new Turkish version with sales on: no English text is in force for it
