@@ -503,6 +503,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Ek seçenekler TL ile satılır, başka para birimindeki sepete eklenemez; ek seçenekleri kaldırın.",
   "international.promotion_minimum":
     "Bu indirimin en az sepet tutarı TL'dir, başka para birimindeki sepette kullanılamaz; kodu kaldırın.",
+  "international.residency_required":
+    "Ödemeden önce T.C. vatandaşı olup olmadığınızı ve Türkiye'de yerleşik olup olmadığınızı belirtin.",
+  "international.resident_in_lira":
+    "Türkiye'de yerleşik T.C. vatandaşları Türkiye'de verilen hizmetleri Türk lirasıyla öder. Sepetinizi Türkçe sayfadan TL ile tamamlayın.",
+  "international.residency_not_asked": "Bu sepet için uyruk ve ikamet beyanı gerekmiyor.",
   "shipping.lira_only":
     "Kargo ücretleri TL'dir; bu para birimindeki sepete kargo ücreti hesaplanamaz.",
   "gift_cards.lira_only": "Hediye kartı ve mağaza kredisi yalnız TL (try) ile oluşturulur.",

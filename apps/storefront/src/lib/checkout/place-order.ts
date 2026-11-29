@@ -2,7 +2,8 @@ import "server-only"
 import { z } from "zod"
 import { isStoreApiError } from "../store-api/errors"
 import { storeCall, storePost } from "../store-api/server"
-import { ageCheck, CONTRACT_KINDS } from "./options"
+import { ageCheck, CONTRACT_KINDS, residencyCheck } from "./options"
+import type { ResidencyCheck } from "./options"
 
 /** The payment step's form, as the theme sends it (`CheckoutActions.placeOrder`). */
 export const PlaceOrder = z.object({
@@ -15,6 +16,9 @@ export const PlaceOrder = z.object({
     .optional()
     .or(z.literal("").transform(() => undefined)),
   age_confirm: z.literal("on").optional(),
+  // docs/24 D1-6: the buyer's citizenship and residence, when the cart asks them
+  turkish_citizen: z.enum(["yes", "no"]).optional(),
+  resident_in_turkey: z.enum(["yes", "no"]).optional(),
   marketing_email: z.literal("on").optional(),
   marketing_sms: z.literal("on").optional(),
   marketing_version: z
@@ -56,11 +60,43 @@ export function contractsOf(
 }
 
 /**
- * The consents before the payment (adr/0041 §2, §4; F10): the contracts
- * shown, the age when the cart asks one, and the marketing boxes ticked.
- * A refusal comes back as its message key; the backend enforces each again.
+ * The buyer's citizenship and residence on a foreign-currency service cart
+ * (docs/24 D1-6), sent to the cart's own route: both answered, or refused
+ * here; a resident Turkish citizen is told to pay in lira (the backend
+ * refuses the payment too). A lira cart asks nothing.
  */
-export async function acceptTerms(cartId: string, input: PlaceOrderInput): Promise<string | null> {
+async function declareResidency(
+  cartId: string,
+  currencyCode: string | null | undefined,
+  input: PlaceOrderInput
+): Promise<string | null> {
+  if (!(await residencyCheck(cartId, currencyCode)).asked) {
+    return null
+  }
+  if (!input.turkish_citizen || !input.resident_in_turkey) {
+    return "checkout.residency_required"
+  }
+  const { residency } = await storePost<{ residency: ResidencyCheck }>(
+    `/store/carts/${encodeURIComponent(cartId)}/residency`,
+    {
+      turkish_citizen: input.turkish_citizen === "yes",
+      resident_in_turkey: input.resident_in_turkey === "yes",
+    }
+  )
+  return residency.lira_required ? "international.resident_in_lira" : null
+}
+
+/**
+ * The consents before the payment (adr/0041 §2, §4; F10): the contracts
+ * shown, the age when the cart asks one, the citizenship and residence when
+ * a foreign-currency cart asks them, and the marketing boxes ticked. A
+ * refusal comes back as its message key; the backend enforces each again.
+ */
+export async function acceptTerms(
+  cartId: string,
+  input: PlaceOrderInput,
+  currencyCode?: string | null
+): Promise<string | null> {
   const documents = contractsOf(input.contracts)
   if (documents.length > 0) {
     if (input.accept !== "on") {
@@ -77,6 +113,10 @@ export async function acceptTerms(cartId: string, input: PlaceOrderInput): Promi
       method: "POST",
       body: { birth_date: input.birth_date, confirmed: true },
     })
+  }
+  const residency = await declareResidency(cartId, currencyCode, input)
+  if (residency) {
+    return residency
   }
   if (input.marketing_version && (input.marketing_email || input.marketing_sms)) {
     await storePost(`/store/carts/${encodeURIComponent(cartId)}/consents`, {
@@ -111,6 +151,9 @@ const KNOWN = new Set([
   "age.under_limit",
   "age.birth_date_invalid",
   "age.declaration_missing",
+  // docs/24 D1-6: the citizenship and residence declaration
+  "international.residency_required",
+  "international.resident_in_lira",
   "fraud.checkout_refused",
   "fraud.velocity",
   "cart.shipping_changed",

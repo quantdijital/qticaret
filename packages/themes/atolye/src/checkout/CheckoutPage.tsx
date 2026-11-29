@@ -211,6 +211,7 @@ export function CheckoutPage({
                   methods={view.paymentMethods}
                   contracts={view.contracts}
                   ageLimit={view.ageLimit}
+                  residencyAsked={view.residencyAsked}
                   marketingVersion={view.marketingVersion}
                   total={view.summary.total}
                   placeOrder={actions.placeOrder}
@@ -225,6 +226,12 @@ export function CheckoutPage({
                     age: t("checkout.age"),
                     ageTitle: t("checkout.age_title"),
                     birthDate: t("checkout.birth_date"),
+                    residencyTitle: t("checkout.residency_title"),
+                    residencyNote: t("checkout.residency_note"),
+                    citizenQuestion: t("checkout.residency_citizen"),
+                    residentQuestion: t("checkout.residency_resident"),
+                    yes: t("checkout.residency_yes"),
+                    no: t("checkout.residency_no"),
                     marketingTitle: t("checkout.marketing_title"),
                     marketingEmail: t("checkout.marketing_email"),
                     marketingSms: t("checkout.marketing_sms"),

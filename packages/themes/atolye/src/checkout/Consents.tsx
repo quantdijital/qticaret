@@ -1,8 +1,10 @@
 import { ChevronDown, ShieldCheck } from "lucide-react"
 import type { ContractView } from "@qticaret/ui"
 import { CheckField, FieldError, TextField } from "./fields"
+import { RESIDENCY_ERRORS, ResidencyDeclaration } from "./Residency"
+import type { ResidencyWords } from "./Residency"
 
-export interface ConsentWords {
+export interface ConsentWords extends ResidencyWords {
   contracts: string
   /** "Oku", beside a closed contract's title. */
   read: string
@@ -39,6 +41,7 @@ export const AGE_ERRORS = [
 export function Consents({
   contracts,
   ageLimit,
+  residencyAsked = false,
   marketingVersion,
   error,
   message,
@@ -46,6 +49,8 @@ export function Consents({
 }: {
   contracts: readonly ContractView[]
   ageLimit: number | null
+  /** docs/24 D1-6: the cart asks the buyer's citizenship and residence. */
+  residencyAsked?: boolean | undefined
   marketingVersion: string
   error: string | null
   message: string | null
@@ -53,8 +58,10 @@ export function Consents({
 }) {
   const acceptError = error && ACCEPT_ERRORS.includes(error) ? message : null
   const ageError = error && AGE_ERRORS.includes(error) ? message : null
+  const residencyError = error && RESIDENCY_ERRORS.includes(error) ? message : null
   return (
     <>
+      {residencyAsked ? <ResidencyDeclaration message={residencyError} words={words} /> : null}
       {contracts.length > 0 && (
         <fieldset className="flex flex-col gap-3" aria-describedby="sozlesme-hata">
           <legend className="mb-3 text-md font-extrabold tracking-[-0.01em]">

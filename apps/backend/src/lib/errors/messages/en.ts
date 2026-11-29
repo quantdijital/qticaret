@@ -495,6 +495,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Add-ons are sold in lira and cannot go on a cart in another currency; remove them.",
   "international.promotion_minimum":
     "This discount's minimum basket is in lira and cannot be used on a cart in another currency; remove the code.",
+  "international.residency_required":
+    "Before paying, tell us whether you are a Turkish citizen and whether you live in Turkey.",
+  "international.resident_in_lira":
+    "Turkish citizens living in Turkey pay for services given in Turkey in Turkish lira. Please complete your cart in lira on the Turkish site.",
+  "international.residency_not_asked": "This cart needs no citizenship and residence declaration.",
   "shipping.lira_only":
     "Shipping prices are in lira; shipping cannot be priced for a cart in this currency.",
   "gift_cards.lira_only": "Gift cards and store credit are made in lira (try) only.",
