@@ -1,3 +1,6 @@
+import { CATALOG_LOCALE } from "../../../lib/seo/locales"
+import { inLanguage, servedTranslation } from "../../../workflows/translations/store-reads"
+import type { Row } from "../../../workflows/translations/target"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { docStats, renderDoc } from "../../../lib/content"
@@ -38,8 +41,21 @@ export async function liveLanding(
  * (adr/0019), the category and facet it narrows (the storefront's filter
  * for the same view, F3.17) and how many products it lists.
  */
-export async function storeLanding(container: MedusaContainer, id: string) {
-  const row = await liveLanding(container, id)
+export async function storeLanding(
+  container: MedusaContainer,
+  id: string,
+  // adr/0089: another language serves its approved, complete row, else 404
+  locale: string = CATALOG_LOCALE
+) {
+  const live = await liveLanding(container, id)
+  const translated = locale !== CATALOG_LOCALE
+  const row = translated
+    ? inLanguage(
+        "landing_page",
+        live,
+        await servedTranslation(container, "landing_page", live as unknown as Row, locale)
+      )
+    : live
   // The shop's details stand where the text names them (adr/0048)
   const body = fillShopDoc(row.body as unknown as ContentDoc, await shopInfoValues(container))
   const facet = facetOf(row)
@@ -55,7 +71,8 @@ export async function storeLanding(container: MedusaContainer, id: string) {
     handle: row.handle,
     path,
     category_id: row.category_id,
-    facet: { ...facet, label: described?.label ?? null },
+    // A facet's label (an attribute option's) has no language rows yet (C4 part 2): none, not Turkish
+    facet: { ...facet, label: translated ? null : (described?.label ?? null) },
     html: renderDoc(body, cards),
     headings: docStats(body).headings,
     product_count: products.count,

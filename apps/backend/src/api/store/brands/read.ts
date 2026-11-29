@@ -3,6 +3,13 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { BRANDS_MODULE } from "../../../modules/brands"
 import type BrandsModuleService from "../../../modules/brands/service"
 import type { BrandRecord } from "../../../modules/brands/service"
+import { CATALOG_LOCALE } from "../../../lib/seo/locales"
+import {
+  approvedSourceIds,
+  inLanguage,
+  servedTranslation,
+  servedTranslations,
+} from "../../../workflows/translations/store-reads"
 
 /**
  * What a storefront lists of a brand; ids of files and the switch stay
@@ -34,4 +41,44 @@ export async function activeBrand(container: MedusaContainer, id: string): Promi
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "brands.unknown")
   }
   return brand
+}
+
+/**
+ * A brand in `locale` (adr/0089 §6): its approved, complete row's name and
+ * description, or 404 as if it were not there; the default language as is.
+ */
+export async function brandInLanguage(
+  container: MedusaContainer,
+  brand: BrandRecord,
+  locale: string
+): Promise<BrandRecord> {
+  if (locale === CATALOG_LOCALE) {
+    return brand
+  }
+  const row = await servedTranslation(container, "brand", brand, locale)
+  return inLanguage("brand", brand, row)
+}
+
+/** The brands a list in `locale` may hold (its paging filter); null in the default language. */
+export async function listableBrandIds(
+  container: MedusaContainer,
+  locale: string
+): Promise<string[] | null> {
+  return locale === CATALOG_LOCALE ? null : approvedSourceIds(container, "brand", locale)
+}
+
+/** A page of brands in `locale`: the served ones, in the language. */
+export async function brandsInLanguage(
+  container: MedusaContainer,
+  brands: BrandRecord[],
+  locale: string
+): Promise<BrandRecord[]> {
+  if (locale === CATALOG_LOCALE) {
+    return brands
+  }
+  const served = await servedTranslations(container, "brand", brands, locale)
+  return brands.flatMap((brand) => {
+    const row = served.get(brand.id)
+    return row ? [inLanguage("brand", brand, row)] : []
+  })
 }

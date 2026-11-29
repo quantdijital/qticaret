@@ -1,5 +1,6 @@
 import type { Context, InferTypeOf } from "@medusajs/framework/types"
 import { InjectManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
+import { listSourceRowsOnly } from "../../lib/translations/source-rows"
 import { ContentAuthor } from "./models/content-author"
 import { ContentEntry } from "./models/content-entry"
 import { ContentEntryTerm, ContentTerm } from "./models/content-term"
@@ -29,6 +30,13 @@ class ContentModuleService extends MedusaService({
   ContentEntryTerm,
   ContentAuthor,
 }) {
+  // Every argument Medusa hands the module (container, options, declaration) goes on
+  constructor(...args: unknown[]) {
+    super(...args)
+    // Other languages are rows of their own (adr/0089); lists see the source rows
+    listSourceRowsOnly(this, ["ContentEntries", "LandingPages", "ContentTerms", "ContentAuthors"])
+  }
+
   /**
    * Stores landing pages' measured shares without touching `updated_at`: a
    * share measured again is no change of the page (IndexNow, list order).
@@ -77,7 +85,8 @@ class ContentModuleService extends MedusaService({
     const [row] = (await manager.execute(
       `WITH filed AS (
          SELECT e.id, e.published_at FROM content_entry e
-          WHERE e.kind = 'post' AND e.status = 'published' AND e.deleted_at IS NULL ${filed}
+          WHERE e.kind = 'post' AND e.status = 'published' AND e.deleted_at IS NULL
+            AND e.source_id IS NULL ${filed}
        ), page AS (
          SELECT id, published_at FROM filed ORDER BY published_at DESC, id LIMIT ? OFFSET ?
        )
@@ -109,7 +118,7 @@ class ContentModuleService extends MedusaService({
       `SELECT t.term_id, count(*)::int AS count
          FROM content_entry_term t
          JOIN content_entry e ON e.id = t.entry_id
-        WHERE t.deleted_at IS NULL AND e.deleted_at IS NULL AND e.kind = 'post'
+        WHERE t.deleted_at IS NULL AND e.deleted_at IS NULL AND e.kind = 'post' AND e.source_id IS NULL
           ${options.live ? "AND e.status = 'published'" : ""}
           ${termIds ? "AND t.term_id IN (SELECT jsonb_array_elements_text(?::jsonb))" : ""}
         GROUP BY t.term_id
@@ -138,6 +147,7 @@ class ContentModuleService extends MedusaService({
       `SELECT e.author_id, count(*)::int AS count
          FROM content_entry e
         WHERE e.deleted_at IS NULL AND e.kind = 'post' AND e.author_id IS NOT NULL
+          AND e.source_id IS NULL
           ${options.live ? "AND e.status = 'published'" : ""}
           ${authorIds ? "AND e.author_id IN (SELECT jsonb_array_elements_text(?::jsonb))" : ""}
         GROUP BY e.author_id`,

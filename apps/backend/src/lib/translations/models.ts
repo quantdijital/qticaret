@@ -22,7 +22,74 @@ export const TRANSLATION_MODELS = {
     fields: ["seo_title", "seo_description", "focus_keyword", "og_image_alt"],
     required: [],
   },
+  /**
+   * A blog post or content page (adr/0019): its title, text, own summary
+   * and cover's alt text. `body_summary` and `word_count` are the
+   * language's own, worked out from its text as it is saved. A content
+   * page's text is the theme's (`content.page_text_in_editor`), so a page
+   * needs its title only (`contentEntrySpec`).
+   */
+  content_entry: {
+    fields: ["title", "body", "excerpt", "image_alt"],
+    required: ["title", "body"],
+  },
+  /** A facet landing page (docs/13 §7): its title and own text. */
+  landing_page: {
+    fields: ["title", "body"],
+    required: ["title", "body"],
+  },
+  /** A blog category or tag: its name and description (its handle is the registry's, C3). */
+  content_term: {
+    fields: ["name", "description", "description_doc"],
+    required: ["name"],
+  },
+  /** A blog author: their title and bio; a person's name is not translated. */
+  content_author: {
+    fields: ["job_title", "bio"],
+    required: [],
+  },
+  /**
+   * A brand (F3.11): its name as written in the language and its
+   * description; `description` is the document's plain text, written with it.
+   */
+  brand: {
+    fields: ["name", "description", "description_doc"],
+    required: ["name", "description_doc"],
+  },
+  /**
+   * A product's own texts (adr/0055): long and short description and card
+   * badge. The add-ons' labels sit in `addons` with their prices, and wait
+   * for a text map of their own (C4 part 2).
+   */
+  product_extension: {
+    fields: ["description_doc", "summary_doc", "badge"],
+    required: ["description_doc", "summary_doc"],
+  },
+  /** A collection's description and cover alt text (adr/0075). */
+  collection_extension: {
+    fields: ["description", "description_doc", "image_alt"],
+    required: ["description_doc"],
+  },
+  /** A category's description document (adr/0075). */
+  category_extension: {
+    fields: ["description_doc"],
+    required: ["description_doc"],
+  },
+  /** A category's cover alt text. */
+  category_image: {
+    fields: ["alt"],
+    required: [],
+  },
 } as const satisfies Record<string, TranslationModelSpec>
+
+/**
+ * A content entry's spec by its kind: a page's text is the theme's
+ * (C5), so only its title is needed here; a post needs its text too.
+ */
+export const contentEntrySpec = (kind: string | null | undefined): TranslationModelSpec =>
+  kind === "page"
+    ? { fields: ["title", "excerpt", "image_alt"], required: ["title"] }
+    : TRANSLATION_MODELS.content_entry
 
 export type TranslationModel = keyof typeof TRANSLATION_MODELS
 

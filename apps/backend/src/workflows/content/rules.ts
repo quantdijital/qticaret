@@ -75,7 +75,7 @@ export function lineOf(raw: string, max: number, key: string): string {
   return text
 }
 
-const optional = (raw: string | null, max: number, key: string): string | null =>
+export const optional = (raw: string | null, max: number, key: string): string | null =>
   raw === null || raw.trim() === "" ? null : lineOf(raw, max, key)
 
 /** The document checked again (an import or job may skip the route), as the schema shapes it. */

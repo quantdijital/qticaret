@@ -50,7 +50,7 @@ export interface BrandFields {
 const isCleanBlock = (text: string): boolean =>
   text.split("\n").every((line) => isCleanText(line, true))
 
-function nameOf(raw: string): string {
+export function nameOf(raw: string): string {
   const name = raw.trim().replace(/\s+/g, " ")
   if (name === "" || name.length > BRAND_LIMITS.name || !isCleanText(name)) {
     throw new ValidationError("brands.name_invalid", { field: "name" })
@@ -82,7 +82,7 @@ function descriptionOf(raw: string | null): string | null {
  * as `listingDescriptionChanges` says, or plain text checked as before
  * (an import), which drops a document the brand had.
  */
-function describedAs(
+export function describedAs(
   input: BrandInput,
   current: BrandRecord | null
 ): Pick<BrandFields, "description" | "description_doc"> {

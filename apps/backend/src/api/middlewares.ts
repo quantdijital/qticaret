@@ -97,6 +97,8 @@ import { rejectAmbiguousPath } from "./http/request-path"
 import { adminLimitGuard, storeLimitGuard, uploadSizeGate } from "./http/request-limits"
 import { securityHeaders } from "./http/security-headers"
 import { localeFromQueryOnly } from "./http/store-locale"
+import { validateBodyByLocale } from "./http/translation-body"
+import { AdminTranslateProduct } from "./http/translation-validators"
 import {
   MEDIA_ROUTES,
   STORE_MEDIA_FIELDS,
@@ -341,7 +343,14 @@ export default defineMiddlewares({
       matcher: "/admin/products/:id/catalog",
       methods: ["POST"],
       bodyParser: { sizeLimit: "1mb" },
-      middlewares: [validateAndTransformBody(AdminPostProductCatalog)],
+      // adr/0089: `?locale=en` writes the product's own texts in English
+      middlewares: [
+        validateBodyByLocale(
+          "product_extension",
+          validateAndTransformBody(AdminPostProductCatalog),
+          AdminTranslateProduct
+        ),
+      ],
     },
     // A variant's stock tracking turned on (with its count) or off after it was made
     {

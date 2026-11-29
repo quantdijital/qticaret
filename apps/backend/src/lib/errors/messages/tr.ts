@@ -1392,6 +1392,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "translation.locale_invalid": "Bu dil vitrinin dilleri arasında yok.",
   "translation.locale_is_source":
     "Türkçe asıl metindir, çevirisi olmaz; Türkçe alanları dil seçmeden düzenleyin.",
+  "translation.nothing_to_write":
+    "Çevrilen bir alan ya da var olan çeviri için bir onay durumu gönderin.",
+  "translation.source_missing": "Önce Türkçe metni kaydedin; çeviri onun üstüne yazılır.",
   "upload.file_too_large": "Dosya çok büyük; en fazla 10 MB yükleyin.",
   "upload.sheet_empty": "Dosyada başlık satırı yok.",
   "upload.sheet_invalid": "Dosya okunamadı; Excel (xlsx) ya da CSV olarak kaydedin.",

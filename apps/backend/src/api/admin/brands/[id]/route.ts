@@ -3,6 +3,11 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { BRANDS_MODULE } from "../../../../modules/brands"
 import type BrandsModuleService from "../../../../modules/brands/service"
 import { deleteBrandWorkflow, saveBrandWorkflow } from "../../../../workflows/brands/workflows"
+import {
+  adminTranslationView,
+  saveAdminTranslation,
+  translationLocaleOfRequest,
+} from "../../../http/translation-admin"
 import { readBrand } from "../read"
 import type { AdminUpdateBrandType } from "../validators"
 
@@ -17,6 +22,12 @@ async function assertBrand(req: MedusaRequest, id: string): Promise<void> {
 
 export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const id = req.params["id"] ?? ""
+  const locale = translationLocaleOfRequest(req)
+  if (locale) {
+    // adr/0089: the brand's row in that language
+    res.json(await adminTranslationView(req.scope, "brand", id, locale))
+    return
+  }
   await assertBrand(req, id)
   res.json({ brand: await readBrand(req.scope, id) })
 }
@@ -27,6 +38,12 @@ export async function POST(
   res: MedusaResponse
 ): Promise<void> {
   const id = req.params["id"] ?? ""
+  const locale = translationLocaleOfRequest(req)
+  if (locale) {
+    // adr/0089: the English row's texts only; the Turkish brand is not touched
+    res.json(await saveAdminTranslation(req, "brand", id, locale))
+    return
+  }
   await saveBrandWorkflow(req.scope).run({ input: { id, values: req.validatedBody } })
   res.json({ brand: await readBrand(req.scope, id) })
 }

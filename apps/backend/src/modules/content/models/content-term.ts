@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 
 export const CONTENT_TERM_KINDS = ["category", "tag"] as const
 
@@ -10,6 +11,10 @@ export const CONTENT_TERM_KINDS = ["category", "tag"] as const
 export const ContentTerm = model
   .define("content_term", {
     id: model.id({ prefix: "cterm" }).primaryKey(),
+    // Languages (adr/0089): the source row is the default language's
+    ...languageColumns(),
+    source: model.belongsTo(() => ContentTerm, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => ContentTerm, { mappedBy: "source" }),
     kind: model.enum([...CONTENT_TERM_KINDS]),
     name: model.text(),
     handle: model.text(),
@@ -19,8 +24,10 @@ export const ContentTerm = model
     // The shop's order in lists (a category menu); then by name
     rank: model.number().default(0),
   })
+  .cascades({ delete: ["translations"] })
   .indexes([
-    { on: ["kind", "handle"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" },
+    { on: ["kind", "handle"], unique: true, where: "source_id IS NULL" },
     { on: ["kind", "rank"], where: "deleted_at IS NULL" },
   ])
 
@@ -36,7 +43,7 @@ export const ContentEntryTerm = model
     term_kind: model.enum([...CONTENT_TERM_KINDS]),
   })
   .indexes([
-    { on: ["entry_id", "term_id"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["entry_id", "term_id"], unique: true, where: "source_id IS NULL" },
     { on: ["entry_id"], unique: true, where: "term_kind = 'category' AND deleted_at IS NULL" },
     { on: ["term_id"], where: "deleted_at IS NULL" },
   ])

@@ -1,4 +1,5 @@
 import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
+import { storefrontLocale } from "../../../../http/store-locale"
 import { storeProductDescription } from "./read"
 import { varyOnPublishableKey } from "../../../../../lib/http/vary"
 
@@ -11,7 +12,9 @@ export async function GET(req: MedusaStoreRequest, res: MedusaResponse): Promise
   const answer = await storeProductDescription(
     req.scope,
     req.params["id"] ?? "",
-    req.publishable_key_context.sales_channel_ids
+    req.publishable_key_context.sales_channel_ids,
+    // adr/0089: `?locale=en` answers the English texts, or says they are not there
+    storefrontLocale(req)
   )
   res.setHeader("Cache-Control", "public, max-age=60")
   varyOnPublishableKey(res)
