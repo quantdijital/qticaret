@@ -9,16 +9,26 @@ export interface FinanceReport {
   capped: boolean
   vat: { rate: number; base: string; tax: string; gross: string }[]
   payments: { method: string; payments: number; captured: string; refunded: string; net: string }[]
-  chargebacks: {
-    id: string
-    order_display_id: number | null
-    provider: string
-    reason: string
-    status: string
-    amount: string
-    opened_at: string
-    due_at: string | null
+  chargebacks: FinanceChargeback[]
+  /** The `/en` market's money per currency, in that currency, never added to the lira (docs/24 D1-3). */
+  other_currencies: {
+    currency_code: string
+    orders: number
+    vat: FinanceReport["vat"]
+    payments: FinanceReport["payments"]
+    chargebacks: FinanceChargeback[]
   }[]
+}
+
+export interface FinanceChargeback {
+  id: string
+  order_display_id: number | null
+  provider: string
+  reason: string
+  status: string
+  amount: string
+  opened_at: string
+  due_at: string | null
 }
 
 export const financeReportQuery = (range: ReportRange) =>

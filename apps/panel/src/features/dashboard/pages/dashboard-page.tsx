@@ -13,6 +13,7 @@ import { SeoScoreCard } from "@/features/dashboard/components/seo-score-card"
 import { SetupBanner } from "@/features/dashboard/components/setup-banner"
 import { TasksCard } from "@/features/dashboard/components/tasks-card"
 import { TopProductsCard } from "@/features/dashboard/components/top-products-card"
+import { OtherCurrencies } from "@/features/reports/components/other-currencies"
 import { DEFAULT_PERIOD } from "@/features/dashboard/period"
 import type { PeriodKey } from "@/features/dashboard/period"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
@@ -35,6 +36,7 @@ export function DashboardPage({ period, onPeriodChange }: DashboardPageProps) {
       <DashboardHeader period={period} onPeriodChange={onPeriodChange} />
       <SetupBanner />
       <KpiRow query={overview} />
+      <OtherCurrencies rows={overview.data?.other_currencies} />
       <div className="grid grid-cols-1 gap-[var(--grid-gap)] xl:grid-cols-12">
         <SalesChartCard query={overview} className="xl:col-span-8" />
         <TasksCard className="xl:col-span-4" />

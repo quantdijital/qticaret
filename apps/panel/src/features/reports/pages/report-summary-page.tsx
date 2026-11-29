@@ -9,6 +9,7 @@ import { KpiRow } from "@/features/dashboard/components/kpi-row"
 import { OrderStatusCard } from "@/features/dashboard/components/order-status-card"
 import { SalesChartCard } from "@/features/dashboard/components/sales-chart-card"
 import { TopProductsCard } from "@/features/dashboard/components/top-products-card"
+import { OtherCurrencies } from "@/features/reports/components/other-currencies"
 import { useReport } from "@/features/reports/use-report"
 
 const SUMMARY_ROWS = 5
@@ -38,6 +39,7 @@ export function ReportSummaryPage() {
   return (
     <>
       <KpiRow query={report} />
+      <OtherCurrencies rows={report.data?.other_currencies} />
       <PageGrid>
         <SalesChartCard query={report} className={spanOf(8)} />
         <OrderStatusCard query={report} className={spanOf(4)} />

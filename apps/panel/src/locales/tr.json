@@ -7403,6 +7403,15 @@
     }
   },
   "reports": {
+    "otherCurrencies": {
+      "title": "Diğer para birimleri",
+      "hint": "Yurt dışı siparişleri kendi para biriminde; TL sayılarına eklenmez, çevrilmez.",
+      "currency": "Para birimi",
+      "orders": "Sipariş",
+      "sales": "Satış",
+      "tax": "KDV",
+      "net": "Net tahsilat"
+    },
     "description": "Seçtiğiniz dönemin satışları, nereden geldikleri, KDV'si, tahsilatı, stoğu ve vitrindeki aramalar",
     "export": {
       "excel": "Excel olarak indir",
