@@ -75,6 +75,16 @@ export function FooterBarForm({ section, problems, onChange }: SectionFormProps<
             <p className="text-xs text-muted-foreground">{t(`${F}.freeRowsNote`)}</p>
           </>
         ) : null}
+        <SwitchRow
+          id={`${section.id}-language-switcher`}
+          label={t(`${F}.language_switcher.label`)}
+          term={t(`${F}.language_switcher.term`)}
+          hint={t(`${F}.language_switcher.hint`)}
+          checked={section.language_switcher !== false}
+          onChange={(language_switcher) => {
+            onChange({ ...section, language_switcher })
+          }}
+        />
       </NamedGroup>
       <NamedGroup name="backToTop">
         <SwitchRow

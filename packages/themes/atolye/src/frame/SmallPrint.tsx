@@ -1,17 +1,21 @@
 import { ArrowUp, Plus } from "lucide-react"
 import type { LinkView, ShopView, Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
-import { pathTo } from "@qticaret/ui/routes"
+import { ROUTE_LOCALES, routeTo } from "@qticaret/ui/routes"
 import { CookiePreferencesLink } from "./CookiePreferencesLink"
+import { LanguageSwitch } from "./LanguageSwitch"
 
 const PHONE_LINK = "flex min-h-11 items-center text-sm text-text-2 no-underline hover:text-text"
 const WIDE_LINK =
   "inline-flex min-h-8 items-center pointer-coarse:min-h-11 text-sm text-text-2 no-underline hover:text-text"
 
 /** Legal titles too long for a footer row, shown by their usual short name (the full title stays the link's `title`). */
-const SHORT: Readonly<Record<string, string>> = {
-  [pathTo("legalPage", { slug: "kvkk-aydinlatma-metni" })]: "footer.legal_short_privacy",
-}
+const SHORT: Readonly<Record<string, string>> = Object.fromEntries(
+  ROUTE_LOCALES.map((locale) => [
+    routeTo("legalPage", locale, { slug: "kvkk-aydinlatma-metni" }),
+    "footer.legal_short_privacy",
+  ])
+)
 
 /** A legal text's link as a footer row shows it: its short name, the full title its `title`. */
 export function legalLabel(link: LinkView, t: Translate): LinkView & { title?: string } {
@@ -109,6 +113,12 @@ export function SmallPrint({ shop, t }: { shop: ShopView; t: Translate }) {
             ))}
           </ul>
         </div>
+        <LanguageSwitch
+          place="footer"
+          show={shop.footerBar?.languageSwitch !== false}
+          label={t("language.switcher")}
+          className="shrink-0"
+        />
         {floating?.mobile !== true && (
           <a
             href="#top"

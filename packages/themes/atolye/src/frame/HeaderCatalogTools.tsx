@@ -4,7 +4,9 @@ import type { Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
 import { CartSheet } from "./CartSheet"
 import { LABELLED } from "./header-words"
-import { pathTo } from "@qticaret/ui/routes"
+import { LanguageSwitch } from "./LanguageSwitch"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The catalog header's tools in its top row (`tools_place: row`, adr/0049
@@ -20,6 +22,7 @@ export function HeaderCatalogTools({
   cart,
   total,
   alone,
+  languages = true,
   t,
 }: {
   /** The account link's name (the signed-in shopper's own). */
@@ -28,6 +31,8 @@ export function HeaderCatalogTools({
   total: string | null
   /** No phone before them: they take the row's end themselves. */
   alone: boolean
+  /** The language switcher before them (docs/24 B-6); false: the shop switched it off. */
+  languages?: boolean
   t: Translate
 }) {
   return (
@@ -35,12 +40,21 @@ export function HeaderCatalogTools({
       aria-label={t("nav.account")}
       className={cn("flex shrink-0 items-center lg:gap-1", alone && "lg:ml-auto")}
     >
-      <a href={pathTo("account")} aria-label={account} className={cn(LABELLED, "max-lg:hidden")}>
+      <LanguageSwitch place="header" show={languages} label={t("language.switcher")} />
+      <a
+        href={routeTo("account", localeOf(t))}
+        aria-label={account}
+        className={cn(LABELLED, "max-lg:hidden")}
+      >
         <UserRound className="size-6" aria-hidden="true" strokeWidth={1.75} />
         <span aria-hidden="true">{t("nav.account")}</span>
       </a>
       {/* Named as it reads (WCAG 2.5.3): a voice user says the word on screen */}
-      <a href={pathTo("accountFavorites")} aria-label={t("nav.favorites")} className={LABELLED}>
+      <a
+        href={routeTo("accountFavorites", localeOf(t))}
+        aria-label={t("nav.favorites")}
+        className={LABELLED}
+      >
         <Heart className="size-6" aria-hidden="true" strokeWidth={1.75} />
         <span aria-hidden="true" className="max-lg:hidden">
           {t("nav.favorites")}

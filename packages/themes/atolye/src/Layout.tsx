@@ -13,6 +13,7 @@ import { Consent } from "./frame/Consent"
 import { Footer } from "./frame/Footer"
 import { FooterGroup } from "./frame/FooterGroup"
 import { Header } from "./frame/Header"
+import { LanguageBand } from "./frame/LanguageBand"
 import { topStripOf } from "./frame/TopStrip"
 import { TopSlider } from "./frame/TopSlider"
 import { topSliderWords } from "./frame/top-slider-words"
@@ -29,6 +30,7 @@ import { quickViewWords } from "./frame/quick-view-words"
 import { ScrollCue } from "./frame/ScrollCue"
 import { WhatsApp } from "./frame/WhatsApp"
 import { WhatsAppClear } from "./frame/WhatsAppClear"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The frame every page shares (docs/tema/yon-2026-11-05.md § Frame): a
@@ -137,6 +139,7 @@ export function Layout({
           <BottomBar
             nav={shop.bottomNav}
             cartCount={shop.cartQuantity}
+            locale={localeOf(t)}
             words={{
               label: t("nav.bottom.label"),
               home: t("nav.bottom.home"),
@@ -183,6 +186,10 @@ export function Layout({
           />
         )}
         {consent}
+        {/* The language band (docs/24 B-6): in the browser only, and not over an open cookie question */}
+        {shop.cookieBanner?.due !== true && (
+          <LanguageBand label={t("language.band_label")} aboveBottomBar={shop.bottomNav !== null} />
+        )}
         <ScrollCue />
         <ImageCue />
         <CardCycle />

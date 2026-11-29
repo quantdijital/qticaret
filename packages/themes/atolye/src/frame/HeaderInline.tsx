@@ -14,7 +14,9 @@ import { SearchDropOpener } from "./SearchDropOpener"
 import { SearchToggle } from "./SearchToggle"
 import { Wordmark } from "./Wordmark"
 import { accountOf, searchOf } from "./header-words"
-import { pathTo } from "@qticaret/ui/routes"
+import { LanguageSwitch } from "./LanguageSwitch"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** A round tool (`header.css`, `[data-variant="inline"]`): its ring, ground and icon size there. */
 const TOOL = "gf-icon-btn gf-tool"
@@ -97,6 +99,7 @@ export function HeaderInline({
           }}
         />
         <Wordmark
+          locale={localeOf(t)}
           name={shop.name}
           logo={shop.logo}
           logoOnDark={shop.headerBar?.overCover ? (shop.logoOnDark ?? null) : null}
@@ -119,6 +122,11 @@ export function HeaderInline({
         </div>
         {shop.editor && <SearchDropOpener label={t("search.open")} className={tool} />}
         <nav aria-label={t("nav.account")} className="flex items-center gap-1 lg:gap-2">
+          <LanguageSwitch
+            place="header"
+            show={shop.headerBar?.languageSwitch !== false}
+            label={t("language.switcher")}
+          />
           <SearchToggle
             {...search}
             id="arama-genis"
@@ -127,7 +135,7 @@ export function HeaderInline({
             className="max-lg:hidden [--gf-search-open:32rem]"
           />
           <a
-            href={pathTo("accountFavorites")}
+            href={routeTo("accountFavorites", localeOf(t))}
             aria-label={t("nav.favorites")}
             className={plain ? cn(tool, "lg:hidden") : TOOL}
           >
@@ -141,7 +149,11 @@ export function HeaderInline({
             buttonClass={tool}
             words={cartSheetWords(t, shop.cartQuantity)}
           />
-          <a href={pathTo("account")} aria-label={account} className={cn(tool, "max-lg:hidden")}>
+          <a
+            href={routeTo("account", localeOf(t))}
+            aria-label={account}
+            className={cn(tool, "max-lg:hidden")}
+          >
             <UserRound className="size-6" aria-hidden="true" strokeWidth={1.75} />
           </a>
         </nav>

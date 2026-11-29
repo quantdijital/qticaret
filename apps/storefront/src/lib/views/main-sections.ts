@@ -90,6 +90,8 @@ export function headerBarOf(
     ...(headerToolsStyleOf(bar.tools_style) === "plain" ? { toolsStyle: "plain" as const } : {}),
     // The one-row header over the opening only once chosen: a bar without it is the view it was
     ...(variant === "inline" && bar.over_cover === true ? { overCover: true as const } : {}),
+    // The language switcher off only once the shop switched it off (docs/24 B-6)
+    ...(bar.language_switcher === false ? { languageSwitch: false as const } : {}),
 
     // The wide panel only once chosen: a bar without it is the view it was (the list)
     ...(headerSubmenuStyleOf(bar.submenu_style) === "mega"
@@ -173,6 +175,7 @@ export function footerBarOf(
           ),
         }
       : {}),
+    ...(bar?.language_switcher === false ? { languageSwitch: false as const } : {}),
     ...(bar?.back_to_top === true
       ? {
           backToTop: {

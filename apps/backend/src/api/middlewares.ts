@@ -56,6 +56,7 @@ import { BRAND_ROUTES, STORE_BRAND_FIELDS } from "./http/brand-routes"
 import { COLLECTION_GATES, COLLECTION_ROUTES } from "./http/collection-routes"
 import { SEARCH_ROUTES } from "./http/search-routes"
 import { VAT_ROUTES } from "./http/vat-routes"
+import { TRANSLATION_ROUTES } from "./http/translation-routes"
 import { CATALOG_SHEET_ROUTES } from "./http/catalog-sheet-routes"
 import { CHARGEBACK_ROUTES } from "./http/chargeback-routes"
 import { COMMUNICATION_ROUTES } from "./http/communication-routes"
@@ -445,6 +446,8 @@ export default defineMiddlewares({
     ...SEARCH_ROUTES,
     // adr/0007 Ek 2026-11-04: the KDV rates
     ...VAT_ROUTES,
+    // docs/24 C1: Medusa translations only in the storefront's languages
+    ...TRANSLATION_ROUTES,
     ...CONTENT_ROUTES,
     // adr/0071: the AI core's services, suggestions and usage
     ...AI_ROUTES,

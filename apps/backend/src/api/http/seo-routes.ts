@@ -6,6 +6,7 @@ import { seoPublishGate } from "../validation/seo-publish-gate"
 import { rateLimit } from "./rate-limit"
 import { StoreGetSeoPaths, StoreGetSeoResolve, StorePostNotFound } from "../store/seo/validators"
 import { AdminPutSeoMeta } from "../admin/seo/[entity_type]/[entity_id]/validators"
+import { AdminPutLocaleSlug } from "../admin/seo/[entity_type]/[entity_id]/slugs/validators"
 import { AdminGetAssessments, AdminPostAssessmentFix } from "../admin/seo/assessments/validators"
 import {
   AdminGetNotFound,
@@ -36,6 +37,22 @@ export const SEO_ROUTES = [
     methods: ["PUT" as const],
     // Collections off: a collection's fields are refused as a missing route, before the body
     middlewares: [refuseOffCollectionSeo("meta"), validateAndTransformBody(AdminPutSeoMeta)],
+  },
+  // docs/24 §3 C3: a record's slug in another language; collections off, as their fields
+  {
+    matcher: "/admin/seo/:entity_type/:entity_id/slugs",
+    methods: ["GET" as const],
+    middlewares: [refuseOffCollectionSeo("meta")],
+  },
+  {
+    matcher: "/admin/seo/:entity_type/:entity_id/slugs/:locale",
+    methods: ["PUT" as const],
+    middlewares: [refuseOffCollectionSeo("meta"), validateAndTransformBody(AdminPutLocaleSlug)],
+  },
+  {
+    matcher: "/admin/seo/:entity_type/:entity_id/slugs/:locale",
+    methods: ["DELETE" as const],
+    middlewares: [refuseOffCollectionSeo("meta")],
   },
   get("/admin/seo/redirects", AdminGetRedirects),
   ...["/admin/seo/redirects", "/admin/seo/redirects/:id"].map((matcher) => ({

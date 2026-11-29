@@ -1,8 +1,10 @@
 import { NextResponse } from "next/server"
-import { t } from "../i18n"
+import { wordsIn } from "../i18n"
 import { escapeHtml } from "../security/html"
 import { retryAfterSeconds } from "./rules"
-import { pathTo } from "@qticaret/ui/routes"
+import { LOCALE_FORMATS, dateFormat } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 /**
  * The dark shop's page (adr/0053): 503 with `Retry-After`, never stored,
@@ -25,20 +27,29 @@ export interface MaintenanceNotice {
 /** The shop's text goes into HTML as text, never as markup. */
 export { escapeHtml }
 
-const WHEN = new Intl.DateTimeFormat("tr-TR", {
+const WHEN: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/Istanbul",
-})
+}
 
-/** "10 Kasım 2026 09:00" (Türkiye's time), while it is ahead; null otherwise. */
-export function expectedLine(expectedAt: string | null, now = Date.now()): string | null {
+/**
+ * "10 Kasım 2026 09:00" (Türkiye's time), while it is ahead; null
+ * otherwise. In the visitor's language (the address's, docs/24 B-3).
+ */
+export function expectedLine(
+  expectedAt: string | null,
+  now = Date.now(),
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string | null {
   const at = expectedAt ? Date.parse(expectedAt) : Number.NaN
   return Number.isFinite(at) && at > now
-    ? t("maintenance.expected", { when: WHEN.format(new Date(at)) })
+    ? wordsIn(locale)("maintenance.expected", {
+        when: dateFormat(locale, WHEN).format(new Date(at)),
+      })
     : null
 }
 
@@ -58,18 +69,20 @@ const STYLE =
 export function maintenanceHtml(
   notice: MaintenanceNotice,
   nonce: string,
-  options: { linkInvalid?: boolean; now?: number } = {}
+  options: { linkInvalid?: boolean; now?: number; locale?: RouteLocale | undefined } = {}
 ): string {
+  const locale = options.locale ?? ROUTE_DEFAULT_LOCALE
+  const t = wordsIn(locale)
   const title = options.linkInvalid
     ? t("maintenance.link_invalid_title")
     : (notice.title ?? t("maintenance.title"))
   const words = options.linkInvalid
     ? [t("maintenance.link_invalid")]
     : (notice.message ?? t("maintenance.body")).split(/\n+/).filter((line) => line.trim() !== "")
-  const when = options.linkInvalid ? null : expectedLine(notice.expectedAt, options.now)
+  const when = options.linkInvalid ? null : expectedLine(notice.expectedAt, options.now, locale)
   const shop = escapeHtml(notice.shopName)
   return (
-    `<!doctype html><html lang="tr"><head><meta charset="utf-8">` +
+    `<!doctype html><html lang="${LOCALE_FORMATS[locale].lang}"><head><meta charset="utf-8">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1">` +
     (options.linkInvalid ? `<meta name="robots" content="noindex">` : "") +
     `<title>${escapeHtml(title)} · ${shop}</title>` +
@@ -77,7 +90,9 @@ export function maintenanceHtml(
     `<body><main><p class="shop">${shop}</p><h1>${escapeHtml(title)}</h1>` +
     words.map((line) => `<p>${escapeHtml(line)}</p>`).join("") +
     (when ? `<p class="when">${escapeHtml(when)}</p>` : "") +
-    (options.linkInvalid ? `<p><a href="${pathTo("home")}">${t("maintenance.home")}</a></p>` : "") +
+    (options.linkInvalid
+      ? `<p><a href="${routeTo("home", locale)}">${t("maintenance.home")}</a></p>`
+      : "") +
     `</main></body></html>`
   )
 }
@@ -87,10 +102,13 @@ export function maintenanceHtml(
  * look, the platform's words. The shop's heading, message and expected
  * opening are not read: it cannot word or time a suspension.
  */
-export const suspendedNotice = (shopName: string): MaintenanceNotice => ({
+export const suspendedNotice = (
+  shopName: string,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): MaintenanceNotice => ({
   shopName,
-  title: t("suspended.title"),
-  message: t("suspended.body"),
+  title: wordsIn(locale)("suspended.title"),
+  message: wordsIn(locale)("suspended.body"),
   expectedAt: null,
 })
 
@@ -107,12 +125,14 @@ export function maintenanceResponse(
     head = false,
     linkInvalid = false,
     now = Date.now(),
+    locale = ROUTE_DEFAULT_LOCALE,
   }: {
     nonce: string
     csp: string
     head?: boolean
     linkInvalid?: boolean
     now?: number
+    locale?: RouteLocale | undefined
   }
 ): NextResponse {
   const headers = new Headers({
@@ -126,8 +146,11 @@ export function maintenanceResponse(
     headers.set("x-robots-tag", "noindex")
     headers.set("referrer-policy", "no-referrer")
   }
-  return new NextResponse(head ? null : maintenanceHtml(notice, nonce, { linkInvalid, now }), {
-    status: 503,
-    headers,
-  })
+  return new NextResponse(
+    head ? null : maintenanceHtml(notice, nonce, { linkInvalid, now, locale }),
+    {
+      status: 503,
+      headers,
+    }
+  )
 }

@@ -2,9 +2,13 @@ import { ValidationError } from "../errors"
 import { CATALOG_LOCALE, STOREFRONT_LOCALES } from "../seo/locales"
 
 /**
- * The languages a record of ours may be translated into (adr/0089): every
- * storefront language but the default, whose row is the source. A language
- * is one more line in `LOCALE_ROOTS`, nothing here.
+ * The languages a translation may be stored in: every storefront language
+ * but the default, whose row is the source (adr/0089 for our records;
+ * docs/24 §2.1, §3 C1 for Medusa's core translations). A language is one
+ * more line in `LOCALE_ROOTS`, nothing here. Medusa itself checks no code
+ * (its `validateTranslationsStep` is in no workflow, 2.22.7), and its Store
+ * API matches `?locale=` to `locale_code` exactly, with no fallback from
+ * `en-US` to `en`; a row under any other code would never be served.
  */
 export const TRANSLATION_LOCALES: readonly string[] = STOREFRONT_LOCALES.filter(
   (locale) => locale !== CATALOG_LOCALE
@@ -38,4 +42,29 @@ export function contentLocaleOf(value: unknown, field = "locale"): string {
     return CATALOG_LOCALE
   }
   return translationLocaleOf(value, field)
+}
+
+/**
+ * The locale codes in `entries` a Medusa translation may not be stored in,
+ * each once. An entry without `locale_code` is skipped (an update that
+ * keeps its language); one with a code that is no string is refused.
+ */
+export function unsupportedTranslationLocales(entries: unknown): string[] {
+  if (!Array.isArray(entries)) {
+    return []
+  }
+  const refused = new Set<string>()
+  for (const entry of entries) {
+    if (entry === null || typeof entry !== "object" || !("locale_code" in entry)) {
+      continue
+    }
+    const code = (entry as { locale_code?: unknown }).locale_code
+    if (code === undefined) {
+      continue
+    }
+    if (!isTranslationLocale(code)) {
+      refused.add(typeof code === "string" ? code : typeof code)
+    }
+  }
+  return [...refused]
 }

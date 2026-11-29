@@ -13,7 +13,7 @@ import type {
   SectionBrandView,
   Translate,
 } from "@qticaret/ui"
-import { t as words } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { allCategories, listProducts, pathsOf, priceDisplays } from "@/lib/store-api/requests"
 import { cardFacts, categoryImages, latestReviewPhotos } from "@/lib/store-api/extras"
 import { storeGet } from "@/lib/store-api/server"
@@ -166,6 +166,7 @@ export async function railCards(
   products: readonly StoreProduct[],
   variant: CardVariant | null = null
 ): Promise<ProductCardView[]> {
+  const words = await requestT()
   if (products.length === 0) {
     return []
   }

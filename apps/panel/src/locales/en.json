@@ -646,6 +646,25 @@
       "subtitle": "How your shop shows up in search engines and AI search: suggestions, audit, redirects and settings.",
       "addresses": "Domain",
       "addressesHint": "Permanent addresses and share links use this domain.",
+      "languages": {
+        "title": "Storefront languages",
+        "hint": "The languages your shop opens in. Turkish addresses never change; other languages open under their own address prefix.",
+        "main": "Turkish (main language)",
+        "mainHint": "Always on; today's addresses take no prefix.",
+        "locale": {
+          "en": "English storefront (/en)"
+        },
+        "localeHint": "When on, the storefront's frame (menus, cart, checkout, account) opens in this language under /en. Until product and page translations are complete these pages stay closed to search engines (noindex).",
+        "xDefault": "Default language target",
+        "xDefaultHint": "The language search engines show when the visitor's language matches no version. Automatic: the first foreign language turned on.",
+        "auto": "Automatic",
+        "name": {
+          "tr": "Turkish",
+          "en": "English"
+        },
+        "banner": "Language suggestion band",
+        "bannerHint": "Offers a visitor whose browser is in another turned-on language this page in that language, in a closable band. Never redirects; closing it only hides the band."
+      },
       "host": "Main domain",
       "hostHint": "e.g. www.yourshop.com. Empty means the platform subdomain.",
       "urlStyle": {
@@ -11954,7 +11973,10 @@
           "bar": "On the menu bar",
           "row": "In the logo row"
         },
-        "phoneNote": "On phones the header stays as it is: menu, logo, favourites and cart, with the search below (with the search as an icon there is no box; the bottom bar’s “Ara” opens it)."
+        "phoneNote": "On phones the header stays as it is: menu, logo, favourites and cart, with the search below (with the search as an icon there is no box; the bottom bar’s “Ara” opens it).",
+        "languageSwitch": "Language switcher",
+        "languageSwitchTerm": "language switcher",
+        "languageSwitchHint": "Shown beside the tools while the shop has a second storefront language on; never drawn in a single-language shop."
       },
       "categoryCards": {
         "columns": {
@@ -12119,6 +12141,11 @@
           "hint": "In the bottom line: the legal texts and cookie choices beside the copyright, no strip of their own.",
           "strip": "Own strip",
           "bottom_line": "In the bottom line"
+        },
+        "language_switcher": {
+          "label": "Language switcher",
+          "term": "language switcher",
+          "hint": "Lists the languages on the bottom line while the shop has a second storefront language on; never drawn in a single-language shop."
         }
       },
       "main": {

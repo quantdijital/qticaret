@@ -1,11 +1,14 @@
 import type { Metadata } from "next"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { authActions } from "@/lib/theme-actions"
 import { authView } from "@/lib/views/account"
 import { theme } from "@/theme"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.reset_title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.reset_title"))
+}
 
 const TOKEN = /^[\w-]+\.[\w-]+\.[\w-]+$/
 
@@ -18,6 +21,7 @@ export default async function ResetPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await requestT()
   const query = await searchParams
   const token =
     typeof query["token"] === "string" && TOKEN.test(query["token"]) ? query["token"] : null

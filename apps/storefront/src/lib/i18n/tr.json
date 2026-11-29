@@ -1388,5 +1388,10 @@
   "product.shipping_surcharge_until": "Bu ürün için kargoya {amount} eklenir; {from} ve üzeri siparişlerde kargo ücretsiz.",
   "cart.free_shipping_products": "Sepetinizdeki ürünlerin kargosu ücretsiz.",
   "cart.line_free_shipping": "Ücretsiz kargo",
-  "cart.line_shipping_surcharge": "Kargoya {amount} eklenir"
+  "cart.line_shipping_surcharge": "Kargoya {amount} eklenir",
+  "language.switcher": "Dil",
+  "language.band_label": "Dil önerisi",
+  "language.band_text": "Bu sayfa Türkçe olarak da var",
+  "language.band_link": "Türkçe görüntüle",
+  "language.band_close": "Kapat"
 }

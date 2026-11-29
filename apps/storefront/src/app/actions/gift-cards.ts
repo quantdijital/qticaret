@@ -3,15 +3,16 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { z } from "zod"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { ActionResult, GiftBalanceResult } from "@qticaret/ui"
 import { addGiftLine, giftCardsOn, saveGiftLine } from "@/lib/cart/gift"
 import type { GiftInput } from "@/lib/cart/gift"
 import { gateAsk, gated } from "@/lib/store-api/gate"
-import { t } from "@/lib/i18n"
+import { requestT, requestLocale } from "@/lib/i18n/request"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeCall } from "@/lib/store-api/server"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** Typed text as the e-mail carries it: one line; empty is none (the backend checks it again). */
 const text = (max: number) =>
@@ -121,10 +122,13 @@ const LINE_ID = z.string().regex(/^cali_[0-9A-Za-z]{10,64}$/)
 
 /** A gift line's recipient from the cart; a plain form, a refusal back on the cart in words. */
 export async function saveGiftRecipient(form: FormData): Promise<void> {
+  const locale = await requestLocale()
   const lineId = LINE_ID.safeParse(form.get("line_id"))
   const recipient = recipientOf(form)
   if (!lineId.success || !recipient.ok) {
-    redirect(`${pathTo("cart")}?hata=${recipient.ok ? "cart.update_failed" : recipient.error}`)
+    redirect(
+      `${routeTo("cart", locale)}?hata=${recipient.ok ? "cart.update_failed" : recipient.error}`
+    )
   }
   let failed: string | null = null
   try {
@@ -133,7 +137,7 @@ export async function saveGiftRecipient(form: FormData): Promise<void> {
     failed = giftError(error, "cart.update_failed")
   }
   revalidatePath("/", "layout")
-  redirect(failed ? `${pathTo("cart")}?hata=${failed}` : pathTo("cart"))
+  redirect(failed ? `${routeTo("cart", locale)}?hata=${failed}` : routeTo("cart", locale))
 }
 
 const Code = z.object({
@@ -156,6 +160,7 @@ export async function checkGiftCardBalance(
   _state: GiftBalanceResult,
   form: FormData
 ): Promise<GiftBalanceResult> {
+  const t = await requestT()
   const parsed = Code.safeParse({ code: form.get("code"), challenge: form.get("challenge") ?? "" })
   if (!parsed.success) {
     return { ok: false, error: "gift_card.code_invalid", ...NO_BALANCE }
@@ -172,7 +177,7 @@ export async function checkGiftCardBalance(
     )
     const amount =
       answer.currency_code.toLowerCase() === "try"
-        ? formatLira(answer.balance)
+        ? formatMoney(answer.balance, localeOf(t))
         : `${String(answer.balance)} ${answer.currency_code.toUpperCase()}`
     return { ok: true, error: null, balance: t("gift.balance_result", { amount }), challenge: null }
   } catch (error) {

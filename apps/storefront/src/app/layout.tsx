@@ -13,7 +13,12 @@ import { siteIcons } from "@/lib/seo/icons"
 import { TurnstileProvider } from "@qticaret/ui/hooks/use-turnstile"
 import { siteSeo, storefrontSettings } from "@/lib/store-api/requests"
 import { subscribeNewsletter } from "@/app/actions/newsletter"
-import { t, withCountWord } from "@/lib/i18n"
+import { withCountWord } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
+import { RouteLocaleProvider } from "@qticaret/ui/hooks/use-route-locale"
+import { LOCALE_FORMATS, localeOf } from "@qticaret/ui/lib/locale"
+import { LanguageLinks } from "@/components/languages/LanguageLinks"
+import { languageSetupOf } from "@/lib/views/languages"
 import { layoutPreviewToken } from "@/lib/views/layout"
 import { POPUP_SETUP, popupsOn } from "@/lib/views/popups"
 import { quickViewAddress } from "@/lib/views/quick-view"
@@ -21,7 +26,7 @@ import { SUGGEST_PATH } from "@/lib/views/search-suggest"
 import { shopView } from "@/lib/views/shop"
 import { currentTheme } from "@/lib/views/theme-settings"
 import { theme, themeFontPreloads, themeSettingsStyle } from "@/theme"
-import { pathTo } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, pathTo } from "@qticaret/ui/routes"
 // The chosen theme's stylesheet (adr/0057; `next.config.ts` resolves it)
 import "@qticaret/storefront-theme-styles"
 
@@ -56,13 +61,18 @@ async function turnstileSiteKey(): Promise<string | null> {
 export const viewport: Viewport = { width: "device-width", initialScale: 1 }
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [shop, settings, requestHeaders, tags, previewToken, siteKey] = await Promise.all([
+  // The request's language (docs/24 B-3): the words, `lang`, the widget and every link
+  const t = await requestT()
+  const locale = localeOf(t)
+  const lang = LOCALE_FORMATS[locale].lang
+  const [shop, settings, requestHeaders, tags, previewToken, siteKey, site] = await Promise.all([
     shopView(),
     currentTheme(),
     headers(),
     analyticsTags(),
     layoutPreviewToken(),
     turnstileSiteKey(),
+    siteSeo().catch(() => null),
   ])
   // The shop's theme settings over the theme's own (adr/0053 §B), those the
   // theme takes: one style element with this response's nonce, so the CSP
@@ -78,10 +88,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // The shop's pop-ups (adr/0080): the browser asks for them only while the shop has them on,
   // never in a design preview; the frame's own answer says so, no call of its own
   const popups = !preview && (await popupsOn().catch(() => false))
+  // The languages the shop serves (docs/24 B-6): none, the frame draws as it always did
+  const languages = languageSetupOf(site, preview)
   return (
-    <html lang="tr">
+    <html lang={lang}>
       {/* Browser extensions write attributes on <body> before React loads */}
       <body suppressHydrationWarning>
+        {/* Bing reads the language here (docs/24 K9, K19); the Turkish page stays as it was */}
+        {locale !== ROUTE_DEFAULT_LOCALE && <meta httpEquiv="content-language" content={lang} />}
         {/* The faces the page draws in only (`app/fonts.ts`); React puts these in <head> */}
         {themeFontPreloads(settings).map((href) => (
           <link
@@ -106,32 +120,36 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           cart={cart}
         />
         {/* Turnstile's public key for the risky forms (adr/0044 Ek 2026-11-24); the widget loads only when one wants it */}
-        <TurnstileProvider
-          setup={{
-            siteKey,
-            label: t("turnstile.label"),
-            hint: t("turnstile.hint"),
-            language: "tr",
-            // The storefront is always light (owner 2026-11-01)
-            theme: "light",
-          }}
-        >
-          <theme.Layout
-            shop={shop}
-            t={withCountWord(settings.listing_page?.count_word)}
-            saveCookies={saveCookieChoice}
-            subscribe={subscribeNewsletter}
-            searchSuggest={SUGGEST_PATH}
-            changeCartLine={changeCartLine}
-            // The cards' quick view dialog (adr/0049 Ek 2026-11-15): only while the shop has it on
-            {...(settings.product_card.quick_view
-              ? { quickView: { address: quickViewAddress(previewToken), addToCart } }
-              : {})}
-            {...(popups ? { popups: POPUP_SETUP } : {})}
+        <RouteLocaleProvider locale={locale}>
+          <TurnstileProvider
+            setup={{
+              siteKey,
+              label: t("turnstile.label"),
+              hint: t("turnstile.hint"),
+              language: lang,
+              // The storefront is always light (owner 2026-11-01)
+              theme: "light",
+            }}
           >
-            {children}
-          </theme.Layout>
-        </TurnstileProvider>
+            <LanguageLinks setup={languages}>
+              <theme.Layout
+                shop={shop}
+                t={withCountWord(settings.listing_page?.count_word, t)}
+                saveCookies={saveCookieChoice}
+                subscribe={subscribeNewsletter}
+                searchSuggest={SUGGEST_PATH}
+                changeCartLine={changeCartLine}
+                // The cards' quick view dialog (adr/0049 Ek 2026-11-15): only while the shop has it on
+                {...(settings.product_card.quick_view
+                  ? { quickView: { address: quickViewAddress(previewToken), addToCart } }
+                  : {})}
+                {...(popups ? { popups: POPUP_SETUP } : {})}
+              >
+                {children}
+              </theme.Layout>
+            </LanguageLinks>
+          </TurnstileProvider>
+        </RouteLocaleProvider>
       </body>
     </html>
   )

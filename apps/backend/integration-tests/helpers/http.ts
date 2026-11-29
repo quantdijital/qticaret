@@ -13,6 +13,8 @@ export interface RequestConfig {
   responseType?: "json" | "text" | "arraybuffer"
   /** A body for DELETE, which axios takes here. */
   data?: unknown
+  /** Milliseconds before axios gives up (a request the server never answers). */
+  timeout?: number
 }
 
 export interface HttpClient {

@@ -1,6 +1,9 @@
 import { z } from "@medusajs/framework/zod"
 import { SEO_TEMPLATE_TOKENS, checkTemplate } from "../../../lib/seo"
+import { STOREFRONT_LOCALES } from "../../../lib/seo/locales"
+import { LOCALE_ROOTS } from "../../../lib/seo/paths"
 import { FACET_TOKEN } from "../../../lib/seo/robots"
+import { ROBOTS_SYSTEM_PATHS, disallowLinesOf } from "../../../lib/seo/robots-locales"
 import { defineSection, isCleanText } from "./define"
 
 // Lower-case DNS name with at least one dot; internationalised names as punycode
@@ -26,13 +29,12 @@ const template = z
 
 // `{sitemap_url}` is filled in when robots.txt is generated (F3.6); `{facet_disallow}`
 // becomes a line per listing filter, sort and price parameter (F3.17)
-// Each system page exactly, below it and with a query: a bare prefix (`Disallow: /hesap`)
-// would also close a shop's `/hesap-makineleri` category (adr/0017 Ek 2026-11-23)
-const SYSTEM_DISALLOW = ["sepet", "odeme", "hesap", "arama"].flatMap((segment) => [
-  `Disallow: /${segment}$`,
-  `Disallow: /${segment}/`,
-  `Disallow: /${segment}?`,
-])
+// Each system page exactly, below it and with a query (`robots-locales.ts`)
+const SYSTEM_DISALLOW = (ROBOTS_SYSTEM_PATHS["tr"] ?? []).flatMap(disallowLinesOf)
+
+// The storefront's languages besides Turkish a shop may turn on, and the x-default target's choices
+const prefixedLocale = z.enum(LOCALE_ROOTS as [string, ...string[]])
+const storefrontLocale = z.enum(STOREFRONT_LOCALES as [string, ...string[]])
 
 export const DEFAULT_ROBOTS_TXT = [
   "User-agent: *",
@@ -78,6 +80,26 @@ export interface SeoSettings {
   default_og_image: string | null
   /** The home page's title and description (F18, adr/0046); null: the shop's name, no description. */
   home: { title: string | null; description: string | null }
+  /**
+   * The storefront languages the shop turned on besides Turkish (docs/24 §6
+   * "İngilizce vitrin"): their `/en/...` pages are served (B-2, through
+   * `/store/seo/site`), robots.txt keeps their system pages out, and
+   * hreflang may name them once they are indexed (`lib/seo/hreflang.ts`).
+   * None by default; the panel turns each on (Ayarlar › SEO › Adresler, B-6).
+   * Never the default language: the list takes the prefixed ones only.
+   */
+  storefront_locales: string[]
+  /**
+   * docs/24 §5 row 7 "x-default hedefi": the language `x-default` points at;
+   * null is automatic, the first turned-on language (English).
+   */
+  hreflang_x_default: string | null
+  /**
+   * docs/24 §5 row 1 "Dil öneri bandı": the storefront may offer a visitor
+   * whose browser asks for another turned-on language a closable band
+   * linking there (client side only, never a redirect). On by default.
+   */
+  language_banner: boolean
 }
 
 /**
@@ -143,6 +165,14 @@ export const seoSection = defineSection<SeoSettings>(
           .nullable(),
       })
       .strict(),
+    storefront_locales: z
+      .array(prefixedLocale)
+      .max(LOCALE_ROOTS.length)
+      .refine((list) => new Set(list).size === list.length, {
+        message: "platform_settings.invalid",
+      }),
+    hreflang_x_default: storefrontLocale.nullable(),
+    language_banner: z.boolean(),
   },
   {
     canonical_host: null,
@@ -161,6 +191,9 @@ export const seoSection = defineSection<SeoSettings>(
     ai_crawler_preset: "ai_search_visible",
     default_og_image: null,
     home: { title: null, description: null },
+    storefront_locales: [],
+    hreflang_x_default: null,
+    language_banner: true,
   },
   (values, ctx) => {
     const templates: [string, TemplateEntity, string][] = [

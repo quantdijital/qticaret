@@ -42,7 +42,7 @@ describe("localeMetadata (docs/24 B-2)", () => {
     const metadata = await localeMetadata(LIST)
     expect(metadata.alternates).toBeNull()
     expect(metadata.robots).toBe("noindex,follow")
-    expect(metadata.openGraph).toEqual({ title: "Mağaza", locale: "tr_TR" })
+    expect(metadata.openGraph).toEqual({ title: "Mağaza", locale: "en_US" })
     expect(metadata.title).toEqual(LIST.title)
   })
 

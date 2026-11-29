@@ -1,15 +1,18 @@
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { notFound } from "next/navigation"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { NOT_FOUND_HEADER } from "@/lib/seo/gone"
 import { waysOn } from "@/lib/views/category-tiles"
 import { theme } from "@/theme"
 
 // As `app/not-found.tsx` says it
-export const metadata: Metadata = {
-  title: { absolute: t("not_found.title") },
-  robots: "noindex,follow",
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return {
+    title: { absolute: t("not_found.title") },
+    robots: "noindex,follow",
+  }
 }
 
 /**
@@ -21,6 +24,7 @@ export const metadata: Metadata = {
  * own address, it is no page.
  */
 export default async function NotFoundPage() {
+  const t = await requestT()
   if ((await headers()).get(NOT_FOUND_HEADER) !== "1") {
     notFound()
   }

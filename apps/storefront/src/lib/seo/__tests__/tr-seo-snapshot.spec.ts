@@ -5,6 +5,8 @@ import { createElement } from "react"
 import { renderToStaticMarkup } from "react-dom/server"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { JsonLd as Block } from "@qticaret/types"
+import { LOCALE_FORMATS } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
 import { JsonLd } from "../JsonLd"
 import { metadataOf } from "../metadata"
 import { HOME_SEO, RESOLVED } from "./fixtures/tr-seo-pages"
@@ -27,8 +29,22 @@ const SAMPLE_PATHS = [
 
 const LAYOUT = fileURLToPath(new URL("../../../app/layout.tsx", import.meta.url))
 
-/** The root layout's `<html lang>`: every page's, the 404's included. */
-const htmlLang = () => /<html lang="([^"]+)"/.exec(readFileSync(LAYOUT, "utf8"))?.[1] ?? "(none)"
+/**
+ * The root layout's `<html lang>` on a Turkish address: every page's, the
+ * 404's included. Since docs/24 B-3 the layout writes the request's
+ * language (`lang={lang}`, the language list's tag); an unprefixed address
+ * is the default language's.
+ */
+const htmlLang = () => {
+  const source = readFileSync(LAYOUT, "utf8")
+  const literal = /<html lang="([^"]+)"/.exec(source)?.[1]
+  if (literal) {
+    return literal
+  }
+  return source.includes("<html lang={lang}>") && source.includes("LOCALE_FORMATS[locale].lang")
+    ? LOCALE_FORMATS[ROUTE_DEFAULT_LOCALE].lang
+    : "(none)"
+}
 
 const textOf = (value: unknown): string => {
   if (value === null || value === undefined) {

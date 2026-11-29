@@ -2,13 +2,16 @@ import type { Metadata } from "next"
 import { pendingToken } from "@/lib/account/session"
 import { TrackEvents } from "@/lib/analytics/TrackEvents"
 import { visitorAmounts } from "@/lib/analytics/tags"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { authActions } from "@/lib/theme-actions"
 import { authView } from "@/lib/views/account"
 import { theme } from "@/theme"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.verify_title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.verify_title"))
+}
 
 type Query = Record<string, string | string[] | undefined>
 
@@ -20,6 +23,7 @@ const CODE = /^[\w-]{10,128}$/
  * that registered, one click; elsewhere the password is asked again.
  */
 export default async function VerifyPage({ searchParams }: { searchParams: Promise<Query> }) {
+  const t = await requestT()
   const [query, pending, amounts] = await Promise.all([
     searchParams,
     pendingToken(),

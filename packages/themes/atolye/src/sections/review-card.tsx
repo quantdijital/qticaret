@@ -5,6 +5,7 @@ import type { Translate } from "@qticaret/ui"
 import { Stars } from "../parts/Stars"
 import { type Of } from "./plan"
 import { quoteOf } from "./Reviews"
+import { localeOf, numberFormat } from "@qticaret/ui/lib/locale"
 
 export type Review = Of<"reviews">["reviews"][number]
 
@@ -187,7 +188,7 @@ function PlainCard({ review, sizes, t }: { review: Review; sizes: string; t: Tra
  */
 function CompactCard({ review, sizes, t }: { review: Review; sizes: string; t: Translate }) {
   const product = review.product
-  const score = review.rating.toLocaleString("tr-TR", { minimumFractionDigits: 1 })
+  const score = numberFormat(localeOf(t), { minimumFractionDigits: 1 }).format(review.rating)
   // One star and the score: on the picture's corner, else before the name
   const rating = (
     <span

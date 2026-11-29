@@ -1,11 +1,14 @@
 import type { Metadata } from "next"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { waysOn } from "@/lib/views/category-tiles"
 import { theme } from "@/theme"
 
-export const metadata: Metadata = {
-  title: { absolute: t("not_found.title") },
-  robots: "noindex,follow",
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return {
+    title: { absolute: t("not_found.title") },
+    robots: "noindex,follow",
+  }
 }
 
 /**
@@ -16,5 +19,6 @@ export const metadata: Metadata = {
  * comes whole from `/_bulunamadi` instead (`lib/seo/gone.ts`).
  */
 export default async function NotFound() {
+  const t = await requestT()
   return <theme.NotFoundPage t={t} view={{ categories: await waysOn() }} />
 }

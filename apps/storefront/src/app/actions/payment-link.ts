@@ -11,7 +11,8 @@ import type { StoreApiError } from "@/lib/store-api/errors"
 import { storePost } from "@/lib/store-api/server"
 import { paymentLinkPath, paymentLinkTokenOf } from "@/lib/views/payment-link"
 import type { PaymentLinkOutcome } from "@/lib/views/payment-link"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 const CART_ID = /^cart_[0-9A-Za-z]{10,64}$/
 
@@ -41,6 +42,7 @@ function outcomeOf(error: StoreApiError): PaymentLinkOutcome {
  * nothing is tried again by itself.
  */
 export async function openPaymentLink(form: FormData): Promise<void> {
+  const locale = await requestLocale()
   const token = paymentLinkTokenOf(form.get("token"))
   if (!token) {
     redirect("/")
@@ -56,15 +58,15 @@ export async function openPaymentLink(form: FormData): Promise<void> {
     if (!isStoreApiError(error)) {
       throw error
     }
-    redirect(paymentLinkPath(token, outcomeOf(error)))
+    redirect(paymentLinkPath(token, outcomeOf(error), locale))
   }
   if (!CART_ID.test(cartId)) {
-    redirect(paymentLinkPath(token, "failed"))
+    redirect(paymentLinkPath(token, "failed", locale))
   }
   await rememberCart(cartId)
   // The header's cart is part of every page
   revalidatePath("/", "layout")
-  redirect(pathTo("checkout"))
+  redirect(routeTo("checkout", locale))
 }
 
 /**
@@ -73,6 +75,7 @@ export async function openPaymentLink(form: FormData): Promise<void> {
  * still opens from its message while it stands. Any other cart is kept.
  */
 export async function leaveLinkCart(): Promise<void> {
+  const locale = await requestLocale()
   try {
     const cart = await currentCart()
     if (cart && isPaymentLinkCart(cart.metadata)) {
@@ -82,8 +85,8 @@ export async function leaveLinkCart(): Promise<void> {
     if (!isStoreApiError(error)) {
       throw error
     }
-    redirect(`${pathTo("cart")}?hata=cart.update_failed`)
+    redirect(`${routeTo("cart", locale)}?hata=cart.update_failed`)
   }
   revalidatePath("/", "layout")
-  redirect(pathTo("cart"))
+  redirect(routeTo("cart", locale))
 }

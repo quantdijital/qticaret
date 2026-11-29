@@ -6,6 +6,7 @@ import { hostFinding, robotsFinding, sitemapFinding } from "../../../lib/seo/aud
 import type { AuditFinding } from "../../../lib/seo/audit"
 import { LISTING_PARAMS } from "../../../lib/seo/facets"
 import { robotsTxt } from "../../../lib/seo/robots"
+import { localeDisallowLines } from "../../../lib/seo/robots-locales"
 import { ASYNC_JOB_MODULE } from "../../../modules/async-job"
 import type AsyncJobModuleService from "../../../modules/async-job/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
@@ -102,6 +103,7 @@ export async function siteFindings(
     preset: seo.ai_crawler_preset,
     indexing: shop.indexing,
     filterKeys,
+    localeLines: localeDisallowLines(seo.storefront_locales),
   })
 
   const sitemaps = container.resolve<SeoSitemapsModuleService>(SEO_SITEMAPS_MODULE)
