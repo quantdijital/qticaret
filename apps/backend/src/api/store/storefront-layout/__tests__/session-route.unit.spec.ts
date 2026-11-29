@@ -2,6 +2,7 @@ import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/htt
 import { editorSessionOf } from "../../../../lib/storefront/editor-session"
 import { logger } from "../../../../lib/logging"
 import { sessionHolds } from "../../../http/staff-sessions"
+import { draftLayout } from "../draft"
 import { GET } from "../session/[token]/route"
 
 /**
@@ -33,13 +34,14 @@ jest.mock("../draft", () => ({ draftLayout: jest.fn(() => Promise.resolve({ home
 const TOKEN = `sfs_${"0".repeat(32)}.abc.mac`
 const RECORD = { user_id: "user_1", sid: "sid_1", created_at: 0, last_seen: 0 }
 
-function call(roles = new Map<string, string>()) {
+function call(roles = new Map<string, string>(), locale?: string) {
   const staffRoles = {
     rolesOf: jest.fn(() => Promise.resolve(roles)),
     roleOf: jest.fn(() => Promise.resolve("owner")),
   }
   const req = {
     params: { token: TOKEN },
+    ...(locale === undefined ? {} : { locale }),
     scope: { resolve: jest.fn(() => staffRoles) },
   } as unknown as MedusaStoreRequest
   const headers: Record<string, string> = {}
@@ -94,5 +96,25 @@ describe("the live preview session's store route", () => {
       layout: { home: [] },
       edition: "2026-11-15T09:00:00.000Z",
     })
+    // No `?locale=`: the default language's draft, as before
+    expect(draftLayout).toHaveBeenLastCalledWith(admin.req, expect.anything(), "tr")
+  })
+
+  it("reads the draft in a storefront language, and refuses one it does not serve", async () => {
+    jest.mocked(editorSessionOf).mockResolvedValue(RECORD)
+    jest.mocked(sessionHolds).mockResolvedValue(true)
+    const owner = new Map([["user_1", "owner"]])
+
+    const english = call(owner, "en")
+    await GET(english.req, english.res)
+    expect(draftLayout).toHaveBeenLastCalledWith(english.req, expect.anything(), "en")
+
+    // Refused before the session is even looked at: the token opens nothing in a made-up language
+    jest.mocked(editorSessionOf).mockClear()
+    const unknown = call(owner, "xx")
+    await expect(GET(unknown.req, unknown.res)).rejects.toMatchObject({
+      safeMessage: "seo.locale_invalid",
+    })
+    expect(editorSessionOf).not.toHaveBeenCalled()
   })
 })
