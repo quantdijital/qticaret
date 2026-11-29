@@ -9,6 +9,7 @@ import { BANK_TRANSFER } from "../helpers/gift-sale"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
 import {
+  holdPaymentLinksSweep,
   linkBody,
   linkFlag,
   linkRow,
@@ -43,6 +44,10 @@ medusaIntegrationTestRunner({
     let store: Storefront
     let shop: StockShop
     let product: { productId: string; variantId: string }
+    // The hourly job (`17 * * * *`) settles the very links these cases settle themselves: on
+    // CI it fired mid-case and closed one first, so the case's own run counted one (run of
+    // 2026-11-29 17:17). Every case holds its lock; a run firing meanwhile leaves the hour
+    let releaseSweep: () => Promise<void> = () => Promise.resolve()
 
     const open = (token: string) =>
       settle(
@@ -77,6 +82,7 @@ medusaIntegrationTestRunner({
 
     beforeEach(async () => {
       const container = getContainer()
+      releaseSweep = await holdPaymentLinksSweep(container)
       await loadTrAddressFixture(container)
       shop = await stockShop(container)
       store = await createStorefront(container)
@@ -85,7 +91,11 @@ medusaIntegrationTestRunner({
       await linkShop(http, container, owner.headers)
     })
     afterEach(async () => {
-      await linkFlag(http, owner.headers, false)
+      try {
+        await linkFlag(http, owner.headers, false)
+      } finally {
+        await releaseSweep()
+      }
     })
 
     it("opens no second cart once the link's cart became an order, and closes the link for it", async () => {
