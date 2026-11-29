@@ -12,7 +12,8 @@ import {
 import { closureEvidence } from "../../../../lib/tenants/closure-evidence"
 import type { ManualStatusMove } from "../../../../lib/tenants/status-moves"
 import type { TenantRecord } from "../../../../modules/tenants/types"
-import { tenantsIn } from "../../../../workflows/modules"
+import { STALE_AFTER_MS } from "../../../../modules/provisioning/types"
+import { provisioningIn, tenantsIn } from "../../../../workflows/modules"
 import { moveTenantStatusWorkflow } from "../../../../workflows/tenants/tenant-status"
 import { contextOf } from "../../../../workflows/provisioning/target"
 import { noteAuditChanges } from "../../../http/audit"
@@ -52,6 +53,22 @@ function provisionerHere(res: MedusaResponse): boolean {
     }
     throw error
   }
+}
+
+/**
+ * Another run of the shop under way (a deletion, a backup), else false: a
+ * status move is never made beside it (a reopening must not land while a
+ * deletion runs). The run's own unique index still decides the race.
+ */
+async function busy(req: AuthenticatedMedusaRequest, res: MedusaResponse, tenantId: string) {
+  const [latest] = await provisioningIn(req.scope).runsOf(tenantId, 1)
+  const live =
+    latest?.status === "running" &&
+    Date.now() - new Date(latest.heartbeat_at).getTime() < STALE_AFTER_MS
+  if (live) {
+    conflict(res, "cp.provisioning_busy")
+  }
+  return live
 }
 
 /** The move with its reason, its audit from/to, the shop told at once; false when refused (409). */
@@ -96,6 +113,9 @@ export async function closeFromRequest(
     return
   }
   if (!provisionerHere(res)) {
+    return
+  }
+  if (await busy(req, res, tenant.id)) {
     return
   }
   if (tenant.status !== "closing") {
@@ -175,6 +195,9 @@ export async function reopenFromRequest(
   }
   if (!here) {
     conflict(res, "cp.reopen_needs_restore")
+    return
+  }
+  if (await busy(req, res, tenant.id)) {
     return
   }
   if (!(await moved(req, res, tenant, "reopen", req.validatedBody.reason))) {

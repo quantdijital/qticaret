@@ -1,5 +1,5 @@
-import { billingIn, fleetIn, tenantsIn, vaultIn } from "../modules"
-import { provisioningIn } from "../modules"
+import { ProvisioningError } from "../../lib/provisioning/provisioner"
+import { billingIn, fleetIn, provisioningIn, tenantsIn, vaultIn } from "../modules"
 import { provisionStep } from "./step"
 
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
@@ -21,6 +21,10 @@ export const removeRecordsStep = provisionStep("remove_records", async (input, c
   const fleet = fleetIn(container)
   const vault = vaultIn(container)
   const tenant = await tenants.tenantOf(id)
+  // Checked at the run's start; a status moved since (never by a reopening: it waits for runs)
+  if (tenant.status !== "provisioning" && tenant.status !== "closed") {
+    throw new ProvisioningError("provisioning.tenant_status")
+  }
   const [domains, contacts, notes, company, charges] = await Promise.all([
     tenants.listTenantDomains({ tenant_id: id }, { select: ["id"] }),
     tenants.listTenantContacts({ tenant_id: id }, { select: ["id"] }),

@@ -76,7 +76,7 @@ Kimlik önekleri `ten_`, `pkg_` gibi. Kişisel veri yalnızca bizim müşterimiz
 | `active` \| `restricted` \| `suspended` → `closing` → `closed` | `owner` rolü, yeniden doğrulama, mağaza adını yazarak onay |
 
 - `restricted` otomatiktir (ödeme gecikmesi). `suspended` ve `closing` yalnızca personelin açık kararıdır; zamanlayıcı bir mağazanın vitrinini asla kendiliğinden kapatmaz (ödeme işareti elle tutulduğu için kendi hatamız müşterinin satışını durdurmasın).
-- `closing`: dışa aktarma paketi, saklama süresi, secret iptali ve silme F16.11'dedir. F17'de durum ve süreçlerin durdurulması var; veri silme yok.
+- `closing`: dışa aktarma paketi, saklama süresi, secret iptali ve silme F16.11'dedir. F17'de durum ve süreçlerin durdurulması var; veri silme yok. Kapatma, kurulum kaldırma, kalıcı silme ve yeniden açma: aşağıdaki "Ek: mağaza kapatma ve silme (F16.11)".
 - Deneme süresi mağaza durumu değil, aboneliğin durumudur (`trialing`).
 
 **Limit anahtarları kodda kayıt defteridir** (adr/0012 bayrak deseni): `products`, `orders_per_month`, `staff`, `storage_mb`, `llm_credits_per_month`, `custom_domains`. Paketler değerleri serbestçe verir; yeni anahtar kod incelemesinden geçer, çünkü mağaza onu nasıl uygulayacağını bilmeli.
@@ -1620,3 +1620,24 @@ Denetim maddesi 4.4: özel alan adını `pending`'den çıkaran kod yoktu. Bu ek
   - L4: `backup.sh` her dosyayı önce `.part` olarak yazar, bütünse adını değiştirir, manifest en son: manifesti olan yedek tamdır. Yarım kalan `.part` dosyaları her yedekten önce silinir.
   - I1: `env.example`'da `CP_LOCAL_PG_EXEC`'e sır yazılmaz notu.
   - **F16 provisioner gereksinimi:** `DockerProvisioner`'ın yedeği de L2 (boş yer, saklama, tek seferde bir yedek ya da sınırlı eşzamanlılık) ve L3'ü (betiğin kendi süre sınırı ve öldürme) sağlamalıdır; saklama süresi F16.8'de (35 gün + aylık 12 ay önerisi) bu "son 7"nin yerini alır.
+
+## Ek: mağaza kapatma ve silme (F16.11, 2026-11-29)
+
+> Denetim (üst panel eksikleri) "kapatma/silme" ve 1.5 "hiç açılmamış mağazanın kurulumunu kaldırma". Dışa aktarma paketi ve canlıdaki DNS/sertifika temizliği bu ekte yok (F16'nın provisioner'ı ile).
+
+- **Sözleşme (registry):** iki yeni geçiş. `provisioning` → `closed` (hiç açılmamış kurulum kaldırıldı) ve `closed` → `active` | `restricted` (saklama süresinde yeniden açma, ödeme durumuna göre, askının bitişi gibi). `closed` artık son durum değil; veri silinmişse (`purged_at`) yeniden açılmaz.
+- **Kayıt:** `tenant.closed_at`, `retain_until`, `purged_at` (migration `Migration20261129160500`). Çalışma türleri `remove` ve `purge` (`Migration20261129160600`, yalnız CHECK); `close` zaten vardı.
+- **Saklama süresi (karar, öneri):** sipariş ve fatura verisi mağazanın veritabanındadır; envanterdeki en uzun süre 10 yıl (TTK md. 82; VUK md. 253 5 yıl). Kapanışta donar: mağaza hiç sipariş bildirdiyse (kullanım raporunda `last_order_at` ya da ayın siparişi) ya da bir kez `active` olup hiç rapor bırakmadıysa (bilinmeyen saklanır) `retain_until = closed_at + 10 yıl`; aksi hâlde `closed_at` (hemen silinebilir). Raporlar 90 gün tutulduğu için kanıt kapanış anında okunur. Danışman onayı bekliyor (`RETENTION_YEARS`, `lib/tenants/closure.ts`).
+- **Uçlar** (yalnız `owner`, her seferinde yeniden doğrulama, `freshSignIn` yerine geçmez; denetim satırı rota tablosundan):
+  - `POST /admin/cp/tenants/:id/close` `{ confirm, reason }`: `confirm` mağazanın adresi (slug) birebir, yoksa 400 `cp.confirm_mismatch`. Provisioner yoksa 503 ve hiçbir şey değişmez. `active`/`restricted`/`suspended` → `closing` (gerekçe durum satırında, `staff_close`), plan belgesi yeniden imzalanıp itilir (vitrin askıdaki gibi kapanır), sonra `close` çalışması: `backup` → `close_stop` → `close_finish` (`closing` → `closed`, tarihler, belge itilmeden yeniden imzalanır). Yedek alınamazsa mağaza `closing` kalır, aynı uç yeniden çalıştırır (durum hareketi tekrar yapılmaz). Faturalama, sağlık yoklaması ve destek erişimi `closing`/`closed` için zaten kapalı.
+  - `POST …/remove-setup` `{ confirm }`: yalnız `provisioning` ve hiç `active` olmamış, sipariş bildirmemiş mağaza (409 `cp.tenant_not_provisioning` / `cp.tenant_went_live`).
+  - `POST …/purge` `{ confirm }`: yalnız `closed`, silinmemiş ve `retain_until` geçmiş (409 `cp.tenant_not_closed` / `cp.tenant_purged` / `cp.retention_window`).
+  - `POST …/reopen` `{ reason }`: `closed`, silinmemiş ve provisioner mağazanın deposunu görüyor; yoksa 409 `cp.reopen_needs_restore` (son yedekten geri yükleme runbook'la, komut satırından). Durum `staff_reopen` ile döner, tarihler temizlenir, `start` çalışması başlar. Başlatma başarısız olursa mağaza açık durumda ama durmuş kalır; Kurulum sekmesinden "Başlat".
+- **Kaldırma ve silme çalışması** (`remove` ve `purge` aynı adımlar): `remove_check` (kural çalışmanın başında yeniden denetlenir: uçtaki denetimle çalışma arasında durum değişmiş olabilir) → `remove_stop` → `remove_database` (provisioner başka mağazanın veritabanını reddeder) → `remove_files` (depo ve mağaza klasörü: yüklemeler, günlükler; sonra yedek klasörü, yedek kilidi altında, bağlantı izlenmez) → `remove_records`. Telafi yok: silinen geri gelmez; adımlar tekrar çalıştırılabilir (olmayanı atlar).
+  - **Silinen kayıtlar:** alan adları, yetkililer, notlar, mağaza anahtarları, plan belgeleri, izleme, hedef sürüm, çalışma sırları ve emanet; hiç ödeme kaydı yoksa firma.
+  - **Kalanlar:** mağaza kaydı (`closed`, `purged_at`), durum geçmişi, çalışmalar, denetim kaydı, abonelik, ödeme kayıtları ve YZ kredi defteri (mali kanıt), ödeme kaydı varsa firma (faturanın alıcısı).
+- **CLI:** `cp:tenant` yalnız `suspend`/`resume` yapar; kapatma ve yeniden açma yedek ve başlatmayla panelden.
+- **Canlıda:** provisioner yok, uçlar 503 `cp.provisioner_unavailable` (durum değişmez). F16 gereksinimleri: `DockerProvisioner` `removeBackups`'ı ve DNS/sertifika temizliğini (subdomain takeover, docs/04) uygular; F16.8'in genel yedek saklaması (35 gün + aylık) **kapanış yedeğini silmemeli**: kapanmış mağazanın son yedeği `retain_until`'e kadar kalır.
+- **Bilinen sınır:** uzun süre kapalı kalıp yeniden açılan mağazada abonelik kaldığı dönemden ilerler; kapalı dönemin açılan ödemeleri finans tarafından bağışlanır (otomatik değil).
+- **Panel:** Kurulum sekmesinin sağ sütununda yalnız sahibe "Kapatma" kartı: duruma göre "Mağazayı kapat" (yarım kaldıysa aynı düğme tamamlar), "Kurulumu kaldır" (açılmış mağazada kapalı, nedeniyle), kapalıyken "Yeniden aç" ve "Kalıcı sil" (saklama bitmeden kapalı, "Kalıcı silme {tarih} tarihinde açılır"), silinmişse silinme tarihi; geri yükleme runbook bağlantısı. Her pencere mağaza adresini yazdırır (yer tutucu adresin kendisi), kapatma ve açma gerekçe ister; sonra yeniden doğrulama. Çalışma sürerken ya da provisioner yokken düğmeler kapalı.
+
