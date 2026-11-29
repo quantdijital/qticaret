@@ -16,6 +16,7 @@ import { contentSecurityPolicy, newNonce } from "./lib/security/csp"
 import { fileResponse } from "./lib/seo/file-response"
 import { LOCALE_HEADER, localeRouteOf } from "./lib/seo/locale-prefix"
 import type { LocaleRoute } from "./lib/seo/locale-prefix"
+import { localeRecordOf } from "./lib/seo/locale-records"
 import { isDrawnIn, isSitePage } from "./lib/seo/locale-gate"
 import {
   backendFile,
@@ -167,7 +168,18 @@ export async function proxy(request: NextRequest): Promise<Response> {
 
   // A turned-on language's address (docs/24 §3 B-2): the Turkish folder route that draws it, or
   // its 404; never resolved, never a redirect. The checks below look at that route
-  const localized = localeRouteOf(pathname, locales, (page) => resolvesAt(page, ""))
+  const route = localeRouteOf(pathname, locales, (page) => resolvesAt(page, ""))
+  // A record's address in that language (C8): its own registry's page, drawn by the catch-all
+  const record =
+    route?.page === null && isPageView
+      ? await localeRecordOf(pathname, search, route.locale, (path) =>
+          resolveForProxy(path, visitor, route.locale)
+        )
+      : null
+  if (record?.kind === "redirect") {
+    return NextResponse.redirect(new URL(record.location, request.url), record.status)
+  }
+  const localized = route && record?.kind === "page" ? { ...route, page: record.rest } : route
   const routePath = localized?.page ?? pathname
 
   const nonce = newNonce()
@@ -216,7 +228,7 @@ export async function proxy(request: NextRequest): Promise<Response> {
   // The folder route's address: a prefixed page's language rides in `x-qt-locale`
   headers.set(URL_HEADER, `${routePath}${search}`)
 
-  if (goneUnclean) {
+  if (goneUnclean || record?.kind === "gone") {
     return goneResponse(request.url, headers, csp)
   }
   // The backend's rate limit holds this visitor back (a fast crawler): 503, not the 500 a
@@ -227,7 +239,8 @@ export async function proxy(request: NextRequest): Promise<Response> {
   if (waitBefore !== null) {
     return rateLimitedResponse(waitBefore, request.method === "HEAD", localized?.locale)
   }
-  // No page in that language here (a record before phase C): its 404, reported to no Turkish list
+  // No page in that language here (none, or a record the index gate keeps closed there, K10):
+  // its 404, reported to no Turkish list
   if (localized?.page === null) {
     const missing = notFoundResponse(request.url, headers, csp)
     missing.headers.set("x-robots-tag", "noindex")
@@ -285,11 +298,12 @@ export async function proxy(request: NextRequest): Promise<Response> {
   // nor a page to follow links from, whatever its meta says (docs/13 §5)
   if (!site.indexing || isPreviewPath(routePath)) {
     response.headers.set("x-robots-tag", "noindex, nofollow")
-  } else if (gate.bypassed || (localized && !isGatedByPage(localized))) {
+  } else if (gate.bypassed || (localized && !isGatedByPage(localized) && record?.kind !== "page")) {
     // The dark shop seen through a bypass link: nobody's search result, never stored. A
     // turned-on language's page the storefront does not draw wholly in it: `noindex` whatever
     // its meta says (docs/24 K10, K22). One it does (C8 `LOCALIZED_PAGE_KINDS`) is gated page
-    // by page by its own meta (`localeMetadata`: open, or `noindex,follow`)
+    // by page by its own meta (`localeMetadata`: open, or `noindex,follow`); a record drawn
+    // there passed the gate in the backend (a closed one is not found) and its meta says so
     response.headers.set("x-robots-tag", "noindex")
   }
   if (gate.bypassed || isPreviewPath(routePath)) {

@@ -140,10 +140,13 @@ beforeEach(() => {
   vi.clearAllMocks()
   storeCaches().busy.clear()
   edge.edgeSite.mockResolvedValue(siteOf(false))
-  edge.resolveForProxy.mockImplementation((address: string) => {
-    const row = ROWS.find((each) => each.path === address)
-    return Promise.resolve(row?.resolve ?? { type: "not_found", path: null })
-  })
+  // A prefixed address is asked of its own language's registry (C8): a Turkish row never answers it
+  edge.resolveForProxy.mockImplementation(
+    (address: string, _visitor: string | null, locale: string | null = null) => {
+      const row = ROWS.find((each) => each.path === (locale ? `/${locale}${address}` : address))
+      return Promise.resolve(row?.resolve ?? { type: "not_found", path: null })
+    }
+  )
   edge.backendFileResponse.mockImplementation(
     () =>
       new Response("<urlset/>", {
@@ -198,9 +201,11 @@ describe.each(ROWS.map((row) => ({ english: false, ...row })))(
         case "not-found":
           await expectNotFound(outcome)
           if (row.english) {
-            // Nothing in the Turkish 404 list, nothing resolved, out of the index
+            // Nothing in the Turkish 404 list, nothing asked of the Turkish registry, out of the index
             expect(outcome.robots).toBe("noindex")
-            expect(edge.resolveForProxy).not.toHaveBeenCalled()
+            for (const call of edge.resolveForProxy.mock.calls) {
+              expect(call[2]).toBe("en")
+            }
             expect(edge.reportNotFound).not.toHaveBeenCalled()
           } else {
             expect(outcome.locale).toBeNull()

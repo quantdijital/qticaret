@@ -22,7 +22,8 @@ import { currentWholesale } from "../account/wholesale"
 import type { SiteIcon } from "../seo/icons"
 import type { LogoSource } from "../views/footer-logo"
 import { isStoreApiError } from "./errors"
-import { keepResolution, keptResolution } from "./resolutions"
+import { requestLocale } from "../i18n/request"
+import { keepResolution, keptResolution, resolutionKeyOf } from "./resolutions"
 import { storeGet, storePublicGet } from "./server"
 import { wholesaleDisplays } from "./wholesale-prices"
 
@@ -42,12 +43,15 @@ export interface SiteAnswer extends SiteSeo {
 
 /** A path's answer; the proxy's, when it resolved the same path seconds ago (`resolutions.ts`). */
 export const resolvePath = cache(async (path: string): Promise<Resolution> => {
-  const kept = keptResolution(path)
+  // Under a prefix the language's registry answers (`storeGet` adds `?locale=`)
+  const locale = await requestLocale()
+  const key = resolutionKeyOf(path, locale === ROUTE_DEFAULT_LOCALE ? null : locale)
+  const kept = keptResolution(key)
   if (kept) {
     return kept
   }
   const answer = await storeGet<Resolution>("/store/seo/resolve", { path })
-  keepResolution(path, answer)
+  keepResolution(key, answer)
   return answer
 })
 
@@ -129,7 +133,13 @@ export async function pathsOf(
     })
     Object.assign(found, paths)
   }
-  return found
+  // A language's registry paths are kept without its prefix: its pages live under it
+  const locale = await requestLocale()
+  return locale === ROUTE_DEFAULT_LOCALE
+    ? found
+    : Object.fromEntries(
+        Object.entries(found).map(([id, path]) => [id, `/${locale}${path === "/" ? "" : path}`])
+      )
 }
 
 let region: { value: StoreRegion; until: number } | undefined

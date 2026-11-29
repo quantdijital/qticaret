@@ -126,12 +126,16 @@ describe("localeMetadata with the storefront's own page (docs/24 C8)", () => {
 })
 
 describe("the catch-all page under a prefixed language", () => {
-  it("never asks the Turkish registry: a 404 with the not-found page's noindex", async () => {
-    page.headers = new Headers({ "x-qt-url": "/yasal", "x-qt-locale": "en" })
-    const params = Promise.resolve({ path: ["yasal"] })
+  it("asks the language's registry; a kind not drawn wholly there is a 404 (K10, K22)", async () => {
+    page.headers = new Headers({ "x-qt-url": "/product/x", "x-qt-locale": "en" })
+    const params = Promise.resolve({ path: ["product", "x"] })
+    // `product` not among the kinds drawn in English: not found, whatever the registry holds
     expect((await generateMetadata({ params })).robots).toBe("noindex,follow")
     await expect(CatchAllPage({ params })).rejects.toThrow("NEXT_NOT_FOUND")
-    expect(page.resolvePath).not.toHaveBeenCalled()
+    expect(page.resolvePath).toHaveBeenCalledWith("/product/x")
+    page.resolvePath.mockResolvedValue({ type: "not_found", path: null })
+    page.kinds.en = ["product"]
+    await expect(CatchAllPage({ params })).rejects.toThrow("NEXT_NOT_FOUND")
   })
 })
 
