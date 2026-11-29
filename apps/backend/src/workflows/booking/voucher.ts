@@ -1,10 +1,17 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import type { MessageLocale } from "../../lib/errors/messages"
+import { departureTime } from "../../lib/booking/message-facts"
 import { formatVoucherCode, normalizeVoucherCode } from "../../lib/booking/voucher-code"
+import {
+  DATE_LOCALE_TAGS,
+  DEFAULT_MESSAGE_LOCALE,
+  messageLocaleOf,
+} from "../../lib/messaging/locale"
 import { BOOKING_MODULE } from "../../modules/booking"
 import type BookingModuleService from "../../modules/booking/service"
 import { bookingSheet } from "./sheet"
-import type { BookingSheet } from "./sheet"
+import type { BookingSheet, SheetDeparture } from "./sheet"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -34,10 +41,19 @@ export interface VoucherView {
   departures: VoucherDeparture[]
 }
 
-const departuresOf = (sheet: BookingSheet): VoucherDeparture[] =>
+/** The departure's time as `locale` writes it; Turkish: the sheet's own text, as it was. */
+const whenIn = (departure: SheetDeparture, locale: MessageLocale): string =>
+  locale === DEFAULT_MESSAGE_LOCALE
+    ? departure.when
+    : departureTime(departure.starts_at, departure.timezone, DATE_LOCALE_TAGS[locale])
+
+const departuresOf = (
+  sheet: BookingSheet,
+  locale: MessageLocale = DEFAULT_MESSAGE_LOCALE
+): VoucherDeparture[] =>
   sheet.departures.map((departure) => ({
     title: departure.product_title,
-    when: departure.when,
+    when: whenIn(departure, locale),
     starts_at: departure.starts_at.toISOString(),
     meeting_point: departure.meeting_point,
     units: departure.units,
@@ -50,21 +66,41 @@ export const voucherStatusOf = (sheet: BookingSheet): VoucherStatus =>
     ? "valid"
     : "cancelled"
 
-async function orderNumberOf(container: Container, orderId: string): Promise<string | null> {
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "order",
-    fields: ["id", "display_id"],
-    filters: { id: orderId },
-  })
-  const order = (data as { display_id?: number | null }[])[0]
-  return order?.display_id ? String(order.display_id) : null
+interface OrderFacts {
+  number: string | null
+  /** The language checkout recorded on the order (docs/24 §3 E, E4); Turkish without one. */
+  locale: MessageLocale
 }
 
-/** The order's vouchers, one a booking, each code made on first read; none: no booking. */
+async function orderFactsOf(container: Container, orderId: string): Promise<OrderFacts> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "order",
+    fields: ["id", "display_id", "metadata"],
+    filters: { id: orderId },
+  })
+  const order = (
+    data as { display_id?: number | null; metadata?: Record<string, unknown> | null }[]
+  )[0]
+  return {
+    number: order?.display_id ? String(order.display_id) : null,
+    locale: messageLocaleOf(order?.metadata),
+  }
+}
+
+const orderNumberOf = async (container: Container, orderId: string): Promise<string | null> =>
+  (await orderFactsOf(container, orderId)).number
+
+/**
+ * The order's vouchers, one a booking, each code made on first read; none:
+ * no booking. Departure times in the order's language; titles and places
+ * as the shop wrote them.
+ */
 export async function orderVouchers(container: Container, orderId: string): Promise<VoucherView[]> {
   const service = container.resolve<BookingModuleService>(BOOKING_MODULE)
   const bookings = await service.listBookings({ order_id: orderId }, { select: ["id"] })
-  const number = bookings.length ? await orderNumberOf(container, orderId) : null
+  const { number, locale } = bookings.length
+    ? await orderFactsOf(container, orderId)
+    : { number: null, locale: DEFAULT_MESSAGE_LOCALE }
   const views: VoucherView[] = []
   for (const booking of bookings) {
     const sheet = await bookingSheet(container, booking.id)
@@ -74,14 +110,14 @@ export async function orderVouchers(container: Container, orderId: string): Prom
         order_number: number,
         status: voucherStatusOf(sheet),
         code: formatVoucherCode(code),
-        departures: departuresOf(sheet),
+        departures: departuresOf(sheet, locale),
       })
     }
   }
   return views
 }
 
-/** What staff see for a typed code: the booking, or that there is none (nothing else said). */
+/** What staff see for a typed code: the booking, in Turkish, or that there is none. */
 export type VoucherCheck =
   | { status: "unknown" }
   | {
