@@ -173,6 +173,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     suspended: mode === "suspended",
     // docs/24 B-2, B-5: the languages besides Turkish whose `/en/...` pages the storefront serves
     storefront_locales: seo.storefront_locales,
+    // docs/24 C8: x-default of the storefront's own pages' hreflang (null: automatic)
+    hreflang_x_default: seo.hreflang_x_default ?? null,
     // docs/24 B-6: whether the storefront may offer a visitor the band for their language
     language_banner: seo.language_banner,
   })

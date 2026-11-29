@@ -15,6 +15,21 @@ export const DEFAULT_LOCALE: Locale = "tr"
 export const STOREFRONT_EXTRA_LOCALES = ["en"] as const
 export type StorefrontExtraLocale = (typeof STOREFRONT_EXTRA_LOCALES)[number]
 
+/**
+ * The kinds of page the storefront draws wholly in each language besides
+ * the default (docs/24 §3 C8, K10, K22): the storefront's own pages by
+ * their route key (`home`, `shop`…) and records by their url-registry
+ * entity type (`product`, `post`…). Only these may be indexed there, in
+ * hreflang and in the sitemap, and then only once the page's texts are
+ * whole. Empty today: the catalogue (product names, cards, menus) is still
+ * read in Turkish under `/en` and no record is drawn under the prefix. The
+ * PR that makes a kind whole in a language adds it here and in the
+ * backend's `DRAWN_IN_LANGUAGE` (`lib/seo/locale-gate.ts`), held equal by a test.
+ */
+export const LOCALIZED_PAGE_KINDS: Readonly<Record<StorefrontExtraLocale, readonly string[]>> = {
+  en: [],
+}
+
 /** ISO 4217 currencies the platform prices in. */
 export const SUPPORTED_CURRENCIES = ["try"] as const
 export type CurrencyCode = (typeof SUPPORTED_CURRENCIES)[number]

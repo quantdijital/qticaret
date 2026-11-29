@@ -62,16 +62,19 @@ export async function generateMetadata({
   // A star filter narrows the page as a listing's filter does (docs/13 §7):
   // out of the index, its links followed, the whole list its canonical
   const filtered = starsOf(query) !== undefined
-  return localeMetadata({
-    title: {
-      absolute: pageTitle(`${t("reviews.title")} | ${site.shop.name}`, page, site.shop.name, t),
+  return localeMetadata(
+    {
+      title: {
+        absolute: pageTitle(`${t("reviews.title")} | ${site.shop.name}`, page, site.shop.name, t),
+      },
+      description: t("reviews.description", { shop: site.shop.name }),
+      alternates: site.canonical_host
+        ? { canonical: `https://${site.canonical_host}${reviewsPath(filtered ? 1 : page)}` }
+        : null,
+      robots: !site.indexing ? "noindex,nofollow" : filtered ? "noindex,follow" : "index,follow",
     },
-    description: t("reviews.description", { shop: site.shop.name }),
-    alternates: site.canonical_host
-      ? { canonical: `https://${site.canonical_host}${reviewsPath(filtered ? 1 : page)}` }
-      : null,
-    robots: !site.indexing ? "noindex,nofollow" : filtered ? "noindex,follow" : "index,follow",
-  })
+    "reviews"
+  )
 }
 
 /**

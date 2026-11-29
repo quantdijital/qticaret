@@ -5,6 +5,7 @@ import type { Assessment, PageKind } from "../../../lib/seo/advisor"
 import { SEO_ADVISOR_MODULE } from "../../../modules/seo-advisor"
 import type SeoAdvisorModuleService from "../../../modules/seo-advisor/service"
 import { advisorFacts } from "./facts"
+import { languageFacts } from "./facts-language"
 
 /**
  * Assesses one page now (docs/14) and keeps the result for lists and the
@@ -21,7 +22,9 @@ export async function assessPage(
     await service.deleteSeoAssessments({ entity_type: kind, entity_id: id })
     return null
   }
-  const result = assess(facts)
+  // docs/14 §3.11: the page in each turned-on language besides Turkish (none: as before)
+  const languages = await languageFacts(container, kind, id)
+  const result = assess(languages ? { ...facts, languages } : facts)
   await service.saveAssessment({
     entity_type: kind,
     entity_id: id,

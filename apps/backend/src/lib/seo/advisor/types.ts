@@ -4,7 +4,7 @@
  * of the facts, so the same page always gets the same score.
  */
 
-export const RULES_VERSION = 8
+export const RULES_VERSION = 9
 
 export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const
 export type Severity = (typeof SEVERITIES)[number]
@@ -58,6 +58,8 @@ export interface AdvisorFacts {
   /** Other live, indexable pages of the kind showing the same title or description. */
   duplicates: { title: number; description: number }
   noindex: boolean
+  /** The page in each turned-on language besides Turkish (docs/24 C8); left out on a Turkish-only shop. */
+  languages?: LanguageFacts[] | undefined
   product?:
     | {
         images: number
@@ -140,3 +142,23 @@ export interface AdvisorFacts {
 }
 
 export type Rule = (facts: AdvisorFacts) => SeoIssue | null
+
+/** The page in one turned-on storefront language besides Turkish (docs/14 §3.11, docs/24 C8). */
+export interface LanguageFacts {
+  locale: string
+  /**
+   * Whether its texts there are whole and approved; null where the kind's
+   * texts have no language rows yet (not judged).
+   */
+  translated: boolean | null
+  /** Whether it has an active address there (url-registry, C3). */
+  hasPath: boolean
+  /** Its own title there (the language row's), null without one. */
+  title: string | null
+  /** That title as a search result shows it (`languageSerpTitle`); left out: the title alone. */
+  serpTitle?: string | undefined
+  /** Other records of its kind with the same title in the language. */
+  duplicateTitles: number
+  /** Words with a Turkish-only letter in its texts there (K22). */
+  turkishWords: string[]
+}
