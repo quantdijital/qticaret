@@ -169,7 +169,7 @@ export function invoiceNoteOf(
   t: Translate,
   signedIn: boolean,
   billing: Billing
-): CheckoutPageView["invoice"] {
+): NonNullable<CheckoutPageView["invoice"]> {
   if (!signedIn) {
     return {
       text: t("checkout.invoice_guest"),

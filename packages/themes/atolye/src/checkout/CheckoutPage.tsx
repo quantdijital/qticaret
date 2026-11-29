@@ -4,6 +4,8 @@ import { promotionWords } from "../cart/code-words"
 import { Container } from "../parts/Container"
 import { placeholderWords } from "../parts/placeholders"
 import { AddressForm } from "./AddressForm"
+import { ForeignAddressForm } from "./ForeignAddressForm"
+import { foreignAddressWords } from "./foreign-address-words"
 import { CART_FIX_ERRORS, CHECKOUT_ERRORS, LINK_ERRORS } from "./errors"
 import { PaymentForm } from "./PaymentForm"
 import { ShippingForm } from "./ShippingForm"
@@ -18,7 +20,7 @@ import { localeOf } from "@qticaret/ui/lib/locale"
 const ORDER: CheckoutStep[] = ["address", "shipping", "payment"]
 
 /** Who the invoice goes to, in words, and where to change it (F8): a quiet row in the payment step. */
-function Invoice({ invoice }: { invoice: CheckoutPageView["invoice"] }) {
+function Invoice({ invoice }: { invoice: NonNullable<CheckoutPageView["invoice"]> }) {
   return (
     <p className="mb-8 flex items-start gap-3 rounded-media gf-pane-inner p-4 text-sm">
       <ReceiptText
@@ -115,32 +117,40 @@ export function CheckoutPage({
                 )
               }
             >
-              <AddressForm
-                step={view.address}
-                actions={actions}
-                words={{
-                  contact: t("checkout.contact"),
-                  delivery: t(ships ? "order.delivery" : "checkout.billing_address"),
-                  ...(ships ? {} : { deliveryNote: t("checkout.billing_address_note") }),
-                  email: t("checkout.email"),
-                  emailHint: t("checkout.email_hint"),
-                  phone: t("checkout.phone"),
-                  phoneHint: t("checkout.phone_hint"),
-                  firstName: t("checkout.first_name"),
-                  lastName: t("checkout.last_name"),
-                  province: t("checkout.province"),
-                  district: t("checkout.district"),
-                  neighborhood: t("checkout.neighborhood"),
-                  loading: t("checkout.loading"),
-                  street: t("checkout.street"),
-                  streetHint: t("checkout.street_hint"),
-                  submit: t(ships ? "checkout.to_shipping" : "checkout.to_payment"),
-                  saving: t("checkout.saving"),
-                  errors,
-                  fallback: t("checkout.address_invalid"),
-                  placeholders: placeholderWords(t),
-                }}
-              />
+              {view.address.foreign && actions.saveForeignAddress ? (
+                <ForeignAddressForm
+                  step={view.address.foreign}
+                  save={actions.saveForeignAddress}
+                  words={foreignAddressWords(t, ships, errors)}
+                />
+              ) : (
+                <AddressForm
+                  step={view.address}
+                  actions={actions}
+                  words={{
+                    contact: t("checkout.contact"),
+                    delivery: t(ships ? "order.delivery" : "checkout.billing_address"),
+                    ...(ships ? {} : { deliveryNote: t("checkout.billing_address_note") }),
+                    email: t("checkout.email"),
+                    emailHint: t("checkout.email_hint"),
+                    phone: t("checkout.phone"),
+                    phoneHint: t("checkout.phone_hint"),
+                    firstName: t("checkout.first_name"),
+                    lastName: t("checkout.last_name"),
+                    province: t("checkout.province"),
+                    district: t("checkout.district"),
+                    neighborhood: t("checkout.neighborhood"),
+                    loading: t("checkout.loading"),
+                    street: t("checkout.street"),
+                    streetHint: t("checkout.street_hint"),
+                    submit: t(ships ? "checkout.to_shipping" : "checkout.to_payment"),
+                    saving: t("checkout.saving"),
+                    errors,
+                    fallback: t("checkout.address_invalid"),
+                    placeholders: placeholderWords(t),
+                  }}
+                />
+              )}
             </Step>
           )}
           {ships && (
@@ -191,7 +201,7 @@ export function CheckoutPage({
               editPath={view.editPaths.payment}
               editLabel={edit}
             >
-              <Invoice invoice={view.invoice} />
+              {view.invoice && <Invoice invoice={view.invoice} />}
               {view.paymentMethods.length === 0 ? (
                 <p className="rounded-media gf-pane-inner p-4 text-sm font-semibold">
                   {t("checkout.no_payment")}

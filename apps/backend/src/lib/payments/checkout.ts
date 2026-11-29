@@ -106,17 +106,28 @@ export function returnOrigins(env: Pick<Env, "STORE_CORS">): string[] {
 
 const text = (max: number) => z.string().trim().min(1).max(max)
 
+/**
+ * A control or format character (a NUL, a line break, a zero-width
+ * space): none belongs in the buyer's address, which the provider's form
+ * and the shipping label print as it is.
+ */
+const CONTROL_CHARACTER = /[\p{Cc}\p{Cf}]/u
+const plain = (value: string) => !CONTROL_CHARACTER.test(value)
+const line = (max: number) => text(max).refine(plain, "control_character")
+const optionalLine = (max: number) =>
+  z.string().trim().max(max).refine(plain, "control_character").nullish()
+
 export const hostedCheckout = z.object({
   email: z.email().max(100),
   buyer: z.object({
-    first_name: text(60),
-    last_name: text(60),
-    phone: text(20),
-    address_1: text(200),
-    address_2: z.string().trim().max(200).nullish(),
-    city: text(60),
-    province: z.string().trim().max(60).nullish(),
-    postal_code: z.string().trim().max(10).nullish(),
+    first_name: line(60),
+    last_name: line(60),
+    phone: line(20),
+    address_1: line(200),
+    address_2: optionalLine(200),
+    city: line(60),
+    province: optionalLine(60),
+    postal_code: optionalLine(10),
     country_code: z.string().length(2),
   }),
   ip: text(45),

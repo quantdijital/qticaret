@@ -41,6 +41,15 @@ export function iyzicoPhone(phone: string): string {
   return local ? `+90${local}` : digits
 }
 
+/** A country's English name for iyzico ("de" as "Germany"); an unknown code as itself. */
+export function countryName(code: string): string {
+  const upper = code.trim().toUpperCase()
+  if (!/^[A-Z]{2}$/.test(upper)) {
+    return upper
+  }
+  return new Intl.DisplayNames(["en"], { type: "region" }).of(upper) ?? upper
+}
+
 /**
  * The form's request. A foreign-currency (international) cart goes in its
  * currency, on iyzico's English page, in one payment: iyzico takes no
@@ -49,12 +58,18 @@ export function iyzicoPhone(phone: string): string {
 export function checkoutFormRequest(input: CheckoutFormInput): Record<string, unknown> {
   const { buyer, basket } = input.checkout
   const installments = installmentsFor(input.currencyCode, input.installments)
-  const city = text(buyer.province ?? buyer.city, 60)
-  const street = [buyer.address_1, buyer.address_2, buyer.city].filter(Boolean).join(", ")
+  // A Turkish address names its province as the city and its district in the street; a
+  // foreign one (docs/24 §3 D1) its own city, its state (optional) in the street
+  const country = buyer.country_code.trim().toLowerCase()
+  const abroad = country !== "" && country !== "tr"
+  const city = text(abroad ? buyer.city : (buyer.province ?? buyer.city), 60)
+  const street = [buyer.address_1, buyer.address_2, abroad ? buyer.province : buyer.city]
+    .filter(Boolean)
+    .join(", ")
   const address = {
     contactName: text(`${buyer.first_name} ${buyer.last_name}`, 100),
     city,
-    country: buyer.country_code.toLowerCase() === "tr" ? "Turkey" : buyer.country_code,
+    country: abroad ? countryName(country) : country === "tr" ? "Turkey" : buyer.country_code,
     address: text(street, 400),
     zipCode: text(buyer.postal_code, 10),
   }
