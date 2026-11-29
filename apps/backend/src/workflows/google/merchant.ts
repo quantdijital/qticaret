@@ -21,6 +21,8 @@ import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { MarketingSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { feedShopOf } from "../marketing/feed-catalog"
+import { foreignSalesLive } from "../../lib/markets"
+import { internationalMarket } from "../international/market"
 import { brandOf } from "../messaging/brand"
 import { syncMerchantSource } from "./merchant-source-sync"
 
@@ -120,17 +122,18 @@ const syncMerchantProductsStep = createStep(
     const result: MerchantSyncResult = { ...idle, ran: true }
     try {
       const token = await api.accessToken(client, refreshToken)
-      const [{ shop, exclusions }, marketing, sent] = await Promise.all([
+      const [{ shop, exclusions }, marketing, sent, market] = await Promise.all([
         feedShopOf(container, { shopName: brand.shopName, storefrontUrl: brand.storefrontUrl }),
         container
           .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
           .getSection("marketing") as Promise<unknown> as Promise<MarketingSettings>,
         merchant.sentOffers(),
+        internationalMarket(container),
       ])
       let budget = MAX_CALLS
       for (const locale of STOREFRONT_LOCALES) {
-        const source = merchantSourceOf(locale)
-        const gate = merchantSourceGate(source, marketing)
+        const source = merchantSourceOf(locale, market)
+        const gate = merchantSourceGate(source, marketing, foreignSalesLive(market))
         const tally = await syncMerchantSource(
           {
             container,

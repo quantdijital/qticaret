@@ -93,7 +93,12 @@ export async function syncMerchantSource(
   // What the Google feed lists, as it says it: its exclusions and the shop's shipping too
   const items = open
     ? (
-        await catalogItems(run.container as MedusaContainer, run.storefrontUrl, source.locale)
+        await catalogItems(
+          run.container as MedusaContainer,
+          run.storefrontUrl,
+          source.locale,
+          source.currency
+        )
       ).filter(
         (item) => googleFeedFormatter.accepts(item) && !excludedBy(item, run.exclusions.google)
       )
