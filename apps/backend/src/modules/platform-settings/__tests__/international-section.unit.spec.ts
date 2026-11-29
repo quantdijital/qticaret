@@ -24,6 +24,8 @@ describe("international section", () => {
       rate_type: "forex_selling",
       margin_percent: 0,
       rounding: "ninety_nine",
+      // docs/24 D2-5: the ETGB limit warning off, the cart as before
+      etgb_limit_warning: false,
     })
     expect(full.safeParse(defaults).success).toBe(true)
   })
@@ -56,6 +58,8 @@ describe("international section", () => {
       expect(saved({ rounding }).success).toBe(true)
     }
     expect(saved({ rounding: "ten" }).success).toBe(false)
+    expect(saved({ etgb_limit_warning: true }).success).toBe(true)
+    expect(saved({ etgb_limit_warning: "yes" }).success).toBe(false)
     expect(saved({ rate_type: "forex_buying" }).success).toBe(true)
     expect(saved({ rate_type: "banknote_selling" }).success).toBe(false)
     expect(patch.safeParse({ legal_ready: true }).success).toBe(false)

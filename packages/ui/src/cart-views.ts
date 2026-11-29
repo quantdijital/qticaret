@@ -88,6 +88,11 @@ export interface CartPageView {
   credit?: string | null
   /** Said while a gift card line meets a gift card or credit on the cart, in words (a card buys no card). */
   giftNotice?: string | null
+  /**
+   * A note about the cart as a whole, in words (a foreign-currency cart
+   * past micro-export's limits, docs/24 D2-5). Absent or null: none.
+   */
+  notice?: string | null
   /** How near the cart is to free shipping; null when the shop gives none. */
   freeShipping: FreeShippingView | null
   /** A message for the shopper after a failed change, already in words. */

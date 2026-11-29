@@ -53,7 +53,10 @@ export const fetchExchangeRateStep = createStep(
         rate: fresh[rateType],
       })
     }
-    const { created } = await rates.storeSheet(sheet, [currency], new Date(input.at))
+    // The euro's rate kept beside it: a dollar cart's value in euros for the ETGB limit
+    // (docs/24 D2-5). Only stored, never priced with; a sheet without it stores none
+    const kept = currency === "eur" ? [currency] : [currency, "eur"]
+    const { created } = await rates.storeSheet(sheet, kept, new Date(input.at))
     const picked: PickedRate = {
       currency,
       source: sheet.source,
