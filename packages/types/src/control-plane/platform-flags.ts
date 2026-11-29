@@ -25,6 +25,9 @@ export const PLATFORM_FLAGS: readonly PlatformFlagDefinition[] = Object.freeze([
   { key: "ai.own_keys", default: true },
   // AI paid with the platform's credits (adr/0085): off until a package turns it on
   { key: "ai.platform_credits", default: false },
+  // Selling abroad in a foreign currency (docs/24 D1): the platform says the legal
+  // preconditions are met (English contracts E1, lawyer and accountant answers); off until then
+  { key: "sales.international_ready", default: false },
   // The shop's test-only platform flag (`test.platform_sample`): the path proven end to end
   { key: "test.platform_sample", default: true, testOnly: true },
 ])

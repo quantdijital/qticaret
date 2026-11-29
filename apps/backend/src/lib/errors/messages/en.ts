@@ -469,6 +469,14 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "This parcel is past the shop's shipping price table; shipping cannot be priced.",
   "shipping.birfatura_not_connected":
     "To manage shipping from BirFatura, first pick BirFatura in Settings > E-invoicing and make its connection password.",
+  "international.legal_not_ready":
+    "Selling abroad cannot be turned on yet: the platform admin turns it on once the English pre-information and distance sales contract and the lawyer's and accountant's answers are in.",
+  "international.turkey_not_allowed":
+    "Turkey cannot be in the international region: sales to a Turkish address are always in lira.",
+  "international.country_invalid": "A country code is a two-letter ISO code (e.g. de, us).",
+  "international.country_repeated": "A country can be in the list once.",
+  "international.countries_empty": 'Pick at least one country, or "all but Turkey".',
+  "international.margin_invalid": "The rate margin is 0% to 100%, with two decimals at most.",
   "shipping.manager_owner_only": "Only the store owner can change where shipping is managed.",
   "shipping.days_order": "The fewest days cannot be more than the most.",
   "shipping.rate_table_order": "The price table's desi limits must rise, with at most one decimal.",

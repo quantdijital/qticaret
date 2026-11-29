@@ -477,6 +477,14 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu koli mağazanın kargo ücret tablosunun dışında kalıyor; kargo ücreti hesaplanamıyor.",
   "shipping.birfatura_not_connected":
     "Kargoyu BirFatura'dan yönetmek için önce Ayarlar > E-Fatura'da BirFatura'yı seçip bağlantı şifresini oluşturun.",
+  "international.legal_not_ready":
+    "Yurt dışı satış henüz açılamaz: İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar.",
+  "international.turkey_not_allowed":
+    "Türkiye uluslararası bölgeye eklenemez: Türkiye adresine satış her zaman TL ile yapılır.",
+  "international.country_invalid": "Ülke kodu iki harfli ISO kodu olmalı (ör. de, us).",
+  "international.country_repeated": "Bir ülke listede bir kez yer alabilir.",
+  "international.countries_empty": 'En az bir ülke seçin ya da "Türkiye hariç tümü"nü seçin.',
+  "international.margin_invalid": "Kur marjı %0 ile %100 arasında, en çok iki ondalıkla girilir.",
   "shipping.manager_owner_only":
     "Kargonun nereden yönetildiğini yalnız mağaza sahibi değiştirebilir.",
   "shipping.days_order": "En az gün, en çok günden büyük olamaz.",

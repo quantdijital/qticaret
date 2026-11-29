@@ -109,6 +109,15 @@ export const AI_STOREFRONT_SEARCH = "ai.storefront_search"
 export const AI_ASSISTANT = "ai.assistant"
 
 /**
+ * The platform's acknowledgement that a shop may sell abroad in a foreign
+ * currency (docs/24 §3 D1 "Ön koşul"): the English pre-information and
+ * distance-sales contracts (E1) are in and the lawyer's and accountant's
+ * questions (docs/mali-musavir-sorulari.md §8–9) are answered. Set by the
+ * platform admin only; until it is on, "Yurt dışı satış" cannot be turned on.
+ */
+export const INTERNATIONAL_SALES_READY = "sales.international_ready"
+
+/**
  * Flags taken out of the registry. A shop may still hold a stored value for
  * one (an override row, a plan document's key); reads skip it as an unknown
  * key and nothing writes it again. `content.ai_drafts`: the drafts of
@@ -241,6 +250,13 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     descriptionKey: "qticaret.features.ai_own_keys.description",
   },
   // adr/0085: a package's feature, off by default; no key of the shop's needed
+  // docs/24 D1: off until the platform admin acknowledges the legal preconditions
+  [INTERNATIONAL_SALES_READY]: {
+    default: false,
+    owner: "platform",
+    labelKey: "qticaret.features.sales_international_ready.label",
+    descriptionKey: "qticaret.features.sales_international_ready.description",
+  },
   [AI_PLATFORM_CREDITS]: {
     default: false,
     owner: "platform",
