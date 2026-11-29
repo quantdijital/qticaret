@@ -5,6 +5,7 @@ import { ValidationError } from "../../lib/errors"
 import { regionPaymentProviderIds } from "../../lib/payments/card-providers"
 import { MINIMUM_ATTRIBUTE } from "../promotions/offer-plan"
 import { internationalSalesOpen } from "./gate"
+import { assertCartResidency } from "./residency"
 import { assertCartTurkeyInLira } from "./turkey-in-lira"
 
 /** A promotion that discounted the cart, as its application method says. */
@@ -163,6 +164,10 @@ export async function assertInternationalCheckout(
   })
   if (issue) {
     throw new ValidationError(issue.key, issue.field ? { field: issue.field } : undefined)
+  }
+  // docs/24 D1-6: a service bought by a resident Turkish citizen is paid in lira
+  if (foreign) {
+    await assertCartResidency(container, cartId)
   }
 }
 

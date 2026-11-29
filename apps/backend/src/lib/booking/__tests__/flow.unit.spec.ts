@@ -7,6 +7,7 @@ const OFF: BookingFlowSettings = {
   voucher_off_note: "Sizi arayacağız.",
   online_cancel_enabled: false,
   cancel_off_note: null,
+  residency_declaration: true,
 }
 
 const containerWith = (flag: boolean, booking: BookingFlowSettings) => {
@@ -26,6 +27,7 @@ describe("the simple path of dated products (adr/0076 Ek basit yol)", () => {
       voucher_off_note: null,
       online_cancel_enabled: true,
       cancel_off_note: null,
+      residency_declaration: false,
     })
   })
 
