@@ -192,6 +192,7 @@ export const remindCartStep = createStep(
           recipients: loaded.recipients,
           receiverId: loaded.receiverId,
           vars: loaded.vars,
+          ...(loaded.locale ? { locale: loaded.locale } : {}),
         })
         outcome = outcomes.email ?? "gone"
       }

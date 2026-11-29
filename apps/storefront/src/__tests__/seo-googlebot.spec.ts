@@ -49,12 +49,14 @@ const entity = (path: string, type: "product" | "product_category" | "post"): Re
  * What a page should answer Googlebot (docs/24 §9.1). `page`: on to the
  * page, 200; `file`: the backend's file (the sitemap); `not-found`: a 404,
  * never a redirect; `localized`: a turned-on language's page (docs/24 B-2),
- * 200, drawn by the Turkish folder route `page`, `noindex`. `english`: the
- * shop turned English on (off by default, as every shop today).
+ * 200, drawn by the Turkish folder route `page`, `noindex`; `record`: a
+ * record the index gate opened in that language (C8), 200, drawn by the
+ * catch-all at `page`, no blanket `noindex`. `english`: the shop turned
+ * English on (off by default, as every shop today).
  */
 interface Row {
   path: string
-  expect: "page" | "file" | "not-found" | "localized"
+  expect: "page" | "file" | "not-found" | "localized" | "record"
   resolve?: Resolution
   english?: boolean
   page?: string
@@ -90,6 +92,14 @@ const ROWS: readonly Row[] = [
   { path: "/en/account/login", expect: "localized", english: true, page: "/hesap/giris" },
   { path: "/en/urun/keten-gomlek", expect: "not-found", english: true },
   { path: "/en/sale", expect: "not-found", english: true },
+  // An English-complete product (C8): its own English registry's page, open to the index
+  {
+    path: "/en/urun/linen-shirt",
+    expect: "record",
+    english: true,
+    page: "/urun/linen-shirt",
+    resolve: entity("/urun/linen-shirt", "product"),
+  },
   // The Turkish pages answer as before with English on
   { path: "/", expect: "page", english: true },
   {
@@ -140,10 +150,13 @@ beforeEach(() => {
   vi.clearAllMocks()
   storeCaches().busy.clear()
   edge.edgeSite.mockResolvedValue(siteOf(false))
-  edge.resolveForProxy.mockImplementation((address: string) => {
-    const row = ROWS.find((each) => each.path === address)
-    return Promise.resolve(row?.resolve ?? { type: "not_found", path: null })
-  })
+  // A prefixed address is asked of its own language's registry (C8): a Turkish row never answers it
+  edge.resolveForProxy.mockImplementation(
+    (address: string, _visitor: string | null, locale: string | null = null) => {
+      const row = ROWS.find((each) => each.path === (locale ? `/${locale}${address}` : address))
+      return Promise.resolve(row?.resolve ?? { type: "not_found", path: null })
+    }
+  )
   edge.backendFileResponse.mockImplementation(
     () =>
       new Response("<urlset/>", {
@@ -198,9 +211,11 @@ describe.each(ROWS.map((row) => ({ english: false, ...row })))(
         case "not-found":
           await expectNotFound(outcome)
           if (row.english) {
-            // Nothing in the Turkish 404 list, nothing resolved, out of the index
+            // Nothing in the Turkish 404 list, nothing asked of the Turkish registry, out of the index
             expect(outcome.robots).toBe("noindex")
-            expect(edge.resolveForProxy).not.toHaveBeenCalled()
+            for (const call of edge.resolveForProxy.mock.calls) {
+              expect(call[2]).toBe("en")
+            }
             expect(edge.reportNotFound).not.toHaveBeenCalled()
           } else {
             expect(outcome.locale).toBeNull()
@@ -213,6 +228,16 @@ describe.each(ROWS.map((row) => ({ english: false, ...row })))(
           expect(outcome.url).toBe(row.page)
           expect(outcome.locale).toBe("en")
           expect(edge.resolveForProxy).not.toHaveBeenCalled()
+          break
+        case "record":
+          // Asked of the English registry only; its own meta (the gate's) decides the index
+          expect(outcome.status).toBe(200)
+          expect(outcome.rewrite).toBe(`https://${HOST}${row.page ?? ""}`)
+          expect(outcome.robots).toBeNull()
+          expect(outcome.url).toBe(row.page)
+          expect(outcome.locale).toBe("en")
+          expect(edge.resolveForProxy.mock.calls.map((call): unknown => call[2])).toEqual(["en"])
+          expect(edge.reportNotFound).not.toHaveBeenCalled()
           break
       }
       if (row.expect === "page") {

@@ -53,18 +53,28 @@ export async function startPayment(
   gate: Record<string, string> = {}
 ): Promise<PaymentSession> {
   const offline = OFFLINE_PROVIDERS.has(providerId)
+  const locale = await requestLocale()
   const { payment_session } = await storeCall<{ payment_session: PaymentSession }>(
     `/store/carts/${encodeURIComponent(cartId)}/payment-session`,
     {
       method: "POST",
+      ...checkoutLocaleQuery(locale),
       body: offline
         ? { provider_id: providerId }
-        : { provider_id: providerId, return_urls: returnUrls(await requestLocale()) },
+        : { provider_id: providerId, return_urls: returnUrls(locale) },
       ...(Object.keys(gate).length > 0 ? { headers: gate } : {}),
     }
   )
   return payment_session
 }
+
+/**
+ * The checkout's language for the backend (docs/24 E2): it records it on
+ * the cart, server-side, and writes the order's e-mails in it. Turkish
+ * sends none, as before.
+ */
+export const checkoutLocaleQuery = (locale: RouteLocale): { query?: { locale: string } } =>
+  locale === ROUTE_DEFAULT_LOCALE ? {} : { query: { locale } }
 
 /** A cart's total and its payment collection's sessions, as the store API answers them. */
 export interface SessionFacts {
@@ -109,9 +119,13 @@ export type Completion =
 
 /** An offline payment's order: the cart completes now (bank transfer awaits the money). */
 export async function completeCart(cartId: string): Promise<string | null> {
-  const answer = await storePost<Completion>(
+  const answer = await storeCall<Completion>(
     `/store/carts/${encodeURIComponent(cartId)}/complete`,
-    {}
+    {
+      method: "POST",
+      ...checkoutLocaleQuery(await requestLocale()),
+      body: {},
+    }
   )
   return answer.type === "order" ? answer.order.id : null
 }

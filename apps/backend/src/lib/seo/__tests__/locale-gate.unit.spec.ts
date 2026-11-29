@@ -56,9 +56,18 @@ describe("the index gate (docs/24 C8)", () => {
     expect(isDrawnIn("tr", "anything")).toBe(true)
   })
 
-  it("draws nothing in English yet: every English page stays closed today (K22)", () => {
-    expect(DRAWN_IN_LANGUAGE).toEqual({ en: [] })
-    for (const kind of [...SITE_PAGES, "product", "post", "brand"]) {
+  it("draws products, categories and posts in English; its own pages and other kinds stay closed (K22)", () => {
+    expect(DRAWN_IN_LANGUAGE).toEqual({ en: ["product", "product_category", "post"] })
+    expect(
+      isOpenInLanguage({
+        locale: "en",
+        kind: "product",
+        enabled: ["en"],
+        hasPath: true,
+        complete: true,
+      })
+    ).toBe(true)
+    for (const kind of [...SITE_PAGES, "brand", "page", "product_collection"]) {
       expect(
         isOpenInLanguage({ locale: "en", kind, enabled: ["en"], hasPath: true, complete: true })
       ).toBe(false)

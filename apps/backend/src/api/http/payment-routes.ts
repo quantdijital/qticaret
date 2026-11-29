@@ -11,6 +11,7 @@ import { StoreGetInstallments } from "../store/payment/installments/validators"
 import { StoreGetPaymentMethods } from "../store/payment/methods/validators"
 import { isFeeLine } from "../../lib/payments/cod"
 import type { FeeCart } from "../../lib/payments/cod"
+import { recordCheckoutLocale } from "./cart-locale"
 import { keepReservedMetadata, refuseReservedMetadata } from "./cart-metadata"
 import { guardCheckout, guardPaymentStart } from "./checkout-guard"
 import { holdFloodingCheckoutSms } from "./checkout-sms"
@@ -134,6 +135,8 @@ export const PAYMENT_ROUTES = [
       checkoutLimit,
       validateAndTransformBody(StorePostCartPaymentSession),
       guardPaymentStart,
+      // docs/24 E2: the order's messages in the language checkout runs in
+      recordCheckoutLocale,
     ],
   },
   // F5 V6: a product page's or a cart's installment table
@@ -191,6 +194,7 @@ export const PAYMENT_ROUTES = [
       requireCheckoutPayment,
       guardCheckout,
       holdFloodingCheckoutSms,
+      recordCheckoutLocale,
     ],
   },
   // PayTR's notifications (adr/0026 §5): its retries stay well inside the budget

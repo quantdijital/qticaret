@@ -3,7 +3,8 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { ParcelVars } from "../../../lib/messaging/templates"
 import { carrierNameOf, trackingUrlOf } from "../../../lib/shipping/carriers"
 import { messageAddonsOf } from "./line-addons"
-import { GREETING, firstText, personName } from "./types"
+import { messageLocaleOf } from "../../../lib/messaging/locale"
+import { firstText, greetingIn, localeField, personName } from "./types"
 import type { Loaded } from "./types"
 
 const FIELDS = [
@@ -26,6 +27,8 @@ const FIELDS = [
   "order.items.product_title",
   "order.items.variant_title",
   "order.items.metadata",
+  // The order's language (docs/24 E2)
+  "order.metadata",
 ]
 
 interface FulfillmentRow {
@@ -45,6 +48,7 @@ interface FulfillmentRow {
       variant_title?: string | null
       metadata?: Record<string, unknown> | null
     } | null)[]
+    metadata?: Record<string, unknown> | null
   } | null
 }
 
@@ -67,10 +71,11 @@ export async function loadParcelMessage(
   }
   const lines = new Map(order.items.flatMap((item) => (item ? [[item.id, item]] : [])))
   const label = (row.labels ?? []).find((each) => each?.tracking_number)
+  const locale = messageLocaleOf(order.metadata)
   return {
     vars: {
       number: String(order.display_id),
-      customerName: personName(order.shipping_address?.first_name) ?? GREETING,
+      customerName: personName(order.shipping_address?.first_name) ?? greetingIn(locale),
       carrier: carrierNameOf(row.provider_id, row.metadata),
       trackingNumber: label?.tracking_number ?? null,
       trackingUrl: trackingUrlOf(label?.tracking_url),
@@ -91,5 +96,6 @@ export async function loadParcelMessage(
     recipients: { email: order.email, sms: order.shipping_address?.phone ?? null },
     receiverId: order.customer_id,
     resourceType: "fulfillment",
+    ...localeField(locale),
   }
 }

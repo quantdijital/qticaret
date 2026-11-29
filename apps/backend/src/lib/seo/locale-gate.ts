@@ -29,15 +29,17 @@ export type GatedKind = string
 /**
  * The kinds of page the storefront draws wholly in each language besides
  * Turkish: kept equal to `LOCALIZED_PAGE_KINDS` in `@qticaret/types`
- * (`src/locale.ts`; not imported, a deployed shop loads no workspace
- * source, adr/0061 Ek C10) by `locale-gate.unit.spec.ts`. Empty today:
- * the storefront still reads its catalogue (product names, prices, cards,
- * menus) in Turkish under `/en` and draws no record under the prefix, so
- * no English page is whole yet (K22). The PR that makes a kind whole in a
+ * source, adr/0061 Ek C10) by `locale-gate.unit.spec.ts`. English draws
+ * products, categories and blog posts (their data read with `?locale=en`,
+ * texts the language lacks left out, docs/24 K22); collections, brands,
+ * content and landing pages, blog archives and authors are still drawn
+ * with Turkish words in places and stay closed. The PR that makes a kind
+ * whole in a language adds it here and there; the gate then opens its
+ * finished pages.
  * language adds it here and there; the gate then opens its finished pages.
  */
 export const DRAWN_IN_LANGUAGE: Readonly<Record<string, readonly GatedKind[]>> = {
-  en: [],
+  en: ["product", "product_category", "post"],
 }
 
 /** Whether the storefront draws `kind` wholly in `locale` (Turkish: always). */

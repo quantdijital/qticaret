@@ -64,6 +64,7 @@ describe("AI registries (adr/0071 §2)", () => {
       "campaign_email",
       "campaign_sms",
       "post_draft",
+      "translation",
     ])
     expect(findAiTask("test_text", "development")).toBeNull()
   })

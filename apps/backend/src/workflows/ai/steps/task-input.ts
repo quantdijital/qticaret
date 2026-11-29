@@ -230,7 +230,8 @@ export const taskInputStep = createStep(
     const instruction = task
       ? systemOf(task, input.option, input.entity_type, guided?.guidance, guided?.craft)
       : null
-    if (!task || instruction === null) {
+    // A translation is asked through its own route only (docs/24 C7): it writes language rows
+    if (!task || instruction === null || task.gate === "translation") {
       throw aiValidationError("ai.unknown_task")
     }
     // A task for one kind of record only (a product's description) is asked for nothing else

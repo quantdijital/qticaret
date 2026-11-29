@@ -53,6 +53,8 @@ describe("the text a task may send (P3b review O1)", () => {
   it("holds each task to its own size", () => {
     expect(maxTextBytesOf("seo_title", "text")).toBe(AI_SHORT_TEXT_MAX_BYTES)
     expect(maxTextBytesOf("post_draft", "text")).toBe(AI_LONG_TEXT_MAX_BYTES)
+    // docs/24 C7: a whole record's texts in one call
+    expect(maxTextBytesOf("translation", "text")).toBe(AI_LONG_TEXT_MAX_BYTES)
     expect(maxTextBytesOf("image_alt_text", "vision")).toBe(AI_SHORT_TEXT_MAX_BYTES)
     expect(maxTextBytesOf("image_scene", "image_edit")).toBe(AI_IMAGE_EDIT_TEXT_MAX_BYTES)
     expect(maxTextBytesOf("assistant", "text")).toBe(AI_ASSISTANT_MAX_BODY_BYTES)

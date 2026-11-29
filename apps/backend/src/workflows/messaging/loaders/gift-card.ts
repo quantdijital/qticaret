@@ -5,13 +5,15 @@ import type { MedusaAmount } from "../../../lib/money"
 import { giftRecipientOf, giftTextProblem, issuedCardsOf } from "../../../lib/promotions/gift-sale"
 import { brandOf } from "../brand"
 import { lira } from "./order"
-import { personName } from "./types"
+import { messageLocaleOf } from "../../../lib/messaging/locale"
+import { localeField, personName } from "./types"
 import type { Loaded } from "./types"
 
 interface OrderRow {
   id: string
   email?: string | null
   items?: ({ id: string; quantity?: number; metadata?: Record<string, unknown> | null } | null)[]
+  metadata?: Record<string, unknown> | null
 }
 
 const shown = (text: string | null): string | null =>
@@ -31,7 +33,8 @@ export async function loadGiftCardMessage(
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "order",
-    fields: ["id", "email", "items.id", "items.metadata"],
+    // `metadata`: the order's language (docs/24 E2), the buyer's choice for the card's e-mail
+    fields: ["id", "email", "items.id", "items.metadata", "metadata"],
     filters: { id: orderId },
   })
   const order = data[0] as OrderRow | undefined
@@ -64,5 +67,6 @@ export async function loadGiftCardMessage(
     recipients: { email: recipient?.recipient_email ?? order.email ?? null },
     receiverId: null,
     resourceType: "order",
+    ...localeField(messageLocaleOf(order.metadata)),
   }
 }

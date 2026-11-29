@@ -180,6 +180,10 @@ const TARGETS: Partial<Record<TranslationModel, TranslationTarget>> = {
   bookable: BOOKABLE,
 }
 
+/** Whether a model's language rows can be written and read yet (C4 part 2 adds more). */
+export const hasTranslationTarget = (model: TranslationModel): boolean =>
+  TARGETS[model] !== undefined
+
 /** The write rules of a model with language rows; a model not yet given them is a bug. */
 export function translationTargetOf(model: TranslationModel): TranslationTarget {
   const target = TARGETS[model]
