@@ -11,11 +11,13 @@ import {
   INTERNATIONAL_SALES_READY,
   NON_PHYSICAL_PRODUCTS,
 } from "../../src/modules/platform-settings/features"
+import { englishLegalReady } from "../../src/workflows/legal/translations"
 import { createAdminUser } from "../helpers/admin"
 import { pushPlan } from "../helpers/ai"
 import { managedForThisFile } from "../helpers/control-plane"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
+import { approveEnglishContracts } from "../helpers/legal"
 import { storeReturnUrls } from "../helpers/paytr"
 import { stockShop, stockedProduct } from "../helpers/stock"
 import type { StockShop } from "../helpers/stock"
@@ -93,12 +95,40 @@ medusaIntegrationTestRunner({
           { headers: storefront.headers }
         )
       )
+    // The order contracts accepted in English as the /en checkout shows them (adr/0041 §2):
+    // the residency rules run before the consent check, so this only lets a payment past
+    const acceptContracts = async (cartId: string) => {
+      const documents: { kind: string; version: number; locale?: string; body_hash?: string }[] = []
+      for (const kind of ["distance_sales", "pre_information"]) {
+        const shown = await settle(
+          http.get<{ document?: { version: number; locale?: string; body_hash?: string } }>(
+            `/store/carts/${cartId}/legal/${kind}?locale=en`,
+            { headers: storefront.headers }
+          )
+        )
+        expect(shown.status).toBe(200)
+        const { version, locale, body_hash } = shown.data.document ?? { version: 0 }
+        documents.push({ kind, version, locale, body_hash })
+      }
+      const accepted = await settle(
+        http.post(
+          `/store/carts/${cartId}/legal-consents`,
+          { documents },
+          { headers: storefront.headers }
+        )
+      )
+      expect(accepted.status).toBe(200)
+    }
 
     // A dollar cart of one service product, the shop asking the declaration
     const serviceCart = async (handle: string, asks = true) => {
       const container = getContainer()
       await pushPlan(http, true, {}, { [INTERNATIONAL_SALES_READY]: true })
       forgetProcessCaches()
+      // The sales gate asks the order contracts approved in English (PR #550)
+      if (!(await englishLegalReady(container))) {
+        await approveEnglishContracts(http, owner.headers)
+      }
       expect(
         (await staff("/admin/platform-settings/international", { international_sales: true }))
           .status
@@ -168,8 +198,9 @@ medusaIntegrationTestRunner({
       expect(JSON.stringify(lira.data)).toMatch(/international\.resident_in_lira/)
 
       expect((await residency(cartId, ABROAD)).data.residency?.lira_required).toBe(false)
+      await acceptContracts(cartId)
       const paid = await startPayment(cartId)
-      expect(JSON.stringify(paid.data)).not.toMatch(/international\.resid/)
+      expect(JSON.stringify(paid.data)).not.toMatch(/international\.resid|legal\./)
 
       // Kept server-side on the cart, with when it was given
       const [cart] = await getContainer()
@@ -202,8 +233,9 @@ medusaIntegrationTestRunner({
       const refused = await residency(cartId, ABROAD)
       expect(refused.status).toBe(400)
       expect(JSON.stringify(refused.data)).toMatch(/international\.residency_not_asked/)
+      await acceptContracts(cartId)
       const paid = await startPayment(cartId)
-      expect(JSON.stringify(paid.data)).not.toMatch(/international\.resid/)
+      expect(JSON.stringify(paid.data)).not.toMatch(/international\.resid|legal\./)
     })
   },
 })
