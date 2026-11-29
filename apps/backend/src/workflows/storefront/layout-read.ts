@@ -25,6 +25,10 @@ import { hydrateTopSlider } from "./layout-hydrate-top"
 import { topSliderImages } from "../../lib/storefront/sections/top-slider"
 import { liveRecords } from "./layout-live"
 import type { StoreMenu } from "./menus-read"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
+import { layoutPagesComplete, localizedLayout } from "../../lib/storefront/layout-texts-localize"
+import type { LayoutPagesComplete } from "../../lib/storefront/layout-texts-localize"
+import { publishedLayoutTexts } from "./layout-texts"
 
 /**
  * The addresses of the images shown with their sizes: openings, slides,
@@ -248,30 +252,58 @@ function sharedOf(
   }
 }
 
-type Shown = Awaited<ReturnType<typeof storeLayout>>
+type Shown = Awaited<ReturnType<typeof storeLayout>> & {
+  /**
+   * Another language's answer only (adr/0089 Ek C5): which pages are whole
+   * in it and the parts left out for a missing required text. The default
+   * language's answer has no such key, as before.
+   */
+  translation?: { locale: string; pages: LayoutPagesComplete; incomplete: string[] }
+}
 
 // The live design, hydrated once a minute per process at most (security review
 // 2026-11-02, L2): the public endpoint's cost is not the visitor's to choose. One
 // per publishable key's sales channels (the shop's keys, not the visitor's words)
-const shownCache = createTtlCache<Shown>({ ttlMs: 60_000, maxEntries: 8 })
+// and storefront language (a checked one, never the visitor's free text)
+const shownCache = createTtlCache<Shown>({ ttlMs: 60_000, maxEntries: 16 })
 
 /**
  * The published design (else the default) as shown now in these sales
  * channels (the rails' picks are theirs); a new publication is seen at once.
+ * In another language than the default (`locale`, checked by the caller)
+ * the design holds only that language's texts that went live with it: a
+ * section without a required one is left out, an optional one missing is
+ * left out of its section (docs/24 K10, K22).
  */
 export async function publishedLayout(
   container: MedusaContainer,
-  channels: readonly string[] | null = null
+  channels: readonly string[] | null = null,
+  locale: string = CATALOG_LOCALE
 ): Promise<Shown> {
   // The revision only: the documents are read on a miss (security review 2026-11-19, S2)
   const [edition, off] = await Promise.all([layoutEdition(container), sectionTypesOff(container)])
   const doc = edition?.published ? editionKey(edition) : "default"
+  const other = locale !== CATALOG_LOCALE
   // A flag turned on or off is seen at once, as a new publication is (adr/0077 §8)
-  const key = `${doc}|${channels ? [...new Set(channels)].sort().join(",") : "*"}|${offKey(off)}`
+  const channelKey = channels ? [...new Set(channels)].sort().join(",") : "*"
+  const key = [doc, channelKey, offKey(off), ...(other ? [locale] : [])].join("|")
   return shownCache(key, async () => {
     const shown = edition?.published
       ? await publishedDocument(container, edition)
       : await defaultLayout(container)
-    return storeLayout(container, shown, channels, new Date(), off)
+    if (!other) {
+      return storeLayout(container, shown, channels, new Date(), off)
+    }
+    // Only texts that went live with a publication: the default design has none
+    const texts = edition?.published ? await publishedLayoutTexts(container, locale) : {}
+    const { document, reports } = localizedLayout(shown, texts)
+    return {
+      ...(await storeLayout(container, document, channels, new Date(), off)),
+      translation: {
+        locale,
+        pages: layoutPagesComplete(reports),
+        incomplete: reports.filter((report) => !report.complete).map((report) => report.key),
+      },
+    }
   })
 }

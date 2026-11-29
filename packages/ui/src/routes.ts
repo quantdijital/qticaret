@@ -1,15 +1,16 @@
-import { DEFAULT_LOCALE } from "@qticaret/types/locale"
+import { DEFAULT_LOCALE, STOREFRONT_EXTRA_LOCALES } from "@qticaret/types/locale"
 
 /**
  * The storefront's languages under a prefix (`/en`, docs/24 §3 B): the one
  * list every language check derives from (the proxy's prefix, the route
- * map's columns, the header rules' test). Adding a language (`de`) is this
- * list, a column in `ROUTES` (the type below asks for it) and a messages
- * file; no proxy code. Turkish, the default, is unprefixed and not here.
- * Served only where the shop turned the language on (B-6); until then
- * `/de/...` answers as any unknown address.
+ * map's columns, the header rules' test). It is `STOREFRONT_EXTRA_LOCALES`
+ * (`@qticaret/types/locale`); adding a language (`de`) is that list, a
+ * column in `ROUTES` (the type below asks for it) and a messages file; no
+ * proxy code. Turkish, the default, is unprefixed and not here. Served only
+ * where the shop turned the language on (B-6); until then `/de/...`
+ * answers as any unknown address.
  */
-export const PREFIXED_LOCALES = ["en"] as const
+export const PREFIXED_LOCALES = STOREFRONT_EXTRA_LOCALES
 export type PrefixedLocale = (typeof PREFIXED_LOCALES)[number]
 
 /**

@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { translatable } from "../../translations/slots"
 import { contentDoc, fitsBare } from "../../content"
 import type { BareDocLimits, ContentDoc } from "../../content"
 import { unknownDocTokens } from "../../shop/tokens"
@@ -106,6 +107,9 @@ export const faqAnswer = z.unknown().transform((value, ctx): ContentDoc => {
   }
   return parsed.data
 })
+
+// Its words are each storefront language's own (adr/0089 Ek C5)
+translatable(faqAnswer, "doc")
 
 /** A row: a question with its answer, rich (`body`) or plain from before (`answer`). */
 export interface FaqQuestion {

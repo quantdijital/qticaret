@@ -25,6 +25,7 @@ import { mirrorsOf, textPages, writeMirrorsStep } from "./page-mirror"
 import { keepPageTexts } from "./page-texts-placed"
 import { pagesLiveStep } from "./pages-live"
 import { refreshStorefrontStep } from "./steps/refresh-storefront"
+import { publishTextsStep } from "./layout-texts"
 
 export interface PublishLayoutInput {
   /** The staff member publishing; null: a script. */
@@ -171,6 +172,10 @@ export const publishLayoutWorkflow = createWorkflow(
     )
     const published = publishStep(
       transform({ draft, input }, ({ draft, input }) => ({ draft, actor: input.actor }))
+    )
+    // The other languages' texts with it (adr/0089 Ek C5)
+    publishTextsStep(
+      transform({ draft, published }, ({ draft, published }) => ({ draft, ...published }))
     )
     const mirrored = writeMirrorsStep(
       transform({ draft, loaded }, ({ draft, loaded }) =>

@@ -399,6 +399,28 @@ export interface StoreLayout {
    * backend before them: the storefront reads `StorefrontFrame`'s.
    */
   settings?: StoreLayoutSettings
+  /**
+   * Another language's answer only (`?locale=en`, adr/0089 Ek C5): which
+   * pages of the design are whole in it, and the parts left out for a
+   * missing required text. Absent from the default language's answer.
+   */
+  translation?: StoreLayoutTranslation
+}
+
+/** Which pages of the design are whole in a language (adr/0089 Ek C5). */
+export interface StoreLayoutTranslation {
+  locale: string
+  pages: {
+    /** The header, the footer and the shared settings: on every page. */
+    shell: boolean
+    home: boolean
+    product: boolean
+    category: boolean
+    /** Content pages with sections of their own, by page id. */
+    pages: Record<string, boolean>
+  }
+  /** Section ids (or `$settings`) lacking a required text in the language. */
+  incomplete: string[]
 }
 
 /**

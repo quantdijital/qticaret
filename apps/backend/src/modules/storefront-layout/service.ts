@@ -4,6 +4,7 @@ import { InjectManager, MedusaContext, MedusaService } from "@medusajs/framework
 import { StorefrontDesign } from "./models/storefront-design"
 import { StorefrontLayout } from "./models/storefront-layout"
 import { StorefrontLayoutRevision } from "./models/storefront-layout-revision"
+import { StorefrontLayoutText } from "./models/storefront-layout-text"
 
 /** Revisions kept; older ones are removed as new ones come (adr/0049). */
 export const KEPT_REVISIONS = 20
@@ -36,6 +37,7 @@ class StorefrontLayoutModuleService extends MedusaService({
   StorefrontLayout,
   StorefrontLayoutRevision,
   StorefrontDesign,
+  StorefrontLayoutText,
 }) {
   private manager(sharedContext: Context): EntityManager {
     const manager = sharedContext.manager as EntityManager | undefined

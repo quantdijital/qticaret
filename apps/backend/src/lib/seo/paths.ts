@@ -83,6 +83,7 @@ export const RESERVED_ROOT_PREFIXES: readonly string[] = ["sitemap", "robots"]
  * language codes (`su`, `et`, `ay`, `ev`); reserving them all would take
  * real addresses from shops for languages they never sell in.
  */
+// Equal to `STOREFRONT_EXTRA_LOCALES` in `@qticaret/types/locale` (catalog-locale test)
 export const LOCALE_ROOTS: readonly string[] = ["en"]
 
 const LOCALE_MARKET_ROOT = new RegExp(`^(?:${LOCALE_ROOTS.join("|")})-[a-z]{2}$`)

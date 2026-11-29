@@ -77,10 +77,10 @@ export const LIST: TenantList = {
         legal_published: true,
         mail_sender: true,
       },
-      // Audit 3.2: backed up an hour before the list's clock
+      // Audit 3.2: backed up two hours before now, so the line reads "… önce" on any day
       backup: {
         status: "succeeded",
-        at: "2026-11-28T03:00:00.000Z",
+        at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
         bytes: 12_582_912,
         files: true,
         error_code: null,

@@ -3,6 +3,7 @@ import { isReservedParam } from "../../../lib/seo/facets"
 import { SLUG_MAX_LENGTH, SLUG_SEGMENT } from "../../../lib/seo/slug"
 import { sectionIcon } from "../../../lib/storefront/sections/icons"
 import type { SectionIcon } from "../../../lib/storefront/sections/icons"
+import { translatable } from "../../../lib/translations/slots"
 import { isPlainObject } from "./define"
 
 /**
@@ -94,7 +95,7 @@ export const searchFormSchema = z
       .refine((tabs) => new Set(tabs.map((tab) => tab.handle)).size === tabs.length),
     tab_all: z.boolean(),
     // Trimmed, never empty: no hint is null (the storefront's own words)
-    placeholder: z.string().trim().min(1).max(SEARCH_FORM_PLACEHOLDER_MAX).nullable(),
+    placeholder: translatable(z.string().trim().min(1).max(SEARCH_FORM_PLACEHOLDER_MAX)).nullable(),
   })
   .strict()
 

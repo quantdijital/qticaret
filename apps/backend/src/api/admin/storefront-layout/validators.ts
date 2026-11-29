@@ -1,6 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { LAYOUT_LIMITS, layoutDocument } from "../../../lib/storefront/layout"
 import { pageId } from "../../../lib/storefront/layout-pages"
+import { TRANSLATION_STATUSES } from "../../../lib/translations/status"
 
 /** The theme editor's draft, saved whole as staff work (adr/0049). */
 export const AdminPostStorefrontLayout = z.object({ document: layoutDocument }).strict()
@@ -35,3 +36,17 @@ export const AdminPostStorefrontLayoutRestore = z
   .object({ menus: z.boolean().default(true) })
   .strict()
 export type AdminPostStorefrontLayoutRestoreType = z.output<typeof AdminPostStorefrontLayoutRestore>
+
+/**
+ * A language's texts of the design (adr/0089 Ek C5), saved whole: by
+ * section id, then by the text's path; each checked against the draft by
+ * the section's own schema (`checkedLayoutTexts`). A person's save is
+ * approved unless kept a draft or sent for review.
+ */
+export const AdminPostStorefrontLayoutTexts = z
+  .object({
+    texts: z.record(z.string().max(40), z.record(z.string().max(200), z.unknown())),
+    translation_status: z.enum(TRANSLATION_STATUSES).optional(),
+  })
+  .strict()
+export type AdminPostStorefrontLayoutTextsType = z.output<typeof AdminPostStorefrontLayoutTexts>

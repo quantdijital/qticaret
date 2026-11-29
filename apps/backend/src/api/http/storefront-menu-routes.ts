@@ -5,6 +5,7 @@ import {
   AdminPostStorefrontLayoutAction,
   AdminPostStorefrontLayoutPublish,
   AdminPostStorefrontLayoutRestore,
+  AdminPostStorefrontLayoutTexts,
 } from "../admin/storefront-layout/validators"
 import { AdminPostStorefrontMenu } from "../admin/storefront-menus/validators"
 import { AdminPostStorefrontPresetApply } from "../admin/storefront-presets/validators"
@@ -46,6 +47,13 @@ export const STOREFRONT_MENU_ROUTES = [
     methods: ["POST" as const],
     bodyParser: { sizeLimit: "1mb" },
     middlewares: [validateAndTransformBody(AdminPostStorefrontLayout)],
+  },
+  // adr/0089 Ek C5: a language's texts of the design, as big as the design's own
+  {
+    matcher: "/admin/storefront-layout/texts",
+    methods: ["POST" as const],
+    bodyParser: { sizeLimit: "1mb" },
+    middlewares: [validateAndTransformBody(AdminPostStorefrontLayoutTexts)],
   },
   // adr/0073 Ek 2026-11-19 (2) K5: the content pages in draft that go live with it
   {

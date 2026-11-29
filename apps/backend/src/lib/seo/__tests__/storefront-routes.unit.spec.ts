@@ -12,6 +12,7 @@ import { LOCALE_ROOTS, isLocaleRoot, isReservedRootSegment } from "../paths"
 const STOREFRONT = join(__dirname, "../../../../../storefront/src")
 const APP = join(STOREFRONT, "app")
 const ROUTE_MAP = join(__dirname, "../../../../../../packages/ui/src/routes.ts")
+const LOCALE_LIST = join(__dirname, "../../../../../../packages/types/src/locale.ts")
 
 // A route folder holds a page or a route handler somewhere below it
 const isRoute = (folder: string): boolean =>
@@ -86,9 +87,13 @@ describe("the storefront's own root segments", () => {
 
   it("mirrors the backend's language roots in the storefront, outside its system roots", () => {
     const source = readFileSync(join(STOREFRONT, "lib/seo/paths.ts"), "utf8")
-    // The storefront's roots are the route map's prefixed languages (docs/24 B-2)
+    // The storefront's roots are the route map's prefixed languages (docs/24 B-2),
+    // which are the platform's one list in `@qticaret/types/locale`
     expect(source).toMatch(/export const LOCALE_ROOTS = PREFIXED_LOCALES\b/)
-    const mirrored = listOf(readFileSync(ROUTE_MAP, "utf8"), "PREFIXED_LOCALES")
+    expect(readFileSync(ROUTE_MAP, "utf8")).toMatch(
+      /export const PREFIXED_LOCALES = STOREFRONT_EXTRA_LOCALES\b/
+    )
+    const mirrored = listOf(readFileSync(LOCALE_LIST, "utf8"), "STOREFRONT_EXTRA_LOCALES")
     const system = listOf(source, "SYSTEM_ROOTS")
 
     expect(mirrored).toEqual([...LOCALE_ROOTS])

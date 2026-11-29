@@ -5,6 +5,7 @@ import type { Cart } from "@/lib/cart/cart"
 import { cartShippingEstimate } from "@/lib/cart/shipping-estimate"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { listProducts, priceDisplays, storefrontLayout } from "@/lib/store-api/requests"
+import { requestLocale } from "@/lib/i18n/request"
 import type { PriceDisplay } from "@qticaret/types"
 import { crossSellProducts } from "./cart-cross-sells"
 import { cartOfferText } from "./price"
@@ -56,7 +57,7 @@ const quiet = <T>(promise: Promise<T>): Promise<T | null> =>
 
 /** The shop's best sellers from its home design, else its newest products. */
 async function upsellSource(t: Translate): Promise<{ title: string; products: StoreProduct[] }> {
-  const layout = await quiet(storefrontLayout())
+  const layout = await quiet(storefrontLayout(await requestLocale()))
   const best = layout?.home.find(
     (section) => section.type === "products" && section.source.kind === "best_sellers"
   )

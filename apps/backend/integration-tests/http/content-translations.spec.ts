@@ -135,7 +135,8 @@ medusaIntegrationTestRunner({
 
       const refused = await post(`/admin/content/${entry.id}?locale=en`, { handle: "knife" })
       expect(refused.status).toBe(400)
-      expect(refused.data.message).toMatch(/does not change by language|dile göre değişmez/)
+      // The API answers an i18n key (`HttpErrorResponse`); the panel turns it into a sentence
+      expect(refused.data.message).toBe("translation.field_not_translatable")
       const view = await adminGet<TranslationView>(`/admin/content/${entry.id}?locale=en`)
       expect(view.data.translation["title"]).toBe("Knife care guide")
     })
