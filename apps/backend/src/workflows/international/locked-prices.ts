@@ -41,6 +41,30 @@ export function keptPriceFixes(
   })
 }
 
+/**
+ * The `addPrices` input that raises kept prices: by id, amount only.
+ * Never with `rules`: given the rules the price already has, Medusa's
+ * `normalizePrices` hands the stored rule entities to `upsertWithReplace`,
+ * whose `getEntityWithId` copies a managed rule, its price and that price's
+ * rules over and over until the process runs out of memory (Medusa
+ * 2.22.7; the international-region spec's OOM on PR #540). Left out, the
+ * price's run rule is not touched.
+ */
+export function keptPriceUpdates(currency: string, fixes: readonly KeptPriceFix[]) {
+  return fixes.map((fix) => ({
+    priceSetId: fix.price_set_id,
+    prices: [
+      {
+        id: fix.id,
+        currency_code: currency,
+        amount: fix.amount,
+        min_quantity: null,
+        max_quantity: null,
+      },
+    ],
+  }))
+}
+
 const PRICE_FIELDS = [
   "id",
   "price_set.id",
@@ -121,19 +145,7 @@ export const repriceLockedLinesStep = createStep(
     }
     const pricing = container.resolve(Modules.PRICING)
     await pricing.addPrices(
-      stale.fixes.map((fix) => ({
-        priceSetId: fix.price_set_id,
-        prices: [
-          {
-            id: fix.id,
-            currency_code: stale.currency,
-            amount: fix.amount,
-            min_quantity: null,
-            max_quantity: null,
-            rules: { [RUN_RULE]: stale.run_id },
-          },
-        ],
-      })) as Parameters<typeof pricing.addPrices>[0]
+      keptPriceUpdates(stale.currency, stale.fixes) as Parameters<typeof pricing.addPrices>[0]
     )
     await refreshCartItemsWorkflow(container).run({
       input: { cart_id: input.cart_id, force_refresh: true },
