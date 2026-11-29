@@ -4,7 +4,11 @@ import { suspiciousMove } from "../../../lib/exchange-rates/plan"
 import { exchangeRateSource } from "../../../lib/exchange-rates/source"
 import { EXCHANGE_RATES_MODULE } from "../../../modules/exchange-rates"
 import type ExchangeRatesModuleService from "../../../modules/exchange-rates/service"
+import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
+import { EXCHANGE_RATES_ACCEPT_JUMP } from "../../../modules/platform-settings/features"
 import type { InternationalSettings } from "../../../modules/platform-settings/sections"
+import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
+import { logger } from "../../../lib/logging"
 
 /** The rate a run prices with: the stored row's values as the settings pick them. */
 export interface PickedRate {
@@ -33,7 +37,21 @@ export const fetchExchangeRateStep = createStep(
       throw new ValidationError("exchange_rates.currency_missing", { values: { currency } })
     }
     if (suspiciousMove(last ? last[rateType] : null, fresh[rateType])) {
-      throw new ValidationError("exchange_rates.rate_jump", { values: { currency } })
+      const accepted = await container
+        .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+        .isFeatureEnabled(EXCHANGE_RATES_ACCEPT_JUMP)
+      if (!accepted) {
+        // Kept for the platform admin to see and accept (security review M2); kept when this throws
+        await rates.storeRejected(sheet, currency, new Date(input.at))
+        throw new ValidationError("exchange_rates.rate_jump", { values: { currency } })
+      }
+      logger.warn({
+        event: "exchange_rates.rate_jump_accepted",
+        currency,
+        rate_date: sheet.rate_date,
+        previous: last ? last[rateType] : null,
+        rate: fresh[rateType],
+      })
     }
     const { created } = await rates.storeSheet(sheet, [currency], new Date(input.at))
     const picked: PickedRate = {

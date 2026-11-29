@@ -16,6 +16,13 @@ export const ExchangeRate = model
     forex_buying: model.text(),
     forex_selling: model.text(),
     fetched_at: model.dateTime(),
+    /**
+     * Set when the day's rate moved past the daily guard and was not used
+     * (security review M2): the bulletin is kept for the platform admin to
+     * see and accept (`exchange_rates.accept_rate_jump`); a rejected row is
+     * never the last rate a new one is compared with.
+     */
+    rejected_at: model.dateTime().nullable(),
   })
   .indexes([{ on: ["source", "currency_code", "rate_date"], unique: true }])
 

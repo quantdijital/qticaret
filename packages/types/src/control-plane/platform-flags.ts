@@ -28,6 +28,9 @@ export const PLATFORM_FLAGS: readonly PlatformFlagDefinition[] = Object.freeze([
   // Selling abroad in a foreign currency (docs/24 D1): the platform says the legal
   // preconditions are met (English contracts E1, lawyer and accountant answers); off until then
   { key: "sales.international_ready", default: false },
+  // A daily exchange rate rejected for moving more than 20% accepted by the platform
+  // admin (docs/24 D1-2, security review M2); turned off again once the rate is in
+  { key: "exchange_rates.accept_rate_jump", default: false },
   // The shop's test-only platform flag (`test.platform_sample`): the path proven end to end
   { key: "test.platform_sample", default: true, testOnly: true },
 ])

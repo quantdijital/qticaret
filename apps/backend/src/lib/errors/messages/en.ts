@@ -483,6 +483,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "international.country_repeated": "A country can be in the list once.",
   "international.countries_empty": 'Pick at least one country, or "all but Turkey".',
   "international.margin_invalid": "The rate margin is 0% to 100%, with two decimals at most.",
+  "international.sales_closed": "Selling abroad is closed for now; this cart cannot be paid for.",
+  "international.credit_not_allowed":
+    "Gift cards and store credit are in lira and cannot pay for a cart in another currency; remove them.",
+  "international.promotion_currency":
+    "This discount is in another currency and cannot be used on this cart; remove the code.",
   "shipping.manager_owner_only": "Only the store owner can change where shipping is managed.",
   "shipping.days_order": "The fewest days cannot be more than the most.",
   "shipping.rate_table_order": "The price table's desi limits must rise, with at most one decimal.",
@@ -1460,6 +1465,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "cart.shipping_method_required": "Choose a shipping option.",
   "cart.unknown": "Cart not found.",
   "payments.cart_changed": "The cart changed; start the payment again.",
+  "payments.provider_not_in_region": "This way to pay is not offered for this cart.",
   "payments.refunding":
     "Your payment was received but the order could not be placed; it is being refunded to your card.",
   "payments.amount_due": "There is an amount to pay for this cart; choose a way to pay.",

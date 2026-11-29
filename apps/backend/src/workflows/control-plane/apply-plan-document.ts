@@ -2,6 +2,7 @@ import { WorkflowResponse, createWorkflow, transform } from "@medusajs/framework
 import { storePlanDocumentStep } from "./steps/store-plan-document"
 import type { StorePlanDocumentInput } from "./steps/store-plan-document"
 import { syncPlatformFlagsStep } from "./steps/sync-platform-flags"
+import { resyncInternationalRegionStep } from "../international/sync-region"
 import type { RefreshScope } from "../../lib/storefront/refresh"
 import { refreshStorefrontStep } from "../storefront/steps/refresh-storefront"
 
@@ -23,6 +24,9 @@ export const applyPlanDocumentWorkflow = createWorkflow(
       outcome: result.outcome,
     }))
     const synced = syncPlatformFlagsStep(flags)
+    // docs/24 D1, security review H1: `sales.international_ready` withdrawn empties the
+    // international region at once (given back, the shop's setting decides); logged on failure
+    resyncInternationalRegionStep({ after: synced })
     // Ek C15: a suspension (or its end) shows on the storefront now, not within its minute
     refreshStorefrontStep(
       transform({ stored }, ({ stored: result }): RefreshScope[] =>

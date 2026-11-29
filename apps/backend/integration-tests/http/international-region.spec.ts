@@ -5,7 +5,13 @@ import { runExchangeRates } from "../../src/jobs/exchange-rates"
 import { forgetProcessCaches } from "../../src/lib/cache/process-caches"
 import { fixedRateSource, useExchangeRateSource } from "../../src/lib/exchange-rates/source"
 import type { ExchangeRateSource } from "../../src/lib/exchange-rates/source"
-import { PAYTR_PAYMENT_PROVIDER_ID } from "../../src/lib/payments/checkout"
+import {
+  BANK_TRANSFER_PAYMENT_PROVIDER_ID,
+  PAYTR_PAYMENT_PROVIDER_ID,
+} from "../../src/lib/payments/checkout"
+import { EXCHANGE_RATES_MODULE } from "../../src/modules/exchange-rates"
+import type ExchangeRatesModuleService from "../../src/modules/exchange-rates/service"
+import { storeReturnUrls } from "../helpers/paytr"
 import { INTERNATIONAL_SALES_READY } from "../../src/modules/platform-settings/features"
 import { orderRateOf } from "../../src/workflows/international/cart-lock"
 import { createAdminUser } from "../helpers/admin"
@@ -268,6 +274,143 @@ medusaIntegrationTestRunner({
         .resolve(Modules.NOTIFICATION)
         .listNotifications({ trigger_type: "exchange_rates.refresh_failed" })
       expect(alerts.length).toBe(2)
+    })
+
+    const startPayment = (cartId: string, providerId: string) =>
+      settle(
+        http.post<{ message?: string }>(
+          `/store/carts/${cartId}/payment-session`,
+          providerId === PAYTR_PAYMENT_PROVIDER_ID
+            ? { provider_id: providerId, return_urls: storeReturnUrls() }
+            : { provider_id: providerId },
+          { headers: storefront.headers }
+        )
+      )
+    // A priced international cart: a run an hour ago at 40 lira, one line of 1000 lira
+    const pricedCart = async (handle: string) => {
+      const container = getContainer()
+      const region = await turnOn()
+      const { variantId } = await stockedProduct(container, shop, handle, 10, 1000)
+      useSource(sheet("40", "2026-11-26"))
+      await runExchangeRates(container, new Date(Date.now() - 60 * 60 * 1000))
+      const made = await cart({
+        region_id: region.id,
+        shipping_address: DE_ADDRESS,
+        items: [{ variant_id: variantId, quantity: 1 }],
+      })
+      expect(made.status).toBe(200)
+      return { region, variantId, cartId: made.data.cart?.id ?? "" }
+    }
+    const addCode = (cartId: string, code: string) =>
+      settle(
+        http.post(
+          `/store/carts/${cartId}/promotions`,
+          { promo_codes: [code] },
+          { headers: storefront.headers }
+        )
+      )
+
+    it("stops international carts when the acknowledgement is withdrawn (review H1)", async () => {
+      const region = await turnOn()
+      await pushPlan(http, true, {}, { [INTERNATIONAL_SALES_READY]: false })
+      forgetProcessCaches()
+      // The region empties at once, without the shop saving anything
+      expect((await international(getContainer()))?.countries ?? []).toEqual([])
+      // Nor does naming the region make a cart in it
+      const refused = await cart({ region_id: region.id })
+      expect(refused.status).toBe(400)
+      expect(JSON.stringify(refused.data)).toMatch(/international\.sales_closed/)
+      // A save of the section's other fields does not give the countries back
+      expect((await save({ margin_percent: 2 })).status).toBe(200)
+      expect((await international(getContainer()))?.countries ?? []).toEqual([])
+    })
+
+    it("refuses a provider the region does not take, and an old rate (review H2, M2)", async () => {
+      const { cartId } = await pricedCart("kur-saglayici")
+      const bank = await startPayment(cartId, BANK_TRANSFER_PAYMENT_PROVIDER_ID)
+      expect(bank.status).toBe(400)
+      expect(JSON.stringify(bank.data)).toMatch(/payments\.provider_not_in_region/)
+
+      // Three weekday runs without a rate: the market stops selling on the old one
+      const rates = getContainer().resolve<ExchangeRatesModuleService>(EXCHANGE_RATES_MODULE)
+      const run = await rates.lastRun("usd")
+      await rates.updateExchangePriceRuns({
+        id: run?.id ?? "",
+        applied_at: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+      })
+      const stale = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(stale.status).toBe(400)
+      expect(JSON.stringify(stale.data)).toMatch(/international\.sales_closed/)
+    })
+
+    it("ignores a lira fixed promotion on a dollar cart and refuses one with no currency (review M3)", async () => {
+      const container = getContainer()
+      const fixed = (code: string, currency: string | null) => ({
+        code,
+        type: "standard" as const,
+        status: "active" as const,
+        application_method: {
+          type: "fixed" as const,
+          target_type: "order" as const,
+          allocation: "across" as const,
+          value: 5,
+          ...(currency ? { currency_code: currency } : {}),
+        },
+      })
+      await container
+        .resolve(Modules.PROMOTION)
+        .createPromotions([fixed("TL5", "try"), fixed("BARE5", null)])
+
+      // Medusa leaves a promotion in another currency off the cart's total
+      const { cartId: first } = await pricedCart("kur-kampanya")
+      await addCode(first, "TL5")
+      const { data } = await http.get<{ cart: { discount_total: number } }>(
+        `/store/carts/${first}?fields=discount_total`,
+        { headers: storefront.headers }
+      )
+      expect(data.cart.discount_total).toBe(0)
+
+      // One with no currency discounts any cart 1:1: its payment is refused
+      const { cartId: secondId } = await pricedCart("kur-kampanya-2")
+      await addCode(secondId, "BARE5")
+      const refused = await startPayment(secondId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(refused.status).toBe(400)
+      expect(JSON.stringify(refused.data)).toMatch(/international\.promotion_currency/)
+    })
+
+    it("raises a locked cart's price when the lira price rose since its run (review M1)", async () => {
+      const container = getContainer()
+      const { variantId, cartId } = await pricedCart("kur-zam")
+      expect(await unitPrices(cartId)).toEqual([25.99])
+      // The shop raises the lira price after the run
+      const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+        entity: "product_variant",
+        fields: ["price_set.id"],
+        filters: { id: variantId },
+      })
+      const priceSetId = (data[0] as { price_set: { id: string } }).price_set.id
+      const pricing = container.resolve(Modules.PRICING)
+      const [lira] = await pricing.listPrices({ price_set_id: [priceSetId], currency_code: "try" })
+      await pricing.addPrices([
+        {
+          priceSetId,
+          prices: [
+            {
+              id: lira?.id,
+              currency_code: "try",
+              amount: 2000,
+              min_quantity: null,
+              max_quantity: null,
+              rules: {},
+            },
+          ],
+        },
+      ] as Parameters<typeof pricing.addPrices>[0])
+      const changed = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(changed.status).toBe(409)
+      expect(JSON.stringify(changed.data)).toMatch(/cart\.prices_changed/)
+      // 2000 / 40 = 50, up to x.99: the higher of the locked and today's conversion
+      expect(await unitPrices(cartId)).toEqual([50.99])
     })
 
     it("never runs while sales are off", async () => {

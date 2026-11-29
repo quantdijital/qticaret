@@ -491,6 +491,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "international.country_repeated": "Bir ülke listede bir kez yer alabilir.",
   "international.countries_empty": 'En az bir ülke seçin ya da "Türkiye hariç tümü"nü seçin.',
   "international.margin_invalid": "Kur marjı %0 ile %100 arasında, en çok iki ondalıkla girilir.",
+  "international.sales_closed": "Yurt dışı satış şu an kapalı; bu sepet ödenemez.",
+  "international.credit_not_allowed":
+    "Hediye kartı ve mağaza kredisi TL'dir, başka para birimindeki sepeti ödeyemez; kaldırın.",
+  "international.promotion_currency":
+    "Bu indirim başka para biriminde, bu sepette kullanılamaz; kodu kaldırın.",
   "shipping.manager_owner_only":
     "Kargonun nereden yönetildiğini yalnız mağaza sahibi değiştirebilir.",
   "shipping.days_order": "En az gün, en çok günden büyük olamaz.",
@@ -1477,6 +1482,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "cart.shipping_method_required": "Bir kargo seçeneği seçin.",
   "cart.unknown": "Sepet bulunamadı.",
   "payments.cart_changed": "Sepet değişti; ödemeyi yeniden başlatın.",
+  "payments.provider_not_in_region": "Bu ödeme yolu bu sepet için sunulmuyor.",
   "payments.refunding": "Ödemeniz alındı ancak sipariş açılamadı; tutar kartınıza iade ediliyor.",
   "payments.amount_due": "Bu sepette ödenecek tutar var; bir ödeme yolu seçin.",
   "payments.checkout_invalid": "Ödeme bilgileri eksik ya da geçersiz.",

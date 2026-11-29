@@ -1064,6 +1064,7 @@
       "ai_own_keys": "AI with own service key (BYOK)",
       "ai_platform_credits": "AI with platform credits",
       "sales_international_ready": "Selling abroad: legal preconditions met",
+      "exchange_rates_accept_rate_jump": "Exchange rate: accept the rejected rate",
       "test_platform_sample": "Sample platform feature"
     }
   },

@@ -1,5 +1,6 @@
 import type { InferTypeOf } from "@medusajs/framework/types"
 import { MedusaService } from "@medusajs/framework/utils"
+import { uniqueViolationKeys } from "../../lib/errors/db"
 import type { RateSheet } from "../../lib/exchange-rates/source"
 import { CartRateLock, ExchangePriceRun, ExchangeRate } from "./models"
 
@@ -41,6 +42,11 @@ class ExchangeRatesModuleService extends MedusaService({
       }
       const key = { source: sheet.source, currency_code: currency, rate_date: sheet.rate_date }
       const [stored] = await this.listExchangeRates(key, { take: 1 })
+      if (stored?.rejected_at) {
+        // A bulletin rejected earlier and taken now (the platform admin accepted it)
+        rows.push(await this.updateExchangeRates({ id: stored.id, rejected_at: null }))
+        continue
+      }
       if (stored) {
         rows.push(stored)
         continue
@@ -57,13 +63,56 @@ class ExchangeRatesModuleService extends MedusaService({
     return { created, rows }
   }
 
-  /** The newest stored rate of a currency, by its day: the one kept when a fetch fails. */
+  /** The newest stored rate of a currency, by its day: the one kept when a fetch fails. Never a rejected one. */
   async lastRate(currency: string): Promise<ExchangeRateRow | null> {
     const [row] = await this.listExchangeRates(
-      { currency_code: currency },
+      { currency_code: currency, rejected_at: null },
       { order: { rate_date: "DESC", fetched_at: "DESC" }, take: 1 }
     )
     return row ?? null
+  }
+
+  /**
+   * A bulletin whose rate moved past the daily guard kept as rejected
+   * (security review M2), for the platform admin to see and accept; a day
+   * already stored is left as it is.
+   */
+  async storeRejected(
+    sheet: RateSheet,
+    currency: string,
+    fetchedAt: Date
+  ): Promise<ExchangeRateRow | null> {
+    const rates = sheet.rates[currency]
+    if (!rates) {
+      return null
+    }
+    const key = { source: sheet.source, currency_code: currency, rate_date: sheet.rate_date }
+    const [stored] = await this.listExchangeRates(key, { take: 1 })
+    if (stored) {
+      return stored
+    }
+    return this.createExchangeRates({
+      ...key,
+      forex_buying: rates.forex_buying,
+      forex_selling: rates.forex_selling,
+      fetched_at: fetchedAt,
+      rejected_at: fetchedAt,
+    })
+  }
+
+  /** The locks of runs whose kept prices went (security review L3): no cart is priced by them. */
+  async pruneLocks(runIds: readonly string[]): Promise<number> {
+    if (runIds.length === 0) {
+      return 0
+    }
+    const locks = await this.listCartRateLocks(
+      { run_id: [...runIds] },
+      { select: ["id"], take: null }
+    )
+    if (locks.length > 0) {
+      await this.deleteCartRateLocks(locks.map((lock) => lock.id))
+    }
+    return locks.length
   }
 
   /** The newest price run of a currency: the one its base prices come from. */
@@ -98,6 +147,23 @@ class ExchangeRatesModuleService extends MedusaService({
    * locked again. The lock now and whether this call wrote it.
    */
   async lockCart(
+    cartId: string,
+    run: Pick<ExchangePriceRunRow, "id" | "currency_code">,
+    at: Date
+  ): Promise<{ lock: CartRateLockRow; written: boolean }> {
+    try {
+      return await this.writeLock_(cartId, run, at)
+    } catch (error) {
+      // Two requests locking a new cart at once both find none and insert it (security
+      // review L2): the second's insert hits the unique cart id and reads the first's lock
+      if (!uniqueViolationKeys(error)?.includes("cart_id")) {
+        throw error
+      }
+      return this.writeLock_(cartId, run, at)
+    }
+  }
+
+  protected async writeLock_(
     cartId: string,
     run: Pick<ExchangePriceRunRow, "id" | "currency_code">,
     at: Date

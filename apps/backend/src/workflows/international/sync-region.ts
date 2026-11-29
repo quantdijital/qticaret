@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import {
   StepResponse,
   WorkflowResponse,
@@ -11,8 +11,9 @@ import {
 import { createRegionsWorkflow, updateRegionsWorkflow } from "@medusajs/medusa/core-flows"
 import { INTERNATIONAL_MARKET, planRegion } from "../../lib/international/region"
 import type { CountryRow, RegionPlan } from "../../lib/international/region"
-import { logger } from "../../lib/logging"
+import { errorSummary, logger } from "../../lib/logging"
 import type { InternationalSettings } from "../../modules/platform-settings/sections"
+import { internationalSalesReady, internationalSettings } from "./gate"
 
 /** The shop's international region, told by its metadata; null when none was made yet. */
 export async function internationalRegion(
@@ -36,7 +37,14 @@ export const planInternationalRegionStep = createStep(
     const countries = (await container
       .resolve(Modules.REGION)
       .listCountries({}, { select: ["iso_2", "region_id"], take: null })) as unknown as CountryRow[]
-    const plan = planRegion(input.settings, existing, countries)
+    // Sales on only while the platform's acknowledgement stands (security review H1): a save of
+    // the section's other fields after it was withdrawn never gives the region its countries back
+    const ready = await internationalSalesReady(container)
+    const plan = planRegion(
+      { ...input.settings, international_sales: input.settings.international_sales && ready },
+      existing,
+      countries
+    )
     if (plan.action !== "none" && plan.skipped.length > 0) {
       // A country another region holds stays there; the owner moves it if they want
       logger.info({ event: "international.countries_skipped", skipped: plan.skipped })
@@ -77,4 +85,67 @@ export const syncInternationalRegionWorkflow = createWorkflow(
     )
     return new WorkflowResponse(plan)
   }
+)
+
+/** Whether the international region should hold countries (sales on) but does not, or the other way round. */
+export function regionOutOfStep(on: boolean, region: { countries: number } | null): boolean {
+  if (!region) {
+    return on
+  }
+  return on !== region.countries > 0
+}
+
+async function regionCountryCount(
+  container: MedusaContainer
+): Promise<{ countries: number } | null> {
+  const region = await internationalRegion(container)
+  if (!region) {
+    return null
+  }
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "region",
+    fields: ["id", "countries.iso_2"],
+    filters: { id: region.id },
+  })
+  const row = data[0] as { countries?: unknown[] | null } | undefined
+  return { countries: (row?.countries ?? []).filter(Boolean).length }
+}
+
+/**
+ * The region brought in line when the platform's acknowledgement
+ * (`sales.international_ready`) changes with a plan document (security
+ * review H1): withdrawn, the region loses its countries at once, as when
+ * the shop turns "Yurt dışı satış" off; given back, a shop whose setting
+ * is on gets them again. Nothing is written when the region already
+ * agrees. A failure is logged, never the plan document's: the checkout's
+ * own gate refuses foreign carts meanwhile.
+ */
+export async function resyncInternationalRegion(container: MedusaContainer): Promise<boolean> {
+  try {
+    const [settings, ready, region] = await Promise.all([
+      internationalSettings(container),
+      internationalSalesReady(container),
+      regionCountryCount(container),
+    ])
+    if (!regionOutOfStep(settings.international_sales && ready, region)) {
+      return false
+    }
+    await syncInternationalRegionWorkflow(container).run({
+      input: { settings },
+    })
+    return true
+  } catch (error) {
+    logger.error({
+      event: "international.region_resync_failed",
+      err: errorSummary(error),
+    })
+    return false
+  }
+}
+
+/** `resyncInternationalRegion` as a step of the plan document's workflow; nothing to undo. */
+export const resyncInternationalRegionStep = createStep(
+  "international-resync-region",
+  async (_input: { after: unknown }, { container }) =>
+    new StepResponse(await resyncInternationalRegion(container))
 )

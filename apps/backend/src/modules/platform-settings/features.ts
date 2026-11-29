@@ -118,6 +118,15 @@ export const AI_ASSISTANT = "ai.assistant"
 export const INTERNATIONAL_SALES_READY = "sales.international_ready"
 
 /**
+ * The platform admin's acceptance of a rate the daily job rejected for
+ * moving more than 20% in a day (security review M2): while on, the next
+ * run takes the published rate (the rejected bulletin is kept) instead of
+ * refusing it; turned off again once the rate is in. Without it, three
+ * weekday runs without a rate stop international sales.
+ */
+export const EXCHANGE_RATES_ACCEPT_JUMP = "exchange_rates.accept_rate_jump"
+
+/**
  * Flags taken out of the registry. A shop may still hold a stored value for
  * one (an override row, a plan document's key); reads skip it as an unknown
  * key and nothing writes it again. `content.ai_drafts`: the drafts of
@@ -256,6 +265,13 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     owner: "platform",
     labelKey: "qticaret.features.sales_international_ready.label",
     descriptionKey: "qticaret.features.sales_international_ready.description",
+  },
+  // Security review M2: the platform admin accepts a rejected rate; off by default
+  [EXCHANGE_RATES_ACCEPT_JUMP]: {
+    default: false,
+    owner: "platform",
+    labelKey: "qticaret.features.exchange_rates_accept_rate_jump.label",
+    descriptionKey: "qticaret.features.exchange_rates_accept_rate_jump.description",
   },
   [AI_PLATFORM_CREDITS]: {
     default: false,

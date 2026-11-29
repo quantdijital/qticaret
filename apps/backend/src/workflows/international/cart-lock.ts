@@ -87,8 +87,11 @@ export async function lockedPricingContext(
   return run ? { [RUN_RULE]: run.id } : {}
 }
 
-/** The order metadata key the rate is kept under (docs/24 §5 row 11). */
-export const ORDER_RATE_KEY = "exchange_rate"
+/**
+ * The order metadata key the rate is kept under (docs/24 §5 row 11):
+ * `qt_`, so a storefront cannot put it on the cart (security review M4).
+ */
+export const ORDER_RATE_KEY = "qt_exchange_rate"
 
 /** What an order records of the rate it was priced at (docs/24 §5 row 11). */
 export interface OrderExchangeRate {

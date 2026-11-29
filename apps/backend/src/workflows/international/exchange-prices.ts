@@ -20,19 +20,23 @@ import { writeExchangePricesStep } from "./steps/write-prices"
  */
 export const LOCK_DAYS = 7
 
-/** The kept prices of runs older than `LOCK_DAYS` removed; the runs stay (orders name them). */
+/**
+ * The kept prices of runs older than `LOCK_DAYS` removed, with the cart
+ * locks to them; the runs stay (orders name them).
+ */
 export async function pruneLockedPrices(
   container: MedusaContainer,
   currency: string,
   now: Date
 ): Promise<number> {
   const before = new Date(now.getTime() - LOCK_DAYS * 24 * 60 * 60 * 1000)
-  const old = await container
-    .resolve<ExchangeRatesModuleService>(EXCHANGE_RATES_MODULE)
-    .runsBefore(currency, before)
+  const rates = container.resolve<ExchangeRatesModuleService>(EXCHANGE_RATES_MODULE)
+  const old = await rates.runsBefore(currency, before)
   if (old.length === 0) {
     return 0
   }
+  // Their carts' locks go too: past the window no cart is priced by them (security review L3)
+  await rates.pruneLocks(old.map((run) => run.id))
   const pricing = container.resolve(Modules.PRICING)
   const rules = await pricing.listPriceRules(
     { attribute: RUN_RULE, value: old.map((run) => run.id) },
