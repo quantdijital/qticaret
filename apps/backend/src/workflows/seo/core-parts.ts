@@ -41,12 +41,15 @@ export const PRODUCT_OPTION_PARTS: CoreParts = {
     "variants.title",
   ],
   collect: (source) => [
-    ...listOf(source["variants"]).map((variant) => ({
-      reference: "product_variant",
-      id: variant.id,
-      field: "title",
-      text: variant["title"],
-    })),
+    // A lone variant is never picked by name: its title (often the one Medusa set) doesn't count
+    ...listOf(source["variants"])
+      .filter((_, _index, all) => all.length > 1)
+      .map((variant) => ({
+        reference: "product_variant",
+        id: variant.id,
+        field: "title",
+        text: variant["title"],
+      })),
     ...listOf(source["options"]).flatMap((option) => [
       { reference: "product_option", id: option.id, field: "title", text: option["title"] },
       ...listOf(option["values"]).map((value) => ({

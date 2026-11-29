@@ -150,8 +150,9 @@ describe("Medusa's records through the index gate (docs/24 C8)", () => {
 
   it("asks the variant titles the Turkish record fills (K22)", async () => {
     await wholeCoreRecordsIn(container(), "product", IDS, "en")
-    // var_7 has no title in Turkish: nothing to translate, not read
-    expect(reads).toEqual(expect.arrayContaining([["product_variant", ["var_1", "var_6"]]]))
+    // var_7 has no title in Turkish: nothing to translate, not read; var_1 is
+    // p_1's lone variant, never picked by name, so its title doesn't count
+    expect(reads).toEqual(expect.arrayContaining([["product_variant", ["var_6"]]]))
   })
 
   it("asks only the option titles and values the Turkish record fills (K22)", async () => {
