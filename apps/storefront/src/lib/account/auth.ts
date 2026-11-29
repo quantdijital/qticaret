@@ -63,16 +63,19 @@ export function createCustomer(
 /**
  * Mails a verification code (and the link to `/hesap/dogrula`) to the
  * login's own address; Turnstile's `verification` token on every request
- * (adr/0044 Ek 2026-11-24) goes beside the login's key.
+ * (adr/0044 Ek 2026-11-24) goes beside the login's key. Asked on a
+ * prefixed page, the e-mail comes in that language (`?locale=`, docs/24 E).
  */
 export function requestVerification(
   token: string,
   email: string,
-  gate: Record<string, string> = {}
+  gate: Record<string, string> = {},
+  locale: string = ROUTE_DEFAULT_LOCALE
 ) {
   return storeCall("/auth/verification/request", {
     method: "POST",
     body: { entity_id: email, entity_type: "email" },
+    ...(locale === ROUTE_DEFAULT_LOCALE ? {} : { query: { locale } }),
     headers: { ...gate, ...bearer(token) },
   })
 }

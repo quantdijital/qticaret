@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { startFakeMail } from "@qticaret/testing"
 import type { FakeMail } from "@qticaret/testing"
@@ -134,6 +135,39 @@ medusaIntegrationTestRunner({
       expect(mail?.html).toMatch(
         /href="https:\/\/magaza\.example\.com\/en\/account\/reset#token=[^"&]+&amp;email=/
       )
+    })
+
+    it("writes a verification code asked on an English page in English", async () => {
+      await getContainer()
+        .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+        .saveSection("seo", { canonical_host: "magaza.example.com" }, null)
+      const email = `verify-en-${randomUUID()}@example.com`
+      const { data } = await http.post<{ token: string }>("/auth/customer/emailpass/register", {
+        email,
+        password: randomUUID(),
+      })
+      const ask = (locale: string) =>
+        settle(
+          http.post(
+            `/auth/verification/request?locale=${locale}`,
+            { entity_id: email, entity_type: "email" },
+            { headers: { authorization: `Bearer ${data.token}` } }
+          )
+        )
+
+      expect((await ask("de")).status).toBe(400)
+      expect((await ask("en")).status).toBe(201)
+      const [mail] = await eventually(
+        () =>
+          Promise.resolve(
+            fake.messages.filter(
+              (each) => each.to.includes(email) && each.template === "account_verify_email"
+            )
+          ),
+        (found) => found.length > 0
+      )
+      expect(mail?.html).toContain('<html lang="en">')
+      expect(mail?.html).toMatch(/href="https:\/\/magaza\.example\.com\/en\/account\/verify\?code=/)
     })
 
     it("refuses Turkish as a translation, an unknown language, and a switch in English", async () => {
