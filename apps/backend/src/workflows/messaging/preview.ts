@@ -1,6 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { panelUrl } from "../../lib/env"
+import type { MessageLocale } from "../../lib/errors/messages"
 import type { OwnTexts } from "../../lib/messaging/editable/types"
+import { DEFAULT_MESSAGE_LOCALE, withMessageLocale } from "../../lib/messaging/locale"
 import { emailLinkUrl } from "../../lib/messaging/links"
 import { SAMPLE_ORIGIN, previewVars } from "../../lib/messaging/preview"
 import type { PreviewFacts } from "../../lib/messaging/preview"
@@ -75,7 +77,9 @@ export async function messagePreview<V>(
   container: Pick<MedusaContainer, "resolve">,
   template: MessageTemplate<V>,
   /** The shop's words to show (kept or a draft, adr/0036 Ek 2026-11-10); none: the platform's. */
-  own?: OwnTexts
+  own?: OwnTexts,
+  /** Its language (docs/24 E3): the platform's words and the e-mail's `lang`. */
+  locale: MessageLocale = DEFAULT_MESSAGE_LOCALE
 ): Promise<MessagePreview> {
   const { brand, facts } = await previewFactsOf(container)
   const vars = previewVars(template, facts)
@@ -84,9 +88,9 @@ export async function messagePreview<V>(
       ? (emailLinkUrl("unsubscribe", PREVIEW_UNSUBSCRIBE_TOKEN, brand.storefrontUrl) ??
         `${SAMPLE_ORIGIN}/abonelik/cik?t=${PREVIEW_UNSUBSCRIBE_TOKEN}`)
       : null
-  return {
+  return withMessageLocale(locale, () => ({
     brand,
     email: template.email ? template.email(vars, brand, { unsubscribeUrl, own }) : null,
     sms: template.sms ? template.sms(vars, brand, own) : null,
-  }
+  }))
 }

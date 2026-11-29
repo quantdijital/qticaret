@@ -1,7 +1,10 @@
 import { validateAndTransformBody, validateAndTransformQuery } from "@medusajs/framework/http"
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
-import { AdminPostTemplateTexts } from "../admin/messaging/customer-messages/validators"
+import {
+  AdminPostTemplateTexts,
+  AdminPostTemplateTranslation,
+} from "../admin/messaging/customer-messages/validators"
 import { AdminPostSenderDomain } from "../admin/messaging/sender-domain/validators"
 import { AdminPostSmtpTest } from "../admin/messaging/smtp/test/validators"
 import {
@@ -62,6 +65,12 @@ export const MESSAGING_ROUTES = [
     matcher: "/admin/messaging/customer-messages/:name",
     methods: ["POST" as const],
     middlewares: [requireUserActor, validateAndTransformBody(AdminPostTemplateTexts)],
+  },
+  // docs/24 E3: its words in another language
+  {
+    matcher: "/admin/messaging/customer-messages/:name/translations/:locale",
+    methods: ["POST" as const],
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostTemplateTranslation)],
   },
   {
     matcher: "/admin/messaging/sender-domain",

@@ -1,5 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks"
+import { ValidationError } from "../errors"
 import type { MessageLocale } from "../errors/messages"
+import { contentLocaleOf, translationLocaleOf } from "../translations/locales"
 
 /**
  * The language a customer's message is written in (docs/24 §3 E, E2): the
@@ -19,6 +21,29 @@ const MESSAGE_LOCALES: readonly MessageLocale[] = ["tr", "en"]
 
 export const isMessageLocale = (value: unknown): value is MessageLocale =>
   typeof value === "string" && (MESSAGE_LOCALES as readonly string[]).includes(value)
+
+/**
+ * The language a request names (`?locale=`, docs/24 E3): the panel's
+ * read of the customer messages, a storefront's sign-up or reset request.
+ * None (or `tr`) is Turkish, as before; a storefront language the
+ * catalog writes in is itself; anything else is refused, never guessed.
+ */
+export function requestMessageLocaleOf(value: unknown, field = "locale"): MessageLocale {
+  const locale = contentLocaleOf(value, field)
+  if (!isMessageLocale(locale)) {
+    throw new ValidationError("translation.locale_invalid", { field })
+  }
+  return locale
+}
+
+/** A language the shop writes its own words in beside Turkish (the path's `:locale`); Turkish is the source. */
+export function messageTranslationLocaleOf(value: unknown, field = "locale"): MessageLocale {
+  const locale = translationLocaleOf(value, field)
+  if (!isMessageLocale(locale)) {
+    throw new ValidationError("translation.locale_invalid", { field })
+  }
+  return locale
+}
 
 type Metadata = Record<string, unknown> | null | undefined
 
