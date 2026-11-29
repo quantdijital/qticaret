@@ -12,6 +12,9 @@ const blog = vi.hoisted(() => ({
   blogTermDescription: vi.fn(),
 }))
 const look = vi.hoisted(() => ({ currentTheme: vi.fn() }))
+// The request's language (`x-qt-locale`, the proxy's): none, Turkish, unless a test sets it
+const request = vi.hoisted(() => ({ headers: new Headers() }))
+vi.mock("next/headers", () => ({ headers: () => Promise.resolve(request.headers) }))
 vi.mock("@/lib/store-api/blog", () => blog)
 vi.mock("@/lib/store-api/requests", () => ({ siteSeo: vi.fn() }))
 vi.mock("@/lib/views/theme-settings", () => look)
@@ -74,6 +77,7 @@ async function render(address: string) {
 
 beforeEach(() => {
   vi.clearAllMocks()
+  request.headers = new Headers()
   blog.blogTerms.mockResolvedValue([term()])
   blog.blogTermDescription.mockResolvedValue({
     term_id: "cterm_1",
@@ -140,5 +144,22 @@ describe("a blog archive's own words", () => {
     const view = await render("https://ornek.com/blog/kategori/rehberler")
 
     expect(view.footText).toBeNull()
+  })
+})
+
+describe("a blog archive under /en (docs/24 C8)", () => {
+  it("pages and marks itself at its prefixed address, named in English", async () => {
+    request.headers = new Headers({ "x-qt-locale": "en" })
+    blog.blogTerms.mockResolvedValue([term({ name: "Guides", path: "/en/blog/category/guides" })])
+
+    // The proxy hands the page its address without the prefix
+    await expect(render("https://ornek.com/blog/category/guides?sayfa=1")).rejects.toThrow(
+      "REDIRECT /en/blog/category/guides"
+    )
+    const view = await render("https://ornek.com/blog/category/guides")
+
+    expect(view.title).toBe("Guides")
+    expect(view.terms?.find((each) => each.current)?.path).toBe("/en/blog/category/guides")
+    expect(view.pagination.next).toBe("/en/blog/category/guides?sayfa=2")
   })
 })

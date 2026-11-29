@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { logger } from "../../lib/logging"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
 import { CONTENT_MODULE } from "../../modules/content"
 import type ContentModuleService from "../../modules/content/service"
 import type { ContentTermKind, ContentTermRecord } from "../../modules/content/service"
@@ -91,15 +92,23 @@ export async function termsOfEntries(
  */
 export const MAX_COUNTED_TERMS = 5000
 
-/** The posts behind each term, counted: live ones only, or every post not deleted. */
+/** A language narrowing posts to those with an approved row there; none in Turkish. */
+export const postLanguage = (locale: string | undefined): string | undefined =>
+  locale && locale !== CATALOG_LOCALE ? locale : undefined
+
+/**
+ * The posts behind each term, counted: live ones only, or every post not
+ * deleted; in another language (`locale`) only those with an approved row there.
+ */
 export async function postCounts(
   container: MedusaContainer,
   termIds: readonly string[] | null,
-  { live }: { live: boolean }
+  { live, locale }: { live: boolean; locale?: string }
 ): Promise<Map<string, number>> {
   const rows = await service(container).countPostsByTerm(termIds, {
     live,
     cap: MAX_COUNTED_TERMS,
+    locale: postLanguage(locale),
   })
   if (rows.length >= MAX_COUNTED_TERMS) {
     logger.warn({ event: "content.term_counts_capped", max: MAX_COUNTED_TERMS })
@@ -120,13 +129,20 @@ export async function termIdOf(
   return term?.id ?? null
 }
 
-/** A page of the live posts filed under every one of the terms, the newest first, and how many. */
+/**
+ * A page of the live posts filed under every one of the terms, the newest
+ * first, and how many; in another language (`locale`) only those with an approved row there.
+ */
 export const livePostsUnder = (
   container: MedusaContainer,
   termIds: readonly string[],
-  page: { skip: number; take: number }
+  page: { skip: number; take: number; locale?: string }
 ): Promise<{ ids: string[]; count: number }> =>
-  service(container).pageLivePostsUnderTerms(termIds, page)
+  service(container).pageLivePostsUnderTerms(termIds, {
+    skip: page.skip,
+    take: page.take,
+    locale: postLanguage(page.locale),
+  })
 
 /** A term's live posts, counted, and the newest ones' titles (an archive's description). */
 export async function livePostsOfTerm(

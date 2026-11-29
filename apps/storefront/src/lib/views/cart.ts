@@ -180,12 +180,12 @@ export function cartLinesOf(
       title: line.title,
       detail: line.variant_title ?? line.subtitle,
       quantity: line.quantity,
-      total: formatMoney(taxNote ? lineNetOf(line) : line.total, locale),
+      total: formatMoney(taxNote ? lineNetOf(line) : line.total, locale, cart?.currency_code),
       // Before the promotions' adjustments only: a price list's sale is already the unit price,
       // so the theme reads it as "Promosyon indirimi", never as a price before (adr/0076 Ek 2026-11-25)
       original:
         !taxNote && differs(line.original_total, line.total)
-          ? formatMoney(line.original_total, locale)
+          ? formatMoney(line.original_total, locale, cart?.currency_code)
           : null,
       ...(taxNote ? { taxNote } : {}),
       image: lineImageOf(line.thumbnail, line.title, pictures),
@@ -227,7 +227,7 @@ export function miniCartOf(
       lineShipping,
       t
     ),
-    subtotal: formatMoney(net ? net.net / 100 : cart.item_total, localeOf(t)),
+    subtotal: formatMoney(net ? net.net / 100 : cart.item_total, localeOf(t), cart.currency_code),
     // Nothing to ship (adr/0076 §6): no free shipping meter, no word of shipping
     freeShipping: ships
       ? freeShippingOf(cart.item_total, threshold, t, allShipFree(cart.items, lineShipping.classes))

@@ -12,6 +12,7 @@ import {
   internationalSettings,
 } from "../workflows/international/gate"
 import { refreshExchangePricesWorkflow } from "../workflows/international/exchange-prices"
+import { forgetStoreMarkets } from "../workflows/international/markets"
 
 /** Tells every admin, in the panel's bell, that today's rate was not taken: yesterday's prices stay. */
 async function alertFailed(container: MedusaContainer, currency: string): Promise<void> {
@@ -48,6 +49,8 @@ export async function runExchangeRates(container: MedusaContainer, now = new Dat
     const { result } = await refreshExchangePricesWorkflow(container).run({
       input: { settings, at: now.toISOString() },
     })
+    // A fresh rate may open the market a stale one closed
+    forgetStoreMarkets()
     return { ran: true as const, ok: true as const, variants: result.written.variants }
   } catch (error) {
     logger.error({

@@ -73,7 +73,7 @@ export const checkPaytrPaymentStep = createStep(
     const { expected } = target
     const matches =
       taken.amount === expected.amount &&
-      taken.currency_code === expected.currency_code &&
+      taken.currency_code === expected.currency_code.toLowerCase() &&
       taken.test_mode === expected.test_mode
     return new StepResponse<PaytrVerdict>(
       matches

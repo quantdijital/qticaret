@@ -5,7 +5,7 @@ import { installmentSummary } from "../views/installments"
 import type { InstallmentTable } from "../views/installments"
 import { isAvailable, isVatExclusive, shownAmount } from "../views/price"
 import { isStoreApiError } from "./errors"
-import { liraRegion } from "./requests"
+import { requestMarket } from "./market"
 import { storePublicGet } from "./server"
 
 /**
@@ -26,7 +26,12 @@ export async function variantInstallments(
   kept?: { ttlMs: number; key: string }
 ): Promise<InstallmentTable | null> {
   try {
-    const { id: region_id } = await liraRegion()
+    const market = await requestMarket()
+    // A foreign currency is paid in one go (docs/24 D1-4): no table under its price
+    if (market.international) {
+      return null
+    }
+    const region_id = market.regionId
     const { installments } = await storePublicGet<{ installments: InstallmentTable }>(
       PATH,
       { variant_id: variantId, region_id },

@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { createShippingOptionsWorkflow } from "@medusajs/medusa/core-flows"
+import { PAYMENT_LINKS_SWEEP_LOCK } from "../../src/jobs/payment-links-expiry"
 import { PAYMENT_LINKS_MODULE } from "../../src/modules/payment-links"
 import type PaymentLinksModuleService from "../../src/modules/payment-links/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../src/modules/platform-settings"
@@ -101,6 +102,34 @@ export async function linkRow(container: MedusaContainer, id: string) {
     throw new Error(`no payment link ${id}`)
   }
   return row
+}
+
+/**
+ * The hourly sweep's lock held until the returned release: the job (`17 * * * *`) firing
+ * mid-case finds it busy and leaves, so a case settling links itself sees them all.
+ */
+export async function holdPaymentLinksSweep(container: MedusaContainer) {
+  let release: () => void = () => undefined
+  const released = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let held: () => void = () => undefined
+  const holding = new Promise<void>((resolve) => {
+    held = resolve
+  })
+  const done = container.resolve(Modules.LOCKING).execute(
+    PAYMENT_LINKS_SWEEP_LOCK,
+    async () => {
+      held()
+      await released
+    },
+    { timeout: 30 }
+  )
+  await holding
+  return async () => {
+    release()
+    await done
+  }
 }
 
 /** Gives a staff member a name, as their profile would. */

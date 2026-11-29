@@ -1,4 +1,4 @@
-import { formatMoney } from "@qticaret/ui"
+import { currencyOf, formatMoney } from "@qticaret/ui"
 import type { PriceView, Translate } from "@qticaret/ui"
 import type { PriceDisplay, StoreCartOffer, StoreVariant } from "@qticaret/types"
 import { wordsIn } from "../i18n"
@@ -91,7 +91,10 @@ export function cartOfferText(
       : { amount: formatMoney(amount, localeOf(t)) }
   const kind = offer.type === "percentage" ? "percent" : "amount"
   return minimum !== null && minimum > 0
-    ? t(`price.cart_offer_${kind}_min`, { ...values, minimum: formatMoney(minimum, localeOf(t)) })
+    ? t(`price.cart_offer_${kind}_min`, {
+        ...values,
+        minimum: formatMoney(minimum, localeOf(t)),
+      })
     : t(`price.cart_offer_${kind}`, values)
 }
 
@@ -110,11 +113,14 @@ export function variantPrice(
   const discount = before ? percentOff(Number(before), amount) : null
   const cartOffer = t ? cartOfferText(display?.cart_offer, t) : null
   return {
-    current: formatMoney(amount, localeOf(t)),
-    before: before ? formatMoney(before, localeOf(t)) : null,
+    current: formatMoney(amount, localeOf(t), currencyOf(t)),
+    before: before ? formatMoney(before, localeOf(t), currencyOf(t)) : null,
     from: false,
     discount,
-    saving: before && discount !== null ? formatMoney(Number(before) - amount, localeOf(t)) : null,
+    saving:
+      before && discount !== null
+        ? formatMoney(Number(before) - amount, localeOf(t), currencyOf(t))
+        : null,
     ...(cartOffer ? { cartOffer } : {}),
     // A wholesaler's one price, without KDV (ADR-0068 §6–§7); never on anyone else's
     ...(display?.vat_exclusive === true

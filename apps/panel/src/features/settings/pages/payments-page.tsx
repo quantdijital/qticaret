@@ -13,6 +13,7 @@ import type { BankTransferSettings } from "@/features/settings/api/sections"
 import type { ProviderAccount } from "@/features/settings/api/payments"
 import { AccountBadges } from "@/features/settings/components/account-badges"
 import { InstallmentsCard } from "@/features/settings/components/installments-card"
+import { InternationalSalesCard } from "@/features/settings/components/international-sales-card"
 import { PaymentLinkSettingsCard } from "@/features/settings/components/payment-link-settings-card"
 import { PreferredProviderRow } from "@/features/settings/components/preferred-provider"
 import { PAYMENT_METHODS } from "@/features/settings/payment-methods"
@@ -158,6 +159,12 @@ export function PaymentsPage() {
             key: "payment-links",
             label: t(`${P}.tabs.paymentLinks`),
             content: <PaymentLinkSettingsCard />,
+          },
+          // docs/24 D1-5: the /en market's currency, rate and provider
+          {
+            key: "international",
+            label: t(`${P}.tabs.international`),
+            content: <InternationalSalesCard />,
           },
         ]}
       />

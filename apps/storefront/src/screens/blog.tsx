@@ -1,6 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation"
 import type { Resolution, StoreContentSummary } from "@qticaret/types"
-import type { BlogIndexPageView } from "@qticaret/ui"
+import type { BlogIndexPageView, Translate } from "@qticaret/ui"
+import { prefixedLocation } from "@/lib/seo/locale-records"
 import { requestT } from "@/lib/i18n/request"
 import { breadcrumbJsonLd } from "@/lib/seo/breadcrumbs"
 import { JsonLd } from "@/lib/seo/JsonLd"
@@ -14,7 +15,7 @@ import { breadcrumbsOf } from "@/lib/views/product"
 import { currentTheme } from "@/lib/views/theme-settings"
 import { theme } from "@/theme"
 import type { Query } from "./shop"
-import { routeTo } from "@qticaret/ui/routes"
+import { isPrefixedLocale, routeTo } from "@qticaret/ui/routes"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
 type Entity = Extract<Resolution, { type: "entity" }>
@@ -24,6 +25,16 @@ interface Posts {
 }
 
 const PAGE_SIZE = 12
+
+/**
+ * A record page's own address: the proxy hands the catch-all a page drawn
+ * in another language at its path without the prefix (`/blog/category/x`),
+ * the language riding beside it; its links and pages sit under it (docs/24 C8).
+ */
+function pagePath(url: URL, t: Translate): string {
+  const locale = localeOf(t)
+  return isPrefixedLocale(locale) ? prefixedLocation(locale, url.pathname) : url.pathname
+}
 
 /**
  * One page of a blog list at `base`, twelve posts a page: `?sayfa=1`
@@ -112,7 +123,7 @@ export async function BlogArchiveScreen({ page, url }: { page: Entity; url: URL 
   ])
   // Only a term with live posts is listed; one without has none to show
   const term = terms.find((each) => each.id === page.entity_id) ?? null
-  const list = await blogList(url.pathname, raw, (offset, limit) =>
+  const list = await blogList(pagePath(url, t), raw, (offset, limit) =>
     term ? blogPosts(offset, limit, kind, term.handle) : Promise.resolve(NONE)
   )
   const name = term?.name ?? page.seo?.breadcrumbs.at(-1)?.name ?? ""
@@ -125,7 +136,7 @@ export async function BlogArchiveScreen({ page, url }: { page: Entity; url: URL 
           title: name,
           breadcrumbs: breadcrumbsOf(page.seo, t("home.label"), name, localeOf(t)),
           ...list,
-          terms: blogTermBar(categories, url.pathname, t),
+          terms: blogTermBar(categories, pagePath(url, t), t),
           // Its words at the foot now (adr/0075 Ek 2026-11-24), none under the title
           activeTerm: { kind, name, description: [] },
           footText: term
@@ -155,10 +166,13 @@ export async function BlogAuthorScreen({ page, url }: { page: Entity; url: URL }
     blogTerms("category"),
   ])
   const asked = url.searchParams.getAll("sayfa")
-  const list = await blogList(url.pathname, asked.length > 1 ? asked : asked[0], (offset, limit) =>
-    author.post_count > 0
-      ? blogPosts(offset, limit, "author", author.handle)
-      : Promise.resolve(NONE)
+  const list = await blogList(
+    pagePath(url, t),
+    asked.length > 1 ? asked : asked[0],
+    (offset, limit) =>
+      author.post_count > 0
+        ? blogPosts(offset, limit, "author", author.handle)
+        : Promise.resolve(NONE)
   )
   return (
     <>
@@ -169,9 +183,12 @@ export async function BlogAuthorScreen({ page, url }: { page: Entity; url: URL }
           title: author.name,
           breadcrumbs: breadcrumbsOf(page.seo, t("home.label"), author.name, localeOf(t)),
           ...list,
-          terms: blogTermBar(categories, url.pathname, t),
+          terms: blogTermBar(categories, pagePath(url, t), t),
           activeTerm: null,
-          activeAuthor: authorView(author, t, { bio: list.pagination.page === 1 }),
+          // Their page is this one, in its language
+          activeAuthor: authorView({ ...author, path: pagePath(url, t) }, t, {
+            bio: list.pagination.page === 1,
+          }),
         }}
       />
     </>

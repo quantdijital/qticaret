@@ -13,6 +13,12 @@ vi.mock("next/headers", () => ({
     }),
 }))
 vi.mock("@/lib/env", () => ({ storefrontEnv: () => ({ NODE_ENV: "test" }) }))
+// A Turkish page's market: the lira region (docs/24 D1-5)
+vi.mock("../market", () => ({
+  liraRegion: () => Promise.resolve({ id: "reg_tr", name: "Türkiye", currency_code: "try" }),
+  requestMarket: () =>
+    Promise.resolve({ regionId: "reg_tr", currency: "try", international: false }),
+}))
 const core = vi.hoisted(() => ({ storeRequest: vi.fn() }))
 vi.mock("@/lib/store-api/core", () => core)
 

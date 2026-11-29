@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { updateLineItemInCartWorkflow } from "@medusajs/medusa/core-flows"
-import { ADDONS_KEY, lineAddonsOf } from "../../lib/catalog/addons"
+import { ADDONS_KEY, addonCurrencyProblem, lineAddonsOf } from "../../lib/catalog/addons"
 import { ConflictError, ValidationError } from "../../lib/errors"
 import { toMedusaAmount } from "../../lib/money"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
@@ -36,6 +36,17 @@ async function review(container: Container, cart: AddonCart): Promise<AddonRevie
     throw new ValidationError(found.problem.key, { field: found.problem.field })
   }
   return found
+}
+
+/**
+ * A cart carrying add-on lines is paid in lira (security review of PR
+ * #542, M1): their amounts are lira, never read as another currency.
+ */
+export function assertAddonsInLira(cart: AddonCart): void {
+  const problem = addonCurrencyProblem(cart.currency_code)
+  if (problem && linesOf(cart).some((line) => lineAddonsOf(line.metadata))) {
+    throw new ValidationError(problem.key, { field: problem.field })
+  }
 }
 
 /**
@@ -79,6 +90,8 @@ export const repriceAddonLinesStep = createStep(
     if (cart.completed_at) {
       throw new ConflictError("cart.completed")
     }
+    // Add-on amounts are lira: a cart in another currency is refused, never repriced
+    assertAddonsInLira(cart)
     const found = await review(container, cart)
     if (!found || found.stale.length === 0) {
       return new StepResponse({ repriced: 0 })

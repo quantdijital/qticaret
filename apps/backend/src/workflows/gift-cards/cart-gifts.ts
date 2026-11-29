@@ -25,6 +25,7 @@ interface CartRow {
   id: string
   completed_at?: unknown
   sales_channel_id?: string | null
+  currency_code?: string | null
   items?:
     | ({
         id: string
@@ -43,6 +44,7 @@ async function cartRow(container: Container, cartId: string): Promise<CartRow | 
       "id",
       "completed_at",
       "sales_channel_id",
+      "currency_code",
       "items.id",
       "items.product_id",
       "items.variant_id",
@@ -51,7 +53,7 @@ async function cartRow(container: Container, cartId: string): Promise<CartRow | 
     ],
     filters: { id: cartId },
   })
-  return data[0]
+  return (data as unknown as CartRow[])[0]
 }
 
 const linesOf = (cart: CartRow): GiftCartLine[] =>
@@ -91,6 +93,7 @@ export async function assertGiftLinesReady(
     hasCredit: (cart.credit_lines ?? []).some(Boolean),
     way,
     saleOn,
+    currency: cart.currency_code ?? null,
   })
   if (problem) {
     throw new ValidationError(problem.key, { field: problem.field })

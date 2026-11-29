@@ -50,8 +50,25 @@ import { theme } from "@/theme"
 import { headingOf } from "./listing-heading"
 import type { Heading } from "./listing-heading"
 import { localeOf } from "@qticaret/ui/lib/locale"
+import { isPrefixedLocale } from "@qticaret/ui/routes"
+import { prefixedLocation } from "@/lib/seo/locale-records"
 
 type Entity = Extract<Resolution, { type: "entity" }>
+
+/**
+ * A record listing's own address: the proxy hands the catch-all a page
+ * drawn in another language at its path without the prefix, the language
+ * riding beside it; its sort, filter and page links sit under the prefix
+ * (docs/24 C8). A Turkish page's address is the one it came at.
+ */
+export function ownUrl(url: URL, locale: string): URL {
+  if (!isPrefixedLocale(locale)) {
+    return url
+  }
+  const own = new URL(url)
+  own.pathname = prefixedLocation(locale, url.pathname)
+  return own
+}
 
 /** Products of a list given by ids, in that order. */
 async function productsByIds(ids: string[]): Promise<StoreProduct[]> {
@@ -86,7 +103,7 @@ export async function ListingScreen({ page, url }: { page: Entity; url: URL }) {
       type={type}
       load={(query) => listingPage(type, page.entity_id, query)}
       state={state}
-      url={url}
+      url={ownUrl(url, localeOf(t))}
       heading={() => headingOf(page, state.page === 1)}
       breadcrumbs={(title) => breadcrumbsOf(page.seo, t("home.label"), title, localeOf(t))}
       jsonLd={page.seo?.jsonLd ?? []}

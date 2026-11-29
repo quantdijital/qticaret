@@ -16,6 +16,13 @@ import { itemsValue } from "./events"
 /** The page's price displays by variant id (`priceDisplays`). */
 export type Displays = Readonly<Record<string, PriceDisplay>>
 
+/**
+ * An event's currency (docs/24 D1-5): said only when it is not lira, so
+ * a Turkish page's events are what they always were.
+ */
+export const currencyField = (code?: string | null): { currency?: string } =>
+  code && code.toLowerCase() !== "try" ? { currency: code.toUpperCase() } : {}
+
 const priceOf = (amount: unknown): number | null =>
   typeof amount === "number" && Number.isFinite(amount) ? amount : null
 
@@ -43,13 +50,24 @@ export function productItems(
 export function productEvents(
   product: StoreProduct,
   selectedVariantId: string | null,
-  displays: Displays
+  displays: Displays,
+  /** The page's market currency (`currencyOf(t)`); lira when left out. */
+  currency?: string
 ): { events: AnalyticsEvent[]; context: PageContext } {
   const items = productItems(product, displays)
   const shown =
     (selectedVariantId ? items[selectedVariantId] : undefined) ?? Object.values(items)[0]
   return {
-    events: shown ? [{ name: "view_item", value: itemsValue([shown]), items: [shown] }] : [],
+    events: shown
+      ? [
+          {
+            name: "view_item",
+            value: itemsValue([shown]),
+            items: [shown],
+            ...currencyField(currency),
+          },
+        ]
+      : [],
     context: { items },
   }
 }
@@ -160,15 +178,19 @@ export const paidItems = (lines: readonly LineFacts[]): AnalyticsItem[] =>
   })
 
 /** The checkout's `begin_checkout`, and its cart for the payment step's signal. */
-export function checkoutEvents(cart: { item_total: number; items: readonly LineFacts[] }): {
+export function checkoutEvents(cart: {
+  item_total: number
+  items: readonly LineFacts[]
+  currency_code?: string | null
+}): {
   events: AnalyticsEvent[]
   context: PageContext
 } {
   const items = paidItems(cart.items)
   const value = Math.round(cart.item_total * 100) / 100
   return {
-    events: [{ name: "begin_checkout", value, items }],
-    context: { checkout: { value, items } },
+    events: [{ name: "begin_checkout", value, items, ...currencyField(cart.currency_code) }],
+    context: { checkout: { value, items, ...currencyField(cart.currency_code) } },
   }
 }
 
@@ -181,6 +203,7 @@ export function purchaseEvent(order: {
   total: number
   shipping_total: number
   items: readonly LineFacts[]
+  currency_code?: string | null
 }): AnalyticsEvent {
   return {
     name: "purchase",
@@ -188,5 +211,6 @@ export function purchaseEvent(order: {
     value: order.total,
     shipping: order.shipping_total,
     items: lineItems(order.items),
+    ...currencyField(order.currency_code),
   }
 }

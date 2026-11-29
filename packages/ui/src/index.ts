@@ -1,5 +1,6 @@
 export {
   DEFAULT_MONEY_CURRENCY,
+  currencyOf,
   formatLira,
   formatMoney,
   formatWholeLira,
