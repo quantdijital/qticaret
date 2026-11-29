@@ -195,7 +195,10 @@ async function partTranslationsOf(
 ): Promise<Map<string, Map<string, Texts>>> {
   const byReference = [...partIdsByReference(parts, sources)]
   const read = await Promise.all(
-    byReference.map(([reference, ids]) => coreTranslations(container, reference, ids, locale))
+    byReference.map(
+      async ([reference, ids]) =>
+        [reference, await coreTranslations(container, reference, ids, locale)] as const
+    )
   )
-  return new Map(byReference.map(([reference], index) => [reference, read[index]]))
+  return new Map(read)
 }
