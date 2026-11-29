@@ -87,7 +87,7 @@ class ContentModuleService extends MedusaService({
   @InjectManager()
   async pageLivePostsUnderTerms(
     termIds: readonly string[],
-    page: { skip: number; take: number; locale?: string },
+    page: { skip: number; take: number; locale?: string | undefined },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<{ ids: string[]; count: number }> {
     if (termIds.length === 0) {
@@ -127,7 +127,7 @@ class ContentModuleService extends MedusaService({
   @InjectManager()
   async countPostsByTerm(
     termIds: readonly string[] | null,
-    options: { live: boolean; cap: number; locale?: string },
+    options: { live: boolean; cap: number; locale?: string | undefined },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<{ term_id: string; count: number }[]> {
     if (termIds?.length === 0) {
@@ -159,7 +159,7 @@ class ContentModuleService extends MedusaService({
   @InjectManager()
   async countPostsByAuthor(
     authorIds: readonly string[] | null,
-    options: { live: boolean; locale?: string },
+    options: { live: boolean; locale?: string | undefined },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<{ author_id: string; count: number }[]> {
     if (authorIds?.length === 0) {
