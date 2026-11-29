@@ -1,3 +1,4 @@
+import { isTurkeyCountry } from "../../lib/tr/country"
 import { normalizeTrPhone } from "../../lib/tr/phone"
 import { postalCodePlate } from "../../lib/tr/postal-code"
 import type TrAddressModuleService from "./service"
@@ -18,6 +19,7 @@ export interface AddressFields {
 }
 
 export const TR_ADDRESS_ISSUES = [
+  "country_code_invalid",
   "province_not_found",
   "district_requires_province",
   "district_not_in_province",
@@ -38,7 +40,7 @@ export interface TrAddressIssue {
 }
 
 export const isTrAddress = (address: AddressFields): boolean =>
-  address.country_code?.toLowerCase() === "tr"
+  isTurkeyCountry(address.country_code)
 
 const present = (value: string | null | undefined): value is string => !!value?.trim()
 

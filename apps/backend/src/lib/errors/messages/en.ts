@@ -1410,6 +1410,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "There is already a menu in this place; there is one main menu and one row of top links.",
   "storefront_menus.too_many_footers": "The footer can have at most 10 columns.",
   "storefront_menus.unknown": "Menu not found.",
+  "tr_address.country_code_invalid": "The country code must be two letters (e.g. TR, DE).",
   "tr_address.phone_invalid": "The phone number is not valid.",
   "tr_address.postal_code_invalid": "The postal code is not valid.",
   "tr_address.postal_code_neighborhood_mismatch": "The postal code is not the neighbourhood's.",

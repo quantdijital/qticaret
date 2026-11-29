@@ -5,6 +5,7 @@ import type {
   MedusaResponse,
 } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { isCountryCode, normalizeCountryCode } from "../../lib/tr/country"
 import { normalizeTrPhone } from "../../lib/tr/phone"
 import { rejectRequest } from "../http/reject"
 import { TR_ADDRESS_MODULE } from "../../modules/tr-address"
@@ -60,6 +61,19 @@ export function validateTrAddresses(
         const incoming = key === ROOT ? body : body[key]
         if (!isRecord(incoming)) {
           continue
+        }
+        // Stored as every check reads it (PR #561 review): " TR\n" is "tr"
+        const country = incoming["country_code"]
+        if (typeof country === "string") {
+          const code = normalizeCountryCode(country)
+          if (code !== "" && !isCountryCode(code)) {
+            issues.push({
+              field: key === ROOT ? "country_code" : `${key}.country_code`,
+              code: "tr_address.country_code_invalid",
+            })
+            continue
+          }
+          incoming["country_code"] = code
         }
         const merged: AddressFields = { ...(existing[key] ?? {}), ...pickAddress(incoming) }
         for (const issue of await validateTrAddress(service, merged)) {

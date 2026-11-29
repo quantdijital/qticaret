@@ -1425,6 +1425,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu yerde zaten bir menü var; ana menü ve üst bağlantılar birer tanedir.",
   "storefront_menus.too_many_footers": "Alt bilgide en çok 10 sütun olabilir.",
   "storefront_menus.unknown": "Menü bulunamadı.",
+  "tr_address.country_code_invalid": "Ülke kodu iki harfli olmalı (ör. TR, DE).",
   "tr_address.phone_invalid": "Telefon numarası geçerli değil.",
   "tr_address.postal_code_invalid": "Posta kodu geçerli değil.",
   "tr_address.postal_code_neighborhood_mismatch": "Posta kodu seçilen mahalleye ait değil.",
