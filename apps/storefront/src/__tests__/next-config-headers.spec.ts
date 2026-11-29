@@ -52,6 +52,7 @@ describe.each(ROUTE_LOCALES)("the system pages' header rules in %s", (locale) =>
       at("stockAlertConfirm", locale),
       at("maintenanceBypass", locale),
       at("payLink", locale, { token: "x" }),
+      at("accountReset", locale),
     ]) {
       expect((await headersAt(path)).get("referrer-policy"), path).toBe("no-referrer")
     }
