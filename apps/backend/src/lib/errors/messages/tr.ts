@@ -496,6 +496,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Hediye kartı ve mağaza kredisi TL'dir, başka para birimindeki sepeti ödeyemez; kaldırın.",
   "international.promotion_currency":
     "Bu indirim başka para biriminde, bu sepette kullanılamaz; kodu kaldırın.",
+  "international.addons_lira_only":
+    "Ek seçenekler TL ile satılır, başka para birimindeki sepete eklenemez; ek seçenekleri kaldırın.",
   "shipping.manager_owner_only":
     "Kargonun nereden yönetildiğini yalnız mağaza sahibi değiştirebilir.",
   "shipping.days_order": "En az gün, en çok günden büyük olamaz.",

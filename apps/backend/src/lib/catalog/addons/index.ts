@@ -32,6 +32,7 @@ export type {
 export { addonTextProblem, plainAddonText } from "./text"
 export type { AddonTextProblem } from "./text"
 export {
+  addonCurrencyProblem,
   addonUnitPrice,
   chooseAddons,
   isStalePrice,
