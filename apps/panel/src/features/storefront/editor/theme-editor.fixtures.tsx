@@ -347,7 +347,11 @@ export function serve(
     if (url === "/admin/platform-settings/seo") {
       return Promise.resolve({
         section: "seo",
-        values: { storefront_locales: options.locales ?? [] },
+        values: {
+          storefront_locales: options.locales ?? [],
+          // The preview's sample paths read the URL style from the same answer
+          url_style: { product: "prefixed", category: "prefixed", brand: "prefixed" },
+        },
         version: 1,
       })
     }
