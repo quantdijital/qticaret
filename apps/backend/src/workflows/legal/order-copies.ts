@@ -12,6 +12,7 @@ import { LEGAL_MODULE } from "../../modules/legal"
 import type LegalModuleService from "../../modules/legal/service"
 import type { AcceptedDocument } from "../../modules/legal/service"
 import { orderContract, renderContract } from "./contracts"
+import { documentsAnyLanguage } from "./translations"
 
 interface Undo {
   consent_id: string | null
@@ -40,15 +41,18 @@ const keepOrderContractsStep = createStep(
     const accepted = (consent.documents as unknown as AcceptedDocument[]).filter((each) =>
       isLegalKind(each.kind)
     )
-    const documents = await service.listLegalDocuments({
-      id: accepted.map((each) => each.document_id),
-    })
+    // A text accepted in another language is its language row (docs/24 E1)
+    const documents = await documentsAnyLanguage(
+      container,
+      accepted.map((each) => each.document_id)
+    )
     for (const document of documents) {
       const kept = await service.keepOrderCopy({
         order_id: input.order_id,
         kind: document.kind,
         version: document.version,
         document_id: document.id,
+        locale: document.locale,
         title: document.title,
         html: await renderContract(container, document.body, order.facts),
       })

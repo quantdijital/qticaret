@@ -3,6 +3,7 @@ import { isLegalKind } from "../../../../lib/legal"
 import { LEGAL_MODULE } from "../../../../modules/legal"
 import type LegalModuleService from "../../../../modules/legal/service"
 import { bodyHashOf } from "../../../../workflows/legal/documents"
+import { translationOf } from "../../../../workflows/legal/translations"
 import type { AuditedResource, SnapshotInput } from "../types"
 
 const legalOf = (scope: SnapshotInput["scope"]) =>
@@ -39,6 +40,32 @@ export const LEGAL_RESOURCES: readonly AuditedResource[] = [
       }
       const published = await legalOf(scope).versionOf(kind, "published")
       return published ? { version: published.version, body_hash: published.body_hash } : {}
+    },
+  },
+  // A text in another language written or approved (docs/24 E1): its state and hash before and after
+  {
+    method: "POST",
+    route: "POST /admin/legal-documents/:kind/translations/:locale",
+    pattern: /^\/admin\/legal-documents\/(?<kind>[a-z_]+)\/translations\/(?<locale>[a-z]{2})$/i,
+    resourceType: "legal_document",
+    resourceId: (params) =>
+      params["kind"] && params["locale"] ? `${params["kind"]}:${params["locale"]}` : null,
+    snapshot: async ({ scope, params }) => {
+      const kind = params["kind"] ?? ""
+      const locale = params["locale"] ?? ""
+      if (!isLegalKind(kind) || !locale) {
+        return {}
+      }
+      const published = await legalOf(scope).versionOf(kind, "published")
+      const row = published ? await translationOf(scope, published.id, locale) : null
+      return row
+        ? {
+            locale,
+            version: row.version,
+            translation_status: row.translation_status,
+            body_hash: bodyHashOf(row.body),
+          }
+        : {}
     },
   },
   {

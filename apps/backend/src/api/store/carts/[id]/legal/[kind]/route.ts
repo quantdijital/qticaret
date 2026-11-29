@@ -1,10 +1,13 @@
 import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { ORDER_KINDS } from "../../../../../../lib/legal"
+import { CATALOG_LOCALE } from "../../../../../../lib/seo/locales"
 import { LEGAL_MODULE } from "../../../../../../modules/legal"
 import type LegalModuleService from "../../../../../../modules/legal/service"
 import { cartContract, renderContract } from "../../../../../../workflows/legal/contracts"
+import { servedTranslation } from "../../../../../../workflows/legal/translations"
 import { kindOf } from "../../../../../admin/legal-documents/kind"
+import { storefrontLocale } from "../../../../../http/store-locale"
 import type { StoreGetCartContractType } from "../../legal-consents/validators"
 
 /**
@@ -12,6 +15,11 @@ import type { StoreGetCartContractType } from "../../legal-consents/validators"
  * filled with the cart as the shopper is about to buy it, for the checkout
  * to show before it is accepted. The version comes back to be sent with
  * the consent.
+ *
+ * `?locale=en` (docs/24 E1): the approved English text of the Turkish
+ * version in force when there is one, else the Turkish text; `locale`
+ * says which it is, to be sent back with the consent, and `source` names
+ * the Turkish text an English one translates. Without it, as before.
  */
 export async function GET(
   req: MedusaStoreRequest<unknown, StoreGetCartContractType>,
@@ -21,6 +29,7 @@ export async function GET(
   if (!ORDER_KINDS.has(kind)) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "legal.unknown")
   }
+  const locale = storefrontLocale(req)
   const cart = await cartContract(
     req.scope,
     req.params["id"] ?? "",
@@ -33,17 +42,32 @@ export async function GET(
   ) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "carts.unknown")
   }
+  res.setHeader("Cache-Control", "no-store")
+  const served = locale === CATALOG_LOCALE ? null : await servedTranslation(req.scope, kind, locale)
+  if (served) {
+    res.json({
+      document: {
+        kind,
+        version: served.translation.version,
+        locale,
+        title: served.translation.title,
+        html: await renderContract(req.scope, served.translation.body, cart.facts),
+        source: { locale: CATALOG_LOCALE, title: served.source.title },
+      },
+    })
+    return
+  }
   const published = await req.scope
     .resolve<LegalModuleService>(LEGAL_MODULE)
     .versionOf(kind, "published")
   if (!published) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "legal.not_published")
   }
-  res.setHeader("Cache-Control", "no-store")
   res.json({
     document: {
       kind,
       version: published.version,
+      ...(locale === CATALOG_LOCALE ? {} : { locale: CATALOG_LOCALE }),
       title: published.title,
       html: await renderContract(req.scope, published.body, cart.facts),
     },

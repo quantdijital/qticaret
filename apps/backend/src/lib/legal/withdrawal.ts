@@ -83,9 +83,12 @@ const headingText = (block: Block): string =>
         .toLocaleLowerCase("tr")
     : ""
 
+const WITHDRAWAL_WORDS = ["cayma", "withdrawal"]
+
 /**
  * The text with the personal lines' token at the end of its withdrawal
- * clause: the section under the first heading that names "cayma", up to
+ * clause: the section under the first heading that names "cayma" (or
+ * "withdrawal", an English text: docs/24 E1), up to
  * the next heading of its level or above; at the end of the text when it
  * has no such heading. The text as it was when there are no such lines.
  */
@@ -97,7 +100,9 @@ export function withPersonalLines(
     return doc
   }
   const content = [...doc.content]
-  const start = content.findIndex((block) => headingText(block).includes("cayma"))
+  const start = content.findIndex((block) =>
+    WITHDRAWAL_WORDS.some((word) => headingText(block).includes(word))
+  )
   const level = (block: Block | undefined) => (block?.type === "heading" ? block.attrs.level : 0)
   const next =
     start < 0
