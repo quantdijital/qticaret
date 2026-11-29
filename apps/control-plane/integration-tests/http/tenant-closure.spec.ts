@@ -320,8 +320,10 @@ medusaIntegrationTestRunner({
       expect(removed).toMatchObject({ kind: "remove", status: "succeeded" })
       expect((await detail(bare.id)).tenant.status).toBe("closed")
 
-      // A failed setup: its port, database and store taken down
-      const failed = await makeTenant(http, operator, {})
+      // A failed setup (its package set, so it got a port): its port, database and store taken down
+      const failed = await makeTenant(http, operator, {
+        package_id: await packageFor(container(), `paket-${String(Date.now())}`),
+      })
       fakeState().failOn = "start"
       const setup = await call.post(
         `/admin/cp/tenants/${failed.id}/provisioning`,
@@ -342,7 +344,9 @@ medusaIntegrationTestRunner({
       expect(seen.closure.purged_at).not.toBeNull()
 
       // A setup that left its database: the shop's own count decides (review M2)
-      const left = await makeTenant(http, operator, {})
+      const left = await makeTenant(http, operator, {
+        package_id: await packageFor(container(), `paket-${String(Date.now())}`),
+      })
       fakeState().failOn = "start"
       const leftSetup = await call.post(
         `/admin/cp/tenants/${left.id}/provisioning`,
