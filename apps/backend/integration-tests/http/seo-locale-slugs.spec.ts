@@ -181,5 +181,21 @@ medusaIntegrationTestRunner({
       )
       expect(again.status).toBe(404)
     })
+
+    it("answers a deleted product's English path as gone, as its Turkish one", async () => {
+      const id = await create("Şef Bıçağı")
+      await put(`/admin/seo/product/${id}/slugs/en`, { slug: "chef-knife" })
+
+      await http.delete(`/admin/products/${id}`, { headers: admin.headers })
+
+      // The paths are released in a subscriber, after the request answers
+      let english = await resolve("/product/chef-knife", "en")
+      for (let attempt = 0; attempt < 30 && english.type !== "gone"; attempt++) {
+        await new Promise((done) => setTimeout(done, 100))
+        english = await resolve("/product/chef-knife", "en")
+      }
+      expect(english).toMatchObject({ type: "gone" })
+      expect(await resolve("/urun/sef-bicagi")).toMatchObject({ type: "gone" })
+    })
   },
 })

@@ -73,6 +73,34 @@ moduleIntegrationTestRunner<UrlRegistryModuleService>({
         expect(await service.resolvePath(TURKISH)).toMatchObject({ status: "active" })
       })
 
+      it("reserves a deleted record's paths in every language, and undoes it in each", async () => {
+        await service.claimPath({ ...TURKISH, ...PRODUCT })
+        await service.claimPath({ ...ENGLISH, ...PRODUCT })
+
+        const reserved = await service.releasePathsOf(PRODUCT)
+
+        expect(reserved).toEqual(expect.arrayContaining([TURKISH, ENGLISH]))
+        expect(await service.resolvePath(ENGLISH)).toMatchObject({ status: "reserved" })
+        expect(await service.resolvePath(TURKISH)).toMatchObject({ status: "reserved" })
+        for (const key of reserved) {
+          await service.claimPath({ ...key, ...PRODUCT })
+        }
+        expect(await service.resolvePath(ENGLISH)).toMatchObject({ status: "active" })
+      })
+
+      it("frees a never-public deleted record's paths in every language", async () => {
+        await service.claimPath({ ...TURKISH, ...PRODUCT })
+        await service.claimPath({ ...ENGLISH, ...PRODUCT })
+
+        const freed = await service.freePathsOf(PRODUCT)
+
+        expect(freed).toHaveLength(2)
+        expect(await service.resolvePath(ENGLISH)).toBeNull()
+        expect(await service.resolvePath(TURKISH)).toBeNull()
+        await service.restorePaths(freed)
+        expect(await service.resolvePath(ENGLISH)).toMatchObject({ status: "active" })
+      })
+
       it("refuses English system roots in English, not in Turkish", async () => {
         expect(await reasonOf(service.claimPath({ locale: "en", path: "/cart", ...PRODUCT }))).toBe(
           "seo.path_reserved"
