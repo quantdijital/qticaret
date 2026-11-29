@@ -115,6 +115,15 @@ describe("what the closing card offers (F16.11)", () => {
     const gone = closureView(shopIn("closed", { purged_at: NOW.toISOString() }), IDLE, NOW)
     expect(gone.actions).toEqual([])
     expect(gone.runbook).toBe(true)
+    const halfway = closureView(
+      shopIn("closed", { purged_at: NOW.toISOString() }),
+      {
+        ...IDLE,
+        latest: { ...RUN, kind: "purge", status: "failed" },
+      },
+      NOW
+    )
+    expect(halfway.actions).toEqual([{ action: "purge", enabled: true }])
     const busy = closureView(
       shopIn("active"),
       { ...IDLE, latest: { ...RUN, steps: [] } as ProvisioningState["latest"] },

@@ -234,6 +234,21 @@ medusaIntegrationTestRunner({
       })
     })
 
+    it("marks a deletion before it deletes: no reopening after a half one, which runs again", async () => {
+      const shop = await liveShop()
+      await quietReport(shop.id)
+      await run(shop.id, "/close", { confirm: shop.slug, reason: "Hiç satış olmadı" })
+      fakeState().failOn = "dropDatabase"
+      const failed = await run(shop.id, "/purge", { confirm: shop.slug })
+      expect(failed.status).toBe("failed")
+      expect((await detail(shop.id)).closure.purged_at).not.toBeNull()
+      expect((await act(shop.id, "/reopen", { reason: "Geri döndü" }, 409)).data).toMatchObject({
+        message: "cp.reopen_needs_restore",
+      })
+      expect((await run(shop.id, "/purge", { confirm: shop.slug })).status).toBe("succeeded")
+      expect(fakeState().shops.get(shop.id)).toMatchObject({ database: false, secrets: null })
+    })
+
     it("deletes a sold shop only past its window", async () => {
       const shop = await liveShop()
       await reportAt(container(), shop.id, new Date(), RELEASE)

@@ -2071,7 +2071,8 @@
       "busy": "A run is under way; actions open when it ends.",
       "wentLive": "The shop opened or took an order once; its setup cannot be removed.",
       "purgeOpens": "Permanent deletion opens on {{date}} (legal retention).",
-      "purged": "Data deleted on {{date}}."
+      "purged": "Data deleted on {{date}}.",
+      "purgeFailed": "Deletion did not finish; run it again to complete it."
     },
     "runbook": "Restore from the final backup (runbook)",
     "confirmLabel": "Type the shop's address to confirm: {{slug}}",

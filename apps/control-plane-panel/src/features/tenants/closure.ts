@@ -57,6 +57,14 @@ export function closureView(
   }
   // Closed
   if (closure.purged_at) {
+    // A deletion that stopped half way is run again (the control plane allows it)
+    const failed = state?.latest?.kind === "purge" && state.latest.status === "failed"
+    if (failed) {
+      notes.push({ key: "closure.notes.purgeFailed" })
+      return view("closure.describe.purged", [{ action: "purge", enabled: ready }], {
+        runbook: true,
+      })
+    }
     notes.push({ key: "closure.notes.purged", date: closure.purged_at })
     return view("closure.describe.purged", [], { runbook: true })
   }

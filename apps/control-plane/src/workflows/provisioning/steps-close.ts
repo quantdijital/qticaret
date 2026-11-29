@@ -58,16 +58,18 @@ export const closeFinishStep = provisionStep("close_finish", async (input, conta
   const evidence = await closureEvidence(container, input.tenant_id)
   const closedAt = new Date()
   const until = retainUntil(closedAt, evidence)
-  await tenants.changeStatus(input.tenant_id, "closed", {
-    reason_code: "closed",
-    actor: await actorOf(container, input),
-    from: ["closing"],
-  })
+  // Review L1: the dates first, while it is still `closing`: a failure between the two
+  // writes leaves it `closing` with them, and running the closing again finishes it
   await tenants.updateTenants({
     id: input.tenant_id,
     closed_at: closedAt,
     retain_until: until,
     purged_at: null,
+  })
+  await tenants.changeStatus(input.tenant_id, "closed", {
+    reason_code: "closed",
+    actor: await actorOf(container, input),
+    from: ["closing"],
   })
   await reissuePlanDocuments(container, [input.tenant_id], { push: false })
   return {
@@ -87,17 +89,34 @@ export const closeFinishStep = provisionStep("close_finish", async (input, conta
  * reported an order. A deletion: a closed shop past its window.
  */
 export const removeCheckStep = provisionStep("remove_check", async (input, container) => {
-  const tenant = await tenantsIn(container).tenantOf(input.tenant_id)
+  const tenants = tenantsIn(container)
+  const tenant = await tenants.tenantOf(input.tenant_id)
   const { kind } = await provisioningIn(container).runOf(input.tenant_id, input.run_id)
-  const problem =
+  let problem =
     kind === "remove"
       ? removalProblem(tenant, await closureEvidence(container, input.tenant_id))
       : purgeProblem(tenant, new Date())
+  // A deletion that stopped half way runs again (the route allows it after a failed one)
+  if (problem === "cp.tenant_purged") {
+    problem = null
+  }
   if (problem) {
     throw new ProvisioningError(problem)
   }
+  // Review H1: marked before anything is deleted, so no reopening lands on a half-deleted shop
+  if (kind === "purge" && !tenant.purged_at) {
+    await tenants.updateTenants({ id: input.tenant_id, purged_at: new Date() })
+  }
   return { status: "succeeded", created: false, output: { kind } }
 })
+
+/** Review H1: each destructive step checks the shop is still one a removal may touch. */
+async function stillRemovable(container: Container, tenantId: string): Promise<void> {
+  const { status } = await tenantsIn(container).tenantOf(tenantId)
+  if (status !== "provisioning" && status !== "closed") {
+    throw new ProvisioningError("provisioning.tenant_status")
+  }
+}
 
 /** 2. Its processes stopped, if it has any. */
 export const removeStopStep = provisionStep("remove_stop", async (input, container) => {
@@ -111,6 +130,7 @@ export const removeStopStep = provisionStep("remove_stop", async (input, contain
 
 /** 3. Its database and role dropped (only this shop's: the provisioner refuses another's). */
 export const removeDatabaseStep = provisionStep("remove_database", async (input, container) => {
+  await stillRemovable(container, input.tenant_id)
   const target = await targetOf(container, input.tenant_id)
   if (!target) {
     return { status: "skipped", created: false, output: { database: false } }
@@ -121,6 +141,7 @@ export const removeDatabaseStep = provisionStep("remove_database", async (input,
 
 /** 4. Its secrets' store with its own files (uploads, logs), and its backups. */
 export const removeFilesStep = provisionStep("remove_files", async (input, container) => {
+  await stillRemovable(container, input.tenant_id)
   const target = await targetOf(container, input.tenant_id)
   if (!target) {
     return { status: "skipped", created: false, output: { files: false } }

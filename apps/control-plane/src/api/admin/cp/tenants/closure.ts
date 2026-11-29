@@ -146,6 +146,11 @@ export async function removeFromRequest(
   }
 }
 
+async function lastPurgeFailed(req: AuthenticatedMedusaRequest, tenantId: string) {
+  const [latest] = await provisioningIn(req.scope).runsOf(tenantId, 1)
+  return latest?.kind === "purge" && latest.status === "failed"
+}
+
 /** "Kalıcı sil": a closed shop past its retention window, its data deleted for good. */
 export async function purgeFromRequest(
   req: AuthenticatedMedusaRequest<{ confirm: string }>,
@@ -155,7 +160,11 @@ export async function purgeFromRequest(
   if (!confirmed(res, tenant, req.validatedBody.confirm)) {
     return
   }
-  const problem = purgeProblem(tenant, new Date())
+  let problem = purgeProblem(tenant, new Date())
+  // A deletion that stopped half way (review H1: marked at its start) may run again
+  if (problem === "cp.tenant_purged" && (await lastPurgeFailed(req, tenant.id))) {
+    problem = null
+  }
   if (problem) {
     conflict(res, problem)
     return

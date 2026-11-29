@@ -2071,7 +2071,8 @@
       "busy": "Bir çalışma sürüyor; bitince işlemler açılır.",
       "wentLive": "Mağaza bir kez açıldı ya da sipariş aldı; kurulumu kaldırılamaz.",
       "purgeOpens": "Kalıcı silme {{date}} tarihinde açılır (yasal saklama süresi).",
-      "purged": "Veriler {{date}} tarihinde kalıcı silindi."
+      "purged": "Veriler {{date}} tarihinde kalıcı silindi.",
+      "purgeFailed": "Kalıcı silme yarım kaldı; yeniden çalıştırarak tamamlayın."
     },
     "runbook": "Son yedekten geri yükleme (runbook)",
     "confirmLabel": "Onaylamak için mağaza adresini yazın: {{slug}}",
