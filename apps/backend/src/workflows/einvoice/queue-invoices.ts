@@ -6,6 +6,7 @@ import {
   invoicingOn,
   isWait,
   saleInvoiceHold,
+  saleInvoiceProvider,
   testPaymentsInvoiced,
 } from "../../lib/invoicing"
 import type { InvoiceMoment, InvoiceOrderRow } from "../../lib/invoicing"
@@ -58,8 +59,10 @@ export const HOLD_FIELDS = [
 /**
  * Queues an order's sale invoice once it is due (`saleInvoiceHold`): a
  * canceled order, one paid in a provider's test mode (but on a developer's
- * machine with the fake Paraşüt, `testPaymentsInvoiced`), or one in
- * another currency, is never queued. Queuing twice is one invoice (KK3).
+ * machine with the fake Paraşüt, `testPaymentsInvoiced`) is never queued.
+ * One sold in another currency is queued for the shop's own program
+ * (`saleInvoiceProvider`, docs/24 D1-7): nothing issues it here, staff
+ * write it back. Queuing twice is one invoice (KK3).
  * Its gift card lines are left off and kept on the record as its advance;
  * an order of gift cards alone gets no invoice, only that record
  * (`waived`, `advance_only`), once paid whatever the setting: it has no
@@ -105,17 +108,18 @@ export async function queueSaleInvoice(
   if (hold && saleInvoiceHold({ ...facts, advanceOnly })) {
     return "not_due"
   }
+  const provider = saleInvoiceProvider(settings.provider, order.currency_code)
   const { id, created } = await container.resolve<EinvoiceModuleService>(EINVOICE_MODULE).enqueue({
     order_id: orderId,
     kind: "sale",
     source_id: orderId,
-    provider: settings.provider,
+    provider,
     totals: lines.totals,
     advance: lines.advance,
     advance_only: advanceOnly,
   })
-  if (created && settings.provider === "external" && !advanceOnly) {
-    await announceInvoice(container, id, orderId, lines.totals.gross)
+  if (created && provider === "external" && !advanceOnly) {
+    await announceInvoice(container, id, orderId, lines.totals.gross, lines.currency)
   }
   return created ? "queued" : "already"
 }
@@ -129,7 +133,9 @@ export async function announceInvoice(
   container: Container,
   invoiceId: string,
   orderId: string,
-  total: string
+  total: string,
+  /** The order's (lower case, as Medusa keeps it); lira when not given. */
+  currency = "try"
 ) {
   try {
     const hooks = container.resolve<TenantWebhooksModuleService>(TENANT_WEBHOOKS_MODULE)
@@ -141,7 +147,7 @@ export async function announceInvoice(
       order_id: orderId,
       kind: "sale",
       total,
-      currency_code: "try",
+      currency_code: currency.toLowerCase() || "try",
     })
   } catch (error) {
     logger.warn({ event: "einvoice.announce_failed", err: errorSummary(error) })
