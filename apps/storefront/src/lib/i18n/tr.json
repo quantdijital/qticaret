@@ -364,6 +364,7 @@
   "checkout.residency_yes": "Evet",
   "checkout.residency_no": "Hayır",
   "checkout.residency_required": "Lütfen iki soruyu da yanıtlayın.",
+  "checkout.resident_moved_to_lira": "Türkiye'de yerleşik T.C. vatandaşları Türkiye'de verilen hizmetleri Türk lirasıyla öder: sepetiniz TL'ye geçti. Yeni toplamı kontrol edip ödemeye devam edin.",
   "international.residency_required": "Ödemeden önce T.C. vatandaşı olup olmadığınızı ve Türkiye'de yerleşik olup olmadığınızı belirtin.",
   "international.resident_in_lira": "Türkiye'de yerleşik T.C. vatandaşları Türkiye'de verilen hizmetleri Türk lirasıyla öder. Sepetinizi Türkçe sayfadan TL ile tamamlayın.",
   "checkout.read": "Oku",

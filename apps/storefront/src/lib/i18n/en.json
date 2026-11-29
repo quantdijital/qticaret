@@ -364,6 +364,7 @@
   "checkout.residency_yes": "Yes",
   "checkout.residency_no": "No",
   "checkout.residency_required": "Please answer both questions.",
+  "checkout.resident_moved_to_lira": "Turkish citizens living in Turkey pay for services given in Turkey in Turkish lira, so your cart has moved to TRY. Check the new total and continue to pay.",
   "international.residency_required": "Before paying, tell us whether you are a Turkish citizen and whether you live in Turkey.",
   "international.resident_in_lira": "Turkish citizens living in Turkey pay for services given in Turkey in Turkish lira. Please complete your cart in lira on the Turkish site.",
   "checkout.read": "Read",

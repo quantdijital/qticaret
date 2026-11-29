@@ -26,6 +26,7 @@ const OWN_STORE_WRITES: Readonly<Record<string, "closed" | "open">> = {
   // Read by POST: the payment result page finds the order a paid card became
   "POST /store/carts/:id/order-access": "open",
   "POST /store/carts/:id/payment-session": "closed",
+  "POST /store/carts/:id/residency": "closed",
   "POST /store/carts/:id/source": "closed",
   "POST /store/carts/:id/tracking": "closed",
   "POST /store/carts/:id/travelers": "closed",

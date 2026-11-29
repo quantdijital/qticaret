@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { t } from "@/lib/i18n"
 // The theme's own parts: it exports pages, not these
 import { ResidencyDeclaration } from "../../../../../packages/themes/atolye/src/checkout/Residency"
+import { CHECKOUT_ERRORS } from "../../../../../packages/themes/atolye/src/checkout/errors"
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
@@ -56,5 +57,10 @@ describe("the citizenship and residence declaration", () => {
       root.render(<ResidencyDeclaration message={message} words={words} />)
     })
     expect(host.querySelector("#ikamet-hata")?.textContent).toBe(message)
+  })
+
+  it("says the cart's move to lira in the payment form's words", () => {
+    expect(CHECKOUT_ERRORS).toContain("checkout.resident_moved_to_lira")
+    expect(t("checkout.resident_moved_to_lira")).toContain("TL")
   })
 })

@@ -27,6 +27,7 @@ const STORE_WRITES: Readonly<Record<string, "cart" | "guarded" | "read" | "open"
   "POST /store/carts/:id/line-items/:line_id/gift": "cart",
   "POST /store/carts/:id/order-access": "read",
   "POST /store/carts/:id/payment-session": "cart",
+  "POST /store/carts/:id/residency": "cart",
   "POST /store/carts/:id/source": "cart",
   "POST /store/carts/:id/tracking": "cart",
   "POST /store/consents/confirm": "open",

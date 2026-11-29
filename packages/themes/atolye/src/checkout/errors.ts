@@ -87,4 +87,6 @@ export const CHECKOUT_ERRORS = [
   "checkout.residency_required",
   "international.residency_required",
   "international.resident_in_lira",
+  // The cart moved to lira for a resident citizen: said above the payment, the questions gone
+  "checkout.resident_moved_to_lira",
 ]

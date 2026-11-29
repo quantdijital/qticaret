@@ -145,6 +145,12 @@ export async function placeOrder(
     }
     await saveOrderNote(cart.id, input)
     const refused = await acceptTerms(cart.id, input, cart.currency_code)
+    if (refused === "international.resident_in_lira" && (await cartToLira(cart))) {
+      // A resident Turkish citizen pays a service in lira (docs/24 D1-6): the cart goes to the
+      // lira region as a Turkish address's does, and the page comes back with its new totals
+      revalidatePath("/", "layout")
+      return { ok: false, error: "checkout.resident_moved_to_lira", challenge: NO_CHALLENGE }
+    }
     if (refused) {
       return { ok: false, error: refused, challenge: NO_CHALLENGE }
     }
