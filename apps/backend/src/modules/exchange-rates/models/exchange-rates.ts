@@ -62,3 +62,22 @@ export const CartRateLock = model.define("cart_rate_lock", {
   currency_code: model.text(),
   locked_at: model.dateTime(),
 })
+
+/**
+ * A variant's price in the international currency set by hand (docs/24
+ * §3 D2-1): it overrides the rate's price, as Shopify's fixed price
+ * overrides its percentage. The price run writes this amount instead of
+ * the conversion, as the base price and as its kept price, so a locked
+ * cart sees it too. Removed, the variant goes back to the rate's price.
+ */
+export const VariantManualPrice = model
+  .define("variant_manual_price", {
+    id: model.id({ prefix: "vmprice" }).primaryKey(),
+    variant_id: model.text(),
+    currency_code: model.text(),
+    /** Whole minor units (cents): 2999 is 29.99. */
+    amount: model.number(),
+    /** The staff user who set it last. */
+    updated_by: model.text().nullable(),
+  })
+  .indexes([{ on: ["variant_id", "currency_code"], unique: true }])

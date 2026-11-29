@@ -481,6 +481,10 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Kur bülteninde {{currency}} yok; son kur kullanılmaya devam ediyor.",
   "exchange_rates.rate_jump":
     "{{currency}} kuru bir günde çok fazla değişti; doğrulanana kadar son kur kullanılıyor.",
+  "foreign_price.currency_mismatch":
+    "Elle fiyat yalnız yurt dışı satış para biriminde ({{currency}}) girilebilir.",
+  "foreign_price.variant_not_found": "Bu ürünün böyle bir çeşidi yok.",
+  "foreign_price.no_price_set": "Bu çeşidin fiyatı yok; önce TL fiyatını girin.",
   "international.legal_not_ready":
     "Yurt dışı satış henüz açılamaz: İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar.",
   "international.english_legal_missing":

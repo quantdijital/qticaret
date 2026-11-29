@@ -168,6 +168,10 @@ export function answer(
   if (url.endsWith("/sale-prices")) {
     return { currency_code: "try", variants: [] }
   }
+  // docs/24 D2-1: not selling abroad, no hand-set price
+  if (url.endsWith("/foreign-prices")) {
+    return { currency_code: "usd", international_sales: false, rate_date: null, variants: [] }
+  }
   if (url === "/admin/staff/me") {
     return { can: { catalog: true } }
   }

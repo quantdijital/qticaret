@@ -22,6 +22,10 @@ import { AdminPostPriceListDiscount } from "./price-lists/[id]/discount/validato
 import { AdminPostPromotionOffer } from "./promotions/[id]/offer/validators"
 import { AdminGetPriceHistory } from "./products/[id]/price-history/validators"
 import { AdminPostSalePrices } from "./products/[id]/sale-prices/validators"
+import {
+  AdminDeleteForeignPrice,
+  AdminPostForeignPrice,
+} from "./products/[id]/foreign-prices/validators"
 import { AdminGetStockBoard } from "./stock-board/validators"
 
 const NO_QUERY_READS = [
@@ -39,6 +43,8 @@ const NO_QUERY_READS = [
   "/admin/orders/:id/origin",
   "/admin/price-lists/:id/lines",
   "/admin/products/:id/sale-prices",
+  // docs/24 D2-1: the variants' international prices, the rate's and the hand-set
+  "/admin/products/:id/foreign-prices",
   "/admin/seo/setup",
   "/admin/staff/me",
 ]
@@ -205,6 +211,17 @@ export const PANEL_ROUTES = [
     matcher: "/admin/products/:id/sale-prices",
     methods: ["POST" as const],
     middlewares: [requireUserActor, validateAndTransformBody(AdminPostSalePrices)],
+  },
+  // docs/24 D2-1: a variant's hand-set international price, set and cleared
+  {
+    matcher: "/admin/products/:id/foreign-prices/:variant_id",
+    methods: ["POST" as const],
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostForeignPrice)],
+  },
+  {
+    matcher: "/admin/products/:id/foreign-prices/:variant_id",
+    methods: ["DELETE" as const],
+    middlewares: [requireUserActor, validateAndTransformQuery(AdminDeleteForeignPrice, {})],
   },
   {
     matcher: "/admin/price-lists/:id/discount",

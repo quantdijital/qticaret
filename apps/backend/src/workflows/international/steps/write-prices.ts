@@ -7,6 +7,7 @@ import { logger } from "../../../lib/logging"
 import { EXCHANGE_RATES_MODULE } from "../../../modules/exchange-rates"
 import type ExchangeRatesModuleService from "../../../modules/exchange-rates/service"
 import type { InternationalSettings } from "../../../modules/platform-settings/sections"
+import { reconcileManualPrices } from "../manual-price-apply"
 import type { PickedRate } from "./exchange-rate"
 
 const PAGE = 200
@@ -112,13 +113,27 @@ export const writeExchangePricesStep = createStep(
     }
     let count = 0
     let skippedCount = 0
+    // The hand-set prices each page read: what the run wrote for them (security review of PR #564, L1)
+    const used = new Map<string, number | null>()
     for await (const page of variantPages(container)) {
-      const { planned, skipped } = plannedPrices(page, {
-        currency: rate.currency,
-        rate: rate.rate,
-        margin_percent: settings.margin_percent,
-        rounding: settings.rounding,
-      })
+      // Hand-set prices (D2-1) are written as they are, never the rate's
+      const manual = await rates.manualPrices(
+        page.map((variant) => variant.id),
+        rate.currency
+      )
+      for (const [variantId, amount] of manual) {
+        used.set(variantId, amount)
+      }
+      const { planned, skipped } = plannedPrices(
+        page,
+        {
+          currency: rate.currency,
+          rate: rate.rate,
+          margin_percent: settings.margin_percent,
+          rounding: settings.rounding,
+        },
+        manual
+      )
       skippedCount += skipped.length
       if (planned.length === 0) {
         continue
@@ -146,6 +161,13 @@ export const writeExchangePricesStep = createStep(
       }
       count += planned.length
     }
+    // A hand-set price saved or cleared while the pages were written: as the table holds it now
+    await reconcileManualPrices(
+      container,
+      rate.currency,
+      used,
+      await rates.manualPricesIn(rate.currency)
+    )
     await rates.updateExchangePriceRuns({ id: run.id, variant_count: count })
     logger.info({
       event: "exchange_rates.prices_written",

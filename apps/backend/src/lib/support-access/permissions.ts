@@ -78,6 +78,8 @@ export const SUPPORT_DENIED: readonly Rule[] = [
     path: `/admin/platform-settings/${section}`,
   })),
   { methods: WRITES, path: "/admin/vat-rates*" },
+  // A variant's hand-set foreign price: the foreign market's prices, as `international` (docs/24 D2-1)
+  { methods: WRITES, path: "/admin/products/:id/foreign-prices*" },
   { methods: "*", path: "/admin/plan*" },
   { methods: "*", path: "/admin/ai/credits/orders*" },
   // Money moved or promised, and words sent in the shop's name: they outlive the session

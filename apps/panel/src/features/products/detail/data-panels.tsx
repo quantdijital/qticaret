@@ -8,6 +8,7 @@ import type { ProductDetail } from "@/features/products/api/products"
 import type { TabPart } from "@/features/products/layout/parts"
 import { AddonsCard } from "./addons-card"
 import { CatalogPanel } from "./catalog-panel"
+import { ForeignPriceCard } from "./foreign-price-card"
 import { LinkedProductsCard } from "./linked-products-card"
 import { ParcelPanel } from "./parcel-panel"
 import { PriceHistoryCard } from "./price-history-card"
@@ -31,7 +32,7 @@ function Inset({ id, children }: { id?: string; children: ReactNode }) {
   return (
     <div
       id={id}
-      className="flex min-w-0 scroll-mt-20 flex-col [&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:shadow-none [&>div>section]:rounded-none [&>div>section]:border-0 [&>div>section]:bg-transparent [&>div>section]:shadow-none [&>div]:gap-0 [&>div]:divide-y"
+      className="flex min-w-0 scroll-mt-20 flex-col empty:hidden [&>section]:rounded-none [&>section]:border-0 [&>section]:bg-transparent [&>section]:shadow-none [&>div>section]:rounded-none [&>div>section]:border-0 [&>div>section]:bg-transparent [&>div>section]:shadow-none [&>div]:gap-0 [&>div]:divide-y"
     >
       {children}
     </div>
@@ -137,12 +138,20 @@ export function DataPanel({
   const own = simple === "loading" ? null : simple
   switch (tab) {
     case "pricing":
-      return own ? (
-        <Pad id="product-variants">
-          <PricingPanel simple={own} />
-        </Pad>
-      ) : (
-        <OnVariants text={t(`${D}.pricesOnVariants`)} onVariants={onVariants} />
+      return (
+        <div className="flex min-w-0 flex-col divide-y">
+          {own ? (
+            <Pad id="product-variants">
+              <PricingPanel simple={own} />
+            </Pad>
+          ) : (
+            <OnVariants text={t(`${D}.pricesOnVariants`)} onVariants={onVariants} />
+          )}
+          {/* docs/24 D2-1: the price abroad, only while the shop sells there */}
+          <Inset>
+            <ForeignPriceCard productId={product.id} />
+          </Inset>
+        </div>
       )
     case "stock":
       return own ? (

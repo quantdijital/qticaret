@@ -5,6 +5,8 @@ import { refreshCartItemsWorkflow } from "@medusajs/medusa/core-flows"
 import { ConflictError } from "../../lib/errors"
 import { RUN_RULE, plannedPrices } from "../../lib/exchange-rates/plan"
 import type { PlannedPrice } from "../../lib/exchange-rates/plan"
+import { EXCHANGE_RATES_MODULE } from "../../modules/exchange-rates"
+import type ExchangeRatesModuleService from "../../modules/exchange-rates/service"
 import type { PriceRounding } from "../../modules/platform-settings/sections/international"
 import { lockedRun } from "./cart-lock"
 
@@ -103,12 +105,20 @@ export async function staleKeptPrices(
     fields: PRICE_FIELDS,
     filters: { id: variantIds },
   })
-  const { planned } = plannedPrices(variants, {
-    currency: run.currency_code,
-    rate: run.rate,
-    margin_percent: Number(run.margin_percent),
-    rounding: run.rounding as PriceRounding,
-  })
+  // A hand-set price (D2-1) is what the kept price must reach, not the rate's
+  const manual = await container
+    .resolve<ExchangeRatesModuleService>(EXCHANGE_RATES_MODULE)
+    .manualPrices(variantIds, run.currency_code)
+  const { planned } = plannedPrices(
+    variants,
+    {
+      currency: run.currency_code,
+      rate: run.rate,
+      margin_percent: Number(run.margin_percent),
+      rounding: run.rounding as PriceRounding,
+    },
+    manual
+  )
   if (planned.length === 0) {
     return null
   }
