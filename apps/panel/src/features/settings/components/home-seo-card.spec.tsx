@@ -27,6 +27,9 @@ const SAVED: SeoSettings = {
   ai_crawler_preset: "ai_search_visible",
   default_og_image: null,
   home: { title: null, description: "Eski açıklama" },
+  storefront_locales: [],
+  hreflang_x_default: null,
+  language_banner: true,
 }
 
 const renderCard = () =>
