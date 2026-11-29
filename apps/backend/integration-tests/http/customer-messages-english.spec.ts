@@ -119,19 +119,20 @@ medusaIntegrationTestRunner({
 
       expect((await reset("de")).status).toBe(400)
       expect((await reset("en")).status).toBe(201)
+      // Resend's tag keeps letters, digits, `_` and `-` only (transports.ts
+      // `tagOf`): the template arrives as `account_password_reset`
+      const resets = () =>
+        fake.messages.filter(
+          (each) => each.to.includes(customer.email) && each.template === "account_password_reset"
+        )
       const [mail] = await eventually(
-        () =>
-          Promise.resolve(
-            fake.messages.filter(
-              (each) =>
-                each.to.includes(customer.email) && each.template === "account.password_reset"
-            )
-          ),
+        () => Promise.resolve(resets()),
         (found) => found.length > 0
       )
+      expect(resets()).toHaveLength(1)
       expect(mail?.html).toContain('<html lang="en">')
       expect(mail?.html).toMatch(
-        /href="https:\/\/magaza\.example\.com\/en\/account\/reset\?token=[^"&]+&amp;email=/
+        /href="https:\/\/magaza\.example\.com\/en\/account\/reset#token=[^"&]+&amp;email=/
       )
     })
 

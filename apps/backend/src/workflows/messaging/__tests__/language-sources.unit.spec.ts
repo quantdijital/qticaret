@@ -51,7 +51,7 @@ describe("a reset e-mail's language", () => {
       locale: "en",
     })
     expect(loaded?.vars.resetUrl).toBe(
-      "https://shop.example/en/account/reset?token=tok&email=a%40example.com"
+      "https://shop.example/en/account/reset#token=tok&email=a%40example.com"
     )
     expect(loaded?.locale).toBe("en")
   })
@@ -64,7 +64,7 @@ describe("a reset e-mail's language", () => {
         ...extra,
       })
       expect(loaded?.vars.resetUrl).toBe(
-        "https://shop.example/hesap/sifre-yenile?token=tok&email=a%40example.com"
+        "https://shop.example/hesap/sifre-yenile#token=tok&email=a%40example.com"
       )
       expect(loaded && "locale" in loaded).toBe(false)
     }
