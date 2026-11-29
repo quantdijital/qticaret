@@ -9,6 +9,7 @@ const ORDER: ConversionOrder = {
   email: " Ayse.Yilmaz@Example.com ",
   phone: "0532 123 45 67",
   createdAt: new Date("2026-10-29T10:00:00Z"),
+  currency: "TRY",
   total: 1249.899,
   shipping: 49.9,
   items: [
@@ -70,6 +71,17 @@ describe("conversion events (F10.9)", () => {
     expect(ga4Refund("order_01ABC", 600.004)).toEqual({
       name: "refund",
       params: { currency: "TRY", transaction_id: "order_01ABC", value: 600 },
+    })
+  })
+
+  it("reports an international order, and its refund, in its own currency (docs/24 D1-3)", () => {
+    const dollars = { ...ORDER, currency: "USD" }
+    expect(metaPurchase(dollars, {} as never).custom_data.currency).toBe("USD")
+    expect(ga4Purchase(dollars).params.currency).toBe("USD")
+    expect(ga4Refund("order_01ABC", 25, "USD").params).toEqual({
+      currency: "USD",
+      transaction_id: "order_01ABC",
+      value: 25,
     })
   })
 })

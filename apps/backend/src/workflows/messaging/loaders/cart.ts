@@ -3,10 +3,9 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { PaymentFailedVars } from "../../../lib/messaging/templates"
 import type { MedusaAmount } from "../../../lib/money"
 import { brandOf } from "../brand"
-import { lira } from "./order"
 import type { MessageLocale } from "../../../lib/errors/messages"
 import { messageLocaleOf } from "../../../lib/messaging/locale"
-import { greetingIn, localeField, personName } from "./types"
+import { greetingIn, localeField, money, personName } from "./types"
 import type { Loaded } from "./types"
 
 /** The storefront's cart page (F18 builds it). */
@@ -16,6 +15,7 @@ interface CartRow {
   email: string | null
   customer_id: string | null
   completed_at: string | Date | null
+  currency_code?: string | null
   total: MedusaAmount
   shipping_address: { first_name?: string | null } | null
   metadata?: Record<string, unknown> | null
@@ -39,6 +39,7 @@ export async function loadPaymentFailed(
       "email",
       "customer_id",
       "completed_at",
+      "currency_code",
       "total",
       "shipping_address.first_name",
       // The language checkout recorded (docs/24 E2)
@@ -55,7 +56,7 @@ export async function loadPaymentFailed(
   return {
     vars: {
       customerName: personName(cart.shipping_address?.first_name) ?? greetingIn(locale),
-      total: lira(cart.total),
+      total: money(cart.total, cart.currency_code),
       cartUrl: storefrontUrl ? `${storefrontUrl}${CART_PAGES[locale]}` : null,
     },
     recipients: { email: cart.email },

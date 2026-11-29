@@ -6,6 +6,7 @@ import { subscribeNewsletter } from "@/app/actions/newsletter"
 import { requestT } from "@/lib/i18n/request"
 import { JsonLd } from "@/lib/seo/JsonLd"
 import { authorView } from "@/lib/views/authors"
+import { entryLinksInLanguage } from "@/lib/views/blog-language"
 import type { ContentEntry } from "@/lib/store-api/content-entry"
 import { storeGet } from "@/lib/store-api/server"
 import { postMeta, shareLinks } from "@/lib/views/content-extras"
@@ -64,9 +65,10 @@ export async function ContentScreen({
     // A post takes no layout (adr/0073 §6); a page's is read beside it
     page.entity_type === "page" ? contentSections(page.entity_id, reading, t) : undefined,
   ])
-  // The text's library pictures in their versions; the opening one eager without a cover above it
+  // The text's library pictures in their versions; the opening one eager without a cover above it.
+  // Under /en its category, tags and author link to their pages there, or not at all (docs/24 C8)
   const entry = {
-    ...read,
+    ...(await entryLinksInLanguage(read)),
     html: withPictures(read.html, read.images, { cover: Boolean(read.image_url) }),
   }
   const extras: Partial<ContentPageView> =

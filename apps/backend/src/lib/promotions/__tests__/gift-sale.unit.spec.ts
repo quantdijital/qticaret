@@ -50,6 +50,17 @@ describe("gift line rules (adr/0025 Ek 2026-11-03)", () => {
     })
   })
 
+  it("sells cards in lira only: a cart in another currency buys none (docs/24 D1-3)", () => {
+    expect(giftLineProblem(cart({ currency: "usd" }))).toEqual({
+      key: "gift_card.lira_only",
+      field: "items",
+    })
+    expect(giftLineProblem(cart({ currency: "TRY" }))).toBeNull()
+    expect(giftLineProblem(cart({ currency: null }))).toBeNull()
+    // A foreign cart without gift lines is not this rule's
+    expect(giftLineProblem(cart({ currency: "eur", lines: [otherLine] }))).toBeNull()
+  })
+
   it("stops a gift line without a recipient, or with one that is no address", () => {
     for (const metadata of [null, {}, { [GIFT_RECIPIENT_KEY]: { recipient_email: "nope" } }]) {
       expect(giftLineProblem(cart({ lines: [giftLine(metadata)] }))?.key).toBe(

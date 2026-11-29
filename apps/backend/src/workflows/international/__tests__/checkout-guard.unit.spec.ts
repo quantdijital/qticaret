@@ -71,6 +71,19 @@ describe("international checkout rules (security review of PR #540)", () => {
     ).toBeNull()
   })
 
+  it("refuses a promotion with the panel's basket minimum, entered in lira (D1-3)", () => {
+    expect(
+      internationalCheckoutIssue(
+        usd({ promotions: [{ type: "percentage", currency_code: null, lira_minimum: true }] })
+      )
+    ).toEqual({ key: "international.promotion_minimum", field: "promo_codes" })
+    expect(
+      internationalCheckoutIssue(
+        usd({ promotions: [{ type: "percentage", currency_code: null, lira_minimum: false }] })
+      )
+    ).toBeNull()
+  })
+
   it("leaves a lira cart to its own rules", () => {
     expect(
       internationalCheckoutIssue({
@@ -79,7 +92,10 @@ describe("international checkout rules (security review of PR #540)", () => {
         region_providers: null,
         has_credit: true,
         has_addons: true,
-        promotions: [{ type: "fixed", currency_code: null }],
+        promotions: [
+          { type: "fixed", currency_code: null },
+          { type: "percentage", lira_minimum: true },
+        ],
         sales_open: false,
       })
     ).toBeNull()

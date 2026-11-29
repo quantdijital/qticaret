@@ -2,6 +2,7 @@ import { z } from "@medusajs/framework/zod"
 import { kurus } from "../../money"
 import type { Kurus } from "../../money"
 import type { HostedCheckout } from "../checkout"
+import { installmentsFor, paymentPageLanguage } from "../currency"
 import { iyzicoPrice, parseIyzicoPrice, toIyzicoPrice } from "./amounts"
 
 /**
@@ -40,8 +41,14 @@ export function iyzicoPhone(phone: string): string {
   return local ? `+90${local}` : digits
 }
 
+/**
+ * The form's request. A foreign-currency (international) cart goes in its
+ * currency, on iyzico's English page, in one payment: iyzico takes no
+ * installments in another currency (docs/24 §3 D1-4, §8.3).
+ */
 export function checkoutFormRequest(input: CheckoutFormInput): Record<string, unknown> {
   const { buyer, basket } = input.checkout
+  const installments = installmentsFor(input.currencyCode, input.installments)
   const city = text(buyer.province ?? buyer.city, 60)
   const street = [buyer.address_1, buyer.address_2, buyer.city].filter(Boolean).join(", ")
   const address = {
@@ -53,7 +60,7 @@ export function checkoutFormRequest(input: CheckoutFormInput): Record<string, un
   }
   const price = toIyzicoPrice(input.amount)
   return {
-    locale: "tr",
+    locale: paymentPageLanguage(input.currencyCode),
     conversationId: input.sessionId,
     price,
     paidPrice: price,
@@ -61,10 +68,8 @@ export function checkoutFormRequest(input: CheckoutFormInput): Record<string, un
     basketId: input.sessionId,
     paymentGroup: "PRODUCT",
     callbackUrl: input.callbackUrl,
-    enabledInstallments: input.installments.enabled
-      ? INSTALLMENTS.filter(
-          (count) => input.installments.max === 0 || count <= input.installments.max
-        )
+    enabledInstallments: installments.enabled
+      ? INSTALLMENTS.filter((count) => installments.max === 0 || count <= installments.max)
       : [1],
     buyer: {
       id: input.sessionId,

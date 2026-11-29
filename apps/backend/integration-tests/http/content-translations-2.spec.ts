@@ -24,6 +24,10 @@ interface Entry {
   author: { id: string; name: string; job_title: string | null; bio?: string | null } | null
 }
 
+interface Counted {
+  terms: (TermView & { post_count: number })[]
+}
+
 interface TranslationView {
   locale: string
   translation: Record<string, unknown>
@@ -109,6 +113,28 @@ medusaIntegrationTestRunner({
       })
       const named = await storeGet<{ terms: TermView[] }>("/store/content/terms?locale=en")
       expect(named.data.terms.map((each) => each.name)).toEqual(["Care"])
+
+      // docs/24 C8: an archive and an author page in English count and list only posts open there
+      await post("/admin/content", {
+        kind: "post",
+        title: "Bileme",
+        status: "published",
+        body: doc("Taşla."),
+        category_id: term.id,
+        author_id: author.id,
+      })
+      const trCounts = await storeGet<Counted>("/store/content/terms")
+      expect(trCounts.data.terms.map((each) => each.post_count)).toEqual([2])
+      const enCounts = await storeGet<Counted>("/store/content/terms?locale=en")
+      expect(enCounts.data.terms.map((each) => each.post_count)).toEqual([1])
+      const archive = await storeGet<{ entries: { title: string }[]; count: number }>(
+        `/store/content?kind=post&category=${(term as TermView & { handle: string }).handle}&locale=en`
+      )
+      expect(archive.data).toMatchObject({ count: 1, entries: [{ title: "Knife care" }] })
+      const enAuthor = await storeGet<{ author: { post_count: number } }>(
+        `/store/content/authors/${author.id}?locale=en`
+      )
+      expect(enAuthor.data.author.post_count).toBe(1)
 
       const again = await storeGet<{ entry: Entry }>(`/store/content/${entry.id}`)
       expect(JSON.stringify(again.data)).toBe(JSON.stringify(turkish.data))

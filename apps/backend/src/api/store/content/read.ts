@@ -82,15 +82,20 @@ async function termsNamed(
   return ids.every((id): id is string => id !== null) ? ids : []
 }
 
-/** A category's or tag's page of live posts, in the order the paging read them. */
+/**
+ * A category's or tag's page of live posts, in the order the paging read
+ * them; in another language only those with an approved row there (its archive's count).
+ */
 async function filedPage(
   container: MedusaContainer,
   termIds: string[],
-  query: StoreGetContentType
+  query: StoreGetContentType,
+  locale: string
 ): Promise<[Listed[], number]> {
   const { ids, count } = await livePostsUnder(container, termIds, {
     skip: query.offset,
     take: query.limit,
+    locale,
   })
   const rows = ids.length
     ? await service(container).listContentEntries(
@@ -126,7 +131,7 @@ export async function storeContentList(
   }
   const listable = await listableIds(container, locale)
   const [found, count] = termIds
-    ? await filedPage(container, termIds, query)
+    ? await filedPage(container, termIds, query, locale)
     : await service(container).listAndCountContentEntries(
         {
           status: "published",

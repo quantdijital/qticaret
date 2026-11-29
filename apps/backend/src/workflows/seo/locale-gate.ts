@@ -8,6 +8,8 @@ import type PlatformSettingsModuleService from "../../modules/platform-settings/
 import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 import type UrlRegistryModuleService from "../../modules/url-registry/service"
 import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../catalog/entity-paths"
+import { authorPostCounts } from "../content/author-reads"
+import { postCounts } from "../content/term-reads"
 import { isCoreKind, wholeCoreRecordsIn } from "./core-translations"
 import { methodOf } from "../translations/target"
 import type { Row } from "../translations/target"
@@ -20,16 +22,43 @@ import { translationTargetOf } from "../translations/targets"
  * gated paths. A record kind is checked through the model that holds its
  * language rows, keyed by the record's own id; Medusa's own records
  * (product, category, collection) through their `translation` row and our
- * extension row (`core-translations.ts`). A kind with neither yet (blog
- * archives, authors: C4 part 2) is never whole: it stays closed until its
- * checker is added here.
+ * extension row (`core-translations.ts`). A blog archive or author page is
+ * whole once its row is (a term's name; an author's row approved, their
+ * name not translated) and it lists a live post served there: an archive
+ * lists only posts open in its language, so one with none is no page there.
+ * A kind with neither is never whole: it stays closed until its checker is
+ * added here.
  */
 const RECORD_MODELS: Readonly<Record<string, TranslationModel>> = {
   [CATALOG_ENTITY_TYPES.page]: "content_entry",
   [CATALOG_ENTITY_TYPES.post]: "content_entry",
   [CATALOG_ENTITY_TYPES.landing]: "landing_page",
   [CATALOG_ENTITY_TYPES.brand]: "brand",
+  [CATALOG_ENTITY_TYPES.post_category]: "content_term",
+  [CATALOG_ENTITY_TYPES.post_tag]: "content_term",
+  [CATALOG_ENTITY_TYPES.post_author]: "content_author",
 }
+
+/** The ids among `ids` of a blog archive or author with a live post served in `locale`. */
+async function listingPostsIn(
+  container: Pick<MedusaContainer, "resolve">,
+  entityType: string,
+  ids: readonly string[],
+  locale: string
+): Promise<Set<string>> {
+  const scope = container as MedusaContainer
+  const counts =
+    entityType === CATALOG_ENTITY_TYPES.post_author
+      ? await authorPostCounts(scope, ids, { live: true, locale })
+      : await postCounts(scope, ids, { live: true, locale })
+  return new Set(ids.filter((id) => (counts.get(id) ?? 0) > 0))
+}
+
+const BLOG_LISTINGS: ReadonlySet<string> = new Set([
+  CATALOG_ENTITY_TYPES.post_category,
+  CATALOG_ENTITY_TYPES.post_tag,
+  CATALOG_ENTITY_TYPES.post_author,
+])
 
 /** The model holding a record kind's language rows, or null while it has none checked. */
 export const recordModelOf = (entityType: string): TranslationModel | null =>
@@ -59,7 +88,11 @@ export async function wholeRecordsIn(
     "list"
   )({ id: [...ids] }, { take: null })) as Row[]
   const served = await servedTranslations(container, model, sources, locale)
-  return new Set(served.keys())
+  if (!BLOG_LISTINGS.has(entityType) || served.size === 0) {
+    return new Set(served.keys())
+  }
+  const listing = await listingPostsIn(container, entityType, [...served.keys()], locale)
+  return new Set([...served.keys()].filter((id) => listing.has(id)))
 }
 
 /**

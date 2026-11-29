@@ -21,6 +21,8 @@ export interface FakePayment {
   /** Kuruş charged, surcharge included. */
   totalAmount: number
   currency: string
+  /** The language the shop asked the page in (`lang`, `tr` when not sent). */
+  lang?: "tr" | "en"
   testMode: boolean
   installments: number
   status: "pending" | "success" | "failed"
@@ -66,6 +68,9 @@ export interface Reply {
 }
 
 const LIRA = /^\d{1,13}(\.\d{1,2})?$/
+
+const CURRENCIES = new Set(["TL", "EUR", "USD", "GBP", "RUB"])
+const LANGUAGES = new Set(["tr", "en"])
 
 /** "10,8" for 1080 kuruş: the status query writes lira with a comma (dev.paytr.com). */
 const commaLira = (kurus: number): string => {
@@ -132,6 +137,13 @@ export function createFakePaytrHandlers(
     if (!/^[A-Za-z0-9]{1,64}$/.test(oid) || !Number.isSafeInteger(amount) || amount < 100) {
       return { body: { status: "failed", reason: "Zorunlu alan degeri gecersiz: merchant_oid" } }
     }
+    // PayTR's currencies and page languages (dev.paytr.com): anything else is refused
+    if (!CURRENCIES.has(fields["currency"] ?? "TL")) {
+      return { body: { status: "failed", reason: "Zorunlu alan degeri gecersiz: currency" } }
+    }
+    if (!LANGUAGES.has(fields["lang"] ?? "tr")) {
+      return { body: { status: "failed", reason: "Zorunlu alan degeri gecersiz: lang" } }
+    }
     const basket: unknown = JSON.parse(
       Buffer.from(fields["user_basket"] ?? "", "base64").toString()
     )
@@ -144,6 +156,7 @@ export function createFakePaytrHandlers(
       paymentAmount: amount,
       totalAmount: amount,
       currency: fields["currency"] ?? "TL",
+      lang: fields["lang"] === "en" ? "en" : "tr",
       testMode: fields["test_mode"] === "1",
       installments: 1,
       status: "pending",

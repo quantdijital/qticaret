@@ -27,7 +27,8 @@ export async function GET(
       select: ["id", "kind", "name", "handle", "rank"],
       take: null,
     }),
-    postCounts(req.scope, null, { live: true }),
+    // In another language a term's posts are those served there
+    postCounts(req.scope, null, { live: true, locale }),
   ])
   // adr/0089: another language lists only the terms served in it, named in it
   const terms =

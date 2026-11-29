@@ -6,6 +6,7 @@ import type {
   StoreContentTermDescription,
   StoreContentTermSummary,
 } from "@qticaret/types"
+import { postsInLanguage, termsInLanguage } from "../views/blog-language"
 import { storeGet, storePublicFind, storePublicGet } from "./server"
 
 export type BlogTermKind = StoreContentTermSummary["kind"]
@@ -17,22 +18,31 @@ export type BlogFilter = BlogTermKind | "author"
  * tag's (adr/0019 ek 2026-11-03) or author's (adr/0060) only, by its handle.
  */
 export const blogPosts = cache(
-  (offset: number, limit: number, kind: BlogFilter | null = null, handle: string | null = null) =>
-    storeGet<{ entries: StoreContentSummary[]; count: number }>("/store/content", {
-      kind: "post",
-      offset,
-      limit,
-      ...(kind && handle ? { [kind]: handle } : {}),
-    })
+  async (
+    offset: number,
+    limit: number,
+    kind: BlogFilter | null = null,
+    handle: string | null = null
+  ) => {
+    const answer = await storeGet<{ entries: StoreContentSummary[]; count: number }>(
+      "/store/content",
+      { kind: "post", offset, limit, ...(kind && handle ? { [kind]: handle } : {}) }
+    )
+    // Under /en each post and its category at their addresses there (docs/24 C8)
+    return { ...answer, entries: await postsInLanguage(answer.entries) }
+  }
 )
 
-/** The blog's categories or tags that file live posts, in the shop's order, with how many. */
+/**
+ * The blog's categories or tags that file live posts, in the shop's order,
+ * with how many; under /en those with an archive there, at it.
+ */
 export const blogTerms = cache(async (kind: BlogTermKind) => {
   const { terms } = await storePublicGet<{ terms: StoreContentTermSummary[] }>(
     "/store/content/terms",
     { kind }
   )
-  return terms
+  return termsInLanguage(terms)
 })
 
 /**

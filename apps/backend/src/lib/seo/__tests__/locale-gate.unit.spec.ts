@@ -56,9 +56,19 @@ describe("the index gate (docs/24 C8)", () => {
     expect(isDrawnIn("tr", "anything")).toBe(true)
   })
 
-  it("draws catalogue records and posts in English; its own pages and other kinds stay closed (K22)", () => {
+  it("draws catalogue records and the blog in English; its own pages and content pages stay closed (K22)", () => {
     expect(DRAWN_IN_LANGUAGE).toEqual({
-      en: ["product", "product_category", "product_collection", "brand", "landing", "post"],
+      en: [
+        "product",
+        "product_category",
+        "product_collection",
+        "brand",
+        "landing",
+        "post",
+        "post_category",
+        "post_tag",
+        "post_author",
+      ],
     })
     expect(
       isOpenInLanguage({
@@ -69,7 +79,7 @@ describe("the index gate (docs/24 C8)", () => {
         complete: true,
       })
     ).toBe(true)
-    for (const kind of [...SITE_PAGES, "page", "post_category", "post_tag", "post_author"]) {
+    for (const kind of [...SITE_PAGES, "page"]) {
       expect(
         isOpenInLanguage({ locale: "en", kind, enabled: ["en"], hasPath: true, complete: true })
       ).toBe(false)

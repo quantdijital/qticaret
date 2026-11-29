@@ -74,13 +74,20 @@ export function parseRates(oranlar: Record<string, Record<string, string>>) {
  * unit price and a quantity. A line whose amount the quantity does not
  * divide (a discount or credit share) goes as one line of its whole
  * amount, the quantity in its name, so the lines still add up to the payment.
+ * The name's word for "pieces" follows the page's language (`lang`).
  */
 export function paytrBasketOf(
-  lines: readonly { name: string; quantity: number; amount: Kurus }[]
+  lines: readonly { name: string; quantity: number; amount: Kurus }[],
+  lang: "tr" | "en" = "tr"
 ): PaytrBasketLine[] {
+  const pieces = lang === "en" ? "pcs" : "adet"
   return lines.map((line) =>
     line.amount % line.quantity === 0
       ? { name: line.name, price: kurus(line.amount / line.quantity), quantity: line.quantity }
-      : { name: `${line.name} (${String(line.quantity)} adet)`, price: line.amount, quantity: 1 }
+      : {
+          name: `${line.name} (${String(line.quantity)} ${pieces})`,
+          price: line.amount,
+          quantity: 1,
+        }
   )
 }

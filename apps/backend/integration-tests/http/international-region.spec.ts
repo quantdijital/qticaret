@@ -386,6 +386,31 @@ medusaIntegrationTestRunner({
       expect(JSON.stringify(refused.data)).toMatch(/international\.promotion_currency/)
     })
 
+    it("refuses a promotion whose basket minimum is in lira on a dollar cart (D1-3)", async () => {
+      await getContainer()
+        .resolve(Modules.PROMOTION)
+        .createPromotions([
+          {
+            code: "MIN10",
+            type: "standard",
+            status: "active",
+            application_method: {
+              type: "percentage",
+              target_type: "order",
+              allocation: "across",
+              value: 10,
+            },
+            // The panel's basket minimum: lira, which Medusa would read as dollars
+            rules: [{ attribute: "item_total", operator: "gte", values: ["1"] }],
+          },
+        ])
+      const { cartId } = await pricedCart("kur-alt-sinir")
+      await addCode(cartId, "MIN10")
+      const refused = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(refused.status).toBe(400)
+      expect(JSON.stringify(refused.data)).toMatch(/international\.promotion_minimum/)
+    })
+
     it("raises a locked cart's price when the lira price rose since its run (review M1)", async () => {
       const container = getContainer()
       const { variantId, cartId } = await pricedCart("kur-zam")

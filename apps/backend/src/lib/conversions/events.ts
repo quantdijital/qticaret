@@ -8,12 +8,14 @@ import { normalizeTrPhone } from "../tr/phone"
  * caller decides; here nothing is sent and nothing is logged.
  */
 
-/** An order's facts for its events, in lira. */
+/** An order's facts for its events, in its currency (major units). */
 export interface ConversionOrder {
   id: string
   email: string | null
   phone: string | null
   createdAt: Date
+  /** ISO 4217, upper case (`TRY`, `USD`): an international order reports its own (docs/24 D1-3). */
+  currency: string
   total: number
   shipping: number
   items: { id: string; title: string; price: number; quantity: number }[]
@@ -64,7 +66,7 @@ export function metaPurchase(order: ConversionOrder, client: ConversionClient) {
       ...(client.fbc ? { fbc: client.fbc } : {}),
     },
     custom_data: {
-      currency: "TRY",
+      currency: order.currency,
       value: amount(order.total),
       content_type: "product",
       content_ids: order.items.map((item) => item.id),
@@ -84,7 +86,7 @@ export function ga4Purchase(order: ConversionOrder) {
   return {
     name: "purchase",
     params: {
-      currency: "TRY",
+      currency: order.currency,
       value: amount(order.total),
       transaction_id: order.id,
       shipping: amount(order.shipping),
@@ -98,10 +100,10 @@ export function ga4Purchase(order: ConversionOrder) {
   }
 }
 
-/** A refund of the order as GA4's `refund`: its amount, against the same transaction. */
-export function ga4Refund(orderId: string, value: number) {
+/** A refund of the order as GA4's `refund`: its amount in the order's currency, against the same transaction. */
+export function ga4Refund(orderId: string, value: number, currency = "TRY") {
   return {
     name: "refund",
-    params: { currency: "TRY", transaction_id: orderId, value: amount(value) },
+    params: { currency, transaction_id: orderId, value: amount(value) },
   }
 }

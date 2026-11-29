@@ -31,7 +31,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     found && locale !== CATALOG_LOCALE
       ? (await termsInLanguage(req.scope, [found], locale)).get(found.id)
       : found
-  const live = term ? await postCounts(req.scope, [term.id], { live: true }) : null
+  const live = term ? await postCounts(req.scope, [term.id], { live: true, locale }) : null
   if (!term || (live?.get(term.id) ?? 0) === 0) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "content.term_unknown")
   }

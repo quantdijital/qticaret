@@ -4,6 +4,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation"
 import { requestT } from "@/lib/i18n/request"
 import { requestPrefixedLocale } from "@/lib/seo/locale-metadata"
 import { isDrawnIn } from "@/lib/seo/locale-gate"
+import { prefixedLocation } from "@/lib/seo/locale-records"
 import { metadataOf } from "@/lib/seo/metadata"
 import { resolvePath } from "@/lib/store-api/requests"
 import { pagedSeo } from "@/lib/seo/paging"
@@ -68,7 +69,10 @@ export async function generateMetadata({ params }: CatchAllProps): Promise<Metad
       page.entity_type === "post_author"
     if (isArchive) {
       const number = blogPageOf(url.searchParams.get("sayfa") ?? undefined) ?? 1
-      return metadataOf(pagedSeo(page.seo, number, t, url.pathname))
+      // Under a prefixed language the page's own address carries the prefix (docs/24 C8)
+      const locale = await requestPrefixedLocale()
+      const self = locale ? prefixedLocation(locale, url.pathname) : url.pathname
+      return metadataOf(pagedSeo(page.seo, number, t, self))
     }
     return metadataOf(pagedSeo(page.seo, page.listing?.page ?? 1, t))
   }
