@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation"
 import type { Resolution, StoreProduct } from "@qticaret/types"
-import type { BreadcrumbView, CategoryCardView, ImageView, ListingPageView } from "@qticaret/ui"
+import type { BreadcrumbView, ListingPageView } from "@qticaret/ui"
 import { addToCart } from "@/app/actions/cart"
 import { subscribeNewsletter } from "@/app/actions/newsletter"
 import type { AnalyticsEvent } from "@/lib/analytics/events"
@@ -11,24 +11,12 @@ import { currentWholesale } from "@/lib/account/wholesale"
 import { withCountWord } from "@/lib/i18n"
 import { requestT } from "@/lib/i18n/request"
 import { JsonLd } from "@/lib/seo/JsonLd"
-import {
-  allCategories,
-  brandById,
-  collectionById,
-  landingById,
-  listProducts,
-  pathsOf,
-  priceDisplays,
-  storefrontSettings,
-} from "@/lib/store-api/requests"
-import { cardFacts, categoryDescription, collectionDetails } from "@/lib/store-api/extras"
+import { listProducts, pathsOf, priceDisplays, storefrontSettings } from "@/lib/store-api/requests"
+import { cardFacts } from "@/lib/store-api/extras"
 import { listingPage } from "@/lib/store-api/listings"
 import type { ListingAnswer, ListingType } from "@/lib/store-api/listings"
 import { withCardFacts } from "@/lib/views/card-extras"
-import { imageView } from "@/lib/views/image"
-import { subcategoryTiles } from "@/lib/views/category-tiles"
 import { swatchLookup } from "@/lib/views/color"
-import { collectionsOn } from "@/lib/views/collections-on"
 import { filterViews, stockForCards } from "@/lib/views/facets"
 import { currentLayout, currentShared } from "@/lib/views/layout"
 import {
@@ -57,24 +45,13 @@ import { listingTextView } from "@/lib/views/listing-text"
 import { cardDatesOf } from "@/lib/views/dated-search"
 import { listingPageOf } from "@qticaret/types/listing-page"
 import { shopToday } from "@/lib/views/search-form-data"
-import type { ListingTextSource } from "@/lib/views/listing-text"
 import { cardOptions, currentTheme } from "@/lib/views/theme-settings"
-import { paragraphsOf } from "@/lib/views/text"
 import { theme } from "@/theme"
+import { headingOf } from "./listing-heading"
+import type { Heading } from "./listing-heading"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
 type Entity = Extract<Resolution, { type: "entity" }>
-
-interface Heading {
-  title: string
-  /** The intro under the title: a landing page's only (adr/0075 §5 leaves it there). */
-  description: string[]
-  /** A category's, brand's or collection's own text, drawn at the foot of the first page (adr/0075). */
-  text?: ListingTextSource
-  subcategories: CategoryCardView[]
-  /** The listing's own picture (a collection's). */
-  image?: ImageView | null
-}
 
 /** Products of a list given by ids, in that order. */
 async function productsByIds(ids: string[]): Promise<StoreProduct[]> {
@@ -84,76 +61,6 @@ async function productsByIds(ids: string[]): Promise<StoreProduct[]> {
   const { products } = await listProducts({ ids, limit: ids.length })
   const byId = new Map(products.map((product) => [product.id, product]))
   return ids.flatMap((id) => byId.get(id) ?? [])
-}
-
-/**
- * The listing's own name, words and subcategories. A category's formatted
- * text is one more read, asked beside the tree and only for the first page
- * (`first`), where its text is drawn (adr/0075 §5).
- */
-async function headingOf(page: Entity, first: boolean): Promise<Heading> {
-  const t = await requestT()
-  switch (page.entity_type) {
-    case "product_category": {
-      const [categories, html] = await Promise.all([
-        allCategories(),
-        first ? categoryDescription(page.entity_id) : null,
-      ])
-      const category = categories.find((each) => each.id === page.entity_id)
-      return {
-        title: category?.name ?? "",
-        description: [],
-        text: { html, plain: category?.description },
-        // Each with its picture: the shop's own, else its newest product's photo (adr/0046 Ek 2026-11-05)
-        subcategories: await subcategoryTiles(categories, page.entity_id),
-      }
-    }
-    case "brand": {
-      const { brand } = await brandById(page.entity_id)
-      return {
-        title: brand.name,
-        description: [],
-        text: { html: brand.description_html, plain: brand.description },
-        subcategories: [],
-      }
-    }
-    case "landing": {
-      const { landing } = await landingById(page.entity_id)
-      return { title: landing.title, description: paragraphsOf(landing.html), subcategories: [] }
-    }
-    case "product_collection": {
-      // Collections off: no page, even from a resolve answer cached across the change
-      if (!(await collectionsOn())) {
-        notFound()
-      }
-      // Its intro and picture are the shop's own (Ürünler > Koleksiyonlar)
-      const [{ collection }, details] = await Promise.all([
-        collectionById(page.entity_id),
-        collectionDetails(page.entity_id),
-      ])
-      return {
-        title: collection.title,
-        description: [],
-        text: { html: details.description_html, plain: details.description },
-        subcategories: [],
-        image: details.image ? imageView(details.image, collection.title) : null,
-      }
-    }
-    case "sale":
-      // Its name is the backend's (the page's last crumb), as its title is
-      return {
-        title: page.seo?.breadcrumbs.at(-1)?.name ?? t("sale.title"),
-        description: [],
-        subcategories: [],
-      }
-    case "product":
-    case "page":
-    case "post":
-    case "post_category":
-    case "post_tag":
-    case "post_author":
-      throw new Error(`${page.entity_type} is not a listing`)
-  }
 }
 
 /**

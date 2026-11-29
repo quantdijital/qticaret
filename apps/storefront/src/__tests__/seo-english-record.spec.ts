@@ -91,3 +91,23 @@ describe("an English-complete product (docs/24 C8, K6)", () => {
     expect(onAlternates?.canonical).toBe(offAlternates?.canonical)
   })
 })
+
+describe("the other record kinds under /en (docs/24 C8)", () => {
+  const asKind = (entity_type: string) => ({ ...ENGLISH, entity_type }) as Resolution
+
+  it("indexes an English-complete brand and landing page by their own canonical", async () => {
+    for (const kind of ["brand", "landing"]) {
+      const metadata = await metadataAt(EN_PATH, "en", asKind(kind))
+      expect(metadata.robots).toBe("index,follow")
+      expect(metadata.alternates?.canonical).toBe(url(`/en${EN_PATH}`))
+    }
+  })
+
+  it("keeps content pages, blog archives and authors a 404 there, whatever the registry says", async () => {
+    for (const kind of ["page", "post_category", "post_tag", "post_author"]) {
+      const metadata = await metadataAt(EN_PATH, "en", asKind(kind))
+      expect(metadata.robots).toBe("noindex,follow")
+      expect(metadata.alternates).toBeUndefined()
+    }
+  })
+})
