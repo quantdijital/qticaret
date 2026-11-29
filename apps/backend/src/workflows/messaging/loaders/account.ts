@@ -6,13 +6,22 @@ import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
 import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 import type { StoreSettings } from "../../../modules/platform-settings/sections"
 import { brandOf } from "../brand"
+import type { MessageLocale } from "../../../lib/errors/messages"
+import { DEFAULT_MESSAGE_LOCALE, isMessageLocale } from "../../../lib/messaging/locale"
 import type { Loaded } from "./types"
+import { localeField } from "./types"
 
 type Container = Pick<MedusaContainer, "resolve">
 type Extra = Readonly<Record<string, string>>
 
 /** The storefront page a reset link opens (F18 builds it), with the token and the address. */
 export const RESET_PATH = "/hesap/sifre-yenile"
+
+/** The same page per storefront language (the route map's `accountReset`, `packages/ui/src/routes.ts`). */
+const RESET_PATHS: Readonly<Record<MessageLocale, string>> = {
+  tr: RESET_PATH,
+  en: "/en/account/reset",
+}
 
 /** The storefront page that confirms an address (F18 builds it), with Medusa's code. */
 export const VERIFY_PATH = "/hesap/dogrula"
@@ -28,6 +37,8 @@ export async function loadPasswordReset(
   extra: Extra
 ): Promise<Loaded<ResetVars> | null> {
   const { email, token } = extra
+  // The language its request named (docs/24 E3): the e-mail's and the page's
+  const locale = isMessageLocale(extra["locale"]) ? extra["locale"] : DEFAULT_MESSAGE_LOCALE
   const { storefrontUrl } = await brandOf(container)
   if (!email || !token || !storefrontUrl) {
     logger.info({
@@ -39,11 +50,12 @@ export async function loadPasswordReset(
   }
   return {
     vars: {
-      resetUrl: `${storefrontUrl}${RESET_PATH}?${new URLSearchParams({ token, email }).toString()}`,
+      resetUrl: `${storefrontUrl}${RESET_PATHS[locale]}?${new URLSearchParams({ token, email }).toString()}`,
     },
     recipients: { email },
     receiverId: null,
     resourceType: "auth_identity",
+    ...localeField(locale),
   }
 }
 

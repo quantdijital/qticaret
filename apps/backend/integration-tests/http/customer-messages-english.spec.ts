@@ -3,7 +3,12 @@ import { startFakeMail } from "@qticaret/testing"
 import type { FakeMail } from "@qticaret/testing"
 import { MESSAGE_TEMPLATES } from "../../src/lib/messaging/templates"
 import { deliver } from "../../src/workflows/messaging/deliver"
+import { PLATFORM_SETTINGS_MODULE } from "../../src/modules/platform-settings"
+import type PlatformSettingsModuleService from "../../src/modules/platform-settings/service"
 import { createAdminUser } from "../helpers/admin"
+import { registerCustomer } from "../helpers/customer"
+import { eventually } from "../helpers/eventually"
+import { createStorefront } from "../helpers/storefront"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
 
@@ -98,6 +103,36 @@ medusaIntegrationTestRunner({
       const inTurkish = fake.messages.find((each) => each.to.includes("turkish@example.com"))
       expect(inEnglish?.subject).toBe("Delivered, Ayşe")
       expect(inTurkish?.subject).not.toContain("Delivered")
+    })
+
+    it("writes a reset link asked on an English page in English, to the English page", async () => {
+      const customer = await registerCustomer(http, await createStorefront(getContainer()))
+      await getContainer()
+        .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+        .saveSection("seo", { canonical_host: "magaza.example.com" }, null)
+      const reset = (locale: string) =>
+        settle(
+          http.post(`/auth/customer/emailpass/reset-password?locale=${locale}`, {
+            identifier: customer.email,
+          })
+        )
+
+      expect((await reset("de")).status).toBe(400)
+      expect((await reset("en")).status).toBe(201)
+      const [mail] = await eventually(
+        () =>
+          Promise.resolve(
+            fake.messages.filter(
+              (each) =>
+                each.to.includes(customer.email) && each.template === "account.password_reset"
+            )
+          ),
+        (found) => found.length > 0
+      )
+      expect(mail?.html).toContain('<html lang="en">')
+      expect(mail?.html).toMatch(
+        /href="https:\/\/magaza\.example\.com\/en\/account\/reset\?token=[^"&]+&amp;email=/
+      )
     })
 
     it("refuses Turkish as a translation, an unknown language, and a switch in English", async () => {

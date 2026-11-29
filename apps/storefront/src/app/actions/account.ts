@@ -262,7 +262,7 @@ export async function forgotAction(
     return failed("checkout.email_invalid")
   }
   try {
-    await requestPasswordReset(parsed.data, gateHeaders(form))
+    await requestPasswordReset(parsed.data, gateHeaders(form), locale)
   } catch (error) {
     // Whether the address has an account is not told (the answer is the same)
     const result = answered(error, "account.reset_failed")
