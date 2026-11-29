@@ -35,8 +35,13 @@ createCartWorkflow.hooks.validate(async ({ input }, { container }) => {
     addresses.push(["billing_address", billing])
   }
   await assertTrAddresses(container, addresses)
-  // docs/24 §8.2 rule 1: a Turkish address is never in a foreign-currency region
-  await assertNewCartTurkeyInLira(container, input.region_id, shipping?.country_code)
+  // docs/24 §8.2 rule 1: no Turkish delivery or invoice address in a foreign-currency region
+  await assertNewCartTurkeyInLira(
+    container,
+    input.region_id,
+    shipping?.country_code,
+    billing?.country_code
+  )
   // Security review H1: the international region takes carts only while the shop sells abroad
   await assertRegionSellable(container, input.region_id)
   // A sample product is never sold (owner, 2026-11-28)
@@ -50,12 +55,14 @@ createCartWorkflow.hooks.validate(async ({ input }, { container }) => {
 updateCartWorkflow.hooks.validate(async ({ input }, { container }) => {
   const shipping = asFields(input.shipping_address)
   const billing = asFields(input.billing_address)
-  // docs/24 §8.2 rule 1: a Turkish address is never in a foreign-currency region
+  // docs/24 §8.2 rule 1: no Turkish delivery or invoice address in a foreign-currency region
   await assertUpdatedCartTurkeyInLira(
     container,
     input.id,
     typeof input.region_id === "string" ? input.region_id : null,
-    shipping?.country_code
+    shipping?.country_code,
+    // An invoice address sent as null clears it; an id is checked at checkout
+    input.billing_address === null ? null : billing?.country_code
   )
   // Security review H1: moved into the international region only while the shop sells abroad
   if (typeof input.region_id === "string") {

@@ -475,6 +475,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The {{currency}} rate moved too far in a day; the last rate stays in use until it is checked.",
   "international.legal_not_ready":
     "Selling abroad cannot be turned on yet: the platform admin turns it on once the English pre-information and distance sales contract and the lawyer's and accountant's answers are in.",
+  "international.english_legal_missing":
+    "Selling abroad can't be turned on yet: first approve the English pre-information form and distance sales contract in Settings > Legal texts > English.",
+  "international.english_orders_paused": "This store can't take orders in English right now.",
   "international.turkey_address_in_lira":
     "Sales to a Turkish address are in lira; the cart must be in the Turkey region.",
   "international.turkey_not_allowed":
@@ -492,6 +495,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Add-ons are sold in lira and cannot go on a cart in another currency; remove them.",
   "international.promotion_minimum":
     "This discount's minimum basket is in lira and cannot be used on a cart in another currency; remove the code.",
+  "international.residency_required":
+    "Before paying, tell us whether you are a Turkish citizen and whether you live in Turkey.",
+  "international.resident_in_lira":
+    "Turkish citizens living in Turkey pay for services given in Turkey in Turkish lira. Please complete your cart in lira on the Turkish site.",
+  "international.residency_not_asked": "This cart needs no citizenship and residence declaration.",
   "shipping.lira_only":
     "Shipping prices are in lira; shipping cannot be priced for a cart in this currency.",
   "gift_cards.lira_only": "Gift cards and store credit are made in lira (try) only.",
@@ -1407,6 +1415,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "There is already a menu in this place; there is one main menu and one row of top links.",
   "storefront_menus.too_many_footers": "The footer can have at most 10 columns.",
   "storefront_menus.unknown": "Menu not found.",
+  "tr_address.country_code_invalid": "The country code must be two letters (e.g. TR, DE).",
   "tr_address.phone_invalid": "The phone number is not valid.",
   "tr_address.postal_code_invalid": "The postal code is not valid.",
   "tr_address.postal_code_neighborhood_mismatch": "The postal code is not the neighbourhood's.",

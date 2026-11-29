@@ -39,6 +39,7 @@ const schema = z.object({
   voucher_off_note: note,
   online_cancel_enabled: z.boolean(),
   cancel_off_note: note,
+  residency_declaration: z.boolean(),
 })
 type Values = z.infer<typeof schema>
 
@@ -47,7 +48,42 @@ const valuesOf = (saved: BookingFlowSettings): Values => ({
   voucher_off_note: saved.voucher_off_note ?? "",
   online_cancel_enabled: saved.online_cancel_enabled,
   cancel_off_note: saved.cancel_off_note ?? "",
+  residency_declaration: saved.residency_declaration,
 })
+
+/**
+ * docs/24 D1-6: a foreign-currency cart holding a service product asks the
+ * buyer's citizenship and residence; a resident Turkish citizen pays in
+ * lira. Off by default; no note of its own.
+ */
+function ResidencySwitch({ form }: { form: UseFormReturn<Values> }) {
+  const { t } = useTranslation()
+  const on = useWatch({ control: form.control, name: "residency_declaration" })
+  const id = "booking-flow-residency"
+  return (
+    <div className="flex items-start justify-between gap-4 border-t pt-4">
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <label htmlFor={id} className="text-sm font-medium">
+          {t(`${F}.residency`)}{" "}
+          <span className="text-xs font-normal text-muted-foreground">
+            {t(`${F}.residencyTerm`)}
+          </span>
+        </label>
+        <span id={`${id}-hint`} className="text-[13px] text-muted-foreground">
+          {t(`${F}.residencyHint`)}
+        </span>
+      </div>
+      <Switch
+        id={id}
+        aria-describedby={`${id}-hint`}
+        checked={on}
+        onCheckedChange={(checked) => {
+          form.setValue("residency_declaration", checked, { shouldDirty: true })
+        }}
+      />
+    </div>
+  )
+}
 
 /** A flow's switch and, while it is off, the note the shopper reads in its place. */
 function FlowSwitch({
@@ -143,6 +179,7 @@ function Form({ saved }: { saved: BookingFlowSettings }) {
         noteName="cancel_off_note"
         label="onlineCancel"
       />
+      <ResidencySwitch form={form} />
     </CardForm>
   )
 }

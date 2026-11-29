@@ -18,6 +18,13 @@ export interface BookingFlowSettings {
   online_cancel_enabled: boolean
   /** The shop's words in place of the cancel; null: the default sentence. */
   cancel_off_note: string | null
+  /**
+   * "Uyruk/ikamet beyanı iste" (docs/24 D1-6): a foreign-currency cart
+   * holding a service product (every dated one is) asks the buyer whether
+   * they are a Turkish citizen resident in Turkey; one who is pays in lira
+   * (`workflows/international/residency.ts`). Off by default.
+   */
+  residency_declaration: boolean
 }
 
 export const BOOKING_NOTE_MAX = 500
@@ -37,11 +44,13 @@ export const bookingFlowSection = defineSection<BookingFlowSettings>(
     voucher_off_note: note,
     online_cancel_enabled: z.boolean(),
     cancel_off_note: note,
+    residency_declaration: z.boolean(),
   },
   {
     voucher_enabled: true,
     voucher_off_note: null,
     online_cancel_enabled: true,
     cancel_off_note: null,
+    residency_declaration: false,
   }
 )

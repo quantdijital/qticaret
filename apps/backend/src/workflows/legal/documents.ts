@@ -16,6 +16,7 @@ import type { LegalKind } from "../../lib/legal"
 import { LEGAL_MODULE } from "../../modules/legal"
 import type LegalModuleService from "../../modules/legal/service"
 import { refreshStorefrontStep } from "../storefront/steps/refresh-storefront"
+import { clearLegalGapsCache } from "./translations"
 
 const legal = (container: Pick<MedusaContainer, "resolve">) =>
   container.resolve<LegalModuleService>(LEGAL_MODULE)
@@ -122,6 +123,8 @@ const publishDraftStep = createStep(
       previousId: previous?.id ?? null,
       bodyBefore: stripped ? draft.body : null,
     }
+    // The English text in force may be gone with it: the checkout reads afresh (PR #550, M1)
+    clearLegalGapsCache()
     return new StepResponse(published, undo)
   },
   async (undo: PublishUndo | undefined, { container }) => {
@@ -140,6 +143,7 @@ const publishDraftStep = createStep(
     if (undo.previousId) {
       await service.updateLegalDocuments({ id: undo.previousId, status: "published" })
     }
+    clearLegalGapsCache()
   }
 )
 

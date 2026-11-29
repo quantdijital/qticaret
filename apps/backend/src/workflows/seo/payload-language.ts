@@ -199,12 +199,11 @@ export async function categoryInLanguage(
 /**
  * A blog post's subject in the language: its approved whole row's title,
  * excerpt (else its text's summary) and image alt; its author by name
- * alone (a job title and biography have no language rows yet, and the
- * author's page is not drawn in the language). A content page alike, its
- * row's title and excerpt (its text is its design's, so the row has no
- * summary; without an excerpt the language's own sentence), no trail.
- * Null: no approved row (the index gate, `isOpenRecord`, measured the row
- * whole before this is asked).
+ * alone here (the caller links their page where the gate holds it open,
+ * `postAuthorIn`). A content page alike, its row's title and excerpt (its
+ * text is its design's, so the row has no summary; without an excerpt the
+ * language's own sentence), no trail. Null: no approved row (the index
+ * gate, `isOpenRecord`, measured the row whole before this is asked).
  */
 export async function postInLanguage(
   container: Container,

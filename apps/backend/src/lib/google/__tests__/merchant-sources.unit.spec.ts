@@ -11,6 +11,16 @@ import {
   productInputOf,
 } from "../merchant"
 import { merchantSourceGate } from "../merchant-gate"
+import {
+  foreignSalesLive,
+  internationalMarketOf,
+  marketCountries,
+  marketCurrency,
+} from "../../markets"
+import type { InternationalMarket } from "../../markets"
+import { asksMerchantEnglishOn } from "../../../workflows/international/market"
+
+const LIVE: InternationalMarket = { live: true, currency: "USD", countries: ["DE", "GB"] }
 
 const facts: ProductFacts = {
   name: "Döküm Tava",
@@ -98,7 +108,7 @@ describe("Merchant API data sources per market (docs/24 C9)", () => {
   })
 
   it("sends an English item in English, under its own label, at its /en page", () => {
-    const english = merchantSourceOf("en")
+    const english = merchantSourceOf("en", LIVE)
     const item = itemAt("https://magaza.example.com/en/product/cast-iron-pan")
     const input = productInputOf(item, SHOP, english)
 
@@ -112,8 +122,8 @@ describe("Merchant API data sources per market (docs/24 C9)", () => {
     expect(input.productAttributes).toMatchObject({
       link: "https://magaza.example.com/en/product/cast-iron-pan",
       imageLink: "https://cdn.example.com/1.jpg",
-      // The market's currency (TRY until D1 gives /en its own)
-      price: { amountMicros: "1299900000", currencyCode: english.currency },
+      // The market's currency: the international setting's, from its converted prices
+      price: { amountMicros: "1299900000", currencyCode: "USD" },
     })
     // Türkiye's shipping rates are no other market's
     expect(input.productAttributes).not.toHaveProperty("shipping")
@@ -183,14 +193,39 @@ describe("the English source's gate (docs/24 C9, D1-7)", () => {
     )
   })
 
-  it("defaults the setting off and refuses turning it on before selling abroad", () => {
+  it("defaults the setting off; turning it on is the save workflow's to refuse (it reads the shop)", () => {
     expect(marketingSection.defaults.merchant_en_enabled).toBe(false)
     expect(marketingSection.full.safeParse(marketingSection.defaults).success).toBe(true)
-    const on = marketingSection.full.safeParse({
-      ...marketingSection.defaults,
-      merchant_en_enabled: true,
+    // Only a save asking it on where it was off is checked against foreign sales
+    expect(asksMerchantEnglishOn("marketing", { merchant_en_enabled: true }, false)).toBe(true)
+    expect(asksMerchantEnglishOn("marketing", { merchant_en_enabled: true }, true)).toBe(false)
+    expect(asksMerchantEnglishOn("marketing", { merchant_en_enabled: false }, false)).toBe(false)
+    expect(asksMerchantEnglishOn("marketing", { abandoned_cart_enabled: true }, false)).toBe(false)
+    expect(asksMerchantEnglishOn("seo", { merchant_en_enabled: true }, false)).toBe(false)
+  })
+})
+
+describe("the international market (docs/24 D1-7)", () => {
+  it("takes the setting's currency and the region's countries, never Türkiye", () => {
+    expect(internationalMarketOf(true, "usd", ["de", "tr", "GB", null, "de"])).toEqual({
+      live: true,
+      currency: "USD",
+      countries: ["DE", "GB"],
     })
-    expect(on.success).toBe(false)
-    expect(on.error?.issues[0]?.message).toBe("platform_settings.merchant_en_needs_foreign_sales")
+    expect(internationalMarketOf(false, "eur", []).currency).toBe("EUR")
+    expect(marketCurrency("en", LIVE)).toBe("USD")
+    expect(marketCountries("en", LIVE)).toEqual(["DE", "GB"])
+    expect(marketCountries("en", { ...LIVE, countries: ["TR", "DE"] })).toEqual(["DE"])
+    expect(foreignSalesLive(LIVE)).toBe(true)
+  })
+
+  it("leaves Türkiye's market as it was, whatever is sold abroad", () => {
+    expect(marketCurrency("tr", LIVE)).toBe("TRY")
+    expect(marketCountries("tr", LIVE)).toEqual(["TR"])
+    expect(merchantSourceOf("tr", LIVE)).toStrictEqual(TURKISH_SOURCE)
+    // Before the shop sells abroad: no countries, lira, closed
+    expect(marketCountries("en")).toEqual([])
+    expect(marketCurrency("en")).toBe("TRY")
+    expect(foreignSalesLive()).toBe(false)
   })
 })

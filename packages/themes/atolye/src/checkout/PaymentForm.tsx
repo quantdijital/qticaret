@@ -13,6 +13,7 @@ import { emitShopEvent } from "@qticaret/ui/lib/shop-events"
 import { useHoldLeft } from "../cart/HoldCountdown"
 import { useChallengeForm } from "../frame/useChallengeForm"
 import { ACCEPT_ERRORS, AGE_ERRORS, Consents, type ConsentWords } from "./Consents"
+import { RESIDENCY_ERRORS } from "./Residency"
 import { ChoiceRow, FieldError } from "./fields"
 import { OrderNote, type OrderNoteWords } from "./OrderNote"
 
@@ -51,6 +52,7 @@ export function PaymentForm({
   methods,
   contracts,
   ageLimit,
+  residencyAsked = false,
   marketingVersion,
   total,
   placeOrder,
@@ -65,6 +67,8 @@ export function PaymentForm({
   total: string
   contracts: Partial<Record<PaymentKind, ContractView[]>>
   ageLimit: number | null
+  /** docs/24 D1-6: the cart asks the buyer's citizenship and residence. */
+  residencyAsked?: boolean | undefined
   marketingVersion: string
   placeOrder: CheckoutActions["placeOrder"]
   /** The note the cart keeps, filled in again. */
@@ -81,7 +85,11 @@ export function PaymentForm({
   })
   const kind = methods.find((each) => each.id === method)?.kind ?? "card"
   const message = error ? (words.errors[error] ?? words.fallback) : null
-  const placed = error !== null && (ACCEPT_ERRORS.includes(error) || AGE_ERRORS.includes(error))
+  const placed =
+    error !== null &&
+    (ACCEPT_ERRORS.includes(error) ||
+      AGE_ERRORS.includes(error) ||
+      (residencyAsked && RESIDENCY_ERRORS.includes(error)))
   const fix = error ? words.fixes.find((each) => each.errors.includes(error)) : undefined
   const expired = useHoldLeft(hold) === 0
   return (
@@ -126,6 +134,7 @@ export function PaymentForm({
       <Consents
         contracts={contracts[kind] ?? []}
         ageLimit={ageLimit}
+        residencyAsked={residencyAsked}
         marketingVersion={marketingVersion}
         error={error}
         message={message}

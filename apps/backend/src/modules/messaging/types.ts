@@ -64,5 +64,9 @@ export interface TemplateTextValues {
 
 export interface TemplateTextRow extends TemplateTextValues {
   template: string
+  /** The row's language (docs/24 E3): `tr` for the source row, which holds the switch. */
+  locale: string
+  /** A language row's review state; only `approved` is sent (adr/0089 §4). */
+  translation_status: "draft" | "pending_review" | "approved"
   updated_by: string | null
 }

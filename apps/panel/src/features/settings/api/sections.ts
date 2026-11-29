@@ -196,6 +196,8 @@ export interface BookingFlowSettings {
   voucher_off_note: string | null
   online_cancel_enabled: boolean
   cancel_off_note: string | null
+  /** docs/24 D1-6: a foreign-currency service cart asks citizenship and residence. */
+  residency_declaration: boolean
 }
 
 export const BOOKING_NOTE_MAX = 500

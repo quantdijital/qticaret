@@ -21,6 +21,7 @@ import {
 } from "./payload-sources"
 import type { CategoryRow, SeoMetaRow } from "./payload-sources"
 import { categoryInLanguage, postInLanguage } from "./payload-language"
+import { postAuthorIn } from "./payload-post-author"
 import {
   brandInLanguage,
   collectionInLanguage,
@@ -82,9 +83,17 @@ async function categorySubject(
 // A blog post or content page in another language: its language row's words (`postInLanguage`)
 async function postSubject(container: MedusaContainer, id: string, path: string, locale: string) {
   const subject = await contentSubject(container, id, path)
-  return subject && locale !== CATALOG_LOCALE
-    ? postInLanguage(container, subject, { id, seo: subject.overrides }, locale)
-    : subject
+  if (!subject || locale === CATALOG_LOCALE) {
+    return subject
+  }
+  // Its author linked to their page there only while the gate holds it open (`postAuthorIn`)
+  const [inLanguage, author] = await Promise.all([
+    postInLanguage(container, subject, { id, seo: subject.overrides }, locale),
+    postAuthorIn(container, id, subject.article?.author, locale),
+  ])
+  return inLanguage?.article
+    ? { ...inLanguage, article: { ...inLanguage.article, author } }
+    : inLanguage
 }
 
 async function collectionSubject(

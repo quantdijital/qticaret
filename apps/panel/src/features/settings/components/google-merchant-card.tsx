@@ -9,6 +9,7 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import { Input } from "@qticaret/admin-ui/ui/input"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { googleQuery, startGoogleConnect, useGoogleAction } from "@/features/settings/api/google"
+import { MerchantEnglishSource } from "@/features/settings/components/merchant-english-source"
 import { errorText } from "@/lib/errors"
 import { formatRelative } from "@qticaret/admin-ui/lib/format"
 
@@ -142,6 +143,9 @@ export function GoogleMerchantCard() {
           <p id="google-merchant-id-hint" className="-mt-3 text-[13px] text-muted-foreground">
             {t(`${G}.merchantIdHint`)}
           </p>
+          {google.merchant_id && google.english_source ? (
+            <MerchantEnglishSource source={google.english_source} />
+          ) : null}
           {sync ? (
             <p
               className={

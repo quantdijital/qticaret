@@ -35,6 +35,12 @@ export interface LivePreviewOptions {
    */
   draftPage?: string | null
   /**
+   * The storefront language shown (adr/0089 Ek C5): another than Turkish
+   * opens the preview under its prefix (`/en/preview/…`), the draft with
+   * that language's words; a change loads the frame again.
+   */
+  locale?: string | undefined
+  /**
    * The page asked for is still looked up (its first sample): the frame
    * stays on the page it shows until `page` names it.
    */

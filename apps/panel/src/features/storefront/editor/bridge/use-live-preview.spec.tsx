@@ -103,6 +103,21 @@ describe("the theme editor's live preview (adr/0065 Faz 1)", () => {
     expect(src()).toBe(`${ORIGIN}${SESSION_PATH}`)
   })
 
+  it("loads the session again under another language's prefix, and back (adr/0089 Ek C5)", async () => {
+    const { rerenderWith } = await openLive()
+    const english = SESSION_PATH.replace(/^\/onizleme\//, "/en/preview/")
+
+    rerenderWith({ round: 0, page: "/urun/sef-bicagi", locale: "en" })
+    await pass()
+    // The same session, a new frame on the English address: the page asked for goes with it
+    expect(src()).toBe(`${ORIGIN}${english}?sayfa=%2Furun%2Fsef-bicagi`)
+    expect(callsTo(fetchMock, `${PATH}/preview`)).toEqual([])
+
+    rerenderWith({ round: 0, page: null, locale: "tr" })
+    await pass()
+    expect(src()).toBe(`${ORIGIN}${SESSION_PATH}`)
+  })
+
   it("keeps the frame where it is while the next page's sample is looked up", async () => {
     const { posted, rerenderWith } = await openLive()
     fromFrame(readyAt())

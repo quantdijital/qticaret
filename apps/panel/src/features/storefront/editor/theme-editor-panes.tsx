@@ -14,14 +14,20 @@ import type { useEditorPlace } from "./use-editor-place"
 export function EditorTreePane({
   translating,
   locale,
+  onTextsSaved,
   ...tree
-}: EditorTreeProps & { translating: boolean; locale: string }) {
+}: EditorTreeProps & {
+  translating: boolean
+  locale: string
+  onTextsSaved?: (() => void) | undefined
+}) {
   return translating ? (
     <LayoutTextsPane
       locale={locale}
       doc={tree.doc}
       page={tree.page}
       contentPage={tree.contentPage.id}
+      onSaved={onTextsSaved}
     />
   ) : (
     <EditorTree {...tree} />

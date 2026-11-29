@@ -205,6 +205,19 @@ export async function isOpenRecord(
   if (locale === CATALOG_LOCALE) {
     return true
   }
+  return (await openPathIn(container, owner, locale)) !== null
+}
+
+/**
+ * A record's registry path in `locale` while the gate holds its page open
+ * there (K10), else null: what a link to it in that language may point at,
+ * never a closed (404) page nor the Turkish one.
+ */
+export async function openPathIn(
+  container: Pick<MedusaContainer, "resolve">,
+  owner: { entity_type: string; entity_id: string },
+  locale: string
+): Promise<string | null> {
   const paths = await gatedPathsOf(container, owner, await turnedOn(container))
-  return Object.hasOwn(paths, locale)
+  return Object.hasOwn(paths, locale) ? (paths[locale] ?? null) : null
 }

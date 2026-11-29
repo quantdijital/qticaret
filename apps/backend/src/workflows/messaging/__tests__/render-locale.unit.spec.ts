@@ -27,11 +27,14 @@ describe("render in the order's language", () => {
     )
   })
 
-  it("leaves the shop's Turkish words out of an English message until E3", () => {
-    const mail = render("order.placed", "email", sample, brand, { unsubscribeUrl: null, own }, "en")
-    expect("subject" in mail && mail.subject).toBe("We've received your order (#1042)")
-    const sms = render("order.placed", "sms", sample, brand, { unsubscribeUrl: null, own }, "en")
-    expect(sms.text).not.toContain("Aldık")
+  it("writes the shop's English words into an English message (E3)", () => {
+    const english = { subject: "Got it, {mağaza_adı}", sms: "Order {sipariş_no} received" }
+    const context = { unsubscribeUrl: null, own: english }
+    const mail = render("order.placed", "email", sample, brand, context, "en")
+    expect("subject" in mail && mail.subject).toBe("Got it, Example Shop")
+    expect("html" in mail && mail.html).toContain('<html lang="en">')
+    const sms = render("order.placed", "sms", sample, brand, context, "en")
+    expect(sms.text).toBe("Order 1042 received")
   })
 
   it("keeps the shop's own words in a Turkish message, and Turkish without a language", () => {

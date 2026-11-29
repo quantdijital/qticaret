@@ -96,14 +96,14 @@ export function invoiceDue(
 /**
  * Why an order's sale invoice is not queued (yet), in the order the shop
  * reads it: invoicing off, the order canceled, paid in a provider's test
- * mode, sold in another currency; or waiting for its payment, its parcel
- * leaving, or (cash on delivery) its delivery.
+ * mode; or waiting for its payment, its parcel leaving, or (cash on
+ * delivery) its delivery. A sale in another currency is no longer held:
+ * it is queued for the shop's own program (`saleInvoiceProvider`).
  */
 export const INVOICE_HOLDS = [
   "off",
   "canceled",
   "test_payment",
-  "currency",
   "awaiting_payment",
   "awaiting_shipment",
   "awaiting_delivery",
@@ -117,6 +117,24 @@ const WAITS: ReadonlySet<InvoiceHold> = new Set([
   "awaiting_delivery",
 ])
 export const isWait = (hold: InvoiceHold): boolean => WAITS.has(hold)
+
+/** Whether an order (or its exchange) was sold in Turkish lira. */
+export const soldInLira = (currency: string | null | undefined): boolean =>
+  (currency ?? "").toLowerCase() === "try"
+
+/**
+ * Which program a sale's invoice is queued for (docs/24 §3 D1-7): the
+ * shop's, for a sale in lira; for one in another currency the shop's own
+ * program, whatever it picked ("faturayı dış programda kesin"): no
+ * program here issues it automatically (`einvoice.currency_unsupported`
+ * stays in the draft), staff write it back as for any external invoice.
+ */
+export function saleInvoiceProvider<P extends Exclude<InvoicingProvider, "none">>(
+  provider: P,
+  currency: string | null | undefined
+): P | "external" {
+  return soldInLira(currency) ? provider : "external"
+}
 
 /** A program issues the shop's invoices: one picked, and not the fake one outside tests. */
 export function invoicingOn<T extends Pick<InvoicingSettings, "provider">>(
@@ -165,9 +183,6 @@ export function saleInvoiceHold(facts: InvoiceFacts): InvoiceHold | null {
   // Nothing real was sold in a provider's test mode: no tax document for it
   if (paidInTestMode(order) && !facts.testPaymentsInvoiced) {
     return "test_payment"
-  }
-  if ((order.currency_code ?? "").toLowerCase() !== "try") {
-    return "currency"
   }
   if (
     facts.moments.some((moment) =>

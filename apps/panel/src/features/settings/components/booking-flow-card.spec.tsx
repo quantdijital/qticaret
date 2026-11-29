@@ -18,6 +18,7 @@ const DETAILED: BookingFlowSettings = {
   voucher_off_note: null,
   online_cancel_enabled: true,
   cancel_off_note: null,
+  residency_declaration: false,
 }
 
 function serve(booking: boolean, saved: BookingFlowSettings = DETAILED) {
@@ -86,7 +87,23 @@ describe("BookingFlowCard (adr/0076 Ek basit yol)", () => {
           voucher_off_note: "Sizi arayacağız.",
           online_cancel_enabled: false,
           cancel_off_note: "",
+          residency_declaration: false,
         },
+      })
+    })
+  })
+
+  it("asks citizenship and residence only once the shop turns it on (docs/24 D1-6)", async () => {
+    serve(true)
+    renderWith(<BookingFlowCard />)
+    const residency = await screen.findByRole("switch", { name: /Uyruk\/ikamet beyanı iste/ })
+    expect(residency).not.toBeChecked()
+    await userEvent.click(residency)
+    await userEvent.click(screen.getByRole("button", { name: "Kaydet" }))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/admin/platform-settings/booking", {
+        method: "POST",
+        body: expect.objectContaining({ residency_declaration: true }) as unknown,
       })
     })
   })

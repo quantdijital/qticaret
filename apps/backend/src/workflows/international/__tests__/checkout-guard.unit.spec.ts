@@ -12,6 +12,7 @@ const usd = (over: Partial<CheckoutFacts> = {}): CheckoutFacts => ({
   has_addons: false,
   promotions: [],
   sales_open: true,
+  english_legal: true,
   ...over,
 })
 
@@ -97,7 +98,18 @@ describe("international checkout rules (security review of PR #540)", () => {
           { type: "percentage", lira_minimum: true },
         ],
         sales_open: false,
+        english_legal: false,
       })
     ).toBeNull()
+  })
+
+  it("stops a foreign cart while its English contracts are not in force (PR #550, M1)", () => {
+    expect(internationalCheckoutIssue(usd({ english_legal: false }))).toEqual({
+      key: "international.english_orders_paused",
+    })
+    // Closed sales say so first
+    expect(internationalCheckoutIssue(usd({ english_legal: false, sales_open: false }))).toEqual({
+      key: "international.sales_closed",
+    })
   })
 })

@@ -38,9 +38,10 @@ const graph = (input: Graph) =>
         : [{ email: "ali@example.com" }],
   })
 
-async function post(auth: object | undefined, email?: string) {
+async function post(auth: object | undefined, email?: string, query: object = {}) {
   const req = {
     auth_context: auth,
+    query,
     validatedBody: { variant_id: "variant_1", ...(email ? { email } : {}) },
     publishable_key_context: { sales_channel_ids: ["sc_1"] },
     scope: {
@@ -97,5 +98,26 @@ describe("a signed-in customer's stock alert", () => {
     expect(subscribe).toHaveBeenCalledWith(
       expect.objectContaining({ email: "misafir@example.com", customer_id: null, confirmed: false })
     )
+  })
+})
+
+/** docs/24 E3: the storefront's language rides with the alert to its e-mails. */
+describe("a stock alert's language", () => {
+  beforeEach(() => {
+    subscribe.mockResolvedValue({ id: "alert_1", status: "pending", token: "t0ken" })
+  })
+
+  it("records the storefront's language, Turkish without one", async () => {
+    await post(undefined, "misafir@example.com", { locale: "en" })
+    expect(subscribe).toHaveBeenLastCalledWith(expect.objectContaining({ locale: "en" }))
+    await post(undefined, "misafir@example.com")
+    expect(subscribe).toHaveBeenLastCalledWith(expect.objectContaining({ locale: "tr" }))
+  })
+
+  it("refuses a language the storefront does not speak, before any work", async () => {
+    await expect(post(undefined, "misafir@example.com", { locale: "de" })).rejects.toThrow(
+      "translation.locale_invalid"
+    )
+    expect(subscribe).not.toHaveBeenCalled()
   })
 })

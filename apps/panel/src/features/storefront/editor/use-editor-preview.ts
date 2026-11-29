@@ -29,6 +29,8 @@ interface Options {
   path: string | null
   /** A content page in draft shown (adr/0073 §5): its id goes with the address (`?icerik=`). */
   draftPage?: string | null
+  /** The storefront language the frame shows (adr/0089 Ek C5); Turkish by default. */
+  locale?: string | undefined
   /** The page's first sample is still looked up: `path` does not name it yet. */
   finding?: boolean
   opened: Opened
@@ -63,6 +65,7 @@ export function useEditorPreview({
   page,
   path,
   draftPage = null,
+  locale,
   finding = false,
   opened,
   ready,
@@ -107,6 +110,7 @@ export function useEditorPreview({
     round,
     page: path,
     draftPage,
+    locale,
     holding: finding,
     selected,
     onKey: (key) => {

@@ -124,4 +124,15 @@ describe("CustomerCard", () => {
     expect(screen.queryByRole("button", { name: "E-postayı düzenle" })).toBeNull()
     expect(screen.queryByRole("button", { name: "Fatura adresini düzenle" })).toBeNull()
   })
+
+  it("says the buyer's citizenship and residence declaration in a small line (docs/24 D1-6)", () => {
+    renderCard(order())
+    expect(screen.queryByText(/^Beyan:/)).toBeNull()
+    renderCard(
+      order({
+        metadata: { qt_residency: { turkish_citizen: true, resident_in_turkey: false } },
+      })
+    )
+    expect(screen.getByText("Beyan: T.C. vatandaşı, Türkiye'de yerleşik değil")).toBeInTheDocument()
+  })
 })

@@ -6,14 +6,18 @@ import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
+import { ToggleGroup, ToggleGroupItem } from "@qticaret/admin-ui/ui/toggle-group"
+import type { StorefrontExtraLocale } from "@qticaret/types/locale"
 import { customerMessagesQuery } from "@/features/settings/api/customer-messages"
-import type { CustomerMessage } from "@/features/settings/api/customer-messages"
+import type { CustomerMessage, MessageLocale } from "@/features/settings/api/customer-messages"
 import { groupMessages, isReworded } from "@/features/settings/customer-messages"
+import { useExtraLocales } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 import { CustomerMessageDialog } from "./customer-message-dialog"
 
 const C = "settings.notifications.customer"
 const NAMES = "settings.notifications.templates.names"
+const TURKISH = "tr"
 
 function MessageRow({ message, onOpen }: { message: CustomerMessage; onOpen: () => void }) {
   const { t } = useTranslation()
@@ -46,18 +50,70 @@ function MessageRow({ message, onOpen }: { message: CustomerMessage; onOpen: () 
 }
 
 /**
+ * "Türkçe | English" over the list (docs/24 E3), as the other translation
+ * tabs: only when the shop turned a storefront language on.
+ */
+function MessageLanguageSwitch({
+  locales,
+  locale,
+  onChange,
+}: {
+  locales: readonly StorefrontExtraLocale[]
+  locale: MessageLocale
+  onChange: (locale: MessageLocale) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <ToggleGroup
+      type="single"
+      size="sm"
+      variant="outline"
+      className="self-start"
+      aria-label={t("translations.tabs.label")}
+      value={locale ?? TURKISH}
+      onValueChange={(next) => {
+        if (next) {
+          onChange(next === TURKISH ? null : (next as StorefrontExtraLocale))
+        }
+      }}
+    >
+      {[TURKISH, ...locales].map((code) => (
+        <ToggleGroupItem
+          key={code}
+          value={code}
+          className="px-3 text-xs data-[state=on]:bg-accent data-[state=on]:text-accent-foreground"
+        >
+          {t(`translations.tabs.${code}`)}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  )
+}
+
+/**
  * Settings > Notifications > Müşteri mesajları (adr/0036 Ek 2026-11-10):
  * every message the shop's customers get, under its group; a row opens
- * the message's words and switch in one dialog.
+ * the message's words and switch in one dialog; in English (docs/24 E3)
+ * its words for English orders.
  */
 export function CustomerMessagesCard() {
   const { t } = useTranslation()
-  const list = useQuery(customerMessagesQuery())
+  const locales = useExtraLocales()
+  const [asked, setLocale] = useState<MessageLocale>(null)
+  // A language the shop turned off since is Turkish again
+  const locale = asked && locales.includes(asked) ? asked : null
+  const list = useQuery(customerMessagesQuery(locale))
   const [open, setOpen] = useState<string | null>(null)
   const messages = list.data?.messages ?? []
   const chosen = messages.find((message) => message.name === open) ?? null
   return (
     <SectionCard title={t(`${C}.title`)} description={t(`${C}.description`)} flush>
+      {locales.length > 0 ? (
+        <div className="flex flex-col gap-2 border-t px-5 py-3">
+          <MessageLanguageSwitch locales={locales} locale={locale} onChange={setLocale} />
+          {locale ? <p className="text-xs text-muted-foreground">{t(`${C}.englishHint`)}</p> : null}
+        </div>
+      ) : null}
       {list.isError ? (
         <div className="p-5">
           <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />
@@ -93,8 +149,9 @@ export function CustomerMessagesCard() {
       )}
       {chosen ? (
         <CustomerMessageDialog
-          key={chosen.name}
+          key={`${chosen.name}:${locale ?? "tr"}`}
           message={chosen}
+          locale={locale}
           onClose={() => {
             setOpen(null)
           }}

@@ -158,3 +158,26 @@ export async function ageCheck(cartId: string): Promise<AgeCheck> {
   )
   return age_check
 }
+
+/** docs/24 D1-6: whether the cart asks the buyer's citizenship and residence, and what was said. */
+export interface ResidencyCheck {
+  asked: boolean
+  declaration: { turkish_citizen: boolean; resident_in_turkey: boolean } | null
+  lira_required: boolean
+}
+
+const NOT_ASKED: ResidencyCheck = { asked: false, declaration: null, lira_required: false }
+
+/** A lira cart is never asked: the backend is not called for one. */
+export async function residencyCheck(
+  cartId: string,
+  currencyCode: string | null | undefined
+): Promise<ResidencyCheck> {
+  if (!currencyCode || currencyCode.toLowerCase() === "try") {
+    return NOT_ASKED
+  }
+  const { residency } = await storeGet<{ residency: ResidencyCheck }>(
+    `/store/carts/${encodeURIComponent(cartId)}/residency`
+  )
+  return residency
+}

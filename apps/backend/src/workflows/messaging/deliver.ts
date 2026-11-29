@@ -119,8 +119,8 @@ async function channelReady(container: Container, channel: MessageChannel): Prom
 }
 
 /**
- * The message in its language (docs/24 E2). The shop's own words are
- * Turkish until it can write them per language (E3): another language
+ * The message in its language (docs/24 E2). `context.own` must be the
+ * shop's words in that language (`sendTextsOf(…, locale)`, E3): none
  * reads the catalog's.
  */
 export function render<N extends MessageTemplateName>(
@@ -133,7 +133,7 @@ export function render<N extends MessageTemplateName>(
 ) {
   // The registry pairs each name with its own variables; TypeScript cannot follow N through it
   const template = MESSAGE_TEMPLATES[name] as MessageTemplate<VarsOf<N>>
-  const own = locale === DEFAULT_MESSAGE_LOCALE ? context.own : undefined
+  const own = context.own
   if (channel === "email" && template.email) {
     const email = template.email
     return withMessageLocale(locale, () => email(vars, brand, { ...context, own }))
@@ -163,7 +163,7 @@ export async function deliver<N extends MessageTemplateName>(
   const messaging = container.resolve<MessagingModuleService>(MESSAGING_MODULE)
   const outcomes: Partial<Record<MessageChannel, SendOutcome>> = {}
   // The shop's own words, or the message turned off: its choice, not a story for the history
-  const texts = await sendTextsOf(container, template.name)
+  const texts = await sendTextsOf(container, template.name, input.locale)
   if (texts.off) {
     for (const channel of template.channels) {
       if (input.recipients[channel]) {

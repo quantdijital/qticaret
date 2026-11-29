@@ -4,6 +4,7 @@ import { bridgeMessage } from "@qticaret/types/editor-bridge"
 import type { Reveal, ToStorefrontMessage } from "@qticaret/types/editor-bridge"
 import { LAYOUT_KEY, fetchLayoutPreview } from "@/features/storefront/api/layout"
 import { previewAddress } from "@/features/storefront/layout/preview-url"
+import { SOURCE_LOCALE } from "@/features/storefront/translations/extra-locales"
 import {
   BRIDGE_ON,
   acceptFromFrame,
@@ -34,6 +35,7 @@ export function useLivePreview({
   round,
   page,
   draftPage = null,
+  locale = SOURCE_LOCALE,
   holding = false,
   selected,
   onKey,
@@ -61,8 +63,14 @@ export function useLivePreview({
     setDraftShown(draftPage)
     setFrameKey((was) => was + 1)
   }
+  // Another language is another address (`/en/preview/…`): the frame loads again on it
+  const [localeShown, setLocaleShown] = useState(locale)
+  if (localeShown !== locale) {
+    setLocaleShown(locale)
+    setFrameKey((was) => was + 1)
+  }
   const sessionAddress = session.data
-    ? previewAddress(session.data, undefined, page, draftPage)
+    ? previewAddress(session.data, undefined, page, draftPage, locale)
     : null
   if (live && sessionAddress && base?.key !== frameKey) {
     setBase({ address: sessionAddress, key: frameKey })
@@ -70,7 +78,7 @@ export function useLivePreview({
   const address = live
     ? (base?.address ?? null)
     : legacy.data
-      ? previewAddress(legacy.data, undefined, page, draftPage)
+      ? previewAddress(legacy.data, undefined, page, draftPage, locale)
       : null
   const origin = frameOrigin(address)
 

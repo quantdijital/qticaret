@@ -1,5 +1,5 @@
 import { COD_PAYMENT_PROVIDER_ID, PAYTR_PAYMENT_PROVIDER_ID } from "../../payments/checkout"
-import { saleInvoiceHold, testPaymentProvider } from "../hold"
+import { INVOICE_HOLDS, saleInvoiceHold, saleInvoiceProvider, testPaymentProvider } from "../hold"
 import type { InvoiceFacts, OrderRow } from "../hold"
 import { testPaymentsInvoiced } from "../providers"
 
@@ -62,9 +62,23 @@ describe("why an order's sale invoice is held (adr/0034 §8)", () => {
     expect(testPaymentProvider(order())).toBeNull()
   })
 
-  it("holds a sale in another currency", () => {
-    expect(saleInvoiceHold(facts({ order: order({ currency_code: "eur" }) }))).toBe("currency")
+  it("no longer holds a sale in another currency: it waits like any other (docs/24 D1-7)", () => {
+    expect(saleInvoiceHold(facts({ order: order({ currency_code: "eur" }) }))).toBeNull()
     expect(saleInvoiceHold(facts({ order: order({ currency_code: "TRY" }) }))).toBeNull()
+    const unpaid = order({ currency_code: "usd" }, { captured_at: null })
+    expect(saleInvoiceHold(facts({ order: unpaid }))).toBe("awaiting_payment")
+    expect(saleInvoiceHold(facts({ order: { ...unpaid, status: "canceled" } }))).toBe("canceled")
+    expect(INVOICE_HOLDS).not.toContain("currency")
+  })
+
+  it("queues a sale in another currency for the shop's own program, never an automatic one", () => {
+    for (const provider of ["parasut", "birfatura", "fake", "external"] as const) {
+      expect(saleInvoiceProvider(provider, "usd")).toBe("external")
+      expect(saleInvoiceProvider(provider, "EUR")).toBe("external")
+      expect(saleInvoiceProvider(provider, null)).toBe("external")
+      expect(saleInvoiceProvider(provider, "try")).toBe(provider)
+      expect(saleInvoiceProvider(provider, "TRY")).toBe(provider)
+    }
   })
 
   it("says what it waits for: the payment, the parcel leaving, or cash on delivery's delivery", () => {

@@ -6,6 +6,8 @@ import { gateAsk, gated } from "@/lib/store-api/gate"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { reviewPhotoFiles } from "@/lib/reviews/photos"
 import { storeCall } from "@/lib/store-api/server"
+import { requestLocale } from "@/lib/i18n/request"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
 
 const PRODUCT_ID = z.string().regex(/^prod_[0-9A-Za-z]{10,64}$/)
 
@@ -158,9 +160,12 @@ export async function stockAlert(
   }
   const { variant_id, email } = parsed.data
   try {
+    // docs/24 E3: its e-mails in the page's language; a Turkish page's ask goes as before
+    const locale = await requestLocale()
     await storeCall("/store/stock-alerts", {
       method: "POST",
       body: { variant_id, ...(email ? { email } : {}) },
+      ...(locale === ROUTE_DEFAULT_LOCALE ? {} : { query: { locale } }),
       ...gated(form),
     })
   } catch (error) {

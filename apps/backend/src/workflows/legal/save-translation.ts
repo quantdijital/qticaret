@@ -19,7 +19,7 @@ import { refreshStorefrontStep } from "../storefront/steps/refresh-storefront"
 import { bodyHashOf } from "./documents"
 import { undoTranslation, writeTranslation } from "./translation-write"
 import type { TranslationUndo } from "./translation-write"
-import { translationRowsOf } from "./translations"
+import { clearLegalGapsCache, translationRowsOf } from "./translations"
 
 export interface SaveLegalTranslationInput {
   kind: LegalKind
@@ -78,12 +78,15 @@ const saveTranslationStep = createStep(
       },
       translationValues(input)
     )
+    // An approval (or a new working row) changes what the checkout may sell in (PR #550, M1)
+    clearLegalGapsCache()
     return new StepResponse(saved, undo)
   },
   async (undo: TranslationUndo | undefined, { container }) => {
     if (undo) {
       await undoTranslation(container.resolve<LegalModuleService>(LEGAL_MODULE), undo)
     }
+    clearLegalGapsCache()
   }
 )
 

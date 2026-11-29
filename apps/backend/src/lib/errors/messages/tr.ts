@@ -483,6 +483,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "{{currency}} kuru bir günde çok fazla değişti; doğrulanana kadar son kur kullanılıyor.",
   "international.legal_not_ready":
     "Yurt dışı satış henüz açılamaz: İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar.",
+  "international.english_legal_missing":
+    "Yurt dışı satış açılamaz: önce Ayarlar › Yasal metinler › English'te İngilizce ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.",
+  "international.english_orders_paused": "Mağaza şu an İngilizce sipariş alamıyor.",
   "international.turkey_address_in_lira":
     "Türkiye adresine satış TL ile yapılır; sepet Türkiye bölgesinde olmalı.",
   "international.turkey_not_allowed":
@@ -500,6 +503,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Ek seçenekler TL ile satılır, başka para birimindeki sepete eklenemez; ek seçenekleri kaldırın.",
   "international.promotion_minimum":
     "Bu indirimin en az sepet tutarı TL'dir, başka para birimindeki sepette kullanılamaz; kodu kaldırın.",
+  "international.residency_required":
+    "Ödemeden önce T.C. vatandaşı olup olmadığınızı ve Türkiye'de yerleşik olup olmadığınızı belirtin.",
+  "international.resident_in_lira":
+    "Türkiye'de yerleşik T.C. vatandaşları Türkiye'de verilen hizmetleri Türk lirasıyla öder. Sepetinizi Türkçe sayfadan TL ile tamamlayın.",
+  "international.residency_not_asked": "Bu sepet için uyruk ve ikamet beyanı gerekmiyor.",
   "shipping.lira_only":
     "Kargo ücretleri TL'dir; bu para birimindeki sepete kargo ücreti hesaplanamaz.",
   "gift_cards.lira_only": "Hediye kartı ve mağaza kredisi yalnız TL (try) ile oluşturulur.",
@@ -1422,6 +1430,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu yerde zaten bir menü var; ana menü ve üst bağlantılar birer tanedir.",
   "storefront_menus.too_many_footers": "Alt bilgide en çok 10 sütun olabilir.",
   "storefront_menus.unknown": "Menü bulunamadı.",
+  "tr_address.country_code_invalid": "Ülke kodu iki harfli olmalı (ör. TR, DE).",
   "tr_address.phone_invalid": "Telefon numarası geçerli değil.",
   "tr_address.postal_code_invalid": "Posta kodu geçerli değil.",
   "tr_address.postal_code_neighborhood_mismatch": "Posta kodu seçilen mahalleye ait değil.",
