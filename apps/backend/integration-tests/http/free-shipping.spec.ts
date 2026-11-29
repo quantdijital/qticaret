@@ -163,18 +163,33 @@ medusaIntegrationTestRunner({
           option_id: shop.shippingOptionId,
         })
       expect((await chooseShipping()).data.cart.shipping_total).toBe(0)
-      // 300 less 20% is 240: under the threshold, but the method chosen at 300 stays 0 TL
-      await send(`/store/carts/${id}/promotions`, { promo_codes: ["YIRMI"] })
+      // 300 less 20% is 240: under the threshold. Since 2.22.7 Medusa prices the
+      // chosen method again when the code is applied (#17070), so it no longer
+      // stays 0 TL and the checkout guard (`cart.shipping_changed`) has nothing to stop
+      const coded = await send<{ cart: { shipping_total: number } }>(
+        `/store/carts/${id}/promotions`,
+        { promo_codes: ["YIRMI"] }
+      )
+      const shippingTotal = coded.data.cart.shipping_total
+      expect(shippingTotal).toBeGreaterThan(0)
       // Medusa's own collection route is closed to shoppers (security review 2026-11-02)
       const { result: collection } = await createPaymentCollectionForCartWorkflow(
         getContainer()
       ).run({
         input: { cart_id: id },
       })
-      const refused = await completeWithSystemPayment(getContainer(), id, collection.id)
-      expect(refused).toEqual({ order_id: null, message: "cart.shipping_changed" })
-      // Chosen again, it costs what the basket now pays
-      expect((await chooseShipping()).data.cart.shipping_total).toBeGreaterThan(0)
+      const completed = await completeWithSystemPayment(getContainer(), id, collection.id)
+      expect(completed.message).toBeNull()
+      expect(completed.order_id).toEqual(expect.any(String))
+      // The order pays the shipping the basket now pays
+      const { data: orders } = await getContainer()
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({
+          entity: "order",
+          fields: ["shipping_total"],
+          filters: { id: completed.order_id ?? "" },
+        })
+      expect(Number(orders[0]?.shipping_total)).toBe(shippingTotal)
     })
 
     it("takes free shipping away with the threshold", async () => {
