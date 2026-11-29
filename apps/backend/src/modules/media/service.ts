@@ -22,8 +22,9 @@ const managerOf = (sharedContext: Context): EntityManager => {
   return manager
 }
 
+// Since 2.22.7 Medusa's types name the video methods as its runtime does
+// (`listMediaVideos`, not `listMediaVideoes`), so none is redeclared here
 const MediaServiceBase = MedusaService({ MediaAsset, MediaVideo })
-type Generated = InstanceType<typeof MediaServiceBase>
 
 /**
  * Product images (F3.3) and videos (adr/0069). The rules (whose file it
@@ -31,15 +32,6 @@ type Generated = InstanceType<typeof MediaServiceBase>
  * video) live in the workflows that write here.
  */
 class MediaModuleService extends MediaServiceBase {
-  // Medusa's types pluralize "Video" as "Videoes"; the methods it makes at
-  // runtime are named with its `pluralize`, "Videos". Typed as generated
-  declare listMediaVideos: Generated["listMediaVideoes"]
-  declare createMediaVideos: Generated["createMediaVideoes"]
-  declare updateMediaVideos: Generated["updateMediaVideoes"]
-  declare deleteMediaVideos: Generated["deleteMediaVideoes"]
-  declare softDeleteMediaVideos: Generated["softDeleteMediaVideoes"]
-  declare restoreMediaVideos: Generated["restoreMediaVideoes"]
-
   /**
    * Removed videos whose files storage has not taken yet (adr/0069 §11):
    * the nightly sweep tries them again. Read here, beside soft deleted

@@ -569,6 +569,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "customers.guest_only":
     "Only guest customers are added from the panel; the customer opens their own account.",
   "customers.note_too_long": "A note can be at most 2000 characters.",
+  "translations.locale_unsupported":
+    "A translation is only stored in one of the storefront's languages (e.g. en).",
   "abandoned_carts.unknown": "The cart was not found or became an order.",
   "abandoned_carts.no_email": "This cart has no e-mail address.",
   "abandoned_carts.wholesale": "This cart is a wholesaler's; wholesalers get no cart reminders.",
