@@ -13,7 +13,8 @@ import type PlatformSettingsModuleService from "../../modules/platform-settings/
 import { PRODUCT_REVIEWS_MODULE } from "../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../modules/product-reviews/service"
 import type { Rating } from "../../modules/product-reviews/types"
-import { anyBadgeOn, badgeSettings, cardBadges } from "./card-badge"
+import { anyBadgeOn, badgeSettings, badgesInLanguage, cardBadges } from "./card-badge"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
 import type { CardBadge } from "./card-badge"
 import { liveSettings } from "./layout-shared"
 
@@ -157,6 +158,8 @@ export async function cardFacts(
     region_id?: string | undefined
     /** A date search's dates and party (adr/0077 §4); read only while the shop sells dated products. */
     window?: CardWindow | undefined
+    /** adr/0089: a product's own badge line in this language, none without one */
+    locale?: string | undefined
   }
 ): Promise<Record<string, CardFacts>> {
   const ids = [...new Set(input.product_ids)]
@@ -189,7 +192,7 @@ export async function cardFacts(
         "product_extension.booking_mode",
         ...(bookingOn ? BOOKABLE_FIELDS : []),
         // A badge reads its own line and age only while the shop has one on
-        ...(badgesOn ? ["created_at", "product_extension.badge"] : []),
+        ...(badgesOn ? ["created_at", "product_extension.id", "product_extension.badge"] : []),
       ],
       filters: { id: ids },
     }),
@@ -224,7 +227,11 @@ export async function cardFacts(
           shown.map((product) => product.id)
         )
       : new Map<string, StoredAddon[]>(),
-    cardBadges(container, shown, badges),
+    badgesOn
+      ? badgesInLanguage(container, shown, input.locale ?? CATALOG_LOCALE).then((cards) =>
+          cardBadges(container, cards, badges)
+        )
+      : cardBadges(container, shown, badges),
   ])
   const available = (variantId: string) => availability?.[variantId]?.availability ?? 0
   const lowAt = shared.low_stock_threshold
