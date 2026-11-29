@@ -2,6 +2,7 @@ import { CONTENT_RULES } from "./rules-content"
 import { LANDING_RULES } from "./rules-landing"
 import { LISTING_RULES } from "./rules-listing"
 import { PRODUCT_RULES } from "./rules-product"
+import { LANGUAGE_RULES } from "./rules-language"
 import { SHARED_RULES } from "./rules-shared"
 import { CATEGORY_WEIGHTS, SEVERITIES } from "./types"
 import type { AdvisorFacts, Category, PageKind, SeoIssue, Severity } from "./types"
@@ -60,7 +61,7 @@ export function findIssues(facts: AdvisorFacts): SeoIssue[] {
         : facts.kind === "landing"
           ? LANDING_RULES
           : LISTING_RULES
-  const rules = [...SHARED_RULES, ...own]
+  const rules = [...SHARED_RULES, ...own, ...LANGUAGE_RULES]
   return rules
     .map((rule) => rule(facts))
     .filter((issue): issue is SeoIssue => issue !== null)

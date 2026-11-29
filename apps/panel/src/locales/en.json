@@ -8203,6 +8203,26 @@
           "title": "Only {{share}}% of the latest batch was reviewed by a person; at least {{min}}% is recommended.",
           "why": "Human review catches mistakes and repetition in programmatic pages.",
           "how": "Read the page and mark it \"Reviewed by a person\"."
+        },
+        "LANG-01": {
+          "title": "The page has no {{locale}} version ({{missing}}).",
+          "why": "A page whose translation is not complete and approved, or that has no address in that language, is not opened there: it stays out of search engines, hreflang and the sitemap.",
+          "how": "Complete and approve the page's translation and give it an address (slug) in that language."
+        },
+        "LANG-02": {
+          "title": "The {{locale}} search result title is {{length}} characters; {{min}}–{{max}} is recommended.",
+          "why": "Each language ranks on its own: a short title does not describe the page, a long one is cut off in search results.",
+          "how": "Shorten the translated title or add a word that sets the page apart."
+        },
+        "LANG-03": {
+          "title": "The {{locale}} title is the same on {{count}} other pages.",
+          "why": "Pages with the same title in one language compete with each other; the check never mixes languages.",
+          "how": "Add a feature that sets the page apart to its translated title."
+        },
+        "LANG-04": {
+          "title": "Turkish words are left on the {{locale}} page: {{words}}.",
+          "why": "Each language page must be whole on its own; Turkish leftovers weaken it in that language and can match it to the wrong language in AI search.",
+          "how": "Translate the Turkish words left in the translation."
         }
       },
       "summaryHint": "How ready your products are for search engines; refreshed nightly and after every save.",
