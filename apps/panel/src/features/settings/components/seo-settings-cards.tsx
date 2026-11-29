@@ -17,6 +17,7 @@ import { HomeSeoCard } from "@/features/settings/components/home-seo-card"
 import { SearchConsoleCard } from "@/features/settings/components/search-console-card"
 import { ShareImageCard } from "@/features/settings/components/share-image-card"
 import { TemplateField } from "@/features/settings/components/template-field"
+import { StorefrontLanguagesCard } from "@/features/settings/components/storefront-languages-card"
 import { UrlStyleCard } from "@/features/settings/components/url-style-card"
 import { TEMPLATE_TOKENS } from "@/features/settings/seo-sample"
 import { errorText } from "@/lib/errors"
@@ -207,7 +208,7 @@ function Saved({ render }: { render: (values: SeoSettings) => ReactNode }) {
   )
 }
 
-/** Settings > SEO's addresses tab (docs/13): the shop's address and URL shape. */
+/** Settings > SEO's addresses tab (docs/13): the shop's address, URL shape and storefront languages. */
 export function SeoAddressesPart() {
   return (
     <Saved
@@ -215,6 +216,7 @@ export function SeoAddressesPart() {
         <>
           <AddressCard saved={values} />
           <UrlStyleCard saved={values.url_style} />
+          <StorefrontLanguagesCard saved={values} />
         </>
       )}
     />

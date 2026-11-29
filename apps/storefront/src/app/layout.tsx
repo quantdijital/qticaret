@@ -17,6 +17,8 @@ import { withCountWord } from "@/lib/i18n"
 import { requestT } from "@/lib/i18n/request"
 import { RouteLocaleProvider } from "@qticaret/ui/hooks/use-route-locale"
 import { LOCALE_FORMATS, localeOf } from "@qticaret/ui/lib/locale"
+import { LanguageLinks } from "@/components/languages/LanguageLinks"
+import { languageSetupOf } from "@/lib/views/languages"
 import { layoutPreviewToken } from "@/lib/views/layout"
 import { POPUP_SETUP, popupsOn } from "@/lib/views/popups"
 import { quickViewAddress } from "@/lib/views/quick-view"
@@ -63,13 +65,14 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   const t = await requestT()
   const locale = localeOf(t)
   const lang = LOCALE_FORMATS[locale].lang
-  const [shop, settings, requestHeaders, tags, previewToken, siteKey] = await Promise.all([
+  const [shop, settings, requestHeaders, tags, previewToken, siteKey, site] = await Promise.all([
     shopView(),
     currentTheme(),
     headers(),
     analyticsTags(),
     layoutPreviewToken(),
     turnstileSiteKey(),
+    siteSeo().catch(() => null),
   ])
   // The shop's theme settings over the theme's own (adr/0053 §B), those the
   // theme takes: one style element with this response's nonce, so the CSP
@@ -85,6 +88,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   // The shop's pop-ups (adr/0080): the browser asks for them only while the shop has them on,
   // never in a design preview; the frame's own answer says so, no call of its own
   const popups = !preview && (await popupsOn().catch(() => false))
+  // The languages the shop serves (docs/24 B-6): none, the frame draws as it always did
+  const languages = languageSetupOf(site, preview)
   return (
     <html lang={lang}>
       {/* Browser extensions write attributes on <body> before React loads */}
@@ -126,21 +131,23 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               theme: "light",
             }}
           >
-            <theme.Layout
-              shop={shop}
-              t={withCountWord(settings.listing_page?.count_word, t)}
-              saveCookies={saveCookieChoice}
-              subscribe={subscribeNewsletter}
-              searchSuggest={SUGGEST_PATH}
-              changeCartLine={changeCartLine}
-              // The cards' quick view dialog (adr/0049 Ek 2026-11-15): only while the shop has it on
-              {...(settings.product_card.quick_view
-                ? { quickView: { address: quickViewAddress(previewToken), addToCart } }
-                : {})}
-              {...(popups ? { popups: POPUP_SETUP } : {})}
-            >
-              {children}
-            </theme.Layout>
+            <LanguageLinks setup={languages}>
+              <theme.Layout
+                shop={shop}
+                t={withCountWord(settings.listing_page?.count_word, t)}
+                saveCookies={saveCookieChoice}
+                subscribe={subscribeNewsletter}
+                searchSuggest={SUGGEST_PATH}
+                changeCartLine={changeCartLine}
+                // The cards' quick view dialog (adr/0049 Ek 2026-11-15): only while the shop has it on
+                {...(settings.product_card.quick_view
+                  ? { quickView: { address: quickViewAddress(previewToken), addToCart } }
+                  : {})}
+                {...(popups ? { popups: POPUP_SETUP } : {})}
+              >
+                {children}
+              </theme.Layout>
+            </LanguageLinks>
           </TurnstileProvider>
         </RouteLocaleProvider>
       </body>

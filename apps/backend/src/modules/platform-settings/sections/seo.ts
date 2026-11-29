@@ -85,7 +85,8 @@ export interface SeoSettings {
    * "İngilizce vitrin"): their `/en/...` pages are served (B-2, through
    * `/store/seo/site`), robots.txt keeps their system pages out, and
    * hreflang may name them once they are indexed (`lib/seo/hreflang.ts`).
-   * None by default; the panel's switch comes with B-6.
+   * None by default; the panel turns each on (Ayarlar › SEO › Adresler, B-6).
+   * Never the default language: the list takes the prefixed ones only.
    */
   storefront_locales: string[]
   /**
@@ -93,6 +94,12 @@ export interface SeoSettings {
    * null is automatic, the first turned-on language (English).
    */
   hreflang_x_default: string | null
+  /**
+   * docs/24 §5 row 1 "Dil öneri bandı": the storefront may offer a visitor
+   * whose browser asks for another turned-on language a closable band
+   * linking there (client side only, never a redirect). On by default.
+   */
+  language_banner: boolean
 }
 
 /**
@@ -165,6 +172,7 @@ export const seoSection = defineSection<SeoSettings>(
         message: "platform_settings.invalid",
       }),
     hreflang_x_default: storefrontLocale.nullable(),
+    language_banner: z.boolean(),
   },
   {
     canonical_host: null,
@@ -185,6 +193,7 @@ export const seoSection = defineSection<SeoSettings>(
     home: { title: null, description: null },
     storefront_locales: [],
     hreflang_x_default: null,
+    language_banner: true,
   },
   (values, ctx) => {
     const templates: [string, TemplateEntity, string][] = [

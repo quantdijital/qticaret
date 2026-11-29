@@ -835,6 +835,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/return-requests/:id/refund": false,
   "POST /admin/return-requests/:id/reject": true,
   "PUT /admin/seo/:entity_type/:entity_id": false,
+  // docs/24 §3 C3: a record's slug in another language, as its SEO fields
+  "PUT /admin/seo/:entity_type/:entity_id/slugs/:locale": false,
+  "DELETE /admin/seo/:entity_type/:entity_id/slugs/:locale": false,
   "POST /admin/seo/assessments/:kind/:id/fix": false,
   "POST /admin/seo/insights/refresh": false,
   "DELETE /admin/seo/not-found/:id": false,

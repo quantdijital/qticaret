@@ -59,6 +59,19 @@ describe("the main sections' views (adr/0049 Ek 2026-11-14 §5, §7)", () => {
     expect(headerBarOf(stray, theme).searchStyle).toBe("field")
   })
 
+  it("turns the language switcher off only where the shop switched it off (docs/24 B-6)", () => {
+    const theme = { header: { layout: "centered", sticky: true } } as const
+    const off = {
+      ...MAIN,
+      header_bar: { ...MAIN.header_bar, language_switcher: false },
+      footer_bar: { ...MAIN.footer_bar, language_switcher: false },
+    }
+    expect(headerBarOf(off, theme).languageSwitch).toBe(false)
+    expect(footerBarOf(off, (key) => key).languageSwitch).toBe(false)
+    expect(headerBarOf(MAIN, theme)).not.toHaveProperty("languageSwitch")
+    expect(footerBarOf(MAIN, (key) => key)).not.toHaveProperty("languageSwitch")
+  })
+
   it("names the one-row header's plain tools only once chosen", () => {
     const theme = { header: { layout: "centered", sticky: true } } as const
     const plain = { ...MAIN, header_bar: { ...MAIN.header_bar, tools_style: "plain" as const } }

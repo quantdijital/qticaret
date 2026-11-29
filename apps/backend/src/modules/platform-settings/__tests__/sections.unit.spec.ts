@@ -61,6 +61,22 @@ describe("seo section", () => {
     })
   })
 
+  it("offers the language band by default and takes only a switch for it (docs/24 B-6)", () => {
+    expect(defaults.language_banner).toBe(true)
+    expect(full.safeParse({ ...defaults, language_banner: false }).success).toBe(true)
+    expect(full.safeParse({ ...defaults, language_banner: "yes" }).success).toBe(false)
+    expect(patch.safeParse({ language_banner: false }).success).toBe(true)
+    // The panel's save: a language on, the band off; the default language never in the list
+    expect(patch.safeParse({ storefront_locales: ["en"], hreflang_x_default: "en" }).success).toBe(
+      true
+    )
+    expect(patch.safeParse({ storefront_locales: ["en", "tr"] }).success).toBe(false)
+    expect(patch.safeParse({ storefront_locales: ["de"] }).success).toBe(false)
+    expect(parseStored("seo", { storefront_locales: ["en"] })).toMatchObject({
+      language_banner: true,
+    })
+  })
+
   it("ships docs/13 defaults that pass its own checks", () => {
     expect(full.safeParse(defaults).success).toBe(true)
   })

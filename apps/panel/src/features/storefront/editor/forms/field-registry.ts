@@ -133,6 +133,7 @@ export const HEADER_GROUPS = {
   tool_labels: "icons",
   sticky: "look",
   over_cover: "look",
+  language_switcher: "look",
 } as const satisfies Readonly<Record<string, FieldGroupName>>
 
 /**
@@ -222,6 +223,7 @@ export const FIELD_IDS = {
   ...CONTENT_IDS,
   sticky: (sectionId: string) => `${sectionId}-sticky`,
   overCover: (sectionId: string) => `${sectionId}-over-cover`,
+  languageSwitch: (sectionId: string) => `${sectionId}-language-switcher`,
   menuImages: (sectionId: string) => `${sectionId}-menu-images`,
   submenuStyle: (sectionId: string) => `${sectionId}-submenu-style`,
   searchStyle: (sectionId: string) => `${sectionId}-search-style`,
@@ -344,6 +346,14 @@ export function sectionFields(section: AnySection, group: LayoutGroup): Registry
       term: "storefront.editor.headerBar.stickyTerm",
       options: [],
       target: FIELD_IDS.sticky(id),
+    })
+    fields.push({
+      key: "language_switcher",
+      group: HEADER_GROUPS.language_switcher,
+      label: "storefront.editor.headerBar.languageSwitch",
+      term: "storefront.editor.headerBar.languageSwitchTerm",
+      options: [],
+      target: FIELD_IDS.languageSwitch(id),
     })
     // The one-row header's own: over a full photograph opening
     if (section.variant === "inline") {

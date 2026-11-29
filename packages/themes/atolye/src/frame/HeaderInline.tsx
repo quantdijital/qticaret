@@ -14,6 +14,7 @@ import { SearchDropOpener } from "./SearchDropOpener"
 import { SearchToggle } from "./SearchToggle"
 import { Wordmark } from "./Wordmark"
 import { accountOf, searchOf } from "./header-words"
+import { LanguageSwitch } from "./LanguageSwitch"
 import { routeTo } from "@qticaret/ui/routes"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
@@ -121,6 +122,11 @@ export function HeaderInline({
         </div>
         {shop.editor && <SearchDropOpener label={t("search.open")} className={tool} />}
         <nav aria-label={t("nav.account")} className="flex items-center gap-1 lg:gap-2">
+          <LanguageSwitch
+            place="header"
+            show={shop.headerBar?.languageSwitch !== false}
+            label={t("language.switcher")}
+          />
           <SearchToggle
             {...search}
             id="arama-genis"

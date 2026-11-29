@@ -1,5 +1,6 @@
 import { ValidationError } from "../../lib/errors"
-import { SLUG_SEGMENT, isStorefrontKept, isValidSlug, startsInLocaleRoot } from "../../lib/seo"
+import { SLUG_SEGMENT, isValidSlug, startsInLocaleRoot } from "../../lib/seo"
+import { isStorefrontKeptIn } from "../../lib/seo/locale-paths"
 
 export interface UrlKey {
   locale: string
@@ -49,12 +50,14 @@ export function assertUrlKey({ locale, path }: UrlKey): void {
  * answer first (adr/0017 Ek 2026-11-23). Nor anything under a language
  * root (`/en`, `/en-eu`; docs/24 §3 "0"): another language's pages live
  * there, a record's own language is its entry's `locale`, never a prefix.
+ * Each language keeps its own pages' roots: `/cart` in English, `/sepet`
+ * in Turkish (docs/24 §3 C3, `lib/seo/locale-paths.ts`).
  */
-export function assertClaimable({ path }: UrlKey): void {
+export function assertClaimable({ locale, path }: UrlKey): void {
   if (startsInLocaleRoot(path)) {
     throw new ValidationError("seo.path_locale_root", { field: "path" })
   }
-  if (isStorefrontKept(path)) {
+  if (isStorefrontKeptIn(locale, path)) {
     throw new ValidationError("seo.path_reserved", { field: "path" })
   }
 }

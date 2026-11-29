@@ -77,6 +77,18 @@ describe("the proxy with no language turned on", () => {
       expect(names, path).not.toContain("x-qt-locale")
     }
   })
+
+  // `next.config.ts` drops X-Frame-Options under `/en/preview/` and loosens it under
+  // `/en/checkout/return/` whatever the setting: off, the 404 there may be framed by nobody
+  it("lets nobody frame a prefixed preview or payment return while the language is off", async () => {
+    for (const path of ["/en/preview/x/quick-view", "/en/checkout/return"]) {
+      const response = await visit(path)
+      expect(response.status, path).toBe(404)
+      expect(response.headers.get("content-security-policy"), path).toContain(
+        "frame-ancestors 'none'"
+      )
+    }
+  })
 })
 
 describe("the proxy with English turned on", () => {

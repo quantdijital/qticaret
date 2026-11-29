@@ -58,6 +58,8 @@ interface HeaderBarCommon extends MainBase {
   tools_style?: HeaderToolsStyle
   /** The one-row header over a full photograph opening; absent: on its own ground. */
   over_cover?: boolean
+  /** The header's language switcher (docs/24 B-6); absent: shown where the shop serves more languages. */
+  language_switcher?: boolean
   /** The top strip above the header (announcements, top links, phone, header marquee); false: off. */
   top_strip?: boolean
 

@@ -31,6 +31,8 @@ import type { ImageView, LinkView, NavCategoryView } from "./views"
  */
 export interface HeaderBarView {
   id: string
+  /** The shop switched the header's language switcher off (docs/24 B-6); absent: shown with languages. */
+  languageSwitch?: false
   variant: HeaderBarVariant
   /** The header stays at the top of a long page. */
   sticky: boolean
@@ -125,6 +127,8 @@ export interface HeaderCatalogView {
 
 export interface FooterBarView {
   id: string
+  /** The shop switched the footer's language switcher off (docs/24 B-6); absent: shown with languages. */
+  languageSwitch?: false
   variant: FooterBarVariant
   /**
    * The footer's own settings (adr/0049 Ek 2026-11-15). How the shop's

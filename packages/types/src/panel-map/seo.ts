@@ -96,12 +96,22 @@ export const SEO_ENTRIES = [
     needs: "settings",
     label: "settings.seo.tabs.addresses",
     keywords: {
-      tr: ["alan adı", "domain", "www", "adres yapısı", "slug", "url"],
-      en: ["domain", "www", "url structure", "slug"],
+      tr: [
+        "alan adı",
+        "domain",
+        "www",
+        "adres yapısı",
+        "slug",
+        "url",
+        "vitrin dili",
+        "ingilizce",
+        "hreflang",
+      ],
+      en: ["domain", "www", "url structure", "slug", "storefront language", "english", "hreflang"],
     },
     help: {
-      tr: "Mağazanın ana alan adı ve ürün, kategori adreslerinin biçimi.",
-      en: "The shop's main domain and the shape of product and category addresses.",
+      tr: "Mağazanın ana alan adı, ürün ve kategori adreslerinin biçimi, vitrin dilleri.",
+      en: "The shop's main domain, the shape of product and category addresses, storefront languages.",
     },
   },
   {

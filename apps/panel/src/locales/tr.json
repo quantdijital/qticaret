@@ -646,6 +646,25 @@
       "subtitle": "Mağazanızın arama motorlarında ve yapay zekâ aramalarında nasıl göründüğü: öneriler, denetim, yönlendirmeler ve ayarlar.",
       "addresses": "Alan adı",
       "addressesHint": "Kalıcı adresler ve paylaşım bağlantıları bu alan adıyla oluşur.",
+      "languages": {
+        "title": "Vitrin dilleri",
+        "hint": "Mağazanızın hangi dillerde açılacağı. Türkçe adresler hiç değişmez; diğer diller kendi adres önekiyle açılır.",
+        "main": "Türkçe (ana dil)",
+        "mainHint": "Her zaman açık; bugünkü adresler önek almaz.",
+        "locale": {
+          "en": "İngilizce vitrin (/en)"
+        },
+        "localeHint": "Açılınca vitrin kabuğu (menüler, sepet, ödeme, hesap) bu dilde /en altında açılır. Ürün ve sayfa çevirileri tamamlanana kadar bu sayfalar arama motorlarına kapalı (noindex) kalır.",
+        "xDefault": "Varsayılan dil hedefi",
+        "xDefaultHint": "Ziyaretçinin dili hiçbir sürüme uymadığında arama motorlarının göstereceği dil. Otomatik: açık olan ilk yabancı dil.",
+        "auto": "Otomatik",
+        "name": {
+          "tr": "Türkçe",
+          "en": "İngilizce"
+        },
+        "banner": "Dil öneri bandı",
+        "bannerHint": "Tarayıcısı başka bir açık dilde olan ziyaretçiye sayfanın o dildeki sürümünü kapatılabilir bir bantla önerir. Asla yönlendirmez; kapatılınca yalnız bant gizlenir."
+      },
       "host": "Ana alan adı",
       "hostHint": "Örn. www.magazaniz.com. Boş bırakılırsa platform alt alan adı kullanılır.",
       "urlStyle": {
@@ -11954,7 +11973,10 @@
           "bar": "Menü çubuğunda",
           "row": "Logo satırında"
         },
-        "phoneNote": "Telefonda üst bilgi değişmez: menü, logo, favori ve sepet; altında arama (arama görünümü simgeyse kutu durmaz, alt menüdeki “Ara” açar)."
+        "phoneNote": "Telefonda üst bilgi değişmez: menü, logo, favori ve sepet; altında arama (arama görünümü simgeyse kutu durmaz, alt menüdeki “Ara” açar).",
+        "languageSwitch": "Dil seçici",
+        "languageSwitchTerm": "language switcher",
+        "languageSwitchHint": "Mağazada ikinci bir vitrin dili açıkken araçların yanında görünür; tek dilli mağazada hiç çizilmez."
       },
       "categoryCards": {
         "columns": {
@@ -12119,6 +12141,11 @@
           "hint": "Alt satırda: yasal metinler ve çerez tercihleri telif satırının yanında, ayrı şerit olmadan.",
           "strip": "Ayrı şerit",
           "bottom_line": "Alt satırda"
+        },
+        "language_switcher": {
+          "label": "Dil seçici",
+          "term": "language switcher",
+          "hint": "Mağazada ikinci bir vitrin dili açıkken alt satırda dilleri listeler; tek dilli mağazada hiç çizilmez."
         }
       },
       "main": {

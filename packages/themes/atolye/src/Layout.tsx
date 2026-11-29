@@ -13,6 +13,7 @@ import { Consent } from "./frame/Consent"
 import { Footer } from "./frame/Footer"
 import { FooterGroup } from "./frame/FooterGroup"
 import { Header } from "./frame/Header"
+import { LanguageBand } from "./frame/LanguageBand"
 import { topStripOf } from "./frame/TopStrip"
 import { TopSlider } from "./frame/TopSlider"
 import { topSliderWords } from "./frame/top-slider-words"
@@ -185,6 +186,10 @@ export function Layout({
           />
         )}
         {consent}
+        {/* The language band (docs/24 B-6): in the browser only, and not over an open cookie question */}
+        {shop.cookieBanner?.due !== true && (
+          <LanguageBand label={t("language.band_label")} aboveBottomBar={shop.bottomNav !== null} />
+        )}
         <ScrollCue />
         <ImageCue />
         <CardCycle />

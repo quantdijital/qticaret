@@ -26,6 +26,7 @@ exports[`every admin route decided for a support session reaches only the listed
   "DELETE /admin/products/:id/variants/:variant_id/inventory-items/:inventory_item_id",
   "DELETE /admin/products/:id/videos/:video_id",
   "DELETE /admin/search/synonyms/:id",
+  "DELETE /admin/seo/:entity_type/:entity_id/slugs/:locale",
   "DELETE /admin/seo/not-found/:id",
   "DELETE /admin/seo/redirects/:id",
   "DELETE /admin/storefront-designs/:id",
@@ -135,6 +136,7 @@ exports[`every admin route decided for a support session reaches only the listed
   "GET /admin/sample-catalog",
   "GET /admin/search/synonyms",
   "GET /admin/seo/:entity_type/:entity_id",
+  "GET /admin/seo/:entity_type/:entity_id/slugs",
   "GET /admin/seo/assessments",
   "GET /admin/seo/assessments/:kind/:id",
   "GET /admin/seo/assessments/summary",
@@ -286,6 +288,7 @@ exports[`every admin route decided for a support session reaches only the listed
   "POST /admin/storefront-presets/:pack/:code/apply",
   "POST /admin/uploads",
   "PUT /admin/seo/:entity_type/:entity_id",
+  "PUT /admin/seo/:entity_type/:entity_id/slugs/:locale",
   "PUT /admin/storefront-layout/editor-session/:id",
 ]
 `;

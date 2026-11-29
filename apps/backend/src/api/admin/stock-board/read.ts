@@ -47,8 +47,8 @@ export async function readStockBoard(scope: MedusaContainer, params: AdminGetSto
     query.graph({
       entity: "inventory_item",
       fields: ["id", "location_levels.stocked_quantity", "location_levels.reserved_quantity"],
-      // Medusa's search over the item's searchable fields (SKU, title); its filter type leaves `q` out
-      filters: (params.q ? { q: params.q } : {}) as Record<string, never>,
+      // Medusa's search over the item's searchable fields (SKU, title)
+      filters: params.q ? { q: params.q } : {},
       pagination: { skip: 0, take: MAX_ITEMS_READ, order: { created_at: "DESC" } },
     })
   )

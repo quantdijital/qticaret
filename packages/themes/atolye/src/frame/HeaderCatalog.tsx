@@ -18,6 +18,7 @@ import { SearchToggle } from "./SearchToggle"
 import { Wordmark } from "./Wordmark"
 import { LABELLED, accountOf, allInOf, searchOf } from "./header-words"
 import { menuWords } from "./menu-words"
+import { LanguageSwitch } from "./LanguageSwitch"
 import { routeTo } from "@qticaret/ui/routes"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
@@ -175,6 +176,7 @@ export function HeaderCatalog({
             cart={cart}
             total={total}
             alone={!parts.phone}
+            languages={shop.headerBar?.languageSwitch !== false}
             t={t}
           />
         ) : (
@@ -232,6 +234,11 @@ export function HeaderCatalog({
                   shop.categories.length === 0 && barLinks.length > 0 && "ml-0"
                 )}
               >
+                <LanguageSwitch
+                  place="header"
+                  show={shop.headerBar?.languageSwitch !== false}
+                  label={t("language.switcher")}
+                />
                 <a href={routeTo("account", localeOf(t))} aria-label={account} className={ON_BAR}>
                   <UserRound className="size-6" aria-hidden="true" strokeWidth={1.75} />
                 </a>
