@@ -174,7 +174,8 @@ medusaIntegrationTestRunner({
       const offCart = await leftCart(unconsented)
       await cartReminders(getContainer())
       const whileOff = await outcomeOf(offCart)
-      await settings().saveSection("marketing", { abandoned_cart_enabled: true }, null)
+      // Every cart is as it will be before reminders are on again: the scheduled run
+      // (every quarter hour, in this process too) may come at any moment from then on
       const freshCart = await leftCart(fresh, 0)
       const orderedCart = await leftCart(ordered, 3)
       await placeOrder(getContainer(), {
@@ -186,7 +187,10 @@ medusaIntegrationTestRunner({
         email: ordered,
       })
       fake.messages.length = 0
+      await settings().saveSection("marketing", { abandoned_cart_enabled: true }, null)
 
+      // A scheduled run that claimed a cart and is still sending is waited for here
+      // (jobs/cart-reminders.ts holds a lock): CI run 46272905379 read its "pending"
       await cartReminders(getContainer())
 
       expect(whileOff).toEqual([])

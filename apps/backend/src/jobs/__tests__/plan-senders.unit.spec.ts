@@ -109,3 +109,19 @@ describe("background senders and the shop's status", () => {
     expect(generateFeeds).toHaveBeenCalledTimes(2)
   })
 })
+
+/** CI run 46272905379: a run must not read a cart the scheduled run claimed and is still sending. */
+describe("cart reminders, one run at a time", () => {
+  it("waits for a run already going, and skips quietly when it outlasts the wait", async () => {
+    const container = shopIn("active")
+    const execute = jest.fn((_key: string, run: () => Promise<unknown>) => run())
+    ;(container.resolve(Modules.LOCKING) as { execute: unknown }).execute = execute
+    await cartReminders(container)
+    expect(execute).toHaveBeenCalledWith("cart-reminders", expect.any(Function), { timeout: 60 })
+    expect(findCarts).toHaveBeenCalledTimes(1)
+
+    execute.mockRejectedValueOnce(new Error("Timed-out acquiring lock."))
+    await expect(cartReminders(container)).resolves.toBeUndefined()
+    expect(findCarts).toHaveBeenCalledTimes(1)
+  })
+})
