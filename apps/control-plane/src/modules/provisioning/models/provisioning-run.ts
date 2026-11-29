@@ -6,7 +6,9 @@ import { ProvisioningStep } from "./provisioning-step"
  * (and retries it: a new run that skips what exists), `stop` and `start`
  * its process, `invite` sends the owner's invitation again (Ek C10). The
  * others come with their tasks (`apply_pack` C12; `upgrade` and `backup`
- * audit 3.1/3.2: the shop moved to its target release, its backup taken).
+ * audit 3.1/3.2: the shop moved to its target release, its backup taken;
+ * F16.11: `close` takes the final backup and stops it, `remove` deletes a
+ * setup that never went live, `purge` a closed shop's data for good).
  */
 export const PROVISIONING_KINDS = [
   "create",
@@ -18,6 +20,8 @@ export const PROVISIONING_KINDS = [
   "invite",
   "close",
   "backup",
+  "remove",
+  "purge",
 ] as const
 export type ProvisioningKind = (typeof PROVISIONING_KINDS)[number]
 

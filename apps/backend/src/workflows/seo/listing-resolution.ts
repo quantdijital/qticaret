@@ -9,6 +9,7 @@ import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 import type UrlRegistryModuleService from "../../modules/url-registry/service"
 import { CATALOG_LOCALE } from "../catalog/entity-paths"
 import { listingAnswer } from "./listing"
+import { isOpenRecord } from "./locale-gate"
 import { seoPayloadFor } from "./payload"
 import { ownerState } from "./redirects/owners"
 import type { Resolution } from "./redirects/resolve"
@@ -45,6 +46,10 @@ export async function pageWithQuery(
   request: RequestPath,
   locale: string = CATALOG_LOCALE
 ): Promise<Resolution> {
+  // docs/24 K10: a record the index gate keeps closed in the language has no page there
+  if (!(await isOpenRecord(container, page, locale))) {
+    return { type: "not_found", path: page.path }
+  }
   const listing = await listingAnswer(container, page, request, locale)
   if (listing.kind === "redirect") {
     return { type: "redirect", path: page.path, status: 301, location: listing.location }

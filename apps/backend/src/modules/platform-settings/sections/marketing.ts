@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
 import { FEED_TARGETS } from "../../../lib/feeds/targets"
+import { foreignSalesLive } from "../../../lib/markets"
 import type { FeedTarget } from "../../../lib/feeds/targets"
 import { defineSection, isCleanText } from "./define"
 
@@ -28,6 +29,12 @@ export interface MarketingSettings {
    * every bulk SMS; without it no SMS campaign starts (adr/0050 §4).
    */
   sms_opt_out_text: string | null
+  /**
+   * The English market's Merchant Center data source (docs/24 §3 C9): off
+   * by default, and refused while the shop does not sell abroad (D1), since
+   * its prices must be that market's (`lib/google/merchant-gate.ts`).
+   */
+  merchant_en_enabled: boolean
 }
 
 const categoryIds = z.array(z.string().regex(/^[\w-]{1,64}$/)).max(500)
@@ -54,6 +61,7 @@ export const marketingSection = defineSection<MarketingSettings>(
     campaign_sms_start_hour: z.number().int().min(0).max(23),
     campaign_sms_end_hour: z.number().int().min(1).max(24),
     sms_opt_out_text: optOutText,
+    merchant_en_enabled: z.boolean(),
   },
   {
     abandoned_cart_enabled: false,
@@ -64,8 +72,16 @@ export const marketingSection = defineSection<MarketingSettings>(
     campaign_sms_start_hour: 9,
     campaign_sms_end_hour: 20,
     sms_opt_out_text: null,
+    merchant_en_enabled: false,
   },
   (values, ctx) => {
+    if (values.merchant_en_enabled && !foreignSalesLive()) {
+      ctx.addIssue({
+        code: "custom",
+        message: "platform_settings.merchant_en_needs_foreign_sales",
+        path: ["merchant_en_enabled"],
+      })
+    }
     if (values.campaign_sms_end_hour <= values.campaign_sms_start_hour) {
       ctx.addIssue({
         code: "custom",

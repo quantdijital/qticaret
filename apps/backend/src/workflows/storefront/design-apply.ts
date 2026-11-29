@@ -18,6 +18,8 @@ import { layouts } from "./layout-row"
 import { placePageTextsStep } from "./page-texts-placed"
 import { legacyTextAt } from "../../lib/storefront/layout-pages-stored"
 import { legacySettings } from "./layout-shared"
+import { carriedTextsOf, replaceTextDraftsStep } from "./layout-texts-carry"
+import type { CarriedTexts } from "./layout-texts-carry"
 
 export interface ApplyDesignInput {
   id: string
@@ -31,6 +33,8 @@ interface LoadedDesign extends DesignRef {
   document: LayoutDocument
   /** Where its pages from before their text was a section keep it (adr/0073 Ek 2026-11-19 (2) K6). */
   text_at: Record<string, number>
+  /** The other languages' texts it kept (adr/0089 Ek C5). */
+  texts: CarriedTexts
 }
 
 /** The saved look, read through today's schema: gone is unknown, one that no longer reads says so. */
@@ -39,7 +43,7 @@ const loadDesignStep = createStep(
   async (input: ApplyDesignInput, { container }) => {
     const [row] = await layouts(container).listStorefrontDesigns(
       { id: input.id },
-      { select: ["id", "kind", "name", "document"], take: 1 }
+      { select: ["id", "kind", "name", "document", "texts"], take: 1 }
     )
     if (!row) {
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "storefront_design.unknown")
@@ -54,6 +58,7 @@ const loadDesignStep = createStep(
       name: row.name ?? null,
       document,
       text_at: legacyTextAt(row.document),
+      texts: carriedTextsOf(row.texts),
     }
     return new StepResponse(loaded)
   }
@@ -138,6 +143,13 @@ export const applyDesignWorkflow = createWorkflow(
     const saved = saveDraftSteps(
       transform({ draft }, ({ draft }) => draft.document),
       transform({ draft }, ({ draft }) => draft.carried)
+    )
+    // Its other languages' texts become theirs, as its sections become the draft's
+    replaceTextDraftsStep(
+      transform({ design, input }, ({ design, input }) => ({
+        texts: design.texts,
+        actor: input.actor,
+      }))
     )
     markAppliedStep(transform({ design }, ({ design }) => design.id))
     releaseLockStep({ key: LAYOUT_LOCK.key })

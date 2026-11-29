@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 
 export const BOOKING_MODES = ["departure", "range"] as const
 
@@ -28,6 +29,11 @@ export const SALE_MODES = ["online", "request", "both"] as const
 export const Bookable = model
   .define("bookable", {
     id: model.id({ prefix: "bkbl" }).primaryKey(),
+    // Languages (adr/0089 Ek C4 part 2): the source row is the default language's; a
+    // language row holds the program's texts only, never slots, holds or bookings
+    ...languageColumns(),
+    source: model.belongsTo(() => Bookable, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => Bookable, { mappedBy: "source" }),
     product_id: model.text(),
     mode: model.enum([...BOOKING_MODES]).default("departure"),
     cutoff_hours: model.number().default(0),
@@ -45,7 +51,11 @@ export const Bookable = model
     // adr/0078: the ordered steps the page shows (`lib/booking/program`); null: none
     program: model.json().nullable(),
   })
-  .indexes([{ on: ["product_id"], unique: true }])
+  .cascades({ delete: ["translations"] })
+  .indexes([
+    { on: ["product_id"], unique: true, where: "source_id IS NULL" },
+    { on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" },
+  ])
   .checks([
     { name: "bookable_reminder_days_check", expression: "reminder_days BETWEEN 0 AND 30" },
     { name: "bookable_hold_minutes_check", expression: "hold_minutes BETWEEN 10 AND 60" },

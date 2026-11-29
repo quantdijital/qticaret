@@ -48,6 +48,10 @@ export const RUN_STATUSES: Partial<Record<RunKind, readonly TenantStatus[]>> = {
   backup: ["provisioning", "active", "restricted", "suspended", "closing"],
   // Audit 3.1: a shop that sells or keeps running; never one being set up or closed
   upgrade: ["active", "restricted", "suspended"],
+  // F16.11: the route moved the shop to `closing` first; a removal and a deletion check more
+  close: ["closing"],
+  remove: ["provisioning"],
+  purge: ["closed"],
 }
 
 export async function startRun(

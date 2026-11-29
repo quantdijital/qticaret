@@ -6,12 +6,33 @@ import {
   createStep,
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
-import { isLegalKind } from "../../lib/legal"
+import { isLegalKind, legalLocaleOf } from "../../lib/legal"
 import { errorSummary, logger } from "../../lib/logging"
 import { LEGAL_MODULE } from "../../modules/legal"
 import type LegalModuleService from "../../modules/legal/service"
 import type { AcceptedDocument } from "../../modules/legal/service"
 import { orderContract, renderContract } from "./contracts"
+import { acceptedDocumentsOf } from "./translations"
+import type { LegalRow } from "./translations"
+
+/**
+ * The rows an order may keep a copy of: each the text accepted, its
+ * `body_hash` the consent's and approved (a Turkish row is). `refused`
+ * counts the others, whose copy is not written.
+ */
+export function copyableDocuments(
+  accepted: readonly Pick<AcceptedDocument, "document_id" | "body_hash">[],
+  found: readonly LegalRow[]
+): { documents: LegalRow[]; refused: number } {
+  const hashes = new Map(accepted.map((each) => [each.document_id, each.body_hash]))
+  const documents = found.filter(
+    (row) =>
+      hashes.has(row.id) &&
+      row.body_hash === hashes.get(row.id) &&
+      row.translation_status === "approved"
+  )
+  return { documents, refused: found.length - documents.length }
+}
 
 interface Undo {
   consent_id: string | null
@@ -40,23 +61,36 @@ const keepOrderContractsStep = createStep(
     const accepted = (consent.documents as unknown as AcceptedDocument[]).filter((each) =>
       isLegalKind(each.kind)
     )
-    const documents = await service.listLegalDocuments({
-      id: accepted.map((each) => each.document_id),
-    })
+    // A text accepted in another language is its language row (docs/24 E1)
+    const found = await acceptedDocumentsOf(
+      container,
+      accepted.map((each) => each.document_id)
+    )
+    const { documents, refused } = copyableDocuments(accepted, found)
+    if (refused > 0) {
+      // Never a text other than the one accepted: no copy rather than a wrong one
+      logger.error({ event: "legal.accepted_text_changed", orderId: input.order_id, refused })
+    }
     for (const document of documents) {
       const kept = await service.keepOrderCopy({
         order_id: input.order_id,
         kind: document.kind,
         version: document.version,
         document_id: document.id,
+        locale: document.locale,
         title: document.title,
-        html: await renderContract(container, document.body, order.facts),
+        html: await renderContract(
+          container,
+          document.body,
+          order.facts,
+          legalLocaleOf(document.locale)
+        ),
       })
       if (kept.created) {
         undo.copies.push(kept.id)
       }
     }
-    if (documents.length < accepted.length) {
+    if (found.length < accepted.length) {
       // A version accepted is never deleted: published texts stay as history
       logger.error({ event: "legal.accepted_version_missing", orderId: input.order_id })
     }

@@ -164,5 +164,58 @@ medusaIntegrationTestRunner({
       }
       expect(unknown.status).toBe(400)
     })
+
+    it("brings the English texts back with a restored publication and an applied saved look", async () => {
+      const container = getContainer()
+      const owner = await createAdminUser(http, container)
+      const asOwner = { headers: owner.headers }
+      const document = { header: [bar], home: [stats], footer: [], product: [], category: [] }
+      expect(
+        (await settle(http.post("/admin/storefront-layout", { document }, asOwner))).status
+      ).toBe(200)
+      const write = (texts: Record<string, Record<string, unknown>>) =>
+        settle(
+          http.post<AdminTexts>("/admin/storefront-layout/texts?locale=en", { texts }, asOwner)
+        )
+      const draftNow = async () =>
+        (await settle(http.get<AdminTexts>("/admin/storefront-layout/texts?locale=en", asOwner)))
+          .data.texts.draft
+      const first = { duyuru0001: { "lines.0": "Free shipping" } }
+      const later = { duyuru0001: { "lines.0": "Free delivery today" } }
+
+      await write(first)
+      expect(
+        (await settle(http.post("/admin/storefront-layout/publish", {}, asOwner))).status
+      ).toBe(200)
+      const layout = await settle(
+        http.get<{ layout: { revisions: { revision: number }[] } }>(
+          "/admin/storefront-layout",
+          asOwner
+        )
+      )
+      const revision = layout.data.layout.revisions[0]?.revision ?? 0
+      const look = await settle(
+        http.post<{ design: { id: string } }>(
+          "/admin/storefront-designs",
+          { name: "İlk hâli" },
+          asOwner
+        )
+      )
+      expect(look.status).toBe(200)
+
+      await write(later)
+      const restored = await settle(
+        http.post(`/admin/storefront-layout/revisions/${String(revision)}/restore`, {}, asOwner)
+      )
+      expect(restored.status).toBe(200)
+      expect(await draftNow()).toEqual(first)
+
+      await write(later)
+      const applied = await settle(
+        http.post(`/admin/storefront-designs/${look.data.design.id}/apply`, {}, asOwner)
+      )
+      expect(applied.status).toBe(200)
+      expect(await draftNow()).toEqual(first)
+    })
   },
 })

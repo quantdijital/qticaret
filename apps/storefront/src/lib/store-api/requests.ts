@@ -21,7 +21,8 @@ import { currentWholesale } from "../account/wholesale"
 import type { SiteIcon } from "../seo/icons"
 import type { LogoSource } from "../views/footer-logo"
 import { isStoreApiError } from "./errors"
-import { keepResolution, keptResolution } from "./resolutions"
+import { requestLocale } from "../i18n/request"
+import { keepResolution, keptResolution, resolutionKeyOf } from "./resolutions"
 import { requestMarket } from "./market"
 import { storeGet, storePublicGet } from "./server"
 import { wholesaleDisplays } from "./wholesale-prices"
@@ -42,12 +43,15 @@ export interface SiteAnswer extends SiteSeo {
 
 /** A path's answer; the proxy's, when it resolved the same path seconds ago (`resolutions.ts`). */
 export const resolvePath = cache(async (path: string): Promise<Resolution> => {
-  const kept = keptResolution(path)
+  // Under a prefix the language's registry answers (`storeGet` adds `?locale=`)
+  const locale = await requestLocale()
+  const key = resolutionKeyOf(path, locale === ROUTE_DEFAULT_LOCALE ? null : locale)
+  const kept = keptResolution(key)
   if (kept) {
     return kept
   }
   const answer = await storeGet<Resolution>("/store/seo/resolve", { path })
-  keepResolution(path, answer)
+  keepResolution(key, answer)
   return answer
 })
 
@@ -102,9 +106,16 @@ export const layoutSession = cache(
   }
 )
 
-/** The shop's menus (adr/0049): links named and placed as their records are now. */
-export const storefrontMenus = cache(async () => {
-  const { menus } = await storePublicGet<{ menus: StoreMenu[] }>("/store/storefront-menus")
+/**
+ * The shop's menus (adr/0049): links named and placed as their records are now.
+ * In another language (adr/0089 Ek C5) only links with their words and their
+ * record's path there; the default language's request is today's.
+ */
+export const storefrontMenus = cache(async (locale: RouteLocale = ROUTE_DEFAULT_LOCALE) => {
+  const { menus } = await storePublicGet<{ menus: StoreMenu[] }>(
+    "/store/storefront-menus",
+    locale === ROUTE_DEFAULT_LOCALE ? undefined : { locale }
+  )
   return menus
 })
 
@@ -129,7 +140,13 @@ export async function pathsOf(
     })
     Object.assign(found, paths)
   }
-  return found
+  // A language's registry paths are kept without its prefix: its pages live under it
+  const locale = await requestLocale()
+  return locale === ROUTE_DEFAULT_LOCALE
+    ? found
+    : Object.fromEntries(
+        Object.entries(found).map(([id, path]) => [id, `/${locale}${path === "/" ? "" : path}`])
+      )
 }
 
 /** The lira region (`./market`); a page's own market is `requestMarket()`. */

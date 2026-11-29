@@ -4,40 +4,28 @@ import type { LegalIdentity } from "@qticaret/types"
 import type { Translate } from "@qticaret/ui"
 import { storePublicFind } from "@/lib/store-api/server"
 import type { RouteLocale } from "@qticaret/ui/routes"
-import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
 import { requestLocale } from "@/lib/i18n/request"
+import { LEGAL_PAGES, legalPath } from "./legal-pages"
+import type { LegalKind, LegalSlug } from "./legal-pages"
 
 /**
  * The shop's legal texts as pages of their own (F13.1, D10): one address
  * per kind under `/yasal`, the text as the backend renders it with the
  * shop's details filled in. A kind the shop has not published is a 404.
+ * Another language's page (`/en/policies/...`, docs/24 E1) shows the
+ * approved text in that language, never the Turkish one in its place.
  */
-export const LEGAL_PAGES = {
-  "mesafeli-satis-sozlesmesi": "distance_sales",
-  "on-bilgilendirme-formu": "pre_information",
-  "kvkk-aydinlatma-metni": "privacy_notice",
-  "cerez-politikasi": "cookie_policy",
-  "iade-politikasi": "return_policy",
-  "kargo-politikasi": "shipping_policy",
-  "uyelik-sozlesmesi": "membership",
-} as const
-
-export type LegalSlug = keyof typeof LEGAL_PAGES
-
-export const isLegalSlug = (value: string): value is LegalSlug => value in LEGAL_PAGES
-
-export type LegalKind = (typeof LEGAL_PAGES)[LegalSlug]
-
-export const isLegalKind = (value: string): value is LegalKind =>
-  (Object.values(LEGAL_PAGES) as string[]).includes(value)
-
-export const legalPath = (
-  kind: (typeof LEGAL_PAGES)[LegalSlug],
-  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
-): string => {
-  const slug = Object.entries(LEGAL_PAGES).find(([, each]) => each === kind)?.[0] ?? ""
-  return routeTo("legalPage", locale, { slug })
-}
+export {
+  LEGAL_PAGES,
+  legalAlternates,
+  isLegalKind,
+  isLegalSlug,
+  legalPageOf,
+  legalPath,
+  legalSlugOf,
+} from "./legal-pages"
+export type { LegalKind, LegalSlug } from "./legal-pages"
 
 export interface LegalDocument {
   kind: string
@@ -45,33 +33,58 @@ export interface LegalDocument {
   title: string
   html: string
   published_at: string | null
+  /** Another language's text (docs/24 E1): its language and the Turkish text it translates. */
+  locale?: string
+  source?: { locale: string; title: string }
 }
 
-/** A kind the shop has not published answers 404: kept a minute as null like a text (`storePublicFind`). */
-export const legalDocument = cache(async (kind: string): Promise<LegalDocument | null> => {
-  const answer = await storePublicFind<{ document: LegalDocument }>(
-    `/store/legal/${encodeURIComponent(kind)}`
-  )
-  return answer?.document ?? null
-})
+/**
+ * A kind's published text in a language (Turkish unless named): the
+ * approved translation for another; null when there is none. A 404 is
+ * kept a minute as null like a text (`storePublicFind`).
+ */
+export const legalDocument = cache(
+  async (
+    kind: string,
+    locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+  ): Promise<LegalDocument | null> => {
+    const answer = await storePublicFind<{ document: LegalDocument }>(
+      `/store/legal/${encodeURIComponent(kind)}`,
+      locale === ROUTE_DEFAULT_LOCALE ? undefined : { locale }
+    )
+    return answer?.document ?? null
+  }
+)
 
-/** The published legal texts as footer links, in the order a shopper looks for them. */
+const FOOTER_ORDER: LegalSlug[] = [
+  "mesafeli-satis-sozlesmesi",
+  "on-bilgilendirme-formu",
+  "iade-politikasi",
+  "kargo-politikasi",
+  "kvkk-aydinlatma-metni",
+  "cerez-politikasi",
+  "uyelik-sozlesmesi",
+]
+
+/**
+ * The published legal texts as footer links, in the order a shopper looks
+ * for them. In another language each kind's own text there; one not yet
+ * translated links its Turkish page, the binding text (docs/24 E1).
+ */
 export async function publishedLegalLinks(): Promise<{ label: string; path: string }[]> {
   const locale = await requestLocale()
-  const order: LegalSlug[] = [
-    "mesafeli-satis-sozlesmesi",
-    "on-bilgilendirme-formu",
-    "iade-politikasi",
-    "kargo-politikasi",
-    "kvkk-aydinlatma-metni",
-    "cerez-politikasi",
-    "uyelik-sozlesmesi",
-  ]
-  const found = await Promise.all(order.map((slug) => legalDocument(LEGAL_PAGES[slug])))
-  return order.flatMap((slug, index) => {
-    const document = found[index]
-    return document ? [{ label: document.title, path: routeTo("legalPage", locale, { slug }) }] : []
-  })
+  const kinds: LegalKind[] = FOOTER_ORDER.map((slug) => LEGAL_PAGES[slug])
+  const found = await Promise.all(
+    kinds.map(async (kind) => {
+      const own = locale === ROUTE_DEFAULT_LOCALE ? null : await legalDocument(kind, locale)
+      if (own) {
+        return { label: own.title, path: legalPath(kind, locale) }
+      }
+      const turkish = await legalDocument(kind)
+      return turkish ? { label: turkish.title, path: legalPath(kind, ROUTE_DEFAULT_LOCALE) } : null
+    })
+  )
+  return found.filter((link): link is { label: string; path: string } => link !== null)
 }
 
 /** The licence line its trade asks the shop to show (adr/0076 §12), as it names it; null: none. */

@@ -33,6 +33,7 @@ import {
 import type { PaymentMethods } from "@/lib/checkout/options"
 import { stepPaths, stepsOf } from "./checkout-steps"
 import { summaryOf, withBookingSummary } from "./checkout-summary"
+import { contractViewOf } from "./contract-view"
 import { cartBooking } from "@/lib/booking/store"
 import { asksTravelers } from "@/lib/booking/travelers"
 import type { StoreCartTravelers } from "@/lib/booking/travelers"
@@ -135,7 +136,12 @@ async function paymentStep(cart: CheckoutCart, t: Translate) {
   ])
   const views = methods ? methodViews(methods, installments, t) : [creditView(t)]
   const kinds = [...new Set(views.map((view) => view.kind))]
-  const texts = await Promise.all(kinds.map((kind) => contracts(cart.id, kind)))
+  // In the request's language where the shop approved its text (docs/24 E1)
+  const texts = await Promise.all(
+    kinds.map(async (kind) =>
+      (await contracts(cart.id, kind, localeOf(t))).map((contract) => contractViewOf(contract, t))
+    )
+  )
   const byKind: Partial<Record<PaymentKind, ContractView[]>> = Object.fromEntries(
     kinds.map((kind, index) => [kind, texts[index] ?? []])
   )

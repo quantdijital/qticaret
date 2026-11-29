@@ -12,6 +12,11 @@ const address = vi.hoisted<{ search: Record<string, unknown> }>(() => ({ search:
 // What the signed-in role may (adr/0040): the owner unless a test says otherwise
 const staff = vi.hoisted(() => ({ settings: true }))
 
+// Turkish only: no language tab (docs/24 C6, its own spec in features/translations)
+vi.mock("@/features/translations/locales", () => ({
+  useExtraLocales: () => [],
+  usePageLanguage: () => ({ locales: [], locale: null, setLocale: () => undefined }),
+}))
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("@/features/auth/api/staff", () => ({
   useCapabilities: () => (capability: string) => capability !== "settings" || staff.settings,

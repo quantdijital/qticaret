@@ -23,6 +23,23 @@ export const TRANSLATION_MODELS = {
     required: [],
   },
   /**
+   * A menu's title (adr/0089 Ek C5, menus): a footer column's heading, so
+   * needed there; the header's and top row's titles do not show.
+   */
+  storefront_menu: {
+    fields: ["title"],
+    required: ["title"],
+  },
+  /**
+   * A menu link's label and, for an address link, its address. The label is
+   * needed on every link but a storefront page left to its own name: a
+   * record's name is the default language's (`lib/storefront/menu-texts.ts`).
+   */
+  storefront_menu_item: {
+    fields: ["label", "url"],
+    required: ["label", "url"],
+  },
+  /**
    * A blog post or content page (adr/0019): its title, text, own summary
    * and cover's alt text. `body_summary` and `word_count` are the
    * language's own, worked out from its text as it is saved. A content
@@ -57,12 +74,13 @@ export const TRANSLATION_MODELS = {
     required: ["name", "description_doc"],
   },
   /**
-   * A product's own texts (adr/0055): long and short description and card
-   * badge. The add-ons' labels sit in `addons` with their prices, and wait
-   * for a text map of their own (C4 part 2).
+   * A product's own texts (adr/0055): long and short description, card
+   * badge, and its add-ons' texts (`addon_texts`: labels, helps and choice
+   * labels by id; the add-ons and their prices stay the source's, C4 part
+   * 2). The add-on page measures its own completeness (`addonsInLanguage`).
    */
   product_extension: {
-    fields: ["description_doc", "summary_doc", "badge"],
+    fields: ["description_doc", "summary_doc", "badge", "addon_texts"],
     required: ["description_doc", "summary_doc"],
   },
   /** A collection's description and cover alt text (adr/0075). */
@@ -79,6 +97,26 @@ export const TRANSLATION_MODELS = {
   category_image: {
     fields: ["alt"],
     required: [],
+  },
+  /**
+   * A storefront pop-up (adr/0080): its texts, picture alt and button,
+   * whose link may lead to the language's own page. Where and when it
+   * opens, its picture, campaign and counters stay the source's.
+   */
+  popup: {
+    fields: ["title", "body", "image_alt", "button_label", "button_href"],
+    required: ["title", "body", "button_label", "button_href"],
+  },
+  /**
+   * A dated product's booking settings (adr/0076, adr/0078): its program's
+   * texts (`ProgramTexts`: each step's label, title, text and picture alt,
+   * in the source's order). Traveler fields and cancellation tiers hold no
+   * text (a level, days and shares the storefront words itself); slots,
+   * holds and bookings are never a language's.
+   */
+  bookable: {
+    fields: ["program"],
+    required: ["program"],
   },
 } as const satisfies Record<string, TranslationModelSpec>
 

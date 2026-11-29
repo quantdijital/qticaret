@@ -16,6 +16,10 @@ import { productCards, variantIdsOf } from "./product"
 import { productsInOrder } from "./section-data"
 import { cardOptions } from "./theme-settings"
 import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+
+/** Whether the page is in the shop's own language, the one its shoppers write in. */
+const inShopLanguage = (t: Translate): boolean => localeOf(t) === ROUTE_DEFAULT_LOCALE
 
 const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
@@ -45,7 +49,8 @@ export async function reviewsView(productId: string, t: Translate): Promise<Revi
   return {
     average: answer.rating?.average ?? null,
     count: answer.rating?.count ?? answer.count,
-    items: answer.reviews.map((review) => {
+    // Shoppers write in Turkish: another language shows the stars, not their words (K22)
+    items: (inShopLanguage(t) ? answer.reviews : []).map((review) => {
       const author = review.author_name ?? t("product.anonymous")
       return {
         rating: review.rating,
@@ -63,7 +68,9 @@ export async function reviewsView(productId: string, t: Translate): Promise<Revi
 }
 
 export async function questionsView(productId: string, t: Translate): Promise<QuestionsView> {
-  const answer = await orEmpty(() => productQuestions(productId), { questions: [], count: 0 })
+  const none = { questions: [], count: 0 }
+  // Asked and answered in Turkish: none in another language (K22)
+  const answer = inShopLanguage(t) ? await orEmpty(() => productQuestions(productId), none) : none
   return {
     count: answer.count,
     items: answer.questions.map((question) => ({

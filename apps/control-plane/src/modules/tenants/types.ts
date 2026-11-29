@@ -31,6 +31,10 @@ export interface TenantRecord {
   api_base_url: string | null
   /** Its storefront's home page, probed for health (Ek C13); null: none known. */
   storefront_url: string | null
+  /** F16.11: closed when, its data kept until when, deleted for good when (null: not). */
+  closed_at: Date | null
+  retain_until: Date | null
+  purged_at: Date | null
   created_at: Date
 }
 

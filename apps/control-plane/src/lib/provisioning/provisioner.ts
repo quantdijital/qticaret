@@ -23,7 +23,9 @@ export interface ProvisionTarget {
  * (the profile holds the company's details: never on a command line);
  * `invite-owner`'s result carries the owner's link, which the caller uses
  * and forgets. `apply-preset` writes a ready-made look into the shop's
- * design (adr/0063 §7, task 2.7), never its demo content. `load-samples`
+ * design (adr/0063 §7, task 2.7), never its demo content. `order-count`
+ * (F16.11) counts every order the shop took, before its closing or its
+ * setup's removal. `load-samples`
  * loads its pack's sample catalogue, every record marked as a sample.
  */
 export type TenantCommand =
@@ -35,6 +37,7 @@ export type TenantCommand =
   | { name: "apply-preset"; pack: string; preset: string }
   | { name: "apply-profile"; document: string }
   | { name: "load-samples"; pack: string }
+  | { name: "order-count" }
 
 export const TENANT_COMMANDS = [
   "migrate",
@@ -45,6 +48,7 @@ export const TENANT_COMMANDS = [
   "apply-preset",
   "apply-profile",
   "load-samples",
+  "order-count",
 ] as const satisfies readonly TenantCommand["name"][]
 
 /**
@@ -101,7 +105,10 @@ export interface TenantProvisioner {
   readonly kind: "local" | "docker" | "fake"
   /** The shop's database and its least-privileged role; `created` when this call made the database. */
   ensureDatabase(t: ProvisionTarget): Promise<{ created: boolean }>
-  /** Compensation only: the shop's database and role, made by this run. */
+  /**
+   * The shop's database and role: a setup's compensation, and F16.11's
+   * removal and permanent deletion. Never another shop's.
+   */
   dropDatabase(t: ProvisionTarget): Promise<void>
   /** The shop's runtime secrets into its own store (local: a 0600 env file). */
   writeRuntimeSecrets(t: ProvisionTarget, secrets: RuntimeSecrets): Promise<void>
@@ -118,6 +125,11 @@ export interface TenantProvisioner {
    * the offline key: restore is the runbook's, never the provisioner's.
    */
   backup(t: ProvisionTarget): Promise<BackupSummary>
+  /**
+   * F16.11: the shop's backups deleted for good (a removed setup, a closed
+   * shop past its retention window). Not while a backup runs.
+   */
+  removeBackups(t: ProvisionTarget): Promise<void>
   /**
    * The release this provisioner would start the shop on (audit 3.1);
    * null when it cannot tell. Local: the compiled backend's `release.json`.

@@ -3,12 +3,13 @@ export {
   addressLine,
   legalDate,
   legalDateTime,
+  legalLocaleOf,
   legalDiscount,
   legalMoney,
   oneLine,
   siteAddress,
 } from "./format"
-export type { AddressFacts } from "./format"
+export type { AddressFacts, LegalLocale } from "./format"
 export { shopTokenValues } from "./shop-values"
 export type { ShopLegalFacts } from "./shop-values"
 export { IDENTITY_FIELDS, identityGaps } from "./identity"
@@ -17,7 +18,13 @@ export type { LegalValues } from "./fill"
 export { CONTRACT_PAYMENTS, linesTable, orderLegalValues } from "./order-values"
 export type { ContractPayment, OrderContractFacts, OrderLegalValues } from "./order-values"
 export { workingDaysText } from "./shipping-days"
-export { ARBITRATION_LIMIT, hasStarterNote, starterOf, withoutStarterNote } from "./starters"
+export {
+  ARBITRATION_LIMIT,
+  hasStarterNote,
+  starterOf,
+  translationStarterOf,
+  withoutStarterNote,
+} from "./starters"
 export { personalLinesBlocks, withPersonalLines } from "./withdrawal"
 export {
   BLOCK_TOKENS,

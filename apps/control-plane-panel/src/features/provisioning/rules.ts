@@ -44,10 +44,13 @@ export const wasSetUp = (state: ProvisioningState): boolean =>
  * process that died since is not seen here (C13 brings the health check).
  */
 export function lastKnownRunning(state: ProvisioningState): boolean | null {
+  // F16.11: a closing, a removal and a deletion leave it stopped too
   const last = state.runs.find(
-    (run) => run.status === "succeeded" && ["create", "start", "stop", "upgrade"].includes(run.kind)
+    (run) =>
+      run.status === "succeeded" &&
+      ["create", "start", "stop", "upgrade", "close", "remove", "purge"].includes(run.kind)
   )
-  return last ? last.kind !== "stop" : null
+  return last ? ["create", "start", "upgrade"].includes(last.kind) : null
 }
 
 export function actionRules(

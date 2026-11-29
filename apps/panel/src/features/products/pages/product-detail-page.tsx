@@ -32,6 +32,10 @@ import { usePageLayout } from "@/features/products/layout/use-page-layout"
 import { useSideBySide } from "@/features/products/layout/use-side-by-side"
 import { ViewMenu } from "@/features/products/layout/view-menu"
 import { useViewPrefs, viewOff } from "@/features/products/layout/view-prefs"
+import { productCatalogQuery } from "@/features/products/api/product-edit"
+import { LanguageScope } from "@/features/translations/components/language-bar"
+import { TranslationSection } from "@/features/translations/components/translation-section"
+import { usePageLanguage } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 
 const route = getRouteApi("/_auth/products/$id")
@@ -110,6 +114,9 @@ function ProductPage({
   // The layout is the shop's: whoever may change its settings arranges it
   const canArrange = useCan("settings")
   const sample = isSampleProduct(product)
+  // docs/24 C6: the English form over the Turkish, which is read only there
+  const language = usePageLanguage()
+  const catalog = useQuery({ ...productCatalogQuery(product.id), enabled: !!language.locale })
   const slot = (key: PartKey) => {
     const why = page.shownWhy(key)
     return why === "off" ? undefined : why
@@ -183,35 +190,49 @@ function ProductPage({
               }
             />
             {sample ? <SampleProductNote /> : null}
-            {wide ? null : nav}
-            <EditorLayout
-              main={
-                <>
-                  {wide ? nav : null}
-                  {page.layout.main.map((key) => {
-                    const why = slot(key)
-                    return why === undefined ? null : (
-                      <PartSlot key={key} part={key} why={why}>
-                        <MainPartView
-                          part={key}
-                          product={product}
-                          data={{ state: data, slot, draws, marks }}
-                        />
-                      </PartSlot>
-                    )
-                  })}
-                  <HiddenLine parts={page.away} onShow={page.showAll} />
-                </>
-              }
-              side={page.layout.side.map((key) => {
-                const why = slot(key)
-                return why === undefined ? null : (
-                  <PartSlot key={key} part={key} why={why}>
-                    <SidePartView part={key} product={product} onTarget={page.goTo} />
-                  </PartSlot>
-                )
-              })}
+            <TranslationSection
+              type="product"
+              id={product.id}
+              reference={{
+                title: product.title,
+                subtitle: product.subtitle,
+                description_doc: catalog.data?.description_doc ?? product.description,
+                summary_doc: catalog.data?.summary_doc ?? null,
+                badge: catalog.data?.badge ?? null,
+              }}
+              language={language}
             />
+            <LanguageScope locked={language.locale !== null}>
+              {wide ? null : nav}
+              <EditorLayout
+                main={
+                  <>
+                    {wide ? nav : null}
+                    {page.layout.main.map((key) => {
+                      const why = slot(key)
+                      return why === undefined ? null : (
+                        <PartSlot key={key} part={key} why={why}>
+                          <MainPartView
+                            part={key}
+                            product={product}
+                            data={{ state: data, slot, draws, marks }}
+                          />
+                        </PartSlot>
+                      )
+                    })}
+                    <HiddenLine parts={page.away} onShow={page.showAll} />
+                  </>
+                }
+                side={page.layout.side.map((key) => {
+                  const why = slot(key)
+                  return why === undefined ? null : (
+                    <PartSlot key={key} part={key} why={why}>
+                      <SidePartView part={key} product={product} onTarget={page.goTo} />
+                    </PartSlot>
+                  )
+                })}
+              />
+            </LanguageScope>
             <LayoutSheet saved={page.saved} draft={page.draft} onDraft={page.setDraft} />
           </div>
         </SectionDefaults>

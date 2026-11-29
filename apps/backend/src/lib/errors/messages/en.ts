@@ -592,6 +592,10 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "customers.note_too_long": "A note can be at most 2000 characters.",
   "translations.locale_unsupported":
     "A translation is only stored in one of the storefront's languages (e.g. en).",
+  "translations.entity_type_invalid": "Translation status is not kept for this kind of record.",
+  "translations.ids_invalid": "Name between 1 and 100 records.",
+  "translations.value_invalid":
+    "A translation holds text only, without control characters: a name or title up to 255 characters, a description up to 20,000.",
   "abandoned_carts.unknown": "The cart was not found or became an order.",
   "abandoned_carts.no_email": "This cart has no e-mail address.",
   "abandoned_carts.wholesale": "This cart is a wholesaler's; wholesalers get no cart reminders.",
@@ -1032,6 +1036,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The contract has been updated; please read the new text and accept it again.",
   "legal.nothing_to_accept": "The shop has no published contract to accept.",
   "legal.copy_unknown": "No such contract is kept with this order.",
+  "legal.translation_unpublished":
+    "Publish the Turkish text first; the text in this language translates the Turkish version in force.",
+  "legal.translation_no_starter": "There is no starter for this text in this language.",
   "catalog.restriction_disabled":
     "Turn on “Restricted products” in Settings > Features before marking a product or category adults only.",
   "catalog.category_unknown": "The category was not found.",
@@ -1146,6 +1153,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "platform_settings.hours_invalid":
     "The opening hours are not valid: each range must close after it opens and not overlap another on the same day.",
   "platform_settings.phone_invalid": "Enter a valid Turkish phone number.",
+  "platform_settings.merchant_en_needs_foreign_sales":
+    "The English Merchant Center source cannot be turned on before selling abroad: its prices must be in that market's currency.",
   "platform_settings.robots_invalid":
     "robots.txt may only hold User-agent, Allow, Disallow, Sitemap, Crawl-delay lines and comments.",
   "platform_settings.section_invalid": "The settings section's values are not valid.",
@@ -1403,10 +1412,25 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "tr_address.dataset_changed":
     "TürkiyeAPI's data changed during the download; the address data is unchanged. Try again.",
   "tr_address.file_required": "Name the file to import.",
+  "translation.addon_unknown": "The product has no such add-on or choice; reload and try again.",
   "translation.ai_cannot_approve":
     "The AI cannot approve a translation; a person must read and approve it.",
+  "translation.ai_entity_unsupported": "This kind of record cannot be translated with AI.",
+  "translation.ai_nothing":
+    'Nothing to translate: the Turkish fields are empty or their translations are already approved. Choose "overwrite" to draft over an approved translation.',
+  "translation.ai_source_personal_data":
+    "The Turkish text holds what looks like personal data (an e-mail, a phone number, an IBAN); translate this record by hand.",
+  "translation.ai_source_too_long":
+    "This record's text is too long to translate at once; choose its fields one by one or translate it by hand.",
+  "translation.approve_failed": "This record's translation could not be approved; try again.",
+  "translation.approve_nothing":
+    "This record has no translation waiting for review in this language.",
+  "translation.approve_stale":
+    "This translation was changed after the AI suggestion was made; translate it again or edit it by hand.",
+  "translation.approve_repeated": "Name each record once.",
   "translation.field_not_translatable":
     "This field does not change by language; edit it in Turkish.",
+  "translation.item_unknown": "The Turkish record has no such item; reload and try again.",
   "translation.locale_invalid": "This language is not one of the storefront's languages.",
   "translation.locale_is_source":
     "Turkish is the source text and has no translation; edit the Turkish fields without a language.",

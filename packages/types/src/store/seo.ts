@@ -127,6 +127,12 @@ export interface SiteSeo {
    */
   storefront_locales?: string[]
   /**
+   * docs/24 §5 row 7, C8: the language `x-default` names on the storefront's
+   * own pages (`/`, shop, indexes); null or absent: automatic (the first
+   * language besides the default that the page is open in).
+   */
+  hreflang_x_default?: string | null
+  /**
    * docs/24 §5 row 1 "Dil öneri bandı": the storefront may offer a visitor
    * the page in their browser's language (a closable band, never a
    * redirect). Absent (an older backend): on, as the setting's default.

@@ -203,6 +203,8 @@ describe("the closed command list (adr/0061 §3.4)", () => {
         "provisioning.sector_pack_unknown"
       )
     }
+    // F16.11: a count only, no argument
+    expect(argvOf({ name: "order-count" })).toEqual(["exec", "./src/scripts/order-count.js"])
     expect(codeOf(() => argvOf({ name: "bootstrap", store_name: "a\u202eb" }))).toBe(
       "provisioning.store_name_invalid"
     )
@@ -218,6 +220,7 @@ describe("the closed command list (adr/0061 §3.4)", () => {
         "invite-owner",
         "load-samples",
         "migrate",
+        "order-count",
         "plan-import",
       ].sort()
     )

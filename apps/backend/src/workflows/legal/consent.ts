@@ -12,6 +12,10 @@ import type { LegalKind } from "../../lib/legal"
 import { LEGAL_MODULE } from "../../modules/legal"
 import type LegalModuleService from "../../modules/legal/service"
 import type { AcceptedDocument } from "../../modules/legal/service"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
+import { acceptedEntries, consentStands } from "./consent-match"
+import type { LanguageRow } from "./consent-match"
+import { documentsAnyLanguage } from "./translations"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -49,10 +53,37 @@ export async function consentProblem(container: Container, cartId: string) {
     return "legal.consent_missing"
   }
   const accepted = acceptedOf(consent.documents)
-  const current = required.every((document) =>
-    accepted.some((each) => each.document_id === document.id)
+  const languageIds = accepted.flatMap((each) => (each.source_id ? [each.document_id] : []))
+  const rows = new Map(
+    (await documentsAnyLanguage(container, languageIds)).map((row) => [row.id, row])
   )
-  return current ? null : "legal.version_changed"
+  return consentStands(required, accepted, rows) ? null : "legal.version_changed"
+}
+
+/**
+ * The approved language rows of the required versions in `locales`, by the
+ * Turkish version's id (a draft of a new text may stand beside one).
+ */
+async function languageRowsOf(
+  container: Container,
+  required: { id: string }[],
+  locales: string[]
+): Promise<Map<string, LanguageRow | null>> {
+  const rows = new Map<string, LanguageRow | null>()
+  if (locales.length === 0 || required.length === 0) {
+    return rows
+  }
+  const found = await legal(container).listLegalDocuments({
+    source_id: required.map((document) => document.id),
+    locale: locales,
+    translation_status: "approved",
+  })
+  for (const row of found) {
+    if (row.source_id) {
+      rows.set(row.source_id, row)
+    }
+  }
+  return rows
 }
 
 /** Stops a payment or a checkout whose contracts were not accepted as they stand now. */
@@ -66,7 +97,16 @@ export async function assertConsented(container: Container, cartId: string): Pro
 export interface RecordConsentInput {
   cart_id: string
   sales_channel_ids: string[]
-  documents: { kind: LegalKind; version: number }[]
+  /**
+   * `locale`: the language the text was shown in (docs/24 E1); none, Turkish.
+   * `body_hash`: the text's hash as served (`consent-match.ts`).
+   */
+  documents: {
+    kind: LegalKind
+    version: number
+    locale?: string | undefined
+    body_hash?: string | undefined
+  }[]
   /** Sealed by the route: the plain address never reaches the workflow engine. */
   ip_encrypted: string | null
 }
@@ -103,12 +143,16 @@ const recordConsentStep = createStep(
     if (required.length === 0) {
       throw new ValidationError("legal.nothing_to_accept")
     }
-    const sent = new Map(input.documents.map((each) => [each.kind, each.version]))
-    const matches =
-      sent.size === input.documents.length &&
-      sent.size === required.length &&
-      required.every((document) => sent.get(document.kind) === document.version)
-    if (!matches) {
+    // Shown in another language (docs/24 E1): its approved row of the version in force
+    const locales = [
+      ...new Set(input.documents.flatMap((each) => (each.locale ? [each.locale] : []))),
+    ].filter((locale) => locale !== CATALOG_LOCALE)
+    const entries = acceptedEntries(
+      required.map((document) => ({ ...document, body_hash: document.body_hash ?? null })),
+      input.documents,
+      await languageRowsOf(container, required, locales)
+    )
+    if (!entries) {
       throw new ConflictError("legal.version_changed")
     }
     const service = legal(container)
@@ -116,20 +160,11 @@ const recordConsentStep = createStep(
       { cart_id: input.cart_id },
       { take: 1, select: ["id", "documents", "ip_encrypted", "given_at"] }
     )
-    const consent = await service.recordConsent(
-      input.cart_id,
-      required.map((document) => ({
-        kind: document.kind,
-        version: document.version,
-        document_id: document.id,
-        body_hash: document.body_hash ?? null,
-      })),
-      input.ip_encrypted
-    )
+    const consent = await service.recordConsent(input.cart_id, entries, input.ip_encrypted)
     return new StepResponse(
       {
         given_at: new Date(consent.given_at).toISOString(),
-        documents: required.map(({ kind, version }) => ({ kind, version })),
+        documents: entries.map(({ kind, version, locale }) => ({ kind, version, locale })),
       },
       { id: consent.id, before: (before as Previous | undefined) ?? null }
     )

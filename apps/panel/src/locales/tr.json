@@ -778,7 +778,8 @@
         "siteSearch": "Site araması",
         "addresses": "Adresler",
         "pages": "Başlıklar ve görsel",
-        "search": "Arama motorları"
+        "search": "Arama motorları",
+        "translations": "Çeviriler"
       },
       "summary": {
         "critical_one": "{{products}} üründe kritik eksik",
@@ -3143,6 +3144,69 @@
         "minAge": "En düşük yaş",
         "minAgeHint": "Yasal sınır çoğu ürün için 18; daha yüksek bir yaş isteyebilirsiniz (en çok 25).",
         "invalid": "18 ile 25 arasında bir tam sayı girin."
+      },
+      "translation": {
+        "tabs": {
+          "label": "Metnin dili",
+          "tr": "Türkçe",
+          "en": "English"
+        },
+        "titles": {
+          "distance_sales": "Distance Sales Agreement",
+          "pre_information": "Preliminary Information Form",
+          "return_policy": "Return and Exchange Policy",
+          "shipping_policy": "Shipping and Delivery Policy",
+          "cookie_policy": "Cookie Policy",
+          "privacy_notice": "Privacy Notice",
+          "membership": "Membership Agreement"
+        },
+        "state": {
+          "title": "İngilizce metin (English)",
+          "text": "Yürürlükteki Türkçe metnin (v{{version}}) çevirisi. Geçerli olan Türkçe metindir; İngilizce sayfada ve ödemede Türkçe metnin bağlantısı da gösterilir.",
+          "approvedAt": "{{date}} tarihinde onaylandı; /en vitrininde ve ödemede bu metin gösterilir.",
+          "notShown": "Onaylanana kadar müşterilere gösterilmez; /en vitrininde Türkçe metin açılır."
+        },
+        "status": {
+          "none": "İngilizce metin yok",
+          "draft": "Taslak",
+          "pending_review": "İnceleme bekliyor",
+          "approved": "Onaylı"
+        },
+        "start": {
+          "title": "İngilizce metni başlatın",
+          "text": "Platformun İngilizce başlangıç metniyle, önceki sürümün çevirisiyle ya da boş başlayabilirsiniz. Başlattığınız metin taslak olarak kaydedilir.",
+          "starter": "İngilizce başlangıç metnini yükle (TASLAK)",
+          "previous": "Önceki sürümün çevirisini kopyala (v{{version}})",
+          "blank": "Boş başla",
+          "readOnly": "İngilizce metin henüz yazılmadı. Yasal metinleri düzenleme yetkisi olan biri başlatabilir."
+        },
+        "noSource": {
+          "title": "Önce Türkçe metni yayımlayın",
+          "text": "İngilizce metin, yürürlükteki Türkçe sürümün çevirisidir. Türkçe metni yayımladığınızda burada çevirisini yazabilirsiniz."
+        },
+        "notice": {
+          "title": "TASLAK: avukat kontrolü gerekir",
+          "text": "Platformun İngilizce başlangıç metinleri Türkçe metnin taslak çevirisidir, hukuki görüş değildir. Onaylamadan önce avukatınıza okutun. Metnin başındaki not kutusu onayladığınızda kaldırılır; müşterileriniz görmez."
+        },
+        "actions": {
+          "approve": "Onayla"
+        },
+        "approve": {
+          "title": "İngilizce metin onaylansın mı?",
+          "text": "Onaylanan metin Türkçe v{{version}} metninin çevirisi olarak /en vitrininde gösterilir ve İngilizce ödemede müşteriler bunu kabul eder. Avukatınızın kontrol ettiğinden emin olun.",
+          "done": "İngilizce metin onaylandı."
+        },
+        "editor": {
+          "title": "Metin (English)",
+          "draftHint": "Taslak: onaylayana kadar müşterilere gösterilmez.",
+          "approvedHint": "Onaylı metin. Değiştirip kaydettiğinizde yeniden onaylamanız gerekir; taslak olarak kaydederseniz /en vitrininde Türkçe metin açılır.",
+          "titleLabel": "Başlık",
+          "titlePlaceholder": "Örn. Distance Sales Agreement",
+          "body": "Metnin gövdesi (English)",
+          "saved": "Taslak kaydedildi.",
+          "saveDraft": "Taslak kaydet",
+          "saveApprove": "Kaydet ve onayla"
+        }
       }
     },
     "einvoice": {
@@ -8261,6 +8325,26 @@
           "title": "Son partinin yalnızca %{{share}}'i insan tarafından incelendi; en az %{{min}} önerilir.",
           "why": "İnsan incelemesi programatik sayfalardaki hataları ve tekrarları yakalar.",
           "how": "Sayfayı okuyun ve \"İnsan inceledi\" olarak işaretleyin."
+        },
+        "LANG-01": {
+          "title": "Sayfanın {{locale}} sürümü yok ({{missing}}).",
+          "why": "Çevirisi tamamlanıp onaylanmayan ya da o dilde adresi olmayan sayfa o dilde açılmaz: arama motoruna, hreflang'e ve site haritasına girmez.",
+          "how": "Sayfanın çevirisini tamamlayıp onaylayın ve o dilde adresini (slug) verin."
+        },
+        "LANG-02": {
+          "title": "{{locale}} arama sonucu başlığı {{length}} karakter; {{min}}–{{max}} arası önerilir.",
+          "why": "Her dil kendi başına sıralanır: kısa başlık sayfayı anlatmaz, uzun başlık arama sonucunda kesilir.",
+          "how": "Çeviride başlığı kısaltın ya da sayfayı ayıran bir sözcük ekleyin."
+        },
+        "LANG-03": {
+          "title": "{{locale}} başlık {{count}} sayfada daha aynı.",
+          "why": "Aynı dildeki aynı başlıklı sayfalar birbiriyle yarışır; denetim dilleri karıştırmaz.",
+          "how": "Çeviride başlığa sayfayı ayıran bir özellik ekleyin."
+        },
+        "LANG-04": {
+          "title": "{{locale}} sayfada Türkçe sözcük kalmış: {{words}}.",
+          "why": "Her dil sayfası kendi başına tam olmalı; Türkçe kalıntı sayfayı o dilde zayıflatır ve yapay zekâ aramasında yanlış dile eşlenebilir.",
+          "how": "Çevirideki Türkçe sözcükleri o dile çevirin."
         }
       },
       "summaryHint": "Ürünlerinizin arama motorlarına hazırlığı; her gece ve her kayıttan sonra yenilenir.",
@@ -13552,6 +13636,33 @@
       "designName": "Örn. Kış vitrini",
       "search_placeholder": "Örn. Ürün ya da marka ara",
       "strip_note": "Örn. 750 TL üzeri kargo bedava"
+    },
+    "translations": {
+      "switch": "Düzenlenen dil",
+      "name": {
+        "tr": "Türkçe",
+        "en": "İngilizce"
+      },
+      "source": "Türkçesi:",
+      "fieldLabel": "{{source}} için çeviri",
+      "required": "Zorunlu: bu metin olmadan bölüm bu dilde görünmez.",
+      "missing_one": "{{count}} eksik",
+      "missing_other": "{{count}} eksik",
+      "complete": "Tamam",
+      "paneTitle": "{{language}} metinler",
+      "paneHint": "Bölüm ekleme, sıralama, görsel ve bağlantı hedefi Türkçe düzenlenir; burada yalnız metinler. Zorunlu metni eksik bölüm {{language}} vitrinde görünmez. Kaydedilen metinler tasarım yayımlanınca vitrine çıkar.",
+      "settingsPart": "Ortak ayarlar",
+      "noTexts": "Bu sayfada çevrilecek metin yok.",
+      "saved": "{{language}} metinler kaydedildi.",
+      "menuTitle": "{{title}} ({{language}})",
+      "menuHint": "Bağlantıların neyi açtığı ve sırası Türkçe düzenlenir; burada yalnız adlar. Adı girilmeyen bağlantı {{language}} vitrinde görünmez; Türkçesi yerine konmaz. Kaydedilen adlar hemen vitrine çıkar.",
+      "menuHeading": "Sütun başlığı",
+      "noLinks": "Bu menüde bağlantı yok.",
+      "linkLabel": "{{source}} için {{language}} ad",
+      "linkUrl": "{{source}} için {{language}} adres",
+      "ownName": "Boş bırakılırsa vitrin bu sayfaya kendi adını verir.",
+      "noPath": "Bu kaydın {{language}} adresi yok; {{language}} vitrinde görünmez. Adresi kaydın SEO bölümünden ekleyin.",
+      "menuSaved": "{{language}} menü adları kaydedildi."
     }
   },
   "bulkMessages": {
@@ -15146,6 +15257,7 @@
       "product_attributes": "Özellik doldurma",
       "product_faq": "SSS taslağı",
       "post_draft": "Blog yazısı taslağı",
+      "translation": "Yapay zekâyla çeviri",
       "campaign_email": "E-posta bülteni metni",
       "campaign_sms": "SMS kampanya metni",
       "image_scene": "Sahneye yerleştirme"
@@ -15653,6 +15765,82 @@
         "ended_by_owner": "Siz sonlandırdınız: {{time}}",
         "disabled": "Erişim kapatılınca bitti: {{time}}"
       }
+    }
+  },
+  "translations": {
+    "languageNames": {
+      "en": "İngilizce"
+    },
+    "tabs": {
+      "label": "Düzenleme dili",
+      "tr": "Türkçe",
+      "en": "English"
+    },
+    "badge": {
+      "complete": "{{language}}: tamam",
+      "partial": "{{language}}: {{translated}}/{{required}} alan",
+      "missing": "Eksik: {{fields}}"
+    },
+    "scope": {
+      "label": "Türkçe kayıt (salt okunur)",
+      "hint": "Fiyat, stok, görseller ve bağlantılar her dilde aynıdır; değiştirmek için Türkçe sekmesine geçin."
+    },
+    "form": {
+      "title": "{{language}} metinler",
+      "hint": "Yalnız dile göre değişen alanlar; her alanın altında Türkçesi durur. Boş kalan isteğe bağlı alan {{language}} sayfada gösterilmez, Türkçesi konmaz.",
+      "turkish": "Türkçe:",
+      "turkishEmpty": "(boş)",
+      "approved": "Onaylı (yayına hazır)",
+      "approvedHint": "Açık (varsayılan): kaydedince yayına hazır sayılır. Kapalı: taslak kalır, vitrinde görünmez.",
+      "suggestSlug": "Başlıktan öner",
+      "slugUrl": "Adres: {{url}}",
+      "slugNone": "Bu dilde adres yok; adresi olmayan sayfa bu dilde yayımlanmaz.",
+      "seo": "Arama görünümü (SEO, isteğe bağlı)",
+      "saved": "Çeviri kaydedildi.",
+      "example": "Örn. Spring collection",
+      "slugExample": "Örn. spring-collection"
+    },
+    "fields": {
+      "title": "Başlık",
+      "subtitle": "Alt başlık",
+      "name": "Ad",
+      "description": "Açıklama",
+      "description_doc": "Açıklama",
+      "summary_doc": "Kısa açıklama",
+      "badge": "Kart rozeti",
+      "body": "Metin",
+      "excerpt": "Özet",
+      "image_alt": "Kapak görseli alt metni (alt)",
+      "slug": "Adres (slug)",
+      "seo_title": "SEO başlığı (title)",
+      "seo_description": "SEO açıklaması (meta description)",
+      "focus_keyword": "Odak anahtar kelime",
+      "og_image_alt": "Paylaşım görseli alt metni (og:image:alt)"
+    },
+    "missing": {
+      "title": "Eksik çeviriler",
+      "hint": "Vitrin dilinde henüz yayımlanamayan kayıtlar: zorunlu alanı ya da adresi eksik, ya da taslakta. Tamamlanan kayıt o dilin vitrinine, site haritasına ve hreflang'e girer.",
+      "language": "Dil",
+      "allTypes": "Tümü",
+      "types": {
+        "product": "Ürünler",
+        "category": "Kategoriler",
+        "collection": "Koleksiyonlar",
+        "brand": "Markalar",
+        "post": "Blog yazıları",
+        "page": "Sayfalar",
+        "landing": "Filtre sayfaları"
+      },
+      "typeCount": "{{incomplete}} eksik · {{complete}}/{{total}} tamam",
+      "record": "Kayıt",
+      "type": "Tür",
+      "progress": "Alanlar",
+      "missingFields": "Eksik",
+      "draft": "taslak",
+      "empty": "Eksik çeviri yok.",
+      "noLanguage": "Vitrinde Türkçeden başka dil açık değil. Dil açmak için: Ayarlar › SEO › Adresler › Vitrin dilleri.",
+      "open": "Çevir",
+      "truncated": "Kayıt çok: sayılar her türün en yeni 20.000 kaydını kapsar."
     }
   }
 }

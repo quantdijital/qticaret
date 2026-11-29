@@ -14,6 +14,8 @@ export const LegalOrderCopy = model
     kind: model.enum([...LEGAL_KINDS]),
     version: model.number(),
     document_id: model.text(),
+    /** The language of the text the buyer accepted (docs/24 E1); the copy is in it. */
+    locale: model.text().default("tr"),
     title: model.text(),
     html_encrypted: model.text(),
     html_hash: model.text(),

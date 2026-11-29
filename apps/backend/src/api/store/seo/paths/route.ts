@@ -13,6 +13,7 @@ import { storefrontLocale } from "../../../http/store-locale"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { StoreGetSeoPathsType } from "../validators"
 import { varyOnPublishableKey } from "../../../../lib/http/vary"
+import { openIn } from "../../../../workflows/seo/locale-gate"
 
 /**
  * The asked collections whose page is public: none while the shop has
@@ -47,7 +48,10 @@ export async function GET(
   const { type, id } = req.validatedQuery as StoreGetSeoPathsType
   // A record's path in the language asked for: none there is no path (docs/24 §7 K10)
   const locale = storefrontLocale(req)
-  const ids = type === CATALOG_ENTITY_TYPES.collection ? await shownCollections(req.scope, id) : id
+  const shown =
+    type === CATALOG_ENTITY_TYPES.collection ? await shownCollections(req.scope, id) : id
+  // docs/24 C8, K10: in another language only a record the index gate opens there has a path
+  const ids = await openIn(req.scope, type, shown, locale)
   const entries =
     ids.length === 0
       ? []

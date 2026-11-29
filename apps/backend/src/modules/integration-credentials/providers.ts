@@ -197,6 +197,11 @@ export const CREDENTIAL_PROVIDERS = {
           .string()
           .regex(/^accounts\/\d{1,20}\/dataSources\/\d{1,20}$/)
           .optional(),
+        // docs/24 C9: the English market's own data source, made once it opens
+        data_source_en: z
+          .string()
+          .regex(/^accounts\/\d{1,20}\/dataSources\/\d{1,20}$/)
+          .optional(),
         // F10.11: what the shop allowed, and its Search Console property
         scopes: z.string().max(2000).optional(),
         gsc_site: z

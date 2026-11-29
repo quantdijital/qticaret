@@ -10,9 +10,13 @@ import type { CancellationTiersType } from "./settings"
 /** Attribute keys read as a departure's meeting point (a sector pack's "Kalkış yeri"). */
 export const MEETING_POINT_KEYS: readonly string[] = ["kalkis_yeri", "bulusma_yeri"]
 
-/** A departure's date and time as a Turkish reader reads it, in the product's zone. */
-export function departureTime(startsAt: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("tr-TR", {
+/**
+ * A departure's date and time as a Turkish reader reads it, in the
+ * product's zone; another BCP 47 tag for an order in another language
+ * (`en-GB`, docs/24 E2).
+ */
+export function departureTime(startsAt: Date, timeZone: string, tag = "tr-TR"): string {
+  return new Intl.DateTimeFormat(tag, {
     dateStyle: "full",
     timeStyle: "short",
     timeZone,
