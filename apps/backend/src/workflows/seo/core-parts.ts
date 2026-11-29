@@ -26,10 +26,28 @@ export interface CoreParts {
 
 const listOf = (value: unknown): Row[] => (Array.isArray(value) ? (value as Row[]) : [])
 
+/**
+ * A product page's option titles and values, and its variants' titles (the
+ * cart line and the picker name the chosen variant by its title): each one
+ * the Turkish record fills needs its translation (K22).
+ */
 export const PRODUCT_OPTION_PARTS: CoreParts = {
-  fields: ["options.id", "options.title", "options.values.id", "options.values.value"],
-  collect: (source) =>
-    listOf(source["options"]).flatMap((option) => [
+  fields: [
+    "options.id",
+    "options.title",
+    "options.values.id",
+    "options.values.value",
+    "variants.id",
+    "variants.title",
+  ],
+  collect: (source) => [
+    ...listOf(source["variants"]).map((variant) => ({
+      reference: "product_variant",
+      id: variant.id,
+      field: "title",
+      text: variant["title"],
+    })),
+    ...listOf(source["options"]).flatMap((option) => [
       { reference: "product_option", id: option.id, field: "title", text: option["title"] },
       ...listOf(option["values"]).map((value) => ({
         reference: "product_option_value",
@@ -38,6 +56,7 @@ export const PRODUCT_OPTION_PARTS: CoreParts = {
         text: value["value"],
       })),
     ]),
+  ],
 }
 
 /** The filled child texts of these records, record ids by reference. */
