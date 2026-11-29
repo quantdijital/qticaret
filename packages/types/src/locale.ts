@@ -21,13 +21,13 @@ export type StorefrontExtraLocale = (typeof STOREFRONT_EXTRA_LOCALES)[number]
  * their route key (`home`, `shop`…) and records by their url-registry
  * entity type (`product`, `post`…). Only these may be indexed there, in
  * hreflang and in the sitemap, and then only once the page's texts are
- * whole. Empty today: the catalogue (product names, cards, menus) is still
- * read in Turkish under `/en` and no record is drawn under the prefix. The
- * PR that makes a kind whole in a language adds it here and in the
+ * whole. English: products, categories and blog posts (read with
+ * `?locale=en`, a text the language lacks left out); other kinds later.
+ * The PR that makes a kind whole in a language adds it here and in the
  * backend's `DRAWN_IN_LANGUAGE` (`lib/seo/locale-gate.ts`), held equal by a test.
  */
 export const LOCALIZED_PAGE_KINDS: Readonly<Record<StorefrontExtraLocale, readonly string[]>> = {
-  en: [],
+  en: ["product", "product_category", "post"],
 }
 
 /** ISO 4217 currencies the platform prices in. */

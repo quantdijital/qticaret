@@ -47,6 +47,7 @@ import { markedCategories } from "../catalog/restrictions"
 import { returnPolicy } from "../returns/policy"
 import { productVideoFacts } from "./video-facts"
 import { datedFactsOf } from "./dated-facts"
+import { categoryInLanguage, postInLanguage, productInLanguage } from "./payload-language"
 
 /**
  * Loads what a page's `seo` object needs (adr/0015) and builds it with
@@ -60,13 +61,14 @@ interface ProductRow extends Omit<FactRow, "product_extension"> {
   description?: string | null
   categories?: (CategoryRow | null)[] | null
   product_extension?: {
+    id?: string | null
     primary_category_id?: string | null
     condition?: Condition | null
     summary_doc?: unknown
     booking_mode?: string | null
   } | null
   attribute_values?: (HighlightValue | null)[] | null
-  brand?: { name: string } | null
+  brand?: { id?: string; name: string } | null
   media_assets?: (MediaRow | null)[] | null
   seo_meta?: SeoMetaRow | null
 }
@@ -99,7 +101,12 @@ export async function shippingFactsOf(container: MedusaContainer): Promise<Shipp
   }
 }
 
-async function productSubject(container: MedusaContainer, id: string, path: string) {
+async function productSubject(
+  container: MedusaContainer,
+  id: string,
+  path: string,
+  locale: string = CATALOG_LOCALE
+) {
   const product = await rowOf<ProductRow>(
     container,
     "product",
@@ -112,6 +119,7 @@ async function productSubject(container: MedusaContainer, id: string, path: stri
       "categories.id",
       "categories.name",
       "categories.mpath",
+      "product_extension.id",
       "product_extension.primary_category_id",
       "product_extension.summary_doc",
       ...PRODUCT_FACT_FIELDS,
@@ -120,6 +128,7 @@ async function productSubject(container: MedusaContainer, id: string, path: stri
       "variants.prices.price_list_id",
       "attribute_values.*",
       "attribute_values.definition.*",
+      "brand.id",
       "brand.name",
       ...MEDIA_FIELDS,
       ...SEO_FIELDS,
@@ -196,10 +205,28 @@ async function productSubject(container: MedusaContainer, id: string, path: stri
     product: facts,
     summary,
   }
-  return subject
+  return locale === CATALOG_LOCALE
+    ? subject
+    : productInLanguage(
+        container,
+        subject,
+        {
+          id: product.id,
+          brandId: product.brand?.id ?? null,
+          categoryIds: category ? (category.mpath ?? category.id).split(".") : [],
+          extensionId: product.product_extension?.id ?? null,
+          seo: product.seo_meta ?? null,
+        },
+        locale
+      )
 }
 
-async function categorySubject(container: MedusaContainer, id: string, path: string) {
+async function categorySubject(
+  container: MedusaContainer,
+  id: string,
+  path: string,
+  locale: string = CATALOG_LOCALE
+) {
   const category = await rowOf<CategoryRow>(
     container,
     "product_category",
@@ -223,7 +250,26 @@ async function categorySubject(container: MedusaContainer, id: string, path: str
       entity_id: id,
     }),
   }
-  return subject
+  return locale === CATALOG_LOCALE
+    ? subject
+    : categoryInLanguage(
+        container,
+        subject,
+        {
+          id,
+          ancestorIds: (category.mpath ?? category.id).split(".").slice(0, -1),
+          seo: category.seo_meta ?? null,
+        },
+        locale
+      )
+}
+
+// A blog post in another language takes its language row's words (`postInLanguage`)
+async function postSubject(container: MedusaContainer, id: string, path: string, locale: string) {
+  const subject = await contentSubject(container, id, path)
+  return subject && locale !== CATALOG_LOCALE
+    ? postInLanguage(container, subject, { id, seo: subject.overrides }, locale)
+    : subject
 }
 
 async function collectionSubject(container: MedusaContainer, id: string, path: string) {
@@ -291,7 +337,12 @@ async function brandSubject(container: MedusaContainer, id: string, path: string
 const SUBJECTS: Readonly<
   Record<
     string,
-    (container: MedusaContainer, id: string, path: string) => Promise<SeoSubject | null>
+    (
+      container: MedusaContainer,
+      id: string,
+      path: string,
+      locale: string
+    ) => Promise<SeoSubject | null>
   >
 > = {
   [CATALOG_ENTITY_TYPES.product]: productSubject,
@@ -299,7 +350,7 @@ const SUBJECTS: Readonly<
   [CATALOG_ENTITY_TYPES.collection]: collectionSubject,
   [CATALOG_ENTITY_TYPES.brand]: brandSubject,
   [CATALOG_ENTITY_TYPES.page]: contentSubject,
-  [CATALOG_ENTITY_TYPES.post]: contentSubject,
+  [CATALOG_ENTITY_TYPES.post]: postSubject,
   [CATALOG_ENTITY_TYPES.landing]: landingSubject,
   [CATALOG_ENTITY_TYPES.post_category]: termSubject,
   [CATALOG_ENTITY_TYPES.post_tag]: termSubject,
@@ -323,7 +374,7 @@ export async function seoPayloadFor(
     return null
   }
   const [subject, shop] = await Promise.all([
-    load(container, owner.entity_id, storefrontPathIn(locale, path)),
+    load(container, owner.entity_id, storefrontPathIn(locale, path), locale),
     shopOf(container),
   ])
   if (!subject) {

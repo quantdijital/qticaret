@@ -12,7 +12,9 @@ import type { SeoSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 import type UrlRegistryModuleService from "../../modules/url-registry/service"
+import { storefrontPathIn } from "../../lib/seo/locales"
 import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../catalog/entity-paths"
+import { coreTranslations, wholeCoreRecordsIn } from "./core-translations"
 import { publicUploadUrl } from "../files/public-upload"
 import { SALE_LISTING, saleProductIds } from "../pricing/sale-products"
 
@@ -26,9 +28,11 @@ const OVERRIDE_FIELDS = [
   "og_image_override",
   "og_image_alt",
 ]
-export const SEO_FIELDS = OVERRIDE_FIELDS.map((field) => `seo_meta.${field}`)
+// Its id finds its language rows (adr/0089 §1)
+export const SEO_FIELDS = ["id", ...OVERRIDE_FIELDS].map((field) => `seo_meta.${field}`)
 
 export interface SeoMetaRow extends SeoOverrides {
+  id?: string | null
   og_image_override: string | null
 }
 
@@ -253,8 +257,23 @@ export async function listingItems(
       { select: ["entity_id", "path"] }
     )
   const paths = new Map(entries.map((entry) => [entry.entity_id, entry.path]))
-  return rows.flatMap((row) => {
-    const path = paths.get(row.id)
-    return path ? [{ name: row.title, path }] : []
+  if (locale === CATALOG_LOCALE) {
+    return rows.flatMap((row) => {
+      const path = paths.get(row.id)
+      return path ? [{ name: row.title, path }] : []
+    })
+  }
+  // docs/24 K10, K22: in another language only the products whole there, by their own titles
+  const ids = rows.map((row) => row.id)
+  const [whole, titles] = await Promise.all([
+    wholeCoreRecordsIn(container, CATALOG_ENTITY_TYPES.product, ids, locale),
+    coreTranslations(container, "product", ids, locale),
+  ])
+  return ids.flatMap((id) => {
+    const path = paths.get(id)
+    const name = titles.get(id)?.["title"]
+    return path && whole.has(id) && typeof name === "string"
+      ? [{ name, path: storefrontPathIn(locale, path) }]
+      : []
   })
 }

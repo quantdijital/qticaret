@@ -93,16 +93,18 @@ describe("records through the index gate (docs/24 C8)", () => {
     const { container, calls } = containerWith()
     const owner = { entity_type: "post", entity_id: "p_1" }
     await expect(gatedPathsOf(container, owner, [], DRAWN)).resolves.toEqual({})
-    await expect(gatedPathsOf(container, owner, ["en"])).resolves.toEqual({})
+    await expect(gatedPathsOf(container, owner, ["en"], { en: [] })).resolves.toEqual({})
     await expect(gatedPathsOf(container, owner, ["en"], { en: ["page"] })).resolves.toEqual({})
     expect(calls).toEqual({ registry: 0, content: 0 })
   })
 
-  it("keeps a kind without a checked language model closed (products until their checker)", async () => {
+  it("keeps a kind without a checker closed (blog archives until theirs)", async () => {
     const { container } = containerWith()
-    expect(recordModelOf("product")).toBeNull()
+    expect(recordModelOf("post_category")).toBeNull()
     expect(recordModelOf("post")).toBe("content_entry")
-    await expect(wholeRecordsIn(container, "product", ["prod_1"], "en")).resolves.toEqual(new Set())
+    await expect(wholeRecordsIn(container, "post_category", ["t_1"], "en")).resolves.toEqual(
+      new Set()
+    )
   })
 
   it("maps each language to its whole records, Turkish's all without a query", async () => {
