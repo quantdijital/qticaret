@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 
 /**
  * A brand (F3.11, docs/13): its page at `/marka/{handle}` (or `/{handle}`
@@ -13,6 +14,10 @@ import { model } from "@medusajs/framework/utils"
 export const Brand = model
   .define("brand", {
     id: model.id({ prefix: "brand" }).primaryKey(),
+    // Languages (adr/0089): the source row is the default language's
+    ...languageColumns(),
+    source: model.belongsTo(() => Brand, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => Brand, { mappedBy: "source" }),
     name: model.text(),
     handle: model.text(),
     description: model.text().nullable(),
@@ -23,4 +28,4 @@ export const Brand = model
     logo_height: model.number().nullable(),
     is_active: model.boolean().default(true),
   })
-  .indexes([{ on: ["handle"], unique: true, where: "deleted_at IS NULL" }])
+  .indexes([{ on: ["handle"], unique: true, where: "source_id IS NULL" }])

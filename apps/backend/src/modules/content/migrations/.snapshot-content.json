@@ -20,6 +20,38 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -180,6 +212,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -248,7 +296,7 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_author_handle_unique\" ON \"content_author\" (\"handle\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_author_handle_unique\" ON \"content_author\" (\"handle\") WHERE source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "IDX_content_author_user_id",
@@ -260,6 +308,24 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_content_author_user_id\" ON \"content_author\" (\"user_id\") WHERE deleted_at IS NULL AND user_id IS NOT NULL"
         },
         {
+          "keyName": "IDX_content_author_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_content_author_source_id\" ON \"content_author\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_content_author_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_author_source_id_locale_unique\" ON \"content_author\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
           "keyName": "content_author_pkey",
           "columnNames": ["id"],
           "composite": false,
@@ -269,7 +335,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "content_author_source_id_foreign": {
+          "constraintName": "content_author_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.content_author",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.content_author",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -289,6 +365,38 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "text"
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
         },
         "kind": {
           "name": "kind",
@@ -514,6 +622,22 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -582,7 +706,7 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_entry_kind_handle_unique\" ON \"content_entry\" (\"kind\", \"handle\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_entry_kind_handle_unique\" ON \"content_entry\" (\"kind\", \"handle\") WHERE source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "IDX_content_entry_kind_status_published_at",
@@ -603,6 +727,24 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_content_entry_author_id\" ON \"content_entry\" (\"author_id\") WHERE deleted_at IS NULL AND author_id IS NOT NULL"
         },
         {
+          "keyName": "IDX_content_entry_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_content_entry_source_id\" ON \"content_entry\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_content_entry_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_entry_source_id_locale_unique\" ON \"content_entry\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
           "keyName": "content_entry_pkey",
           "columnNames": ["id"],
           "composite": false,
@@ -612,7 +754,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "content_entry_source_id_foreign": {
+          "constraintName": "content_entry_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.content_entry",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.content_entry",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -800,6 +952,38 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
+        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -896,6 +1080,22 @@
           "enumItems": [],
           "mappedType": "integer"
         },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -964,7 +1164,7 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_term_kind_handle_unique\" ON \"content_term\" (\"kind\", \"handle\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_term_kind_handle_unique\" ON \"content_term\" (\"kind\", \"handle\") WHERE source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "IDX_content_term_kind_rank",
@@ -976,6 +1176,24 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_content_term_kind_rank\" ON \"content_term\" (\"kind\", \"rank\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_content_term_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_content_term_source_id\" ON \"content_term\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_content_term_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_content_term_source_id_locale_unique\" ON \"content_term\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
           "keyName": "content_term_pkey",
           "columnNames": ["id"],
           "composite": false,
@@ -985,7 +1203,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "content_term_source_id_foreign": {
+          "constraintName": "content_term_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.content_term",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.content_term",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -1005,6 +1233,38 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "text"
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
         },
         "category_id": {
           "name": "category_id",
@@ -1278,6 +1538,22 @@
           "enumItems": [],
           "mappedType": "datetime"
         },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -1346,7 +1622,7 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_landing_page_category_id_handle_unique\" ON \"landing_page\" (\"category_id\", \"handle\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_landing_page_category_id_handle_unique\" ON \"landing_page\" (\"category_id\", \"handle\") WHERE source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "IDX_landing_page_category_id_facet_kind_facet_key_facet_value_unique",
@@ -1355,7 +1631,7 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_landing_page_category_id_facet_kind_facet_key_facet_value_unique\" ON \"landing_page\" (\"category_id\", \"facet_kind\", \"facet_key\", \"facet_value\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_landing_page_category_id_facet_kind_facet_key_facet_value_unique\" ON \"landing_page\" (\"category_id\", \"facet_kind\", \"facet_key\", \"facet_value\") WHERE source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "IDX_landing_page_status_published_at",
@@ -1367,6 +1643,24 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_landing_page_status_published_at\" ON \"landing_page\" (\"status\", \"published_at\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_landing_page_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_landing_page_source_id\" ON \"landing_page\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_landing_page_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_landing_page_source_id_locale_unique\" ON \"landing_page\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
           "keyName": "landing_page_pkey",
           "columnNames": ["id"],
           "composite": false,
@@ -1376,7 +1670,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "landing_page_source_id_foreign": {
+          "constraintName": "landing_page_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.landing_page",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.landing_page",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     }
   ],

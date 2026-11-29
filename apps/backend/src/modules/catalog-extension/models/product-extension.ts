@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 import { RESTRICTIONS } from "../../../lib/catalog/restrictions"
 
 export const PRODUCT_CONDITIONS = ["new", "refurbished", "used", "damaged"] as const
@@ -58,22 +59,29 @@ export const PRODUCT_BOOKING_MODES = ["none", "departure", "range"] as const
  *   key: a product deleted or unpublished since is skipped as they are
  *   read. Null: none.
  */
-export const ProductExtension = model.define("product_extension", {
-  id: model.id({ prefix: "pext" }).primaryKey(),
-  condition: model.enum([...PRODUCT_CONDITIONS]).default("new"),
-  kind: model.enum([...PRODUCT_KINDS]).default("physical"),
-  primary_category_id: model.text().nullable(),
-  successor_product_id: model.text().nullable(),
-  withdrawal_excluded: model.boolean().default(false),
-  restriction: model.enum([...RESTRICTIONS]).nullable(),
-  is_gift_card: model.boolean().default(false),
-  addons: model.json().nullable(),
-  description_doc: model.json().nullable(),
-  summary_doc: model.json().nullable(),
-  booking_mode: model.enum([...PRODUCT_BOOKING_MODES]).default("none"),
-  badge: model.text().nullable(),
-  max_quantity: model.number().nullable(),
-  shipping_class: model.text().nullable(),
-  upsell_product_ids: model.array().nullable(),
-  cross_sell_product_ids: model.array().nullable(),
-})
+export const ProductExtension = model
+  .define("product_extension", {
+    id: model.id({ prefix: "pext" }).primaryKey(),
+    // Languages (adr/0089): the source row is the default language's
+    ...languageColumns(),
+    source: model.belongsTo(() => ProductExtension, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => ProductExtension, { mappedBy: "source" }),
+    condition: model.enum([...PRODUCT_CONDITIONS]).default("new"),
+    kind: model.enum([...PRODUCT_KINDS]).default("physical"),
+    primary_category_id: model.text().nullable(),
+    successor_product_id: model.text().nullable(),
+    withdrawal_excluded: model.boolean().default(false),
+    restriction: model.enum([...RESTRICTIONS]).nullable(),
+    is_gift_card: model.boolean().default(false),
+    addons: model.json().nullable(),
+    description_doc: model.json().nullable(),
+    summary_doc: model.json().nullable(),
+    booking_mode: model.enum([...PRODUCT_BOOKING_MODES]).default("none"),
+    badge: model.text().nullable(),
+    max_quantity: model.number().nullable(),
+    shipping_class: model.text().nullable(),
+    upsell_product_ids: model.array().nullable(),
+    cross_sell_product_ids: model.array().nullable(),
+  })
+  .cascades({ delete: ["translations"] })
+  .indexes([{ on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" }])

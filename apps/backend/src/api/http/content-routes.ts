@@ -18,6 +18,8 @@ import {
   AdminPostLanding,
   AdminUpdateLanding,
 } from "../admin/landings/validators"
+import { validateBodyByLocale } from "./translation-body"
+import { AdminTranslateContent, AdminTranslateLanding } from "./translation-validators"
 import { StoreGetContent, StoreGetContentTerms } from "../store/content/validators"
 import { StoreGetLandingProducts } from "../store/landings/validators"
 import { StoreGetListingProducts, StoreGetListingSuggest } from "../store/listings/validators"
@@ -50,7 +52,14 @@ export const CONTENT_ROUTES = [
     matcher: CONTENT_ENTRY,
     methods: ["POST" as const],
     bodyParser: { sizeLimit: "1mb" },
-    middlewares: [validateAndTransformBody(AdminUpdateContent)],
+    // adr/0089: `?locale=en` writes the entry's English row
+    middlewares: [
+      validateBodyByLocale(
+        "content_entry",
+        validateAndTransformBody(AdminUpdateContent),
+        AdminTranslateContent
+      ),
+    ],
   },
   // A blog's categories and tags (adr/0019 ek 2026-11-03)
   {
@@ -135,7 +144,13 @@ export const CONTENT_ROUTES = [
     matcher: "/admin/landings/:id",
     methods: ["POST" as const],
     bodyParser: { sizeLimit: "1mb" },
-    middlewares: [validateAndTransformBody(AdminUpdateLanding)],
+    middlewares: [
+      validateBodyByLocale(
+        "landing_page",
+        validateAndTransformBody(AdminUpdateLanding),
+        AdminTranslateLanding
+      ),
+    ],
   },
   {
     matcher: "/store/landings/:id/products",

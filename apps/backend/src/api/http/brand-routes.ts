@@ -6,6 +6,8 @@ import {
   AdminUpdateBrand,
 } from "../admin/brands/validators"
 import { StoreGetBrandProducts, StoreGetBrands } from "../store/brands/validators"
+import { validateBodyByLocale } from "./translation-body"
+import { AdminTranslateBrand } from "./translation-validators"
 
 /**
  * Brands (F3.11): the admin's list and saves, a product's brand, and the
@@ -29,7 +31,14 @@ export const BRAND_ROUTES = [
     matcher: "/admin/brands/:id",
     methods: ["POST" as const],
     bodyParser: { sizeLimit: "1mb" },
-    middlewares: [validateAndTransformBody(AdminUpdateBrand)],
+    // adr/0089: `?locale=en` writes the brand's English row
+    middlewares: [
+      validateBodyByLocale(
+        "brand",
+        validateAndTransformBody(AdminUpdateBrand),
+        AdminTranslateBrand
+      ),
+    ],
   },
   {
     matcher: "/admin/products/:id/brand",

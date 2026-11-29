@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 
 export const CONTENT_KINDS = ["page", "post"] as const
 export const CONTENT_STATUSES = ["draft", "published"] as const
@@ -14,6 +15,10 @@ export const CONTENT_STATUSES = ["draft", "published"] as const
 export const ContentEntry = model
   .define("content_entry", {
     id: model.id({ prefix: "cnt" }).primaryKey(),
+    // Languages (adr/0089): the source row is the default language's
+    ...languageColumns(),
+    source: model.belongsTo(() => ContentEntry, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => ContentEntry, { mappedBy: "source" }),
     kind: model.enum([...CONTENT_KINDS]),
     title: model.text(),
     handle: model.text(),
@@ -33,8 +38,10 @@ export const ContentEntry = model
     published_at: model.dateTime().nullable(),
     revised_at: model.dateTime().nullable(),
   })
+  .cascades({ delete: ["translations"] })
   .indexes([
-    { on: ["kind", "handle"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" },
+    { on: ["kind", "handle"], unique: true, where: "source_id IS NULL" },
     { on: ["kind", "status", "published_at"] },
     { on: ["author_id"], where: "deleted_at IS NULL AND author_id IS NOT NULL" },
   ])

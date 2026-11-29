@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 
 /**
  * What Medusa's product collection has no column for (Ürünler >
@@ -20,13 +21,19 @@ import { model } from "@medusajs/framework/utils"
 export const CollectionExtension = model
   .define("collection_extension", {
     id: model.id({ prefix: "colx" }).primaryKey(),
+    // Languages (adr/0089): the source row is the default language's
+    ...languageColumns(),
+    source: model.belongsTo(() => CollectionExtension, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => CollectionExtension, { mappedBy: "source" }),
     description: model.text().nullable(),
     description_doc: model.json().nullable(),
     is_active: model.boolean().default(true),
     image_url: model.text().nullable(),
     image_alt: model.text().nullable(),
   })
+  .cascades({ delete: ["translations"] })
   .indexes([
+    { on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" },
     // The media library's "in use" check finds it by its address
     { name: "IDX_collection_extension_image_url", on: ["image_url"], where: "deleted_at IS NULL" },
   ])
