@@ -12,6 +12,8 @@ import {
   when,
 } from "@medusajs/framework/workflows-sdk"
 import { repriceAddonLinesStep } from "../addons/checkout"
+import { assertInternationalCheckoutStep } from "../international/checkout-guard"
+import { repriceLockedLinesStep } from "../international/locked-prices"
 import { assertFreeShippingConditionStep } from "../promotions/free-shipping-condition"
 import { assertWholesaleCartStep, checkWholesaleCartStep } from "../wholesale/checkout-start"
 import { paymentBasket } from "../../lib/payments/basket"
@@ -55,6 +57,11 @@ export const startCartPaymentWorkflow = createWorkflow(
     // A wholesaler's minimum, and every cart at its customer's prices now, or the start
     // stops for the shopper to see them (ADR-0068 §7, §8); after the add-on step's own cart check
     checkWholesaleCartStep({ cart_id: input.cart_id })
+    // The international rules: sales open and its rate fresh, a provider its region takes,
+    // no lira credit, no fixed promotion in another currency, a Turkish address in lira
+    assertInternationalCheckoutStep({ cart_id: input.cart_id, provider_id: input.provider_id })
+    // A locked cart's kept prices raised to a lira price raised since its run (review M1)
+    repriceLockedLinesStep({ cart_id: input.cart_id })
     // Cash on delivery's fee line put right first: Medusa's cart workflows that
     // change lines take the cart's lock themselves (adr/0029)
     const fee = applyPaymentFeeStep({

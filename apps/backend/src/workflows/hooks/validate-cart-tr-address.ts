@@ -5,6 +5,11 @@ import { refusePlainDatedItems } from "../booking/cart/plain-items"
 import { assertNewCartWithinLimits } from "../checkout/purchase-limit"
 import { refuseSampleItems } from "../checkout/sample-items"
 import { assertTrAddresses } from "../tr-address/assert-tr-addresses"
+import { assertRegionSellable } from "../international/gate"
+import {
+  assertNewCartTurkeyInLira,
+  assertUpdatedCartTurkeyInLira,
+} from "../international/turkey-in-lira"
 
 /**
  * Second line of defence for F1.4: the Store API middleware already rejects
@@ -30,6 +35,10 @@ createCartWorkflow.hooks.validate(async ({ input }, { container }) => {
     addresses.push(["billing_address", billing])
   }
   await assertTrAddresses(container, addresses)
+  // docs/24 §8.2 rule 1: a Turkish address is never in a foreign-currency region
+  await assertNewCartTurkeyInLira(container, input.region_id, shipping?.country_code)
+  // Security review H1: the international region takes carts only while the shop sells abroad
+  await assertRegionSellable(container, input.region_id)
   // A sample product is never sold (owner, 2026-11-28)
   await refuseSampleItems(container, input.items)
   // adr/0076 §5: a dated product's variant is added only through its booking route
@@ -41,6 +50,17 @@ createCartWorkflow.hooks.validate(async ({ input }, { container }) => {
 updateCartWorkflow.hooks.validate(async ({ input }, { container }) => {
   const shipping = asFields(input.shipping_address)
   const billing = asFields(input.billing_address)
+  // docs/24 §8.2 rule 1: a Turkish address is never in a foreign-currency region
+  await assertUpdatedCartTurkeyInLira(
+    container,
+    input.id,
+    typeof input.region_id === "string" ? input.region_id : null,
+    shipping?.country_code
+  )
+  // Security review H1: moved into the international region only while the shop sells abroad
+  if (typeof input.region_id === "string") {
+    await assertRegionSellable(container, input.region_id)
+  }
   if (!shipping && !billing) {
     return
   }

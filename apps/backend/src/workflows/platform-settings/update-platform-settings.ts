@@ -5,6 +5,9 @@ import {
   when,
 } from "@medusajs/framework/workflows-sdk"
 import { scopesForSection } from "../../lib/storefront/refresh"
+import { assertInternationalGateStep } from "../international/gate"
+import { syncInternationalRegionWorkflow } from "../international/sync-region"
+import type { InternationalSettings } from "../../modules/platform-settings/sections"
 import { removeIntegrationCredentialsWorkflow } from "../integration-credentials/remove-credentials"
 import { attachMediaStep } from "../media/steps/attach-media"
 import { forgetResolutionsStep } from "../seo/steps/forget-resolutions"
@@ -39,6 +42,8 @@ export const updatePlatformSettingsWorkflow = createWorkflow(
     // The storefront's page roles by id (adr/0073 Açık kararlar 3); other sections as sent
     // adr/0072 Ek 2026-11-26: BirFatura manages the parcels only while it is connected
     assertShippingManagerStep(input)
+    // docs/24 D1: "Yurt dışı satış" stays off until the platform acknowledges the legal preconditions
+    assertInternationalGateStep(input)
     const roled = pageRolesStep(input)
     const shareImage = shareImageMediaStep(input)
     const brand = brandImagesStep(input)
@@ -62,6 +67,18 @@ export const updatePlatformSettingsWorkflow = createWorkflow(
         input: transform({ input }, ({ input }) => ({
           provider: "birfatura" as const,
           actor_id: input.actor_id,
+        })),
+      })
+    })
+    // docs/24 D1-1: the international region follows the section; a failure puts the section back
+    when(
+      "international-region-sync",
+      { input },
+      ({ input }) => input.section === "international"
+    ).then(() => {
+      syncInternationalRegionWorkflow.runAsStep({
+        input: transform({ saved }, ({ saved }) => ({
+          settings: saved.after as unknown as InternationalSettings,
         })),
       })
     })

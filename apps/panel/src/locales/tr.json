@@ -952,6 +952,20 @@
             "summary": "Toptancılar kendi fiyatlarını KDV hariç görür ve sipariş verir.",
             "description": "Panelden toptancı açılır; toptancı giriş yaptığında ürünleri toptan seviyesinin ya da kendine özel fiyatlarla, KDV hariç görür ve sipariş verir. Herkese açık fiyatlar değişmez. Kapatılırsa toptancılar perakende fiyat görür; kayıtları ve fiyatları silinmez."
           }
+        },
+        "sales": {
+          "international_ready": {
+            "label": "Yurt dışı satış izni",
+            "summary": "Platform yöneticisi yasal ön koşullar tamamlanınca yurt dışı satışa izin verir.",
+            "description": "İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar. Açıkken mağaza Ayarlar › Ödemeler › Yurt dışı'ndan yurt dışı satışı açabilir."
+          }
+        },
+        "exchange_rates": {
+          "accept_rate_jump": {
+            "label": "Büyük kur değişimini kabul et",
+            "summary": "Günde %20'den fazla oynayan TCMB kuru, platform yöneticisi onaylayınca fiyatlara uygulanır.",
+            "description": "Kur bir günde %20'den fazla değişirse fiyatlar güncellenmez ve panel zilinde uyarı çıkar; platform yöneticisi kuru doğruladıktan sonra bu izinle uygulanır."
+          }
         }
       },
       "collectionsOff": {

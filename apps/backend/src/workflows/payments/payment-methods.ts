@@ -1,8 +1,12 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
 import { toMedusaAmount } from "../../lib/money"
-import { CARD_PROVIDER_IDS, routedCardProviders } from "../../lib/payments/card-providers"
+import {
+  CARD_PROVIDER_IDS,
+  regionPaymentProviderIds,
+  routedCardProviders,
+} from "../../lib/payments/card-providers"
 import {
   BANK_TRANSFER_PAYMENT_PROVIDER_ID,
   COD_PAYMENT_PROVIDER_ID,
@@ -53,11 +57,15 @@ export async function paymentMethods(
   container: MedusaContainer,
   input: { cart_id?: string | undefined; sales_channel_ids: readonly string[] }
 ) {
-  const [providers, bank, cod] = await Promise.all([
-    routedCardProviders(container),
+  // docs/24 D1-1: a cart's region names the card providers it takes
+  const regionId = input.cart_id ? await cartRegionId(container, input.cart_id) : null
+  const [providers, bank, cod, inRegion] = await Promise.all([
+    routedCardProviders(container, regionId),
     bankTransferSettings(container),
     input.cart_id ? cashOnDeliveryFor(container, input.cart_id, input.sales_channel_ids) : null,
+    regionId ? regionPaymentProviderIds(container, regionId) : null,
   ])
+  const takes = (id: string) => !inRegion || inRegion.has(id)
   return {
     // Healthy first: a provider found down is the last to try (F6.3)
     card_providers: providers.map(({ provider }) => CARD_PROVIDER_IDS[provider]),
@@ -65,7 +73,7 @@ export async function paymentMethods(
       .filter(({ healthy }) => !healthy)
       .map(({ provider }) => CARD_PROVIDER_IDS[provider]),
     bank_transfer:
-      bank.enabled && bank.iban
+      bank.enabled && bank.iban && takes(BANK_TRANSFER_PAYMENT_PROVIDER_ID)
         ? {
             provider_id: BANK_TRANSFER_PAYMENT_PROVIDER_ID,
             account_holder: bank.account_holder,
@@ -74,6 +82,16 @@ export async function paymentMethods(
             deadline_hours: bank.deadline_hours,
           }
         : null,
-    cash_on_delivery: cod,
+    cash_on_delivery: cod && takes(cod.provider_id) ? cod : null,
   }
+}
+
+/** The region a cart is in; null when the cart is not found (the cash-on-delivery read answers that). */
+async function cartRegionId(container: MedusaContainer, cartId: string): Promise<string | null> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "cart",
+    fields: ["id", "region_id"],
+    filters: { id: cartId },
+  })
+  return (data[0] as { region_id?: string | null } | undefined)?.region_id ?? null
 }

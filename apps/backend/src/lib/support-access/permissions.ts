@@ -34,6 +34,8 @@ export const SUPPORT_CLOSED_SECTIONS = [
   // Who gets the staff alerts by e-mail (customers' details in them): an address added
   // here would keep receiving them after the session (security review M1)
   "notifications",
+  // The foreign-currency market: its prices, countries and card provider (docs/24 D1)
+  "international",
 ] as const
 
 /** The queued jobs a support session may start: none of them takes customers' data out. */

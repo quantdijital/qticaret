@@ -192,6 +192,9 @@ describe("readPlanSummary (Settings > Abonelik, adr/0061 Ek C14)", () => {
       { key: "ai.own_keys", enabled: true },
       // adr/0085: off by default
       { key: "ai.platform_credits", enabled: false },
+      // docs/24 D1: off until the platform admin says so
+      { key: "sales.international_ready", enabled: false },
+      { key: "exchange_rates.accept_rate_jump", enabled: false },
     ])
   })
 

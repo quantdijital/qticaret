@@ -20,6 +20,8 @@ import { assertAddonLinesCurrent } from "../addons/checkout"
 import { assertBookingLinesCurrent } from "../booking/cart/checkout"
 import { assertCartWithinLimits } from "../checkout/purchase-limit"
 import { refuseSampleCartLines } from "../checkout/sample-items"
+import { assertInternationalCheckout } from "../international/checkout-guard"
+import { assertKeptPricesCurrent } from "../international/locked-prices"
 import {
   assertLinkCartCompletes,
   claimLinkForCart,
@@ -85,6 +87,12 @@ completeCartWorkflow.hooks.validate(
     }
     // A sample product is never sold, whatever way its line came (owner, 2026-11-28)
     await refuseSampleCartLines(container, cart.id)
+    // docs/24 §8.2 rule 1: an order to a Turkish address is paid in lira; sales open and its
+    // rate fresh, its session's provider one its region takes, no lira credit, no fixed
+    // promotion in another currency (security review of PR #540)
+    await assertInternationalCheckout(container, cart.id, null)
+    // A locked cart's kept prices not behind a lira price raised since its run (review M1)
+    await assertKeptPricesCurrent(container, cart.id)
     const problem = checkoutProblem(row)
     if (problem) {
       throw new ValidationError(problem.key, { field: problem.field })

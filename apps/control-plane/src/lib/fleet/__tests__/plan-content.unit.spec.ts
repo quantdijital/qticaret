@@ -17,6 +17,16 @@ const VIDEOS = "catalog.product_videos"
 const AI_OWN_KEYS = "ai.own_keys"
 // adr/0085: AI with the platform's credits, off by default
 const AI_PLATFORM_CREDITS = "ai.platform_credits"
+// docs/24 D1: selling abroad and accepting a rate jump, both off by default
+const INTERNATIONAL = "sales.international_ready"
+const RATE_JUMP = "exchange_rates.accept_rate_jump"
+const offByDefault = (key: string) => ({
+  key,
+  default: false,
+  package: undefined,
+  override: undefined,
+  value: false,
+})
 
 const input = (changes: Partial<PlanContentInput> = {}): PlanContentInput => ({
   tenantId: "ten_01JCP0TEST0000000000000000",
@@ -44,6 +54,8 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
       [VIDEOS]: true,
       [AI_OWN_KEYS]: true,
       [AI_PLATFORM_CREDITS]: false,
+      [INTERNATIONAL]: false,
+      [RATE_JUMP]: false,
       [FLAG]: true,
     })
     expect(content.billing).toEqual(NEUTRAL_BILLING)
@@ -101,6 +113,8 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
         override: undefined,
         value: false,
       },
+      offByDefault(INTERNATIONAL),
+      offByDefault(RATE_JUMP),
     ])
     expect(effectiveFlags({ [VIDEOS]: false }, [], NOW, "test")).toEqual([
       { key: VIDEOS, default: true, package: false, override: undefined, value: false },
@@ -112,6 +126,8 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
         override: undefined,
         value: false,
       },
+      offByDefault(INTERNATIONAL),
+      offByDefault(RATE_JUMP),
       { key: FLAG, default: true, package: undefined, override: undefined, value: true },
     ])
   })

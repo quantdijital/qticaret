@@ -21,6 +21,9 @@ const VIDEOS = "catalog.product_videos"
 const AI_OWN_KEYS = "ai.own_keys"
 // adr/0085: AI with the platform's credits, off by default
 const AI_PLATFORM_CREDITS = "ai.platform_credits"
+// docs/24 D1: foreign sales and an accepted rate jump, off until the platform admin says so
+const INTERNATIONAL_READY = "sales.international_ready"
+const ACCEPT_RATE_JUMP = "exchange_rates.accept_rate_jump"
 
 interface Detail {
   features: { key: string; value: boolean; package?: boolean; override?: boolean }[]
@@ -137,12 +140,16 @@ medusaIntegrationTestRunner({
         expect.objectContaining({ key: VIDEOS, value: true }),
         expect.objectContaining({ key: AI_OWN_KEYS, value: true }),
         expect.objectContaining({ key: AI_PLATFORM_CREDITS, value: false }),
+        expect.objectContaining({ key: INTERNATIONAL_READY, value: false }),
+        expect.objectContaining({ key: ACCEPT_RATE_JUMP, value: false }),
         expect.objectContaining({ key: FLAG, package: false, override: true, value: true }),
       ])
       expect(detail.platform_flags).toEqual([
         { key: VIDEOS, default: true },
         { key: AI_OWN_KEYS, default: true },
         { key: AI_PLATFORM_CREDITS, default: false },
+        { key: INTERNATIONAL_READY, default: false },
+        { key: ACCEPT_RATE_JUMP, default: false },
         { key: FLAG, default: true },
       ])
 
