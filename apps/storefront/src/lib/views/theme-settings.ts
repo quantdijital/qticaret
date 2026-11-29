@@ -1,6 +1,8 @@
 import "server-only"
 import { cache } from "react"
-import { t, withCountWord } from "@/lib/i18n"
+import { withCountWord } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
 import { storefrontSettings } from "@/lib/store-api/requests"
 import { listingPageOf } from "@qticaret/types/listing-page"
 import { handNoteOf } from "@qticaret/types/hand-note"
@@ -23,7 +25,7 @@ export const currentTheme = cache(async () => {
 
 /** The words for this request, a product count in the shop's own word (`withCountWord`). */
 export const shopWords = cache(async () =>
-  withCountWord((await currentTheme()).listing_page?.count_word)
+  withCountWord((await currentTheme()).listing_page?.count_word, await requestT())
 )
 
 /**
@@ -31,10 +33,15 @@ export const shopWords = cache(async () =>
  * (`listing_page.all_title`, "Tüm turlar"), else "Tüm ürünler". Its
  * heading, trail, structured data and page title all read it.
  */
-export const allProductsTitle = cache(
-  async () =>
-    listingPageOf((await currentTheme()).listing_page).all_title ?? t("listing.all_products")
-)
+export const allProductsTitle = cache(async () => {
+  const t = await requestT()
+  // The shop writes its title in Turkish (its content, translated from phase C)
+  const own =
+    t.locale === ROUTE_DEFAULT_LOCALE
+      ? listingPageOf((await currentTheme()).listing_page).all_title
+      : null
+  return own ?? t("listing.all_products")
+})
 
 /**
  * Whether a section's hand note is drawn in the shop's accent face: the

@@ -3,6 +3,7 @@ import type { ShopView, Translate } from "@qticaret/ui"
 import { Announcement } from "./Announcement"
 import { HeaderCatalogStrip } from "./HeaderCatalogStrip"
 import { accountOf } from "./header-words"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The shop's top strip (owner's decision 2026-11-27, adr/0066 Ek): its own
@@ -37,6 +38,7 @@ export function topStripOf(
           account={account}
           mark={shop.announcementMark}
           words={{ links: t("nav.top_links") }}
+          locale={localeOf(t)}
         />
       ) : null,
     }

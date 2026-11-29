@@ -27,7 +27,7 @@ const isSelf = (canonical: string, path: string): boolean => {
  * names another) and says which page it is in its structured data. Its
  * title says so on the storefront (`lib/seo/paging.ts`), the one place
  * every paginated list is titled, its own pages included. A stricter
- * robots value stays.
+ * robots value stays. Its hreflang follows its canonical (docs/24 K18).
  */
 export function listingSeo(payload: SeoPayload, query: ListingQuery, path: string): SeoPayload {
   const suffix = query.page > 1 ? ` – Sayfa ${String(query.page)}` : ""
@@ -37,10 +37,23 @@ export function listingSeo(payload: SeoPayload, query: ListingQuery, path: strin
       ? `${payload.canonical}?${LISTING_PARAMS.page}=${String(query.page)}`
       : payload.canonical
   const robots = isFiltered && payload.robots === "index,follow" ? "noindex,follow" : payload.robots
+  // docs/24 K18: a numbered page's versions are the same page in each language; a filtered,
+  // priced or sorted one, or one whose canonical is not itself, is in no cluster
+  const paged = canonical !== payload.canonical
+  const hreflang =
+    isFiltered || (suffix && !paged)
+      ? []
+      : paged
+        ? payload.hreflang.map((link) => ({
+            ...link,
+            url: `${link.url}?${LISTING_PARAMS.page}=${String(query.page)}`,
+          }))
+        : payload.hreflang
   return {
     ...payload,
     canonical,
     robots,
+    hreflang,
     openGraph: { ...payload.openGraph, url: canonical },
     jsonLd: suffix ? pagedJsonLd(payload.jsonLd, canonical, suffix) : payload.jsonLd,
   }

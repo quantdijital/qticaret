@@ -1,6 +1,6 @@
 import "server-only"
 import type { PaymentFactsView, ShippingFactsView } from "@qticaret/ui"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { liraRegion, listProducts, storefrontSettings } from "@/lib/store-api/requests"
 import { storeGet } from "@/lib/store-api/server"
@@ -33,6 +33,7 @@ async function rates(): Promise<{
   families: PaymentFactsView["installments"]
   max: number | null
 }> {
+  const t = await requestT()
   const none = { families: [], max: null }
   const [{ products }, region] = await Promise.all([
     listProducts({ limit: 1, order: "-created_at" }),
@@ -52,6 +53,7 @@ async function rates(): Promise<{
 
 /** The payment page's facts: the ways to pay the shop offers now, and the card families' rates. */
 export async function paymentFacts(): Promise<PaymentFactsView | null> {
+  const t = await requestT()
   try {
     const [{ marks }, table] = await Promise.all([
       storefrontSettings(),
@@ -76,6 +78,7 @@ export async function paymentFacts(): Promise<PaymentFactsView | null> {
 
 /** The shipping page's facts: the carriers the shop connected and its own promises. */
 export async function shippingFacts(): Promise<ShippingFactsView | null> {
+  const t = await requestT()
   try {
     // The promises are the design's trust badges (adr/0049 Ek 2026-11-06)
     const [{ marks }, shared] = await Promise.all([storefrontSettings(), currentShared()])

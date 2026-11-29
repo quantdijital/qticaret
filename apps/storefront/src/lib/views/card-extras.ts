@@ -27,6 +27,7 @@ import type {
 } from "@qticaret/types"
 import { imageView } from "./image"
 import type { CardOptions } from "./product"
+import { dateFormat, localeOf, numberFormat } from "@qticaret/ui/lib/locale"
 
 /**
  * The theme contract's optional fields (adr/0046 Ek 2026-11-04) from the
@@ -41,10 +42,10 @@ export function categoryCard(
   return image ? { ...link, image: imageView(image, link.label) } : link
 }
 
-const AVERAGE = new Intl.NumberFormat("tr-TR", {
+const AVERAGE: Intl.NumberFormatOptions = {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
-})
+}
 
 /**
  * A card's stars from its facts (adr/0062): the average in Turkish
@@ -55,7 +56,7 @@ export function cardRating(rating: StoreCardFacts["rating"], t: Translate): Card
   if (!rating || !(rating.count > 0) || !Number.isFinite(rating.average)) {
     return null
   }
-  const average = AVERAGE.format(rating.average)
+  const average = numberFormat(localeOf(t), AVERAGE).format(rating.average)
   return {
     average,
     count: rating.count,
@@ -145,7 +146,7 @@ export function shopRatingView(
   if (!rating || !bars || !(rating.count > 0) || !Number.isFinite(rating.average)) {
     return null
   }
-  const average = AVERAGE.format(rating.average)
+  const average = numberFormat(localeOf(t), AVERAGE).format(rating.average)
   return {
     average,
     count: rating.count,
@@ -173,19 +174,22 @@ export const reviewPhotos = (
     image: reviewPhotoImage(photo, t("reviews.photo_alt", { author, n: index + 1 })),
   }))
 
-const REPLY_DATE = new Intl.DateTimeFormat("tr-TR", {
+const REPLY_DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 /**
  * The shop's reply under a review, as the themes show it: its words, the
  * shop's name, the day; none without words. Text only: a reply is not a
  * review and goes into no structured data.
  */
-export function reviewReply(reply: StoreReviewReply | null | undefined): ReviewReplyView | null {
+export function reviewReply(
+  reply: StoreReviewReply | null | undefined,
+  t?: Translate
+): ReviewReplyView | null {
   const text = reply?.body.trim()
   if (!reply || !text) {
     return null
@@ -196,7 +200,7 @@ export function reviewReply(reply: StoreReviewReply | null | undefined): ReviewR
     author: reply.author_name,
     date: Number.isNaN(when.getTime())
       ? { label: "", dateTime: "" }
-      : { label: REPLY_DATE.format(when), dateTime: when.toISOString() },
+      : { label: dateFormat(localeOf(t), REPLY_DATE).format(when), dateTime: when.toISOString() },
   }
 }
 

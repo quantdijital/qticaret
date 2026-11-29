@@ -7,7 +7,8 @@ import { CartLine } from "./CartLine"
 import { CartSummary } from "./CartSummary"
 import { PayLink } from "./PayLink"
 import { Upsell } from "./Upsell"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** A note over the lines: an error in the error's colour, anything else plain. */
 function Note({ text, error = false }: { text: string; error?: boolean }) {
@@ -59,7 +60,7 @@ function EmptyCart({ view, t, actions }: Omit<Page, "note">) {
             <ShoppingBag className="size-6" aria-hidden="true" strokeWidth={1.75} />
           </span>
           <p className="flex-1 text-lg font-semibold">{t("cart.empty")}</p>
-          <a href={pathTo("home")} className="gf-btn">
+          <a href={routeTo("home", localeOf(t))} className="gf-btn">
             {t("cart.continue")}
           </a>
         </div>
@@ -148,7 +149,7 @@ export function CartPage({
                 <CartLine key={line.id} line={line} t={t} actions={actions} locked={locked} />
               ))}
             </ul>
-            <a href={pathTo("home")} className="gf-link self-start text-sm">
+            <a href={routeTo("home", localeOf(t))} className="gf-link self-start text-sm">
               {t("cart.continue")}
             </a>
           </div>
@@ -166,6 +167,7 @@ export function CartPage({
               <span className="tabular text-lg font-extrabold">{view.subtotal}</span>
             </p>
             <PayLink
+              locale={localeOf(t)}
               id="odeme-engeli-telefon"
               label={t("cart.checkout")}
               blocked={view.checkoutBlocked}

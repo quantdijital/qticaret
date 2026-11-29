@@ -3,7 +3,7 @@ import type { ContentPageView } from "@qticaret/ui"
 import { addToCart } from "@/app/actions/cart"
 import { sendContact } from "@/app/actions/contact"
 import { subscribeNewsletter } from "@/app/actions/newsletter"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { JsonLd } from "@/lib/seo/JsonLd"
 import { authorView } from "@/lib/views/authors"
 import type { ContentEntry } from "@/lib/store-api/content-entry"
@@ -17,6 +17,7 @@ import { withPictures } from "@/lib/views/prose-images"
 import { breadcrumbsOf } from "@/lib/views/product"
 import { theme } from "@/theme"
 import { relatedPosts, textProducts } from "./content-data"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 type Entity = Extract<Resolution, { type: "entity" }>
 
@@ -25,6 +26,7 @@ type Entity = Extract<Resolution, { type: "entity" }>
  * read next, share links, and its author's box (adr/0060).
  */
 async function postExtras(entry: ContentEntry, page: Entity): Promise<Partial<ContentPageView>> {
+  const t = await requestT()
   const [products, related] = await Promise.all([textProducts(entry.html), relatedPosts(entry)])
   return {
     ...withOutline(entry.html, pageAnchors()),
@@ -51,6 +53,7 @@ export async function ContentScreen({
   page: Entity
   entry?: ContentEntry
 }) {
+  const t = await requestT()
   const reading =
     given ??
     storeGet<{ entry: ContentEntry }>(`/store/content/${encodeURIComponent(page.entity_id)}`).then(
@@ -81,7 +84,7 @@ export async function ContentScreen({
           title: entry.title,
           html: entry.html,
           publishedAt: entry.published_at,
-          breadcrumbs: breadcrumbsOf(page.seo, t("home.label"), entry.title),
+          breadcrumbs: breadcrumbsOf(page.seo, t("home.label"), entry.title, localeOf(t)),
           ...postTerms(entry),
           image: coverOf(entry),
           ...extras,

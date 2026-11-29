@@ -1,7 +1,7 @@
 import "server-only"
 import type { ProductCardView, QuestionsView, ReviewsView, Translate } from "@qticaret/ui"
 import type { StoreProduct } from "@qticaret/types"
-import { t as words } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { cardFacts } from "@/lib/store-api/extras"
 import {
@@ -15,13 +15,14 @@ import { ratingBars, reviewPhotos, reviewReply, withCardFacts } from "./card-ext
 import { productCards, variantIdsOf } from "./product"
 import { productsInOrder } from "./section-data"
 import { cardOptions } from "./theme-settings"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
-const DATE = new Intl.DateTimeFormat("tr-TR", {
+const DATE: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   timeZone: "Europe/Istanbul",
-})
+}
 
 /** A part of the page the backend could not answer is left empty, not the page. */
 async function orEmpty<T>(load: () => Promise<T>, empty: T): Promise<T> {
@@ -51,10 +52,10 @@ export async function reviewsView(productId: string, t: Translate): Promise<Revi
         title: review.title,
         body: review.body,
         author,
-        date: DATE.format(new Date(review.created_at)),
+        date: dateFormat(localeOf(t), DATE).format(new Date(review.created_at)),
         verified: review.verified_purchase,
         photos: reviewPhotos(review.photos, author, t),
-        reply: reviewReply(review.reply),
+        reply: reviewReply(review.reply, t),
       }
     }),
     distribution: ratingBars(answer.rating?.distribution, t),
@@ -68,7 +69,7 @@ export async function questionsView(productId: string, t: Translate): Promise<Qu
     items: answer.questions.map((question) => ({
       body: question.body,
       author: question.author_name ?? t("product.anonymous"),
-      date: DATE.format(new Date(question.created_at)),
+      date: dateFormat(localeOf(t), DATE).format(new Date(question.created_at)),
       answers: question.answers.map((each) => ({
         body: each.body,
         author: each.by_shop
@@ -105,6 +106,7 @@ export async function relatedOf(
   product: StoreProduct,
   upsellIds: readonly string[] = []
 ): Promise<ProductCardView[]> {
+  const words = await requestT()
   const linked =
     upsellIds.length > 0
       ? await orEmpty(() => productsInOrder(upsellIds.slice(0, LINKED_SHOWN)), [])

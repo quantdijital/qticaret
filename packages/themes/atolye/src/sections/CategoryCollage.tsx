@@ -11,6 +11,7 @@ import { Container } from "../parts/Container"
 import { collageCards } from "./collage-rows"
 import type { CollageCard, CollageSpan } from "./collage-rows"
 import { SectionHead } from "./SectionHead"
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /** A card's width in twelfths at each screen, written whole for Tailwind. */
 const PHONE: Record<6 | 12, string> = { 6: "col-span-6", 12: "col-span-12" }
@@ -88,7 +89,7 @@ function Card({
         </h3>
         {t && typeof card.count === "number" && (
           <p className="mt-1 text-sm font-semibold text-text-3 tabular-nums">
-            {t("listing.count", { count: card.count.toLocaleString("tr-TR") })}
+            {t("listing.count", { count: formatCount(card.count, localeOf(t)) })}
           </p>
         )}
       </div>

@@ -11,6 +11,7 @@ import { Container } from "../parts/Container"
 import { panelPlaces } from "./panel-rows"
 import type { PanelPlace } from "./panel-rows"
 import { SectionHead } from "./SectionHead"
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /** A panel's width in twelfths at each screen and the lead's rows, written whole for Tailwind. */
 const PHONE: Record<6 | 12, string> = { 6: "col-span-6", 12: "col-span-12" }
@@ -92,7 +93,7 @@ function Panel({
         </h3>
         {t && typeof card.count === "number" && (
           <p className="mt-1 text-sm font-semibold text-stage-text-2 tabular-nums">
-            {t("listing.count", { count: card.count.toLocaleString("tr-TR") })}
+            {t("listing.count", { count: formatCount(card.count, localeOf(t)) })}
           </p>
         )}
         {card.children.length > 0 && <Children links={card.children} />}

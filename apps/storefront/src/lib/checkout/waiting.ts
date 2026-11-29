@@ -7,7 +7,9 @@
  */
 
 import type { CheckoutResultPageView, Translate } from "@qticaret/ui"
-import { pathTo } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** Seconds before each look; their sum is the whole wait (2 minutes). */
 export const WAIT_DELAYS = [2, 2, 3, 3, 4, 5, 6, 8, 10, 12, 15, 15, 15, 20] as const
@@ -36,15 +38,17 @@ export function triesOf(value: string | null | undefined): number {
 export function nextWaitingPath(
   outcome: Exclude<PaymentOutcome, { state: "ordered" }>,
   tries: number,
-  providerStatus: string | null
+  providerStatus: string | null,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): string {
+  const status = routeTo("checkoutStatus", locale)
   if (outcome.state === "refund" || providerStatus === "refund") {
-    return `${pathTo("checkoutStatus")}?d=iade`
+    return `${status}?d=iade`
   }
   if (providerStatus === "review" || tries >= WAIT_DELAYS.length) {
-    return `${pathTo("checkoutStatus")}?d=gecikti`
+    return `${status}?d=gecikti`
   }
-  return `${pathTo("checkoutStatus")}?d=bekliyor&deneme=${String(tries + 1)}`
+  return `${status}?d=bekliyor&deneme=${String(tries + 1)}`
 }
 
 const STATES = {
@@ -70,21 +74,24 @@ export function resultViewOf(
     asked && Object.hasOwn(STATES, asked) ? STATES[asked as keyof typeof STATES] : "late"
   if (state === "pending") {
     const tries = Math.max(1, triesOf(deneme))
-    const retryPath = `${pathTo("checkoutReturn")}?deneme=${String(tries)}`
+    const retryPath = `${routeTo("checkoutReturn", localeOf(t))}?deneme=${String(tries)}`
     return {
       view: { state, retryPath, backPath: "/" },
       refreshSeconds: waitDelay(tries - 1),
     }
   }
   if (state === "failed") {
-    return { view: { state, retryPath: null, backPath: pathTo("checkout") }, refreshSeconds: null }
+    return {
+      view: { state, retryPath: null, backPath: routeTo("checkout", localeOf(t)) },
+      refreshSeconds: null,
+    }
   }
   if (state === "refund") {
     return {
       view: {
         state,
         retryPath: null,
-        backPath: pathTo("cart"),
+        backPath: routeTo("cart", localeOf(t)),
         backLabel: t("checkout.result_to_cart"),
         help: { path: "/iletisim", label: t("checkout.result_contact") },
       },
@@ -95,9 +102,9 @@ export function resultViewOf(
     view: {
       state,
       retryPath: null,
-      backPath: pathTo("orderLookup"),
+      backPath: routeTo("orderLookup", localeOf(t)),
       backLabel: t("checkout.result_lookup"),
-      help: { path: pathTo("home"), label: t("not_found.home") },
+      help: { path: routeTo("home", localeOf(t)), label: t("not_found.home") },
     },
     refreshSeconds: null,
   }

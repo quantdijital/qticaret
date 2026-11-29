@@ -7,12 +7,13 @@ import type {
   StockFilterView,
   Translate,
 } from "@qticaret/ui"
-import { formatWholeLira } from "@qticaret/ui"
+import { formatWholeMoney } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
 import { DateFilter } from "./DateFilter"
 import { NumberInput } from "../parts/NumberInput"
 import { roundStep, stepCeiling } from "../parts/number-step"
 import { Swatch } from "../parts/Swatch"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** Values a group shows before "+N daha göster" (a disclosure, no script). */
 const SHOWN = 6
@@ -192,7 +193,7 @@ function PriceRange({
             name="fiyat_en_az"
             rule={{ ...rule, start: price.min }}
             words={words}
-            placeholder={formatWholeLira(price.min)}
+            placeholder={formatWholeMoney(price.min, localeOf(t))}
             defaultValue={price.currentMin ?? undefined}
             className="px-4 text-md lg:text-sm"
           />
@@ -204,7 +205,7 @@ function PriceRange({
             name="fiyat_en_cok"
             rule={{ ...rule, start: price.max }}
             words={words}
-            placeholder={formatWholeLira(price.max)}
+            placeholder={formatWholeMoney(price.max, localeOf(t))}
             defaultValue={price.currentMax ?? undefined}
             className="px-4 text-md lg:text-sm"
           />
