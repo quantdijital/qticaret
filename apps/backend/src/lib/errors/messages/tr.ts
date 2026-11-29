@@ -484,7 +484,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "international.legal_not_ready":
     "Yurt dışı satış henüz açılamaz: İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar.",
   "international.english_legal_missing":
-    "Yurt dışı satış henüz açılamaz: önce Ayarlar › Yasal metinler › English'te İngilizce ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.",
+    "Mağaza şu an İngilizce sipariş alamıyor. (Mağaza sahibi: Ayarlar › Yasal metinler › English'te İngilizce ön bilgilendirme formunu ve mesafeli satış sözleşmesini onaylayın.)",
   "international.turkey_address_in_lira":
     "Türkiye adresine satış TL ile yapılır; sepet Türkiye bölgesinde olmalı.",
   "international.turkey_not_allowed":

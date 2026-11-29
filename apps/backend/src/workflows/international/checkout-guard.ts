@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { ValidationError } from "../../lib/errors"
 import { regionPaymentProviderIds } from "../../lib/payments/card-providers"
+import { cachedLegalTranslationGaps } from "../legal/translations"
 import { internationalSalesOpen } from "./gate"
 import { assertCartTurkeyInLira } from "./turkey-in-lira"
 
@@ -22,6 +23,11 @@ export interface CheckoutFacts {
   promotions: readonly AppliedPromotion[]
   /** Read only for a foreign-currency cart (`internationalSalesOpen`). */
   sales_open: boolean
+  /**
+   * Read only for a foreign-currency cart: the English order contracts
+   * approved for the Turkish versions in force (`englishLegalReady`).
+   */
+  english_legal: boolean
 }
 
 export interface CheckoutIssue {
@@ -49,6 +55,10 @@ export function internationalCheckoutIssue(facts: CheckoutFacts): CheckoutIssue 
   }
   if (!facts.sales_open) {
     return { key: "international.sales_closed" }
+  }
+  // A Turkish text published since sales opened leaves no English one in force (PR #550, M1)
+  if (!facts.english_legal) {
+    return { key: "international.english_legal_missing" }
   }
   if (facts.has_credit) {
     return { key: "international.credit_not_allowed" }
@@ -149,6 +159,9 @@ export async function assertInternationalCheckout(
     has_credit: (cart.credit_lines ?? []).some(Boolean),
     promotions: foreign ? await appliedPromotions(container, promotionIdsOf(cart)) : [],
     sales_open: foreign ? await internationalSalesOpen(container, currency, options.now) : true,
+    english_legal: foreign
+      ? (await cachedLegalTranslationGaps(container, "en")).length === 0
+      : true,
   })
   if (issue) {
     throw new ValidationError(issue.key, issue.field ? { field: issue.field } : undefined)

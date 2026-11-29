@@ -1,4 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { registerProcessCache } from "../../lib/cache/process-caches"
 import type { ContentDoc } from "../../lib/content"
 import { ORDER_KINDS, translationStarterOf } from "../../lib/legal"
 import type { LegalKind } from "../../lib/legal"
@@ -113,6 +114,42 @@ export async function legalTranslationGaps(
  */
 export async function englishLegalReady(container: Container): Promise<boolean> {
   return (await legalTranslationGaps(container, "en")).length === 0
+}
+
+/** How long a process keeps a language's gaps for the checkout (`cachedLegalTranslationGaps`). */
+export const LEGAL_GAPS_CACHE_MS = 60_000
+
+const keptGaps = new Map<string, { value: LegalKind[]; at: number }>()
+
+// A bundled HTTP run starts each spec file with nothing kept (adr/0081)
+registerProcessCache(() => {
+  keptGaps.clear()
+})
+
+/**
+ * `legalTranslationGaps` of the order contracts kept a minute in this
+ * process: every payment of a foreign-currency cart asks (security review
+ * of PR #550, M1). A Turkish text published or a language row saved here
+ * clears it (`clearLegalGapsCache`); another instance's copy ages out
+ * within the minute.
+ */
+export async function cachedLegalTranslationGaps(
+  container: Container,
+  locale: string,
+  now: () => number = Date.now
+): Promise<LegalKind[]> {
+  const kept = keptGaps.get(locale)
+  if (kept && now() - kept.at < LEGAL_GAPS_CACHE_MS) {
+    return kept.value
+  }
+  const value = await legalTranslationGaps(container, locale)
+  keptGaps.set(locale, { value, at: now() })
+  return value
+}
+
+/** After a Turkish text's publication or a language row's write (or their undoing). */
+export function clearLegalGapsCache(): void {
+  keptGaps.clear()
 }
 
 const iso = (value: Date | string | null | undefined) =>

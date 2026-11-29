@@ -89,6 +89,15 @@ describe("the international sales gate", () => {
     )
   })
 
+  it("gates only turning sales on: with sales on, the section saves (PR #550, L1)", () => {
+    const on = { international_sales: true, margin_percent: 2 }
+    expect(internationalGateIssue("international", on, false, false, true)).toBeNull()
+    expect(internationalGateIssue("international", on, true, false, true)).toBeNull()
+    expect(internationalGateIssue("international", on, true, false, false)).toBe(
+      "international.english_legal_missing"
+    )
+  })
+
   it("lets every other save through", () => {
     expect(internationalGateIssue("international", { currency: "eur" }, false, false)).toBeNull()
     expect(

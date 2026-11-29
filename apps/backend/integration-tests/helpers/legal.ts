@@ -19,6 +19,49 @@ const CONTRACTS = [
   },
 ] as const
 
+export type OrderContractKind = (typeof CONTRACTS)[number]["kind"]
+
+const contractOf = (kind: OrderContractKind) =>
+  CONTRACTS.find((contract) => contract.kind === kind) ?? CONTRACTS[0]
+
+const poster =
+  (http: HttpClient, headers: Record<string, string>) =>
+  async (url: string, body: unknown = {}) => {
+    const answer = await settle(http.post(url, body, { headers }))
+    if (answer.status !== 200) {
+      throw new Error(`${url} answered ${String(answer.status)}: ${JSON.stringify(answer.data)}`)
+    }
+  }
+
+/** A new Turkish version of an order contract published (`note` makes its text differ). */
+export async function publishTurkishContract(
+  http: HttpClient,
+  headers: Record<string, string>,
+  kind: OrderContractKind,
+  note = ""
+): Promise<void> {
+  const post = poster(http, headers)
+  const { tr } = contractOf(kind)
+  await post(`/admin/legal-documents/${kind}/draft`, {
+    title: tr.title,
+    body: doc(`${tr.text}${note}`),
+  })
+  await post(`/admin/legal-documents/${kind}/publish`)
+}
+
+/** The English text of the Turkish version in force saved, approved (no status: approved). */
+export async function approveEnglishContract(
+  http: HttpClient,
+  headers: Record<string, string>,
+  kind: OrderContractKind
+): Promise<void> {
+  const { en } = contractOf(kind)
+  await poster(http, headers)(`/admin/legal-documents/${kind}/translations/en`, {
+    title: en.title,
+    body: doc(en.text),
+  })
+}
+
 /**
  * The order contracts published in Turkish and approved in English
  * (docs/24 E1), as the "Yurt dışı satış" gate asks before sales go on
@@ -29,19 +72,8 @@ export async function approveEnglishContracts(
   http: HttpClient,
   headers: Record<string, string>
 ): Promise<void> {
-  const post = async (url: string, body: unknown = {}) => {
-    const answer = await settle(http.post(url, body, { headers }))
-    if (answer.status !== 200) {
-      throw new Error(`${url} answered ${String(answer.status)}: ${JSON.stringify(answer.data)}`)
-    }
-  }
-  for (const { kind, tr, en } of CONTRACTS) {
-    await post(`/admin/legal-documents/${kind}/draft`, { title: tr.title, body: doc(tr.text) })
-    await post(`/admin/legal-documents/${kind}/publish`)
-    // Saved with no status: approved
-    await post(`/admin/legal-documents/${kind}/translations/en`, {
-      title: en.title,
-      body: doc(en.text),
-    })
+  for (const { kind } of CONTRACTS) {
+    await publishTurkishContract(http, headers, kind)
+    await approveEnglishContract(http, headers, kind)
   }
 }

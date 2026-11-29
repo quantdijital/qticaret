@@ -20,7 +20,11 @@ import { pushPlan } from "../helpers/ai"
 import { managedForThisFile } from "../helpers/control-plane"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
-import { approveEnglishContracts } from "../helpers/legal"
+import {
+  approveEnglishContract,
+  approveEnglishContracts,
+  publishTurkishContract,
+} from "../helpers/legal"
 import { stockShop, stockedProduct } from "../helpers/stock"
 import type { StockShop } from "../helpers/stock"
 import { createStorefront } from "../helpers/storefront"
@@ -359,6 +363,38 @@ medusaIntegrationTestRunner({
       const stale = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
       expect(stale.status).toBe(400)
       expect(JSON.stringify(stale.data)).toMatch(/international\.sales_closed/)
+    })
+
+    it("stops paying in another currency while a new Turkish contract has no English text (PR #550, M1)", async () => {
+      const { cartId } = await pricedCart("yeni-surum")
+      // A new Turkish version with sales on: no English text is in force for it
+      await publishTurkishContract(http, owner.headers, "pre_information", " Yeni sürüm.")
+      const missing = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(missing.status).toBe(400)
+      expect(JSON.stringify(missing.data)).toMatch(/international\.english_legal_missing/)
+      // Nor does the /en checkout show the Turkish text in its place
+      const contract = await settle(
+        http.get(`/store/carts/${cartId}/legal/pre_information?locale=en`, {
+          headers: storefront.headers,
+        })
+      )
+      expect(contract.status).toBe(400)
+      expect(JSON.stringify(contract.data)).toMatch(/international\.english_legal_missing/)
+      // With sales on, the section's other settings still save (L1)
+      expect((await save({ international_sales: true, margin_percent: 2 })).status).toBe(200)
+
+      // Approved in English for it: the international rules let the payment on
+      await approveEnglishContract(http, owner.headers, "pre_information")
+      const again = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(JSON.stringify(again.data)).not.toMatch(/international\./)
+      const english = await settle(
+        http.get<{ document?: { locale?: string } }>(
+          `/store/carts/${cartId}/legal/pre_information?locale=en`,
+          { headers: storefront.headers }
+        )
+      )
+      expect(english.status).toBe(200)
+      expect(english.data.document?.locale).toBe("en")
     })
 
     it("ignores a lira fixed promotion on a dollar cart and refuses one with no currency (review M3)", async () => {
