@@ -126,7 +126,9 @@ export function ThemeEditor({
     finding: target.finding,
     opened,
     ready: !layout.is_default || autosave.round > 0,
-    round: autosave.round,
+    // A save of the language's words redraws the frame as a design save does
+    round: autosave.round + language.saves,
+    locale: language.shown,
     dispatch,
     hurry: autosave.hurry,
     visited: place.visited,
@@ -212,6 +214,7 @@ export function ThemeEditor({
     <EditorTreePane
       translating={translating}
       locale={locale}
+      onTextsSaved={language.textsSaved}
       doc={shownDoc}
       page={page}
       shown={place.shown}

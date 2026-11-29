@@ -49,6 +49,7 @@ export interface HarnessProps {
   round: number
   page?: string | null
   holding?: boolean
+  locale?: string
   selected?: string | null
   onKey?: (key: "undo" | "redo" | "escape") => void
   onMissing?: (id: string, reason: string) => void
@@ -61,6 +62,7 @@ function Harness({
   round,
   page = null,
   holding = false,
+  locale,
   selected = null,
   onKey,
   onMissing,
@@ -71,6 +73,7 @@ function Harness({
     round,
     page,
     holding,
+    locale,
     selected,
     onKey: onKey ?? (() => undefined),
     onMissing: onMissing ?? (() => undefined),

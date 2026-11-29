@@ -15,6 +15,8 @@ export const STOREFRONT_ORIGIN: string | null = configured
     : null
 
 const ABSOLUTE = /^https?:\/\//
+/** The storefront's default language: its preview address as the backend signs it. */
+const DEFAULT_PREVIEW_LOCALE = "tr"
 
 /** An address's origin when it is an http(s) one, else null. */
 function httpOrigin(address: string | null | undefined): string | null {
@@ -63,7 +65,8 @@ export function previewAddress(
   preview: Pick<LayoutPreview, "url" | "path">,
   origin: string | null = STOREFRONT_ORIGIN,
   page: string | null = null,
-  draftPage: string | null = null
+  draftPage: string | null = null,
+  locale: string = DEFAULT_PREVIEW_LOCALE
 ): string | null {
   const params = [
     ...(page ? [`sayfa=${encodeURIComponent(page)}`] : []),
@@ -71,7 +74,33 @@ export function previewAddress(
   ]
   const query = params.length > 0 ? `?${params.join("&")}` : ""
   if (origin) {
-    return `${origin}${preview.path}${query}`
+    return `${origin}${previewPathIn(preview.path, locale)}${query}`
   }
-  return ABSOLUTE.test(preview.url) ? `${preview.url}${query}` : null
+  if (!ABSOLUTE.test(preview.url)) {
+    return null
+  }
+  if (locale === DEFAULT_PREVIEW_LOCALE) {
+    return `${preview.url}${query}`
+  }
+  const url = new URL(preview.url)
+  url.pathname = previewPathIn(url.pathname, locale)
+  return `${url.toString()}${query}`
+}
+
+/**
+ * The preview's folder in each other storefront language: the storefront's
+ * route map (`packages/ui/src/routes.ts`, `preview`), which the panel does
+ * not import. A language not here keeps the Turkish address.
+ */
+const PREVIEW_FOLDERS: Readonly<Record<string, string>> = { en: "/en/preview" }
+const TURKISH_FOLDER = /^\/onizleme(?=\/)/
+
+/**
+ * The signed preview path (`/onizleme/<token>`) in a storefront language
+ * (adr/0089 Ek C5): `/en/preview/<token>`, the storefront drawing the draft
+ * with that language's words; Turkish as it is.
+ */
+export function previewPathIn(path: string, locale: string): string {
+  const folder = locale === DEFAULT_PREVIEW_LOCALE ? undefined : PREVIEW_FOLDERS[locale]
+  return folder ? path.replace(TURKISH_FOLDER, folder) : path
 }
