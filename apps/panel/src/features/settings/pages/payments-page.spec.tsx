@@ -81,7 +81,7 @@ describe("PaymentsPage", () => {
     search.current = {}
   })
 
-  it("groups the methods in tabs: cards first, installments, the others, then payment links", async () => {
+  it("groups the methods in tabs: cards first, installments, the others, payment links, abroad", async () => {
     const { unmount } = renderPage(paytr({}))
     const card = around(await screen.findByRole("heading", { name: "Kartla ödeme" }), "section")
 
@@ -93,6 +93,8 @@ describe("PaymentsPage", () => {
       ["Diğer ödeme yöntemleri", "false"],
       // adr/0051: an admin's discount limit and cash on delivery for a link's order
       ["Ödeme bağlantıları", "false"],
+      // docs/24 D1-5: foreign sales, the /en market
+      ["Yurt dışı", "false"],
     ])
     expect(within(card).getByText("PayTR")).toBeInTheDocument()
     expect(within(card).getByText("iyzico")).toBeInTheDocument()

@@ -951,6 +951,20 @@
             "summary": "Toptancılar kendi fiyatlarını KDV hariç görür ve sipariş verir.",
             "description": "Panelden toptancı açılır; toptancı giriş yaptığında ürünleri toptan seviyesinin ya da kendine özel fiyatlarla, KDV hariç görür ve sipariş verir. Herkese açık fiyatlar değişmez. Kapatılırsa toptancılar perakende fiyat görür; kayıtları ve fiyatları silinmez."
           }
+        },
+        "sales": {
+          "international_ready": {
+            "label": "Yurt dışı satış izni",
+            "summary": "Platform yöneticisi yasal ön koşullar tamamlanınca yurt dışı satışa izin verir.",
+            "description": "İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar. Açıkken mağaza Ayarlar › Ödemeler › Yurt dışı'ndan yurt dışı satışı açabilir."
+          }
+        },
+        "exchange_rates": {
+          "accept_rate_jump": {
+            "label": "Büyük kur değişimini kabul et",
+            "summary": "Günde %20'den fazla oynayan TCMB kuru, platform yöneticisi onaylayınca fiyatlara uygulanır.",
+            "description": "Kur bir günde %20'den fazla değişirse fiyatlar güncellenmez ve panel zilinde uyarı çıkar; platform yöneticisi kuru doğruladıktan sonra bu izinle uygulanır."
+          }
         }
       },
       "collectionsOff": {
@@ -1363,7 +1377,8 @@
       },
       "tabs": {
         "installments": "Taksit",
-        "paymentLinks": "Ödeme bağlantıları"
+        "paymentLinks": "Ödeme bağlantıları",
+        "international": "Yurt dışı"
       },
       "paymentLinks": {
         "title": "Ödeme bağlantıları",
@@ -1375,6 +1390,48 @@
         "codHint": "Açıkken müşteri bağlantı siparişini kapıda ödeyebilir; kapıda ödemenin kendi ayarları ve sınırları yine geçerlidir.",
         "ownerOnly": "Bu ayarları yalnız mağaza sahibi değiştirebilir.",
         "saved": "Ödeme bağlantısı ayarları kaydedildi."
+      },
+      "international": {
+        "title": "Yurt dışı satış",
+        "description": "İngilizce vitrin (/en) yabancı para birimiyle satar: fiyatlar TCMB kuruyla, marj ve yuvarlamayla hesaplanır. Türkiye adresli sipariş her zaman TL'dir.",
+        "sales": "Yurt dışı satış",
+        "salesHint": "Açıkken /en sayfalarındaki fiyat, sepet ve ödeme seçilen para birimindedir.",
+        "notReady": "Şimdilik açılamaz: İngilizce sözleşmeler ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi izin verir. Aşağıdaki ayarları önceden kaydedebilirsiniz.",
+        "currency": "Para birimi",
+        "currencyHint": "Yurt dışı sepetin ve ödemenin tek para birimi.",
+        "currencys": {
+          "usd": "ABD doları (USD)",
+          "eur": "Euro (EUR)"
+        },
+        "card_provider": "Kart ödeme sağlayıcısı",
+        "card_providerHint": "Yurt dışı ödemeleri alan sağlayıcı; döviz ödemede taksit yoktur.",
+        "card_providers": {
+          "paytr": "PayTR",
+          "iyzico": "iyzico"
+        },
+        "rate_type": "Kur türü",
+        "rate_typeHint": "Fiyatlar her iş günü 16:00'da TCMB'nin bu kuruyla yeniden hesaplanır.",
+        "rate_types": {
+          "forex_selling": "Döviz satış",
+          "forex_buying": "Döviz alış"
+        },
+        "margin": "Marj",
+        "marginHint": "Çevrilen fiyatın üstüne eklenir (yüzde, 0–100; ör. 2,5).",
+        "marginInvalid": "Marj 0 ile 100 arasında, en çok iki ondalıklı bir sayı olmalı.",
+        "rounding": "Yuvarlama",
+        "roundingHint": "Fiyat hiçbir zaman çevrilen tutarın altına yuvarlanmaz.",
+        "roundings": {
+          "ninety_nine": ",99'a yuvarla (12,99)",
+          "whole": "Tam sayıya yuvarla (13)",
+          "none": "Yuvarlama (kuruşuna)"
+        },
+        "allCountries": "Türkiye hariç tüm ülkeler",
+        "allCountriesHint": "Kapatırsanız yalnız yazdığınız ülkelere satılır. Türkiye hiçbir zaman bu bölgede olmaz.",
+        "countries": "Ülkeler",
+        "countriesHint": "İki harfli ülke kodları, virgülle (ör. DE, US, GB).",
+        "countriesInvalid": "Ülke kodlarını iki harf olarak, virgülle ayırarak yazın.",
+        "turkeyNotAllowed": "Türkiye yurt dışı bölgesine eklenemez; Türkiye siparişleri TL'dir.",
+        "countryRepeated": "Bir ülke kodu birden çok kez yazılmış."
       }
     },
     "shipping": {

@@ -27,6 +27,9 @@ export const FEATURE_GROUPS = [
       "orders.payment_links",
       "promotions.gift_cards",
       "stock.preorder",
+      // docs/24 D1: the platform's, shown so the shop sees why foreign sales wait
+      "sales.international_ready",
+      "exchange_rates.accept_rate_jump",
     ],
   },
   { id: "restricted", keys: ["catalog.restricted", "compliance.age_verification"] },

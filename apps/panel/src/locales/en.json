@@ -951,6 +951,20 @@
             "summary": "Wholesalers see their own prices before VAT and order.",
             "description": "Wholesalers are opened from the panel; signed in, they see products at their level’s or their own prices, without KDV, and order. Public prices do not change. Turned off, wholesalers see retail prices; their records and prices are kept."
           }
+        },
+        "sales": {
+          "international_ready": {
+            "label": "International sales allowed",
+            "summary": "The platform admin allows international sales once the legal preconditions are met.",
+            "description": "Turned on by the platform admin once the English pre-contract information and distance sales contract, and the lawyer's and accountant's approval, are done. While on, the shop can turn international sales on under Settings › Payments › International."
+          }
+        },
+        "exchange_rates": {
+          "accept_rate_jump": {
+            "label": "Accept a large rate change",
+            "summary": "A TCMB rate that moved more than 20% in a day is applied to prices once the platform admin approves it.",
+            "description": "When the rate changes more than 20% in a day, prices are not updated and the bell shows a warning; the platform admin applies the rate with this permission after checking it."
+          }
         }
       },
       "collectionsOff": {
@@ -1363,7 +1377,8 @@
       },
       "tabs": {
         "installments": "Installments",
-        "paymentLinks": "Payment links"
+        "paymentLinks": "Payment links",
+        "international": "International"
       },
       "paymentLinks": {
         "title": "Payment links",
@@ -1375,6 +1390,48 @@
         "codHint": "When on, the customer can pay a link's order at the door; cash on delivery's own settings and limits still apply.",
         "ownerOnly": "Only the owner can change these settings.",
         "saved": "Payment link settings saved."
+      },
+      "international": {
+        "title": "International sales",
+        "description": "The English storefront (/en) sells in a foreign currency: prices follow the TCMB rate with your margin and rounding. An order to a Turkish address is always in TRY.",
+        "sales": "International sales",
+        "salesHint": "When on, prices, the cart and payment on /en pages are in the chosen currency.",
+        "notReady": "Cannot be turned on yet: the platform admin allows it once the English contracts and the lawyer's and accountant's approval are done. You can save the settings below in advance.",
+        "currency": "Currency",
+        "currencyHint": "The one currency of the international cart and payment.",
+        "currencys": {
+          "usd": "US dollar (USD)",
+          "eur": "Euro (EUR)"
+        },
+        "card_provider": "Card payment provider",
+        "card_providerHint": "The provider that takes international payments; no installments in a foreign currency.",
+        "card_providers": {
+          "paytr": "PayTR",
+          "iyzico": "iyzico"
+        },
+        "rate_type": "Rate type",
+        "rate_typeHint": "Prices are recalculated every business day at 16:00 with this TCMB rate.",
+        "rate_types": {
+          "forex_selling": "Forex selling",
+          "forex_buying": "Forex buying"
+        },
+        "margin": "Margin",
+        "marginHint": "Added on top of the converted price (percent, 0–100; e.g. 2.5).",
+        "marginInvalid": "The margin must be a number from 0 to 100 with at most two decimals.",
+        "rounding": "Rounding",
+        "roundingHint": "A price is never rounded below the converted amount.",
+        "roundings": {
+          "ninety_nine": "Up to .99 (12.99)",
+          "whole": "Up to a whole number (13)",
+          "none": "No rounding (to the cent)"
+        },
+        "allCountries": "Every country but Turkey",
+        "allCountriesHint": "Turn off to sell only to the countries you list. Turkey is never in this region.",
+        "countries": "Countries",
+        "countriesHint": "Two-letter country codes, comma separated (e.g. DE, US, GB).",
+        "countriesInvalid": "Write the country codes as two letters, separated by commas.",
+        "turkeyNotAllowed": "Turkey cannot be in the international region; orders to Turkey are in TRY.",
+        "countryRepeated": "A country code is written more than once."
       }
     },
     "shipping": {
