@@ -2,7 +2,7 @@ import type { InferTypeOf } from "@medusajs/framework/types"
 import { MedusaService } from "@medusajs/framework/utils"
 import { uniqueViolationKeys } from "../../lib/errors/db"
 import type { RateSheet } from "../../lib/exchange-rates/source"
-import { CartRateLock, ExchangePriceRun, ExchangeRate } from "./models"
+import { CartRateLock, ExchangePriceRun, ExchangeRate } from "./models/exchange-rates"
 
 export type ExchangeRateRow = InferTypeOf<typeof ExchangeRate>
 export type ExchangePriceRunRow = InferTypeOf<typeof ExchangePriceRun>
