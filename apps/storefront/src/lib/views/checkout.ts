@@ -28,6 +28,7 @@ import {
   maxInstallments,
   optionPrice,
   paymentMethods,
+  residencyCheck,
   shippingOptions,
 } from "@/lib/checkout/options"
 import type { PaymentMethods } from "@/lib/checkout/options"
@@ -129,10 +130,11 @@ const creditView = (t: Translate): PaymentMethodView => ({
 
 async function paymentStep(cart: CheckoutCart, t: Translate) {
   const nothingDue = cart.total === 0
-  const [methods, installments, age] = await Promise.all([
+  const [methods, installments, age, residency] = await Promise.all([
     nothingDue ? null : paymentMethods(cart.id),
     nothingDue ? 0 : maxInstallments(cart.id),
     ageCheck(cart.id),
+    residencyCheck(cart.id, cart.currency_code),
   ])
   const views = methods ? methodViews(methods, installments, t) : [creditView(t)]
   const kinds = [...new Set(views.map((view) => view.kind))]
@@ -149,6 +151,8 @@ async function paymentStep(cart: CheckoutCart, t: Translate) {
     paymentMethods: views,
     contracts: byKind,
     ageLimit: age.required && !age.declared ? age.min_age : null,
+    // docs/24 D1-6: asked every time, so a declaration that sent the cart to lira can change
+    ...(residency.asked ? { residencyAsked: true } : {}),
   }
 }
 

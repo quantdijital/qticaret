@@ -170,6 +170,13 @@ export interface CheckoutPageView {
   contracts: Partial<Record<PaymentKind, ContractView[]>>
   /** The age the cart asks the buyer to declare; null when it asks none. */
   ageLimit: number | null
+  /**
+   * The cart asks the buyer's citizenship and residence before paying
+   * (docs/24 D1-6: a foreign-currency cart with a service); absent: no.
+   * The payment form sends `turkish_citizen` and `resident_in_turkey`
+   * as `yes` or `no`.
+   */
+  residencyAsked?: boolean
   /** The text version of the marketing consent offered with the order. */
   marketingVersion: string
   /**

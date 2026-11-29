@@ -140,7 +140,7 @@ export async function placeOrder(
       return { ok: false, error: "checkout.payment_required", challenge: NO_CHALLENGE }
     }
     await saveOrderNote(cart.id, input)
-    const refused = await acceptTerms(cart.id, input)
+    const refused = await acceptTerms(cart.id, input, cart.currency_code)
     if (refused) {
       return { ok: false, error: refused, challenge: NO_CHALLENGE }
     }

@@ -83,4 +83,8 @@ export const CHECKOUT_ERRORS = [
   "checkout.traveler_birth_date_invalid",
   "checkout.traveler_document_invalid",
   "checkout.traveler_nationality_required",
+  // docs/24 D1-6: the buyer's citizenship and residence on a foreign-currency service cart
+  "checkout.residency_required",
+  "international.residency_required",
+  "international.resident_in_lira",
 ]
