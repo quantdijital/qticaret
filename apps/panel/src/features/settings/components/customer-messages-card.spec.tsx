@@ -54,6 +54,10 @@ describe("CustomerMessagesCard", () => {
     fetchMock.mockReset()
     toast.success.mockReset()
     fetchMock.mockImplementation((path: string, init?: { method?: string }) => {
+      // The storefront's languages (docs/24 E3): Turkish only, no language switch
+      if (path === "/admin/platform-settings/seo") {
+        return Promise.resolve({ section: "seo", values: { storefront_locales: [] }, version: 1 })
+      }
       if (path === "/admin/messaging/customer-messages") {
         return Promise.resolve({ messages: MESSAGES })
       }

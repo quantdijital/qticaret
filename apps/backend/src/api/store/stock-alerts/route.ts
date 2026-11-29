@@ -3,6 +3,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { ContainerRegistrationKeys, getVariantAvailability } from "@medusajs/framework/utils"
 import { ValidationError } from "../../../lib/errors"
 import { errorSummary, logger } from "../../../lib/logging"
+import { requestMessageLocaleOf } from "../../../lib/messaging/locale"
 import { BACK_IN_STOCK_MODULE } from "../../../modules/back-in-stock"
 import type BackInStockModuleService from "../../../modules/back-in-stock/service"
 import { provenCustomer } from "../../../workflows/account/proven-customer"
@@ -28,6 +29,8 @@ export async function POST(
   res: MedusaResponse
 ): Promise<void> {
   const { variant_id: variantId, email: given } = req.validatedBody
+  // docs/24 E3: the storefront's language for its e-mails; an unknown one is refused
+  const locale = requestMessageLocaleOf(req.query["locale"])
   const query = req.scope.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "product_variant",
@@ -69,6 +72,7 @@ export async function POST(
     email,
     customer_id: customerId,
     confirmed,
+    locale,
   })
   res.status(202).json({ status: confirmed ? "active" : "pending" })
   if (alert.token) {

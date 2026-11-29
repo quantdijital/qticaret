@@ -4,6 +4,7 @@ import { Modules } from "@medusajs/framework/utils"
 import { hashPii, parseKey } from "@qticaret/server-kit"
 import { parseEnv } from "../lib/env"
 import { logger } from "../lib/logging"
+import { DEFAULT_MESSAGE_LOCALE, messageLocaleOf } from "../lib/messaging/locale"
 import { sendMessageWorkflow } from "../workflows/messaging/send-message"
 
 interface AuthEvent {
@@ -14,6 +15,8 @@ interface AuthEvent {
   auth_identity_id?: string
   code?: string
   expires_at?: string | Date
+  /** The request's `metadata`: for a reset, the server-written language (`qt_locale`, docs/24 E3). */
+  metadata?: Record<string, unknown> | null
 }
 
 // The secret itself never names a notification row: a keyed digest of it
@@ -23,6 +26,17 @@ const digest = (secret: string): string =>
     0,
     32
   )
+
+/**
+ * A customer's reset in the language its request named (`http/reset-locale.ts`),
+ * for the loader; nothing for Turkish or a staff member's, whose send stays as it was.
+ */
+function resetLocaleOf(template: string, data: AuthEvent): { locale?: string } {
+  const locale = messageLocaleOf(data.metadata)
+  return template === "account.password_reset" && locale !== DEFAULT_MESSAGE_LOCALE
+    ? { locale }
+    : {}
+}
 
 /**
  * Whether the address is the login of the identity asking: Medusa's
@@ -68,7 +82,7 @@ export default async function accountMessages({
       input: {
         template,
         resource_id: digest(data.token),
-        extra: { email: data.entity_id, token: data.token },
+        extra: { email: data.entity_id, token: data.token, ...resetLocaleOf(template, data) },
       },
     })
     return

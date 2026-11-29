@@ -2,11 +2,15 @@ import type { Context } from "@medusajs/framework/types"
 import { InjectManager, InjectTransactionManager, MedusaContext } from "@medusajs/framework/utils"
 import { uniqueViolationKeys } from "../../lib/errors"
 import type { MessageChannel } from "../../lib/messaging/recipients"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
+import type { TranslationStatus } from "../../lib/translations/status"
 import { ConsentRequests } from "./consent-requests"
 import type { SkipInput, SuppressionInput, TemplateTextRow, TemplateTextValues } from "./types"
 
 const TEMPLATE_TEXT_FIELDS = [
   "template",
+  "locale",
+  "translation_status",
   "enabled",
   "subject",
   "preheader",
@@ -139,40 +143,60 @@ class MessagingModuleService extends ConsentRequests {
     await manager.execute(`DELETE FROM message_skip WHERE send_key = ?`, [sendKey])
   }
 
-  /** The customer messages the shop reworded or turned off (adr/0036 Ek 2026-11-10). */
+  /**
+   * The customer messages the shop reworded or turned off (adr/0036 Ek
+   * 2026-11-10), in one language (docs/24 E3): Turkish, the default, is
+   * the source rows; another is their language rows.
+   */
   @InjectManager()
-  async templateTexts(@MedusaContext() sharedContext: Context = {}): Promise<TemplateTextRow[]> {
+  async templateTexts(
+    locale: string = CATALOG_LOCALE,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<TemplateTextRow[]> {
     const rows = await this.listMessageTemplateTexts(
-      {},
+      { locale },
       { select: [...TEMPLATE_TEXT_FIELDS], take: null },
       sharedContext
     )
     return rows
   }
 
-  /** One template's words and switch, or null for the platform's own. */
+  /** One template's words (and, in Turkish, its switch) in a language, or null for the platform's own. */
   @InjectManager()
   async templateTextOf(
     template: string,
+    locale: string = CATALOG_LOCALE,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<TemplateTextRow | null> {
     const [row] = await this.listMessageTemplateTexts(
-      { template },
+      { template, locale },
       { take: 1, select: [...TEMPLATE_TEXT_FIELDS] },
       sharedContext
     )
     return (row as TemplateTextRow | undefined) ?? null
   }
 
-  /** Saves a template's words and switch, all fields at once; two saves at once keep the last. */
-  async saveTemplateText(template: string, values: TemplateTextValues, by: string | null) {
+  /**
+   * Saves a template's words and switch in a language, all fields at
+   * once; two saves at once keep the last. Another language's row hangs
+   * off the Turkish one, made empty (the platform's words, switched on: a
+   * send reads it as no row) when the shop wrote none.
+   */
+  async saveTemplateText(
+    template: string,
+    values: TemplateTextValues,
+    by: string | null,
+    locale: string = CATALOG_LOCALE,
+    status: TranslationStatus = "approved"
+  ) {
     try {
-      await this.saveTemplateText_(template, values, by)
+      await this.saveTemplateText_(template, values, by, locale, status)
     } catch (error) {
-      if (!uniqueViolationKeys(error)?.includes("template")) {
+      const keys = uniqueViolationKeys(error)
+      if (!keys?.includes("template") && !keys?.includes("source_id")) {
         throw error
       }
-      await this.saveTemplateText_(template, values, by)
+      await this.saveTemplateText_(template, values, by, locale, status)
     }
   }
 
@@ -181,21 +205,47 @@ class MessagingModuleService extends ConsentRequests {
     template: string,
     values: TemplateTextValues,
     by: string | null,
+    locale: string,
+    status: TranslationStatus,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
-    const [row] = await this.listMessageTemplateTexts(
-      { template },
-      { take: 1, select: ["id"] },
-      sharedContext
-    )
+    const rowOf = async (of: string) => {
+      const [row] = await this.listMessageTemplateTexts(
+        { template, locale: of },
+        { take: 1, select: ["id"] },
+        sharedContext
+      )
+      return row ?? null
+    }
+    const row = await rowOf(locale)
     if (row) {
+      const language = locale === CATALOG_LOCALE ? {} : { translation_status: status }
       await this.updateMessageTemplateTexts(
-        { id: row.id, ...values, updated_by: by },
+        { id: row.id, ...values, ...language, updated_by: by },
         sharedContext
       )
       return
     }
-    await this.createMessageTemplateTexts({ template, ...values, updated_by: by }, sharedContext)
+    if (locale === CATALOG_LOCALE) {
+      await this.createMessageTemplateTexts({ template, ...values, updated_by: by }, sharedContext)
+      return
+    }
+    const source =
+      (await rowOf(CATALOG_LOCALE)) ??
+      (await this.createMessageTemplateTexts({ template, updated_by: by }, sharedContext))
+    await this.createMessageTemplateTexts(
+      {
+        template,
+        ...values,
+        // The switch is the Turkish row's alone
+        enabled: true,
+        locale,
+        translation_status: status,
+        source_id: source.id,
+        updated_by: by,
+      },
+      sharedContext
+    )
   }
 
   /** Skips last noted before `before` go; returns how many. */

@@ -28,6 +28,8 @@ export interface SubscribeInput {
   customer_id: string | null
   /** A signed-in customer's own address: no confirmation needed. */
   confirmed: boolean
+  /** The storefront language it is asked in, checked by the route (docs/24 E3); none: Turkish. */
+  locale?: string
 }
 
 /** Stock alerts (F10.5, adr/0037 §4): who waits for which variant, each told once. */
@@ -91,6 +93,8 @@ class BackInStockModuleService extends MedusaService({ StockAlert }) {
       confirm_token_hash: token ? tokenHash(token) : null,
       confirm_expires_at: token ? new Date(Date.now() + CONFIRM_MS) : null,
       notified_at: null,
+      // Asked again: its e-mails follow the latest ask
+      locale: input.locale ?? "tr",
     }
     const alert = existing
       ? await this.updateStockAlerts({ id: existing.id, ...values }, sharedContext)

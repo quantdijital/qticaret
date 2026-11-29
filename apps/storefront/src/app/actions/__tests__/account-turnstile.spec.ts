@@ -194,8 +194,10 @@ describe("account actions behind Turnstile", () => {
     await expect(
       forgotAction(INITIAL, formOf({ email: "ayse@example.com", turnstile: "spent" }))
     ).resolves.toMatchObject({ turnstile: { action: "password_reset", failed: true } })
-    expect(auth.requestPasswordReset).toHaveBeenCalledWith("ayse@example.com", {
-      "x-turnstile-token": "spent",
-    })
+    expect(auth.requestPasswordReset).toHaveBeenCalledWith(
+      "ayse@example.com",
+      { "x-turnstile-token": "spent" },
+      "tr"
+    )
   })
 })
