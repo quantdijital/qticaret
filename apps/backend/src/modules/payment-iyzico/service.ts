@@ -24,6 +24,7 @@ import { backendUrl } from "../../lib/env"
 import { ValidationError } from "../../lib/errors"
 import { fromMedusaAmount, kurus, sumKurus } from "../../lib/money"
 import { hostedCheckout, startedByCheckout } from "../../lib/payments/checkout"
+import { providerTakes } from "../../lib/payments/currency"
 import { callbackSignature, iyzicoApi } from "../../lib/payments/iyzico"
 import { pendingReferenceOf } from "../../lib/payments/pending-refund"
 import type { IyzicoCredentials } from "../../lib/payments/iyzico"
@@ -74,6 +75,10 @@ class IyzicoProviderService extends AbstractPaymentProvider {
     const checkout = hostedCheckout.safeParse(input.data?.["checkout"])
     if (typeof sessionId !== "string" || !checkout.success) {
       throw new ValidationError("payments.checkout_invalid")
+    }
+    // A currency iyzico does not take is refused before any call (docs/24 §8.3)
+    if (!providerTakes("iyzico", input.currency_code)) {
+      throw new ValidationError("payments.currency_unsupported")
     }
     const amount = fromMedusaAmount(input.amount, { allowRounding: true })
     // The route built both from the same cart: a gap means the cart changed
