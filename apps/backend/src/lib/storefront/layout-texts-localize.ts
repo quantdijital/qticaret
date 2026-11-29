@@ -126,6 +126,13 @@ function localizedPart(value: unknown, slots: readonly TextSlot[], texts: Record
   return next
 }
 
+/**
+ * Section types whose words are all they draw (every text optional): left
+ * without any of them in a language they would be an empty box, so a part
+ * of one with texts in the source and none given is left out whole.
+ */
+export const WORDS_ONLY_TYPES: ReadonlySet<string> = new Set(["help"])
+
 /** The design in a language and each part's completeness in it. */
 export function localizedLayout(
   doc: LayoutDocument,
@@ -135,11 +142,17 @@ export function localizedLayout(
   const byKey = new Map(parts.map((part) => [part.key, part]))
   const reports = parts.map((part) => reportOf(part, texts?.[part.key] ?? {}))
   const complete = new Map(reports.map((report) => [report.key, report.complete]))
+  const wordless = new Set(
+    reports
+      .filter((report) => report.texts > 0 && report.given === 0)
+      .filter((report) => report.type !== null && WORDS_ONLY_TYPES.has(report.type))
+      .map((report) => report.key)
+  )
   const kept = <T extends { id: string }>(sections: readonly T[]): T[] =>
     sections.flatMap((section) => {
       const part = byKey.get(section.id)
       if (!part) return [section]
-      if (!complete.get(section.id) && !part.whole) return []
+      if ((!complete.get(section.id) || wordless.has(section.id)) && !part.whole) return []
       return [localizedPart(section, part.slots, texts?.[section.id] ?? {}) as T]
     })
   const settingsPart = byKey.get(SETTINGS_KEY)

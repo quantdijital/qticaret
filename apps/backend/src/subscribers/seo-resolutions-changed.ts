@@ -3,6 +3,7 @@ import { SEO_REDIRECTS_MODULE } from "../modules/seo-redirects"
 import type SeoRedirectsModuleService from "../modules/seo-redirects/service"
 import { SEO_SITEMAPS_MODULE } from "../modules/seo-sitemaps"
 import type SeoSitemapsModuleService from "../modules/seo-sitemaps/service"
+import { LAYOUT_PUBLISHED } from "../workflows/storefront/layout"
 
 /**
  * A catalog change can move what a storefront path answers (a new handle,
@@ -39,5 +40,8 @@ export const config: SubscriberConfig = {
     "translation.created",
     "translation.updated",
     "translation.deleted",
+    // A design gone live: a content page opens or closes in a language with its design's
+    // texts there (docs/24 C8, `LAYOUT_PUBLISHED`)
+    LAYOUT_PUBLISHED,
   ],
 }

@@ -1,5 +1,6 @@
 import { CONTENT_MODULE } from "../../../modules/content"
 import { URL_REGISTRY_MODULE } from "../../../modules/url-registry"
+import { pagesWholeInDesign } from "../../storefront/layout-page-whole"
 import { gatedPathsOf, recordModelOf, wholeIn, wholeRecordsIn } from "../locale-gate"
 
 type Filter = Record<string, unknown>
@@ -10,6 +11,8 @@ const doc = (text: string) => ({ type: "doc", content: [{ type: "paragraph", tex
 const SOURCES = [
   { id: "p_1", kind: "post", title: "Bıçak bakımı", body: doc("Metin") },
   { id: "p_2", kind: "post", title: "Bileme", body: doc("Metin") },
+  { id: "pg_1", kind: "page", title: "Hakkımızda", body: doc("Metin") },
+  { id: "pg_2", kind: "page", title: "Kargo", body: doc("Metin") },
 ]
 const ROWS = [
   {
@@ -28,7 +31,16 @@ const ROWS = [
     title: "Sharpening",
     body: doc("Text"),
   },
+  // Both pages' rows approved with a title (a page's text is its design's, no body asked)
+  { id: "r_3", source_id: "pg_1", locale: "en", translation_status: "approved", title: "About" },
+  { id: "r_4", source_id: "pg_2", locale: "en", translation_status: "approved", title: "Shipping" },
 ]
+// pg_1's design page is whole in English; pg_2's is not (or has no entry of its own)
+jest.mock("../../storefront/layout-page-whole", () => ({
+  pagesWholeInDesign: jest.fn((_: unknown, ids: readonly string[]) =>
+    Promise.resolve(new Set(ids.filter((id) => id === "pg_1")))
+  ),
+}))
 const ENTRIES = [
   { entity_id: "p_1", locale: "tr", path: "/blog/bicak-bakimi" },
   { entity_id: "p_1", locale: "en", path: "/blog/knife-care" },
@@ -171,6 +183,15 @@ describe("records through the index gate (docs/24 C8)", () => {
     const { container, calls } = containerWith()
     await expect(wholeRecordsIn(container, "post_tag", ["t_3"], "en")).resolves.toEqual(new Set())
     expect(calls.counts).toBe(0)
+  })
+
+  it("opens a content page only when its row and its design are whole there (K22)", async () => {
+    const { container } = containerWith()
+    expect(recordModelOf("page")).toBe("content_entry")
+    await expect(wholeRecordsIn(container, "page", ["pg_1", "pg_2"], "en")).resolves.toEqual(
+      new Set(["pg_1"])
+    )
+    expect(pagesWholeInDesign).toHaveBeenLastCalledWith(container, ["pg_1", "pg_2"], "en")
   })
 
   it("keeps a kind without a checker closed", async () => {
