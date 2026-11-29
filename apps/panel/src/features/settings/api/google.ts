@@ -17,6 +17,11 @@ export interface GoogleStatus {
     failed: number
     error: string | null
   } | null
+  /**
+   * docs/24 C9, D1-7: the English data source; it may be turned on only
+   * while the shop sells abroad. Absent from an older backend.
+   */
+  english_source?: { enabled: boolean; foreign_sales: boolean }
 }
 
 export const googleQuery = () =>

@@ -4,12 +4,18 @@ import { GOOGLE_MERCHANT_MODULE } from "../../../modules/google-merchant"
 import type GoogleMerchantModuleService from "../../../modules/google-merchant/service"
 import { INTEGRATION_CREDENTIALS_MODULE } from "../../../modules/integration-credentials"
 import type IntegrationCredentialsModuleService from "../../../modules/integration-credentials/service"
+import { foreignSalesLive } from "../../../lib/markets"
+import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
+import type { MarketingSettings } from "../../../modules/platform-settings/sections"
+import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 import { disconnectGoogleWorkflow } from "../../../workflows/google/merchant"
+import { internationalMarket } from "../../../workflows/international/market"
 
 /**
  * GET /admin/google (F10 M13): whether the platform's Google client is
  * set up, which Google account the shop connected, its Merchant Center
- * account and the last run that sent its products. No token leaves.
+ * account and the last run that sent its products, and whether its
+ * English data source is on and may be. No token leaves.
  */
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const [status] = await req.scope
@@ -20,6 +26,12 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
     .resolve<GoogleMerchantModuleService>(GOOGLE_MERCHANT_MODULE)
     .listMerchantSyncs({}, { take: 1 })
   const settings: Record<string, unknown> = status?.settings ?? {}
+  const [marketing, market] = await Promise.all([
+    req.scope
+      .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+      .getSection("marketing") as Promise<unknown> as Promise<MarketingSettings>,
+    internationalMarket(req.scope),
+  ])
   res.json({
     google: {
       configured: googleClientOf() !== null,
@@ -43,6 +55,11 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
             error: sync.error,
           }
         : null,
+      // docs/24 C9, D1-7: the English source, which turns on only while the shop sells abroad
+      english_source: {
+        enabled: marketing.merchant_en_enabled,
+        foreign_sales: foreignSalesLive(market),
+      },
     },
   })
 }

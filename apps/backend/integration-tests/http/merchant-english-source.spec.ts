@@ -39,6 +39,12 @@ medusaIntegrationTestRunner({
         merchant_en_enabled: false,
       })
       expect(off.status).toBe(200)
+
+      // The panel's switch: off, and not to be turned on while the shop does not sell abroad
+      const status = await http.get<{
+        google: { english_source: { enabled: boolean; foreign_sales: boolean } }
+      }>("/admin/google", { headers: owner.headers })
+      expect(status.data.google.english_source).toEqual({ enabled: false, foreign_sales: false })
     })
   },
 })
