@@ -150,6 +150,15 @@ medusaIntegrationTestRunner({
         on_sale: true,
         basis: "history",
       })
+      // A currency no shopper is priced in reads nothing (review of #565); case is normalised
+      for (const code of ["gbp", "GBP"]) {
+        const refused = await settle(
+          http.get(`/store/price-display?variant_id=${variantId}&currency_code=${code}`, {
+            headers: storefront.headers,
+          })
+        )
+        expect(refused.status).toBe(400)
+      }
       // The Turkish page knows nothing of it
       expect(await shown(variantId, "try")).toMatchObject({
         current: "1000.00",

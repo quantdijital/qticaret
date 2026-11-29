@@ -4,6 +4,7 @@ import { PRICE_HISTORY_MODULE } from "../../../modules/price-history"
 import type { LastPrice, PriceRecordInput } from "../../../modules/price-history/service"
 import { priceDisplay } from "../../../lib/pricing"
 import { samePrice } from "../../../modules/price-history/same-price"
+import { StoreGetPriceDisplay } from "../../../api/store/price-display/validators"
 import { priceDisplays } from "../price-display"
 import { currencyList, pricedCurrencies } from "../selling-prices"
 import { changedRows, recordSellingPrices } from "../steps/record-selling-prices"
@@ -393,5 +394,14 @@ describe("recording one change from several runs at once (review of #565, DÜŞ�
       })
     ).toBe(false)
     expect(samePrice(undefined, last)).toBe(false)
+  })
+})
+
+describe("the public price read's currency (review of #565)", () => {
+  it("reads a code in lower case before anything is looked up", () => {
+    const parse = (code: string) =>
+      StoreGetPriceDisplay.safeParse({ variant_id: "v1", currency_code: code }).data?.currency_code
+    expect(parse("USD")).toBe("usd")
+    expect(parse("us")).toBeUndefined()
   })
 })
