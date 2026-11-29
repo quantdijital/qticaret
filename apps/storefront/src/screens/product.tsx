@@ -1,4 +1,5 @@
 import type { Resolution } from "@qticaret/types"
+import { currencyOf } from "@qticaret/ui"
 import { subscribeNewsletter } from "@/app/actions/newsletter"
 import { themeActions } from "@/lib/theme-actions"
 import { requestT } from "@/lib/i18n/request"
@@ -203,7 +204,7 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
       : null,
   }
   // The price the page shows, an automatic promotion included, is the one measured
-  const measured = productEvents(product, base.selectedVariantId, displays)
+  const measured = productEvents(product, base.selectedVariantId, displays, currencyOf(t))
   return (
     <>
       <TrackEvents
@@ -217,7 +218,7 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
       {lowest !== null && (
         <>
           <meta property="product:price:amount" content={lowest.toFixed(2)} />
-          <meta property="product:price:currency" content="TRY" />
+          <meta property="product:price:currency" content={currencyOf(t)} />
         </>
       )}
       <theme.ProductPage view={view} t={t} actions={themeActions} subscribe={subscribeNewsletter} />

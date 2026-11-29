@@ -235,6 +235,7 @@ export function eventOf(
         value: checkout.value,
         paymentType: signal.payment,
         items: checkout.items,
+        ...(checkout.currency ? { currency: checkout.currency } : {}),
       }
     : null
 }

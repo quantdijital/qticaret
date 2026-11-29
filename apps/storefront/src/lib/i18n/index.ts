@@ -69,6 +69,26 @@ export function withCountWord(word: string | null | undefined, words: Translate 
       key === "listing.count"
         ? words("listing.count_word", { ...values, word })
         : words(key, values),
-    { locale: words.locale ?? ROUTE_DEFAULT_LOCALE }
+    {
+      locale: words.locale ?? ROUTE_DEFAULT_LOCALE,
+      ...(words.currency ? { currency: words.currency } : {}),
+    }
   ) satisfies Translate
+}
+
+/**
+ * The words pricing in a currency (docs/24 D1-5): the URL's market's for
+ * a page (`requestT()`), a cart's or an order's own where those are shown.
+ * Lira, or none, gives the words as they are, so a Turkish page is drawn
+ * byte for byte as before.
+ */
+export function withCurrency(words: Translate, currency: string | null | undefined): Translate {
+  const code = currency?.toUpperCase()
+  const lira = !code || code === "TRY"
+  if (lira && !words.currency) {
+    return words
+  }
+  const locale = words.locale ?? ROUTE_DEFAULT_LOCALE
+  const said = (key: string, values?: Record<string, string | number>) => words(key, values)
+  return Object.assign(said, lira ? { locale } : { locale, currency: code }) satisfies Translate
 }

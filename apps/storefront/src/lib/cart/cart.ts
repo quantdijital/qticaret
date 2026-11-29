@@ -1,12 +1,14 @@
 import "server-only"
 import { cache } from "react"
 import { isNotFound, isStoreApiError } from "../store-api/errors"
-import { liraRegion, storefrontSettings } from "../store-api/requests"
+import { requestMarket } from "../store-api/market"
+import { storefrontSettings } from "../store-api/requests"
 import { storeDelete, storeGet, storePost } from "../store-api/server"
 import { cookies } from "next/headers"
 import { cookieName } from "../security/cookies"
 import { cartIdFromCookie, forgetCart, rememberCart } from "./cookie"
 import { LANDING_COOKIE, readLanding } from "./landing"
+import { alignCartMarket } from "./market-cart"
 
 export interface CartLine {
   id: string
@@ -32,6 +34,8 @@ export interface CartLine {
 
 export interface Cart {
   id: string
+  /** The market it was made in (docs/24 D1-5): moved to the URL's as a line goes in. */
+  region_id?: string
   currency_code: string
   /** Items before discounts and after, KDV included (Medusa's cart totals). */
   original_item_total: number
@@ -56,6 +60,7 @@ export interface Cart {
 
 const CART_FIELDS = [
   "id",
+  "region_id",
   "currency_code",
   "original_item_total",
   "item_total",
@@ -149,7 +154,8 @@ export const headerCart = cache(async (): Promise<Cart | null> => {
 })
 
 async function newCart(): Promise<string> {
-  const { id: region_id } = await liraRegion()
+  // The URL's market (docs/24 D1-5): lira on a Turkish page, the international region on /en
+  const { regionId: region_id } = await requestMarket()
   const { cart } = await storePost<{ cart: { id: string } }>("/store/carts", { region_id })
   await rememberCart(cart.id)
   // Where the visit came from goes with its first cart (F11.2); a refusal costs the cart nothing
@@ -192,6 +198,9 @@ export async function intoCart(send: (cartId: string) => Promise<unknown>): Prom
     }
     throw error
   })
+  if (existing) {
+    await alignCartMarket(existing)
+  }
   const cartId = existing?.id ?? (await newCart())
   try {
     await send(cartId)

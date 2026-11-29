@@ -5,7 +5,7 @@ import type { Translate } from "@qticaret/ui"
 import { ROUTE_DEFAULT_LOCALE, isPrefixedLocale } from "@qticaret/ui/routes"
 import type { RouteLocale } from "@qticaret/ui/routes"
 import { LOCALE_HEADER } from "@/lib/seo/locale-prefix"
-import { wordsIn } from "."
+import { withCurrency, wordsIn } from "."
 
 /**
  * The language this request is drawn in (docs/24 B-3): the proxy's
@@ -30,5 +30,20 @@ export const requestLocale = cache(async (): Promise<RouteLocale> => {
   return isPrefixedLocale(value) ? value : ROUTE_DEFAULT_LOCALE
 })
 
-/** The request's words (`Translate.locale` says which). */
-export const requestT = cache(async (): Promise<Translate> => wordsIn(await requestLocale()))
+/**
+ * The request's words (`Translate.locale` says which), pricing in the
+ * URL's market (`Translate.currency`, docs/24 D1-5): a Turkish page asks
+ * nothing more and is lira; a prefixed one is its market's (lira until the
+ * shop sells abroad). A cart's or order's view prices in its own currency.
+ */
+export const requestT = cache(async (): Promise<Translate> => {
+  const locale = await requestLocale()
+  const words = wordsIn(locale)
+  if (locale === ROUTE_DEFAULT_LOCALE) {
+    return words
+  }
+  // Loaded only for a prefixed page: the market reads the backend, and a Turkish page never does
+  const { requestMarket } = await import("../store-api/market")
+  const market = await requestMarket().catch(() => null)
+  return withCurrency(words, market?.currency)
+})

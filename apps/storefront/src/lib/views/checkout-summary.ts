@@ -65,28 +65,30 @@ export function summaryOf(
       title: line.title,
       detail: line.variant_title ?? line.subtitle,
       quantity: line.quantity,
-      total: formatMoney(net ? lineNetOf(line) : line.total, localeOf(t)),
+      total: formatMoney(net ? lineNetOf(line) : line.total, localeOf(t), cart.currency_code),
       image: lineImageOf(line.thumbnail, line.title, pictures),
       path: linePathOf(paths, line),
       addons: lineAddonsOf(line.metadata, localeOf(t)).addons,
       ...bookingOf(line.id, line.metadata, localeOf(t)),
     })),
-    items: formatMoney(cart.original_item_total, localeOf(t)),
+    items: formatMoney(cart.original_item_total, localeOf(t), cart.currency_code),
     discount: net
       ? netDiscountOf(net, localeOf(t))
       : discount > 0
-        ? formatMoney(discount / 100, localeOf(t))
+        ? formatMoney(discount / 100, localeOf(t), cart.currency_code)
         : null,
-    credit: cart.credit_line_total ? formatMoney(cart.credit_line_total, localeOf(t)) : null,
+    credit: cart.credit_line_total
+      ? formatMoney(cart.credit_line_total, localeOf(t), cart.currency_code)
+      : null,
     shipping:
       cart.shipping_methods.length === 0
         ? null
         : cart.shipping_total > 0
-          ? formatMoney(cart.shipping_total, localeOf(t))
+          ? formatMoney(cart.shipping_total, localeOf(t), cart.currency_code)
           : t("checkout.free"),
     // Nothing to ship (adr/0076 §6): no shipping row; a shipped basket's view as it was
     ...(cartShips(cart.items) ? {} : { ships: false }),
-    total: formatMoney(cart.total, localeOf(t)),
+    total: formatMoney(cart.total, localeOf(t), cart.currency_code),
     ...(net ? { tax: taxLinesOf(net, t("checkout.wholesale_note"), localeOf(t)) } : {}),
   }
 }

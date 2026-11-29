@@ -15,6 +15,7 @@ interface StoreOrderRow {
   payment_status: string
   fulfillment_status?: string
   total: number
+  currency_code?: string
   items?: { quantity: number; title?: string | null; thumbnail?: string | null }[]
   payment_collections?: { payment_sessions?: { provider_id: string }[] }[]
 }
@@ -64,6 +65,7 @@ export async function customerOrders(
         "+payment_status",
         "+fulfillment_status",
         "total",
+        "currency_code",
         "items.quantity",
         "items.title",
         "items.thumbnail",
@@ -84,7 +86,7 @@ export async function customerOrders(
         placedAt: dateFormat(localeOf(t), DATE).format(new Date(order.created_at)),
         status: said(t, "order.status_", order.status),
         paymentStatus: said(t, "order.payment_", order.payment_status),
-        total: formatMoney(order.total, localeOf(t)),
+        total: formatMoney(order.total, localeOf(t), order.currency_code),
         itemCount: (order.items ?? []).reduce((sum, item) => sum + item.quantity, 0),
         path: routeTo("order", localeOf(t), { id: order.id }),
         images: orderImages(order),
