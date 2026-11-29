@@ -95,6 +95,19 @@ export function inLanguage<T extends object>(
 }
 
 /**
+ * The source in the language where a page stands without it (an author's
+ * bio, a picture's alt): the served row's fields, else every translated
+ * field null. The Turkish text never stands in (K22).
+ */
+export function inLanguageOrBlank<T extends object>(
+  model: TranslationModel,
+  source: T,
+  row: Row | undefined
+): T {
+  return inLanguage(model, source, row ?? { id: "" })
+}
+
+/**
  * The source ids with an approved row in `locale` (a list's first cut,
  * before paging; completeness is measured again on the page).
  */

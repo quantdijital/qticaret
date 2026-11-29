@@ -8,6 +8,7 @@ import {
 } from "@medusajs/framework/utils"
 import { POPUP_EVENT_COLUMNS } from "../../lib/popups/rules"
 import type { PopupEvent } from "../../lib/popups/rules"
+import { listSourceRowsOnly } from "../../lib/translations/source-rows"
 import { Popup } from "./models/popup"
 
 /** A pop-up's counts summed over the days asked for. */
@@ -58,6 +59,13 @@ const managerOf = (context: Context, purpose: string): EntityManager => {
  * bigint, and the rows are only ever added to and summed, here.
  */
 class PopupsModuleService extends MedusaService({ Popup }) {
+  // Every argument Medusa hands the module (container, options, declaration) goes on
+  constructor(...args: unknown[]) {
+    super(...args)
+    // Other languages are rows of their own (adr/0089); lists see the source rows
+    listSourceRowsOnly(this, [["Popups", "Popup"]])
+  }
+
   /**
    * Adds one to the day's counter of `event`: one statement, the day's row
    * made by the first, so two counts at once never lose one.

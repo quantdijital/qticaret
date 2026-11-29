@@ -12,6 +12,8 @@ import { StorePostPopupEvent } from "../store/popups/[id]/events/validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
 import { requireFeature } from "./require-feature"
+import { validateBodyByLocale } from "./translation-body"
+import { AdminTranslatePopup } from "./translation-validators-listing"
 
 type Middleware = (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => unknown
 
@@ -45,7 +47,14 @@ export const POPUP_ROUTES = [
   {
     matcher: "/admin/popups/:id",
     methods: ["POST" as const],
-    middlewares: staff(validateAndTransformBody(AdminUpdatePopup)),
+    // adr/0089: `?locale=en` writes the pop-up's texts and button in English
+    middlewares: staff(
+      validateBodyByLocale(
+        "popup",
+        validateAndTransformBody(AdminUpdatePopup) as Middleware,
+        AdminTranslatePopup
+      ) as Middleware
+    ),
   },
   { matcher: "/admin/popups/:id", methods: ["DELETE" as const], middlewares: staff() },
   {

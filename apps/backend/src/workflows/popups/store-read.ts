@@ -8,6 +8,9 @@ import type MediaModuleService from "../../modules/media/service"
 import { POPUPS_MODULE } from "../../modules/popups"
 import type PopupsModuleService from "../../modules/popups/service"
 import { promotionsById } from "./promotions"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
+import { inLanguage, servedTranslations } from "../translations/store-reads"
+import type { Row } from "../translations/target"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -39,15 +42,33 @@ async function imagesByUrl(
   )
 }
 
+/** The pop-ups served in `locale`, in it; the default language's as they are. */
+async function inLocale(
+  container: Container,
+  rows: PopupRecord[],
+  locale: string
+): Promise<PopupRecord[]> {
+  if (locale === CATALOG_LOCALE) {
+    return rows
+  }
+  const served = await servedTranslations(container, "popup", rows as unknown as Row[], locale)
+  return rows.flatMap((row) => {
+    const translation = served.get(row.id)
+    return translation ? [inLanguage("popup", row, translation)] : []
+  })
+}
+
 /**
  * The pop-ups live now (adr/0080 §5), highest priority first: switched
  * on, within their dates and, for a campaign, with a promotion that takes
  * orders now. A picture the library no longer has is dropped, not the
- * pop-up.
+ * pop-up. In another language (adr/0089) only the pop-ups with an
+ * approved, complete row there, with its texts and button.
  */
 export async function storePopups(
   container: Container,
-  now: Date = new Date()
+  now: Date = new Date(),
+  locale: string = CATALOG_LOCALE
 ): Promise<StorePopup[]> {
   const rows = (await container
     .resolve<PopupsModuleService>(POPUPS_MODULE)
@@ -63,7 +84,7 @@ export async function storePopups(
       row.type !== "campaign" ||
       promotionState(promotions.get(row.promotion_id ?? "") ?? null, now) === "live"
   )
-  const ordered = byPriority(live).slice(0, STORE_POPUPS_MAX)
+  const ordered = (await inLocale(container, byPriority(live), locale)).slice(0, STORE_POPUPS_MAX)
   const images = await imagesByUrl(container, ordered)
   return ordered.map((row) => {
     const image = row.image_url ? images.get(row.image_url) : undefined

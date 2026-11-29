@@ -25,6 +25,8 @@ const TABLES: Record<LanguageRowModel, string> = {
   collection_extension: "catalog-extension",
   category_extension: "catalog-extension",
   category_image: "catalog-extension",
+  popup: "popups",
+  bookable: "booking",
 }
 
 interface SnapshotTable {
@@ -204,7 +206,7 @@ describe("language rows in the migration snapshots", () => {
   it.each(Object.entries(TABLES))("%s has its migration", (model, module) => {
     const dir = join(MODULES, module, "migrations")
     const sql = readdirSync(dir)
-      .filter((file) => /^Migration2026112904\d{4}\.ts$/.test(file))
+      .filter((file) => /^Migration202611290[45]\d{4}\.ts$/.test(file))
       .map((file) => readFileSync(join(dir, file), "utf8"))
       .join("\n")
     expect(sql).toContain(`alter table if exists "${model}" add column if not exists "locale"`)

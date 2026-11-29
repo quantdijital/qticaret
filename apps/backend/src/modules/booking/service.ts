@@ -46,6 +46,7 @@ import { BookingSlot } from "./models/booking-slot"
 import { BookingTraveler } from "./models/booking-traveler"
 import { attachTravelers, refreshTravelerPurge } from "./traveler-attach"
 import { documentHashOf, replaceCartTravelers, revealDocument, sealTraveler } from "./travelers"
+import { listSourceRowsOnly } from "../../lib/translations/source-rows"
 import type { TravelerKeys } from "./travelers"
 
 /** The shop's PII keys (adr/0009), for travelers' ID numbers; hex, 32 bytes each. */
@@ -104,6 +105,8 @@ class BookingModuleService extends MedusaService({
     // eslint-disable-next-line prefer-rest-params -- MedusaService needs every constructor argument
     super(...arguments)
     this.options = options
+    // Other languages are rows of their own (adr/0089); lists see the source rows
+    listSourceRowsOnly(this, [["Bookables", "Bookable"]])
   }
 
   // Read on first use: a test of the counters runs without them
