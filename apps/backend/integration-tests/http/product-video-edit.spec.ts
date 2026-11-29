@@ -255,11 +255,15 @@ medusaIntegrationTestRunner({
     })
 
     it("keeps a job taken for dead out after a retry: the fence holds (§4 note)", async () => {
-      // A job claimed the clip at 2 tries and went silent; the sweeper failed it at 3
+      // A job claimed the clip at 2 tries and went silent; the sweeper failed it at 3.
+      // Silent to this case's own sweep only (its cutoff a minute ahead): the minute's job
+      // sweeps without the queue lock this file holds, at 10 minutes of silence, and on CI a
+      // heartbeat of a day ago let it fail the clip first (run of 2026-11-29 17:59). A beat
+      // just now keeps the job off the clip for 10 minutes
       const video = await clip({
         status: "processing",
         attempts: MAX_ATTEMPTS - 1,
-        heartbeat_at: new Date(Date.now() - DAY_MS),
+        heartbeat_at: new Date(),
       })
       const stale = MAX_ATTEMPTS - 1
       const swept = await media().requeueStaleVideos(
@@ -295,13 +299,11 @@ medusaIntegrationTestRunner({
       ).toBe(false)
       expect(await media().beatVideo(video.id, MAX_ATTEMPTS)).toBe(true)
 
-      // Silent again: the sweeper counts from the retry, so it goes back to the queue
+      // Silent again (to this case's sweep, as above): the sweeper counts from the retry, so
+      // it goes back to the queue
       await getContainer()
         .resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
-        .raw("UPDATE media_video SET heartbeat_at = ? WHERE id = ?", [
-          new Date(Date.now() - DAY_MS),
-          video.id,
-        ])
+        .raw("UPDATE media_video SET heartbeat_at = ? WHERE id = ?", [new Date(), video.id])
       const again = await media().requeueStaleVideos(
         new Date(Date.now() + 60_000),
         MAX_ATTEMPTS,
