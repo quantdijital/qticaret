@@ -122,7 +122,8 @@ const word = (max: number) =>
     .string()
     .trim()
     .max(max)
-    .refine((value) => value === "" || isCleanText(value), {
+    // Invisible and direction-changing characters (U+202E) disguise a label
+    .refine((value) => value === "" || (isCleanText(value) && !/\p{Cf}/u.test(value)), {
       message: "storefront_menus.text_invalid",
     })
 

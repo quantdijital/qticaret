@@ -47,7 +47,8 @@ export const STOREFRONT_MENU_ROUTES = [
   {
     matcher: "/admin/storefront-menus/:id/texts",
     methods: ["POST" as const],
-    middlewares: [validateAndTransformBody(AdminPostStorefrontMenuTexts)],
+    // A translation a person saves is approved; an API key is not a person
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostStorefrontMenuTexts)],
   },
   // The whole design, content pages' layouts included (adr/0073 §1): past Express's 100 kB
   // default; the schema holds the document itself to a megabyte (`storefront_layout.too_large`)
@@ -62,7 +63,7 @@ export const STOREFRONT_MENU_ROUTES = [
     matcher: "/admin/storefront-layout/texts",
     methods: ["POST" as const],
     bodyParser: { sizeLimit: "1mb" },
-    middlewares: [validateAndTransformBody(AdminPostStorefrontLayoutTexts)],
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostStorefrontLayoutTexts)],
   },
   // adr/0073 Ek 2026-11-19 (2) K5: the content pages in draft that go live with it
   {
