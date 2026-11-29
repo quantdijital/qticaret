@@ -9,6 +9,7 @@ const usd = (over: Partial<CheckoutFacts> = {}): CheckoutFacts => ({
   provider_id: PAYTR,
   region_providers: new Set([PAYTR]),
   has_credit: false,
+  has_addons: false,
   promotions: [],
   sales_open: true,
   ...over,
@@ -40,6 +41,13 @@ describe("international checkout rules (security review of PR #540)", () => {
   it("refuses lira credit on a foreign cart (H2)", () => {
     expect(internationalCheckoutIssue(usd({ has_credit: true }))).toEqual({
       key: "international.credit_not_allowed",
+    })
+  })
+
+  it("refuses add-on lines on a foreign cart: their amounts are lira (PR #542 M1)", () => {
+    expect(internationalCheckoutIssue(usd({ has_addons: true }))).toEqual({
+      key: "international.addons_lira_only",
+      field: "items",
     })
   })
 
@@ -83,6 +91,7 @@ describe("international checkout rules (security review of PR #540)", () => {
         provider_id: IYZICO,
         region_providers: null,
         has_credit: true,
+        has_addons: true,
         promotions: [
           { type: "fixed", currency_code: null },
           { type: "percentage", lira_minimum: true },

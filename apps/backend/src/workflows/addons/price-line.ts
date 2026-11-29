@@ -1,4 +1,5 @@
 import {
+  addonCurrencyProblem,
   addonUnitPrice,
   chooseAddons,
   isStalePrice,
@@ -53,6 +54,11 @@ export async function priceAddonLine(
   if (result.chosen.length === 0) {
     return { priced: null }
   }
+  // Add-on amounts are lira: never priced into a cart of another currency
+  const currencyProblem = addonCurrencyProblem(cart.currency_code)
+  if (currencyProblem) {
+    return { problem: currencyProblem }
+  }
   const quantity = quantityOf(line)
   const problem = lineAddonProblem(addons, result.chosen, quantity)
   if (problem) {
@@ -91,7 +97,11 @@ export interface AddonReview {
 }
 
 // Picks that no longer price (an add-on or choice gone, its rules changed) read as unavailable
-const KEPT_PROBLEMS = new Set(["addons.max_quantity", "addons.required"])
+const KEPT_PROBLEMS = new Set([
+  "addons.max_quantity",
+  "addons.required",
+  "international.addons_lira_only",
+])
 
 /**
  * The cart's add-on lines priced again from the product's add-ons and the

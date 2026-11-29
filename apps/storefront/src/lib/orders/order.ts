@@ -33,6 +33,8 @@ export interface StoreOrder {
   item_total: number
   shipping_total: number
   total: number
+  /** What it was paid in (docs/24 D1-5): its own, whatever page shows it. */
+  currency_code?: string
   shipping_address: CheckoutAddress | null
   payment_collections?: { payment_sessions?: { provider_id: string }[] }[]
 }
@@ -64,6 +66,7 @@ const FIELDS = [
   "item_total",
   "shipping_total",
   "total",
+  "currency_code",
   "*shipping_address",
   // Only the provider is read; Medusa answers a relation whole or not at all
   "*payment_collections.payment_sessions",

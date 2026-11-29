@@ -488,6 +488,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Gift cards and store credit are in lira and cannot pay for a cart in another currency; remove them.",
   "international.promotion_currency":
     "This discount is in another currency and cannot be used on this cart; remove the code.",
+  "international.addons_lira_only":
+    "Add-ons are sold in lira and cannot go on a cart in another currency; remove them.",
   "international.promotion_minimum":
     "This discount's minimum basket is in lira and cannot be used on a cart in another currency; remove the code.",
   "shipping.lira_only":

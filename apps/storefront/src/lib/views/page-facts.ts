@@ -2,7 +2,8 @@ import "server-only"
 import type { PaymentFactsView, ShippingFactsView } from "@qticaret/ui"
 import { requestT } from "@/lib/i18n/request"
 import { isStoreApiError } from "@/lib/store-api/errors"
-import { liraRegion, listProducts, storefrontSettings } from "@/lib/store-api/requests"
+import { requestMarket } from "@/lib/store-api/market"
+import { listProducts, storefrontSettings } from "@/lib/store-api/requests"
 import { storeGet } from "@/lib/store-api/server"
 import { shopMarks } from "./card-extras"
 import { installmentRates } from "./content-extras"
@@ -35,17 +36,19 @@ async function rates(): Promise<{
 }> {
   const t = await requestT()
   const none = { families: [], max: null }
-  const [{ products }, region] = await Promise.all([
-    listProducts({ limit: 1, order: "-created_at" }),
-    liraRegion(),
-  ])
+  const market = await requestMarket()
+  // A foreign currency is paid in one go (docs/24 D1-4): no installments to show
+  if (market.international) {
+    return none
+  }
+  const { products } = await listProducts({ limit: 1, order: "-created_at" })
   const variant = products[0]?.variants?.[0]?.id
   if (!variant) {
     return none
   }
   const { installments } = await storeGet<InstallmentsAnswer>("/store/payment/installments", {
     variant_id: variant,
-    region_id: region.id,
+    region_id: market.regionId,
   })
   const families = installments.enabled ? installmentRates(installments.families, t) : []
   return families.length > 0 ? { families, max: installments.max_count } : none

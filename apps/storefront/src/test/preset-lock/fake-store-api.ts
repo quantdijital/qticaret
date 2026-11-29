@@ -244,6 +244,16 @@ export function storeAnswer(
       }
     case "/store/regions":
       return { regions: [{ id: "reg_try", name: "Türkiye", currency_code: "try" }] }
+    case "/store/markets":
+      // Sales abroad closed: every language prices in lira (docs/24 D1-5)
+      return {
+        markets: ["tr", "en"].map((locale) => ({
+          locale,
+          region_id: "reg_try",
+          currency_code: "try",
+          international: false,
+        })),
+      }
     case "/store/products":
       return products(query)
     case "/store/price-display":

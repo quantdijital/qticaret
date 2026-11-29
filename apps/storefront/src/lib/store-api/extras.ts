@@ -11,7 +11,7 @@ import type {
   StoreUpcomingDepartures,
 } from "@qticaret/types"
 import { isStoreApiError } from "./errors"
-import { liraRegion } from "./requests"
+import { requestMarket } from "./market"
 import { storeGet, storePublicFind, storePublicGet } from "./server"
 
 /**
@@ -112,13 +112,13 @@ export async function cardFacts(
   if (unique.length === 0) {
     return found
   }
-  const region = await liraRegion().catch(() => null)
+  const region = await requestMarket().catch(() => null)
   for (let start = 0; start < unique.length; start += FACTS_CHUNK) {
     const { facts } = await orNone(
       () =>
         storeGet<{ facts: Record<string, StoreCardFacts> }>("/store/card-facts", {
           id: unique.slice(start, start + FACTS_CHUNK),
-          ...(region ? { region_id: region.id } : {}),
+          ...(region ? { region_id: region.regionId } : {}),
           ...dates,
         }),
       { facts: {} }

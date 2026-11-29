@@ -17,6 +17,13 @@ const cookie = vi.hoisted(() => ({
   rememberCart: vi.fn(),
 }))
 vi.mock("@/lib/cart/cookie", () => cookie)
+// A Turkish page's market: the lira region (docs/24 D1-5)
+vi.mock("@/lib/store-api/market", () => ({
+  liraRegion: vi.fn(() => Promise.resolve({ id: "reg_try" })),
+  requestMarket: vi.fn(() =>
+    Promise.resolve({ regionId: "reg_try", currency: "try", international: false })
+  ),
+}))
 vi.mock("@/lib/security/cookies", () => ({ cookieName: (name: string) => name }))
 vi.mock("next/headers", () => ({
   cookies: () => Promise.resolve({ get: () => undefined }),

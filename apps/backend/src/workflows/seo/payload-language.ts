@@ -19,8 +19,8 @@ import { listingItems } from "./payload-sources"
  * product's or category's own texts, our language rows for the rest, the
  * language's `seo_meta` row for the shop's own title and description.
  * Nothing Turkish stays: a text the language lacks is left out (a crumb,
- * a brand, a video's title), never filled with Turkish. Prices stay TRY
- * until D1 (K12: what the page shows).
+ * a brand, a video's title), never filled with Turkish. Prices are the
+ * page's market's (D1-5, K12: what the page shows).
  */
 
 type Container = Pick<MedusaContainer, "resolve">
