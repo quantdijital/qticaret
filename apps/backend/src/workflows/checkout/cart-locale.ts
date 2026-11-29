@@ -41,8 +41,13 @@ const recordCartLocaleStep = createStep(
   "checkout-record-cart-locale",
   async (input: Input, { container }) => {
     const carts = container.resolve(Modules.CART)
-    const [cart] = await carts.listCarts({ id: input.cart_id }, { select: ["id", "metadata"] })
-    const next = cart ? nextCartLocale(cart.metadata, input.locale) : undefined
+    const [cart] = await carts.listCarts(
+      { id: input.cart_id },
+      { select: ["id", "metadata", "completed_at"] }
+    )
+    // A completed cart is its order's: its language was settled when it was placed
+    const next =
+      cart && !cart.completed_at ? nextCartLocale(cart.metadata, input.locale) : undefined
     if (!cart || next === undefined) {
       return new StepResponse({ recorded: false }, null)
     }
