@@ -4947,6 +4947,21 @@
       "table": "Prices from {{from}} to today",
       "unchanged": "The price has not changed in the last 90 days."
     },
+    "foreignPrice": {
+      "title": "Price abroad",
+      "hint": "The {{currency}} price is worked out from the lira price at the day's rate (last rate: {{date}}). A fixed price you enter is used instead.",
+      "hintNoRate": "The {{currency}} price is worked out from the lira price at the day's rate; no rate taken yet. A fixed price you enter is used instead.",
+      "ratePrice": "At the rate: {{price}}",
+      "noRatePrice": "At the rate: none yet",
+      "manual": "Fixed price ({{currency}})",
+      "manualTerm": "fixed price",
+      "manualHint": "Leave it empty to use the rate's price. Carts and checkout take this price.",
+      "invalid": "Enter a price above zero with at most two decimals (e.g. 19.99).",
+      "save": "Save",
+      "backToRate": "Back to the rate's price",
+      "saved": "Fixed price saved",
+      "cleared": "Back to the rate's price"
+    },
     "sale": {
       "label": "Sale price",
       "hint": "Leave empty for no sale. The storefront strikes through the lowest price of the 10 days before the sale.",
