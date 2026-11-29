@@ -46,6 +46,8 @@ const moveStep = undoableStep(
         note: input.note,
         // Checked again under the row's lock: a move made meanwhile refuses this one
         from: MOVE_STARTS[input.move],
+        // F16.11 review L1: never onto a shop whose deletion has begun
+        unless_purged: input.move === "reopen",
       })
       return { output: moved, undo: { tenant_id: input.tenant_id, ...moved } }
     }),

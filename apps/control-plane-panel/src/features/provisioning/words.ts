@@ -35,6 +35,7 @@ export const STEP_NAMES = [
   "upgrade_stop",
   "upgrade_start",
   // F16.11: the closing's, the removal's and the deletion's
+  "order_count",
   "close_stop",
   "close_finish",
   "remove_check",
@@ -201,6 +202,14 @@ export function outputText(t: TFunction, step: RunStep): string[] {
     if (output["files"] === true) {
       lines.push(t("setup.output.backupFiles"))
     }
+  }
+  // F16.11: the orders the shop counted in its own database at its closing or removal
+  if ((step.name === "order_count" || step.name === "remove_check") && "orders" in output) {
+    lines.push(
+      typeof output["orders"] === "number"
+        ? t("setup.output.orders", { count: output["orders"] })
+        : t("setup.output.ordersUnknown")
+    )
   }
   // F16.11: until when the closed shop's data is kept
   if (step.name === "close_finish" && typeof output["retain_until"] === "string") {

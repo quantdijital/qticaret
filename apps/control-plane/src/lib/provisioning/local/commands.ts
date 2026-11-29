@@ -25,6 +25,7 @@ export const COMMAND_TIMEOUT_MS: Readonly<Record<TenantCommand["name"], number>>
   "apply-profile": 2 * MINUTE,
   // Every sample product's pictures through the media pipeline
   "load-samples": 20 * MINUTE,
+  "order-count": 2 * MINUTE,
 }
 
 // The result line comes last; what came before it is the command's log
@@ -84,6 +85,8 @@ export function argvOf(cmd: TenantCommand): string[] {
         throw new ProvisioningError("provisioning.sector_pack_unknown")
       }
       return ["exec", "./src/scripts/load-samples.js", `pack=${cmd.pack}`]
+    case "order-count":
+      return ["exec", "./src/scripts/order-count.js"]
   }
 }
 

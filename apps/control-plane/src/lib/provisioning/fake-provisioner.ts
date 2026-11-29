@@ -39,6 +39,8 @@ export interface FakeShop {
   profiles: string[]
   /** Audit 3.2: the backups taken, oldest first. */
   backups: BackupSummary[]
+  /** F16.11: the orders `order-count` answers. */
+  orders: number
 }
 
 export interface FakeState {
@@ -91,6 +93,7 @@ export class FakeProvisioner implements TenantProvisioner {
         published: false,
         profiles: [],
         backups: [],
+        orders: 0,
       }
       shops.set(t.tenant_id, shop)
     }
@@ -224,6 +227,8 @@ export class FakeProvisioner implements TenantProvisioner {
       }
       case "load-samples":
         return await Promise.resolve(loadFakeSamples(t.tenant_id, cmd.pack, shop.packs))
+      case "order-count":
+        return await Promise.resolve(ok({ status: "counted", orders: shop.orders }))
       case "migrate":
       case "bootstrap":
         return await Promise.resolve(ok())

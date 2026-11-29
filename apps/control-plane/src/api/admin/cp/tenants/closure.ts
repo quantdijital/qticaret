@@ -9,11 +9,11 @@ import {
   removalProblem,
   reopenProblem,
 } from "../../../../lib/tenants/closure"
-import { closureEvidence } from "../../../../lib/tenants/closure-evidence"
+import { closureEvidence, purgeRetryAllowed } from "../../../../lib/tenants/closure-evidence"
 import type { ManualStatusMove } from "../../../../lib/tenants/status-moves"
 import type { TenantRecord } from "../../../../modules/tenants/types"
 import { STALE_AFTER_MS } from "../../../../modules/provisioning/types"
-import { provisioningIn, tenantsIn } from "../../../../workflows/modules"
+import { fleetIn, provisioningIn, tenantsIn } from "../../../../workflows/modules"
 import { moveTenantStatusWorkflow } from "../../../../workflows/tenants/tenant-status"
 import { contextOf } from "../../../../workflows/provisioning/target"
 import { noteAuditChanges } from "../../../http/audit"
@@ -85,8 +85,9 @@ async function moved(
       input: { tenant_id: tenant.id, move, actor: actorOf(req), note: reason },
     }))
   } catch (error) {
-    if ((error as { message?: unknown } | null)?.message === "cp.status_transition") {
-      conflict(res, "cp.status_transition")
+    const code = (error as { message?: unknown } | null)?.message
+    if (code === "cp.status_transition" || code === "cp.reopen_needs_restore") {
+      conflict(res, code)
       return false
     }
     throw error
@@ -146,11 +147,6 @@ export async function removeFromRequest(
   }
 }
 
-async function lastPurgeFailed(req: AuthenticatedMedusaRequest, tenantId: string) {
-  const [latest] = await provisioningIn(req.scope).runsOf(tenantId, 1)
-  return latest?.kind === "purge" && latest.status === "failed"
-}
-
 /** "Kalıcı sil": a closed shop past its retention window, its data deleted for good. */
 export async function purgeFromRequest(
   req: AuthenticatedMedusaRequest<{ confirm: string }>,
@@ -162,7 +158,7 @@ export async function purgeFromRequest(
   }
   let problem = purgeProblem(tenant, new Date())
   // A deletion that stopped half way (review H1: marked at its start) may run again
-  if (problem === "cp.tenant_purged" && (await lastPurgeFailed(req, tenant.id))) {
+  if (problem === "cp.tenant_purged" && (await purgeRetryAllowed(req.scope, tenant.id))) {
     problem = null
   }
   if (problem) {
@@ -211,6 +207,10 @@ export async function reopenFromRequest(
   }
   if (!(await moved(req, res, tenant, "reopen", req.validatedBody.reason))) {
     return
+  }
+  // Review I1: the keys its closing retired, back (the shop signs with the same key)
+  if (tenant.closed_at) {
+    await fleetIn(req.scope).restoreKeysAfterClosing(tenant.id, tenant.closed_at)
   }
   await tenantsIn(req.scope).updateTenants({ id: tenant.id, closed_at: null, retain_until: null })
   await reissuePlanDocuments(req.scope, [tenant.id])

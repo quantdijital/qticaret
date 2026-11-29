@@ -891,7 +891,9 @@
       "tenant_not_closed": "Bu işlem yalnız kapatılmış mağazada yapılır.",
       "tenant_not_provisioning": "Kurulum yalnız hiç açılmamış mağazada kaldırılır.",
       "tenant_purged": "Bu mağazanın verileri zaten kalıcı silindi.",
-      "tenant_went_live": "Mağaza bir kez açıldı ya da sipariş aldı; kurulumu kaldırılamaz, kapatılabilir."
+      "tenant_went_live": "Mağaza bir kez açıldı ya da sipariş aldı; kurulumu kaldırılamaz, kapatılabilir.",
+      "order_count_unknown": "Mağazanın sipariş sayısı okunamadı; veri korunarak işlem durduruldu.",
+      "tenant_has_orders": "Mağaza sipariş almış; kurulumu kaldırılamaz, kapatılabilir."
     },
     "ai_credits": {
       "pack_unknown": "Paket bulunamadı ya da satışta değil.",
@@ -974,7 +976,8 @@
       "start_failed": "Mağaza sunucusu başlatılamadı.",
       "step_failed": "Adım tamamlanamadı.",
       "store_name_invalid": "Mağaza adı mağaza ayarlarına yazılamadı.",
-      "tenant_status": "Mağazanın durumu bu işleme uygun değil."
+      "tenant_status": "Mağazanın durumu bu işleme uygun değil.",
+      "order_count_unknown": "Sipariş sayısı okunamadı; veriler yasal süre boyunca saklanacak."
     }
   },
   "keys": {
@@ -1344,7 +1347,8 @@
       "remove_stop": "Durdurma",
       "remove_database": "Veritabanı silme",
       "remove_files": "Dosya ve yedek silme",
-      "remove_records": "Kayıt temizliği"
+      "remove_records": "Kayıt temizliği",
+      "order_count": "Sipariş sayımı"
     },
     "output": {
       "port": "Port {{port}}",
@@ -1376,7 +1380,10 @@
       "release": "{{from}} → {{to}}",
       "backupSize": "Boyut {{size}}",
       "backupFiles": "Dosyalar dahil",
-      "retainUntil": "Veriler {{date}} tarihine kadar saklanır"
+      "retainUntil": "Veriler {{date}} tarihine kadar saklanır",
+      "orders_one": "{{count}} sipariş",
+      "orders_other": "{{count}} sipariş",
+      "ordersUnknown": "Sipariş sayısı okunamadı"
     },
     "columns": {
       "kind": "Çalışma",
@@ -2080,7 +2087,7 @@
     "reasonPlaceholder": "Örn. Sözleşme sona erdi",
     "close": {
       "title": "Mağazayı kapat",
-      "text": "Vitrin hemen kapanır, son yedek alınır ve mağaza sunucusu durdurulur. Sipariş almış mağazanın verileri 10 yıl saklanır; hiç sipariş almamışsa hemen kalıcı silinebilir.",
+      "text": "Vitrin hemen kapanır, son yedek alınır, mağazanın kendi veritabanında siparişleri sayılır ve sunucusu durdurulur. Veriler yasal saklama süresince (10 yıl) tutulur; yalnız hiç açılmamış ve sipariş almamış mağaza hemen kalıcı silinebilir.",
       "submit": "Mağazayı kapat",
       "done": "Kapatma başladı; adımlar Kurulum sekmesinde."
     },

@@ -18,17 +18,23 @@ export interface ClosureEvidence {
   went_live: boolean
   /** It ever sent a usage report (kept 90 days). */
   reported: boolean
-  /** A kept report showed an order. */
+  /** A kept report showed an order (reports leave archived orders out, and are an hour old). */
   had_orders: boolean
+  /**
+   * F16.11 review M1/M2: the shop's own count of every order it took
+   * (`tenant:order-count`), asked in the run; null when it could not be
+   * read (unknown); absent when not asked (a route's first look).
+   */
+  orders?: number | null
 }
 
 /**
- * Whether the law's window applies. A shop that went live but whose
- * reports say nothing (none kept) is treated as one that sold: unknown
- * is kept, never deleted.
+ * Whether the law's window applies. Fail-safe (review M1): the data goes
+ * at once only on the shop's own definite count of 0, for a shop that
+ * never went live and never reported an order; anything unknown is kept.
  */
 export const mustRetain = (evidence: ClosureEvidence): boolean =>
-  evidence.had_orders || (evidence.went_live && !evidence.reported)
+  !(evidence.orders === 0 && !evidence.went_live && !evidence.had_orders)
 
 /** Until when a shop closed at `closedAt` keeps its data: its window's end, or at once. */
 export function retainUntil(closedAt: Date, evidence: ClosureEvidence): Date {
@@ -59,7 +65,8 @@ interface ClosureState {
 
 /**
  * Why "Kurulumu kaldır" is refused, or null: only a shop still being set
- * up that never went live and never reported an order.
+ * up that never went live nor reported an order and, once asked (review
+ * M2), whose own count says 0 orders; an unknown count refuses.
  */
 export function removalProblem(
   tenant: Pick<ClosureState, "status">,
@@ -70,6 +77,12 @@ export function removalProblem(
   }
   if (evidence.went_live || evidence.had_orders) {
     return "cp.tenant_went_live"
+  }
+  if (evidence.orders === null) {
+    return "cp.order_count_unknown"
+  }
+  if (evidence.orders !== undefined && evidence.orders > 0) {
+    return "cp.tenant_has_orders"
   }
   return null
 }

@@ -891,7 +891,9 @@
       "tenant_not_closed": "Only a closed shop allows this.",
       "tenant_not_provisioning": "Only a shop that never opened can have its setup removed.",
       "tenant_purged": "This shop's data has already been deleted.",
-      "tenant_went_live": "The shop opened or took an order once; its setup cannot be removed, close it instead."
+      "tenant_went_live": "The shop opened or took an order once; its setup cannot be removed, close it instead.",
+      "order_count_unknown": "The shop's order count could not be read; stopped to keep its data.",
+      "tenant_has_orders": "The shop took orders; its setup cannot be removed, close it instead."
     },
     "ai_credits": {
       "pack_unknown": "Pack not found or not on sale.",
@@ -974,7 +976,8 @@
       "start_failed": "The shop server could not be started.",
       "step_failed": "The step could not finish.",
       "store_name_invalid": "The shop's name could not be written into its settings.",
-      "tenant_status": "The shop's status does not allow this."
+      "tenant_status": "The shop's status does not allow this.",
+      "order_count_unknown": "The order count could not be read; the data is kept for the legal period."
     }
   },
   "keys": {
@@ -1344,7 +1347,8 @@
       "remove_stop": "Stop",
       "remove_database": "Drop database",
       "remove_files": "Delete files and backups",
-      "remove_records": "Clean records"
+      "remove_records": "Clean records",
+      "order_count": "Order count"
     },
     "output": {
       "port": "Port {{port}}",
@@ -1376,7 +1380,10 @@
       "release": "{{from}} → {{to}}",
       "backupSize": "Size {{size}}",
       "backupFiles": "Files included",
-      "retainUntil": "Data kept until {{date}}"
+      "retainUntil": "Data kept until {{date}}",
+      "orders_one": "{{count}} order",
+      "orders_other": "{{count}} orders",
+      "ordersUnknown": "Order count could not be read"
     },
     "columns": {
       "kind": "Run",
@@ -2080,7 +2087,7 @@
     "reasonPlaceholder": "e.g. Contract ended",
     "close": {
       "title": "Close shop",
-      "text": "The storefront closes at once, a final backup is taken and the shop's server stops. A shop that took orders keeps its data for 10 years; one that never did can be deleted at once.",
+      "text": "The storefront closes at once, a final backup is taken, the shop's orders are counted in its own database and its server stops. The data is kept for the legal retention period (10 years); only a shop that never opened and never took an order can be deleted at once.",
       "submit": "Close shop",
       "done": "Closing started; steps on the Setup tab."
     },

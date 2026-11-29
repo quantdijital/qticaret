@@ -105,6 +105,13 @@ medusaIntegrationTestRunner({
       return tenant
     }
 
+    async function pastWindow(tenantId: string) {
+      await tenantsOf(container()).updateTenants({
+        id: tenantId,
+        retain_until: new Date(Date.now() - 1000),
+      })
+    }
+
     async function quietReport(tenantId: string) {
       const at = new Date()
       await fleetOf(container()).recordUsage(
@@ -161,6 +168,7 @@ medusaIntegrationTestRunner({
       expect(closed).toMatchObject({ kind: "close", status: "succeeded" })
       expect(closed.steps?.map((step) => step.name)).toEqual([
         "backup",
+        "order_count",
         "close_stop",
         "close_finish",
       ])
@@ -207,12 +215,23 @@ medusaIntegrationTestRunner({
       expect((await detail(shop.id)).tenant.status).toBe("closed")
     })
 
-    it("lets a shop that never sold be deleted at once; deletion keeps the record and its history", async () => {
+    it("keeps a live shop that never sold too (fail-safe); deletion past its window keeps the record", async () => {
       const shop = await liveShop()
       await quietReport(shop.id)
-      await run(shop.id, "/close", { confirm: shop.slug, reason: "Hiç satış olmadı" })
+      const closing = await run(shop.id, "/close", {
+        confirm: shop.slug,
+        reason: "Hiç satış olmadı",
+      })
+      expect(closing.steps?.find((step) => step.name === "order_count")?.output).toEqual({
+        orders: 0,
+      })
       const closed = await detail(shop.id)
-      expect(closed.closure.retain_until).toBe(closed.closure.closed_at)
+      // It went live: its own count of 0 does not shorten the window (review M1)
+      expect(
+        new Date(closed.closure.retain_until ?? 0).getUTCFullYear() -
+          new Date(closed.closure.closed_at ?? 0).getUTCFullYear()
+      ).toBe(10)
+      await pastWindow(shop.id)
 
       const purged = await run(shop.id, "/purge", { confirm: shop.slug })
       expect(purged).toMatchObject({ kind: "purge", status: "succeeded" })
@@ -234,10 +253,25 @@ medusaIntegrationTestRunner({
       })
     })
 
+    it("keeps the data when the shop's own count cannot be read, and still closes", async () => {
+      const shop = await liveShop()
+      fakeState().failOn = "runTenantCommand:order-count"
+      const closing = await run(shop.id, "/close", { confirm: shop.slug, reason: "Sözleşme bitti" })
+      expect(closing.status).toBe("succeeded")
+      const counted = closing.steps?.find((step) => step.name === "order_count")
+      expect(counted?.output).toEqual({ orders: null })
+      const seen = await detail(shop.id)
+      expect(seen.tenant.status).toBe("closed")
+      expect(new Date(seen.closure.retain_until ?? 0).getTime()).toBeGreaterThan(
+        Date.now() + 9 * 365 * 24 * 3600 * 1000
+      )
+    })
+
     it("marks a deletion before it deletes: no reopening after a half one, which runs again", async () => {
       const shop = await liveShop()
       await quietReport(shop.id)
       await run(shop.id, "/close", { confirm: shop.slug, reason: "Hiç satış olmadı" })
+      await pastWindow(shop.id)
       fakeState().failOn = "dropDatabase"
       const failed = await run(shop.id, "/purge", { confirm: shop.slug })
       expect(failed.status).toBe("failed")
@@ -263,6 +297,9 @@ medusaIntegrationTestRunner({
     it("reopens a closed shop whose data is here: by its payments, started, its dates cleared", async () => {
       const shop = await liveShop()
       await run(shop.id, "/close", { confirm: shop.slug, reason: "Ara verildi" })
+      const closedKeys = await fleetOf(container()).tenantKeys(shop.id)
+      expect(closedKeys.length).toBeGreaterThan(0)
+      expect(closedKeys.every((key) => key.status === "retired")).toBe(true)
       expect((await act(shop.id, "/reopen", { reason: "ab" }, 400)).status).toBe(400)
       const started = await run(shop.id, "/reopen", { reason: "Geri döndü" })
       expect(started).toMatchObject({ kind: "start", status: "succeeded" })
@@ -270,6 +307,9 @@ medusaIntegrationTestRunner({
       expect(seen.tenant.status).toBe("active")
       expect(seen.closure).toMatchObject({ closed_at: null, retain_until: null, purged_at: null })
       expect(fakeState().shops.get(shop.id)?.running).toBe(true)
+      // Review I1: retired while closed, the newest back on reopening
+      const keys = await fleetOf(container()).tenantKeys(shop.id)
+      expect(keys.filter((key) => key.status === "active")).toHaveLength(1)
     })
 
     it("removes a setup that never went live, refuses one that did", async () => {
@@ -300,6 +340,32 @@ medusaIntegrationTestRunner({
       const seen = await detail(failed.id)
       expect(seen.tenant.status).toBe("closed")
       expect(seen.closure.purged_at).not.toBeNull()
+
+      // A setup that left its database: the shop's own count decides (review M2)
+      const left = await makeTenant(http, operator, {})
+      fakeState().failOn = "start"
+      const leftSetup = await call.post(
+        `/admin/cp/tenants/${left.id}/provisioning`,
+        {},
+        operator,
+        await proved(http, operator)
+      )
+      await finished(left.id, (leftSetup.data as { run: Run }).run.id)
+      const fake = fakeState().shops.get(left.id)
+      if (!fake) {
+        throw new Error("no fake shop")
+      }
+      Object.assign(fake, { database: true, secrets: { DATABASE_URL: "x" }, orders: 2 })
+      const sold = await run(left.id, "/remove-setup", { confirm: left.slug })
+      expect(sold).toMatchObject({ status: "failed", error_code: "cp.tenant_has_orders" })
+      fake.orders = 0
+      fakeState().failOn = "runTenantCommand:order-count"
+      const unknown = await run(left.id, "/remove-setup", { confirm: left.slug })
+      expect(unknown).toMatchObject({ status: "failed", error_code: "cp.order_count_unknown" })
+      expect(fake.database).toBe(true)
+      expect((await detail(left.id)).tenant.status).toBe("provisioning")
+      expect((await run(left.id, "/remove-setup", { confirm: left.slug })).status).toBe("succeeded")
+      expect(fake.database).toBe(false)
 
       const live = await liveShop()
       expect((await detail(live.id)).closure.removable).toBe(false)

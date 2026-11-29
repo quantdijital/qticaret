@@ -4,8 +4,12 @@ import { ProvisioningError } from "../../lib/provisioning/provisioner"
 import type { ProvisionTarget } from "../../lib/provisioning/provisioner"
 import { provisioner } from "../../lib/provisioning/provider"
 import { purgeProblem, removalProblem, retainUntil } from "../../lib/tenants/closure"
-import { closureEvidence } from "../../lib/tenants/closure-evidence"
-import { provisioningIn, tenantsIn } from "../modules"
+import {
+  closureEvidence,
+  directOrderCount,
+  purgeRetryAllowed,
+} from "../../lib/tenants/closure-evidence"
+import { fleetIn, provisioningIn, tenantsIn } from "../modules"
 import { provisionStep } from "./step"
 import { contextOf } from "./target"
 
@@ -34,7 +38,30 @@ async function targetOf(container: Container, tenantId: string): Promise<Provisi
 const actorOf = async (container: Container, input: { tenant_id: string; run_id: string }) =>
   (await provisioningIn(container).runOf(input.tenant_id, input.run_id)).requested_by ?? "system"
 
-/** "Mağazayı kapat" 2: the shop's processes stopped (its database and files stay). */
+/**
+ * "Mağazayı kapat" 2 (review M1): every order the shop took, counted in
+ * its own database before it stops. Never fails the closing: an unknown
+ * count (null) keeps the data for the law's window.
+ */
+export const orderCountStep = provisionStep("order_count", async (input, container) => {
+  const { target } = await contextOf(container, input.tenant_id)
+  const orders = await directOrderCount(target)
+  return {
+    status: "succeeded",
+    created: false,
+    output: { orders },
+    ...(orders === null ? { warning: "provisioning.order_count_unknown" } : {}),
+  }
+})
+
+/** The count `order_count` took in this run; null when unknown or not taken. */
+async function countedOrders(container: Container, input: { tenant_id: string; run_id: string }) {
+  const run = await provisioningIn(container).runOf(input.tenant_id, input.run_id)
+  const orders = run.steps?.find((step) => step.name === "order_count")?.output?.["orders"]
+  return typeof orders === "number" ? orders : null
+}
+
+/** "Mağazayı kapat" 3: the shop's processes stopped (its database and files stay). */
 export const closeStopStep = provisionStep("close_stop", async (input, container) => {
   const { tenant, target } = await contextOf(container, input.tenant_id)
   if (tenant.status !== "closing") {
@@ -48,14 +75,17 @@ export const closeStopStep = provisionStep("close_stop", async (input, container
 })
 
 /**
- * "Mağazayı kapat" 3: `closing` → `closed`, with when its data may be
+ * "Mağazayı kapat" 4: `closing` → `closed`, with when its data may be
  * deleted (its window from its past, frozen now: the reports that tell
  * are kept only 90 days). Its document says so; the shop is stopped, so
  * it is not pushed (a reopening issues a new one).
  */
 export const closeFinishStep = provisionStep("close_finish", async (input, container) => {
   const tenants = tenantsIn(container)
-  const evidence = await closureEvidence(container, input.tenant_id)
+  const evidence = {
+    ...(await closureEvidence(container, input.tenant_id)),
+    orders: await countedOrders(container, input),
+  }
   const closedAt = new Date()
   const until = retainUntil(closedAt, evidence)
   // Review L1: the dates first, while it is still `closing`: a failure between the two
@@ -71,6 +101,9 @@ export const closeFinishStep = provisionStep("close_finish", async (input, conta
     actor: await actorOf(container, input),
     from: ["closing"],
   })
+  // Review I1: its keys retired, so a closed shop signs nothing the control plane takes;
+  // a reopening brings them back
+  const retired = await fleetIn(container).retireKeysForClosing(input.tenant_id)
   await reissuePlanDocuments(container, [input.tenant_id], { push: false })
   return {
     status: "succeeded",
@@ -79,6 +112,8 @@ export const closeFinishStep = provisionStep("close_finish", async (input, conta
       status: "closed",
       retain_until: until.toISOString(),
       had_orders: evidence.had_orders,
+      orders: evidence.orders,
+      keys_retired: retired,
     },
   }
 })
@@ -92,22 +127,39 @@ export const removeCheckStep = provisionStep("remove_check", async (input, conta
   const tenants = tenantsIn(container)
   const tenant = await tenants.tenantOf(input.tenant_id)
   const { kind } = await provisioningIn(container).runOf(input.tenant_id, input.run_id)
-  let problem =
-    kind === "remove"
-      ? removalProblem(tenant, await closureEvidence(container, input.tenant_id))
-      : purgeProblem(tenant, new Date())
-  // A deletion that stopped half way runs again (the route allows it after a failed one)
-  if (problem === "cp.tenant_purged") {
-    problem = null
+  let problem: string | null
+  let orders: number | null | undefined
+  if (kind === "remove") {
+    // Review M2: the shop's own count; no store means no database was ever left to hold one
+    const target = await targetOf(container, input.tenant_id)
+    const store = target ? (await provisioner().probe(target)).secrets : false
+    orders = target && store ? await directOrderCount(target) : 0
+    problem = removalProblem(tenant, {
+      ...(await closureEvidence(container, input.tenant_id)),
+      orders,
+    })
+  } else {
+    problem = purgeProblem(tenant, new Date())
+    // Review L2: a deletion that stopped half way runs again, only after a failed one
+    if (
+      problem === "cp.tenant_purged" &&
+      (await purgeRetryAllowed(container, input.tenant_id, input.run_id))
+    ) {
+      problem = null
+    }
   }
   if (problem) {
     throw new ProvisioningError(problem)
   }
-  // Review H1: marked before anything is deleted, so no reopening lands on a half-deleted shop
-  if (kind === "purge" && !tenant.purged_at) {
-    await tenants.updateTenants({ id: input.tenant_id, purged_at: new Date() })
+  // Review H1, L1: marked under the row's lock before anything is deleted
+  if (kind === "purge") {
+    await tenants.markPurging(input.tenant_id)
   }
-  return { status: "succeeded", created: false, output: { kind } }
+  return {
+    status: "succeeded",
+    created: false,
+    output: { kind, ...(orders !== undefined ? { orders } : {}) },
+  }
 })
 
 /** Review H1: each destructive step checks the shop is still one a removal may touch. */
@@ -120,6 +172,7 @@ async function stillRemovable(container: Container, tenantId: string): Promise<v
 
 /** 2. Its processes stopped, if it has any. */
 export const removeStopStep = provisionStep("remove_stop", async (input, container) => {
+  await stillRemovable(container, input.tenant_id)
   const target = await targetOf(container, input.tenant_id)
   if (!target || !(await provisioner().probe(target)).running) {
     return { status: "skipped", created: false, output: { running: false } }

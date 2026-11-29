@@ -23,7 +23,9 @@ export interface ProvisionTarget {
  * (the profile holds the company's details: never on a command line);
  * `invite-owner`'s result carries the owner's link, which the caller uses
  * and forgets. `apply-preset` writes a ready-made look into the shop's
- * design (adr/0063 §7, task 2.7), never its demo content. `load-samples`
+ * design (adr/0063 §7, task 2.7), never its demo content. `order-count`
+ * (F16.11) counts every order the shop took, before its closing or its
+ * setup's removal. `load-samples`
  * loads its pack's sample catalogue, every record marked as a sample.
  */
 export type TenantCommand =
@@ -35,6 +37,7 @@ export type TenantCommand =
   | { name: "apply-preset"; pack: string; preset: string }
   | { name: "apply-profile"; document: string }
   | { name: "load-samples"; pack: string }
+  | { name: "order-count" }
 
 export const TENANT_COMMANDS = [
   "migrate",
@@ -45,6 +48,7 @@ export const TENANT_COMMANDS = [
   "apply-preset",
   "apply-profile",
   "load-samples",
+  "order-count",
 ] as const satisfies readonly TenantCommand["name"][]
 
 /**

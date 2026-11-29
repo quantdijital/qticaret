@@ -261,6 +261,7 @@ export class LocalProvisioner implements TenantProvisioner {
       script: layout.backupScript,
       database: databaseNameOf(t.slug),
       outDir: layout.backupDir,
+      tenantId: t.tenant_id,
       recipientsFile: layout.backupRecipients,
       recipients: this.options.backupRecipients ?? [],
       filesDir: existsSync(layout.staticDir) ? layout.staticDir : null,
@@ -273,7 +274,10 @@ export class LocalProvisioner implements TenantProvisioner {
   /** F16.11: the shop's backups' folder, under the backups' lock (no backup runs meanwhile). */
   async removeBackups(t: ProvisionTarget): Promise<void> {
     const layout = this.layout(t)
-    await removeBackupDir(layout.backupDir, layout.backupRecipients)
+    await removeBackupDir(layout.backupDir, layout.backupRecipients, {
+      tenantId: t.tenant_id,
+      database: databaseNameOf(t.slug),
+    })
   }
 
   /**

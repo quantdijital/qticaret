@@ -21,6 +21,7 @@ import { backupStep, releaseStep, upgradeStartStep, upgradeStopStep } from "./st
 import {
   closeFinishStep,
   closeStopStep,
+  orderCountStep,
   removeCheckStep,
   removeDatabaseStep,
   removeFilesStep,
@@ -71,8 +72,8 @@ export const RUN_STEPS = {
   backup: ["backup"],
   // Audit 3.1: "Sürümü yükselt": checked, backed up, stopped, migrated, started, healthy
   upgrade: ["release", "backup", "upgrade_stop", "migrate", "upgrade_start", "health"],
-  // F16.11: "Mağazayı kapat": the final backup, stopped, closed with its retention window
-  close: ["backup", "close_stop", "close_finish"],
+  // F16.11: "Mağazayı kapat": the final backup, its orders counted, stopped, closed with its retention window
+  close: ["backup", "order_count", "close_stop", "close_finish"],
   // F16.11: "Kurulumu kaldır" (never live) and "Kalıcı sil" (closed, past its window)
   remove: REMOVAL,
   purge: REMOVAL,
@@ -190,6 +191,7 @@ export const closeShopWorkflow = createWorkflow(
   { name: "cp-provisioning-close", store: false },
   (input: WorkflowData<RunInput>) => {
     backupStep(input)
+    orderCountStep(input)
     closeStopStep(input)
     closeFinishStep(input)
     return new WorkflowResponse({ run_id: input.run_id })

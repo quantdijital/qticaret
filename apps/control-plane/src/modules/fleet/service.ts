@@ -201,6 +201,45 @@ class FleetModuleService extends FleetReleases {
     return { reported: (row?.reports ?? 0) > 0, had_orders: row?.orders === true }
   }
 
+  /**
+   * F16.11 review I1: a closed shop's keys retired (its signed requests are
+   * refused); how many. `restoreKeysAfterClosing` brings back the newest one
+   * a closing retired, when the shop is opened again.
+   */
+  @InjectTransactionManager()
+  async retireKeysForClosing(
+    tenantId: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    await lockTenant(sharedContext, tenantId)
+    const rows = (await (sharedContext.transactionManager as Executor).execute(
+      `UPDATE tenant_key SET status = 'retired', retired_at = now(), updated_at = now()
+        WHERE tenant_id = ? AND status IN ('active', 'next') AND deleted_at IS NULL RETURNING id`,
+      [tenantId]
+    )) as unknown[]
+    return rows.length
+  }
+
+  @InjectTransactionManager()
+  async restoreKeysAfterClosing(
+    tenantId: string,
+    closedAt: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await lockTenant(sharedContext, tenantId)
+    const manager = sharedContext.transactionManager as Executor
+    const current = await this.tenantKeys(tenantId, sharedContext)
+    if (current.some((key) => key.status === "active")) {
+      return
+    }
+    await manager.execute(
+      `UPDATE tenant_key SET status = 'active', retired_at = NULL, updated_at = now()
+        WHERE id = (SELECT id FROM tenant_key WHERE tenant_id = ? AND status = 'retired'
+                     AND retired_at >= ? AND deleted_at IS NULL ORDER BY retired_at DESC LIMIT 1)`,
+      [tenantId, closedAt]
+    )
+  }
+
   /** The undo of `registerTenantKey` in a failed issue. */
   @InjectTransactionManager()
   async removeTenantKey(id: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
