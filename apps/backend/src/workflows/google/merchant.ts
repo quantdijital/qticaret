@@ -1,6 +1,4 @@
-import { createHash } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
 import {
   StepResponse,
   WorkflowResponse,
@@ -8,18 +6,23 @@ import {
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
 import { ValidationError, isProviderError } from "../../lib/errors"
-import { excludedBy, googleFeedFormatter } from "../../lib/feeds"
 import { googleApi } from "../../lib/google/client"
-import { productInputName, productInputOf } from "../../lib/google/merchant"
+import { merchantSourceOf } from "../../lib/google/merchant"
+import { merchantSourceGate } from "../../lib/google/merchant-gate"
 import { googleClientOf } from "../../lib/google/oauth"
 import { checkAccount } from "../../lib/integrations/account-check"
 import { errorSummary, logger } from "../../lib/logging"
+import { STOREFRONT_LOCALES } from "../../lib/seo/locales"
 import { GOOGLE_MERCHANT_MODULE } from "../../modules/google-merchant"
 import type GoogleMerchantModuleService from "../../modules/google-merchant/service"
 import { INTEGRATION_CREDENTIALS_MODULE } from "../../modules/integration-credentials"
 import type IntegrationCredentialsModuleService from "../../modules/integration-credentials/service"
-import { catalogItems, feedShopOf } from "../marketing/feed-catalog"
+import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
+import type { MarketingSettings } from "../../modules/platform-settings/sections"
+import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
+import { feedShopOf } from "../marketing/feed-catalog"
 import { brandOf } from "../messaging/brand"
+import { syncMerchantSource } from "./merchant-source-sync"
 
 /** Calls to Merchant API in one run at most; the rest go in the next. */
 const MAX_CALLS = 1000
@@ -42,11 +45,11 @@ const saveMerchantAccountStep = createStep(
     }
     const same = current.settings["merchant_id"] === input.merchant_id
     const settings: Record<string, unknown> = {
-      ...current.settings,
+      // Every market's data source was the old account's
+      ...Object.fromEntries(
+        Object.entries(current.settings).filter(([key]) => same || !key.startsWith("data_source"))
+      ),
       merchant_id: input.merchant_id,
-    }
-    if (!same) {
-      delete settings["data_source"]
     }
     const draft = await credentials.draft("google", { settings })
     const check = await checkAccount("google", await credentials.openDraft(draft))
@@ -82,16 +85,16 @@ export interface MerchantSyncResult {
   ran: boolean
 }
 
-const hashOf = (value: unknown): string =>
-  createHash("sha256").update(JSON.stringify(value)).digest("hex")
-
 /**
  * Sends the shop's products to its Merchant Center through Merchant API
- * (F10 M13, adr/0038 §3): the Google feed's own items, each only when it
- * changed since it was last sent, and removes those no longer sold. An
- * item Google refuses is counted and left; a refusal of the account or
- * Google out of reach stops the run. Nothing to undo: an insert replaces
- * the same offer, and an offer is recorded only after Google took it.
+ * (F10 M13, adr/0038 §3): one data source per market (docs/24 C9), each
+ * with the Google feed's own items in its language, each only when it
+ * changed since it was last sent, and removes those no longer sold. The
+ * Turkish source always; another only while its gate is open
+ * (`merchantSourceGate`), else what it sent is removed. An item Google
+ * refuses is counted and left; a refusal of the account or Google out of
+ * reach stops the run. Nothing to undo: an insert replaces the same offer,
+ * and an offer is recorded only after Google took it.
  */
 const syncMerchantProductsStep = createStep(
   "google-sync-merchant-products",
@@ -117,64 +120,38 @@ const syncMerchantProductsStep = createStep(
     const result: MerchantSyncResult = { ...idle, ran: true }
     try {
       const token = await api.accessToken(client, refreshToken)
-      // One data source, even when the schedule's run and the panel's start together
-      const dataSource = await container
-        .resolve(Modules.LOCKING)
-        .execute("google:merchant-data-source", async () => {
-          const settings = (await credentials.read("google"))?.settings ?? account.settings
-          const stored = settings["data_source"]
-          if (typeof stored === "string") {
-            return stored
-          }
-          const created = await api.createDataSource(token, merchantId)
-          const draft = await credentials.draft("google", {
-            settings: { ...settings, data_source: created },
-          })
-          await credentials.store(draft, null, null)
-          return created
-        })
-      // What the Google feed lists, as it says it: its exclusions and the shop's shipping too
-      const [catalog, { shop, exclusions }] = await Promise.all([
-        catalogItems(container, brand.storefrontUrl),
+      const [{ shop, exclusions }, marketing, sent] = await Promise.all([
         feedShopOf(container, { shopName: brand.shopName, storefrontUrl: brand.storefrontUrl }),
+        container
+          .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+          .getSection("marketing") as Promise<unknown> as Promise<MarketingSettings>,
+        merchant.sentOffers(),
       ])
-      const items = catalog.filter(
-        (item) => googleFeedFormatter.accepts(item) && !excludedBy(item, exclusions.google)
-      )
-      const sent = await merchant.sentOffers()
-      let calls = 0
-      for (const item of items) {
-        const productInput = productInputOf(item, shop)
-        const hash = hashOf(productInput)
-        if (sent.get(item.id) === hash || calls >= MAX_CALLS) {
-          continue
-        }
-        calls += 1
-        try {
-          await api.insertProduct(token, merchantId, dataSource, productInput)
-          await merchant.recordOffer(item.id, hash)
-          result.sent += 1
-        } catch (error) {
-          // Google refused this item's values: the next run tries it again
-          if (isProviderError(error) && error.providerCode === "INVALID_ARGUMENT") {
-            result.failed += 1
-            continue
-          }
-          throw error
-        }
-      }
-      const listed = new Set(items.map((item) => item.id))
-      const gone = [...sent.keys()].filter((offerId) => !listed.has(offerId))
-      for (const offerId of gone.slice(0, Math.max(0, MAX_CALLS - calls))) {
-        try {
-          await api.deleteProduct(token, productInputName(merchantId, offerId), dataSource)
-        } catch (error) {
-          if (!(isProviderError(error) && error.providerCode === "NOT_FOUND")) {
-            throw error
-          }
-        }
-        await merchant.forgetOffers([offerId])
-        result.removed += 1
+      let budget = MAX_CALLS
+      for (const locale of STOREFRONT_LOCALES) {
+        const source = merchantSourceOf(locale)
+        const gate = merchantSourceGate(source, marketing)
+        const tally = await syncMerchantSource(
+          {
+            container,
+            api,
+            token,
+            merchantId,
+            storefrontUrl: brand.storefrontUrl,
+            shop,
+            exclusions,
+            merchant,
+            credentials,
+            sent,
+            budget,
+          },
+          source,
+          gate.open
+        )
+        budget -= tally.calls
+        result.sent += tally.sent
+        result.removed += tally.removed
+        result.failed += tally.failed
       }
     } catch (error) {
       result.error = isProviderError(error) ? error.providerCode : "failed"

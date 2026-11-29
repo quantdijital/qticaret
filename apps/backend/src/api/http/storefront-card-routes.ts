@@ -7,8 +7,16 @@ import { StoreGetLinkedProducts } from "../store/linked-products/validators"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
+import { validateBodyByLocale } from "./translation-body"
+import {
+  AdminTranslateCategoryDescription,
+  AdminTranslateCategoryImage,
+  AdminTranslationLocaleQuery,
+} from "./translation-validators-listing"
 
 const noQuery = validateAndTransformQuery(AdminGetDashboardNoQuery, {})
+// adr/0089: an admin read of one record may name a language
+const localeQuery = validateAndTransformQuery(AdminTranslationLocaleQuery, {})
 
 /**
  * What the storefront's cards show beyond Medusa's answers (adr/0046 Ek
@@ -23,8 +31,21 @@ export const STOREFRONT_CARD_ROUTES = [
   },
   {
     matcher: "/admin/category-images/:category_id",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor, localeQuery],
+  },
+  {
+    matcher: "/admin/category-images/:category_id",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, validateAndTransformBody(AdminPostCategoryImage)],
+    // adr/0089: `?locale=en` writes the picture's alt text in English
+    middlewares: [
+      requireUserActor,
+      validateBodyByLocale(
+        "category_image",
+        validateAndTransformBody(AdminPostCategoryImage),
+        AdminTranslateCategoryImage
+      ),
+    ],
   },
   {
     matcher: "/store/category-images",
@@ -35,14 +56,21 @@ export const STOREFRONT_CARD_ROUTES = [
   {
     matcher: "/admin/category-descriptions/:category_id",
     methods: ["GET" as const],
-    middlewares: [requireUserActor, noQuery],
+    middlewares: [requireUserActor, localeQuery],
   },
   {
     matcher: "/admin/category-descriptions/:category_id",
     methods: ["POST" as const],
     // A long document is past Express's 100 kB default; its own bounds stay (adr/0055)
     bodyParser: { sizeLimit: "1mb" },
-    middlewares: [requireUserActor, validateAndTransformBody(AdminPostCategoryDescription)],
+    middlewares: [
+      requireUserActor,
+      validateBodyByLocale(
+        "category_extension",
+        validateAndTransformBody(AdminPostCategoryDescription),
+        AdminTranslateCategoryDescription
+      ),
+    ],
   },
   {
     matcher: "/store/category-descriptions/:id",

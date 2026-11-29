@@ -12,6 +12,7 @@ import type { DesignRef, DesignRow } from "./design-shared"
 import { layoutRow, layouts } from "./layout-row"
 import type { LayoutRow } from "./layout-row"
 import { legacySettings } from "./layout-shared"
+import { draftTextsNow } from "./layout-texts-carry"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -122,8 +123,10 @@ export const autoSaveDraftStep = createStep(
     const service = layouts(container)
     const legacy = await legacySettings(container)
     const look = await lookOf(container, row.draft, legacy, input.reason)
+    // The other languages' drafts with it, so bringing it back brings them (adr/0089 Ek C5)
+    const texts = await draftTextsNow(container)
     if (input.save_as !== null) {
-      const saved = await createSaved(service, look, input.save_as, input.actor)
+      const saved = await createSaved(service, look, input.save_as, input.actor, texts)
       return new StepResponse<DesignRef | null, AutoSaveUndo | null>(saved, {
         made: saved.id,
         evicted: [],
@@ -141,6 +144,7 @@ export const autoSaveDraftStep = createStep(
       document: look.document,
       digest: look.digest,
       summary: look.summary as unknown as Record<string, unknown>,
+      texts,
       created_by: input.actor,
     })
     const undo: AutoSaveUndo = { made: made.id, evicted: [] }

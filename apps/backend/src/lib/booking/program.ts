@@ -157,3 +157,6 @@ export const programItinerary = (
 export const programImageUrls = (program: ProgramType): string[] => [
   ...new Set(program.steps.flatMap((step) => (step.image ? [step.image.url] : []))),
 ]
+
+// A language row's texts are checked as the Turkish save's (adr/0089 Ek C4 part 2)
+export { body as programBody, line as programLine }

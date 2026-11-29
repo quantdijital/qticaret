@@ -106,9 +106,16 @@ export const layoutSession = cache(
   }
 )
 
-/** The shop's menus (adr/0049): links named and placed as their records are now. */
-export const storefrontMenus = cache(async () => {
-  const { menus } = await storePublicGet<{ menus: StoreMenu[] }>("/store/storefront-menus")
+/**
+ * The shop's menus (adr/0049): links named and placed as their records are now.
+ * In another language (adr/0089 Ek C5) only links with their words and their
+ * record's path there; the default language's request is today's.
+ */
+export const storefrontMenus = cache(async (locale: RouteLocale = ROUTE_DEFAULT_LOCALE) => {
+  const { menus } = await storePublicGet<{ menus: StoreMenu[] }>(
+    "/store/storefront-menus",
+    locale === ROUTE_DEFAULT_LOCALE ? undefined : { locale }
+  )
   return menus
 })
 

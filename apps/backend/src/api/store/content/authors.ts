@@ -1,7 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { CATALOG_LOCALE } from "../../../lib/seo/locales"
 import { authorDetail, authorView, authorsByIds } from "../../../workflows/content/author-reads"
 import type { AuthorRow } from "../../../workflows/content/author-reads"
 import { coverOf, coversOf } from "./covers"
+import { authorsInLanguage } from "./term-language"
 
 /**
  * Blog authors as the storefront shows them (adr/0060): a post in a list
@@ -13,9 +15,11 @@ import { coverOf, coversOf } from "./covers"
 /** The authors of a page of entries, by id, as a list names them. */
 export async function listedAuthors(
   container: MedusaContainer,
-  ids: readonly (string | null | undefined)[]
+  ids: readonly (string | null | undefined)[],
+  // adr/0089: another language's title, none where it has none
+  locale = CATALOG_LOCALE
 ): Promise<Map<string, ReturnType<typeof authorView>>> {
-  const rows = await authorsByIds(container, ids)
+  const rows = await authorsInLanguage(container, await authorsByIds(container, ids), locale)
   return new Map([...rows].map(([id, row]) => [id, authorView(row)]))
 }
 
@@ -26,7 +30,15 @@ export async function storeAuthorDetail(container: MedusaContainer, row: AuthorR
 }
 
 /** The author of one entry, whole; null when it names none (or a deleted one). */
-export async function entryAuthor(container: MedusaContainer, authorId: string | null) {
-  const row = authorId ? (await authorsByIds(container, [authorId])).get(authorId) : undefined
+export async function entryAuthor(
+  container: MedusaContainer,
+  authorId: string | null,
+  locale = CATALOG_LOCALE
+) {
+  const row = authorId
+    ? (await authorsInLanguage(container, await authorsByIds(container, [authorId]), locale)).get(
+        authorId
+      )
+    : undefined
   return row ? storeAuthorDetail(container, row) : null
 }

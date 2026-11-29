@@ -1,6 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { TRANSLATION_STATUSES } from "../../lib/translations"
 import { listingDescriptionDoc } from "../../lib/catalog/listing-description"
+import { AddonTextsInput } from "../../lib/catalog/addons/text-map"
 import { AdminUpdateContent } from "../admin/content/validators"
 import { AdminUpdateLanding } from "../admin/landings/validators"
 import { AdminPostProductCatalog } from "../admin/products/[id]/catalog/validators"
@@ -11,7 +12,7 @@ import { AdminPostProductCatalog } from "../admin/products/[id]/catalog/validato
  * review state the writer asks for. Fields that do not change by language
  * are refused before these run (`translation.field_not_translatable`).
  */
-const status = { translation_status: z.enum(TRANSLATION_STATUSES).optional() }
+export const status = { translation_status: z.enum(TRANSLATION_STATUSES).optional() }
 
 export const AdminTranslateContent = AdminUpdateContent.pick({
   title: true,
@@ -45,7 +46,8 @@ export const AdminTranslateProduct = AdminPostProductCatalog.pick({
   summary_doc: true,
   badge: true,
 })
-  .extend(status)
+  // C4 part 2: the add-ons' texts by id; their prices are never part of a translation
+  .extend({ addon_texts: AddonTextsInput.nullable().optional(), ...status })
   .strict()
 
 export type AdminTranslationBody = Record<string, unknown> & {
