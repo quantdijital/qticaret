@@ -27,6 +27,7 @@ import {
   startSession,
   takeInvite,
 } from "@/lib/account/session"
+import { forgetResetLink } from "@/lib/account/reset-cookie"
 import { cartIdFromCookie, forgetCart } from "@/lib/cart/cookie"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeCall } from "@/lib/store-api/server"
@@ -296,6 +297,7 @@ export async function resetAction(
     return answered(error, "account.reset_link_invalid")
   }
   await endSession()
+  await forgetResetLink()
   redirect(`${routeTo("accountLogin", locale)}?sifre=1`)
 }
 

@@ -45,6 +45,11 @@ import type {
 export interface Translate {
   (key: string, values?: Record<string, string | number>): string
   readonly locale?: RouteLocale
+  /**
+   * The page's market currency (docs/24 D1-5, ISO 4217): the one its
+   * prices are shown in (`currencyOf(t)`); absent: Turkish lira.
+   */
+  readonly currency?: string
 }
 
 /** What an action tells the form that sent it (React's `useActionState`). */
@@ -159,6 +164,11 @@ export interface ContactActions {
 export interface CheckoutActions {
   /** Form fields: the address form's (`AddressFormValues`). */
   saveAddress: FormAction
+  /**
+   * Form fields: the foreign address form's (`ForeignAddressValues`), drawn
+   * when the view has `address.foreign` (docs/24 §3 D1).
+   */
+  saveForeignAddress?: FormAction
   /** Form field: `option_id`. */
   chooseShipping: FormAction
   /**

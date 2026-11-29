@@ -89,6 +89,11 @@ export interface ProductFacts {
   videos?: VideoFacts[]
   /** Sold by date (adr/0076 §10): its own block beside this one; none: not dated. */
   dated?: DatedFacts | null
+  /**
+   * The ISO 4217 code its prices are in: the page's market (docs/24 D1-5,
+   * K12), the price `/en` shows when the shop sells abroad. Absent: lira.
+   */
+  currency?: string
 }
 
 export interface ReturnPolicyFacts {
@@ -136,7 +141,8 @@ function offerOf(
   url: string,
   condition: Condition,
   delivery?: DeliveryFacts | null,
-  returns?: ReturnPolicyFacts | null
+  returns?: ReturnPolicyFacts | null,
+  currency = "TRY"
 ): JsonLd | null {
   if (variant.price === null || !(variant.price > 0)) {
     return null
@@ -147,7 +153,7 @@ function offerOf(
     "@type": "Offer",
     url,
     price: price(variant.price),
-    priceCurrency: "TRY",
+    priceCurrency: currency,
     // The price before the discount, as the storefront shows it struck through (docs/13)
     ...(struck === null
       ? {}
@@ -156,7 +162,7 @@ function offerOf(
             "@type": "UnitPriceSpecification",
             priceType: `${SCHEMA}/StrikethroughPrice`,
             price: price(struck),
-            priceCurrency: "TRY",
+            priceCurrency: currency,
           },
         }),
     availability: `${SCHEMA}/${variant.availability}`,
@@ -175,7 +181,14 @@ function variantProduct(
   url: string,
   single: boolean
 ): JsonLd {
-  const offer = offerOf(variant, url, facts.condition, facts.delivery, facts.returnPolicy)
+  const offer = offerOf(
+    variant,
+    url,
+    facts.condition,
+    facts.delivery,
+    facts.returnPolicy,
+    (facts.currency ?? "try").toUpperCase()
+  )
   return compact({
     "@type": "Product",
     ...(single ? { "@context": SCHEMA } : {}),

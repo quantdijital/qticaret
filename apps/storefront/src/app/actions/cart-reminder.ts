@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
-import { liraRegion } from "@/lib/store-api/requests"
+import { requestMarket } from "@/lib/store-api/market"
 import { rememberCart } from "@/lib/cart/cookie"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeGet, storePost } from "@/lib/store-api/server"
@@ -40,7 +40,8 @@ export async function restoreCart(form: FormData): Promise<void> {
         fields: "items.variant_id,items.quantity",
       }
     )
-    const { id: region_id } = await liraRegion()
+    // The URL's market (docs/24 D1-5), as every new cart
+    const { regionId: region_id } = await requestMarket()
     const made = await storePost<{ cart: { id: string } }>("/store/carts", { region_id })
     fresh = made.cart.id
     for (const line of cart.items) {

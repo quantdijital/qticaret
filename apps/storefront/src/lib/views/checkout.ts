@@ -169,7 +169,7 @@ export function invoiceNoteOf(
   t: Translate,
   signedIn: boolean,
   billing: Billing
-): CheckoutPageView["invoice"] {
+): NonNullable<CheckoutPageView["invoice"]> {
   if (!signedIn) {
     return {
       text: t("checkout.invoice_guest"),
@@ -273,14 +273,14 @@ export async function checkoutView(
           price === null
             ? t("checkout.price_unknown")
             : price > 0
-              ? formatMoney(price, localeOf(t))
+              ? formatMoney(price, localeOf(t), cart.currency_code)
               : t("checkout.free"),
         detail: option.type?.description ?? null,
       }
     }),
     shippingSelected: chosen?.shipping_option_id ?? null,
     shippingSummary: chosen
-      ? `${chosen.name} · ${chosen.total > 0 ? formatMoney(chosen.total, localeOf(t)) : t("checkout.free")}`
+      ? `${chosen.name} · ${chosen.total > 0 ? formatMoney(chosen.total, localeOf(t), cart.currency_code) : t("checkout.free")}`
       : null,
     ...payment,
     marketingVersion: MARKETING_TEXT_VERSION,

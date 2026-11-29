@@ -126,7 +126,19 @@ export function maxQuantityOf(
   return limits.length === 0 ? null : Math.min(...limits)
 }
 
-/** The line's unit price in kuruş: the variant's, plus each chosen add-on's. */
+/**
+ * Why add-ons cannot go on a cart in `currency`, or null: their amounts are
+ * lira (`addonUnitPrice`), so a cart in another currency would charge
+ * "200 TL" as 200 of its own (security review of PR #542, M1).
+ */
+export const addonCurrencyProblem = (
+  currency: string | null | undefined
+): SelectionProblem | null =>
+  (currency ?? "try").toLowerCase() === "try"
+    ? null
+    : { key: "international.addons_lira_only", field: "items" }
+
+/** The line's unit price in kuruş (lira carts only): the variant's, plus each chosen add-on's. */
 export const addonUnitPrice = (base: Kurus, chosen: readonly ChosenAddon[]): Kurus =>
   addKurus(base, sumKurus(chosen.map((each) => liraToKurus(each.amount))))
 

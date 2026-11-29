@@ -39,6 +39,9 @@ export interface CheckoutCartLine {
 
 export interface CheckoutCart {
   id: string
+  /** Its region and currency (docs/24 D1-5): the URL's market, or lira for a Turkish address. */
+  region_id?: string
+  currency_code?: string
   email: string | null
   completed_at: string | null
   shipping_address: CheckoutAddress | null
@@ -73,6 +76,8 @@ const ADDRESS = [
 
 const FIELDS = [
   "id",
+  "region_id",
+  "currency_code",
   "email",
   "completed_at",
   "metadata",
@@ -128,17 +133,23 @@ export async function checkoutCart(): Promise<CheckoutCart | null> {
   }
 }
 
-/** Every field the address step asks for is on the cart. */
+/**
+ * Every field the address step asks for is on the cart: a Turkish
+ * address's neighbourhood and province, a foreign one's (docs/24 §3 D1)
+ * city alone (its second line and state are the shopper's to leave out).
+ */
 export function addressComplete(cart: CheckoutCart): boolean {
   const address = cart.shipping_address
+  const country = address?.country_code?.toLowerCase()
+  const foreign = Boolean(country && country !== "tr")
   return Boolean(
     cart.email &&
     address?.first_name &&
     address.last_name &&
     address.phone &&
     address.address_1 &&
-    address.address_2 &&
+    (foreign || address.address_2) &&
     address.city &&
-    address.province
+    (foreign || address.province)
   )
 }

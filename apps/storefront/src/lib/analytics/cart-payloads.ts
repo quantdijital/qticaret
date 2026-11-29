@@ -3,7 +3,7 @@ import type { CartSnapshot } from "./cart-changes"
 import { NO_CART } from "./cart-changes"
 import type { AnalyticsEvent, AnalyticsItem } from "./events"
 import type { LineFacts } from "./payloads"
-import { paidItems } from "./payloads"
+import { currencyField, paidItems } from "./payloads"
 
 /**
  * The cart's events from the cart the server answered (D9): every price
@@ -14,6 +14,7 @@ import { paidItems } from "./payloads"
 interface CartFacts {
   id: string
   item_total: number
+  currency_code?: string | null
   items: readonly LineFacts[]
   metadata?: Record<string, unknown> | null
 }
@@ -48,6 +49,7 @@ export function cartSnapshotOf(cart: CartFacts | null): CartSnapshot {
     id: cart.id,
     locked: isPaymentLinkCart(cart.metadata),
     items: byVariant(paidItems(cart.items)),
+    ...currencyField(cart.currency_code),
   }
 }
 
@@ -56,7 +58,14 @@ export function viewCartEvents(cart: CartFacts | null): AnalyticsEvent[] {
   if (!cart || cart.items.length === 0) {
     return []
   }
-  return [{ name: "view_cart", value: money(cart.item_total), items: paidItems(cart.items) }]
+  return [
+    {
+      name: "view_cart",
+      value: money(cart.item_total),
+      items: paidItems(cart.items),
+      ...currencyField(cart.currency_code),
+    },
+  ]
 }
 
 /**
@@ -66,6 +75,7 @@ export function viewCartEvents(cart: CartFacts | null): AnalyticsEvent[] {
  */
 export function shippingInfoEvents(cart: {
   item_total: number
+  currency_code?: string | null
   items: readonly LineFacts[]
   shipping_methods: readonly { shipping_option_id: string | null; name: string }[]
 }): AnalyticsEvent[] {
@@ -79,6 +89,7 @@ export function shippingInfoEvents(cart: {
       value: money(cart.item_total),
       shippingTier: method.name,
       items: paidItems(cart.items),
+      ...currencyField(cart.currency_code),
     },
   ]
 }

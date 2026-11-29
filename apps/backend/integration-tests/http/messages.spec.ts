@@ -298,7 +298,7 @@ medusaIntegrationTestRunner({
       expect(withoutDomain).toBe(0)
       expect(mail?.template).toBe("account.password_reset")
       expect(mail?.html).toMatch(
-        /href="https:\/\/magaza\.example\.com\/hesap\/sifre-yenile\?token=[^"&]+&amp;email=/
+        /href="https:\/\/magaza\.example\.com\/hesap\/sifre-yenile#token=[^"&]+&amp;email=/
       )
       const rows = await getContainer()
         .resolve(Modules.NOTIFICATION)

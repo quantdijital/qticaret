@@ -14,6 +14,7 @@ import type { CountryRow, RegionPlan } from "../../lib/international/region"
 import { errorSummary, logger } from "../../lib/logging"
 import type { InternationalSettings } from "../../modules/platform-settings/sections"
 import { internationalSalesReady, internationalSettings } from "./gate"
+import { forgetStoreMarkets } from "./markets"
 
 /** The shop's international region, told by its metadata; null when none was made yet. */
 export async function internationalRegion(
@@ -33,6 +34,8 @@ export async function internationalRegion(
 export const planInternationalRegionStep = createStep(
   "international-plan-region",
   async (input: { settings: InternationalSettings }, { container }) => {
+    // The section was just saved: the storefront asks its markets afresh
+    forgetStoreMarkets()
     const existing = await internationalRegion(container)
     const countries = (await container
       .resolve(Modules.REGION)
@@ -121,6 +124,8 @@ async function regionCountryCount(
  * own gate refuses foreign carts meanwhile.
  */
 export async function resyncInternationalRegion(container: MedusaContainer): Promise<boolean> {
+  // The platform's plan changed (its acknowledgement among it): markets read afresh
+  forgetStoreMarkets()
   try {
     const [settings, ready, region] = await Promise.all([
       internationalSettings(container),
