@@ -3085,6 +3085,69 @@
         "minAge": "En düşük yaş",
         "minAgeHint": "Yasal sınır çoğu ürün için 18; daha yüksek bir yaş isteyebilirsiniz (en çok 25).",
         "invalid": "18 ile 25 arasında bir tam sayı girin."
+      },
+      "translation": {
+        "tabs": {
+          "label": "Metnin dili",
+          "tr": "Türkçe",
+          "en": "English"
+        },
+        "titles": {
+          "distance_sales": "Distance Sales Agreement",
+          "pre_information": "Preliminary Information Form",
+          "return_policy": "Return and Exchange Policy",
+          "shipping_policy": "Shipping and Delivery Policy",
+          "cookie_policy": "Cookie Policy",
+          "privacy_notice": "Privacy Notice",
+          "membership": "Membership Agreement"
+        },
+        "state": {
+          "title": "İngilizce metin (English)",
+          "text": "Yürürlükteki Türkçe metnin (v{{version}}) çevirisi. Geçerli olan Türkçe metindir; İngilizce sayfada ve ödemede Türkçe metnin bağlantısı da gösterilir.",
+          "approvedAt": "{{date}} tarihinde onaylandı; /en vitrininde ve ödemede bu metin gösterilir.",
+          "notShown": "Onaylanana kadar müşterilere gösterilmez; /en vitrininde Türkçe metin açılır."
+        },
+        "status": {
+          "none": "İngilizce metin yok",
+          "draft": "Taslak",
+          "pending_review": "İnceleme bekliyor",
+          "approved": "Onaylı"
+        },
+        "start": {
+          "title": "İngilizce metni başlatın",
+          "text": "Platformun İngilizce başlangıç metniyle, önceki sürümün çevirisiyle ya da boş başlayabilirsiniz. Başlattığınız metin taslak olarak kaydedilir.",
+          "starter": "İngilizce başlangıç metnini yükle (TASLAK)",
+          "previous": "Önceki sürümün çevirisini kopyala (v{{version}})",
+          "blank": "Boş başla",
+          "readOnly": "İngilizce metin henüz yazılmadı. Yasal metinleri düzenleme yetkisi olan biri başlatabilir."
+        },
+        "noSource": {
+          "title": "Önce Türkçe metni yayımlayın",
+          "text": "İngilizce metin, yürürlükteki Türkçe sürümün çevirisidir. Türkçe metni yayımladığınızda burada çevirisini yazabilirsiniz."
+        },
+        "notice": {
+          "title": "TASLAK: avukat kontrolü gerekir",
+          "text": "Platformun İngilizce başlangıç metinleri Türkçe metnin taslak çevirisidir, hukuki görüş değildir. Onaylamadan önce avukatınıza okutun. Metnin başındaki not kutusu onayladığınızda kaldırılır; müşterileriniz görmez."
+        },
+        "actions": {
+          "approve": "Onayla"
+        },
+        "approve": {
+          "title": "İngilizce metin onaylansın mı?",
+          "text": "Onaylanan metin Türkçe v{{version}} metninin çevirisi olarak /en vitrininde gösterilir ve İngilizce ödemede müşteriler bunu kabul eder. Avukatınızın kontrol ettiğinden emin olun.",
+          "done": "İngilizce metin onaylandı."
+        },
+        "editor": {
+          "title": "Metin (English)",
+          "draftHint": "Taslak: onaylayana kadar müşterilere gösterilmez.",
+          "approvedHint": "Onaylı metin. Değiştirip kaydettiğinizde yeniden onaylamanız gerekir; taslak olarak kaydederseniz /en vitrininde Türkçe metin açılır.",
+          "titleLabel": "Başlık",
+          "titlePlaceholder": "Örn. Distance Sales Agreement",
+          "body": "Metnin gövdesi (English)",
+          "saved": "Taslak kaydedildi.",
+          "saveDraft": "Taslak kaydet",
+          "saveApprove": "Kaydet ve onayla"
+        }
       }
     },
     "einvoice": {

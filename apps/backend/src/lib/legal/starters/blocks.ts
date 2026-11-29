@@ -63,6 +63,8 @@ export const table = (header: readonly string[], rows: readonly (readonly string
 // The note's own words, which no shop's text has. Drafts saved before
 // 2026-11-04 carry the note's older wording with the same words.
 const NOTE_MARK = "bir başlangıç iskeletidir"
+/** The English starters' note's own words (docs/24 E1, `starters/en`). */
+export const NOTE_MARK_EN = "is a starting draft translation"
 
 /** The day the drafts were last checked against the law in force (docs/yasal-metinler.md). */
 export const CHECKED_ON = "3 Kasım 2026"
@@ -110,7 +112,7 @@ function blockTexts(node: unknown): string[] {
 }
 
 const holdsMark = (node: unknown): boolean =>
-  blockTexts(node).some((words) => words.includes(NOTE_MARK))
+  blockTexts(node).some((words) => words.includes(NOTE_MARK) || words.includes(NOTE_MARK_EN))
 
 /** Whether a text still holds its starter's draft note (F13.7), anywhere, edited or not. */
 export function hasStarterNote(doc: ContentDoc): boolean {

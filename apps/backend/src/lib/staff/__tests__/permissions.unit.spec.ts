@@ -513,6 +513,7 @@ describe("staff roles", () => {
         ["POST", "/admin/legal-documents/return_policy/draft/reset"],
         ["POST", "/admin/legal-documents/return_policy/publish"],
         ["POST", "/admin/legal-documents/return_policy/preview"],
+        ["POST", "/admin/legal-documents/return_policy/translations/en"],
       ] as const) {
         expect(allowed(role, method, path)).toBe(can)
       }
@@ -732,6 +733,7 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/legal-documents/:kind/draft/reset": false,
   "POST /admin/legal-documents/:kind/publish": false,
   "POST /admin/legal-documents/:kind/preview": false,
+  "POST /admin/legal-documents/:kind/translations/:locale": false,
   "POST /admin/landings/:id": false,
   "DELETE /admin/landings/:id": false,
   "POST /admin/landings": false,

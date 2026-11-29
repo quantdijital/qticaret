@@ -33,3 +33,4 @@ export function starterOf(kind: LegalKind): { title: string; body: ContentDoc } 
 
 export { hasStarterNote, withoutStarterNote } from "./blocks"
 export { ARBITRATION_LIMIT } from "./shared"
+export { translationStarterOf } from "./en"

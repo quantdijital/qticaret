@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { ContentDoc } from "../../lib/content"
 import { orderLegalValues, withPersonalLines } from "../../lib/legal"
-import type { ContractPayment, OrderContractFacts } from "../../lib/legal"
+import type { ContractPayment, LegalLocale, OrderContractFacts } from "../../lib/legal"
 import {
   BANK_TRANSFER_PAYMENT_PROVIDER_ID,
   COD_PAYMENT_PROVIDER_ID,
@@ -157,13 +157,20 @@ export async function cartContract(
 /**
  * A contract's text filled with the shop's details and the order's (or the
  * cart's); its withdrawal clause names the lines made to the buyer's wish
- * and the gift cards.
+ * and the gift cards. An English text's values are printed in English
+ * (docs/24 E1).
  */
 export async function renderContract(
   container: Container,
   body: unknown,
-  facts: OrderContractFacts
+  facts: OrderContractFacts,
+  locale: LegalLocale = "tr"
 ): Promise<string> {
-  const values = orderLegalValues(facts)
-  return renderLegal(container, withPersonalLines(body as ContentDoc, values.blocks), values)
+  const values = orderLegalValues(facts, locale)
+  return renderLegal(
+    container,
+    withPersonalLines(body as ContentDoc, values.blocks),
+    values,
+    locale
+  )
 }

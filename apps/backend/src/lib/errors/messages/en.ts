@@ -1011,6 +1011,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The contract has been updated; please read the new text and accept it again.",
   "legal.nothing_to_accept": "The shop has no published contract to accept.",
   "legal.copy_unknown": "No such contract is kept with this order.",
+  "legal.translation_unpublished":
+    "Publish the Turkish text first; the text in this language translates the Turkish version in force.",
+  "legal.translation_no_starter": "There is no starter for this text in this language.",
   "catalog.restriction_disabled":
     "Turn on “Restricted products” in Settings > Features before marking a product or category adults only.",
   "catalog.category_unknown": "The category was not found.",

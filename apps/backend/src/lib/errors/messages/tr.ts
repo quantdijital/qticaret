@@ -1018,6 +1018,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Sözleşme metni güncellendi; lütfen yeni metni okuyup yeniden onaylayın.",
   "legal.nothing_to_accept": "Mağazanın onaylanacak yayında sözleşmesi yok.",
   "legal.copy_unknown": "Bu siparişle saklanan böyle bir sözleşme yok.",
+  "legal.translation_unpublished":
+    "Önce Türkçe metni yayımlayın; bu dildeki metin yayındaki Türkçe sürümün çevirisidir.",
+  "legal.translation_no_starter": "Bu metin için bu dilde başlangıç metni yok.",
   "catalog.restriction_disabled":
     "Ürün ya da kategoriyi yaş sınırlı işaretlemek için önce Ayarlar > Özellikler'den “Kısıtlı ürünler” özelliğini açın.",
   "catalog.category_unknown": "Kategori bulunamadı.",

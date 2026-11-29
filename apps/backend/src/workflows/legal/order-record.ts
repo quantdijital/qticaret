@@ -19,7 +19,7 @@ export async function orderLegalRecord(
     service.listLegalConsents({ order_id: orderId }, { take: 1 }),
     service.listLegalOrderCopies(
       { order_id: orderId },
-      { select: ["kind", "version", "title", "html_hash", "created_at"] }
+      { select: ["kind", "version", "locale", "title", "html_hash", "created_at"] }
     ),
   ])
   if (!consent) {
@@ -28,13 +28,18 @@ export async function orderLegalRecord(
   return {
     given_at: new Date(consent.given_at).toISOString(),
     ip: service.ipOf(consent),
-    documents: (consent.documents as unknown as AcceptedDocument[]).map(({ kind, version }) => ({
-      kind,
-      version,
-    })),
+    documents: (consent.documents as unknown as AcceptedDocument[]).map(
+      ({ kind, version, locale }) => ({
+        kind,
+        version,
+        // The language of the text accepted (docs/24 E1); before it, Turkish
+        locale: locale ?? "tr",
+      })
+    ),
     copies: copies.map((copy) => ({
       kind: copy.kind,
       version: copy.version,
+      locale: copy.locale,
       title: copy.title,
       html_hash: copy.html_hash,
       created_at: new Date(copy.created_at).toISOString(),
