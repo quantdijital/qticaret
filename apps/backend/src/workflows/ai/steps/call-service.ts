@@ -12,32 +12,13 @@ import { readVisionSource, visionImage } from "../../../lib/ai/image-input"
 import { failureOf } from "../../../lib/ai/outcome"
 import type { AiCapability } from "../../../lib/ai/registry/capabilities"
 import { findAiTask, runsAs } from "../../../lib/ai/registry/tasks"
-import type { CardAllowed } from "../../../lib/ai/product-card"
-import { isPickAllowed, isPickTask } from "../../../lib/ai/product-picks"
-import type { PickAllowed } from "../../../lib/ai/product-picks"
-import { isAttributeAllowed } from "../../../lib/ai/product-attributes"
-import type { AttributeAllowed } from "../../../lib/ai/product-attributes"
-import { isFaqAllowed } from "../../../lib/ai/product-faq"
-import type { FaqAllowed } from "../../../lib/ai/product-faq"
-import { isPostDraftAllowed } from "../../../lib/ai/post-draft"
-import type { PostDraftAllowed } from "../../../lib/ai/post-draft"
-import {
-  runAttributesTask,
-  runCardTask,
-  runFaqTask,
-  runPickTask,
-  runPostDraftTask,
-  runTranslationTask,
-} from "../../../lib/ai/run-card"
-import { isTranslationAllowed } from "../../../lib/ai/translation"
-import type { TranslationAllowed } from "../../../lib/ai/translation"
-import { runTextTask } from "../../../lib/ai/run-text"
 import type { CampaignAllowed } from "../../../lib/ai/campaign-text"
-import { isCampaignTask, runCampaignTask } from "../../../lib/ai/run-campaign"
 import { PLATFORM_SERVICE_ID } from "../../../lib/ai/registry/platform-service"
 import { chargeTally } from "../charge-tally"
 import { transportFor } from "../transport-for"
 import { correctionClaim, correctionUsageOf } from "./correction-claim"
+import { runGatedTask } from "./run-gated"
+import type { GatedAllowed } from "./run-gated"
 
 export interface CallServiceInput {
   task: string
@@ -48,14 +29,7 @@ export interface CallServiceInput {
   /** A vision task's picture: its stored file, read here (never an address, never its bytes in a step). */
   image_file_id?: string | null
   /** A product card's or a pick task's lists, read on the server (task-input); its answer may name nothing else. */
-  allowed?:
-    | CardAllowed
-    | PickAllowed
-    | AttributeAllowed
-    | FaqAllowed
-    | PostDraftAllowed
-    | TranslationAllowed
-    | null
+  allowed?: GatedAllowed | null
   /** A bulk message's limits (its figures, an SMS's end), read on the server (task-input). */
   campaign?: CampaignAllowed | null
   /** The run's operation (select-service), its correction call carrying the same; none given, one is made here. */
@@ -189,98 +163,20 @@ export const callServiceStep = createStep(
         capability === "vision"
           ? [await pictureOf(container, input.image_file_id ?? null, input.service)]
           : undefined
-      const prompt = { system: input.system, data: input.data }
-      const withImages = images === undefined ? {} : { images }
       // A second call, when no candidate passed, takes a place under the day's ceiling only
       const claim = correctionClaim(container, input.capability)
-      const allowed = input.allowed ?? null
-      // A product card and a pick are read against their closed schemas and the shop's lists, never as free text
       const result = await withAiBreaker(
         { service: input.service, capability: input.capability },
         () =>
-          task.gate === "translation"
-            ? runTranslationTask({
-                connector,
-                task,
-                prompt,
-                // No segments read for this call: nothing passes (lib/ai/translation.ts)
-                allowed: isTranslationAllowed(allowed)
-                  ? allowed
-                  : { kind: "translation", segments: {} },
-              })
-            : isCampaignTask(task)
-              ? runCampaignTask({
-                  connector,
-                  task,
-                  prompt,
-                  // No limits read for this task: no figure is allowed, an SMS has no end counted
-                  allowed: input.campaign ?? { kind: "campaign", numbers: [], sms: null },
-                })
-              : task.gate === "product_card"
-                ? runCardTask({
-                    connector,
-                    task,
-                    prompt,
-                    allowed:
-                      allowed &&
-                      !isPickAllowed(allowed) &&
-                      !isAttributeAllowed(allowed) &&
-                      !isFaqAllowed(allowed) &&
-                      !isPostDraftAllowed(allowed) &&
-                      !isTranslationAllowed(allowed)
-                        ? allowed
-                        : { categories: [], attributes: [] },
-                    ...withImages,
-                  })
-                : task.gate === "post_draft"
-                  ? runPostDraftTask({
-                      connector,
-                      task,
-                      prompt,
-                      // No list read for this task: no link is offered, the gate still holds the text
-                      allowed: isPostDraftAllowed(allowed)
-                        ? allowed
-                        : { kind: "post_draft", choices: [] },
-                    })
-                  : task.gate === "product_faq"
-                    ? runFaqTask({
-                        connector,
-                        task,
-                        prompt,
-                        // No list read for this task: nothing is held against, the gate still is
-                        allowed: isFaqAllowed(allowed)
-                          ? allowed
-                          : { kind: "product_faq", published: [] },
-                      })
-                    : task.gate === "product_attributes"
-                      ? runAttributesTask({
-                          connector,
-                          task,
-                          prompt,
-                          // No list read for this task: nothing it names is allowed
-                          allowed: isAttributeAllowed(allowed)
-                            ? allowed
-                            : { kind: "product_attributes", attributes: [] },
-                          ...withImages,
-                        })
-                      : isPickTask(task)
-                        ? runPickTask({
-                            connector,
-                            task,
-                            prompt,
-                            // No list read for this task: nothing it names is allowed
-                            allowed:
-                              isPickAllowed(allowed) && allowed.kind === task.gate
-                                ? allowed
-                                : { kind: task.gate, choices: [], taken: [] },
-                          })
-                        : runTextTask({
-                            connector,
-                            task,
-                            prompt,
-                            mayCorrect: claim.mayCorrect,
-                            ...withImages,
-                          }),
+          runGatedTask({
+            connector,
+            task,
+            prompt: { system: input.system, data: input.data },
+            allowed: input.allowed ?? null,
+            campaign: input.campaign ?? null,
+            images,
+            mayCorrect: claim.mayCorrect,
+          }),
         DEFAULT_CIRCUIT_BREAKER,
         // The correction's own failure, returned inside the first call's permit, counts too
         correctionFailure

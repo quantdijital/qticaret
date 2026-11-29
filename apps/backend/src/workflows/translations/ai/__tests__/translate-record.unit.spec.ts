@@ -67,17 +67,17 @@ jest.mock("../plan", () => ({ readTranslationPlan: () => Promise.resolve(mockPla
 function mockWriter(name: string, write: keyof typeof mockCalls, undo: keyof typeof mockCalls) {
   const step = mockSdk().createStep(
     `${name}-step`,
-    async (input: unknown) => {
+    async (input: Record<string, unknown>) => {
       await mockCalls[write](input)
       return new (mockSdk().StepResponse)({ id: "row_1" }, input)
     },
-    async (input: unknown) => {
+    async (input: Record<string, unknown> | undefined) => {
       await mockCalls[undo](input)
     }
   )
   return mockSdk().createWorkflow(
     name,
-    (input: unknown) => new (mockSdk().WorkflowResponse)(step(input))
+    (input: Record<string, unknown>) => new (mockSdk().WorkflowResponse)(step(input))
   )
 }
 jest.mock("../../save-translation", () => ({
