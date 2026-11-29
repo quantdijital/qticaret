@@ -221,11 +221,16 @@ export function resolveSeoPayload(subject: SeoSubject, shop: SeoShop): SeoPayloa
     subject.overrides?.canonical_override ?? subject.path
   )
   const robotsOverride = subject.overrides?.robots_override
+  const locale = subject.locale ?? CATALOG_LOCALE
+  // docs/24 C8: a page in another language the index gate left closed (no gated path of its own)
+  const closed = locale !== CATALOG_LOCALE && !Object.hasOwn(subject.alternates ?? {}, locale)
   const robots: RobotsValue = !shop.indexing
     ? "noindex,nofollow"
-    : robotsOverride
-      ? ROBOTS[robotsOverride]
-      : "index,follow"
+    : closed
+      ? "noindex,follow"
+      : robotsOverride
+        ? ROBOTS[robotsOverride]
+        : "index,follow"
   const image = subject.image
   const url = (path: string) => absolute(shop.canonicalHost, path) ?? path
   const breadcrumbs = [...subject.trail, { name: subject.name, path: subject.path }].map(
@@ -258,7 +263,7 @@ export function resolveSeoPayload(subject: SeoSubject, shop: SeoShop): SeoPayloa
       : [],
     hreflang: pageHreflang(
       {
-        locale: subject.locale ?? CATALOG_LOCALE,
+        locale,
         paths: subject.alternates ?? {},
         locales: shop.locales ?? [],
         xDefault: shop.xDefault ?? null,

@@ -1,19 +1,16 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { hreflangSet } from "../../lib/seo/hreflang"
+import { gatedLanguagesOf } from "../../lib/seo/locale-gate"
+import { wholeIn } from "./locale-gate"
+import { siteEntries } from "./sitemap-site"
 import { storefrontPathIn } from "../../lib/seo/locales"
 import { sitemapIndex, urlsetFiles } from "../../lib/seo/sitemap"
 import type { SitemapEntry, SitemapFile } from "../../lib/seo/sitemap"
 import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 import type UrlRegistryModuleService from "../../modules/url-registry/service"
-import { CONTENT_MODULE } from "../../modules/content"
-import type ContentModuleService from "../../modules/content/service"
-import { PRODUCT_REVIEWS_MODULE } from "../../modules/product-reviews"
-import type ProductReviewsModuleService from "../../modules/product-reviews/service"
 import { CATALOG_LOCALE } from "../catalog/entity-paths"
 import { shopOf } from "./payload-sources"
-import { SALE_PATH } from "../../lib/seo/url-patterns"
-import { isAnythingOnSale } from "../pricing/sale-products"
 import { blogSitemapPaths } from "./sitemap-terms"
 import { PAGE, filtersOf, kept, kindsOn } from "./sitemap-kinds"
 import type { KindSpec, Row } from "./sitemap-kinds"
@@ -49,7 +46,8 @@ async function entriesOf(
 ): Promise<Map<string, SitemapEntry[]>> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
-  const listedIn = [CATALOG_LOCALE, ...languages.locales]
+  // docs/24 C8: a language only where the storefront draws the kind; a record only once whole there
+  const listedIn = [CATALOG_LOCALE, ...gatedLanguagesOf(languages.locales, spec.type)]
   const fields = [
     "id",
     ...(spec.changed ?? ["updated_at"]),
@@ -87,7 +85,16 @@ async function entriesOf(
             { select: ["entity_id", "path", "locale"] }
           )
         : []
+    const whole = await wholeIn(
+      container,
+      spec.type,
+      rows.map((row) => row.id),
+      listedIn
+    )
     for (const entry of found) {
+      if (!whole.get(entry.locale)?.has(entry.entity_id)) {
+        continue
+      }
       paths.set(entry.entity_id, {
         ...paths.get(entry.entity_id),
         [entry.locale]: entry.path,
@@ -168,34 +175,6 @@ export async function sitemapCounts(
   return counts
 }
 
-/**
- * The storefront's own index pages (F18): the home page, the whole
- * catalogue and the category and brand indexes (always there, docs/20),
- * and the blog, the reviews page and the sale page once they have
- * something to show. No date: they change with everything under them.
- */
-async function siteEntries(container: MedusaContainer, origin: string): Promise<SitemapEntry[]> {
-  const [posts, reviews, sale] = await Promise.all([
-    container
-      .resolve<ContentModuleService>(CONTENT_MODULE)
-      .listContentEntries({ kind: "post", status: "published" }, { select: ["id"], take: 1 }),
-    container
-      .resolve<ProductReviewsModuleService>(PRODUCT_REVIEWS_MODULE)
-      .listProductReviews({ status: "approved" }, { select: ["id"], take: 1 }),
-    isAnythingOnSale(container),
-  ])
-  return [
-    { loc: `${origin}/`, lastmod: null },
-    { loc: `${origin}/magaza`, lastmod: null },
-    { loc: `${origin}/kategoriler`, lastmod: null },
-    { loc: `${origin}/markalar`, lastmod: null },
-    ...(posts.length > 0 ? [{ loc: `${origin}/blog`, lastmod: null }] : []),
-    ...(reviews.length > 0 ? [{ loc: `${origin}/yorumlar`, lastmod: null }] : []),
-    // Noindex while nothing is on sale (adr/0019 ek 2026-11-03)
-    ...(sale ? [{ loc: `${origin}${SALE_PATH}`, lastmod: null }] : []),
-  ]
-}
-
 export interface BuiltSitemap {
   /** The index first (`sitemap.xml`), then a file per kind and page of URLs. */
   files: SitemapFile[]
@@ -209,11 +188,16 @@ export async function buildSitemap(container: MedusaContainer): Promise<BuiltSit
     return null
   }
   const origin = `https://${shop.canonicalHost}`
-  const files: SitemapFile[] = [...urlsetFiles("site", await siteEntries(container, origin))]
   const languages: Languages = {
     host: shop.canonicalHost,
     locales: shop.locales ?? [],
     xDefault: shop.xDefault ?? null,
+  }
+  // The storefront's own pages: Turkish's file as always, another language's under its code
+  const site = await siteEntries(container, origin, languages)
+  const files: SitemapFile[] = [...urlsetFiles("site", site.tr)]
+  for (const [locale, list] of site.other) {
+    files.push(...urlsetFiles(kindIn("site", locale), list))
   }
   for (const spec of await kindsOn(container)) {
     const entries = await entriesOf(container, spec, origin, languages)
