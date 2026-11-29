@@ -1388,5 +1388,10 @@
   "product.shipping_surcharge_until": "{amount} is added to shipping for this product; free shipping on orders of {from} or more.",
   "cart.free_shipping_products": "The items in your cart ship free.",
   "cart.line_free_shipping": "Free shipping",
-  "cart.line_shipping_surcharge": "+{amount} shipping"
+  "cart.line_shipping_surcharge": "+{amount} shipping",
+  "language.switcher": "Language",
+  "language.band_label": "Language suggestion",
+  "language.band_text": "This page is available in English",
+  "language.band_link": "View in English",
+  "language.band_close": "Close"
 }

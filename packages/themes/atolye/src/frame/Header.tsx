@@ -17,6 +17,7 @@ import { Wordmark } from "./Wordmark"
 import { HeaderCatalog } from "./HeaderCatalog"
 import { HeaderInline } from "./HeaderInline"
 import { LABELLED, accountOf, searchOf } from "./header-words"
+import { LanguageSwitch } from "./LanguageSwitch"
 import { routeTo } from "@qticaret/ui/routes"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
@@ -142,6 +143,11 @@ export function Header({
       aria-label={t("nav.account")}
       className={cn("flex items-center lg:gap-1", centered ? "justify-self-end" : "lg:ml-auto")}
     >
+      <LanguageSwitch
+        place="header"
+        show={shop.headerBar?.languageSwitch !== false}
+        label={t("language.switcher")}
+      />
       <a
         href={routeTo("account", localeOf(t))}
         aria-label={account}

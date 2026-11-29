@@ -4,6 +4,7 @@ import type { Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
 import { CartSheet } from "./CartSheet"
 import { LABELLED } from "./header-words"
+import { LanguageSwitch } from "./LanguageSwitch"
 import { routeTo } from "@qticaret/ui/routes"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
@@ -21,6 +22,7 @@ export function HeaderCatalogTools({
   cart,
   total,
   alone,
+  languages = true,
   t,
 }: {
   /** The account link's name (the signed-in shopper's own). */
@@ -29,6 +31,8 @@ export function HeaderCatalogTools({
   total: string | null
   /** No phone before them: they take the row's end themselves. */
   alone: boolean
+  /** The language switcher before them (docs/24 B-6); false: the shop switched it off. */
+  languages?: boolean
   t: Translate
 }) {
   return (
@@ -36,6 +40,7 @@ export function HeaderCatalogTools({
       aria-label={t("nav.account")}
       className={cn("flex shrink-0 items-center lg:gap-1", alone && "lg:ml-auto")}
     >
+      <LanguageSwitch place="header" show={languages} label={t("language.switcher")} />
       <a
         href={routeTo("account", localeOf(t))}
         aria-label={account}

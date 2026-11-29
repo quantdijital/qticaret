@@ -70,6 +70,12 @@ export const footerBarFields = {
   back_to_top_side: step("back_to_top_side"),
   back_to_top_shape: step("back_to_top_shape"),
   back_to_top_mobile: z.boolean().default(FOOTER_BAR_DEFAULTS.back_to_top_mobile),
+  /**
+   * The language switcher in the footer's bottom line (docs/24 B-6): shown wherever the
+   * shop serves more than one language; false hides it there. Absent until
+   * switched off, so a section saved before it reads and stores as it did.
+   */
+  language_switcher: z.boolean().optional(),
 }
 
 export interface FooterBarSettings {
@@ -79,6 +85,8 @@ export interface FooterBarSettings {
   back_to_top_side: (typeof FOOTER_BAR_SETTINGS)["back_to_top_side"][number]
   back_to_top_shape: (typeof FOOTER_BAR_SETTINGS)["back_to_top_shape"][number]
   back_to_top_mobile: boolean
+  /** The footer's language switcher; absent: shown where the shop serves more than one language. */
+  language_switcher?: boolean
 }
 
 /**
@@ -188,5 +196,6 @@ export function footerSettingsOf(footer: FooterBarSettings): Partial<FooterBarSe
     set.back_to_top_shape = footer.back_to_top_shape
     set.back_to_top_mobile = footer.back_to_top_mobile
   }
+  if (footer.language_switcher === false) set.language_switcher = false
   return set
 }

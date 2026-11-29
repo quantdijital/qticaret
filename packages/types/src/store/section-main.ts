@@ -102,6 +102,8 @@ export interface StoreMainSections {
      * opening; absent: on its own ground, as before.
      */
     over_cover?: boolean
+    /** The header's language switcher switched off (docs/24 B-6); absent: shown with languages. */
+    language_switcher?: boolean
     /** The `catalog` variant's own settings; absent on the others. */
     catalog?: StoreHeaderCatalog
     /**
@@ -121,6 +123,8 @@ export interface StoreMainSections {
     variant: FooterBarVariant
     /** The `brand_columns` variant's own settings (adr/0049 Ek 2026-11-17); absent on the others. */
     columns?: StoreFooterColumns
+    /** The footer's language switcher switched off (docs/24 B-6); absent: shown with languages. */
+    language_switcher?: boolean
   } & Partial<StoreFooterBarSettings> &
     /** The `free_rows` variant's own settings and rows (adr/0070), all of them; absent on the others. */
     Partial<StoreFooterRows>

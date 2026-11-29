@@ -210,6 +210,16 @@ export function HeaderGroups({
               onChange({ ...section, sticky: next })
             }}
           />
+          <SwitchRow
+            id={FIELD_IDS.languageSwitch(section.id)}
+            label={t(`${H}.languageSwitch`)}
+            term={t(`${H}.languageSwitchTerm`)}
+            hint={t(`${H}.languageSwitchHint`)}
+            checked={section.language_switcher !== false}
+            onChange={(next) => {
+              onChange({ ...section, language_switcher: next })
+            }}
+          />
           {section.variant === "inline" && (
             <SwitchRow
               id={FIELD_IDS.overCover(section.id)}

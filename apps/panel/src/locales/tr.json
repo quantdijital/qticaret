@@ -11973,7 +11973,10 @@
           "bar": "Menü çubuğunda",
           "row": "Logo satırında"
         },
-        "phoneNote": "Telefonda üst bilgi değişmez: menü, logo, favori ve sepet; altında arama (arama görünümü simgeyse kutu durmaz, alt menüdeki “Ara” açar)."
+        "phoneNote": "Telefonda üst bilgi değişmez: menü, logo, favori ve sepet; altında arama (arama görünümü simgeyse kutu durmaz, alt menüdeki “Ara” açar).",
+        "languageSwitch": "Dil seçici",
+        "languageSwitchTerm": "language switcher",
+        "languageSwitchHint": "Mağazada ikinci bir vitrin dili açıkken araçların yanında görünür; tek dilli mağazada hiç çizilmez."
       },
       "categoryCards": {
         "columns": {
@@ -12138,6 +12141,11 @@
           "hint": "Alt satırda: yasal metinler ve çerez tercihleri telif satırının yanında, ayrı şerit olmadan.",
           "strip": "Ayrı şerit",
           "bottom_line": "Alt satırda"
+        },
+        "language_switcher": {
+          "label": "Dil seçici",
+          "term": "language switcher",
+          "hint": "Mağazada ikinci bir vitrin dili açıkken alt satırda dilleri listeler; tek dilli mağazada hiç çizilmez."
         }
       },
       "main": {

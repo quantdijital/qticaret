@@ -217,6 +217,12 @@ const headerCommon = {
    * a strip of its own.
    */
   top_strip: z.literal("separate").optional(),
+  /**
+   * The language switcher in the header's tools (docs/24 B-6): shown wherever the
+   * shop serves more than one language; false hides it there. Absent until
+   * switched off, so a section saved before it reads and stores as it did.
+   */
+  language_switcher: z.boolean().optional(),
 }
 
 /** Today's header: the wordmark on the left, search, account and cart. */

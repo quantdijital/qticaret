@@ -12,6 +12,7 @@ const HEADER_DEFAULTS = {
   tool_labels: "show",
   sticky: true,
   over_cover: false,
+  language_switcher: true,
 } as const
 
 /**

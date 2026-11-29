@@ -59,7 +59,12 @@ const SYSTEM_PATHS = [
   },
 ] as const
 
-// Every page but a preview's: `onizleme/`, `en/preview/`
+// Every page but a preview's: `onizleme/`, `en/preview/`. These rules match a prefixed
+// address whether or not the shop turned its language on (this file cannot read the
+// setting). Harmless while it is off (PR #520 review, docs/24 B-6): the proxy then draws
+// `/en/...` as a 404 whose CSP, decided on the same `routePath` as everything else, says
+// `frame-ancestors 'none'`, which a browser obeys over a missing or SAMEORIGIN
+// X-Frame-Options; `proxy.spec.ts` holds that CSP for both addresses.
 const NOT_PREVIEW = SYSTEM_PATHS.map(({ preview }) => `${preview.slice(1)}/`).join("|")
 
 /** A served image file's own CSP (an SVG opened as a document): nothing but its inline styles. */

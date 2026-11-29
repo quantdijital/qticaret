@@ -225,6 +225,26 @@ describe("the main sections (adr/0049 Ek 2026-11-14 §5, §7)", () => {
     expect(header({ over_cover: true })).toMatchObject({ variant: "inline", over_cover: true })
     expect(header({})).not.toHaveProperty("over_cover")
     expect(header({ over_cover: false })).not.toHaveProperty("over_cover")
+    // docs/24 B-6: the language switcher printed only once switched off
+    expect(header({ language_switcher: false })).toMatchObject({ language_switcher: false })
+    expect(header({ language_switcher: true })).not.toHaveProperty("language_switcher")
+    expect(header({})).not.toHaveProperty("language_switcher")
+    const footer = (extra: Record<string, unknown>) =>
+      mainSectionsOf(
+        withMainSections(
+          layoutDocument.parse({
+            footer: [{ id: "mainfooter", type: "footer_bar", ...extra }],
+          }),
+          LEFT
+        )
+      ).footer_bar
+    expect(footer({ language_switcher: false })).toMatchObject({ language_switcher: false })
+    expect(footer({})).not.toHaveProperty("language_switcher")
+    expect(
+      layoutDocument.safeParse({
+        footer: [{ id: "mainfooter", type: "footer_bar", language_switcher: "no" }],
+      }).success
+    ).toBe(false)
     expect(
       layoutDocument.safeParse({
         header: [{ id: "mainheader", type: "header_bar", variant: "inline", over_cover: "yes" }],

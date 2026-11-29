@@ -11973,7 +11973,10 @@
           "bar": "On the menu bar",
           "row": "In the logo row"
         },
-        "phoneNote": "On phones the header stays as it is: menu, logo, favourites and cart, with the search below (with the search as an icon there is no box; the bottom bar’s “Ara” opens it)."
+        "phoneNote": "On phones the header stays as it is: menu, logo, favourites and cart, with the search below (with the search as an icon there is no box; the bottom bar’s “Ara” opens it).",
+        "languageSwitch": "Language switcher",
+        "languageSwitchTerm": "language switcher",
+        "languageSwitchHint": "Shown beside the tools while the shop has a second storefront language on; never drawn in a single-language shop."
       },
       "categoryCards": {
         "columns": {
@@ -12138,6 +12141,11 @@
           "hint": "In the bottom line: the legal texts and cookie choices beside the copyright, no strip of their own.",
           "strip": "Own strip",
           "bottom_line": "In the bottom line"
+        },
+        "language_switcher": {
+          "label": "Language switcher",
+          "term": "language switcher",
+          "hint": "Lists the languages on the bottom line while the shop has a second storefront language on; never drawn in a single-language shop."
         }
       },
       "main": {
