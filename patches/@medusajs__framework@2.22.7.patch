@@ -1,0 +1,15 @@
+diff --git a/dist/http/middlewares/apply-locale.js b/dist/http/middlewares/apply-locale.js
+index e9b9b3b..5177188 100644
+--- a/dist/http/middlewares/apply-locale.js
++++ b/dist/http/middlewares/apply-locale.js
+@@ -15,6 +15,10 @@ const CONTENT_LANGUAGE_HEADER = "x-medusa-locale";
+ async function applyLocale(req, _, next) {
+     // 1. Check query parameter
+     const queryLocale = req.query.locale;
++    // Patched (qticaret): a repeated or bracketed `locale` is no string and made normalizeLocale throw, leaving the request unanswered
++    if (queryLocale !== undefined && typeof queryLocale !== "string") {
++        return next(new utils_1.MedusaError(utils_1.MedusaError.Types.INVALID_DATA, "Invalid locale: expected a single value"));
++    }
+     if (queryLocale) {
+         req.locale = (0, utils_1.normalizeLocale)(queryLocale);
+         delete req.query.locale;
