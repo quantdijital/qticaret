@@ -86,7 +86,7 @@ export interface FooterBarSettings {
   back_to_top_shape: (typeof FOOTER_BAR_SETTINGS)["back_to_top_shape"][number]
   back_to_top_mobile: boolean
   /** The footer's language switcher; absent: shown where the shop serves more than one language. */
-  language_switcher?: boolean
+  language_switcher?: boolean | undefined
 }
 
 /**

@@ -56,7 +56,7 @@ function SwitchRow({
         aria-describedby={`${id}-hint`}
         checked={checked}
         disabled={disabled}
-        onCheckedChange={onChange}
+        {...(onChange ? { onCheckedChange: onChange } : {})}
       />
     </div>
   )
