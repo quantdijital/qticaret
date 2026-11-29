@@ -142,7 +142,7 @@ Her aşamada iki ortak koşul: (1) **TR HTML karşılaştırması** (§9.1, K23)
 - **PR dilimleri:**
   - C1 (Deniz): Medusa 2.22.7'ye yükseltme (ayrı PR; bayrak gereksizleşir); `locale` kod biçimi doğrulaması; çekirdek varlıkların İngilizcesi Store API'de `?locale=en`.
   - C2 (ortak): çeviri modeli ADR'si ve ortak yardımcı (`locale`'li kardeş satır, "zorunlu alanlar" tanımı, tamamlanma hesabı); `seo_meta` `locale` sütunu ve göçü (Deniz).
-  - C3 (Deniz): url-registry `locale='en'` girişleri, İngilizce slug üretimi ve 301 (dil içinde); İngilizce slug'ı olmayan varlığın İngilizce URL'si yok.
+  - C3 (Deniz'e önerilmişti; sahip kararıyla Oğuzhan, 2026-11-29): url-registry `locale='en'` girişleri, İngilizce slug üretimi ve 301 (dil içinde); İngilizce slug'ı olmayan varlığın İngilizce URL'si yok. Uygulama: `lib/seo/locale-paths.ts`, `workflows/seo/locale-slugs/`, `/admin/seo/:entity_type/:entity_id/slugs[/:locale]`; ayrıntı docs/13 §11. Açık: Türkçe ağaçta kategori taşınınca ve URL biçimi değişince İngilizce yolların yeniden hesaplanması.
   - C4 (Deniz): içerik/blog, marka, nitelik, menü, açılır pencere, tur programı modellerinin dil satırları ve Store API'de `?locale=` ile dönüşü.
   - C5 (Oğuzhan): tema editöründe dil başına bölüm metinleri ve menüler; vitrin "çeviri tamam mı" denetimi (eksikse 404; isteğe bağlı alan eksikse gösterilmez, Türkçe metin İngilizce sayfaya girmez).
   - C6 (ortak): panelde düzenleme ekranlarında "Türkçe | English" sekmesi, varlık başına tamamlanma göstergesi, "eksik çeviriler" listesi.

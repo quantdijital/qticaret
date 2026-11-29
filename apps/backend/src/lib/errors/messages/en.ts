@@ -1218,6 +1218,13 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "seo.entity_unknown": "Page not found.",
   "seo.fix_not_applicable": "This fix cannot be applied to this page.",
   "seo.locale_invalid": "The language code is not valid.",
+  "seo.locale_parent_missing":
+    "Give the parent category a URL in this language first; this record's URL sits under it.",
+  "seo.locale_slug_carries":
+    "Subcategories or landing pages have URLs in this language built on this category's; remove theirs first.",
+  "seo.locale_slug_missing": "This record has no URL in this language.",
+  "seo.locale_slug_unsupported":
+    "No URL can be set in this language: it must be one of the storefront's; the Turkish URL comes from the record's handle.",
   "seo.not_found_unknown": "This entry is not in the 404 log.",
   "seo.og_image_unknown": "The share image must be one of the shop's uploaded files.",
   "seo.path_active": "A record uses this path; only old paths can be released.",
@@ -1257,6 +1264,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "seo.redirect_unknown": "Redirect not found.",
   "seo.security_txt_unset": "No security contact is set yet.",
   "seo.sitemap_unknown": "Sitemap file not found.",
+  "seo.slug_invalid":
+    "A slug may hold only lowercase letters, digits and single hyphens, at least one letter, at most 80 characters.",
   "seo.template_invalid": "The template has a tag this field does not support, or broken braces.",
   "seo.text_invalid": "The text holds characters that cannot be used.",
   "seo.text_too_long": "The text is too long.",

@@ -1227,6 +1227,13 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "seo.entity_unknown": "Sayfa bulunamadı.",
   "seo.fix_not_applicable": "Bu düzeltme bu sayfaya uygulanamıyor.",
   "seo.locale_invalid": "Dil kodu geçerli değil.",
+  "seo.locale_parent_missing":
+    "Önce üst kategoriye bu dilde bir adres verin; bu kaydın adresi onun adresinin altında.",
+  "seo.locale_slug_carries":
+    "Alt kategorilerin ya da açılış sayfalarının bu dildeki adresi bu kategorinin adresine bağlı; önce onlarınkini kaldırın.",
+  "seo.locale_slug_missing": "Bu kaydın bu dilde adresi yok.",
+  "seo.locale_slug_unsupported":
+    "Bu dilde adres verilemiyor: vitrinin dillerinden biri olmalı; Türkçe adres kaydın bağlantı adından gelir.",
   "seo.not_found_unknown": "Bu kayıt 404 günlüğünde yok.",
   "seo.og_image_unknown": "Paylaşım görseli mağazanın yüklenen dosyalarından biri olmalı.",
   "seo.path_active":
@@ -1270,6 +1277,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "seo.redirect_unknown": "Yönlendirme bulunamadı.",
   "seo.security_txt_unset": "Güvenlik iletişim adresi henüz tanımlanmadı.",
   "seo.sitemap_unknown": "Site haritası dosyası bulunamadı.",
+  "seo.slug_invalid":
+    "Adres adı yalnızca küçük harf, rakam ve tek tirelerden oluşmalı, en az bir harf içermeli ve 80 karakteri geçmemeli.",
   "seo.template_invalid":
     "Şablonda bu alan için tanımlı olmayan bir etiket ya da hatalı süslü parantez var.",
   "seo.text_invalid": "Metinde kullanılamayan karakterler var.",
