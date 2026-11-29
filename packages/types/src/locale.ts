@@ -22,14 +22,23 @@ export type StorefrontExtraLocale = (typeof STOREFRONT_EXTRA_LOCALES)[number]
  * entity type (`product`, `post`…). Only these may be indexed there, in
  * hreflang and in the sitemap, and then only once the page's texts are
  * whole. English: products, categories, collections, brands, facet landing
- * pages and blog posts (read with
- * `?locale=en`, a text the language lacks left out); content pages, blog
- * archives and authors later.
+ * pages, blog posts, blog archives and authors (read with `?locale=en`, a
+ * text the language lacks left out); content pages later.
  * The PR that makes a kind whole in a language adds it here and in the
  * backend's `DRAWN_IN_LANGUAGE` (`lib/seo/locale-gate.ts`), held equal by a test.
  */
 export const LOCALIZED_PAGE_KINDS: Readonly<Record<StorefrontExtraLocale, readonly string[]>> = {
-  en: ["product", "product_category", "product_collection", "brand", "landing", "post"],
+  en: [
+    "product",
+    "product_category",
+    "product_collection",
+    "brand",
+    "landing",
+    "post",
+    "post_category",
+    "post_tag",
+    "post_author",
+  ],
 }
 
 /** ISO 4217 currencies the platform prices in. */

@@ -11,7 +11,7 @@ import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 import type UrlRegistryModuleService from "../../modules/url-registry/service"
 import { CATALOG_LOCALE } from "../catalog/entity-paths"
 import { shopOf } from "./payload-sources"
-import { blogSitemapPaths } from "./sitemap-terms"
+import { blogSitemapEntries, blogSitemapPaths } from "./sitemap-terms"
 import { PAGE, filtersOf, kept, kindsOn } from "./sitemap-kinds"
 import type { KindSpec, Row } from "./sitemap-kinds"
 
@@ -205,14 +205,10 @@ export async function buildSitemap(container: MedusaContainer): Promise<BuiltSit
       files.push(...urlsetFiles(kindIn(spec.kind, locale), list))
     }
   }
-  // The blog's archives and authors (adr/0019 ek 2026-11-03, adr/0060); no date: posts change them
-  const archives = await blogSitemapPaths(container)
-  files.push(
-    ...urlsetFiles(
-      "blog",
-      archives.map((path) => ({ loc: new URL(path, origin).href, lastmod: null }))
-    )
-  )
+  // The blog's archives and authors (adr/0019 ek 2026-11-03, adr/0060), a file set per language
+  for (const [locale, list] of await blogSitemapEntries(container, origin, languages)) {
+    files.push(...urlsetFiles(kindIn("blog", locale), list))
+  }
   const now = new Date()
   const index: SitemapFile = {
     name: "sitemap.xml",

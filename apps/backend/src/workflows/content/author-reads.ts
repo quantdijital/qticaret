@@ -4,6 +4,7 @@ import { CONTENT_MODULE } from "../../modules/content"
 import type ContentModuleService from "../../modules/content/service"
 import type { ContentAuthorRecord } from "../../modules/content/service"
 import { authorLinks } from "./author-rules"
+import { postLanguage } from "./term-reads"
 
 /**
  * Blog authors as the Admin and Store APIs show them (adr/0060): a post's
@@ -48,13 +49,19 @@ export const authorDetail = (author: AuthorRow) => ({
   links: authorLinks(author),
 })
 
-/** The posts behind each author, counted: live ones only, or every post not deleted. */
+/**
+ * The posts behind each author, counted: live ones only, or every post not
+ * deleted; in another language (`locale`) only those with an approved row there.
+ */
 export async function authorPostCounts(
   container: MedusaContainer,
   authorIds: readonly string[] | null,
-  { live }: { live: boolean }
+  { live, locale }: { live: boolean; locale?: string }
 ): Promise<Map<string, number>> {
-  const rows = await service(container).countPostsByAuthor(authorIds, { live })
+  const rows = await service(container).countPostsByAuthor(authorIds, {
+    live,
+    locale: postLanguage(locale),
+  })
   return new Map(rows.map((row) => [row.author_id, row.count]))
 }
 
