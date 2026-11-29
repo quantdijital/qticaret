@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { ownTextsOf } from "../../../../../../lib/messaging/editable/check"
+import { requestMessageLocaleOf } from "../../../../../../lib/messaging/locale"
 import { MESSAGE_TEMPLATES } from "../../../../../../lib/messaging/templates"
 import type { MessageTemplate } from "../../../../../../lib/messaging/templates"
 import { messagePreview } from "../../../../../../workflows/messaging/preview"
@@ -27,8 +28,10 @@ function templateParam(req: AuthenticatedMedusaRequest): MessageTemplate<unknown
  */
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const template = templateParam(req)
-  const { own } = await sendTextsOf(req.scope, template.name)
-  const { email, sms } = await messagePreview(req.scope, template, own)
+  // docs/24 E3: `?locale=en` shows it in that language, with the shop's approved words in it
+  const locale = requestMessageLocaleOf(req.query["locale"])
+  const { own } = await sendTextsOf(req.scope, template.name, locale)
+  const { email, sms } = await messagePreview(req.scope, template, own, locale)
   res.setHeader("Cache-Control", "no-store")
   res.json({ name: template.name, kind: template.kind, email, sms })
 }
@@ -43,8 +46,9 @@ export async function POST(
   res: MedusaResponse
 ): Promise<void> {
   const template = templateParam(req)
-  const checked = await checkDraftTexts(req.scope, template.name, req.validatedBody)
-  const { email, sms } = await messagePreview(req.scope, template, ownTextsOf(checked))
+  const locale = requestMessageLocaleOf(req.query["locale"])
+  const checked = await checkDraftTexts(req.scope, template.name, req.validatedBody, locale)
+  const { email, sms } = await messagePreview(req.scope, template, ownTextsOf(checked), locale)
   res.setHeader("Cache-Control", "no-store")
   res.json({ name: template.name, kind: template.kind, email, sms })
 }

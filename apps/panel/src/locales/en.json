@@ -2321,6 +2321,8 @@
         "saved": "Message saved.",
         "missingTokens": "This text must contain {{tokens}}: the customer reaches the link only through it.",
         "mayBeEmpty": "{{tokens}} is empty in some sends (no sender or tracking yet); the text should read well without it.",
+        "englishHint": "The texts English orders' customers get. Where you leave a field empty the standard English text goes; your Turkish text never goes into an English message.",
+        "switchInTurkish": "Turn the message on or off on the Türkçe tab; your choice holds for English orders too.",
         "smsUcs2Risk": "If a detail a customer typed (a name) has letters outside the Turkish alphabet (â, î, û), the SMS splits into 70-character parts."
       },
       "smtp": {

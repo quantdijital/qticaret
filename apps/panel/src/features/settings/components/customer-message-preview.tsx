@@ -8,6 +8,7 @@ import { draftPreviewQuery } from "@/features/settings/api/customer-messages"
 import type {
   CustomerMessage,
   CustomerMessageInput,
+  MessageLocale,
 } from "@/features/settings/api/customer-messages"
 import { messagePreviewQuery } from "@/features/settings/api/messaging"
 import { errorText } from "@/lib/errors"
@@ -44,6 +45,7 @@ export function CustomerMessagePreview({
   editable,
   valid,
   channel,
+  locale = null,
 }: {
   message: CustomerMessage
   draft: CustomerMessageInput
@@ -52,11 +54,13 @@ export function CustomerMessagePreview({
   /** No unknown `{belirteç}`: a draft the server would take. */
   valid: boolean
   channel: "email" | "sms"
+  /** The words' language (docs/24 E3): the message as an order in it gets it. */
+  locale?: MessageLocale
 }) {
   const { t } = useTranslation()
   const settled = useSettled(draft, PREVIEW_DELAY_MS)
-  const typed = useQuery(draftPreviewQuery(message.name, settled, editable && valid))
-  const saved = useQuery({ ...messagePreviewQuery(message.name), enabled: !editable })
+  const typed = useQuery(draftPreviewQuery(message.name, settled, editable && valid, locale))
+  const saved = useQuery({ ...messagePreviewQuery(message.name, locale), enabled: !editable })
   const query = editable ? typed : saved
   const preview = query.data
   if (query.isError && !preview) {

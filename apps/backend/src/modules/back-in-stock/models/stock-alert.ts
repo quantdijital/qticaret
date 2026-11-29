@@ -20,6 +20,8 @@ export const StockAlert = model
     confirm_token_hash: model.text().nullable(),
     confirm_expires_at: model.dateTime().nullable(),
     notified_at: model.dateTime().nullable(),
+    /** The storefront language it was asked in (docs/24 E3): its e-mails' language. */
+    locale: model.text().default("tr"),
   })
   .indexes([
     { on: ["variant_id", "email_hash"], unique: true, where: "deleted_at IS NULL" },

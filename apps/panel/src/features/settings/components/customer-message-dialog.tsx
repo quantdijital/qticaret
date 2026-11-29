@@ -11,7 +11,7 @@ import { Switch } from "@qticaret/admin-ui/ui/switch"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@qticaret/admin-ui/ui/tabs"
 import { useCan } from "@/features/auth/api/staff"
 import { useSaveCustomerMessage } from "@/features/settings/api/customer-messages"
-import type { CustomerMessage } from "@/features/settings/api/customer-messages"
+import type { CustomerMessage, MessageLocale } from "@/features/settings/api/customer-messages"
 import {
   SMS_MAX_PARTS,
   bodyOf,
@@ -92,18 +92,23 @@ function SendSwitch({
  * One customer message's words and switch (adr/0036 Ek 2026-11-10), in
  * the standard dialog: the e-mail's and the SMS's texts in their tabs,
  * each beside the message as it would read, "Varsayılana dön" to put the
- * platform's words back. Owner and admin change them; others read.
+ * platform's words back. Owner and admin change them; others read. In
+ * another language (docs/24 E3) only the words, against that language's
+ * platform words; the switch stays on the Turkish tab.
  */
 export function CustomerMessageDialog({
   message,
+  locale = null,
   onClose,
 }: {
   message: CustomerMessage
+  /** The words' language (docs/24 E3): null is Turkish, with the switch. */
+  locale?: MessageLocale
   onClose: () => void
 }) {
   const { t } = useTranslation()
   const editable = useCan("settings")
-  const save = useSaveCustomerMessage(message.name)
+  const save = useSaveCustomerMessage(message.name, locale)
   const [values, setValues] = useState<TextValues>(() => valuesOf(message))
   const [enabled, setEnabled] = useState(message.enabled)
   const [tab, setTab] = useState<"email" | "sms">(message.channels[0] ?? "email")
@@ -149,6 +154,7 @@ export function CustomerMessageDialog({
         editable={editable}
         valid={valid}
         channel={channel}
+        locale={locale}
       />
     </div>
   )
@@ -163,7 +169,11 @@ export function CustomerMessageDialog({
       }}
       size="xl"
       pane="fixed"
-      title={t(`${NAMES}.${message.name}`)}
+      title={
+        locale
+          ? `${t(`${NAMES}.${message.name}`)} · ${t(`translations.tabs.${locale}`)}`
+          : t(`${NAMES}.${message.name}`)
+      }
       description={t(`${C}.kind.${message.kind}`)}
       dirty={dirty}
       saving={save.isPending}
@@ -193,12 +203,19 @@ export function CustomerMessageDialog({
       }
     >
       <div className="flex shrink-0 flex-col gap-3">
-        <SendSwitch
-          message={message}
-          enabled={enabled}
-          onChange={setEnabled}
-          disabled={!editable || save.isPending}
-        />
+        {locale ? (
+          <Alert>
+            <Info aria-hidden="true" />
+            <AlertDescription>{t(`${C}.switchInTurkish`)}</AlertDescription>
+          </Alert>
+        ) : (
+          <SendSwitch
+            message={message}
+            enabled={enabled}
+            onChange={setEnabled}
+            disabled={!editable || save.isPending}
+          />
+        )}
         {save.isError ? (
           <Alert variant="destructive">
             <AlertDescription>{errorText(t, save.error)}</AlertDescription>
@@ -214,6 +231,7 @@ export function CustomerMessageDialog({
             editable={false}
             valid
             channel="email"
+            locale={locale}
           />
         </DialogBody>
       ) : (

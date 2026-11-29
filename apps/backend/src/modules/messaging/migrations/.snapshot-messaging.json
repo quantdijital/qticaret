@@ -1518,6 +1518,38 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
+        },
         "template": {
           "name": "template",
           "type": "text",
@@ -1646,6 +1678,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -1708,13 +1756,31 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_message_template_text_deleted_at\" ON \"message_template_text\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_message_template_text_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_message_template_text_source_id\" ON \"message_template_text\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_message_template_text_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_message_template_text_source_id_locale_unique\" ON \"message_template_text\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
+        },
+        {
           "keyName": "IDX_message_template_text_template_unique",
           "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_message_template_text_template_unique\" ON \"message_template_text\" (\"template\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_message_template_text_template_unique\" ON \"message_template_text\" (\"template\") WHERE source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "message_template_text_pkey",
@@ -1726,7 +1792,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "message_template_text_source_id_foreign": {
+          "constraintName": "message_template_text_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.message_template_text",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.message_template_text",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {

@@ -2321,6 +2321,8 @@
         "saved": "Mesaj kaydedildi.",
         "missingTokens": "Bu metin {{tokens}} içermeli: müşteri bağlantıya yalnızca bu metinle ulaşır.",
         "mayBeEmpty": "{{tokens}} bazı gönderimlerde boş kalır (gönderen ya da takip bilgisi yoksa); metin onsuz da okunmalı.",
+        "englishHint": "İngilizce siparişlerin müşterilerine giden metinler. Boş bıraktığınız alanda standart İngilizce metin gider; Türkçe metniniz İngilizce mesaja girmez.",
+        "switchInTurkish": "Mesajı açıp kapatmak Türkçe sekmesindedir; seçiminiz İngilizce siparişlerde de geçerlidir.",
         "smsUcs2Risk": "Müşterinin yazdığı bir bilgi (ad gibi) Türkçe alfabe dışı harf (â, î, û) içerirse SMS 70 karakterlik parçalara bölünür."
       },
       "smtp": {

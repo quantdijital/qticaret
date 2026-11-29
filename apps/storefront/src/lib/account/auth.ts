@@ -1,5 +1,6 @@
 import "server-only"
 import { cache } from "react"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
 import { isStoreApiError } from "../store-api/errors"
 import { storeCall, storeGet, storePost } from "../store-api/server"
 import { claimsOf, sessionToken } from "./session"
@@ -93,11 +94,20 @@ export async function refreshToken(token: string): Promise<string> {
   return answer.token
 }
 
-/** Turnstile on every request (adr/0044 Ek 2026-11-24): the token in `gate`. */
-export function requestPasswordReset(email: string, gate: Record<string, string> = {}) {
+/**
+ * Turnstile on every request (adr/0044 Ek 2026-11-24): the token in `gate`.
+ * Asked on a prefixed page, the e-mail comes in that language (`?locale=`,
+ * docs/24 E3); a Turkish request goes as before.
+ */
+export function requestPasswordReset(
+  email: string,
+  gate: Record<string, string> = {},
+  locale: string = ROUTE_DEFAULT_LOCALE
+) {
   return storeCall("/auth/customer/emailpass/reset-password", {
     method: "POST",
     body: { identifier: email },
+    ...(locale === ROUTE_DEFAULT_LOCALE ? {} : { query: { locale } }),
     ...challenged(gate),
   })
 }

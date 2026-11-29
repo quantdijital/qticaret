@@ -123,13 +123,18 @@ export const messageTemplatesQuery = () =>
     staleTime: Infinity,
   })
 
-/** A template with made-up values in the shop's brand; nothing is sent. */
-export const messagePreviewQuery = (name: string) =>
+/**
+ * A template with made-up values in the shop's brand; nothing is sent. In
+ * another language (docs/24 E3) with the shop's words in it.
+ */
+export const messagePreviewQuery = (name: string, locale: string | null = null) =>
   queryOptions({
-    queryKey: ["messaging", "templates", name, "preview"],
-    queryFn: () =>
-      sdk.client.fetch<MessagePreview>(
-        `/admin/messaging/templates/${encodeURIComponent(name)}/preview`
-      ),
+    queryKey: ["messaging", "templates", name, "preview", ...(locale ? [locale] : [])],
+    queryFn: () => {
+      const path = `/admin/messaging/templates/${encodeURIComponent(name)}/preview`
+      return locale
+        ? sdk.client.fetch<MessagePreview>(path, { query: { locale } })
+        : sdk.client.fetch<MessagePreview>(path)
+    },
     enabled: name !== "",
   })

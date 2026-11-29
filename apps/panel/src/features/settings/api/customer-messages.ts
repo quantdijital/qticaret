@@ -1,4 +1,5 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
+import type { StorefrontExtraLocale } from "@qticaret/types/locale"
 import { sdk } from "@/lib/sdk"
 import type { MessagePreview } from "./messaging"
 
@@ -22,6 +23,8 @@ export interface CustomerMessage {
   kind: "transactional" | "commercial"
   channels: ("email" | "sms")[]
   group: MessageGroup
+  /** The language its words are in (docs/24 E3). */
+  locale?: "tr" | StorefrontExtraLocale
   /** Turned on and off here, never (required), or with Pazarlama's cart reminders. */
   switch: "here" | "required" | "marketing"
   enabled: boolean
@@ -48,21 +51,35 @@ export type CustomerMessageInput = { enabled?: boolean } & Partial<Record<TextFi
 const LIST = "/admin/messaging/customer-messages"
 const KEY = ["messaging", "customer-messages"] as const
 
+/**
+ * The language a message's words are written in (docs/24 E3): null is
+ * Turkish, the source, which also holds the switch; another language's
+ * words go to English orders' messages.
+ */
+export type MessageLocale = StorefrontExtraLocale | null
+
+const localeQuery = (locale: MessageLocale) => (locale ? { query: { locale } } : {})
+
 /** Every customer message, grouped by the backend, with the shop's words beside the platform's. */
-export const customerMessagesQuery = () =>
+export const customerMessagesQuery = (locale: MessageLocale = null) =>
   queryOptions({
-    queryKey: KEY,
-    queryFn: () => sdk.client.fetch<{ messages: CustomerMessage[] }>(LIST),
+    queryKey: [...KEY, locale ?? "tr"],
+    queryFn: () => sdk.client.fetch<{ messages: CustomerMessage[] }>(LIST, localeQuery(locale)),
   })
 
-/** Saves a message's words and switch; the list and its previews are read again. */
-export function useSaveCustomerMessage(name: string) {
+/**
+ * Saves a message's words and switch, or its words in another language
+ * (no switch there); the list and its previews are read again.
+ */
+export function useSaveCustomerMessage(name: string, locale: MessageLocale = null) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (body: CustomerMessageInput) =>
+    mutationFn: ({ enabled, ...words }: CustomerMessageInput) =>
       sdk.client.fetch<{ customer_message: CustomerMessage }>(
-        `${LIST}/${encodeURIComponent(name)}`,
-        { method: "POST", body }
+        locale
+          ? `${LIST}/${encodeURIComponent(name)}/translations/${locale}`
+          : `${LIST}/${encodeURIComponent(name)}`,
+        { method: "POST", body: locale || enabled === undefined ? words : { enabled, ...words } }
       ),
     onSuccess: async () => {
       await Promise.all([
@@ -77,13 +94,18 @@ export function useSaveCustomerMessage(name: string) {
  * The message as it would read with these words, saved or not; nothing is
  * kept. Checked as a save checks it: an unknown `{belirteç}` is refused.
  */
-export const draftPreviewQuery = (name: string, body: CustomerMessageInput, enabled: boolean) =>
+export const draftPreviewQuery = (
+  name: string,
+  body: CustomerMessageInput,
+  enabled: boolean,
+  locale: MessageLocale = null
+) =>
   queryOptions({
-    queryKey: ["messaging", "templates", name, "draft", body],
+    queryKey: ["messaging", "templates", name, "draft", locale ?? "tr", body],
     queryFn: () =>
       sdk.client.fetch<MessagePreview>(
         `/admin/messaging/templates/${encodeURIComponent(name)}/preview`,
-        { method: "POST", body }
+        { method: "POST", body, ...localeQuery(locale) }
       ),
     enabled,
     placeholderData: keepPreviousData,
