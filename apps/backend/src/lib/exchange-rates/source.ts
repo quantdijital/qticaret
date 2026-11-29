@@ -1,6 +1,7 @@
 import { fetchTransport } from "../clients/transport"
 import type { Transport } from "../clients/transport"
 import type { RateType } from "../../modules/platform-settings/sections/international"
+import { registerProcessCache } from "../cache/process-caches"
 import { RATE_SCALE, decimalUnits } from "./price"
 
 /** One currency's rates of a day, lira per one unit, as decimal strings. */
@@ -103,6 +104,10 @@ export function tcmbSource(transport: Transport = fetchTransport): ExchangeRateS
 }
 
 let current: ExchangeRateSource | null = null
+// A fake a spec file left in place goes with it (integration-tests/bundle)
+registerProcessCache(() => {
+  current = null
+})
 
 /** The source the rate job reads: the TCMB unless a test put a fake in its place. */
 export function exchangeRateSource(): ExchangeRateSource {

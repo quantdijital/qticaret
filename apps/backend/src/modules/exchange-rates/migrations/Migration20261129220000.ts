@@ -1,7 +1,7 @@
 import { Migration } from "@medusajs/framework/mikro-orm/migrations"
 
 /** Exchange rates, price runs and cart rate locks (docs/24 §3 D1-2); safe to run twice. */
-export class Migration20261129120000 extends Migration {
+export class Migration20261129220000 extends Migration {
   override async up(): Promise<void> {
     this.addSql(
       `create table if not exists "exchange_rate" ("id" text not null, "source" text not null, "currency_code" text not null, "rate_date" text not null, "forex_buying" text not null, "forex_selling" text not null, "fetched_at" timestamptz not null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "exchange_rate_pkey" primary key ("id"));`

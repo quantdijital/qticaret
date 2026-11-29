@@ -951,6 +951,20 @@
             "summary": "Wholesalers see their own prices before VAT and order.",
             "description": "Wholesalers are opened from the panel; signed in, they see products at their level’s or their own prices, without KDV, and order. Public prices do not change. Turned off, wholesalers see retail prices; their records and prices are kept."
           }
+        },
+        "sales": {
+          "international_ready": {
+            "label": "International sales allowed",
+            "summary": "The platform admin allows international sales once the legal preconditions are met.",
+            "description": "Turned on by the platform admin once the English pre-contract information and distance sales contract, and the lawyer's and accountant's approval, are done. While on, the shop can turn international sales on under Settings › Payments › International."
+          }
+        },
+        "exchange_rates": {
+          "accept_rate_jump": {
+            "label": "Accept a large rate change",
+            "summary": "A TCMB rate that moved more than 20% in a day is applied to prices once the platform admin approves it.",
+            "description": "When the rate changes more than 20% in a day, prices are not updated and the bell shows a warning; the platform admin applies the rate with this permission after checking it."
+          }
         }
       },
       "collectionsOff": {
