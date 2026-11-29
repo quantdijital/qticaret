@@ -1417,6 +1417,7 @@
         },
         "margin": "Margin",
         "marginHint": "Added on top of the converted price (percent, 0–100; e.g. 2.5).",
+        "marginExample": "2.5",
         "marginInvalid": "The margin must be a number from 0 to 100 with at most two decimals.",
         "rounding": "Rounding",
         "roundingHint": "A price is never rounded below the converted amount.",

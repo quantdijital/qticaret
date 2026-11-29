@@ -16,7 +16,8 @@ async function regionRows(container: MedusaContainer): Promise<MarketRegionRow[]
     entity: "region",
     fields: ["id", "currency_code", "metadata"],
   })
-  return data as MarketRegionRow[]
+  const rows = data as MarketRegionRow[]
+  return rows
 }
 
 /**

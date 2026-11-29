@@ -156,6 +156,7 @@ function Form({ saved, ready }: { saved: InternationalSettings; ready: boolean }
           <Input
             id="international-margin"
             inputMode="decimal"
+            placeholder={t(`${I}.marginExample`)}
             {...form.register("margin_percent")}
           />
         </Field>

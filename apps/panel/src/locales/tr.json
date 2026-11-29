@@ -1417,6 +1417,7 @@
         },
         "margin": "Marj",
         "marginHint": "Çevrilen fiyatın üstüne eklenir (yüzde, 0–100; ör. 2,5).",
+        "marginExample": "2,5",
         "marginInvalid": "Marj 0 ile 100 arasında, en çok iki ondalıklı bir sayı olmalı.",
         "rounding": "Yuvarlama",
         "roundingHint": "Fiyat hiçbir zaman çevrilen tutarın altına yuvarlanmaz.",
