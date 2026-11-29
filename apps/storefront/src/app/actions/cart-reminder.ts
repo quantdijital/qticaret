@@ -6,6 +6,8 @@ import { liraRegion } from "@/lib/store-api/requests"
 import { rememberCart } from "@/lib/cart/cookie"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeGet, storePost } from "@/lib/store-api/server"
+import { routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 const TOKEN = /^[\w-]{43}$/
 
@@ -21,10 +23,11 @@ interface ReminderCart {
  * Prices are the backend's (CLAUDE.md rule 5): variants and quantities only.
  */
 export async function restoreCart(form: FormData): Promise<void> {
+  const locale = await requestLocale()
   const raw = form.get("token")
   const token = typeof raw === "string" ? raw : ""
   if (!TOKEN.test(token)) {
-    redirect("/sepet?hata=cart.link_invalid")
+    redirect(`${routeTo("cart", locale)}?hata=cart.link_invalid`)
   }
   let fresh: string
   try {
@@ -59,11 +62,11 @@ export async function restoreCart(form: FormData): Promise<void> {
     }
     redirect(
       error.status === 429
-        ? "/sepet?hata=errors.too_many_requests"
-        : "/sepet?hata=cart.link_invalid"
+        ? `${routeTo("cart", locale)}?hata=errors.too_many_requests`
+        : `${routeTo("cart", locale)}?hata=cart.link_invalid`
     )
   }
   await rememberCart(fresh)
   revalidatePath("/", "layout")
-  redirect("/sepet")
+  redirect(routeTo("cart", locale))
 }

@@ -5,6 +5,7 @@ import { Container } from "../parts/Container"
 import { Scroller } from "../parts/Scroller"
 import { scrollerSizes } from "../parts/scroller-sizes"
 import { SectionHead } from "./SectionHead"
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The categories' `carousel`: the tiles' own picture cards (`CategoryTile`:
@@ -76,7 +77,7 @@ export function CategoryCarousel({
               sizes={sizes}
               note={
                 typeof category.count === "number"
-                  ? t("listing.count", { count: category.count.toLocaleString("tr-TR") })
+                  ? t("listing.count", { count: formatCount(category.count, localeOf(t)) })
                   : null
               }
             />

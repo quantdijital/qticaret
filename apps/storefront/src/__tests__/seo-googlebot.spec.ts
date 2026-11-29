@@ -5,6 +5,7 @@ import type { Resolution } from "@qticaret/types"
 import type * as Env from "@/lib/env"
 import { storeCaches } from "@/lib/store-api/registry"
 import { CRAWL_VARIANTS, GOOGLEBOT_UA, forbiddenVary, hasAlternateLink } from "@/test/seo-crawl"
+import { RESOLVED } from "@/lib/seo/__tests__/fixtures/tr-seo-pages"
 import nextConfig from "../../next.config"
 
 const edge = vi.hoisted(() => ({
@@ -33,7 +34,7 @@ vi.mock("@/lib/env", async (original) => ({
 }))
 
 const { proxy } = await import("../proxy")
-const { default: CatchAllPage } = await import("../app/[...path]/page")
+const { default: CatchAllPage, generateMetadata } = await import("../app/[...path]/page")
 
 const HOST = "magaza.example"
 
@@ -47,12 +48,16 @@ const entity = (path: string, type: "product" | "product_category" | "post"): Re
 /**
  * What a page should answer Googlebot (docs/24 §9.1). `page`: on to the
  * page, 200; `file`: the backend's file (the sitemap); `not-found`: a 404,
- * never a redirect. Phase B adds the `/en` pages here as `page` rows.
+ * never a redirect; `localized`: a turned-on language's page (docs/24 B-2),
+ * 200, drawn by the Turkish folder route `page`, `noindex`. `english`: the
+ * shop turned English on (off by default, as every shop today).
  */
 interface Row {
   path: string
-  expect: "page" | "file" | "not-found"
+  expect: "page" | "file" | "not-found" | "localized"
   resolve?: Resolution
+  english?: boolean
+  page?: string
 }
 
 const ROWS: readonly Row[] = [
@@ -71,9 +76,29 @@ const ROWS: readonly Row[] = [
   },
   { path: "/magaza?sayfa=2", expect: "page" },
   { path: "/sitemap.xml", expect: "file" },
-  // No English storefront yet (docs/24 phase 0): a 404, not a redirect to the Turkish page
+  { path: "/robots.txt", expect: "file" },
+  // Another language's sitemap files carry its code (docs/24 B-5, K20)
+  { path: "/sitemap-products-en-1.xml", expect: "file", english: true },
+  // English off (every shop's default): a 404, not a redirect to the Turkish page
   { path: "/en", expect: "not-found" },
+  { path: "/en/cart", expect: "not-found" },
   { path: "/en/urun/keten-gomlek", expect: "not-found" },
+  // English on (docs/24 B-2): the system pages, noindex; a record has no English address yet
+  { path: "/en", expect: "localized", english: true, page: "/" },
+  { path: "/en/cart", expect: "localized", english: true, page: "/sepet" },
+  { path: "/en/shop?page=2", expect: "localized", english: true, page: "/magaza?page=2" },
+  { path: "/en/account/login", expect: "localized", english: true, page: "/hesap/giris" },
+  { path: "/en/urun/keten-gomlek", expect: "not-found", english: true },
+  { path: "/en/sale", expect: "not-found", english: true },
+  // The Turkish pages answer as before with English on
+  { path: "/", expect: "page", english: true },
+  {
+    path: "/urun/keten-gomlek",
+    expect: "page",
+    english: true,
+    resolve: entity("/urun/keten-gomlek", "product"),
+  },
+  { path: "/sepet", expect: "page", english: true },
 ]
 
 const requestOf = (path: string, headers: Record<string, string>) =>
@@ -95,21 +120,26 @@ async function outcomeOf(path: string, headers: Record<string, string>) {
     cacheControl: read("cache-control"),
     // The address the page renders (`x-qt-url`), whatever the request's headers
     url: read("x-middleware-request-x-qt-url"),
+    // The page's language (`x-qt-locale`): the proxy's only, never the visitor's
+    locale: read("x-middleware-request-x-qt-locale"),
     body: await response.text(),
   }
 }
 
+const siteOf = (english: boolean) => ({
+  indexing: true,
+  canonicalHost: HOST,
+  indexNowKey: null,
+  shopName: "Demo Mağaza",
+  maintenance: { enabled: false },
+  tracking: { ga4: null, meta: null },
+  ...(english ? { locales: ["en"] } : {}),
+})
+
 beforeEach(() => {
   vi.clearAllMocks()
   storeCaches().busy.clear()
-  edge.edgeSite.mockResolvedValue({
-    indexing: true,
-    canonicalHost: HOST,
-    indexNowKey: null,
-    shopName: "Demo Mağaza",
-    maintenance: { enabled: false },
-    tracking: { ga4: null, meta: null },
-  })
+  edge.edgeSite.mockResolvedValue(siteOf(false))
   edge.resolveForProxy.mockImplementation((address: string) => {
     const row = ROWS.find((each) => each.path === address)
     return Promise.resolve(row?.resolve ?? { type: "not_found", path: null })
@@ -123,48 +153,74 @@ beforeEach(() => {
   page.resolvePath.mockResolvedValue({ type: "not_found", path: null })
 })
 
-describe.each(ROWS)("Googlebot at $path", (row) => {
-  it("gets the same answer whatever its language headers, cookies or forwarded host", async () => {
-    const [baseline, ...others] = await Promise.all(
-      CRAWL_VARIANTS.map((variant) => outcomeOf(row.path, variant.headers))
-    )
-    others.forEach((outcome, index) => {
-      expect(outcome, CRAWL_VARIANTS[index + 1]?.name).toEqual(baseline)
+describe.each(ROWS.map((row) => ({ english: false, ...row })))(
+  "Googlebot at $path, English on: $english",
+  (row) => {
+    beforeEach(() => {
+      edge.edgeSite.mockResolvedValue(siteOf(row.english))
     })
-  })
 
-  it("is never redirected, gets no hreflang header and no language in Vary", async () => {
-    for (const variant of CRAWL_VARIANTS) {
-      const outcome = await outcomeOf(row.path, variant.headers)
-      expect(outcome.location, variant.name).toBeNull()
-      expect(outcome.status, variant.name).not.toBeOneOf([301, 302, 303, 307, 308])
-      expect(hasAlternateLink(outcome.link), variant.name).toBe(false)
-      expect(forbiddenVary(outcome.vary), variant.name).toEqual([])
-    }
-  })
+    it("gets the same answer whatever its language headers, cookies or forwarded host", async () => {
+      const [baseline, ...others] = await Promise.all(
+        CRAWL_VARIANTS.map((variant) => outcomeOf(row.path, variant.headers))
+      )
+      others.forEach((outcome, index) => {
+        expect(outcome, CRAWL_VARIANTS[index + 1]?.name).toEqual(baseline)
+      })
+    })
 
-  it(`answers as a ${row.expect}`, async () => {
-    const outcome = await outcomeOf(row.path, {})
-    switch (row.expect) {
-      case "page":
-        expect(outcome.status).toBe(200)
-        expect(outcome.rewrite).toBeNull()
-        expect(outcome.robots).toBeNull()
-        expect(outcome.url).toBe(row.path)
-        break
-      case "file":
-        expect(outcome.status).toBe(200)
-        expect(edge.backendFileResponse).toHaveBeenCalledWith(
-          "/store/seo/sitemaps/sitemap.xml",
-          null
-        )
-        break
-      case "not-found":
-        await expectNotFound(outcome)
-        break
-    }
-  })
-})
+    it("is never redirected, gets no hreflang header and no language in Vary", async () => {
+      for (const variant of CRAWL_VARIANTS) {
+        const outcome = await outcomeOf(row.path, variant.headers)
+        expect(outcome.location, variant.name).toBeNull()
+        expect(outcome.status, variant.name).not.toBeOneOf([301, 302, 303, 307, 308])
+        expect(hasAlternateLink(outcome.link), variant.name).toBe(false)
+        expect(forbiddenVary(outcome.vary), variant.name).toEqual([])
+      }
+    })
+
+    it(`answers as a ${row.expect}`, async () => {
+      const outcome = await outcomeOf(row.path, {})
+      switch (row.expect) {
+        case "page":
+          expect(outcome.status).toBe(200)
+          expect(outcome.rewrite).toBeNull()
+          expect(outcome.robots).toBeNull()
+          expect(outcome.url).toBe(row.path)
+          break
+        case "file":
+          expect(outcome.status).toBe(200)
+          expect(edge.backendFileResponse).toHaveBeenCalledWith(
+            row.path === "/robots.txt" ? "/store/seo/robots" : `/store/seo/sitemaps${row.path}`,
+            null
+          )
+          break
+        case "not-found":
+          await expectNotFound(outcome)
+          if (row.english) {
+            // Nothing in the Turkish 404 list, nothing resolved, out of the index
+            expect(outcome.robots).toBe("noindex")
+            expect(edge.resolveForProxy).not.toHaveBeenCalled()
+            expect(edge.reportNotFound).not.toHaveBeenCalled()
+          } else {
+            expect(outcome.locale).toBeNull()
+          }
+          break
+        case "localized":
+          expect(outcome.status).toBe(200)
+          expect(outcome.rewrite).toBe(`https://${HOST}${row.page ?? ""}`)
+          expect(outcome.robots).toBe("noindex")
+          expect(outcome.url).toBe(row.page)
+          expect(outcome.locale).toBe("en")
+          expect(edge.resolveForProxy).not.toHaveBeenCalled()
+          break
+      }
+      if (row.expect === "page") {
+        expect(outcome.locale).toBeNull()
+      }
+    })
+  }
+)
 
 /**
  * A 404 either from the proxy (resolve found nothing) or from the page,
@@ -182,6 +238,24 @@ async function expectNotFound(outcome: Awaited<ReturnType<typeof outcomeOf>>) {
     "NEXT_NOT_FOUND"
   )
 }
+
+describe("the Turkish pages' <head> with English off (docs/24 B-5, K6)", () => {
+  it("names no language version: no hreflang on any sample page", async () => {
+    const answers: Record<string, Resolution> = { ...RESOLVED }
+    page.resolvePath.mockImplementation((address: string) =>
+      Promise.resolve(answers[address] ?? { type: "not_found", path: null })
+    )
+    const paths = ROWS.filter((row) => row.expect === "page" && row.resolve && !row.english)
+    expect(paths.length).toBeGreaterThan(2)
+    for (const row of paths) {
+      page.headers = new Headers({ "x-qt-url": row.path })
+      const segments = row.path.split("?")[0]?.split("/").filter(Boolean) ?? []
+      const metadata = await generateMetadata({ params: Promise.resolve({ path: segments }) })
+      expect(metadata.alternates?.canonical, row.path).toBeTruthy()
+      expect(metadata.alternates?.languages, row.path).toBeUndefined()
+    }
+  })
+})
 
 describe("next.config's own headers for Googlebot", () => {
   it("add no redirect, no hreflang Link and no language in Vary on any sample page", async () => {

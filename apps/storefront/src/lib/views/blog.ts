@@ -1,7 +1,9 @@
 import type { BlogTermLinkView, PaginationView, Translate } from "@qticaret/ui"
 import { pagedPath } from "@/lib/seo/paging"
+import { pathTo, routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-export const BLOG_PATH = "/blog"
+export const BLOG_PATH = pathTo("blog")
 
 const PAGE = /^[1-9]\d{0,3}$/
 
@@ -45,7 +47,7 @@ export function blogTermBar(
   if (terms.length === 0) {
     return []
   }
-  return [{ name: t("blog.all"), path: BLOG_PATH }, ...terms].map((term) => ({
+  return [{ name: t("blog.all"), path: routeTo("blog", localeOf(t)) }, ...terms].map((term) => ({
     label: term.name,
     path: term.path,
     current: term.path === current,

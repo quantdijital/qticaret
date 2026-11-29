@@ -1,7 +1,8 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { Translate } from "@qticaret/ui"
 import type { PriceDisplay, StoreProduct, StoreShippingClass } from "@qticaret/types"
 import { paidAmount } from "./price"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * A product's own shipping as its page says it (adr/0087 §3), told as
@@ -62,10 +63,10 @@ export function ownShippingText(own: OwnShipping, t: Translate): string {
     return t("product.shipping_free_product")
   }
   return own.from === null
-    ? t("product.shipping_surcharge", { amount: formatLira(own.amount) })
+    ? t("product.shipping_surcharge", { amount: formatMoney(own.amount, localeOf(t)) })
     : t("product.shipping_surcharge_until", {
-        amount: formatLira(own.amount),
-        from: formatLira(own.from),
+        amount: formatMoney(own.amount, localeOf(t)),
+        from: formatMoney(own.from, localeOf(t)),
       })
 }
 

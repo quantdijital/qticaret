@@ -1,4 +1,7 @@
 import type { ConfirmPageView, Translate } from "@qticaret/ui"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The pages a message's token link opens (adr/0038 Ek 2026-11-02): they
@@ -8,10 +11,22 @@ import type { ConfirmPageView, Translate } from "@qticaret/ui"
  */
 export type EmailLinkKind = "unsubscribe" | "consent" | "stock_alert"
 
+const EMAIL_LINK_ROUTES = {
+  unsubscribe: "subscriptionLeave",
+  consent: "subscriptionConfirm",
+  stock_alert: "stockAlertConfirm",
+} as const satisfies Record<EmailLinkKind, string>
+
+/** A token link's page in a language. */
+export const emailLinkPath = (
+  kind: EmailLinkKind,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string => routeTo(EMAIL_LINK_ROUTES[kind], locale)
+
 export const EMAIL_LINK_PATHS: Readonly<Record<EmailLinkKind, string>> = {
-  unsubscribe: "/abonelik/cik",
-  consent: "/abonelik/onay",
-  stock_alert: "/stok-bildirimi/onay",
+  unsubscribe: emailLinkPath("unsubscribe"),
+  consent: emailLinkPath("consent"),
+  stock_alert: emailLinkPath("stock_alert"),
 }
 
 export const EMAIL_LINK_ENDPOINTS: Readonly<Record<EmailLinkKind, string>> = {
@@ -54,8 +69,11 @@ const outcomeOf = (kind: EmailLinkKind, value: unknown): EmailLinkOutcome | null
   OUTCOMES[kind].find((outcome) => OUTCOME_PARAMS[outcome] === value) ?? null
 
 /** Where the button's action sends the reader: the page again, saying what happened. */
-export const outcomePath = (kind: EmailLinkKind, outcome: EmailLinkOutcome): string =>
-  `${EMAIL_LINK_PATHS[kind]}?sonuc=${OUTCOME_PARAMS[outcome]}`
+export const outcomePath = (
+  kind: EmailLinkKind,
+  outcome: EmailLinkOutcome,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string => `${emailLinkPath(kind, locale)}?sonuc=${OUTCOME_PARAMS[outcome]}`
 
 const PREFIX: Readonly<Record<EmailLinkKind, string>> = {
   unsubscribe: "email_links.unsubscribe",
@@ -77,7 +95,7 @@ export function emailLinkView(
   t: Translate
 ): ConfirmPageView {
   const prefix = PREFIX[kind]
-  const back = { label: t("email_links.back"), path: "/" }
+  const back = { label: t("email_links.back"), path: routeTo("home", localeOf(t)) }
   const said = (title: string, text: string): ConfirmPageView => ({
     title,
     text,

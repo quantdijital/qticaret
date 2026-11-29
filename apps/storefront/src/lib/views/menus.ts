@@ -9,19 +9,28 @@ import type {
 } from "@qticaret/ui"
 import { categoryCard } from "./card-extras"
 import { isLegalKind, legalPath } from "./legal"
+import { routeTo } from "@qticaret/ui/routes"
+import type { RouteKey } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** The storefront's own pages a menu names (adr/0049): their addresses are the storefront's. */
-const SYSTEM_PATHS: Readonly<Record<string, string>> = {
-  home: "/",
-  shop: "/magaza",
-  blog: "/blog",
-  reviews: "/yorumlar",
-  cart: "/sepet",
-  account: "/hesap",
-  order_lookup: "/siparis",
-  categories: "/kategoriler",
-  brands: "/markalar",
-  sale: "/kampanyalar",
+const SYSTEM_ROUTES = {
+  home: "home",
+  shop: "shop",
+  blog: "blog",
+  reviews: "reviews",
+  cart: "cart",
+  account: "account",
+  order_lookup: "orderLookup",
+  categories: "categories",
+  brands: "brands",
+  sale: "sale",
+} as const satisfies Readonly<Record<string, RouteKey>>
+
+const systemPath = (target: string, t: Translate): string | undefined => {
+  return Object.hasOwn(SYSTEM_ROUTES, target)
+    ? routeTo(SYSTEM_ROUTES[target as keyof typeof SYSTEM_ROUTES], localeOf(t))
+    : undefined
 }
 
 /**
@@ -37,9 +46,9 @@ export function menuLink(link: StoreMenuLink, t: Translate): LinkView | null {
   const path =
     link.path ??
     (link.kind === "system"
-      ? SYSTEM_PATHS[target]
+      ? systemPath(target, t)
       : link.kind === "legal" && isLegalKind(target)
-        ? legalPath(target)
+        ? legalPath(target, localeOf(t))
         : undefined)
   const label = link.label ?? (link.kind === "system" ? t(`menu.system.${target}`) : null)
   return path && label && isSafeHref(path) ? { label, path } : null

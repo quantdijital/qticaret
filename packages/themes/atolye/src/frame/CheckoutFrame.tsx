@@ -4,6 +4,8 @@ import { Container } from "../parts/Container"
 import { WhatsAppGlyph } from "../parts/WhatsAppGlyph"
 import { SmallPrint } from "./SmallPrint"
 import { Wordmark } from "./Wordmark"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 const ROUND =
   "inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-button text-sm font-semibold no-underline"
@@ -53,7 +55,7 @@ export function CheckoutHeader({ shop, t }: { shop: ShopView; t: Translate }) {
   return (
     <header data-gf-checkout="" className="border-b border-rule bg-paper">
       <Container className="flex h-14 items-center gap-1 sm:gap-4 lg:h-20 lg:gap-6">
-        <Wordmark name={shop.name} logo={shop.logo} className="shrink-0" />
+        <Wordmark locale={localeOf(t)} name={shop.name} logo={shop.logo} className="shrink-0" />
         <p className="mr-auto ml-2 flex min-w-0 items-center gap-1.5 text-sm font-semibold text-text-2 max-[22.5rem]:text-xs sm:ml-0 sm:border-l sm:border-rule sm:pl-4 lg:pl-6">
           <Lock
             className="size-4 shrink-0 max-[22.5rem]:hidden"
@@ -64,7 +66,7 @@ export function CheckoutHeader({ shop, t }: { shop: ShopView; t: Translate }) {
         </p>
         <Help shop={shop} t={t} />
         <a
-          href="/sepet"
+          href={routeTo("cart", localeOf(t))}
           className={`${ROUND} max-sm:-mr-2 max-sm:hover:bg-paper-2 sm:transition-colors sm:duration-(--dur-micro) sm:hover:text-text-2`}
         >
           <ShoppingBag className="size-6 sm:hidden" aria-hidden="true" strokeWidth={1.75} />

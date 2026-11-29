@@ -6,6 +6,7 @@ import { hostFinding, robotsFinding, sitemapFinding } from "../../../lib/seo/aud
 import type { AuditFinding } from "../../../lib/seo/audit"
 import { LISTING_PARAMS } from "../../../lib/seo/facets"
 import { robotsTxt } from "../../../lib/seo/robots"
+import { localeDisallowLines } from "../../../lib/seo/robots-locales"
 import { ASYNC_JOB_MODULE } from "../../../modules/async-job"
 import type AsyncJobModuleService from "../../../modules/async-job/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
@@ -15,7 +16,8 @@ import { SEO_SITEMAPS_MODULE } from "../../../modules/seo-sitemaps"
 import type SeoSitemapsModuleService from "../../../modules/seo-sitemaps/service"
 import { URL_REGISTRY_MODULE } from "../../../modules/url-registry"
 import type UrlRegistryModuleService from "../../../modules/url-registry/service"
-import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../../catalog/entity-paths"
+import { STOREFRONT_LOCALES, storefrontPathIn } from "../../../lib/seo/locales"
+import { CATALOG_ENTITY_TYPES } from "../../catalog/entity-paths"
 import { listingFilterKeys } from "../listing"
 import { shopOf } from "../payload-sources"
 import { sitemapCounts } from "../sitemap-build"
@@ -52,7 +54,8 @@ const ROOT_SAMPLES = 50
 /**
  * The shop's live top categories at their paths: a bare prefix rule
  * (`Disallow: /hesap`) closes `/hesap-makineleri` too, which no made-up
- * sample shows (adr/0017 Ek 2026-11-23).
+ * sample shows (adr/0017 Ek 2026-11-23). In every storefront language,
+ * as visitors reach them (`/en/...`; docs/24 §3 B-4).
  */
 async function rootCategoryPaths(container: MedusaContainer): Promise<string[]> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -69,14 +72,14 @@ async function rootCategoryPaths(container: MedusaContainer): Promise<string[]> 
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale: [...STOREFRONT_LOCALES],
         entity_type: CATALOG_ENTITY_TYPES.category,
         entity_id: ids,
         status: "active",
       },
-      { select: ["path"] }
+      { select: ["locale", "path"] }
     )
-  return entries.map((entry) => entry.path)
+  return entries.map((entry) => storefrontPathIn(entry.locale, entry.path))
 }
 
 /** S-HOST-01, S-ROBOTS-01 and S-SITEMAP-01: what lets search engines in and shows them around. */
@@ -100,6 +103,7 @@ export async function siteFindings(
     preset: seo.ai_crawler_preset,
     indexing: shop.indexing,
     filterKeys,
+    localeLines: localeDisallowLines(seo.storefront_locales),
   })
 
   const sitemaps = container.resolve<SeoSitemapsModuleService>(SEO_SITEMAPS_MODULE)

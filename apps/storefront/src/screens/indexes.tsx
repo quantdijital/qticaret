@@ -1,4 +1,4 @@
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { breadcrumbJsonLd } from "@/lib/seo/breadcrumbs"
 import { categoryIndexJsonLd } from "@/lib/seo/category-index"
 import { JsonLd } from "@/lib/seo/JsonLd"
@@ -8,20 +8,23 @@ import { brandGroups } from "@/lib/views/brands"
 import { categoryIndex } from "@/lib/views/category-index"
 import { shopWords } from "@/lib/views/theme-settings"
 import { theme } from "@/theme"
+import { pathTo, routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-export const CATEGORIES_PATH = "/kategoriler"
-export const BRANDS_PATH = "/markalar"
+export const CATEGORIES_PATH = pathTo("categories")
+export const BRANDS_PATH = pathTo("brands")
 
 /** An index page's trail and its BreadcrumbList: Home → the page. */
 async function trailOf(title: string, path: string) {
+  const t = await requestT()
   const site = await siteSeo()
   return {
     breadcrumbs: [
-      { label: t("home.label"), path: "/" },
+      { label: t("home.label"), path: routeTo("home", localeOf(t)) },
       { label: title, path: null },
     ],
     jsonLd: breadcrumbJsonLd(site.canonical_host, [
-      { name: t("home.label"), path: "/" },
+      { name: t("home.label"), path: routeTo("home", localeOf(t)) },
       { name: title, path },
     ]),
   }
@@ -33,6 +36,7 @@ async function trailOf(title: string, path: string) {
  * product count: a way in for shoppers and crawlers to every category.
  */
 export async function CategoriesScreen() {
+  const t = await requestT()
   const title = t("categories.title")
   const categories = await allCategories()
   const [paths, trail, pictures, site] = await Promise.all([
@@ -40,7 +44,7 @@ export async function CategoriesScreen() {
       "product_category",
       categories.map((category) => category.id)
     ),
-    trailOf(title, CATEGORIES_PATH),
+    trailOf(title, routeTo("categories", localeOf(t))),
     categoryImages(),
     siteSeo(),
   ])
@@ -49,7 +53,7 @@ export async function CategoriesScreen() {
     ...trail.jsonLd,
     ...categoryIndexJsonLd(
       site.canonical_host,
-      { name: title, path: CATEGORIES_PATH },
+      { name: title, path: routeTo("categories", localeOf(t)) },
       index.categories
     ),
   ]
@@ -74,6 +78,7 @@ export async function CategoriesScreen() {
  * letter in Turkish alphabetical order, each at its page, with its logo.
  */
 export async function BrandsScreen() {
+  const t = await requestT()
   const title = t("brands.title")
   const brands = await allBrands()
   const [paths, trail] = await Promise.all([

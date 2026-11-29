@@ -2,7 +2,7 @@ import type { StoreLayout } from "@qticaret/types"
 import { addToCart } from "@/app/actions/cart"
 import CartPage from "@/app/sepet/page"
 import { subscribeNewsletter } from "@/app/actions/newsletter"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { resolvePath } from "@/lib/store-api/requests"
 import { homeSections } from "@/lib/views/home"
 import { shopWords } from "@/lib/views/theme-settings"
@@ -41,13 +41,15 @@ async function DraftHome({ layout, notice }: { layout: StoreLayout; notice: stri
 export async function DesignPreviewScreen({
   layout,
   target,
-  notice = t("preview.design_notice"),
+  notice: givenNotice,
 }: {
   layout: StoreLayout
   target: PreviewPage
   /** What the home page says it is: the draft's preview by default; none in a card's picture. */
   notice?: string | null
 }) {
+  const t = await requestT()
+  const notice = givenNotice === undefined ? t("preview.design_notice") : givenNotice
   switch (target.kind) {
     case "home":
       return <DraftHome layout={layout} notice={notice} />

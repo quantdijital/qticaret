@@ -3,6 +3,9 @@ import { cache } from "react"
 import type { LegalIdentity } from "@qticaret/types"
 import type { Translate } from "@qticaret/ui"
 import { storePublicFind } from "@/lib/store-api/server"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 /**
  * The shop's legal texts as pages of their own (F13.1, D10): one address
@@ -28,9 +31,12 @@ export type LegalKind = (typeof LEGAL_PAGES)[LegalSlug]
 export const isLegalKind = (value: string): value is LegalKind =>
   (Object.values(LEGAL_PAGES) as string[]).includes(value)
 
-export const legalPath = (kind: (typeof LEGAL_PAGES)[LegalSlug]): string => {
+export const legalPath = (
+  kind: (typeof LEGAL_PAGES)[LegalSlug],
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string => {
   const slug = Object.entries(LEGAL_PAGES).find(([, each]) => each === kind)?.[0] ?? ""
-  return `/yasal/${slug}`
+  return routeTo("legalPage", locale, { slug })
 }
 
 export interface LegalDocument {
@@ -51,6 +57,7 @@ export const legalDocument = cache(async (kind: string): Promise<LegalDocument |
 
 /** The published legal texts as footer links, in the order a shopper looks for them. */
 export async function publishedLegalLinks(): Promise<{ label: string; path: string }[]> {
+  const locale = await requestLocale()
   const order: LegalSlug[] = [
     "mesafeli-satis-sozlesmesi",
     "on-bilgilendirme-formu",
@@ -63,7 +70,7 @@ export async function publishedLegalLinks(): Promise<{ label: string; path: stri
   const found = await Promise.all(order.map((slug) => legalDocument(LEGAL_PAGES[slug])))
   return order.flatMap((slug, index) => {
     const document = found[index]
-    return document ? [{ label: document.title, path: `/yasal/${slug}` }] : []
+    return document ? [{ label: document.title, path: routeTo("legalPage", locale, { slug }) }] : []
   })
 }
 

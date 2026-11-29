@@ -4,13 +4,18 @@ import { currentWholesale } from "@/lib/account/wholesale"
 import { checkoutCart } from "@/lib/checkout/cart"
 import { sessionCurrent } from "@/lib/checkout/pay"
 import { paymentFrame } from "@/lib/checkout/payment-cookie"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { summaryOf } from "@/lib/views/checkout"
 import { linePicturesOf, productPathsOf } from "@/lib/views/line-paths"
 import { theme } from "@/theme"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("checkout.card_title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("checkout.card_title"))
+}
 
 /**
  * `/odeme/kart` (D7): PayTR's card form framed on the shop. The form's
@@ -21,10 +26,11 @@ export const metadata: Metadata = robotsOnly("noindex,nofollow", t("checkout.car
  * which starts a session for the total now.
  */
 export default async function CardPage() {
+  const t = await requestT()
   const cart = await checkoutCart()
   const frame = cart ? await paymentFrame(cart.id) : null
   if (!frame || !cart) {
-    redirect("/odeme")
+    redirect(routeTo("checkout", localeOf(t)))
   }
   const [current, paths, pictures, wholesale] = await Promise.all([
     sessionCurrent(cart.id, frame.session),
@@ -34,7 +40,7 @@ export default async function CardPage() {
     currentWholesale(),
   ])
   if (!current) {
-    redirect("/odeme?hata=payments.cart_changed")
+    redirect(`${routeTo("checkout", localeOf(t))}?hata=payments.cart_changed`)
   }
   return (
     <theme.PaymentFramePage
@@ -42,7 +48,7 @@ export default async function CardPage() {
       view={{
         frameUrl: frame.url,
         summary: summaryOf(cart, t, paths, pictures, wholesale.active && wholesale.vatExclusive),
-        backPath: "/odeme",
+        backPath: routeTo("checkout", localeOf(t)),
       }}
     />
   )

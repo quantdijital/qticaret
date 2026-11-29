@@ -1,17 +1,25 @@
 import type { Metadata } from "next"
 import { notFound } from "next/navigation"
 import { requireCustomer } from "@/lib/account/guard"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
 import { accountView, customerOrders, startingCategories } from "@/lib/views/account"
 import { theme } from "@/theme"
+import { routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.orders"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.orders"))
+}
 
 const PAGE_SIZE = 10
-const pagePath = (page: number) =>
-  page > 1 ? `/hesap/siparisler?sayfa=${String(page)}` : "/hesap/siparisler"
+const pagePath = (page: number, locale: RouteLocale) =>
+  page > 1
+    ? `${routeTo("accountOrders", locale)}?sayfa=${String(page)}`
+    : routeTo("accountOrders", locale)
 
 /** `/hesap/siparisler` (D8): every order of the customer, ten a page. */
 export default async function OrdersPage({
@@ -19,7 +27,11 @@ export default async function OrdersPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [customer, query] = await Promise.all([requireCustomer("/hesap/siparisler"), searchParams])
+  const t = await requestT()
+  const [customer, query] = await Promise.all([
+    requireCustomer(routeTo("accountOrders", localeOf(t))),
+    searchParams,
+  ])
   const raw = typeof query["sayfa"] === "string" ? query["sayfa"] : "1"
   const page = /^[1-9]\d{0,3}$/.test(raw) ? Number(raw) : 1
   const { orders, count } = await customerOrders((page - 1) * PAGE_SIZE, PAGE_SIZE, t)
@@ -38,12 +50,12 @@ export default async function OrdersPage({
         pagination: {
           page,
           pages,
-          previous: page > 1 ? pagePath(page - 1) : null,
-          next: page < pages ? pagePath(page + 1) : null,
+          previous: page > 1 ? pagePath(page - 1, localeOf(t)) : null,
+          next: page < pages ? pagePath(page + 1, localeOf(t)) : null,
           pagePath: Object.fromEntries(
             Array.from({ length: Math.min(pages, 50) }, (_, index) => [
               index + 1,
-              pagePath(index + 1),
+              pagePath(index + 1, localeOf(t)),
             ])
           ),
         },

@@ -58,6 +58,7 @@ async function pathSnapshot(scope: Resolver, body: unknown): Promise<Snapshot> {
   }
   const registry = scope.resolve(URL_REGISTRY_MODULE) as UrlRegistryModuleService
   const [entry] = await registry.listUrlEntries(
+    // A redirect rule has no language yet: it answers in the default one (resolve.ts)
     { locale: CATALOG_LOCALE, path: normalized },
     { take: 1 }
   )

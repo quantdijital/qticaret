@@ -1,5 +1,5 @@
 import "server-only"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { BankTransferView, ImageView, OrderPageView, Translate } from "@qticaret/ui"
 import type { PaymentMethods } from "@/lib/checkout/options"
 import type {
@@ -28,17 +28,20 @@ import {
   returnShippingNoteOf,
   returnableOf,
 } from "./order-returns"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 export { orderGiftOf } from "./order-gift"
 
-const WHEN = new Intl.DateTimeFormat("tr-TR", {
+const WHEN: Intl.DateTimeFormatOptions = {
   day: "numeric",
   month: "long",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
   timeZone: "Europe/Istanbul",
-})
+}
 
 const kurus = (lira: number) => Math.round(lira * 100)
 
@@ -123,7 +126,10 @@ export function shipmentOf(parcel: ShipmentRow, t: Translate): OrderPageView["sh
     carrier: parcel.carrier,
     trackingNumber: parcel.tracking_number,
     trackingUrl: parcel.tracking_url,
-    status: [t(`order.parcel_${state}`), at ? WHEN.format(new Date(at)) : null]
+    status: [
+      t(`order.parcel_${state}`),
+      at ? dateFormat(localeOf(t), WHEN).format(new Date(at)) : null,
+    ]
       .filter(Boolean)
       .join(" · "),
     items: parcel.items.map((item) => `${item.title} × ${String(item.quantity)}`).join(", "),
@@ -131,14 +137,23 @@ export function shipmentOf(parcel: ShipmentRow, t: Translate): OrderPageView["sh
 }
 
 /** A line's add-on picks and whether they take it outside the right of withdrawal (adr/0052 §8). */
-const picksOf = (metadata: unknown) => {
-  const { addons, nonWithdrawable } = lineAddonsOf(metadata)
+const picksOf = (metadata: unknown, t: Translate) => {
+  const { addons, nonWithdrawable } = lineAddonsOf(metadata, localeOf(t))
   return { addons, nonWithdrawable }
 }
 
+/** An address with an order's key, when the page was opened with one. */
+const withToken = (path: string, token: string | null): string =>
+  `${path}${token ? `?token=${encodeURIComponent(token)}` : ""}`
+
 /** An order page's own address, with its key when it was opened with one. */
-export const orderHref = (id: string, token: string | null, rest = "") =>
-  `/siparis/${encodeURIComponent(id)}${rest}${token ? `?token=${encodeURIComponent(token)}` : ""}`
+export const orderHref = (
+  id: string,
+  token: string | null,
+  rest = "",
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+) =>
+  `${routeTo("order", locale, { id })}${rest}${token ? `?token=${encodeURIComponent(token)}` : ""}`
 
 export function orderView(
   order: StoreOrder,
@@ -164,7 +179,7 @@ export function orderView(
           accountHolder: transfer.account_holder,
           bankName: transfer.bank_name,
           iban: grouped(transfer.iban),
-          amount: formatLira(order.total),
+          amount: formatMoney(order.total, localeOf(t)),
           deadlineHours: transfer.deadline_hours,
         }
       : null
@@ -173,7 +188,7 @@ export function orderView(
   const titles = new Map(order.items.map((line) => [line.id, line.title]))
   return {
     displayId: String(order.display_id),
-    placedAt: WHEN.format(new Date(order.created_at)),
+    placedAt: dateFormat(localeOf(t), WHEN).format(new Date(order.created_at)),
     fresh,
     email: order.email,
     status: said(t, "order.status_", order.status),
@@ -184,24 +199,30 @@ export function orderView(
       title: line.title,
       detail: line.variant_title ?? line.subtitle,
       quantity: line.quantity,
-      total: formatLira(line.total),
+      total: formatMoney(line.total, localeOf(t)),
       image: lineImageOf(line.thumbnail, line.title, extras.pictures),
       path: extras.paths ? linePathOf(extras.paths, line) : null,
       gift: orderGiftOf(line.metadata),
       // The picks as sold: the line's own copy, whatever the product's add-ons are now
-      ...picksOf(line.metadata),
+      ...picksOf(line.metadata, t),
     })),
-    items: formatLira(order.original_item_total),
-    discount: discount > 0 ? formatLira(discount / 100) : null,
-    shipping: order.shipping_total > 0 ? formatLira(order.shipping_total) : t("checkout.free"),
-    total: formatLira(order.total),
+    items: formatMoney(order.original_item_total, localeOf(t)),
+    discount: discount > 0 ? formatMoney(discount / 100, localeOf(t)) : null,
+    shipping:
+      order.shipping_total > 0
+        ? formatMoney(order.shipping_total, localeOf(t))
+        : t("checkout.free"),
+    total: formatMoney(order.total, localeOf(t)),
     address: addressSummaryOf(order.email, order.shipping_address),
     documents: [
       ...(extras.contracts.includes("pre_information")
         ? [
             {
               label: t("order.doc_pre_information"),
-              path: orderHref(order.id, extras.token, "/belge/on-bilgilendirme"),
+              path: withToken(
+                routeTo("orderDocument", localeOf(t), { id: order.id, kind: "on-bilgilendirme" }),
+                extras.token
+              ),
             },
           ]
         : []),
@@ -209,7 +230,10 @@ export function orderView(
         ? [
             {
               label: t("order.doc_distance_sales"),
-              path: orderHref(order.id, extras.token, "/belge/mesafeli-satis"),
+              path: withToken(
+                routeTo("orderDocument", localeOf(t), { id: order.id, kind: "mesafeli-satis" }),
+                extras.token
+              ),
             },
           ]
         : []),
@@ -217,7 +241,7 @@ export function orderView(
         ? [
             {
               label: t("order.doc_invoice", { number: extras.invoice.number ?? "" }),
-              path: orderHref(order.id, extras.token, "/fatura"),
+              path: withToken(routeTo("orderInvoice", localeOf(t), { id: order.id }), extras.token),
             },
           ]
         : []),
@@ -234,7 +258,7 @@ export function orderView(
     returnShippingNote: returnShippingNoteOf(t),
     returns: extras.returns.map((request) => ({
       ...requestWordsOf(request, gifts, t),
-      date: WHEN.format(new Date(request.created_at)),
+      date: dateFormat(localeOf(t), WHEN).format(new Date(request.created_at)),
       refused: refusedOf(request, titles, t),
     })),
     shipments: extras.shipments.map((parcel) => shipmentOf(parcel, t)),
@@ -245,14 +269,18 @@ export function orderView(
       extras.shipments,
       { cashOnDelivery: providers.includes("pp_cod_cod") },
       t,
-      (date) => WHEN.format(date)
+      (date) => dateFormat(localeOf(t), WHEN).format(date)
     ),
     payment: paymentWordsOf(providers, t),
     guest: extras.guest ?? false,
     // A dated order's departures with their cancel (adr/0076 Ek D7a); none: drawn as before
-    ...bookingsField(extras.bookings ?? null, t, orderHref(order.id, extras.token, "/voucher")),
+    ...bookingsField(
+      extras.bookings ?? null,
+      t,
+      withToken(routeTo("orderVoucher", localeOf(t), { id: order.id }), extras.token)
+    ),
     breadcrumbs: [
-      { label: t("home.label"), path: "/" },
+      { label: t("home.label"), path: routeTo("home", localeOf(t)) },
       { label: t("order.title", { id: order.display_id }), path: null },
     ],
   }

@@ -8,6 +8,8 @@ import { currentCustomer, rememberAddress } from "@/lib/account/auth"
 import { addressFromForm } from "@/lib/checkout/address-form"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeDelete } from "@/lib/store-api/server"
+import { pathTo, routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 /** Drops one of the signed-in customer's saved addresses (Medusa checks it is theirs). */
 export async function removeAddress(form: FormData): Promise<void> {
@@ -24,7 +26,7 @@ export async function removeAddress(form: FormData): Promise<void> {
       }
     )
   }
-  revalidatePath("/hesap/adresler")
+  revalidatePath(pathTo("accountAddresses"))
 }
 
 /**
@@ -33,9 +35,12 @@ export async function removeAddress(form: FormData): Promise<void> {
  * selects' ids turned into the names the backend checks again (tr-address).
  */
 export async function addAddress(_state: ActionResult, form: FormData): Promise<ActionResult> {
+  const locale = await requestLocale()
   const customer = await currentCustomer()
   if (!customer) {
-    redirect("/hesap/giris?sonra=%2Fhesap%2Fadresler")
+    redirect(
+      `${routeTo("accountLogin", locale)}?sonra=${encodeURIComponent(routeTo("accountAddresses", locale))}`
+    )
   }
   form.set("email", customer.email)
   const parsed = await addressFromForm(form)
@@ -62,6 +67,6 @@ export async function addAddress(_state: ActionResult, form: FormData): Promise<
     }
     return { ok: false, error: "checkout.address_invalid" }
   }
-  revalidatePath("/hesap/adresler")
-  redirect("/hesap/adresler")
+  revalidatePath(pathTo("accountAddresses"))
+  redirect(routeTo("accountAddresses", locale))
 }

@@ -35,7 +35,11 @@ interface Row {
  * it on to the record's path, wherever that moves later. A path another
  * record holds stays its.
  */
-async function reserve(container: Container, row: Row): Promise<string> {
+async function reserve(
+  container: Container,
+  row: Row,
+  locale: string = CATALOG_LOCALE
+): Promise<string> {
   // As a rule's source would be checked: never the home page, a backend path or a reserved word
   if (!parseSource(row.path, "exact").ok) {
     return "migration.url_path_reserved"
@@ -43,7 +47,7 @@ async function reserve(container: Container, row: Row): Promise<string> {
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const owner = { entity_type: row.entity_type ?? "", entity_id: row.entity_id ?? "" }
   const [held] = await registry.listUrlEntries(
-    { locale: CATALOG_LOCALE, path: row.path },
+    { locale, path: row.path },
     { take: 1, select: ["entity_type", "entity_id"] }
   )
   if (held) {
@@ -52,7 +56,7 @@ async function reserve(container: Container, row: Row): Promise<string> {
   }
   try {
     await registry.createUrlEntries({
-      locale: CATALOG_LOCALE,
+      locale,
       path: row.path,
       ...owner,
       status: "reserved",

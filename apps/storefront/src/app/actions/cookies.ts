@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { recordCookieConsent } from "@/lib/legal/cookies"
-import { COOKIE_PREFERENCES_PATH } from "@/lib/views/cookies"
+import { routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 /**
  * The cookie banner (D9): "all", "only the necessary ones", or the boxes
@@ -25,6 +26,6 @@ export async function saveCookieChoice(form: FormData): Promise<void> {
   })
   revalidatePath("/", "layout")
   if (form.get("return") === "preferences") {
-    redirect(`${COOKIE_PREFERENCES_PATH}?kaydedildi=1`)
+    redirect(`${routeTo("cookiePreferences", await requestLocale())}?kaydedildi=1`)
   }
 }

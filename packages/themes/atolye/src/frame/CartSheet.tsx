@@ -17,6 +17,8 @@ import {
   sheetDescription,
 } from "./events"
 import { Sheet } from "./Sheet"
+import { routeTo } from "@qticaret/ui/routes"
+import { useRouteLocale } from "@qticaret/ui/hooks/use-route-locale"
 
 export interface CartSheetWords {
   /** "Sepet, 2 ürün": the header link's name. */
@@ -49,6 +51,7 @@ function EmptyCart({
   categories: readonly CategoryCardView[]
   words: CartSheetWords
 }) {
+  const locale = useRouteLocale()
   const tiles = categories.slice(0, EMPTY_TILES)
   return (
     <div className="flex flex-1 flex-col gap-6 overflow-y-auto px-4 pt-2 pb-8 sm:px-6">
@@ -86,7 +89,7 @@ function EmptyCart({
           </ul>
         </nav>
       )}
-      <a href="/" className="gf-btn gf-btn--quiet w-full">
+      <a href={routeTo("home", locale)} className="gf-btn gf-btn--quiet w-full">
         {words.continue}
       </a>
     </div>
@@ -109,6 +112,7 @@ export function CartSheetBody({
   change?: ((form: FormData) => Promise<void>) | undefined
   words: CartSheetWords
 }) {
+  const locale = useRouteLocale()
   // A header may hold a cart a screen width (the catalog's): the reason's id is each one's own
   const id = useId()
   if (!cart || cart.lines.length === 0) {
@@ -156,12 +160,13 @@ export function CartSheetBody({
         )}
         <p className="text-xs text-text-3">{cart.taxNote ?? cart.note ?? words.note}</p>
         <CheckoutLink
+          locale={locale}
           id={`${id}-odeme-engeli`}
           label={words.checkout}
           blocked={cart.checkoutBlocked}
           className="w-full"
         />
-        <a href="/sepet" className="gf-btn gf-btn--quiet w-full">
+        <a href={routeTo("cart", locale)} className="gf-btn gf-btn--quiet w-full">
           {words.viewCart}
         </a>
       </div>
@@ -203,6 +208,7 @@ export function CartSheet({
   total?: string | null
   words: CartSheetWords
 }) {
+  const locale = useRouteLocale()
   const [open, setOpen] = useState(false)
   const [said, setSaid] = useState("")
   const trigger = useRef<HTMLAnchorElement>(null)
@@ -238,7 +244,7 @@ export function CartSheet({
     <>
       <a
         ref={trigger}
-        href="/sepet"
+        href={routeTo("cart", locale)}
         aria-label={total ? `${words.label}, ${total}` : words.label}
         className={`${buttonClass} -mr-2 lg:mr-0`}
         onClick={(event) => {

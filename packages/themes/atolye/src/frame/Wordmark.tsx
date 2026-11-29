@@ -1,6 +1,8 @@
 import { ResponsiveImage } from "@qticaret/ui"
 import type { ImageView } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
+import { routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 
 /**
  * The shop's mark at the header's start: its logo file when it has one,
@@ -19,6 +21,7 @@ export function Wordmark({
   logoOnDark = null,
   className,
   large = false,
+  locale,
 }: {
   name: string
   logo: ImageView | null
@@ -26,12 +29,14 @@ export function Wordmark({
   className?: string
   /** A logo file a step taller from 1024 px (the one-row header's taller row). */
   large?: boolean
+  /** The page's language, for its links (docs/24 B-3). */
+  locale: RouteLocale
 }) {
   const sizes = large ? "300px" : "180px"
   const height = cn("h-9 w-auto", large ? "lg:h-16" : "lg:h-10")
   return (
     <a
-      href="/"
+      href={routeTo("home", locale)}
       aria-label={logo ? name : undefined}
       className={cn("gf-wordmark flex min-h-11 min-w-0 items-center rounded-inner", className)}
     >

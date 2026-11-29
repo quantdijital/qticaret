@@ -5,7 +5,7 @@ import { cache } from "react"
 import type { StoreBodyImage, StoreContentTerm } from "@qticaret/types"
 import { EditorBridgeLoader } from "@/components/editor-bridge/loader"
 import { panelOrigins, storefrontEnv } from "@/lib/env"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { designPreview } from "@/lib/store-api/design-preview"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { productPreview } from "@/lib/store-api/product-preview"
@@ -58,6 +58,7 @@ const previewOf = cache(async (token: string): Promise<PreviewEntry | null> => {
 })
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const t = await requestT()
   const { token } = await params
   const found = SESSION_TOKEN.test(token)
     ? (await layoutSession(token)) && t("preview.design")
@@ -96,6 +97,7 @@ export default async function PreviewPage({
   params: Params
   searchParams: SearchParams
 }) {
+  const t = await requestT()
   const { token } = await params
   if (SESSION_TOKEN.test(token)) {
     const session = await layoutSession(token)

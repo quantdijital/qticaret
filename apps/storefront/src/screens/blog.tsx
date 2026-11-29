@@ -1,7 +1,7 @@
 import { notFound, permanentRedirect } from "next/navigation"
 import type { Resolution, StoreContentSummary } from "@qticaret/types"
 import type { BlogIndexPageView } from "@qticaret/ui"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { breadcrumbJsonLd } from "@/lib/seo/breadcrumbs"
 import { JsonLd } from "@/lib/seo/JsonLd"
 import { blogAuthor, blogPosts, blogTermDescription, blogTerms } from "@/lib/store-api/blog"
@@ -14,6 +14,8 @@ import { breadcrumbsOf } from "@/lib/views/product"
 import { currentTheme } from "@/lib/views/theme-settings"
 import { theme } from "@/theme"
 import type { Query } from "./shop"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 type Entity = Extract<Resolution, { type: "entity" }>
 interface Posts {
@@ -33,6 +35,7 @@ async function blogList(
   raw: string | string[] | undefined,
   load: (offset: number, limit: number) => Promise<Posts>
 ): Promise<Pick<BlogIndexPageView, "posts" | "pagination">> {
+  const t = await requestT()
   const page = blogPageOf(raw)
   if (page === null) {
     notFound()
@@ -50,17 +53,20 @@ async function blogList(
 
 /** `/blog` (D10): the shop's posts, newest first, with its categories as a bar above them. */
 export async function BlogIndexScreen({ query }: { query: Query }) {
+  const t = await requestT()
   const [site, list, categories] = await Promise.all([
     siteSeo(),
-    blogList("/blog", query["sayfa"], (offset, limit) => blogPosts(offset, limit)),
+    blogList(routeTo("blog", localeOf(t)), query["sayfa"], (offset, limit) =>
+      blogPosts(offset, limit)
+    ),
     blogTerms("category"),
   ])
   return (
     <>
       <JsonLd
         blocks={breadcrumbJsonLd(site.canonical_host, [
-          { name: t("home.label"), path: "/" },
-          { name: t("blog.title"), path: "/blog" },
+          { name: t("home.label"), path: routeTo("home", localeOf(t)) },
+          { name: t("blog.title"), path: routeTo("blog", localeOf(t)) },
         ])}
       />
       <theme.BlogIndexPage
@@ -68,11 +74,11 @@ export async function BlogIndexScreen({ query }: { query: Query }) {
         view={{
           title: t("blog.title"),
           breadcrumbs: [
-            { label: t("home.label"), path: "/" },
+            { label: t("home.label"), path: routeTo("home", localeOf(t)) },
             { label: t("blog.title"), path: null },
           ],
           ...list,
-          terms: blogTermBar(categories, "/blog", t),
+          terms: blogTermBar(categories, routeTo("blog", localeOf(t)), t),
           activeTerm: null,
         }}
       />
@@ -92,6 +98,7 @@ const NONE: Posts = { entries: [], count: 0 }
  * has no live post) and JSON-LD are the backend's.
  */
 export async function BlogArchiveScreen({ page, url }: { page: Entity; url: URL }) {
+  const t = await requestT()
   const kind = page.entity_type === "post_tag" ? "tag" : "category"
   const asked = url.searchParams.getAll("sayfa")
   const raw = asked.length > 1 ? asked : asked[0]
@@ -116,7 +123,7 @@ export async function BlogArchiveScreen({ page, url }: { page: Entity; url: URL 
         t={t}
         view={{
           title: name,
-          breadcrumbs: breadcrumbsOf(page.seo, t("home.label"), name),
+          breadcrumbs: breadcrumbsOf(page.seo, t("home.label"), name, localeOf(t)),
           ...list,
           terms: blogTermBar(categories, url.pathname, t),
           // Its words at the foot now (adr/0075 Ek 2026-11-24), none under the title
@@ -142,6 +149,7 @@ export async function BlogArchiveScreen({ page, url }: { page: Entity; url: URL 
  * live post) and JSON-LD (`ProfilePage` + `Person`) are the backend's.
  */
 export async function BlogAuthorScreen({ page, url }: { page: Entity; url: URL }) {
+  const t = await requestT()
   const [author, categories] = await Promise.all([
     blogAuthor(page.entity_id),
     blogTerms("category"),
@@ -159,7 +167,7 @@ export async function BlogAuthorScreen({ page, url }: { page: Entity; url: URL }
         t={t}
         view={{
           title: author.name,
-          breadcrumbs: breadcrumbsOf(page.seo, t("home.label"), author.name),
+          breadcrumbs: breadcrumbsOf(page.seo, t("home.label"), author.name, localeOf(t)),
           ...list,
           terms: blogTermBar(categories, url.pathname, t),
           activeTerm: null,

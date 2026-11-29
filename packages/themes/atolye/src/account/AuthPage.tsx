@@ -13,6 +13,8 @@ import { Container } from "../parts/Container"
 import { placeholderWords } from "../parts/placeholders"
 import { AuthForm, type AuthFormWords } from "./AuthForm"
 import { LookupPage } from "./LookupPage"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 const ERRORS = [
   "account.login_failed",
@@ -122,7 +124,7 @@ function OtherWay({ view, t }: { view: AuthPageView; t: Translate }) {
           {t(login ? "account.register_link" : "account.login_link")}
         </a>
         {login && (
-          <a href="/siparis" className="gf-link self-start text-sm">
+          <a href={routeTo("orderLookup", localeOf(t))} className="gf-link self-start text-sm">
             {t("account.guest_order_link")}
           </a>
         )}

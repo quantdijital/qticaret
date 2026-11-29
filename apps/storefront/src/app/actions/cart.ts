@@ -20,6 +20,8 @@ import {
 } from "@/lib/cart/stock-refusal"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { WHOLESALE_NO_CODE } from "@/lib/views/cart-wholesale"
+import { routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 /** The backend's refusals of a code not for this buyer (K1/K2), passed on as their keys. */
 const RESTRICTED_CODE_REFUSALS: ReadonlySet<string> = new Set([
@@ -103,12 +105,13 @@ const ChangeLine = z.object({
  * cart with its message key in the address.
  */
 export async function changeCartLine(form: FormData): Promise<void> {
+  const locale = await requestLocale()
   const parsed = ChangeLine.safeParse({
     line_id: form.get("line_id"),
     quantity: form.get("remove") === "1" ? 0 : form.get("quantity"),
   })
   if (!parsed.success) {
-    redirect("/sepet?hata=cart.quantity_invalid")
+    redirect(`${routeTo("cart", locale)}?hata=cart.quantity_invalid`)
   }
   try {
     await changeLine(parsed.data.line_id, parsed.data.quantity)
@@ -116,7 +119,7 @@ export async function changeCartLine(form: FormData): Promise<void> {
     // More units than are for sale: back with the count the backend named, if any;
     // the line keeps the quantity it had
     if (isInsufficientStock(error)) {
-      redirect(insufficientStockPath(error))
+      redirect(insufficientStockPath(error, locale))
     }
     // An add-on line holds no more units than its picks allow (adr/0052); a
     // payment link's cart keeps its lines as they are (adr/0051)
@@ -128,7 +131,7 @@ export async function changeCartLine(form: FormData): Promise<void> {
           (messageFor(error) === "errors.too_many_requests"
             ? "errors.too_many_requests"
             : "cart.update_failed"))
-    redirect(`/sepet?hata=${shown}`)
+    redirect(`${routeTo("cart", locale)}?hata=${shown}`)
   }
   revalidatePath("/", "layout")
 }
@@ -178,7 +181,8 @@ export async function applyPromotion(_state: ActionResult, form: FormData): Prom
 }
 
 /** Takes a code off the cart; a refusal goes back to the page the form was on, with its key. */
-async function takePromotionOff(form: FormData, page: "/sepet" | "/odeme"): Promise<void> {
+async function takePromotionOff(form: FormData, page: "cart" | "checkout"): Promise<void> {
+  const locale = await requestLocale()
   const parsed = PromotionCode.safeParse(form.get("code"))
   if (parsed.success) {
     try {
@@ -187,7 +191,7 @@ async function takePromotionOff(form: FormData, page: "/sepet" | "/odeme"): Prom
       if (!isStoreApiError(error)) {
         throw error
       }
-      redirect(`${page}?hata=${linkCartRefusal(error) ?? "cart.update_failed"}`)
+      redirect(`${routeTo(page, locale)}?hata=${linkCartRefusal(error) ?? "cart.update_failed"}`)
     }
   }
   revalidatePath("/", "layout")
@@ -195,12 +199,12 @@ async function takePromotionOff(form: FormData, page: "/sepet" | "/odeme"): Prom
 
 /** Takes a code off the cart; a plain form. */
 export async function removeCartPromotion(form: FormData): Promise<void> {
-  await takePromotionOff(form, "/sepet")
+  await takePromotionOff(form, "cart")
 }
 
 /** The same from the checkout's order summary: a refusal comes back to `/odeme`. */
 export async function removeCheckoutPromotion(form: FormData): Promise<void> {
-  await takePromotionOff(form, "/odeme")
+  await takePromotionOff(form, "checkout")
 }
 
 // Our codes: a prefix and four groups of four (adr/0025); typed in any case, with or without dashes
@@ -235,6 +239,7 @@ export async function applyGiftCard(_state: ActionResult, form: FormData): Promi
 
 /** Takes a gift card off the cart; a plain form. */
 export async function removeCartGiftCard(form: FormData): Promise<void> {
+  const locale = await requestLocale()
   const parsed = GiftCardCode.safeParse(form.get("code"))
   if (parsed.success) {
     try {
@@ -243,7 +248,7 @@ export async function removeCartGiftCard(form: FormData): Promise<void> {
       if (!isStoreApiError(error)) {
         throw error
       }
-      redirect("/sepet?hata=cart.update_failed")
+      redirect(`${routeTo("cart", locale)}?hata=cart.update_failed`)
     }
   }
   revalidatePath("/", "layout")

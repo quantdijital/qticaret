@@ -19,6 +19,9 @@ import { isShipped } from "./product-shipping"
 import { productVideos } from "./product-videos"
 import { specGroupsOf, specsOf } from "./specs"
 import { paragraphsOf, pathOf } from "./text"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** A price in kuruş, for the add-ons' running total only (adr/0052); null without one. */
 const kurusOf = (amount: number | null | undefined): number | null =>
@@ -112,17 +115,18 @@ export function productCards(
 export function breadcrumbsOf(
   seo: SeoPayload | null | undefined,
   home: string,
-  current: string
+  current: string,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
 ): BreadcrumbView[] {
   const crumbs = seo?.breadcrumbs ?? []
   if (crumbs.length === 0) {
     return [
-      { label: home, path: "/" },
+      { label: home, path: routeTo("home", locale) },
       { label: current, path: null },
     ]
   }
   return [
-    { label: home, path: "/" },
+    { label: home, path: routeTo("home", locale) },
     ...crumbs.map((crumb, index) => ({
       label: crumb.name,
       path: index === crumbs.length - 1 ? null : pathOf(crumb.url),
@@ -223,7 +227,7 @@ export function productPage({
     // Left out without one: the theme shows the headline facts there instead
     ...(summaryHtml ? { summaryHtml } : {}),
     brand: product.brand && brandPath ? { label: product.brand.name, path: brandPath } : null,
-    breadcrumbs: breadcrumbsOf(seo, t("home.label"), product.title),
+    breadcrumbs: breadcrumbsOf(seo, t("home.label"), product.title, localeOf(t)),
     images: productImages(product),
     // Left out without one: a product without videos is drawn as before (adr/0069 §7)
     ...(videos.length > 0 ? { videos } : {}),

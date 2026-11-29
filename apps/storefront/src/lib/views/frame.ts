@@ -1,6 +1,8 @@
 import type { SocialNetwork } from "@qticaret/types"
 import type { FooterGroupView, NavCategoryView, SocialLinkView } from "@qticaret/ui"
 import type { Translate } from "@qticaret/ui"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 const TURKISH_MOBILE = /^\+90(\d{3})(\d{3})(\d{2})(\d{2})$/
 
@@ -76,6 +78,9 @@ export function footerGroups(
         .map(({ label, path }) => ({ label, path })),
     })
   }
-  groups.push({ title: t("footer.help"), links: [{ label: t("footer.cart"), path: "/sepet" }] })
+  groups.push({
+    title: t("footer.help"),
+    links: [{ label: t("footer.cart"), path: routeTo("cart", localeOf(t)) }],
+  })
   return groups
 }

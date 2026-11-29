@@ -29,6 +29,8 @@ export const CRAWL_VARIANTS: readonly CrawlVariant[] = [
   { name: "cookie-en", headers: { cookie: "NEXT_LOCALE=en; locale=en; lang=en; currency=usd" } },
   // The Medusa store's language header (docs/24 PR 0-2): ignored by the storefront
   { name: "medusa-en", headers: { "x-medusa-locale": "en" } },
+  // The storefront's internal language header (docs/24 B-2): the proxy's only, a visitor's dropped
+  { name: "qt-locale-en", headers: { "x-qt-locale": "en" } },
   // A proxy header a visitor can forge (docs/26 §6: next-intl wrote hreflang to it)
   {
     name: "fwd-host",

@@ -1,19 +1,17 @@
-import { LOCALE_ROOTS } from "../seo/paths"
+import { CATALOG_LOCALE, STOREFRONT_LOCALES } from "../seo/locales"
 
 /**
  * The languages a Medusa translation may be stored in (docs/24 §2.1, §3 C1).
  * The catalogue is written in the default language (Turkish), so a
- * translation is only ever into one of the storefront's other languages:
- * the language roots (`/en/...`), and nothing else. Medusa itself checks no
- * code (its `validateTranslationsStep` is in no workflow, 2.22.7), and its
- * Store API matches `?locale=` to `locale_code` exactly, with no fallback
- * from `en-US` to `en`; a row under any other code would never be served.
- *
- * TODO(#521): once `lib/seo/locales.ts` is on dev, read the list from its
- * `STOREFRONT_LOCALES` minus `CATALOG_LOCALE`; it is built on the same
- * `LOCALE_ROOTS`, so this list does not change.
+ * translation is only ever into one of the storefront's other languages
+ * (`/en/...`), and nothing else. Medusa itself checks no code (its
+ * `validateTranslationsStep` is in no workflow, 2.22.7), and its Store API
+ * matches `?locale=` to `locale_code` exactly, with no fallback from
+ * `en-US` to `en`; a row under any other code would never be served.
  */
-export const TRANSLATION_LOCALES: readonly string[] = LOCALE_ROOTS
+export const TRANSLATION_LOCALES: readonly string[] = STOREFRONT_LOCALES.filter(
+  (locale) => locale !== CATALOG_LOCALE
+)
 
 /** Whether `value` is a language a translation may be stored in, exactly (`en`, not `EN` or `en-US`). */
 export const isTranslationLocale = (value: unknown): value is string =>

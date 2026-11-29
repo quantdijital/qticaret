@@ -9,6 +9,8 @@ import { checkoutCart } from "@/lib/checkout/cart"
 import { checkoutError } from "@/lib/checkout/place-order"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { parseTravelers } from "@/lib/checkout/traveler-form"
+import { pathTo, routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 /**
  * The checkout's travelers step (adr/0076 Ek D6b): each traveler's name
@@ -21,9 +23,10 @@ export async function saveTravelers(
   _state: TravelersResult,
   form: FormData
 ): Promise<TravelersResult> {
+  const locale = await requestLocale()
   const cart = await checkoutCart()
   if (!cart) {
-    redirect("/sepet")
+    redirect(routeTo("cart", locale))
   }
   // Which fields each departure asks: a select left on its prompt sends nothing at all
   const asked = await cartTravelers(cart.id)
@@ -37,8 +40,8 @@ export async function saveTravelers(
   } catch (error) {
     return { ok: false, error: travelersError(error), field: null }
   }
-  revalidatePath("/odeme")
-  redirect("/odeme")
+  revalidatePath(pathTo("checkout"))
+  redirect(routeTo("checkout", locale))
 }
 
 /** A refused write in words' key: a payment link's cart, too many asks, the backend's own refusal. */

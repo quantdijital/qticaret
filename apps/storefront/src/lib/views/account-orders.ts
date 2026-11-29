@@ -1,9 +1,11 @@
 import "server-only"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { AccountOrderView, ImageView, Translate } from "@qticaret/ui"
 import { storeGet } from "@/lib/store-api/server"
 import { DATE, said, thumbnailOf } from "./account-shared"
 import { orderProgress } from "./order-progress"
+import { routeTo } from "@qticaret/ui/routes"
+import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 interface StoreOrderRow {
   id: string
@@ -42,7 +44,7 @@ function rowProgress(order: StoreOrderRow, t: Translate): AccountOrderView["prog
     [],
     { cashOnDelivery: providers.includes("pp_cod_cod") },
     t,
-    (date) => DATE.format(date)
+    (date) => dateFormat(localeOf(t), DATE).format(date)
   )
 }
 /** The customer's orders, newest first, a page at a time. */
@@ -79,12 +81,12 @@ export async function customerOrders(
       const progress = rowProgress(order, t)
       return {
         displayId: String(order.display_id),
-        placedAt: DATE.format(new Date(order.created_at)),
+        placedAt: dateFormat(localeOf(t), DATE).format(new Date(order.created_at)),
         status: said(t, "order.status_", order.status),
         paymentStatus: said(t, "order.payment_", order.payment_status),
-        total: formatLira(order.total),
+        total: formatMoney(order.total, localeOf(t)),
         itemCount: (order.items ?? []).reduce((sum, item) => sum + item.quantity, 0),
-        path: `/siparis/${encodeURIComponent(order.id)}`,
+        path: routeTo("order", localeOf(t), { id: order.id }),
         images: orderImages(order),
         ...(progress === undefined ? {} : { progress }),
       }

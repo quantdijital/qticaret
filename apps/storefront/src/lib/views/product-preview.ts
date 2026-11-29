@@ -1,6 +1,8 @@
 import type { ProductPageView, Translate, TrustBadgeView } from "@qticaret/ui"
 import type { StoreProduct } from "@qticaret/types"
 import { productPage } from "./product"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** A draft product's signed preview link (F18): `/onizleme/prod_….<end>.<mac>`. */
 export const PRODUCT_PREVIEW_TOKEN = /^prod_[0-9A-Za-z]{1,40}\.[0-9a-z]{1,12}\.[\w-]{43}$/
@@ -55,7 +57,7 @@ export function productPreviewView({
     sections: [],
     whatsappHref: null,
     signedIn: false,
-    loginPath: "/hesap/giris",
+    loginPath: routeTo("accountLogin", localeOf(t)),
     shippingNote: null,
     notice: t("preview.product_notice"),
   }

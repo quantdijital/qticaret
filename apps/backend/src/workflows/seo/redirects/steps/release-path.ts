@@ -16,6 +16,7 @@ export const releasePathStep = createStep(
   async (input: { path: string }, { container }) => {
     const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     const path = normalizePath(input.path)
+    // A redirect rule has no language yet: it answers in the default one (resolve.ts)
     const [entry] = path
       ? await registry.listUrlEntries({ locale: CATALOG_LOCALE, path }, { take: 1 })
       : []

@@ -1,5 +1,11 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { LOCALE_HEADER, hasLocaleQuery, localeFromQueryOnly } from "../store-locale"
+import { isValidationError } from "../../../lib/errors"
+import {
+  LOCALE_HEADER,
+  hasLocaleQuery,
+  localeFromQueryOnly,
+  storefrontLocale,
+} from "../store-locale"
 import type { QueryParser } from "../store-locale"
 
 // Like Express's default parser (qs): at most 1000 parameters, the first value of a repeated one
@@ -86,5 +92,32 @@ describe("localeFromQueryOnly", () => {
     const req = requestOf("/store/products?limit=2", undefined)
     run(req)
     expect(req.locale).toBeUndefined()
+  })
+})
+
+describe("storefrontLocale (docs/24 §3 B-4)", () => {
+  it("is Turkish when the call names no language", () => {
+    expect(storefrontLocale(requestOf("/store/seo/resolve?path=/x", undefined))).toBe("tr")
+  })
+
+  it("is the storefront language the query named", () => {
+    expect(storefrontLocale(requestOf("/store/seo/resolve?path=/x&locale=en", "en"))).toBe("en")
+  })
+
+  it.each(["de", "en-US", "xx", "../x"])("refuses %s with a validation error (400)", (locale) => {
+    let thrown: unknown
+    try {
+      storefrontLocale(requestOf(`/store/seo/resolve?path=/x&locale=${locale}`, locale))
+    } catch (error) {
+      thrown = error
+    }
+    expect(isValidationError(thrown)).toBe(true)
+    expect(thrown).toMatchObject({ safeMessage: "seo.locale_invalid", field: "locale" })
+  })
+
+  it("ignores a header's language: the middleware has taken it back by then", () => {
+    const req = requestOf("/store/seo/resolve?path=/x", "en", "en")
+    run(req)
+    expect(storefrontLocale(req)).toBe("tr")
   })
 })

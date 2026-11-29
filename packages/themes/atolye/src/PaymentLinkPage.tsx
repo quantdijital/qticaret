@@ -2,6 +2,8 @@ import { ArrowRight, CircleAlert, Clock, Lock } from "lucide-react"
 import type { PaymentLinkPageView, Translate } from "@qticaret/ui"
 import { Container } from "./parts/Container"
 import { LinkLines, LinkTotals } from "./payment-link/LinkLines"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** A link that opens nothing: one wording whatever the reason (the backend's one 404). */
 function Unavailable({ t }: { t: Translate }) {
@@ -13,7 +15,7 @@ function Unavailable({ t }: { t: Translate }) {
         </span>
         <h1>{t("payment_link.unavailable_title")}</h1>
         <p className="max-w-[52ch] text-lg text-text-2">{t("payment_link.unavailable_text")}</p>
-        <a href="/" className="gf-btn">
+        <a href={routeTo("home", localeOf(t))} className="gf-btn">
           {t("not_found.home")}
           <ArrowRight className="size-5" aria-hidden="true" strokeWidth={1.75} />
         </a>

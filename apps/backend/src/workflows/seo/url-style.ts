@@ -155,7 +155,8 @@ const recordOf = ({ entity_type, entity_id, name }: StyleRecord): StyleRecord =>
 /** What moving to `styles` would do: the paths that change and what stands in the way. */
 export async function planUrlStyle(
   container: MedusaContainer,
-  styles: UrlStyles
+  styles: UrlStyles,
+  locale: string = CATALOG_LOCALE
 ): Promise<UrlStylePlan> {
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   const wanted = await wantedPaths(container, styles)
@@ -173,7 +174,7 @@ export async function planUrlStyle(
   const paths = [...byPath.keys()]
   for (let start = 0; start < paths.length; start += PAGE) {
     const entries = await registry.listUrlEntries(
-      { locale: CATALOG_LOCALE, path: paths.slice(start, start + PAGE) },
+      { locale, path: paths.slice(start, start + PAGE) },
       { select: ["path", "entity_type", "entity_id", "status"] }
     )
     for (const entry of entries) {
@@ -213,13 +214,14 @@ const BATCH = 100
 export async function movePaths(
   container: MedusaContainer,
   moves: readonly StyleMove[],
-  progress: (done: number) => Promise<void>
+  progress: (done: number) => Promise<void>,
+  locale: string = CATALOG_LOCALE
 ): Promise<void> {
   const registry = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
   for (let start = 0; start < moves.length; start += BATCH) {
     await registry.claimPaths(
       moves.slice(start, start + BATCH).map(({ entity_type, entity_id, path, replaced }) => ({
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type,
         entity_id,
         path,

@@ -38,6 +38,30 @@ const SECURITY_HEADERS = [
   },
 ]
 
+/**
+ * The system pages these rules name, in every language of the route map
+ * (`@qticaret/ui/routes`; a prefixed one's are what the proxy serves,
+ * docs/24 B-2). Written out: Next loads this file before the workspace's
+ * TypeScript is compiled. `next-config-headers.spec.ts` holds every row
+ * equal to the route map, so a language added there fails it until its
+ * row is here.
+ */
+const SYSTEM_PATHS = [
+  {
+    preview: "/onizleme",
+    tokenLinks: ["/abonelik", "/stok-bildirimi", "/bakim", "/ode"],
+    paymentReturn: "/odeme/sonuc",
+  },
+  {
+    preview: "/en/preview",
+    tokenLinks: ["/en/subscription", "/en/stock-alert", "/en/maintenance", "/en/pay"],
+    paymentReturn: "/en/checkout/return",
+  },
+] as const
+
+// Every page but a preview's: `onizleme/`, `en/preview/`
+const NOT_PREVIEW = SYSTEM_PATHS.map(({ preview }) => `${preview.slice(1)}/`).join("|")
+
 /** A served image file's own CSP (an SVG opened as a document): nothing but its inline styles. */
 const IMAGE_FILE_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 
@@ -72,11 +96,11 @@ const config: NextConfig = {
   skipTrailingSlashRedirect: true,
   headers: () =>
     Promise.resolve([
-      { source: "/:path((?!onizleme/).*)", headers: SECURITY_HEADERS },
+      { source: `/:path((?!${NOT_PREVIEW}).*)`, headers: SECURITY_HEADERS },
       // The theme editor frames a preview page (adr/0049): its CSP's
       // frame-ancestors names the panel, which X-Frame-Options cannot
-      {
-        source: "/onizleme/:path*",
+      ...SYSTEM_PATHS.map(({ preview }) => ({
+        source: `${preview}/:path*`,
         // The link is a key: no page it loads learns it from the Referer
         headers: [
           ...SECURITY_HEADERS.filter(
@@ -84,22 +108,20 @@ const config: NextConfig = {
           ),
           { key: "Referrer-Policy", value: "no-referrer" },
         ],
-      },
+      })),
       // A message's token link (adr/0038 Ek 2026-11-02), the maintenance
       // bypass link (adr/0053) and a payment link (adr/0051): no page it
       // loads learns the token from the Referer (this rule comes after the first)
-      ...["/abonelik/:path*", "/stok-bildirimi/:path*", "/bakim/:path*", "/ode/:path*"].map(
-        (source) => ({
-          source,
-          headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
-        })
-      ),
+      ...SYSTEM_PATHS.flatMap(({ tokenLinks }) => tokenLinks).map((path) => ({
+        source: `${path}/:path*`,
+        headers: [{ key: "Referrer-Policy", value: "no-referrer" }],
+      })),
       // A card provider may load its return address inside its form, framed
       // on our checkout (D7): those pages may be framed by our own pages
-      {
-        source: "/odeme/sonuc/:path*",
+      ...SYSTEM_PATHS.map(({ paymentReturn }) => ({
+        source: `${paymentReturn}/:path*`,
         headers: [{ key: "X-Frame-Options", value: "SAMEORIGIN" }],
-      },
+      })),
       // The self-hosted faces (`app/fonts.css`): a content hash in each name,
       // so a file never changes under its address and is kept a year
       // (`public/` files are otherwise served with `max-age=0`)

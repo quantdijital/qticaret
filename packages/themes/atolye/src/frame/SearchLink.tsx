@@ -2,6 +2,8 @@
 
 import type { MouseEvent, ReactNode } from "react"
 import { OPEN_SEARCH_EVENT, askFrame, isOwnClick } from "./events"
+import { routeTo } from "@qticaret/ui/routes"
+import { useRouteLocale } from "@qticaret/ui/hooks/use-route-locale"
 
 /** A phone's search field, in the dropping search (`SearchDrop`). */
 export const PHONE_SEARCH = "arama-dar"
@@ -22,6 +24,7 @@ export function SearchLink({
   current: boolean
   children: ReactNode
 }) {
+  const locale = useRouteLocale()
   const focus = (event: MouseEvent<HTMLAnchorElement>) => {
     if (isOwnClick(event)) {
       return
@@ -34,7 +37,7 @@ export function SearchLink({
   }
   return (
     <a
-      href="/arama"
+      href={routeTo("search", locale)}
       onClick={focus}
       aria-current={current ? "page" : undefined}
       className={className}

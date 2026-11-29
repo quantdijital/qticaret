@@ -6,7 +6,7 @@ import type {
   StoreLayoutLink,
   StorePriceBandsSection,
 } from "@qticaret/types"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type {
   CategoryCardView,
   HeroCatalogView,
@@ -26,6 +26,8 @@ import { hrefOf } from "./listing"
 import { isVatExclusive, shownAmount } from "./price"
 import { variantIdsOf } from "./product"
 import { namedCategories, productsInOrder } from "./section-data"
+import { pathTo, routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The catalogue home page's sections as the theme draws them (adr/0049
@@ -145,7 +147,7 @@ export async function heroCatalogView(
   const ownImages = new Map(section.tiles.map((tile) => [tile.category_id, tile.image]))
   return {
     list: listed.map(({ id, card }) => counted(card, id, counts, section.show_count)),
-    all: { label: t("home.all_categories"), path: "/kategoriler" },
+    all: { label: t("home.all_categories"), path: routeTo("categories", localeOf(t)) },
     tiles: tiles.map(({ id, card }) => {
       const own = ownImages.get(id)
       const shown = own ? { ...card, image: layoutImage(own, card.label) } : card
@@ -153,7 +155,8 @@ export async function heroCatalogView(
     }),
     chips: section.chips.flatMap(chipView),
     picks: section.picks.flatMap((pick) => picks.views.get(pick.product_id) ?? []),
-    from: section.show_price && picks.lowest !== null ? formatLira(picks.lowest) : null,
+    from:
+      section.show_price && picks.lowest !== null ? formatMoney(picks.lowest, localeOf(t)) : null,
     ...heroCatalogSlides(section, t),
   }
 }
@@ -188,7 +191,11 @@ export async function heroView(section: StoreHeroSection, t: Translate): Promise
  * (`/magaza?fiyat=min-max`), or its category's page (`/kategori/…`, the
  * same `fiyat=` filter); without a range, the listing unfiltered.
  */
-export const bandPath = (min: number | null, max: number | null, listing = "/magaza"): string =>
+export const bandPath = (
+  min: number | null,
+  max: number | null,
+  listing = pathTo("shop")
+): string =>
   hrefOf(listing, {
     filters: [],
     price: min === null && max === null ? null : { min, max },

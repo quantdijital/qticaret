@@ -1,4 +1,5 @@
 import type { PopupPageKind, PopupTargetPage, PopupView } from "../popup-views"
+import { ROUTE_LOCALES, routeTo } from "../routes"
 
 /**
  * The storefront's choice of a pop-up (adr/0080 §3–§4), shared by every
@@ -23,15 +24,20 @@ export const POPUP_BLOCKED_PAGES: readonly PopupPageKind[] = Object.freeze([
  * address alone, so no page has to say it (and a page that forgot to
  * could never let one in). A prefix stands for itself and what is under it.
  */
-const BLOCKED_PATHS: readonly [string, PopupPageKind][] = [
-  ["/sepet", "cart"],
-  ["/odeme", "checkout"],
+const BLOCKED_ROUTES = [
+  ["cart", "cart"],
+  ["checkout", "checkout"],
   // A payment link (adr/0051)
-  ["/ode", "payment"],
-  ["/hesap", "account"],
+  ["pay", "payment"],
+  ["account", "account"],
   // An order's page and its documents
-  ["/siparis", "account"],
-]
+  ["orderLookup", "account"],
+] as const
+
+/** Every language's address of each (`/sepet`, `/en/cart`): the browser sees the prefixed one. */
+const BLOCKED_PATHS: readonly [string, PopupPageKind][] = ROUTE_LOCALES.flatMap((locale) =>
+  BLOCKED_ROUTES.map(([key, kind]): [string, PopupPageKind] => [routeTo(key, locale), kind])
+)
 
 /** The blocked page an address is, or null for any other. */
 export function blockedPageOf(pathname: string): PopupPageKind | null {

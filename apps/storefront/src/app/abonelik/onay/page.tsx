@@ -1,7 +1,7 @@
 import { confirmConsentByLink } from "@/app/actions/email-links"
 import { EmailLinkScreen, emailLinkMetadata } from "@/screens/email-link"
 
-export const metadata = emailLinkMetadata("consent")
+export const generateMetadata = emailLinkMetadata("consent")
 
 /** `/abonelik/onay?t=` (adr/0038 M17, Ek 2026-11-02): a consent request's confirmation (double opt-in). */
 export default function ConsentConfirmPage({

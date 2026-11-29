@@ -18,6 +18,8 @@ import { SearchToggle } from "./SearchToggle"
 import { Wordmark } from "./Wordmark"
 import { LABELLED, accountOf, allInOf, searchOf } from "./header-words"
 import { menuWords } from "./menu-words"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** An icon on the menu bar: its ground's colours (`header-catalog.css`), 44 px; hovered, the menus' look. */
 const ON_BAR = "gf-on-bar gf-icon-btn gf-tool text-text transition-colors duration-(--dur-micro)"
@@ -125,7 +127,7 @@ export function HeaderCatalog({
           contact={shop.contact}
           pictures={pictures}
           highlight={catalog.highlight}
-          account={{ label: account, path: "/hesap" }}
+          account={{ label: account, path: routeTo("account", localeOf(t)) }}
           words={{
             open: t("nav.open_menu"),
             title: t("nav.menu"),
@@ -134,7 +136,12 @@ export function HeaderCatalog({
             ...menu,
           }}
         />
-        <Wordmark name={shop.name} logo={shop.logo} className="mr-auto lg:mr-0" />
+        <Wordmark
+          locale={localeOf(t)}
+          name={shop.name}
+          logo={shop.logo}
+          className="mr-auto lg:mr-0"
+        />
         {icon ? (
           // The magnifier opens the box as wide as `searchWidth` draws it (adr/0049 Ek 2026-11-15)
           <SearchToggle
@@ -172,7 +179,11 @@ export function HeaderCatalog({
           />
         ) : (
           <nav aria-label={t("nav.account")} className="flex items-center lg:hidden">
-            <a href="/hesap/favoriler" aria-label={t("nav.favorites")} className={LABELLED}>
+            <a
+              href={routeTo("accountFavorites", localeOf(t))}
+              aria-label={t("nav.favorites")}
+              className={LABELLED}
+            >
               <Heart className="size-6" aria-hidden="true" strokeWidth={1.75} />
             </a>
             <CartSheet {...cart} buttonClass={LABELLED} />
@@ -221,10 +232,14 @@ export function HeaderCatalog({
                   shop.categories.length === 0 && barLinks.length > 0 && "ml-0"
                 )}
               >
-                <a href="/hesap" aria-label={account} className={ON_BAR}>
+                <a href={routeTo("account", localeOf(t))} aria-label={account} className={ON_BAR}>
                   <UserRound className="size-6" aria-hidden="true" strokeWidth={1.75} />
                 </a>
-                <a href="/hesap/favoriler" aria-label={t("nav.favorites")} className={ON_BAR}>
+                <a
+                  href={routeTo("accountFavorites", localeOf(t))}
+                  aria-label={t("nav.favorites")}
+                  className={ON_BAR}
+                >
                   <Heart className="size-6" aria-hidden="true" strokeWidth={1.75} />
                 </a>
                 <CartSheet

@@ -3,6 +3,7 @@ import {
   createPaymentCollectionForCartWorkflow,
   listShippingOptionsForCartWithPricingWorkflow,
 } from "@medusajs/medusa/core-flows"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { startFakeAras } from "@qticaret/testing"
 import type { FakeAras } from "@qticaret/testing"
@@ -183,15 +184,27 @@ medusaIntegrationTestRunner({
           option_id: tableOptionId,
         })
       expect((await choose()).data.cart.shipping_total).toBe(0)
-      // 240 less 20% is 192: under the threshold, but the method chosen at 240 stays 0 TL
-      await store(`/store/carts/${cartId}/promotions`, { promo_codes: ["YIRMI"] })
+      // 240 less 20% is 192: under the threshold. Since 2.22.7 Medusa prices the
+      // chosen method again when the code is applied (#17070): it costs what the
+      // basket now pays at once, and the checkout guard has nothing to stop
+      const coded = await store<{ cart: { shipping_total: number } }>(
+        `/store/carts/${cartId}/promotions`,
+        { promo_codes: ["YIRMI"] }
+      )
+      expect(coded.data.cart.shipping_total).toBe(49.9)
       const { result: collection } = await createPaymentCollectionForCartWorkflow(
         getContainer()
       ).run({ input: { cart_id: cartId } })
-      const refused = await completeWithSystemPayment(getContainer(), cartId, collection.id)
-      expect(refused).toEqual({ order_id: null, message: "cart.shipping_changed" })
-      // Chosen again, it costs what the basket now pays
-      expect((await choose()).data.cart.shipping_total).toBe(49.9)
+      const completed = await completeWithSystemPayment(getContainer(), cartId, collection.id)
+      expect(completed.message).toBeNull()
+      const { data: orders } = await getContainer()
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({
+          entity: "order",
+          fields: ["shipping_total"],
+          filters: { id: completed.order_id ?? "" },
+        })
+      expect(Number(orders[0]?.shipping_total)).toBe(49.9)
     })
   },
 })

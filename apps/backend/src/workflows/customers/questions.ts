@@ -153,7 +153,11 @@ export async function productQuestions(
  * its path under the product's, and the QAPage block when it has an
  * answer and the shop a domain. A product page never carries QAPage.
  */
-export async function questionPage(container: Container, questionId: string) {
+export async function questionPage(
+  container: Container,
+  questionId: string,
+  locale: string = CATALOG_LOCALE
+) {
   const [question] = await qaOf(container).listProductQuestions(
     { id: questionId, status: "approved" },
     { take: 1 }
@@ -165,7 +169,7 @@ export async function questionPage(container: Container, questionId: string) {
     approvedAnswers(container, [question.id]),
     container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE).listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES.product,
         entity_id: question.product_id,
         status: "active",

@@ -1,12 +1,17 @@
 import type { Metadata } from "next"
 import { requireCustomer } from "@/lib/account/guard"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
 import { accountView, billingOf, marketingOf, privacyRequestsOf } from "@/lib/views/account"
 import { theme } from "@/theme"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.details"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.details"))
+}
 
 /** `/hesap/bilgiler` (D8): the customer's name, phone and marketing consents. */
 const NOTES: Record<string, string> = {
@@ -19,7 +24,11 @@ export default async function ProfilePage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
-  const [customer, query] = await Promise.all([requireCustomer("/hesap/bilgiler"), searchParams])
+  const t = await requestT()
+  const [customer, query] = await Promise.all([
+    requireCustomer(routeTo("accountProfile", localeOf(t))),
+    searchParams,
+  ])
   const [marketing, billing, privacyRequests] = await Promise.all([
     marketingOf(),
     billingOf(),

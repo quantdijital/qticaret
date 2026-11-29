@@ -36,12 +36,15 @@ import { gateAsk, gateHeaders } from "@/lib/store-api/gate"
 import { storePost } from "@/lib/store-api/server"
 import { cardProviderOf } from "@/lib/views/checkout"
 import { afterAddressPath } from "@/lib/views/checkout-steps"
+import { pathTo, routeTo } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 /** The address step (D7): the shopper's contact and delivery address on the cart. */
 export async function saveAddress(_state: ActionResult, form: FormData): Promise<ActionResult> {
+  const locale = await requestLocale()
   const cart = await checkoutCart()
   if (!cart) {
-    redirect("/sepet")
+    redirect(routeTo("cart", locale))
   }
   const parsed = await addressFromForm(form)
   if (!parsed.ok) {
@@ -68,18 +71,19 @@ export async function saveAddress(_state: ActionResult, form: FormData): Promise
       country_code: "tr",
     }).catch(() => undefined)
   }
-  revalidatePath("/odeme")
+  revalidatePath(pathTo("checkout"))
   // A cart with nothing to ship goes on to the payment (adr/0076 §6)
-  redirect(afterAddressPath(cart))
+  redirect(afterAddressPath(cart, await requestLocale()))
 }
 
 const OPTION_ID = z.string().regex(/^so_[0-9A-Za-z]{10,64}$/)
 
 /** The shipping step: one of the options the backend offered this cart. */
 export async function chooseShipping(_state: ActionResult, form: FormData): Promise<ActionResult> {
+  const locale = await requestLocale()
   const cart = await checkoutCart()
   if (!cart) {
-    redirect("/sepet")
+    redirect(routeTo("cart", locale))
   }
   const parsed = OPTION_ID.safeParse(form.get("option_id"))
   if (!parsed.success) {
@@ -92,8 +96,8 @@ export async function chooseShipping(_state: ActionResult, form: FormData): Prom
   } catch (error) {
     return { ok: false, error: checkoutError(error, "checkout.shipping_failed") }
   }
-  revalidatePath("/odeme")
-  redirect("/odeme")
+  revalidatePath(pathTo("checkout"))
+  redirect(routeTo("checkout", locale))
 }
 
 const NO_CHALLENGE = null
@@ -109,9 +113,10 @@ export async function placeOrder(
   _state: PlaceOrderResult,
   form: FormData
 ): Promise<PlaceOrderResult> {
+  const locale = await requestLocale()
   const cart = await checkoutCart()
   if (!cart) {
-    redirect("/sepet")
+    redirect(routeTo("cart", locale))
   }
   const parsed = PlaceOrder.safeParse(Object.fromEntries(form))
   if (!parsed.success) {
@@ -151,11 +156,11 @@ export async function placeOrder(
     }
     if (isStoreApiError(error) && error.messageKey === OUT_OF_STOCK) {
       // A unit another order took since it was put in the cart (adr/0026 Ek 2026-11-06): the cart names it
-      redirect(`/sepet?hata=${OUT_OF_STOCK}`)
+      redirect(`${routeTo("cart", locale)}?hata=${OUT_OF_STOCK}`)
     }
     if (shortOfMinimum(error)) {
       // A wholesaler's order under its minimum units (ADR-0068 §8): the cart says both numbers
-      redirect("/sepet")
+      redirect(routeTo("cart", locale))
     }
     if (pricesChanged(error)) {
       // The page comes back in this answer with the new totals; the shopper pays again, never this action
@@ -169,6 +174,7 @@ export async function placeOrder(
 
 /** Where the shopper goes once the payment started: the order, the card form, or the provider's page. */
 async function nextStep(cartId: string, session: PaymentSession): Promise<string> {
+  const locale = await requestLocale()
   const { provider_id: providerId, data } = session
   if (
     data["method"] === "bank_transfer" ||
@@ -181,7 +187,7 @@ async function nextStep(cartId: string, session: PaymentSession): Promise<string
       throw new Error("checkout: the order was not opened")
     }
     await forgetCart()
-    return orderPath(access.id, access.token, true)
+    return orderPath(access.id, access.token, true, locale)
   }
   const formUrl = typeof data["form_url"] === "string" ? data["form_url"] : null
   if (!formUrl) {
@@ -192,7 +198,7 @@ async function nextStep(cartId: string, session: PaymentSession): Promise<string
     if (!(await rememberPaymentFrame(cartId, session.id, formUrl))) {
       throw new Error("checkout: the card form's origin is not allowed")
     }
-    return "/odeme/kart"
+    return routeTo("checkoutCard", locale)
   }
   // Only a provider's own page (iyzico's): the allow-list, never any https address
   const url = URL.parse(formUrl)

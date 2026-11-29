@@ -2,13 +2,23 @@ import type { CheckoutStep } from "@qticaret/ui"
 import { cartShips } from "@/lib/cart/ships"
 import { addressComplete } from "@/lib/checkout/cart"
 import type { CheckoutCart } from "@/lib/checkout/cart"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
 
-export const STEP_PATHS: Record<CheckoutStep, string> = {
-  address: "/odeme?adim=adres",
-  shipping: "/odeme?adim=kargo",
-  travelers: "/odeme?adim=katilimcilar",
-  payment: "/odeme",
+/** Each step's address in a language. */
+export function stepPaths(
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): Record<CheckoutStep, string> {
+  const checkout = routeTo("checkout", locale)
+  return {
+    address: `${checkout}?adim=adres`,
+    shipping: `${checkout}?adim=kargo`,
+    travelers: `${checkout}?adim=katilimcilar`,
+    payment: checkout,
+  }
 }
+
+export const STEP_PATHS: Record<CheckoutStep, string> = stepPaths()
 
 const STEP_OF: Record<string, CheckoutStep> = {
   adres: "address",
@@ -77,5 +87,7 @@ export function stepOf(
  * Where the address step goes on once saved: the shipping step, or the
  * payment with none (which opens the travelers step while they are missing).
  */
-export const afterAddressPath = (cart: Pick<CheckoutCart, "items">): string =>
-  stepsOf(cart).includes("shipping") ? STEP_PATHS.shipping : STEP_PATHS.payment
+export const afterAddressPath = (
+  cart: Pick<CheckoutCart, "items">,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string => stepPaths(locale)[stepsOf(cart).includes("shipping") ? "shipping" : "payment"]

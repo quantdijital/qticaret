@@ -1,6 +1,6 @@
 import { notFound, permanentRedirect, redirect } from "next/navigation"
-import type { BreadcrumbView, SearchFormView } from "@qticaret/ui"
-import { t } from "@/lib/i18n"
+import type { BreadcrumbView, SearchFormView, Translate } from "@qticaret/ui"
+import { requestT } from "@/lib/i18n/request"
 import { isNotFound, isStoreApiError } from "@/lib/store-api/errors"
 import { searchPage } from "@/lib/store-api/listings"
 import { interpretSentence } from "@/lib/store-api/search-interpret"
@@ -26,7 +26,7 @@ import { naturalHintOf, naturalSearchOn } from "@/lib/views/natural-search-on"
 import { EMPTY_VALUES } from "@/lib/views/search-form"
 import { currentSearchForm } from "@/lib/views/search-form-data"
 import {
-  SEARCH_PATH,
+  searchRoot,
   canonicalSearchPath,
   searchHelp,
   searchStateOf,
@@ -36,9 +36,11 @@ import {
 import { theme } from "@/theme"
 import { ListingContent } from "./listing"
 import { type Query, toSearch } from "./shop"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-const breadcrumbs = (): BreadcrumbView[] => [
-  { label: t("home.label"), path: "/" },
+const breadcrumbs = (t: Translate): BreadcrumbView[] => [
+  { label: t("home.label"), path: routeTo("home", localeOf(t)) },
   { label: t("search.title"), path: null },
 ]
 
@@ -54,6 +56,7 @@ async function SearchMessage({
   form: SearchFormView
   hint: string | null
 }) {
+  const t = await requestT()
   // The shop's categories to start from instead (adr/0046 Ek 2026-11-05)
   const popular = await categoryTiles([])
   return (
@@ -65,7 +68,7 @@ async function SearchMessage({
         searchHint: hint,
         title,
         description: [words],
-        breadcrumbs: breadcrumbs(),
+        breadcrumbs: breadcrumbs(t),
         subcategories: [],
         products: [],
         total: 0,
@@ -74,7 +77,13 @@ async function SearchMessage({
         price: null,
         active: [],
         clearPath: null,
-        pagination: { page: 1, pages: 1, previous: null, next: null, pagePath: { 1: SEARCH_PATH } },
+        pagination: {
+          page: 1,
+          pages: 1,
+          previous: null,
+          next: null,
+          pagePath: { 1: searchRoot(localeOf(t)) },
+        },
       }}
     />
   )
@@ -121,6 +130,7 @@ function queryOf(search: URLSearchParams): string {
  * as they are.
  */
 export async function SearchScreen({ query }: { query: Query }) {
+  const t = await requestT()
   const given = toSearch(query)
   const understood = isUnderstood(given)
   // The mark is the page's own: never a filter, never sent to the backend
@@ -129,12 +139,12 @@ export async function SearchScreen({ query }: { query: Query }) {
   const asked = priceAsked(search)
   if (asked !== undefined || isFormAddress(search)) {
     const read = { ...searchStateOf(search), dated: datedFromForm(search) }
-    redirect(hrefOf(SEARCH_PATH, asked === undefined ? read : withPrice(read, asked)))
+    redirect(hrefOf(searchRoot(localeOf(t)), asked === undefined ? read : withPrice(read, asked)))
   }
   const natural = await naturalSearchOn()
   if (asksReading(search, natural)) {
     const reading = await interpretSentence(search.get("q") ?? "")
-    const path = reading ? understoodPath(reading) : null
+    const path = reading ? understoodPath(reading, localeOf(t)) : null
     if (path) {
       redirect(path)
     }
@@ -156,7 +166,7 @@ export async function SearchScreen({ query }: { query: Query }) {
   }
   const answer = await answerOf(q || null, queryOf(search))
   if (answer?.canonical_query !== undefined) {
-    permanentRedirect(canonicalSearchPath(q, answer.canonical_query))
+    permanentRedirect(canonicalSearchPath(q, answer.canonical_query, localeOf(t)))
   }
   const [form, categories] = await Promise.all([
     currentSearchForm(values, t),
@@ -177,15 +187,15 @@ export async function SearchScreen({ query }: { query: Query }) {
     categoryTiles(related.map((category) => category.id)),
     answer.count === 0 ? categoryTiles([]) : Promise.resolve(undefined),
   ])
-  const help = searchHelp(state, answer.search, categoryPaths)
+  const help = searchHelp(state, answer.search, categoryPaths, localeOf(t))
   return (
     <ListingContent
       type="search"
       load={() => Promise.resolve(answer)}
       state={state}
-      url={new URL(SEARCH_PATH, "http://storefront.invalid")}
+      url={new URL(searchRoot(localeOf(t)), "http://storefront.invalid")}
       heading={() => Promise.resolve({ title, description: [], subcategories: [] })}
-      breadcrumbs={breadcrumbs}
+      breadcrumbs={() => breadcrumbs(t)}
       jsonLd={[]}
       cardDates={cardDatesOf(dated)}
       // A sentence may hold personal details: its words are not told to analytics (KVKK)

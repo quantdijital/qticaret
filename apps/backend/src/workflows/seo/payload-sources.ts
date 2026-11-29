@@ -4,6 +4,7 @@ import { landingProducts } from "../content/landing-facet"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { isSearchIndexingOn, parseEnv } from "../../lib/env"
+import { hreflangLocales } from "../../lib/seo/hreflang"
 import type { SeoOverrides, SeoShop, SeoSubject } from "../../lib/seo/resolve"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { SeoSettings } from "../../modules/platform-settings/sections"
@@ -63,11 +64,45 @@ export async function shopOf(container: MedusaContainer): Promise<SeoShop> {
     indexing: (indexing ??= isSearchIndexingOn(parseEnv())),
     titleTemplates: seo.title_templates,
     descriptionTemplates: seo.description_templates,
+    // docs/24 B-5: the turned-on languages hreflang may name (none in phase B) and x-default
+    locales: hreflangLocales(seo.storefront_locales),
+    xDefault: seo.hreflang_x_default ?? null,
   }
 }
 
+/**
+ * A record's active path in each language hreflang may name (docs/24 B-5):
+ * empty, and no query, while the shop names none besides Turkish.
+ */
+export async function alternatesOf(
+  container: MedusaContainer,
+  owner: { entity_type: string; entity_id: string },
+  locales: readonly string[]
+): Promise<Record<string, string>> {
+  if (locales.length === 0) {
+    return {}
+  }
+  const entries = await container
+    .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
+    .listUrlEntries(
+      {
+        locale: [CATALOG_LOCALE, ...locales],
+        entity_type: owner.entity_type,
+        entity_id: owner.entity_id,
+        status: "active",
+      },
+      { select: ["locale", "path"] }
+    )
+  return Object.fromEntries(entries.map((entry) => [entry.locale, entry.path]))
+}
+
 /** Categories root first down to `last`, by `mpath`, with their active paths. */
-export async function trailOf(container: MedusaContainer, last: CategoryRow, withLast: boolean) {
+export async function trailOf(
+  container: MedusaContainer,
+  last: CategoryRow,
+  withLast: boolean,
+  locale: string = CATALOG_LOCALE
+) {
   const chain = (last.mpath ?? last.id).split(".")
   const ids = withLast ? chain : chain.slice(0, -1)
   if (ids.length === 0) {
@@ -79,7 +114,7 @@ export async function trailOf(container: MedusaContainer, last: CategoryRow, wit
     query.graph({ entity: "product_category", fields: ["id", "name"], filters: { id: ids } }),
     registry.listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES.category,
         entity_id: ids,
         status: "active",
@@ -205,7 +240,8 @@ async function listingFilters(
  */
 export async function listingItems(
   container: MedusaContainer,
-  owner: { entity_type: string; entity_id: string }
+  owner: { entity_type: string; entity_id: string },
+  locale: string = CATALOG_LOCALE
 ): Promise<{ name: string; path: string }[]> {
   const products = container.resolve(Modules.PRODUCT)
   const filters = await listingFilters(container, owner)
@@ -223,7 +259,7 @@ export async function listingItems(
     .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
     .listUrlEntries(
       {
-        locale: CATALOG_LOCALE,
+        locale,
         entity_type: CATALOG_ENTITY_TYPES.product,
         entity_id: rows.map((row) => row.id),
         status: "active",

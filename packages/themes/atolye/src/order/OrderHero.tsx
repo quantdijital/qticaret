@@ -1,6 +1,8 @@
 import { ArrowDown, CircleCheck } from "lucide-react"
 import { ResponsiveImage } from "@qticaret/ui"
 import type { OrderPageView, Translate } from "@qticaret/ui"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The order's opening, a graphite stage: fresh from checkout it thanks
@@ -50,12 +52,12 @@ export function OrderHero({ view, t }: { view: OrderPageView; t: Translate }) {
               <ArrowDown className="size-4.5" aria-hidden="true" strokeWidth={2} />
               {t("order.bank_jump")}
             </a>
-            <a href="/" className="gf-link">
+            <a href={routeTo("home", localeOf(t))} className="gf-link">
               {t("cart.continue")}
             </a>
           </div>
         ) : (
-          <a href="/" className="gf-btn self-start">
+          <a href={routeTo("home", localeOf(t))} className="gf-btn self-start">
             {t("cart.continue")}
           </a>
         )}

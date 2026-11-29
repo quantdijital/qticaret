@@ -7,6 +7,9 @@ import {
   profilePageJsonLd,
 } from "./jsonld"
 import type { ArticleFacts, JsonLd, PersonFacts, ProductFacts } from "./jsonld"
+import { pageHreflang } from "./hreflang"
+import type { HreflangLink } from "./hreflang"
+import { CATALOG_LOCALE } from "./locales"
 import { listingDescription } from "./listing-description"
 import { renderTemplate, withoutRepeatedParts } from "./template"
 import { DESCRIPTION_EXCERPT, excerpt } from "./text"
@@ -56,8 +59,8 @@ export interface SeoPayload {
   breadcrumbs: { name: string; url: string }[]
   /** Structured data blocks (F3.12); none until the canonical host is set (they need absolute URLs). */
   jsonLd: JsonLd[]
-  /** Other languages' URLs (F19). */
-  hreflang: { locale: string; url: string }[]
+  /** The page's language versions, itself and `x-default` included; none on a one-language shop (`hreflang.ts`). */
+  hreflang: HreflangLink[]
 }
 
 export interface SeoOverrides {
@@ -92,6 +95,9 @@ export interface SeoSubject {
   profile?: { person: PersonFacts; dateModified: string | null } | undefined
   /** A product's short description as plain text (adr/0055 Ek 2026-11-06): the meta's first fallback. */
   summary?: string | undefined
+  /** The page's language (Turkish when left out) and its active registry path in each language. */
+  locale?: string | undefined
+  alternates?: Readonly<Record<string, string>> | undefined
 }
 
 export interface SeoShop {
@@ -108,6 +114,9 @@ export interface SeoShop {
     landing: string
   }
   descriptionTemplates: { product: string }
+  /** The languages hreflang may name besides Turkish (`hreflangLocales`) and the x-default setting. */
+  locales?: readonly string[]
+  xDefault?: string | null
 }
 
 export {
@@ -212,6 +221,11 @@ export function resolveSeoPayload(subject: SeoSubject, shop: SeoShop): SeoPayloa
     subject.overrides?.canonical_override ?? subject.path
   )
   const robotsOverride = subject.overrides?.robots_override
+  const robots: RobotsValue = !shop.indexing
+    ? "noindex,nofollow"
+    : robotsOverride
+      ? ROBOTS[robotsOverride]
+      : "index,follow"
   const image = subject.image
   const url = (path: string) => absolute(shop.canonicalHost, path) ?? path
   const breadcrumbs = [...subject.trail, { name: subject.name, path: subject.path }].map(
@@ -221,11 +235,7 @@ export function resolveSeoPayload(subject: SeoSubject, shop: SeoShop): SeoPayloa
     title,
     description,
     canonical,
-    robots: !shop.indexing
-      ? "noindex,nofollow"
-      : robotsOverride
-        ? ROBOTS[robotsOverride]
-        : "index,follow",
+    robots,
     openGraph: {
       title,
       description,
@@ -246,7 +256,17 @@ export function resolveSeoPayload(subject: SeoSubject, shop: SeoShop): SeoPayloa
     jsonLd: canonical
       ? structuredData(subject, { description, canonical, breadcrumbs, url, shop: shop.name })
       : [],
-    hreflang: [],
+    hreflang: pageHreflang(
+      {
+        locale: subject.locale ?? CATALOG_LOCALE,
+        paths: subject.alternates ?? {},
+        locales: shop.locales ?? [],
+        xDefault: shop.xDefault ?? null,
+        host: shop.canonicalHost,
+      },
+      canonical,
+      robots
+    ),
   }
 }
 

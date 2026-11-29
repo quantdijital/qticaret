@@ -2,7 +2,7 @@
 
 import { CalendarClock, Check, CircleAlert } from "lucide-react"
 import { type ReactNode, useEffect, useRef, useState } from "react"
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { BookingCategoryView, BookingView, FormAction } from "@qticaret/ui"
 import { useKeptForm } from "@qticaret/ui/hooks/use-kept-form"
 import { announceCartAdded, submitterOf } from "../frame/events"
@@ -17,6 +17,8 @@ import {
 } from "./booking-picks"
 import type { BookingWords } from "./booking-words"
 import { Counts as CountFields, Departures } from "./BookingParts"
+import { routeTo } from "@qticaret/ui/routes"
+import { useRouteLocale } from "@qticaret/ui/hooks/use-route-locale"
 
 const FORM = "rezervasyon-formu"
 
@@ -51,6 +53,7 @@ export function Booking({
   /** The call-me form, in place of the cart (`request`) or under it (`both`). */
   request?: { mode: "request" | "both"; form: ReactNode } | null
 }) {
+  const locale = useRouteLocale()
   const { state, pending, form } = useKeptForm(action)
   const [chosen, setChosen] = useState<string | null>(() => firstBookable(view))
   const departure = view.departures.find((each) => each.id === chosen) ?? null
@@ -153,7 +156,7 @@ export function Booking({
               {people > 0 && ` (${words.totalPeople.replace("{count}", String(people))})`}
             </span>
             <span className="tabular text-lg font-extrabold">
-              {total === null ? "—" : formatLira(total / 100)}
+              {total === null ? "—" : formatMoney(total / 100, locale)}
             </span>
           </p>
           <p className="text-xs text-text-3">{words.totalNote}</p>
@@ -177,7 +180,7 @@ export function Booking({
             <span className="flex flex-wrap items-center gap-x-2 font-semibold text-ok">
               <Check className="size-4" aria-hidden="true" strokeWidth={2.5} />
               {words.added}
-              <a href="/sepet" className="gf-link min-h-0 text-text">
+              <a href={routeTo("cart", locale)} className="gf-link min-h-0 text-text">
                 {words.goToCart}
               </a>
             </span>

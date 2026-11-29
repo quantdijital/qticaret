@@ -9,6 +9,7 @@
     "./components/*": "./src/components/*.tsx",
     "./lib/*": "./src/lib/*.ts",
     "./hooks/*": "./src/hooks/*.ts",
+    "./routes": "./src/routes.ts",
     "./styles.css": "./src/styles.css"
   },
   "scripts": {

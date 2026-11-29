@@ -20,6 +20,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "path": {
           "name": "path",
           "type": "text",
@@ -162,13 +178,13 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_seo_not_found_deleted_at\" ON \"seo_not_found\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "IDX_seo_not_found_path_unique",
+          "keyName": "IDX_seo_not_found_locale_path_unique",
           "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_seo_not_found_path_unique\" ON \"seo_not_found\" (\"path\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_seo_not_found_locale_path_unique\" ON \"seo_not_found\" (\"locale\", \"path\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "IDX_seo_not_found_last_seen_at",
