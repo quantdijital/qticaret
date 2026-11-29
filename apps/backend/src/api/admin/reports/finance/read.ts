@@ -1,14 +1,14 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { PeriodWindow } from "../../../../lib/dashboard"
-import { kurus, toMedusaAmount } from "../../../../lib/money"
-import { REPORT_CURRENCY, byCurrency, splitByCurrency } from "../../../../lib/reports/currencies"
+import { REPORT_CURRENCY, splitByCurrency } from "../../../../lib/reports/currencies"
 import { collections, vatBreakdown } from "../../../../lib/reports/finance"
 import type { FinanceOrder } from "../../../../lib/reports/finance"
 import { CHARGEBACKS_MODULE } from "../../../../modules/chargebacks"
 import type ChargebacksModuleService from "../../../../modules/chargebacks/service"
 import { ordersBetween } from "../../dashboard/orders"
 import { MAX_REPORT_ORDERS, cached } from "../../dashboard/overview/read"
+import { chargebackRows, otherCurrencyParts } from "./chargebacks"
 
 // The root total makes the order module compute the lines' totals (Medusa 2.21.2)
 const FIELDS = [
@@ -53,15 +53,20 @@ export async function computeFinanceReport(scope: MedusaContainer, window: Perio
   const { data: orders } = disputes.length
     ? await scope.resolve(ContainerRegistrationKeys.QUERY).graph({
         entity: "order",
-        fields: ["id", "display_id"],
+        fields: ["id", "display_id", "currency_code"],
         filters: { id: [...new Set(disputes.map((dispute) => dispute.order_id))] },
       })
     : { data: [] }
-  const numbers = new Map(
-    (orders as unknown as { id: string; display_id: number | string }[]).map((order) => [
-      order.id,
-      Number(order.display_id),
-    ])
+  const disputeOrders = new Map(
+    (orders as unknown as { id: string; display_id: number | string; currency_code: string }[]).map(
+      (order) => [
+        order.id,
+        { display_id: Number(order.display_id), currency_code: order.currency_code },
+      ]
+    )
+  )
+  const { lira: chargebacks, other: otherChargebacks } = splitByCurrency(
+    chargebackRows(disputes, disputeOrders)
   )
   return {
     period: { key: window.key, from: window.from.toISOString(), to: window.to.toISOString() },
@@ -70,21 +75,9 @@ export async function computeFinanceReport(scope: MedusaContainer, window: Perio
     vat: vatBreakdown(sold),
     payments: collections(sold),
     // The `/en` market's orders per currency, in that currency, never added to the lira (docs/24 D1-3)
-    other_currencies: byCurrency(other).map(([currency_code, orders]) => ({
-      currency_code,
-      vat: vatBreakdown(orders),
-      payments: collections(orders),
-    })),
-    chargebacks: disputes.map((dispute) => ({
-      id: dispute.id,
-      order_display_id: numbers.get(dispute.order_id) ?? null,
-      provider: dispute.provider,
-      reason: dispute.reason,
-      status: dispute.status,
-      amount: toMedusaAmount(kurus(dispute.amount)),
-      opened_at: new Date(dispute.created_at).toISOString(),
-      due_at: dispute.due_at ? new Date(dispute.due_at).toISOString() : null,
-    })),
+    other_currencies: otherCurrencyParts(other, otherChargebacks),
+    // Disputes on lira orders; the rest are listed in their currency above
+    chargebacks,
   }
 }
 

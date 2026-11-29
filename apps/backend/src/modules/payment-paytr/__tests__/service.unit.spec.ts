@@ -188,6 +188,23 @@ describe("PayTR payment provider (adr/0026)", () => {
     })
   })
 
+  it("matches PayTR's currency whatever the case the session was started in", async () => {
+    const started = await provider.initiatePayment({
+      amount: 34.56,
+      currency_code: "TRY",
+      data: { session_id: "payses_01UPC", checkout },
+      context: { [HOSTED_CHECKOUT]: true },
+    })
+    const data = started.data ?? {}
+
+    expect(data).toMatchObject({ currency_code: "try" })
+    fake.pay("payses01UPC")
+    expect(await provider.authorizePayment({ data })).toMatchObject({ status: "captured" })
+    expect(
+      await provider.getPaymentStatus({ data: { ...data, currency_code: "TRY" } })
+    ).toMatchObject({ status: "captured" })
+  })
+
   it("never authorizes a payment recorded to be given back, or given back already", async () => {
     const data = (await start({ session_id: "payses_01REC", checkout })).data ?? {}
     fake.pay("payses01REC")
