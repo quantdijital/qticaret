@@ -189,11 +189,12 @@ describe("PayTR payment provider (adr/0026)", () => {
   })
 
   it("matches PayTR's currency whatever the case the session was started in", async () => {
+    const hosted: Record<string, unknown> = { [HOSTED_CHECKOUT]: true }
     const started = await provider.initiatePayment({
       amount: 34.56,
       currency_code: "TRY",
       data: { session_id: "payses_01UPC", checkout },
-      context: { [HOSTED_CHECKOUT]: true },
+      context: hosted,
     })
     const data = started.data ?? {}
 
