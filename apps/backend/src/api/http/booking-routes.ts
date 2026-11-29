@@ -12,6 +12,8 @@ import {
 } from "../admin/booking-travelers/validators"
 import { AdminPostRevealTaxId } from "../admin/customers/[id]/billing-profile/reveal/validators"
 import { Program } from "../../lib/booking/program"
+import { validateBodyByLocale } from "./translation-body"
+import { AdminTranslateProgram } from "./translation-validators-listing"
 import { requireReauth } from "./reauth"
 import { requireFeature } from "./require-feature"
 
@@ -44,7 +46,11 @@ export const BOOKING_ROUTES = [
     matcher: "/admin/products/:id/program",
     methods: ["POST" as const],
     bodyParser: { sizeLimit: "512kb" },
-    middlewares: [requireFeature(CATALOG_BOOKING), validateAndTransformBody(Program)],
+    // adr/0089: `?locale=en` writes the steps' texts in English
+    middlewares: [
+      requireFeature(CATALOG_BOOKING),
+      validateBodyByLocale("bookable", validateAndTransformBody(Program), AdminTranslateProgram),
+    ],
   },
   {
     matcher: "/admin/products/:id/booking-slots",

@@ -2,6 +2,8 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { authorPostCounts, authorsByIds } from "../../../../../workflows/content/author-reads"
 import { storeAuthorDetail } from "../../authors"
+import { authorsInLanguage } from "../../term-language"
+import { storefrontLocale } from "../../../../http/store-locale"
 import { varyOnPublishableKey } from "../../../../../lib/http/vary"
 
 /**
@@ -12,7 +14,10 @@ import { varyOnPublishableKey } from "../../../../../lib/http/vary"
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const id = req.params["id"] ?? ""
-  const row = (await authorsByIds(req.scope, [id])).get(id)
+  // adr/0089: `?locale=en` gives their title and bio in English, none where there is none
+  const row = (
+    await authorsInLanguage(req.scope, await authorsByIds(req.scope, [id]), storefrontLocale(req))
+  ).get(id)
   if (!row) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "content.author_unknown")
   }

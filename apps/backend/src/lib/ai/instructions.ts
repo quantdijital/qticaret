@@ -7,6 +7,7 @@ import { PRODUCT_FAQ_INSTRUCTIONS } from "./crafts/product-faq"
 import { PRODUCT_PAGE_INSTRUCTIONS } from "./crafts/product-page"
 import { REVIEW_INSTRUCTIONS } from "./crafts/reviews"
 import { SEO_INSTRUCTIONS } from "./crafts/seo"
+import { TRANSLATION_INSTRUCTIONS } from "./crafts/translation"
 import { indented } from "./crafts/types"
 import type { TaskInstruction } from "./crafts/types"
 import type { AiEntityType } from "./facts"
@@ -44,6 +45,7 @@ const INSTRUCTIONS: Readonly<Record<string, TaskInstruction>> = {
   ...POST_DRAFT_INSTRUCTIONS,
   ...REVIEW_INSTRUCTIONS,
   ...CAMPAIGN_INSTRUCTIONS,
+  ...TRANSLATION_INSTRUCTIONS,
 }
 
 // Which page the data block describes; told in the instruction, not in the data

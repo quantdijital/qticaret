@@ -4,6 +4,9 @@ import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { ProductBadgeSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { soldAtLeastIds } from "./best-sellers"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
+import { CATALOG_EXTENSION_MODULE } from "../../modules/catalog-extension"
+import type CatalogExtensionModuleService from "../../modules/catalog-extension/service"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -22,7 +25,7 @@ export type CardBadge = { kind: "manual"; text: string } | { kind: "best_seller"
 export interface BadgeProduct {
   id: string
   created_at?: string | Date | null
-  product_extension?: { badge?: string | null } | null
+  product_extension?: { id?: string; badge?: string | null } | null
 }
 
 /** Whether a product was made within the last `days` (a date it cannot read is not new). */
@@ -91,4 +94,41 @@ export async function cardBadges(
     }
   }
   return found
+}
+
+/**
+ * The products with their own badge line in `locale` (adr/0089 Ek C4
+ * part 2): the approved language row's, else none, so the card falls to
+ * "Çok satan" or "Yeni" (words the storefront says itself) rather than
+ * show the Turkish line. The default language's as they are.
+ */
+export async function badgesInLanguage<P extends BadgeProduct>(
+  container: Container,
+  products: readonly P[],
+  locale: string
+): Promise<P[]> {
+  if (locale === CATALOG_LOCALE) {
+    return [...products]
+  }
+  const sourceIds = products.flatMap((product) =>
+    product.product_extension?.id ? [product.product_extension.id] : []
+  )
+  const rows = sourceIds.length
+    ? await container
+        .resolve<CatalogExtensionModuleService>(CATALOG_EXTENSION_MODULE)
+        .listProductExtensions(
+          { source_id: sourceIds, locale, translation_status: "approved" },
+          { select: ["source_id", "badge"], take: null }
+        )
+    : []
+  const badgeOfSource = new Map(rows.map((row) => [row.source_id ?? "", row.badge]))
+  return products.map((product) => ({
+    ...product,
+    product_extension: product.product_extension
+      ? {
+          ...product.product_extension,
+          badge: badgeOfSource.get(product.product_extension.id ?? "") ?? null,
+        }
+      : null,
+  }))
 }

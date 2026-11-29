@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { languageColumns } from "../../../lib/translations/dml"
 import {
   POPUP_DESIGNS,
   POPUP_DEVICES,
@@ -20,6 +21,11 @@ import {
 export const Popup = model
   .define("popup", {
     id: model.id({ prefix: "popup" }).primaryKey(),
+    // Languages (adr/0089 Ek C4 part 2): the source row is the default language's; a
+    // language row holds the texts and button only, its counters stay the source's
+    ...languageColumns(),
+    source: model.belongsTo(() => Popup, { mappedBy: "translations" }).nullable(),
+    translations: model.hasMany(() => Popup, { mappedBy: "source" }),
     /** The panel's name for it; never on the storefront. */
     name: model.text(),
     type: model.enum([...POPUP_TYPES]),
@@ -52,4 +58,8 @@ export const Popup = model
     /** How it looks inside (adr/0080 §6a); `classic` for every pop-up made before. */
     design: model.enum([...POPUP_DESIGNS]).default("classic"),
   })
-  .indexes([{ on: ["is_active"], where: "deleted_at IS NULL" }])
+  .cascades({ delete: ["translations"] })
+  .indexes([
+    { on: ["is_active"], where: "deleted_at IS NULL" },
+    { on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" },
+  ])

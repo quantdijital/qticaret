@@ -2,6 +2,7 @@ import { accountingPackage } from "./accounting-package"
 import { aiAltText } from "./ai-alt-text"
 import { aiImageEdit } from "./ai-image-edit"
 import { aiSeoFill } from "./ai-seo-fill"
+import { aiTranslation } from "./ai-translation"
 import { auditLogExport } from "./audit-log-export"
 import { catalogBulkEdit } from "./catalog-bulk-edit"
 import { catalogDescriptionFacts } from "./catalog-description-facts"
@@ -39,6 +40,7 @@ const JOB_TYPES: Readonly<Record<string, JobType>> = Object.freeze({
   "ai.alt_text": erase(aiAltText),
   "ai.image_edit": erase(aiImageEdit),
   "ai.seo_fill": erase(aiSeoFill),
+  "ai.translation": erase(aiTranslation),
   "audit_log.export": erase(auditLogExport),
   "catalog.bulk_edit": erase(catalogBulkEdit),
   "catalog.description_facts": erase(catalogDescriptionFacts),

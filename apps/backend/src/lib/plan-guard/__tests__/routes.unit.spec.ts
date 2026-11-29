@@ -104,6 +104,8 @@ describe("every admin write route has a plan decision", () => {
       "ai.image_edit",
       // Spends the quota on suggestions: as the alt text job
       "ai.seo_fill",
+      // Writes language rows and spends the quota: as the SEO fill
+      "ai.translation",
       "catalog.bulk_edit",
       "catalog.description_facts",
       "catalog.import",

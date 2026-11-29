@@ -33,6 +33,8 @@ export const AI_TASK_CREDITS = Object.freeze({
   campaign_email: 2,
   // A blog post's draft
   post_draft: 4,
+  // A record's translation into another storefront language (docs/24 C7)
+  translation: 3,
   // Pictures read
   image_alt_text: 2,
   product_from_photo: 3,
@@ -88,6 +90,7 @@ export const AI_TASK_CAPABILITIES: Readonly<Record<AiCreditTask, readonly AiCred
     review_summary: ["text"],
     campaign_email: ["text"],
     post_draft: ["text"],
+    translation: ["text"],
     image_alt_text: ["vision"],
     product_from_photo: ["vision"],
     assistant: ["text"],

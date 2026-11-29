@@ -13514,6 +13514,33 @@
       "designName": "e.g. Winter look",
       "search_placeholder": "e.g. Search products or brands",
       "strip_note": "e.g. Free shipping over 750 TL"
+    },
+    "translations": {
+      "switch": "Language being edited",
+      "name": {
+        "tr": "Turkish",
+        "en": "English"
+      },
+      "source": "Turkish:",
+      "fieldLabel": "Translation of {{source}}",
+      "required": "Required: without this text the section does not show in this language.",
+      "missing_one": "{{count}} missing",
+      "missing_other": "{{count}} missing",
+      "complete": "Complete",
+      "paneTitle": "{{language}} texts",
+      "paneHint": "Adding, ordering, images and link targets are edited in Turkish; here only the texts. A section missing a required text does not show on the {{language}} storefront. Saved texts go live when the design is published.",
+      "settingsPart": "Shared settings",
+      "noTexts": "This page has no texts to translate.",
+      "saved": "{{language}} texts saved.",
+      "menuTitle": "{{title}} ({{language}})",
+      "menuHint": "What the links open and their order are edited in Turkish; here only the names. A link without a name does not show on the {{language}} storefront; the Turkish is never used instead. Saved names go live at once.",
+      "menuHeading": "Column heading",
+      "noLinks": "This menu has no links.",
+      "linkLabel": "{{language}} name for {{source}}",
+      "linkUrl": "{{language}} address for {{source}}",
+      "ownName": "Left blank, the storefront gives this page its own name.",
+      "noPath": "This record has no {{language}} address; it does not show on the {{language}} storefront. Add it in the record's SEO section.",
+      "menuSaved": "{{language}} menu names saved."
     }
   },
   "bulkMessages": {
@@ -15108,6 +15135,7 @@
       "product_attributes": "Attribute filling",
       "product_faq": "FAQ draft",
       "post_draft": "Blog post draft",
+      "translation": "AI translation",
       "campaign_email": "Newsletter e-mail text",
       "campaign_sms": "SMS campaign text",
       "image_scene": "Place in a scene"

@@ -76,3 +76,77 @@ export const RETURN_TEXTS: Readonly<Record<string, string>> = {
   "return_canceled.again":
     "Ürünleri yine de iade etmek ya da değiştirmek isterseniz süre içinde sipariş sayfanızdan yeni talep oluşturabilirsiniz. Bu iptal size bir hata gibi geldiyse bizimle iletişime geçin.",
 }
+
+/** The same in English (docs/24 §3 E, E2), key for key. */
+export const RETURN_TEXTS_EN: Readonly<Record<string, string>> = {
+  "returns.lines": "Items in the request",
+  "returns.kind.return": "return",
+  "returns.kind.exchange": "exchange",
+  "return_requested.subject.return": "We've received your return request (#{{number}})",
+  "return_requested.subject.exchange": "We've received your exchange request (#{{number}})",
+  "return_requested.preheader": "{{shop}} will review your request.",
+  "return_requested.heading.return": "{{name}}, we've received your return request",
+  "return_requested.heading.exchange": "{{name}}, we've received your exchange request",
+  "return_requested.intro.return":
+    "We've received your return request for order #{{number}}. We'll review it and let you know.",
+  "return_requested.intro.exchange":
+    "We've received your exchange request for order #{{number}}. We'll review it and let you know.",
+  "return_approved.subject.return": "Your return request has been approved (#{{number}})",
+  "return_approved.subject.exchange": "Your exchange request has been approved (#{{number}})",
+  "return_approved.preheader": "{{shop}} has approved your request.",
+  "return_approved.heading.return": "{{name}}, your return has been approved",
+  "return_approved.heading.exchange": "{{name}}, your exchange has been approved",
+  "return_approved.intro.return":
+    "You can send back the items from your order #{{number}}. Your payment is refunded once they reach us and are checked.",
+  "return_approved.intro.exchange":
+    "You can send back the items from your order #{{number}}. The replacements are sent once they reach us.",
+  "return_approved.code_title": "Return shipping",
+  "return_approved.contracted":
+    "Hand your return parcel to a {{carrier}} branch and quote the contracted return code '{{code}}' when sending it. You pay no shipping.",
+  "return_approved.code":
+    "Quote this code when handing the parcel to the carrier's branch: {{code}}",
+  "return_approved.no_code": "The shop will contact you about how to send the items.",
+  "return_refunded.subject.return": "Your refund has been made (#{{number}})",
+  "return_refunded.subject.exchange": "Your exchange difference has been refunded (#{{number}})",
+  "return_refunded.preheader": "{{shop}} has refunded your payment.",
+  "return_refunded.heading.return": "{{name}}, your refund has been made",
+  "return_refunded.heading.exchange": "{{name}}, your difference has been refunded",
+  "return_refunded.intro.return":
+    "We've refunded the payment for the items you returned from order #{{number}}.",
+  "return_refunded.intro.exchange":
+    "We've refunded the difference for the exchange in your order #{{number}}.",
+  "return_refunded.amount": "Refund amount",
+  "return_refunded.when":
+    "Depending on your bank, it may take a few working days for the amount to appear on your card.",
+  "return_refunded.refused_note":
+    "Items not accepted (protective packaging opened) are not included in this amount.",
+  "return_refused.subject.return": "Some items in your return were not accepted (#{{number}})",
+  "return_refused.subject.exchange": "Some items in your exchange were not accepted (#{{number}})",
+  "return_refused.preheader": "{{shop}} has checked the items you sent.",
+  "return_refused.heading.return": "{{name}}, we've checked the items you returned",
+  "return_refused.heading.exchange": "{{name}}, we've checked the items you sent for exchange",
+  "return_refused.intro.return":
+    "The items you returned from order #{{number}} have reached us. We could not accept the items below; their price is not refunded.",
+  "return_refused.intro.exchange":
+    "The items you sent for exchange from order #{{number}} have reached us. We could not accept the items below; they will not be exchanged.",
+  "return_refused.lines": "Items not accepted",
+  "return_refused.reason.unsealed":
+    "Reason: protective packaging opened; it cannot be returned for health and hygiene reasons",
+  "return_refused.goods":
+    "These items are yours. They can be sent back to your address at the shop's expense, or you can collect them from the shop. Let us know which you prefer.",
+  "return_refused.rest.return":
+    "The payment for the other items we accepted will be refunded separately.",
+  "return_refused.rest.exchange": "The exchange for the other items we accepted is in progress.",
+  "return_canceled.subject.return": "Your return request has been cancelled (#{{number}})",
+  "return_canceled.subject.exchange": "Your exchange request has been cancelled (#{{number}})",
+  "return_canceled.preheader":
+    "{{shop}} has cancelled your request; you do not need to send any items.",
+  "return_canceled.heading.return": "{{name}}, your return request has been cancelled",
+  "return_canceled.heading.exchange": "{{name}}, your exchange request has been cancelled",
+  "return_canceled.intro.return":
+    "Your return request for order #{{number}} has been cancelled. Please do not send the items.",
+  "return_canceled.intro.exchange":
+    "Your exchange request for order #{{number}} has been cancelled. Please do not send the items.",
+  "return_canceled.again":
+    "If you still want to return or exchange the items, you can open a new request from your order page within the time allowed. If this cancellation seems a mistake, contact us.",
+}

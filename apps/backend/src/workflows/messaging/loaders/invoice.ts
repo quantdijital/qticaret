@@ -46,5 +46,7 @@ export async function loadInvoiceMessage(
     recipients: { email: order.recipients.email ?? null },
     receiverId: order.receiverId,
     resourceType: "order",
+    // The e-mail in the order's language; the invoice itself stays Turkish (docs/24 §3 E)
+    ...(order.locale ? { locale: order.locale } : {}),
   }
 }

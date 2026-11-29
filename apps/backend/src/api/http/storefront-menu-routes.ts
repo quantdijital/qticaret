@@ -7,7 +7,10 @@ import {
   AdminPostStorefrontLayoutRestore,
   AdminPostStorefrontLayoutTexts,
 } from "../admin/storefront-layout/validators"
-import { AdminPostStorefrontMenu } from "../admin/storefront-menus/validators"
+import {
+  AdminPostStorefrontMenu,
+  AdminPostStorefrontMenuTexts,
+} from "../admin/storefront-menus/validators"
 import { AdminPostStorefrontPresetApply } from "../admin/storefront-presets/validators"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import type { RateLimitProfile } from "../../lib/security/rate-limit"
@@ -40,6 +43,13 @@ export const STOREFRONT_MENU_ROUTES = [
     methods: ["POST" as const],
     middlewares: [validateAndTransformBody(AdminPostStorefrontMenu)],
   },
+  // adr/0089 Ek C5: a menu's words in another storefront language
+  {
+    matcher: "/admin/storefront-menus/:id/texts",
+    methods: ["POST" as const],
+    // A translation a person saves is approved; an API key is not a person
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostStorefrontMenuTexts)],
+  },
   // The whole design, content pages' layouts included (adr/0073 §1): past Express's 100 kB
   // default; the schema holds the document itself to a megabyte (`storefront_layout.too_large`)
   {
@@ -53,7 +63,7 @@ export const STOREFRONT_MENU_ROUTES = [
     matcher: "/admin/storefront-layout/texts",
     methods: ["POST" as const],
     bodyParser: { sizeLimit: "1mb" },
-    middlewares: [validateAndTransformBody(AdminPostStorefrontLayoutTexts)],
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostStorefrontLayoutTexts)],
   },
   // adr/0073 Ek 2026-11-19 (2) K5: the content pages in draft that go live with it
   {

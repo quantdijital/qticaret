@@ -23,8 +23,14 @@ import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
 import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 import type { StoreSettings } from "../../../modules/platform-settings/sections"
 import { brandOf } from "../brand"
+import type { MessageLocale } from "../../../lib/errors/messages"
+import {
+  DATE_LOCALE_TAGS,
+  DEFAULT_MESSAGE_LOCALE,
+  messageLocaleOf,
+} from "../../../lib/messaging/locale"
 import { messageAddonsOf } from "./line-addons"
-import { GREETING, addressLine, lira, personName } from "./types"
+import { addressLine, greetingIn, lira, localeField, personName } from "./types"
 import type { Loaded } from "./types"
 
 const ORDER_FIELDS = [
@@ -57,6 +63,8 @@ const ORDER_FIELDS = [
   "payment_collections.payment_sessions.data",
   "cart.id",
   "cart.metadata",
+  // The order's language (docs/24 E2), copied from its cart's
+  "metadata",
 ]
 
 interface OrderRow {
@@ -86,6 +94,13 @@ interface OrderRow {
       } | null)[]
     | null
   cart?: { id?: string; metadata?: Record<string, unknown> | null } | null
+  metadata?: Record<string, unknown> | null
+}
+
+/** The storefront's order page per language (`packages/ui` routes `order`). */
+const ORDER_PAGES: Readonly<Record<MessageLocale, string>> = {
+  tr: ORDER_PATH,
+  en: "/en/orders",
 }
 
 export { lira }
@@ -103,14 +118,16 @@ export async function orderUrlOf(
   container: Pick<MedusaContainer, "resolve">,
   order: { id: string; email: string | null },
   /** A page under the order's (`/voucher`, adr/0076 Ek D7b). */
-  page = ""
+  page = "",
+  /** The order's language: its page under that language's root. */
+  locale: MessageLocale = DEFAULT_MESSAGE_LOCALE
 ): Promise<string | null> {
   const { storefrontUrl } = await brandOf(container)
   if (!storefrontUrl || !order.email) {
     return null
   }
   const token = orderAccessToken(orderAccessKey(), { id: order.id, email: order.email })
-  return `${storefrontUrl}${ORDER_PATH}/${encodeURIComponent(order.id)}${page}?${new URLSearchParams({ token }).toString()}`
+  return `${storefrontUrl}${ORDER_PAGES[locale]}/${encodeURIComponent(order.id)}${page}?${new URLSearchParams({ token }).toString()}`
 }
 
 /** Whether the shopper accepted the contracts at checkout: the order keeps them (F13.2). */
@@ -159,10 +176,11 @@ export async function loadOrderMessage(
   const discount = fromMedusaAmount(order.discount_total, { allowRounding: true })
   const lines = order.items.flatMap((item) => (item ? [item] : []))
   const ships = lines.length === 0 || lines.some((item) => item.requires_shipping !== false)
+  const locale = messageLocaleOf(order.metadata, order.cart?.metadata)
   return {
     vars: {
       number: String(order.display_id),
-      customerName: personName(textOf(address["first_name"])) ?? GREETING,
+      customerName: personName(textOf(address["first_name"])) ?? greetingIn(locale),
       items: order.items.flatMap((item) =>
         item
           ? [
@@ -188,7 +206,7 @@ export async function loadOrderMessage(
               bank: textOf(account["bank_name"]),
               iban: formatIban(account["iban"]),
               deadline: deadline
-                ? new Intl.DateTimeFormat("tr-TR", {
+                ? new Intl.DateTimeFormat(DATE_LOCALE_TAGS[locale], {
                     dateStyle: "long",
                     timeStyle: "short",
                     timeZone: store.timezone,
@@ -207,7 +225,7 @@ export async function loadOrderMessage(
         .filter((line): line is string => line !== null),
       // Left out for a shipped order: its message as it was
       ...(ships ? {} : { ships: false }),
-      orderUrl: await orderUrlOf(container, order),
+      orderUrl: await orderUrlOf(container, order, "", locale),
       contracts: await hasContracts(container, order.cart?.id),
     },
     recipients: { email: order.email, sms: address["phone"] ?? null },
@@ -215,6 +233,7 @@ export async function loadOrderMessage(
     resourceType: "order",
     // Checkout held its texts: its address completed too many carts (F10 M9)
     ...(order.cart?.metadata?.[CHECKOUT_SMS_HELD] === true ? { held: ["sms" as const] } : {}),
+    ...localeField(locale),
   }
 }
 
@@ -241,5 +260,6 @@ export async function loadOrderLink(
     recipients: { email: loaded.recipients.email ?? null },
     receiverId: loaded.receiverId,
     resourceType: "order",
+    ...(loaded.locale ? { locale: loaded.locale } : {}),
   }
 }

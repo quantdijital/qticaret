@@ -2,6 +2,7 @@ import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/htt
 import { cardFacts } from "../../../workflows/storefront/card-facts"
 import type { DepartureDates } from "../../../modules/booking/service"
 import type { StoreGetCardFactsType } from "./validators"
+import { storefrontLocale } from "../../http/store-locale"
 
 /**
  * GET /store/card-facts?id= (adr/0046 Ek 2026-11-04): what a product card
@@ -35,6 +36,8 @@ export async function GET(
     region_id,
     // The party alone narrows nothing on a card: the dates make it a search's
     window: dates ? { dates, pax: pax ?? 1 } : undefined,
+    // adr/0089: `?locale=en` shows a product's own badge in English, or none
+    locale: storefrontLocale(req),
   })
   res.setHeader("Cache-Control", "no-store")
   res.json({ facts })

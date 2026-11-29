@@ -13514,6 +13514,33 @@
       "designName": "Örn. Kış vitrini",
       "search_placeholder": "Örn. Ürün ya da marka ara",
       "strip_note": "Örn. 750 TL üzeri kargo bedava"
+    },
+    "translations": {
+      "switch": "Düzenlenen dil",
+      "name": {
+        "tr": "Türkçe",
+        "en": "İngilizce"
+      },
+      "source": "Türkçesi:",
+      "fieldLabel": "{{source}} için çeviri",
+      "required": "Zorunlu: bu metin olmadan bölüm bu dilde görünmez.",
+      "missing_one": "{{count}} eksik",
+      "missing_other": "{{count}} eksik",
+      "complete": "Tamam",
+      "paneTitle": "{{language}} metinler",
+      "paneHint": "Bölüm ekleme, sıralama, görsel ve bağlantı hedefi Türkçe düzenlenir; burada yalnız metinler. Zorunlu metni eksik bölüm {{language}} vitrinde görünmez. Kaydedilen metinler tasarım yayımlanınca vitrine çıkar.",
+      "settingsPart": "Ortak ayarlar",
+      "noTexts": "Bu sayfada çevrilecek metin yok.",
+      "saved": "{{language}} metinler kaydedildi.",
+      "menuTitle": "{{title}} ({{language}})",
+      "menuHint": "Bağlantıların neyi açtığı ve sırası Türkçe düzenlenir; burada yalnız adlar. Adı girilmeyen bağlantı {{language}} vitrinde görünmez; Türkçesi yerine konmaz. Kaydedilen adlar hemen vitrine çıkar.",
+      "menuHeading": "Sütun başlığı",
+      "noLinks": "Bu menüde bağlantı yok.",
+      "linkLabel": "{{source}} için {{language}} ad",
+      "linkUrl": "{{source}} için {{language}} adres",
+      "ownName": "Boş bırakılırsa vitrin bu sayfaya kendi adını verir.",
+      "noPath": "Bu kaydın {{language}} adresi yok; {{language}} vitrinde görünmez. Adresi kaydın SEO bölümünden ekleyin.",
+      "menuSaved": "{{language}} menü adları kaydedildi."
     }
   },
   "bulkMessages": {
@@ -15108,6 +15135,7 @@
       "product_attributes": "Özellik doldurma",
       "product_faq": "SSS taslağı",
       "post_draft": "Blog yazısı taslağı",
+      "translation": "Yapay zekâyla çeviri",
       "campaign_email": "E-posta bülteni metni",
       "campaign_sms": "SMS kampanya metni",
       "image_scene": "Sahneye yerleştirme"

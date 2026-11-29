@@ -1134,6 +1134,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "platform_settings.hours_invalid":
     "Çalışma saatleri geçerli değil: her aralık açılıştan sonra kapanmalı ve aynı gün içinde çakışmamalı.",
   "platform_settings.phone_invalid": "Geçerli bir Türkiye telefon numarası girin.",
+  "platform_settings.merchant_en_needs_foreign_sales":
+    "İngilizce Merchant Center kaynağı, yurt dışı satış açılmadan açılamaz: fiyatlar o pazarın para biriminde olmalı.",
   "platform_settings.robots_invalid":
     "robots.txt yalnızca User-agent, Allow, Disallow, Sitemap, Crawl-delay satırları ve yorum içerebilir.",
   "platform_settings.section_invalid": "Ayar bölümündeki değerler geçerli değil.",
@@ -1397,9 +1399,25 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "tr_address.dataset_changed":
     "TürkiyeAPI verisi indirilirken güncellendi; adres verisi değişmedi. Yeniden deneyin.",
   "tr_address.file_required": "İçe aktarılacak dosyayı belirtin.",
+  "translation.addon_unknown":
+    "Üründe böyle bir ek seçenek ya da seçim yok; sayfayı yenileyip yeniden deneyin.",
   "translation.ai_cannot_approve":
     "Yapay zekâ çeviriyi onaylayamaz; çeviriyi bir kişi okuyup onaylamalı.",
+  "translation.ai_entity_unsupported": "Bu kayıt türü yapay zekâyla çevrilemez.",
+  "translation.ai_nothing":
+    'Çevrilecek metin yok: Türkçe alanlar boş ya da çevirileri zaten onaylı. Onaylı çevirinin üstüne taslak için "üstüne yaz"ı seçin.',
+  "translation.ai_source_personal_data":
+    "Türkçe metinde kişisel veri gibi görünen bir bilgi (e-posta, telefon, IBAN) var; bu kaydı elle çevirin.",
+  "translation.ai_source_too_long":
+    "Bu kaydın metni tek seferde çevrilemeyecek kadar uzun; alanları ayrı ayrı seçin ya da elle çevirin.",
+  "translation.approve_failed": "Bu kaydın çevirisi onaylanamadı; yeniden deneyin.",
+  "translation.approve_nothing": "Bu kayıtta bu dilde onay bekleyen bir çeviri yok.",
+  "translation.approve_stale":
+    "Bu çeviri yapay zekâ önerisinden sonra değiştirilmiş; yeniden çevirin ya da elle düzenleyin.",
+  "translation.approve_repeated": "Aynı kayıt listede bir kez yer almalı.",
   "translation.field_not_translatable": "Bu alan dile göre değişmez; Türkçe sürümde düzenleyin.",
+  "translation.item_unknown":
+    "Türkçe kayıtta böyle bir öğe yok; sayfayı yenileyip yeniden deneyin.",
   "translation.locale_invalid": "Bu dil vitrinin dilleri arasında yok.",
   "translation.locale_is_source":
     "Türkçe asıl metindir, çevirisi olmaz; Türkçe alanları dil seçmeden düzenleyin.",

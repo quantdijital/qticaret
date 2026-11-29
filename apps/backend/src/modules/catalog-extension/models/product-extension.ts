@@ -82,6 +82,8 @@ export const ProductExtension = model
     shipping_class: model.text().nullable(),
     upsell_product_ids: model.array().nullable(),
     cross_sell_product_ids: model.array().nullable(),
+    // A language row's add-on texts by add-on and choice id (adr/0089 Ek C4 part 2); null on a source row
+    addon_texts: model.json().nullable(),
   })
   .cascades({ delete: ["translations"] })
   .indexes([{ on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" }])

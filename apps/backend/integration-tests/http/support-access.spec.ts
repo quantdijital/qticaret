@@ -120,6 +120,23 @@ medusaIntegrationTestRunner({
       // Design and products: yes. People, secrets, exports, the switch: no
       expect((await support.get("/admin/products")).status).toBe(200)
       expect((await support.get("/admin/storefront-designs")).status).not.toBe(403)
+      // AI translation (docs/24 C7): support approves what waits, never spends the shop's
+      // credits: it has no role, and the task's own check refuses it before any service
+      const translate = await support.post("/admin/translations/ai", {
+        entity_type: "post",
+        ids: ["cnt_support_1"],
+        locale: "en",
+      })
+      expect([translate.status, keyOf(translate.data)]).toEqual([403, "staff.forbidden"])
+      const approve = await support.post<{ results: { status: string; error?: string }[] }>(
+        "/admin/translations/approve",
+        { locale: "en", records: [{ entity_type: "post", entity_id: "cnt_support_1" }] }
+      )
+      // Reached, and answered per record: this post does not exist (its source is read first)
+      expect(approve.status).toBe(200)
+      expect(approve.data.results).toEqual([
+        expect.objectContaining({ status: "failed", error: "seo.entity_unknown" }),
+      ])
       for (const [method, path] of [
         ["get", "/admin/staff"],
         ["post", "/admin/staff/invites"],

@@ -3,6 +3,9 @@ import { CONTENT_MODULE } from "../../../../modules/content"
 import type ContentModuleService from "../../../../modules/content/service"
 import { byRank, postCounts, termView } from "../../../../workflows/content/term-reads"
 import type { StoreGetContentTermsType } from "../validators"
+import { storefrontLocale } from "../../../http/store-locale"
+import { CATALOG_LOCALE } from "../../../../lib/seo/locales"
+import { termsInLanguage } from "../term-language"
 import { varyOnPublishableKey } from "../../../../lib/http/vary"
 
 /**
@@ -18,13 +21,19 @@ export async function GET(
   res: MedusaResponse
 ): Promise<void> {
   const { kind } = req.validatedQuery
-  const [terms, live] = await Promise.all([
+  const locale = storefrontLocale(req)
+  const [found, live] = await Promise.all([
     req.scope.resolve<ContentModuleService>(CONTENT_MODULE).listContentTerms(kind ? { kind } : {}, {
       select: ["id", "kind", "name", "handle", "rank"],
       take: null,
     }),
     postCounts(req.scope, null, { live: true }),
   ])
+  // adr/0089: another language lists only the terms served in it, named in it
+  const terms =
+    locale === CATALOG_LOCALE
+      ? found
+      : [...(await termsInLanguage(req.scope, found, locale)).values()]
   res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
   varyOnPublishableKey(res)
   res.json({
