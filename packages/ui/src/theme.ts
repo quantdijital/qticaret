@@ -164,6 +164,11 @@ export interface ContactActions {
 export interface CheckoutActions {
   /** Form fields: the address form's (`AddressFormValues`). */
   saveAddress: FormAction
+  /**
+   * Form fields: the foreign address form's (`ForeignAddressValues`), drawn
+   * when the view has `address.foreign` (docs/24 §3 D1).
+   */
+  saveForeignAddress?: FormAction
   /** Form field: `option_id`. */
   chooseShipping: FormAction
   /**
