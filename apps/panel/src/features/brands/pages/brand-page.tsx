@@ -24,6 +24,9 @@ import { useBrandPathPrefix } from "@/features/brands/use-brand-path"
 import { AdvisorCard } from "@/features/seo/advisor/advisor-card"
 import { SeoCard } from "@/features/seo/components/seo-card"
 import { DESCRIPTION_EXCERPT, excerpt } from "@/features/seo/seo-text"
+import { LanguageScope } from "@/features/translations/components/language-bar"
+import { TranslationSection } from "@/features/translations/components/translation-section"
+import { usePageLanguage } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 
@@ -42,6 +45,7 @@ export function BrandPage() {
   const remove = useDeleteBrand()
   const prefix = useBrandPathPrefix()
   const [deleting, setDeleting] = useState(false)
+  const language = usePageLanguage()
 
   if (brand.isError) {
     return <ErrorState text={errorText(t, brand.error)} onRetry={() => void brand.refetch()} />
@@ -85,45 +89,53 @@ export function BrandPage() {
           </DropdownMenu>
         }
       />
-      <PageGrid>
-        <PageColumn span={8}>
-          <div id="brand-general" className="scroll-mt-20">
-            <BrandGeneralCard brand={data} />
-          </div>
-          <div id="brand-description" className="scroll-mt-20">
-            <BrandDescriptionCard key={data.id} brand={data} />
-          </div>
-          <div id="brand-seo" className="scroll-mt-20">
-            <SeoCard
-              type="brand"
+      <TranslationSection
+        type="brand"
+        id={data.id}
+        reference={{ name: data.name, description_doc: data.description_doc ?? data.description }}
+        language={language}
+      />
+      <LanguageScope locked={language.locale !== null}>
+        <PageGrid>
+          <PageColumn span={8}>
+            <div id="brand-general" className="scroll-mt-20">
+              <BrandGeneralCard brand={data} />
+            </div>
+            <div id="brand-description" className="scroll-mt-20">
+              <BrandDescriptionCard key={data.id} brand={data} />
+            </div>
+            <div id="brand-seo" className="scroll-mt-20">
+              <SeoCard
+                type="brand"
+                id={data.id}
+                context={{
+                  path: `${prefix}${data.handle}`,
+                  tokens: { marka: data.name },
+                  fallbackDescription: excerpt(data.description, DESCRIPTION_EXCERPT),
+                }}
+              />
+            </div>
+          </PageColumn>
+          <PageColumn span={4} sticky>
+            <AdvisorCard
+              kind="brand"
               id={data.id}
-              context={{
-                path: `${prefix}${data.handle}`,
-                tokens: { marka: data.name },
-                fallbackDescription: excerpt(data.description, DESCRIPTION_EXCERPT),
+              version={data.updated_at}
+              targets={{
+                edit_title: "brand-seo",
+                edit_description: "brand-seo",
+                edit_robots: "brand-seo",
+                edit_body: "brand-description",
+                edit_handle: "brand-general",
+                add_logo: "brand-logo",
               }}
             />
-          </div>
-        </PageColumn>
-        <PageColumn span={4} sticky>
-          <AdvisorCard
-            kind="brand"
-            id={data.id}
-            version={data.updated_at}
-            targets={{
-              edit_title: "brand-seo",
-              edit_description: "brand-seo",
-              edit_robots: "brand-seo",
-              edit_body: "brand-description",
-              edit_handle: "brand-general",
-              add_logo: "brand-logo",
-            }}
-          />
-          <div id="brand-logo" className="scroll-mt-20">
-            <BrandLogoCard brand={data} />
-          </div>
-        </PageColumn>
-      </PageGrid>
+            <div id="brand-logo" className="scroll-mt-20">
+              <BrandLogoCard brand={data} />
+            </div>
+          </PageColumn>
+        </PageGrid>
+      </LanguageScope>
       <ConfirmDialog
         open={deleting}
         onOpenChange={setDeleting}

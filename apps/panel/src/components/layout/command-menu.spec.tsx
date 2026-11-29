@@ -125,7 +125,10 @@ describe("CommandMenu SEO tabs (Settings > SEO, the owner, 2026-11-23)", () => {
     await user.type(screen.getByRole("combobox"), "seo")
 
     expect(await screen.findByText("Adresler")).toBeInTheDocument()
-    expect(screen.getByText("Başlıklar ve görsel")).toBeInTheDocument()
+    // "seo" alone fills the list's eight lines before the last tabs: a closer word finds them
+    await user.clear(screen.getByRole("combobox"))
+    await user.type(screen.getByRole("combobox"), "seo başlık")
+    expect(await screen.findByText("Başlıklar ve görsel")).toBeInTheDocument()
   })
 })
 

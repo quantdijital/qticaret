@@ -571,6 +571,10 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "customers.note_too_long": "A note can be at most 2000 characters.",
   "translations.locale_unsupported":
     "A translation is only stored in one of the storefront's languages (e.g. en).",
+  "translations.entity_type_invalid": "Translation status is not kept for this kind of record.",
+  "translations.ids_invalid": "Name between 1 and 100 records.",
+  "translations.value_invalid":
+    "A translation holds text only, without control characters: a name or title up to 255 characters, a description up to 20,000.",
   "abandoned_carts.unknown": "The cart was not found or became an order.",
   "abandoned_carts.no_email": "This cart has no e-mail address.",
   "abandoned_carts.wholesale": "This cart is a wholesaler's; wholesalers get no cart reminders.",

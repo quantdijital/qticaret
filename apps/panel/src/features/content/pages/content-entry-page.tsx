@@ -18,6 +18,9 @@ import { findingsNote, useSectionFindings } from "@/features/content/section-fin
 import { AdvisorCard } from "@/features/seo/advisor/advisor-card"
 import { SeoCard } from "@/features/seo/components/seo-card"
 import { DESCRIPTION_EXCERPT, excerpt } from "@/features/seo/seo-text"
+import { LanguageScope } from "@/features/translations/components/language-bar"
+import { TranslationSection } from "@/features/translations/components/translation-section"
+import { usePageLanguage } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 
@@ -82,6 +85,7 @@ export function ContentEntryPage() {
   const { t } = useTranslation()
   const { id } = route.useParams()
   const entry = useQuery(contentQuery(id))
+  const language = usePageLanguage()
   if (entry.isError) {
     return <ErrorState text={errorText(t, entry.error)} onRetry={() => void entry.refetch()} />
   }
@@ -106,39 +110,52 @@ export function ContentEntryPage() {
         badge={<ContentStatusBadge status={data.status} />}
         action={<ContentActions entry={data} />}
       />
-      <EditorLayout
-        merge
-        main={
-          <>
-            <div id={S.general} className="scroll-mt-20">
-              <ContentGeneralCard entry={data} />
-            </div>
-            <div id={S.body} className="scroll-mt-20">
-              <ContentBodyCard entry={data} />
-            </div>
-            {/* On a narrower screen after the cover, the summary and the filing (`merge`) */}
-            <div className="order-1 flex min-w-0 flex-col xl:order-none">
-              <SeoSection data={data} />
-            </div>
-          </>
-        }
-        side={
-          <>
-            <Dates entry={data} />
-            {/* Under the dates beside the text; on a narrower screen last of all */}
-            <div className="order-2 flex min-w-0 flex-col xl:order-none">
-              <AdvisorCard
-                kind={data.kind}
-                id={data.id}
-                version={data.updated_at}
-                targets={CONTENT_TARGETS}
-                onTarget={revealSection}
-              />
-            </div>
-            <ContentSideCards entry={data} />
-          </>
-        }
+      <TranslationSection
+        type="post"
+        id={data.id}
+        reference={{
+          title: data.title,
+          body: data.body,
+          excerpt: data.excerpt,
+          image_alt: data.image_alt,
+        }}
+        language={language}
       />
+      <LanguageScope locked={language.locale !== null}>
+        <EditorLayout
+          merge
+          main={
+            <>
+              <div id={S.general} className="scroll-mt-20">
+                <ContentGeneralCard entry={data} />
+              </div>
+              <div id={S.body} className="scroll-mt-20">
+                <ContentBodyCard entry={data} />
+              </div>
+              {/* On a narrower screen after the cover, the summary and the filing (`merge`) */}
+              <div className="order-1 flex min-w-0 flex-col xl:order-none">
+                <SeoSection data={data} />
+              </div>
+            </>
+          }
+          side={
+            <>
+              <Dates entry={data} />
+              {/* Under the dates beside the text; on a narrower screen last of all */}
+              <div className="order-2 flex min-w-0 flex-col xl:order-none">
+                <AdvisorCard
+                  kind={data.kind}
+                  id={data.id}
+                  version={data.updated_at}
+                  targets={CONTENT_TARGETS}
+                  onTarget={revealSection}
+                />
+              </div>
+              <ContentSideCards entry={data} />
+            </>
+          }
+        />
+      </LanguageScope>
     </div>
   )
 }

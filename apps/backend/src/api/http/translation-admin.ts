@@ -10,6 +10,7 @@ import {
 } from "../../lib/translations"
 import type { TranslationModel, TranslationStatus } from "../../lib/translations"
 import { saveTranslationWorkflow } from "../../workflows/translations/save-translation"
+import { clearTranslationSummaryCache } from "../../workflows/translations/status/summary-cache"
 import { languageRowOf, sourceRowOf, specOf } from "../../workflows/translations/target"
 import { translationTargetOf } from "../../workflows/translations/targets"
 import type { AdminTranslationBody } from "./translation-validators"
@@ -64,6 +65,7 @@ export async function saveAdminTranslation(
   await saveTranslationWorkflow(req.scope).run({
     input: { model, source_id: sourceId, locale, values, translation_status, actor: "human" },
   })
+  clearTranslationSummaryCache()
   return adminTranslationView(req.scope, model, sourceId, locale)
 }
 
