@@ -3,6 +3,7 @@ import { layoutDocument } from "../../../../lib/storefront/layout"
 import { storeLayout } from "../../../../workflows/storefront/layout-read"
 import { layoutTextRow } from "../../../../workflows/storefront/layout-texts"
 import { draftMenus } from "../../../../workflows/storefront/menus-read"
+import { draftMenusIn } from "../../../../workflows/storefront/menus-localized"
 import { draftLayout } from "../draft"
 
 /**
@@ -20,6 +21,9 @@ jest.mock("../../../../workflows/storefront/layout-read", () => ({
 jest.mock("../../../../workflows/storefront/layout-texts", () => ({ layoutTextRow: jest.fn() }))
 jest.mock("../../../../workflows/storefront/menus-read", () => ({
   draftMenus: jest.fn(() => Promise.resolve([{ id: "draft_menu" }])),
+}))
+jest.mock("../../../../workflows/storefront/menus-localized", () => ({
+  draftMenusIn: jest.fn(() => Promise.resolve([{ id: "draft_menu_en" }])),
 }))
 
 // The stored draft read as it is: the menu set only needs to be there
@@ -91,9 +95,10 @@ describe("the preview's draft in a storefront language", () => {
     // The optional title has no English: left out of the section, not shown in Turkish
     expect(JSON.stringify(layout.home)).not.toContain("Rakamlarla")
     expect(jest.mocked(storeLayout).mock.calls[0]?.[5]).toBe("en")
-    // The live menus in the language, read by the storefront: no Turkish draft set
+    // The draft's menu set in the language (its places' words), never the Turkish one
     expect(draftMenus).not.toHaveBeenCalled()
-    expect(layout.settings.menus).toBeNull()
+    expect(draftMenusIn).toHaveBeenCalledWith(req.scope, [{ id: "menu" }], "en")
+    expect(layout.settings.menus).toEqual([{ id: "draft_menu_en" }])
     expect(layout).toMatchObject({
       translation: {
         locale: "en",
@@ -101,6 +106,14 @@ describe("the preview's draft in a storefront language", () => {
         incomplete: ["adimlar01"],
       },
     })
+  })
+
+  it("leaves the live menus in the language to the storefront when the draft has no set", async () => {
+    jest.mocked(layoutTextRow).mockResolvedValue(null)
+    const plain = { id: "sfl_1", draft: parsed } as never
+    const layout = await draftLayout(req, plain, "en")
+    expect(draftMenusIn).not.toHaveBeenCalled()
+    expect(layout.settings.menus).toBeNull()
   })
 
   it("draws a language never saved with no section that needs words", async () => {

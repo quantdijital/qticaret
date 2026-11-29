@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
@@ -48,16 +48,30 @@ export function LayoutTextsPane({
   doc,
   page,
   contentPage,
+  focus,
   onSaved,
 }: {
   locale: string
   doc: LayoutDocument
   page: EditorPage
   contentPage: string | null
+  /**
+   * The section picked in the preview: its texts scrolled into view. Each
+   * pick a fresh object, so the same section picked again is shown again.
+   */
+  focus?: { id: string } | null | undefined
   /** After a save: the editor's preview redraws with the words saved. */
   onSaved?: (() => void) | undefined
 }) {
   const { t } = useTranslation()
+  const list = useRef<HTMLOListElement>(null)
+  useEffect(() => {
+    if (!focus) return
+    const item = [...(list.current?.children ?? [])].find(
+      (each) => (each as HTMLElement).dataset["part"] === focus.id
+    )
+    item?.scrollIntoView({ block: "start", behavior: "smooth" })
+  }, [focus])
   const query = useQuery(layoutTextsQuery(locale))
   const save = useSaveLayoutTexts(locale)
   const saved = query.data?.draft
@@ -102,9 +116,13 @@ export function LayoutTextsPane({
       {parts.length === 0 ? (
         <p className="p-4 text-sm text-muted-foreground">{t(`${T}.noTexts`)}</p>
       ) : (
-        <ol className="flex flex-col">
+        <ol ref={list} className="flex flex-col">
           {parts.map((part) => (
-            <li key={part.key} className="flex flex-col gap-4 border-b p-4">
+            <li
+              key={part.key}
+              data-part={part.key}
+              className="flex scroll-mt-2 flex-col gap-4 border-b p-4"
+            >
               <div className="flex items-center justify-between gap-2">
                 <h3 className="min-w-0 truncate text-[13px] font-medium">{labelOf(part)}</h3>
                 <MissingBadge count={missingIn(part, texts)} />
