@@ -1,4 +1,4 @@
-import { formatMoney } from "@qticaret/ui"
+import { currencyOf, formatMoney } from "@qticaret/ui"
 import type {
   FilterGroupView,
   LinkView,
@@ -105,8 +105,10 @@ export function filterViews(
   if (state.price) {
     active.push({
       label: t("listing.price_between", {
-        min: state.price.min === null ? "…" : formatMoney(state.price.min, localeOf(t)),
-        max: state.price.max === null ? "…" : formatMoney(state.price.max, localeOf(t)),
+        min:
+          state.price.min === null ? "…" : formatMoney(state.price.min, localeOf(t), currencyOf(t)),
+        max:
+          state.price.max === null ? "…" : formatMoney(state.price.max, localeOf(t), currencyOf(t)),
       }),
       path: hrefOf(pathname, withPrice(state, null)),
     })

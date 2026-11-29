@@ -166,13 +166,13 @@ export default async function CartPage({
         actions={themeActions}
         view={{
           lines,
-          items: formatMoney(items, localeOf(t)),
+          items: formatMoney(items, localeOf(t), cart?.currency_code),
           discount: net
             ? netDiscountOf(net, localeOf(t))
             : differs(items, subtotal)
-              ? formatMoney(items - subtotal, localeOf(t))
+              ? formatMoney(items - subtotal, localeOf(t), cart?.currency_code)
               : null,
-          subtotal: formatMoney(subtotal, localeOf(t)),
+          subtotal: formatMoney(subtotal, localeOf(t), cart?.currency_code),
           ...(net ? { tax: taxLinesOf(net, t("cart.wholesale_note"), localeOf(t)) } : {}),
           // A link's code is the link's own, never shown to copy
           promotions: locked ? [] : codesOf(cart),
@@ -182,7 +182,9 @@ export default async function CartPage({
               : null,
           giftNotice:
             gifts.length > 0 && paidByCard ? t("gift_card.not_payable_with_credit") : null,
-          credit: cart?.credit_line_total ? formatMoney(cart.credit_line_total, localeOf(t)) : null,
+          credit: cart?.credit_line_total
+            ? formatMoney(cart.credit_line_total, localeOf(t), cart.currency_code)
+            : null,
           // Nothing to ship (adr/0076 §6): no free shipping meter, no shipping row
           freeShipping: ships
             ? freeShippingOf(

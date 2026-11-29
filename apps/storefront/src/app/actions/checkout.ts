@@ -7,6 +7,7 @@ import type { ActionResult, OptionView, PlaceOrderResult } from "@qticaret/ui"
 import { rememberAddress } from "@/lib/account/auth"
 import { sessionToken } from "@/lib/account/session"
 import { forgetCart } from "@/lib/cart/cookie"
+import { cartToLira } from "@/lib/cart/market-cart"
 import { OUT_OF_STOCK } from "@/lib/cart/stock"
 import { districtOptions, neighborhoodOptions } from "@/lib/checkout/address"
 import { addressFromForm, addressPayload } from "@/lib/checkout/address-form"
@@ -51,6 +52,9 @@ export async function saveAddress(_state: ActionResult, form: FormData): Promise
     return { ok: false, error: parsed.error }
   }
   try {
+    // A Turkish address is paid in lira (docs/24 §8.2 rule 1): a cart in a foreign currency
+    // goes to the lira region first; the checkout says so (`isLiraForTurkey`)
+    await cartToLira(cart)
     await storePost(`/store/carts/${encodeURIComponent(cart.id)}`, addressPayload(parsed.value))
   } catch (error) {
     return { ok: false, error: checkoutError(error, "checkout.address_invalid") }

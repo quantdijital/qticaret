@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
+import { lineAddonsOf } from "../../lib/catalog/addons"
 import { ValidationError } from "../../lib/errors"
 import { regionPaymentProviderIds } from "../../lib/payments/card-providers"
 import { MINIMUM_ATTRIBUTE } from "../promotions/offer-plan"
@@ -23,6 +24,8 @@ export interface CheckoutFacts {
   /** The providers the cart's region takes; null: no limit (any region but the international one). */
   region_providers: ReadonlySet<string> | null
   has_credit: boolean
+  /** Lines carrying add-ons (lira amounts, `addonCurrencyProblem`). */
+  has_addons: boolean
   promotions: readonly AppliedPromotion[]
   /** Read only for a foreign-currency cart (`internationalSalesOpen`). */
   sales_open: boolean
@@ -38,8 +41,9 @@ export interface CheckoutIssue {
  * it may: a provider its region does not take (H2); for a foreign-currency
  * cart, sales closed or its rate too old (H1, M2), gift card or store
  * credit lines (lira balances, never taken 1:1 in another currency, H2),
- * or a fixed-amount promotion in another currency (M3), or one with the
- * panel's basket minimum, entered in lira (docs/24 D1-3).
+ * add-on lines (lira amounts, PR #542 M1), a fixed-amount promotion in
+ * another currency (M3), or one with the panel's basket minimum, entered
+ * in lira (docs/24 D1-3).
  */
 export function internationalCheckoutIssue(facts: CheckoutFacts): CheckoutIssue | null {
   if (
@@ -58,6 +62,9 @@ export function internationalCheckoutIssue(facts: CheckoutFacts): CheckoutIssue 
   if (facts.has_credit) {
     return { key: "international.credit_not_allowed" }
   }
+  if (facts.has_addons) {
+    return { key: "international.addons_lira_only", field: "items" }
+  }
   const foreignFixed = facts.promotions.some(
     (promotion) =>
       promotion.type === "fixed" && promotion.currency_code?.toLowerCase() !== facts.currency
@@ -73,6 +80,7 @@ export function internationalCheckoutIssue(facts: CheckoutFacts): CheckoutIssue 
 
 interface Adjusted {
   adjustments?: ({ promotion_id?: string | null } | null)[] | null
+  metadata?: Record<string, unknown> | null
 }
 
 interface CartRow {
@@ -139,6 +147,7 @@ export async function assertInternationalCheckout(
       "region_id",
       "credit_lines.id",
       "items.adjustments.promotion_id",
+      "items.metadata",
       "shipping_methods.adjustments.promotion_id",
       "payment_collection.payment_sessions.provider_id",
       "payment_collection.payment_sessions.status",
@@ -159,6 +168,7 @@ export async function assertInternationalCheckout(
       ? await regionPaymentProviderIds(container, cart.region_id)
       : null,
     has_credit: (cart.credit_lines ?? []).some(Boolean),
+    has_addons: (cart.items ?? []).some((line) => lineAddonsOf(line?.metadata) !== null),
     promotions: foreign ? await appliedPromotions(container, promotionIdsOf(cart)) : [],
     sales_open: foreign ? await internationalSalesOpen(container, currency, options.now) : true,
   })

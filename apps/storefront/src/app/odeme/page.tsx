@@ -15,6 +15,8 @@ import { checkoutActions } from "@/lib/theme-actions"
 import { billingOf } from "@/lib/views/account"
 import { hasBookingLines } from "@/lib/views/booking"
 import { checkoutView, stepOf } from "@/lib/views/checkout"
+import { joinNotices, marketNoticeOf } from "@/lib/views/market-notice"
+import { requestMarket } from "@/lib/store-api/market"
 import { theme } from "@/theme"
 import { routeTo } from "@qticaret/ui/routes"
 import { localeOf } from "@qticaret/ui/lib/locale"
@@ -57,7 +59,7 @@ export default async function CheckoutPage({
   const asked = typeof query["adim"] === "string" ? query["adim"] : undefined
   const failed = typeof query["hata"] === "string" ? query["hata"] : null
   const error = failed && RETURN_ERRORS.has(failed) ? t(failed) : null
-  const [[saved], billing, gifts, short, amounts, travelers] = await Promise.all([
+  const [[saved], billing, gifts, short, amounts, travelers, market] = await Promise.all([
     customer ? customerAddresses() : Promise.resolve([]),
     customer ? billingOf() : Promise.resolve(null),
     shopperGiftLines(cart.id),
@@ -65,6 +67,7 @@ export default async function CheckoutPage({
     visitorAmounts(),
     // A dated line's departure may ask for its travelers (adr/0076 Ek D6b)
     hasBookingLines(cart.items) ? cartTravelers(cart.id) : Promise.resolve(null),
+    requestMarket(),
   ])
   // A unit another order took since it was put in the cart: seen in the cart, before paying
   // (adr/0026 Ek 2026-11-06); the payment's start checks again
@@ -84,13 +87,21 @@ export default async function CheckoutPage({
   )
   // A gift line is never paid with credit. Cash on delivery is the backend's to offer: for a
   // payment link's cart only when the shop allows it (adr/0051), absent from the methods otherwise
-  const shown =
+  const paid =
     gifts.length > 0
       ? {
           ...view,
           paymentMethods: view.paymentMethods.filter((method) => method.kind !== "credit"),
         }
       : view
+  // docs/24 D1-5: a cart gone to lira for a Turkish address, or a foreign one's customs, said
+  const marketNotice = marketNoticeOf(market, cart.currency_code, t)
+  const shown = marketNotice
+    ? {
+        ...paid,
+        summary: { ...paid.summary, notice: joinNotices(paid.summary.notice, marketNotice) },
+      }
+    : paid
   const measured = checkoutEvents(cart)
   // The shipping chosen shows as the payment step: once per cart and option
   const shipping = shown.step === "payment" ? shippingInfoEvents(cart) : []

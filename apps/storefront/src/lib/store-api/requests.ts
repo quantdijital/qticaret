@@ -13,7 +13,6 @@ import type {
   StoreCategory,
   StoreProduct,
   StoreProductReviews,
-  StoreRegion,
   StoreLayout,
   StoreMenu,
   StorefrontAnswer,
@@ -24,6 +23,7 @@ import type { LogoSource } from "../views/footer-logo"
 import { isStoreApiError } from "./errors"
 import { requestLocale } from "../i18n/request"
 import { keepResolution, keptResolution, resolutionKeyOf } from "./resolutions"
+import { requestMarket } from "./market"
 import { storeGet, storePublicGet } from "./server"
 import { wholesaleDisplays } from "./wholesale-prices"
 
@@ -149,24 +149,8 @@ export async function pathsOf(
       )
 }
 
-let region: { value: StoreRegion; until: number } | undefined
-
-/** The Turkish lira region every price is asked in (one region until F19). */
-export async function liraRegion(): Promise<StoreRegion> {
-  if (region && region.until > Date.now()) {
-    return region.value
-  }
-  const { regions } = await storeGet<{ regions: StoreRegion[] }>("/store/regions", {
-    fields: "id,name,currency_code",
-    limit: 50,
-  })
-  const found = regions.find((each) => each.currency_code === "try")
-  if (!found) {
-    throw new Error("the backend has no Turkish lira region")
-  }
-  region = { value: found, until: Date.now() + 5 * 60 * 1000 }
-  return found
-}
+/** The lira region (`./market`); a page's own market is `requestMarket()`. */
+export { liraRegion } from "./market"
 
 const CARD_FIELDS = [
   "id",
@@ -271,7 +255,7 @@ export interface ProductQuery {
 export async function listProducts(
   query: ProductQuery
 ): Promise<{ products: StoreProduct[]; count: number }> {
-  const { id: regionId } = await liraRegion()
+  const { regionId } = await requestMarket()
   return storeGet<{ products: StoreProduct[]; count: number }>("/store/products", {
     region_id: regionId,
     fields: CARD_FIELDS.join(","),
@@ -286,7 +270,7 @@ export async function listProducts(
 }
 
 export const productById = cache(async (id: string) => {
-  const { id: regionId } = await liraRegion()
+  const { regionId } = await requestMarket()
   const { product } = await storeGet<{ product: StoreProduct }>(
     `/store/products/${encodeURIComponent(id)}`,
     {
@@ -324,10 +308,12 @@ export async function priceDisplays(
     return wholesaleDisplays(unique)
   }
   const found: Record<string, PriceDisplay> = {}
+  // In the URL's market (docs/24 D1-5): what the page shows is what its cart charges
+  const { currency } = await requestMarket()
   for (let start = 0; start < unique.length; start += 100) {
     const { price_display } = await storeGet<{ price_display: Record<string, PriceDisplay> }>(
       "/store/price-display",
-      { variant_id: unique.slice(start, start + 100), currency_code: "try" }
+      { variant_id: unique.slice(start, start + 100), currency_code: currency }
     )
     Object.assign(found, price_display)
   }

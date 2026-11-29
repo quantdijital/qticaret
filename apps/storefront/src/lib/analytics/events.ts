@@ -26,17 +26,29 @@ export interface AnalyticsItem {
 
 export type AnalyticsEvent =
   | { name: "page_view"; location: string; referrer: string; title: string }
-  | { name: "view_item"; value: number; items: AnalyticsItem[] }
+  | { name: "view_item"; value: number; items: AnalyticsItem[]; currency?: string }
   | { name: "view_item_list"; listId: string; listName: string; items: AnalyticsItem[] }
   /** A card of a list followed to its product. */
   | { name: "select_item"; listId: string; listName: string; items: AnalyticsItem[] }
   | { name: "search"; term: string }
-  | { name: "add_to_cart"; value: number; items: AnalyticsItem[] }
-  | { name: "remove_from_cart"; value: number; items: AnalyticsItem[] }
-  | { name: "view_cart"; value: number; items: AnalyticsItem[] }
-  | { name: "begin_checkout"; value: number; items: AnalyticsItem[] }
-  | { name: "add_shipping_info"; value: number; shippingTier: string; items: AnalyticsItem[] }
-  | { name: "add_payment_info"; value: number; paymentType: string; items: AnalyticsItem[] }
+  | { name: "add_to_cart"; value: number; items: AnalyticsItem[]; currency?: string }
+  | { name: "remove_from_cart"; value: number; items: AnalyticsItem[]; currency?: string }
+  | { name: "view_cart"; value: number; items: AnalyticsItem[]; currency?: string }
+  | { name: "begin_checkout"; value: number; items: AnalyticsItem[]; currency?: string }
+  | {
+      name: "add_shipping_info"
+      value: number
+      shippingTier: string
+      items: AnalyticsItem[]
+      currency?: string
+    }
+  | {
+      name: "add_payment_info"
+      value: number
+      paymentType: string
+      items: AnalyticsItem[]
+      currency?: string
+    }
   | {
       name: "purchase"
       /** The order's id: GA4's `transaction_id`, Meta's `eventID`; the backend's server events use the same. */
@@ -44,6 +56,7 @@ export type AnalyticsEvent =
       value: number
       shipping: number
       items: AnalyticsItem[]
+      currency?: string
     }
   | { name: "sign_up"; method: "email" }
   /** A shop's pop-up shown, its button or code used, closed, or signed up from (adr/0080 §7). */
@@ -67,10 +80,14 @@ export interface PageContext {
   /** The page's list of products, for `select_item`. */
   list?: ListContext
   /** The cart being paid (the checkout). */
-  checkout?: { value: number; items: AnalyticsItem[] }
+  checkout?: { value: number; items: AnalyticsItem[]; currency?: string }
 }
 
 const money = (value: number): number => Math.round(value * 100) / 100
+
+/** The event's currency (docs/24 D1-5): its own, upper case; lira when it does not say. */
+const currencyOf = (event: { currency?: string }): string =>
+  event.currency ? event.currency.toUpperCase() : CURRENCY
 
 /** A line's worth: its price times its quantity. */
 export const itemsValue = (items: readonly AnalyticsItem[]): number =>
@@ -121,7 +138,7 @@ export function ga4Event(event: AnalyticsEvent): [string, Record<string, unknown
         "purchase",
         {
           transaction_id: event.transactionId,
-          currency: CURRENCY,
+          currency: currencyOf(event),
           value: money(event.value),
           shipping: money(event.shipping),
           items: event.items.map(ga4Item),
@@ -131,7 +148,7 @@ export function ga4Event(event: AnalyticsEvent): [string, Record<string, unknown
       return [
         "add_payment_info",
         {
-          currency: CURRENCY,
+          currency: currencyOf(event),
           value: money(event.value),
           payment_type: event.paymentType,
           items: event.items.map(ga4Item),
@@ -141,7 +158,7 @@ export function ga4Event(event: AnalyticsEvent): [string, Record<string, unknown
       return [
         "add_shipping_info",
         {
-          currency: CURRENCY,
+          currency: currencyOf(event),
           value: money(event.value),
           shipping_tier: event.shippingTier,
           items: event.items.map(ga4Item),
@@ -154,7 +171,7 @@ export function ga4Event(event: AnalyticsEvent): [string, Record<string, unknown
     case "begin_checkout":
       return [
         event.name,
-        { currency: CURRENCY, value: money(event.value), items: event.items.map(ga4Item) },
+        { currency: currencyOf(event), value: money(event.value), items: event.items.map(ga4Item) },
       ]
   }
 }
@@ -184,21 +201,21 @@ export function metaEvent(event: AnalyticsEvent): MetaCall | null {
     case "view_item":
       return {
         name: "ViewContent",
-        data: { ...contents(event.items), currency: CURRENCY, value: money(event.value) },
+        data: { ...contents(event.items), currency: currencyOf(event), value: money(event.value) },
       }
     case "search":
       return { name: "Search", data: { search_string: event.term } }
     case "add_to_cart":
       return {
         name: "AddToCart",
-        data: { ...contents(event.items), currency: CURRENCY, value: money(event.value) },
+        data: { ...contents(event.items), currency: currencyOf(event), value: money(event.value) },
       }
     case "begin_checkout":
       return {
         name: "InitiateCheckout",
         data: {
           ...contents(event.items),
-          currency: CURRENCY,
+          currency: currencyOf(event),
           value: money(event.value),
           num_items: event.items.reduce((sum, item) => sum + item.quantity, 0),
         },
@@ -206,14 +223,14 @@ export function metaEvent(event: AnalyticsEvent): MetaCall | null {
     case "add_payment_info":
       return {
         name: "AddPaymentInfo",
-        data: { ...contents(event.items), currency: CURRENCY, value: money(event.value) },
+        data: { ...contents(event.items), currency: currencyOf(event), value: money(event.value) },
       }
     case "purchase":
       return {
         name: "Purchase",
         data: {
           ...contents(event.items),
-          currency: CURRENCY,
+          currency: currencyOf(event),
           value: money(event.value),
           num_items: event.items.reduce((sum, item) => sum + item.quantity, 0),
         },

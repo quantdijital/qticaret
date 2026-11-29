@@ -11,6 +11,8 @@ export interface CartSnapshot {
   id: string | null
   locked: boolean
   items: AnalyticsItem[]
+  /** Its currency when not lira (docs/24 D1-5): what its changes are measured in. */
+  currency?: string
 }
 
 export const NO_CART: CartSnapshot = { id: null, locked: false, items: [] }
@@ -50,12 +52,20 @@ export function cartChanges(
       removed.push({ ...item, quantity: fewer })
     }
   }
+  const priced = after.currency ? { currency: after.currency } : {}
   return [
     ...(added.length > 0
-      ? [{ name: "add_to_cart" as const, value: itemsValue(added), items: added }]
+      ? [{ name: "add_to_cart" as const, value: itemsValue(added), items: added, ...priced }]
       : []),
     ...(removed.length > 0
-      ? [{ name: "remove_from_cart" as const, value: itemsValue(removed), items: removed }]
+      ? [
+          {
+            name: "remove_from_cart" as const,
+            value: itemsValue(removed),
+            items: removed,
+            ...(before.currency ? { currency: before.currency } : {}),
+          },
+        ]
       : []),
   ]
 }
@@ -65,7 +75,7 @@ export function snapshotOf(raw: unknown): CartSnapshot | undefined {
   if (typeof raw !== "object" || raw === null) {
     return undefined
   }
-  const { id, locked, items } = raw as Record<string, unknown>
+  const { id, locked, items, currency } = raw as Record<string, unknown>
   if (typeof id !== "string" || typeof locked !== "boolean" || !Array.isArray(items)) {
     return undefined
   }
@@ -78,5 +88,11 @@ export function snapshotOf(raw: unknown): CartSnapshot | undefined {
       typeof (item as AnalyticsItem).quantity === "number" &&
       ((item as AnalyticsItem).price === null || typeof (item as AnalyticsItem).price === "number")
   )
-  return valid ? { id, locked, items: items as AnalyticsItem[] } : undefined
+  if (!valid) {
+    return undefined
+  }
+  const snapshot: CartSnapshot = { id, locked, items: items as AnalyticsItem[] }
+  return typeof currency === "string" && /^[A-Z]{3}$/.test(currency)
+    ? { ...snapshot, currency }
+    : snapshot
 }
