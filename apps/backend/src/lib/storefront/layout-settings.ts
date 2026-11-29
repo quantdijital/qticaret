@@ -5,7 +5,7 @@ import type {
   ThemeSettings,
   TrustIcon,
 } from "../../modules/platform-settings/sections"
-import { shopText, text } from "./layout-fields"
+import { plainText, shopText } from "./layout-fields"
 import { menuSet } from "./layout-menus"
 import { layoutTheme, legacyTheme, shownTheme, storedTheme } from "./layout-theme"
 import type { ShownTheme } from "./layout-theme"
@@ -81,7 +81,8 @@ const trustBadge = z
 
 const swatch = z
   .object({
-    label: text(SETTINGS_LIMITS.swatchLabel),
+    // The name a product option value carries: matched, not read, so it has no language
+    label: plainText(SETTINGS_LIMITS.swatchLabel),
     hex: z
       .string()
       .trim()

@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { translatable } from "../translations/slots"
 import { isCleanText } from "../security/text"
 
 /**
@@ -255,3 +256,6 @@ export const contentDoc = z.unknown().transform((value, ctx): ContentDoc => {
   }
   return parsed.data
 })
+
+// Its words are each storefront language's own (adr/0089 Ek C5)
+translatable(contentDoc, "doc")
