@@ -69,7 +69,7 @@ export const closeFinishStep = provisionStep("close_finish", async (input, conta
     retain_until: until,
     purged_at: null,
   })
-  await reissuePlanDocuments(container as MedusaContainer, [input.tenant_id], { push: false })
+  await reissuePlanDocuments(container, [input.tenant_id], { push: false })
   return {
     status: "succeeded",
     created: false,
