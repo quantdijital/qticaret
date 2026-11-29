@@ -1,6 +1,6 @@
 export { DISCOUNT_RULE, discountView } from "./discount"
 export type { DiscountView, PricePoint } from "./discount"
-export { priceDisplay } from "./display"
+export { historyNeededFrom, priceDisplay } from "./display"
 export type { PriceDisplay } from "./display"
 export { shownByProduct } from "./sale"
 export type { ProductShown } from "./sale"

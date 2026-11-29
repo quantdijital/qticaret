@@ -1,7 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { chunksOf } from "../../../lib/catalog"
-import { fromMedusaAmount } from "../../../lib/money"
 import { PRICE_HISTORY_MODULE } from "../../../modules/price-history"
 import type PriceHistoryModuleService from "../../../modules/price-history/service"
 import type {
@@ -9,6 +8,7 @@ import type {
   PriceRecordInput,
   PriceRecordReason,
 } from "../../../modules/price-history/service"
+import { samePrice } from "../../../modules/price-history/same-price"
 import { pricedCurrencies, sellingPrices } from "../selling-prices"
 import type { VariantPrice } from "../selling-prices"
 
@@ -23,8 +23,6 @@ export interface RecordSellingPricesInput {
 const VARIANT_CHUNK = 100
 
 type Resolver = Pick<MedusaContainer, "resolve">
-
-const kurus = (amount: number | string) => fromMedusaAmount(amount, { allowRounding: true })
 
 /**
  * The rows to append in one currency: each variant's selling price where
@@ -53,12 +51,11 @@ export function changedRows(
     }
     const original = price?.original_amount ?? amount
     const listId = price?.calculated_price?.price_list_id ?? null
-    const before = known.get(variant.id)
-    const same =
-      before !== undefined &&
-      kurus(before.amount) === kurus(amount) &&
-      kurus(before.original_amount) === kurus(original) &&
-      before.price_list_id === listId
+    const same = samePrice(known.get(variant.id), {
+      amount,
+      original_amount: original,
+      price_list_id: listId,
+    })
     return same
       ? []
       : [
@@ -96,8 +93,9 @@ export async function recordSellingPrices(
         sellingPrices(container as MedusaContainer, chunk, currency),
       ])
       const rows = changedRows(last, prices, currency, input.reason, recordedAt)
-      await history.recordPrices(rows)
-      recorded += rows.length
+      // Read again under a lock on each pair: only one of several runs at once writes a change
+      const written = await history.recordChangedPrices(rows)
+      recorded += written.length
     }
   }
   return recorded
@@ -106,8 +104,8 @@ export async function recordSellingPrices(
 /**
  * The step around `recordSellingPrices` (F4.2, ADR-0023). Reading the
  * price rather than trusting an event makes a repeated or late event
- * harmless: it finds nothing new. Two runs at once may both write the same
- * change; equal rows change no reading of the history.
+ * harmless: it finds nothing new, and two runs at once write a change
+ * once (`recordChangedPrices` reads the last price again under a lock).
  *
  * No compensation: a row records a price that already applied.
  */

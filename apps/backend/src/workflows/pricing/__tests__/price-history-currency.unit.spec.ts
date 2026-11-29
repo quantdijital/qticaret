@@ -2,6 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { PRICE_HISTORY_MODULE } from "../../../modules/price-history"
 import type { LastPrice, PriceRecordInput } from "../../../modules/price-history/service"
+import { priceDisplay } from "../../../lib/pricing"
+import { samePrice } from "../../../modules/price-history/same-price"
 import { priceDisplays } from "../price-display"
 import { currencyList, pricedCurrencies } from "../selling-prices"
 import { changedRows, recordSellingPrices } from "../steps/record-selling-prices"
@@ -80,15 +82,30 @@ function fakeShop(shop: Shop) {
         )
       )
     ),
-    recordPrices: jest.fn((rows: PriceRecordInput[]) => {
-      shop.rows.push(...rows.map((row) => ({ ...row, recorded_at: row.recorded_at ?? NOW })))
-      return Promise.resolve(rows)
+    // As the service: the last price read again, a row equal to it skipped
+    recordChangedPrices: jest.fn((rows: PriceRecordInput[]) => {
+      const fresh = rows.filter((row) => {
+        const before = ordered()
+          .filter((each) => each.variant_id === row.variant_id)
+          .filter((each) => each.currency_code === row.currency_code)
+          .at(-1)
+        return !samePrice(before, row)
+      })
+      shop.rows.push(...fresh.map((row) => ({ ...row, recorded_at: row.recorded_at ?? NOW })))
+      return Promise.resolve(fresh)
     }),
-    historyOf: jest.fn((ids: readonly string[], currency: string) => {
+    // As the service: from `since` on, the record in force then first
+    historyOf: jest.fn((ids: readonly string[], currency: string, since?: Date) => {
       const map = new Map<string, unknown[]>()
-      for (const row of ordered()) {
-        if (ids.includes(row.variant_id) && row.currency_code === currency) {
-          map.set(row.variant_id, [...(map.get(row.variant_id) ?? []), row])
+      for (const id of ids) {
+        const rows = ordered().filter(
+          (row) => row.variant_id === id && row.currency_code === currency
+        )
+        const later = since ? rows.filter((row) => row.recorded_at >= since) : rows
+        const inForce = since ? rows.filter((row) => row.recorded_at < since).at(-1) : undefined
+        const read = inForce ? [inForce, ...later] : later
+        if (read.length > 0) {
+          map.set(id, read)
         }
       }
       return Promise.resolve(map)
@@ -223,7 +240,7 @@ describe("the price before a discount, per currency", () => {
     }
     const { container, history } = fakeShop(shop)
     const usd = (await priceDisplays(container, ["v1"], "usd", NOW)).get("v1")
-    expect(history.historyOf).toHaveBeenCalledWith(["v1"], "usd")
+    expect(history.historyOf).toHaveBeenCalledWith(["v1"], "usd", daysAgo(90))
     expect(usd).toMatchObject({ current: 2499, on_sale: true, before: 2999 })
   })
 
@@ -239,5 +256,142 @@ describe("the price before a discount, per currency", () => {
     expect(usd).toMatchObject({ current: 2499, on_sale: true, before: 3099, basis: "regular" })
     const lira = (await priceDisplays(container, ["v1"], "try", NOW)).get("v1")
     expect(lira).toMatchObject({ current: 80000, on_sale: true, before: 100000 })
+  })
+})
+/** Security review of #565 (ORTA): a public display reads a bounded history, with the same verdict. */
+describe("the bounded history a display reads", () => {
+  const at = (currency: string, amount: number, when: Date, original = amount) => ({
+    variant_id: "v1",
+    currency_code: currency,
+    amount,
+    original_amount: original,
+    price_list_id: null,
+    reason: "price_change" as const,
+    recorded_at: when,
+  })
+  const toPoints = (rows: Shop["rows"]) =>
+    rows
+      .filter((row) => row.currency_code === "usd")
+      .map((row) => ({
+        at: row.recorded_at,
+        amount: Math.round(row.amount * 100) as never,
+        original: Math.round(row.original_amount * 100) as never,
+      }))
+  // What the whole history says: the verdict a bounded read must keep
+  const whole = (rows: Shop["rows"], live: [number, number]) =>
+    priceDisplay(toPoints(rows), { amount: live[0] * 100, original: live[1] * 100 } as never, NOW)
+  const shop = (rows: Shop["rows"], live: [number, number]): Shop => ({
+    store: ["try"],
+    regions: ["try", "usd"],
+    prices: { usd: { v1: live } },
+    rows,
+  })
+
+  it("reads 90 days of a year of daily rate prices for a recent discount, and strikes the same price", async () => {
+    // A rate price every day for 300 days, then a sale 5 days ago
+    const rows = Array.from({ length: 300 }, (_, index) =>
+      at("usd", 30 + (index % 7), daysAgo(305 - index))
+    )
+    rows.push(at("usd", 20.99, daysAgo(5), 31.99))
+    const { container, history } = fakeShop(shop(rows, [20.99, 31.99]))
+    const shown = (await priceDisplays(container, ["v1"], "usd", NOW)).get("v1")
+    expect(history.historyOf).toHaveBeenCalledTimes(1)
+    const read = (await history.historyOf.mock.results[0]?.value) as Map<string, unknown[]>
+    expect(read.get("v1")?.length).toBeLessThanOrEqual(92)
+    expect(shown).toEqual({ ...whole(rows, [20.99, 31.99]), cart_offer: null })
+    expect(shown).toMatchObject({ on_sale: true, basis: "history" })
+  })
+
+  it("reads further back for a discount older than the first reach: the same lowest price", async () => {
+    const rows = [
+      at("usd", 40, daysAgo(200)),
+      at("usd", 35, daysAgo(130)),
+      // The sale began 120 days ago and has gone down since
+      at("usd", 30, daysAgo(120), 40),
+      at("usd", 29, daysAgo(60), 40),
+    ]
+    const { container, history } = fakeShop(shop(rows, [29, 40]))
+    const shown = (await priceDisplays(container, ["v1"], "usd", NOW)).get("v1")
+    expect(history.historyOf).toHaveBeenNthCalledWith(2, ["v1"], "usd", daysAgo(400))
+    expect(shown).toMatchObject({
+      on_sale: true,
+      before: 3500,
+      basis: "history",
+    })
+    expect(shown?.before).toBe(whole(rows, [29, 40]).before)
+  })
+
+  it("does not strike a discount whose start lies beyond the last reach", async () => {
+    const rows = [at("usd", 40, daysAgo(600)), at("usd", 30, daysAgo(500), 40)]
+    const { container } = fakeShop(shop(rows, [30, 40]))
+    const shown = (await priceDisplays(container, ["v1"], "usd", NOW)).get("v1")
+    expect(shown).toMatchObject({
+      current: 3000,
+      before: null,
+      on_sale: false,
+      basis: null,
+    })
+  })
+
+  it("keeps a history that begins inside the reach whole: no second read", async () => {
+    const rows = [at("usd", 40, daysAgo(30)), at("usd", 30, daysAgo(2), 40)]
+    const { container, history } = fakeShop(shop(rows, [30, 40]))
+    const shown = (await priceDisplays(container, ["v1"], "usd", NOW)).get("v1")
+    expect(history.historyOf).toHaveBeenCalledTimes(1)
+    expect(shown).toMatchObject({
+      before: 4000,
+      on_sale: true,
+      basis: "history",
+    })
+  })
+})
+
+describe("recording one change from several runs at once (review of #565, DÜŞÜK)", () => {
+  it("writes a change once when the rate run's events and the hourly check race", async () => {
+    const shop: Shop = {
+      store: ["try"],
+      regions: ["try", "usd"],
+      prices: { usd: { v1: 25.99 } },
+      rows: [],
+    }
+    const { container } = fakeShop(shop)
+    const run = () =>
+      recordSellingPrices(container, {
+        variant_ids: ["v1"],
+        reason: "price_change",
+      })
+    const counts = await Promise.all([run(), run(), run()])
+    expect(counts.reduce((sum, each) => sum + each, 0)).toBe(1)
+    expect(shop.rows).toHaveLength(1)
+  })
+
+  it("compares to the cent and the list", () => {
+    const last = {
+      amount: "25.99",
+      original_amount: "25.99",
+      price_list_id: null,
+    }
+    expect(
+      samePrice(last, {
+        amount: 25.99,
+        original_amount: 25.99,
+        price_list_id: null,
+      })
+    ).toBe(true)
+    expect(
+      samePrice(last, {
+        amount: 25.98,
+        original_amount: 25.99,
+        price_list_id: null,
+      })
+    ).toBe(false)
+    expect(
+      samePrice(last, {
+        amount: 25.99,
+        original_amount: 25.99,
+        price_list_id: "plist",
+      })
+    ).toBe(false)
+    expect(samePrice(undefined, last)).toBe(false)
   })
 })
