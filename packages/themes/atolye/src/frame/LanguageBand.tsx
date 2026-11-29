@@ -31,7 +31,7 @@ export function LanguageBand({
       data-gf-language-band=""
       lang={link.lang}
       className={cn(
-        "fixed left-4 z-(--z-raised) flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-box border border-rule bg-paper py-2 pr-1 pl-4 text-sm shadow-float sm:max-w-sm lg:left-6 lg:bottom-6",
+        "fixed left-4 z-(--z-raised) flex max-w-[calc(100vw-2rem)] items-center gap-3 rounded-box border border-rule bg-paper py-2 pr-1 pl-4 text-sm shadow-float-edged sm:max-w-sm lg:left-6 lg:bottom-6",
         aboveBottomBar ? "bottom-[calc(5rem+env(safe-area-inset-bottom))]" : "bottom-4"
       )}
     >

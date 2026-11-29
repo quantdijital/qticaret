@@ -20,6 +20,8 @@ const EDGED = [
   "frame/AisleMore.tsx",
   "frame/BackToTop.tsx",
   "frame/CategoryMenu.tsx",
+  // docs/24 B-6: the language band, ruled all round
+  "frame/LanguageBand.tsx",
   "frame/WhatsApp.tsx",
   "listing/Menu.tsx",
   // adr/0077 §1: the one search box, ruled all round
