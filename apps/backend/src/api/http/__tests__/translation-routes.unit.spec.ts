@@ -4,7 +4,8 @@ import { TRANSLATION_ROUTES, refuseUnsupportedTranslationLocales } from "../tran
 
 const run = (body: unknown) => {
   const next = jest.fn<undefined, [unknown?]>()
-  refuseUnsupportedTranslationLocales({ body } as MedusaRequest, {} as MedusaResponse, next)
+  const res = { once: jest.fn() } as unknown as MedusaResponse
+  refuseUnsupportedTranslationLocales({ body } as MedusaRequest, res, next)
   expect(next).toHaveBeenCalledTimes(1)
   return next.mock.calls[0]?.[0]
 }
@@ -42,8 +43,16 @@ describe("refuseUnsupportedTranslationLocales", () => {
   })
 
   it("guards Medusa's only translation write route", () => {
-    expect(TRANSLATION_ROUTES).toEqual([
-      expect.objectContaining({ matcher: "/admin/translations/batch", methods: ["POST"] }),
+    // The status and summary routes only read; every route that writes is the guarded one
+    const writes = TRANSLATION_ROUTES.filter((route) =>
+      route.methods.some((method) => method !== "GET")
+    )
+    expect(writes).toEqual([
+      expect.objectContaining({
+        matcher: "/admin/translations/batch",
+        methods: ["POST"],
+        middlewares: [refuseUnsupportedTranslationLocales],
+      }),
     ])
   })
 })

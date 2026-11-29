@@ -25,7 +25,7 @@ import { rateLimit } from "./rate-limit"
  */
 export function refuseUnsupportedTranslationLocales(
   req: MedusaRequest,
-  _res: MedusaResponse,
+  res: MedusaResponse,
   next: MedusaNextFunction
 ): void {
   const body = (req.body ?? {}) as { create?: unknown; update?: unknown }
@@ -44,8 +44,10 @@ export function refuseUnsupportedTranslationLocales(
     next(new ValidationError("translations.value_invalid", { field: invalid }))
     return
   }
-  // The panel's missing list is measured again after a write
+  // The panel's missing list is measured again after a write: once more when
+  // the write is done, so a list read while it ran is not kept stale
   clearTranslationSummaryCache()
+  res.once("finish", clearTranslationSummaryCache)
   next()
 }
 

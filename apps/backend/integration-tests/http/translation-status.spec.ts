@@ -133,6 +133,7 @@ medusaIntegrationTestRunner({
         total: 1,
         complete: 0,
         incomplete: 1,
+        truncated: false,
       })
       expect(before.data.records).toEqual([
         expect.objectContaining({ entity_type: "product", id, label: "Şef Bıçağı" }),

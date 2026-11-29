@@ -1,3 +1,5 @@
+import { registerProcessCache } from "../../../lib/cache/process-caches"
+
 /**
  * The "Eksik çeviriler" list's measures, kept a minute per language and
  * kind in this process (docs/24 §3 C6): the list scans every record of a
@@ -13,6 +15,11 @@ interface Entry<T> {
 }
 
 const entries = new Map<string, Entry<unknown>>()
+
+// A bundled HTTP run starts each spec file with nothing kept (adr/0081)
+registerProcessCache(() => {
+  entries.clear()
+})
 
 const keyOf = (locale: string, kind: string) => `${locale}|${kind}`
 
