@@ -1,7 +1,7 @@
 import { feedText, shippingCost } from "../feeds"
 import type { FeedItem, FeedShop } from "../feeds"
-import { marketCountries, marketCurrency, pricesIncludeTax } from "../markets"
-import type { MarketCurrency } from "../markets"
+import { CLOSED_MARKET, marketCountries, marketCurrency, pricesIncludeTax } from "../markets"
+import type { InternationalMarket, MarketCurrency } from "../markets"
 import { CATALOG_LOCALE } from "../seo/locales"
 
 /**
@@ -33,15 +33,22 @@ export interface MerchantSource {
   offerKeyPrefix: string
 }
 
-/** A market's data source: the Turkish one exactly as before, another one by its language. */
-export function merchantSourceOf(locale: string): MerchantSource {
+/**
+ * A market's data source: the Turkish one exactly as before, another one
+ * by its language, in the international market's currency and countries
+ * (`internationalMarket`; none and lira while the shop does not sell abroad).
+ */
+export function merchantSourceOf(
+  locale: string,
+  market: InternationalMarket = CLOSED_MARKET
+): MerchantSource {
   const turkish = locale === CATALOG_LOCALE
   return {
     locale,
     contentLanguage: turkish ? CONTENT_LANGUAGE : locale,
     feedLabel: turkish ? FEED_LABEL : locale.toUpperCase(),
-    countries: marketCountries(locale),
-    currency: marketCurrency(locale),
+    countries: marketCountries(locale, market),
+    currency: marketCurrency(locale, market),
     displayName: turkish ? "Quant Ticaret" : `Quant Ticaret (${locale.toUpperCase()})`,
     settingsKey: turkish ? "data_source" : `data_source_${locale}`,
     offerKeyPrefix: turkish ? "" : `${locale}~`,
@@ -116,7 +123,8 @@ export function productInputOf(
   }
   const price = priceIn(source.currency)
   const onSale = item.strikethrough !== null
-  // The shop's rates are Türkiye's. TODO(D1): another market's shipping, Merchant Center's until then
+  // The shop's rates are Türkiye's, in lira: another market sends none (no international
+  // shipping table yet), so Merchant Center's account-level shipping applies there
   const shipping = source.locale === CATALOG_LOCALE ? shippingCost(item, shop) : null
   const identified = item.gtin !== null || (item.brand !== null && item.mpn !== null)
   return {

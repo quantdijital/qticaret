@@ -202,6 +202,9 @@ D1 ilk taslaktaki "yalnız gösterim" değildir: Türkçe vitrinde döviz göste
   - Türkiye adresi: adres formu yalnız Türkiye adresi alır; döviz sepetinde adres kaydedilmeden önce sepet TL bölgesine geçer, ödeme sayfası bunu söyler (`checkout.region_lira_notice`); döviz sepetinde "gümrük ve vergiler alıcıya ait (DAP)" notu (`checkout.duties_notice`).
   - Panel: Ayarlar › Ödemeler › Yurt dışı kartı; bayrak kapalıyken anahtar kapalı ve nedeni yazılı, diğer ayarlar önceden kaydedilebilir.
   - Açık kalan: yabancı adres formu (yurt dışı kargo projesi) olmadan fiziksel ürünün döviz ödemesi Türkiye adresine düşer; tarihli ürün ve ek seçenek fiyatları TL (D1-3/D1-6); hızlı bakış (`/api/quick-view`) dil öneki almadığı için TL gösterir.
+- **D1-7 uygulandı (2026-11-29, sahip kararıyla Oğuzhan):**
+  - Fatura: TL dışı sipariş artık "para birimi" engeliyle beklemez; faturası, mağazanın seçtiği program ne olursa olsun `external` kaydıyla kuyruğa girer ("faturayı dış programda kesin"); Paraşüt/BirFatura onu almaz, personel geri yazar. Taslak `einvoice.currency_unsupported` ile reddetmeyi sürdürür. Değişim faturası siparişinkini izler; `invoice.requested` olayı siparişin para birimini taşır.
+  - Merchant: İngilizce kaynak `internationalSalesOpen` ile açılır (ayar + platform onayı + taze kur: alınamayacak fiyat listelenmez); para birimi ayarınki, ülkeler uluslararası bölgeninki (Türkiye asla). Fiyat, kur işinin yazdığı çevrilmiş taban fiyatlardan (KDV dahil); Türkçe besleme değişmez. Kargo İngilizce kaynakta gönderilmez (uluslararası kargo tablosu yok; Merchant Center'ın hesap ayarı geçerli). ABD/Kanada içeren bölgede kaynak `net_prices` ile kapalı kalır (K21). Açma isteği yurt dışı satış kapalıyken kayıt iş akışında reddedilir; panelde Merchant kartında anahtar.
 
 ### E — E-posta, SMS, yasal metinler, belgeler (orta, 3–4 PR)
 

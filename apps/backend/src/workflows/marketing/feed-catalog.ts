@@ -5,7 +5,7 @@ import { feedItemsOf } from "../../lib/feeds"
 import type { FeedItem, FeedPlace, FeedShop } from "../../lib/feeds"
 import { storedSummaryText } from "../../lib/catalog/summary"
 import { standaloneThreshold } from "../../lib/promotions/free-shipping"
-import { marketCurrency } from "../../lib/markets"
+import type { MarketCurrency } from "../../lib/markets"
 import { storefrontPathIn } from "../../lib/seo/locales"
 import { productText } from "../../lib/seo/product-text"
 import { sameDayCutoffHour } from "../../lib/shipping/same-day"
@@ -93,12 +93,16 @@ export const isDated = (row: Pick<FactRow, "product_extension">): boolean =>
  *
  * In another storefront language (docs/24 §3 C9): only the products
  * complete there (`feed-catalog-locale.ts`), in its texts, at its address
- * (`/en/...`), priced in its market's currency.
+ * (`/en/...`), priced in its market's currency: the converted prices the
+ * rate job writes (docs/24 D1-2), tax included as the international region
+ * holds them; a variant with none there has no item.
  */
 export async function catalogItems(
   container: MedusaContainer,
   storefront: string,
-  locale: string = CATALOG_LOCALE
+  locale: string = CATALOG_LOCALE,
+  /** Another language's market's currency (`merchantSourceOf`); the Turkish catalogue is in lira. */
+  currency: MarketCurrency = "TRY"
 ): Promise<FeedItem[]> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const urls = container.resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
@@ -153,7 +157,7 @@ export async function catalogItems(
       rows.flatMap((row) =>
         (row.variants ?? []).flatMap((variant) => (variant ? [variant.id] : []))
       ),
-      marketCurrency(locale).toLowerCase()
+      (translated ? currency : "TRY").toLowerCase()
     )
     for (const row of rows) {
       const path = paths.get(row.id)
