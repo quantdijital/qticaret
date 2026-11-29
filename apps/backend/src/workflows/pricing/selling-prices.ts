@@ -31,10 +31,7 @@ export async function pricedCurrencies(container: Pick<MedusaContainer, "resolve
     { supported_currencies?: ({ currency_code?: string | null } | null)[] | null } | undefined
   const codes = (rows: readonly ({ currency_code?: string | null } | null)[]) =>
     rows.flatMap((row) => (row?.currency_code ? [row.currency_code] : []))
-  return currencyList(
-    codes(store?.supported_currencies ?? []),
-    codes(regions.data as ({ currency_code?: string | null } | null)[])
-  )
+  return currencyList(codes(store?.supported_currencies ?? []), codes(regions.data))
 }
 
 /**
@@ -58,7 +55,7 @@ export async function sellingPrices(
     filters: { id: ids },
     context: { calculated_price: QueryContext({ currency_code: currency }) },
   })
-  return data as VariantPrice[]
+  return data
 }
 
 interface VariantShelf {
