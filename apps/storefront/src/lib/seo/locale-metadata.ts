@@ -5,7 +5,8 @@ import { ROUTE_DEFAULT_LOCALE, isPrefixedLocale } from "@qticaret/ui/routes"
 import type { PrefixedLocale, RouteLocale } from "@qticaret/ui/routes"
 import { isPageComplete } from "@/lib/i18n/page-complete-server"
 import { localesOf } from "@/lib/store-api/edge-locales"
-import { siteSeo } from "@/lib/store-api/requests"
+import { blogPostCountIn, siteSeo } from "@/lib/store-api/requests"
+import { BLOG_PAGE_SIZE, blogPageOf } from "@/lib/views/blog"
 import { closedMetadata, gatedMetadata, isDrawnIn } from "./locale-gate"
 import type { SitePage } from "./locale-gate"
 import { LOCALE_HEADER } from "./locale-prefix"
@@ -20,16 +21,50 @@ export async function requestPrefixedLocale(): Promise<PrefixedLocale | null> {
   return isPrefixedLocale(value) ? value : null
 }
 
+/** The list page a canonical names (`?sayfa=N`): the first without one, or with none. */
+function listPageOf(metadata: Metadata): number {
+  const canonical = metadata.alternates?.canonical
+  const href = canonical instanceof URL ? canonical.href : canonical
+  if (typeof href !== "string") {
+    return 1
+  }
+  try {
+    return blogPageOf(new URL(href).searchParams.get("sayfa") ?? undefined) ?? 1
+  } catch {
+    return 1
+  }
+}
+
+/**
+ * Whether `page` has something to list in `locale`: the blog index only
+ * while a post is open there, and its page N only while the language has
+ * that many pages (K18 pairs page N with page N; an English blog may hold
+ * fewer posts). Every other page: always.
+ */
+async function listsIn(page: SitePage, locale: PrefixedLocale, listPage: number) {
+  if (page !== "blog") {
+    return true
+  }
+  return (await blogPostCountIn(locale)) > (listPage - 1) * BLOG_PAGE_SIZE
+}
+
 /**
  * The languages besides the default `page` is open in (docs/24 C8): turned
- * on by the shop, drawn wholly by the storefront, its design whole there.
- * The design is read only for a language that draws the page.
+ * on by the shop, drawn wholly by the storefront, its design whole there,
+ * and (the blog) something to list there. The design is read only for a
+ * language that draws the page.
  */
-async function openLanguagesOf(page: SitePage): Promise<PrefixedLocale[]> {
+async function openLanguagesOf(page: SitePage, listPage: number): Promise<PrefixedLocale[]> {
   const site = await siteSeo()
   const drawn = localesOf(site.storefront_locales).filter((locale) => isDrawnIn(locale, page))
   const whole = await Promise.all(
-    drawn.map((locale) => isPageComplete(locale, page === "home" ? "home" : "shell"))
+    drawn.map(async (locale) => {
+      const [complete, lists] = await Promise.all([
+        isPageComplete(locale, page === "home" ? "home" : "shell"),
+        listsIn(page, locale, listPage),
+      ])
+      return complete && lists
+    })
   )
   return drawn.filter((_, index) => whole[index])
 }
@@ -49,7 +84,7 @@ export async function localeMetadata(metadata: Metadata, page?: SitePage): Promi
   if (!page) {
     return prefixed === null ? metadata : closedMetadata(metadata, prefixed)
   }
-  const open = await openLanguagesOf(page)
+  const open = await openLanguagesOf(page, listPageOf(metadata))
   if (open.length === 0) {
     return prefixed === null ? metadata : closedMetadata(metadata, prefixed)
   }

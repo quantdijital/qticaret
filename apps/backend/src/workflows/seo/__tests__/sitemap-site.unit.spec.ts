@@ -1,5 +1,5 @@
 import { urlsetFiles } from "../../../lib/seo/sitemap"
-import { siteEntriesFor } from "../sitemap-site"
+import { openSitePages, siteEntriesFor } from "../sitemap-site"
 
 jest.mock("../../storefront/layout-read", () => ({ publishedLayout: jest.fn() }))
 
@@ -45,6 +45,31 @@ describe("the storefront's own pages in the sitemap (docs/24 C8, K8, K23)", () =
     expect(shopEn?.alternates).toEqual(pair)
     // The incomplete home page: Turkish alone, no alternates
     expect(listed.tr[0]).toEqual({ loc: `${ORIGIN}/`, lastmod: null })
+  })
+
+  it("lists the English blog index only while a post is open there, paired both ways", () => {
+    const pages = ["shop", "blog"] as const
+    const whole = { shell: true, home: true }
+    // The real list: English draws the blog index (and not the shop page)
+    const none = siteEntriesFor(ORIGIN, pages, LANGUAGES, { en: openSitePages(whole, false) })
+    expect(none.other.size).toBe(0)
+    expect(none.tr.every((entry) => entry.alternates === undefined)).toBe(true)
+    const one = siteEntriesFor(ORIGIN, pages, LANGUAGES, { en: openSitePages(whole, true) })
+    const pair = [
+      { locale: "tr", url: `${ORIGIN}/blog` },
+      { locale: "en", url: `${ORIGIN}/en/blog` },
+      { locale: "x-default", url: `${ORIGIN}/en/blog` },
+    ]
+    expect(one.other.get("en")).toEqual([
+      { loc: `${ORIGIN}/en/blog`, lastmod: null, alternates: pair },
+    ])
+    expect(one.tr).toEqual([
+      { loc: `${ORIGIN}/magaza`, lastmod: null },
+      { loc: `${ORIGIN}/blog`, lastmod: null, alternates: pair },
+    ])
+    // Its design not whole: closed, posts or not
+    expect(openSitePages({ shell: false, home: false }, true)("blog")).toBe(false)
+    expect(openSitePages(whole, false)("shop")).toBe(true)
   })
 
   it("follows the shop's x-default choice", () => {

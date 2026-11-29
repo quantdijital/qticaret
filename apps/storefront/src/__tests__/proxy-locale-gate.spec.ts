@@ -72,6 +72,12 @@ describe("the proxy's noindex under /en through the index gate (docs/24 C8)", ()
     expect(record.headers.get("x-robots-tag")).toBe("noindex")
   })
 
+  it("leaves the English blog index to its meta (open only while a post is)", async () => {
+    kinds.en = ["blog"]
+    expect((await visit("/en/blog")).headers.get("x-robots-tag")).toBeNull()
+    expect((await visit("/en/shop")).headers.get("x-robots-tag")).toBe("noindex")
+  })
+
   it("leaves the Turkish pages without the header whatever English draws", async () => {
     kinds.en = ["shop"]
     expect((await visit("/magaza")).headers.get("x-robots-tag")).toBeNull()

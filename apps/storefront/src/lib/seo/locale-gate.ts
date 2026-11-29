@@ -9,7 +9,8 @@ import type { RouteLocale } from "@qticaret/ui/routes"
  * K17, K18; the backend's `lib/seo/locale-gate.ts` gates records): a page
  * in another language is indexed, carries its own canonical and is in the
  * hreflang set only when the shop turned the language on, the storefront
- * draws that page wholly in it (`LOCALIZED_PAGE_KINDS`, empty today) and
+ * draws that page wholly in it (`LOCALIZED_PAGE_KINDS`: of its own pages,
+ * the blog index, while a post is open there) and
  * its design is whole there (`isPageComplete`). Otherwise it stays as in
  * phase B: no canonical, `noindex,follow`; and the Turkish page names no
  * other language. Pure: the caller reads the shop and the design.

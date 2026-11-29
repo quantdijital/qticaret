@@ -16,6 +16,7 @@ import { PRODUCT_REVIEWS_MODULE } from "../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../modules/product-reviews/service"
 import { isAnythingOnSale } from "../pricing/sale-products"
 import { publishedLayout } from "../storefront/layout-read"
+import { approvedSourceIds } from "../translations/store-reads"
 
 /** The languages the sitemap lists besides Turkish, and how a URL names its versions. */
 export interface SiteLanguages {
@@ -27,6 +28,33 @@ export interface SiteLanguages {
 /** Which of the storefront's pages are whole in `locale`'s design (`layoutPagesComplete`). */
 export type SitePagesWhole = (page: SitePage) => boolean
 
+/**
+ * Whether a live blog post is open in `locale` (its approved row there, as
+ * `/store/content?locale=` lists them): the blog index is a page there only then.
+ */
+async function hasLivePostIn(container: MedusaContainer, locale: string): Promise<boolean> {
+  const ids = await approvedSourceIds(container, "content_entry", locale)
+  if (ids.length === 0) {
+    return false
+  }
+  const posts = await container
+    .resolve<ContentModuleService>(CONTENT_MODULE)
+    .listContentEntries({ id: ids, kind: "post", status: "published" }, { select: ["id"], take: 1 })
+  return posts.length > 0
+}
+
+/**
+ * A language's open storefront pages: the design's whole ones (`whole`,
+ * `layoutPagesComplete`), the blog index only while a post is open there
+ * (docs/24 C8; the storefront's `localeMetadata` gates it alike). Pure.
+ */
+export function openSitePages(
+  whole: { shell: boolean; home: boolean } | null | undefined,
+  postsOpen: boolean
+): SitePagesWhole {
+  return (page) => isSitePageWhole(whole, page) && (page !== "blog" || postsOpen)
+}
+
 /** The design's whole pages in a language, read only when the storefront draws one of its pages there. */
 async function wholeSitePages(
   container: MedusaContainer,
@@ -36,10 +64,15 @@ async function wholeSitePages(
   if (!pages.some((page) => isDrawnIn(locale, page))) {
     return () => false
   }
-  const layout = await publishedLayout(container, null, locale)
+  const [layout, postsOpen] = await Promise.all([
+    publishedLayout(container, null, locale),
+    pages.includes("blog") && isDrawnIn(locale, "blog")
+      ? hasLivePostIn(container, locale)
+      : Promise.resolve(false),
+  ])
   const whole = (layout as { translation?: { pages?: { shell: boolean; home: boolean } } })
     .translation?.pages
-  return (page) => isSitePageWhole(whole, page)
+  return openSitePages(whole, postsOpen)
 }
 
 /**
