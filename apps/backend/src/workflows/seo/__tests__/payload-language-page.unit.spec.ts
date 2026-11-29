@@ -51,7 +51,9 @@ describe("a content page's seo in English (docs/24 C8)", () => {
   it("takes the row's title and excerpt, measured as a page, with no trail", async () => {
     jest
       .mocked(servedTranslations)
-      .mockResolvedValue(new Map([["cnt_1", { title: "About us", excerpt: "Our workshop." }]]))
+      .mockResolvedValue(
+        new Map([["cnt_1", { id: "cnt_1", title: "About us", excerpt: "Our workshop." }]])
+      )
     const subject = await postInLanguage(container, SUBJECT, { id: "cnt_1", seo: null }, "en")
     expect(servedTranslations).toHaveBeenCalledWith(
       container,
@@ -82,7 +84,9 @@ describe("a content page's seo in English (docs/24 C8)", () => {
   it("never takes the Turkish summary for a page without an excerpt", async () => {
     jest
       .mocked(servedTranslations)
-      .mockResolvedValue(new Map([["cnt_1", { title: "About us", body_summary: "Özet" }]]))
+      .mockResolvedValue(
+        new Map([["cnt_1", { id: "cnt_1", title: "About us", body_summary: "Özet" }]])
+      )
     const subject = await postInLanguage(container, SUBJECT, { id: "cnt_1", seo: null }, "en")
     expect(subject?.description).toBe("")
   })
