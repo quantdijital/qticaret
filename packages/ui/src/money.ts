@@ -5,6 +5,13 @@ import type { RouteLocale } from "./routes"
 /** The currency every price is in until phase D1 (docs/24 §5 karar 8): Turkish lira. */
 export const DEFAULT_MONEY_CURRENCY = "TRY"
 
+/**
+ * The currency a set of words prices in (`Translate.currency`, the URL's
+ * market, docs/24 D1-5), upper case; Turkish lira when it does not say.
+ */
+export const currencyOf = (words?: { readonly currency?: string } | null): string =>
+  (words?.currency ?? DEFAULT_MONEY_CURRENCY).toUpperCase()
+
 const LIRA = new Intl.NumberFormat("tr-TR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 const WHOLE = new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 0 })
 

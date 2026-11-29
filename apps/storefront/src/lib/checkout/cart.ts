@@ -39,6 +39,9 @@ export interface CheckoutCartLine {
 
 export interface CheckoutCart {
   id: string
+  /** Its region and currency (docs/24 D1-5): the URL's market, or lira for a Turkish address. */
+  region_id?: string
+  currency_code?: string
   email: string | null
   completed_at: string | null
   shipping_address: CheckoutAddress | null
@@ -73,6 +76,8 @@ const ADDRESS = [
 
 const FIELDS = [
   "id",
+  "region_id",
+  "currency_code",
   "email",
   "completed_at",
   "metadata",

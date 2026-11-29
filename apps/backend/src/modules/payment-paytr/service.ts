@@ -94,7 +94,7 @@ class PaytrProviderService extends AbstractPaymentProvider {
         form_url: paytrFormUrl(token),
         merchant_oid: request.merchantOid,
         amount,
-        currency_code: input.currency_code,
+        currency_code: input.currency_code.toLowerCase(),
         test_mode: account.testMode,
         expires_at: new Date(Date.now() + TOKEN_MINUTES * 60_000).toISOString(),
       },
@@ -117,7 +117,7 @@ class PaytrProviderService extends AbstractPaymentProvider {
     }
     const matches =
       paid.paymentAmount === kurus(session.amount) &&
-      paid.currencyCode === session.currency_code &&
+      paid.currencyCode === session.currency_code.toLowerCase() &&
       paid.testMode === session.test_mode
     if (!matches) {
       return "error"

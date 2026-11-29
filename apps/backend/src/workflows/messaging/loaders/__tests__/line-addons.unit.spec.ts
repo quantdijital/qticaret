@@ -44,6 +44,15 @@ describe("messageAddonsOf", () => {
     })
   })
 
+  it("prints an international order's add-on prices in its currency (docs/24 D1-3)", () => {
+    expect(
+      messageAddonsOf(
+        record([{ addon_id: "a1", kind: "text", label: "Engraving", value: "Ada", amount: 3 }]),
+        "usd"
+      ).addons
+    ).toEqual([{ label: "Engraving", value: "Ada", amount: "$3,00" }])
+  })
+
   it("says nothing of a line without add-ons", () => {
     expect(messageAddonsOf(null)).toEqual({})
     expect(messageAddonsOf({ other: "kept" })).toEqual({})

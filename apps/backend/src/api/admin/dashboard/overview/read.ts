@@ -14,6 +14,12 @@ import type {
   PeriodWindow,
 } from "../../../../lib/dashboard"
 import { ValidationError } from "../../../../lib/errors"
+import {
+  REPORT_CURRENCY,
+  otherCurrencyTotals,
+  splitByCurrency,
+} from "../../../../lib/reports/currencies"
+import type { CurrencyTotal } from "../../../../lib/reports/currencies"
 import type { SalesOrder } from "../../../../lib/reports/sales"
 import { SALES_DETAIL_FIELDS, salesDetails } from "../../reports/sales/details"
 import type { SalesDetails } from "../../reports/sales/details"
@@ -42,10 +48,12 @@ export type DashboardOverview = Overview & {
   period: { key: PeriodKey | "range"; granularity: "hour" | "day"; from: string; to: string }
   currency_code: string
   capped: boolean
+  /** The window's orders in other currencies (the `/en` market), beside the lira numbers (docs/24 D1-3). */
+  other_currencies: CurrencyTotal[]
 }
 
-// The shop sells in lira (adr/0007); orders in other currencies wait for F19
-const CURRENCY = "try"
+// The numbers are lira (adr/0007); other currencies are counted beside them, never added in
+const CURRENCY = REPORT_CURRENCY
 
 /** A report reads a year of orders: past this many the answer says it is capped. */
 export const MAX_REPORT_ORDERS = 50_000
@@ -68,7 +76,7 @@ export function windowOf(range: ReportRange, now: Date = new Date()): PeriodWind
   return window
 }
 
-/** The window's orders in lira with the given fields, the previous window's too. */
+/** The window's orders in lira with the given fields, the previous window's too; the current one's other currencies totalled. */
 async function readWindow(
   scope: MedusaContainer,
   window: PeriodWindow,
@@ -79,10 +87,11 @@ async function readWindow(
     ordersBetween<OverviewOrder>(scope, fields, window.from, window.to, maxOrders),
     ordersBetween<OverviewOrder>(scope, fields, window.previousFrom, window.previousTo, maxOrders),
   ])
-  const inLira = (rows: OverviewOrder[]) => rows.filter((row) => row.currency_code === CURRENCY)
+  const now = splitByCurrency(current.rows)
   return {
-    current: inLira(current.rows),
-    previous: inLira(previous.rows),
+    current: now.lira,
+    previous: splitByCurrency(previous.rows).lira,
+    other: otherCurrencyTotals(now.other),
     capped: current.count > current.rows.length || previous.count > previous.rows.length,
   }
 }
@@ -101,6 +110,7 @@ function assemble(
     },
     currency_code: CURRENCY,
     capped: read.capped,
+    other_currencies: read.other,
     ...buildOverview(window, read.current, read.previous, limits),
   }
 }

@@ -140,6 +140,7 @@ iyzico → callbackUrl (POST /hooks/iyzico/callback, gövde: token)
 ## Kritik noktalar
 - Sepet ve alıcı sunucuda kurulur. Oturum verisi herkese açık sayılır; kişisel veri bırakılmaz (adr/0026).
 - itemTransactions (kalem ↔ paymentTransactionId) ödeme verisinde saklanır; kısmi iadenin temeli. Her sağlayıcı çıktısı verinin tamamıdır.
+- Döviz (docs/24 D1-4): TL dışı sepette form sepetin para biriminde (`currency` USD/EUR…; iyzico'nun aldıkları TRY, USD, EUR, GBP, NOK, CHF), `locale: "en"` ve yalnız tek çekim (`enabledInstallments: [1]`) açılır; almadığı para birimi çağrıdan önce `payments.currency_unsupported`. Canlı döviz koşulları iyzico'ya sorulacak (docs/24 §8.4).
 - Sandbox ve canlı adresler kodda sabit; hesabın `test_mode`'u seçer. Her adresin kendi HTTP istemcisi ve devre kesicisi var. `IYZICO_BASE_URL` yalnızca yerelde sahte sunucu içindir (canlı ve staging'de açılış reddedilir).
 
 ## Hesap bilgileri

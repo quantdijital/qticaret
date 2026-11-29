@@ -9,6 +9,7 @@ const usd = (over: Partial<CheckoutFacts> = {}): CheckoutFacts => ({
   provider_id: PAYTR,
   region_providers: new Set([PAYTR]),
   has_credit: false,
+  has_addons: false,
   promotions: [],
   sales_open: true,
   english_legal: true,
@@ -44,6 +45,13 @@ describe("international checkout rules (security review of PR #540)", () => {
     })
   })
 
+  it("refuses add-on lines on a foreign cart: their amounts are lira (PR #542 M1)", () => {
+    expect(internationalCheckoutIssue(usd({ has_addons: true }))).toEqual({
+      key: "international.addons_lira_only",
+      field: "items",
+    })
+  })
+
   it("refuses a fixed-amount promotion in another currency or none (M3)", () => {
     const refused = { key: "international.promotion_currency", field: "promo_codes" }
     expect(
@@ -64,6 +72,19 @@ describe("international checkout rules (security review of PR #540)", () => {
     ).toBeNull()
   })
 
+  it("refuses a promotion with the panel's basket minimum, entered in lira (D1-3)", () => {
+    expect(
+      internationalCheckoutIssue(
+        usd({ promotions: [{ type: "percentage", currency_code: null, lira_minimum: true }] })
+      )
+    ).toEqual({ key: "international.promotion_minimum", field: "promo_codes" })
+    expect(
+      internationalCheckoutIssue(
+        usd({ promotions: [{ type: "percentage", currency_code: null, lira_minimum: false }] })
+      )
+    ).toBeNull()
+  })
+
   it("leaves a lira cart to its own rules", () => {
     expect(
       internationalCheckoutIssue({
@@ -71,7 +92,11 @@ describe("international checkout rules (security review of PR #540)", () => {
         provider_id: IYZICO,
         region_providers: null,
         has_credit: true,
-        promotions: [{ type: "fixed", currency_code: null }],
+        has_addons: true,
+        promotions: [
+          { type: "fixed", currency_code: null },
+          { type: "percentage", lira_minimum: true },
+        ],
         sales_open: false,
         english_legal: false,
       })

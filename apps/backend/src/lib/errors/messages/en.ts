@@ -491,6 +491,16 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Gift cards and store credit are in lira and cannot pay for a cart in another currency; remove them.",
   "international.promotion_currency":
     "This discount is in another currency and cannot be used on this cart; remove the code.",
+  "international.addons_lira_only":
+    "Add-ons are sold in lira and cannot go on a cart in another currency; remove them.",
+  "international.promotion_minimum":
+    "This discount's minimum basket is in lira and cannot be used on a cart in another currency; remove the code.",
+  "shipping.lira_only":
+    "Shipping prices are in lira; shipping cannot be priced for a cart in this currency.",
+  "gift_cards.lira_only": "Gift cards and store credit are made in lira (try) only.",
+  "gift_card.lira_only":
+    "Gift cards are sold in lira only; remove the gift card from a cart in another currency.",
+  "payments.currency_unsupported": "This way to pay does not take the cart's currency.",
   "shipping.manager_owner_only": "Only the store owner can change where shipping is managed.",
   "shipping.days_order": "The fewest days cannot be more than the most.",
   "shipping.rate_table_order": "The price table's desi limits must rise, with at most one decimal.",

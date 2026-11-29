@@ -44,8 +44,57 @@ const list = (filter: Filter, rows: Record<string, unknown>[]) =>
     })
   )
 
+// Blog archives and authors: t_1 and a_1 named in English with an English post, t_2 named
+// with none there, t_3's row a draft; a_2 has an approved row but no English post
+const TERMS = [
+  { id: "t_1", kind: "category", name: "Bakım" },
+  { id: "t_2", kind: "tag", name: "Çelik" },
+  { id: "t_3", kind: "tag", name: "Bileme" },
+]
+const TERM_ROWS = [
+  { id: "tr_1", source_id: "t_1", locale: "en", translation_status: "approved", name: "Care" },
+  { id: "tr_2", source_id: "t_2", locale: "en", translation_status: "approved", name: "Steel" },
+  { id: "tr_3", source_id: "t_3", locale: "en", translation_status: "draft", name: "Honing" },
+]
+const AUTHORS = [
+  { id: "a_1", name: "Ayşe" },
+  { id: "a_2", name: "Mehmet" },
+]
+const AUTHOR_ROWS = [
+  { id: "ar_1", source_id: "a_1", locale: "en", translation_status: "approved", bio: null },
+  { id: "ar_2", source_id: "a_2", locale: "en", translation_status: "approved", bio: null },
+]
+// Live posts counted in each language (`countPostsBy*`): Turkish counts every one
+const COUNTS: Record<string, Record<string, number>> = {
+  tr: { t_1: 2, t_2: 1, t_3: 1, a_1: 2, a_2: 1 },
+  en: { t_1: 1, t_3: 1, a_1: 1 },
+}
+const counted = (ids: readonly string[] | null, locale: string | undefined) =>
+  Object.entries(COUNTS[locale ?? "tr"] ?? {}).filter(([id]) => !ids || ids.includes(id))
+
+function blogService(calls: { counts: number }) {
+  const rowsOf = (sources: Filter[], rows: Filter[]) => (filter: Filter) =>
+    Promise.resolve("id" in filter ? list({ id: filter["id"] }, sources) : list(filter, rows))
+  return {
+    listContentTerms: rowsOf(TERMS, TERM_ROWS),
+    listContentAuthors: rowsOf(AUTHORS, AUTHOR_ROWS),
+    countPostsByTerm: (ids: string[] | null, options: { locale?: string }) => {
+      calls.counts += 1
+      return Promise.resolve(
+        counted(ids, options.locale).map(([term_id, count]) => ({ term_id, count }))
+      )
+    },
+    countPostsByAuthor: (ids: string[] | null, options: { locale?: string }) => {
+      calls.counts += 1
+      return Promise.resolve(
+        counted(ids, options.locale).map(([author_id, count]) => ({ author_id, count }))
+      )
+    },
+  }
+}
+
 function containerWith() {
-  const calls = { registry: 0, content: 0 }
+  const calls = { registry: 0, content: 0, counts: 0 }
   const services: Record<string, unknown> = {
     [URL_REGISTRY_MODULE]: {
       listUrlEntries: (filter: Filter) => {
@@ -64,6 +113,7 @@ function containerWith() {
         }
         return Promise.resolve(list(filter, ROWS))
       },
+      ...blogService(calls),
     },
   }
   return { container: { resolve: (key: string) => services[key] as never }, calls }
@@ -95,16 +145,39 @@ describe("records through the index gate (docs/24 C8)", () => {
     await expect(gatedPathsOf(container, owner, [], DRAWN)).resolves.toEqual({})
     await expect(gatedPathsOf(container, owner, ["en"], { en: [] })).resolves.toEqual({})
     await expect(gatedPathsOf(container, owner, ["en"], { en: ["page"] })).resolves.toEqual({})
-    expect(calls).toEqual({ registry: 0, content: 0 })
+    expect(calls).toEqual({ registry: 0, content: 0, counts: 0 })
   })
 
-  it("keeps a kind without a checker closed (blog archives until theirs)", async () => {
+  it("opens a blog archive named in English with a post open there (docs/24 C8)", async () => {
     const { container } = containerWith()
-    expect(recordModelOf("post_category")).toBeNull()
-    expect(recordModelOf("post")).toBe("content_entry")
-    await expect(wholeRecordsIn(container, "post_category", ["t_1"], "en")).resolves.toEqual(
-      new Set()
+    expect(recordModelOf("post_category")).toBe("content_term")
+    expect(recordModelOf("post_tag")).toBe("content_term")
+    // t_2: named, but no post open in English; t_3: its row a draft
+    await expect(
+      wholeRecordsIn(container, "post_tag", ["t_1", "t_2", "t_3"], "en")
+    ).resolves.toEqual(new Set(["t_1"]))
+  })
+
+  it("opens an author with an approved row and a post open in English", async () => {
+    const { container, calls } = containerWith()
+    expect(recordModelOf("post_author")).toBe("content_author")
+    await expect(wholeRecordsIn(container, "post_author", ["a_1", "a_2"], "en")).resolves.toEqual(
+      new Set(["a_1"])
     )
+    expect(calls.counts).toBe(1)
+  })
+
+  it("counts no posts while no row is served", async () => {
+    const { container, calls } = containerWith()
+    await expect(wholeRecordsIn(container, "post_tag", ["t_3"], "en")).resolves.toEqual(new Set())
+    expect(calls.counts).toBe(0)
+  })
+
+  it("keeps a kind without a checker closed", async () => {
+    const { container } = containerWith()
+    expect(recordModelOf("sale")).toBeNull()
+    expect(recordModelOf("post")).toBe("content_entry")
+    await expect(wholeRecordsIn(container, "sale", ["s_1"], "en")).resolves.toEqual(new Set())
   })
 
   it("maps each language to its whole records, Turkish's all without a query", async () => {

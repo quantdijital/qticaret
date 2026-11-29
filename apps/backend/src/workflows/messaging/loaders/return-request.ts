@@ -9,13 +9,14 @@ import type ReturnRequestsModuleService from "../../../modules/return-requests/s
 import { readContractedReturn } from "../../returns/contracted-return"
 import { messageAddonsOf } from "./line-addons"
 import { messageLocaleOf } from "../../../lib/messaging/locale"
-import { firstText, greetingIn, localeField, personName } from "./types"
+import { firstText, greetingIn, localeField, moneyOfMinor, personName } from "./types"
 import type { Loaded } from "./types"
 
 interface OrderRow {
   display_id: number
   email: string | null
   customer_id: string | null
+  currency_code?: string | null
   shipping_address: { first_name?: string | null } | null
   items: ({
     id: string
@@ -26,10 +27,6 @@ interface OrderRow {
   } | null)[]
   metadata?: Record<string, unknown> | null
 }
-
-/** Kuruş as a Turkish shopper reads it: `₺1.234,50`. */
-const liraOfKurus = (amount: number): string =>
-  new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(amount / 100)
 
 /** A return or exchange request as its messages show it, and its order's e-mail; null when gone. */
 export async function loadReturnMessage(
@@ -48,6 +45,7 @@ export async function loadReturnMessage(
       "display_id",
       "email",
       "customer_id",
+      "currency_code",
       "shipping_address.first_name",
       "items.id",
       "items.product_title",
@@ -71,7 +69,7 @@ export async function loadReturnMessage(
       title: firstText(line?.product_title, line?.title) ?? "",
       detail: firstText(line?.variant_title),
       quantity: each.quantity,
-      ...messageAddonsOf(line?.metadata),
+      ...messageAddonsOf(line?.metadata, order.currency_code),
     }
   }
   // Units refused at receipt (adr/0032 Ek 2026-11-03); nothing until received
@@ -91,7 +89,10 @@ export async function loadReturnMessage(
       items: asked.map(lineOf),
       returnCode: code.return_code,
       returnCarrier: code.return_carrier,
-      amount: request.refund_amount === null ? null : liraOfKurus(request.refund_amount),
+      amount:
+        request.refund_amount === null
+          ? null
+          : moneyOfMinor(request.refund_amount, order.currency_code),
       refused: refused.map((each) => ({ ...lineOf(each), reason: each.reason })),
       taken: received && cameBack(request).length > 0,
     },

@@ -1,7 +1,7 @@
 import "server-only"
 import { cache } from "react"
 import type { StoreDepartureCalendar } from "@qticaret/types"
-import { liraRegion } from "./requests"
+import { requestMarket } from "./market"
 import { storeGet, storePublicGet } from "./server"
 
 // A listing's products a page at a time (D4), and the site search over them (adr/0046 ek 2026-11-03)
@@ -55,12 +55,12 @@ export async function listingPage(
   id: string,
   query: string
 ): Promise<ListingAnswer> {
-  const region = await liraRegion()
+  const market = await requestMarket()
   return storeGet<ListingAnswer>("/store/listings/products", {
     type,
     id,
-    region_id: region.id,
-    currency_code: region.currency_code,
+    region_id: market.regionId,
+    currency_code: market.currency,
     query,
   })
 }
@@ -73,12 +73,12 @@ export async function listingPage(
  * for the search report (F11.8).
  */
 export const searchPage = cache(async (q: string | null, query: string): Promise<ListingAnswer> => {
-  const region = await liraRegion()
+  const market = await requestMarket()
   return storeGet<ListingAnswer>("/store/listings/products", {
     type: "search",
     ...(q ? { q } : {}),
-    region_id: region.id,
-    currency_code: region.currency_code,
+    region_id: market.regionId,
+    currency_code: market.currency,
     query,
   })
 })
@@ -99,11 +99,11 @@ export interface SuggestAnswer {
  * shopper, costs the backend nothing.
  */
 export async function suggestPage(q: string): Promise<SuggestAnswer> {
-  const region = await liraRegion()
+  const market = await requestMarket()
   return storePublicGet<SuggestAnswer>("/store/listings/suggest", {
     q,
-    region_id: region.id,
-    currency_code: region.currency_code,
+    region_id: market.regionId,
+    currency_code: market.currency,
   })
 }
 

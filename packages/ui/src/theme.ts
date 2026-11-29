@@ -45,6 +45,11 @@ import type {
 export interface Translate {
   (key: string, values?: Record<string, string | number>): string
   readonly locale?: RouteLocale
+  /**
+   * The page's market currency (docs/24 D1-5, ISO 4217): the one its
+   * prices are shown in (`currencyOf(t)`); absent: Turkish lira.
+   */
+  readonly currency?: string
 }
 
 /** What an action tells the form that sent it (React's `useActionState`). */

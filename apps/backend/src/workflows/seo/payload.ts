@@ -6,8 +6,8 @@ import type { UrlOwner } from "../../modules/url-registry/validation"
 import { COLLECTION_EXTENSION_FIELDS } from "../catalog/collection-fields"
 import type { CollectionExtensionRow } from "../catalog/collection-fields"
 import { CATALOG_ENTITY_TYPES } from "../catalog/entity-paths"
-import { authorSubject } from "./payload-author"
-import { contentSubject, landingSubject, termSubject } from "./payload-content"
+import { contentSubject, landingSubject } from "./payload-content"
+import { authorIn, termIn } from "./payload-language-blog"
 import { SALE_LISTING } from "../pricing/sale-products"
 import { saleSubject } from "./sale-page"
 import {
@@ -185,9 +185,10 @@ const SUBJECTS: Readonly<
   [CATALOG_ENTITY_TYPES.page]: contentSubject,
   [CATALOG_ENTITY_TYPES.post]: postSubject,
   [CATALOG_ENTITY_TYPES.landing]: landingIn,
-  [CATALOG_ENTITY_TYPES.post_category]: termSubject,
-  [CATALOG_ENTITY_TYPES.post_tag]: termSubject,
-  [CATALOG_ENTITY_TYPES.post_author]: authorSubject,
+  // A blog archive or author in another language takes its language row's words
+  [CATALOG_ENTITY_TYPES.post_category]: termIn,
+  [CATALOG_ENTITY_TYPES.post_tag]: termIn,
+  [CATALOG_ENTITY_TYPES.post_author]: authorIn,
   [SALE_LISTING]: saleSubject,
 }
 

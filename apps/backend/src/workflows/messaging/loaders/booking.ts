@@ -22,7 +22,7 @@ import {
   messageLocaleOf,
 } from "../../../lib/messaging/locale"
 import { orderUrlOf } from "./order"
-import { greetingIn, localeField, personName } from "./types"
+import { greetingIn, localeField, moneyOfMinor, personName } from "./types"
 import type { Loaded } from "./types"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -39,6 +39,7 @@ interface OrderRow {
   display_id: number
   email: string | null
   customer_id: string | null
+  currency_code?: string | null
   shipping_address?: { first_name?: string | null } | null
   billing_address?: { first_name?: string | null } | null
   metadata?: Record<string, unknown> | null
@@ -52,6 +53,7 @@ async function orderOf(container: Container, orderId: string): Promise<OrderRow 
       "display_id",
       "email",
       "customer_id",
+      "currency_code",
       "shipping_address.first_name",
       "billing_address.first_name",
       // The order's language (docs/24 E2)
@@ -175,15 +177,17 @@ export async function loadBookingReminder(
   return bookingMessage(container, found.sheet, [found.departure], "booking_slot_use")
 }
 
-const KURUS = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" })
-
-/** What the departure's refund sent back, in lira, from the refunds' ledger; null: none. */
-async function refundOf(container: Container, useId: string): Promise<string | null> {
+/** What the departure's refund sent back, in the order's currency, from the refunds' ledger; null: none. */
+async function refundOf(
+  container: Container,
+  useId: string,
+  currencyCode: string | null | undefined
+): Promise<string | null> {
   const [entry] = await container
     .resolve<OrderRefundsModuleService>(ORDER_REFUNDS_MODULE)
     .listOrderRefunds({ reference: bookingCancelReference(useId) }, { take: 1 })
   const amount = entry && entry.status !== "failed" ? entry.amount : 0
-  return amount > 0 ? KURUS.format(amount / 100) : null
+  return amount > 0 ? moneyOfMinor(amount, currencyCode) : null
 }
 
 /**
@@ -208,7 +212,7 @@ export async function loadBookingCancel(
       number: String(order.display_id),
       customerName: greetingOf(order, locale),
       departure: departureVars(found.departure, locale),
-      refund: byHand ? null : await refundOf(container, useId),
+      refund: byHand ? null : await refundOf(container, useId, order.currency_code),
       byHand,
       orderUrl: await orderUrlOf(container, order, "", locale),
     },

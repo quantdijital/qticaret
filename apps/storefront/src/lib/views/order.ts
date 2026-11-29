@@ -179,7 +179,7 @@ export function orderView(
           accountHolder: transfer.account_holder,
           bankName: transfer.bank_name,
           iban: grouped(transfer.iban),
-          amount: formatMoney(order.total, localeOf(t)),
+          amount: formatMoney(order.total, localeOf(t), order.currency_code),
           deadlineHours: transfer.deadline_hours,
         }
       : null
@@ -199,20 +199,20 @@ export function orderView(
       title: line.title,
       detail: line.variant_title ?? line.subtitle,
       quantity: line.quantity,
-      total: formatMoney(line.total, localeOf(t)),
+      total: formatMoney(line.total, localeOf(t), order.currency_code),
       image: lineImageOf(line.thumbnail, line.title, extras.pictures),
       path: extras.paths ? linePathOf(extras.paths, line) : null,
       gift: orderGiftOf(line.metadata),
       // The picks as sold: the line's own copy, whatever the product's add-ons are now
       ...picksOf(line.metadata, t),
     })),
-    items: formatMoney(order.original_item_total, localeOf(t)),
-    discount: discount > 0 ? formatMoney(discount / 100, localeOf(t)) : null,
+    items: formatMoney(order.original_item_total, localeOf(t), order.currency_code),
+    discount: discount > 0 ? formatMoney(discount / 100, localeOf(t), order.currency_code) : null,
     shipping:
       order.shipping_total > 0
-        ? formatMoney(order.shipping_total, localeOf(t))
+        ? formatMoney(order.shipping_total, localeOf(t), order.currency_code)
         : t("checkout.free"),
-    total: formatMoney(order.total, localeOf(t)),
+    total: formatMoney(order.total, localeOf(t), order.currency_code),
     address: addressSummaryOf(order.email, order.shipping_address),
     documents: [
       ...(extras.contracts.includes("pre_information")

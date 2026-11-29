@@ -58,32 +58,39 @@ export async function internationalSalesOpen(
   return !ratesStale(run?.applied_at ?? null, now)
 }
 
-const regionIsInternational = async (
+/** The region's currency when it is the international one; null otherwise. */
+const internationalCurrencyOf = async (
   container: MedusaContainer,
   regionId: string
-): Promise<boolean> => {
+): Promise<string | null> => {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "region",
-    fields: ["id", "metadata"],
+    fields: ["id", "currency_code", "metadata"],
     filters: { id: regionId },
   })
-  const region = data[0] as { metadata?: Record<string, unknown> | null } | undefined
+  const region = data[0] as
+    { currency_code?: string | null; metadata?: Record<string, unknown> | null } | undefined
   return region?.metadata?.["market"] === INTERNATIONAL_MARKET
+    ? (region.currency_code ?? "").toLowerCase()
+    : null
 }
 
 /**
  * A cart made in, or moved to, the international region only while the
  * shop sells abroad (security review H1): an emptied region still takes a
  * cart named by its id, and a withdrawn acknowledgement stops new ones.
+ * The same check as `/store/markets` (`internationalSalesOpen`): a rate
+ * too old opens no foreign cart either (security review of PR #542, I2).
  */
 export async function assertRegionSellable(
   container: MedusaContainer,
   regionId: string | null | undefined
 ): Promise<void> {
-  if (!regionId || !(await regionIsInternational(container, regionId))) {
+  const currency = regionId ? await internationalCurrencyOf(container, regionId) : null
+  if (currency === null) {
     return
   }
-  if (!(await internationalSalesOn(container))) {
+  if (!(await internationalSalesOpen(container, currency))) {
     throw new ValidationError("international.sales_closed", { field: "region_id" })
   }
 }

@@ -6,7 +6,7 @@ import type {
   StoreLayoutLink,
   StorePriceBandsSection,
 } from "@qticaret/types"
-import { formatMoney } from "@qticaret/ui"
+import { currencyOf, formatMoney } from "@qticaret/ui"
 import type {
   CategoryCardView,
   HeroCatalogView,
@@ -147,7 +147,10 @@ export async function heroCatalogView(
   const ownImages = new Map(section.tiles.map((tile) => [tile.category_id, tile.image]))
   return {
     list: listed.map(({ id, card }) => counted(card, id, counts, section.show_count)),
-    all: { label: t("home.all_categories"), path: routeTo("categories", localeOf(t)) },
+    all: {
+      label: t("home.all_categories"),
+      path: routeTo("categories", localeOf(t)),
+    },
     tiles: tiles.map(({ id, card }) => {
       const own = ownImages.get(id)
       const shown = own ? { ...card, image: layoutImage(own, card.label) } : card
@@ -156,7 +159,9 @@ export async function heroCatalogView(
     chips: section.chips.flatMap(chipView),
     picks: section.picks.flatMap((pick) => picks.views.get(pick.product_id) ?? []),
     from:
-      section.show_price && picks.lowest !== null ? formatMoney(picks.lowest, localeOf(t)) : null,
+      section.show_price && picks.lowest !== null
+        ? formatMoney(picks.lowest, localeOf(t), currencyOf(t))
+        : null,
     ...heroCatalogSlides(section, t),
   }
 }

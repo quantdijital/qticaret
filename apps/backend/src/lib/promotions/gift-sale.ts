@@ -115,11 +115,16 @@ export interface GiftCartFacts {
   way: string | null
   /** The shop's `promotions.gift_cards` flag. */
   saleOn: boolean
+  /** The cart's currency; cards are sold in lira only (none given: lira). */
+  currency?: string | null
 }
 
 export interface GiftLineProblem {
   key:
-    "gift_card.sale_disabled" | "gift_card.recipient_required" | "gift_card.not_payable_with_credit"
+    | "gift_card.sale_disabled"
+    | "gift_card.lira_only"
+    | "gift_card.recipient_required"
+    | "gift_card.not_payable_with_credit"
   field: "items" | "gift_cards" | "provider_id"
 }
 
@@ -131,7 +136,9 @@ export const isGiftLine = (line: GiftCartLine, giftProducts: ReadonlySet<string>
  * cards must be on (a card sold while they are off could not be spent);
  * every gift line names its recipient; and a gift card is never paid with
  * gift cards or store credit, as Shopify does it: a card would buy a card,
- * money laundered through the shop's ledger.
+ * money laundered through the shop's ledger. Cards are lira (docs/24
+ * D1-3): a cart in another currency buys none, as it would make a card
+ * of dollars nothing in the shop spends.
  */
 export function giftLineProblem(facts: GiftCartFacts): GiftLineProblem | null {
   const gifts = facts.lines.filter((line) => isGiftLine(line, facts.giftProducts))
@@ -140,6 +147,9 @@ export function giftLineProblem(facts: GiftCartFacts): GiftLineProblem | null {
   }
   if (!facts.saleOn) {
     return { key: "gift_card.sale_disabled", field: "items" }
+  }
+  if (facts.currency && facts.currency.toLowerCase() !== "try") {
+    return { key: "gift_card.lira_only", field: "items" }
   }
   if (facts.way === "credit") {
     return { key: "gift_card.not_payable_with_credit", field: "provider_id" }

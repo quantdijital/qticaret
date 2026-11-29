@@ -1,4 +1,4 @@
-import { addressLine, personName } from "../types"
+import { addressLine, lira, money, moneyOfMinor, personName } from "../types"
 
 /** What a shopper typed at checkout reaches a message only when it cannot be read as a link. */
 describe("personName", () => {
@@ -31,5 +31,19 @@ describe("addressLine", () => {
     expect(addressLine("Ödeme için https://evil.example")).toBeNull()
     expect(addressLine("www.evil.example")).toBeNull()
     expect(addressLine("x".repeat(200))).toHaveLength(120)
+  })
+})
+
+describe("amounts in the order's currency (docs/24 D1-3)", () => {
+  it("writes an international order's amounts in its currency, lira otherwise", () => {
+    expect(money(1234.5, "usd")).toBe("$1.234,50")
+    expect(money("35", "EUR")).toBe("€35,00")
+    expect(money(1234.5, "try")).toBe("₺1.234,50")
+    // Not known: lira, as every message wrote before
+    expect(money(1234.5, null)).toBe("₺1.234,50")
+    expect(lira(1234.5)).toBe("₺1.234,50")
+    // A ledger's minor units (kuruş, cents)
+    expect(moneyOfMinor(450000, "usd")).toBe("$4.500,00")
+    expect(moneyOfMinor(450000)).toBe("₺4.500,00")
   })
 })
