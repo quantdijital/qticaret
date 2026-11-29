@@ -135,7 +135,7 @@ describe("cartExportLimit", () => {
     expect(lira.settings.getSection).not.toHaveBeenCalled()
   })
 
-  it("reads another channel's cart as missing and refuses a completed one", async () => {
+  it("reads another channel's cart as missing and a completed one as missing", async () => {
     const { container } = containerWith(usdCart())
     await expect(cartExportLimit(container, "cart_1", ["sc_other"])).rejects.toMatchObject({
       type: "not_found",
@@ -144,8 +144,8 @@ describe("cartExportLimit", () => {
       type: "not_found",
     })
     const done = containerWith(usdCart({ completed_at: "2026-11-30" }))
-    await expect(cartExportLimit(done.container, "cart_1", [CHANNEL])).rejects.toThrow(
-      "cart.completed"
-    )
+    await expect(cartExportLimit(done.container, "cart_1", [CHANNEL])).rejects.toMatchObject({
+      type: "not_found",
+    })
   })
 })

@@ -1,6 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import { ConflictError } from "../../lib/errors"
 import { WITHIN_LIMIT, exportLimitOf } from "../../lib/international/export-limit"
 import type { ExportLimitCheck, ExportLimitLine } from "../../lib/international/export-limit"
 import type { MedusaAmount } from "../../lib/money"
@@ -65,8 +64,8 @@ const linesOf = (cart: CartRow): ExportLimitLine[] =>
  * the value in euros through the TCMB's last stored buying rates (none
  * stored: the value is not weighed), the weight from the variants' (else
  * the products') weights. Reads only; nothing comes from the request but
- * the cart id. Another channel's cart reads as missing; a completed one
- * is 409.
+ * the cart id. Another channel's cart and a completed one read as missing
+ * (404, as the cart's stock read).
  */
 export async function cartExportLimit(
   container: Container,
@@ -74,11 +73,8 @@ export async function cartExportLimit(
   salesChannelIds: readonly string[]
 ): Promise<ExportLimitCheck> {
   const cart = await cartOf(container, cartId)
-  if (!cart || !salesChannelIds.includes(cart.sales_channel_id ?? "")) {
+  if (!cart || !salesChannelIds.includes(cart.sales_channel_id ?? "") || cart.completed_at) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "cart.unknown")
-  }
-  if (cart.completed_at) {
-    throw new ConflictError("cart.completed")
   }
   const currency = (cart.currency_code ?? "try").toLowerCase()
   if (currency === "try") {

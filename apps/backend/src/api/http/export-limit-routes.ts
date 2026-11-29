@@ -1,6 +1,6 @@
 import { validateAndTransformQuery } from "@medusajs/framework/http"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
-import { AdminGetDashboardNoQuery } from "../admin/dashboard/validators"
+import { StoreGetExportLimit } from "../store/carts/[id]/export-limit/validators"
 import { rateLimit } from "./rate-limit"
 
 /**
@@ -14,7 +14,7 @@ export const EXPORT_LIMIT_ROUTES = [
     methods: ["GET" as const],
     middlewares: [
       rateLimit(() => RATE_LIMIT_PROFILES.export_limit),
-      validateAndTransformQuery(AdminGetDashboardNoQuery, {}),
+      validateAndTransformQuery(StoreGetExportLimit, {}),
     ],
   },
 ]
