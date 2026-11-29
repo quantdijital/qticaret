@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { layoutDocument } from "../../../lib/storefront/layout"
+import type { LayoutTextMap } from "../../../lib/storefront/layout-texts"
 import { pageDesignIn } from "../layout-page-read"
 import type { PageDesign } from "../layout-page-read"
 import { pagesWholeIn, pagesWholeInDesign } from "../layout-page-whole"
@@ -37,7 +38,7 @@ const stats = {
 }
 const doc = layoutDocument.parse({ pages: [{ page_id: PAGE, sections: [stats] }] })
 const design: PageDesign = { document: doc, text_at: {} }
-const english = {
+const english: LayoutTextMap = {
   rakamlar02: {
     title: "Our numbers",
     "items.0.value": "20 years",
@@ -48,7 +49,8 @@ const english = {
 }
 const container = {} as MedusaContainer
 
-const textsAre = (texts: object) => jest.mocked(publishedLayoutTexts).mockResolvedValue(texts)
+const textsAre = (texts: LayoutTextMap) =>
+  jest.mocked(publishedLayoutTexts).mockResolvedValue(texts)
 
 describe("a content page's design in another language", () => {
   beforeEach(() => {
