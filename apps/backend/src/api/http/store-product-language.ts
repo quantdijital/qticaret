@@ -3,6 +3,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { CATALOG_LOCALE, storefrontLocaleOf } from "../../lib/seo/locales"
+import { BRANDS_MODULE } from "../../modules/brands"
+import type BrandsModuleService from "../../modules/brands/service"
 import { inLanguage, servedTranslations } from "../../workflows/translations/store-reads"
 import type { Row } from "../../workflows/translations/target"
 
@@ -31,11 +33,18 @@ function productsOf(body: unknown): Product[] {
 }
 
 async function brandsIn(container: MedusaContainer, products: Product[], locale: string) {
-  const brands = products.map((product) => product["brand"]).filter(isRow) as Row[]
-  if (brands.length === 0) {
+  const ids = products.flatMap((product) => {
+    const brand = product["brand"]
+    return isRow(brand) && typeof brand.id === "string" ? [brand.id] : []
+  })
+  if (ids.length === 0) {
     return
   }
-  const served = await servedTranslations(container, "brand", brands, locale)
+  // Measured against the whole source (its description too), as the brand's page is
+  const sources = (await container
+    .resolve<BrandsModuleService>(BRANDS_MODULE)
+    .listBrands({ id: [...new Set(ids)] }, { take: null })) as unknown as Row[]
+  const served = await servedTranslations(container, "brand", sources, locale)
   for (const product of products) {
     const brand = product["brand"]
     if (isRow(brand)) {
