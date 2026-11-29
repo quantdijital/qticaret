@@ -14,11 +14,13 @@ import type ExchangeRatesModuleService from "../../src/modules/exchange-rates/se
 import { storeReturnUrls } from "../helpers/paytr"
 import { INTERNATIONAL_SALES_READY } from "../../src/modules/platform-settings/features"
 import { orderRateOf } from "../../src/workflows/international/cart-lock"
+import { englishLegalReady } from "../../src/workflows/legal/translations"
 import { createAdminUser } from "../helpers/admin"
 import { pushPlan } from "../helpers/ai"
 import { managedForThisFile } from "../helpers/control-plane"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
+import { approveEnglishContracts } from "../helpers/legal"
 import { stockShop, stockedProduct } from "../helpers/stock"
 import type { StockShop } from "../helpers/stock"
 import { createStorefront } from "../helpers/storefront"
@@ -103,6 +105,10 @@ medusaIntegrationTestRunner({
     }
     const turnOn = async () => {
       await ready()
+      // The English order contracts once per test (a test may turn sales on twice)
+      if (!(await englishLegalReady(getContainer()))) {
+        await approveEnglishContracts(http, owner.headers)
+      }
       const saved = await save({ international_sales: true })
       expect(saved.status).toBe(200)
       const region = await international(getContainer())
@@ -153,6 +159,18 @@ medusaIntegrationTestRunner({
       // Turkey is never one of its countries
       const turkey = await save({ countries: ["de", "tr"] })
       expect(turkey.status).toBe(400)
+    })
+
+    it("refuses turning sales on until the English order contracts are approved (D1 Ön koşul)", async () => {
+      await ready()
+      const missing = await save({ international_sales: true })
+      expect(missing.status).toBe(400)
+      expect(JSON.stringify(missing.data)).toMatch(/international\.english_legal_missing/)
+      expect(await international(getContainer())).toBeUndefined()
+      // Approved in English: the same save goes on and makes the region
+      await approveEnglishContracts(http, owner.headers)
+      expect((await save({ international_sales: true })).status).toBe(200)
+      expect(await international(getContainer())).toBeDefined()
     })
 
     it("makes the international region on save, without Turkey, and updates it in place", async () => {

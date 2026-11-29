@@ -10,6 +10,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import { INTERNATIONAL_SALES_READY } from "../../modules/platform-settings/features"
 import type { InternationalSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
+import { englishLegalReady } from "../legal/translations"
 
 const service = (container: MedusaContainer) =>
   container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
@@ -87,32 +88,43 @@ export async function assertRegionSellable(
   }
 }
 
-/** Why a save of the section is refused by the gate; null when it may go on. */
+/**
+ * Why a save of the section is refused by the gate; null when it may go on.
+ * `ready` is the platform's acknowledgement, `english` whether the shop's
+ * English order contracts are approved (`englishLegalReady`).
+ */
 export function internationalGateIssue(
   section: string,
   values: Record<string, unknown>,
-  ready: boolean
+  ready: boolean,
+  english: boolean
 ): string | null {
   if (section !== "international" || values["international_sales"] !== true) {
     return null
   }
-  return ready ? null : "international.legal_not_ready"
+  if (!ready) {
+    return "international.legal_not_ready"
+  }
+  return english ? null : "international.english_legal_missing"
 }
 
 /**
  * A save that asks for "Yurt dışı satış" on is refused until the platform
  * admin has set `sales.international_ready` (English contracts E1 done,
- * the lawyer's and accountant's answers in: docs/24 §3 D1, §8.4). Any
+ * the lawyer's and accountant's answers in: docs/24 §3 D1, §8.4) and the
+ * shop's English pre-information form and distance sales contract are
+ * approved for the Turkish versions in force (docs/24 D1 "Ön koşul"). Any
  * other save of the section goes on. Reads only.
  */
 export const assertInternationalGateStep = createStep(
   "international-assert-gate",
   async (input: { section: string; values: Record<string, unknown> }, { container }) => {
-    // The flag is read only for a save that asks for it on
-    const asksOn = internationalGateIssue(input.section, input.values, false) !== null
-    const issue =
-      asksOn &&
-      internationalGateIssue(input.section, input.values, await internationalSalesReady(container))
+    // The flag and the texts are read only for a save that asks for sales on
+    const asksOn = internationalGateIssue(input.section, input.values, false, false) !== null
+    const [ready, english] = asksOn
+      ? await Promise.all([internationalSalesReady(container), englishLegalReady(container)])
+      : [true, true]
+    const issue = internationalGateIssue(input.section, input.values, ready, english)
     if (issue) {
       throw new ValidationError(issue, { field: "international_sales" })
     }

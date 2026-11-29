@@ -72,15 +72,30 @@ describe("the international sales gate", () => {
 
   it("refuses turning sales on until the platform has acknowledged the preconditions", () => {
     const on = { international_sales: true }
-    expect(internationalGateIssue("international", on, false)).toBe("international.legal_not_ready")
-    expect(internationalGateIssue("international", on, true)).toBeNull()
+    expect(internationalGateIssue("international", on, false, true)).toBe(
+      "international.legal_not_ready"
+    )
+    // The flag's reason comes first, whatever the English texts
+    expect(internationalGateIssue("international", on, false, false)).toBe(
+      "international.legal_not_ready"
+    )
+    expect(internationalGateIssue("international", on, true, true)).toBeNull()
+  })
+
+  it("refuses turning sales on until the English order contracts are approved", () => {
+    const on = { international_sales: true }
+    expect(internationalGateIssue("international", on, true, false)).toBe(
+      "international.english_legal_missing"
+    )
   })
 
   it("lets every other save through", () => {
-    expect(internationalGateIssue("international", { currency: "eur" }, false)).toBeNull()
+    expect(internationalGateIssue("international", { currency: "eur" }, false, false)).toBeNull()
     expect(
-      internationalGateIssue("international", { international_sales: false }, false)
+      internationalGateIssue("international", { international_sales: false }, false, false)
     ).toBeNull()
-    expect(internationalGateIssue("payments", { international_sales: true }, false)).toBeNull()
+    expect(
+      internationalGateIssue("payments", { international_sales: true }, false, false)
+    ).toBeNull()
   })
 })
