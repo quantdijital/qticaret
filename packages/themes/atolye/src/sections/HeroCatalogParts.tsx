@@ -1,16 +1,16 @@
 import { ResponsiveImage } from "@qticaret/ui"
 import type { CategoryCardView, HeroCatalogView, Translate } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
-
-/** A count in Turkish digits ("1.240"). */
-const digits = (count: number) => count.toLocaleString("tr-TR")
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /** "58" in a pill, "58 ürün" for a screen reader. */
 function Count({ count, t }: { count: number; t: Translate }) {
   return (
     <span className="gf-mosaic-count">
-      <span aria-hidden="true">{digits(count)}</span>
-      <span className="sr-only">{t("listing.count", { count: digits(count) })}</span>
+      <span aria-hidden="true">{formatCount(count, localeOf(t))}</span>
+      <span className="sr-only">
+        {t("listing.count", { count: formatCount(count, localeOf(t)) })}
+      </span>
     </span>
   )
 }
@@ -70,7 +70,7 @@ function SideTile({ category, t }: { category: CategoryCardView; t: Translate })
         </span>
         {typeof category.count === "number" && (
           <span className="text-xs font-semibold text-stage-text-2">
-            {t("listing.count", { count: digits(category.count) })}
+            {t("listing.count", { count: formatCount(category.count, localeOf(t)) })}
           </span>
         )}
       </span>

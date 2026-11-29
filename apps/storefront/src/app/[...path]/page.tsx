@@ -1,7 +1,7 @@
 import type { Metadata } from "next"
 import type { Resolution } from "@qticaret/types"
 import { notFound, permanentRedirect, redirect } from "next/navigation"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { requestPrefixedLocale } from "@/lib/seo/locale-metadata"
 import { metadataOf } from "@/lib/seo/metadata"
 import { resolvePath } from "@/lib/store-api/requests"
@@ -26,10 +26,10 @@ interface CatchAllProps {
  */
 const isNextOwnPath = async (params: CatchAllProps["params"]) => (await params).path[0] === "_next"
 
-const NOT_FOUND_METADATA: Metadata = {
-  title: { absolute: t("not_found.title") },
+const notFoundMetadata = async (): Promise<Metadata> => ({
+  title: { absolute: (await requestT())("not_found.title") },
   robots: "noindex,follow",
-}
+})
 
 async function resolution(): Promise<{ url: URL; page: Resolution }> {
   const url = await requestedUrl()
@@ -42,8 +42,9 @@ async function resolution(): Promise<{ url: URL; page: Resolution }> {
 }
 
 export async function generateMetadata({ params }: CatchAllProps): Promise<Metadata> {
+  const t = await requestT()
   if (await isNextOwnPath(params)) {
-    return NOT_FOUND_METADATA
+    return notFoundMetadata()
   }
   const { url, page } = await resolution()
   // Collections off: a resolve answer cached across the change gets the not-found page's noindex
@@ -52,7 +53,7 @@ export async function generateMetadata({ params }: CatchAllProps): Promise<Metad
     page.entity_type === "product_collection" &&
     !(await collectionsOn())
   ) {
-    return NOT_FOUND_METADATA
+    return notFoundMetadata()
   }
   if (page.type === "entity" && page.seo) {
     // A list's later page is its own page (docs/13 §3, §7): a listing's number and canonical
@@ -67,7 +68,7 @@ export async function generateMetadata({ params }: CatchAllProps): Promise<Metad
     }
     return metadataOf(pagedSeo(page.seo, page.listing?.page ?? 1, t))
   }
-  return NOT_FOUND_METADATA
+  return notFoundMetadata()
 }
 
 /**

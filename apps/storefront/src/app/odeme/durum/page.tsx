@@ -1,10 +1,13 @@
 import type { Metadata } from "next"
 import { resultViewOf } from "@/lib/checkout/waiting"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { theme } from "@/theme"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("checkout.title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("checkout.title"))
+}
 
 /**
  * `/odeme/durum` (D7): what became of a card payment, in words. Waiting,
@@ -18,6 +21,7 @@ export default async function PaymentStatus({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await requestT()
   const query = await searchParams
   const text = (key: string) => (typeof query[key] === "string" ? query[key] : null)
   const { view, refreshSeconds } = resultViewOf(text("d"), text("deneme"), t)

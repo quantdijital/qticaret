@@ -86,7 +86,9 @@ describe("the storefront's own root segments", () => {
 
   it("mirrors the backend's language roots in the storefront, outside its system roots", () => {
     const source = readFileSync(join(STOREFRONT, "lib/seo/paths.ts"), "utf8")
-    const mirrored = listOf(source, "LOCALE_ROOTS")
+    // The storefront's roots are the route map's prefixed languages (docs/24 B-2)
+    expect(source).toMatch(/export const LOCALE_ROOTS = PREFIXED_LOCALES\b/)
+    const mirrored = listOf(readFileSync(ROUTE_MAP, "utf8"), "PREFIXED_LOCALES")
     const system = listOf(source, "SYSTEM_ROOTS")
 
     expect(mirrored).toEqual([...LOCALE_ROOTS])

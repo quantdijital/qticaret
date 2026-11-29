@@ -1,4 +1,4 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type {
   LinkView,
   ProductShippingView,
@@ -8,6 +8,7 @@ import type {
 } from "@qticaret/ui"
 import type { StoreDelivery, StoreProduct, StoreShippingClass } from "@qticaret/types"
 import { ownShippingOf, ownShippingText } from "./own-shipping"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 export { FREE_SHIPPING_CLASS } from "./own-shipping"
 
@@ -131,7 +132,7 @@ export function shippingNoteOf({
     return ownShippingText(own, t)
   }
   return threshold !== null && threshold > 0
-    ? t("product.free_shipping_from", { amount: formatLira(threshold) })
+    ? t("product.free_shipping_from", { amount: formatMoney(threshold, localeOf(t)) })
     : null
 }
 
@@ -206,7 +207,7 @@ export function productShipping({
               {
                 icon: "truck",
                 title: t("product.shipping_free"),
-                text: t("product.shipping_free_from", { amount: formatLira(from) }),
+                text: t("product.shipping_free_from", { amount: formatMoney(from, localeOf(t)) }),
               },
             ]
           : []

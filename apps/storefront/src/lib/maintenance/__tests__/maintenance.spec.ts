@@ -232,6 +232,20 @@ describe("the maintenance page", () => {
     expect(html).not.toContain("Teşekkürler")
   })
 
+  it("speaks the address's language: its own words, date and home link; the shop's as written", () => {
+    const own = maintenanceHtml(
+      { shopName: "Mağaza", title: null, message: null, expectedAt: notice.expectedAt },
+      "n",
+      { now: NOW, locale: "en" }
+    )
+    expect(own).toContain('<html lang="en">')
+    expect(own).toContain("<h1>We&#39;ll be right back</h1>")
+    expect(own).toContain("Expected back: November 10, 2026")
+    const broken = maintenanceHtml(notice, "n", { linkInvalid: true, now: NOW, locale: "en" })
+    expect(broken).toContain('<a href="/en">Go to the home page</a>')
+    expect(maintenanceHtml(notice, "n", { now: NOW })).toContain('<html lang="tr">')
+  })
+
   it("answers 503 with Retry-After, never stored, under the page's CSP; a HEAD has no body", async () => {
     const response = maintenanceResponse(notice, {
       nonce: "n",

@@ -1,8 +1,9 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { PriceView, Translate } from "@qticaret/ui"
 import type { PriceDisplay, StoreCartOffer, StoreVariant } from "@qticaret/types"
-import { t as words } from "../i18n"
+import { wordsIn } from "../i18n"
 import { isWholesaleDisplays } from "./wholesale-displays"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /** Whether a variant can be put in the cart now (stock, or no stock kept, or backorders). */
 export const isAvailable = (variant: StoreVariant): boolean =>
@@ -87,10 +88,10 @@ export function cartOfferText(
   const values =
     offer.type === "percentage"
       ? { percent: String(amount).replace(".", ",") }
-      : { amount: formatLira(amount) }
+      : { amount: formatMoney(amount, localeOf(t)) }
   const kind = offer.type === "percentage" ? "percent" : "amount"
   return minimum !== null && minimum > 0
-    ? t(`price.cart_offer_${kind}_min`, { ...values, minimum: formatLira(minimum) })
+    ? t(`price.cart_offer_${kind}_min`, { ...values, minimum: formatMoney(minimum, localeOf(t)) })
     : t(`price.cart_offer_${kind}`, values)
 }
 
@@ -109,14 +110,16 @@ export function variantPrice(
   const discount = before ? percentOff(Number(before), amount) : null
   const cartOffer = t ? cartOfferText(display?.cart_offer, t) : null
   return {
-    current: formatLira(amount),
-    before: before ? formatLira(before) : null,
+    current: formatMoney(amount, localeOf(t)),
+    before: before ? formatMoney(before, localeOf(t)) : null,
     from: false,
     discount,
-    saving: before && discount !== null ? formatLira(Number(before) - amount) : null,
+    saving: before && discount !== null ? formatMoney(Number(before) - amount, localeOf(t)) : null,
     ...(cartOffer ? { cartOffer } : {}),
     // A wholesaler's one price, without KDV (ADR-0068 §6–§7); never on anyone else's
-    ...(display?.vat_exclusive === true ? { taxNote: words("price.wholesale_note") } : {}),
+    ...(display?.vat_exclusive === true
+      ? { taxNote: wordsIn(localeOf(t))("price.wholesale_note") }
+      : {}),
   }
 }
 

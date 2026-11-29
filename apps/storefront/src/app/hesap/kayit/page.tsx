@@ -1,13 +1,17 @@
 import type { Metadata } from "next"
 import { awayIfSignedIn } from "@/lib/account/guard"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { authActions } from "@/lib/theme-actions"
 import { authView, membershipTerms } from "@/lib/views/account"
 import { legalDocument, legalPath } from "@/lib/views/legal"
 import { theme } from "@/theme"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.register_title"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.register_title"))
+}
 
 const INVITE = /^[\w.-]{1,200}$/
 
@@ -21,6 +25,7 @@ export default async function RegisterPage({
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  const t = await requestT()
   await awayIfSignedIn()
   const [terms, privacy, query] = await Promise.all([
     membershipTerms(),
@@ -36,7 +41,7 @@ export default async function RegisterPage({
       view={authView("register", {
         terms,
         invite,
-        privacyPath: privacy ? legalPath("privacy_notice") : null,
+        privacyPath: privacy ? legalPath("privacy_notice", localeOf(t)) : null,
         notice: invite ? t("account.notice_invited") : null,
       })}
     />

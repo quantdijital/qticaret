@@ -10,6 +10,7 @@ import type {
 import { cn } from "@qticaret/ui/lib/utils"
 import { Container } from "../parts/Container"
 import { SectionHead } from "./SectionHead"
+import { formatCount, localeOf } from "@qticaret/ui/lib/locale"
 
 /** The category cards' variants this theme draws (`drawnVariant`). */
 export const CATEGORY_VARIANTS = [
@@ -102,7 +103,7 @@ function Card({
         </h3>
         {t && typeof card.count === "number" && (
           <p className="mt-1 text-xs font-semibold text-text-3">
-            {t("listing.count", { count: card.count.toLocaleString("tr-TR") })}
+            {t("listing.count", { count: formatCount(card.count, localeOf(t)) })}
           </p>
         )}
         {card.children.length > 0 && (

@@ -19,6 +19,7 @@ import { withOutline } from "./legal-outline"
 import { paymentFacts, shippingFacts } from "./page-facts"
 import { withPictures } from "./prose-images"
 import { contactOf } from "./shop"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * A content page's own text sections as the theme draws them (adr/0073
@@ -136,7 +137,7 @@ async function contactView(
         subjects: SUBJECTS.map((value) => ({ value, label: t(`contact.subjects.${value}`) })),
         name: name || null,
         email: customer?.email ?? null,
-        privacyPath: notice ? legalPath("privacy_notice") : null,
+        privacyPath: notice ? legalPath("privacy_notice", localeOf(t)) : null,
       }
     : null
   return {

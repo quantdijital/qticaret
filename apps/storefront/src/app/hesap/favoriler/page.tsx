@@ -1,20 +1,25 @@
 import type { Metadata } from "next"
 import { requireCustomer } from "@/lib/account/guard"
-import { t } from "@/lib/i18n"
+import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
 import { accountView, customerFavorites, startingCategories } from "@/lib/views/account"
 import { theme } from "@/theme"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
-export const metadata: Metadata = robotsOnly("noindex,nofollow", t("account.favorites"))
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await requestT()
+  return robotsOnly("noindex,nofollow", t("account.favorites"))
+}
 
 /**
  * `/hesap/favoriler` (F10): the customer's saved products as their cards;
  * with none yet, the shop's categories to start from.
  */
 export default async function FavoritesPage() {
-  const customer = await requireCustomer(pathTo("accountFavorites"))
+  const t = await requestT()
+  const customer = await requireCustomer(routeTo("accountFavorites", localeOf(t)))
   const favorites = await customerFavorites()
   const categories = favorites.length === 0 ? await startingCategories() : []
   return (

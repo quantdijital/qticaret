@@ -6,7 +6,8 @@ import type { ComponentProps, FocusEvent } from "react"
 import { useHydrated } from "@qticaret/ui/hooks/use-hydrated"
 import { cn } from "@qticaret/ui/lib/utils"
 import { SearchBox } from "./SearchBox"
-import { pathTo } from "@qticaret/ui/routes"
+import { routeTo } from "@qticaret/ui/routes"
+import { useRouteLocale } from "@qticaret/ui/hooks/use-route-locale"
 
 type BoxProps = Omit<ComponentProps<typeof SearchBox>, "className" | "onLeave">
 
@@ -34,6 +35,7 @@ export function SearchToggle({
   /** Where it stands in the row and how wide it opens (`[--gf-search-open:…]`). */
   className?: string
 }) {
+  const locale = useRouteLocale()
   const hydrated = useHydrated()
   const [open, setOpen] = useState(false)
   const root = useRef<HTMLDivElement>(null)
@@ -95,7 +97,7 @@ export function SearchToggle({
           {icon}
         </button>
       ) : (
-        <a href={pathTo("search")} aria-label={openLabel} className="gf-icon-btn gf-tool">
+        <a href={routeTo("search", locale)} aria-label={openLabel} className="gf-icon-btn gf-tool">
           {icon}
         </a>
       )}

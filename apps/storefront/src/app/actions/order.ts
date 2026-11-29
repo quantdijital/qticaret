@@ -5,7 +5,9 @@ import { redirect } from "next/navigation"
 import { z } from "zod"
 import { isStoreApiError } from "@/lib/store-api/errors"
 import { storeCall } from "@/lib/store-api/server"
-import { pathTo } from "@qticaret/ui/routes"
+import { pathTo, routeTo } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { requestLocale } from "@/lib/i18n/request"
 
 const ORDER_ID = z.string().regex(/^order_[0-9A-Za-z]{10,64}$/)
 const TOKEN = z
@@ -16,8 +18,8 @@ const TOKEN = z
 
 const keyed = (token: string | undefined) => (token ? { "x-order-token": token } : {})
 
-const back = (orderId: string, token: string | undefined, note: string) =>
-  `${pathTo("order", { id: orderId })}?${token ? `token=${encodeURIComponent(token)}&` : ""}durum=${note}`
+const back = (orderId: string, token: string | undefined, note: string, locale: RouteLocale) =>
+  `${routeTo("order", locale, { id: orderId })}?${token ? `token=${encodeURIComponent(token)}&` : ""}durum=${note}`
 
 /**
  * The backend's cancel refusals the page says in its own words (`?durum=`):
@@ -60,7 +62,7 @@ export async function cancelOrder(form: FormData): Promise<void> {
     note = (error.messageKey ? CANCEL_REFUSALS[error.messageKey] : undefined) ?? "iptal-olmadi"
   }
   revalidatePath(pathTo("order", { id: order_id }))
-  redirect(back(order_id, token, note))
+  redirect(back(order_id, token, note, await requestLocale()))
 }
 
 const SLOT_ID = z.string().regex(/^bkslot_[A-Za-z0-9]{1,40}$/)
@@ -102,7 +104,7 @@ export async function cancelBooking(form: FormData): Promise<void> {
       "rezervasyon-iptal-olmadi"
   }
   revalidatePath(pathTo("order", { id: order_id }))
-  redirect(back(order_id, token, note))
+  redirect(back(order_id, token, note, await requestLocale()))
 }
 
 const REASONS = [

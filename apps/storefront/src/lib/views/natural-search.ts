@@ -4,7 +4,9 @@ import { NO_DATED, monthWords, rangeWords } from "./dated-search"
 import type { DatedState } from "./dated-search"
 import { hrefOf, toggled } from "./listing"
 import type { ListingState } from "./listing"
-import { SEARCH_PATH } from "./search"
+import { searchRoot } from "./search"
+import type { RouteLocale } from "@qticaret/ui/routes"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * Search in the shopper's own words (adr/0077 §7): `/arama?q=<a sentence>`
@@ -65,7 +67,7 @@ export function asksReading(search: URLSearchParams, on: boolean): boolean {
  * the backend searched the words as they are (`fallback`) or its query
  * is not a search's (the page then goes on with the plain words).
  */
-export function understoodPath(answer: SearchInterpretation): string | null {
+export function understoodPath(answer: SearchInterpretation, locale?: RouteLocale): string | null {
   if (answer.fallback || answer.understood.length === 0) {
     return null
   }
@@ -73,11 +75,11 @@ export function understoodPath(answer: SearchInterpretation): string | null {
   if (!query || query.startsWith("?") || /[\s#]/.test(query)) {
     return null
   }
-  return `${SEARCH_PATH}?${query}&${UNDERSTOOD_MARK}=1`
+  return `${searchRoot(locale)}?${query}&${UNDERSTOOD_MARK}=1`
 }
 
-const marked = (state: ListingState): string => {
-  const path = hrefOf(SEARCH_PATH, { ...state, page: 1 })
+const marked = (state: ListingState, locale?: RouteLocale): string => {
+  const path = hrefOf(searchRoot(locale), { ...state, page: 1 })
   return `${path}${path.includes("?") ? "&" : "?"}${UNDERSTOOD_MARK}=1`
 }
 
@@ -102,33 +104,36 @@ export function understoodView(
   const parts: { label: string; path: string }[] = []
   const category = categories.find((each) => each.handle === dated.category)?.name
   if (category) {
-    parts.push({ label: category, path: marked(withDated(state, { category: null })) })
+    parts.push({ label: category, path: marked(withDated(state, { category: null }), localeOf(t)) })
   }
   for (const [key, values] of state.filters) {
     const named = attributes.find((attribute) => attribute.key === key)?.values ?? []
     for (const value of values) {
       const label = named.find((each) => each.value === value)?.label
       if (label) {
-        parts.push({ label, path: marked(toggled(state, key, value)) })
+        parts.push({ label, path: marked(toggled(state, key, value), localeOf(t)) })
       }
     }
   }
   const range = dated.range ? rangeWords(dated.range) : null
   if (dated.range && range) {
-    parts.push({ label: range, path: marked(withDated(state, { range: null })) })
+    parts.push({ label: range, path: marked(withDated(state, { range: null }), localeOf(t)) })
   }
   const months = dated.range ? [] : (dated.months?.split(",") ?? [])
   for (const month of months) {
     const rest = months.filter((each) => each !== month)
     parts.push({
       label: monthWords(month),
-      path: marked(withDated(state, { months: rest.length > 0 ? rest.join(",") : null })),
+      path: marked(
+        withDated(state, { months: rest.length > 0 ? rest.join(",") : null }),
+        localeOf(t)
+      ),
     })
   }
   if (dated.pax > 1) {
     parts.push({
       label: t("search.form_people_count", { count: dated.pax }),
-      path: marked(withDated(state, { pax: 1 })),
+      path: marked(withDated(state, { pax: 1 }), localeOf(t)),
     })
   }
   if (parts.length === 0) {

@@ -1,4 +1,6 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 import type { TaxLinesView } from "@qticaret/ui"
 
 /**
@@ -45,14 +47,20 @@ export const lineNetOf = (line: { total: number; tax_total?: number | null }): n
     : line.total
 
 /** The summary's KDV lines in words, with the note said under the totals. */
-export function taxLinesOf(totals: NetTotals, note: string): TaxLinesView {
+export function taxLinesOf(
+  totals: NetTotals,
+  note: string,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): TaxLinesView {
   return {
-    items: formatLira(totals.items / 100),
-    vat: formatLira(totals.vat / 100),
+    items: formatMoney(totals.items / 100, locale),
+    vat: formatMoney(totals.vat / 100, locale),
     note,
   }
 }
 
 /** The discount row's amount without KDV, in words; null without one. */
-export const netDiscountOf = (totals: NetTotals): string | null =>
-  totals.discount > 0 ? formatLira(totals.discount / 100) : null
+export const netDiscountOf = (
+  totals: NetTotals,
+  locale: RouteLocale = ROUTE_DEFAULT_LOCALE
+): string | null => (totals.discount > 0 ? formatMoney(totals.discount / 100, locale) : null)

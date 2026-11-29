@@ -2,6 +2,7 @@ import "server-only"
 import type { Metadata } from "next"
 import { headers } from "next/headers"
 import { isPrefixedLocale } from "@qticaret/ui/routes"
+import { LOCALE_FORMATS } from "@qticaret/ui/lib/locale"
 import type { PrefixedLocale } from "@qticaret/ui/routes"
 import { LOCALE_HEADER } from "./locale-prefix"
 
@@ -23,10 +24,14 @@ export async function requestPrefixedLocale(): Promise<PrefixedLocale | null> {
  * B-5 replaces this with the page's own canonical and hreflang.
  */
 export async function localeMetadata(metadata: Metadata): Promise<Metadata> {
-  if ((await requestPrefixedLocale()) === null) {
+  const prefixed = await requestPrefixedLocale()
+  if (prefixed === null) {
     return metadata
   }
-  const openGraph = metadata.openGraph ? { ...metadata.openGraph } : null
+  // og:locale in the page's language (docs/24 K9): `en_US` under `/en`
+  const openGraph = metadata.openGraph
+    ? { ...metadata.openGraph, locale: LOCALE_FORMATS[prefixed].og }
+    : null
   if (openGraph) {
     delete openGraph.url
   }

@@ -34,6 +34,23 @@ export interface RobotsInput {
   indexing: boolean
   /** The attribute keys listings filter by: each gets its lines where the template has the token. */
   filterKeys: Iterable<string>
+  /**
+   * The system pages of the languages the shop turned on besides Turkish
+   * (`localeDisallowLines`, docs/24 B-5): in the `*` group, where the
+   * filters' lines go, else after its first line, else a group of their own.
+   */
+  localeLines?: readonly string[]
+}
+
+const EVERY_AGENT = /^user-agent[ \t]*:[ \t]*\*[ \t]*$/i
+
+// The language lines in the `*` group when the template has no place for them
+function withLocaleLines(lines: string[], localeLines: readonly string[]): string[] {
+  const group = lines.findIndex((line) => EVERY_AGENT.test(line.trim()))
+  if (group === -1) {
+    return [...lines, "", "User-agent: *", ...localeLines]
+  }
+  return [...lines.slice(0, group + 1), ...localeLines, ...lines.slice(group + 1)]
 }
 
 export function robotsTxt({
@@ -42,23 +59,28 @@ export function robotsTxt({
   preset,
   indexing,
   filterKeys,
+  localeLines = [],
 }: RobotsInput): string {
   if (!indexing) {
     return "User-agent: *\nDisallow: /\n"
   }
   const facets = facetDisallowLines(filterKeys)
-  const lines = template
+  let placed = localeLines.length === 0
+  const filled = template
     .replace(/\r\n?/g, "\n")
     .split("\n")
     .flatMap((line) => {
       if (line.trim() === FACET_TOKEN) {
-        return facets
+        const own = placed ? [] : localeLines
+        placed = true
+        return [...own, ...facets]
       }
       if (line.includes(SITEMAP_TOKEN)) {
         return sitemapUrl ? [line.split(SITEMAP_TOKEN).join(sitemapUrl)] : []
       }
       return [line]
     })
+  const lines = placed ? filled : withLocaleLines(filled, localeLines)
   if (preset === "block_training") {
     lines.push("", ...TRAINING_CRAWLERS.map((agent) => `User-agent: ${agent}`), "Disallow: /")
   }

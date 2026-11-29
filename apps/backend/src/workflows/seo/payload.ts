@@ -5,6 +5,7 @@ import { standaloneThreshold } from "../../lib/promotions/free-shipping"
 import { storedSummaryText } from "../../lib/catalog/summary"
 import { productText, shortDescription } from "../../lib/seo/product-text"
 import type { SeoPayload, SeoSubject } from "../../lib/seo/resolve"
+import { CATALOG_LOCALE, storefrontPathIn } from "../../lib/seo/locales"
 import type { UrlOwner } from "../../modules/url-registry/validation"
 import { COLLECTION_EXTENSION_FIELDS } from "../catalog/collection-fields"
 import type { CollectionExtensionRow } from "../catalog/collection-fields"
@@ -31,6 +32,7 @@ import { saleSubject } from "./sale-page"
 import type { HighlightValue } from "./highlight"
 import {
   MEDIA_FIELDS,
+  alternatesOf,
   SEO_FIELDS,
   imageOf,
   listingItems,
@@ -305,19 +307,29 @@ const SUBJECTS: Readonly<
   [SALE_LISTING]: saleSubject,
 }
 
-/** The `seo` object of a live page at `path`, or null for a kind without one. */
+/**
+ * The `seo` object of a live page at registry `path` in `locale`, or null
+ * for a kind without one: its canonical the page's own address in that
+ * language, its hreflang the record's other published languages (B-5).
+ */
 export async function seoPayloadFor(
   container: MedusaContainer,
   owner: UrlOwner,
-  path: string
+  path: string,
+  locale: string = CATALOG_LOCALE
 ): Promise<SeoPayload | null> {
   const load = Object.hasOwn(SUBJECTS, owner.entity_type) ? SUBJECTS[owner.entity_type] : undefined
   if (!load) {
     return null
   }
   const [subject, shop] = await Promise.all([
-    load(container, owner.entity_id, path),
+    load(container, owner.entity_id, storefrontPathIn(locale, path)),
     shopOf(container),
   ])
-  return subject ? resolveSeoPayload(subject, shop) : null
+  if (!subject) {
+    return null
+  }
+  // No query while the shop names no language besides Turkish
+  const alternates = await alternatesOf(container, owner, shop.locales ?? [])
+  return resolveSeoPayload({ ...subject, locale, alternates }, shop)
 }

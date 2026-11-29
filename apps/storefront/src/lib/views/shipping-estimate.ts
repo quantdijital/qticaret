@@ -1,5 +1,6 @@
-import { formatLira } from "@qticaret/ui"
+import { formatMoney } from "@qticaret/ui"
 import type { Translate } from "@qticaret/ui"
+import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
  * The backend's estimate of the cart's shipping before an address (the
@@ -31,7 +32,7 @@ export function shippingEstimateText(
   }
   const amount = estimate.amount
   if (estimate.status === "priced" && typeof amount === "number" && Number.isFinite(amount)) {
-    return Math.round(amount * 100) <= 0 ? t("checkout.free") : formatLira(amount)
+    return Math.round(amount * 100) <= 0 ? t("checkout.free") : formatMoney(amount, localeOf(t))
   }
   return t("cart.shipping_calculated_at_checkout")
 }
