@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs"
 import { join } from "node:path"
+import { LOCALE_ROOTS } from "../../../lib/seo/paths"
 import { CATALOG_LOCALE } from "../entity-paths"
 
 /**
@@ -16,5 +17,16 @@ describe("CATALOG_LOCALE", () => {
 
     expect(declared).toBeDefined()
     expect(CATALOG_LOCALE).toBe(declared)
+  })
+})
+
+describe("LOCALE_ROOTS", () => {
+  it("is the platform's STOREFRONT_EXTRA_LOCALES, in order", () => {
+    const source = readFileSync(LOCALE_SOURCE, "utf8")
+    const list = /export const STOREFRONT_EXTRA_LOCALES\s*=\s*\[([^\]]*)\]/.exec(source)?.[1]
+    const declared = [...(list ?? "").matchAll(/"([^"]+)"/g)].map((match) => match[1])
+
+    expect(declared.length).toBeGreaterThan(0)
+    expect([...LOCALE_ROOTS]).toEqual(declared)
   })
 })
