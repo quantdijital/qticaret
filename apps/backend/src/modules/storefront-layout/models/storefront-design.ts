@@ -26,6 +26,8 @@ export const StorefrontDesign = model
     created_by: model.text().nullable(),
     /** When it was last brought into the draft. */
     applied_at: model.dateTime().nullable(),
+    /** The other languages' texts of the design, by language (adr/0089 Ek C5); null: none. */
+    texts: model.json().nullable(),
   })
   .indexes([
     {

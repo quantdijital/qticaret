@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
 import { isStorageUrl } from "../security/https-url"
+import { translatable } from "../translations/slots"
 import { isCleanText } from "../security/text"
 import { unknownShopTokens } from "../shop/tokens"
 import { isShopPath } from "./menus"
@@ -34,7 +35,8 @@ export const LAYOUT_LIMITS = {
   related: 12,
 } as const
 
-export const text = (max: number) =>
+/** A line of plain text that does not stand for language (a colour's option name): not translated. */
+export const plainText = (max: number) =>
   z
     .string()
     .trim()
@@ -42,11 +44,16 @@ export const text = (max: number) =>
     .max(max)
     .refine((value) => isCleanText(value), { message: "storefront_layout.text_invalid" })
 
+/** A line a shopper reads: each storefront language has its own (adr/0089 Ek C5). */
+export const text = (max: number) => translatable(plainText(max))
+
 /** A line that may stand for the shop's details (adr/0048). */
 export const shopText = (max: number) =>
-  text(max).refine((value) => unknownShopTokens(value).length === 0, {
-    message: "storefront_layout.token_unknown",
-  })
+  translatable(
+    text(max).refine((value) => unknownShopTokens(value).length === 0, {
+      message: "storefront_layout.token_unknown",
+    })
+  )
 
 export const optional = <T extends z.ZodType>(schema: T) => schema.nullable().default(null)
 

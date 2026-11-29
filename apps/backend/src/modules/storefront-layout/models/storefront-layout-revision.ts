@@ -12,5 +12,7 @@ export const StorefrontLayoutRevision = model
     document: model.json(),
     published_at: model.dateTime(),
     published_by: model.text().nullable(),
+    /** The other languages' texts that went live with it, by language (adr/0089 Ek C5); null: none. */
+    texts: model.json().nullable(),
   })
   .indexes([{ on: ["revision"], unique: true, where: "deleted_at IS NULL" }])

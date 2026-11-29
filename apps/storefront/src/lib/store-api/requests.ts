@@ -1,5 +1,7 @@
 import "server-only"
 import { cache } from "react"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import type { RouteLocale } from "@qticaret/ui/routes"
 import type {
   EntityType,
   LegalIdentity,
@@ -54,9 +56,17 @@ export const siteSeo = cache(() => storePublicGet<SiteAnswer>("/store/seo/site")
 /** The frame the shop wrote (announcement bar, links, footer, trust strip) and its free shipping threshold (D3). */
 export const storefrontSettings = cache(() => storePublicGet<StorefrontAnswer>("/store/storefront"))
 
-/** The shop's published design (adr/0049): the sections showing now, resolved. */
-export const storefrontLayout = cache(async () => {
-  const { layout } = await storePublicGet<{ layout: StoreLayout }>("/store/storefront-layout")
+/**
+ * The shop's published design (adr/0049): the sections showing now, resolved.
+ * In another language (adr/0089 Ek C5) its texts only, a section without
+ * one left out, with `translation` saying which pages are whole; the
+ * default language's request is today's, query and cache key alike.
+ */
+export const storefrontLayout = cache(async (locale: RouteLocale = ROUTE_DEFAULT_LOCALE) => {
+  const { layout } = await storePublicGet<{ layout: StoreLayout }>(
+    "/store/storefront-layout",
+    locale === ROUTE_DEFAULT_LOCALE ? undefined : { locale }
+  )
   return layout
 })
 

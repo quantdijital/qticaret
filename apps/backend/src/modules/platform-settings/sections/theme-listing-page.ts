@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { translatable } from "../../../lib/translations/slots"
 import { isPlainObject } from "./define"
 
 /**
@@ -49,8 +50,9 @@ export const listingPageSchema = z
     view_switch: z.enum(LISTING_PAGE.view_switch),
     breadcrumb_current: z.enum(LISTING_PAGE.breadcrumb_current),
     crumbs_place: z.enum(LISTING_PAGE.crumbs_place),
-    count_word: z.string().trim().min(1).max(LISTING_COUNT_WORD_MAX).nullable(),
-    all_title: z.string().trim().min(1).max(LISTING_ALL_TITLE_MAX).nullable(),
+    // A shopper reads them: each storefront language has its own (adr/0089 Ek C5)
+    count_word: translatable(z.string().trim().min(1).max(LISTING_COUNT_WORD_MAX)).nullable(),
+    all_title: translatable(z.string().trim().min(1).max(LISTING_ALL_TITLE_MAX)).nullable(),
   })
   .strict()
 

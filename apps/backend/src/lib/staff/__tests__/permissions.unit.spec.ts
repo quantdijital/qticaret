@@ -903,6 +903,8 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/storefront-layout/preview": false,
   "POST /admin/storefront-layout/publish": false,
   "POST /admin/storefront-layout/revisions/:revision/restore": false,
+  // adr/0089 Ek C5: a language's texts of the design, as the draft's save
+  "POST /admin/storefront-layout/texts": false,
   // adr/0063 §7: a preset into the draft, as a draft's save
   "POST /admin/storefront-presets/:pack/:code/apply": false,
   "POST /admin/support-access/sessions/:grant_id/end": false,
