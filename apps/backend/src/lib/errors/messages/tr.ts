@@ -483,6 +483,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "{{currency}} kuru bir günde çok fazla değişti; doğrulanana kadar son kur kullanılıyor.",
   "international.legal_not_ready":
     "Yurt dışı satış henüz açılamaz: İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar.",
+  "international.turkey_address_in_lira":
+    "Türkiye adresine satış TL ile yapılır; sepet Türkiye bölgesinde olmalı.",
   "international.turkey_not_allowed":
     "Türkiye uluslararası bölgeye eklenemez: Türkiye adresine satış her zaman TL ile yapılır.",
   "international.country_invalid": "Ülke kodu iki harfli ISO kodu olmalı (ör. de, us).",

@@ -475,6 +475,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The {{currency}} rate moved too far in a day; the last rate stays in use until it is checked.",
   "international.legal_not_ready":
     "Selling abroad cannot be turned on yet: the platform admin turns it on once the English pre-information and distance sales contract and the lawyer's and accountant's answers are in.",
+  "international.turkey_address_in_lira":
+    "Sales to a Turkish address are in lira; the cart must be in the Turkey region.",
   "international.turkey_not_allowed":
     "Turkey cannot be in the international region: sales to a Turkish address are always in lira.",
   "international.country_invalid": "A country code is a two-letter ISO code (e.g. de, us).",

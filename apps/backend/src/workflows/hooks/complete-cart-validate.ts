@@ -20,6 +20,7 @@ import { assertAddonLinesCurrent } from "../addons/checkout"
 import { assertBookingLinesCurrent } from "../booking/cart/checkout"
 import { assertCartWithinLimits } from "../checkout/purchase-limit"
 import { refuseSampleCartLines } from "../checkout/sample-items"
+import { assertCartTurkeyInLira } from "../international/turkey-in-lira"
 import {
   assertLinkCartCompletes,
   claimLinkForCart,
@@ -85,6 +86,8 @@ completeCartWorkflow.hooks.validate(
     }
     // A sample product is never sold, whatever way its line came (owner, 2026-11-28)
     await refuseSampleCartLines(container, cart.id)
+    // docs/24 §8.2 rule 1: an order to a Turkish address is paid in lira
+    await assertCartTurkeyInLira(container, cart.id)
     const problem = checkoutProblem(row)
     if (problem) {
       throw new ValidationError(problem.key, { field: problem.field })
