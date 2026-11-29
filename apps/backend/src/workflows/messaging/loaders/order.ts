@@ -24,7 +24,7 @@ import type PlatformSettingsModuleService from "../../../modules/platform-settin
 import type { StoreSettings } from "../../../modules/platform-settings/sections"
 import { brandOf } from "../brand"
 import { messageAddonsOf } from "./line-addons"
-import { GREETING, addressLine, lira, personName } from "./types"
+import { GREETING, addressLine, lira, money, personName } from "./types"
 import type { Loaded } from "./types"
 
 const ORDER_FIELDS = [
@@ -33,6 +33,7 @@ const ORDER_FIELDS = [
   "email",
   "customer_id",
   "created_at",
+  "currency_code",
   "item_total",
   "shipping_total",
   "discount_total",
@@ -65,6 +66,7 @@ interface OrderRow {
   email: string | null
   customer_id: string | null
   created_at: string | Date
+  currency_code?: string | null
   item_total: MedusaAmount
   shipping_total: MedusaAmount
   discount_total: MedusaAmount
@@ -157,6 +159,8 @@ export async function loadOrderMessage(
     : null
   const address = order.shipping_address ?? {}
   const discount = fromMedusaAmount(order.discount_total, { allowRounding: true })
+  // An international order's amounts in its own currency (docs/24 D1-3)
+  const currency = order.currency_code ?? null
   const lines = order.items.flatMap((item) => (item ? [item] : []))
   const ships = lines.length === 0 || lines.some((item) => item.requires_shipping !== false)
   return {
@@ -170,16 +174,16 @@ export async function loadOrderMessage(
                 title: filled(item.product_title) || filled(item.title),
                 detail: filled(item.variant_title) || null,
                 quantity: Number(item.quantity),
-                total: lira(item.total),
-                ...messageAddonsOf(item.metadata),
+                total: money(item.total, currency),
+                ...messageAddonsOf(item.metadata, currency),
               },
             ]
           : []
       ),
-      subtotal: lira(order.item_total),
-      shipping: lira(order.shipping_total),
-      discount: discount > 0 ? `-${lira(order.discount_total)}` : null,
-      total: lira(order.total),
+      subtotal: money(order.item_total, currency),
+      shipping: money(order.shipping_total, currency),
+      discount: discount > 0 ? `-${money(order.discount_total, currency)}` : null,
+      total: money(order.total, currency),
       payment,
       bank:
         payment === "bank_transfer" && typeof account?.["iban"] === "string"

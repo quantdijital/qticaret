@@ -45,8 +45,20 @@ export function addressLine(value: string): string | null {
 /** How a message greets a shopper whose first name it does not have. */
 export const GREETING = "Değerli müşterimiz"
 
+/**
+ * Kuruş (or a foreign currency's cents) in the order's currency, as the
+ * Turkish messages write it: `₺1.234,50`, `$1.234,50` (docs/24 D1-3; the
+ * English messages are E's). Lira when the currency is not known.
+ */
+export const moneyOfMinor = (amount: number, currencyCode?: string | null): string =>
+  new Intl.NumberFormat("tr-TR", {
+    style: "currency",
+    currency: currencyCode ? currencyCode.toUpperCase() : "TRY",
+  }).format(amount / 100)
+
+/** A Medusa amount in the order's currency; lira when not given: `₺1.234,50`. */
+export const money = (amount: MedusaAmount, currencyCode?: string | null): string =>
+  moneyOfMinor(fromMedusaAmount(amount, { allowRounding: true }), currencyCode)
+
 /** Lira as a Turkish shopper reads it: `₺1.234,50`. */
-export const lira = (amount: MedusaAmount): string =>
-  new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY" }).format(
-    fromMedusaAmount(amount, { allowRounding: true }) / 100
-  )
+export const lira = (amount: MedusaAmount): string => money(amount, "try")

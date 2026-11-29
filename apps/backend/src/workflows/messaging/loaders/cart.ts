@@ -3,8 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { PaymentFailedVars } from "../../../lib/messaging/templates"
 import type { MedusaAmount } from "../../../lib/money"
 import { brandOf } from "../brand"
-import { lira } from "./order"
-import { GREETING, personName } from "./types"
+import { GREETING, money, personName } from "./types"
 import type { Loaded } from "./types"
 
 /** The storefront's cart page (F18 builds it). */
@@ -14,6 +13,7 @@ interface CartRow {
   email: string | null
   customer_id: string | null
   completed_at: string | Date | null
+  currency_code?: string | null
   total: MedusaAmount
   shipping_address: { first_name?: string | null } | null
 }
@@ -29,7 +29,14 @@ export async function loadPaymentFailed(
 ): Promise<Loaded<PaymentFailedVars> | null> {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "cart",
-    fields: ["email", "customer_id", "completed_at", "total", "shipping_address.first_name"],
+    fields: [
+      "email",
+      "customer_id",
+      "completed_at",
+      "currency_code",
+      "total",
+      "shipping_address.first_name",
+    ],
     filters: { id: cartId },
   })
   const cart = data[0] as CartRow | undefined
@@ -40,7 +47,7 @@ export async function loadPaymentFailed(
   return {
     vars: {
       customerName: personName(cart.shipping_address?.first_name) ?? GREETING,
-      total: lira(cart.total),
+      total: money(cart.total, cart.currency_code),
       cartUrl: storefrontUrl ? `${storefrontUrl}${CART_PATH}` : null,
     },
     recipients: { email: cart.email },

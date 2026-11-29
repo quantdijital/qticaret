@@ -4,8 +4,7 @@ import type { CartReminderVars } from "../../../lib/messaging/templates"
 import type { MedusaAmount } from "../../../lib/money"
 import { CART_RETURN_DAYS } from "../../../modules/cart-reminders/service"
 import { brandOf } from "../brand"
-import { lira } from "./order"
-import { GREETING, personName } from "./types"
+import { GREETING, money, personName } from "./types"
 import type { Loaded } from "./types"
 
 /**
@@ -19,6 +18,7 @@ interface CartRow {
   email: string | null
   customer_id: string | null
   completed_at: string | Date | null
+  currency_code?: string | null
   items:
     | ({
         product_title?: string | null
@@ -50,6 +50,7 @@ export async function loadCartReminder(
       "email",
       "customer_id",
       "completed_at",
+      "currency_code",
       "total",
       "items.product_title",
       "items.title",
@@ -74,7 +75,7 @@ export async function loadCartReminder(
         title: filled(item.product_title) || filled(item.title),
         detail: filled(item.variant_title) || null,
         quantity: Number(item.quantity),
-        total: lira(item.total),
+        total: money(item.total, cart.currency_code),
       })),
       cartUrl: `${storefrontUrl}${CART_RETURN_PATH}?${new URLSearchParams({ token }).toString()}`,
       days: CART_RETURN_DAYS,

@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { ValidationError } from "../../lib/errors"
 import { regionPaymentProviderIds } from "../../lib/payments/card-providers"
+import { MINIMUM_ATTRIBUTE } from "../promotions/offer-plan"
 import { internationalSalesOpen } from "./gate"
 import { assertCartTurkeyInLira } from "./turkey-in-lira"
 
@@ -10,6 +11,8 @@ import { assertCartTurkeyInLira } from "./turkey-in-lira"
 export interface AppliedPromotion {
   type?: string | null
   currency_code?: string | null
+  /** It has the panel's basket minimum (an `item_total` rule), entered in lira (docs/24 D1-3). */
+  lira_minimum?: boolean
 }
 
 export interface CheckoutFacts {
@@ -34,7 +37,8 @@ export interface CheckoutIssue {
  * it may: a provider its region does not take (H2); for a foreign-currency
  * cart, sales closed or its rate too old (H1, M2), gift card or store
  * credit lines (lira balances, never taken 1:1 in another currency, H2),
- * or a fixed-amount promotion in another currency (M3).
+ * or a fixed-amount promotion in another currency (M3), or one with the
+ * panel's basket minimum, entered in lira (docs/24 D1-3).
  */
 export function internationalCheckoutIssue(facts: CheckoutFacts): CheckoutIssue | null {
   if (
@@ -57,7 +61,13 @@ export function internationalCheckoutIssue(facts: CheckoutFacts): CheckoutIssue 
     (promotion) =>
       promotion.type === "fixed" && promotion.currency_code?.toLowerCase() !== facts.currency
   )
-  return foreignFixed ? { key: "international.promotion_currency", field: "promo_codes" } : null
+  if (foreignFixed) {
+    return { key: "international.promotion_currency", field: "promo_codes" }
+  }
+  // Medusa compares the lira minimum with this cart's total 1:1 (500 TL as 500 dollars)
+  return facts.promotions.some((promotion) => promotion.lira_minimum)
+    ? { key: "international.promotion_minimum", field: "promo_codes" }
+    : null
 }
 
 interface Adjusted {
@@ -95,10 +105,11 @@ async function appliedPromotions(
   }
   const promotions = await container
     .resolve(Modules.PROMOTION)
-    .listPromotions({ id: ids }, { relations: ["application_method"], take: null })
+    .listPromotions({ id: ids }, { relations: ["application_method", "rules"], take: null })
   return promotions.map((promotion) => ({
     type: promotion.application_method?.type ?? null,
     currency_code: promotion.application_method?.currency_code ?? null,
+    lira_minimum: (promotion.rules ?? []).some((rule) => rule.attribute === MINIMUM_ATTRIBUTE),
   }))
 }
 
