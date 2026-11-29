@@ -13,6 +13,9 @@ import { CategoryRestrictionCard } from "@/features/categories/components/catego
 import { CategorySeoCard } from "@/features/categories/components/category-seo-card"
 import { ancestorNames } from "@/features/categories/tree"
 import { AdvisorCard } from "@/features/seo/advisor/advisor-card"
+import { LanguageScope } from "@/features/translations/components/language-bar"
+import { TranslationSection } from "@/features/translations/components/translation-section"
+import { usePageLanguage } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 
 const route = getRouteApi("/_auth/categories/$id")
@@ -29,6 +32,7 @@ export function CategoryPage() {
   const navigate = useNavigate()
   const tree = useQuery(categoryTreeQuery())
   const back = { to: "/categories", label: t("nav.categories") }
+  const language = usePageLanguage()
 
   if (tree.isError) {
     return <ErrorState text={errorText(t, tree.error)} onRetry={() => void tree.refetch()} />
@@ -64,46 +68,54 @@ export function CategoryPage() {
           </span>
         }
       />
-      <PageGrid>
-        <PageColumn span={8}>
-          <div id="category-general" className="scroll-mt-20">
-            <CategoryEditor
+      <TranslationSection
+        type="category"
+        id={category.id}
+        reference={{ name: category.name, description: category.description }}
+        language={language}
+      />
+      <LanguageScope locked={language.locale !== null}>
+        <PageGrid>
+          <PageColumn span={8}>
+            <div id="category-general" className="scroll-mt-20">
+              <CategoryEditor
+                key={category.id}
+                categories={categories}
+                category={category}
+                onDeleted={() => {
+                  void navigate({ to: "/categories" })
+                }}
+              />
+            </div>
+            <div id="category-description" className="scroll-mt-20">
+              <CategoryDescriptionCard key={category.id} categoryId={category.id} />
+            </div>
+            <div id="category-seo" className="scroll-mt-20">
+              <CategorySeoCard key={category.id} category={category} categories={categories} />
+            </div>
+          </PageColumn>
+          <PageColumn span={4} sticky>
+            <AdvisorCard
               key={category.id}
-              categories={categories}
-              category={category}
-              onDeleted={() => {
-                void navigate({ to: "/categories" })
+              kind="category"
+              id={category.id}
+              version={category.updated_at}
+              targets={{
+                edit_title: "category-seo",
+                edit_description: "category-seo",
+                edit_robots: "category-seo",
+                edit_body: "category-description",
+                edit_handle: "category-general",
+                add_image: "category-image",
               }}
             />
-          </div>
-          <div id="category-description" className="scroll-mt-20">
-            <CategoryDescriptionCard key={category.id} categoryId={category.id} />
-          </div>
-          <div id="category-seo" className="scroll-mt-20">
-            <CategorySeoCard key={category.id} category={category} categories={categories} />
-          </div>
-        </PageColumn>
-        <PageColumn span={4} sticky>
-          <AdvisorCard
-            key={category.id}
-            kind="category"
-            id={category.id}
-            version={category.updated_at}
-            targets={{
-              edit_title: "category-seo",
-              edit_description: "category-seo",
-              edit_robots: "category-seo",
-              edit_body: "category-description",
-              edit_handle: "category-general",
-              add_image: "category-image",
-            }}
-          />
-          <div id="category-image" className="scroll-mt-20">
-            <CategoryImageCard categoryId={category.id} />
-          </div>
-          <CategoryRestrictionCard categoryId={category.id} />
-        </PageColumn>
-      </PageGrid>
+            <div id="category-image" className="scroll-mt-20">
+              <CategoryImageCard categoryId={category.id} />
+            </div>
+            <CategoryRestrictionCard categoryId={category.id} />
+          </PageColumn>
+        </PageGrid>
+      </LanguageScope>
     </div>
   )
 }

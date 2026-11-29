@@ -21,6 +21,11 @@ import {
 } from "./payload-sources"
 import type { CategoryRow, SeoMetaRow } from "./payload-sources"
 import { categoryInLanguage, postInLanguage } from "./payload-language"
+import {
+  brandInLanguage,
+  collectionInLanguage,
+  landingInLanguage,
+} from "./payload-language-listing"
 import { productSubject } from "./payload-product"
 
 export { shippingFactsOf } from "./payload-product"
@@ -82,7 +87,12 @@ async function postSubject(container: MedusaContainer, id: string, path: string,
     : subject
 }
 
-async function collectionSubject(container: MedusaContainer, id: string, path: string) {
+async function collectionSubject(
+  container: MedusaContainer,
+  id: string,
+  path: string,
+  locale: string = CATALOG_LOCALE
+) {
   const collection = await rowOf<{
     id: string
     title: string
@@ -113,10 +123,15 @@ async function collectionSubject(container: MedusaContainer, id: string, path: s
       entity_id: id,
     }),
   }
-  return subject
+  return locale === CATALOG_LOCALE ? subject : collectionInLanguage(container, subject, id, locale)
 }
 
-async function brandSubject(container: MedusaContainer, id: string, path: string) {
+async function brandSubject(
+  container: MedusaContainer,
+  id: string,
+  path: string,
+  locale: string = CATALOG_LOCALE
+) {
   const brand = await rowOf<{
     id: string
     name: string
@@ -141,7 +156,15 @@ async function brandSubject(container: MedusaContainer, id: string, path: string
       entity_id: id,
     }),
   }
-  return subject
+  return locale === CATALOG_LOCALE ? subject : brandInLanguage(container, subject, id, locale)
+}
+
+// A facet landing page in another language takes its language row's words (`landingInLanguage`)
+async function landingIn(container: MedusaContainer, id: string, path: string, locale: string) {
+  const subject = await landingSubject(container, id, path)
+  return subject && locale !== CATALOG_LOCALE
+    ? landingInLanguage(container, subject, id, locale)
+    : subject
 }
 
 const SUBJECTS: Readonly<
@@ -161,7 +184,7 @@ const SUBJECTS: Readonly<
   [CATALOG_ENTITY_TYPES.brand]: brandSubject,
   [CATALOG_ENTITY_TYPES.page]: contentSubject,
   [CATALOG_ENTITY_TYPES.post]: postSubject,
-  [CATALOG_ENTITY_TYPES.landing]: landingSubject,
+  [CATALOG_ENTITY_TYPES.landing]: landingIn,
   [CATALOG_ENTITY_TYPES.post_category]: termSubject,
   [CATALOG_ENTITY_TYPES.post_tag]: termSubject,
   [CATALOG_ENTITY_TYPES.post_author]: authorSubject,

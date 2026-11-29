@@ -172,6 +172,8 @@ export const activateStep = provisionStep("activate", async (input, container) =
   await tenantsIn(container).changeStatus(tenant.id, "active", {
     reason_code: "provisioned",
     actor: run.requested_by ?? "system",
+    // F16.11 review M2: `closed → active` is a reopening's, never a setup's
+    from: ["provisioning"],
   })
   await startSubscriptionWorkflow(container).run({ input: { tenant_id: tenant.id, today } })
   const issued = (await reissuePlanDocuments(container, [tenant.id])).get(tenant.id)

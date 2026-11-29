@@ -195,6 +195,26 @@ describe("the theme's checkout", () => {
     )
   })
 
+  it("sends an English contract back with its language and the hash of the text shown", () => {
+    const hash = "a".repeat(64)
+    const view = paying({
+      contracts: {
+        card: [
+          {
+            kind: "distance_sales",
+            version: 2,
+            title: "Distance Sales Agreement",
+            html: "<p>Text</p>",
+            locale: "en",
+            body_hash: hash,
+          },
+        ],
+      },
+    })
+    const html = renderPage(atolyeTheme, "CheckoutPage", { view, actions })
+    expect(html).toContain(`value="distance_sales:2:en:${hash}"`)
+  })
+
   it("offers an optional order note in the payment form, filled with the cart's", () => {
     const empty = renderPage(atolyeTheme, "CheckoutPage", { view: paying(), actions })
     expect(empty).toMatch(/<textarea[^>]*name="order_note"[^>]*maxLength="500"/)

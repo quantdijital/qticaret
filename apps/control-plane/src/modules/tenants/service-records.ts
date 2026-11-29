@@ -125,12 +125,15 @@ export class TenantsRecords extends MedusaService({
     to: TenantStatus,
     {
       from,
+      unless_purged,
       ...row
     }: {
       reason_code: string
       actor: string
       note?: string | null
       from?: readonly TenantStatus[]
+      /** F16.11 review L1: refused (`cp.reopen_needs_restore`) once a deletion has begun. */
+      unless_purged?: boolean
     },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<{ from: TenantStatus; to: TenantStatus; change_id: string }> {
@@ -142,6 +145,9 @@ export class TenantsRecords extends MedusaService({
     if (!canTransitionTenant(tenant.status, to) || (from && !from.includes(tenant.status))) {
       // The route answers it 409 (Ek C15)
       throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "cp.status_transition")
+    }
+    if (unless_purged && tenant.purged_at) {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "cp.reopen_needs_restore")
     }
     await this.updateTenants({ id, status: to, status_changed_at: new Date() }, sharedContext)
     const [change] = await this.createTenantStatusChanges(

@@ -778,7 +778,8 @@
         "siteSearch": "Site search",
         "addresses": "Addresses",
         "pages": "Titles and image",
-        "search": "Search engines"
+        "search": "Search engines",
+        "translations": "Translations"
       },
       "summary": {
         "critical_one": "{{products}} product misses something critical",
@@ -3099,6 +3100,69 @@
         "minAge": "Lowest age",
         "minAgeHint": "The legal limit is 18 for most products; you may ask more (25 at most).",
         "invalid": "Enter a whole number from 18 to 25."
+      },
+      "translation": {
+        "tabs": {
+          "label": "Text language",
+          "tr": "Türkçe",
+          "en": "English"
+        },
+        "titles": {
+          "distance_sales": "Distance Sales Agreement",
+          "pre_information": "Preliminary Information Form",
+          "return_policy": "Return and Exchange Policy",
+          "shipping_policy": "Shipping and Delivery Policy",
+          "cookie_policy": "Cookie Policy",
+          "privacy_notice": "Privacy Notice",
+          "membership": "Membership Agreement"
+        },
+        "state": {
+          "title": "English text",
+          "text": "A translation of the Turkish text in force (v{{version}}). The Turkish text prevails; the English page and checkout also link to it.",
+          "approvedAt": "Approved on {{date}}; the /en storefront and checkout show this text.",
+          "notShown": "Not shown to customers until approved; the /en storefront opens the Turkish text."
+        },
+        "status": {
+          "none": "No English text",
+          "draft": "Draft",
+          "pending_review": "Awaiting review",
+          "approved": "Approved"
+        },
+        "start": {
+          "title": "Start the English text",
+          "text": "Start from the platform's English starter, the previous version's translation or a blank text. It is saved as a draft.",
+          "starter": "Load the English starter (DRAFT)",
+          "previous": "Copy the previous version's translation (v{{version}})",
+          "blank": "Start blank",
+          "readOnly": "The English text has not been written yet. Someone allowed to edit legal texts can start it."
+        },
+        "noSource": {
+          "title": "Publish the Turkish text first",
+          "text": "The English text translates the Turkish version in force. Once the Turkish text is published you can write its translation here."
+        },
+        "notice": {
+          "title": "DRAFT: needs a lawyer's review",
+          "text": "The platform's English starters are draft translations of the Turkish text, not legal advice. Have your lawyer read it before you approve it. The note box at the top is removed on approval; your customers never see it."
+        },
+        "actions": {
+          "approve": "Approve"
+        },
+        "approve": {
+          "title": "Approve the English text?",
+          "text": "The approved text is shown on the /en storefront as the translation of Turkish v{{version}}, and customers accept it at the English checkout. Make sure your lawyer has checked it.",
+          "done": "English text approved."
+        },
+        "editor": {
+          "title": "Text (English)",
+          "draftHint": "Draft: not shown to customers until approved.",
+          "approvedHint": "The approved text. Saving a change needs approval again; saved as a draft, the /en storefront opens the Turkish text.",
+          "titleLabel": "Title",
+          "titlePlaceholder": "E.g. Distance Sales Agreement",
+          "body": "Body (English)",
+          "saved": "Draft saved.",
+          "saveDraft": "Save draft",
+          "saveApprove": "Save and approve"
+        }
       }
     },
     "einvoice": {
@@ -15657,6 +15721,82 @@
         "ended_by_owner": "Ended by you: {{time}}",
         "disabled": "Ended when access was turned off: {{time}}"
       }
+    }
+  },
+  "translations": {
+    "languageNames": {
+      "en": "English"
+    },
+    "tabs": {
+      "label": "Editing language",
+      "tr": "Türkçe",
+      "en": "English"
+    },
+    "badge": {
+      "complete": "{{language}}: complete",
+      "partial": "{{language}}: {{translated}}/{{required}} fields",
+      "missing": "Missing: {{fields}}"
+    },
+    "scope": {
+      "label": "Turkish record (read only)",
+      "hint": "Prices, stock, pictures and links are the same in every language; switch to the Turkish tab to change them."
+    },
+    "form": {
+      "title": "{{language}} texts",
+      "hint": "Only the fields that change by language; each shows its Turkish beneath. An optional field left empty is not shown on the {{language}} page, and the Turkish is never put in.",
+      "turkish": "Turkish:",
+      "turkishEmpty": "(empty)",
+      "approved": "Approved (ready to publish)",
+      "approvedHint": "On (default): saved as ready to publish. Off: kept as a draft, not shown on the storefront.",
+      "suggestSlug": "Suggest from title",
+      "slugUrl": "Address: {{url}}",
+      "slugNone": "No address in this language; a page without one is not published in it.",
+      "seo": "Search appearance (SEO, optional)",
+      "saved": "Translation saved.",
+      "example": "E.g. Spring collection",
+      "slugExample": "E.g. spring-collection"
+    },
+    "fields": {
+      "title": "Title",
+      "subtitle": "Subtitle",
+      "name": "Name",
+      "description": "Description",
+      "description_doc": "Description",
+      "summary_doc": "Short description",
+      "badge": "Card badge",
+      "body": "Text",
+      "excerpt": "Summary",
+      "image_alt": "Cover image alt text",
+      "slug": "Address (slug)",
+      "seo_title": "SEO title",
+      "seo_description": "SEO description (meta description)",
+      "focus_keyword": "Focus keyword",
+      "og_image_alt": "Share image alt text (og:image:alt)"
+    },
+    "missing": {
+      "title": "Missing translations",
+      "hint": "Records that cannot be published in a storefront language yet: a required field or the address is missing, or it is a draft. A complete record joins that language's storefront, sitemap and hreflang.",
+      "language": "Language",
+      "allTypes": "All",
+      "types": {
+        "product": "Products",
+        "category": "Categories",
+        "collection": "Collections",
+        "brand": "Brands",
+        "post": "Blog posts",
+        "page": "Pages",
+        "landing": "Filter pages"
+      },
+      "typeCount": "{{incomplete}} missing · {{complete}}/{{total}} complete",
+      "record": "Record",
+      "type": "Type",
+      "progress": "Fields",
+      "missingFields": "Missing",
+      "draft": "draft",
+      "empty": "No missing translations.",
+      "noLanguage": "No storefront language besides Turkish is on. To turn one on: Settings › SEO › Addresses › Storefront languages.",
+      "open": "Translate",
+      "truncated": "Many records: counts cover each kind's newest 20,000."
     }
   }
 }

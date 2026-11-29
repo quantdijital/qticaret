@@ -1,5 +1,6 @@
 import { readableTrPhone } from "../tr/phone"
 import { legalDate, oneLine, siteAddress } from "./format"
+import type { LegalLocale } from "./format"
 import { workingDaysText } from "./shipping-days"
 import type { ShopToken } from "./tokens"
 
@@ -31,8 +32,12 @@ const text = (value: string | null | undefined): string | null => oneLine(value)
  * writes it (`0534 255 11 45`), the site by its host (`www.magaza.com`,
  * no scheme), today in long form (`5 Kasım 2026`), the rest on one line as
  * the shop wrote it. A missing value stays null: the text shows a dash.
+ * An English text (docs/24 E1) gets its days and date in English.
  */
-export function shopTokenValues(facts: ShopLegalFacts): Record<ShopToken, string | null> {
+export function shopTokenValues(
+  facts: ShopLegalFacts,
+  locale: LegalLocale = "tr"
+): Record<ShopToken, string | null> {
   return {
     mağaza_adı: text(facts.store_name),
     mağaza_unvanı: text(facts.company_title),
@@ -46,8 +51,8 @@ export function shopTokenValues(facts: ShopLegalFacts): Record<ShopToken, string
     telefon: readableTrPhone(facts.contact_phone),
     alan_adı: siteAddress(facts.storefront_url),
     iade_süresi: String(facts.withdrawal_days),
-    hazırlama_süresi: workingDaysText(facts.handling_days.min, facts.handling_days.max),
-    kargo_süresi: workingDaysText(facts.transit_days.min, facts.transit_days.max),
-    bugün: legalDate(facts.today),
+    hazırlama_süresi: workingDaysText(facts.handling_days.min, facts.handling_days.max, locale),
+    kargo_süresi: workingDaysText(facts.transit_days.min, facts.transit_days.max, locale),
+    bugün: legalDate(facts.today, locale),
   }
 }

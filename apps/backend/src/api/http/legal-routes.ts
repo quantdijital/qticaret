@@ -11,6 +11,7 @@ import {
   AdminPostLegalDraftReset,
   AdminPostLegalPreview,
   AdminPostLegalPublish,
+  AdminPostLegalTranslation,
 } from "../admin/legal-documents/validators"
 import {
   StoreGetCartContract,
@@ -42,6 +43,9 @@ export const LEGAL_ROUTES = [
     "/admin/legal-documents",
     "/admin/legal-documents/:kind",
     "/admin/legal-documents/:kind/starter",
+    // docs/24 E1: a text in another language, and its starter where the platform has one
+    "/admin/legal-documents/:kind/translations/:locale",
+    "/admin/legal-documents/:kind/translations/:locale/starter",
   ].map((matcher) => ({
     matcher,
     methods: ["GET" as const],
@@ -71,6 +75,12 @@ export const LEGAL_ROUTES = [
     methods: ["POST" as const],
     bodyParser: { sizeLimit: LEGAL_BODY_LIMIT },
     middlewares: [requireUserActor, validateAndTransformBody(AdminPostLegalPublish)],
+  },
+  {
+    matcher: "/admin/legal-documents/:kind/translations/:locale",
+    methods: ["POST" as const],
+    bodyParser: { sizeLimit: LEGAL_BODY_LIMIT },
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostLegalTranslation)],
   },
   {
     matcher: "/admin/legal-documents/:kind/preview",

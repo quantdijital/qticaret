@@ -199,6 +199,17 @@ const reason = z
 export const PostStatusMove = z.object({ reason }).strict()
 export type PostStatusMoveType = z.infer<typeof PostStatusMove>
 
+/** F16.11: the shop's slug typed again (checked against it by the route). */
+const confirm = z.string().trim().min(1, "cp.confirm_mismatch").max(64)
+
+/** "Mağazayı kapat": the slug typed and why (kept on the status row). */
+export const PostCloseTenant = z.object({ confirm, reason }).strict()
+export type PostCloseTenantType = z.infer<typeof PostCloseTenant>
+
+/** "Kurulumu kaldır" and "Kalıcı sil": the slug typed. */
+export const PostConfirmSlug = z.object({ confirm }).strict()
+export type PostConfirmSlugType = z.infer<typeof PostConfirmSlug>
+
 /** An exception's optional end; never already past. */
 const expiresAt = z.iso
   .datetime({ offset: true })

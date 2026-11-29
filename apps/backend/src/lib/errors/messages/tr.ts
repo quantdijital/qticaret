@@ -609,6 +609,10 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "customers.note_too_long": "Not en çok 2000 karakter olabilir.",
   "translations.locale_unsupported":
     "Çeviri yalnızca vitrinin dillerinden birine kaydedilir (ör. en).",
+  "translations.entity_type_invalid": "Bu kayıt türü için çeviri durumu tutulmuyor.",
+  "translations.ids_invalid": "1 ile 100 arasında kayıt seçin.",
+  "translations.value_invalid":
+    "Çeviri yalnız metin içerir, kontrol karakteri olmadan: ad ya da başlık en çok 255, açıklama en çok 20.000 karakter.",
   "abandoned_carts.unknown": "Sepet bulunamadı ya da siparişe dönüştü.",
   "abandoned_carts.no_email": "Bu sepette e-posta adresi yok.",
   "abandoned_carts.wholesale":
@@ -1045,6 +1049,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Sözleşme metni güncellendi; lütfen yeni metni okuyup yeniden onaylayın.",
   "legal.nothing_to_accept": "Mağazanın onaylanacak yayında sözleşmesi yok.",
   "legal.copy_unknown": "Bu siparişle saklanan böyle bir sözleşme yok.",
+  "legal.translation_unpublished":
+    "Önce Türkçe metni yayımlayın; bu dildeki metin yayındaki Türkçe sürümün çevirisidir.",
+  "legal.translation_no_starter": "Bu metin için bu dilde başlangıç metni yok.",
   "catalog.restriction_disabled":
     "Ürün ya da kategoriyi yaş sınırlı işaretlemek için önce Ayarlar > Özellikler'den “Kısıtlı ürünler” özelliğini açın.",
   "catalog.category_unknown": "Kategori bulunamadı.",

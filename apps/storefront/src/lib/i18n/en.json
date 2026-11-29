@@ -1171,6 +1171,7 @@
   "legal.sections": "{count} sections",
   "legal.updated": "Last updated:",
   "legal.others": "Other legal documents",
+  "legal.turkish_text": "Turkish version: {title}",
   "home.best_sellers": "Best sellers",
   "home.on_sale": "On sale",
   "home.rank_place": "{n}.",

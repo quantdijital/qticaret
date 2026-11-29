@@ -540,6 +540,38 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "translation_status": {
+          "name": "translation_status",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'approved'",
+          "comment": null,
+          "enumItems": ["draft", "pending_review", "approved"],
+          "mappedType": "enum"
+        },
         "kind": {
           "name": "kind",
           "type": "text",
@@ -692,6 +724,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "source_id": {
+          "name": "source_id",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamptz",
@@ -760,7 +808,7 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_legal_document_kind_version_unique\" ON \"legal_document\" (\"kind\", \"version\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_legal_document_kind_version_unique\" ON \"legal_document\" (\"kind\", \"version\") WHERE source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "IDX_legal_document_one_draft",
@@ -769,7 +817,7 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_legal_document_one_draft\" ON \"legal_document\" (\"kind\") WHERE status = 'draft' AND deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_legal_document_one_draft\" ON \"legal_document\" (\"kind\") WHERE status = 'draft' AND source_id IS NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "IDX_legal_document_one_published",
@@ -778,7 +826,25 @@
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_legal_document_one_published\" ON \"legal_document\" (\"kind\") WHERE status = 'published' AND deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_legal_document_one_published\" ON \"legal_document\" (\"kind\") WHERE status = 'published' AND source_id IS NULL AND deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_legal_document_source_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_legal_document_source_id\" ON \"legal_document\" (\"source_id\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_legal_document_source_id_locale_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_legal_document_source_id_locale_unique\" ON \"legal_document\" (\"source_id\", \"locale\") WHERE source_id IS NOT NULL AND deleted_at IS NULL"
         },
         {
           "keyName": "legal_document_pkey",
@@ -790,7 +856,17 @@
         }
       ],
       "checks": [],
-      "foreignKeys": {},
+      "foreignKeys": {
+        "legal_document_source_id_foreign": {
+          "constraintName": "legal_document_source_id_foreign",
+          "columnNames": ["source_id"],
+          "localTableName": "public.legal_document",
+          "referencedColumnNames": ["id"],
+          "referencedTableName": "public.legal_document",
+          "deleteRule": "cascade",
+          "updateRule": "cascade"
+        }
+      },
       "nativeEnums": {}
     },
     {
@@ -879,6 +955,22 @@
           "precision": null,
           "scale": null,
           "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
+        "locale": {
+          "name": "locale",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'tr'",
           "comment": null,
           "enumItems": [],
           "mappedType": "text"

@@ -3,6 +3,7 @@ import type { Context } from "@medusajs/framework/types"
 import { InjectTransactionManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
 import { decryptPii, encryptPii, hashPii, parseKey } from "@qticaret/server-kit"
 import { uniqueViolationKeys } from "../../lib/errors"
+import { listSourceRowsOnly } from "../../lib/translations/source-rows"
 import type { LegalKind } from "../../lib/legal/tokens"
 import { AgeDeclaration } from "./models/age-declaration"
 import { CookieConsent } from "./models/cookie-consent"
@@ -40,6 +41,8 @@ export interface OrderCopyInput {
   kind: LegalKind
   version: number
   document_id: string
+  /** The language of the text accepted; Turkish when not given. */
+  locale?: string
   title: string
   html: string
 }
@@ -65,6 +68,8 @@ class LegalModuleService extends MedusaService({
     super(...arguments)
     this.encryptionKey = parseKey(options.encryptionKey, "legal encryptionKey")
     this.hashKey = parseKey(options.hashKey, "legal hashKey")
+    // Every reader sees the Turkish versions only; a language row is asked for by name (docs/24 E1)
+    listSourceRowsOnly(this, [["LegalDocuments", "LegalDocument"]])
   }
 
   /** The keyed hash a visitor is known by; the id itself is never stored or handed on. */
@@ -238,6 +243,7 @@ class LegalModuleService extends MedusaService({
         kind: input.kind,
         version: input.version,
         document_id: input.document_id,
+        ...(input.locale ? { locale: input.locale } : {}),
         title: input.title,
         html_encrypted: encryptPii(
           input.html,
@@ -270,6 +276,7 @@ class LegalModuleService extends MedusaService({
     return {
       kind,
       version: row.version,
+      locale: row.locale,
       title: row.title,
       html: html ?? "",
       html_hash: row.html_hash,

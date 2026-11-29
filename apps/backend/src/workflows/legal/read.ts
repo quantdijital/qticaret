@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { Block, ContentDoc } from "../../lib/content"
 import { renderDoc } from "../../lib/content"
 import { LEGAL_KINDS, fillLegalDoc, orderLegalValues, shopTokenValues } from "../../lib/legal"
-import type { LegalKind, OrderLegalValues, ShopToken } from "../../lib/legal"
+import type { LegalKind, LegalLocale, OrderLegalValues, ShopToken } from "../../lib/legal"
 import { LEGAL_MODULE } from "../../modules/legal"
 import type LegalModuleService from "../../modules/legal/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
@@ -19,10 +19,11 @@ type Container = Pick<MedusaContainer, "resolve">
  * The shop's values for its texts' tokens (adr/0041 §1): its legal identity
  * and contact details, its site (the canonical domain; the dev storefront's
  * on a developer's machine), its withdrawal period and its shipping days,
- * each as a reader reads it (`shopTokenValues`).
+ * each as a reader reads it (`shopTokenValues`), in the text's language.
  */
 export async function shopLegalValues(
-  container: Container
+  container: Container,
+  locale: LegalLocale = "tr"
 ): Promise<Record<ShopToken, string | null>> {
   const settings = container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
   const [identity, policy, seo, shipping, { data: stores }] = await Promise.all([
@@ -34,15 +35,18 @@ export async function shopLegalValues(
       .resolve(ContainerRegistrationKeys.QUERY)
       .graph({ entity: "store", fields: ["name"], pagination: { take: 1 } }),
   ])
-  return shopTokenValues({
-    ...identity,
-    store_name: (stores[0] as { name?: string } | undefined)?.name,
-    storefront_url: storefrontUrlOf(seo.canonical_host),
-    withdrawal_days: policy.withdrawal_days,
-    handling_days: { min: shipping.handling_days_min, max: shipping.handling_days_max },
-    transit_days: { min: shipping.transit_days_min, max: shipping.transit_days_max },
-    today: new Date(),
-  })
+  return shopTokenValues(
+    {
+      ...identity,
+      store_name: (stores[0] as { name?: string } | undefined)?.name,
+      storefront_url: storefrontUrlOf(seo.canonical_host),
+      withdrawal_days: policy.withdrawal_days,
+      handling_days: { min: shipping.handling_days_min, max: shipping.handling_days_max },
+      transit_days: { min: shipping.transit_days_min, max: shipping.transit_days_max },
+      today: new Date(),
+    },
+    locale
+  )
 }
 
 /**
@@ -72,13 +76,17 @@ export const SAMPLE_ORDER: OrderLegalValues = orderLegalValues({
   payment: "card",
 })
 
-/** The text as HTML, its tokens filled: the shop's, and an order's when given. */
+/**
+ * The text as HTML, its tokens filled: the shop's, and an order's when
+ * given; an English text's values in English (docs/24 E1).
+ */
 export async function renderLegal(
   container: Container,
   body: ContentDoc,
-  order?: { text: Record<string, string | null>; blocks: Record<string, Block[]> }
+  order?: { text: Record<string, string | null>; blocks: Record<string, Block[]> },
+  locale: LegalLocale = "tr"
 ): Promise<string> {
-  const shop = await shopLegalValues(container)
+  const shop = await shopLegalValues(container, locale)
   return renderDoc(
     fillLegalDoc(body, {
       text: { ...order?.text, ...shop },

@@ -1,7 +1,7 @@
 import { constants } from "node:fs"
-import { open, readFile, readdir, rm, stat } from "node:fs/promises"
+import { lstat, open, readFile, readdir, realpath, rm, stat } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import { ProvisioningError } from "../provisioner"
 
 /**
@@ -98,5 +98,49 @@ export async function pruneOld(outDir: string, database: string): Promise<void> 
     for (const end of [".dump.age", ".files.tar.age", ".manifest.json"]) {
       await rm(join(outDir, `${base}${end}`), { force: true })
     }
+  }
+}
+
+/** F16.11 review L3: the file naming the shop a backups' folder belongs to. */
+export const TENANT_MARKER = ".tenant"
+
+/**
+ * F16.11: a shop's backups' folder removed for good, under the backups'
+ * lock so no backup writes into it meanwhile. Only a real folder directly
+ * in the backups' folder (no link, no way out of it), and only this
+ * shop's: its `.tenant` names it, or, written before the marker existed,
+ * it holds only this database's files. None there: nothing to do.
+ */
+export async function removeBackupDir(
+  outDir: string,
+  recipientsFile: string,
+  owner: { tenantId: string; database: string }
+): Promise<void> {
+  const found = await lstat(outDir).catch(() => null)
+  if (!found) {
+    return
+  }
+  if (!found.isDirectory()) {
+    throw new ProvisioningError("provisioning.foreign_shop")
+  }
+  const root = await realpath(dirname(recipientsFile))
+  if (dirname(await realpath(outDir)) !== root) {
+    throw new ProvisioningError("provisioning.foreign_shop")
+  }
+  const release = await takeLock(join(root, ".lock"))
+  try {
+    const marker = await readFile(join(outDir, TENANT_MARKER), "utf8").catch(() => null)
+    if (marker !== null && marker.trim() !== owner.tenantId) {
+      throw new ProvisioningError("provisioning.foreign_shop")
+    }
+    if (marker === null) {
+      const names = await readdir(outDir)
+      if (names.some((name) => !name.startsWith(`${owner.database}-`))) {
+        throw new ProvisioningError("provisioning.foreign_shop")
+      }
+    }
+    await rm(outDir, { recursive: true, force: true })
+  } finally {
+    await release()
   }
 }

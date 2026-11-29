@@ -4,6 +4,7 @@ import {
   removeLocaleSlugWorkflow,
   setLocaleSlugWorkflow,
 } from "../../../../../../../workflows/seo/locale-slugs/workflows"
+import { clearTranslationSummaryCache } from "../../../../../../../workflows/translations/status/summary-cache"
 import { slugOwner } from "../owner"
 import type { AdminPutLocaleSlugType } from "../validators"
 
@@ -19,6 +20,7 @@ export async function PUT(
   await setLocaleSlugWorkflow(req.scope).run({
     input: { ...owner, locale: req.params["locale"] ?? "", slug: req.validatedBody.slug },
   })
+  clearTranslationSummaryCache()
   res.json({ slugs: await localeSlugsOf(req.scope, owner) })
 }
 
@@ -28,5 +30,6 @@ export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaRespons
   await removeLocaleSlugWorkflow(req.scope).run({
     input: { ...owner, locale: req.params["locale"] ?? "" },
   })
+  clearTranslationSummaryCache()
   res.json({ slugs: await localeSlugsOf(req.scope, owner) })
 }

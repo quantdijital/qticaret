@@ -8,6 +8,8 @@ import { effectiveLimits } from "../../../../lib/plans/limits"
 import { billingIn, fleetIn } from "../../../../workflows/modules"
 import { omit } from "../../../../lib/omit"
 import { latestBackupViews } from "../../../../lib/provisioning/backups"
+import { removalProblem } from "../../../../lib/tenants/closure"
+import { closureEvidence } from "../../../../lib/tenants/closure-evidence"
 import { maskEmail, maskPhone } from "../../../../lib/tenants/mask"
 import { maskedTckn } from "../../../../lib/tenants/tckn"
 import type { CompanyRecord, NoteRecord, TenantRecord } from "../../../../modules/tenants/types"
@@ -77,6 +79,7 @@ export async function tenantDetail(
     document,
     version,
     backups,
+    evidence,
   ] = await Promise.all([
     service.companyOf(tenant.id),
     service.contactsOf(tenant.id),
@@ -93,6 +96,8 @@ export async function tenantDetail(
     }),
     // Audit 3.2: its "Son yedek"
     latestBackupViews(req.scope, [tenant.id]),
+    // F16.11: whether "Kurulumu kaldır" may be offered (a shop being set up only)
+    tenant.status === "provisioning" ? closureEvidence(req.scope, tenant.id) : null,
   ])
   const names = await staffNames(req, [
     tenant.created_by,
@@ -119,6 +124,13 @@ export async function tenantDetail(
       // Ek C16: its oldest open charge's day, else its next renewal
       next_payment_on:
         (await billingIn(req.scope).nextPayments([tenant.id])).get(tenant.id) ?? null,
+    },
+    // F16.11: its closing; "Kalıcı sil" opens at `retain_until`
+    closure: {
+      closed_at: tenant.closed_at,
+      retain_until: tenant.retain_until,
+      purged_at: tenant.purged_at,
+      removable: evidence ? removalProblem(tenant, evidence) === null : false,
     },
     company: companyView(company),
     contacts: contacts.map((contact) =>

@@ -38,7 +38,10 @@ const { default: CatchAllPage, generateMetadata } = await import("../app/[...pat
 
 const HOST = "magaza.example"
 
-const entity = (path: string, type: "product" | "product_category" | "post"): Resolution => ({
+const entity = (
+  path: string,
+  type: "product" | "product_category" | "product_collection" | "brand" | "landing" | "post"
+): Resolution => ({
   type: "entity",
   path,
   entity_type: type,
@@ -99,6 +102,21 @@ const ROWS: readonly Row[] = [
     english: true,
     page: "/urun/linen-shirt",
     resolve: entity("/urun/linen-shirt", "product"),
+  },
+  // An English-complete brand and landing page (C8): the same flow, by their own English addresses
+  {
+    path: "/en/marka/forge",
+    expect: "record",
+    english: true,
+    page: "/marka/forge",
+    resolve: entity("/marka/forge", "brand"),
+  },
+  {
+    path: "/en/red-knives",
+    expect: "record",
+    english: true,
+    page: "/red-knives",
+    resolve: entity("/red-knives", "landing"),
   },
   // The Turkish pages answer as before with English on
   { path: "/", expect: "page", english: true },

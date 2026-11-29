@@ -89,6 +89,21 @@ export const SEO_ENTRIES = [
     },
   },
   {
+    key: "settings.seo.translations",
+    parent: "settings.seo",
+    path: "/settings/seo",
+    search: { part: "translations" },
+    label: "settings.seo.tabs.translations",
+    keywords: {
+      tr: ["eksik çeviri", "çeviri", "ingilizce", "tercüme", "dil"],
+      en: ["missing translation", "translation", "english", "language"],
+    },
+    help: {
+      tr: "Vitrin dilinde henüz yayımlanamayan ürün, kategori ve sayfalar; her biri çeviri formuna gider.",
+      en: "Products, categories and pages not yet published in a storefront language; each opens its translation form.",
+    },
+  },
+  {
     key: "settings.seo.addresses",
     parent: "settings.seo",
     path: "/settings/seo",

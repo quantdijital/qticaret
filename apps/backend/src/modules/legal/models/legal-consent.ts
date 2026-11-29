@@ -4,8 +4,13 @@ import { model } from "@medusajs/framework/utils"
 export interface AcceptedDocument {
   kind: string
   version: number
+  /** The row whose text was accepted: the Turkish version's, or its language row's. */
   document_id: string
   body_hash: string | null
+  /** The language of the text accepted (docs/24 E1); none on consents before it: Turkish. */
+  locale?: string
+  /** A language row's Turkish version (its `source_id`); null for the Turkish text. */
+  source_id?: string | null
 }
 
 /**

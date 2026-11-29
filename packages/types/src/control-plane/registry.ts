@@ -17,15 +17,17 @@ export type TenantStatus = (typeof TENANT_STATUSES)[number]
 
 /**
  * Allowed moves. `restricted` is automatic (overdue payment); `suspended`
- * and `closing` are staff decisions only; `closed` is final.
+ * and `closing` are staff decisions only. F16.11: a setup that never went
+ * live is removed straight to `closed`; a closed shop is opened again
+ * within its retention window (by its payments: `active` or `restricted`).
  */
 export const TENANT_STATUS_TRANSITIONS: Readonly<Record<TenantStatus, readonly TenantStatus[]>> = {
-  provisioning: ["active"],
+  provisioning: ["active", "closed"],
   active: ["restricted", "suspended", "closing"],
   restricted: ["active", "suspended", "closing"],
   suspended: ["active", "restricted", "closing"],
   closing: ["closed"],
-  closed: [],
+  closed: ["active", "restricted"],
 }
 
 export function canTransitionTenant(from: TenantStatus, to: TenantStatus): boolean {

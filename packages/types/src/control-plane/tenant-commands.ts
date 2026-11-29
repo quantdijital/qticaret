@@ -118,6 +118,19 @@ export const loadSamplesResultSchema = z.discriminatedUnion("status", [
 ])
 export type LoadSamplesResult = z.infer<typeof loadSamplesResultSchema>
 
+/**
+ * `tenant:order-count` (F16.11): every order the shop ever took, read from
+ * its own database at its closing or its setup's removal: archived and
+ * cancelled ones too, draft orders left out. A count only.
+ */
+export const orderCountResultSchema = z
+  .object({
+    status: z.literal("counted"),
+    orders: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
+  })
+  .strict()
+export type OrderCountResult = z.infer<typeof orderCountResultSchema>
+
 /** The line a command prints for `result`. */
 export const tenantResultLine = (result: object): string =>
   `${TENANT_RESULT_PREFIX}${JSON.stringify(result)}`

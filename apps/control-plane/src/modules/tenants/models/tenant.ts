@@ -67,6 +67,15 @@ export const Tenant = model
      * not probed (a local shop has no storefront).
      */
     storefront_url: model.text().nullable(),
+    /**
+     * F16.11, the closing: when it was closed; until when its data (its
+     * database, files and final backup) is kept, after which "Kalıcı sil"
+     * opens (a shop that never took an order: at once); when that data was
+     * deleted for good. Null while open; a reopened shop clears the first two.
+     */
+    closed_at: model.dateTime().nullable(),
+    retain_until: model.dateTime().nullable(),
+    purged_at: model.dateTime().nullable(),
     company: model.hasOne(() => TenantCompany, { mappedBy: "tenant" }),
     contacts: model.hasMany(() => TenantContact, { mappedBy: "tenant" }),
     domains: model.hasMany(() => TenantDomain, { mappedBy: "tenant" }),

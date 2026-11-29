@@ -72,6 +72,26 @@ class TenantsModuleService extends TenantsRecords {
     }
   }
 
+  /**
+   * F16.11 review L1: a deletion's mark, under the row's lock with the
+   * status it needs (`closed`), so a reopening (which checks the mark under
+   * the same lock) lands either before it or not at all.
+   */
+  @InjectTransactionManager()
+  async markPurging(id: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
+    await (sharedContext.transactionManager as Executor).execute(
+      "SELECT id FROM tenant WHERE id = ? FOR UPDATE",
+      [id]
+    )
+    const tenant = await this.tenantOf(id, sharedContext)
+    if (tenant.status !== "closed") {
+      throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "cp.tenant_not_closed")
+    }
+    if (!tenant.purged_at) {
+      await this.updateTenants({ id, purged_at: new Date() }, sharedContext)
+    }
+  }
+
   @InjectManager()
   async contactsOf(
     tenantId: string,

@@ -9,19 +9,34 @@ import { trMatchKey } from "../tr/text"
  * `readableTrPhone` (`lib/tr/phone.ts`).
  */
 
+/**
+ * The language a text's values are printed in (docs/24 E1): its English
+ * row's values (dates, the order table, the way to pay, the withdrawal
+ * sentences) in English; every other language, Turkish.
+ */
+export type LegalLocale = "tr" | "en"
+
+export const legalLocaleOf = (locale: string | null | undefined): LegalLocale =>
+  locale === "en" ? "en" : "tr"
+
 const ZONE = "Europe/Istanbul"
-const DATE = new Intl.DateTimeFormat("tr-TR", { timeZone: ZONE, dateStyle: "long" })
-const DATE_TIME = new Intl.DateTimeFormat("tr-TR", {
-  timeZone: ZONE,
-  dateStyle: "long",
-  timeStyle: "short",
-})
+const TAGS: Readonly<Record<LegalLocale, string>> = { tr: "tr-TR", en: "en-GB" }
+const formatter = (dateTime: boolean) => (locale: LegalLocale) =>
+  new Intl.DateTimeFormat(TAGS[locale], {
+    timeZone: ZONE,
+    dateStyle: "long",
+    ...(dateTime ? { timeStyle: "short" as const } : {}),
+  })
+const DATE = { tr: formatter(false)("tr"), en: formatter(false)("en") }
+const DATE_TIME = { tr: formatter(true)("tr"), en: formatter(true)("en") }
 
-/** A day in Turkish long form, Istanbul's: `5 Kasım 2026`. */
-export const legalDate = (date: Date): string => DATE.format(date)
+/** A day in long form, Istanbul's: `5 Kasım 2026`, in English `5 November 2026`. */
+export const legalDate = (date: Date, locale: LegalLocale = "tr"): string =>
+  DATE[locale].format(date)
 
-/** A moment in Turkish long form, Istanbul's: `30 Ekim 2026 12:15`. */
-export const legalDateTime = (date: Date): string => DATE_TIME.format(date)
+/** A moment in long form, Istanbul's: `30 Ekim 2026 12:15`, in English `30 October 2026 at 12:15`. */
+export const legalDateTime = (date: Date, locale: LegalLocale = "tr"): string =>
+  DATE_TIME[locale].format(date)
 
 const liraOf = (amount: MedusaAmount): number =>
   fromMedusaAmount(amount, { allowRounding: true }) / 100

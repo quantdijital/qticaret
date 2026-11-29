@@ -78,6 +78,15 @@ export interface ContractView {
   version: number
   title: string
   html: string
+  /**
+   * The text's language when it is not the default (docs/24 E1): sent back
+   * with the consent, which records it. None: Turkish, as before.
+   */
+  locale?: string
+  /** With `locale`: the hash of the text shown, sent back with the consent (`kind:version:locale:hash`). */
+  body_hash?: string
+  /** The Turkish text an English one translates, linked under it (its page). */
+  source?: { label: string; path: string } | null
 }
 
 export interface CheckoutLineView {
