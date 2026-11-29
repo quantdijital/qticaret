@@ -192,6 +192,25 @@ describe("a Turkish invoice address stays in lira too (PR #558 review)", () => {
     await expect(
       assertUpdatedCartTurkeyInLira(shop, "cart_4", "reg_eur", "de", undefined)
     ).rejects.toMatchObject(billingRefusal)
+    // An invoice address sent as null is cleared, not the stored Turkish one (PR #561 review)
+    await expect(
+      assertUpdatedCartTurkeyInLira(shop, "cart_4", "reg_eur", "de", null)
+    ).resolves.toBeUndefined()
+  })
+
+  it("reads Turkey through spacing on a new or changed cart", async () => {
+    const shop = container({
+      cart: { id: "cart_6", region_id: "reg_eur", currency_code: "EUR" },
+      region: REGIONS,
+    })
+    for (const code of [" tr", "TR ", "tr\n"]) {
+      await expect(assertNewCartTurkeyInLira(shop, "reg_eur", "de", code)).rejects.toMatchObject(
+        billingRefusal
+      )
+      await expect(
+        assertUpdatedCartTurkeyInLira(shop, "cart_6", null, undefined, code)
+      ).rejects.toMatchObject(billingRefusal)
+    }
   })
 
   it("refuses at checkout a foreign-currency cart shipped abroad and billed to Turkey", async () => {
@@ -207,6 +226,15 @@ describe("a Turkish invoice address stays in lira too (PR #558 review)", () => {
     await expect(assertCartTurkeyInLira(cart("Tr"), "cart_5")).rejects.toMatchObject(billingRefusal)
     await expect(assertCartTurkeyInLira(cart("de"), "cart_5")).resolves.toBeUndefined()
     await expect(assertCartTurkeyInLira(cart(null), "cart_5")).resolves.toBeUndefined()
+    // Spacing does not hide Turkey (PR #561 review): providers trim it too
+    for (const code of [" tr", "TR ", "tr\n"]) {
+      await expect(assertCartTurkeyInLira(cart(code), "cart_5")).rejects.toMatchObject(
+        billingRefusal
+      )
+    }
+    await expect(assertCartTurkeyInLira(cart(""), "cart_5")).resolves.toBeUndefined()
+    // The lira code in any case is lira
+    await expect(assertCartTurkeyInLira(cart("tr", "TRY"), "cart_5")).resolves.toBeUndefined()
     // A lira cart may be billed anywhere, Turkey included
     await expect(assertCartTurkeyInLira(cart("tr", "try"), "cart_5")).resolves.toBeUndefined()
   })

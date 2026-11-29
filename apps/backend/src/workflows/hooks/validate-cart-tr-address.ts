@@ -61,7 +61,8 @@ updateCartWorkflow.hooks.validate(async ({ input }, { container }) => {
     input.id,
     typeof input.region_id === "string" ? input.region_id : null,
     shipping?.country_code,
-    billing?.country_code
+    // An invoice address sent as null clears it; an id is checked at checkout
+    input.billing_address === null ? null : billing?.country_code
   )
   // Security review H1: moved into the international region only while the shop sells abroad
   if (typeof input.region_id === "string") {

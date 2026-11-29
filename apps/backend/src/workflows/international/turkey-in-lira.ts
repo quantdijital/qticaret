@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
-import { TURKEY } from "../../modules/platform-settings/sections/international"
+import { isTurkeyCountry } from "../../lib/tr/country"
 
 /**
  * docs/24 §8.2 rule 1: an order to a Turkish address is paid in lira. The
@@ -22,7 +22,11 @@ const refuse = (address: AddressField): never => {
   })
 }
 
-const isTurkey = (code: string | null | undefined): boolean => code?.toLowerCase() === TURKEY
+const isTurkey = isTurkeyCountry
+
+/** A lira currency code, whatever its case or spacing; missing: not known as foreign. */
+const isLira = (currency: string | null | undefined): boolean =>
+  currency?.trim().toLowerCase() === "try"
 
 /** The first address of the two that is Turkish; null: neither. */
 const turkishAddress = (
@@ -59,7 +63,7 @@ export async function assertNewCartTurkeyInLira(
     return
   }
   const currency = await regionCurrency(container, regionId)
-  if (currency !== null && currency !== "try") {
+  if (currency !== null && !isLira(currency)) {
     refuse(turkish)
   }
 }
@@ -94,15 +98,16 @@ export async function assertUpdatedCartTurkeyInLira(
     filters: { id: cartId },
   })
   const stored = data[0] as StoredCart | undefined
+  // undefined: not sent, the stored address stays; null: cleared (PR #561 review)
   const turkish = turkishAddress(
-    shippingCountry ?? stored?.shipping_address?.country_code,
-    billingCountry ?? stored?.billing_address?.country_code
+    shippingCountry === undefined ? stored?.shipping_address?.country_code : shippingCountry,
+    billingCountry === undefined ? stored?.billing_address?.country_code : billingCountry
   )
   if (!turkish) {
     return
   }
   const currency = regionId ? await regionCurrency(container, regionId) : stored?.currency_code
-  if (currency && currency !== "try") {
+  if (currency && !isLira(currency)) {
     refuse(turkish)
   }
 }
@@ -123,7 +128,7 @@ export async function assertCartTurkeyInLira(
     filters: { id: cartId },
   })
   const row = data[0] as StoredCart | undefined
-  if (!row || row.currency_code === "try") {
+  if (!row || isLira(row.currency_code)) {
     return
   }
   const turkish = turkishAddress(
