@@ -40,6 +40,7 @@ describe("the storefront pages' index gate (docs/24 C8)", () => {
         "post_category",
         "post_tag",
         "post_author",
+        "page",
       ],
     })
     expect(isDrawnIn("en", "shop")).toBe(false)

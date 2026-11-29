@@ -79,7 +79,7 @@ async function categorySubject(
       )
 }
 
-// A blog post in another language takes its language row's words (`postInLanguage`)
+// A blog post or content page in another language: its language row's words (`postInLanguage`)
 async function postSubject(container: MedusaContainer, id: string, path: string, locale: string) {
   const subject = await contentSubject(container, id, path)
   return subject && locale !== CATALOG_LOCALE
@@ -182,7 +182,7 @@ const SUBJECTS: Readonly<
   [CATALOG_ENTITY_TYPES.category]: categorySubject,
   [CATALOG_ENTITY_TYPES.collection]: collectionSubject,
   [CATALOG_ENTITY_TYPES.brand]: brandSubject,
-  [CATALOG_ENTITY_TYPES.page]: contentSubject,
+  [CATALOG_ENTITY_TYPES.page]: postSubject,
   [CATALOG_ENTITY_TYPES.post]: postSubject,
   [CATALOG_ENTITY_TYPES.landing]: landingIn,
   // A blog archive or author in another language takes its language row's words

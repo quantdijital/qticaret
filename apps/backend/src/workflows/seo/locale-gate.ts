@@ -15,6 +15,7 @@ import { methodOf } from "../translations/target"
 import type { Row } from "../translations/target"
 import { servedTranslations } from "../translations/store-reads"
 import { translationTargetOf } from "../translations/targets"
+import { pagesWholeInDesign } from "../storefront/layout-page-whole"
 
 /**
  * The index gate for records (docs/24 C8, `lib/seo/locale-gate.ts`): which
@@ -26,6 +27,8 @@ import { translationTargetOf } from "../translations/targets"
  * whole once its row is (a term's name; an author's row approved, their
  * name not translated) and it lists a live post served there: an archive
  * lists only posts open in its language, so one with none is no page there.
+ * A content page is whole once its row is (its title) and its design page
+ * is whole in the language (`pagesWholeInDesign`): its text is the design's.
  * A kind with neither is never whole: it stays closed until its checker is
  * added here.
  */
@@ -88,6 +91,11 @@ export async function wholeRecordsIn(
     "list"
   )({ id: [...ids] }, { take: null })) as Row[]
   const served = await servedTranslations(container, model, sources, locale)
+  if (entityType === CATALOG_ENTITY_TYPES.page && served.size > 0) {
+    // A content page's text is its design's: whole there too, else closed (never its Turkish body)
+    const designed = await pagesWholeInDesign(container, [...served.keys()], locale)
+    return new Set([...served.keys()].filter((id) => designed.has(id)))
+  }
   if (!BLOG_LISTINGS.has(entityType) || served.size === 0) {
     return new Set(served.keys())
   }

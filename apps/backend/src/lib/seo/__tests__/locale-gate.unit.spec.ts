@@ -56,7 +56,7 @@ describe("the index gate (docs/24 C8)", () => {
     expect(isDrawnIn("tr", "anything")).toBe(true)
   })
 
-  it("draws catalogue records and the blog in English; its own pages and content pages stay closed (K22)", () => {
+  it("draws records, the blog and content pages in English; its own pages stay closed (K22)", () => {
     expect(DRAWN_IN_LANGUAGE).toEqual({
       en: [
         "product",
@@ -68,6 +68,7 @@ describe("the index gate (docs/24 C8)", () => {
         "post_category",
         "post_tag",
         "post_author",
+        "page",
       ],
     })
     expect(
@@ -79,7 +80,7 @@ describe("the index gate (docs/24 C8)", () => {
         complete: true,
       })
     ).toBe(true)
-    for (const kind of [...SITE_PAGES, "page"]) {
+    for (const kind of SITE_PAGES) {
       expect(
         isOpenInLanguage({ locale: "en", kind, enabled: ["en"], hasPath: true, complete: true })
       ).toBe(false)

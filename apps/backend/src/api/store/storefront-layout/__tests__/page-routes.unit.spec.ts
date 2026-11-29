@@ -35,11 +35,12 @@ jest.mock("../../../../lib/storefront/layout", () => ({
   readStoredLayoutTexts: jest.fn((doc: unknown) => ({ document: doc, text_at: {} })),
 }))
 
-async function call(route: typeof livePage, id: string) {
+async function call(route: typeof livePage, id: string, locale?: string) {
   const req = {
     params: { id, token: "sfl_token" },
     scope: {},
     publishable_key_context: { sales_channel_ids: ["sc_1"] },
+    ...(locale === undefined ? {} : { locale }),
   } as unknown as MedusaStoreRequest
   let status = 200
   let body: unknown
@@ -79,5 +80,27 @@ describe.each([
     expect(publishedPageLayout).not.toHaveBeenCalled()
     // A malformed id is never looked up
     expect(contentPageOf).not.toHaveBeenCalledWith(expect.anything(), "hakkimizda")
+  })
+})
+
+describe("the live read in another language (docs/24 C8)", () => {
+  beforeEach(() => {
+    jest.clearAllMocks()
+  })
+
+  it("reads the page's layout in a storefront language, Turkish when none is asked", async () => {
+    await call(livePage, LIVE, "en")
+    expect(publishedPageLayout).toHaveBeenLastCalledWith({}, LIVE, ["sc_1"], "en")
+    await call(livePage, LIVE)
+    expect(publishedPageLayout).toHaveBeenLastCalledWith({}, LIVE, ["sc_1"], "tr")
+  })
+
+  it("refuses a language the storefront does not serve, before any read", async () => {
+    await expect(call(livePage, LIVE, "de")).rejects.toMatchObject({
+      safeMessage: "seo.locale_invalid",
+      field: "locale",
+    })
+    expect(contentPageOf).not.toHaveBeenCalled()
+    expect(publishedPageLayout).not.toHaveBeenCalled()
   })
 })
