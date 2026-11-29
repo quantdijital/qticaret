@@ -42,6 +42,9 @@ describe("decideSupport (adr/0061 Ek Destek erişimi, Karar 5)", () => {
     ["POST", "/admin/platform-settings/maintenance"],
     ["POST", "/admin/platform-settings/bank%5Ftransfer"],
     ["POST", "/admin/vat-rates"],
+    // The foreign market's prices (docs/24 D2-1)
+    ["POST", "/admin/products/prod_1/foreign-prices/variant_1"],
+    ["DELETE", "/admin/products/prod_1/foreign-prices/variant_1"],
     ["GET", "/admin/plan"],
     ["POST", "/admin/ai/credits/orders"],
     // Customers' personal data out
