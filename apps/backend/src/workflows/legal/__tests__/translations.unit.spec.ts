@@ -2,6 +2,9 @@ import type { ContentDoc } from "../../../lib/content"
 import { bodyHashOf } from "../documents"
 import { translationValues } from "../save-translation"
 import {
+  LEGAL_GAPS_CACHE_MS,
+  cachedLegalTranslationGaps,
+  clearLegalGapsCache,
   englishLegalReady,
   legalTranslation,
   legalTranslationGaps,
@@ -108,6 +111,19 @@ describe("the English legal texts", () => {
     expect(await legalTranslationGaps(half, "en")).toEqual(["pre_information"])
     expect(await englishLegalReady(both)).toBe(true)
     expect(await englishLegalReady(nothingTurkish)).toBe(false)
+
+    // The checkout's copy is kept a minute, and a legal write clears it (PR #550, M1)
+    clearLegalGapsCache()
+    let clock = 0
+    const now = () => clock
+    expect(await cachedLegalTranslationGaps(half, "en", now)).toEqual(["pre_information"])
+    expect(await cachedLegalTranslationGaps(both, "en", now)).toEqual(["pre_information"])
+    clock = LEGAL_GAPS_CACHE_MS
+    expect(await cachedLegalTranslationGaps(both, "en", now)).toEqual([])
+    expect(await cachedLegalTranslationGaps(half, "en", now)).toEqual([])
+    clearLegalGapsCache()
+    expect(await cachedLegalTranslationGaps(half, "en", now)).toEqual(["pre_information"])
+    clearLegalGapsCache()
     const served = await servedTranslation(both, "distance_sales", "en")
     expect(served?.source.id).toBe("ds2")
     expect(served?.translation.id).toBe("ds2_en")

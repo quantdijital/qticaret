@@ -133,17 +133,24 @@ export async function cartContract(
 ) {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "cart",
-    fields: ["id", "completed_at", "sales_channel_id", ...CONTRACT_FIELDS],
+    fields: ["id", "completed_at", "sales_channel_id", "currency_code", ...CONTRACT_FIELDS],
     filters: { id: cartId },
   })
   const row = data[0] as
-    (Row & { completed_at?: unknown; sales_channel_id?: string | null }) | undefined
+    | (Row & {
+        completed_at?: unknown
+        sales_channel_id?: string | null
+        currency_code?: string | null
+      })
+    | undefined
   if (!row) {
     return null
   }
   return {
     completed: Boolean(row.completed_at),
     sales_channel_id: row.sales_channel_id ?? null,
+    /** Lower-case; a cart in another currency is sold in the international region. */
+    currency: (row.currency_code ?? "try").toLowerCase(),
     facts: {
       ...row,
       items: await markedItems(container, row.items),
