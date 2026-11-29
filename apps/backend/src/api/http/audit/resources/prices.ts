@@ -220,6 +220,18 @@ export const PRICE_RESOURCES: readonly AuditedResource[] = [
     resourceId: productId,
     snapshot: ({ scope, params }) => variantSales(scope, params["id"] ?? ""),
   },
+  // docs/24 D2-1: a hand-set international price writes the variant's prices in that currency
+  ...(["POST", "DELETE"] as const).map((method) => ({
+    ...route(
+      method,
+      "/admin/products/:id/foreign-prices/:variant_id",
+      `/admin/products/(?<id>${ID})/foreign-prices/(?<variant_id>${ID})`
+    ),
+    resourceType: "product_variant",
+    resourceId: (params: Record<string, string>) => params["variant_id"] ?? null,
+    snapshot: ({ scope, params }: { scope: Resolver; params: Record<string, string> }) =>
+      variantPrices(scope, params["variant_id"]),
+  })),
 ]
 
 async function variantSales(scope: Resolver, productId: string): Promise<Snapshot> {

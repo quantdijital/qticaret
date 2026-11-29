@@ -2,11 +2,17 @@ import type { InferTypeOf } from "@medusajs/framework/types"
 import { MedusaService } from "@medusajs/framework/utils"
 import { uniqueViolationKeys } from "../../lib/errors/db"
 import type { RateSheet } from "../../lib/exchange-rates/source"
-import { CartRateLock, ExchangePriceRun, ExchangeRate } from "./models/exchange-rates"
+import {
+  CartRateLock,
+  ExchangePriceRun,
+  ExchangeRate,
+  VariantManualPrice,
+} from "./models/exchange-rates"
 
 export type ExchangeRateRow = InferTypeOf<typeof ExchangeRate>
 export type ExchangePriceRunRow = InferTypeOf<typeof ExchangePriceRun>
 export type CartRateLockRow = InferTypeOf<typeof CartRateLock>
+export type VariantManualPriceRow = InferTypeOf<typeof VariantManualPrice>
 
 /** What a run of the price job records (`recordRun`). */
 export type PriceRunInput = Omit<
@@ -22,7 +28,62 @@ class ExchangeRatesModuleService extends MedusaService({
   ExchangeRate,
   ExchangePriceRun,
   CartRateLock,
+  VariantManualPrice,
 }) {
+  /**
+   * The hand-set prices of `variantIds` in a currency (docs/24 §3 D2-1),
+   * as Medusa amounts (29.99) by variant id.
+   */
+  async manualPrices(
+    variantIds: readonly string[],
+    currency: string
+  ): Promise<Map<string, number>> {
+    if (variantIds.length === 0) {
+      return new Map()
+    }
+    const rows = await this.listVariantManualPrices(
+      { variant_id: [...variantIds], currency_code: currency },
+      { take: null }
+    )
+    return new Map(rows.map((row) => [row.variant_id, row.amount / 100]))
+  }
+
+  async manualPriceOf(variantId: string, currency: string): Promise<VariantManualPriceRow | null> {
+    const [row] = await this.listVariantManualPrices(
+      { variant_id: variantId, currency_code: currency },
+      { take: 1 }
+    )
+    return row ?? null
+  }
+
+  /**
+   * A variant's hand-set price written, `cents` null removing it. The row
+   * as it was before (a compensation puts it back) and as it is now.
+   */
+  async putManualPrice(
+    variantId: string,
+    currency: string,
+    cents: number | null,
+    by: string | null
+  ): Promise<{ before: VariantManualPriceRow | null; after: VariantManualPriceRow | null }> {
+    const before = await this.manualPriceOf(variantId, currency)
+    if (cents === null) {
+      if (before) {
+        await this.deleteVariantManualPrices([before.id])
+      }
+      return { before, after: null }
+    }
+    const after = before
+      ? await this.updateVariantManualPrices({ id: before.id, amount: cents, updated_by: by })
+      : await this.createVariantManualPrices({
+          variant_id: variantId,
+          currency_code: currency,
+          amount: cents,
+          updated_by: by,
+        })
+    return { before, after }
+  }
+
   /**
    * The sheet's rates for `currencies` stored, a day already stored kept
    * as it is. The rows created (a compensation takes them back) and the

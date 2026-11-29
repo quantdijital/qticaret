@@ -473,6 +473,10 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The rates bulletin has no {{currency}}; the last rate stays in use.",
   "exchange_rates.rate_jump":
     "The {{currency}} rate moved too far in a day; the last rate stays in use until it is checked.",
+  "foreign_price.currency_mismatch":
+    "A fixed price can only be set in the currency sold abroad ({{currency}}).",
+  "foreign_price.variant_not_found": "This product has no such variant.",
+  "foreign_price.no_price_set": "This variant has no price; enter its lira price first.",
   "international.legal_not_ready":
     "Selling abroad cannot be turned on yet: the platform admin turns it on once the English pre-information and distance sales contract and the lawyer's and accountant's answers are in.",
   "international.english_legal_missing":

@@ -113,12 +113,21 @@ export const writeExchangePricesStep = createStep(
     let count = 0
     let skippedCount = 0
     for await (const page of variantPages(container)) {
-      const { planned, skipped } = plannedPrices(page, {
-        currency: rate.currency,
-        rate: rate.rate,
-        margin_percent: settings.margin_percent,
-        rounding: settings.rounding,
-      })
+      // Hand-set prices (D2-1) are written as they are, never the rate's
+      const manual = await rates.manualPrices(
+        page.map((variant) => variant.id),
+        rate.currency
+      )
+      const { planned, skipped } = plannedPrices(
+        page,
+        {
+          currency: rate.currency,
+          rate: rate.rate,
+          margin_percent: settings.margin_percent,
+          rounding: settings.rounding,
+        },
+        manual
+      )
       skippedCount += skipped.length
       if (planned.length === 0) {
         continue
