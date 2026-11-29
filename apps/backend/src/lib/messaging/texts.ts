@@ -1,19 +1,20 @@
 import type { MessageLocale } from "../errors/messages"
-import { BOOKING_TEXTS } from "./booking-texts"
-import { RETURN_TEXTS } from "./return-texts"
+import { BOOKING_TEXTS, BOOKING_TEXTS_EN } from "./booking-texts"
+import { currentMessageLocale } from "./locale"
+import { RETURN_TEXTS, RETURN_TEXTS_EN } from "./return-texts"
 import { STAFF_ACCOUNT_TEXTS } from "./staff-account-texts"
 import { PAYMENT_ISSUE_TEXTS } from "./payment-issue-texts"
 import { STOCK_SHORT_TEXTS } from "./stock-short-texts"
 import { SMTP_TEST_TEXTS } from "./smtp-test-texts"
+import { MESSAGE_TEXTS_EN } from "./texts-en"
 
 /**
  * What messages say, by key (adr/0036; CLAUDE.md rule 9): templates take
  * their words from here, with `{{name}}` filled in as plain text. The
- * layout escapes everything. One language until F19. A return request's
- * texts live in `return-texts.ts`.
+ * layout escapes everything. A return request's texts live in
+ * `return-texts.ts`. A text is read in the language of the render it is in
+ * (`withMessageLocale`, docs/24 E2); Turkish outside one.
  */
-
-export const MESSAGE_LOCALE: MessageLocale = "tr"
 
 const TR: Readonly<Record<string, string>> = {
   ...RETURN_TEXTS,
@@ -288,14 +289,26 @@ const TR: Readonly<Record<string, string>> = {
   "payment_link.days": "{{count}} gün",
 }
 
+/** The catalog's Turkish texts, for the test that holds English key for key with them. */
+export const MESSAGE_TEXTS_TR = TR
+
+/** The English a customer reads; the team's alerts are Turkish only (docs/24 §3 A) and fall back. */
+export const MESSAGE_TEXTS_EN_ALL: Readonly<Record<string, string>> = {
+  ...MESSAGE_TEXTS_EN,
+  ...RETURN_TEXTS_EN,
+  ...BOOKING_TEXTS_EN,
+}
+
 const CATALOG: Readonly<Record<MessageLocale, Readonly<Record<string, string>>>> = {
   tr: TR,
-  // English arrives with F19; until then the Turkish text stands in
-  en: TR,
+  en: { ...TR, ...MESSAGE_TEXTS_EN_ALL },
 }
 
 /** The text for a key as the catalog has it, `{{name}}`s unfilled; a missing key is a programming error. */
-export function rawMessageText(key: string, locale: MessageLocale = MESSAGE_LOCALE): string {
+export function rawMessageText(
+  key: string,
+  locale: MessageLocale = currentMessageLocale()
+): string {
   const text = CATALOG[locale][key]
   if (text === undefined) {
     throw new Error(`messaging: no text for ${key}`)
@@ -307,7 +320,7 @@ export function rawMessageText(key: string, locale: MessageLocale = MESSAGE_LOCA
 export function messageText(
   key: string,
   values: Readonly<Record<string, string | number>> = {},
-  locale: MessageLocale = MESSAGE_LOCALE
+  locale: MessageLocale = currentMessageLocale()
 ): string {
   return rawMessageText(key, locale).replace(/\{\{(\w+)\}\}/g, (_, name: string) =>
     String(values[name] ?? "")
