@@ -1395,12 +1395,13 @@
       "problem": "Sorun"
     },
     "local": {
-      "title": "Mağaza paneli (bu bilgisayar)",
-      "text": "Yerel kurulumda mağazanın paneli mağazayla birlikte, sunucusunun portunun 1000 fazlasında başlar.",
+      "title": "Mağaza paneli ve vitrini (bu bilgisayar)",
+      "text": "Yerel kurulumda mağazanın paneli ve vitrini mağazayla birlikte başlar: panel sunucusunun portunun 1000, vitrin 2000 fazlasında.",
       "address": "Adres",
       "copy": "Komutu kopyala",
       "copied": "Komut kopyalandı.",
       "open": "Paneli aç",
+      "openStorefront": "Vitrini aç",
       "commandFallback": "Panel açılmazsa bu komutla başlatın"
     },
     "pack": {

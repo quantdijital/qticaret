@@ -51,6 +51,9 @@ describe("the local shop's env (Ek C10)", () => {
       NODE_ENV: "development",
       DATABASE_URL: `postgres://qt_tenant_atolye_bicak:${secrets.values.DATABASE_PASSWORD}@localhost:55432/qt_tenant_atolye_bicak`,
       ADMIN_CORS: "http://localhost:9231",
+      // Its own storefront beside it, never the main development shop's localhost:8000
+      STORE_CORS: "http://localhost:11231",
+      STOREFRONT_ORIGIN: "http://localhost:11231",
       CONTROL_PLANE_URL: "http://localhost:9100",
       CONTROL_PLANE_PUBLIC_KEYS: "k1,k2",
       TENANT_ID: "ten_01ABC",

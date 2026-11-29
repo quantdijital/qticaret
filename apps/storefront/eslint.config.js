@@ -9,6 +9,8 @@ export default [
   {
     ignores: [
       ".next/**",
+      // A local shop's own Next output and tsconfig (adr/0061 Ek 2026-11-29)
+      ".shops/**",
       "next-env.d.ts",
       "e2e/.results/**",
       "e2e/.report/**",

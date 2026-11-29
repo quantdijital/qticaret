@@ -3,6 +3,7 @@ import { ProvisioningError } from "../provisioner"
 import type { ProvisionTarget } from "../provisioner"
 import { databaseNameOf } from "./layout"
 import { readPrivateFile, writePrivateFile } from "./private-files"
+import { localStorefrontOrigin } from "./storefront"
 
 /**
  * The local shop's secret store (adr/0061 §4.3, §6.3, Ek C10): one env
@@ -26,8 +27,6 @@ export interface LocalSettings {
 const SAFE_VALUE = /^[A-Za-z0-9._~:/@%+=,\-[\]]*$/
 const NAME = /^[A-Z][A-Z0-9_]*$/
 
-const DEV_PORTS = { storefront: "http://localhost:8000" } as const
-
 /** The shop's environment: its secrets, its database, and what makes it managed. */
 export function composeEnv(
   t: ProvisionTarget,
@@ -40,7 +39,10 @@ export function composeEnv(
     NODE_ENV: "development",
     DATABASE_URL: `postgres://${name}:${secrets.DATABASE_PASSWORD}@${settings.pg_host}/${name}`,
     // The panel's proxy sends the backend's own origin (apps/panel/vite.config.ts)
-    STORE_CORS: DEV_PORTS.storefront,
+    // The shop's own storefront beside it (port + 2000, Ek 2026-11-29), never the main
+    // development shop's localhost:8000
+    STORE_CORS: localStorefrontOrigin(t.port),
+    STOREFRONT_ORIGIN: localStorefrontOrigin(t.port),
     ADMIN_CORS: own,
     AUTH_CORS: own,
     JWT_SECRET: secrets.JWT_SECRET,

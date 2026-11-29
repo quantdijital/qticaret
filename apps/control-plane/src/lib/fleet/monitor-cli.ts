@@ -18,8 +18,9 @@ import { storefrontPolicy, storefrontTargetProblem } from "./storefront-target"
  * - `usage <slug>`: the latest usage snapshot and each target's standing
  * - `probe <slug>`: probes the shop now (as the five-minute job does)
  * - `set-storefront-url <slug> <url|none>`: its storefront home page, for
- *   the probe. Development only (this machine, ports 8000–8099); deployed,
- *   F16's provisioner sets it on a verified domain
+ *   the probe. Development only (this machine, ports 8000–8099 or a local
+ *   shop's 11200–11299); deployed, F16's provisioner sets it on a verified
+ *   domain
  * - `releases` (Ek C18): the releases and their counts
  *
  * Prints counts, times, states and codes only.
@@ -82,7 +83,7 @@ export async function setStorefrontUrl(
   const url = raw === "none" ? null : raw
   const refused = url ? storefrontTargetProblem(url, storefrontPolicy([])) : null
   if (refused) {
-    out(`cp:fleet: ${refused}: a base URL on this machine, port 8000-8099`)
+    out(`cp:fleet: ${refused}: a base URL on this machine, port 8000-8099 or 11200-11299`)
     return 1
   }
   await tenantsIn(container).updateTenants({ id: tenant.id, storefront_url: url })

@@ -1487,6 +1487,21 @@ Adı geçmeyen her uç (yenisi dahil) 403 `support.forbidden` alır. Önce `REPL
 - `stop` ikisini de durdurur. Kurulum sekmesindeki kart komut yerine "Paneli aç" bağlantısı gösterir; panel ayakta değilse komut yine görünür.
 - Canlı provisioner (`DockerProvisioner`, F16.4) değişmez: canlıda panel mağazanın alan adındadır.
 
+#### Ek 2026-11-29: yerelde vitrin de başlar
+
+Sorun: yerel mağazanın panelindeki "Mağazayı görüntüle", tema düzenleyicinin önizlemesi ve e-posta bağlantıları `localhost:8000`'e, yani sahibin ana geliştirme mağazasının vitrinine gidiyordu.
+
+- `LocalProvisioner.start` panelin yanında mağazanın vitrinini de başlatır (`local/storefront.ts`, `local/companions.ts`):
+  - `apps/storefront`'un `next dev`'i, port `port + 2000` (backend 9200–9299 → panel 10200–10299 → vitrin 11200–11299; 8000, 5173, 5174, 9000, 9100 ile çakışmaz);
+  - kabuksuz `spawn`, kendi pid dosyası (`storefront.pid`) ve günlüğü (`logs/storefront.log`), backend ve panelle aynı pid sahipliği kuralı; `stop` üçünü de durdurur, mağaza silinince vitrinin çıktısı da silinir;
+  - ortam: `MEDUSA_BACKEND_URL=http://localhost:<port>`, `STOREFRONT_ORIGIN`, `PANEL_ORIGIN` (önizlemeyi çerçeveleyen mağaza paneli), mağazanın `STOREFRONT_IP_SECRET`'ı ve boş `STOREFRONT_PUBLISHABLE_KEY`. Next, sürecin zaten taşıdığı değişkeni (boş olanı da) `.env.local`'dan ezmez; ana mağazanın anahtarı ve adresleri bu yüzden hiç uygulanmaz;
+  - Next çıktısı ve okuduğu tsconfig mağazanındır: `apps/storefront/.shops/<slug>/` (git'e girmez; `STOREFRONT_DIST_DIR`, `STOREFRONT_TSCONFIG`). Aynı klasörde ikinci `next dev` ilkinin kilidine takılır, ve Next kendi çıktısının tür klasörlerini görmezse izlenen `tsconfig.json`'a ekler. Çıktı storefront klasörünün içindedir (Node Next'in modüllerini oradan çözer) ama Next çıktısının dışındaki tsconfig'i okur (Turbopack çıktı klasöründen dosya okumaz). Yan etki: git'e girmeyen `next-env.d.ts` son başlayan sunucunun çıktısını gösterir; ana vitrin yeniden başlayınca kendi haline döner. `pnpm --filter storefront build` `.next`'i siler, `.shops`'a dokunmaz.
+- Mağazanın backend'i kendi vitrinini bilir: `STORE_CORS` ve `STOREFRONT_ORIGIN` her başlatmada `http://localhost:<port + 2000>` olur (env dosyası öncesinde yazılmış mağazalar dahil); yeni mağazanın env dosyası da bunu yazar. "Mağazayı görüntüle" (`storefront_url`), ürün önizlemesi ve e-posta bağlantıları buradan çıkar.
+- Mağaza paneli `VITE_STOREFRONT_ORIGIN` ile başlar: tema düzenleyici mağazanın kendi vitrinini çerçeveler, köprü bu kökeni bekler.
+- Publishable key: kontrol düzleminin kurduğu mağazada demo anahtarı yoktur. Geliştirmede vitrin `/dev/storefront-key`'e sorar; uç demo anahtarı yoksa ve mağaza yönetiliyorsa (`CONTROL_PLANE_PUBLIC_KEYS`) varsayılan satış kanalına bağlı "Vitrin" anahtarını ilk soruşta oluşturur. Ana geliştirme mağazası değişmez (demo anahtarı, yoksa `seed:demo` uyarısı). Canlıda anahtar F16'nın işidir.
+- Üst panel Kurulum sekmesi "Paneli aç"ın yanında "Vitrini aç" gösterir. Sağlık yoklaması geliştirmede 11200–11299'u da kabul eder.
+- Sonra (yapılmadı): `<slug>.localhost` adları bir yerel ters vekil (ör. Caddy, `*.localhost` → slug'ın portları) ile mağazanın vitrinine ve paneline yönlendirilebilir; tarayıcılar `*.localhost`'u zaten 127.0.0.1'e çözer, gereken tek şey Host başlığına göre port seçen vekildir. O gün `STOREFRONT_ORIGIN`, `PANEL_ORIGIN` ve `VITE_STOREFRONT_ORIGIN` bu adlara çevrilir.
+
 ### Güvenlik değerlendirmesi
 
 - **Üst panel ele geçirilirse** (§3.6) saldırgan destek izni üretip mağaza paneline girebilir. Bu ekle etki alanı müşteri verisini okumaya kadar genişler.

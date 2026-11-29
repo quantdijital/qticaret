@@ -1395,12 +1395,13 @@
       "problem": "Problem"
     },
     "local": {
-      "title": "Shop panel (this computer)",
-      "text": "On this machine the shop's panel starts with the shop, on its server's port plus 1000.",
+      "title": "Shop panel and storefront (this computer)",
+      "text": "On this machine the shop's panel and storefront start with the shop: the panel on its server's port plus 1000, the storefront plus 2000.",
       "address": "Address",
       "copy": "Copy the command",
       "copied": "Command copied.",
       "open": "Open the panel",
+      "openStorefront": "Open the storefront",
       "commandFallback": "If the panel does not open, start it with this command"
     },
     "pack": {

@@ -7,7 +7,13 @@ import { ProvisioningError } from "../provisioner"
  * Where a local shop lives (adr/0061 §6.3, Ek C10):
  *
  * - `infra/tenants/local/<slug>/` (0700, git-ignored): `.env` (0600, its
- *   runtime secrets and settings), `backend.pid`, `panel.pid`, `logs/`
+ *   runtime secrets and settings), `backend.pid`, `panel.pid`,
+ *   `storefront.pid`, `logs/`
+ * - `apps/storefront/.shops/<slug>/` (git-ignored): the shop's storefront's
+ *   Next output (`next/`) and the tsconfig it runs with (development: `next
+ *   dev` of `apps/storefront`, Ek 2026-11-29). Inside the storefront's
+ *   folder, as Node resolves Next's own modules from its output there, and
+ *   outside Next's output, which Turbopack does not read files from
  * - `…/<slug>/server/`: the shop's working directory. It links to the
  *   compiled backend (`apps/backend/.medusa/server`: `medusa-config.js`,
  *   `src`, …) and the backend's `node_modules`, and holds its own
@@ -56,6 +62,17 @@ export interface ShopLayout {
   /** The panel's sources and Vite's CLI, run with Node: one panel for every local shop. */
   panelDir: string
   panelVite: string
+  /** The shop's storefront's pid (development: its `next dev`, Ek 2026-11-29). */
+  storefrontPidFile: string
+  /** The storefront's sources and Next's CLI, run with Node: one storefront app for every local shop. */
+  storefrontDir: string
+  storefrontNext: string
+  /** The shop's own storefront folder: its Next output and tsconfig. */
+  storefrontShopDir: string
+  /** Its Next output (`distDir`), so its dev server never meets another's lock. */
+  storefrontBuildDir: string
+  /** The tsconfig its Next reads and may rewrite: the shop's, never the tracked one. */
+  storefrontTsconfig: string
   /**
    * What the shop runs, built, beside the sources it was built from: the
    * backend and the shared packages' copies it loads (`qt-compiled`). A
@@ -88,6 +105,12 @@ export function layoutOf(slug: string, root: string = repoRoot()): ShopLayout {
     cli: join(backend, "node_modules", "@medusajs", "cli", "cli.js"),
     panelDir: join(root, "apps", "panel"),
     panelVite: join(root, "apps", "panel", "node_modules", "vite", "bin", "vite.js"),
+    storefrontPidFile: join(dir, "storefront.pid"),
+    storefrontDir: join(root, "apps", "storefront"),
+    storefrontNext: join(root, "apps", "storefront", "node_modules", "next", "dist", "bin", "next"),
+    storefrontShopDir: join(root, "apps", "storefront", ".shops", slug),
+    storefrontBuildDir: join(root, "apps", "storefront", ".shops", slug, "next"),
+    storefrontTsconfig: join(root, "apps", "storefront", ".shops", slug, "tsconfig.json"),
     builds: [
       {
         source: join(backend, "src"),

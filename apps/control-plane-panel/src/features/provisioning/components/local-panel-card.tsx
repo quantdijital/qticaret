@@ -6,19 +6,23 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 
 /** The shop's own panel on this machine: its backend's port plus 1000 (Ek C10 I1). */
 const localPanelPort = (port: number) => port + 1000
+/** Its own storefront: the backend's port plus 2000 (adr/0061 Ek 2026-11-29). */
+const localStorefrontPort = (port: number) => port + 2000
 
 /**
- * Where a shop set up on this machine is managed (development only: the
- * local provisioner's): the shop's start runs its panel too (adr/0061 Ek
- * 2026-11-28, Karar 8), so "Paneli aç" opens it; the command stays for a
+ * Where a shop set up on this machine is managed and seen (development
+ * only: the local provisioner's): the shop's start runs its panel and its
+ * storefront too (adr/0061 Ek 2026-11-28, Karar 8; Ek 2026-11-29), so
+ * "Paneli aç" and "Vitrini aç" open them; the panel's command stays for a
  * panel that did not come up (its port taken, a shop started before).
- * Nothing secret: a port and a command.
+ * Nothing secret: ports and a command.
  */
 export function LocalPanelCard({ port }: { port: number }) {
   const { t } = useTranslation()
   const panel = localPanelPort(port)
   const url = `http://localhost:${String(panel)}`
-  const command = `PANEL_PORT=${String(panel)} PANEL_BACKEND_URL=http://localhost:${String(port)} pnpm --filter panel dev`
+  const storefront = `http://localhost:${String(localStorefrontPort(port))}`
+  const command = `PANEL_PORT=${String(panel)} PANEL_BACKEND_URL=http://localhost:${String(port)} VITE_STOREFRONT_ORIGIN=${storefront} pnpm --filter panel dev`
   const copy = () => {
     navigator.clipboard.writeText(command).then(
       () => toast.success(t("setup.local.copied")),
@@ -35,6 +39,12 @@ export function LocalPanelCard({ port }: { port: number }) {
               <a href={url} target="_blank" rel="noopener noreferrer">
                 <ExternalLink aria-hidden="true" />
                 {t("setup.local.open")}
+              </a>
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <a href={storefront} target="_blank" rel="noopener noreferrer">
+                <ExternalLink aria-hidden="true" />
+                {t("setup.local.openStorefront")}
               </a>
             </Button>
             <span className="font-mono text-xs text-muted-foreground">{url}</span>

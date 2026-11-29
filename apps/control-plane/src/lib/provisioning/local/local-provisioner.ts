@@ -21,17 +21,9 @@ import { composeEnv, databasePasswordOf, ownEnvFile, shopRedisUrl, writeEnvFile 
 import type { LocalSettings } from "./env-file"
 import { databaseNameOf, layoutOf, repoRoot } from "./layout"
 import type { ShopLayout } from "./layout"
-import {
-  healthOf,
-  ownedPid,
-  ownedProcessPid,
-  panelEnv,
-  panelProcess,
-  startProcess,
-  startShop,
-  stopProcess,
-  stopShop,
-} from "./process"
+import { startCompanions, stopCompanions } from "./companions"
+import { healthOf, ownedPid, startShop, stopShop } from "./process"
+import { localStorefrontOrigin } from "./storefront"
 
 export interface LocalProvisionerOptions {
   nodeEnv: string | undefined
@@ -96,10 +88,17 @@ export class LocalProvisioner implements TenantProvisioner {
     return env
   }
 
-  /** What a shop's process gets: its own env, a path and a home, the compiled packages' condition. */
+  /**
+   * What a shop's process gets: its own env, its own storefront (Ek
+   * 2026-11-29: set here, so a shop whose store was written before has it
+   * too), a path and a home, the compiled packages' condition.
+   */
   private async processEnv(layout: ShopLayout, t: ProvisionTarget) {
+    const storefront = localStorefrontOrigin(t.port)
     return {
       ...(await this.shopEnv(layout, t)),
+      STORE_CORS: storefront,
+      STOREFRONT_ORIGIN: storefront,
       PATH: process.env["PATH"] ?? "/usr/bin:/bin",
       HOME: process.env["HOME"] ?? layout.dir,
       // The compiled backend loads the shared packages' dist (Ek C10), no ts-node needed
@@ -175,9 +174,11 @@ export class LocalProvisioner implements TenantProvisioner {
     if ((await ownedPid(layout, t.port)) !== null) {
       throw new ProvisioningError("provisioning.shop_running")
     }
-    // Its panel keeps nothing of the shop's: stopped, so no process outlives the folder
-    await stopProcess(panelProcess(layout, t.port))
+    // Its panel and storefront keep nothing secret of the shop's: stopped, so no process
+    // outlives the folder
+    await stopCompanions(layout, t.port)
     await rm(layout.dir, { recursive: true, force: true })
+    await rm(layout.storefrontShopDir, { recursive: true, force: true })
   }
 
   async runTenantCommand(t: ProvisionTarget, cmd: TenantCommand): Promise<CommandResult> {
@@ -203,6 +204,11 @@ export class LocalProvisioner implements TenantProvisioner {
     })
   }
 
+  /**
+   * The backend, then beside it its panel (port + 1000, Ek 2026-11-28,
+   * Karar 8) and its storefront (port + 2000, Ek 2026-11-29), each a
+   * convenience that leaves the start as it is when it cannot come up.
+   */
   async start(t: ProvisionTarget): Promise<void> {
     const layout = this.layout(t)
     if ((await ownedPid(layout, t.port)) === null) {
@@ -210,33 +216,12 @@ export class LocalProvisioner implements TenantProvisioner {
       await this.prepareServer(layout)
       await startShop(layout, t.port, env)
     }
-    await this.startPanel(layout, t)
-  }
-
-  /**
-   * The shop's panel beside it on this machine (adr/0061 Ek 2026-11-28,
-   * Karar 8): Vite's dev server on the backend's port + 1000, pointed at
-   * the shop's backend, so "Mağaza paneline geç" opens a working panel.
-   * A convenience: a panel already running, a port taken (one opened by
-   * hand) or no panel installed leaves the shop's start as it is.
-   */
-  private async startPanel(layout: ShopLayout, t: ProvisionTarget): Promise<void> {
-    const panel = panelProcess(layout, t.port)
-    if (!existsSync(layout.panelVite) || (await ownedProcessPid(panel)) !== null) {
-      return
-    }
-    try {
-      await startProcess(panel, panelEnv(t.port))
-    } catch (error) {
-      if (!(error instanceof ProvisioningError)) {
-        throw error
-      }
-    }
+    await startCompanions(layout, t.port, await this.shopEnv(layout, t))
   }
 
   async stop(t: ProvisionTarget): Promise<void> {
     const layout = this.layout(t)
-    await stopProcess(panelProcess(layout, t.port))
+    await stopCompanions(layout, t.port)
     await stopShop(layout, t.port)
   }
 

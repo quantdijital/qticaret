@@ -18,6 +18,11 @@ import { storefrontThemeName, themeEntries } from "./src/themes/choice"
  *   names it (unset: `atolye`) and three aliases point at its entries under
  *   `src/themes/`: its pages, its stylesheet and its error page (a client
  *   component, adr/0046 Ek 2026-11-05).
+ * - A shop the control plane's local provisioner starts runs its own `next dev`
+ *   of this folder (adr/0061 Ek 2026-11-29): `STOREFRONT_DIST_DIR` and
+ *   `STOREFRONT_TSCONFIG` give it its own output and tsconfig (in the shop's
+ *   folder), so it never meets the main dev server's lock nor rewrites the
+ *   tracked tsconfig. Unset everywhere else.
  */
 const THEME = themeEntries(storefrontThemeName(process.env["STOREFRONT_THEME"]))
 
@@ -70,7 +75,12 @@ const NOT_PREVIEW = SYSTEM_PATHS.map(({ preview }) => `${preview.slice(1)}/`).jo
 /** A served image file's own CSP (an SVG opened as a document): nothing but its inline styles. */
 const IMAGE_FILE_CSP = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 
+const OWN_DIST_DIR = process.env["STOREFRONT_DIST_DIR"]?.trim()
+const OWN_TSCONFIG = process.env["STOREFRONT_TSCONFIG"]?.trim()
+
 const config: NextConfig = {
+  ...(OWN_DIST_DIR ? { distDir: OWN_DIST_DIR } : {}),
+  ...(OWN_TSCONFIG ? { typescript: { tsconfigPath: OWN_TSCONFIG } } : {}),
   htmlLimitedBots: /.*/,
   output: "standalone",
   poweredByHeader: false,
