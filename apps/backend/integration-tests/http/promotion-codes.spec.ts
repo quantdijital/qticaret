@@ -1,4 +1,5 @@
-import { Modules, PromotionActions } from "@medusajs/framework/utils"
+import type { Knex } from "@medusajs/framework/mikro-orm/knex"
+import { ContainerRegistrationKeys, Modules, PromotionActions } from "@medusajs/framework/utils"
 import {
   createPaymentCollectionForCartWorkflow,
   updateCartPromotionsWorkflow,
@@ -16,6 +17,7 @@ import type { StockShop } from "../helpers/stock"
 import { createStorefront } from "../helpers/storefront"
 import type { Storefront } from "../helpers/storefront"
 import { completeWithSystemPayment } from "../helpers/checkout"
+import { eventually } from "../helpers/eventually"
 
 jest.setTimeout(240 * 1000)
 
@@ -232,6 +234,63 @@ medusaIntegrationTestRunner({
         .resolve(Modules.PROMOTION)
         .listPromotions({ id: [id] }, { select: ["used", "limit"] })
       expect(saved).toMatchObject({ used: 1, limit: 1 })
+      // The two refused checkouts left nothing behind: one order, one reservation
+      const container = getContainer()
+      expect(
+        await container.resolve(Modules.ORDER).listOrders({}, { select: ["id"] })
+      ).toHaveLength(1)
+      expect(
+        await container.resolve(Modules.INVENTORY).listReservationItems({}, { select: ["id"] })
+      ).toHaveLength(1)
+      await settleCheckoutRecords()
     })
+
+    /**
+     * Medusa keeps each checkout's workflow record (`store: true`), and the
+     * runner waits after every test for every record to end. Twice on CI
+     * (2026-11-27 dev, 2026-11-29 run 46277964028) one record of this race
+     * stayed unfinished with every checkout already answered, and the runner
+     * waited until its 240 s hook timeout. The order, the reservation and the
+     * code's use are checked above; a record still unfinished here is
+     * Medusa's bookkeeping only: it is printed (to tell what Medusa left) and
+     * closed, so the next test does not wait on it.
+     */
+    async function settleCheckoutRecords() {
+      const engine = getContainer().resolve(Modules.WORKFLOW_ENGINE)
+      const open = () =>
+        engine.listWorkflowExecutions({
+          workflow_id: "complete-cart",
+          state: { $nin: ["not_started", "done", "reverted", "failed"] },
+        })
+      const left = await eventually(open, (rows) => rows.length === 0, 100)
+      if (left.length === 0) {
+        return
+      }
+      process.stderr.write(
+        `complete-cart records left unfinished by the race: ${JSON.stringify(
+          left.map((row) => ({
+            transaction_id: row.transaction_id,
+            state: row.state,
+            steps: Object.fromEntries(
+              Object.entries(
+                (
+                  row.execution as {
+                    steps?: Record<string, { invoke?: unknown; compensate?: unknown }>
+                  }
+                ).steps ?? {}
+              ).map(([step, value]) => [step, [value.invoke, value.compensate]])
+            ),
+            errors: (row.context as { errors?: unknown } | null)?.errors,
+          }))
+        ).slice(0, 8000)}\n`
+      )
+      await getContainer()
+        .resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)("workflow_execution")
+        .whereIn(
+          "id",
+          left.map((row) => row.id)
+        )
+        .update({ state: "failed" })
+    }
   },
 })
