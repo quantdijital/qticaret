@@ -49,6 +49,7 @@ const entity = (
     | "post"
     | "post_category"
     | "post_author"
+    | "page"
 ): Resolution => ({
   type: "entity",
   path,
@@ -141,6 +142,16 @@ const ROWS: readonly Row[] = [
     page: "/blog/author/ayse",
     resolve: entity("/blog/author/ayse", "post_author"),
   },
+  // A content page whole in English, its row and its design (C8): open; one that is not is
+  // no page there (the backend's resolve answers not found)
+  {
+    path: "/en/about-us",
+    expect: "record",
+    english: true,
+    page: "/about-us",
+    resolve: entity("/about-us", "page"),
+  },
+  { path: "/en/hakkimizda", expect: "not-found", english: true },
   // The Turkish pages answer as before with English on
   { path: "/", expect: "page", english: true },
   {
