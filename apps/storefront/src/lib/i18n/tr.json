@@ -276,6 +276,7 @@
   "checkout.turkey_link": "Türkçe mağazaya geçin (fiyatlar TL)",
   "checkout.price_unknown": "Hesaplanacak",
   "checkout.address_invalid": "Adres bilgilerini kontrol edin.",
+  "checkout.address_save_again": "Adresiniz kaydedilemedi, sepetiniz yeni ülkeye geçti. Lütfen adresi yeniden kaydedin.",
   "checkout.email_invalid": "Geçerli bir e-posta adresi yazın.",
   "checkout.phone_invalid": "Telefon numarasını 05XX XXX XX XX biçiminde yazın.",
   "checkout.name_required": "Adınızı ve soyadınızı yazın.",

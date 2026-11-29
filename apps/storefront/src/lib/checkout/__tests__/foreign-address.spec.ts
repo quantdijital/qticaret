@@ -92,6 +92,25 @@ describe("the foreign address rules", () => {
     delete rest.email
     expect(firstForeignProblem(rest, COUNTRIES)).toBeNull()
   })
+
+  it("refuses a control or format character inside a field", () => {
+    expect(firstForeignProblem({ ...filled, address_1: "Hauptstr.\n5" }, COUNTRIES)).toEqual({
+      field: "address_1",
+      error: "checkout.street_required",
+    })
+    expect(firstForeignProblem({ ...filled, city: "Ber\u0000lin" }, COUNTRIES)).toEqual({
+      field: "city",
+      error: "checkout.city_required",
+    })
+    expect(firstForeignProblem({ ...filled, first_name: "An​na" }, COUNTRIES)).toEqual({
+      field: "first_name",
+      error: "checkout.name_required",
+    })
+    expect(firstForeignProblem({ ...filled, address_2: "Hof‮" }, COUNTRIES)).toEqual({
+      field: "address_2",
+      error: "checkout.address_invalid",
+    })
+  })
 })
 
 describe("the foreign address as the cart takes it", () => {

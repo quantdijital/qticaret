@@ -45,14 +45,24 @@ export async function saveForeignAddress(
   }
   const payload = foreignAddressPayload(parsed.value)
   const path = `/store/carts/${encodeURIComponent(cart.id)}`
+  const target = regionMoveOf(cart.region_id, market.regionId)
   try {
-    const target = regionMoveOf(cart.region_id, market.regionId)
     if (target) {
       await storePost(path, { region_id: target, ...payload })
     }
-    await storePost(path, payload)
   } catch (error) {
     return { ok: false, error: checkoutError(error, "checkout.address_invalid") }
+  }
+  try {
+    await storePost(path, payload)
+  } catch (error) {
+    // The cart has moved but kept only the country: the shopper saves the address again
+    return {
+      ok: false,
+      error: target
+        ? "checkout.address_save_again"
+        : checkoutError(error, "checkout.address_invalid"),
+    }
   }
   // A signed-in customer's address goes into their book for next time (best effort)
   if (await sessionToken()) {

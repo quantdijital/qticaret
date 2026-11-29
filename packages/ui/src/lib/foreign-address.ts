@@ -119,6 +119,13 @@ export function postalCodeFits(country: string, code: string): boolean {
 }
 
 /**
+ * A control or format character (a NUL, a line break, a zero-width
+ * space): none belongs in an address line, and a payment provider or a
+ * shipping label would print it as it is.
+ */
+export const CONTROL_CHARACTER = /[\p{Cc}\p{Cf}]/u
+
+/**
  * The first field the action would refuse and its message key; null when
  * it would take them all. A field the form does not send (the account's
  * e-mail) is not judged. `countries`: the codes the shop ships to abroad.
@@ -144,7 +151,9 @@ export function firstForeignProblem(
     province: value("province").length <= FOREIGN_ADDRESS_MAX.province,
     postal_code: postalCodeFits(country, value("postal_code")),
   }
-  const failed = FOREIGN_ADDRESS_FIELDS.find((field) => field in values && !checks[field])
+  const failed = FOREIGN_ADDRESS_FIELDS.find(
+    (field) => field in values && (!checks[field] || CONTROL_CHARACTER.test(value(field)))
+  )
   return failed ? { field: failed, error: FOREIGN_ADDRESS_ERRORS[failed] } : null
 }
 
@@ -170,5 +179,6 @@ export const FOREIGN_ADDRESS_MESSAGES: readonly string[] = [
     ...Object.values(FOREIGN_ADDRESS_ERRORS),
     ...Object.keys(FOREIGN_FIELD_OF_ERROR),
     "checkout.failed",
+    "checkout.address_save_again",
   ]),
 ]

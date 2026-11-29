@@ -276,6 +276,7 @@
   "checkout.turkey_link": "Switch to the Turkish store (prices in TRY)",
   "checkout.price_unknown": "To be calculated",
   "checkout.address_invalid": "Please check your address details.",
+  "checkout.address_save_again": "Your cart moved to the new country, but the address wasn't saved. Please save the address again.",
   "checkout.email_invalid": "Enter a valid email address.",
   "checkout.phone_invalid": "Enter the phone number in the format 05XX XXX XX XX.",
   "checkout.name_required": "Enter your first and last name.",
