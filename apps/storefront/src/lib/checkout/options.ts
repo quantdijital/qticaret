@@ -1,6 +1,7 @@
 import "server-only"
 import { isStoreApiError } from "../store-api/errors"
 import { storeGet, storePost } from "../store-api/server"
+import { DEFAULT_LOCALE } from "@qticaret/types/locale"
 
 /**
  * What the backend offers this cart at checkout (D7): shipping options,
@@ -102,24 +103,34 @@ export interface Contract {
   version: number
   title: string
   html: string
+  /**
+   * Asked in another language (docs/24 E1): the language of the text given,
+   * that language's approved one or else the Turkish one, sent back with
+   * the consent; `source` names the Turkish text an English one translates.
+   */
+  locale?: string
+  source?: { locale: string; title: string }
 }
 
 /**
  * The order contracts filled for the cart as it stands, as the backend
  * renders them for the way of paying; one the shop has not published is
- * not asked for (the backend asks for nothing then).
+ * not asked for (the backend asks for nothing then). In another language,
+ * that language's text where the shop approved one (docs/24 E1).
  */
 export async function contracts(
   cartId: string,
   // `credit`: nothing to pay, the contract names no way of paying
-  payment: "card" | "bank_transfer" | "cash_on_delivery" | "credit"
+  payment: "card" | "bank_transfer" | "cash_on_delivery" | "credit",
+  locale: string = DEFAULT_LOCALE
 ): Promise<Contract[]> {
+  const language = locale === DEFAULT_LOCALE ? {} : { locale }
   const found = await Promise.all(
     CONTRACT_KINDS.map(async (kind) => {
       try {
         const { document } = await storeGet<{ document: Contract }>(
           `/store/carts/${encodeURIComponent(cartId)}/legal/${kind}`,
-          payment === "credit" ? {} : { payment }
+          payment === "credit" ? language : { payment, ...language }
         )
         return document
       } catch (error) {

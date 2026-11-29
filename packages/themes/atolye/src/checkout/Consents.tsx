@@ -82,10 +82,24 @@ export function Consents({
                 className="gf-contract mx-4 mb-4 max-h-56 overflow-y-auto rounded-inner gf-pane px-4 py-3 text-xs leading-relaxed text-text-2"
                 dangerouslySetInnerHTML={{ __html: contract.html }}
               />
+              {contract.source ? (
+                <a
+                  href={contract.source.path}
+                  target="_blank"
+                  rel="noopener"
+                  className="mx-4 mb-4 inline-flex min-h-8 items-center text-xs font-semibold text-text-2 underline underline-offset-2 hover:text-text"
+                >
+                  {contract.source.label}
+                </a>
+              ) : null}
               <input
                 type="hidden"
                 name="contracts"
-                value={`${contract.kind}:${String(contract.version)}`}
+                value={
+                  contract.locale
+                    ? `${contract.kind}:${String(contract.version)}:${contract.locale}`
+                    : `${contract.kind}:${String(contract.version)}`
+                }
               />
             </details>
           ))}

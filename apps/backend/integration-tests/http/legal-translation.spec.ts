@@ -124,10 +124,10 @@ medusaIntegrationTestRunner({
       const draft = await translate("distance_sales", "Contract", "draft", "Buyer {alıcı_adı}.")
       const whileDraft = await asStore(`/store/legal/distance_sales?locale=en`)
       const readyBefore = await englishLegalReady(container)
-      await translate("distance_sales", "Distance Sales Contract", null, "Buyer {alıcı_adı}.")
+      await translate("distance_sales", "Distance Sales Agreement", null, "Buyer {alıcı_adı}.")
       await translate(
         "pre_information",
-        "Pre-Information Form",
+        "Preliminary Information Form",
         null,
         "Address: {teslimat_adresi}."
       )
@@ -144,7 +144,7 @@ medusaIntegrationTestRunner({
       )
       const accepted = await accept(cartId, "en")
       // Approved again with other words: the shopper accepts it anew
-      await translate("distance_sales", "Distance Sales Contract", null, "New. Buyer {alıcı_adı}.")
+      await translate("distance_sales", "Distance Sales Agreement", null, "New. Buyer {alıcı_adı}.")
       const outdated = await start(cartId)
       await accept(cartId, "en")
       const started = await start(cartId)
@@ -168,7 +168,7 @@ medusaIntegrationTestRunner({
       expect(unpublished.status).toBe(409)
       expect(unpublished.data.message).toBe("legal.translation_unpublished")
       expect(starter.status).toBe(200)
-      expect(starter.data.starter.title).toBe("Pre-Information Form")
+      expect(starter.data.starter.title).toBe("Preliminary Information Form")
       expect(noStarter.status).toBe(404)
       expect(turkishTarget.status).toBe(400)
       expect(draft.data.translation.translation_status).toBe("draft")
@@ -183,7 +183,7 @@ medusaIntegrationTestRunner({
       expect(english.data.document).toMatchObject({
         version: 1,
         locale: "en",
-        title: "Distance Sales Contract",
+        title: "Distance Sales Agreement",
         source: { locale: "tr", title: "Mesafeli satış sözleşmesi" },
       })
       // The Turkish answer has no language keys: as before

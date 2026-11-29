@@ -12,7 +12,7 @@ import {
 } from "./shared"
 
 /**
- * Distance Sales Contract, in English (docs/24 E1): a DRAFT translation of
+ * Distance Sales Agreement, in English (docs/24 E1): a DRAFT translation of
  * the Turkish starter (`../distance-sales.ts`), for the `/en` checkout.
  * Kept with the order in the language accepted, filled with it.
  */
@@ -23,7 +23,7 @@ const NOTE = draftNoteEn([
 ])
 
 export const distanceSalesEn: { title: string; content: Block[] } = {
-  title: "Distance Sales Contract",
+  title: "Distance Sales Agreement",
   content: [
     NOTE,
     TURKISH_TEXT,
@@ -40,7 +40,7 @@ export const distanceSalesEn: { title: string; content: Block[] } = {
       "2.1. This contract covers the sale and delivery of the products in order {sipariş_no}, placed electronically by the Buyer on {sipariş_tarihi} through the Seller's website {alan_adı}, and the parties' rights and obligations arising from it, under the Law, the Regulation and Law no. 6563 on the Regulation of Electronic Commerce."
     ),
     p(
-      "2.2. The Pre-Information Form is an integral part of this contract. Where the two differ, the provision more favourable to the Buyer applies."
+      "2.2. The Preliminary Information Form is an integral part of this contract. Where the two differ, the provision more favourable to the Buyer applies."
     ),
     h2("3. Products, Price and Payment"),
     ...ORDER_EN,
@@ -83,7 +83,7 @@ export const distanceSalesEn: { title: string; content: Block[] } = {
     ...disputeRoutesEn("10"),
     h2("11. Entry into Force"),
     p(
-      "11.1. This contract is concluded and enters into force on {sipariş_tarihi}, when the Buyer confirms the Pre-Information Form and this contract electronically at the payment step and completes the order. Its copy filled with the order's details can be viewed at any time through the link in the order confirmation e-mail and on the order page."
+      "11.1. This contract is concluded and enters into force on {sipariş_tarihi}, when the Buyer confirms the Preliminary Information Form and this contract electronically at the payment step and completes the order. Its copy filled with the order's details can be viewed at any time through the link in the order confirmation e-mail and on the order page."
     ),
   ],
 }

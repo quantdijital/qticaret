@@ -12,7 +12,7 @@ import {
 } from "./shared"
 
 /**
- * Pre-Information Form, in English (docs/24 E1): a DRAFT translation of the
+ * Preliminary Information Form, in English (docs/24 E1): a DRAFT translation of the
  * Turkish starter (`../pre-information.ts`), for the `/en` checkout. Kept
  * with the order in the language accepted, filled with it.
  */
@@ -22,7 +22,7 @@ const NOTE = draftNoteEn([
 ])
 
 export const preInformationEn: { title: string; content: Block[] } = {
-  title: "Pre-Information Form",
+  title: "Preliminary Information Form",
   content: [
     NOTE,
     TURKISH_TEXT,
@@ -59,10 +59,10 @@ export const preInformationEn: { title: string; content: Block[] } = {
     ...disputeRoutesEn("7"),
     h2("8. Confirmation"),
     p(
-      "8.1. This form is an integral part of the distance sales contract. Confirming the order places the Buyer under an obligation to pay; the Buyer confirms having read this form at the payment step, before the order is confirmed."
+      "8.1. This form is an integral part of the distance sales agreement. Confirming the order places the Buyer under an obligation to pay; the Buyer confirms having read this form at the payment step, before the order is confirmed."
     ),
     p(
-      "8.2. A copy of this form and of the distance sales contract filled with the order's details can be viewed at any time through the link in the order confirmation e-mail and on the order page. The Seller keeps the records on information, delivery and withdrawal for 3 years."
+      "8.2. A copy of this form and of the distance sales agreement filled with the order's details can be viewed at any time through the link in the order confirmation e-mail and on the order page. The Seller keeps the records on information, delivery and withdrawal for 3 years."
     ),
     bullets(["Form date: {sipariş_tarihi}", "Order number: {sipariş_no}"]),
   ],

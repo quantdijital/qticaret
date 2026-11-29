@@ -1171,6 +1171,7 @@
   "legal.sections": "{count} bölüm",
   "legal.updated": "Son güncelleme:",
   "legal.others": "Diğer yasal metinler",
+  "legal.turkish_text": "Türkçe metin: {title}",
   "home.best_sellers": "Çok satanlar",
   "home.on_sale": "İndirimde",
   "home.rank_place": "{n}.",
