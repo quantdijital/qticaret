@@ -141,6 +141,10 @@ export const NOTIFICATION_MESSAGES: Readonly<
       title: "{{host}} webhook aboneliği kapatıldı",
       description: "Arka arkaya 8 teslim başarısız oldu; Ayarlar > Dış API'den açabilirsiniz.",
     },
+    "exchange_rates.refresh_failed": {
+      title: "Bugünkü {{currency}} kuru alınamadı",
+      description: "Yurt dışı fiyatlar son kurla kalıyor; yarın yeniden denenecek.",
+    },
     "accounting.sync_stopped": {
       title: "Bir {{source}} muhasebe programına aktarılamadı",
       description: "Defalarca denendi; Ayarlar > Muhasebe'den yeniden deneyin.",
@@ -357,6 +361,10 @@ export const NOTIFICATION_MESSAGES: Readonly<
     "webhooks.disabled": {
       title: "The {{host}} webhook subscription was turned off",
       description: "Eight deliveries in a row failed; turn it on again in Settings > External API.",
+    },
+    "exchange_rates.refresh_failed": {
+      title: "Today's {{currency}} rate could not be taken",
+      description: "International prices stay at the last rate; it is tried again tomorrow.",
     },
     "accounting.sync_stopped": {
       title: "A {{source}} could not be sent to the accounting program",

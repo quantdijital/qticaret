@@ -33,6 +33,18 @@ export async function internationalSalesOn(container: MedusaContainer): Promise<
   return settings.international_sales && ready
 }
 
+/** Why a save of the section is refused by the gate; null when it may go on. */
+export function internationalGateIssue(
+  section: string,
+  values: Record<string, unknown>,
+  ready: boolean
+): string | null {
+  if (section !== "international" || values["international_sales"] !== true) {
+    return null
+  }
+  return ready ? null : "international.legal_not_ready"
+}
+
 /**
  * A save that asks for "Yurt dışı satış" on is refused until the platform
  * admin has set `sales.international_ready` (English contracts E1 done,
@@ -42,13 +54,13 @@ export async function internationalSalesOn(container: MedusaContainer): Promise<
 export const assertInternationalGateStep = createStep(
   "international-assert-gate",
   async (input: { section: string; values: Record<string, unknown> }, { container }) => {
-    if (input.section !== "international" || input.values["international_sales"] !== true) {
-      return new StepResponse(true)
-    }
-    if (!(await internationalSalesReady(container))) {
-      throw new ValidationError("international.legal_not_ready", {
-        field: "international_sales",
-      })
+    // The flag is read only for a save that asks for it on
+    const asksOn = internationalGateIssue(input.section, input.values, false) !== null
+    const issue =
+      asksOn &&
+      internationalGateIssue(input.section, input.values, await internationalSalesReady(container))
+    if (issue) {
+      throw new ValidationError(issue, { field: "international_sales" })
     }
     return new StepResponse(true)
   }

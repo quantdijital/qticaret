@@ -477,6 +477,10 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu koli mağazanın kargo ücret tablosunun dışında kalıyor; kargo ücreti hesaplanamıyor.",
   "shipping.birfatura_not_connected":
     "Kargoyu BirFatura'dan yönetmek için önce Ayarlar > E-Fatura'da BirFatura'yı seçip bağlantı şifresini oluşturun.",
+  "exchange_rates.currency_missing":
+    "Kur bülteninde {{currency}} yok; son kur kullanılmaya devam ediyor.",
+  "exchange_rates.rate_jump":
+    "{{currency}} kuru bir günde çok fazla değişti; doğrulanana kadar son kur kullanılıyor.",
   "international.legal_not_ready":
     "Yurt dışı satış henüz açılamaz: İngilizce ön bilgilendirme ve mesafeli satış sözleşmesi ile avukat ve mali müşavir onayı tamamlanınca platform yöneticisi açar.",
   "international.turkey_not_allowed":

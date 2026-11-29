@@ -35,7 +35,7 @@ export const planInternationalRegionStep = createStep(
     const existing = await internationalRegion(container)
     const countries = (await container
       .resolve(Modules.REGION)
-      .listCountries({}, { select: ["iso_2", "region_id"], take: null })) as CountryRow[]
+      .listCountries({}, { select: ["iso_2", "region_id"], take: null })) as unknown as CountryRow[]
     const plan = planRegion(input.settings, existing, countries)
     if (plan.action !== "none" && plan.skipped.length > 0) {
       // A country another region holds stays there; the owner moves it if they want

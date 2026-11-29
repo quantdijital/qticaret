@@ -49,7 +49,7 @@ const margin = z
   .number()
   .min(0)
   .max(100)
-  .refine((value) => Math.round(value * 100) === value * 100, "international.margin_invalid")
+  .refine((value) => Number(value.toFixed(2)) === value, "international.margin_invalid")
 
 /**
  * The international market (docs/24 §3 D1-1, D1-2): whether the shop sells
