@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { storefrontHome } from "./preview-url"
+import { previewAddress, previewPathIn, storefrontHome } from "./preview-url"
 
 describe("where 'Mağazayı görüntüle' goes", () => {
   it("opens the bound domain over https, whatever else is known", () => {
@@ -44,5 +44,34 @@ describe("where 'Mağazayı görüntüle' goes", () => {
     for (const host of ["magaza.example.com/yol", "kisi@kotu.example", "bozuk host"]) {
       expect(storefrontHome(host, "https://vitrin.example.net", null)).toBeNull()
     }
+  })
+})
+
+describe("the preview's address in a storefront language (adr/0089 Ek C5)", () => {
+  const SIGNED = {
+    path: "/onizleme/sfs_abc.x.y",
+    url: "https://magaza.example.com/onizleme/sfs_abc.x.y",
+  }
+
+  it("keeps the Turkish address as it was", () => {
+    expect(previewAddress(SIGNED, "http://localhost:8000", "/urun/a")).toBe(
+      "http://localhost:8000/onizleme/sfs_abc.x.y?sayfa=%2Furun%2Fa"
+    )
+    expect(previewAddress(SIGNED, null, null, null, "tr")).toBe(SIGNED.url)
+  })
+
+  it("opens the preview under the language's prefix, page and draft page kept", () => {
+    expect(previewAddress(SIGNED, "http://localhost:8000", "/urun/a", "cnt_1", "en")).toBe(
+      "http://localhost:8000/en/preview/sfs_abc.x.y?sayfa=%2Furun%2Fa&icerik=cnt_1"
+    )
+    expect(previewAddress(SIGNED, null, null, null, "en")).toBe(
+      "https://magaza.example.com/en/preview/sfs_abc.x.y"
+    )
+  })
+
+  it("moves only the preview's own folder, and no language it does not know", () => {
+    expect(previewPathIn("/onizleme/sfl_1.a.b", "en")).toBe("/en/preview/sfl_1.a.b")
+    expect(previewPathIn("/onizlemeler/x", "en")).toBe("/onizlemeler/x")
+    expect(previewPathIn("/onizleme/sfl_1.a.b", "de")).toBe("/onizleme/sfl_1.a.b")
   })
 })

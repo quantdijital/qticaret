@@ -2,8 +2,13 @@ import type { StoreLayout } from "@qticaret/types"
 import { addToCart } from "@/app/actions/cart"
 import CartPage from "@/app/sepet/page"
 import { subscribeNewsletter } from "@/app/actions/newsletter"
-import { requestT } from "@/lib/i18n/request"
-import { resolvePath } from "@/lib/store-api/requests"
+import type { Resolution } from "@qticaret/types"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
+import { requestLocale, requestT } from "@/lib/i18n/request"
+import { pathsOf, resolvePath } from "@/lib/store-api/requests"
+import { storeGet } from "@/lib/store-api/server"
+import { previewResolution } from "@/lib/views/preview-language"
+import type { PreviewReads } from "@/lib/views/preview-language"
 import { homeSections } from "@/lib/views/home"
 import { shopWords } from "@/lib/views/theme-settings"
 import { draftContentPage } from "@/lib/views/page-sections"
@@ -14,6 +19,13 @@ import { ContentScreen } from "./content"
 import { EntityScreen } from "./entity"
 import { SearchScreen } from "./search"
 import { queryOf, ShopScreen } from "./shop"
+
+const READS: PreviewReads = {
+  resolve: resolvePath,
+  resolveDefault: (path) =>
+    storeGet<Resolution>("/store/seo/resolve", { path, locale: ROUTE_DEFAULT_LOCALE }),
+  pathOf: async (type, id) => (await pathsOf(type, [id]))[id] ?? null,
+}
 
 /** The draft's home page, said to be a preview (but in a card's picture). */
 async function DraftHome({ layout, notice }: { layout: StoreLayout; notice: string | null }) {
@@ -72,9 +84,10 @@ export async function DesignPreviewScreen({
       )
     }
     case "resolve": {
-      const page = await resolvePath(`${target.url.pathname}${target.url.search}`)
+      // In another language the record's page there, else the draft's home (adr/0089 Ek C5)
+      const { page, url } = await previewResolution(target.url, await requestLocale(), READS)
       return page.type === "entity" ? (
-        <EntityScreen page={page} url={target.url} />
+        <EntityScreen page={page} url={url} />
       ) : (
         <DraftHome layout={layout} notice={notice} />
       )

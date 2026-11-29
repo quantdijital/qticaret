@@ -48,11 +48,14 @@ export function LayoutTextsPane({
   doc,
   page,
   contentPage,
+  onSaved,
 }: {
   locale: string
   doc: LayoutDocument
   page: EditorPage
   contentPage: string | null
+  /** After a save: the editor's preview redraws with the words saved. */
+  onSaved?: (() => void) | undefined
 }) {
   const { t } = useTranslation()
   const query = useQuery(layoutTextsQuery(locale))
@@ -141,6 +144,7 @@ export function LayoutTextsPane({
             save.mutate(texts, {
               onSuccess: () => {
                 toast.success(t(`${T}.saved`, { language }))
+                onSaved?.()
               },
               onError: (error) => {
                 toast.error(errorText(t, error))

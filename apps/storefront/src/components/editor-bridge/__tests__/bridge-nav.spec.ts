@@ -66,6 +66,11 @@ describe("the preview's addresses", () => {
   it("finds the preview's own address and the page it shows", () => {
     expect(previewBase("/onizleme/sfs_abc.x.y")).toBe("/onizleme/sfs_abc.x.y")
     expect(previewBase("/sepet")).toBeNull()
+    // The English preview (adr/0089 Ek C5) is the preview too, its page kept to the token
+    expect(previewBase("/en/preview/sfs_abc.x.y")).toBe("/en/preview/sfs_abc.x.y")
+    expect(previewBase("/en/preview/sfs_abc.x.y/quick-view")).toBe("/en/preview/sfs_abc.x.y")
+    expect(previewBase("/en/onizleme/sfs_abc.x.y")).toBeNull()
+    expect(previewBase("/preview/sfs_abc.x.y")).toBeNull()
     expect(shownPage("?sayfa=%2Furun%2Fa")).toBe("/urun/a")
     expect(shownPage("")).toBe("/")
     expect(shownPage("?sayfa=%2F%2Fevil.example")).toBe("/")

@@ -88,4 +88,48 @@ describe("ThemeEditor in another language (adr/0089 Ek C5)", () => {
     await user.click(within(languages).getByRole("radio", { name: "Türkçe" }))
     expect(await opened()).toBeInTheDocument()
   })
+
+  it("shows the preview in the language edited, redrawn after each save of its words", async () => {
+    const user = userEvent.setup()
+    serve(fetchMock, admin, layoutOf(), { locales: ["en"], texts: TEXTS })
+    renderEditor()
+    await opened()
+    const preview = await screen.findByTitle("Vitrin önizlemesi")
+    await waitFor(() => {
+      expect(preview).toHaveAttribute("src", expect.stringMatching(/\/onizleme\/sfl_\d+$/))
+    })
+
+    const languages = await screen.findByRole("radiogroup", { name: "Düzenlenen dil" })
+    await user.click(within(languages).getByRole("radio", { name: "İngilizce" }))
+    // The storefront under its English prefix draws the draft with the English words
+    await waitFor(() => {
+      expect(screen.getByTitle("Vitrin önizlemesi")).toHaveAttribute(
+        "src",
+        expect.stringMatching(/\/en\/preview\/sfl_\d+$/)
+      )
+    })
+    const before = screen.getByTitle("Vitrin önizlemesi").getAttribute("src")
+
+    const pane = await screen.findByRole("region", { name: "İngilizce metinler" })
+    await user.type(
+      within(pane).getByRole("textbox", { name: "Kargo bedava için çeviri" }),
+      "Free shipping"
+    )
+    await user.click(within(pane).getByRole("button", { name: "Kaydet" }))
+    // A save of the words is a new draft to show: a fresh link, still in English
+    await waitFor(() => {
+      const src = screen.getByTitle("Vitrin önizlemesi").getAttribute("src")
+      expect(src).not.toBe(before)
+      expect(src).toMatch(/\/en\/preview\/sfl_\d+$/)
+    })
+
+    // Back in Turkish: the Turkish address again
+    await user.click(within(languages).getByRole("radio", { name: "Türkçe" }))
+    await waitFor(() => {
+      expect(screen.getByTitle("Vitrin önizlemesi")).toHaveAttribute(
+        "src",
+        expect.stringMatching(/\/onizleme\/sfl_\d+$/)
+      )
+    })
+  })
 })
