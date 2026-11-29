@@ -40,7 +40,15 @@ const HOST = "magaza.example"
 
 const entity = (
   path: string,
-  type: "product" | "product_category" | "product_collection" | "brand" | "landing" | "post"
+  type:
+    | "product"
+    | "product_category"
+    | "product_collection"
+    | "brand"
+    | "landing"
+    | "post"
+    | "post_category"
+    | "post_author"
 ): Resolution => ({
   type: "entity",
   path,
@@ -117,6 +125,21 @@ const ROWS: readonly Row[] = [
     english: true,
     page: "/red-knives",
     resolve: entity("/red-knives", "landing"),
+  },
+  // An English blog archive and author page (C8): the same flow, under the English blog words
+  {
+    path: "/en/blog/category/care",
+    expect: "record",
+    english: true,
+    page: "/blog/category/care",
+    resolve: entity("/blog/category/care", "post_category"),
+  },
+  {
+    path: "/en/blog/author/ayse",
+    expect: "record",
+    english: true,
+    page: "/blog/author/ayse",
+    resolve: entity("/blog/author/ayse", "post_author"),
   },
   // The Turkish pages answer as before with English on
   { path: "/", expect: "page", english: true },

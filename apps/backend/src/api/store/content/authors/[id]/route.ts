@@ -14,16 +14,18 @@ import { varyOnPublishableKey } from "../../../../../lib/http/vary"
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const id = req.params["id"] ?? ""
+  const locale = storefrontLocale(req)
   // adr/0089: `?locale=en` gives their title and bio in English, none where there is none
-  const row = (
-    await authorsInLanguage(req.scope, await authorsByIds(req.scope, [id]), storefrontLocale(req))
-  ).get(id)
+  const row = (await authorsInLanguage(req.scope, await authorsByIds(req.scope, [id]), locale)).get(
+    id
+  )
   if (!row) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "content.author_unknown")
   }
   const [author, live] = await Promise.all([
     storeAuthorDetail(req.scope, row),
-    authorPostCounts(req.scope, [id], { live: true }),
+    // In another language their posts are those served there
+    authorPostCounts(req.scope, [id], { live: true, locale }),
   ])
   res.setHeader("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
   varyOnPublishableKey(res)
