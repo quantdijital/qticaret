@@ -44,6 +44,12 @@ import { useEditorExit } from "./use-editor-exit"
 import { useEditorPlace } from "./use-editor-place"
 import { useEditorPreview } from "./use-editor-preview"
 import { useUndoKeys } from "./use-undo-keys"
+import { LayoutTextsPane } from "@/features/storefront/translations/layout-texts-pane"
+import {
+  LanguageSwitch,
+  SOURCE_LOCALE,
+  useExtraLocales,
+} from "@/features/storefront/translations/language-switch"
 
 const E = "storefront.editor"
 
@@ -115,6 +121,10 @@ export function ThemeEditor({
   })
   const { page, target } = place
   const shape = useEditorLayout()
+  // The language edited (adr/0089 Ek C5): Turkish is the design; another, its words only
+  const locales = useExtraLocales()
+  const [locale, setLocale] = useState(SOURCE_LOCALE)
+  const translating = locale !== SOURCE_LOCALE && locales.includes(locale)
   const [view, setView] = useState<EditorView>("edit")
   // A phone's preview starts as a phone; a wider screen's as a desktop
   const [device, setDevice] = useState<Device>(() =>
@@ -218,7 +228,14 @@ export function ThemeEditor({
     page,
     formKey,
   })
-  const tree = (
+  const tree = translating ? (
+    <LayoutTextsPane
+      locale={locale}
+      doc={shownDoc}
+      page={page}
+      contentPage={place.contentPage.id}
+    />
+  ) : (
     <EditorTree
       doc={shownDoc}
       page={page}
@@ -293,6 +310,17 @@ export function ThemeEditor({
               />
             }
             tools={tools}
+            language={
+              <LanguageSwitch
+                locales={locales}
+                value={translating ? locale : SOURCE_LOCALE}
+                onChange={(next) => {
+                  // The structure is Turkish only: whatever was open closes
+                  setOpened(null)
+                  setLocale(next)
+                }}
+              />
+            }
             publish={
               <PublishButton
                 actions={actions}
@@ -311,8 +339,9 @@ export function ThemeEditor({
                   sidebar={sidebar.shown}
                   tree={tree}
                   form={form}
-                  formKey={formKey}
-                  picker={picker}
+                  // Another language edits words only: no section's settings, no chooser
+                  formKey={translating ? null : formKey}
+                  picker={translating ? null : picker}
                   onUp={
                     adding
                       ? () => {

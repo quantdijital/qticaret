@@ -243,6 +243,10 @@ export interface ServeOptions {
   theme?: Partial<ThemeSettings>
   /** Who is signed in: the owner unless told (the looks are the owner's alone, 2026-11-23). */
   role?: "owner" | "admin"
+  /** The storefront languages on besides Turkish (adr/0089 Ek C5); none unless told. */
+  locales?: string[]
+  /** The design's texts in another language, as `GET …/texts?locale=` answers them. */
+  texts?: unknown
 }
 
 /** A theme save over the stored one: the groups sent replace theirs, field by field. */
@@ -338,6 +342,17 @@ export function serve(
       // The draft it replaces kept first, as an automatic save (adr/0064 Ek 2026-11-17)
       const restored = { ...current, draft: { ...DOC, header: [] }, has_changes: true }
       return answer(restored).then((done) => ({ ...done, auto_saved: KEPT_DRAFT }))
+    }
+    // The storefront languages and the design's texts in one (adr/0089 Ek C5)
+    if (url === "/admin/platform-settings/seo") {
+      return Promise.resolve({
+        section: "seo",
+        values: { storefront_locales: options.locales ?? [] },
+        version: 1,
+      })
+    }
+    if (url.startsWith(`${PATH}/texts?locale=`)) {
+      return Promise.resolve({ texts: options.texts })
     }
     // A look saved from the editor (its looks menu, a publication)
     if (url === DESIGNS && init?.method === "POST") {

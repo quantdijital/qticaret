@@ -13,6 +13,12 @@ import { menusQuery } from "@/features/storefront/api/menus"
 import { MenuEditor } from "@/features/storefront/components/menu-editor"
 import { MenuListCard } from "@/features/storefront/components/menu-list-card"
 import { NewMenuDialog } from "@/features/storefront/components/new-menu-dialog"
+import { MenuTextsEditor } from "@/features/storefront/translations/menu-texts-editor"
+import {
+  LanguageSwitch,
+  SOURCE_LOCALE,
+  useExtraLocales,
+} from "@/features/storefront/translations/language-switch"
 import { errorText } from "@/lib/errors"
 
 const M = "storefront.menus"
@@ -29,6 +35,10 @@ export function MenusPage() {
   const { menu: selected } = route.useSearch()
   const query = useQuery(menusQuery())
   const [adding, setAdding] = useState(false)
+  // The language edited (adr/0089 Ek C5): the links in Turkish, another language's words only
+  const locales = useExtraLocales()
+  const [locale, setLocale] = useState(SOURCE_LOCALE)
+  const translating = locale !== SOURCE_LOCALE && locales.includes(locale)
   const menus = query.data ?? []
   const current = menus.find((menu) => menu.id === selected) ?? menus[0] ?? null
   const select = (id: string | undefined, ignoreBlocker = false) => {
@@ -52,7 +62,20 @@ export function MenusPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("nav.menus")} description={t(`${M}.description`)} action={add} />
+      <PageHeader
+        title={t("nav.menus")}
+        description={t(`${M}.description`)}
+        action={
+          <div className="flex items-center gap-2">
+            <LanguageSwitch
+              locales={locales}
+              value={translating ? locale : SOURCE_LOCALE}
+              onChange={setLocale}
+            />
+            {translating ? null : add}
+          </div>
+        }
+      />
       {query.isError ? (
         <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
       ) : query.isPending ? (
@@ -66,13 +89,16 @@ export function MenusPage() {
             <MenuListCard
               menus={menus}
               selectedId={current?.id ?? null}
+              ordering={!translating}
               onSelect={(id) => {
                 select(id)
               }}
             />
           </PageColumn>
           <PageColumn span={8}>
-            {current ? (
+            {current && translating ? (
+              <MenuTextsEditor locale={locale} menuId={current.id} />
+            ) : current ? (
               <MenuEditor
                 key={current.id}
                 menu={current}
