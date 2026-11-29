@@ -4,6 +4,8 @@ import { isFilled, translationCompleteness, TRANSLATION_MODELS } from "../../lib
 import type { TranslationModel } from "../../lib/translations"
 import { CATALOG_EXTENSION_MODULE } from "../../modules/catalog-extension"
 import { CATALOG_ENTITY_TYPES } from "../catalog/entity-paths"
+import type { CoreParts } from "./core-parts"
+import { PRODUCT_OPTION_PARTS, partIdsByReference, partsWhole } from "./core-parts"
 import type { Row } from "../translations/target"
 import { servedTranslations } from "../translations/store-reads"
 import { hasTranslationTarget } from "../translations/targets"
@@ -24,6 +26,8 @@ interface CoreKind {
   required: readonly string[]
   /** Our extension model; read through its link (`via`) or by the record's id column (`key`). */
   extension: { model: TranslationModel } & ({ via: string } | { key: string; list: string })
+  /** Child records whose texts the page shows (K22): each filled one translated too. */
+  parts?: CoreParts
 }
 
 export const CORE_KINDS: Readonly<Record<string, CoreKind>> = {
@@ -31,6 +35,7 @@ export const CORE_KINDS: Readonly<Record<string, CoreKind>> = {
     reference: "product",
     required: ["title", "description"],
     extension: { model: "product_extension", via: "product_extension" },
+    parts: PRODUCT_OPTION_PARTS,
   },
   [CATALOG_ENTITY_TYPES.category]: {
     reference: "product_category",
@@ -158,18 +163,39 @@ export async function wholeCoreRecordsIn(
   const [{ data }, translations, extensions] = await Promise.all([
     query.graph({
       entity: kind.reference,
-      fields: ["id", ...kind.required],
+      fields: ["id", ...kind.required, ...(kind.parts?.fields ?? [])],
       filters: { id: [...ids] },
     }),
     coreTranslations(container, kind.reference, ids, locale),
     extensionsWhole(container, kind, ids, locale),
   ])
+  const sources = data as Row[]
+  const parts = kind.parts
+  const partTranslations = parts
+    ? await partTranslationsOf(container, parts, sources, locale)
+    : null
   return new Set(
-    (data as Row[])
+    sources
       .filter(
         (source) =>
-          extensions.has(source.id) && coreWhole(kind.required, source, translations.get(source.id))
+          extensions.has(source.id) &&
+          coreWhole(kind.required, source, translations.get(source.id)) &&
+          (!parts || !partTranslations || partsWhole(parts, source, partTranslations))
       )
       .map((source) => source.id)
   )
+}
+
+/** Medusa's translations in `locale` of the records' filled child texts, by reference. */
+async function partTranslationsOf(
+  container: Pick<MedusaContainer, "resolve">,
+  parts: CoreParts,
+  sources: readonly Row[],
+  locale: string
+): Promise<Map<string, Map<string, Texts>>> {
+  const byReference = [...partIdsByReference(parts, sources)]
+  const read = await Promise.all(
+    byReference.map(([reference, ids]) => coreTranslations(container, reference, ids, locale))
+  )
+  return new Map(byReference.map(([reference], index) => [reference, read[index]]))
 }
