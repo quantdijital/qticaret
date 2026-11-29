@@ -47,5 +47,6 @@ export async function loadOrderNoteMessage(
     recipients: { email: order.recipients.email ?? null },
     receiverId: order.receiverId,
     resourceType: "order",
+    ...(order.locale ? { locale: order.locale } : {}),
   }
 }
