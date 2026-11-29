@@ -7,6 +7,8 @@ export type LegalStatus = (typeof LEGAL_STATUSES)[number]
 
 // A source row: the default language's version. Every one-per-kind key holds among them only.
 const SOURCE = "source_id IS NULL AND deleted_at IS NULL"
+// A language row; the same text as the migration's (Migration20261129233000)
+const LANGUAGE = "source_id IS NOT NULL AND deleted_at IS NULL"
 
 /**
  * A version of one of the shop's legal texts (F13.1, adr/0041 §1). A
@@ -20,7 +22,9 @@ const SOURCE = "source_id IS NULL AND deleted_at IS NULL"
  * Turkish version (`source_id`, same `kind` and `version`), one per
  * language; its own state is `translation_status`, and once approved its
  * `body_hash`, `published_at` and `published_by` fix what was approved.
- * Its `status` is not read.
+ * Its `status` is not read. An approved row is never rewritten: an edit
+ * is a second row beside it until approved, which retires (soft-deletes)
+ * the one before (`workflows/legal/translation-write.ts`).
  */
 export const LegalDocument = model
   .define("legal_document", {
@@ -59,5 +63,17 @@ export const LegalDocument = model
       unique: true,
       where: `status = 'published' AND ${SOURCE}`,
     },
-    { on: ["source_id", "locale"], unique: true, where: "source_id IS NOT NULL" },
+    // Per Turkish version and language: one approved text and one being written beside it
+    {
+      name: "IDX_legal_document_source_id_locale_approved",
+      on: ["source_id", "locale"],
+      unique: true,
+      where: `${LANGUAGE} AND translation_status = 'approved'`,
+    },
+    {
+      name: "IDX_legal_document_source_id_locale_working",
+      on: ["source_id", "locale"],
+      unique: true,
+      where: `${LANGUAGE} AND translation_status <> 'approved'`,
+    },
   ])

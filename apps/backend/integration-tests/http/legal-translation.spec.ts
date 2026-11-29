@@ -25,6 +25,7 @@ interface Document {
   locale?: string
   title: string
   html: string
+  body_hash?: string
   source?: { locale: string; title: string }
 }
 
@@ -65,15 +66,29 @@ medusaIntegrationTestRunner({
         `/admin/legal-documents/${kind}/translations/en`,
         { title, body: doc(...texts), ...(status ? { translation_status: status } : {}) }
       )
-    const accept = (cartId: string, locale: string) =>
+    // The texts the checkout shows, with the hashes it sends back
+    const shownHashes = async (cartId: string) => {
+      const kinds = ["distance_sales", "pre_information"]
+      const shown = await Promise.all(
+        kinds.map((kind) =>
+          asStore<{ document: Document }>(
+            `/store/carts/${cartId}/legal/${kind}?payment=cash_on_delivery&locale=en`
+          )
+        )
+      )
+      return Object.fromEntries(kinds.map((kind, i) => [kind, shown[i]?.data.document.body_hash]))
+    }
+    const accept = (cartId: string, locale: string, hashes: Record<string, string | undefined>) =>
       settle(
         http.post<{ consent: { documents: { locale: string }[] }; message?: string }>(
           `/store/carts/${cartId}/legal-consents`,
           {
-            documents: [
-              { kind: "distance_sales", version: 1, locale },
-              { kind: "pre_information", version: 1, locale },
-            ],
+            documents: ["distance_sales", "pre_information"].map((kind) => ({
+              kind,
+              version: 1,
+              locale,
+              body_hash: hashes[kind],
+            })),
           },
           { headers: storefront.headers }
         )
@@ -142,11 +157,21 @@ medusaIntegrationTestRunner({
       const shown = await asStore<{ document: Document }>(
         `/store/carts/${cartId}/legal/distance_sales?payment=cash_on_delivery&locale=en`
       )
-      const accepted = await accept(cartId, "en")
+      const firstHashes = await shownHashes(cartId)
+      const unhashed = await accept(cartId, "en", {})
+      const accepted = await accept(cartId, "en", firstHashes)
+      // Edited as a draft: the approved text keeps being served, unchanged
+      await translate("distance_sales", "Draft words", "draft", "Draft. Buyer {alıcı_adı}.")
+      const duringEdit = await asStore<{ document: Document }>(
+        `/store/legal/distance_sales?locale=en`
+      )
+      const stillStands = await accept(cartId, "en", firstHashes)
       // Approved again with other words: the shopper accepts it anew
       await translate("distance_sales", "Distance Sales Agreement", null, "New. Buyer {alıcı_adı}.")
       const outdated = await start(cartId)
-      await accept(cartId, "en")
+      // The page shown before the new words: its hash no longer matches
+      const stale = await accept(cartId, "en", firstHashes)
+      await accept(cartId, "en", await shownHashes(cartId))
       const started = await start(cartId)
       const completed = await settle(
         http.post<{ order?: { id: string } }>(
@@ -192,9 +217,17 @@ medusaIntegrationTestRunner({
       expect(turkish.data.document).not.toHaveProperty("source")
       expect(shown.data.document).toMatchObject({ locale: "en", version: 1 })
       expect(shown.data.document.html).toContain("Buyer Ayşe Yılmaz.")
+      expect(shown.data.document.body_hash).toMatch(/^[a-f0-9]{64}$/)
+      expect(unhashed.status).toBe(409)
+      expect(unhashed.data.message).toBe("legal.version_changed")
       expect(accepted.status).toBe(200)
       expect(accepted.data.consent.documents.map((each) => each.locale)).toEqual(["en", "en"])
+      expect(duringEdit.data.document.title).toBe("Distance Sales Agreement")
+      expect(duringEdit.data.document.html).not.toContain("Draft.")
+      expect(stillStands.status).toBe(200)
       expect(outdated.data.message).toBe("legal.version_changed")
+      expect(stale.status).toBe(409)
+      expect(stale.data.message).toBe("legal.version_changed")
       expect(started.status).toBe(200)
       expect(completed.status).toBe(200)
       expect(record.consent?.documents).toEqual([

@@ -17,7 +17,9 @@ import { LEGAL_MODULE } from "../../modules/legal"
 import type LegalModuleService from "../../modules/legal/service"
 import { refreshStorefrontStep } from "../storefront/steps/refresh-storefront"
 import { bodyHashOf } from "./documents"
-import { translationOf } from "./translations"
+import { undoTranslation, writeTranslation } from "./translation-write"
+import type { TranslationUndo } from "./translation-write"
+import { translationRowsOf } from "./translations"
 
 export interface SaveLegalTranslationInput {
   kind: LegalKind
@@ -49,18 +51,11 @@ export function translationValues(input: SaveLegalTranslationInput, now = new Da
   }
 }
 
-type Values = ReturnType<typeof translationValues>
-
-interface Undo {
-  id: string
-  /** The row's values before this save; null when the save made it. */
-  before: Values | null
-}
-
 /**
  * The language row of the Turkish version in force written (docs/24 E1):
  * its tokens checked as the Turkish text's; 409 while nothing Turkish is
- * published. Undone, the row's text before comes back, or it goes.
+ * published. An approved row is never rewritten (`translation-write.ts`).
+ * Undone, the rows come back as they were.
  */
 const saveTranslationStep = createStep(
   "legal-save-translation",
@@ -71,39 +66,23 @@ const saveTranslationStep = createStep(
     if (!source) {
       throw new ConflictError("legal.translation_unpublished")
     }
-    const values = translationValues(input)
-    const existing = await translationOf(container, source.id, input.locale)
-    if (existing) {
-      const updated = await service.updateLegalDocuments({ id: existing.id, ...values })
-      const before: Values = {
-        title: existing.title,
-        body: existing.body,
-        translation_status: existing.translation_status,
-        body_hash: existing.body_hash,
-        published_at: existing.published_at ? new Date(existing.published_at) : null,
-        published_by: existing.published_by,
-      }
-      return new StepResponse(updated, { id: existing.id, before } satisfies Undo)
-    }
-    const created = await service.createLegalDocuments({
-      kind: input.kind,
-      version: source.version,
-      locale: input.locale,
-      source_id: source.id,
-      created_by: input.actor_id,
-      ...values,
-    })
-    return new StepResponse(created, { id: created.id, before: null } satisfies Undo)
+    const { saved, undo } = await writeTranslation(
+      service,
+      await translationRowsOf(container, source.id, input.locale),
+      {
+        kind: input.kind,
+        version: source.version,
+        locale: input.locale,
+        source_id: source.id,
+        created_by: input.actor_id,
+      },
+      translationValues(input)
+    )
+    return new StepResponse(saved, undo)
   },
-  async (undo: Undo | undefined, { container }) => {
-    if (!undo) {
-      return
-    }
-    const service = container.resolve<LegalModuleService>(LEGAL_MODULE)
-    if (undo.before) {
-      await service.updateLegalDocuments({ id: undo.id, ...undo.before })
-    } else {
-      await service.deleteLegalDocuments([undo.id])
+  async (undo: TranslationUndo | undefined, { container }) => {
+    if (undo) {
+      await undoTranslation(container.resolve<LegalModuleService>(LEGAL_MODULE), undo)
     }
   }
 )

@@ -32,22 +32,26 @@ export const PlaceOrder = z.object({
 
 export type PlaceOrderInput = z.infer<typeof PlaceOrder> & { contracts: string[] }
 
-const CONTRACT = /^(pre_information|distance_sales):(\d{1,6})(?::([a-z]{2}))?$/
+const CONTRACT = /^(pre_information|distance_sales):(\d{1,6})(?::([a-z]{2})(?::([a-f0-9]{64}))?)?$/
 
 /**
- * The contract versions the shopper saw (`kind:version`, `kind:version:en`
- * for a text in another language, docs/24 E1), as the backend takes them.
+ * The contract versions the shopper saw (`kind:version`, and for a text in
+ * another language `kind:version:en:<hash of the text shown>`, docs/24
+ * E1), as the backend takes them: a text replaced since is refused there.
  */
 export function contractsOf(
   values: string[]
-): { kind: string; version: number; locale?: string }[] {
+): { kind: string; version: number; locale?: string; body_hash?: string }[] {
   return values.flatMap((value) => {
     const match = CONTRACT.exec(value)
     if (!match?.[1] || !(CONTRACT_KINDS as string[]).includes(match[1])) {
       return []
     }
     const contract = { kind: match[1], version: Number(match[2]) }
-    return [match[3] ? { ...contract, locale: match[3] } : contract]
+    if (!match[3]) {
+      return [contract]
+    }
+    return [{ ...contract, locale: match[3], ...(match[4] ? { body_hash: match[4] } : {}) }]
   })
 }
 

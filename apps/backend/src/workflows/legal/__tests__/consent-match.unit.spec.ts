@@ -51,8 +51,8 @@ describe("what a consent records", () => {
     const entries = acceptedEntries(
       required,
       [
-        { kind: "distance_sales", version: 2, locale: "en" },
-        { kind: "pre_information", version: 1, locale: "en" },
+        { kind: "distance_sales", version: 2, locale: "en", body_hash: "ldoc_ds2-en" },
+        { kind: "pre_information", version: 1, locale: "en", body_hash: "ldoc_pi1-en" },
       ],
       rows
     )
@@ -70,7 +70,7 @@ describe("what a consent records", () => {
 
   it("is refused when the English row is missing, unapproved or another language's", () => {
     const sent = [
-      { kind: "distance_sales", version: 2, locale: "en" },
+      { kind: "distance_sales", version: 2, locale: "en", body_hash: "ldoc_ds2-en" },
       { kind: "pre_information", version: 1 },
     ]
     const without = new Map<string, LanguageRow | null>([["ldoc_ds2", null]])
@@ -82,6 +82,32 @@ describe("what a consent records", () => {
     expect(acceptedEntries(required, sent, without)).toBeNull()
     expect(acceptedEntries(required, sent, pending)).toBeNull()
     expect(acceptedEntries(required, sent, german)).toBeNull()
+  })
+
+  it("is refused when the English text shown is not the approved one now (or no hash came)", () => {
+    const sent = (body_hash?: string) => [
+      { kind: "distance_sales", version: 2, locale: "en", body_hash },
+      { kind: "pre_information", version: 1 },
+    ]
+    // Approved again with other words since the checkout showed it
+    const replaced = new Map([["ldoc_ds2", english("ldoc_ds2", { body_hash: "new-words" })]])
+
+    expect(acceptedEntries(required, sent("ldoc_ds2-en"), rows)).not.toBeNull()
+    expect(acceptedEntries(required, sent("ldoc_ds2-en"), replaced)).toBeNull()
+    expect(acceptedEntries(required, sent(), rows)).toBeNull()
+    const unhashed = new Map([["ldoc_ds2", english("ldoc_ds2", { body_hash: null })]])
+    expect(acceptedEntries(required, sent(), unhashed)).toBeNull()
+  })
+
+  it("checks a Turkish text's hash only when sent: as before without one", () => {
+    const sent = (body_hash?: string) => [
+      { kind: "distance_sales", version: 2, body_hash },
+      { kind: "pre_information", version: 1 },
+    ]
+
+    expect(acceptedEntries(required, sent(), rows)).not.toBeNull()
+    expect(acceptedEntries(required, sent("h-ds"), rows)).not.toBeNull()
+    expect(acceptedEntries(required, sent("other"), rows)).toBeNull()
   })
 
   it("is refused for an old version, a missing kind or a kind twice", () => {
@@ -114,7 +140,7 @@ describe("whether a consent still stands", () => {
     acceptedEntries(
       required,
       [
-        { kind: "distance_sales", version: 2, locale: "en" },
+        { kind: "distance_sales", version: 2, locale: "en", body_hash: "ldoc_ds2-en" },
         { kind: "pre_information", version: 1 },
       ],
       rows

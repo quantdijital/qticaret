@@ -21,17 +21,34 @@ const legal = (container: Container) => container.resolve<LegalModuleService>(LE
 
 export type LegalRow = Awaited<ReturnType<LegalModuleService["listLegalDocuments"]>>[number]
 
-/** A Turkish version's row in a language, in any state; null when none was written. */
+/**
+ * A Turkish version's rows in a language: the approved text (served,
+ * never rewritten) and the one being written (draft or waiting for
+ * review), at most one of each; editing an approved text opens the second.
+ */
+export async function translationRowsOf(
+  container: Container,
+  sourceId: string,
+  locale: string
+): Promise<{ approved: LegalRow | null; working: LegalRow | null }> {
+  const rows = await legal(container).listLegalDocuments(
+    { source_id: sourceId, locale },
+    { take: 2 }
+  )
+  return {
+    approved: rows.find((row) => row.translation_status === "approved") ?? null,
+    working: rows.find((row) => row.translation_status !== "approved") ?? null,
+  }
+}
+
+/** A Turkish version's row in a language as the panel edits it: the one being written, else the approved one. */
 export async function translationOf(
   container: Container,
   sourceId: string,
   locale: string
 ): Promise<LegalRow | null> {
-  const [row] = await legal(container).listLegalDocuments(
-    { source_id: sourceId, locale },
-    { take: 1 }
-  )
-  return row ?? null
+  const { approved, working } = await translationRowsOf(container, sourceId, locale)
+  return working ?? approved
 }
 
 /** Rows by id in any language: the texts a consent names (a language row's id among them). */
@@ -41,6 +58,20 @@ export async function documentsAnyLanguage(container: Container, ids: string[]) 
   }
   // Naming `locale` keeps the list from narrowing to source rows (`listSourceRowsOnly`)
   return legal(container).listLegalDocuments({ id: ids, locale: [...STOREFRONT_LOCALES] })
+}
+
+/**
+ * The rows a consent names, retired ones included (an approved language
+ * row replaced since): an order keeps the text that was accepted.
+ */
+export async function acceptedDocumentsOf(container: Container, ids: string[]) {
+  if (ids.length === 0) {
+    return []
+  }
+  return legal(container).listLegalDocuments(
+    { id: ids, locale: [...STOREFRONT_LOCALES] },
+    { withDeleted: true }
+  )
 }
 
 /**
@@ -56,8 +87,8 @@ export async function servedTranslation(
   if (!source) {
     return null
   }
-  const translation = await translationOf(container, source.id, locale)
-  return translation?.translation_status === "approved" ? { source, translation } : null
+  const { approved } = await translationRowsOf(container, source.id, locale)
+  return approved ? { source, translation: approved } : null
 }
 
 /**
@@ -99,7 +130,9 @@ export async function legalTranslation(container: Container, kind: LegalKind, lo
     service.versionOf(kind, "published"),
     service.listLegalDocuments({ kind, locale }, { order: { version: "DESC" }, take: 5 }),
   ])
-  const own = source ? (rows.find((row) => row.source_id === source.id) ?? null) : null
+  // The text being written first; the approved one keeps being served meanwhile
+  const ofSource = source ? rows.filter((row) => row.source_id === source.id) : []
+  const own = ofSource.find((row) => row.translation_status !== "approved") ?? ofSource[0] ?? null
   const earlier = rows.find((row) => row.source_id !== source?.id) ?? null
   return {
     kind,

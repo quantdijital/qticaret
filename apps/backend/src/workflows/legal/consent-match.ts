@@ -25,11 +25,18 @@ export interface LanguageRow {
   body_hash: string | null
 }
 
-/** A contract the storefront showed: its kind, its version and its language (Turkish if none). */
+/**
+ * A contract the storefront showed: its kind, its version, its language
+ * (Turkish if none) and the hash of the text it was served with (the cart
+ * contract route gives it). A text in another language is accepted only
+ * with its hash: an approved language row is replaced by a new one when
+ * edited, and a shopper accepts the words they were shown.
+ */
 export interface SentContract {
   kind: string
   version: number
   locale?: string | undefined
+  body_hash?: string | undefined
 }
 
 const DEFAULT_LOCALE = "tr"
@@ -38,7 +45,9 @@ const DEFAULT_LOCALE = "tr"
  * What a consent records for the contracts sent, or null when they are not
  * exactly those required now: each kind once, at the version in force, in
  * Turkish or in a language whose approved row of that version exists
- * (`rows`, by the Turkish version's id).
+ * (`rows`, by the Turkish version's id) with the very text sent
+ * (`body_hash`, required there; for Turkish checked only when sent: a
+ * published Turkish version never changes).
  */
 export function acceptedEntries(
   required: readonly RequiredContract[],
@@ -57,6 +66,9 @@ export function acceptedEntries(
     }
     const locale = shown.locale ?? DEFAULT_LOCALE
     if (locale === DEFAULT_LOCALE) {
+      if (shown.body_hash !== undefined && shown.body_hash !== document.body_hash) {
+        return null
+      }
       entries.push({
         kind: document.kind,
         version: document.version,
@@ -68,7 +80,12 @@ export function acceptedEntries(
       continue
     }
     const row = rows.get(document.id) ?? null
-    if (row?.locale !== locale || row.translation_status !== "approved") {
+    if (
+      row?.locale !== locale ||
+      row.translation_status !== "approved" ||
+      !row.body_hash ||
+      shown.body_hash !== row.body_hash
+    ) {
       return null
     }
     entries.push({

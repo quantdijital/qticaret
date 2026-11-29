@@ -110,6 +110,8 @@ export interface Contract {
    */
   locale?: string
   source?: { locale: string; title: string }
+  /** The hash of the text given, sent back with the consent of one in another language. */
+  body_hash?: string | null
 }
 
 /**

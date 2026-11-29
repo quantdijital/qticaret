@@ -83,6 +83,8 @@ export interface ContractView {
    * with the consent, which records it. None: Turkish, as before.
    */
   locale?: string
+  /** With `locale`: the hash of the text shown, sent back with the consent (`kind:version:locale:hash`). */
+  body_hash?: string
   /** The Turkish text an English one translates, linked under it (its page). */
   source?: { label: string; path: string } | null
 }

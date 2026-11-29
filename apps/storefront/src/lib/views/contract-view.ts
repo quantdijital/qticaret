@@ -18,6 +18,10 @@ export function contractViewOf(contract: Contract, t: Translate): ContractView {
   }
   if (contract.locale) {
     view.locale = contract.locale
+    // The words shown: an English text replaced since is refused, not accepted unseen
+    if (contract.body_hash) {
+      view.body_hash = contract.body_hash
+    }
   }
   if (contract.source) {
     view.source = {

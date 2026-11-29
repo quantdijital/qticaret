@@ -60,7 +60,10 @@ export async function consentProblem(container: Container, cartId: string) {
   return consentStands(required, accepted, rows) ? null : "legal.version_changed"
 }
 
-/** The language rows of the required versions in `locales`, by the Turkish version's id. */
+/**
+ * The approved language rows of the required versions in `locales`, by the
+ * Turkish version's id (a draft of a new text may stand beside one).
+ */
 async function languageRowsOf(
   container: Container,
   required: { id: string }[],
@@ -73,6 +76,7 @@ async function languageRowsOf(
   const found = await legal(container).listLegalDocuments({
     source_id: required.map((document) => document.id),
     locale: locales,
+    translation_status: "approved",
   })
   for (const row of found) {
     if (row.source_id) {
@@ -93,8 +97,16 @@ export async function assertConsented(container: Container, cartId: string): Pro
 export interface RecordConsentInput {
   cart_id: string
   sales_channel_ids: string[]
-  /** `locale`: the language the text was shown in (docs/24 E1); none, Turkish. */
-  documents: { kind: LegalKind; version: number; locale?: string | undefined }[]
+  /**
+   * `locale`: the language the text was shown in (docs/24 E1); none, Turkish.
+   * `body_hash`: the text's hash as served (`consent-match.ts`).
+   */
+  documents: {
+    kind: LegalKind
+    version: number
+    locale?: string | undefined
+    body_hash?: string | undefined
+  }[]
   /** Sealed by the route: the plain address never reaches the workflow engine. */
   ip_encrypted: string | null
 }

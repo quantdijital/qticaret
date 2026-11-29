@@ -95,11 +95,13 @@ export function Consents({
               <input
                 type="hidden"
                 name="contracts"
-                value={
-                  contract.locale
-                    ? `${contract.kind}:${String(contract.version)}:${contract.locale}`
-                    : `${contract.kind}:${String(contract.version)}`
-                }
+                value={[
+                  contract.kind,
+                  String(contract.version),
+                  ...(contract.locale
+                    ? [contract.locale, ...(contract.body_hash ? [contract.body_hash] : [])]
+                    : []),
+                ].join(":")}
               />
             </details>
           ))}

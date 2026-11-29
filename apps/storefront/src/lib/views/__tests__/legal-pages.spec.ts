@@ -93,4 +93,17 @@ describe("a contract at the payment step", () => {
       { kind: "pre_information", version: 1, locale: "en" },
     ])
   })
+
+  it("in English carries the hash of the text shown, back to the backend with the consent", () => {
+    const hash = "0f".repeat(32)
+    const view = contractViewOf({ ...contract, locale: "en", body_hash: hash }, wordsIn("en"))
+    // Turkish: no hash added, as before
+    const turkish = contractViewOf({ ...contract, body_hash: hash }, t)
+
+    expect(view.body_hash).toBe(hash)
+    expect(turkish).not.toHaveProperty("body_hash")
+    expect(
+      contractsOf([`distance_sales:2:en:${hash}`, "pre_information:1:en:nothex", "x:1"])
+    ).toEqual([{ kind: "distance_sales", version: 2, locale: "en", body_hash: hash }])
+  })
 })

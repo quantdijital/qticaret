@@ -13,8 +13,9 @@ import type { StoreGetCartContractType } from "../../legal-consents/validators"
 /**
  * GET /store/carts/:id/legal/:kind (F13.2): a contract made with an order,
  * filled with the cart as the shopper is about to buy it, for the checkout
- * to show before it is accepted. The version comes back to be sent with
- * the consent.
+ * to show before it is accepted. The version and `body_hash` (the hash of
+ * the text served) come back to be sent with the consent; a text in
+ * another language replaced since is refused (409 `legal.version_changed`).
  *
  * `?locale=en` (docs/24 E1): the approved English text of the Turkish
  * version in force when there is one, else the Turkish text; `locale`
@@ -49,6 +50,7 @@ export async function GET(
       document: {
         kind,
         version: served.translation.version,
+        body_hash: served.translation.body_hash,
         locale,
         title: served.translation.title,
         html: await renderContract(
@@ -72,6 +74,7 @@ export async function GET(
     document: {
       kind,
       version: published.version,
+      body_hash: published.body_hash,
       ...(locale === CATALOG_LOCALE ? {} : { locale: CATALOG_LOCALE }),
       title: published.title,
       html: await renderContract(req.scope, published.body, cart.facts),
