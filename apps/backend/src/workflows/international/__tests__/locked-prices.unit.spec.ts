@@ -1,4 +1,4 @@
-import { keptPriceFixes } from "../locked-prices"
+import { keptPriceFixes, keptPriceUpdates } from "../locked-prices"
 import { regionOutOfStep } from "../sync-region"
 
 describe("kept prices behind a raised lira price (security review M1)", () => {
@@ -22,6 +22,25 @@ describe("kept prices behind a raised lira price (security review M1)", () => {
   it("finds nothing when every kept price is current", () => {
     const kept = new Map([["ps1", { id: "price_1", amount: 30.99 }]])
     expect(keptPriceFixes(planned, kept)).toEqual([])
+  })
+
+  it("raises a kept price by id without its rules (Medusa's rule upsert runs out of memory)", () => {
+    const [update] = keptPriceUpdates("usd", [
+      { price_set_id: "ps1", id: "price_1", amount: 30.99 },
+    ])
+    expect(update).toEqual({
+      priceSetId: "ps1",
+      prices: [
+        {
+          id: "price_1",
+          currency_code: "usd",
+          amount: 30.99,
+          min_quantity: null,
+          max_quantity: null,
+        },
+      ],
+    })
+    expect(update?.prices[0]).not.toHaveProperty("rules")
   })
 })
 
