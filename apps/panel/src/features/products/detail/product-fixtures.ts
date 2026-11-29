@@ -87,6 +87,7 @@ export const SARI: VariantPriceHistory = {
 
 export const HISTORY: PriceHistory = {
   currency_code: "try",
+  currencies: ["try"],
   rule_version: "2025",
   window_days: 10,
   window_start: "2026-08-07T00:00:00Z",
