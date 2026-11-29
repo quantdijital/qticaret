@@ -53,7 +53,7 @@ async function cartRow(container: Container, cartId: string): Promise<CartRow | 
     ],
     filters: { id: cartId },
   })
-  return data[0] as CartRow | undefined
+  return (data as unknown as CartRow[])[0]
 }
 
 const linesOf = (cart: CartRow): GiftCartLine[] =>
