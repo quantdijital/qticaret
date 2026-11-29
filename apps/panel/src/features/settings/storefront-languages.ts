@@ -1,13 +1,13 @@
+import { STOREFRONT_EXTRA_LOCALES, type StorefrontExtraLocale } from "@qticaret/types/locale"
 import type { SeoSettings } from "@/features/settings/api/sections"
 
 /**
  * The storefront languages a shop may turn on besides Turkish (docs/24
- * B-6): the backend's `LOCALE_ROOTS` and the storefront's
- * `PREFIXED_LOCALES` (a new language is a line in each, and its words
- * under `settings.seo.languages`).
+ * B-6): the platform's one list (`@qticaret/types/locale`); a new language
+ * also needs its words under `settings.seo.languages`.
  */
-export const STOREFRONT_EXTRA_LOCALES = ["en"] as const
-export type ExtraLocale = (typeof STOREFRONT_EXTRA_LOCALES)[number]
+export { STOREFRONT_EXTRA_LOCALES }
+export type ExtraLocale = StorefrontExtraLocale
 
 /** The x-default select's "automatic" choice: no target saved (null), the backend picks. */
 export const AUTO_X_DEFAULT = "auto"
