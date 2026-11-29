@@ -123,6 +123,29 @@ describe("the theme's foreign address form", () => {
     expect(html).toContain("Türkçe mağazaya geçin")
   })
 
+  it("offers the account's saved foreign addresses to pick, none without them", () => {
+    const html = draw({
+      address: {
+        ...view().address,
+        foreign: {
+          ...foreign,
+          saved: [
+            {
+              id: "cuaddr_01ABCDEFGHJK",
+              name: "Anna Schmidt",
+              lines: ["Baker Street 221", "London NW1 6XE", "United Kingdom"],
+              values: { ...foreign.values, country: "gb", postal_code: "NW1 6XE" },
+            },
+          ],
+        },
+      },
+    })
+    expect(html).toContain("Kayıtlı adresleriniz")
+    expect(html).toMatch(/<button type="button" aria-pressed="false"[^>]*>.*Anna Schmidt/)
+    expect(html).toContain("Baker Street 221")
+    expect(abroad()).not.toContain("Kayıtlı adresleriniz")
+  })
+
   it("draws no invoice row when the view has none (a foreign address)", () => {
     const html = abroad({ step: "payment", invoice: null })
     expect(html).not.toContain("Faturanız bireysel olarak kesilir.")

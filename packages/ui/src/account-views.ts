@@ -2,6 +2,8 @@ import type { CategoryCardView } from "./card-views"
 import type {
   AddressStepView,
   ContractView,
+  ForeignAddressStepView,
+  ForeignAddressValues,
   OptionView,
   OrderStepView,
   PlaceOrderResult,
@@ -95,10 +97,20 @@ export interface AccountPageView {
   orders: AccountOrderView[]
   /** The orders' pages (orders section). */
   pagination: PaginationView | null
-  /** The customer's saved addresses, in lines (addresses section). */
-  addresses: { id: string; name: string; lines: string[] }[]
+  /**
+   * The customer's saved addresses, in lines (addresses section).
+   * `foreign`: a foreign address's values, for its edit form, on a page
+   * abroad that offers `foreignAddress` (docs/24 §3 D1); absent elsewhere.
+   */
+  addresses: { id: string; name: string; lines: string[]; foreign?: ForeignAddressValues }[]
   /** The empty form for one more address, its province list filled (addresses section). */
   newAddress?: AddressStepView | null
+  /**
+   * The foreign address form in the Turkish one's stead (docs/24 §3 D1):
+   * only on a page abroad while the shop sells there, its countries the
+   * international region's. Absent or null: the Turkish form, as before.
+   */
+  foreignAddress?: ForeignAddressStepView | null
   /**
    * The customer's saved products (favorites section); `card`, the
    * product's live card (price, stock), when it is on sale here.
@@ -142,6 +154,12 @@ export interface AccountActions {
     state: { ok: boolean; error: string | null },
     form: FormData
   ) => Promise<{ ok: boolean; error: string | null }>
+  /**
+   * The foreign address form's fields but the e-mail (docs/24 §3 D1): one
+   * more foreign address in the book, or with `id` that saved address
+   * changed. Drawn when the view has `foreignAddress`.
+   */
+  saveForeignAddress?: FormAction
   /** A province's districts, and a district's neighbourhoods, for the address form. */
   districts?: (province: string) => Promise<OptionView[]>
   neighborhoods?: (district: string) => Promise<OptionView[]>

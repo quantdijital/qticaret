@@ -60,7 +60,7 @@ export default async function CheckoutPage({
   const asked = typeof query["adim"] === "string" ? query["adim"] : undefined
   const failed = typeof query["hata"] === "string" ? query["hata"] : null
   const error = failed && RETURN_ERRORS.has(failed) ? t(failed) : null
-  const [[saved], billing, gifts, short, amounts, travelers, market] = await Promise.all([
+  const [book, billing, gifts, short, amounts, travelers, market] = await Promise.all([
     customer ? customerAddresses() : Promise.resolve([]),
     customer ? billingOf() : Promise.resolve(null),
     shopperGiftLines(cart.id),
@@ -77,7 +77,7 @@ export default async function CheckoutPage({
   }
   // A gift card waits for its recipient, and is never paid with a card or credit (adr/0025 Ek 2026-11-03)
   const unnamed = gifts.some((gift) => gift.recipient === null)
-  const defaults = customer ? { ...customer, address: saved ?? null } : null
+  const defaults = customer ? { ...customer, address: book[0] ?? null } : null
   const drawn = await checkoutView(
     cart,
     stepOf(cart, asked, asksTravelers(travelers) ? travelers : null),
@@ -88,7 +88,7 @@ export default async function CheckoutPage({
     travelers
   )
   // docs/24 §3 D1: a page abroad while the shop sells there asks for a foreign address
-  const view = await withForeignAddress(drawn, cart, market, t, defaults)
+  const view = await withForeignAddress(drawn, cart, market, t, defaults, book)
   // A gift line is never paid with credit. Cash on delivery is the backend's to offer: for a
   // payment link's cart only when the shop allows it (adr/0051), absent from the methods otherwise
   const paid =
