@@ -1,6 +1,11 @@
+import { validateAndTransformQuery } from "@medusajs/framework/http"
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ValidationError } from "../../lib/errors"
 import { unsupportedTranslationLocales } from "../../lib/translations/locales"
+import {
+  AdminGetTranslationStatus,
+  AdminGetTranslationSummary,
+} from "../admin/translations/status/validators"
 
 /**
  * Medusa's translation writes (`POST /admin/translations/batch`, the only
@@ -31,5 +36,16 @@ export const TRANSLATION_ROUTES = [
     matcher: "/admin/translations/batch",
     methods: ["POST" as const],
     middlewares: [refuseUnsupportedTranslationLocales],
+  },
+  // docs/24 C6: the panel's completeness badge and its "Eksik çeviriler" list
+  {
+    matcher: "/admin/translations/status",
+    methods: ["GET" as const],
+    middlewares: [validateAndTransformQuery(AdminGetTranslationStatus, {})],
+  },
+  {
+    matcher: "/admin/translations/summary",
+    methods: ["GET" as const],
+    middlewares: [validateAndTransformQuery(AdminGetTranslationSummary, {})],
   },
 ]

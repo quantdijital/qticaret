@@ -582,6 +582,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "customers.note_too_long": "Not en çok 2000 karakter olabilir.",
   "translations.locale_unsupported":
     "Çeviri yalnızca vitrinin dillerinden birine kaydedilir (ör. en).",
+  "translations.entity_type_invalid": "Bu kayıt türü için çeviri durumu tutulmuyor.",
+  "translations.ids_invalid": "1 ile 100 arasında kayıt seçin.",
   "abandoned_carts.unknown": "Sepet bulunamadı ya da siparişe dönüştü.",
   "abandoned_carts.no_email": "Bu sepette e-posta adresi yok.",
   "abandoned_carts.wholesale":
