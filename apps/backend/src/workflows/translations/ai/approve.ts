@@ -1,4 +1,4 @@
-import type { ITranslationModuleService, MedusaContainer } from "@medusajs/framework/types"
+import type { ITranslationModuleService } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import {
   StepResponse,
@@ -25,7 +25,8 @@ import { upsertSeoMetaWorkflow } from "../../seo/upsert-seo-meta"
 import { saveTranslationWorkflow } from "../save-translation"
 import { languageRowOf, sourceRowOf } from "../target"
 import { translationTargetOf } from "../targets"
-import { TRANSLATION_PROPOSAL_KIND, present, proposalOf } from "./steps"
+import { changedSince, openProposal, slugSetAt } from "./approve-reads"
+import { present } from "./steps"
 import { TRANSLATION_UNITS, isAiTranslationEntity, modelSourceIdOf } from "./units"
 
 /**
@@ -66,27 +67,6 @@ interface ApprovalPlan {
   proposal_id: string | null
 }
 
-async function openProposal(
-  container: MedusaContainer,
-  entity: string,
-  id: string,
-  locale: string
-) {
-  const open = await container
-    .resolve<ContentDraftsModuleService>(CONTENT_DRAFTS_MODULE)
-    .listContentDrafts(
-      { entity_type: entity, entity_id: id, kind: TRANSLATION_PROPOSAL_KIND, status: "draft" },
-      { take: null, order: { created_at: "DESC" } }
-    )
-  for (const each of open) {
-    const proposal = proposalOf(each.text)
-    if (proposal?.locale === locale) {
-      return { id: each.id, proposal }
-    }
-  }
-  return null
-}
-
 /** What waits for review in the language; nothing waiting refuses. Read only. */
 export const planApprovalStep = createStep(
   "translations-ai-plan-approval",
@@ -118,6 +98,10 @@ export const planApprovalStep = createStep(
           { reference_id: input.entity_id, reference: unit.core.reference, locale_code: locale },
           { take: 1 }
         )
+      // The core texts were written by someone after the suggestion: it is stale, never applied
+      if (existing && changedSince(open.made, existing.updated_at)) {
+        throw new ValidationError("translation.approve_stale", { field: "entity_id" })
+      }
       core = existing
         ? {
             create: [],
@@ -145,6 +129,14 @@ export const planApprovalStep = createStep(
       const type = REGISTRY_TYPES[unit.seo]
       const paths = await activePathsIn(container, locale, type, [input.entity_id])
       // A slug the record already has in the language is replaced only when asked over it
+      if (
+        paths.has(input.entity_id) &&
+        open.proposal.overwrite &&
+        changedSince(open.made, await slugSetAt(container, locale, type, input.entity_id))
+      ) {
+        // Its address was set by someone after the suggestion: the suggested one is stale
+        throw new ValidationError("translation.approve_stale", { field: "entity_id" })
+      }
       if (!paths.has(input.entity_id) || open.proposal.overwrite) {
         slug = { entity_type: type, entity_id: input.entity_id, locale, slug: open.proposal.slug }
       }

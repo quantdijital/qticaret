@@ -128,6 +128,31 @@ const MARKUP = /<\/?[a-z!?]/i
 const MD_LINK = /\]\(|!\[/
 // The prompt's mask for personal data (`redactPersonalData`), echoed back
 const MASK = /\[\s*(?:…|\.{3})\s*\]/
+// A source's own markup and links, each kept whole: a tag with its attributes, a markdown
+// target (its text is translated), an image's mark, an address, a mail, a bare domain
+const TAG_TOKENS = /<\/?[a-z!?][^<>]*>?/gi
+const MD_TOKENS = /\]\([^)\s]*\)?|!\[/g
+const LINK_TOKENS =
+  /(?:https?:\/\/|www\.)[^\s<>"'()\]]+|[\p{L}\d._%+-]+@[\p{L}\d.-]+\.[a-z]{2,}|\b[\p{L}\d-]{2,}(?:\.[\p{L}\d-]+)*\.[a-z]{2,}\b/giu
+
+/** The tokens `pattern` finds, trailing punctuation off, in order: compared as a multiset. */
+function tokensOf(text: string, pattern: RegExp): string {
+  return Array.from(text.matchAll(pattern), ([token]) => token.replace(/[.,;:!?]+$/, ""))
+    .sort()
+    .join("\n")
+}
+
+/**
+ * Markup or links the source has must come back exactly as they were:
+ * the same tags with the same attributes, the same targets, the same
+ * addresses (a model must not swap a domain while it translates).
+ */
+const changedMarkup = (source: string, text: string): boolean =>
+  (MARKUP.test(source) || MD_LINK.test(source)) &&
+  (tokensOf(source, TAG_TOKENS) !== tokensOf(text, TAG_TOKENS) ||
+    tokensOf(source, MD_TOKENS) !== tokensOf(text, MD_TOKENS))
+const changedLinks = (source: string, text: string): boolean =>
+  readsAsLink(source) && tokensOf(source, LINK_TOKENS) !== tokensOf(text, LINK_TOKENS)
 const UNBROKEN = new RegExp(`\\S{${String(MAX_UNBROKEN_RUN + 1)}}`)
 
 const answerSchema = z
@@ -167,14 +192,15 @@ export function segmentProblems(source: string, translated: string): string[] {
   }
   if (
     (MARKUP.test(text) && !MARKUP.test(source)) ||
-    (MD_LINK.test(text) && !MD_LINK.test(source))
+    (MD_LINK.test(text) && !MD_LINK.test(source)) ||
+    changedMarkup(source, text)
   ) {
     problems.push("markup")
   }
   if (UNBROKEN.test(text) && !UNBROKEN.test(source)) {
     return [...problems, "noise"]
   }
-  if (readsAsLink(text) && !readsAsLink(source)) {
+  if ((readsAsLink(text) && !readsAsLink(source)) || changedLinks(source, text)) {
     problems.push("link")
   }
   if (hasPersonalData(text) && !hasPersonalData(source)) {

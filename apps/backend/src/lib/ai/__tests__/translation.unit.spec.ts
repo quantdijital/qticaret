@@ -106,6 +106,31 @@ describe("segmentProblems", () => {
     expect(segmentProblems("Tek satır", "One\nline")).toEqual(["control"])
     expect(segmentProblems("Tek satır", "One\u0000line")).toEqual(["control"])
   })
+
+  it("keeps the source's links and markup exactly: no domain swapped, none added or dropped", () => {
+    const link = "Ayrıntılar https://ornek.com/bakim adresinde."
+    expect(segmentProblems(link, "Details at https://ornek.com/bakim.")).toEqual([])
+    expect(segmentProblems(link, "Details at https://evil.test/bakim.")).toEqual(["link"])
+    expect(segmentProblems(link, "Details at https://ornek.com/x.")).toEqual(["link"])
+    expect(segmentProblems(link, "Details on our site.")).toEqual(["link"])
+    expect(
+      segmentProblems(link, "Details at https://ornek.com/bakim or https://ornek.com/bakim")
+    ).toEqual(["link"])
+    expect(segmentProblems("Yazın: destek@ornek.com", "Write: support@ornek.com")).toEqual(["link"])
+
+    const tag = 'Bkz. <a href="https://ornek.com">rehber</a>'
+    expect(segmentProblems(tag, 'See <a href="https://ornek.com">guide</a>')).toEqual([])
+    expect(segmentProblems(tag, 'See <a href="https://evil.test">guide</a>')).toEqual([
+      "markup",
+      "link",
+    ])
+    expect(segmentProblems(tag, 'See <a href="https://ornek.com" onclick="x">guide</a>')).toEqual([
+      "markup",
+    ])
+    const md = "Bkz. [rehber](https://ornek.com/r)"
+    expect(segmentProblems(md, "See [the guide](https://ornek.com/r)")).toEqual([])
+    expect(segmentProblems(md, "See [the guide](https://evil.test/r)")).toEqual(["markup", "link"])
+  })
 })
 
 describe("translationPrompt", () => {

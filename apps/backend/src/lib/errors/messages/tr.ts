@@ -1408,6 +1408,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu kaydın metni tek seferde çevrilemeyecek kadar uzun; alanları ayrı ayrı seçin ya da elle çevirin.",
   "translation.approve_failed": "Bu kaydın çevirisi onaylanamadı; yeniden deneyin.",
   "translation.approve_nothing": "Bu kayıtta bu dilde onay bekleyen bir çeviri yok.",
+  "translation.approve_stale":
+    "Bu çeviri yapay zekâ önerisinden sonra değiştirilmiş; yeniden çevirin ya da elle düzenleyin.",
   "translation.approve_repeated": "Aynı kayıt listede bir kez yer almalı.",
   "translation.field_not_translatable": "Bu alan dile göre değişmez; Türkçe sürümde düzenleyin.",
   "translation.locale_invalid": "Bu dil vitrinin dilleri arasında yok.",

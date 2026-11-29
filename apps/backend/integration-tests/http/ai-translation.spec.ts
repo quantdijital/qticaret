@@ -192,6 +192,32 @@ medusaIntegrationTestRunner({
       expect((await approve([id])).data.results[0]?.status).toBe("failed")
     })
 
+    it("never applies a suggestion over an address a person set after it", async () => {
+      const id = await createPost()
+      answering((turkish) => ENGLISH[turkish] ?? "Knife care")
+      const asked = await post<{ translation: Translation }>("/admin/translations/ai", {
+        entity_type: "post",
+        ids: [id],
+        locale: "en",
+        overwrite: true,
+      })
+      expect(asked.data.translation.status).toBe("pending_review")
+      const set = await settle(
+        http.put(`/admin/seo/post/${id}/slugs/en`, { slug: "my-knife" }, { headers: owner.headers })
+      )
+      expect(set.status).toBe(200)
+
+      const approved = await approve([id])
+
+      expect(approved.data.results).toEqual([
+        expect.objectContaining({ status: "failed", error: "translation.approve_stale" }),
+      ])
+      const slugs = await adminGet<Slugs>(`/admin/seo/post/${id}/slugs`)
+      expect(slugs.data.slugs["en"]?.slug).toBe("my-knife")
+      // Nothing of it was published either
+      expect((await storeGet(`/store/content/${id}?locale=en`)).status).toBe(404)
+    })
+
     it("refuses a role without the task, an API key and a record named twice", async () => {
       const id = await createPost()
       const seen = answering((turkish) => ENGLISH[turkish] ?? "Knife care")

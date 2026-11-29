@@ -1394,6 +1394,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "translation.approve_failed": "This record's translation could not be approved; try again.",
   "translation.approve_nothing":
     "This record has no translation waiting for review in this language.",
+  "translation.approve_stale":
+    "This translation was changed after the AI suggestion was made; translate it again or edit it by hand.",
   "translation.approve_repeated": "Name each record once.",
   "translation.field_not_translatable":
     "This field does not change by language; edit it in Turkish.",
