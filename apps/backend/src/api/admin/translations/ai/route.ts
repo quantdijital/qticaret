@@ -1,5 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { requestTranslationBatchWorkflow } from "../../../../workflows/translations/ai/batch"
+import { requestTranslationBatchWorkflow } from "../../../../workflows/translations/ai/request-batch"
 import { translateRecordWorkflow } from "../../../../workflows/translations/ai/translate-record"
 import type { AdminPostAiTranslationType } from "../../../http/translation-ai-validators"
 
