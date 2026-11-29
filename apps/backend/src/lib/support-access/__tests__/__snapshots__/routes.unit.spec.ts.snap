@@ -287,6 +287,7 @@ exports[`every admin route decided for a support session reaches only the listed
   "POST /admin/storefront-layout/texts",
   "POST /admin/storefront-menus",
   "POST /admin/storefront-menus/:id",
+  "POST /admin/storefront-menus/:id/texts",
   "POST /admin/storefront-presets/:pack/:code/apply",
   "POST /admin/uploads",
   "PUT /admin/seo/:entity_type/:entity_id",

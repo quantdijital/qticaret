@@ -22,6 +22,8 @@ export interface ContextInput {
   channels: readonly string[] | null
   /** The live filter the sections went through (`liveRecords`). */
   live: LiveFilter["live"]
+  /** The links' language (adr/0089 Ek C5); none: the default. */
+  locale?: string
 }
 
 /**
@@ -48,7 +50,8 @@ export async function hydrateContext(
         kind: each.kind,
         target: "target" in each ? each.target : null,
         url: "url" in each ? each.url : null,
-      }))
+      })),
+      input.locale
     ),
     urls.length
       ? container

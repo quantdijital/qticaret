@@ -3,6 +3,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { MAX_REVISION } from "../../../../../../lib/storefront/designs/limits"
 import { replaceDraftWorkflow } from "../../../../../../workflows/storefront/draft-replace"
 import { draftSource } from "../../../../../../workflows/storefront/layout"
+import { revisionTexts } from "../../../../../../workflows/storefront/layout-texts-carry"
 import { ownsLooks } from "../../../owns-looks"
 import { adminLayout } from "../../../read"
 import type { AdminPostStorefrontLayoutRestoreType } from "../../../validators"
@@ -27,6 +28,8 @@ export async function POST(
     input: {
       source: source.document,
       text_at: source.text_at,
+      // Its other languages' texts with it (adr/0089 Ek C5)
+      texts: await revisionTexts(req.scope, revision),
       actor: req.auth_context.actor_id,
       reason: "restore",
       evict: await ownsLooks(req),

@@ -1,6 +1,6 @@
 import type { StoreMenu, StoreMenuLink } from "@qticaret/types"
 import { describe, expect, it } from "vitest"
-import { t } from "@/lib/i18n"
+import { t, wordsIn } from "@/lib/i18n"
 import { footerMenus, mainMenu, menuLink, topLinks } from "../menus"
 
 const link = (more: Partial<StoreMenuLink>): StoreMenuLink => ({
@@ -135,5 +135,37 @@ describe("menu links", () => {
       },
       { label: "Rehber", path: "/rehber" },
     ])
+  })
+})
+
+describe("menus in English (adr/0089 Ek C5, docs/24 K22)", () => {
+  const en = wordsIn("en")
+  // The backend's English answer: the shop's English words, English paths, no Turkish name
+  const english = [
+    menu(
+      "main",
+      [
+        link({ kind: "category", target: "pcat_1", label: "Knives", path: "/en/category/knives" }),
+        link({ kind: "system", target: "order_lookup" }),
+        link({ kind: "legal", target: "return_policy", label: "Returns" }),
+      ],
+      { title: "" }
+    ),
+    menu("footer", [link({ kind: "system", target: "cart" })], { title: "Company" }),
+  ]
+
+  it("prints storefront pages and legal texts under English addresses and words, no Turkish", () => {
+    const main = mainMenu(english, en) ?? []
+    const footer = footerMenus(english, en)
+    expect(main.map((item) => [item.label, item.path])).toEqual([
+      ["Knives", "/en/category/knives"],
+      ["Find my order", expect.stringMatching(/^\/en\//)],
+      ["Returns", expect.stringMatching(/^\/en\//)],
+    ])
+    const printed = JSON.stringify({ main, footer })
+    expect(printed).not.toMatch(/[çğıöşüÇĞİÖŞÜ]/)
+    for (const turkish of ["Siparişimi", "Sepetim", "/sepet", "/yasal/"]) {
+      expect(printed).not.toContain(turkish)
+    }
   })
 })

@@ -23,6 +23,23 @@ export const TRANSLATION_MODELS = {
     required: [],
   },
   /**
+   * A menu's title (adr/0089 Ek C5, menus): a footer column's heading, so
+   * needed there; the header's and top row's titles do not show.
+   */
+  storefront_menu: {
+    fields: ["title"],
+    required: ["title"],
+  },
+  /**
+   * A menu link's label and, for an address link, its address. The label is
+   * needed on every link but a storefront page left to its own name: a
+   * record's name is the default language's (`lib/storefront/menu-texts.ts`).
+   */
+  storefront_menu_item: {
+    fields: ["label", "url"],
+    required: ["label", "url"],
+  },
+  /**
    * A blog post or content page (adr/0019): its title, text, own summary
    * and cover's alt text. `body_summary` and `word_count` are the
    * language's own, worked out from its text as it is saved. A content

@@ -3,6 +3,7 @@ import { STOREFRONT_MENUS_MODULE } from "../../modules/storefront-menus"
 import type StorefrontMenusModuleService from "../../modules/storefront-menus/service"
 import type { MenuLinkKind, MenuLocation } from "../../modules/storefront-menus/service"
 import type { MenuSet } from "../../lib/storefront/layout-menus"
+import { CATALOG_LOCALE } from "../../lib/seo/locales"
 import { resolveLinks } from "./menu-links"
 import type { ResolvedLink, StoredLink } from "./menu-links"
 
@@ -48,7 +49,8 @@ interface MenuRow {
 
 type ItemRow = StoredLink & { menu_id: string }
 
-async function rowsOf(container: Container) {
+/** Every menu and link, arranged and resolved; links in `locale` (adr/0089 Ek C5). */
+export async function rowsOf(container: Container, locale: string = CATALOG_LOCALE) {
   const service = container.resolve<StorefrontMenusModuleService>(STOREFRONT_MENUS_MODULE)
   const menus = (await service.listStorefrontMenus(
     {},
@@ -58,11 +60,16 @@ async function rowsOf(container: Container) {
     { menu_id: menus.map((menu) => menu.id) },
     { select: ["id", "menu_id", "parent_id", "rank", "label", "kind", "target", "url"] }
   )) as ItemRow[]
-  return arranged(container, menus, items)
+  return arranged(container, menus, items, locale)
 }
 
 /** Menus and their links, each menu's links under their parent, every link resolved. */
-async function arranged(container: Container, menus: MenuRow[], items: ItemRow[]) {
+async function arranged(
+  container: Container,
+  menus: MenuRow[],
+  items: ItemRow[],
+  locale: string = CATALOG_LOCALE
+) {
   menus.sort((a, b) => LOCATION_ORDER[a.location] - LOCATION_ORDER[b.location] || a.rank - b.rank)
   items.sort((a, b) => a.rank - b.rank)
   // Each menu's links under their parent, in one pass (security review 2026-11-02, L1)
@@ -73,10 +80,10 @@ async function arranged(container: Container, menus: MenuRow[], items: ItemRow[]
   }
   const childrenOf = (menuId: string, parentId: string | null): StoredLink[] =>
     under.get(`${menuId}|${parentId ?? ""}`) ?? []
-  return { menus, childrenOf, resolved: await resolveLinks(container, items) }
+  return { menus, childrenOf, resolved: await resolveLinks(container, items, locale) }
 }
 
-const BROKEN: ResolvedLink = { name: null, path: null, broken: true }
+export const BROKEN: ResolvedLink = { name: null, path: null, broken: true }
 
 /** Every menu with every link, each marked with what it shows now (adr/0049): the panel's view. */
 export async function adminMenus(container: Container) {

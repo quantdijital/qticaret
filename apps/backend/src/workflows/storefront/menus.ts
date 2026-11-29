@@ -12,6 +12,8 @@ import { MENU_LIMITS } from "../../lib/storefront/menus"
 import type { MenuInput, MenuLinkInput } from "../../lib/storefront/menus"
 import { STOREFRONT_MENUS_MODULE } from "../../modules/storefront-menus"
 import type StorefrontMenusModuleService from "../../modules/storefront-menus/service"
+import { textRecordOf } from "../../modules/storefront-menus/service"
+import type { MenuTextRecord } from "../../modules/storefront-menus/service"
 import { existingRecords, isRecordKind } from "./menu-links"
 import { refreshStorefrontStep } from "./steps/refresh-storefront"
 
@@ -82,6 +84,8 @@ export interface Snapshot {
     target: string | null
     url: string | null
   }[]
+  /** Its words in the other languages (adr/0089 Ek C5). */
+  texts?: MenuTextRecord[]
 }
 
 export async function snapshotOf(
@@ -99,10 +103,12 @@ export async function snapshotOf(
     { menu_id: id },
     { select: ["id", "menu_id", "parent_id", "rank", "label", "kind", "target", "url"] }
   )
+  const texts = await service.listStorefrontMenuTexts({ menu_id: id })
   // Its own fields only: the list also gives the menu as a relation, which a create
   // would take for a new menu to make
   return {
     menu,
+    texts: texts.map(textRecordOf),
     items: items.map((item) => ({
       id: item.id,
       menu_id: item.menu_id,
@@ -237,6 +243,11 @@ const deleteMenuStep = createStep(
     await service.createStorefrontMenus(snapshot.menu)
     if (snapshot.items.length > 0) {
       await service.createStorefrontMenuItems(parentsFirst(snapshot.items))
+    }
+    if (snapshot.texts && snapshot.texts.length > 0) {
+      await service.createStorefrontMenuTexts(
+        snapshot.texts.map((text) => ({ ...text, menu_id: snapshot.menu.id }))
+      )
     }
   }
 )

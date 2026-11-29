@@ -28,7 +28,7 @@ import { Hint } from "./shared/hint"
 
 const E = "storefront.editor"
 
-interface EditorTopBarProps {
+export interface EditorTopBarProps {
   layout: EditorLayout
   onExit: () => void
   /** The page being edited (adr/0049 §6.3; a content page, adr/0073 §5). */
@@ -52,6 +52,8 @@ interface EditorTopBarProps {
   tools: ReactNode
   /** Publishing. */
   publish: ReactNode
+  /** Which language is edited (adr/0089 Ek C5); shown once another is turned on. */
+  language?: ReactNode
 }
 
 function UndoRedo({
@@ -141,6 +143,7 @@ export function EditorTopBar({
   status,
   tools,
   publish,
+  language = null,
 }: EditorTopBarProps) {
   const { t } = useTranslation()
   const narrow = layout === "narrow"
@@ -177,6 +180,7 @@ export function EditorTopBar({
           </SelectContent>
         </Select>
         {narrow ? null : pagePicker}
+        {language}
         <div className="flex min-w-0 flex-1 items-center justify-end gap-2 lg:justify-center">
           {narrow ? null : <UndoRedo {...history} />}
           {status}
