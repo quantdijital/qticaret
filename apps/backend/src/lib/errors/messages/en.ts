@@ -1433,6 +1433,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "tr_address.dataset_changed":
     "TürkiyeAPI's data changed during the download; the address data is unchanged. Try again.",
   "tr_address.file_required": "Name the file to import.",
+  "tr_address.control_character": "The address cannot contain invisible or control characters.",
+  "tr_address.field_too_long": "An address field is too long.",
   "translation.addon_unknown": "The product has no such add-on or choice; reload and try again.",
   "translation.ai_cannot_approve":
     "The AI cannot approve a translation; a person must read and approve it.",

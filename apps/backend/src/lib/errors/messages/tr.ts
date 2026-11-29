@@ -1448,6 +1448,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "tr_address.dataset_changed":
     "TürkiyeAPI verisi indirilirken güncellendi; adres verisi değişmedi. Yeniden deneyin.",
   "tr_address.file_required": "İçe aktarılacak dosyayı belirtin.",
+  "tr_address.control_character": "Adreste görünmeyen ya da denetim karakteri olamaz.",
+  "tr_address.field_too_long": "Adres alanı çok uzun.",
   "translation.addon_unknown":
     "Üründe böyle bir ek seçenek ya da seçim yok; sayfayı yenileyip yeniden deneyin.",
   "translation.ai_cannot_approve":
