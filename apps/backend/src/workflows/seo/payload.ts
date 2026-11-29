@@ -11,6 +11,8 @@ import { COLLECTION_EXTENSION_FIELDS } from "../catalog/collection-fields"
 import type { CollectionExtensionRow } from "../catalog/collection-fields"
 import { CATALOG_ENTITY_TYPES } from "../catalog/entity-paths"
 import { priceDisplays } from "../pricing/price-display"
+import { LIRA } from "../../lib/international/markets"
+import { marketCurrency } from "../international/markets"
 import { shopShippingOptions } from "../shipping/shop-options"
 import { PRODUCT_REVIEWS_MODULE } from "../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../modules/product-reviews/service"
@@ -99,7 +101,12 @@ export async function shippingFactsOf(container: MedusaContainer): Promise<Shipp
   }
 }
 
-async function productSubject(container: MedusaContainer, id: string, path: string) {
+async function productSubject(
+  container: MedusaContainer,
+  id: string,
+  path: string,
+  locale: string = CATALOG_LOCALE
+) {
   const product = await rowOf<ProductRow>(
     container,
     "product",
@@ -134,11 +141,15 @@ async function productSubject(container: MedusaContainer, id: string, path: stri
   const subtitle = product.subtitle?.trim() ?? ""
   // adr/0055 Ek 2026-11-06: the short description's plain text, the text's stand-in where it says less
   const summary = storedSummaryText(product.product_extension?.summary_doc)
+  // The page's market (docs/24 D1-5, K12): `/en` prices in the international currency while
+  // the shop sells abroad, so the offers say what the page shows
+  const currency = await marketCurrency(container, locale)
+  const lira = currency === LIRA
   // The price the shopper pays now and, where the 30-day rule allows, the one struck through
   const displays = await priceDisplays(
     container,
     (product.variants ?? []).flatMap((variant) => (variant ? [variant.id] : [])),
-    "try"
+    currency
   )
   const [shipping, returns, restricted, videos, dated] = await Promise.all([
     shippingFactsOf(container),
@@ -153,10 +164,12 @@ async function productSubject(container: MedusaContainer, id: string, path: stri
       product.brand?.name ?? null,
       productText(description, summary),
       displays,
-      shipping,
+      // The shop's shipping table is in lira: a foreign offer names no shipping rate (D1-3)
+      lira ? shipping : undefined,
       returns,
       restricted
     ),
+    ...(lira ? {} : { currency }),
     // F10.6: the stars of the approved reviews the page shows
     rating:
       (
@@ -177,7 +190,10 @@ async function productSubject(container: MedusaContainer, id: string, path: stri
     tokens: {
       kategori: category?.name ?? null,
       kısa_açıklama: shortDescription(summary, subtitle, description),
-      fiyat_cümlesi: priceSentence(facts.variants.flatMap((variant) => variant.price ?? [])),
+      // In lira words ("1.250,00 TL"): none in another currency
+      fiyat_cümlesi: lira
+        ? priceSentence(facts.variants.flatMap((variant) => variant.price ?? []))
+        : null,
       öne_çıkan_attribute: highlightText(product.attribute_values ?? []),
       marka: product.brand?.name ?? null,
       kargo_cümlesi: shippingSentence(
@@ -291,7 +307,12 @@ async function brandSubject(container: MedusaContainer, id: string, path: string
 const SUBJECTS: Readonly<
   Record<
     string,
-    (container: MedusaContainer, id: string, path: string) => Promise<SeoSubject | null>
+    (
+      container: MedusaContainer,
+      id: string,
+      path: string,
+      locale?: string
+    ) => Promise<SeoSubject | null>
   >
 > = {
   [CATALOG_ENTITY_TYPES.product]: productSubject,
@@ -323,7 +344,7 @@ export async function seoPayloadFor(
     return null
   }
   const [subject, shop] = await Promise.all([
-    load(container, owner.entity_id, storefrontPathIn(locale, path)),
+    load(container, owner.entity_id, storefrontPathIn(locale, path), locale),
     shopOf(container),
   ])
   if (!subject) {
