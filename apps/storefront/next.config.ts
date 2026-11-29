@@ -49,12 +49,18 @@ const SECURITY_HEADERS = [
 const SYSTEM_PATHS = [
   {
     preview: "/onizleme",
-    tokenLinks: ["/abonelik", "/stok-bildirimi", "/bakim", "/ode"],
+    tokenLinks: ["/abonelik", "/stok-bildirimi", "/bakim", "/ode", "/hesap/sifre-yenile"],
     paymentReturn: "/odeme/sonuc",
   },
   {
     preview: "/en/preview",
-    tokenLinks: ["/en/subscription", "/en/stock-alert", "/en/maintenance", "/en/pay"],
+    tokenLinks: [
+      "/en/subscription",
+      "/en/stock-alert",
+      "/en/maintenance",
+      "/en/pay",
+      "/en/account/reset",
+    ],
     paymentReturn: "/en/checkout/return",
   },
 ] as const
@@ -115,7 +121,7 @@ const config: NextConfig = {
         ],
       })),
       // A message's token link (adr/0038 Ek 2026-11-02), the maintenance
-      // bypass link (adr/0053) and a payment link (adr/0051): no page it
+      // bypass link (adr/0053), a payment link (adr/0051) and a password reset link: no page it
       // loads learns the token from the Referer (this rule comes after the first)
       ...SYSTEM_PATHS.flatMap(({ tokenLinks }) => tokenLinks).map((path) => ({
         source: `${path}/:path*`,

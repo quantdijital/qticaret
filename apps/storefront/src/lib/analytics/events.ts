@@ -257,7 +257,8 @@ export function metaEvent(event: AnalyticsEvent): MetaCall | null {
  * Query words that are a key to something (an order's, a link's, a code)
  * and paths that hold one: never told to a tag.
  */
-const SECRET_PARAMS = new Set(["token", "t", "code", "davet"])
+// `email`: an old reset link's query (`lib/account/reset-link.ts`), a person's address
+const SECRET_PARAMS = new Set(["token", "t", "code", "davet", "email"])
 const SECRET_PATHS: [RegExp, string][] = [
   [new RegExp(`^${pathTo("preview")}/.+$`), pathTo("preview")],
   // A payment link (adr/0051): its token is the key to someone's order

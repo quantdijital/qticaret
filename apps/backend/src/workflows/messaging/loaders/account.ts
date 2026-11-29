@@ -39,7 +39,7 @@ export async function loadPasswordReset(
   }
   return {
     vars: {
-      resetUrl: `${storefrontUrl}${RESET_PATH}?${new URLSearchParams({ token, email }).toString()}`,
+      resetUrl: `${storefrontUrl}${RESET_PATH}#${new URLSearchParams({ token, email }).toString()}`,
     },
     recipients: { email },
     receiverId: null,
