@@ -1,5 +1,5 @@
 {
-  "_comment": "pnpm seo:smoke -- --base <url> --paths e2e/seo-smoke/en-paths.json, on a shop with English turned on (docs/24 B-2/B-3): the English system pages answer 200 with lang=\"en\", en_US and no Turkish shell text (the shell check, K22); a record has no English address before phase C. The Turkish rows stay as they were.",
+  "_comment": "pnpm seo:smoke -- --base <url> --paths e2e/seo-smoke/en-paths.json, on a shop with English turned on (docs/24 B-2/B-3): the English system pages answer 200 with lang=\"en\", en_US and no Turkish shell text (the shell check, K22). An English-complete product (C8) is a 200 whose hreflang names its Turkish page back and whose body shows no Turkish product page words: add its /en path here, or run without --paths to take the first one the English product sitemap lists. The Turkish rows stay as they were.",
   "rows": [
     { "path": "/" },
     { "path": "/sepet" },

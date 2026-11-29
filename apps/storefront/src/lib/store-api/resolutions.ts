@@ -20,6 +20,14 @@ const MAX_ENTRIES = 500
 
 const entries = () => storeCaches().resolve
 
+/**
+ * A resolution's key: the path, prefixed by a language besides Turkish
+ * (`en:/product/x`), whose registry answers it (docs/24 B-4). Turkish's
+ * key is the bare path, as before.
+ */
+export const resolutionKeyOf = (path: string, locale: string | null): string =>
+  locale ? `${locale}:${path}` : path
+
 export function keptResolution(path: string, now = Date.now()): Resolution | null {
   const hit = entries().get(path)
   if (!hit) {

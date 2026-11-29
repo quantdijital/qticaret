@@ -7,6 +7,8 @@ import { listingFilterKeys, listingReadOptions } from "../../../../workflows/seo
 import { listingProducts } from "../../../../workflows/seo/listing-products"
 import { SEARCH_LISTING } from "../../../../workflows/seo/listing-search"
 import { countSearchTerm } from "../../../http/search-terms"
+import { storefrontLocale } from "../../../http/store-locale"
+import { listingInLanguage } from "../../../../workflows/seo/listing-language"
 import type { StoreGetListingProductsType } from "../validators"
 
 /**
@@ -47,7 +49,7 @@ export async function GET(
   if (isSearch && q === undefined && !narrowed) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, "listing.search_query_invalid")
   }
-  const answer = await listingProducts(req.scope, {
+  const found = await listingProducts(req.scope, {
     listed: { entity_type: type, entity_id: isSearch ? normalizeText(q ?? "") : (id ?? "") },
     ...(isSearch && q !== undefined ? { search: q } : {}),
     query: read.query,
@@ -55,6 +57,8 @@ export async function GET(
     currency_code,
     sales_channel_ids: req.publishable_key_context.sales_channel_ids,
   })
+  // docs/24 K10, K22: another language lists only the products whole there
+  const answer = await listingInLanguage(req.scope, found, storefrontLocale(req))
   res.json(read.isCanonical ? answer : { ...answer, canonical_query: listingSearch(read.query) })
   // A next page, or the same search narrowed, is not another search
   const { page, filters, price } = read.query

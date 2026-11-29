@@ -1,5 +1,7 @@
 import type { CardBadgeView, Translate } from "@qticaret/ui"
 import type { StoreCardFacts } from "@qticaret/types"
+import { localeOf } from "@qticaret/ui/lib/locale"
+import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
 
 /**
  * A card's badge from its facts (the owner, 2026-11-24): the product's
@@ -12,6 +14,10 @@ export function cardBadge(badge: StoreCardFacts["badge"], t: Translate): CardBad
   }
   switch (badge.kind) {
     case "manual": {
+      // The shop wrote it in Turkish; its language row is not read on cards yet (K22)
+      if (localeOf(t) !== ROUTE_DEFAULT_LOCALE) {
+        return null
+      }
       const text = typeof badge.text === "string" ? badge.text.trim() : ""
       return text ? { text, kind: "manual" } : null
     }

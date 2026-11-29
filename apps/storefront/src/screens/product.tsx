@@ -43,7 +43,7 @@ import { productMainOf } from "@/lib/views/main-sections"
 import { programTabOf } from "@/lib/views/program"
 import { sectionViews, showsOwnCategory } from "@/lib/views/sections"
 import { theme } from "@/theme"
-import { routeTo } from "@qticaret/ui/routes"
+import { ROUTE_DEFAULT_LOCALE, routeTo } from "@qticaret/ui/routes"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
 type Entity = Extract<Resolution, { type: "entity" }>
@@ -56,6 +56,8 @@ type Entity = Extract<Resolution, { type: "entity" }>
  */
 export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
   const t = await requestT()
+  // Another language than the shop's own (docs/24 K22): texts kept only in Turkish are left out
+  const own = localeOf(t) === ROUTE_DEFAULT_LOCALE
   // The description's and short description's documents as the backend renders them (adr/0055)
   // The shop's own "similar products" for it (S3): in place of its category's when it chose some
   const [product, layout, texts, upsellIds] = await Promise.all([
@@ -99,7 +101,10 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
       },
     }),
     // A gift card takes no add-ons; none while the shop has them off (`features`: not asked then)
-    product.product_extension?.is_gift_card ? Promise.resolve([]) : productAddonsOrNone(product.id),
+    // Their labels have no language rows yet (C4 part 2): none in another language
+    product.product_extension?.is_gift_card || !own
+      ? Promise.resolve([])
+      : productAddonsOrNone(product.id),
     // A dated product's departures (adr/0076 §10); null while the shop has dated sales off
     product.product_extension?.booking_mode === "departure"
       ? productBooking(product.id)
@@ -110,7 +115,8 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
   const requests = booking?.sale_mode === "request" || booking?.sale_mode === "both"
   const [{ whatsapp }, returnPolicy, withAmounts, privacyNotice] = await Promise.all([
     legalIdentity(),
-    legalDocument("return_policy"),
+    // Legal texts come in other languages with phase E
+    own ? legalDocument("return_policy") : Promise.resolve(null),
     visitorAmounts(),
     // A call-me request's consent links the privacy notice (adr/0076 Ek 2026-11-23)
     requests ? legalDocument("privacy_notice") : Promise.resolve(null),
@@ -143,6 +149,8 @@ export async function ProductScreen({ page, url }: { page: Entity; url: URL }) {
   })
   const view = {
     ...base,
+    // Attribute names and values are Turkish until their language rows (C4 part 2)
+    ...(own ? {} : { specs: [], specGroups: [] }),
     reviews,
     questions,
     related,
