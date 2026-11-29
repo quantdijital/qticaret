@@ -1,6 +1,6 @@
 import { isBridgePath } from "@qticaret/types/editor-bridge"
 import { isSystemPath, normalizedPath } from "@/lib/seo/paths"
-import { pathTo } from "@qticaret/ui/routes"
+import { ROUTE_LOCALES, pathTo, routeTo } from "@qticaret/ui/routes"
 
 /**
  * Where the preview frame goes (adr/0065 §6, Faz 2), as plain functions:
@@ -13,9 +13,18 @@ import { pathTo } from "@qticaret/ui/routes"
 /** The storefront's own pages a live session draws with the draft (adr/0065 Ek 2026-11-15). */
 export const PREVIEW_SYSTEM_PAGES: readonly string[] = [pathTo("cart"), pathTo("search")]
 
-const PREVIEW_ROOT = /^\/onizleme\/[^/?#]+/i
+const escaped = (path: string) => path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 
-/** The preview's own address (`/onizleme/<token>`) from the frame's path; null outside it. */
+// The preview's folder in every storefront language: `/onizleme`, `/en/preview` (adr/0089 Ek C5)
+const PREVIEW_ROOT = new RegExp(
+  `^(?:${ROUTE_LOCALES.map((locale) => escaped(routeTo("preview", locale))).join("|")})\\/[^/?#]+`,
+  "i"
+)
+
+/**
+ * The preview's own address (`/onizleme/<token>`, in another language
+ * `/en/preview/<token>`) from the frame's path; null outside it.
+ */
 export function previewBase(pathname: string): string | null {
   return PREVIEW_ROOT.exec(pathname)?.[0] ?? null
 }
