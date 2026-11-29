@@ -7,14 +7,17 @@ import { CATEGORIES_PATH, CategoriesScreen } from "@/screens/indexes"
 export async function generateMetadata(): Promise<Metadata> {
   const t = await requestT()
   const site = await siteSeo()
-  return localeMetadata({
-    title: { absolute: `${t("categories.title")} | ${site.shop.name}` },
-    description: t("categories.description", { shop: site.shop.name }),
-    alternates: site.canonical_host
-      ? { canonical: `https://${site.canonical_host}${CATEGORIES_PATH}` }
-      : null,
-    robots: site.indexing ? "index,follow" : "noindex,nofollow",
-  })
+  return localeMetadata(
+    {
+      title: { absolute: `${t("categories.title")} | ${site.shop.name}` },
+      description: t("categories.description", { shop: site.shop.name }),
+      alternates: site.canonical_host
+        ? { canonical: `https://${site.canonical_host}${CATEGORIES_PATH}` }
+        : null,
+      robots: site.indexing ? "index,follow" : "noindex,nofollow",
+    },
+    "categories"
+  )
 }
 
 /** `/kategoriler`: every category as picture tiles, the top ones with those below them. */

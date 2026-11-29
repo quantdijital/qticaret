@@ -24,15 +24,20 @@ export async function generateMetadata({
     state.page > 1 && !narrowed
       ? `${routeTo("shop", localeOf(t))}?sayfa=${String(state.page)}`
       : routeTo("shop", localeOf(t))
-  return localeMetadata({
-    title: {
-      absolute: pageTitle(`${title} | ${site.shop.name}`, state.page, site.shop.name, t),
+  return localeMetadata(
+    {
+      title: {
+        absolute: pageTitle(`${title} | ${site.shop.name}`, state.page, site.shop.name, t),
+      },
+      description: t("listing.all_products_description", { shop: site.shop.name }),
+      alternates: site.canonical_host
+        ? { canonical: `https://${site.canonical_host}${path}` }
+        : null,
+      // docs/13 §7: a narrowed or reordered list is not indexed; its pages are
+      robots: !site.indexing ? "noindex,nofollow" : narrowed ? "noindex,follow" : "index,follow",
     },
-    description: t("listing.all_products_description", { shop: site.shop.name }),
-    alternates: site.canonical_host ? { canonical: `https://${site.canonical_host}${path}` } : null,
-    // docs/13 §7: a narrowed or reordered list is not indexed; its pages are
-    robots: !site.indexing ? "noindex,nofollow" : narrowed ? "noindex,follow" : "index,follow",
-  })
+    "shop"
+  )
 }
 
 /** `/magaza` (D4): the whole catalogue, with the filters and sorts every listing has. */

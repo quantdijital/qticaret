@@ -11,8 +11,8 @@ import type { RouteLocale } from "@qticaret/ui/routes"
  * page) are their models' (C4) and checked there.
  */
 
-/** A page drawn from the design: a page group's, or a content page by its id. */
-export type DesignPage = "home" | "product" | "category" | { page_id: string }
+/** A page drawn from the design: a page group's, a content page by its id, or the frame alone (`shell`: a storefront page with no sections of its own). */
+export type DesignPage = "home" | "product" | "category" | "shell" | { page_id: string }
 
 /**
  * The check on a design already read in `locale`. The default language is
@@ -37,5 +37,8 @@ export function isLayoutPageComplete(
     return false
   }
   // A content page with no sections of its own draws only the shell from the design
+  if (page === "shell") {
+    return true
+  }
   return typeof page === "string" ? pages[page] : (pages.pages[page.page_id] ?? true)
 }

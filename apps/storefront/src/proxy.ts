@@ -15,6 +15,8 @@ import {
 import { contentSecurityPolicy, newNonce } from "./lib/security/csp"
 import { fileResponse } from "./lib/seo/file-response"
 import { LOCALE_HEADER, localeRouteOf } from "./lib/seo/locale-prefix"
+import type { LocaleRoute } from "./lib/seo/locale-prefix"
+import { isDrawnIn, isSitePage } from "./lib/seo/locale-gate"
 import {
   backendFile,
   canonicalHostRedirect,
@@ -56,6 +58,13 @@ const LAYOUT_PREVIEW =
 /** A signed preview's page (`/onizleme/<token>`): a draft product, content entry or design. */
 export const isPreviewPath = (pathname: string) => pathname.startsWith(`${pathTo("preview")}/`)
 
+/**
+ * A turned-on language's storefront page the storefront draws wholly in it
+ * (docs/24 C8): its own meta gates it page by page, no blanket header.
+ */
+const isGatedByPage = ({ locale, key }: LocaleRoute): boolean =>
+  key !== null && isSitePage(key) && isDrawnIn(locale, key)
+
 /** The storefront's own pages for a removed and a missing address: the proxy rewrites to them. */
 const isFallbackPage = (pathname: string) =>
   pathname === GONE_PAGE_PATH || pathname === NOT_FOUND_PAGE_PATH
@@ -76,7 +85,8 @@ const isPaymentReturn = (pathname: string) =>
  * instance search engines must not index (staging; docs/13 §6) or a page
  * seen through a bypass link. A storefront language the shop turned on
  * (`/en/...`, docs/24 B-2) is drawn by the Turkish page's folder, its
- * language in `x-qt-locale`, `noindex` while phase B lasts.
+ * language in `x-qt-locale`, `noindex` unless it is one of the storefront's own pages
+ * drawn wholly in that language, whose meta then gates it (C8).
  */
 export async function proxy(request: NextRequest): Promise<Response> {
   const env = storefrontEnv()
@@ -275,10 +285,11 @@ export async function proxy(request: NextRequest): Promise<Response> {
   // nor a page to follow links from, whatever its meta says (docs/13 §5)
   if (!site.indexing || isPreviewPath(routePath)) {
     response.headers.set("x-robots-tag", "noindex, nofollow")
-  } else if (gate.bypassed || localized) {
+  } else if (gate.bypassed || (localized && !isGatedByPage(localized))) {
     // The dark shop seen through a bypass link: nobody's search result, never stored. A
-    // turned-on language's page, its content still Turkish: the site-wide noindex of phase B
-    // (docs/24 §3 B, K10) until B-5 gives it its own canonical and hreflang
+    // turned-on language's page the storefront does not draw wholly in it: `noindex` whatever
+    // its meta says (docs/24 K10, K22). One it does (C8 `LOCALIZED_PAGE_KINDS`) is gated page
+    // by page by its own meta (`localeMetadata`: open, or `noindex,follow`)
     response.headers.set("x-robots-tag", "noindex")
   }
   if (gate.bypassed || isPreviewPath(routePath)) {
