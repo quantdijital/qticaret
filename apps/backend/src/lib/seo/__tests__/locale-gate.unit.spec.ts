@@ -92,8 +92,8 @@ describe("the storefront's own pages (docs/24 C8)", () => {
     for (const page of SITE_PAGES) {
       const row = new RegExp(`\\n\\s*${page}: \\{ tr: "([^"]+)", en: "([^"]+)" \\}`).exec(routes)
       expect(row).not.toBeNull()
-      expect(SITE_PAGE_PATHS[page].tr).toBe(row?.[1])
-      expect(storefrontPathIn("en", SITE_PAGE_PATHS[page].en ?? "")).toBe(row?.[2])
+      expect(SITE_PAGE_PATHS[page]["tr"]).toBe(row?.[1])
+      expect(storefrontPathIn("en", SITE_PAGE_PATHS[page]["en"] ?? "")).toBe(row?.[2])
     }
   })
 

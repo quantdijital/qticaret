@@ -58,7 +58,7 @@ export function siteEntriesFor(
   const other = new Map<string, SitemapEntry[]>()
   const tr: SitemapEntry[] = []
   for (const page of pages) {
-    const paths: Record<string, string> = { [CATALOG_LOCALE]: SITE_PAGE_PATHS[page].tr ?? "/" }
+    const paths: Record<string, string> = { [CATALOG_LOCALE]: SITE_PAGE_PATHS[page]["tr"] ?? "/" }
     for (const locale of languages.locales) {
       const path = SITE_PAGE_PATHS[page][locale]
       if (path && isDrawnIn(locale, page, drawn) && whole[locale]?.(page)) {
