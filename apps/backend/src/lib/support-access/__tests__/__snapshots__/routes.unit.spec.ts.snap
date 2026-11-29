@@ -291,6 +291,8 @@ exports[`every admin route decided for a support session reaches only the listed
   "POST /admin/storefront-menus/:id",
   "POST /admin/storefront-menus/:id/texts",
   "POST /admin/storefront-presets/:pack/:code/apply",
+  "POST /admin/translations/ai",
+  "POST /admin/translations/approve",
   "POST /admin/uploads",
   "PUT /admin/seo/:entity_type/:entity_id",
   "PUT /admin/seo/:entity_type/:entity_id/slugs/:locale",

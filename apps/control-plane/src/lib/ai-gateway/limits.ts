@@ -45,6 +45,8 @@ export const AI_TASK_LIMITS: Readonly<Record<AiCreditTask, AiTaskLimits>> = Obje
   review_summary: text(2_400),
   campaign_email: text(6_400),
   post_draft: text(8_000),
+  // apps/backend lib/ai/registry/translation-tasks.ts `TRANSLATION_MAX_TOKENS`
+  translation: text(12_000),
   image_alt_text: seeing(250),
   product_from_photo: seeing(8_000),
   // apps/backend lib/ai/registry/assistant-tasks.ts `maxTokens`
@@ -94,6 +96,7 @@ const LONG_TEXT_TASKS: ReadonlySet<AiCreditTask> = new Set<AiCreditTask>([
   "review_summary",
   "campaign_email",
   "post_draft",
+  "translation",
 ])
 
 /** The text a call may send: its body less the inline pictures' base64. */

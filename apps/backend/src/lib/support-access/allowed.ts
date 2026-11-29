@@ -92,6 +92,10 @@ export const SUPPORT_ALLOWED: readonly Rule[] = [
   // Writing help for the catalogue
   ...any("/admin/ai/suggestions*", "/admin/ai/seo-fill*"),
   ...reads("/admin/ai/services"),
+  // "Yapay zekâyla çevir" and its approval (docs/24 C7), as a suggestion's accept above:
+  // it writes the shop's own texts in a language, never its people or money
+  { methods: ["POST"], path: "/admin/translations/ai" },
+  { methods: ["POST"], path: "/admin/translations/approve" },
   // Queued jobs: its own list, a job, cancelling one; which kinds start is the deny list's
   ...reads("/admin/async-jobs", "/admin/async-jobs/:id"),
   { methods: ["POST"], path: "/admin/async-jobs" },

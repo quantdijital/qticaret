@@ -51,6 +51,7 @@ describe("the system message's layers (adr/0074 §1)", () => {
         "review_summary",
         "seo_description",
         "seo_title",
+        "translation",
       ].sort()
     )
     for (const each of TEXT_TASKS) {

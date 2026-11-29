@@ -2,6 +2,12 @@
 
 > Yalnız Oğuzhan'ın oturumlarının notları; en yeni en üstte. Ortak durum `PROGRESS.md`'de.
 
+## 2026-11-29: docs/24 C7, yapay zekâyla çeviri (onay bekleyen taslak)
+
+- **Dal:** `oguzhan/f19-yz-ceviri`. `POST /admin/translations/ai` (tek kayıt hemen, çok kayıt `ai.translation` işi; kayıt başına 3 kredi) yalnız `pending_review` yazar; çekirdek alanlar ve slug öneride bekler. `POST /admin/translations/approve` her kaydı adıyla yayımlar (yalnız oturum açmış kişi; API anahtarı onaylayamaz). Destek oturumu iki ucu da kullanabilir (yazım yardımı gibi). `call-service.ts` bölündü (`run-gated.ts`).
+- **Testler:** birim (translate-record, doc-text, translation, destek erişimi, kredi tablosu, text-limits, panel credits-locales); HTTP `ai-translation.spec.ts` CI'da.
+- **Sıradaki işler:** panelde "Yapay zekâyla çevir" ve onay düğmesi (C6 ekranları); kategori/koleksiyon açıklaması dil satırları gelince `units.ts`'e hedef.
+
 ## 2026-11-25: adr/0085 platform kredisi, sunucudan iki panele (P1–P6b)
 
 - **Ne bitti (hepsi `dev`'de, bayrak `ai.platform_credits` hiçbir pakette açık değil):** P1 #367, P2 #368, P3a #371, P4a #372, P3b #373 (ağ geçidi), P3c #374, P4b-1 #375, P4b-2 #376, P3d #380, P6 #377 (üst panel arayüzü), P5 #381 (mağaza paneli), P6b #384, P5b #385. Her PR'da `security-reviewer` koştu, bulgular ve kapanışları PR yorumlarında; ayrıntı ve kararlar `docs/22-yapay-zeka-uygulama-plani.md` "Yapıldı (P…)" maddelerinde.
