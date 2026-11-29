@@ -1,5 +1,5 @@
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
-import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { TestEventUtils, medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { debitAccountsWorkflow } from "@medusajs/loyalty-plugin/workflows"
 import { RETURN_REQUESTS_MODULE } from "../../src/modules/return-requests"
 import type ReturnRequestsModuleService from "../../src/modules/return-requests/service"
@@ -118,11 +118,17 @@ medusaIntegrationTestRunner({
     /**
      * The customer's order of `quantity` 500 TL cards on one line, paid by
      * card (the system provider, captured with no event of its own, so no
-     * card goes out by itself) and, unless told, its cards issued.
+     * card goes out by itself) and, unless told, its cards issued. The
+     * capture waits for `order.placed`'s subscribers: one running late would
+     * find the order paid and issue its cards on its own.
      */
     const giftOrder = async (quantity: number, issue = true) => {
       const container = getContainer()
       const { variants } = await giftCardProduct(http, admin.headers, shop)
+      const placed = TestEventUtils.waitSubscribersExecution(
+        "order.placed",
+        container.resolve(Modules.EVENT_BUS)
+      )
       const orderId = await placeOrder(container, {
         regionId: shop.regionId,
         salesChannelId: shop.salesChannelId,
@@ -144,6 +150,7 @@ medusaIntegrationTestRunner({
           }
         },
       })
+      await placed
       await container.resolve(Modules.ORDER).updateOrders(orderId, { customer_id: customer.id })
       const { data } = await query().graph({
         entity: "order",

@@ -1,7 +1,8 @@
 import { z } from "@medusajs/framework/zod"
 import { createHttpClient } from "../clients"
 import type { HttpClient, HttpClientOptions } from "../clients"
-import type { ProductInput } from "./merchant"
+import { TURKISH_SOURCE } from "./merchant"
+import type { MerchantSource, ProductInput } from "./merchant"
 import { GOOGLE_PROVIDER, emailOfIdToken, googleHosts } from "./oauth"
 import type { GoogleClient } from "./oauth"
 import { registerProcessCache } from "../cache/process-caches"
@@ -136,15 +137,23 @@ export function createGoogleApi(
     })
   }
 
-  /** An API data source for the shop's products in Turkish, for Türkiye. */
-  async function createDataSource(token: string, merchantId: string): Promise<string> {
+  /** An API data source for one market's products: Turkish for Türkiye unless told otherwise. */
+  async function createDataSource(
+    token: string,
+    merchantId: string,
+    source: MerchantSource = TURKISH_SOURCE
+  ): Promise<string> {
     const answer = await merchant.request({
       method: "POST",
       path: `/datasources/v1/accounts/${checked(merchantId, MERCHANT_ID, "merchant id")}/dataSources`,
       headers: bearer(token),
       json: {
-        displayName: "Quant Ticaret",
-        primaryProductDataSource: { contentLanguage: "tr", feedLabel: "TR", countries: ["TR"] },
+        displayName: source.displayName,
+        primaryProductDataSource: {
+          contentLanguage: source.contentLanguage,
+          feedLabel: source.feedLabel,
+          countries: [...source.countries],
+        },
       },
       idempotent: false,
       schema: Named,

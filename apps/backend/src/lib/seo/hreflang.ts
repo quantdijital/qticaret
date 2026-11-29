@@ -1,5 +1,6 @@
 import { hreflangCode } from "./iso-codes"
 import { CATALOG_LOCALE, STOREFRONT_LOCALES, storefrontPathIn } from "./locales"
+import { enabledLanguages } from "./locale-gate"
 
 /**
  * A page's language versions (docs/24 §5 row 7, §7 K6–K8, K10, K16, K17):
@@ -22,20 +23,13 @@ export const X_DEFAULT = "x-default"
 const isSitePath = (path: string): boolean => /^\/(?![/\\])/.test(path) && !path.includes("\\")
 
 /**
- * The languages search engines may be shown besides Turkish (docs/24 §3
- * B): none during phase B, whatever the shop turned on, because every
- * `/en` page is `noindex` until C8 opens a language (its finished pages
- * then); a link to a `noindex` page breaks the cluster. C8 adds the
- * language here or replaces this with the page's own completeness.
- */
-const OPEN_FOR_INDEXING: readonly string[] = []
-
-/**
- * The shop's turned-on languages (`seo.storefront_locales`) that hreflang
- * and the sitemap may name; a settings answer without the list, none.
+ * The shop's turned-on languages (`seo.storefront_locales`) hreflang and
+ * the sitemap may name, page by page (docs/24 C8): a page's set names a
+ * language only where the index gate opened that page there
+ * (`lib/seo/locale-gate.ts`; the caller passes only gated paths).
  */
 export const hreflangLocales = (enabled: readonly string[] | undefined): string[] =>
-  (enabled ?? []).filter((locale) => OPEN_FOR_INDEXING.includes(locale))
+  enabledLanguages(enabled)
 
 export interface HreflangInput {
   /** The page's own language. */

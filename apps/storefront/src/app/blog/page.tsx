@@ -18,15 +18,20 @@ export async function generateMetadata({
   const [site, query] = await Promise.all([siteSeo(), searchParams])
   const page = blogPageOf(query["sayfa"]) ?? 1
   const path = blogPagePath(routeTo("blog", localeOf(t)), page)
-  return localeMetadata({
-    title: {
-      absolute: pageTitle(`${t("blog.title")} | ${site.shop.name}`, page, site.shop.name, t),
+  return localeMetadata(
+    {
+      title: {
+        absolute: pageTitle(`${t("blog.title")} | ${site.shop.name}`, page, site.shop.name, t),
+      },
+      description: t("blog.description", { shop: site.shop.name }),
+      // docs/13 §7: each page of a list is its own page, its own canonical
+      alternates: site.canonical_host
+        ? { canonical: `https://${site.canonical_host}${path}` }
+        : null,
+      robots: site.indexing ? "index,follow" : "noindex,nofollow",
     },
-    description: t("blog.description", { shop: site.shop.name }),
-    // docs/13 §7: each page of a list is its own page, its own canonical
-    alternates: site.canonical_host ? { canonical: `https://${site.canonical_host}${path}` } : null,
-    robots: site.indexing ? "index,follow" : "noindex,nofollow",
-  })
+    "blog"
+  )
 }
 
 /** `/blog` (D10): the shop's posts, newest first, twelve a page. */

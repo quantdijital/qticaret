@@ -63,7 +63,9 @@ export async function storeLayout(
   stored: LayoutDocument,
   channels: readonly string[] | null = null,
   now = new Date(),
-  off?: ReadonlyMap<string, string>
+  off?: ReadonlyMap<string, string>,
+  /** The links' language (adr/0089 Ek C5): their paths and names in it. */
+  locale: string = CATALOG_LOCALE
 ) {
   const [legacy, typesOff] = await Promise.all([
     legacySettings(container),
@@ -125,6 +127,7 @@ export async function storeLayout(
     picked: home,
     channels,
     live: keepLive.live,
+    locale,
   })
   const { values } = at
   const resolve = (link: MenuLinkInput) => at.links.get(link) ?? null
@@ -298,7 +301,7 @@ export async function publishedLayout(
     const texts = edition?.published ? await publishedLayoutTexts(container, locale) : {}
     const { document, reports } = localizedLayout(shown, texts)
     return {
-      ...(await storeLayout(container, document, channels, new Date(), off)),
+      ...(await storeLayout(container, document, channels, new Date(), off, locale)),
       translation: {
         locale,
         pages: layoutPagesComplete(reports),

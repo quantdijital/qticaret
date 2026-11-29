@@ -12,7 +12,7 @@ import { shopWords } from "@/lib/views/theme-settings"
 import { theme } from "@/theme"
 
 export async function generateMetadata(): Promise<Metadata> {
-  return localeMetadata(metadataOf((await siteSeo()).home))
+  return localeMetadata(metadataOf((await siteSeo()).home), "home")
 }
 
 /** The home page as the shop laid it out in the theme editor (adr/0049), with its structured data. */

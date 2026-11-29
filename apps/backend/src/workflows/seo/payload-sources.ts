@@ -5,6 +5,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { isSearchIndexingOn, parseEnv } from "../../lib/env"
 import { hreflangLocales } from "../../lib/seo/hreflang"
+import { gatedPathsOf } from "./locale-gate"
 import type { SeoOverrides, SeoShop, SeoSubject } from "../../lib/seo/resolve"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { SeoSettings } from "../../modules/platform-settings/sections"
@@ -64,37 +65,22 @@ export async function shopOf(container: MedusaContainer): Promise<SeoShop> {
     indexing: (indexing ??= isSearchIndexingOn(parseEnv())),
     titleTemplates: seo.title_templates,
     descriptionTemplates: seo.description_templates,
-    // docs/24 B-5: the turned-on languages hreflang may name (none in phase B) and x-default
+    // docs/24 C8: the turned-on languages (each page gates its own path) and x-default
     locales: hreflangLocales(seo.storefront_locales),
     xDefault: seo.hreflang_x_default ?? null,
   }
 }
 
 /**
- * A record's active path in each language hreflang may name (docs/24 B-5):
- * empty, and no query, while the shop names none besides Turkish.
+ * A record's active path in Turkish and in each turned-on language the
+ * index gate opened it in (docs/24 C8, `locale-gate.ts`): empty, and no
+ * query, while no turned-on language draws the kind.
  */
-export async function alternatesOf(
+export const alternatesOf = (
   container: MedusaContainer,
   owner: { entity_type: string; entity_id: string },
   locales: readonly string[]
-): Promise<Record<string, string>> {
-  if (locales.length === 0) {
-    return {}
-  }
-  const entries = await container
-    .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
-    .listUrlEntries(
-      {
-        locale: [CATALOG_LOCALE, ...locales],
-        entity_type: owner.entity_type,
-        entity_id: owner.entity_id,
-        status: "active",
-      },
-      { select: ["locale", "path"] }
-    )
-  return Object.fromEntries(entries.map((entry) => [entry.locale, entry.path]))
-}
+): Promise<Record<string, string>> => gatedPathsOf(container, owner, locales)
 
 /** Categories root first down to `last`, by `mpath`, with their active paths. */
 export async function trailOf(

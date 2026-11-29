@@ -1141,6 +1141,22 @@
           "enumItems": [],
           "mappedType": "array"
         },
+        "addon_texts": {
+          "name": "addon_texts",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "source_id": {
           "name": "source_id",
           "type": "text",

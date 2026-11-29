@@ -169,6 +169,15 @@ Kural adları ortak ve ürün kurallarıyla çakışmasın diye farklıdır (MET
 | SH-TEXT-01 | Paylaşım metni önerisi (ürün adı + öne çıkan 2 özellik + fiyat + bağlantı); LLM varsa alternatifler | B | Öneri |
 | SH-PREVIEW | Google sonuç kartı, WhatsApp, Instagram/X kart önizlemesi admin'de | | |
 
+### 3.11 Dil başına kurallar (docs/24 C8, 2026-11-29)
+Mağaza Türkçe dışında bir vitrin dili açtıysa (`seo.storefront_locales`) her sayfa o dildeki sürümüyle de değerlendirilir (`lib/seo/advisor/rules-language.ts`, olgular `workflows/seo/advisor/facts-language.ts`). Dil açık değilken olgu ve puan bugünkü gibidir. Dil satırı henüz olmayan türler (ürünün kendi başlığı Medusa çevirisinde; kategori, koleksiyon) değerlendirilmez. Kimlikte türün harfi (`P-`, `C-`, `B-`, `K-`, `A-`, `L-`); birden çok dil açıksa ilk sorunlu dil yazılır. `RULES_VERSION` 9.
+| ID | Kural | Önem |
+|---|---|---|
+| *-LANG-01 | Sayfanın o dilde onaylı ve tamamlanmış çevirisi ya da o dilde adresi yok: sayfa o dilde açılmaz (404; hreflang ve site haritasında yok) | O (teknik) |
+| *-LANG-02 | O dildeki başlık arama sonucunda `başlık \| mağaza` biçimiyle 30–60 karakter ve piksel sınırında | O (meta) |
+| *-LANG-03 | Aynı dilde aynı türün başka onaylı satırında aynı başlık (diller karışmaz) | O (meta) |
+| *-LANG-04 | O dildeki metinlerde Türkçeye özgü harfli (ğ, ı, İ, ş) sözcük kaldı (K22) | Y (içerik) |
+
 ## 4. Öneri üretimi (LLM'siz)
 - **Başlık/meta şablonları** tenant ayarından; tokenlar: ürün adı, marka, öne çıkan attribute (şablonda "SEO'da öne çıkar" işaretli alan), fiyat cümlesi, kargo cümlesi, mağaza adı.
 - **Açıklama iskeleti**: attribute şablonundan başlıklar ve tablo; tenant yalnızca boşlukları doldurur.

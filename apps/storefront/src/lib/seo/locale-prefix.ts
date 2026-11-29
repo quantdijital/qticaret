@@ -40,6 +40,8 @@ export interface LocaleRoute {
   locale: PrefixedLocale
   /** The default language's address of the same system page (`/en/cart` → `/sepet`); null: a 404. */
   page: string | null
+  /** The route map's key of that system page; null: none (a 404). */
+  key: RouteKey | null
 }
 
 /**
@@ -63,9 +65,9 @@ export function localeRouteOf(
   const { locale } = prefixed
   const match = routeOf(pathname)
   if (match?.locale !== locale) {
-    return { locale, page: null }
+    return { locale, page: null, key: null }
   }
   const draw = routeTo as (key: RouteKey, locale: string, params: Record<string, string>) => string
   const page = draw(match.key, DEFAULT_LOCALE, match.params)
-  return { locale, page: isResolved(page) ? null : page }
+  return isResolved(page) ? { locale, page: null, key: null } : { locale, page, key: match.key }
 }
