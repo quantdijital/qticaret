@@ -58,7 +58,9 @@
             "start",
             "invite",
             "close",
-            "backup"
+            "backup",
+            "remove",
+            "purge"
           ],
           "mappedType": "enum"
         },

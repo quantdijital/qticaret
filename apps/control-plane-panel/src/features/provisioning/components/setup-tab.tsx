@@ -8,6 +8,7 @@ import { provisioningQuery } from "@/features/provisioning/api"
 import type { ProvisioningState } from "@/features/provisioning/api"
 import { tenantKey } from "@/features/tenants/api"
 import type { TenantDetail } from "@/features/tenants/api"
+import { ClosureCard } from "@/features/tenants/components/closure-card"
 import { errorText } from "@/lib/errors"
 import { ActionsCard } from "./actions-card"
 import { HistoryCard } from "./history-card"
@@ -24,7 +25,7 @@ const portOf = (state: ProvisioningState): number | null =>
  * with its steps, live while it goes (every two seconds; not while the
  * browser tab is hidden or another tab of the page is open: the card is
  * not mounted then), the actions and the sector pack (C12) beside it,
- * and every run below. When a
+ * the closing (F16.11, the owner's) below them, and every run below. When a
  * run ends the shop's page is read again: a setup makes it `active`.
  */
 export function SetupTab({ shop }: { shop: TenantDetail }) {
@@ -59,6 +60,8 @@ export function SetupTab({ shop }: { shop: TenantDetail }) {
           <ActionsCard tenantId={id} status={shop.tenant.status} state={state} />
           <PackCard tenantId={id} status={shop.tenant.status} state={state} shop={shop.tenant} />
           {port !== null ? <LocalPanelCard port={port} /> : null}
+          {/* F16.11: the owner's closing, removal, deletion and reopening */}
+          <ClosureCard shop={shop} state={state} />
         </PageColumn>
       </PageGrid>
       {state.runs.length > 0 ? <HistoryCard tenantId={id} runs={state.runs} /> : null}

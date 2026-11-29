@@ -258,7 +258,10 @@ describe("registries", () => {
     expect(canTransitionTenant("suspended", "restricted")).toBe(true)
     expect(canTransitionTenant("closing", "closed")).toBe(true)
     expect(canTransitionTenant("provisioning", "suspended")).toBe(false)
-    expect(canTransitionTenant("closed", "active")).toBe(false)
+    // F16.11: a setup removed, a closed shop opened again
+    expect(canTransitionTenant("provisioning", "closed")).toBe(true)
+    expect(canTransitionTenant("closed", "active")).toBe(true)
+    expect(canTransitionTenant("closed", "suspended")).toBe(false)
     expect(canTransitionTenant("closing", "active")).toBe(false)
   })
 

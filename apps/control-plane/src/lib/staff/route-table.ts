@@ -3,7 +3,7 @@ import type { CpStaffRole } from "./roles"
 import { AI_ROUTES } from "./route-table-ai"
 import { BILLING_ROUTES } from "./route-table-billing"
 import { FLEET_ROUTES } from "./route-table-fleet"
-import { PROVISIONING_ROUTES } from "./route-table-provisioning"
+import { CLOSURE_ROUTES, PROVISIONING_ROUTES } from "./route-table-provisioning"
 
 /**
  * Every `/admin/cp/*` route and who may call it (adr/0061 §3.5, the shop's
@@ -319,6 +319,7 @@ export const CP_ROUTES: readonly RouteRule[] = [
   ...PLAN_ROUTES,
   ...KEY_ROUTES,
   ...PROVISIONING_ROUTES,
+  ...CLOSURE_ROUTES,
   ...BILLING_ROUTES,
   ...FLEET_ROUTES,
   ...AI_ROUTES,

@@ -1,6 +1,6 @@
 import type { TFunction } from "i18next"
 import { CP_ERROR_CODES, PROVISIONING_CODES } from "@/lib/errors"
-import { formatDateTime } from "@qticaret/admin-ui/lib/format"
+import { formatDate, formatDateTime } from "@qticaret/admin-ui/lib/format"
 import type { Run, RunStep } from "./api"
 
 /**
@@ -34,6 +34,15 @@ export const STEP_NAMES = [
   "backup",
   "upgrade_stop",
   "upgrade_start",
+  // F16.11: the closing's, the removal's and the deletion's
+  "order_count",
+  "close_stop",
+  "close_finish",
+  "remove_check",
+  "remove_stop",
+  "remove_database",
+  "remove_files",
+  "remove_records",
 ] as const
 
 export const stepName = (t: TFunction, name: string): string =>
@@ -48,6 +57,9 @@ export const RUN_KINDS = [
   "apply_pack",
   "backup",
   "upgrade",
+  "close",
+  "remove",
+  "purge",
 ] as const
 
 export const kindName = (t: TFunction, kind: string): string =>
@@ -190,6 +202,18 @@ export function outputText(t: TFunction, step: RunStep): string[] {
     if (output["files"] === true) {
       lines.push(t("setup.output.backupFiles"))
     }
+  }
+  // F16.11: the orders the shop counted in its own database at its closing or removal
+  if ((step.name === "order_count" || step.name === "remove_check") && "orders" in output) {
+    lines.push(
+      typeof output["orders"] === "number"
+        ? t("setup.output.orders", { count: output["orders"] })
+        : t("setup.output.ordersUnknown")
+    )
+  }
+  // F16.11: until when the closed shop's data is kept
+  if (step.name === "close_finish" && typeof output["retain_until"] === "string") {
+    lines.push(t("setup.output.retainUntil", { date: formatDate(output["retain_until"]) }))
   }
   if (output["reason"] === "not_available_yet") {
     lines.push(t("setup.output.notAvailableYet"))

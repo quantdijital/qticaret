@@ -211,6 +211,16 @@ export interface TenantDetail {
   version: ShopVersion
   /** Audit 3.2: its latest backup. */
   backup: LastBackup | null
+  /** F16.11: its closing; "Kalıcı sil" opens at `retain_until`. */
+  closure: Closure
+}
+
+export interface Closure {
+  closed_at: string | null
+  retain_until: string | null
+  purged_at: string | null
+  /** "Kurulumu kaldır" may be offered: being set up, never live, no order reported. */
+  removable: boolean
 }
 
 export interface ActivityItem {

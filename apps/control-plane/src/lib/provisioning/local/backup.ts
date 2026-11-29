@@ -12,6 +12,7 @@ import {
   pruneParts,
   sweepStalePassDirs,
   takeLock,
+  TENANT_MARKER,
 } from "./backup-housekeeping"
 import { runCommand } from "./commands"
 import { writePrivateFile } from "./private-files"
@@ -37,7 +38,13 @@ export const BACKUP_TIMEOUT_MS = 60 * 60 * 1000
 const SCRIPT_LIMIT_S = BACKUP_TIMEOUT_MS / 1000 - 120
 const SCRIPT_GRACE_S = 30
 /** Free space a backup needs at least: twice the shop's last one, never under this. */
-export { BACKUPS_KEPT, PASS_DIR_PREFIX, sweepStalePassDirs } from "./backup-housekeeping"
+export {
+  BACKUPS_KEPT,
+  PASS_DIR_PREFIX,
+  TENANT_MARKER,
+  removeBackupDir,
+  sweepStalePassDirs,
+} from "./backup-housekeeping"
 export const MIN_FREE_BYTES = 512 * 1024 * 1024
 
 export interface BackupPlan {
@@ -59,6 +66,8 @@ export interface BackupPlan {
   /** Tests only: the free space a backup needs at least (default `MIN_FREE_BYTES`). */
   minFreeBytes?: number
   logFile: string
+  /** F16.11 review L3: the shop's id, written beside its backups (`.tenant`) before the first. */
+  tenantId?: string
 }
 
 /** A program on `PATH`, looked up without a shell; null when absent. */
@@ -207,6 +216,9 @@ export async function runBackup(plan: BackupPlan): Promise<BackupSummary> {
   const release = await takeLock(join(dirname(plan.recipientsFile), ".lock"))
   try {
     await sweepStalePassDirs()
+    if (plan.tenantId) {
+      await writePrivateFile(join(plan.outDir, TENANT_MARKER), plan.tenantId)
+    }
     await pruneParts(plan.outDir)
     await assertRoom(plan)
     const started = Date.now()
