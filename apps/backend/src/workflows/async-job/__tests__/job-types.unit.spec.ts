@@ -21,6 +21,7 @@ describe("job types", () => {
       "ai.alt_text",
       "ai.image_edit",
       "ai.seo_fill",
+      "ai.translation",
       "audit_log.export",
       "catalog.bulk_edit",
       "catalog.description_facts",
@@ -102,6 +103,7 @@ describe("job types", () => {
     expect(MANAGER_JOB_TYPES).toEqual([
       "ai.image_edit",
       "ai.seo_fill",
+      "ai.translation",
       "sample_catalog.load",
       "wholesale.carts",
       "wholesale.sync",

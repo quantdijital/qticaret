@@ -1,3 +1,5 @@
+import type { MessageLocale } from "../../../lib/errors/messages"
+import { DEFAULT_MESSAGE_LOCALE, GREETINGS } from "../../../lib/messaging/locale"
 import { readsAsLink } from "../../../lib/text/link-like"
 import type { MessageChannel } from "../../../lib/messaging/recipients"
 import { fromMedusaAmount } from "../../../lib/money"
@@ -14,7 +16,13 @@ export interface Loaded<V> {
   resourceType: string
   /** Channels this message may not use (a checkout's texts held, F10 M9). */
   held?: MessageChannel[]
+  /** The order's language, when it is not Turkish (docs/24 E2). */
+  locale?: MessageLocale
 }
+
+/** `{ locale }` for a language other than Turkish, else nothing: a Turkish send stays as it was. */
+export const localeField = (locale: MessageLocale): { locale?: MessageLocale } =>
+  locale === DEFAULT_MESSAGE_LOCALE ? {} : { locale }
 
 /** The first value with text in it, trimmed; null when none has any. */
 export function firstText(...values: (string | null | undefined)[]): string | null {
@@ -43,7 +51,10 @@ export function addressLine(value: string): string | null {
 }
 
 /** How a message greets a shopper whose first name it does not have. */
-export const GREETING = "Değerli müşterimiz"
+export const GREETING = GREETINGS.tr
+
+/** The same, in the order's language. */
+export const greetingIn = (locale: MessageLocale): string => GREETINGS[locale]
 
 /** Lira as a Turkish shopper reads it: `₺1.234,50`. */
 export const lira = (amount: MedusaAmount): string =>

@@ -3,6 +3,7 @@ import { checkRow, languageOf } from "../checks.ts"
 import type { Fetched } from "../checks.ts"
 import { hreflangCheck } from "../hreflang.ts"
 import { digestOf, pageSeoOf } from "../html.ts"
+import { PRODUCT_NAMESPACES, shownParts, turkishTextsOf } from "../shell.ts"
 import { diffSnapshots, snapshotEntry } from "../snapshot.ts"
 
 const BASE = new URL("http://127.0.0.1:8200")
@@ -112,6 +113,40 @@ describe("the smoke run's English shell check (K22)", () => {
     expect(results.shell.verdict).toBe("FAIL")
     expect(results.shell.detail).toContain("Sepetim")
     expect(results.shell.detail).toContain("İçeriğe geç")
+  })
+
+  /** An `/en/urun/...` page: a Product's JSON-LD, its buttons in the words given. */
+  const productPage = (buttons: string) =>
+    [
+      `<!DOCTYPE html><html lang="en"><head><title>Linen Shirt | Demo Mağaza</title>`,
+      `<script type="application/ld+json">${PRODUCT_LD}</script></head><body>`,
+      `<nav><a href="/kategori/bicak">Bıçaklar</a><a href="/indirim">İndirim</a></nav>`,
+      `<main><h1>Linen Shirt</h1>${buttons}</main></body></html>`,
+    ].join("")
+  const productRow = { path: "/en/urun/linen-shirt", status: 200 }
+
+  it("passes an English product page whose shop menu alone is Turkish", () => {
+    const page = productPage("<button>Add to cart</button><p>In stock</p>")
+    const results = checkRow(productRow, [answer("bot", page)], BASE, null)
+    expect(results.shell.verdict).toBe("ok")
+  })
+
+  it("fails an English product page that shows the product page's Turkish words", () => {
+    const page = productPage("<button>Sepete ekle</button><p>Stokta</p><p>Önceki fiyat: $12</p>")
+    const results = checkRow(productRow, [answer("bot", page)], BASE, null)
+    expect(results.shell.verdict).toBe("FAIL")
+    expect(results.shell.detail).toContain("Sepete ekle")
+    expect(results.shell.detail).toContain("Stokta")
+    expect(results.shell.detail).toContain("Önceki fiyat:")
+  })
+
+  it("looks for a placeholder text's longer fragments only", () => {
+    expect(shownParts("Sepete ekle")).toEqual(["Sepete ekle"])
+    expect(shownParts("{price}'den başlayan")).toEqual(["'den başlayan"])
+    // "indirim" alone could be the shop's own menu
+    expect(shownParts("%{percent} indirim")).toEqual([])
+    expect([shownParts("Yeni"), shownParts("Program")]).toEqual([[], []])
+    expect(turkishTextsOf(PRODUCT_NAMESPACES)).not.toContain("Visa")
   })
 
   it("has nothing to check on a Turkish page", () => {

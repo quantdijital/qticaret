@@ -68,6 +68,50 @@ medusaIntegrationTestRunner({
         )
       ).data
 
+    // docs/24 K10: a product has an English page only with English turned on and its texts
+    // (title, option titles and values) translated; the slug alone opens nothing
+    const openInEnglish = async (id: string) => {
+      const on = await settle(
+        http.post(
+          "/admin/platform-settings/seo",
+          { storefront_locales: ["en"] },
+          { headers: admin.headers }
+        )
+      )
+      expect(on.status).toBe(200)
+      const { product: read } = (
+        await http.get<{
+          product: { options: { id: string; values: { id: string }[] }[] }
+        }>(`/admin/products/${id}?fields=options.id,options.values.id`, {
+          headers: admin.headers,
+        })
+      ).data
+      const row = (reference: string, referenceId: string, translations: object) => ({
+        reference,
+        reference_id: referenceId,
+        locale_code: "en",
+        translations,
+      })
+      const batch = await settle(
+        http.post(
+          "/admin/translations/batch",
+          {
+            create: [
+              row("product", id, { title: "Chef's Knife" }),
+              ...read.options.flatMap((option) => [
+                row("product_option", option.id, { title: "Size" }),
+                ...option.values.map((value) =>
+                  row("product_option_value", value.id, { value: "Standard" })
+                ),
+              ]),
+            ],
+          },
+          { headers: admin.headers }
+        )
+      )
+      expect(batch.status).toBe(200)
+    }
+
     beforeEach(async () => {
       admin = await createAdminUser(http, getContainer())
       store = await createStorefront(getContainer())
@@ -87,6 +131,7 @@ medusaIntegrationTestRunner({
 
     it("resolves an English slug in English only, and moves a changed one within English", async () => {
       const id = await create("Şef Bıçağı")
+      await openInEnglish(id)
 
       const set = await put(`/admin/seo/product/${id}/slugs/en`, { slug: "chef-knife" })
       expect(set.status).toBe(200)

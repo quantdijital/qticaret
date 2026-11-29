@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { isValidationError } from "../../../lib/errors"
 import { TRANSLATION_ROUTES, refuseUnsupportedTranslationLocales } from "../translation-routes"
+import { requireUserActor } from "../actor"
 
 const run = (body: unknown) => {
   const next = jest.fn<undefined, [unknown?]>()
@@ -43,16 +44,29 @@ describe("refuseUnsupportedTranslationLocales", () => {
   })
 
   it("guards Medusa's only translation write route", () => {
-    // The status and summary routes only read; every route that writes is the guarded one
-    const writes = TRANSLATION_ROUTES.filter((route) =>
+    expect(TRANSLATION_ROUTES[0]).toEqual({
+      matcher: "/admin/translations/batch",
+      methods: ["POST"],
+      middlewares: [refuseUnsupportedTranslationLocales],
+    })
+    // The status and summary routes only read (docs/24 C6)
+    expect(
+      TRANSLATION_ROUTES.filter((route) => route.methods.every((method) => method === "GET")).map(
+        (route) => route.matcher
+      )
+    ).toEqual(["/admin/translations/status", "/admin/translations/summary"])
+  })
+
+  it("lets only a signed-in person ask for AI drafts and approve them (docs/24 C7)", () => {
+    const writes = TRANSLATION_ROUTES.slice(1).filter((route) =>
       route.methods.some((method) => method !== "GET")
     )
     expect(writes).toEqual([
-      expect.objectContaining({
-        matcher: "/admin/translations/batch",
-        methods: ["POST"],
-        middlewares: [refuseUnsupportedTranslationLocales],
-      }),
+      expect.objectContaining({ matcher: "/admin/translations/ai", methods: ["POST"] }),
+      expect.objectContaining({ matcher: "/admin/translations/approve", methods: ["POST"] }),
     ])
+    for (const route of writes) {
+      expect(route.middlewares[0]).toBe(requireUserActor)
+    }
   })
 })

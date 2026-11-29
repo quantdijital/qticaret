@@ -1,4 +1,4 @@
-import { validateAndTransformQuery } from "@medusajs/framework/http"
+import { validateAndTransformBody, validateAndTransformQuery } from "@medusajs/framework/http"
 import type {
   AuthenticatedMedusaRequest,
   MedusaNextFunction,
@@ -6,6 +6,7 @@ import type {
   MedusaResponse,
 } from "@medusajs/framework/http"
 import { ValidationError } from "../../lib/errors"
+import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import type { RateLimitProfile } from "../../lib/security/rate-limit"
 import { invalidCoreTranslationField } from "../../lib/translations/core"
 import { unsupportedTranslationLocales } from "../../lib/translations/locales"
@@ -14,7 +15,13 @@ import {
   AdminGetTranslationStatus,
   AdminGetTranslationSummary,
 } from "../admin/translations/status/validators"
+import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
+import { AdminPostAiTranslation, AdminPostTranslationApprove } from "./translation-ai-validators"
+
+const byUser = {
+  identity: (req: MedusaRequest) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+}
 
 /**
  * Medusa's translation writes (`POST /admin/translations/batch`, the only
@@ -82,5 +89,21 @@ export const TRANSLATION_ROUTES = [
     matcher: "/admin/translations/summary",
     methods: ["GET" as const],
     middlewares: [perStaff(SUMMARY), validateAndTransformQuery(AdminGetTranslationSummary, {})],
+  },
+  // docs/24 C7: "Yapay zekâyla çevir", signed-in staff only, within the AI text budget
+  {
+    matcher: "/admin/translations/ai",
+    methods: ["POST" as const],
+    middlewares: [
+      requireUserActor,
+      rateLimit(() => RATE_LIMIT_PROFILES.ai_text, byUser),
+      validateAndTransformBody(AdminPostAiTranslation),
+    ],
+  },
+  // K14: only a person approves; an API key never does
+  {
+    matcher: "/admin/translations/approve",
+    methods: ["POST" as const],
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostTranslationApprove)],
   },
 ]

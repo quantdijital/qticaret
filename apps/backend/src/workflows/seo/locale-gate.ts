@@ -2,9 +2,13 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { DRAWN_IN_LANGUAGE, gatedLanguagesOf } from "../../lib/seo/locale-gate"
 import type { GatedKind } from "../../lib/seo/locale-gate"
 import type { TranslationModel } from "../../lib/translations"
+import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
+import type { SeoSettings } from "../../modules/platform-settings/sections"
+import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
 import type UrlRegistryModuleService from "../../modules/url-registry/service"
 import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../catalog/entity-paths"
+import { isCoreKind, wholeCoreRecordsIn } from "./core-translations"
 import { methodOf } from "../translations/target"
 import type { Row } from "../translations/target"
 import { servedTranslations } from "../translations/store-reads"
@@ -14,10 +18,11 @@ import { translationTargetOf } from "../translations/targets"
  * The index gate for records (docs/24 C8, `lib/seo/locale-gate.ts`): which
  * of a kind's records are whole and approved in a language, and a record's
  * gated paths. A record kind is checked through the model that holds its
- * language rows, keyed by the record's own id. A kind with no such model
- * yet (a product's own title is Medusa's translation; categories,
- * collections, blog archives and authors get theirs with C4 part 2) is
- * never whole: it stays closed until its checker is added here.
+ * language rows, keyed by the record's own id; Medusa's own records
+ * (product, category, collection) through their `translation` row and our
+ * extension row (`core-translations.ts`). A kind with neither yet (blog
+ * archives, authors: C4 part 2) is never whole: it stays closed until its
+ * checker is added here.
  */
 const RECORD_MODELS: Readonly<Record<string, TranslationModel>> = {
   [CATALOG_ENTITY_TYPES.page]: "content_entry",
@@ -39,6 +44,9 @@ export async function wholeRecordsIn(
 ): Promise<Set<string>> {
   if (locale === CATALOG_LOCALE) {
     return new Set(ids)
+  }
+  if (isCoreKind(entityType)) {
+    return wholeCoreRecordsIn(container, entityType, ids, locale)
   }
   const model = recordModelOf(entityType)
   if (!model || ids.length === 0) {
@@ -109,4 +117,53 @@ export async function wholeIn(
     )
   )
   return new Map(pairs)
+}
+
+async function turnedOn(container: Pick<MedusaContainer, "resolve">): Promise<string[]> {
+  const seo = (await container
+    .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+    .getSection("seo")) as unknown as Pick<SeoSettings, "storefront_locales">
+  return seo.storefront_locales
+}
+
+/**
+ * The ids among `ids` whose pages exist in `locale` but for their address
+ * (the caller reads that): all in Turkish; in another language those of a
+ * kind it draws, the language turned on, whole there (K10). What the
+ * storefront links in a language: a card of a record with no page there is
+ * left out, never linked to a 404 or to Turkish.
+ */
+export async function openIn(
+  container: Pick<MedusaContainer, "resolve">,
+  entityType: string,
+  ids: readonly string[],
+  locale: string,
+  drawn: Readonly<Record<string, readonly GatedKind[]>> = DRAWN_IN_LANGUAGE
+): Promise<string[]> {
+  if (locale === CATALOG_LOCALE || ids.length === 0) {
+    return [...ids]
+  }
+  const languages = gatedLanguagesOf(await turnedOn(container), entityType, drawn)
+  if (!languages.includes(locale)) {
+    return []
+  }
+  const whole = await wholeRecordsIn(container, entityType, ids, locale)
+  return ids.filter((id) => whole.has(id))
+}
+
+/**
+ * Whether a live record's page exists in `locale` (K10): the gate open for
+ * it there. A closed one is not found in that language, whatever its
+ * registry holds; Turkish always exists.
+ */
+export async function isOpenRecord(
+  container: Pick<MedusaContainer, "resolve">,
+  owner: { entity_type: string; entity_id: string },
+  locale: string
+): Promise<boolean> {
+  if (locale === CATALOG_LOCALE) {
+    return true
+  }
+  const paths = await gatedPathsOf(container, owner, await turnedOn(container))
+  return Object.hasOwn(paths, locale)
 }

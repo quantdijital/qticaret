@@ -8,7 +8,8 @@ import type SeoSitemapsModuleService from "../modules/seo-sitemaps/service"
  * A catalog change can move what a storefront path answers (a new handle,
  * an unpublished product, a price in the description): cached resolve
  * answers are forgotten in every process, and the sitemap waits for its
- * next refresh. Medusa has no store event, so a
+ * next refresh. A translation written through Medusa's own routes counts
+ * too: the index gate reads it (docs/24 C8). Medusa has no store event, so a
  * new shop name (in titles) shows within the cache's 30 seconds, as any
  * missed event would.
  */
@@ -33,5 +34,10 @@ export const config: SubscriberConfig = {
     "product-collection.created",
     "product-collection.updated",
     "product-collection.deleted",
+    // Medusa's own `/admin/translations` writes (core-flows' translation workflows,
+    // `TranslationWorkflowEvents`): a record may open or close in a language (docs/24 C8)
+    "translation.created",
+    "translation.updated",
+    "translation.deleted",
   ],
 }

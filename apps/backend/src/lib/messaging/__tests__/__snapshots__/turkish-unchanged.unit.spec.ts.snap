@@ -1,0 +1,2202 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`Turkish account.migration_invite keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "6c9ebdacbd3aaf876cc46a6ec48f6a99f74f7a6143d319c2d8cc7c951b9853fa",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Hesabınızı aynı e-posta adresiyle açtığınızda önceki siparişleriniz ve adresleriniz hesabınızda görünür.
+
+Hesabımı aç: https://magaza.example/hesap/kayit?email=ornek%40example.com
+
+Güvenliğiniz için eski şifreniz taşınmadı; hesabı açarken yeni bir şifre belirleyeceksiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish account.migration_invite renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "743c696cb31fde1e2a225a7259a379d8395d627782acbd2cb34df059da09e797",
+    "subject": "Örnek Mağaza yenilendi: hesabınızı açın",
+    "text": "Mağazamız yeni adresinde
+
+Örnek Mağaza yeni altyapısına taşındı. Daha önce alışveriş yaptığınız için hesabınızı burada açmanızı rica ediyoruz.
+
+Hesabınızı aynı e-posta adresiyle açtığınızda önceki siparişleriniz ve adresleriniz hesabınızda görünür.
+
+Hesabımı aç: https://magaza.example/hesap/kayit?email=ornek%40example.com
+
+Güvenliğiniz için eski şifreniz taşınmadı; hesabı açarken yeni bir şifre belirleyeceksiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish account.password_reset keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "6b45a75a68e03caacf457e54c5b7ac3084b5252981ceac1ddc8783f4b9d07fff",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Şifremi yenile: https://magaza.example/hesap/sifre-yenile?token=ornek
+
+Bu isteği siz yapmadıysanız bu e-postayı yok sayın; şifreniz değişmez.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish account.password_reset renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "d594ece66c43d98efe943af3b109cdc9062650d3f4183203d603525fc9b03692",
+    "subject": "Şifrenizi yenileyin",
+    "text": "Şifre yenileme isteği
+
+Örnek Mağaza hesabınız için şifre yenileme isteği aldık. Aşağıdaki bağlantı 15 dakika geçerlidir.
+
+Şifremi yenile: https://magaza.example/hesap/sifre-yenile?token=ornek
+
+Bu isteği siz yapmadıysanız bu e-postayı yok sayın; şifreniz değişmez.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish account.verify_email keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "ad2f041a09249e06198714b248080183a393d6d7a8e84874b8e36ec190804d00",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+E-postamı doğrula: https://magaza.example/hesap/dogrula?code=OrnekDogrulamaKodu
+
+Doğrulama kodu
+Düğme açılmazsa bu kodu doğrulama sayfasına yapıştırın:
+OrnekDogrulamaKodu
+
+Kod 28 Ekim 2026 18:15 tarihine kadar geçerlidir.
+
+Bu isteği siz yapmadıysanız bu e-postayı yok sayın.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish account.verify_email renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "88ca19693e7059eea597ea524973eff8b57b082ce5667b5996f694db0b7decfe",
+    "subject": "E-posta adresinizi doğrulayın",
+    "text": "E-posta adresinizi doğrulayın
+
+Örnek Mağaza hesabınızı tamamlamak için e-posta adresinizi doğrulayın.
+
+E-postamı doğrula: https://magaza.example/hesap/dogrula?code=OrnekDogrulamaKodu
+
+Doğrulama kodu
+Düğme açılmazsa bu kodu doğrulama sayfasına yapıştırın:
+OrnekDogrulamaKodu
+
+Kod 28 Ekim 2026 18:15 tarihine kadar geçerlidir.
+
+Bu isteği siz yapmadıysanız bu e-postayı yok sayın.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish booking.cancelled keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "16492edbd7b21edfe4ec6b8a176fc93ee565a7cd2fe2b661367607b885c6d8d0",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+İade tutarı: ₺4.500,00
+
+İade ödeme yaptığınız karta gönderilir; bankanıza göre hesabınıza geçmesi birkaç iş günü sürebilir.
+
+Siparişi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish booking.cancelled renders as it did before English came in 1`] = `
+{
+  "byHand=true": {
+    "html_sha256": "a5ef43acbeec666bda6d7d35a393f906a4e905f2b36339d41134830e7fbcc23f",
+    "subject": "Rezervasyonunuz iptal edildi #1042",
+    "text": "Ayşe, rezervasyonunuz iptal edildi
+
+#1042 numaralı siparişinizdeki aşağıdaki kalkış iptal edildi ve yeriniz serbest bırakıldı.
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+Ödemeniz kart dışında bir yolla alındığından iade mağaza tarafından ayrıca yapılacak; mağaza sizinle iletişime geçecek.
+
+Siparişi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "f04c930b26aad597d9267c54e2e620f427eab0d1f9edb3fb4b3b7632b525d691",
+    "subject": "Rezervasyonunuz iptal edildi #1042",
+    "text": "Ayşe, rezervasyonunuz iptal edildi
+
+#1042 numaralı siparişinizdeki aşağıdaki kalkış iptal edildi ve yeriniz serbest bırakıldı.
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+İade tutarı: ₺4.500,00
+
+İade ödeme yaptığınız karta gönderilir; bankanıza göre hesabınıza geçmesi birkaç iş günü sürebilir.
+
+Siparişi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish booking.confirmed keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "e2636bf100713f86b76a200d8029e04d8d1a2438cbcc19564b2d21dd13524c02",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+İptal koşulları
+Kalkıştan 30 gün ve daha önce: kesinti yok
+Kalkıştan 7 gün ve daha önce: %50 kesinti
+Kalkış gününe kadar: %100 kesinti
+İptali sipariş sayfanızdan yapabilirsiniz; iade tutarı orada gösterilir.
+
+Voucher'ı aç: https://magaza.example/siparis/order_ornek/voucher?token=ornek
+
+Voucher üzerindeki doğrulama kodunu kimseyle paylaşmayın; kalkışta görevliye gösterin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish booking.confirmed renders as it did before English came in 1`] = `
+{
+  "onlineCancel=false": {
+    "html_sha256": "f762af6d3ff7a16e9b0c849c41f224946c0347a46c1dd58329870e30f583c532",
+    "subject": "Rezervasyonunuz onaylandı #1042",
+    "text": "Ayşe, rezervasyonunuz onaylandı
+
+#1042 numaralı siparişinizdeki rezervasyon Örnek Mağaza tarafından onaylandı. Kalkış bilgileri aşağıda; voucher'ınızı yazdırabilir ya da telefonunuzda gösterebilirsiniz.
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+İptal koşulları
+Kalkıştan 30 gün ve daha önce: kesinti yok
+Kalkıştan 7 gün ve daha önce: %50 kesinti
+Kalkış gününe kadar: %100 kesinti
+İptal ve değişiklik için mağazayla telefon ya da e-postayla iletişime geçin.
+
+Voucher'ı aç: https://magaza.example/siparis/order_ornek/voucher?token=ornek
+
+Voucher üzerindeki doğrulama kodunu kimseyle paylaşmayın; kalkışta görevliye gösterin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "6a006cad7df7f2b71485703dc1ba915d9b0a297d3e9a6dd247d0d7580c36180a",
+    "subject": "Rezervasyonunuz onaylandı #1042",
+    "text": "Ayşe, rezervasyonunuz onaylandı
+
+#1042 numaralı siparişinizdeki rezervasyon Örnek Mağaza tarafından onaylandı. Kalkış bilgileri aşağıda; voucher'ınızı yazdırabilir ya da telefonunuzda gösterebilirsiniz.
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+İptal koşulları
+Kalkıştan 30 gün ve daha önce: kesinti yok
+Kalkıştan 7 gün ve daha önce: %50 kesinti
+Kalkış gününe kadar: %100 kesinti
+İptali sipariş sayfanızdan yapabilirsiniz; iade tutarı orada gösterilir.
+
+Voucher'ı aç: https://magaza.example/siparis/order_ornek/voucher?token=ornek
+
+Voucher üzerindeki doğrulama kodunu kimseyle paylaşmayın; kalkışta görevliye gösterin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish booking.departure_cancelled keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "8e493cbb25073ae17641130e67d2e8fe5cd0153065c4b6eb2379dcafce916ebe",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+İade tutarı: ₺9.000,00
+
+İade ödeme yaptığınız karta gönderilir; bankanıza göre hesabınıza geçmesi birkaç iş günü sürebilir.
+
+Siparişi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish booking.departure_cancelled renders as it did before English came in 1`] = `
+{
+  "byHand=true": {
+    "html_sha256": "ee55a1107123253db2f51de4c9e28cd4582175eb22801c17cab5d72d8e20be8a",
+    "subject": "Kalkış iptal edildi #1042",
+    "text": "Ayşe, kalkış iptal edildi
+
+Üzgünüz, Örnek Mağaza aşağıdaki kalkışı iptal etti. Bu kalkış için ödediğiniz tutarın tamamı iade ediliyor; sizin bir şey yapmanız gerekmiyor.
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+Ödemeniz kart dışında bir yolla alındığından iade mağaza tarafından ayrıca yapılacak; mağaza sizinle iletişime geçecek.
+
+Siparişi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "5828d396ae6f4b9f366c24ef1d96cb25e16bbb66b6f175e1f83558ac3b1deac5",
+    "subject": "Kalkış iptal edildi #1042",
+    "text": "Ayşe, kalkış iptal edildi
+
+Üzgünüz, Örnek Mağaza aşağıdaki kalkışı iptal etti. Bu kalkış için ödediğiniz tutarın tamamı iade ediliyor; sizin bir şey yapmanız gerekmiyor.
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+İade tutarı: ₺9.000,00
+
+İade ödeme yaptığınız karta gönderilir; bankanıza göre hesabınıza geçmesi birkaç iş günü sürebilir.
+
+Siparişi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish booking.reminder keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "4dbddfca471e6d42607fff997a3a8d6a0625e6e9f71f9f13d4c707713dd394df",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+Voucher'ı aç: https://magaza.example/siparis/order_ornek/voucher?token=ornek
+
+Voucher üzerindeki doğrulama kodunu kimseyle paylaşmayın; kalkışta görevliye gösterin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish booking.reminder renders as it did before English came in 1`] = `
+{
+  "onlineCancel=false": {
+    "html_sha256": "bff8aa2a7baf77eb456686b7e643b504cab15fdbec6eccd320dfc5cb3e1df876",
+    "subject": "Kalkışınız yaklaşıyor: 12 Mayıs 2027 Çarşamba 08:30",
+    "text": "Ayşe, kalkışınız yaklaşıyor
+
+Örnek Mağaza ile rezervasyonunuzu hatırlatmak isteriz. Kalkış bilgileri aşağıda; voucher'ınızı yanınızda bulundurun.
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+Voucher'ı aç: https://magaza.example/siparis/order_ornek/voucher?token=ornek
+
+Voucher üzerindeki doğrulama kodunu kimseyle paylaşmayın; kalkışta görevliye gösterin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "bff8aa2a7baf77eb456686b7e643b504cab15fdbec6eccd320dfc5cb3e1df876",
+    "subject": "Kalkışınız yaklaşıyor: 12 Mayıs 2027 Çarşamba 08:30",
+    "text": "Ayşe, kalkışınız yaklaşıyor
+
+Örnek Mağaza ile rezervasyonunuzu hatırlatmak isteriz. Kalkış bilgileri aşağıda; voucher'ınızı yanınızda bulundurun.
+
+Kapadokya turu
+Kalkış: 12 Mayıs 2027 Çarşamba 08:30
+Buluşma yeri: Kadıköy iskelesi
+Katılımcı: 2 kişi
+
+Voucher'ı aç: https://magaza.example/siparis/order_ornek/voucher?token=ornek
+
+Voucher üzerindeki doğrulama kodunu kimseyle paylaşmayın; kalkışta görevliye gösterin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish cart.reminder keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "635fc38f55eb496166a709f05bfdbb3d134a8babd67db99c341f8114d00777d4",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+1 × Örnek ürün (Mavi / M): ₺499,90
+2 × İkinci ürün: ₺240,00
+
+Sepetime dön: https://magaza.example/sepet/geri-don?token=ornek
+
+Bağlantı 7 gün geçerlidir ve sepetinizi bir kez açar. Fiyat ve stok, döndüğünüz anki durumuna göre gösterilir.
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish cart.reminder renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "f6cf8a1bde79a66a940f8741b710ad8ca52a0015741d6fc17629f88dbe240598",
+    "subject": "Sepetinizdeki ürünler sizi bekliyor",
+    "text": "Ayşe, sepetinizi unutmayın
+
+Örnek Mağaza mağazasında sepetinize eklediğiniz ürünler hâlâ sizi bekliyor.
+
+1 × Örnek ürün (Mavi / M): ₺499,90
+2 × İkinci ürün: ₺240,00
+
+Sepetime dön: https://magaza.example/sepet/geri-don?token=ornek
+
+Bağlantı 7 gün geçerlidir ve sepetinizi bir kez açar. Fiyat ve stok, döndüğünüz anki durumuna göre gösterilir.
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+}
+`;
+
+exports[`Turkish consent.confirm keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "760a215a54e0b46bbd3ff3d937ae7b5dac1efaae366fd968fbd47ea5b94e943a",
+  "sms": "Örnek Mağaza: Kampanya SMS'lerine izin verildi. Onaylamak için: https://magaza.example/abonelik/onay?t=ornek Siz istemediyseniz yok sayın.",
+  "subject": "Kampanya iletilerine izninizi onaylayın",
+  "text": "Kampanya iletilerine izninizi onaylayın
+
+Örnek Mağaza kampanya ve fırsat iletileri için bu adrese izin verildi. İzni siz verdiyseniz aşağıdaki düğmeyle onaylayın.
+
+İznimi onayla: https://magaza.example/abonelik/onay?t=ornek
+
+Bu isteği siz yapmadıysanız iletiyi yok sayın; onaylamadığınız sürece size kampanya iletisi gelmez.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish consent.confirm renders as it did before English came in 1`] = `
+{
+  "granting=false": {
+    "html_sha256": "533953834bd77abd3f60b161dbfdddbecae2eaf4e9038b40308112c227021af2",
+    "sms": "Örnek Mağaza: Kampanya SMS izninizin geri çekilmesi istendi. Onaylamak için: https://magaza.example/abonelik/onay?t=ornek",
+    "subject": "Kampanya iletileri iznini geri çekmeyi onaylayın",
+    "text": "Kampanya iletileri iznini geri çekmeyi onaylayın
+
+Örnek Mağaza kampanya iletileri için bu adresin izni geri çekilmek istendi. Siz istediyseniz aşağıdaki düğmeyle onaylayın.
+
+İznimi geri çek: https://magaza.example/abonelik/onay?t=ornek
+
+Bu isteği siz yapmadıysanız iletiyi yok sayın; onaylamadığınız sürece size kampanya iletisi gelmez.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "760a215a54e0b46bbd3ff3d937ae7b5dac1efaae366fd968fbd47ea5b94e943a",
+    "sms": "Örnek Mağaza: Kampanya SMS'lerine izin verildi. Onaylamak için: https://magaza.example/abonelik/onay?t=ornek Siz istemediyseniz yok sayın.",
+    "subject": "Kampanya iletilerine izninizi onaylayın",
+    "text": "Kampanya iletilerine izninizi onaylayın
+
+Örnek Mağaza kampanya ve fırsat iletileri için bu adrese izin verildi. İzni siz verdiyseniz aşağıdaki düğmeyle onaylayın.
+
+İznimi onayla: https://magaza.example/abonelik/onay?t=ornek
+
+Bu isteği siz yapmadıysanız iletiyi yok sayın; onaylamadığınız sürece size kampanya iletisi gelmez.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish gift_card.issued keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "6bd840e92e6d64d0a188e428212237b6c4c3e7463fc4ce7e70cae2eb9531aac0",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Mesaj
+Doğum günün kutlu olsun!
+
+₺500,00 değerinde hediye kartı
+GIFT-ABCD-EFGH-JKLM-NPQR
+
+Ödeme adımında hediye kartı alanına kodu yazın; tutar siparişinizden düşülür. Kartın son kullanma tarihi yoktur, kalan bakiyeyi sonraki alışverişlerinizde kullanabilirsiniz.
+
+Alışverişe başla: https://magaza.example
+
+Kodu kimseyle paylaşmayın: kodu bilen herkes kartı kullanabilir.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasında sizin için alınan bir hediye kartı için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish gift_card.issued renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "bf3c3629e85e4c03893a9946279f6ba209d73de195a120aed44d55b5470699ad",
+    "subject": "Ayşe size bir Örnek Mağaza hediye kartı gönderdi",
+    "text": "Zeynep, size bir hediye kartı var
+
+Ayşe, Örnek Mağaza mağazasında kullanabileceğiniz bir hediye kartı gönderdi.
+
+Mesaj
+Doğum günün kutlu olsun!
+
+₺500,00 değerinde hediye kartı
+GIFT-ABCD-EFGH-JKLM-NPQR
+
+Ödeme adımında hediye kartı alanına kodu yazın; tutar siparişinizden düşülür. Kartın son kullanma tarihi yoktur, kalan bakiyeyi sonraki alışverişlerinizde kullanabilirsiniz.
+
+Alışverişe başla: https://magaza.example
+
+Kodu kimseyle paylaşmayın: kodu bilen herkes kartı kullanabilir.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasında sizin için alınan bir hediye kartı için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish marketing.announcement renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "badbd09dcd4eb1e50223db24610e3dc784db5642e376a0f841423cb2648b475e",
+    "sms": "Örnek Mağaza: Hafta sonuna özel %20 indirim. Seçili ürünlerde pazar gecesine kadar sepette %20 indirim. Ret için mağazayla iletişime geçin.",
+    "subject": "Hafta sonuna özel %20 indirim",
+    "text": "Hafta sonuna özel %20 indirim
+
+Seçili ürünlerde pazar gecesine kadar sepette %20 indirim.
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+  "url=set": {
+    "html_sha256": "73ee36bf1c20a9884accc23fbe444cfd4e22de47168a768569409d6c7db89341",
+    "sms": "Örnek Mağaza: Hafta sonuna özel %20 indirim. Seçili ürünlerde pazar gecesine kadar sepette %20 indirim. Ret için mağazayla iletişime geçin.",
+    "subject": "Hafta sonuna özel %20 indirim",
+    "text": "Hafta sonuna özel %20 indirim
+
+Seçili ürünlerde pazar gecesine kadar sepette %20 indirim.
+
+Mağazaya git: https://magaza.example/sayfa
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+}
+`;
+
+exports[`Turkish marketing.campaign renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "7383aead014c4b1c7784383878e59c56206788d70d088bd4e1b104790e9c0e70",
+    "sms": "Hafta sonuna özel %20 indirim! Örnek Mağaza. Ret için ORNEK yazıp 0000'e gönderin.",
+    "subject": "Hafta sonuna özel %20 indirim",
+    "text": "Merhaba Ayşe,
+
+Seçili ürünlerde pazar gecesine kadar sepette %20 indirim.
+
+Örnek ürün: ₺399,90
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz. Örnek Ticaret Ltd. Şti. · MERSİS 0123456789000015
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+  "test=true": {
+    "html_sha256": "60dc5acd5763dfacb0f5106a4da8b82bdf9004f6ea552056bf97b2a83f71322b",
+    "sms": "[Deneme] Hafta sonuna özel %20 indirim! Örnek Mağaza. Ret için ORNEK yazıp 0000'e gönderin.",
+    "subject": "[Deneme] Hafta sonuna özel %20 indirim",
+    "text": "Merhaba Ayşe,
+
+Seçili ürünlerde pazar gecesine kadar sepette %20 indirim.
+
+Örnek ürün: ₺399,90
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz. Örnek Ticaret Ltd. Şti. · MERSİS 0123456789000015
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+}
+`;
+
+exports[`Turkish order.access_link keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "9c5e623c6b3451dfe8625979af2c5982c9e1ea13065654b4ea681866ad43847e",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Siparişi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+Bu bağlantıyı siz istemediyseniz e-postayı yok sayın; bağlantı yalnızca bu adrese gönderildi.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish order.access_link renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "7aaa00e1968102e996b09142476442890a5f2ec70adc1fa210602362f89fddee",
+    "subject": "Siparişinizin bağlantısı (#1042)",
+    "text": "Merhaba Ayşe, siparişiniz burada
+
+#1042 numaralı siparişinizi görmek, iptal etmek ya da iade talebi açmak için aşağıdaki düğmeye tıklayın. Bağlantı 30 gün geçerlidir.
+
+Siparişi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+Bu bağlantıyı siz istemediyseniz e-postayı yok sayın; bağlantı yalnızca bu adrese gönderildi.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish order.delivered keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "c070cf85c41f588fe678ad34f4009d77239011dd6e2a3b225778c17dc334f0ab",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+Bir sorun varsa teslimden sonraki 14 gün içinde hesabınızdaki sipariş sayfasından iade ya da değişim talebi açabilirsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish order.delivered renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "83a1addd67dcfd567877fde5bc8fd5f6221fb4f480e68995d3fc72bb4e6b14a0",
+    "subject": "Siparişiniz teslim edildi (#1042)",
+    "text": "Ayşe, siparişiniz teslim edildi
+
+#1042 numaralı siparişiniz teslim edildi. Güle güle kullanın.
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+Bir sorun varsa teslimden sonraki 14 gün içinde hesabınızdaki sipariş sayfasından iade ya da değişim talebi açabilirsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish order.invoiced keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "defb01b587f586b86fb67ed0de7ac11ce79fb5aff5076f1f3fe3ad6dac41412d",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Faturayı görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish order.invoiced renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "78f721ac0695ae6c695197abe2f83b81112d3e69973a8f824d0edb12b5d24d2c",
+    "subject": "Faturanız hazır (#1042)",
+    "text": "Merhaba Ayşe, faturanız hazır
+
+#1042 numaralı siparişinizin e-Arşiv faturası ABC2026000000123 numarasıyla kesildi. Faturanızı sipariş sayfanızdan indirebilirsiniz.
+
+Faturayı görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish order.note keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "c31eca97174c8df77c1cc4a4855196166e70ffd20076213374e626accab21795",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Siparişinizdeki bıçağın kılıfı yarın depomuza gelecek; siparişiniz cuma günü kargoya verilecek.
+
+Siparişimi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish order.note renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "f513ff989f549b47313a9ded7a21d480262f4ac984fb9422dc4090b9c8767a9b",
+    "subject": "Siparişinizle ilgili bir not (#1042)",
+    "text": "Merhaba Ayşe, siparişiniz hakkında bir notumuz var
+
+#1042 numaralı siparişinizle ilgili Örnek Mağaza ekibinin notu:
+
+Siparişinizdeki bıçağın kılıfı yarın depomuza gelecek; siparişiniz cuma günü kargoya verilecek.
+
+Siparişimi görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish order.placed keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "1e0ae0e79a05cda1f9fb83f3b345a0c5d4bffaf61393bdcdf6f9a708e391d320",
+  "sms": "Kendi metnimiz Örnek Mağaza sms",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish order.placed renders as it did before English came in 1`] = `
+{
+  "contracts=false": {
+    "html_sha256": "395b02bd073c10dace41272f38013994d587df61f3c0694acb73990077be270f",
+    "sms": "Örnek Mağaza: #1042 numaralı siparişiniz alındı. Toplam ₺389,80. Teşekkür ederiz.",
+    "subject": "Siparişiniz alındı (#1042)",
+    "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "orderUrl=set": {
+    "html_sha256": "d27821acf471ea9dce681a09a8f7f35369e23468ac5a3c82781c2545ab60ec6f",
+    "sms": "Örnek Mağaza: #1042 numaralı siparişiniz alındı. Toplam ₺389,80. Teşekkür ederiz.",
+    "subject": "Siparişiniz alındı (#1042)",
+    "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+Siparişi görüntüle: https://magaza.example/sayfa
+
+Onayladığınız mesafeli satış sözleşmesi ve ön bilgilendirme formu sipariş sayfanızda; istediğiniz zaman açıp kaydedebilirsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "payment=bank_transfer": {
+    "html_sha256": "395b02bd073c10dace41272f38013994d587df61f3c0694acb73990077be270f",
+    "sms": "Örnek Mağaza: #1042 numaralı siparişiniz alındı. Toplam ₺389,80. Teşekkür ederiz.",
+    "subject": "Siparişiniz alındı (#1042)",
+    "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "payment=card": {
+    "html_sha256": "ce1e6478c130bb33a32745a2295318f2b61dc5d9194301c02bc0d87f03a30af0",
+    "sms": "Örnek Mağaza: #1042 numaralı siparişiniz alındı. Toplam ₺389,80. Teşekkür ederiz.",
+    "subject": "Siparişiniz alındı (#1042)",
+    "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "payment=cash_on_delivery": {
+    "html_sha256": "0a866def201c5fa2232e0767dbbc53749b8d1647e47c99d01e312c179abf4faf",
+    "sms": "Örnek Mağaza: #1042 numaralı siparişiniz alındı. Toplam ₺389,80. Teşekkür ederiz.",
+    "subject": "Siparişiniz alındı (#1042)",
+    "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+Ödemeyi (₺389,80) siparişiniz teslim edilirken kuryeye yapacaksınız.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "395b02bd073c10dace41272f38013994d587df61f3c0694acb73990077be270f",
+    "sms": "Örnek Mağaza: #1042 numaralı siparişiniz alındı. Toplam ₺389,80. Teşekkür ederiz.",
+    "subject": "Siparişiniz alındı (#1042)",
+    "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "ships=false": {
+    "html_sha256": "2a16ce9fc9e9653e0eaf2602687cff9505135e8b3ef663b9e69acbb2bd26eadc",
+    "sms": "Örnek Mağaza: #1042 numaralı siparişiniz alındı. Toplam ₺389,80. Teşekkür ederiz.",
+    "subject": "Siparişiniz alındı (#1042)",
+    "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Siparişinizin ayrıntıları aşağıdadır.
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Toplam: ₺389,80
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish order.shipped keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "16d4e2afbcf818fdf08caa0c1be762ff2b2c14801e8c46f24713767eaee944e1",
+  "sms": "Kendi metnimiz Örnek Mağaza sms",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Gönderi
+Kargo firması: Aras Kargo
+Takip numarası: 1234567890
+
+Kargonu takip et: https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish order.shipped renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "e31c87697de43ac1a078b1e446c999c9ec3d1e56bf321c14455e7d12a24641ac",
+    "sms": "Örnek Mağaza: #1042 numaralı siparişiniz Aras Kargo ile yola çıktı. Takip: https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890",
+    "subject": "Siparişiniz kargoya verildi (#1042)",
+    "text": "Ayşe, siparişiniz yolda
+
+#1042 numaralı siparişiniz kargoya verildi.
+
+Gönderi
+Kargo firması: Aras Kargo
+Takip numarası: 1234567890
+
+Kargonu takip et: https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish payment.failed keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "cc76f540eba64deb513c0456463f57b174a49008e9e6e3eba1be35d492783596",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Sepete dön: https://magaza.example/sepet
+
+Sorun devam ederse farklı bir kart ya da ödeme yöntemi deneyin veya bankanızla görüşün.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish payment.failed renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "7f03d6b36f6d44b1d65744b0b747deddc0a65112f3f2cac7bb2e39328550b154",
+    "subject": "Ödemeniz tamamlanamadı",
+    "text": "Ayşe, ödemeniz tamamlanamadı
+
+₺389,80 tutarındaki ödemeniz bankanız ya da ödeme kuruluşu tarafından onaylanmadı; siparişiniz oluşmadı ve kartınızdan para çekilmedi. Sepetiniz duruyor, tekrar deneyebilirsiniz.
+
+Sepete dön: https://magaza.example/sepet
+
+Sorun devam ederse farklı bir kart ya da ödeme yöntemi deneyin veya bankanızla görüşün.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish payment_link.sent keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "1b25b98938a84ebc42b740fd15eb3740b0c95a0e932be3659101a095a0e6c53e",
+  "sms": "Örnek Mağaza: Siparişiniz hazır, toplam ₺449,90. Ödeme bağlantısı (72 saat geçerli): https://magaza.example/ode/pl_ornekornekornekornek12.mxyz12.ornek",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+1 × Örnek ürün (Mavi / M): ₺499,90
+
+İndirim: -₺50,00
+Toplam: ₺449,90
+
+Ödemeye geç: https://magaza.example/ode/pl_ornekornekornekornek12.mxyz12.ornek
+
+Bağlantı 72 saat geçerli. Bu siparişi siz istemediyseniz e-postayı yok sayın.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish payment_link.sent renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "134cb4650a2b4ceca3c81a9042679c4427b79142e207a249e11ba01a07e979b1",
+    "sms": "Örnek Mağaza: Siparişiniz hazır, toplam ₺449,90. Ödeme bağlantısı (72 saat geçerli): https://magaza.example/ode/pl_ornekornekornekornek12.mxyz12.ornek",
+    "subject": "Örnek Mağaza: siparişiniz hazır (PL-1042)",
+    "text": "Merhaba Ayşe, siparişiniz hazır
+
+Örnek Mağaza mağazasında sizin için hazırlanan PL-1042 numaralı siparişin kalemleri aşağıda. Ödemeyi bağlantıdan güvenle tamamlayabilirsiniz.
+
+1 × Örnek ürün (Mavi / M): ₺499,90
+
+İndirim: -₺50,00
+Toplam: ₺449,90
+
+Ödemeye geç: https://magaza.example/ode/pl_ornekornekornekornek12.mxyz12.ornek
+
+Bağlantı 72 saat geçerli. Bu siparişi siz istemediyseniz e-postayı yok sayın.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish return.approved keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "7c449f9671573bf6ece9f9812ee50686680ff4a989ad7671b38f952782c084ea",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+İade kargosu
+İade paketinizi Aras Kargo şubesine verin ve gönderirken '48213' anlaşmalı iade kodunu söyleyin. Kargo ücreti ödemezsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish return.approved renders as it did before English came in 1`] = `
+{
+  "kind=other": {
+    "html_sha256": "c5dfa68c02e23a9034b6d03aa5159ec6ef8a99bee90e76a935e010a269227efb",
+    "subject": "Değişim talebiniz onaylandı (#1042)",
+    "text": "Ayşe, değişiminiz onaylandı
+
+#1042 numaralı siparişinizdeki ürünleri geri gönderebilirsiniz. Ürünler bize ulaştığında yenileri yola çıkar.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+İade kargosu
+İade paketinizi Aras Kargo şubesine verin ve gönderirken '48213' anlaşmalı iade kodunu söyleyin. Kargo ücreti ödemezsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "ca02d1c04d8973e2efbe60856a66e58801f3ac76416e474dc8156f8679f1b68c",
+    "subject": "İade talebiniz onaylandı (#1042)",
+    "text": "Ayşe, iadeniz onaylandı
+
+#1042 numaralı siparişinizdeki ürünleri geri gönderebilirsiniz. Ürünler bize ulaşıp kontrol edildikten sonra ödemeniz iade edilir.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+İade kargosu
+İade paketinizi Aras Kargo şubesine verin ve gönderirken '48213' anlaşmalı iade kodunu söyleyin. Kargo ücreti ödemezsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "taken=true": {
+    "html_sha256": "ca02d1c04d8973e2efbe60856a66e58801f3ac76416e474dc8156f8679f1b68c",
+    "subject": "İade talebiniz onaylandı (#1042)",
+    "text": "Ayşe, iadeniz onaylandı
+
+#1042 numaralı siparişinizdeki ürünleri geri gönderebilirsiniz. Ürünler bize ulaşıp kontrol edildikten sonra ödemeniz iade edilir.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+İade kargosu
+İade paketinizi Aras Kargo şubesine verin ve gönderirken '48213' anlaşmalı iade kodunu söyleyin. Kargo ücreti ödemezsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish return.canceled keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "f92c6746fbf84a03acdd93070f91769c318322e570faaeb238a05e40dbad14ea",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+Ürünleri yine de iade etmek ya da değiştirmek isterseniz süre içinde sipariş sayfanızdan yeni talep oluşturabilirsiniz. Bu iptal size bir hata gibi geldiyse bizimle iletişime geçin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish return.canceled renders as it did before English came in 1`] = `
+{
+  "kind=other": {
+    "html_sha256": "bd0001caf37402ae389be291651b9fe515aa2cb3d8d933dda8d7309e80453b8f",
+    "subject": "Değişim talebiniz iptal edildi (#1042)",
+    "text": "Ayşe, değişim talebiniz iptal edildi
+
+#1042 numaralı siparişinizdeki değişim talebiniz iptal edildi. Lütfen ürünleri kargoya vermeyin.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+Ürünleri yine de iade etmek ya da değiştirmek isterseniz süre içinde sipariş sayfanızdan yeni talep oluşturabilirsiniz. Bu iptal size bir hata gibi geldiyse bizimle iletişime geçin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "0447881052094224f385cac94e19c775fae59d677e50229221eb6e557e2eda8e",
+    "subject": "İade talebiniz iptal edildi (#1042)",
+    "text": "Ayşe, iade talebiniz iptal edildi
+
+#1042 numaralı siparişinizdeki iade talebiniz iptal edildi. Lütfen ürünleri kargoya vermeyin.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+Ürünleri yine de iade etmek ya da değiştirmek isterseniz süre içinde sipariş sayfanızdan yeni talep oluşturabilirsiniz. Bu iptal size bir hata gibi geldiyse bizimle iletişime geçin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "taken=true": {
+    "html_sha256": "0447881052094224f385cac94e19c775fae59d677e50229221eb6e557e2eda8e",
+    "subject": "İade talebiniz iptal edildi (#1042)",
+    "text": "Ayşe, iade talebiniz iptal edildi
+
+#1042 numaralı siparişinizdeki iade talebiniz iptal edildi. Lütfen ürünleri kargoya vermeyin.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+Ürünleri yine de iade etmek ya da değiştirmek isterseniz süre içinde sipariş sayfanızdan yeni talep oluşturabilirsiniz. Bu iptal size bir hata gibi geldiyse bizimle iletişime geçin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish return.refunded keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "aa8bc8ed95513732227c6f0db86c9fc3335fbf861dc34afd40cff003e27d35d9",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+İade tutarı: ₺120,00
+
+Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish return.refunded renders as it did before English came in 1`] = `
+{
+  "kind=other": {
+    "html_sha256": "ea01afdc03e959502626e6eba5f4797aa98d663c6fd4ba86aaad1d3c65d24048",
+    "subject": "Değişim farkınız iade edildi (#1042)",
+    "text": "Ayşe, farkınız iade edildi
+
+#1042 numaralı siparişinizdeki değişimin farkını geri gönderdik.
+
+İade tutarı: ₺120,00
+
+Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "5867cde948add2ab9121fd47f4700fc3fdaf93f1bf836df88cbe946e23522f52",
+    "subject": "İadeniz yapıldı (#1042)",
+    "text": "Ayşe, iadeniz yapıldı
+
+#1042 numaralı siparişinizden iade ettiğiniz ürünlerin ödemesini geri gönderdik.
+
+İade tutarı: ₺120,00
+
+Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "taken=true": {
+    "html_sha256": "5867cde948add2ab9121fd47f4700fc3fdaf93f1bf836df88cbe946e23522f52",
+    "subject": "İadeniz yapıldı (#1042)",
+    "text": "Ayşe, iadeniz yapıldı
+
+#1042 numaralı siparişinizden iade ettiğiniz ürünlerin ödemesini geri gönderdik.
+
+İade tutarı: ₺120,00
+
+Tutarın kartınıza yansıması bankanıza göre birkaç iş günü sürebilir.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish return.refused keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "f493787436cd25a6e6fecf0ab6f68626eace337d8ab4386b3c59491f0236ed09",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Kabul edilmeyen ürünler
+1 × Örnek bakım ürünü
+Neden: koruyucu ambalajı açılmış; sağlık ve hijyen açısından iadesi uygun değil
+
+Bu ürünler sizindir. Ücreti mağazaya ait olmak üzere adresinize geri gönderilebilir ya da mağazadan teslim alabilirsiniz. Hangisini istediğinizi bize bildirin.
+
+Kabul ettiğimiz diğer ürünlerin ödemesi ayrıca iade edilecek.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish return.refused renders as it did before English came in 1`] = `
+{
+  "kind=other": {
+    "html_sha256": "62cf5363a2064d03bc7ba643baaa75f8075d2c99481cde24d08243121bc890d1",
+    "subject": "Değişiminizde kabul edilmeyen ürünler var (#1042)",
+    "text": "Ayşe, değişim için gönderdiğiniz ürünleri kontrol ettik
+
+#1042 numaralı siparişinizden değişim için gönderdiğiniz ürünler bize ulaştı. Aşağıdaki ürünleri kabul edemedik; bu ürünler değiştirilmez.
+
+Kabul edilmeyen ürünler
+1 × Örnek bakım ürünü
+Neden: koruyucu ambalajı açılmış; sağlık ve hijyen açısından iadesi uygun değil
+
+Bu ürünler sizindir. Ücreti mağazaya ait olmak üzere adresinize geri gönderilebilir ya da mağazadan teslim alabilirsiniz. Hangisini istediğinizi bize bildirin.
+
+Kabul ettiğimiz diğer ürünler için değişim sürüyor.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "dc92eea0218ecb7f342111cf48f07edf79c1274ea3890f80fc9ca4a847893e98",
+    "subject": "İadenizde kabul edilmeyen ürünler var (#1042)",
+    "text": "Ayşe, iade ettiğiniz ürünleri kontrol ettik
+
+#1042 numaralı siparişinizden iade ettiğiniz ürünler bize ulaştı. Aşağıdaki ürünleri kabul edemedik; bu ürünlerin bedeli iade edilmez.
+
+Kabul edilmeyen ürünler
+1 × Örnek bakım ürünü
+Neden: koruyucu ambalajı açılmış; sağlık ve hijyen açısından iadesi uygun değil
+
+Bu ürünler sizindir. Ücreti mağazaya ait olmak üzere adresinize geri gönderilebilir ya da mağazadan teslim alabilirsiniz. Hangisini istediğinizi bize bildirin.
+
+Kabul ettiğimiz diğer ürünlerin ödemesi ayrıca iade edilecek.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "taken=false": {
+    "html_sha256": "395ee5e9d9ba28ded43a4704205bb0c54871c472a6f10fe1044e74f2c33d31c3",
+    "subject": "İadenizde kabul edilmeyen ürünler var (#1042)",
+    "text": "Ayşe, iade ettiğiniz ürünleri kontrol ettik
+
+#1042 numaralı siparişinizden iade ettiğiniz ürünler bize ulaştı. Aşağıdaki ürünleri kabul edemedik; bu ürünlerin bedeli iade edilmez.
+
+Kabul edilmeyen ürünler
+1 × Örnek bakım ürünü
+Neden: koruyucu ambalajı açılmış; sağlık ve hijyen açısından iadesi uygun değil
+
+Bu ürünler sizindir. Ücreti mağazaya ait olmak üzere adresinize geri gönderilebilir ya da mağazadan teslim alabilirsiniz. Hangisini istediğinizi bize bildirin.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish return.requested keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "6262624e935e8bb6cc1465d2354f36ce76d132c1f66207e941d696687af7c552",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish return.requested renders as it did before English came in 1`] = `
+{
+  "kind=other": {
+    "html_sha256": "c36b5826d5020896e735f81443b0fb550c4ae68a077abc75ff7cd81e95a229aa",
+    "subject": "Değişim talebiniz alındı (#1042)",
+    "text": "Ayşe, değişim talebinizi aldık
+
+#1042 numaralı siparişiniz için değişim talebinizi aldık. İnceleyip size haber vereceğiz.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "e594a17cbc3dfbbf3c42a4c250d0f3ace43e8235574a1264c7c5882a8ab54d43",
+    "subject": "İade talebiniz alındı (#1042)",
+    "text": "Ayşe, iade talebinizi aldık
+
+#1042 numaralı siparişiniz için iade talebinizi aldık. İnceleyip size haber vereceğiz.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "taken=true": {
+    "html_sha256": "e594a17cbc3dfbbf3c42a4c250d0f3ace43e8235574a1264c7c5882a8ab54d43",
+    "subject": "İade talebiniz alındı (#1042)",
+    "text": "Ayşe, iade talebinizi aldık
+
+#1042 numaralı siparişiniz için iade talebinizi aldık. İnceleyip size haber vereceğiz.
+
+Talepteki ürünler
+1 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.account_changed renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "f4906fa0de404d7902ce8613164b7320678475994b08aa596f85b19c9f4fcc04",
+    "subject": "Örnek Mağaza panelinde şifreniz değiştirildi",
+    "text": "Hesabınızın giriş bilgisi değişti
+
+Örnek Mağaza yönetim panelindeki hesabınızın şifresi değiştirildi. Diğer cihazlardaki açık oturumlarınız kapatıldı.
+
+Bunu siz yapmadıysanız hemen şifrenizi yenileyin ve mağaza sahibine haber verin.
+
+—
+
+Bu e-posta, Örnek Mağaza yönetim panelindeki hesabınızın güvenliği için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.bank_transfer renders as it did before English came in 1`] = `
+{
+  "payment=bank_transfer": {
+    "html_sha256": "cda18ccb97958d184c6df08308d8000036b7bf7ff70c5f03e8d70f95dd3e6366",
+    "subject": "Havale bekleniyor: #1042 (₺389,80)",
+    "text": "#1042 havale bekliyor
+
+Ayşe Yılmaz ₺389,80 tutarındaki siparişi havale/EFT ile ödeyecek. Para hesabınıza geçince Siparişler > Ödeme bekleyen'den onaylayın; süresi içinde gelmezse sipariş iptal edilir.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "payment=card": {
+    "html_sha256": "cda18ccb97958d184c6df08308d8000036b7bf7ff70c5f03e8d70f95dd3e6366",
+    "subject": "Havale bekleniyor: #1042 (₺389,80)",
+    "text": "#1042 havale bekliyor
+
+Ayşe Yılmaz ₺389,80 tutarındaki siparişi havale/EFT ile ödeyecek. Para hesabınıza geçince Siparişler > Ödeme bekleyen'den onaylayın; süresi içinde gelmezse sipariş iptal edilir.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "payment=cash_on_delivery": {
+    "html_sha256": "cda18ccb97958d184c6df08308d8000036b7bf7ff70c5f03e8d70f95dd3e6366",
+    "subject": "Havale bekleniyor: #1042 (₺389,80)",
+    "text": "#1042 havale bekliyor
+
+Ayşe Yılmaz ₺389,80 tutarındaki siparişi havale/EFT ile ödeyecek. Para hesabınıza geçince Siparişler > Ödeme bekleyen'den onaylayın; süresi içinde gelmezse sipariş iptal edilir.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "cda18ccb97958d184c6df08308d8000036b7bf7ff70c5f03e8d70f95dd3e6366",
+    "subject": "Havale bekleniyor: #1042 (₺389,80)",
+    "text": "#1042 havale bekliyor
+
+Ayşe Yılmaz ₺389,80 tutarındaki siparişi havale/EFT ile ödeyecek. Para hesabınıza geçince Siparişler > Ödeme bekleyen'den onaylayın; süresi içinde gelmezse sipariş iptal edilir.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "ships=false": {
+    "html_sha256": "cda18ccb97958d184c6df08308d8000036b7bf7ff70c5f03e8d70f95dd3e6366",
+    "subject": "Havale bekleniyor: #1042 (₺389,80)",
+    "text": "#1042 havale bekliyor
+
+Ayşe Yılmaz ₺389,80 tutarındaki siparişi havale/EFT ile ödeyecek. Para hesabınıza geçince Siparişler > Ödeme bekleyen'den onaylayın; süresi içinde gelmezse sipariş iptal edilir.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.contact_message renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "d4afa85da10085331257c28d0793a44db309b7c68aa5287102e292fa04bd2634",
+    "subject": "Yeni iletişim mesajı: Sipariş",
+    "text": "Yeni iletişim mesajı
+
+İletişim formundan "Sipariş" konusunda yeni mesaj geldi. Bekleyen mesajları panelde Müşteriler > İletişim mesajları'nda okuyup yanıtlayın; gönderen ve mesaj güvenlik için e-postaya konmaz. Bu e-posta en çok 10 dakikada bir gider.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.email_confirm renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "d320ebf6be461c123be249dc96788b36204893d98eed3e9a09ca45b6474254bb",
+    "subject": "Örnek Mağaza panelinde yeni e-posta adresinizi onaylayın",
+    "text": "Yeni e-posta adresinizi onaylayın
+
+Örnek Mağaza yönetim panelindeki hesabınızın giriş adresini bu adres olarak değiştirmek istediniz. Onaylayana kadar eski adresiniz geçerli kalır; bağlantı 24 saat geçerlidir ve bir kez kullanılır.
+
+Adresimi onayla: https://magaza.example/confirm-email#token=ornek
+
+Bu isteği siz yapmadıysanız e-postayı yok sayın; hiçbir şey değişmez.
+
+—
+
+Bu e-posta, Örnek Mağaza yönetim panelindeki hesabınızın güvenliği için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.invite renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "0f9159bda8cec8ad7dda9390e6123e149e9b66b226b2a4f98f79ff114aaaf306",
+    "subject": "Örnek Mağaza ekibine davet edildiniz",
+    "text": "Örnek Mağaza yönetim paneline davet
+
+Örnek Mağaza mağazasının yönetim paneline operasyon görevlisi olarak davet edildiniz. Hesabınızı oluşturmak için aşağıdaki bağlantıyı kullanın; bağlantı 24 saat geçerlidir.
+
+Daveti kabul et: https://magaza.example/invite#token=ornek
+
+Bu daveti beklemiyorsanız e-postayı yok sayın; hesap açılmaz.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.low_stock renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "6a963fdc749101d84730cc75fc2e246e1506283ee9ce1b3d110791971bfa6b18",
+    "subject": "Stok azaldı: Örnek ürün / Mavi M",
+    "text": "Örnek ürün / Mavi M azalıyor
+
+2 adet kaldı (eşik 5). Stok eklemek için Stok sayfasına gidin.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.mfa_changed renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "b24fda5226c9d81dca23f387a9e26a699a42e61c79844742835181a22847eef7",
+    "subject": "Örnek Mağaza panelinde iki adımlı doğrulama kapatıldı",
+    "text": "Hesabınızın güvenlik ayarı değişti
+
+Örnek Mağaza yönetim panelindeki hesabınızda iki adımlı doğrulama kapatıldı.
+
+Bunu siz yapmadıysanız ya da istemediyseniz hemen şifrenizi yenileyin ve mağaza sahibine haber verin.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.new_order renders as it did before English came in 1`] = `
+{
+  "payment=bank_transfer": {
+    "html_sha256": "e9f7422cbc24bab71912290437afc61007ba88d07cd5f7baa7e333f889acea92",
+    "subject": "Yeni sipariş #1042 (₺389,80)",
+    "text": "Yeni sipariş: #1042
+
+Müşteri: Ayşe Yılmaz
+Ürün adedi: 3
+Ödeme: Havale/EFT (onay bekliyor)
+Toplam: ₺389,80
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "payment=card": {
+    "html_sha256": "92ef0a1b3faa965dc71c2e27694614e7f7911173c420525a3937267853c49283",
+    "subject": "Yeni sipariş #1042 (₺389,80)",
+    "text": "Yeni sipariş: #1042
+
+Müşteri: Ayşe Yılmaz
+Ürün adedi: 3
+Ödeme: Kart
+Toplam: ₺389,80
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "payment=cash_on_delivery": {
+    "html_sha256": "a0a0036e60d56a30d8cf2f438f573ab102d0f3815a12913553d5e78bd4df350d",
+    "subject": "Yeni sipariş #1042 (₺389,80)",
+    "text": "Yeni sipariş: #1042
+
+Müşteri: Ayşe Yılmaz
+Ürün adedi: 3
+Ödeme: Kapıda ödeme
+Toplam: ₺389,80
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "92ef0a1b3faa965dc71c2e27694614e7f7911173c420525a3937267853c49283",
+    "subject": "Yeni sipariş #1042 (₺389,80)",
+    "text": "Yeni sipariş: #1042
+
+Müşteri: Ayşe Yılmaz
+Ürün adedi: 3
+Ödeme: Kart
+Toplam: ₺389,80
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "ships=false": {
+    "html_sha256": "92ef0a1b3faa965dc71c2e27694614e7f7911173c420525a3937267853c49283",
+    "subject": "Yeni sipariş #1042 (₺389,80)",
+    "text": "Yeni sipariş: #1042
+
+Müşteri: Ayşe Yılmaz
+Ürün adedi: 3
+Ödeme: Kart
+Toplam: ₺389,80
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.password_reset renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "4fb74bc927c8adbef5e644b7d651c1abc24436b724d353339ce907c924aac1d3",
+    "subject": "Örnek Mağaza paneli şifrenizi yenileyin",
+    "text": "Şifre yenileme isteği
+
+Örnek Mağaza yönetim panelindeki hesabınız için şifre yenileme isteği aldık. Aşağıdaki bağlantı 15 dakika geçerlidir.
+
+Şifremi yenile: https://magaza.example/reset-password#token=ornek
+
+Bu isteği siz yapmadıysanız e-postayı yok sayın; şifreniz değişmez.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.payment_issue renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "5f6164f9a6f3eba6eb10078cbebf883f92d5cc4a8c6f6707cc2d46a9d76cc304",
+    "subject": "Ödenen sepet siparişe dönüşemiyor (payses01ORNEK)",
+    "text": "Bir ödeme ilgi bekliyor
+
+PayTR ödemesi alındı, ancak sipariş defalarca açılamadı. Otomatik olarak denenmeye devam ediyor; ödeme iade edilmedi. Stok ve depo ayarlarını kontrol edin; sipariş açılamayacaksa ödemeyi PayTR panelinden iade edin.
+
+Ödeme kuruluşu: PayTR
+Referans: payses01ORNEK
+Sepet: cart_01ORNEK
+Tutar: 389,80 TRY
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.seo_digest renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "14303763a667995704b0780d9c78d7393261f73917e9a5da84c66fde423ae817",
+    "subject": "Haftalık SEO özeti: ortalama 74/100",
+    "text": "Bu haftanın SEO özeti
+
+Değerlendirilen ürün: 120
+Ortalama puan: 74/100
+Kritik bulgusu olan: 6
+Zayıf puanlı: 9
+
+Önce bakılacaklar
+Örnek ürün: 41/100
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.smtp_rejections renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "d769d087a71459c83e31d68bd8a42bc5d10dae09f43d33ad907db88c0ec60f19",
+    "subject": "Örnek Mağaza: e-posta sunucunuz alıcıları reddediyor",
+    "text": "E-posta sunucunuz alıcıları reddediyor
+
+Son 10 dakikada 15 e-postanın 12 tanesi, sunucu alıcı adresinin olmadığını söylediği için gitmedi. Bu kadar çok ret çoğunlukla sunucu ayarı sorunudur; bu yüzden bu adresler bir saat boyunca gönderilmeyenler listesine yazılmıyor, az önce yazılanlar da geri alındı.
+
+Sunucunuzun e-posta ayarlarını kontrol edin, sonra Ayarlar > E-posta ve SMS > E-posta'dan deneme e-postası gönderin.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.stock_short renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "13a48bf30a6a4be3552d5e5486b3f58aa9b512c6a97a35718dac557374c9506a",
+    "subject": "Stok yetersiz sipariş #1042",
+    "text": "#1042 için stok yetersiz
+
+Bu siparişin ödemesi alındı, ancak bazı ürünlerin stoğu sipariş anında başka siparişlere ayrılmıştı. Sipariş yine de açıldı. Eksik ürünleri üretin ya da tedarik edin; edemeyecekseniz siparişi iptal edip ödemeyi iade edin.
+
+Eksik ürünler
+Örnek ürün / Kahverengi: 1 adet eksik (siparişte 2)
+
+Siparişi aç: https://magaza.example/orders/order_ornek
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.support_access renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "7570480b868c86b57d2bb9d12364ab395d13f22983334f3b0608d71410c5c58e",
+    "subject": "Örnek Mağaza paneline platform desteği giriş yaptı",
+    "text": "Platform desteği panelinizde
+
+Platform desteği (Ayşe Yılmaz) Örnek Mağaza yönetim paneline giriş yaptı. Oturum 14:35'de kendiliğinden biter.
+
+Gerekçe: Ana sayfa görünümünü ve ilk ürünleri birlikte hazırlamak için
+
+Bu girişi beklemiyorsanız Ayarlar > Güvenlik > Destek erişimi'nden oturumu hemen sonlandırabilir ya da destek erişimini kapatabilirsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish stock.alert_confirm keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "541238f91e0c7a39cc7393b9cf0d8cd1fa62de4ee49f4f047d41f6760199801c",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Bildirimi onayla: https://magaza.example/stok-bildirimi/onay?t=ornek
+
+Bu isteği siz yapmadıysanız e-postayı yok sayın; onaylamadığınız sürece size stok iletisi gelmez.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish stock.alert_confirm renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "d5157adacd6e370857638d050cd05c69e5a5d99ec3f21539a290024984590bba",
+    "subject": "Stok bildirimini onaylayın",
+    "text": "Stok bildirimini onaylayın
+
+Örnek ürün (Mavi / M) yeniden stoğa girdiğinde size haber vermemizi istediniz. Onaylamak için aşağıdaki düğmeye tıklayın.
+
+Bildirimi onayla: https://magaza.example/stok-bildirimi/onay?t=ornek
+
+Bu isteği siz yapmadıysanız e-postayı yok sayın; onaylamadığınız sürece size stok iletisi gelmez.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish stock.back_in_stock keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "9af66fd823adaf6c118cde6bf78c13fc0eacefe1d50fdc2836ef18bd3bb2d7af",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Ürüne git: https://magaza.example/urun/ornek
+
+Bu bildirim tek seferliktir; bu ürün için size başka ileti gönderilmez.
+
+—
+
+Bu e-postayı, Örnek Mağaza mağazasında stok bildirimi istediğiniz için aldınız.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish stock.back_in_stock renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "0c81c662306e3dfdb5cfa46d17868492c21586407836c6703a4b2de1c9432b70",
+    "subject": "Örnek ürün (Mavi / M) yeniden stokta",
+    "text": "Örnek ürün (Mavi / M) yeniden stokta
+
+Beklediğiniz Örnek ürün (Mavi / M) yeniden satışta. Stok sınırlı olabilir.
+
+Ürüne git: https://magaza.example/urun/ornek
+
+Bu bildirim tek seferliktir; bu ürün için size başka ileti gönderilmez.
+
+—
+
+Bu e-postayı, Örnek Mağaza mağazasında stok bildirimi istediğiniz için aldınız.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
