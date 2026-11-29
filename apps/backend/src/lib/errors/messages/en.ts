@@ -476,7 +476,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "international.legal_not_ready":
     "Selling abroad cannot be turned on yet: the platform admin turns it on once the English pre-information and distance sales contract and the lawyer's and accountant's answers are in.",
   "international.english_legal_missing":
-    "This store can't take orders in English right now. (Store owner: approve the English pre-information form and distance sales contract in Settings > Legal texts > English.)",
+    "Selling abroad can't be turned on yet: first approve the English pre-information form and distance sales contract in Settings > Legal texts > English.",
+  "international.english_orders_paused": "This store can't take orders in English right now.",
   "international.turkey_address_in_lira":
     "Sales to a Turkish address are in lira; the cart must be in the Turkey region.",
   "international.turkey_not_allowed":

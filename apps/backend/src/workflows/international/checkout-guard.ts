@@ -58,7 +58,7 @@ export function internationalCheckoutIssue(facts: CheckoutFacts): CheckoutIssue 
   }
   // A Turkish text published since sales opened leaves no English one in force (PR #550, M1)
   if (!facts.english_legal) {
-    return { key: "international.english_legal_missing" }
+    return { key: "international.english_orders_paused" }
   }
   if (facts.has_credit) {
     return { key: "international.credit_not_allowed" }

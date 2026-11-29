@@ -20,7 +20,7 @@ import type { StoreGetCartContractType } from "../../legal-consents/validators"
  *
  * `?locale=en` (docs/24 E1): the approved English text of the Turkish
  * version in force when there is one, else the Turkish text (a cart in
- * another currency gets 400 `international.english_legal_missing`
+ * another currency gets 400 `international.english_orders_paused`
  * instead, as its payment does); `locale`
  * says which it is, to be sent back with the consent, and `source` names
  * the Turkish text an English one translates. Without it, as before.
@@ -69,7 +69,7 @@ export async function GET(
   }
   // A cart in another currency is sold in English only (security review of PR #550, M1)
   if (locale !== CATALOG_LOCALE && cart.currency !== "try") {
-    throw new ValidationError("international.english_legal_missing")
+    throw new ValidationError("international.english_orders_paused")
   }
   const published = await req.scope
     .resolve<LegalModuleService>(LEGAL_MODULE)

@@ -371,7 +371,7 @@ medusaIntegrationTestRunner({
       await publishTurkishContract(http, owner.headers, "pre_information", " Yeni sürüm.")
       const missing = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
       expect(missing.status).toBe(400)
-      expect(JSON.stringify(missing.data)).toMatch(/international\.english_legal_missing/)
+      expect(JSON.stringify(missing.data)).toMatch(/international\.english_orders_paused/)
       // Nor does the /en checkout show the Turkish text in its place
       const contract = await settle(
         http.get(`/store/carts/${cartId}/legal/pre_information?locale=en`, {
@@ -379,7 +379,7 @@ medusaIntegrationTestRunner({
         })
       )
       expect(contract.status).toBe(400)
-      expect(JSON.stringify(contract.data)).toMatch(/international\.english_legal_missing/)
+      expect(JSON.stringify(contract.data)).toMatch(/international\.english_orders_paused/)
       // With sales on, the section's other settings still save (L1)
       expect((await save({ international_sales: true, margin_percent: 2 })).status).toBe(200)
 
