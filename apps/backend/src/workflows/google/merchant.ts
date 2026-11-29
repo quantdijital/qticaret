@@ -79,6 +79,9 @@ export const saveMerchantAccountWorkflow = createWorkflow(
     new WorkflowResponse(saveMerchantAccountStep(input))
 )
 
+/** What started a sync: the schedule, the panel, or the rate job closing the foreign market. */
+export type MerchantSyncTrigger = "schedule" | "panel" | "exchange_rates"
+
 export interface MerchantSyncResult {
   sent: number
   removed: number
@@ -100,7 +103,7 @@ export interface MerchantSyncResult {
  */
 const syncMerchantProductsStep = createStep(
   "google-sync-merchant-products",
-  async (input: { trigger: "schedule" | "panel" }, { container }) => {
+  async (input: { trigger: MerchantSyncTrigger }, { container }) => {
     const idle: MerchantSyncResult = { sent: 0, removed: 0, failed: 0, error: null, ran: false }
     const client = googleClientOf()
     const credentials = credentialsOf(container)
@@ -169,8 +172,7 @@ const syncMerchantProductsStep = createStep(
 /** The shop's products sent to its Merchant Center (F10 M13). */
 export const syncMerchantProductsWorkflow = createWorkflow(
   "google-sync-merchant-products",
-  (input: { trigger: "schedule" | "panel" }) =>
-    new WorkflowResponse(syncMerchantProductsStep(input))
+  (input: { trigger: MerchantSyncTrigger }) => new WorkflowResponse(syncMerchantProductsStep(input))
 )
 
 /**

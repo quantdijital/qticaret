@@ -2,7 +2,15 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../lib/logging"
 import { notificationText } from "../lib/notifications/messages"
-import { internationalSalesOn, internationalSettings } from "../workflows/international/gate"
+import { planModeFor } from "../lib/plan-guard"
+import { GOOGLE_MERCHANT_MODULE } from "../modules/google-merchant"
+import type GoogleMerchantModuleService from "../modules/google-merchant/service"
+import { syncMerchantProductsWorkflow } from "../workflows/google/merchant"
+import {
+  internationalSalesOn,
+  internationalSalesOpen,
+  internationalSettings,
+} from "../workflows/international/gate"
 import { refreshExchangePricesWorkflow } from "../workflows/international/exchange-prices"
 
 /** Tells every admin, in the panel's bell, that today's rate was not taken: yesterday's prices stay. */
@@ -48,7 +56,41 @@ export async function runExchangeRates(container: MedusaContainer, now = new Dat
       err: errorSummary(error),
     })
     await alertFailed(container, settings.currency)
+    await closeStaleForeignOffers(container, settings.currency, now)
     return { ran: true as const, ok: false as const }
+  }
+}
+
+/**
+ * A failed run whose last rate is now too old (`internationalSalesOpen`
+ * false) closes the foreign Merchant sources at once (security review
+ * D1-7 LOW): the sync removes their offers instead of leaving the old
+ * prices listed until its next scheduled run. Only when foreign offers
+ * were sent, and not while the shop is suspended (as the sync's own job).
+ * A failure here is logged; the scheduled sync tries again.
+ */
+async function closeStaleForeignOffers(
+  container: MedusaContainer,
+  currency: string,
+  now: Date
+): Promise<void> {
+  try {
+    if (await internationalSalesOpen(container, currency, now)) {
+      return
+    }
+    const sent = await container
+      .resolve<GoogleMerchantModuleService>(GOOGLE_MERCHANT_MODULE)
+      .sentOffers()
+    // A foreign source's offer keys carry its `locale~` prefix; the Turkish ones none
+    if (![...sent.keys()].some((key) => key.includes("~"))) {
+      return
+    }
+    if ((await planModeFor(container)) === "suspended") {
+      return
+    }
+    await syncMerchantProductsWorkflow(container).run({ input: { trigger: "exchange_rates" } })
+  } catch (error) {
+    logger.warn({ event: "exchange_rates.merchant_close_failed", err: errorSummary(error) })
   }
 }
 
