@@ -14,13 +14,8 @@ import type { EntryTerms } from "../../../workflows/content/term-reads"
 import { shopInfoValues } from "../../../workflows/shop/info-values"
 import { authorIdOf } from "../../../workflows/content/author-reads"
 import { entryAuthor, listedAuthors } from "./authors"
-import {
-  authorInLanguage,
-  entryInLanguage,
-  isTranslated,
-  listableIds,
-  listedInLanguage,
-} from "./language"
+import { entryTermsInLanguage } from "./term-language"
+import { entryInLanguage, listableIds, listedInLanguage } from "./language"
 import { cardTargets } from "./cards"
 import { bodyImagesOf, coverOf, coversOf } from "./covers"
 import type { StoreGetContentType } from "./validators"
@@ -147,34 +142,32 @@ export async function storeContentList(
         }
       )
   const entries = await listedInLanguage(container, found, locale)
-  const translated = isTranslated(locale)
   const [values, terms, covers, authors] = await Promise.all([
     shopInfoValues(container),
     termsOfEntries(
       container,
       entries.map((entry) => entry.id)
-    ),
+    ).then((found) => entryTermsInLanguage(container, found, locale)),
     coversOf(
       container,
       entries.map((entry) => entry.image_url)
     ),
     listedAuthors(
       container,
-      entries.map((entry) => entry.author_id)
+      entries.map((entry) => entry.author_id),
+      locale
     ),
   ])
   return {
     entries: entries.map((entry) => {
       const listed = summary(entry)
-      const author = authorInLanguage(
-        (entry.author_id ? authors.get(entry.author_id) : undefined) ?? null,
-        locale
-      )
+      const author = (entry.author_id ? authors.get(entry.author_id) : undefined) ?? null
       return {
         ...listed,
         ...coverOf(covers, entry.image_url),
         excerpt: fillShopText(listed.excerpt, values),
-        ...(translated ? NOT_FILED : (terms.get(entry.id) ?? NOT_FILED)),
+        // adr/0089: in another language, only the terms served there
+        ...(terms.get(entry.id) ?? NOT_FILED),
         // The author's record names them; the old text stands in for a post without one
         author,
         author_name: author?.name ?? entry.author_name,
@@ -211,9 +204,11 @@ export async function storeContentEntry(
   const listed = summary(entry)
   const stats = docStats(body)
   const [terms, covers, author, images] = await Promise.all([
-    termsOfEntries(container, [entry.id]),
+    termsOfEntries(container, [entry.id]).then((found) =>
+      entryTermsInLanguage(container, found, locale)
+    ),
     coversOf(container, [entry.image_url]),
-    entryAuthor(container, entry.author_id),
+    entryAuthor(container, entry.author_id, locale),
     bodyImagesOf(
       container,
       stats.images.map((image) => image.src)
@@ -224,10 +219,10 @@ export async function storeContentEntry(
     ...coverOf(covers, entry.image_url),
     excerpt: fillShopText(listed.excerpt, values),
     // Who wrote it, whole, for the byline and the author box (adr/0060)
-    author: authorInLanguage(author, locale),
+    author,
     author_name: author?.name ?? entry.author_name,
     // A post's category and tags, at their archives' paths (adr/0019 ek 2026-11-03)
-    ...(isTranslated(locale) ? NOT_FILED : (terms.get(entry.id) ?? NOT_FILED)),
+    ...(terms.get(entry.id) ?? NOT_FILED),
     html: renderDoc(body, await cardTargets(container, body)),
     // The text's library pictures: their size and versions (docs/21 2026-11-06)
     images,

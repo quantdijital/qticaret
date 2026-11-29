@@ -11,7 +11,7 @@ import { AdminPostProductCatalog } from "../admin/products/[id]/catalog/validato
  * review state the writer asks for. Fields that do not change by language
  * are refused before these run (`translation.field_not_translatable`).
  */
-const status = { translation_status: z.enum(TRANSLATION_STATUSES).optional() }
+export const status = { translation_status: z.enum(TRANSLATION_STATUSES).optional() }
 
 export const AdminTranslateContent = AdminUpdateContent.pick({
   title: true,

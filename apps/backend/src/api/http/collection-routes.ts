@@ -4,6 +4,8 @@ import { AdminPostCollectionDetails } from "../admin/collections/[id]/details/va
 import { CATALOG_COLLECTIONS } from "../../modules/platform-settings/features"
 import { rejectOffCollectionReads } from "../validation/collection-reads"
 import { requireFeature, requireFeatureForWrites } from "./require-feature"
+import { validateBodyByLocale } from "./translation-body"
+import { AdminTranslateCollection } from "./translation-validators-listing"
 
 /**
  * `catalog.collections` off: the admin's collection writes (Medusa's
@@ -37,6 +39,13 @@ export const COLLECTION_ROUTES = [
     methods: ["POST" as const],
     // adr/0075: a long document is past Express's 100 kB default; its own bounds stay
     bodyParser: { sizeLimit: "1mb" },
-    middlewares: [validateAndTransformBody(AdminPostCollectionDetails)],
+    // adr/0089: `?locale=en` writes the text and cover alt in English
+    middlewares: [
+      validateBodyByLocale(
+        "collection_extension",
+        validateAndTransformBody(AdminPostCollectionDetails),
+        AdminTranslateCollection
+      ),
+    ],
   },
 ]

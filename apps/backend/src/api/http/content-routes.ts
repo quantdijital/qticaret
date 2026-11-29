@@ -20,6 +20,7 @@ import {
 } from "../admin/landings/validators"
 import { validateBodyByLocale } from "./translation-body"
 import { AdminTranslateContent, AdminTranslateLanding } from "./translation-validators"
+import { AdminTranslateAuthor, AdminTranslateTerm } from "./translation-validators-listing"
 import { StoreGetContent, StoreGetContentTerms } from "../store/content/validators"
 import { StoreGetLandingProducts } from "../store/landings/validators"
 import { StoreGetListingProducts, StoreGetListingSuggest } from "../store/listings/validators"
@@ -78,7 +79,14 @@ export const CONTENT_ROUTES = [
     matcher: "/admin/content/terms/:id",
     methods: ["POST" as const],
     bodyParser: { sizeLimit: "1mb" },
-    middlewares: [validateAndTransformBody(AdminUpdateContentTerm)],
+    // adr/0089: `?locale=en` writes the term's English row
+    middlewares: [
+      validateBodyByLocale(
+        "content_term",
+        validateAndTransformBody(AdminUpdateContentTerm),
+        AdminTranslateTerm
+      ),
+    ],
   },
   // A blog's authors (adr/0060)
   {
@@ -94,7 +102,14 @@ export const CONTENT_ROUTES = [
   {
     matcher: "/admin/content/authors/:id",
     methods: ["POST" as const],
-    middlewares: [validateAndTransformBody(AdminUpdateContentAuthor)],
+    // adr/0089: `?locale=en` writes the author's title and bio in English
+    middlewares: [
+      validateBodyByLocale(
+        "content_author",
+        validateAndTransformBody(AdminUpdateContentAuthor),
+        AdminTranslateAuthor
+      ),
+    ],
   },
   {
     matcher: "/store/content",

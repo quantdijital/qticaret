@@ -12,6 +12,13 @@ import { CONTENT_MODULE } from "../../modules/content"
 import { describedAs, nameOf } from "../brands/rules"
 import { CONTENT_LIMITS, assertCards, bodyOf, lineOf, mediaOf, optional } from "../content/rules"
 import type { TranslationTarget } from "./target"
+import {
+  CATEGORY_EXTENSION,
+  CATEGORY_IMAGE,
+  COLLECTION_EXTENSION,
+  CONTENT_AUTHOR,
+  CONTENT_TERM,
+} from "./targets-listing"
 
 // The body's opening kept for lists and descriptions, as the Turkish save keeps it
 const SUMMARY_LENGTH = 300
@@ -149,6 +156,11 @@ const TARGETS: Partial<Record<TranslationModel, TranslationTarget>> = {
   landing_page: LANDING_PAGE,
   brand: BRAND,
   product_extension: PRODUCT_EXTENSION,
+  content_term: CONTENT_TERM,
+  content_author: CONTENT_AUTHOR,
+  collection_extension: COLLECTION_EXTENSION,
+  category_extension: CATEGORY_EXTENSION,
+  category_image: CATEGORY_IMAGE,
 }
 
 /** The write rules of a model with language rows; a model not yet given them is a bug. */

@@ -13,8 +13,8 @@ import type { Row } from "../../../workflows/translations/target"
  * the entries with an approved, complete row there; their title, text,
  * summary and cover alt the language's, null where it has none. The
  * opening and word count are the language's own. Categories, tags and an
- * author's title and bio have no language rows yet (C4 part 2), so they
- * are left out rather than shown in Turkish (K22).
+ * author's title and bio are `term-language.ts`'s: the language's, or
+ * left out rather than shown in Turkish (K22).
  */
 
 // A list measures a post's text by its kept opening, never the document
@@ -70,19 +70,4 @@ export async function entryInLanguage<T extends { id: string }>(
   }
   const row = await servedTranslation(container, "content_entry", entry, locale)
   return inLanguage("content_entry", entry, row, DERIVED)
-}
-
-/** An author as a list or page shows them, without the texts that have no language rows yet. */
-export function authorInLanguage<A extends Record<string, unknown>>(
-  author: A | null,
-  locale: string
-): A | null {
-  if (!author || !isTranslated(locale)) {
-    return author
-  }
-  return {
-    ...author,
-    ...("job_title" in author ? { job_title: null } : {}),
-    ...("bio" in author ? { bio: null } : {}),
-  }
 }

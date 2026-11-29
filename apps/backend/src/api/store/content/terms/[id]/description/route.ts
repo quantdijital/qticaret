@@ -7,6 +7,9 @@ import {
 import { CONTENT_MODULE } from "../../../../../../modules/content"
 import type ContentModuleService from "../../../../../../modules/content/service"
 import { postCounts } from "../../../../../../workflows/content/term-reads"
+import { CATALOG_LOCALE } from "../../../../../../lib/seo/locales"
+import { storefrontLocale } from "../../../../../http/store-locale"
+import { termsInLanguage } from "../../../term-language"
 
 /**
  * GET /store/content/terms/:id/description (adr/0075 Ek 2026-11-24): a
@@ -19,9 +22,15 @@ import { postCounts } from "../../../../../../workflows/content/term-reads"
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const id = req.params["id"] ?? ""
-  const [term] = await req.scope
+  const [found] = await req.scope
     .resolve<ContentModuleService>(CONTENT_MODULE)
-    .listContentTerms({ id }, { select: ["id", "description", "description_doc"], take: 1 })
+    .listContentTerms({ id }, { select: ["id", "name", "description", "description_doc"], take: 1 })
+  // adr/0089: another language's text, or not found when the term is not served in it
+  const locale = storefrontLocale(req)
+  const term =
+    found && locale !== CATALOG_LOCALE
+      ? (await termsInLanguage(req.scope, [found], locale)).get(found.id)
+      : found
   const live = term ? await postCounts(req.scope, [term.id], { live: true }) : null
   if (!term || (live?.get(term.id) ?? 0) === 0) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "content.term_unknown")
