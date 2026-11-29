@@ -6,6 +6,7 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import { scopesForSection } from "../../lib/storefront/refresh"
 import { assertInternationalGateStep } from "../international/gate"
+import { assertMerchantEnglishStep } from "../international/market"
 import { syncInternationalRegionWorkflow } from "../international/sync-region"
 import type { InternationalSettings } from "../../modules/platform-settings/sections"
 import { removeIntegrationCredentialsWorkflow } from "../integration-credentials/remove-credentials"
@@ -44,6 +45,8 @@ export const updatePlatformSettingsWorkflow = createWorkflow(
     assertShippingManagerStep(input)
     // docs/24 D1: "Yurt dışı satış" stays off until the platform acknowledges the legal preconditions
     assertInternationalGateStep(input)
+    // docs/24 D1-7: the English Merchant source turns on only while the shop sells abroad
+    assertMerchantEnglishStep(input)
     const roled = pageRolesStep(input)
     const shareImage = shareImageMediaStep(input)
     const brand = brandImagesStep(input)

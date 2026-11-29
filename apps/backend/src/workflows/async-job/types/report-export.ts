@@ -100,7 +100,11 @@ export const reportExport: JobType<z.infer<typeof input>> = {
       query.format === "xlsx" ? XLSX_MIME : "text/csv"
     )
     if (query.format === "xlsx") {
-      const sheets: SheetSpec[] = Object.keys(built.tables).map((table) => ({
+      // Other currencies get a sheet only when the period has such orders (docs/24 D1-3)
+      const shown = Object.keys(built.tables).filter(
+        (table) => table !== "currencies" || (built.tables[table]?.length ?? 0) > 1
+      )
+      const sheets: SheetSpec[] = shown.map((table) => ({
         name: built.sheets[table]?.name ?? table,
         widths: built.sheets[table]?.widths ?? [],
         rows: built.tables[table] ?? [],

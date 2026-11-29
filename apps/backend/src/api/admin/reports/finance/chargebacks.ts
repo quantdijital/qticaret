@@ -49,6 +49,7 @@ export function otherCurrencyParts(
     const sold = ordersIn.get(currency_code) ?? []
     return {
       currency_code,
+      orders: sold.length,
       vat: vatBreakdown(sold),
       payments: collections(sold),
       chargebacks: chargebacksIn.get(currency_code) ?? [],

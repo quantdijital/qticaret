@@ -2587,6 +2587,13 @@
           "no_refresh_token": "Google gave no lasting access; try again.",
           "restricted": "Your shop is restricted, so Google was not connected. See Settings > Subscription.",
           "failed": "Google could not be connected; try again."
+        },
+        "english": {
+          "title": "English data source",
+          "hint": "English products go to the international market through a separate source, in the international currency.",
+          "needsForeignSales": "Cannot be turned on until foreign sales are on.",
+          "turnedOn": "English data source turned on; products go with the next send.",
+          "turnedOff": "English data source turned off; the products sent will be removed."
         }
       },
       "conversions": {
@@ -7413,6 +7420,15 @@
     }
   },
   "reports": {
+    "otherCurrencies": {
+      "title": "Other currencies",
+      "hint": "International orders in their own currency; never converted or added to the TL figures.",
+      "currency": "Currency",
+      "orders": "Orders",
+      "sales": "Sales",
+      "tax": "VAT",
+      "net": "Net collected"
+    },
     "description": "The chosen period's sales, where they came from, their VAT, collections, stock and storefront searches",
     "export": {
       "excel": "Download as Excel",

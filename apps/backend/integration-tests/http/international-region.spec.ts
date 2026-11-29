@@ -14,11 +14,17 @@ import type ExchangeRatesModuleService from "../../src/modules/exchange-rates/se
 import { storeReturnUrls } from "../helpers/paytr"
 import { INTERNATIONAL_SALES_READY } from "../../src/modules/platform-settings/features"
 import { orderRateOf } from "../../src/workflows/international/cart-lock"
+import { englishLegalReady } from "../../src/workflows/legal/translations"
 import { createAdminUser } from "../helpers/admin"
 import { pushPlan } from "../helpers/ai"
 import { managedForThisFile } from "../helpers/control-plane"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
+import {
+  approveEnglishContract,
+  approveEnglishContracts,
+  publishTurkishContract,
+} from "../helpers/legal"
 import { stockShop, stockedProduct } from "../helpers/stock"
 import type { StockShop } from "../helpers/stock"
 import { createStorefront } from "../helpers/storefront"
@@ -103,6 +109,10 @@ medusaIntegrationTestRunner({
     }
     const turnOn = async () => {
       await ready()
+      // The English order contracts once per test (a test may turn sales on twice)
+      if (!(await englishLegalReady(getContainer()))) {
+        await approveEnglishContracts(http, owner.headers)
+      }
       const saved = await save({ international_sales: true })
       expect(saved.status).toBe(200)
       const region = await international(getContainer())
@@ -153,6 +163,18 @@ medusaIntegrationTestRunner({
       // Turkey is never one of its countries
       const turkey = await save({ countries: ["de", "tr"] })
       expect(turkey.status).toBe(400)
+    })
+
+    it("refuses turning sales on until the English order contracts are approved (D1 Ön koşul)", async () => {
+      await ready()
+      const missing = await save({ international_sales: true })
+      expect(missing.status).toBe(400)
+      expect(JSON.stringify(missing.data)).toMatch(/international\.english_legal_missing/)
+      expect(await international(getContainer())).toBeUndefined()
+      // Approved in English: the same save goes on and makes the region
+      await approveEnglishContracts(http, owner.headers)
+      expect((await save({ international_sales: true })).status).toBe(200)
+      expect(await international(getContainer())).toBeDefined()
     })
 
     it("makes the international region on save, without Turkey, and updates it in place", async () => {
@@ -349,6 +371,38 @@ medusaIntegrationTestRunner({
       const refused = await cart({ region_id: region?.id ?? "", shipping_address: DE_ADDRESS })
       expect(refused.status).toBe(400)
       expect(JSON.stringify(refused.data)).toMatch(/international\.sales_closed/)
+    })
+
+    it("stops paying in another currency while a new Turkish contract has no English text (PR #550, M1)", async () => {
+      const { cartId } = await pricedCart("yeni-surum")
+      // A new Turkish version with sales on: no English text is in force for it
+      await publishTurkishContract(http, owner.headers, "pre_information", " Yeni sürüm.")
+      const missing = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(missing.status).toBe(400)
+      expect(JSON.stringify(missing.data)).toMatch(/international\.english_orders_paused/)
+      // Nor does the /en checkout show the Turkish text in its place
+      const contract = await settle(
+        http.get(`/store/carts/${cartId}/legal/pre_information?locale=en`, {
+          headers: storefront.headers,
+        })
+      )
+      expect(contract.status).toBe(400)
+      expect(JSON.stringify(contract.data)).toMatch(/international\.english_orders_paused/)
+      // With sales on, the section's other settings still save (L1)
+      expect((await save({ international_sales: true, margin_percent: 2 })).status).toBe(200)
+
+      // Approved in English for it: the international rules let the payment on
+      await approveEnglishContract(http, owner.headers, "pre_information")
+      const again = await startPayment(cartId, PAYTR_PAYMENT_PROVIDER_ID)
+      expect(JSON.stringify(again.data)).not.toMatch(/international\./)
+      const english = await settle(
+        http.get<{ document?: { locale?: string } }>(
+          `/store/carts/${cartId}/legal/pre_information?locale=en`,
+          { headers: storefront.headers }
+        )
+      )
+      expect(english.status).toBe(200)
+      expect(english.data.document?.locale).toBe("en")
     })
 
     it("ignores a lira fixed promotion on a dollar cart and refuses one with no currency (review M3)", async () => {

@@ -27,6 +27,7 @@ import { cancelBooking, cancelOrder, requestReturn } from "@/app/actions/order"
 import { leaveLinkCart } from "@/app/actions/payment-link"
 import { requestPrivacy } from "@/app/actions/privacy"
 import { saveTravelers } from "@/app/actions/travelers"
+import { saveForeignAddress } from "@/app/actions/checkout-foreign"
 import { askQuestion, stockAlert, writeReview } from "@/app/actions/product"
 import {
   addToCart,
@@ -73,6 +74,7 @@ export const giftCardActions: GiftCardActions = { checkBalance: checkGiftCardBal
 /** The checkout's actions (D7); the code field beside its summary uses the cart's own. */
 export const checkoutActions: CheckoutActions = {
   saveAddress,
+  saveForeignAddress,
   chooseShipping,
   placeOrder,
   districts: loadDistricts,

@@ -1,4 +1,4 @@
-import { foreignSalesLive, pricesIncludeTax } from "../markets"
+import { pricesIncludeTax } from "../markets"
 import { CATALOG_LOCALE } from "../seo/locales"
 import type { MerchantSource } from "./merchant"
 
@@ -13,7 +13,7 @@ import type { MerchantSource } from "./merchant"
 export type MerchantSourceBlock =
   /** The shop has not turned the source on. */
   | "setting_off"
-  /** "Yurt dışı satış" is off, or not there yet (before D1). */
+  /** "Yurt dışı satış" is off, not acknowledged, or its rates are stale (`internationalMarket`). */
   | "foreign_sales_off"
   /** The market sells to no country yet (D1-1's region). */
   | "no_countries"
@@ -29,7 +29,8 @@ export interface MerchantGateSettings {
 export function merchantSourceGate(
   source: MerchantSource,
   settings: MerchantGateSettings,
-  sellsAbroad: boolean = foreignSalesLive()
+  /** Whether the shop sells abroad now (`foreignSalesLive` of `internationalMarket`). */
+  sellsAbroad = false
 ): MerchantSourceGate {
   if (source.locale === CATALOG_LOCALE) {
     return { open: true }

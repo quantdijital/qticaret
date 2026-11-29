@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { URL_REGISTRY_MODULE } from "../../../modules/url-registry"
+import { priceDisplays } from "../../pricing/price-display"
 import { catalogItems } from "../feed-catalog"
 import { inLocale } from "../feed-catalog-locale"
 import type { LocaleSourceRow, LocaleTexts } from "../feed-catalog-locale"
@@ -157,6 +158,16 @@ describe("a feed's products in another language (docs/24 C9)", () => {
       price: 1299.9,
       categoryPath: ["Kitchen", "Knives"],
     })
+  })
+
+  it("prices English in its market's currency, Turkish in lira whatever is asked (docs/24 D1-7)", async () => {
+    const asked = jest.mocked(priceDisplays)
+    asked.mockClear()
+    await catalogItems(containerOf(), STOREFRONT)
+    await catalogItems(containerOf(), STOREFRONT, "tr", "USD")
+    const english = await catalogItems(containerOf(), STOREFRONT, "en", "USD")
+    expect(asked.mock.calls.map((call) => call[2])).toEqual(["try", "try", "usd"])
+    expect(english[0]?.price).toBe(1299.9)
   })
 
   it("leaves a product out whose own texts have no served English row", async () => {

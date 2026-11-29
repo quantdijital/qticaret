@@ -10,6 +10,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import { INTERNATIONAL_SALES_READY } from "../../modules/platform-settings/features"
 import type { InternationalSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
+import { englishLegalReady } from "../legal/translations"
 
 const service = (container: MedusaContainer) =>
   container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
@@ -94,32 +95,50 @@ export async function assertRegionSellable(
   }
 }
 
-/** Why a save of the section is refused by the gate; null when it may go on. */
+/**
+ * Why a save of the section is refused by the gate; null when it may go on.
+ * `ready` is the platform's acknowledgement, `english` whether the shop's
+ * English order contracts are approved (`englishLegalReady`), `wasOn`
+ * whether sales are on as stored: only turning them on is gated, so with
+ * sales on the section's other settings save (security review of PR #550,
+ * L1); the checkout keeps checking the texts (`checkout-guard.ts`).
+ */
 export function internationalGateIssue(
   section: string,
   values: Record<string, unknown>,
-  ready: boolean
+  ready: boolean,
+  english: boolean,
+  wasOn = false
 ): string | null {
-  if (section !== "international" || values["international_sales"] !== true) {
+  if (section !== "international" || values["international_sales"] !== true || wasOn) {
     return null
   }
-  return ready ? null : "international.legal_not_ready"
+  if (!ready) {
+    return "international.legal_not_ready"
+  }
+  return english ? null : "international.english_legal_missing"
 }
 
 /**
  * A save that asks for "Yurt dışı satış" on is refused until the platform
  * admin has set `sales.international_ready` (English contracts E1 done,
- * the lawyer's and accountant's answers in: docs/24 §3 D1, §8.4). Any
- * other save of the section goes on. Reads only.
+ * the lawyer's and accountant's answers in: docs/24 §3 D1, §8.4) and the
+ * shop's English pre-information form and distance sales contract are
+ * approved for the Turkish versions in force (docs/24 D1 "Ön koşul"). Any
+ * other save of the section goes on, a save with sales already on too.
+ * Reads only.
  */
 export const assertInternationalGateStep = createStep(
   "international-assert-gate",
   async (input: { section: string; values: Record<string, unknown> }, { container }) => {
-    // The flag is read only for a save that asks for it on
-    const asksOn = internationalGateIssue(input.section, input.values, false) !== null
-    const issue =
-      asksOn &&
-      internationalGateIssue(input.section, input.values, await internationalSalesReady(container))
+    // The stored setting, the flag and the texts are read only for a save that asks for sales on
+    const asksOn = internationalGateIssue(input.section, input.values, false, false) !== null
+    const wasOn = asksOn && (await internationalSettings(container)).international_sales
+    const [ready, english] =
+      asksOn && !wasOn
+        ? await Promise.all([internationalSalesReady(container), englishLegalReady(container)])
+        : [true, true]
+    const issue = internationalGateIssue(input.section, input.values, ready, english, wasOn)
     if (issue) {
       throw new ValidationError(issue, { field: "international_sales" })
     }

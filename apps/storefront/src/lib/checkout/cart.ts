@@ -133,17 +133,23 @@ export async function checkoutCart(): Promise<CheckoutCart | null> {
   }
 }
 
-/** Every field the address step asks for is on the cart. */
+/**
+ * Every field the address step asks for is on the cart: a Turkish
+ * address's neighbourhood and province, a foreign one's (docs/24 §3 D1)
+ * city alone (its second line and state are the shopper's to leave out).
+ */
 export function addressComplete(cart: CheckoutCart): boolean {
   const address = cart.shipping_address
+  const country = address?.country_code?.toLowerCase()
+  const foreign = Boolean(country && country !== "tr")
   return Boolean(
     cart.email &&
     address?.first_name &&
     address.last_name &&
     address.phone &&
     address.address_1 &&
-    address.address_2 &&
+    (foreign || address.address_2) &&
     address.city &&
-    address.province
+    (foreign || address.province)
   )
 }

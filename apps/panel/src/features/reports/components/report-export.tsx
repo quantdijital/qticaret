@@ -26,6 +26,7 @@ export type ReportTable =
   | "stock"
   | "idle"
   | "uncosted"
+  | "currencies"
 
 const E = "reports.export"
 

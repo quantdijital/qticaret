@@ -28,6 +28,8 @@ export {
   invoicingOn,
   isWait,
   saleInvoiceHold,
+  saleInvoiceProvider,
+  soldInLira,
   testPaymentProvider,
 } from "./hold"
 export type { InvoiceFacts, InvoiceHold, InvoiceMoment, OrderRow as InvoiceOrderRow } from "./hold"

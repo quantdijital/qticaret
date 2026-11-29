@@ -51,6 +51,7 @@ describe("finance report chargebacks by currency", () => {
     expect(parts).toEqual([
       {
         currency_code: "usd",
+        orders: 0,
         vat: [],
         payments: [],
         chargebacks: [expect.objectContaining({ id: "cb_2", amount: "40.00" })],
@@ -62,6 +63,8 @@ describe("finance report chargebacks by currency", () => {
     const eur = { id: "o_eur", status: "completed", currency_code: "eur", total: 0 }
     const parts = otherCurrencyParts([eur], [])
 
-    expect(parts).toEqual([expect.objectContaining({ currency_code: "eur", chargebacks: [] })])
+    expect(parts).toEqual([
+      expect.objectContaining({ currency_code: "eur", orders: 1, chargebacks: [] }),
+    ])
   })
 })

@@ -66,7 +66,7 @@ export const passwordReset: MessageTemplate<ResetVars> = {
       footer: messageText("footer.account", { shop: brand.shopName }),
     })
   },
-  sample: { resetUrl: "https://magaza.example/hesap/sifre-yenile?token=ornek" },
+  sample: { resetUrl: "https://magaza.example/hesap/sifre-yenile#token=ornek" },
 }
 
 /** "E-posta adresinizi doğrulayın": the code Medusa made (auth.verification_requested). */

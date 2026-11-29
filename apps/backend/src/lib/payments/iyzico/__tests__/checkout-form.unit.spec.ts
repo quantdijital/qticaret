@@ -4,7 +4,7 @@ import { kurus } from "../../../money"
 import { isProviderError } from "../../../errors"
 import type { HostedCheckout } from "../../checkout"
 import { parseIyzicoPrice, toIyzicoPrice } from "../amounts"
-import { checkoutFormRequest, iyzicoPhone } from "../checkout-form"
+import { checkoutFormRequest, countryName, iyzicoPhone } from "../checkout-form"
 import type { CheckoutFormInput } from "../checkout-form"
 import { createIyzicoApi } from "../client"
 import type { IyzicoApi } from "../client"
@@ -92,6 +92,48 @@ describe("checkoutFormRequest", () => {
     expect(checkoutFormRequest(input({ installments: { enabled: true, max: 0 } }))).toMatchObject({
       enabledInstallments: [1, 2, 3, 6, 9, 12],
     })
+  })
+
+  it("sends a foreign address (docs/24 §3 D1) with its city, its country by name, its state in the street", () => {
+    const abroad: HostedCheckout = {
+      ...checkout,
+      buyer: {
+        first_name: "Anna",
+        last_name: "Schmidt",
+        phone: "+49 30 1234567",
+        address_1: "Invalidenstraße 1",
+        address_2: null,
+        city: "Berlin",
+        province: "Berlin State",
+        postal_code: "10115",
+        country_code: "de",
+      },
+    }
+    const request = checkoutFormRequest(input({ checkout: abroad, currencyCode: "eur" }))
+    const address = {
+      contactName: "Anna Schmidt",
+      city: "Berlin",
+      country: "Germany",
+      address: "Invalidenstraße 1, Berlin State",
+      zipCode: "10115",
+    }
+    expect(request).toMatchObject({
+      currency: "EUR",
+      buyer: { gsmNumber: "+49301234567", city: "Berlin", country: "Germany", zipCode: "10115" },
+      shippingAddress: address,
+      billingAddress: address,
+    })
+    // No state typed: the street is the lines alone
+    const plain = checkoutFormRequest(
+      input({ checkout: { ...abroad, buyer: { ...abroad.buyer, province: null } } })
+    )
+    expect(plain).toMatchObject({ shippingAddress: { address: "Invalidenstraße 1" } })
+  })
+
+  it("names a country by its code in English, an unknown code as itself", () => {
+    expect(countryName("us")).toBe("United States")
+    expect(countryName("GB")).toBe("United Kingdom")
+    expect(countryName("x1")).toBe("X1")
   })
 
   it("writes a Turkish mobile number as +90; anything else as typed", () => {

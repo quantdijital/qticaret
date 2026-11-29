@@ -15,6 +15,8 @@ export interface DashboardOverview {
   period: { key: PeriodKey | "range"; granularity: "hour" | "day"; from: string; to: string }
   currency_code: string
   capped: boolean
+  /** Orders in other currencies (the `/en` market), per currency, never added to the lira (docs/24 D1-3). */
+  other_currencies: { currency_code: string; orders: number; sales: string }[]
   totals: {
     sales: Compared<string>
     orders: Compared<number>

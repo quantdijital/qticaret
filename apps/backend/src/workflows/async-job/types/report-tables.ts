@@ -15,12 +15,20 @@ export const SALES_TABLES = [
   "promotions",
   "sources",
   "returns",
+  "currencies",
 ] as const
 export type SalesTable = (typeof SALES_TABLES)[number]
 
-// Lira as a number a spreadsheet sums: 1234.5, never "₺1.234,50"
-export const lira = (amount: MedusaAmount): number =>
+// An amount as a number a spreadsheet sums: 1234.5, never "₺1.234,50"; lira, or
+// USD/EUR (two decimals too) in a table that names its currency
+export const amountOf = (amount: MedusaAmount): number =>
   fromMedusaAmount(amount, { allowRounding: true }) / 100
+
+export const lira = amountOf
+
+/** A heading that says another currency is never added to the lira (docs/24 D1-3). */
+export const OTHER_CURRENCIES_NOTE =
+  "Her tutar kendi para biriminde; TL toplamlarına eklenmez, çevrilmez."
 
 const bucketName = (bucket: string, hourly: boolean): string => {
   const at = new Date(bucket)
@@ -144,6 +152,16 @@ export function salesTables(report: SalesReport): Record<SalesTable, SheetCell[]
       ["Değişim oranı (%)", round(report.details.returns.exchange_rate * 100, 1)],
       ["İade edilen tutar (TL)", lira(report.details.returns.refunded)],
     ],
+    // The `/en` market's orders, per currency, beside the lira (docs/24 D1-3)
+    currencies: [
+      ["Para birimi", "Sipariş", "Ciro (kendi para biriminde)"],
+      ...report.other_currencies.map((row) => [
+        row.currency_code.toUpperCase(),
+        row.orders,
+        amountOf(row.sales),
+      ]),
+      ...(report.other_currencies.length > 0 ? [[], [OTHER_CURRENCIES_NOTE]] : []),
+    ],
   }
 }
 
@@ -156,4 +174,5 @@ export const SALES_SHEETS: Record<SalesTable, { name: string; widths: number[] }
   promotions: { name: "Promosyonlar", widths: [24, 10, 14, 14] },
   sources: { name: "Trafik kaynakları", widths: [24, 10, 10, 14] },
   returns: { name: "İade ve değişim", widths: [26, 14] },
+  currencies: { name: "Diğer para birimleri", widths: [14, 10, 26] },
 }

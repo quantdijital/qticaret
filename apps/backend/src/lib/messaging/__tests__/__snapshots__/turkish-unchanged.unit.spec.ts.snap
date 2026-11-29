@@ -48,13 +48,13 @@ Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
 
 exports[`Turkish account.password_reset keeps the shop's own Turkish words as before 1`] = `
 {
-  "html_sha256": "6b45a75a68e03caacf457e54c5b7ac3084b5252981ceac1ddc8783f4b9d07fff",
+  "html_sha256": "12c4133356a7cb371a776bfafb5ef56df9ce79ff17dfa7cca549021f70fc6eb8",
   "subject": "Kendi metnimiz Örnek Mağaza subject",
   "text": "Kendi metnimiz Örnek Mağaza heading
 
 Kendi metnimiz Örnek Mağaza intro
 
-Şifremi yenile: https://magaza.example/hesap/sifre-yenile?token=ornek
+Şifremi yenile: https://magaza.example/hesap/sifre-yenile#token=ornek
 
 Bu isteği siz yapmadıysanız bu e-postayı yok sayın; şifreniz değişmez.
 
@@ -69,13 +69,13 @@ Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
 exports[`Turkish account.password_reset renders as it did before English came in 1`] = `
 {
   "sample": {
-    "html_sha256": "d594ece66c43d98efe943af3b109cdc9062650d3f4183203d603525fc9b03692",
+    "html_sha256": "ac38ea49b2a19c9f65923592f8aee1e0be35fa2ed8b5abd2cb5fb5bbff2edab3",
     "subject": "Şifrenizi yenileyin",
     "text": "Şifre yenileme isteği
 
 Örnek Mağaza hesabınız için şifre yenileme isteği aldık. Aşağıdaki bağlantı 15 dakika geçerlidir.
 
-Şifremi yenile: https://magaza.example/hesap/sifre-yenile?token=ornek
+Şifremi yenile: https://magaza.example/hesap/sifre-yenile#token=ornek
 
 Bu isteği siz yapmadıysanız bu e-postayı yok sayın; şifreniz değişmez.
 

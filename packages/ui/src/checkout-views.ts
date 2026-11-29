@@ -35,6 +35,34 @@ export interface AddressStepView {
   /** The chosen province's districts and the chosen district's neighbourhoods, when known. */
   districts: OptionView[]
   neighborhoods: OptionView[]
+  /**
+   * A foreign address's form in the Turkish one's stead (docs/24 §3 D1):
+   * only on a page abroad while the shop sells there. Absent or null: the
+   * Turkish form, exactly as before.
+   */
+  foreign?: ForeignAddressStepView | null
+}
+
+/** A foreign address's values: the country's ISO code (lower case), the lines typed. */
+export interface ForeignAddressValues {
+  email: string
+  phone: string
+  first_name: string
+  last_name: string
+  country: string
+  address_1: string
+  address_2: string
+  city: string
+  province: string
+  postal_code: string
+}
+
+export interface ForeignAddressStepView {
+  values: ForeignAddressValues
+  /** The countries the shop ships to abroad, by name in the page's language (never Turkey). */
+  countries: OptionView[]
+  /** The Turkish store's checkout: a delivery in Turkey goes there and is paid in lira. */
+  turkeyPath: string
 }
 
 /** A filled address, for reading: name, lines, phone. */
@@ -194,8 +222,11 @@ export interface CheckoutPageView {
   error: string | null
   /** Each step's own address, to reopen it. */
   editPaths: Record<Exclude<CheckoutStep, "travelers">, string> & { travelers?: string }
-  /** Who the invoice is made out to, in words, and where to change it (F8 billing profile). */
-  invoice: { text: string; link: { label: string; path: string } | null }
+  /**
+   * Who the invoice is made out to, in words, and where to change it (F8
+   * billing profile). Null: no Turkish invoice profile asked (a foreign address).
+   */
+  invoice: { text: string; link: { label: string; path: string } | null } | null
 }
 
 /** What the place-order form hears back: an error, or a challenge to solve and send again. */

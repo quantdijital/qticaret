@@ -1,6 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { exchangeLines, exchangeOfLine, fakeInvoicingAllowed } from "../../lib/invoicing"
+import {
+  exchangeLines,
+  exchangeOfLine,
+  fakeInvoicingAllowed,
+  saleInvoiceProvider,
+} from "../../lib/invoicing"
 import { errorSummary, logger } from "../../lib/logging"
 import { EINVOICE_MODULE } from "../../modules/einvoice"
 import type EinvoiceModuleService from "../../modules/einvoice/service"
@@ -54,7 +59,9 @@ export function parcelLeftWith(
  *   or once the parcel with its new lines leaves.
  * Only where the order's first sale is invoiced here: a test-mode order,
  * or one sold before invoicing was on, has none, and its exchange none
- * either. Queuing twice is one invoice.
+ * either. One in another currency goes to the shop's own program, as its
+ * order's did (`saleInvoiceProvider`, docs/24 D1-7). Queuing twice is one
+ * invoice.
  */
 export async function queueExchangeSale(
   container: Container,
@@ -103,18 +110,19 @@ export async function queueExchangeSale(
     return "not_due"
   }
   const amounts = await invoiceTotalsOf(container, orderId, { exchange_id: request.exchange_id })
-  if (amounts?.currency.toLowerCase() !== "try" || Number(amounts.totals.gross) <= 0) {
+  if (!amounts || Number(amounts.totals.gross) <= 0) {
     return "not_due"
   }
+  const provider = saleInvoiceProvider(settings.provider, amounts.currency)
   const { id, created } = await invoices.enqueue({
     order_id: orderId,
     kind: "sale",
     source_id: requestId,
-    provider: settings.provider,
+    provider,
     totals: amounts.totals,
   })
-  if (created && settings.provider === "external") {
-    await announceInvoice(container, id, orderId, amounts.totals.gross)
+  if (created && provider === "external") {
+    await announceInvoice(container, id, orderId, amounts.totals.gross, amounts.currency)
   }
   return created ? "queued" : "already"
 }

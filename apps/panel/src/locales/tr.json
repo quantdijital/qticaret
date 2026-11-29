@@ -2587,6 +2587,13 @@
           "no_refresh_token": "Google kalıcı erişim vermedi; yeniden deneyin.",
           "restricted": "Mağazanız kısıtlı olduğu için Google bağlantısı kurulmadı. Ayrıntılar Ayarlar > Abonelik'te.",
           "failed": "Google bağlantısı kurulamadı; yeniden deneyin."
+        },
+        "english": {
+          "title": "İngilizce veri kaynağı",
+          "hint": "İngilizce ürünler yurt dışı pazarı için ayrı bir kaynakla, uluslararası para biriminde gönderilir.",
+          "needsForeignSales": "Yurt dışı satış açık olmadan açılamaz.",
+          "turnedOn": "İngilizce veri kaynağı açıldı; ürünler bir sonraki gönderimde gider.",
+          "turnedOff": "İngilizce veri kaynağı kapatıldı; gönderilen ürünler kaldırılacak."
         }
       },
       "conversions": {
@@ -7413,6 +7420,15 @@
     }
   },
   "reports": {
+    "otherCurrencies": {
+      "title": "Diğer para birimleri",
+      "hint": "Yurt dışı siparişleri kendi para biriminde; TL sayılarına eklenmez, çevrilmez.",
+      "currency": "Para birimi",
+      "orders": "Sipariş",
+      "sales": "Satış",
+      "tax": "KDV",
+      "net": "Net tahsilat"
+    },
     "description": "Seçtiğiniz dönemin satışları, nereden geldikleri, KDV'si, tahsilatı, stoğu ve vitrindeki aramalar",
     "export": {
       "excel": "Excel olarak indir",
