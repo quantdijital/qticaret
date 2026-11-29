@@ -1382,10 +1382,12 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "tr_address.dataset_changed":
     "TürkiyeAPI's data changed during the download; the address data is unchanged. Try again.",
   "tr_address.file_required": "Name the file to import.",
+  "translation.addon_unknown": "The product has no such add-on or choice; reload and try again.",
   "translation.ai_cannot_approve":
     "The AI cannot approve a translation; a person must read and approve it.",
   "translation.field_not_translatable":
     "This field does not change by language; edit it in Turkish.",
+  "translation.item_unknown": "The Turkish record has no such item; reload and try again.",
   "translation.locale_invalid": "This language is not one of the storefront's languages.",
   "translation.locale_is_source":
     "Turkish is the source text and has no translation; edit the Turkish fields without a language.",

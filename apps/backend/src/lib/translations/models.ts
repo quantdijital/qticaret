@@ -57,12 +57,13 @@ export const TRANSLATION_MODELS = {
     required: ["name", "description_doc"],
   },
   /**
-   * A product's own texts (adr/0055): long and short description and card
-   * badge. The add-ons' labels sit in `addons` with their prices, and wait
-   * for a text map of their own (C4 part 2).
+   * A product's own texts (adr/0055): long and short description, card
+   * badge, and its add-ons' texts (`addon_texts`: labels, helps and choice
+   * labels by id; the add-ons and their prices stay the source's, C4 part
+   * 2). The add-on page measures its own completeness (`addonsInLanguage`).
    */
   product_extension: {
-    fields: ["description_doc", "summary_doc", "badge"],
+    fields: ["description_doc", "summary_doc", "badge", "addon_texts"],
     required: ["description_doc", "summary_doc"],
   },
   /** A collection's description and cover alt text (adr/0075). */
