@@ -15627,7 +15627,9 @@
       "slugUrl": "Adres: {{url}}",
       "slugNone": "Bu dilde adres yok; adresi olmayan sayfa bu dilde yayımlanmaz.",
       "seo": "Arama görünümü (SEO, isteğe bağlı)",
-      "saved": "Çeviri kaydedildi."
+      "saved": "Çeviri kaydedildi.",
+      "example": "Örn. Spring collection",
+      "slugExample": "Örn. spring-collection"
     },
     "fields": {
       "title": "Başlık",

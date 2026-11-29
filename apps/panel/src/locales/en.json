@@ -15627,7 +15627,9 @@
       "slugUrl": "Address: {{url}}",
       "slugNone": "No address in this language; a page without one is not published in it.",
       "seo": "Search appearance (SEO, optional)",
-      "saved": "Translation saved."
+      "saved": "Translation saved.",
+      "example": "E.g. Spring collection",
+      "slugExample": "E.g. spring-collection"
     },
     "fields": {
       "title": "Title",

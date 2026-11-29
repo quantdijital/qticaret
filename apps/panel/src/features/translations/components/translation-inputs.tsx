@@ -71,6 +71,7 @@ export function TranslationFieldInput({
       <Textarea
         id={id}
         aria-describedby={described}
+        placeholder={t("translations.form.example")}
         rows={3}
         value={typeof value === "string" ? value : ""}
         onChange={(event) => {
@@ -83,6 +84,7 @@ export function TranslationFieldInput({
       <Input
         id={id}
         aria-describedby={described}
+        placeholder={t("translations.form.example")}
         value={typeof value === "string" ? value : ""}
         onChange={(event) => {
           onChange(event.target.value)

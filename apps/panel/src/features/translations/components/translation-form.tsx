@@ -186,6 +186,7 @@ function LoadedForm({
           <Input
             id={slugId}
             aria-describedby={`${slugId}-hint`}
+            placeholder={t("translations.form.slugExample")}
             value={slugDraft ?? slug?.slug ?? ""}
             onChange={(event) => {
               setSlugDraft(event.target.value)
@@ -243,6 +244,7 @@ function SeoInput({
     <div className="flex flex-col gap-1.5">
       <Label htmlFor={id}>{t(`translations.fields.${name}`)}</Label>
       <Input
+        placeholder={t("translations.form.example")}
         id={id}
         value={value}
         onChange={(event) => {
