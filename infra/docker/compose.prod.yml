@@ -8,9 +8,12 @@
 #   docker compose -f infra/docker/compose.prod.yml --env-file /etc/qticaret/compose.env up -d
 #
 # Settings: compose.env (template prod.env.example; QT_PREFIX renames the
-# volumes and networks, for a second stack on one machine such as a test). Passwords never live in
-# it: each is a file under QT_SECRETS_DIR, given to the service as a Compose
-# secret (not visible in `docker inspect`'s environment). Only named volumes
+# volumes and networks, for a second stack on one machine such as a test).
+# The services' passwords never live in it: each is a file under
+# QT_SECRETS_DIR, given to the service as a Compose secret (not in `docker
+# inspect`'s environment). The control plane is the exception: its settings
+# (database and Redis logins, master key) come from its env file and are
+# visible to whoever can `docker inspect` (root on this host anyway). Only named volumes
 # hold data, so the stack moves to another server with its volumes
 # (docs/runbooks/sunucu-tasima.md). Every image is pinned by digest.
 name: qticaret
@@ -73,18 +76,37 @@ services:
       - shared_preload_libraries=pg_stat_statements
       - -c
       - pg_stat_statements.track=all
+      # DDL is not kept: CREATE/ALTER ROLE ... PASSWORD would be, verifier included
+      - -c
+      - pg_stat_statements.track_utility=off
       - -c
       - log_min_error_statement=panic
       - -c
       - log_connections=off
       - -c
       - password_encryption=scram-sha-256
+      # Values (an e-mail in a unique-key DETAIL) stay out of the log
+      - -c
+      - log_error_verbosity=terse
+      # An unauthenticated connection holds a slot for 10 s at most; 5
+      # slots stay for the platform's roles (pg_use_reserved_connections)
+      - -c
+      - authentication_timeout=10s
+      - -c
+      - reserved_connections=5
+      # One query cannot fill the shared volume with temporary files
+      # (superuser-only setting: a shop cannot raise it)
+      - -c
+      - temp_file_limit=${PG_TEMP_FILE_LIMIT:-2GB}
     volumes:
       - postgres-data:/var/lib/postgresql/data
       - ./postgres/pg_hba.conf:/etc/qticaret/pg_hba.conf:ro
       - ./postgres/platform-roles.sh:/docker-entrypoint-initdb.d/10-platform-roles.sh:ro
     # Parallel query and big sorts use POSIX shared memory (/dev/shm)
     shm_size: 256m
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    pids_limit: 512
     mem_limit: ${PG_MEM_LIMIT:-2g}
     memswap_limit: ${PG_MEM_LIMIT:-2g}
     cpus: ${PG_CPUS:-2}
@@ -94,6 +116,7 @@ services:
       # plane's own database reach it there, whatever Docker's DNS answers
       # for `postgres` (the platform address, which the shops' commands use)
       data:
+        ipv4_address: 172.30.4.10
         aliases: [pg-data]
       platform:
         ipv4_address: 172.30.0.10
@@ -135,11 +158,13 @@ services:
     # One descriptor per client and per server connection (max_client_conn)
     ulimits:
       nofile: 4096
+    pids_limit: 32
     mem_limit: 64m
     memswap_limit: 64m
     cpus: 0.5
     networks:
-      data: {}
+      data:
+        ipv4_address: 172.30.4.11
       platform:
         ipv4_address: 172.30.0.11
     healthcheck:
@@ -166,11 +191,16 @@ services:
       - redis-data:/data
       - ./redis/redis.conf:/etc/qticaret/redis.conf:ro
       - ./redis/start.sh:/etc/qticaret/start.sh:ro
+    cap_drop: [ALL]
+    # start.sh (root) writes the ACL file on the redis-owned volume, then drops to redis
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETUID, SETGID]
+    pids_limit: 64
     mem_limit: ${REDIS_MEM_LIMIT:-320m}
     memswap_limit: ${REDIS_MEM_LIMIT:-320m}
     cpus: 0.5
     networks:
-      data: {}
+      data:
+        ipv4_address: 172.30.4.12
       platform:
         ipv4_address: 172.30.0.12
     healthcheck:
@@ -196,11 +226,21 @@ services:
     volumes:
       - seaweedfs-data:/data
       - ./seaweedfs/start.sh:/etc/qticaret/start.sh:ro
+    # Its identities file is written here at start, never into the image or the volume
+    read_only: true
+    tmpfs:
+      - /etc/seaweedfs:size=1m,mode=0700
+      - /tmp:size=64m
+    # Runs as root in a seaweed-owned /data
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER]
+    pids_limit: 256
     mem_limit: ${SEAWEEDFS_MEM_LIMIT:-512m}
     memswap_limit: ${SEAWEEDFS_MEM_LIMIT:-512m}
     cpus: 1
     networks:
-      - data
+      data:
+        ipv4_address: 172.30.4.13
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8333/healthz"]
       interval: 10s
@@ -245,6 +285,7 @@ services:
     tmpfs:
       - /run:size=1m
       - /tmp:size=1m
+    pids_limit: 64
     mem_limit: 64m
     memswap_limit: 64m
     cpus: 0.25
@@ -283,7 +324,8 @@ services:
     pids_limit: 256
     stop_grace_period: 30s
     networks:
-      data: {}
+      data:
+        ipv4_address: 172.30.4.14
       platform:
         ipv4_address: 172.30.0.14
       docker-api: {}
@@ -316,6 +358,7 @@ networks:
     driver_opts:
       com.docker.network.bridge.name: ${QT_PLATFORM_BRIDGE:-qt-platform0}
       com.docker.network.bridge.enable_icc: "false"
+    enable_ipv6: false
     ipam:
       config:
         - subnet: 172.30.0.0/22
@@ -327,13 +370,17 @@ networks:
   data:
     name: ${QT_PREFIX:-qt}-data
     internal: true
+    enable_ipv6: false
     ipam:
       config:
         - subnet: 172.30.4.0/24
+          # Fixed addresses below .128 (pg_hba.conf names them)
+          ip_range: 172.30.4.128/25
   # The control plane and the Docker API proxy only; no route out
   docker-api:
     name: ${QT_PREFIX:-qt}-docker-api
     internal: true
+    enable_ipv6: false
 
 secrets:
   postgres_password:

@@ -10,7 +10,7 @@
 # - qt-shared: the application login (shops and control plane) until each
 #              shop has its own user: every key and channel, but no admin
 #              commands (CONFIG, ACL, DEBUG, SHUTDOWN, MONITOR, ...) and no
-#              flushing
+#              flushing, no MIGRATE (it opens connections to any address)
 set -eu
 
 acl=/data/users.acl
@@ -23,7 +23,7 @@ grep -vE '^user (default|qt-admin|qt-shared) ' "$acl" > "$tmp" || true
 {
   echo "user default off resetchannels -@all"
   echo "user qt-admin on #$(hash redis_admin_password) ~* &* +@all"
-  echo "user qt-shared on #$(hash redis_shared_password) ~* &* +@all -@admin -flushall -flushdb -swapdb"
+  echo "user qt-shared on #$(hash redis_shared_password) ~* &* +@all -@admin -flushall -flushdb -swapdb -migrate"
 } >> "$tmp"
 mv "$tmp" "$acl"
 chown redis:redis "$acl" 2> /dev/null || true

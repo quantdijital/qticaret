@@ -1,20 +1,21 @@
-# The platform network's firewall rules (docker-user.sh), applied after
-# Docker has made its chains, again whenever Docker restarts.
+# The platform network's firewall rules (docker-user.sh), in place before
+# Docker starts any container: no window in which a shop runs without them.
+# They stay when Docker stops or restarts (no ExecStop; with live-restore
+# the shops keep running). Take them out by hand: qt-docker-user --remove
 #
 #   sudo install -m 0755 infra/docker/firewall/docker-user.sh /usr/local/sbin/qt-docker-user
 #   sudo install -m 0644 infra/docker/firewall/qt-docker-user.service /etc/systemd/system/
 #   sudo systemctl daemon-reload && sudo systemctl enable --now qt-docker-user
 [Unit]
 Description=Quant Ticaret platform network firewall (DOCKER-USER)
-After=docker.service
-Requires=docker.service
-PartOf=docker.service
+Wants=network-pre.target
+After=network-pre.target
+Before=docker.service
 
 [Service]
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=/usr/local/sbin/qt-docker-user
-ExecStop=/usr/local/sbin/qt-docker-user --remove
 
 [Install]
-WantedBy=docker.service
+WantedBy=multi-user.target docker.service

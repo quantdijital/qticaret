@@ -38,36 +38,50 @@ CONTROL_PLANE="${QT_PLATFORM_CONTROL_PLANE:-172.30.0.14}"
 SHOP_EGRESS_PORTS="${QT_SHOP_EGRESS_PORTS:-80,443,465,587}"
 CONTROL_PLANE_EGRESS_PORTS="${QT_CONTROL_PLANE_EGRESS_PORTS:-443}"
 HOST_PORTS="${QT_HOST_PORTS_FROM_PLATFORM:-465,587}"
+# New connections one shop address may hold to Postgres, PgBouncer and
+# Redis at once: one shop cannot take every slot the others share
+SHOP_DB_CONN_LIMIT="${QT_SHOP_DB_CONN_LIMIT:-64}"
 IPT="${IPTABLES:-iptables}"
 
 PRIVATE=(0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16
   172.16.0.0/12 192.0.0.0/24 192.168.0.0/16 198.18.0.0/15 224.0.0.0/3)
 
-FWD=QT-PLATFORM-FWD
-IN=QT-PLATFORM-IN
+# Two sets of chains, A and B: the one hooked in stays until the other is ready
+hooked() {
+  for set in A B; do
+    if $IPT -C DOCKER-USER -i "$BRIDGE" -j "QT-PLATFORM-FWD-$set" 2> /dev/null; then
+      echo "$set"
+      return
+    fi
+  done
+}
 
 unhook() {
-  while $IPT -C DOCKER-USER -i "$BRIDGE" -j "$FWD" 2> /dev/null; do
-    $IPT -D DOCKER-USER -i "$BRIDGE" -j "$FWD"
+  local set="$1"
+  while $IPT -C DOCKER-USER -i "$BRIDGE" -j "QT-PLATFORM-FWD-$set" 2> /dev/null; do
+    $IPT -D DOCKER-USER -i "$BRIDGE" -j "QT-PLATFORM-FWD-$set"
   done
-  while $IPT -C INPUT -i "$BRIDGE" -j "$IN" 2> /dev/null; do
-    $IPT -D INPUT -i "$BRIDGE" -j "$IN"
+  while $IPT -C INPUT -i "$BRIDGE" -j "QT-PLATFORM-IN-$set" 2> /dev/null; do
+    $IPT -D INPUT -i "$BRIDGE" -j "QT-PLATFORM-IN-$set"
+  done
+  for chain in "QT-PLATFORM-FWD-$set" "QT-PLATFORM-IN-$set"; do
+    $IPT -F "$chain" 2> /dev/null || true
+    $IPT -X "$chain" 2> /dev/null || true
   done
 }
 
 case "${1:-}" in
   --remove)
-    unhook
-    for chain in "$FWD" "$IN"; do
-      $IPT -F "$chain" 2> /dev/null || true
-      $IPT -X "$chain" 2> /dev/null || true
-    done
+    unhook A
+    unhook B
     echo "removed"
     exit 0
     ;;
   --print)
-    $IPT -S "$FWD"
-    $IPT -S "$IN"
+    set=$(hooked)
+    [ -n "$set" ] || { echo "not applied" >&2; exit 1; }
+    $IPT -S "QT-PLATFORM-FWD-$set"
+    $IPT -S "QT-PLATFORM-IN-$set"
     exit 0
     ;;
   "") ;;
@@ -77,22 +91,25 @@ case "${1:-}" in
     ;;
 esac
 
-# Docker makes DOCKER-USER when it starts; without it these rules would sit
-# where Docker's own accept rules come first
-$IPT -L DOCKER-USER -n > /dev/null 2>&1 || {
-  echo "no DOCKER-USER chain: is Docker running (with its iptables rules)?" >&2
-  exit 1
-}
+# Before Docker runs there is no DOCKER-USER yet: made here, and Docker
+# keeps an existing one with its rules (it only adds its jump from FORWARD)
+$IPT -N DOCKER-USER 2> /dev/null || true
 
-for chain in "$FWD" "$IN"; do
-  $IPT -N "$chain" 2> /dev/null || $IPT -F "$chain"
-done
+old=$(hooked)
+if [ "$old" = A ]; then new=B; else new=A; fi
+FWD="QT-PLATFORM-FWD-$new"
+IN="QT-PLATFORM-IN-$new"
+unhook "$new"
+$IPT -N "$FWD"
+$IPT -N "$IN"
 
 # --- packets coming from the bridge (FORWARD -> DOCKER-USER) ---
 $IPT -A "$FWD" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 # Staying on the bridge: only the listed flows; the rest falls to Docker's
 # enable_icc=false drop
 $IPT -A "$FWD" -o "$BRIDGE" -s "$SHOPS" -d "$SHOPS" -j DROP
+$IPT -A "$FWD" -o "$BRIDGE" -s "$SHOPS" -p tcp --syn -m multiport --dports 5432,6432,6379 \
+  -m connlimit --connlimit-above "$SHOP_DB_CONN_LIMIT" --connlimit-mask 32 -j REJECT --reject-with tcp-reset
 for target in $SHOP_TO_SERVICES; do
   $IPT -A "$FWD" -o "$BRIDGE" -s "$SHOPS" -d "${target%:*}" -p tcp --dport "${target##*:}" -j ACCEPT
 done
@@ -114,7 +131,8 @@ $IPT -A "$IN" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
 $IPT -A "$IN" -p tcp -m multiport --dports "$HOST_PORTS" -j ACCEPT
 $IPT -A "$IN" -j DROP
 
-unhook
+# The new set first, then the old one out
 $IPT -I DOCKER-USER 1 -i "$BRIDGE" -j "$FWD"
 $IPT -I INPUT 1 -i "$BRIDGE" -j "$IN"
-echo "applied: bridge $BRIDGE, services $SERVICES, shops $SHOPS"
+[ -z "$old" ] || unhook "$old"
+echo "applied ($new): bridge $BRIDGE, services $SERVICES, shops $SHOPS"
