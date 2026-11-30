@@ -17,6 +17,7 @@ import { erasedKeyOf } from "../../../lib/migration/erased"
 import { eraseCartTravelers } from "../../booking/traveler-retention"
 import { eraseCampaignRecipients } from "../../campaigns/customer-data"
 import { eraseContactMessages } from "../../contact/customer-data"
+import { eraseAutomationSends } from "../../marketing/automations/customer-data"
 import { removeReviewPhotos } from "../../customers/review-photos"
 import { erasePaymentLinks } from "../../payment-links/retention"
 import { MIGRATION_MODULE } from "../../../modules/migration"
@@ -25,8 +26,6 @@ import { PRODUCT_QA_MODULE } from "../../../modules/product-qa"
 import type ProductQaModuleService from "../../../modules/product-qa/service"
 import { PRODUCT_REVIEWS_MODULE } from "../../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../../modules/product-reviews/service"
-import { MARKETING_AUTOMATIONS_MODULE } from "../../../modules/marketing-automations"
-import type MarketingAutomationsModuleService from "../../../modules/marketing-automations/service"
 import { WISHLIST_MODULE } from "../../../modules/wishlist"
 import type WishlistModuleService from "../../../modules/wishlist/service"
 
@@ -147,14 +146,6 @@ async function eraseContributions(container: Container, customerId: string) {
   ])
   await alerts.deleteStockAlerts(waiting.map((row) => row.id))
   await saved.deleteWishlistItems(kept.map((row) => row.id))
-  // docs/27 M4: what the automations sent them (a keyed hash and ids) goes with them
-  const automations = container.resolve<MarketingAutomationsModuleService>(
-    MARKETING_AUTOMATIONS_MODULE
-  )
-  const sends = await automations.listAutomationSends(byCustomer, { select: ["id"] })
-  if (sends.length > 0) {
-    await automations.deleteAutomationSends(sends.map((row) => row.id))
-  }
 }
 
 /**
@@ -234,6 +225,8 @@ export async function eraseTraces(container: Container, customerId: string, addr
   await eraseCampaignRecipients(container, customerId, addresses)
   // Payment links made for them (adr/0051): an open one canceled, every one's contact gone
   await erasePaymentLinks(container, customerId, addresses)
+  // What the automations sent them (docs/27 M4), by account or address
+  await eraseAutomationSends(container, customerId, addresses)
   await eraseExports(container, customerId)
   return { carts, messages }
 }

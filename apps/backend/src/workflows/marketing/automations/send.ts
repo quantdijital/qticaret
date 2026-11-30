@@ -40,14 +40,51 @@ export const AUTOMATION_TEMPLATES: Readonly<Record<AutomationKind, MessageTempla
 export type CandidateOutcome = string
 
 /**
+ * The reason's id for deliver(): the same for every claim of the key, so
+ * deliver()'s once-per-resource key holds even when a claim is given back
+ * and taken again after the provider took the e-mail.
+ */
+export const automationResourceId = (
+  candidate: Pick<Candidate, "automation" | "subject_key" | "period_key">
+): string => `${candidate.automation}|${candidate.subject_key}|${candidate.period_key}`
+
+// A dropped connection or a database asking for a retry: the next run may well go through
+const RETRYABLE_CODES: ReadonlySet<string> = new Set([
+  "ECONNREFUSED",
+  "ECONNRESET",
+  "ETIMEDOUT",
+  "EHOSTUNREACH",
+  "ENETUNREACH",
+  "EAI_AGAIN",
+  "EPIPE",
+  // PostgreSQL: serialization failure, deadlock, admin shutdown, too many connections
+  "40001",
+  "40P01",
+  "57P01",
+  "53300",
+])
+
+/** Whether a thrown send is known to pass on a later run (a connection, not the message). */
+export function retryableError(error: unknown): boolean {
+  const code = (error as { code?: unknown } | null)?.code
+  if (typeof code !== "string") {
+    return false
+  }
+  // PostgreSQL's connection exceptions are class 08
+  return RETRYABLE_CODES.has(code) || code.startsWith("08")
+}
+
+/**
  * Sends one candidate's e-mail once (docs/27 M4): a recipient who had an
  * automation e-mail within the gap waits (no claim: a later run may send
  * it); otherwise the key is claimed, the message loaded from the claim
  * and sent through deliver(), which checks suppression, consent, the
  * day's quota and (on the relay) the marketing credits. What it came to
- * settles the claim: a final outcome keeps it, the rest give it back. An
- * e-mail cannot be called back: when sending throws, the claim goes and
- * nothing else is left to undo.
+ * settles the claim: a final outcome keeps it, the rest give it back.
+ * deliver() is told the reason's stable id, so an e-mail the provider
+ * took is not sent again however the claim went. When sending throws,
+ * a known passing failure (a connection) gives the key back; anything
+ * else keeps it as `error`, never tried again.
  */
 export async function sendCandidate(
   container: Container,
@@ -89,7 +126,7 @@ export async function sendCandidate(
       const template = AUTOMATION_TEMPLATES[candidate.automation]
       const outcomes = await deliver(container, {
         template,
-        resource: { type: loaded.resourceType, id: claimed.id },
+        resource: { type: loaded.resourceType, id: automationResourceId(candidate) },
         recipients: loaded.recipients,
         receiverId: loaded.receiverId,
         vars: loaded.vars,
@@ -98,7 +135,7 @@ export async function sendCandidate(
       outcome = outcomes.email ?? "gone"
     }
   } catch (error) {
-    await automations.deleteAutomationSends(claimed.id)
+    await automations.settle(claimed.id, retryableError(error) ? "failed" : "error")
     throw error
   }
   await automations.settle(claimed.id, outcome)

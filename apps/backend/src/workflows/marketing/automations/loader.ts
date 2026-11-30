@@ -3,7 +3,6 @@ import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import type { MessageLocale } from "../../../lib/errors/messages"
 import { DEFAULT_MESSAGE_LOCALE, messageLocaleOf } from "../../../lib/messaging/locale"
 import type {
-  AutomationCoupon,
   PriceDropVars,
   ReviewRequestVars,
   WelcomeVars,
@@ -17,6 +16,8 @@ import { brandOf } from "../../messaging/brand"
 import { productPathOf } from "../../messaging/loaders/stock"
 import type { Loaded } from "../../messaging/loaders/types"
 import { greetingIn, localeField, moneyOfMinor, personName } from "../../messaging/loaders/types"
+import { couponOf } from "./coupon"
+import { marketCurrencyOf } from "./market-currency"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -56,29 +57,6 @@ async function customerOf(container: Container, id: string | null): Promise<Pers
         name: personName(customer.first_name),
         locale: messageLocaleOf(customer.metadata),
       }
-    : null
-}
-
-/**
- * The code of the promotion the shop picked, while it is active, has a
- * code and is not automatic; null otherwise (the e-mail then goes
- * without one rather than promising a dead code).
- */
-export async function couponOf(
-  container: Container,
-  promotionId: string | null
-): Promise<AutomationCoupon | null> {
-  if (!promotionId) {
-    return null
-  }
-  const [promotion] = await container
-    .resolve(Modules.PROMOTION)
-    .listPromotions(
-      { id: promotionId },
-      { select: ["id", "code", "status", "is_automatic"], take: 1 }
-    )
-  return promotion?.code && promotion.status === "active" && !promotion.is_automatic
-    ? { code: promotion.code }
     : null
 }
 
@@ -166,7 +144,11 @@ async function loadPriceDrop(
   const before = amount(facts["before"])
   const now = amount(facts["now"])
   const currency = text(facts["currency"])
-  if (!variantId || before === null || now === null) {
+  if (!variantId || before === null || now === null || !currency) {
+    return null
+  }
+  // The prices are the shop's currency: a customer whose market prices in another is not told them
+  if ((await marketCurrencyOf(container, person.locale)) !== currency.toUpperCase()) {
     return null
   }
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({

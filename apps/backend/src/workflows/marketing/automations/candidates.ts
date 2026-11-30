@@ -10,6 +10,8 @@ import { MESSAGING_MODULE } from "../../../modules/messaging"
 import type MessagingModuleService from "../../../modules/messaging/service"
 import type { AutomationSettings } from "../../../modules/platform-settings/sections"
 import { priceDropCandidates } from "./price-drop"
+import { REVIEW_SQL, WELCOME_SQL } from "./queries"
+import type { ConsentRow, DeliveredRow } from "./queries"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -26,6 +28,9 @@ export interface Candidate {
 
 /** Rows read at a time for one automation's run, however few qualify. */
 export const SCAN = 500
+
+const pgOf = (container: Container) =>
+  container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
 
 const automationsOf = (container: Container) =>
   container.resolve<MarketingAutomationsModuleService>(MARKETING_AUTOMATIONS_MODULE)
@@ -58,6 +63,7 @@ async function emailsOf(container: Container, ids: string[]): Promise<Map<string
  * Welcome: an e-mail consent granted from the newsletter box or the
  * account form `welcome_delay_hours` ago (within the lookback), once per
  * address ever. Checkout's consent is left out: that shopper just bought.
+ * Read in SQL with the addresses once welcomed left out (`WELCOME_SQL`).
  */
 async function welcomeCandidates(
   container: Container,
@@ -66,19 +72,11 @@ async function welcomeCandidates(
 ): Promise<Candidate[]> {
   const messaging = container.resolve<MessagingModuleService>(MESSAGING_MODULE)
   const window = dueWindow(now, settings.welcome_delay_hours * 60 * 60 * 1000, LOOKBACK_MS.welcome)
-  const rows = await messaging.listMessageConsents(
-    {
-      channel: "email",
-      status: "granted",
-      source: ["newsletter", "account"],
-      changed_at: { $gte: window.from, $lt: window.until },
-    },
-    {
-      select: ["id", "customer_id", "recipient_hash", "recipient_encrypted"],
-      order: { changed_at: "ASC" },
-      take: SCAN,
-    }
-  )
+  const { rows } = await pgOf(container).raw<{ rows: ConsentRow[] }>(WELCOME_SQL, [
+    window.from,
+    window.until,
+    SCAN,
+  ])
   const emails = await emailsOf(
     container,
     rows.flatMap((row) => row.customer_id ?? [])
@@ -103,30 +101,25 @@ async function welcomeCandidates(
   return unclaimed(container, candidates)
 }
 
-interface DeliveredRow {
-  order?: { id: string; email: string | null; customer_id: string | null; status?: string } | null
-}
-
-/** Review request: an order delivered `review_request_days` ago, once per order. */
+/**
+ * Review request: an order delivered `review_request_days` ago, once per
+ * order; read in SQL with the orders once asked left out (`REVIEW_SQL`).
+ */
 async function reviewCandidates(
   container: Container,
   settings: AutomationSettings,
   now: Date
 ): Promise<Candidate[]> {
   const window = dueWindow(now, settings.review_request_days * DAY_MS, LOOKBACK_MS.review_request)
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "fulfillment",
-    fields: ["id", "order.id", "order.email", "order.customer_id", "order.status"],
-    filters: { delivered_at: { $gte: window.from, $lt: window.until } },
-    pagination: { take: SCAN, order: { delivered_at: "ASC" } },
-  })
-  const seen = new Set<string>()
-  const candidates = (data as DeliveredRow[]).flatMap((row): Candidate[] => {
-    const order = row.order
-    if (!order?.email || order.status === "canceled" || seen.has(order.id)) {
+  const { rows } = await pgOf(container).raw<{ rows: DeliveredRow[] }>(REVIEW_SQL, [
+    window.from,
+    window.until,
+    SCAN,
+  ])
+  const candidates = rows.flatMap((order): Candidate[] => {
+    if (!order.email) {
       return []
     }
-    seen.add(order.id)
     return [
       {
         automation: "review_request",
@@ -155,8 +148,7 @@ async function winbackCandidates(
   now: Date
 ): Promise<Candidate[]> {
   const window = winbackWindow(now, settings.winback_days)
-  const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
-  const result = await knex.raw<{ rows: { customer_id: string; id: string }[] }>(
+  const result = await pgOf(container).raw<{ rows: { customer_id: string; id: string }[] }>(
     `SELECT last.customer_id, last.id
        FROM (SELECT DISTINCT ON (o.customer_id) o.customer_id, o.id, o.created_at
                FROM "order" o

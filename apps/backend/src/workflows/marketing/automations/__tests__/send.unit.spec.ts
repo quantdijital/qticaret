@@ -4,7 +4,7 @@ import { MESSAGING_MODULE } from "../../../../modules/messaging"
 import { deliver } from "../../../messaging/deliver"
 import type { Candidate } from "../candidates"
 import { loadAutomationMessage } from "../loader"
-import { sendCandidate } from "../send"
+import { retryableError, sendCandidate } from "../send"
 
 jest.mock("../../../messaging/deliver", () => ({ deliver: jest.fn() }))
 jest.mock("../loader", () => ({ loadAutomationMessage: jest.fn() }))
@@ -45,7 +45,7 @@ function automationsTable(rows: Row[]) {
     settle: jest.fn((id: string, outcome: string) => {
       const index = rows.findIndex((row) => row.id === id)
       const row = rows[index]
-      if (["sent", "no_consent", "suppressed", "gone"].includes(outcome) && row) {
+      if (["sent", "no_consent", "suppressed", "gone", "error"].includes(outcome) && row) {
         row.outcome = outcome
       } else {
         rows.splice(index, 1)
@@ -122,7 +122,7 @@ describe("an automation e-mail, once per reason", () => {
     expect(deliver).toHaveBeenCalledTimes(1)
     expect(jest.mocked(deliver).mock.calls[0]?.[1]).toMatchObject({
       template: "automation.welcome",
-      resource: { type: "automation_send", id: "autosend_1" },
+      resource: { type: "automation_send", id: "welcome|h:ayse@example.com|once" },
     })
   })
 
@@ -164,12 +164,39 @@ describe("an automation e-mail, once per reason", () => {
     expect(await sendCandidate(container, welcome(), NOW, new Set())).toBe("sent")
   })
 
-  it("gives the key back when sending throws", async () => {
-    jest.mocked(deliver).mockRejectedValueOnce(new Error("smtp down"))
+  it("gives the key back when sending throws for a connection, and sends under the same id", async () => {
+    jest
+      .mocked(deliver)
+      .mockRejectedValueOnce(Object.assign(new Error("db gone"), { code: "ECONNRESET" }))
     const rows: Row[] = []
     const { container } = containerWith(rows)
-    await expect(sendCandidate(container, welcome(), NOW, new Set())).rejects.toThrow("smtp down")
+    await expect(sendCandidate(container, welcome(), NOW, new Set())).rejects.toThrow("db gone")
     expect(rows).toHaveLength(0)
+    expect(await sendCandidate(container, welcome(), NOW, new Set())).toBe("sent")
+    // A new claim, the same reason: deliver()'s once-per-resource key still holds
+    const ids = jest.mocked(deliver).mock.calls.map((call) => call[1].resource.id)
+    expect(ids).toEqual(["welcome|h:ayse@example.com|once", "welcome|h:ayse@example.com|once"])
+    expect(rows[0]?.id).toBe("autosend_2")
+  })
+
+  it("keeps the key as an error when sending throws for another reason", async () => {
+    jest.mocked(deliver).mockRejectedValueOnce(new Error("render failed"))
+    const rows: Row[] = []
+    const { container } = containerWith(rows)
+    await expect(sendCandidate(container, welcome(), NOW, new Set())).rejects.toThrow(
+      "render failed"
+    )
+    expect(rows.map((row) => row.outcome)).toEqual(["error"])
+    expect(await sendCandidate(container, welcome(), NOW, new Set())).toBe("claimed")
+    expect(deliver).toHaveBeenCalledTimes(1)
+  })
+
+  it("knows a passing failure by its code", () => {
+    expect(retryableError(Object.assign(new Error("x"), { code: "08006" }))).toBe(true)
+    expect(retryableError(Object.assign(new Error("x"), { code: "40P01" }))).toBe(true)
+    expect(retryableError(Object.assign(new Error("x"), { code: "23505" }))).toBe(false)
+    expect(retryableError(new Error("x"))).toBe(false)
+    expect(retryableError(null)).toBe(false)
   })
 
   it("settles as gone when what it was about is gone, and sends nothing", async () => {

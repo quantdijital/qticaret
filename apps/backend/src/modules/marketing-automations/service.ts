@@ -29,6 +29,8 @@ export const FINAL_OUTCOMES: readonly string[] = [
   "template_off",
   // The loader found nothing to send (the order, product or address gone)
   "gone",
+  // Sending threw for a reason not known to pass (docs/27 M4 review): not tried again
+  "error",
 ]
 
 /** Ready-made marketing automations' sends (docs/27 M4): one per key, claimed before it goes. */
