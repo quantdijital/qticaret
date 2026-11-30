@@ -62,9 +62,8 @@ describe("bodyTemplate", () => {
     expect(bodyTemplate("constructor")).toBeNull()
   })
 
-  it("offers every other transactional customer e-mail, each part known and named once", () => {
+  it("offers every other transactional customer e-mail but the security ones, each part known and named once", () => {
     const names = [
-      "order.access_link",
       "order.note",
       "booking.confirmed",
       "booking.reminder",
@@ -75,14 +74,10 @@ describe("bodyTemplate", () => {
       "return.refunded",
       "return.refused",
       "return.canceled",
-      "account.password_reset",
-      "account.verify_email",
       "account.migration_invite",
       "payment.failed",
       "gift_card.issued",
-      "stock.alert_confirm",
       "stock.back_in_stock",
-      "payment_link.sent",
     ]
     for (const name of names) {
       const parts = bodyTemplate(name)?.body.names ?? []
@@ -157,8 +152,8 @@ describe("designedEmail", () => {
   })
 
   it.each([
-    ["payment_link.sent", "https://magaza.example/ode/"],
-    ["account.password_reset", "sifre-yenile#token=ornek"],
+    ["order.note", "siparis/order_ornek?token=ornek"],
+    ["account.migration_invite", "hesap/kayit"],
     ["return.approved", "48213"],
     ["gift_card.issued", "GIFT-ABCD-EFGH-JKLM-NPQR"],
     ["booking.confirmed", "Kapadokya turu"],

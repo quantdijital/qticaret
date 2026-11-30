@@ -1,9 +1,11 @@
 import { MESSAGE_TEMPLATES } from "../../messaging/templates"
 import {
   COMMERCIAL_WORDS,
+  EXTERNAL_LINK,
   INBOX_SAFE_BYTES,
   assertInboxFit,
   commercialWarnings,
+  externalLinkWarnings,
 } from "../transactional-checks"
 import { starterDesign } from "../transactional"
 import type { TransactionalDesign } from "../transactional"
@@ -122,5 +124,69 @@ describe("commercialWarnings", () => {
       ],
     }
     expect(commercialWarnings(doc)).toEqual([COMMERCIAL_WORDS])
+  })
+})
+
+/** PR #584 security review (D1): a link away from the shop is shown, never refused. */
+describe("externalLinkWarnings", () => {
+  const SHOP = "https://magaza.example"
+  const withBlock = (block: TransactionalDesign["blocks"][number]): TransactionalDesign => ({
+    ...starter,
+    blocks: [block, ...starter.blocks],
+  })
+  const button = (href: string) =>
+    withBlock({ kind: "button", id: "b1", label: "Aç", href, align: "center" })
+  const linkedText = (href: string): TransactionalDesign =>
+    withBlock({
+      kind: "text",
+      id: "t1",
+      doc: {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "buradan", marks: [{ type: "link", attrs: { href } }] },
+            ],
+          },
+        ],
+      },
+    })
+
+  it("has nothing to say of the starter layout, a path or the shop's own host", () => {
+    expect(externalLinkWarnings(starter, SHOP)).toEqual([])
+    expect(externalLinkWarnings(button("/hesap"), SHOP)).toEqual([])
+    expect(externalLinkWarnings(button("https://magaza.example/kampanya"), SHOP)).toEqual([])
+    expect(externalLinkWarnings(button("https://www.magaza.example/"), SHOP)).toEqual([])
+  })
+
+  it("flags a button, a linked picture and a text's link to another site", () => {
+    expect(externalLinkWarnings(button("https://magaza.example.evil.test/giris"), SHOP)).toEqual([
+      EXTERNAL_LINK,
+    ])
+    const picture = withBlock({
+      kind: "image",
+      id: "i1",
+      src: "https://magaza.example/a.png",
+      alt: "Görsel",
+      href: "https://baska.example/",
+    })
+    expect(externalLinkWarnings(picture, SHOP)).toEqual([EXTERNAL_LINK])
+    expect(externalLinkWarnings(linkedText("https://baska.example/"), SHOP)).toEqual([
+      EXTERNAL_LINK,
+    ])
+  })
+
+  it("leaves a picture without a link alone, and flags every absolute link with no shop address", () => {
+    const picture = withBlock({
+      kind: "image",
+      id: "i1",
+      src: "https://cdn.example/a.png",
+      alt: "Görsel",
+      href: null,
+    })
+    expect(externalLinkWarnings(picture, SHOP)).toEqual([])
+    expect(externalLinkWarnings(button("https://magaza.example/"), null)).toEqual([EXTERNAL_LINK])
+    expect(externalLinkWarnings(button("/hesap"), null)).toEqual([])
   })
 })

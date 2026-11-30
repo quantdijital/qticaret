@@ -149,6 +149,49 @@ medusaIntegrationTestRunner({
       expect(fixed.status).toBe(404)
     })
 
+    // PR #584 security review (O1, D1)
+    it("keeps a security e-mail's layout fixed, and warns of a link away from the shop", async () => {
+      const list = await get<{ messages: View[] }>(LIST)
+      const reset = list.data.messages.find((each) => each.name === "account.password_reset")
+      expect(reset?.body ?? null).toBeNull()
+      const parts = MESSAGE_TEMPLATES["account.password_reset"].body?.names ?? []
+      const locked = await post(`${LIST}/account.password_reset/body`, {
+        body: starterDesign(parts),
+      })
+      expect(locked.status).toBe(404)
+      const render = await post(`${LIST}/account.password_reset/render`, {
+        body: starterDesign(parts),
+      })
+      expect(render.status).toBe(404)
+
+      const away = await post<{ warnings: string[] }>(`${LIST}/order.delivered/body`, {
+        body: {
+          ...starter,
+          blocks: [
+            {
+              kind: "button",
+              id: "own1",
+              label: "Giriş",
+              href: "https://baska.example/giris",
+            },
+            ...starter.blocks,
+          ],
+        },
+      })
+      expect([away.status, away.data.warnings]).toEqual([200, ["external_link"]])
+      const home = await post<{ warnings: string[] }>(`${LIST}/order.delivered/body`, {
+        body: {
+          ...starter,
+          blocks: [
+            { kind: "button", id: "own1", label: "Hesabım", href: "/hesap" },
+            ...starter.blocks,
+          ],
+        },
+      })
+      expect([home.status, home.data.warnings]).toEqual([200, []])
+      await post(`${LIST}/order.delivered/body`, { body: null })
+    })
+
     it("draws a layout not yet saved for the live preview, from the sample", async () => {
       const rendered = await post<{ html: string; bytes: number; clipped: boolean }>(
         `${LIST}/order.delivered/render`,

@@ -1,6 +1,6 @@
 import { ValidationError } from "../errors"
 import { textsOf } from "../shop/tokens"
-import { designTexts } from "./schema"
+import { designTexts, docHrefs } from "./schema"
 import { ownBlocks } from "./transactional"
 import type { TransactionalDesign } from "./transactional"
 
@@ -76,4 +76,35 @@ export function commercialWarnings(doc: TransactionalDesign): string[] {
     )
   )
   return found ? [COMMERCIAL_WORDS] : []
+}
+
+/** A warning the panel shows after a save: a link leads away from the shop. */
+export const EXTERNAL_LINK = "external_link"
+
+const hostOf = (url: string): string | null => {
+  try {
+    return new URL(url).hostname.toLowerCase().replace(/^www\./, "")
+  } catch {
+    return null
+  }
+}
+
+/**
+ * The warnings for a body's own links (buttons, linked pictures, the
+ * texts' links; PR #584 güvenlik incelemesi, D1): an order e-mail goes
+ * signed with the shop's domain, so a link to another site is shown to
+ * whoever saves it. A path on the shop or the shop's own host is not
+ * external; with no shop address known every absolute link is.
+ */
+export function externalLinkWarnings(
+  doc: TransactionalDesign,
+  storefrontUrl: string | null
+): string[] {
+  const shop = storefrontUrl ? hostOf(storefrontUrl) : null
+  const hrefs = ownBlocks(doc).blocks.flatMap((each) => [
+    ...(each.kind === "button" || (each.kind === "image" && each.href) ? [each.href ?? ""] : []),
+    ...(each.kind === "text" ? docHrefs(each.doc) : []),
+  ])
+  const external = hrefs.some((href) => !href.startsWith("/") && hostOf(href) !== shop)
+  return external ? [EXTERNAL_LINK] : []
 }

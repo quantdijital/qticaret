@@ -6,6 +6,7 @@ import type { AiCampaignEmail } from "@/features/ai/campaign-text"
 import { AiCandidates } from "@/features/ai/components/ai-candidates"
 import { docText } from "@/features/content/doc-text"
 import { CampaignAi } from "@/features/bulk-messages/editor/campaign-ai"
+import { suggestedParagraphs } from "./ai-words"
 import { DESIGN_LIMITS } from "./model"
 import type { DesignBlock } from "./model"
 
@@ -19,7 +20,7 @@ export interface BlockAiTarget {
   dirty: boolean
 }
 
-/** A text block's words: the suggestion's paragraphs, plain, each its own paragraph. */
+/** A text block's words: the suggestion's paragraphs, plain, no addresses, each its own paragraph. */
 const paragraphsDoc = (paragraphs: string[]): JSONContent => ({
   type: "doc",
   content: paragraphs.map((text) => ({ type: "paragraph", content: [{ type: "text", text }] })),
@@ -83,7 +84,7 @@ export function BlockAi({
           </div>
         ) : (
           <div className="flex flex-col gap-1.5" data-slot="ai-block-text">
-            {email.paragraphs.map((text, index) => (
+            {suggestedParagraphs(email.paragraphs).map((text, index) => (
               <p key={index}>{text}</p>
             ))}
           </div>
@@ -106,7 +107,7 @@ export function BlockAi({
           const text = subjectOf(suggestion.id, email).slice(0, DESIGN_LIMITS.heading)
           onChange({ ...block, text })
         } else {
-          onChange({ ...block, doc: paragraphsDoc(email.paragraphs) })
+          onChange({ ...block, doc: paragraphsDoc(suggestedParagraphs(email.paragraphs)) })
         }
         setPicked(null)
       }}

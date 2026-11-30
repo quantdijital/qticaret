@@ -2354,7 +2354,9 @@
           "openHint": "Blokların sırası, logo, kendi metin ve düğmeleriniz.",
           "saveFirst": "Önce metindeki değişiklikleri kaydedin.",
           "noAds": "Bu e-postaya kampanya, indirim ya da ürün tanıtımı eklemeyin; böyle içerik ticari ileti sayılır ve alıcının İYS onayını gerektirir. Kampanyalar için Toplu mesaj ekranını kullanın.",
-          "commercialWords": "Düzen kaydedildi, ancak metinde indirim, kupon ya da kampanya gibi ifadeler var. Sipariş e-postası tanıtım içeremez; bu ifadeler reklam amaçlıysa kaldırın."
+          "commercialWords": "Düzen kaydedildi, ancak metinde indirim, kupon ya da kampanya gibi ifadeler var. Sipariş e-postası tanıtım içeremez; bu ifadeler reklam amaçlıysa kaldırın.",
+          "externalLink": "Düzen kaydedildi, ancak bir bağlantı mağazanızın dışındaki bir siteye gidiyor. Bu e-posta mağazanızın adıyla imzalı gider; bağlantının doğru adrese gittiğinden emin olun.",
+          "locked": "Güvenlik e-postası; düzeni sabittir. Tek kullanımlık bağlantı ya da kod taşıdığı için bloklarla düzenlenemez, metinlerini yine değiştirebilirsiniz."
         }
       },
       "smtp": {
