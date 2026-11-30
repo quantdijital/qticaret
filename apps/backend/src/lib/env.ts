@@ -13,6 +13,7 @@ import {
 import { CONTROL_PLANE_ENV, checkControlPlaneEnv } from "./control-plane/env"
 import { CREDENTIALS_KEYS_ENV, checkCredentialKeysEnv } from "./integrations/credential-keys"
 import { parseDsn } from "./error-tracking/dsn"
+import { RUNTIME_ENV, checkRuntimeEnv } from "./runtime/env"
 import { LOG_LEVELS } from "./logging/levels"
 import { TURNSTILE_ENV, checkTurnstileEnv } from "./security/turnstile/env"
 
@@ -221,6 +222,8 @@ const envSchema = z.object({
   ...CONTROL_PLANE_ENV,
   // adr/0044 Ek 2026-11-24: Cloudflare Turnstile's keys, the trusted CF-Connecting-IP
   ...TURNSTILE_ENV,
+  // F16: worker mode and database pool (lib/runtime/env.ts)
+  ...RUNTIME_ENV,
 })
 
 // Without these the file provider cannot work; the endpoint is only for
@@ -246,6 +249,9 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
   // configured store would fail at the first upload
   const s3Set = S3_REQUIRED.filter((name) => env[name] !== undefined)
   const deployed = env.NODE_ENV === "production" || env.NODE_ENV === "staging"
+  checkRuntimeEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
   checkControlPlaneEnv(env, !isLocalEnv(env), (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })

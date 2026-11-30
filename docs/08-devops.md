@@ -13,6 +13,9 @@ Postgres, Redis, Mailpit (e-posta yakalama), SeaweedFS (S3; MinIO arşivlendi, a
 ## Üretim imajı
 - Multi-stage Dockerfile, `node:<LTS>-alpine` veya distroless, non-root kullanıcı
 - Aynı imaj iki rolde: `MEDUSA_WORKER_MODE=server` ve `=worker`
+  - `MEDUSA_WORKER_MODE`: `shared` (varsayılan, tek süreç), `server` (yalnız HTTP), `worker` (yalnız abone, zamanlanmış iş, workflow; Medusa admin'i burada hep kapalı). Geçersiz değer açılışı durdurur.
+  - Veritabanı havuzu (süreç başına, önünde PgBouncer): `DATABASE_POOL_MAX` (1–100), `DATABASE_POOL_MIN` (0–100, max'tan büyük olamaz), `DATABASE_POOL_IDLE_TIMEOUT_MS` (1000–3600000). Boşsa Medusa'nın kendi ayarı kalır (min 2, max 10). Bağlantı bekleme (acquire) süresi Medusa 2.22.7'de ayarlanamıyor: `databaseDriverOptions.pool`'dan yalnız min, max, boşta kalma ve iki aralık ayarı geçiyor.
+  - Paylaşılan Redis'te ad alanı: canlıda (`NODE_ENV` development/test değilken) mağazanın tüm anahtarları (kilit, önbellek sürümü, hız sınırı, oturum `qt:web:<TENANT_ID>:sess:`) `TENANT_ID` altında; PgBouncer'dan bağlanan sunucu ile doğrudan bağlanan `db:migrate`/`medusa exec` aynı kilitleri görür. Yerelde ve testte veritabanı adından türetilir (değişmedi).
 - Admin build imaja dahil (veya ayrı statik barındırma — ADR ile karar)
 - Health check endpoint'i; graceful shutdown (SIGTERM'de iş bitirme)
 - DB ve Redis bağlantıları TLS + auth; yalnızca iç ağdan erişim (docs/04)
