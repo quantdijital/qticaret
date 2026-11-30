@@ -9,6 +9,7 @@ import type { MessageChannel } from "../../lib/messaging/recipients"
 import { MESSAGE_TEMPLATES } from "../../lib/messaging/templates"
 import type {
   Brand,
+  EmailContent,
   EmailContext,
   MessageTemplate,
   MessageTemplateName,
@@ -26,6 +27,7 @@ import { HISTORY_RESOURCE_TYPES, isCustomerTemplate } from "./history"
 import { senderAddress } from "./sender-domain"
 import { sendTextsOf } from "./template-texts"
 import { withinQuota } from "./quota"
+import { measureEmail } from "../email-metrics/measure"
 import type { MessageRecipients } from "./loaders/types"
 
 // Medusa's notification module words a provider's error into its own (`…:\n<message>`)
@@ -272,6 +274,15 @@ export async function deliver<N extends MessageTemplateName>(
       { unsubscribeUrl: leavePage, own: texts.own },
       input.locale
     )
+    // docs/27 M5: a marketing e-mail's open pixel and links through the redirect
+    const measured = commercialMail
+      ? await measureEmail(container, content as EmailContent, {
+          template: template.name,
+          key: input.key,
+          recipientHash: recipient.hash,
+          keep: [leave, leavePage],
+        })
+      : null
     try {
       const created = await notifications.createNotifications([
         {
@@ -280,7 +291,7 @@ export async function deliver<N extends MessageTemplateName>(
           template: template.name,
           // Ids only: the rendered message is never stored
           data: { resource_type: input.resource.type, resource_id: input.resource.id },
-          content,
+          content: measured?.content ?? content,
           provider_data:
             channel === "email"
               ? {
@@ -302,6 +313,7 @@ export async function deliver<N extends MessageTemplateName>(
       outcomes[channel] = created.length > 0 ? "sent" : "duplicate"
       if (created.length > 0) {
         await clearSkip(messaging, key)
+        await measured?.sent()
       }
     } catch (error) {
       logger.warn({

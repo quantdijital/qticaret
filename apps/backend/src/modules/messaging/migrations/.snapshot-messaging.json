@@ -500,7 +500,7 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["email", "sms", "call"],
+          "enumItems": ["email", "sms", "call", "email_tracking"],
           "mappedType": "enum"
         },
         "recipient_hash": {
@@ -835,7 +835,7 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["email", "sms", "call"],
+          "enumItems": ["email", "sms", "call", "email_tracking"],
           "mappedType": "enum"
         },
         "status": {

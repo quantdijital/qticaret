@@ -8,7 +8,8 @@ export interface MessagingModuleOptions {
   encryptionKey: string
 }
 
-export type ConsentChannel = MessageChannel | "call"
+/** `email_tracking`: consent to person-level e-mail measurement (docs/27 M5); never sent to İYS. */
+export type ConsentChannel = MessageChannel | "call" | "email_tracking"
 export type ConsentStatus = "granted" | "revoked"
 export type ConsentSource =
   "checkout" | "account" | "panel" | "import" | "iys" | "unsubscribe" | "newsletter"

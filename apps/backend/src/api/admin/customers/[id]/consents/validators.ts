@@ -7,7 +7,8 @@ import { z } from "@medusajs/framework/zod"
  */
 export const AdminPostCustomerConsent = z
   .object({
-    channel: z.enum(["email", "sms"]),
+    // docs/27 M5: `email_tracking` is consent to person-level e-mail measurement
+    channel: z.enum(["email", "sms", "email_tracking"]),
     status: z.enum(["granted", "revoked"]),
     evidence: z.string().trim().max(500).optional(),
   })
