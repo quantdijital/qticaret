@@ -6,6 +6,8 @@ import {
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
+import { emailRelaySetup } from "../../lib/email-relay/env"
+import { resumedStatus } from "../../lib/email-relay/events"
 import type { SesEventAction } from "../../lib/email-relay/events"
 import { emailAddressHash } from "../../lib/email-relay/store"
 import { emailSendingIn } from "../modules"
@@ -52,8 +54,12 @@ const applyStep = createStep(
         })
         logger.warn(`cp.email_sender_paused ${JSON.stringify({ tenant_id: sender.tenant_id })}`)
       } else if (sender.status === "paused") {
-        await sending.updateEmailSenders({ id: sender.id, status: "verified", paused_cause: null })
-        logger.info(`cp.email_sender_resumed ${JSON.stringify({ tenant_id: sender.tenant_id })}`)
+        // Review: back to what SES says of its domain, never `verified` on trust
+        const status = await resumedStatus(emailRelaySetup()?.ses ?? null, sender.domain)
+        await sending.updateEmailSenders({ id: sender.id, status, paused_cause: null })
+        logger.info(
+          `cp.email_sender_resumed ${JSON.stringify({ tenant_id: sender.tenant_id, status })}`
+        )
       }
       applied += 1
     }

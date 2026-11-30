@@ -2,7 +2,8 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { emailRelaySetup } from "../../../lib/email-relay/env"
 import { sesEventActions } from "../../../lib/email-relay/events"
-import { checkSnsMessage, fetchSnsCertificate, isSnsUrl } from "../../../lib/email-relay/sns"
+import { checkSnsMessage, isSnsUrl } from "../../../lib/email-relay/sns"
+import { fetchSnsCertificate, snsDeliveries } from "../../../lib/email-relay/sns-cache"
 import { applySesEventsWorkflow } from "../../../workflows/email/ses-events"
 
 /**
@@ -10,7 +11,8 @@ import { applySesEventsWorkflow } from "../../../workflows/email/ses-events"
  * complaint events and the tenant status rule's. Nothing is read before
  * the message's AWS signature, its topic (ours only) and its age pass;
  * a refusal says no more than "refused". A subscription is confirmed by
- * fetching its link (AWS's own host only). Logged by kind and count, never
+ * fetching its link (AWS's own host only). A notification applied once is
+ * not applied again within its hour (`snsDeliveries`). Logged by kind and count, never
  * an address.
  */
 
@@ -61,10 +63,17 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     res.status(200).json({ ok: true })
     return
   }
+  // Review: a message replayed within its hour is answered and not applied again
+  if (snsDeliveries.seen(message.MessageId, new Date())) {
+    logger.info(`cp.ses_event ${JSON.stringify({ duplicate: true })}`)
+    res.status(200).json({ ok: true })
+    return
+  }
   const actions = sesEventActions(message.Message)
   if (actions.length > 0) {
     await applySesEventsWorkflow(req.scope).run({ input: { actions } })
   }
+  snsDeliveries.remember(message.MessageId, new Date())
   logger.info(`cp.ses_event ${JSON.stringify({ actions: actions.map((action) => action.kind) })}`)
   res.status(200).json({ ok: true })
 }

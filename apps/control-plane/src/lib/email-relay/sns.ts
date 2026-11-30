@@ -6,8 +6,8 @@ import { z } from "@medusajs/framework/zod"
  * EventBridge tenant status rule's, docs/27 M1), verified as AWS documents
  * it (https://docs.aws.amazon.com/sns/latest/dg/sns-verify-signature-of-message.html):
  * the signing certificate only from `https://sns.<region>.amazonaws.com/…pem`,
- * the canonical string of the message's own fields, RSA with SHA1
- * (`SignatureVersion` 1) or SHA256 (2); the topic on our list; the message
+ * the canonical string of the message's own fields, RSA with SHA256 only
+ * (`SignatureVersion` 2: SHA1 is refused); the topic on our list; the message
  * no older than an hour. Anything else is refused before it is read.
  */
 
@@ -17,7 +17,8 @@ export const snsMessageSchema = z.object({
   TopicArn: z.string().min(1).max(300),
   Message: z.string().max(256 * 1024),
   Timestamp: z.string().min(1).max(40),
-  SignatureVersion: z.enum(["1", "2"]),
+  // SHA256 only: our topics are created with `SignatureVersion=2` (docs/27 M1)
+  SignatureVersion: z.literal("2"),
   Signature: z.string().min(1).max(2000),
   SigningCertURL: z.string().min(1).max(500),
   Subject: z.string().max(200).optional(),
@@ -102,32 +103,11 @@ export async function checkSnsMessage(body: unknown, options: SnsCheckOptions): 
   }
   let valid: boolean
   try {
-    const verifier = createVerify(message.SignatureVersion === "1" ? "RSA-SHA1" : "RSA-SHA256")
+    const verifier = createVerify("RSA-SHA256")
     verifier.update(stringToSign(message), "utf8")
     valid = verifier.verify(pem, message.Signature, "base64")
   } catch {
     valid = false
   }
   return valid ? { ok: true, message } : { ok: false, reason: "signature" }
-}
-
-const certificates = new Map<string, string>()
-const CERT_MAX_BYTES = 16 * 1024
-
-/** AWS's signing certificate by its (checked) address, fetched once per process. */
-export async function fetchSnsCertificate(url: string): Promise<string> {
-  const known = certificates.get(url)
-  if (known) {
-    return known
-  }
-  if (!isSnsUrl(url, true)) {
-    throw new Error("sns: certificate address refused")
-  }
-  const response = await fetch(url, { redirect: "error", signal: AbortSignal.timeout(5000) })
-  const text = await response.text()
-  if (!response.ok || text.length > CERT_MAX_BYTES || !text.includes("BEGIN CERTIFICATE")) {
-    throw new Error("sns: certificate unreadable")
-  }
-  certificates.set(url, text)
-  return text
 }

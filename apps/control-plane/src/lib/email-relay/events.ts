@@ -1,3 +1,5 @@
+import type { SesApi } from "./ses-api"
+
 /**
  * What SES tells us, as the relay acts on it (adr/0090 §2, docs/27 M1).
  * Two kinds arrive through SNS:
@@ -112,4 +114,19 @@ export function sesEventActions(messageText: string): SesEventAction[] {
     return []
   }
   return event["source"] === "aws.ses" ? statusEvent(event) : deliveryEvent(event)
+}
+
+/**
+ * The status a paused sender resumes to (review): not simply `verified`,
+ * since SES may have paused it while its DNS was still pending. SES is
+ * asked whether the domain verified; anything else (no, no SES here, an
+ * error) resumes it as `pending_dns`, which the DKIM job promotes once SES
+ * says so.
+ */
+export async function resumedStatus(
+  ses: Pick<SesApi, "identityVerified"> | null,
+  domain: string
+): Promise<"verified" | "pending_dns"> {
+  const verified = ses ? await ses.identityVerified(domain).catch(() => false) : false
+  return verified ? "verified" : "pending_dns"
 }

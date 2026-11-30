@@ -151,7 +151,7 @@ export function snsNotification(
   serial += 1
   const message: SnsMessage = {
     Type: "Notification",
-    MessageId: `sns-${String(serial)}`,
+    MessageId: `sns-${String(Date.now())}-${String(serial)}`,
     TopicArn: TOPIC,
     Message: JSON.stringify(event),
     Timestamp: new Date().toISOString(),

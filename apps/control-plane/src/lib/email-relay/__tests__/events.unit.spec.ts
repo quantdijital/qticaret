@@ -1,5 +1,5 @@
 import { createSign, generateKeyPairSync } from "node:crypto"
-import { sesEventActions } from "../events"
+import { resumedStatus, sesEventActions } from "../events"
 import { checkSnsMessage, isSnsUrl, stringToSign } from "../sns"
 import type { SnsMessage } from "../sns"
 
@@ -122,6 +122,14 @@ describe("checkSnsMessage (docs/27 M1)", () => {
     })
   })
 
+  it("refuses SignatureVersion 1 (SHA1), even signed right", async () => {
+    const message = { ...signed(), SignatureVersion: "1" }
+    const signer = createSign("RSA-SHA1")
+    signer.update(stringToSign(message as SnsMessage))
+    const sha1 = { ...message, Signature: signer.sign(privateKey, "base64") }
+    expect(await checkSnsMessage(sha1, options)).toEqual({ ok: false, reason: "shape" })
+  })
+
   it.each([
     ["https://sns.eu-central-1.amazonaws.com/x.pem", true],
     ["http://sns.eu-central-1.amazonaws.com/x.pem", false],
@@ -131,5 +139,19 @@ describe("checkSnsMessage (docs/27 M1)", () => {
     ["https://sns.eu-central-1.amazonaws.com/x.txt", false],
   ])("reads %s as AWS's certificate: %s", (url, ok) => {
     expect(isSnsUrl(url, true)).toBe(ok)
+  })
+})
+
+describe("resumedStatus (review: a pause on pending DNS resumes to pending DNS)", () => {
+  const ses = (answer: boolean | Error) => ({
+    identityVerified: () =>
+      answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer),
+  })
+
+  it("resumes to verified only when SES says the domain verified", async () => {
+    expect(await resumedStatus(ses(true), "shop.com.tr")).toBe("verified")
+    expect(await resumedStatus(ses(false), "shop.com.tr")).toBe("pending_dns")
+    expect(await resumedStatus(ses(new Error("throttled")), "shop.com.tr")).toBe("pending_dns")
+    expect(await resumedStatus(null, "shop.com.tr")).toBe("pending_dns")
   })
 })

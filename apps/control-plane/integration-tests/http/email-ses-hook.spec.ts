@@ -110,9 +110,8 @@ medusaIntegrationTestRunner({
         detail: { data: { origin: "SES", record: { cause: "bounce rate" } } },
       })
 
-      expect((await post(snsNotification(signer, status("Sending Status Disabled")))).status).toBe(
-        200
-      )
+      const disabled = snsNotification(signer, status("Sending Status Disabled"))
+      expect((await post(disabled)).status).toBe(200)
       expect((await senderAs(http, shop)).data).toMatchObject({ sender: { status: "paused" } })
       const paused = await sendAs(http, shop, mail(shop))
       expect([paused.status, paused.data.message]).toEqual([423, "email_relay.paused"])
@@ -120,6 +119,9 @@ medusaIntegrationTestRunner({
       expect((await post(snsNotification(signer, status("Sending Status Enabled")))).status).toBe(
         200
       )
+      // The same disabling message replayed within its hour is answered and not applied
+      expect((await post(disabled)).status).toBe(200)
+      expect((await senderAs(http, shop)).data).toMatchObject({ sender: { status: "verified" } })
       expect((await sendAs(http, shop, mail(shop))).status).toBe(200)
     })
   },
