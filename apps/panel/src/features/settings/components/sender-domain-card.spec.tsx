@@ -131,4 +131,86 @@ describe("SenderDomainCard", () => {
       })
     })
   })
+
+  it("through the relay, shows the platform's domain records with no form and no remove", async () => {
+    fetchMock.mockResolvedValue({
+      sending: true,
+      available: false,
+      managed: true,
+      transport: "relay",
+      sender: null,
+      domain: {
+        name: "magaza.com.tr",
+        local_part: "bildirim",
+        status: "pending",
+        records: [
+          {
+            record: "dkim",
+            name: "abc._domainkey.magaza.com.tr",
+            type: "CNAME",
+            value: "abc.dkim",
+          },
+          {
+            record: "dmarc",
+            name: "_dmarc.magaza.com.tr",
+            type: "TXT",
+            value: "v=DMARC1; p=quarantine;",
+          },
+        ],
+        checked_at: null,
+        verified_at: null,
+      },
+      dmarc: null,
+    } satisfies SenderDomainView)
+    renderCard()
+
+    expect(await screen.findByText("abc.dkim")).toBeInTheDocument()
+    expect(screen.getByRole("heading", { name: "Gönderici alan adı" })).toBeInTheDocument()
+    expect(screen.getByText(/doğrulanınca e-postalarınız/)).toBeInTheDocument()
+    // The domain's own DMARC only, not the suggested one
+    expect(screen.queryByText("v=DMARC1; p=none;")).toBeNull()
+    expect(screen.queryByText(/önerilir/)).toBeNull()
+    expect(screen.queryByRole("button", { name: "Alan adını ekle" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Alan adını kaldır" })).toBeNull()
+    expect(screen.getByRole("button", { name: "Doğrula" })).toBeInTheDocument()
+  })
+
+  it("through the relay, says the domain is not set up yet and offers nothing to add", async () => {
+    fetchMock.mockResolvedValue({
+      sending: true,
+      available: false,
+      managed: true,
+      transport: "relay",
+      sender: null,
+      domain: null,
+      dmarc,
+    } satisfies SenderDomainView)
+    renderCard()
+
+    expect(await screen.findByText(/henüz kurulmadı/)).toBeInTheDocument()
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
+  it("through the relay, shows a paused domain and the address it sends from", async () => {
+    fetchMock.mockResolvedValue({
+      sending: true,
+      available: false,
+      managed: true,
+      transport: "relay",
+      sender: "bildirim@magaza.com.tr",
+      domain: {
+        name: "magaza.com.tr",
+        local_part: "bildirim",
+        status: "paused",
+        records: [],
+        checked_at: null,
+        verified_at: null,
+      },
+      dmarc,
+    } satisfies SenderDomainView)
+    renderCard()
+
+    expect(await screen.findByText("Duraklatıldı")).toBeInTheDocument()
+    expect(screen.getByText("bildirim@magaza.com.tr")).toBeInTheDocument()
+  })
 })

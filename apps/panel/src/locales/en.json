@@ -2053,6 +2053,9 @@
         "sender": "Sending from:",
         "senderTitle": "Sender address",
         "senderDescription": "Your e-mails go from this address under your shop's name; customers' replies reach your contact e-mail.",
+        "managedDescription": "Your e-mails go from your shop's domain. The platform sets the domain up; add the records below to your domain's DNS settings.",
+        "notProvisioned": "Your sender domain is not set up yet; its DNS records show here once it is.",
+        "notVerifiedYet": "Once the domain is verified, your e-mails start going from it.",
         "notSending": "Your e-mails are not being sent at the moment.",
         "localPart": "Part before @",
         "name": "Domain",
@@ -2071,7 +2074,8 @@
           "pending": "Waiting",
           "verified": "Verified",
           "failure": "Failed",
-          "temporary_failure": "Temporary issue"
+          "temporary_failure": "Temporary issue",
+          "paused": "Paused"
         },
         "dns": {
           "names": {

@@ -9,7 +9,10 @@ import { parseEnv } from "../../lib/env"
 import { ValidationError } from "../../lib/errors"
 import { errorSummary, logger } from "../../lib/logging"
 import { isProviderError } from "../../lib/errors"
+import { aiGatewayEndpoint } from "../../lib/control-plane/ai-gateway"
+import type { AiGatewayEndpoint } from "../../lib/control-plane/ai-gateway"
 import { platformSender } from "../../lib/messaging/email"
+import { localPartOf, relaySender, relaySenderUsable } from "../../lib/messaging/email/relay-sender"
 import { createResendDomains } from "../../lib/messaging/email/resend-domains"
 import { shopSmtpAccount } from "../../lib/messaging/email/shop-transport"
 import type { ResendDomain, ResendDomains } from "../../lib/messaging/email/resend-domains"
@@ -51,10 +54,21 @@ export async function currentSenderDomain(container: Container) {
   return row ?? null
 }
 
+/** The control plane's relay where e-mail goes through it here (docs/27 M1); else null. */
+export function relayEndpoint(): AiGatewayEndpoint | null {
+  return parseEnv().EMAIL_TRANSPORT === "relay" ? aiGatewayEndpoint() : null
+}
+
+/** The local part on the relay's domain: the shop's own, else the platform address's, else `bildirim`. */
+export const relayLocalPart = (saved: string | null | undefined): string =>
+  localPartOf(saved ? `${saved}@x` : null) ?? localPartOf(platformSender()) ?? "bildirim"
+
 /**
  * Who the shop's e-mail is from: the address it gave its own mail server
- * (adr/0036 Ek 2026-11-10), else its own verified domain, else the
- * platform's address.
+ * (adr/0036 Ek 2026-11-10); through the relay, an address on the domain
+ * the control plane set up for it (none until verified: the relay would
+ * refuse any other); else its own verified domain, else the platform's
+ * address.
  */
 export async function senderAddress(container: Container): Promise<string | null> {
   const smtp = await shopSmtpAccount(container)
@@ -62,6 +76,13 @@ export async function senderAddress(container: Container): Promise<string | null
     return smtp.fromEmail
   }
   const domain = await currentSenderDomain(container)
+  const relay = relayEndpoint()
+  if (relay) {
+    const sender = await relaySender(relay)
+    return relaySenderUsable(sender)
+      ? `${relayLocalPart(domain?.local_part)}@${sender.domain}`
+      : null
+  }
   return domain?.status === "verified" ? `${domain.local_part}@${domain.name}` : platformSender()
 }
 

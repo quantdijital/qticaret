@@ -1,10 +1,14 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { senderDnsOf } from "../../../../lib/messaging/email/sender-dns"
+import { relaySender } from "../../../../lib/messaging/email/relay-sender"
+import { relayDomainOf } from "../../../../lib/messaging/email/relay-sender-view"
 import { shopEmailTransport } from "../../../../lib/messaging/email/shop-transport"
 import {
   addSenderDomainWorkflow,
   currentSenderDomain,
+  relayEndpoint,
+  relayLocalPart,
   removeSenderDomain,
   resendDomains,
   senderAddress,
@@ -21,14 +25,33 @@ const DMARC = { record: "DMARC", name: "_dmarc", type: "TXT", value: "v=DMARC1; 
  * whether the sender's domain publishes SPF, DKIM and DMARC: a warning
  * only, nothing waits on it (adr/0036 Ek 2026-11-10).
  */
-export async function senderDomainView(container: MedusaContainer) {
+export async function senderDomainView(
+  container: MedusaContainer,
+  options: { fresh?: boolean } = {}
+) {
   const domain = await currentSenderDomain(container)
-  const sender = await senderAddress(container)
   const transport = await shopEmailTransport(container)
   const smtp = transport?.name === "smtp"
+  const relay = smtp ? null : relayEndpoint()
+  if (relay && transport) {
+    // docs/27 M1: the control plane sets the domain up; the card shows its records
+    const read = await relaySender(relay, options)
+    return {
+      sending: true,
+      available: false,
+      managed: true,
+      transport: transport.name,
+      dns: null,
+      sender: await senderAddress(container),
+      domain: read ? relayDomainOf(read, relayLocalPart(domain?.local_part)) : null,
+      dmarc: read?.records.some((record) => record.purpose === "dmarc") ? null : DMARC,
+    }
+  }
+  const sender = await senderAddress(container)
   return {
     sending: transport !== null && sender !== null,
     available: resendDomains() !== null && !smtp,
+    managed: false,
     transport: transport?.name ?? null,
     dns: smtp && sender ? await senderDnsOf(sender) : null,
     sender,
