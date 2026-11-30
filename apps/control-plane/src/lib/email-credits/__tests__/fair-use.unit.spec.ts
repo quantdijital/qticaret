@@ -27,7 +27,8 @@ describe("the transactional fair-use warning (security review B2)", () => {
     expect(count).toBe(1)
     expect(shopsPastStreamSince).toHaveBeenCalledWith({
       stream: "transactional",
-      fromDay: "2026-11-01",
+      // The Istanbul month's first instant (00:00 at UTC+3), not a UTC day
+      since: new Date("2026-10-31T21:00:00Z"),
       limit: EMAIL_TRANSACTIONAL_FAIR_USE,
       take: 50,
     })

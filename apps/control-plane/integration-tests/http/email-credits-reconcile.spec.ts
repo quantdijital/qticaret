@@ -1,5 +1,6 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { EMAIL_CREDITS_PATHS } from "@qticaret/types/control-plane"
+import { istanbulMonthStart } from "../../src/lib/ai-credits/period"
 import { chargeMarketing } from "../../src/lib/email-credits/credits"
 import { reconcileEmailCredits } from "../../src/lib/email-credits/reconcile"
 import { aiCreditsIn, emailSendingIn } from "../../src/workflows/modules"
@@ -68,18 +69,22 @@ medusaIntegrationTestRunner({
 
     it("gives back a charge SES refused, once, audited; keeps the uncertain ones", async () => {
       const shop = await mailShop(http, getContainer(), owner, { marketing: 5 })
+      // Every charge in one Istanbul month (the wallet's): in the month's first 70 minutes
+      // "70 minutes ago" would be last month's, so the run moves a little ahead instead
       const now = new Date()
-      const earlier = new Date(now.getTime() - 70 * 60 * 1000)
+      const monthStart = istanbulMonthStart(now).getTime()
+      const earlier = new Date(Math.max(now.getTime() - 70 * 60 * 1000, monthStart + 1000))
+      const runAt = () => new Date(Math.max(Date.now(), earlier.getTime() + 70 * 60 * 1000))
       await leftover(shop, `campaign:${shop.id}:failed`, "failed", now)
       await leftover(shop, `campaign:${shop.id}:missing`, "missing", earlier)
       await leftover(shop, `campaign:${shop.id}:flight`, "in_flight", earlier)
       expect(await planBalance(shop)).toBe(2)
 
-      const run = await reconcileEmailCredits(getContainer(), new Date())
+      const run = await reconcileEmailCredits(getContainer(), runAt())
       expect(run.refunded).toBeGreaterThanOrEqual(1)
       expect(run.uncertain).toBeGreaterThanOrEqual(2)
       expect(await planBalance(shop)).toBe(3)
-      const again = await reconcileEmailCredits(getContainer(), new Date())
+      const again = await reconcileEmailCredits(getContainer(), runAt())
       expect(again.refunded).toBe(0)
       expect(await planBalance(shop)).toBe(3)
 

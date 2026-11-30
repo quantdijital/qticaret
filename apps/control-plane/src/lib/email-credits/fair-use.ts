@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { EMAIL_TRANSACTIONAL_FAIR_USE } from "@qticaret/types/control-plane"
 import { emailSendingIn } from "../../workflows/modules"
-import { istanbulMonth } from "../ai-credits/period"
+import { istanbulMonthStart } from "../ai-credits/period"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -26,8 +26,8 @@ export async function warnFairUse(
 ): Promise<number> {
   const shops = await emailSendingIn(container).shopsPastStreamSince({
     stream: "transactional",
-    // The relay's rows are by UTC day; the Istanbul month's first day is close enough for a warning
-    fromDay: `${istanbulMonth(now)}-01`,
+    // The Istanbul month, as the shop's own count (credits.ts)
+    since: istanbulMonthStart(now),
     limit: EMAIL_TRANSACTIONAL_FAIR_USE,
     take: LISTED_MAX,
   })

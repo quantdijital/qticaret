@@ -195,18 +195,39 @@ class EmailSendingModuleService extends MedusaService({
     return Number(row?.count ?? 0)
   }
 
-  /** The shops past `limit` messages of one stream from a UTC day on, most first (at most `take`). */
+  /**
+   * The shop's messages of one stream taken from an instant on (docs/27 M2:
+   * the Istanbul month's fair use, `istanbulMonthStart`; a UTC `day` would
+   * leave out the month's first three hours).
+   */
+  @InjectManager()
+  async countStreamFrom(
+    tenantId: string,
+    stream: EmailStream,
+    since: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    const [row] = await rowsOf<{ count: string | number }>(
+      sharedContext,
+      `SELECT count(*) AS count FROM email_relay_message
+        WHERE tenant_id = ? AND stream = ? AND created_at >= ? AND deleted_at IS NULL AND failed_at IS NULL`,
+      [tenantId, stream, since]
+    )
+    return Number(row?.count ?? 0)
+  }
+
+  /** The shops past `limit` messages of one stream taken from an instant on, most first (at most `take`). */
   @InjectManager()
   async shopsPastStreamSince(
-    input: { stream: EmailStream; fromDay: string; limit: number; take: number },
+    input: { stream: EmailStream; since: Date; limit: number; take: number },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<{ tenantId: string; count: number }[]> {
     const rows = await rowsOf<{ tenant_id: string; count: string | number }>(
       sharedContext,
       `SELECT tenant_id, count(*) AS count FROM email_relay_message
-        WHERE stream = ? AND day >= ? AND deleted_at IS NULL AND failed_at IS NULL
+        WHERE stream = ? AND created_at >= ? AND deleted_at IS NULL AND failed_at IS NULL
         GROUP BY tenant_id HAVING count(*) > ? ORDER BY count(*) DESC, tenant_id LIMIT ?`,
-      [input.stream, input.fromDay, input.limit, input.take]
+      [input.stream, input.since, input.limit, input.take]
     )
     return rows.map((row) => ({ tenantId: row.tenant_id, count: Number(row.count) }))
   }

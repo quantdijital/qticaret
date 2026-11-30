@@ -2,12 +2,27 @@ import {
   addMonths,
   comparesAt,
   istanbulMonth,
+  istanbulMonthStart,
   nextMonthStart,
   splitCharge,
   spentOn,
 } from "../period"
 
 describe("AI credits' calendar (adr/0085 K5, K6, K7)", () => {
+  it("starts the Istanbul month at 00:00 UTC+3, whatever the UTC day says", () => {
+    const december = new Date("2026-11-30T21:00:00Z")
+    // 21:30 UTC on the last UTC day of November is 00:30 on 1 December in Istanbul
+    expect(istanbulMonthStart(new Date("2026-11-30T21:30:00Z"))).toEqual(december)
+    expect(istanbulMonthStart(new Date("2026-12-01T00:30:00+03:00"))).toEqual(december)
+    expect(istanbulMonthStart(new Date("2026-11-30T20:59:59.999Z"))).toEqual(
+      new Date("2026-10-31T21:00:00Z")
+    )
+    // The year's turn
+    expect(istanbulMonthStart(new Date("2026-12-31T21:30:00Z"))).toEqual(
+      new Date("2026-12-31T21:00:00Z")
+    )
+  })
+
   it("reads the month in Istanbul: 21:00 UTC on the last day is already the next month", () => {
     expect(istanbulMonth(new Date("2026-11-30T20:59:59.999Z"))).toBe("2026-11")
     expect(istanbulMonth(new Date("2026-11-30T21:00:00.000Z"))).toBe("2026-12")
