@@ -184,6 +184,46 @@ describe("MailboxesCard", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument()
   })
 
+  it("tells a mailbox past the allowance apart from the shop's suspension", async () => {
+    const base = {
+      ...VIEW.mailboxes[0],
+      id: "mbx_1",
+      address: "ahmet@magaza.com.tr",
+      status: "active" as const,
+      quota_mb: 5120,
+      used_mb: 512,
+      created_at: "2026-11-30T10:00:00.000Z",
+    }
+    sdkFetch.mockResolvedValue(
+      answer({
+        ...VIEW,
+        used: 3,
+        mailboxes: [
+          base,
+          {
+            ...base,
+            id: "mbx_2",
+            address: "ayse@magaza.com.tr",
+            status: "suspended",
+            suspended_reason: "tenant",
+          },
+          {
+            ...base,
+            id: "mbx_3",
+            address: "yeni@magaza.com.tr",
+            status: "suspended",
+            suspended_reason: "over_quota",
+          },
+        ],
+      })
+    )
+    renderCard()
+    expect(await screen.findByText("yeni@magaza.com.tr")).toBeInTheDocument()
+    expect(screen.getByText("Hak aşıldı, askıda")).toBeInTheDocument()
+    expect(screen.getByText("Askıda")).toBeInTheDocument()
+    expect(screen.getByText(/en yeni posta kutuları askıya alındı/)).toBeInTheDocument()
+  })
+
   it("lets an admin read but change nothing", async () => {
     staff.role = "admin"
     sdkFetch.mockResolvedValue(answer(VIEW))

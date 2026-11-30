@@ -18,10 +18,17 @@ interface Row {
   domain: string
   local_part: string
   status: "creating" | "active" | "suspended" | "orphan"
+  suspended_reason: "tenant" | "over_quota" | "staff" | null
+  created_at: Date
 }
 
 const rows = new Map<string, Row>()
 const mockTenantOf = jest.fn()
+const mockAllowance = jest.fn()
+
+jest.mock("../quota", () => ({
+  mailboxAllowance: () => Promise.resolve(mockAllowance()),
+}))
 
 jest.mock("../../../workflows/modules", () => ({
   tenantsIn: () => ({ tenantOf: mockTenantOf }),
@@ -33,18 +40,20 @@ jest.mock("../../../workflows/modules", () => ({
             row.tenant_id === tenantId && (row.status === "orphan" || row.status === "creating")
         )
       ),
-    listMailboxAccounts: (filter: { tenant_id: string; status: Row["status"] }) =>
+    listMailboxAccounts: (filter: Partial<Row>) =>
       Promise.resolve(
-        [...rows.values()].filter(
-          (row) => row.tenant_id === filter.tenant_id && row.status === filter.status
-        )
+        [...rows.values()]
+          .filter((row) =>
+            Object.entries(filter).every(([key, value]) => row[key as keyof Row] === value)
+          )
+          .map((row) => ({ ...row }))
       ),
     tenantsWithMailboxes: () =>
       Promise.resolve([...new Set([...rows.values()].map((row) => row.tenant_id))]),
-    updateMailboxAccounts: ({ id, status }: { id: string; status: Row["status"] }) => {
+    updateMailboxAccounts: ({ id, ...change }: { id: string } & Partial<Row>) => {
       const row = rows.get(id)
       if (row) {
-        row.status = status
+        Object.assign(row, change)
       }
       return Promise.resolve()
     },
@@ -69,8 +78,24 @@ const fakeBox = () => ({
   usedBytes: 0,
 })
 
-const row = (id: string, localPart: string, status: Row["status"], tenant = "ten_1"): Row => {
-  const made = { id, tenant_id: tenant, domain: DOMAIN, local_part: localPart, status }
+let sequence = 0
+const row = (
+  id: string,
+  localPart: string,
+  status: Row["status"],
+  tenant = "ten_1",
+  reason: Row["suspended_reason"] = status === "suspended" ? "tenant" : null
+): Row => {
+  sequence += 1
+  const made: Row = {
+    id,
+    tenant_id: tenant,
+    domain: DOMAIN,
+    local_part: localPart,
+    status,
+    suspended_reason: reason,
+    created_at: new Date(Date.UTC(2026, 10, 1, 0, sequence)),
+  }
   rows.set(id, made)
   return made
 }
@@ -82,6 +107,8 @@ beforeEach(() => {
   rows.clear()
   warn.mockReset()
   mockTenantOf.mockReset()
+  mockAllowance.mockReset()
+  mockAllowance.mockReturnValue(100)
   provider = createFakeMailboxProvider()
 })
 
@@ -192,6 +219,63 @@ describe("a shop's mailboxes follow its status (review O2)", () => {
     provider.mailboxes.set(`ayse@${DOMAIN}`, fakeBox())
     mockTenantOf.mockResolvedValue({ status: "suspended" })
     expect(await syncAllMailboxes(container, setupOf())).toEqual({ changed: 2, failed: 0 })
+  })
+})
+
+describe("mailboxes past the allowance (docs/27 M7 kalan 7 and 8)", () => {
+  const boxes = (...names: string[]) => {
+    for (const name of names) {
+      provider.mailboxes.set(`${name}@${DOMAIN}`, fakeBox())
+    }
+  }
+
+  it("stops the newest past it, never deletes; a new payment lets them work again", async () => {
+    row("mbx_1", "eski", "active")
+    row("mbx_2", "orta", "active")
+    row("mbx_3", "yeni", "active")
+    boxes("eski", "orta", "yeni")
+    mockTenantOf.mockResolvedValue({ status: "active" })
+    mockAllowance.mockReturnValue(1)
+    await syncMailboxesToTenant(container, "ten_1", setupOf())
+    expect([...rows.values()].map((r) => [r.id, r.status, r.suspended_reason])).toEqual([
+      ["mbx_1", "active", null],
+      ["mbx_2", "suspended", "over_quota"],
+      ["mbx_3", "suspended", "over_quota"],
+    ])
+    expect(provider.mailboxes.get(`yeni@${DOMAIN}`)?.active).toBe(false)
+    expect(provider.mailboxes.size).toBe(3)
+
+    mockAllowance.mockReturnValue(2)
+    await syncMailboxesToTenant(container, "ten_1", setupOf())
+    expect(rows.get("mbx_2")).toMatchObject({ status: "active", suspended_reason: null })
+    expect(provider.mailboxes.get(`orta@${DOMAIN}`)?.active).toBe(true)
+    expect(rows.get("mbx_3")).toMatchObject({ status: "suspended", suspended_reason: "over_quota" })
+  })
+
+  it("a reopened shop lets only its own suspension go, not the allowance's or staff's", async () => {
+    row("mbx_1", "eski", "suspended", "ten_1", "tenant")
+    row("mbx_2", "personel", "suspended", "ten_1", "staff")
+    row("mbx_3", "yeni", "suspended", "ten_1", "tenant")
+    for (const name of ["eski", "personel", "yeni"]) {
+      provider.mailboxes.set(`${name}@${DOMAIN}`, { ...fakeBox(), active: false })
+    }
+    // The paid request was cancelled while the shop was suspended: two places left
+    mockAllowance.mockReturnValue(2)
+    mockTenantOf.mockResolvedValue({ status: "active" })
+    await syncMailboxesToTenant(container, "ten_1", setupOf())
+    expect(rows.get("mbx_1")).toMatchObject({ status: "active", suspended_reason: null })
+    expect(rows.get("mbx_2")).toMatchObject({ status: "suspended", suspended_reason: "staff" })
+    expect(rows.get("mbx_3")).toMatchObject({ status: "suspended", suspended_reason: "over_quota" })
+    expect(provider.mailboxes.get(`yeni@${DOMAIN}`)?.active).toBe(false)
+  })
+
+  it("while the shop is not served, one within the allowance again waits for the shop", async () => {
+    row("mbx_1", "eski", "suspended", "ten_1", "over_quota")
+    provider.mailboxes.set(`eski@${DOMAIN}`, { ...fakeBox(), active: false })
+    mockTenantOf.mockResolvedValue({ status: "suspended" })
+    await syncMailboxesToTenant(container, "ten_1", setupOf())
+    expect(rows.get("mbx_1")).toMatchObject({ status: "suspended", suspended_reason: "tenant" })
+    expect(provider.mailboxes.get(`eski@${DOMAIN}`)?.active).toBe(false)
   })
 })
 

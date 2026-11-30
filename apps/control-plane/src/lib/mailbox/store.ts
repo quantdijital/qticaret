@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { monthlyGrantOf } from "../ai-credits/rollover"
 import { emailSendingIn, mailboxIn } from "../../workflows/modules"
 import type { MailboxState } from "./manage"
+import type { MailboxSuspendReason } from "@qticaret/types/control-plane"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -17,6 +18,7 @@ export interface AccountRow {
   domain: string
   local_part: string
   status: "creating" | "active" | "suspended" | "orphan"
+  suspended_reason?: MailboxSuspendReason | null
   quota_mb: number
   created_at: Date
 }

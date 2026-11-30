@@ -14345,8 +14345,10 @@
     "status": {
       "active": "Etkin",
       "creating": "Kuruluyor",
-      "suspended": "Askıda"
+      "suspended": "Askıda",
+      "overQuota": "Hak aşıldı, askıda"
     },
+    "overQuotaHint": "Hakkınız azaldığı için en yeni posta kutuları askıya alındı: posta gelmeye devam eder ama oturum açılamaz, gönderilemez. Ek kutu isteyin ya da bir kutuyu silin, yeniden çalışırlar.",
     "usage": "{{address}} doluluk",
     "usageOf": "{{used}} / {{size}}",
     "usageUnknown": "Boyut {{size}}; doluluk şu an okunamadı",

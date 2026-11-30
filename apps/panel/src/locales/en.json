@@ -14345,8 +14345,10 @@
     "status": {
       "active": "Active",
       "creating": "Setting up",
-      "suspended": "Suspended"
+      "suspended": "Suspended",
+      "overQuota": "Over your allowance, suspended"
     },
+    "overQuotaHint": "Your allowance went down, so the newest mailboxes were suspended: mail still arrives, but they cannot sign in or send. Ask for more mailboxes or delete one, and they work again.",
     "usage": "{{address}} usage",
     "usageOf": "{{used}} / {{size}}",
     "usageUnknown": "Size {{size}}; usage could not be read just now",
