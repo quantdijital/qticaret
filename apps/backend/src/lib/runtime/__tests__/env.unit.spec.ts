@@ -53,6 +53,9 @@ describe("worker mode (MEDUSA_WORKER_MODE)", () => {
   })
 })
 
+// Medusa's TLS default for the base's localhost URL (database-tls.ts)
+const local = { connection: { ssl: false } }
+
 describe("database pool (DATABASE_POOL_*)", () => {
   it("passes nothing when unset, so Medusa's own pool stays", () => {
     expect(databaseDriverOptions(parseEnv(base))).toBeUndefined()
@@ -60,6 +63,7 @@ describe("database pool (DATABASE_POOL_*)", () => {
 
   it("passes only the settings that are set, as numbers", () => {
     expect(databaseDriverOptions(parseEnv({ ...base, DATABASE_POOL_MAX: "5" }))).toEqual({
+      ...local,
       pool: { max: 5 },
     })
     expect(
@@ -71,7 +75,17 @@ describe("database pool (DATABASE_POOL_*)", () => {
           DATABASE_POOL_IDLE_TIMEOUT_MS: "30000",
         })
       )
-    ).toEqual({ pool: { max: 20, min: 0, idleTimeoutMillis: 30000 } })
+    ).toEqual({ ...local, pool: { max: 20, min: 0, idleTimeoutMillis: 30000 } })
+  })
+
+  it("keeps Medusa's TLS default for a remote database when a pool size is set", () => {
+    const remote = { ...base, DATABASE_URL: "postgres://shop:pw@pgbouncer.internal:6432/shop_a" }
+    expect(databaseDriverOptions(parseEnv({ ...remote, DATABASE_POOL_MAX: "8" }))).toEqual({
+      connection: { ssl: { rejectUnauthorized: false } },
+      pool: { max: 8 },
+    })
+    // Still nothing at all when no pool variable is set: Medusa's own default applies
+    expect(databaseDriverOptions(parseEnv(remote))).toBeUndefined()
   })
 
   it.each([
@@ -95,6 +109,6 @@ describe("database pool (DATABASE_POOL_*)", () => {
     expect(refusal({ DATABASE_POOL_MAX: "1" })).toContain("DATABASE_POOL_MAX")
     expect(
       databaseDriverOptions(parseEnv({ ...base, DATABASE_POOL_MAX: "1", DATABASE_POOL_MIN: "1" }))
-    ).toEqual({ pool: { max: 1, min: 1 } })
+    ).toEqual({ ...local, pool: { max: 1, min: 1 } })
   })
 })

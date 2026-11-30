@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { type MedusaTlsDefault, medusaTlsDefault } from "./database-tls"
 
 /**
  * How this process runs (F16): Medusa's worker mode and the database pool,
@@ -66,11 +67,13 @@ export function adminDisabled(env: RuntimeEnv & { MEDUSA_ADMIN?: "on" | "off" | 
 
 /**
  * `projectConfig.databaseDriverOptions` with the pool settings that are
- * set, or nothing: unset, Medusa's own (min 2, knex's max 10) stay exactly.
+ * set, or nothing: unset, Medusa's own (min 2, knex's max 10, and its TLS
+ * default) stay exactly. Set, they replace Medusa's default driver options,
+ * so its TLS default for the database URL goes along (database-tls.ts).
  */
 export function databaseDriverOptions(
-  env: RuntimeEnv
-): { pool: Record<string, number> } | undefined {
+  env: RuntimeEnv & { DATABASE_URL: string }
+): (MedusaTlsDefault & { pool: Record<string, number> }) | undefined {
   const pool: Record<string, number> = {}
   if (env.DATABASE_POOL_MAX !== undefined) {
     pool["max"] = env.DATABASE_POOL_MAX
@@ -81,5 +84,5 @@ export function databaseDriverOptions(
   if (env.DATABASE_POOL_IDLE_TIMEOUT_MS !== undefined) {
     pool["idleTimeoutMillis"] = env.DATABASE_POOL_IDLE_TIMEOUT_MS
   }
-  return Object.keys(pool).length > 0 ? { pool } : undefined
+  return Object.keys(pool).length > 0 ? { ...medusaTlsDefault(env.DATABASE_URL), pool } : undefined
 }
