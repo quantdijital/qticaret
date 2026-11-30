@@ -128,8 +128,19 @@ map $request_method $qt_files_method_write {
     HEAD 0;
     default 1;
 }
-map "$qt_files_method_write$qt_files_writer" $qt_files_denied {
-    "10" 1;
+# A private path: from outside only with a presigned link
+map $uri $qt_files_private {
+    include /etc/nginx/qt/files-private.conf;
+    default 0;
+}
+map $args $qt_files_signed {
+    "~*(?:^|&)x-amz-signature=" 1;
+    default 0;
+}
+# Refused: a write from outside, or an unsigned read of a private path from outside
+map "$qt_files_method_write$qt_files_writer$qt_files_private$qt_files_signed" $qt_files_denied {
+    "~^10" 1;
+    "0010" 1;
     default 0;
 }
 
