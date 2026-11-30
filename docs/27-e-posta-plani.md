@@ -294,6 +294,19 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 - D3 karar yoksa: spam ya da virüs kararı olmayan bildirim `unscanned` olarak düşer (fail-closed).
 - D4 kalıcı SES hatası: `MessageRejected`/`BadRequestException` → `rejected`, ileti silinir, 200 (SNS yeniden denemez); talep ve günlük hak geri verilir.
 - D5 günlük sınır yarışı: günlük hak `email_forward_counter`'dan tek deyimde alınır (talepten sonra; sınırdaysa talep geri verilir); görünümdeki "bugün" sayısı da bu sayaçtan okunur.
+
+**M6 O5 takip (2026-11-30, dal `oguzhan/e-posta-takipler`): yönlendirme ortak tenant'tan gider**
+- AWS belgesi (SES tenants rehberi, `CreateTenantResourceAssociation`) doğrulandı: bir kaynak birden çok tenant'a ilişkilendirilebilir; gönderimde SES, tenant'ın kimliği ve configuration set'i kullanma iznini denetler. Yukarıdaki "ikinci yol" yerine tercih edilen yol uygulandı.
+- Platform genelinde tek yönlendirme tenant'ı: `SES_FORWARDING_TENANT` (varsayılan `qt-forwarding`; `qt-ten_` ile başlayamaz, mağaza tenant'ıyla karışmasın). Yönlendirmeler ve hedef kod e-postaları bu tenant adıyla gider (`forward.ts`, `workflows/email/forwarding.ts`).
+- Yönlendirme açılınca (`workflows/email/forwarding-tenant.ts`, ayar kaydından önce): tenant yoksa oluşur (`ensureTenant`, `SuppressionScope=TENANT`), ortak `forwarding` configuration set'i ve mağazanın alan adı kimliği ilişkilendirilir (`ensureAssociated`; `AlreadyExistsException` = zaten var). Kapanınca kimliğin ilişkisi kaldırılır. Telafi: ayar kaydı düşerse bu çalışmanın eklediği ilişki kaldırılır, kaldırdığı geri eklenir. Kod e-postası öncesinde de ilişki sağlanır (hedef, yönlendirme açılmadan doğrulanır); ilişki bir sonraki kapatmaya ya da kaldırmaya kadar kalır.
+- Ortak configuration set ilişkisi tek mağaza için kaldırılmaz (diğer mağazaların yönlendirmesi durur).
+- Kurulum kaldırma / kalıcı silme (`retireSender`): önce kimliğin yönlendirme tenant'ından ilişkisi kaldırılır; bu düşerse hiçbir şey silinmez (`kept`, adım `forwarding_tenant`), yeniden çalıştırma bitirir. Sonra mağaza tenant'ının ilişkileri, kimlik, tenant.
+- Yönlendirme tenant'ı SES tarafından duraklatılırsa (`Sending Status Disabled`) mağaza duraklatılmaz; `cp.email_forwarding_tenant_pause` hata logu düşer (`ses-events.ts`).
+- Bedeli: yönlendirme tenant'ının bastırma listesi tüm mağazalarda ortaktır (bir hedefte kalıcı geri dönme o adresi her mağazanın yönlendirmesine kapatır); hedefler sahiplerin kendi adresleri olduğu için kabul edildi.
+- `SesApi`'ye `ensureTenant`, `ensureAssociated` eklendi (gerçek istemci SDK 3.1169 tiplerinden: `CreateTenantCommand`, `CreateTenantResourceAssociationCommand`, `DeleteTenantResourceAssociationCommand`); sahte SES, ilişkisi kalan kimliği silmez (sıra hatası testte yakalanır).
+- Canlı önkoşulu: AWS anahtarına `ses:CreateTenant`, `ses:CreateTenantResourceAssociation`, `ses:DeleteTenantResourceAssociation`; `forwarding` configuration set'i hesabımızda (env.example).
+- Testler: `lib/email-forwarding/__tests__/ses-tenant.unit.spec.ts` (ilişki, tekrar, ayırma, teardown sırası, env), `forward.unit.spec.ts` (gönderim tenant'ı); entegrasyon `email-forwarding.spec.ts`'e yeni durum (açıkken ilişki var, gönderim `qt-forwarding`, kapanınca ilişki yok; yerelde koşulmadı).
+
 ### M5 durumu (2026-11-30, dal `oguzhan/e-posta-m5-olcum`): uygulandı, PR açıldı; kalanlar aşağıda
 
 **Kararlar**
@@ -351,8 +364,16 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 4. Takma ad (alias) ve kutu başına kota değiştirme panelde yok (sağlayıcı arayüzünde `addAlias` var).
 5. ~~Yarış (kutular ve yönlendirme aynı anda açılırsa)~~ kapatıldı: ortak danışma kilidi (D6).
 6. VDS kurulumu, pilot ölçümü (kapasite, §10) ve README'deki sürüm/geri yükleme tablolarının doldurulması.
-7. Ödenmiş bir ek kutu talebi iptal edilince hak düşer ama hakkın üstünde kalan kutular bugün kendiliğinden kapanmaz (yeni kutu açılamaz, var olanlar çalışır). Karar gerekir: sahibe uyarı + süre, sonra en yeni kutuları askıya alma (personel ekranıyla birlikte, madde 3).
-8. Personelin tek kutuyu askıya alması (madde 3) eklenince `tenant-sync.ts` mağaza açılınca `suspended` satırları yeniden açar: iki askıyı ayırmak için ayrı durum ya da alan gerekir.
+7. ~~Ödenmiş bir ek kutu talebi iptal edilince hak düşer ama hakkın üstünde kalan kutular bugün kendiliğinden kapanmaz.~~ Yapıldı (aşağıda "M7 takip"); sahibe önceden uyarı + süre verilmedi, askı hemen olur (kalan).
+8. ~~İki askıyı ayırmak için ayrı durum ya da alan gerekir.~~ Yapıldı: `suspended_reason` (aşağıda "M7 takip").
+
+**M7 takip (2026-11-30, dal `oguzhan/e-posta-takipler`): hak düşünce askı, askı sebebi**
+- Göç `mailbox/Migration20261201090300`: `mailbox_account.suspended_reason` (`tenant` | `over_quota` | `staff`, boş olabilir); var olan `suspended` satırlar `tenant` olur.
+- Hak uydurma (`lib/mailbox/allowance.ts`, saf): hak = paket + ödenmiş talepler (`quota.ts`). `creating`/`orphan` satırlar yer tutar ve önce sayılır; kalan yerlere en eski kutular sığar. Hakkın üstündekiler silinmez, **en yeniden başlayarak** sağlayıcıda `setActive(false)`, satır `suspended` + `over_quota`. Hak artınca (yeni ödeme) ya da sahip bir kutuyu silince en eski `over_quota` olanlar yeniden açılır. Mağaza hizmet dışıysa hakka giren `over_quota` kutu `tenant` olur (mağazayla açılır); hakkın üstündeki `tenant` kutu `over_quota` olur; `staff` kutuya dokunulmaz.
+- `tenant-sync.ts`: önce hak uydurma, sonra durum; mağaza yeniden açılınca yalnız `tenant` sebepliler açılır, askıya alınırken yalnız çalışanlar `tenant` olur. Personelin ödendi/iptal kararından hemen sonra beklenerek çalışır (`syncMailboxesNow`, hata kararı bozmaz; denetim satırında `mailboxes_changed/failed`); 10 dakikalık iş diğer yolları (sahibin silmesi, sağlayıcı hatası) yakalar.
+- Görünüm: kutu satırında `suspended_reason` (sözleşmede isteğe bağlı). Panel kartı `over_quota` kutuya "Hak aşıldı, askıda" etiketi ve açıklama satırı gösterir (`mailboxes.status.overQuota`, `mailboxes.overQuotaHint`, tr/en).
+- Testler: `lib/mailbox/__tests__/allowance.unit.spec.ts` (7), `review.unit.spec.ts` (hak düşer/artar, yeniden açılışta yalnız `tenant`, hizmet dışıyken bekleme), panel `mailboxes-card.spec.tsx`; entegrasyon `mailboxes.spec.ts`'e iptal → en yeni askıda → yeni ödeme → açık (yerelde koşulmadı).
+- Kalan: sahibe iptalden önce uyarı ve süre (bugün iptal anında askı); personelin tek kutuyu askıya alma düğmesi (`staff` sebebi hazır, madde 3).
 
 **Güvenlik incelemesi (2026-11-30, `security-reviewer`; KRİTİK/YÜKSEK yok), kapatılanlar**
 - O1 sahipsiz kutu: sağlayıcıda kalan yarım kutu artık satırsız kalmaz. Yarım kalan oluşturma sağlayıcıda silinir, silinemezse satır yeni `orphan` durumunda kalır (göç `Migration20261201090200`; panelde Askıda görünür, sahip silebilir; hakkı tutar). Bayat `creating` ve `orphan` satırlar bir sonraki oluştur/doğrula/kapat işleminde önce sağlayıcıda silinir, sonra satır (`lib/mailbox/leftovers.ts`). `exists`/`weak_password`/`not_found` reddinde sağlayıcıda hiçbir şey silinmez (başkasının kutusu). Kapatma ve kurulum kaldırma sağlayıcının alan adı listesini (`listMailboxes`, Mailcow `get/mailbox/all/<alan adı>`, yalnız o alan adının adresleri süzülür: Mailcow bilmediği alan adında tüm kutuları döndürür) esas alır. Sağlayıcı adımı `workflows/mailbox/provider-step.ts`'e taşındı.
