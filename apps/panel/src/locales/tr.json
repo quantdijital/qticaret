@@ -2654,7 +2654,8 @@
         "feeds": "Ürün akışları",
         "conversions": "Dönüşüm ölçümü",
         "carts": "Terk edilen sepet",
-        "bulk": "Toplu mesaj"
+        "bulk": "Toplu mesaj",
+        "measure": "E-posta ölçümü"
       },
       "bulk": {
         "title": "Toplu mesaj kuralları",
@@ -6690,7 +6691,8 @@
       "description": "Kampanya e-postası ve SMS'i yalnızca izin veren müşteriye gider. Müşterinin size telefonla ya da mağazada söylediğini buraya kaydedin; her değişiklik kimin yaptığıyla saklanır.",
       "channels": {
         "email": "E-posta",
-        "sms": "SMS"
+        "sms": "SMS",
+        "email_tracking": "Kişi bazlı e-posta ölçümü"
       },
       "granted": "İzin var · {{source}} · {{date}}",
       "revoked": "İzin geri alındı · {{source}} · {{date}}",
@@ -16084,6 +16086,37 @@
       "noLanguage": "Vitrinde Türkçeden başka dil açık değil. Dil açmak için: Ayarlar › SEO › Adresler › Vitrin dilleri.",
       "open": "Çevir",
       "truncated": "Kayıt çok: sayılar her türün en yeni 20.000 kaydını kapsar."
+    }
+  },
+  "emailMetrics": {
+    "rate": "Oran: {{rate}}",
+    "tiles": {
+      "sent": "Ölçülen gönderim",
+      "delivered": "Teslim edilen (tahmini)",
+      "opened": "Açan (tahmini)",
+      "clicked": "Tıklayan (tahmini)",
+      "clickToOpen": "Açanlardan tıklayan"
+    },
+    "estimateNote": "Sayılar tahminidir: bazı e-posta uygulamaları (ör. Apple Mail) görselleri kendiliğinden yükler, bazı güvenlik tarayıcıları bağlantıları dener. Kimin açtığı değil, toplam sayı tutulur.",
+    "off": "E-posta ölçümü kapalı. Ayarlar > Pazarlama > E-posta ölçümü sekmesinden açabilirsiniz.",
+    "campaign": {
+      "title": "Açılma ve tıklama",
+      "description": "Bu kampanyanın e-postalarını açan ve bağlantılarına tıklayan kişi sayısı. Kimin açtığı tutulmaz.",
+      "none": "Bu kampanya için ölçüm yok. Ölçüm kapalıyken ya da ölçüm başlamadan gönderilen e-postalar sayılmaz."
+    },
+    "automations": {
+      "title": "Otomatik e-postaların açılma ve tıklaması",
+      "description": "Son üç ayda kendiliğinden giden pazarlama e-postaları (ör. terk edilmiş sepet hatırlatması). Geri dönen ve şikâyet sayıları otomasyon başına bilinmez.",
+      "none": "Son üç ayda ölçülen otomatik pazarlama e-postası yok."
+    },
+    "settings": {
+      "title": "E-posta ölçümü",
+      "description": "Kampanya ve otomatik pazarlama e-postalarının açılma ve tıklama oranları.",
+      "measure": "Açılma ve tıklamaları say",
+      "measureHint": "E-postaya görünmez küçük bir görsel eklenir, bağlantılar mağaza sunucusu üzerinden açılır. Yalnız toplam sayılar tutulur, kimin açtığı tutulmaz.",
+      "person": "Kişi bazlı izleme",
+      "personHint": "Yalnız bu izni vermiş müşterilerin hangi e-postayı açıp tıkladığı 90 gün saklanır. İzin, müşteri sayfasındaki İletişim izinleri kartından kaydedilir. Varsayılan: kapalı.",
+      "saved": "E-posta ölçümü ayarları kaydedildi."
     }
   }
 }

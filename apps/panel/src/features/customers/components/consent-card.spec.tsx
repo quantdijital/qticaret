@@ -17,6 +17,7 @@ const consents: CustomerConsents = {
     consent: { status: "granted", source: "checkout", changed_at: "2026-10-20T10:00:00Z" },
   },
   sms: { address: false, consent: null },
+  email_tracking: { address: true, consent: null },
 }
 
 function renderCard() {
@@ -70,6 +71,26 @@ describe("ConsentCard", () => {
     // Recorded: the question closes
     await waitFor(() => {
       expect(dialog).not.toBeInTheDocument()
+    })
+  })
+
+  it("records consent to person-level e-mail measurement with its proof (docs/27 M5)", async () => {
+    renderCard()
+    const toggle = await screen.findByRole("switch", { name: "Kişi bazlı e-posta ölçümü" })
+    expect(toggle).not.toBeChecked()
+    await userEvent.click(toggle)
+    await screen.findByRole("dialog", { name: "Kişi bazlı e-posta ölçümü izni nasıl verildi?" })
+    await userEvent.type(screen.getByLabelText(/Kanıt/), "mağazada imzalı izin formu")
+    await userEvent.click(screen.getByRole("button", { name: "İzni kaydet" }))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/admin/customers/cus_1/consents", {
+        method: "POST",
+        body: {
+          channel: "email_tracking",
+          status: "granted",
+          evidence: "mağazada imzalı izin formu",
+        },
+      })
     })
   })
 
