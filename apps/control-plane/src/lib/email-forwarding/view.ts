@@ -22,6 +22,7 @@ type Container = Pick<MedusaContainer, "resolve">
 const MX_CACHE_MS = 5 * 60 * 1000
 const MX_CACHE_MAX = 5_000
 const mxKept = new Map<string, { at: number; state: EmailForwardMxState }>()
+let testResolver: MxResolver | undefined
 
 /** The domain's MX state, from the cache unless `fresh`. */
 export async function mxStateOf(
@@ -34,7 +35,7 @@ export async function mxStateOf(
   if (!options.fresh && kept && now - kept.at < MX_CACHE_MS) {
     return kept.state
   }
-  const state = await readMxState(domain, region, options.resolver)
+  const state = await readMxState(domain, region, options.resolver ?? testResolver)
   mxKept.delete(domain)
   mxKept.set(domain, { at: now, state })
   while (mxKept.size > MX_CACHE_MAX) {
@@ -47,8 +48,9 @@ export async function mxStateOf(
   return state
 }
 
-/** Tests only. */
-export const forgetMxStates = (): void => {
+/** Tests only: DNS answered by `resolver` (undefined: the real one), the cache emptied. */
+export function useMxResolver(resolver: MxResolver | undefined): void {
+  testResolver = resolver
   mxKept.clear()
 }
 
