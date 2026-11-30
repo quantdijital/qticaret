@@ -77,7 +77,7 @@ S = Shopify, I = ikas, TR = Ticimax / IdeaSoft / T-Soft.
 | Favori, stok bildirimi | 🟡 | ✅ | ✅ | ✅ | |
 | Terk edilmiş sepet e-postası | ✅ | ✅ | ✅ | ✅ | |
 | WhatsApp sepet hatırlatma | 🟡 | ✅ | ✅ | ❌ | WhatsApp Business API gerekir |
-| Toplu e-posta / SMS kampanyası | ✅ | ✅ | ✅ | ❌ | yalnız işlemsel ileti ve bülten onayı var |
+| Toplu e-posta / SMS kampanyası | ✅ | ✅ | ✅ | 🟡 | kampanya var (adr/0050: segment, İYS süzgeci, kota, otomatik durdurma); sürükle-bırak editör, pazarlama hakkı/kredisi, yeni otomasyonlar ve kurumsal e-posta planda: docs/27, adr/0090 |
 | Pazarlama otomasyonu akışları | ✅ | ✅ | ✅ | ❌ | şişkinlik |
 | Pop-up | 🟡 | ✅ | ✅ | ❌ | |
 | Segmentler | ✅ | ✅ | ✅ | ✅ | |
@@ -129,7 +129,7 @@ S = Shopify, I = ikas, TR = Ticimax / IdeaSoft / T-Soft.
 | Mobil alt gezinme | S | — | trafik %75+ mobil | gece |
 | CWV / Lighthouse kapanışı (D12) | S–M | — | SEO vaadinin kanıtı | gece sonu |
 | Arama kalitesi | M | yok (PostgreSQL `unaccent`, `pg_trgm`) | "bulamıyorum" terk sebebi | **Karar (2026-11-03, kullanıcı: "postgresql tam metin ile ilerle gerek yok diğerlerine. kaliteli sağlam ilerleyelim."):** arama ve tüm listeler PostgreSQL tam metin indeksinde (adr/0056); Meilisearch ve dış arama servisi kalıcı olarak yok. Türkçe kök + işaretsiz kelime, yazım toleransı (trigram sözlüğü), eş anlamlı grupları (panel), facet ve sayfalama SQL'de: 3000 ürün sınırı kalktı. 10.000 üründe facet'li arama medyanı 19 ms |
-| Toplu e-posta/SMS kampanyası (segment → şablon → gönder, İYS süzgeci, kota) | M | Resend/Netgsm kullanım ücreti | TR esnafının haftalık rutini | gece sonu ya da sabah planı (ADR) |
+| Toplu e-posta/SMS kampanyası (segment → şablon → gönder, İYS süzgeci, kota) | M | Resend/Netgsm kullanım ücreti | TR esnafının haftalık rutini | yapıldı (adr/0050, 2026-11-03); devamı (editör, kredi, otomasyon) docs/27 |
 | Panelden sipariş + ödeme bağlantısı | M | — | Instagram/WhatsApp satışı ana kanal | sabah planı (ADR) |
 | Hediye kartı satışı ve bakiye | S–M | mali müşavir: KDV anı | altyapı hazır, yarım görünüyor | gece sonu; KDV notu açık |
 | Ürün ek seçenekleri (D13) | M | — | ilk müşterinin gerçek ihtiyacı | ADR ile sabah planı (fiyat sunucuda) |

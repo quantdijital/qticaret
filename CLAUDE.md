@@ -73,6 +73,7 @@ Güncel faz ve görevler: `PROGRESS.md`
 | Çoklu dil (tr/en) ve para birimi (USD/EUR) planı, F19 taslağı | docs/24-coklu-dil-ve-para-birimi-plani.md |
 | Canlıya alma listesi, entegrasyon durumu, gerçek sağlayıcı doğrulamaları (F16) | docs/25-canliya-alma-listesi.md |
 | Çok dil ve para birimi araştırması (SEO, platformlar, hukuk, ödeme, geçmiş vaka) | docs/26-cok-dil-seo-arastirmasi.md |
+| E-posta planı (gönderim, işlem, pazarlama, kurumsal e-posta) | docs/27-e-posta-plani.md |
 | Entegrasyonlar | docs/entegrasyonlar/*.md |
 
 ## Ortak çalışma (iki geliştirici: Deniz, Oğuzhan)
