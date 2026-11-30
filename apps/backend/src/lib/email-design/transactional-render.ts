@@ -38,7 +38,8 @@ export function transactionalBlocks(
         },
       ]
     }
-    return resolveBlock(block, all) ?? []
+    const resolved = resolveBlock(block, all)
+    return resolved ? [resolved] : []
   })
 }
 

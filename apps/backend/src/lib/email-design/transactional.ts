@@ -12,7 +12,7 @@ import {
   designTexts,
   ensureFooter,
 } from "./schema"
-import type { EmailDesign, EmailDesignBlock } from "./schema"
+import type { EmailDesign } from "./schema"
 
 /**
  * A transactional e-mail's body in blocks (docs/27 M3, işlem gövdeleri):
@@ -132,7 +132,9 @@ export const starterDesign = (parts: readonly BodyPart[]): TransactionalDesign =
 /** The shop's own blocks: the campaign's document, which every shared check reads. */
 export const ownBlocks = (doc: TransactionalDesign): EmailDesign => ({
   ...doc,
-  blocks: doc.blocks.filter((each): each is EmailDesignBlock => each.kind !== "system"),
+  blocks: doc.blocks.filter(
+    (each): each is Exclude<typeof each, { kind: "system" }> => each.kind !== "system"
+  ),
 })
 
 /** The `{belirteç}`s the shop wrote that the template does not offer: refused, named. */
