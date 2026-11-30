@@ -27,7 +27,9 @@ $C run --rm --no-deps control-plane medusa db:migrate --skip-scripts --execute-s
 $C up -d
 ```
 
-Güvenlik duvarı betiği uygulanmadan platform ağında hiçbir kapsayıcı birbirine ulaşamaz (ağda `enable_icc=false`): mağaza PgBouncer'a bağlanamaz, sağlık denetimi düşer. Bu bilerek böyledir; kural eksikse sistem açık kalmaz, çalışmaz.
+Güvenlik duvarı birimi Docker'dan **önce** çalışır (`Before=docker.service`): hiçbir mağaza kuralsız açılmaz. Kurallar atomik değişir (yeni küme hazırlanır, sonra eskisi çıkar), Docker durunca kalkmaz.
+
+Betik uygulanmamışsa ne olur: platform ağında kapsayıcılar birbirine ulaşamaz (`enable_icc=false`; mağaza PgBouncer'a bağlanamaz, sağlık denetimi düşer). **Ama dışarı çıkış ve ana makineye erişim açık kalır** (Docker'ın kendi kuralları): mağaza özel ağlara, 169.254.169.254'e ve ana makinenin servislerine ulaşır. Bu yüzden birim etkin olmalı; `qt-docker-user --print` kuralları gösterir. aaPanel/UFW `INPUT` zincirini yeniden yazarsa (`ufw reload`) betik yeniden çalıştırılır.
 
 ## Ağlar
 
@@ -38,7 +40,11 @@ Güvenlik duvarı betiği uygulanmadan platform ağında hiçbir kapsayıcı bir
 | `qt-docker-api` (`internal`) | üst panel + Docker API vekili | yalnız bu ikisi |
 | `qt-s<no>` (provisioner açar, `internal`) | mağazanın süreçleri + olay Redis'i | yalnız o mağaza |
 
-Dışarı çıkış: mağaza yalnız genel adreslere 80/443/465/587; özel ağlar, 169.254.169.254 (bulut metadata) ve loopback kapalı. Ana makinenin kendisine yalnız 465/587 (aynı makinedeki posta sunucusu). Üst panel dışarıya yalnız 443. Diğer servislerin dışarı çıkışı yok.
+Dışarı çıkış: mağaza yalnız genel adreslere 80/443/465/587; özel ağlar, 169.254.169.254 (bulut metadata) ve loopback kapalı. Ana makinenin kendisine yalnız 465/587 (aynı makinedeki posta sunucusu). Üst panel dışarıya yalnız 443. Diğer servislerin dışarı çıkışı yok. DNS açıktır (Docker'ın çözücüsü ana makineden sorar): veri sızdırmaya dar bir kanal olarak kalır.
+
+Paylaşılan bağlantılar: bir mağaza adresi Postgres, PgBouncer ve Redis'e aynı anda en çok 64 bağlantı açar (`QT_SHOP_DB_CONN_LIMIT`; fazlası RST). Postgres'te kimliği doğrulanmamış bağlantı 10 sn'de düşer, 5 yuva platform rollerine ayrılmıştır (`reserved_connections`).
+
+IPv6 hiçbir ağda açık değil (`enable_ipv6: false`).
 
 Ana makinede yayımlanan port yok; 80/443 yalnız nginx'te (infra/nginx).
 
@@ -67,6 +73,18 @@ Ortak Redis kilitleri, oturumları, hız sınırı sayaçlarını ve önbelleği
 ## Kalan risk: Docker erişimi
 
 Üst panel mağaza kapsayıcılarını Docker ile açar. Soketi doğrudan almaz; `docker-api` vekili (tecnativa/docker-socket-proxy) yalnız kapsayıcı, ağ, birim, imaj ve `info` uçlarını geçirir; `exec`, `build`, swarm, secret, eklenti ve sistem uçları kapalıdır (2026-11-30 denemesinde `docker exec` 403, `docker build` reddedildi). **Ama vekil istek gövdesine bakmaz:** üst paneli ele geçiren biri `--privileged` ya da `-v /:/host` ile kapsayıcı açabilir (denemede ikisi de geçti). Yani üst panel sunucuda hâlâ root'a eşittir. Daraltmanın yolları (sahip kararı): daemon'a gövdeye bakan bir yetkilendirme eklentisi (ör. OPA docker-authz: `Privileged`, host bağlama, host ağı/PID reddi) ya da mağazalar için ayrı bir rootless Docker daemon'u.
+
+## Kalan risk: mağazanın Postgres'e doğrudan erişimi
+
+Mağazanın migration'ları ve komutları Postgres'e doğrudan bağlanır (PgBouncer oturum durumunu taşımaz). Aynı rol ve şifre çalışan mağazada da vardır, ve komutlar çalışan mağazayla aynı adres aralığından gelir. Bu yüzden ele geçirilmiş bir mağaza süreci `postgres:5432`'ye doğrudan bağlanıp açılışta zaman aşımlarını kaldırabilir (`options=-c statement_timeout=0`) ve rol sınırı kadar (12) bağlantı tutabilir. Ayrıca PgBouncer'dan bile işlem içinde `SET work_mem` yapabilir; paylaşılan Postgres'in bellek sınırını zorlayabilir (Postgres 16'da kilitlenemez). Sınırlayanlar: rolün `CONNECTION LIMIT`'i, adres başına 64 bağlantı, `temp_file_limit` (süper kullanıcı ayarı), Postgres'in kapsayıcı bellek sınırı. Kalıcı çözüm provisioner işidir: komutlar için ayrı bir rol (`qt_tenant_s<no>_cmd`, şifresi yalnız komut kapsayıcısında) ve pg_hba'da çalışan rolün doğrudan girişinin reddi.
+
+## Kalan risk: nesne deposu
+
+Bütün mağazalar tek bucket'ı paylaşır ve anonim kullanıcı bucket'ın tamamını okuyabilir (docs/04: "Prod'da private bucket ya da anonim okumasız politika F16 şartıdır"). Özel dosyalar (iş sonuçları) bugün yalnız tahmin edilemez adlarıyla korunur. Çözüm (backend ve provisioner işi): özel dosyalar için anonim okumasız ayrı bir bucket ya da önek.
+
+## Kalan risk: üst panelin ayarları
+
+Ortak servislerin şifreleri Compose secret dosyasıdır; üst panelin ayarları (veritabanı ve Redis girişleri, ana anahtar) ise `control-plane.env`'den ortam değişkeni olarak gelir: `docker inspect` ve `/proc/1/environ` ile görünür (Docker'a erişen zaten root'tur).
 
 ## TLS
 

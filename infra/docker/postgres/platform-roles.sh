@@ -18,15 +18,15 @@
 #   nothing else (no superuser, no platform role).
 # - Nobody connects to `postgres` or `template1` unless granted.
 #
-# Passwords come from the Compose secrets, never from the command line.
+# Passwords come from the Compose secrets, read inside psql: never on a
+# command line (`ps`), never in pg_stat_statements.
 set -eu
 
-secret() { tr -d '\n' < "/run/secrets/$1"; }
-
-psql -X -v ON_ERROR_STOP=1 --username postgres --dbname postgres \
-  -v provisioner_pw="$(secret pg_provisioner_password)" \
-  -v control_plane_pw="$(secret pg_control_plane_password)" \
-  -v pgbouncer_pw="$(secret pgbouncer_auth_password)" <<'SQL'
+psql -X -v ON_ERROR_STOP=1 --username postgres --dbname postgres <<'SQL'
+SET pg_stat_statements.track = 'none';
+\set provisioner_pw `tr -d '\n' < /run/secrets/pg_provisioner_password`
+\set control_plane_pw `tr -d '\n' < /run/secrets/pg_control_plane_password`
+\set pgbouncer_pw `tr -d '\n' < /run/secrets/pgbouncer_auth_password`
 SELECT format('CREATE ROLE %I', r) FROM unnest(ARRAY['qt_provisioner', 'qt_control_plane', 'qt_pgbouncer_auth']) AS r
 WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) \gexec
 
@@ -34,7 +34,10 @@ ALTER ROLE qt_provisioner LOGIN NOSUPERUSER CREATEDB CREATEROLE NOREPLICATION NO
 ALTER ROLE qt_provisioner SET createrole_self_grant = 'set, inherit';
 ALTER ROLE qt_control_plane LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'control_plane_pw';
 ALTER ROLE qt_pgbouncer_auth LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS
-  CONNECTION LIMIT 5 PASSWORD :'pgbouncer_pw';
+  CONNECTION LIMIT 10 PASSWORD :'pgbouncer_pw';
+-- The 5 reserved slots (reserved_connections) are theirs: a shop that fills
+-- max_connections never locks the platform out
+GRANT pg_use_reserved_connections TO qt_provisioner, qt_control_plane, qt_pgbouncer_auth;
 
 SELECT 'CREATE DATABASE qticaret_cp OWNER qt_control_plane TEMPLATE template0 ENCODING ''UTF8'''
 WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'qticaret_cp') \gexec
@@ -67,6 +70,9 @@ AS $$
     AND NOT a.rolsuper AND NOT a.rolreplication AND NOT a.rolbypassrls
     AND NOT a.rolcreaterole AND NOT a.rolcreatedb
     AND (a.rolvaliduntil IS NULL OR a.rolvaliduntil > now())
+    -- a shop role is a member of nothing: one wrongly granted another role
+    -- does not sign in through PgBouncer
+    AND NOT EXISTS (SELECT 1 FROM pg_catalog.pg_auth_members AS m WHERE m.member = a.oid)
 $$;
 REVOKE ALL ON FUNCTION pgbouncer.get_auth(text) FROM PUBLIC;
 GRANT USAGE ON SCHEMA pgbouncer TO qt_pgbouncer_auth;
