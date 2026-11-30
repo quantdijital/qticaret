@@ -1,6 +1,7 @@
 import { validateAndTransformBody, validateAndTransformQuery } from "@medusajs/framework/http"
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
+import { AdminPostAiCreditOrder } from "../admin/ai/validators"
 import {
   AdminPostTemplateTexts,
   AdminPostTemplateTranslation,
@@ -27,6 +28,23 @@ export const MESSAGING_ROUTES = [
     methods: ["POST" as const],
     bodyParser: { preserveRawBody: true },
     middlewares: [rateLimit(() => RATE_LIMIT_PROFILES.webhook)],
+  },
+  // docs/27 M2: the marketing e-mail credits, and a pack's request within the AI top-up's budget
+  {
+    matcher: "/admin/messaging/email-credits",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor],
+  },
+  {
+    matcher: "/admin/messaging/email-credits/orders",
+    methods: ["POST" as const],
+    middlewares: [
+      requireUserActor,
+      rateLimit(() => RATE_LIMIT_PROFILES.ai_credit_order, {
+        identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+      }),
+      validateAndTransformBody(AdminPostAiCreditOrder),
+    ],
   },
   // F10 M11: how the consents are reaching İYS
   { matcher: "/admin/messaging/iys", methods: ["GET" as const], middlewares: [requireUserActor] },

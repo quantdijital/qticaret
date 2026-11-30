@@ -8,6 +8,8 @@ import { MESSAGING_MODULE } from "../../modules/messaging"
 import type MessagingModuleService from "../../modules/messaging/service"
 import { deliver } from "../messaging/deliver"
 import type { SendOutcome } from "../messaging/deliver"
+import { sendableNow } from "../../lib/campaigns/email-credits"
+import { campaignCreditFit } from "./credits"
 import { quotaLeft } from "./quota"
 import { personalise, prepareCampaign } from "./prepare"
 
@@ -80,7 +82,8 @@ const SKIPPED: ReadonlySet<SendOutcome> = new Set(["no_consent", "suppressed", "
  * Sends to the campaign's next recipients, each through deliver() under
  * the key `marketing.campaign:<channel>:<record>:<campaign>`: a turn cut
  * short and run again sends no one a second message. Returns what it sent
- * and why it stopped, if it did: the day's quota spent, the channel off.
+ * and why it stopped, if it did: the day's quota spent, the channel off,
+ * the marketing e-mail credits spent (docs/27 M2).
  */
 export async function sendTurn(
   container: MedusaContainer,
@@ -88,9 +91,15 @@ export async function sendTurn(
   options: { batch: number; spacing: number; now: Date }
 ): Promise<{ sent: number; stop: PauseReason | null }> {
   const service = container.resolve<CampaignsModuleService>(CAMPAIGNS_MODULE)
+  // docs/27 M2: where the relay meters marketing e-mail, a turn sends no more than the credits left
+  const fit = campaign.channel === "email" ? await campaignCreditFit(container, 0, true) : null
+  const take = sendableNow(options.batch, fit)
+  if (take <= 0) {
+    return { sent: 0, stop: "credits" }
+  }
   const rows = await service.listBulkMessageRecipients(
     { campaign_id: campaign.id, status: "pending" },
-    { take: options.batch, order: { id: "ASC" } }
+    { take, order: { id: "ASC" } }
   )
   if (rows.length === 0) {
     return { sent: 0, stop: null }
@@ -134,6 +143,11 @@ export async function sendTurn(
       : "invalid_recipient"
     if (outcome === "channel_off") {
       return { sent, stop: "channel_off" }
+    }
+    if (outcome === "no_credits") {
+      // The relay refused it (credits spent meanwhile): its key is used, so it is not sent again
+      await service.updateBulkMessageRecipients({ id: row.id, status: "failed", reason: outcome })
+      return { sent, stop: "credits" }
     }
     if (outcome === "over_quota") {
       // The shop's day is spent: wait for the next. Else only this number's own limit was

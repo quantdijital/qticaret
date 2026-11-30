@@ -187,6 +187,26 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 3. Birleşmeden önce `security-reviewer`; bulgular PR'a yazılır. KVKK yurt dışı aktarım yolu ve SES bastırma listesinin saklama süresi canlıdan önce avukat/AWS belgesiyle doğrulanır.
 4. Canlıda `relay` açmanın önkoşulları: AWS canlı erişim (şirket), SNS konusu (`SignatureVersion=2` özniteliğiyle oluşturulur; kanca SHA1 imzalı iletiyi reddeder) + abonelik `/hooks/ses`, iki configuration set ve olay yayımı, mağazada `CONTROL_PLANE_URL`/`TENANT_ID`/`TENANT_SIGNING_KEY`.
 
+### M2 durumu (2026-11-30, dal `oguzhan/e-posta-m2-kontor`): yarıda, DEVİR
+
+**Kararlar**
+- AI defteri `kind` ile genelleştirilmedi (cüzdan/sipariş tekil indeksleri, operasyon ve günlük sınır SQL'i her sorguda değişirdi): **paralel defter aynı modülde** (`ai-credits`): `email_credit_wallet` (aylık hak + satın alınan, satın alınan süresiz), `email_credit_entry` (yalnız ekleme: aylık hak, paket, süre dolumu; `grant_ref` tekil), `email_credit_charge` (ileti başına bir satır, `(tenant_id, message_key)` tekil: aynı anahtar bir kez düşer; SES hatasında `released`, yeniden denemede yeniden `charged`). Aynı modülde olduğu için ödenen paket aynı işlemde krediye döner.
+- Satın alma yolu AI'ınki: `ai_credit_order.product` (`ai` | `email_marketing`), bekleyen talep ürün başına bir; personel aynı "ödendi" rotasıyla onaylar (denetim kaydına `product` eklendi). Paketler `ai_credit_setting.email_packs` (null: `EMAIL_PACK_DEFAULT` 10.000 = 99 TL); sahip `POST /admin/cp/ai/settings` `email_packs` ile değiştirir (üst panel arayüzü yok, Deniz'in alanı).
+- Plan anahtarı `email_marketing_monthly` (grant türü; seed: Başlangıç 5.000, Profesyonel 20.000).
+- Röle: günlük sınırdan sonra `marketing` akışı 1 kredi düşer; yoksa kalıcı `credits_exhausted` (402, `EMAIL_RELAY_FINAL_REFUSALS`'ta); SES hatasında kredi geri verilir; `transactional` hiç düşmez. Adil kullanım 10.000/ay yalnız uyarı (`transactional_this_month`).
+- Röle kapalıysa (Resend/SMTP) krediler yalnız bilgi; uygulama rölededir.
+
+**Yapılanlar**
+- Commit 1 (üst panel + types, push edildi): göçler `ai-credits/Migration20261130200000`, `plans/Migration20261130200100`; `modules/ai-credits/service-email.ts`, `lib/email-credits/credits.ts`, rotalar `GET /tenant-api/v1/email/credits`, `POST /tenant-api/v1/email/orders` (tablo + gövde sınırı + e-posta hız profili); birim `lib/email-relay/__tests__/relay-credits.unit.spec.ts`; entegrasyon `integration-tests/http/email-credits.spec.ts` (yerelde koşulmadı); `mailShop` artık `email_marketing_monthly` (varsayılan 1000) paketi atar.
+- Commit 2 (mağaza, yarım): `lib/control-plane/email-credits.ts` (60 sn önbellek, `registerProcessCache`), `lib/campaigns/email-credits.ts` (saf kurallar), `workflows/campaigns/credits.ts`, `audience-preview` cevabına `credits` (`enforced`, `remaining`, `short`), `deliver()` sonucu `no_credits`, kampanya duraklama nedeni `credits` (göç `campaigns/Migration20261130210000`, tur kredi kadar gönderir, kredi gelince uyanır), `GET /admin/messaging/email-credits`, `POST /admin/messaging/email-credits/orders` (izin: okuma sahip+yönetici, talep yalnız sahip; destek erişimine kapalı; hız `ai_credit_order`), hata anahtarları `email_credits.*`, iş `jobs/email-credits.ts` (15 dk; %80, %100, adil kullanım zili, ayda bir), zil metinleri ve `OPEN_ALERTS`.
+
+**Kalanlar (sırayla)**
+1. Mağaza typecheck (`NODE_OPTIONS=--max-old-space-size=6144 npx tsc --noEmit -p apps/backend`) ve düzeltmeler; birim testleri: `lib/campaigns/__tests__/email-credits.unit.spec.ts` (creditFit, sendableNow, creditLevel, pastFairUse), `jobs/email-credits` (`checkEmailCredits` sahte okuma ile), `relay.unit.spec.ts`'e `credits_exhausted` kesin ret.
+2. Panel: `usage-card.tsx` `ICONS`'a `email_marketing_monthly` (Mail), `plan.fixtures.ts`/`plan-rules` uyarlaması; kampanyalar ekranında ve Ayarlar'da (AI kredi kartının yanına) "Pazarlama e-postası" kartı: kalan / aylık hak, satın alınan, "Ek paket al" (AI `ai-credit-topup-dialog` deseni, kırmızı Vazgeç); zamanlama diyaloğunda `audience-preview.credits.short > 0` uyarısı; duraklama nedeni `credits` etiketi; i18n anahtarları; vitest.
+3. `ai-credits` modülünün `.snapshot-ai-credits.json`'u güncellenmedi (yeni tablolar elle göçte); bir sonraki `db:generate` öncesi elle eklenmeli.
+4. Üst panel arayüzü (Deniz): talepler listesinde `product` sütunu, e-posta paketleri ayarı. E-posta cüzdanı için uzlaştırma işi (defter + harcama = bakiye) ve `email_credit_charge` budaması sonra.
+5. PR (`gh pr create` → `dev`), `security-reviewer`.
+
 **Güvenlik notları:** M1, M2, M6 ve M7 güvenlik dokunur (anahtar, kredi, gelen posta, kutu şifresi): birleşmeden önce `security-reviewer`. Hiçbir dilim vitrine dokunmaz; **vitrin çıktısı, SEO ve Türkçe adresler etkilenmez.** E-posta içindeki ürün bağlantıları bugünkü kanonik adresleri kullanır (utm toplu, adr/0050).
 
 ## 10. Açık sorular
