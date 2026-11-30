@@ -500,7 +500,7 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["email", "sms", "call"],
+          "enumItems": ["email", "sms", "call", "email_tracking"],
           "mappedType": "enum"
         },
         "recipient_hash": {
@@ -835,7 +835,7 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["email", "sms", "call"],
+          "enumItems": ["email", "sms", "call", "email_tracking"],
           "mappedType": "enum"
         },
         "status": {
@@ -1661,6 +1661,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "text"
+        },
+        "body": {
+          "name": "body",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
         },
         "updated_by": {
           "name": "updated_by",

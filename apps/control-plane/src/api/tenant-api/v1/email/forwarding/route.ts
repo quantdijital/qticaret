@@ -5,6 +5,7 @@ import {
   emailForwardingActionSchema,
 } from "@qticaret/types/control-plane"
 import { emailForwardingView } from "../../../../../lib/email-forwarding/view"
+import { withMailDomainLock } from "../../../../../lib/mailbox/lock"
 import { emailForwardingChangeWorkflow } from "../../../../../workflows/email/forwarding"
 import { tenantCallerOf } from "../../../../http/tenant-api"
 
@@ -42,11 +43,16 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   }
   let refusal: EmailForwardingRefusal | null
   try {
+    const run = () =>
+      emailForwardingChangeWorkflow(req.scope).run({
+        input: { tenant_id: caller.tenantId, action: body.data },
+      })
+    // docs/27 M7 review D6: turning forwarding on waits for the shop's mailboxes being turned
+    // on. PR #582 review D-2: every change does, so two of the shop's changes (on/off, a code
+    // e-mail's association) never interleave around the forwarding tenant's association
     ;({
       result: { refusal },
-    } = await emailForwardingChangeWorkflow(req.scope).run({
-      input: { tenant_id: caller.tenantId, action: body.data },
-    }))
+    } = await withMailDomainLock(req.scope, caller.tenantId, run))
   } catch {
     // The code e-mail SES refused (its error may quote the address): nothing kept
     refusal = "unavailable"

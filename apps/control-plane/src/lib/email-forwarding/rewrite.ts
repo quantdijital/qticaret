@@ -161,6 +161,21 @@ export function parseMailbox(value: string | null): { name: string; email: strin
 /** The original sender as the received message says it (From). */
 export const originalSender = (message: ParsedMessage) => parseMailbox(first(message, "from"))
 
+/**
+ * The domain of a message's (single) From, lower-cased; null when it has
+ * none, or more than one From (review D-1: a forward is sent only when its
+ * rewritten From is on the shop's own domain).
+ */
+export function fromDomainOf(raw: Buffer): string | null {
+  const parsed = parseMessage(raw)
+  if (parsed?.fields.filter((field) => field.name === "from").length !== 1) {
+    return null
+  }
+  const email = originalSender(parsed)?.email
+  const at = email?.lastIndexOf("@") ?? -1
+  return email && at > 0 ? email.slice(at + 1).toLowerCase() : null
+}
+
 /** Whether this message is one of our own forwards, or has gone round too many hops. */
 export function isLooping(message: ParsedMessage): boolean {
   const marker = FORWARD_MARKER.toLowerCase()

@@ -136,6 +136,9 @@ describe("the control plane's route table (adr/0061 §3.5)", () => {
       "POST /admin/cp/keys/signing/prepare",
       "POST /admin/cp/keys/signing/retire",
       "POST /admin/cp/keys/signing/switch",
+      // docs/27 M7: a request for more mailboxes changes what a shop pays each month
+      "POST /admin/cp/mailbox-orders/:id/cancel",
+      "POST /admin/cp/mailbox-orders/:id/paid",
       "POST /admin/cp/me/mfa/recovery-codes",
       "POST /admin/cp/me/sessions/revoke-others",
       "POST /admin/cp/plans",

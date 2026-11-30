@@ -1,5 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { reissuePlanDocuments } from "../../../../lib/fleet/reissue"
+import { syncMailboxesSoon } from "../../../../lib/mailbox/tenant-sync"
 import type { ManualStatusMove } from "../../../../lib/tenants/status-moves"
 import { moveTenantStatusWorkflow } from "../../../../workflows/tenants/tenant-status"
 import { noteAuditChanges } from "../../../http/audit"
@@ -39,6 +40,8 @@ export async function moveFromRequest(
   }
   const result = moved
   noteAuditChanges(req, { status: { from: result.from, to: result.to } })
+  // docs/27 M7 review O2: the shop's mailboxes stopped or let work again
+  syncMailboxesSoon(req.scope, tenant.id)
   const issued = (await reissuePlanDocuments(req.scope, [tenant.id])).get(tenant.id)
   res.json({
     tenant: { id: tenant.id, status: result.to },

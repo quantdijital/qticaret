@@ -12,6 +12,7 @@ import {
   blockProblem,
   duplicateBlock,
   isFixed,
+  isLocked,
   moveBlock,
   removeBlock,
 } from "./model"
@@ -44,6 +45,7 @@ function summaryOf(block: DesignBlock): string {
     case "spacer":
     case "social":
     case "footer":
+    case "system":
       return ""
   }
 }
@@ -53,7 +55,8 @@ function summaryOf(block: DesignBlock): string {
  * handle drags it, the arrows move it (the keyboard's and a single
  * pointer's way, WCAG 2.5.7), then copy and delete. The footer stays last
  * and cannot be moved or deleted: the law asks for it in every marketing
- * e-mail.
+ * e-mail. An order e-mail's system blocks (docs/27 M3) move but are never
+ * copied or deleted: they carry the order itself.
  */
 export function BlockList({
   design,
@@ -74,8 +77,12 @@ export function BlockList({
   return (
     <ul className="flex flex-col gap-1" aria-label={t(`${D}.blocks`)}>
       {design.blocks.map((block, index) => {
-        const name = t(`${D}.kinds.${block.kind}`)
+        const name =
+          block.kind === "system"
+            ? t(`${D}.system.${block.part}`, { defaultValue: t(`${D}.kinds.system`) })
+            : t(`${D}.kinds.${block.kind}`)
         const fixed = isFixed(block)
+        const locked = isLocked(block)
         const summary = summaryOf(block)
         const problem = blockProblem(block)
         const line = over?.at === index && dragged !== index ? over.place : null
@@ -149,9 +156,9 @@ export function BlockList({
                   />
                 ) : null}
               </span>
-              {summary || fixed ? (
+              {summary || locked ? (
                 <span className="truncate text-xs text-muted-foreground">
-                  {fixed ? t(`${D}.footerFixed`) : summary}
+                  {fixed ? t(`${D}.footerFixed`) : locked ? t(`${D}.systemFixed`) : summary}
                 </span>
               ) : null}
             </button>
@@ -188,30 +195,41 @@ export function BlockList({
                 >
                   <ArrowDown />
                 </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  disabled={full}
-                  aria-label={t(`${D}.duplicate`, { name })}
-                  onClick={() => {
-                    onChange(duplicateBlock(design, index))
-                  }}
-                >
-                  <Copy />
-                </Button>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-destructive-text hover:text-destructive-text"
-                  aria-label={t(`${D}.remove`, { name })}
-                  onClick={() => {
-                    onChange(removeBlock(design, index))
-                  }}
-                >
-                  <Trash2 />
-                </Button>
+                {locked ? (
+                  <span
+                    className="flex w-16 justify-center text-muted-foreground"
+                    title={t(`${D}.systemFixed`)}
+                  >
+                    <Lock className="size-4" aria-hidden="true" />
+                  </span>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      disabled={full}
+                      aria-label={t(`${D}.duplicate`, { name })}
+                      onClick={() => {
+                        onChange(duplicateBlock(design, index))
+                      }}
+                    >
+                      <Copy />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon-sm"
+                      className="text-destructive-text hover:text-destructive-text"
+                      aria-label={t(`${D}.remove`, { name })}
+                      onClick={() => {
+                        onChange(removeBlock(design, index))
+                      }}
+                    >
+                      <Trash2 />
+                    </Button>
+                  </>
+                )}
               </>
             )}
           </li>

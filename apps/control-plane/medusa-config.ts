@@ -74,5 +74,7 @@ module.exports = defineConfig({
     { resolve: "./src/modules/email-sending" },
     // adr/0061 Ek "Destek talepleri": the shops' support requests and their messages
     { resolve: "./src/modules/support-desk" },
+    // docs/27 M7: mailboxes on the shops' domains (Mailcow), and requests for more
+    { resolve: "./src/modules/mailbox" },
   ],
 })

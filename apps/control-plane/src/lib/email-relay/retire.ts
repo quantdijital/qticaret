@@ -1,4 +1,5 @@
 import { teardownSender } from "./provision"
+import { identityArn } from "./ses-api"
 import type { SesAccount, SesApi } from "./ses-api"
 
 /**
@@ -28,6 +29,13 @@ export interface RetireDeps {
   /** The relay's SES, or null when the relay is off here (nothing can be undone). */
   ses: { api: SesApi; account: SesAccount } | null
   sender: RetiredSender | null
+  /**
+   * docs/27 M6 O5: the platform's forwarding tenant, which the shop's
+   * identity may also be associated with. That association goes first: an
+   * identity still associated with another tenant is not deleted, so the
+   * rest is not tried until it is gone.
+   */
+  forwardingTenant?: string | null
   /** Our record of the sender and its suppressions and messages, gone. */
   forget: () => Promise<void>
 }
@@ -38,6 +46,16 @@ export async function retireSender(deps: RetireDeps): Promise<RetireOutcome> {
   }
   if (!deps.ses) {
     return { kind: "kept", failed: ["relay_off"] }
+  }
+  if (deps.forwardingTenant) {
+    try {
+      await deps.ses.api.disassociate(
+        deps.forwardingTenant,
+        identityArn(deps.ses.account, deps.sender.domain)
+      )
+    } catch {
+      return { kind: "kept", failed: ["forwarding_tenant"] }
+    }
   }
   const failed: string[] = []
   await teardownSender(
@@ -59,6 +77,22 @@ export async function retireSender(deps: RetireDeps): Promise<RetireOutcome> {
 export function isNotFound(error: unknown): boolean {
   const name = (error as { name?: unknown } | null)?.name
   return name === "NotFoundException"
+}
+
+/**
+ * A create that takes "already exists" as done (CreateTenant,
+ * CreateTenantResourceAssociation): true when it was there already.
+ */
+export async function ignoreExisting(run: () => Promise<unknown>): Promise<boolean> {
+  try {
+    await run()
+    return false
+  } catch (error) {
+    if ((error as { name?: unknown } | null)?.name === "AlreadyExistsException") {
+      return true
+    }
+    throw error
+  }
 }
 
 /** A delete that takes "not found" as done, so a teardown can run again. */

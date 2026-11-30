@@ -913,6 +913,26 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "support.closed": "Bu talep kapalı. Yazmak için önce yeniden açın.",
   "support.invalid": "Talep metni geçersiz. Düz metin yazın ve sınırları aşmayın.",
   "email_credits.unavailable": "E-posta kredileri şu an okunamıyor. Biraz sonra yeniden deneyin.",
+  "mailbox.invalid": "Posta kutusu isteği geçersiz. Alanları denetleyip yeniden deneyin.",
+  "mailbox.unavailable": "Kurumsal e-posta şu an okunamıyor. Biraz sonra yeniden deneyin.",
+  "mailbox.sender_not_ready":
+    "Önce gönderen alan adınızın DNS kayıtları doğrulanmalı; sonra posta kutularını açabilirsiniz.",
+  "mailbox.forwarding_on":
+    "E-posta yönlendirme açıkken posta kutuları açılamaz. Önce yönlendirmeyi kapatın.",
+  "mailbox.mx_forwarding":
+    "Alan adınızın MX kaydı hâlâ yönlendirme sunucusunu gösteriyor. Gösterilen MX kaydını girin, sonra yeniden deneyin.",
+  "mailbox.not_enabled": "Önce kurumsal e-postayı açın.",
+  "mailbox.not_empty": "Kurumsal e-postayı kapatmadan önce bütün posta kutularını silin.",
+  "mailbox.limit_reached":
+    "Posta kutusu hakkınız doldu. Ek posta kutusu isteyin ya da kullanmadığınız bir kutuyu silin.",
+  "mailbox.taken": "Bu adres zaten kullanılıyor. Başka bir ad seçin.",
+  "mailbox.reserved": "Bu adres sistem için ayrılmıştır; başka bir ad seçin.",
+  "mailbox.not_found": "Bu posta kutusu bulunamadı. Sayfayı yenileyin.",
+  "mailbox.order_pending":
+    "Bekleyen bir ek posta kutusu isteğiniz var. Sonuçlanınca yenisini açabilirsiniz.",
+  "mailbox.weak_password":
+    "Şifre en az 12 karakter olmalı, harf ve rakam içermeli, boşluk içermemeli; yaygın, bilinen bir sızıntıda geçen ya da kutunun adını içeren bir şifre seçilemez.",
+  "mailbox.provider_failed": "Posta sunucusu isteği tamamlayamadı. Biraz sonra yeniden deneyin.",
   "email_forwarding.invalid": "Yönlendirme isteği geçersiz. Alanları denetleyip yeniden deneyin.",
   "email_forwarding.not_found": "Bu yönlendirme kaydı bulunamadı. Sayfayı yenileyin.",
   "email_forwarding.sender_not_ready":
@@ -936,6 +956,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_forwarding.resend_wait": "Yeni kod için bir dakika bekleyin.",
   "email_forwarding.code_limit":
     "Bu adres için bugünkü kod sınırına ulaşıldı. Yarın yeniden deneyin.",
+  "email_forwarding.mailboxes_on":
+    "Kurumsal e-posta (posta kutuları) açıkken yönlendirme açılamaz: ikisi aynı alan adının postasını almak ister. Önce posta kutularını silip kurumsal e-postayı kapatın.",
   "email_forwarding.unavailable":
     "Yönlendirme ayarları şu an okunamıyor. Biraz sonra yeniden deneyin.",
   "ai.unknown_entity": "Öneri istenen kayıt bulunamadı.",
@@ -1829,6 +1851,16 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_design.product_unknown": "Seçilen ürünlerden biri bulunamadı ya da yayında değil.",
   "email_design.coupon_unknown":
     "Seçilen indirim bulunamadı, kodu yok, etkin değil ya da süresi bitmiş.",
+  "email_design.invalid": "E-posta düzeni okunamadı; sayfayı yenileyip yeniden deneyin.",
+  "email_design.commercial_block":
+    "Sipariş e-postalarına ürün ya da kupon bloğu eklenemez: bunlar ticari ileti sayılır.",
+  "email_design.system_block_unknown": "Düzende bu e-postaya ait olmayan bir sistem bloğu var.",
+  "email_design.system_block_repeated": "Bir sistem bloğu düzende yalnız bir kez yer alabilir.",
+  "email_design.system_block_missing":
+    "Sistem blokları (sipariş özeti, kargo takibi gibi) silinemez; düzeni varsayılana döndürüp yeniden deneyin.",
+  "email_design.body_not_editable": "Bu e-postanın düzeni değiştirilemez.",
+  "email_design.too_large":
+    "E-posta çok büyük: Gmail kırpar ya da sipariş bölümleri ilk 90 KB içinde kalmıyor. Blok, görsel ya da metin azaltın ya da sipariş bölümlerini yukarı taşıyın.",
   "campaigns.sms_too_long":
     "SMS metni, mağaza adı ve ret metniyle birlikte en çok 3 SMS boyunu geçmemeli; metni kısaltın.",
   "campaigns.content_missing": "Göndermeden önce iletinin konusunu ve metnini yazın.",

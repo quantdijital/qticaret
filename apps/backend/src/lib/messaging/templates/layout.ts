@@ -181,7 +181,8 @@ function campaignBlockText(block: CampaignBlock): string {
   }
 }
 
-function blockHtml(block: EmailBlock, color: string): string {
+/** One block as the classic layout draws it; a block e-mail draws a system block with it (docs/27 M3). */
+export function blockHtml(block: EmailBlock, color: string): string {
   switch (block.kind) {
     case "heading":
     case "rich":
@@ -216,7 +217,7 @@ function blockHtml(block: EmailBlock, color: string): string {
   }
 }
 
-function blockText(block: EmailBlock): string {
+export function blockText(block: EmailBlock): string {
   switch (block.kind) {
     case "heading":
     case "rich":
@@ -243,6 +244,12 @@ function blockText(block: EmailBlock): string {
   }
 }
 
+/** The message's title as the classic layout draws it; empty for none. */
+export const headingHtml = (heading: string): string =>
+  heading
+    ? `<h1 style="${FONT}font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">${e(heading)}</h1>`
+    : ""
+
 export function renderEmail(brand: Brand, body: EmailBody): EmailContent {
   const color = /^#[0-9a-f]{6}$/i.test(brand.color) ? brand.color : "#111827"
   const mark = linkable(brand.logoUrl)
@@ -260,7 +267,7 @@ export function renderEmail(brand: Brand, body: EmailBody): EmailContent {
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px">`,
     `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden">`,
     `<tr><td style="background:${color};padding:16px 24px">${mark}</td></tr>`,
-    `<tr><td style="padding:24px">${body.heading ? `<h1 style="${FONT}font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">${e(body.heading)}</h1>` : ""}`,
+    `<tr><td style="padding:24px">${headingHtml(body.heading)}`,
     body.blocks.map((block) => blockHtml(block, color)).join(""),
     `</td></tr>`,
     `<tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="${FONT}font-size:12px;line-height:18px;margin:0;color:${MUTED}">${e(body.footer)}${contact ? `<br>${e(brand.shopName)} · ${e(contact)}` : ""}${leave ? `<br><a href="${e(leave.url)}" style="color:${MUTED};text-decoration:underline">${e(leave.label)}</a>` : ""}</p></td></tr>`,

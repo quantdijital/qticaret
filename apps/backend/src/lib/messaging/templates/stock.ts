@@ -1,7 +1,6 @@
-import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
+import { editedBody, withBody } from "./edited-body"
 import type { MessageTemplate } from "./types"
 
 /** A stock alert's product, as its two e-mails name it. */
@@ -56,14 +55,9 @@ export const stockAlertConfirm: MessageTemplate<StockAlertVars> = {
   // The link's token is only the event's: a lost one is asked for again
   retry: false,
   editable: CONFIRM,
-  email: (vars, brand, context) => {
-    const text = textsFor(CONFIRM, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
+  ...withBody(
+    editedBody(CONFIRM, ["confirm_link"], "footer.account", (vars) => ({
+      confirm_link: [
         {
           kind: "button",
           label: messageText("stock_confirm.button"),
@@ -71,9 +65,8 @@ export const stockAlertConfirm: MessageTemplate<StockAlertVars> = {
         },
         { kind: "note", text: messageText("stock_confirm.ignore") },
       ],
-      footer: messageText("footer.account", { shop: brand.shopName }),
-    })
-  },
+    }))
+  ),
   sample: SAMPLE,
 }
 
@@ -84,14 +77,9 @@ export const backInStock: MessageTemplate<StockAlertVars> = {
   channels: ["email"],
   retry: true,
   editable: BACK,
-  email: (vars, brand, context) => {
-    const text = textsFor(BACK, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
+  ...withBody(
+    editedBody(BACK, ["product_link"], "footer.stock", (vars) => ({
+      product_link: [
         {
           kind: "button",
           label: messageText("back_in_stock.button"),
@@ -99,8 +87,7 @@ export const backInStock: MessageTemplate<StockAlertVars> = {
         },
         { kind: "note", text: messageText("back_in_stock.once") },
       ],
-      footer: messageText("footer.stock", { shop: brand.shopName }),
-    })
-  },
+    }))
+  ),
   sample: { ...SAMPLE, confirmUrl: null },
 }

@@ -37,6 +37,7 @@ const forwardStep = createStep(
         bucket: setup.bucket,
         bucketName: setup.bucketName,
         configurationSet: setup.configurationSet,
+        tenantName: setup.tenantName,
         dailyCap: setup.dailyCap,
         maxBytes: FORWARD_MAX_BYTES,
         now: new Date(),

@@ -21,7 +21,7 @@ describe("sesEventActions (docs/27 M1)", () => {
     ])
   })
 
-  it("never suppresses for a forward's bounce or complaint (review O5)", () => {
+  it("never suppresses for a forward's bounce or complaint: it stops the shop's target (review O5, O-1)", () => {
     const forwarded = { tags: { shop_id: ["ten_01shop"], stream: ["forwarding"] } }
     const bounce = {
       eventType: "Bounce",
@@ -33,8 +33,14 @@ describe("sesEventActions (docs/27 M1)", () => {
       mail: forwarded,
       complaint: { complainedRecipients: [{ emailAddress: "b@y.com" }] },
     }
-    expect(sesEventActions(json(bounce))).toEqual([])
-    expect(sesEventActions(json(complaint))).toEqual([])
+    expect(sesEventActions(json(bounce))).toEqual([
+      { kind: "forward_stop", tenantId: "ten_01shop", address: "a@x.com", reason: "bounce" },
+    ])
+    expect(sesEventActions(json(complaint))).toEqual([
+      { kind: "forward_stop", tenantId: "ten_01shop", address: "b@y.com", reason: "complaint" },
+    ])
+    const transient = { ...bounce, bounce: { ...bounce.bounce, bounceType: "Transient" } }
+    expect(sesEventActions(json(transient))).toEqual([])
   })
 
   it("leaves a transient bounce alone", () => {

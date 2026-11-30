@@ -1,7 +1,8 @@
 import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
+import { classicEmail } from "./parts"
+import type { BodyParts } from "./parts"
 import type { MessageTemplate } from "./types"
 
 /** An order's invoice as its message shows it (F8, adr/0034 §7). */
@@ -44,6 +45,26 @@ const EDIT: EditSpec<InvoiceVars> = {
   }),
 }
 
+/** Its parts (docs/27 M3): the words, and the order's page where the PDF is. */
+const BODY: BodyParts<InvoiceVars> = {
+  names: ["message", "invoice_link"],
+  build: (vars, brand, context) => {
+    const text = textsFor(EDIT, vars, brand, context?.own)
+    return {
+      subject: text("subject"),
+      preheader: text("preheader"),
+      heading: text("heading"),
+      parts: {
+        message: [{ kind: "paragraph", text: text("intro") }],
+        invoice_link: [
+          { kind: "button", label: messageText("order_invoiced.button"), url: vars.orderUrl },
+        ],
+      },
+      footer: messageText("footer.order", { shop: brand.shopName }),
+    }
+  },
+}
+
 /**
  * "Faturanız hazır": the invoice's number and the order's page to download
  * it from. The PDF itself is not attached: it stays in the shop's private
@@ -55,19 +76,8 @@ export const orderInvoiced: MessageTemplate<InvoiceVars> = {
   channels: ["email"],
   retry: true,
   editable: EDIT,
-  email: (vars, brand, context) => {
-    const text = textsFor(EDIT, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
-        { kind: "button", label: messageText("order_invoiced.button"), url: vars.orderUrl },
-      ],
-      footer: messageText("footer.order", { shop: brand.shopName }),
-    })
-  },
+  body: BODY,
+  email: classicEmail(BODY),
   sample: {
     number: "1042",
     customerName: "Ayşe",

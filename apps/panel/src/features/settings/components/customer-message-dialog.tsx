@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router"
-import { Info, RotateCcw } from "lucide-react"
+import { Info, LayoutTemplate, Lock, RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { FormDialog } from "@qticaret/admin-ui/patterns/form-dialog"
+import { isLockedBodyTemplate } from "@qticaret/types/email-layout"
 import { Alert, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
@@ -106,11 +107,14 @@ export function CustomerMessageDialog({
   message,
   locale = null,
   onClose,
+  onLayout,
 }: {
   message: CustomerMessage
   /** The words' language (docs/24 E3): null is Turkish, with the switch. */
   locale?: MessageLocale
   onClose: () => void
+  /** Opens the e-mail's layout in blocks (docs/27 M3), for a message that has one. */
+  onLayout?: () => void
 }) {
   const { t } = useTranslation()
   const editable = useCan("settings")
@@ -222,6 +226,30 @@ export function CustomerMessageDialog({
             disabled={!editable || save.isPending}
           />
         )}
+        {message.body && onLayout ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={dirty || save.isPending}
+              onClick={onLayout}
+            >
+              <LayoutTemplate />
+              {t(`${C}.layout.open`)}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {t(dirty ? `${C}.layout.saveFirst` : `${C}.layout.openHint`)}
+            </p>
+          </div>
+        ) : null}
+        {!message.body && onLayout && isLockedBodyTemplate(message.name) ? (
+          // PR #584 (O1): a one-time link or code anyone can have sent; no blocks of the shop's
+          <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            {t(`${C}.layout.locked`)}
+          </p>
+        ) : null}
         {save.isError ? (
           <Alert variant="destructive">
             <AlertDescription>{errorText(t, save.error)}</AlertDescription>

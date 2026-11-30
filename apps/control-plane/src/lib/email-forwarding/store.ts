@@ -1,6 +1,10 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import type { TenantStatus } from "@qticaret/types/control-plane"
-import { emailSendingIn, tenantsIn } from "../../workflows/modules"
+import type {
+  EmailForwardAutoOffReason,
+  EmailForwardStopReason,
+  TenantStatus,
+} from "@qticaret/types/control-plane"
+import { emailSendingIn, mailboxIn, tenantsIn } from "../../workflows/modules"
 import type { RelaySender } from "../email-relay/relay"
 import type { ForwardShop, ForwardStore } from "./forward"
 import type { ForwardingState, TargetState } from "./manage"
@@ -19,11 +23,15 @@ export interface LoadedForwarding {
   shopName: string
   status: TenantStatus
   sender: { domain: string; status: RelaySender["status"]; sesTenantName: string } | null
+  /** The shop's mailboxes are on (docs/27 M7): its mailbox domain is held. */
+  mailboxesOn: boolean
   row: {
     id: string
     enabled: boolean
     catch_all_target_id: string | null
     mx_state: ForwardShop["mxState"]
+    auto_off_reason: EmailForwardAutoOffReason | null
+    ses_tenant_name: string | null
   } | null
   targets: {
     id: string
@@ -34,6 +42,7 @@ export interface LoadedForwarding {
     code_expires_at: Date | null
     code_sent_at: Date | null
     code_attempts: number
+    stopped_reason: EmailForwardStopReason | null
   }[]
   routes: { id: string; local_part: string; target_id: string }[]
 }
@@ -56,6 +65,10 @@ export async function loadForwarding(
   const module = emailSendingIn(container)
   const [sender] = await module.listEmailSenders({ tenant_id: tenantId }, { take: 1 })
   const [row] = await module.listEmailForwardings({ tenant_id: tenantId }, { take: 1 })
+  const mailboxDomains = await mailboxIn(container).listMailboxDomains(
+    { tenant_id: tenantId },
+    { take: 1 }
+  )
   const targets = await module.listEmailForwardTargets(
     { tenant_id: tenantId },
     { order: { created_at: "ASC" }, take: 50 }
@@ -71,12 +84,15 @@ export async function loadForwarding(
     sender: sender
       ? { domain: sender.domain, status: sender.status, sesTenantName: sender.ses_tenant_name }
       : null,
+    mailboxesOn: mailboxDomains.length > 0,
     row: row
       ? {
           id: row.id,
           enabled: row.enabled,
           catch_all_target_id: row.catch_all_target_id,
           mx_state: row.mx_state,
+          auto_off_reason: row.auto_off_reason,
+          ses_tenant_name: row.ses_tenant_name,
         }
       : null,
     targets: targets.map((target) => ({
@@ -88,6 +104,7 @@ export async function loadForwarding(
       code_expires_at: asDate(target.code_expires_at),
       code_sent_at: asDate(target.code_sent_at),
       code_attempts: target.code_attempts,
+      stopped_reason: target.stopped_reason,
     })),
     routes: routes.map((route) => ({
       id: route.id,
@@ -104,6 +121,7 @@ export function stateOf(
   return {
     domain: sender.domain,
     senderVerified: sender.status === "verified",
+    mailboxesOn: loaded.mailboxesOn,
     enabled: loaded.row?.enabled ?? false,
     catchAllTargetId: loaded.row?.catch_all_target_id ?? null,
     targets: loaded.targets.map((target): TargetState => ({
@@ -121,6 +139,29 @@ export function stateOf(
       targetId: route.target_id,
     })),
   }
+}
+
+export interface ForwardingSettingValues {
+  enabled?: boolean
+  catch_all_target_id?: string | null
+  mx_state?: "ours" | "missing" | "other" | "unknown"
+  mx_checked_at?: Date
+  auto_off_reason?: EmailForwardAutoOffReason | null
+  auto_off_at?: Date | null
+  ses_tenant_name?: string | null
+}
+
+/** The shop's setting row changed, or made with these values. */
+export async function saveForwardingSetting(
+  container: Container,
+  tenantId: string,
+  values: ForwardingSettingValues
+): Promise<void> {
+  const module = emailSendingIn(container)
+  const [row] = await module.listEmailForwardings({ tenant_id: tenantId }, { take: 1 })
+  await (row
+    ? module.updateEmailForwardings({ id: row.id, ...values })
+    : module.createEmailForwardings({ tenant_id: tenantId, ...values }))
 }
 
 /** The inbound hook's reads and claims. */

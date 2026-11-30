@@ -1,7 +1,6 @@
-import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
+import { editedBody, withBody } from "./edited-body"
 import type { MessageTemplate } from "./types"
 
 /** A cart whose payment was refused, still there to pay. */
@@ -33,19 +32,13 @@ export const paymentFailed: MessageTemplate<PaymentFailedVars> = {
   channels: ["email"],
   retry: true,
   editable: EDIT,
-  email: (vars, brand, context) => {
-    const text = textsFor(EDIT, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
+  ...withBody(
+    editedBody(EDIT, ["cart_link"], "footer.order", (vars) => ({
+      cart_link: [
         { kind: "button", label: messageText("payment_failed.button"), url: vars.cartUrl },
         { kind: "note", text: messageText("payment_failed.note") },
       ],
-      footer: messageText("footer.order", { shop: brand.shopName }),
-    })
-  },
+    }))
+  ),
   sample: { customerName: "Ayşe", total: "₺389,80", cartUrl: "https://magaza.example/sepet" },
 }

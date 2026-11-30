@@ -1,10 +1,9 @@
-import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
 import { departureBlocks, termBlocks, voucherBlocks } from "./booking-blocks"
 import type { BookingDepartureVars, BookingFlowVars, BookingTermVars } from "./booking-blocks"
-import { renderEmail } from "./layout"
-import type { Brand, EmailContext, MessageTemplate } from "./types"
+import { editedBody, withBody } from "./edited-body"
+import type { Brand, MessageTemplate } from "./types"
 
 /**
  * A dated order's e-mails (adr/0076 §8, Ek D7b). They count places, never
@@ -99,8 +98,6 @@ const DEPARTURE_CANCELLED: EditSpec<BookingCancelVars> = {
   fields: base("booking_departure_cancelled"),
 }
 
-const footer = (brand: Brand) => messageText("footer.order", { shop: brand.shopName })
-
 const SAMPLE_DEPARTURE: BookingDepartureVars = {
   title: "Kapadokya turu",
   when: "12 Mayıs 2027 Çarşamba 08:30",
@@ -124,23 +121,18 @@ const SAMPLE: BookingVars = {
   orderUrl: "https://magaza.example/siparis/order_ornek?token=ornek",
 }
 
-function bookingEmail(spec: EditSpec<BookingVars>, withTerms: boolean) {
-  return (vars: BookingVars, brand: Brand, context?: EmailContext) => {
-    const text = textsFor(spec, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
-        ...departureBlocks(vars.departures),
-        ...(withTerms ? termBlocks(vars.terms, vars.onlineCancel) : []),
-        ...voucherBlocks(vars),
-      ],
-      footer: footer(brand),
+/** Its parts (docs/27 M3): the words, the departures, the cancel terms (confirmation only), the voucher. */
+const bookingBody = (spec: EditSpec<BookingVars>, withTerms: boolean) =>
+  editedBody(
+    spec,
+    withTerms ? ["departures", "cancel_terms", "voucher"] : ["departures", "voucher"],
+    "footer.order",
+    (vars) => ({
+      departures: departureBlocks(vars.departures),
+      cancel_terms: withTerms ? termBlocks(vars.terms, vars.onlineCancel) : [],
+      voucher: voucherBlocks(vars),
     })
-  }
-}
+  )
 
 function refundLines(vars: BookingCancelVars): string[] {
   if (vars.byHand) {
@@ -155,24 +147,22 @@ function refundLines(vars: BookingCancelVars): string[] {
   ]
 }
 
-function cancelEmail(spec: EditSpec<BookingCancelVars>) {
-  return (vars: BookingCancelVars, brand: Brand, context?: EmailContext) => {
-    const text = textsFor(spec, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
-        ...departureBlocks([vars.departure]),
-        ...refundLines(vars).map((line) => ({ kind: "paragraph" as const, text: line })),
-        { kind: "button", label: messageText("booking.view_order"), url: vars.orderUrl },
-      ],
-      footer: footer(brand),
-    })
-  }
-}
-
+/** Its parts: the words, the departure called off, what comes back, the order's page. */
+const cancelBody = (spec: EditSpec<BookingCancelVars>) =>
+  editedBody(spec, ["departures", "refund", "order_link"], "footer.order", (vars) => ({
+    departures: departureBlocks([vars.departure]),
+    refund: refundLines(vars).map((line) => ({
+      kind: "paragraph" as const,
+      text: line,
+    })),
+    order_link: [
+      {
+        kind: "button",
+        label: messageText("booking.view_order"),
+        url: vars.orderUrl,
+      },
+    ],
+  }))
 const SAMPLE_CANCEL: BookingCancelVars = {
   number: "1042",
   customerName: "Ayşe",
@@ -189,7 +179,7 @@ export const bookingConfirmed: MessageTemplate<BookingVars> = {
   channels: ["email"],
   retry: true,
   editable: CONFIRMED,
-  email: bookingEmail(CONFIRMED, true),
+  ...withBody(bookingBody(CONFIRMED, true)),
   sample: SAMPLE,
 }
 
@@ -200,7 +190,7 @@ export const bookingReminder: MessageTemplate<BookingVars> = {
   channels: ["email"],
   retry: true,
   editable: REMINDER,
-  email: bookingEmail(REMINDER, false),
+  ...withBody(bookingBody(REMINDER, false)),
   sample: SAMPLE,
 }
 
@@ -211,7 +201,7 @@ export const bookingCancelled: MessageTemplate<BookingCancelVars> = {
   channels: ["email"],
   retry: true,
   editable: CANCELLED,
-  email: cancelEmail(CANCELLED),
+  ...withBody(cancelBody(CANCELLED)),
   sample: SAMPLE_CANCEL,
 }
 
@@ -222,6 +212,6 @@ export const bookingDepartureCancelled: MessageTemplate<BookingCancelVars> = {
   channels: ["email"],
   retry: true,
   editable: DEPARTURE_CANCELLED,
-  email: cancelEmail(DEPARTURE_CANCELLED),
+  ...withBody(cancelBody(DEPARTURE_CANCELLED)),
   sample: { ...SAMPLE_CANCEL, refund: "₺9.000,00" },
 }

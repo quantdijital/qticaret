@@ -8,11 +8,14 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@qticaret/admin-ui/ui/dropdown-menu"
+import { BlockAi } from "./block-ai"
+import type { BlockAiTarget } from "./block-ai"
 import { BlockList } from "./block-list"
 import { BlockSettings } from "./block-settings"
 import { BrandSettings } from "./brand-settings"
 import { ADDABLE, DESIGN_LIMITS, insertBlock, updateBlock } from "./model"
-import type { EmailDesign } from "./model"
+import type { AddableKind, EmailDesign } from "./model"
+import type { ExtraToken } from "@/features/settings/components/shop-token-menu"
 
 const D = "bulkMessages.design"
 
@@ -25,9 +28,27 @@ const D = "bulkMessages.design"
 export function DesignEditor({
   value,
   onChange,
+  addable = ADDABLE,
+  tokens,
+  shopDetails = true,
+  transactional = false,
+  brand = true,
+  ai = null,
 }: {
   value: EmailDesign
   onChange: (next: EmailDesign) => void
+  /** What "Blok ekle" offers; an order e-mail offers nothing commercial (docs/27 M3). */
+  addable?: readonly AddableKind[]
+  /** The texts' `{belirteç}`s besides the shop's; none: a campaign's `{ad}`. */
+  tokens?: ExtraToken[]
+  /** Whether the shop's details are offered as tokens. */
+  shopDetails?: boolean
+  /** An order e-mail (docs/27 M3): its footer has no way out, and the notes say so. */
+  transactional?: boolean
+  /** The shop-wide look below, folded; a page that shows it elsewhere leaves it out. */
+  brand?: boolean
+  /** The saved campaign a heading's or text's words may be asked for; none: no AI button. */
+  ai?: BlockAiTarget | null
 }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<string | null>(
@@ -35,7 +56,7 @@ export function DesignEditor({
   )
   const block = value.blocks.find((each) => each.id === selected) ?? null
   const full = value.blocks.length >= DESIGN_LIMITS.blocks
-  const add = (kind: (typeof ADDABLE)[number]) => {
+  const add = (kind: AddableKind) => {
     const at = block ? value.blocks.indexOf(block) + 1 : undefined
     const next = insertBlock(value, kind, at)
     const added = next.blocks.find((each) => !value.blocks.some((old) => old.id === each.id))
@@ -58,7 +79,7 @@ export function DesignEditor({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {ADDABLE.map((kind) => (
+                {addable.map((kind) => (
                   <DropdownMenuItem
                     key={kind}
                     onSelect={() => {
@@ -89,10 +110,25 @@ export function DesignEditor({
         >
           {block ? (
             <>
-              <h3 className="text-sm font-semibold">{t(`${D}.kinds.${block.kind}`)}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{t(`${D}.kinds.${block.kind}`)}</h3>
+                {ai && (block.kind === "heading" || block.kind === "text") ? (
+                  <BlockAi
+                    key={block.id}
+                    block={block}
+                    target={ai}
+                    onChange={(next) => {
+                      onChange(updateBlock(value, next))
+                    }}
+                  />
+                ) : null}
+              </div>
               <BlockSettings
                 key={block.id}
                 block={block}
+                tokens={tokens}
+                shopDetails={shopDetails}
+                transactional={transactional}
                 onChange={(next) => {
                   onChange(updateBlock(value, next))
                 }}
@@ -103,7 +139,7 @@ export function DesignEditor({
           )}
         </section>
       </div>
-      <BrandSettings />
+      {brand ? <BrandSettings /> : null}
     </div>
   )
 }

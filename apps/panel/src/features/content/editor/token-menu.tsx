@@ -11,10 +11,13 @@ import type { ExtraToken } from "@/features/settings/components/shop-token-menu"
 export function EditorTokenMenu({
   editor,
   extra,
+  shopDetails = true,
 }: {
   editor: Editor
   /** Tokens besides the shop's details (a campaign's `{ad}`). */
   extra?: readonly ExtraToken[] | undefined
+  /** False: `extra` alone (an order e-mail's own tokens, docs/27 M3). */
+  shopDetails?: boolean
 }) {
   // The editor takes the focus back only after a pick; Escape returns it to the button
   const picked = useRef(false)
@@ -22,6 +25,7 @@ export function EditorTokenMenu({
     <ShopTokenMenu
       variant="toolbar"
       extra={extra}
+      shopDetails={shopDetails}
       onPick={(name) => {
         picked.current = true
         editor

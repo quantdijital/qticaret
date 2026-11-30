@@ -36,7 +36,7 @@ const syncIysStep = createStep(
     }
     const messaging = container.resolve<MessagingModuleService>(MESSAGING_MODULE)
     const rows = await messaging.listMessageConsents(
-      { iys_status: "pending" },
+      { iys_status: "pending", channel: ["email", "sms", "call"] },
       {
         take: input.limit,
         order: { changed_at: "ASC" },

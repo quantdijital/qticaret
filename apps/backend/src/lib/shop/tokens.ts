@@ -85,7 +85,8 @@ export function fillShopDoc(doc: ContentDoc, values: ShopInfoValues): ContentDoc
   return { type: "doc", content: fillBlocks(doc.content, values) }
 }
 
-function* textsOf(blocks: readonly (Block | Inline)[]): Generator<string> {
+/** Every run of text in a document, however deep. */
+export function* textsOf(blocks: readonly (Block | Inline)[]): Generator<string> {
   for (const node of blocks) {
     if (node.type === "text") {
       yield node.text

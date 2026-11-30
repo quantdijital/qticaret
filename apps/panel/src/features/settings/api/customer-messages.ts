@@ -1,6 +1,8 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import type { StorefrontExtraLocale } from "@qticaret/types/locale"
 import { sdk } from "@/lib/sdk"
+import type { DraftRender } from "@/features/bulk-messages/api/types"
+import type { EmailDesign } from "@/features/bulk-messages/design/model"
 import type { MessagePreview } from "./messaging"
 
 /** What the shop may write in a customer message (adr/0036 Ek 2026-11-10), in the panel's order. */
@@ -43,6 +45,12 @@ export interface CustomerMessage {
   }[]
   /** The platform's text, the shop's own (null: the platform's is used), the tokens it must keep. */
   fields: { field: TextField; default: string; text: string | null; required_tokens: string[] }[]
+  /**
+   * The e-mail's layout in blocks (docs/27 M3): its system blocks' parts and
+   * the layout saved in this language (null: the classic one); null or
+   * absent for a message whose layout is fixed.
+   */
+  body?: { parts: string[]; design: EmailDesign | null } | null
 }
 
 /** A save: a field left out keeps its value, null brings the platform's back. */
@@ -110,4 +118,42 @@ export const draftPreviewQuery = (
     enabled,
     placeholderData: keepPreviousData,
     retry: false,
+  })
+
+/**
+ * Saves a message's e-mail layout in a language (docs/27 M3), or null to
+ * bring the classic layout back; its words and switch stay. The list and
+ * its previews are read again.
+ */
+export function useSaveMessageBody(name: string, locale: MessageLocale = null) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (body: EmailDesign | null) =>
+      // `warnings`: hints after a save (`commercial_words`), the layout kept all the same
+      sdk.client.fetch<{ customer_message: CustomerMessage; warnings?: string[] }>(
+        `${LIST}/${encodeURIComponent(name)}/body`,
+        { method: "POST", body: { body, ...(locale ? { locale } : {}) } }
+      ),
+    onSuccess: async () => {
+      await Promise.all([
+        client.invalidateQueries({ queryKey: KEY }),
+        client.invalidateQueries({ queryKey: ["messaging", "templates", name] }),
+      ])
+    },
+  })
+}
+
+/** The block editor's live preview of a layout not yet saved, with the message's sample (docs/27 M3). */
+export const bodyRenderQuery = (name: string, content: string) =>
+  queryOptions({
+    queryKey: [...KEY, "render", name, content],
+    queryFn: ({ signal }) =>
+      sdk.client.fetch<DraftRender>(`${LIST}/${encodeURIComponent(name)}/render`, {
+        method: "POST",
+        body: JSON.parse(content) as Record<string, unknown>,
+        signal,
+      }),
+    staleTime: 60_000,
+    retry: false,
+    placeholderData: keepPreviousData,
   })

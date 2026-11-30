@@ -33,9 +33,18 @@ function refuseWrite(): never {
   throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "consent events are append-only")
 }
 
-/** A call's consent is kept against the phone number, like an SMS's. */
+/** İYS hears of every change but one that came from İYS, and never of measurement consent. */
+const iysStatusOf = (channel: ConsentChannel, source: ConsentSource) =>
+  source === "iys" || channel === "email_tracking"
+    ? ("not_required" as const)
+    : ("pending" as const)
+
+/**
+ * A call's consent is kept against the phone number, like an SMS's;
+ * measurement's (docs/27 M5) against the e-mail address.
+ */
 const addressChannel = (channel: ConsentChannel): MessageChannel =>
-  channel === "email" ? "email" : "sms"
+  channel === "email" || channel === "email_tracking" ? "email" : "sms"
 
 /**
  * Commercial consent per channel, with its history (adr/0036): the half
@@ -198,7 +207,7 @@ export class ConsentRecords extends MedusaService({
       changed_at: now,
       changed_by: input.changed_by ?? null,
       // İYS hears of every change (F10) but one that came from İYS; a customer's own record moves with it
-      iys_status: input.source === "iys" ? ("not_required" as const) : ("pending" as const),
+      iys_status: iysStatusOf(input.channel, input.source),
       iys_error: null,
       recipient_encrypted: recipient.encrypted,
       ...(input.customer_id ? { customer_id: input.customer_id } : {}),
@@ -259,7 +268,7 @@ export class ConsentRecords extends MedusaService({
         source,
         changed_at: now,
         changed_by: null,
-        iys_status: "pending",
+        iys_status: iysStatusOf(channel, source),
       },
       sharedContext
     )

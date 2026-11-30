@@ -1,6 +1,8 @@
 import { model } from "@medusajs/framework/utils"
 import {
+  EMAIL_FORWARD_AUTO_OFF_REASONS,
   EMAIL_FORWARD_MX_STATES,
+  EMAIL_FORWARD_STOP_REASONS,
   EMAIL_FORWARD_TARGET_STATUSES,
 } from "@qticaret/types/control-plane"
 
@@ -17,6 +19,11 @@ export const EmailForwarding = model
     catch_all_target_id: model.text().nullable(),
     mx_state: model.enum([...EMAIL_FORWARD_MX_STATES]).default("unknown"),
     mx_checked_at: model.dateTime().nullable(),
+    // Review O-2: turned off by us (too many complaints or bounces); cleared when turned on
+    auto_off_reason: model.enum([...EMAIL_FORWARD_AUTO_OFF_REASONS]).nullable(),
+    auto_off_at: model.dateTime().nullable(),
+    // Review D-4: the SES tenant the shop's identity was associated with (teardown takes it off)
+    ses_tenant_name: model.text().nullable(),
   })
   .indexes([{ on: ["tenant_id"], unique: true, where: "deleted_at IS NULL" }])
 
@@ -39,6 +46,9 @@ export const EmailForwardTarget = model
     code_sent_at: model.dateTime().nullable(),
     code_attempts: model.number().default(0),
     verified_at: model.dateTime().nullable(),
+    // Review O-1: stopped for this shop alone (back to `pending`; a new code verifies it)
+    stopped_reason: model.enum([...EMAIL_FORWARD_STOP_REASONS]).nullable(),
+    stopped_at: model.dateTime().nullable(),
   })
   .indexes([{ on: ["tenant_id", "address_hash"], unique: true, where: "deleted_at IS NULL" }])
 

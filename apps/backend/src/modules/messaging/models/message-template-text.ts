@@ -27,6 +27,11 @@ export const MessageTemplateText = model
     heading: model.text().nullable(),
     intro: model.text().nullable(),
     sms: model.text().nullable(),
+    /**
+     * The e-mail's layout in blocks (docs/27 M3), checked on save; null: the
+     * classic layout. Never HTML: the renderer escapes every value.
+     */
+    body: model.json().nullable(),
     /** The staff member who saved it last. */
     updated_by: model.text().nullable(),
   })

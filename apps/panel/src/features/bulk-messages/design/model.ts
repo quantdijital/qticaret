@@ -28,6 +28,8 @@ export type DesignBlock =
   | { kind: "spacer"; id: string; size: "s" | "m" | "l" }
   | { kind: "social"; id: string; align: Align }
   | { kind: "footer"; id: string }
+  // An order e-mail's own part (docs/27 M3): the order's lines, the tracking; moved, never removed
+  | { kind: "system"; id: string; part: string }
 
 export type BlockKind = DesignBlock["kind"]
 
@@ -47,8 +49,11 @@ export const DESIGN_LIMITS = {
   couponText: 160,
 } as const
 
+/** A block "Blok ekle" may add: never the footer or a system block, which the e-mail brings. */
+export type AddableKind = Exclude<BlockKind, "footer" | "system">
+
 /** What "Blok ekle" offers, in its order; the footer is never added by hand. */
-export const ADDABLE: readonly Exclude<BlockKind, "footer">[] = [
+export const ADDABLE: readonly AddableKind[] = [
   "heading",
   "text",
   "image",
@@ -82,7 +87,7 @@ const paragraph = (text: string): JSONContent => ({
 })
 
 /** A new block of a kind, with the values it starts from. */
-export function newBlock(kind: BlockKind, id: string): DesignBlock {
+export function newBlock(kind: AddableKind | "footer", id: string): DesignBlock {
   switch (kind) {
     case "header":
       return { kind, id, align: "center" }
@@ -118,12 +123,16 @@ export function withFooter(design: EmailDesign): EmailDesign {
 
 export const isFixed = (block: DesignBlock): boolean => block.kind === "footer"
 
+/** Never removed or copied: the footer, and an order e-mail's system blocks (which do move). */
+export const isLocked = (block: DesignBlock): boolean =>
+  block.kind === "footer" || block.kind === "system"
+
 /** The last place a block may move to: above the footer. */
 const lastMovable = (design: EmailDesign) =>
   design.blocks.length - (design.blocks.at(-1)?.kind === "footer" ? 2 : 1)
 
 export function insertBlock(design: EmailDesign, kind: BlockKind, at?: number): EmailDesign {
-  if (kind === "footer" || design.blocks.length >= DESIGN_LIMITS.blocks) {
+  if (kind === "footer" || kind === "system" || design.blocks.length >= DESIGN_LIMITS.blocks) {
     return design
   }
   const block = newBlock(kind, blockId(idsOf(design)))
@@ -146,7 +155,7 @@ export function moveBlock(design: EmailDesign, from: number, to: number): EmailD
 
 export function duplicateBlock(design: EmailDesign, at: number): EmailDesign {
   const block = design.blocks[at]
-  if (!block || isFixed(block) || design.blocks.length >= DESIGN_LIMITS.blocks) {
+  if (!block || isLocked(block) || design.blocks.length >= DESIGN_LIMITS.blocks) {
     return design
   }
   const copy = { ...structuredClone(block), id: blockId(idsOf(design)) }
@@ -157,7 +166,7 @@ export function duplicateBlock(design: EmailDesign, at: number): EmailDesign {
 
 export function removeBlock(design: EmailDesign, at: number): EmailDesign {
   const block = design.blocks[at]
-  if (!block || isFixed(block)) {
+  if (!block || isLocked(block)) {
     return design
   }
   return { ...design, blocks: design.blocks.filter((_, index) => index !== at) }

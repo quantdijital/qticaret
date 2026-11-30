@@ -22,6 +22,8 @@ import {
   EMAIL_RELAY_PATHS,
   SUPPORT_DESK_MAX_BYTES,
   SUPPORT_DESK_PATHS,
+  MAILBOX_MAX_BYTES,
+  MAILBOX_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
 import { AI_GATEWAY_MAX_BODY_BYTES } from "../ai-gateway/limits"
@@ -70,6 +72,9 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
   { method: "POST", path: SUPPORT_DESK_PATHS.messages, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
   { method: "POST", path: SUPPORT_DESK_PATHS.read, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
   { method: "POST", path: SUPPORT_DESK_PATHS.status, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  // docs/27 M7: mailboxes on the shop's domain, the view and one change at a time (the e-mail rate profile)
+  { method: "GET", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: 0 },
+  { method: "POST", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: MAILBOX_MAX_BYTES },
   // docs/27 M6: free forwarding, its view and one change at a time (the e-mail rate profile)
   { method: "GET", path: EMAIL_FORWARDING_PATHS.forwarding, maxBodyBytes: 0 },
   {

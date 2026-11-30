@@ -1,6 +1,7 @@
 import { CP_STAFF_ROLES } from "./roles"
 import type { CpStaffRole } from "./roles"
 import { AI_ROUTES } from "./route-table-ai"
+import { MAILBOX_ROUTES } from "./route-table-mailbox"
 import { BILLING_ROUTES } from "./route-table-billing"
 import { FLEET_ROUTES } from "./route-table-fleet"
 import { CLOSURE_ROUTES, PROVISIONING_ROUTES } from "./route-table-provisioning"
@@ -329,6 +330,7 @@ export const CP_ROUTES: readonly RouteRule[] = [
   ...FLEET_ROUTES,
   ...AI_ROUTES,
   ...SUPPORT_ROUTES,
+  ...MAILBOX_ROUTES,
 ]
 
 const compiled = new Map<string, RegExp>()

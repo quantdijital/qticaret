@@ -132,6 +132,11 @@ export function EmailForwardingCard() {
               </span>
             </div>
           </div>
+          {forwarding.auto_off && !forwarding.enabled ? (
+            <p role="status" className="text-sm text-destructive-text">
+              {t(`${F}.autoOff.${forwarding.auto_off}`)}
+            </p>
+          ) : null}
           <ForwardingTargets forwarding={forwarding} owner={owner} />
           <ForwardingRoutes forwarding={forwarding} owner={owner} />
           <p className="text-xs text-muted-foreground">

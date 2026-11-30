@@ -37,8 +37,13 @@ function routesOf(area: string): Route[] {
   return found
 }
 
-// Open before a sign-in by design: the invitation's own token proves it (adr/0040 §4)
-const PUBLIC_ADMIN = new Set(["POST /admin/staff/invites/info", "POST /admin/staff/invites/accept"])
+// Open before a sign-in by design: the invitation's own token proves it (adr/0040 §4);
+// the sign-in page's public config holds nothing secret (adr/0044 Ek 2026-11-24)
+const PUBLIC_ADMIN = new Set([
+  "POST /admin/staff/invites/info",
+  "POST /admin/staff/invites/accept",
+  "GET /admin/public-config",
+])
 
 /**
  * F15.2 (docs/04): our own routes, read from the files, each asked without

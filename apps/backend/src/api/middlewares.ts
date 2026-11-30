@@ -84,6 +84,7 @@ import { PAYMENT_LINK_ROUTES } from "./http/payment-link-routes"
 import { RETURN_ROUTES } from "./http/return-routes"
 import { REVIEW_ROUTES } from "./http/review-routes"
 import { MESSAGING_ROUTES } from "./http/messaging-routes"
+import { MAILBOX_ROUTES } from "./http/mailbox-routes"
 import { CONTROL_PLANE_ROUTES } from "./http/control-plane-routes"
 import { SUPPORT_ROUTES } from "./http/support-routes"
 import { BIRFATURA_ROUTES } from "./http/birfatura-routes"
@@ -398,6 +399,8 @@ export default defineMiddlewares({
       middlewares: [validateAndTransformBody(AdminPostRevealTaxId)],
     },
     ...MESSAGING_ROUTES,
+    // docs/27 M7: mailboxes on the shop's domain
+    ...MAILBOX_ROUTES,
     // adr/0020: the bell and its page, read per staff member
     ...ALERT_ROUTES,
     ...SUPPORT_DESK_ROUTES,
