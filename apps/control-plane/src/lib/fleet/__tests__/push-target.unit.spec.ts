@@ -63,6 +63,9 @@ describe("the push target policy (Ek C9, review L4)", () => {
       "10.0.0.5",
       "a:99999",
       ".com",
+      // A bare namespace would take in every internal name (a cloud's metadata service)
+      ".internal",
+      ".local",
     ]) {
       expect(() => parseTenantApiHosts(bad)).toThrow("CP_TENANT_API_HOSTS")
     }
@@ -75,6 +78,21 @@ describe("the push target policy (Ek C9, review L4)", () => {
     const env = { NODE_ENV: "production", CP_TENANT_API_HOSTS: "tenant-mylarte" }
     expect(tenantApiUrlProblem("http://tenant-mylarte:9000", env)).toBeNull()
     expect(tenantApiUrlProblem("http://localhost:9000", env)).toBe("target_not_allowed")
+  })
+
+  it("takes a Docker provisioner's shops by their zone, and nothing beside it (F16.4)", () => {
+    const env = { NODE_ENV: "production", CP_TENANT_API_HOSTS: ".tenants.internal" }
+    expect(tenantApiUrlProblem("http://ten-01abc.tenants.internal:9000", env)).toBeNull()
+    for (const url of [
+      "http://tenants.internal:9000",
+      "http://metadata.google.internal",
+      "http://evil.tenants.internal.example.com:9000",
+      "http://ten-01abc.tenants.internal.:9000",
+      "http://ten-01abc.tenants.internal:5432",
+      "http://169.254.169.254",
+    ]) {
+      expect(tenantApiUrlProblem(url, env)).toBe("target_not_allowed")
+    }
   })
 
   it("pushes to the shop's hook under its base URL", () => {

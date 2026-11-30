@@ -22,7 +22,7 @@ import type { LocalSettings } from "./env-file"
 import { databaseNameOf, layoutOf, repoRoot } from "./layout"
 import type { ShopLayout } from "./layout"
 import { startCompanions, stopCompanions } from "./companions"
-import { healthOf, ownedPid, startShop, stopShop } from "./process"
+import { healthOf, isPortFree, ownedPid, startShop, stopShop } from "./process"
 import { localStorefrontOrigin } from "./storefront"
 
 export interface LocalProvisionerOptions {
@@ -282,5 +282,15 @@ export class LocalProvisioner implements TenantProvisioner {
     } catch {
       return null
     }
+  }
+
+  /** Nothing on this machine listens on it. */
+  portUsable(port: number): Promise<boolean> {
+    return isPortFree(port)
+  }
+
+  /** This machine's port (adr/0061 §6.3). */
+  apiBaseUrl(t: ProvisionTarget): string {
+    return `http://localhost:${String(t.port)}`
   }
 }

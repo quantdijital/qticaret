@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { isPortFree } from "../../lib/provisioning/local/process"
 import { ProvisioningError } from "../../lib/provisioning/provisioner"
 import type { ProvisionTarget, TenantCommand } from "../../lib/provisioning/provisioner"
 import { provisioner } from "../../lib/provisioning/provider"
@@ -51,7 +50,7 @@ export const allocateStep = provisionStep("allocate", async (input, container) =
   const { port, reused } = await provisioningIn(container).allocatePort(
     input.run_id,
     tenant.id,
-    isPortFree
+    (candidate) => provisioner().portUsable(candidate)
   )
   return { status: "succeeded", created: false, output: { port, reused } }
 })
