@@ -168,3 +168,8 @@ Sonuçlar:
 - Zamanlanmış iş sayısı 59 değil 63'tür.
 - Havuzda kuyruk bekleme süresi (15 sn) Medusa 2.22.7 yapılandırmasından ayarlanamaz (`databaseDriverOptions.pool` yalnız `min`, `max`, `idleTimeoutMillis`, `reapIntervalMillis`, `createRetryIntervalMillis` geçirir); PgBouncer'ın `query_wait_timeout` ayarıyla sağlanır.
 - Ortak Redis'te Medusa'nın `dtrx:` (workflow kayıtları), `staging:` (gruplu olaylar) anahtarları ve `orchestrator:` kanalı ön ek alamıyor. Kuyruklar ve önbellek mağaza ad alanında (#591), ama bu üç aile mağaza başına Redis ACL ile çitlenemez. Mağaza başına ACL'e geçmeden önce karar verilir: olay yolu ve workflow motoru için mağaza başına küçük bir Redis, ya da Medusa'ya ön ek seçeneği.
+
+## Ek 2026-11-30: Redis ayrımı ve süreç düzeni (sahip kararı)
+
+1. **Olay yolu ve workflow motoru için mağaza başına küçük Redis.** Medusa 2.22.7 `dtrx:` ve `staging:` anahtarlarına ve `orchestrator:` kanalına ön ek veremiyor; çekirdeğe yama yapılmaz (§1). Bu yüzden her mağazanın olay yolu ve workflow motoru kendi küçük Redis'ine bağlanır (yalnız o mağazanın kapsayıcılarının paylaştığı ağda, `maxmemory` ile sınırlı). Ortak Redis kilitleri, oturumları, önbelleği, hız sınırlarını ve ad alanlı diğer aileleri tutmaya devam eder. Backend bu iki modülü ayrı bir Redis adresine yönlendirebilir; ayar verilmezse bugünkü davranış (tek `REDIS_URL`) sürer.
+2. **Süreç düzeni pakete göre.** Küçük mağaza tek ortak süreçte (`shared`) çalışır: canlı imajla boşta ≈ 365 MB. Sunucu + işçi ayrımı (boşta ≈ 680–830 MB) yalnız büyük mağazalara verilir; seçim mağaza (paket) başınadır. §7.2'deki "sunucu / işçi ayrımı F16'ya baştan girer" maddesi böyle okunur: ayrım hazırdır, varsayılan değildir.
