@@ -19,8 +19,10 @@ export const Tenant = model
     /**
      * Its Mağaza No (owner decision 2026-11-29, lib/tenants/shop-no.ts):
      * what its owner types at the panel entry. Issued with the record,
-     * never changed, never given to another shop (unique over every row,
-     * a deleted one's too).
+     * never changed, never given to another shop: the index is unique over
+     * live rows (Medusa's indexes skip soft-deleted ones), and a new number
+     * is drawn only if no row, a deleted one's too, holds it
+     * (`createTenantRecord`).
      */
     shop_no: model.text(),
     name: model.text(),
