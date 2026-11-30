@@ -45,6 +45,7 @@ function SendSwitch({
   disabled: boolean
 }) {
   const { t } = useTranslation()
+  const cart = message.name === "cart.reminder"
   if (message.switch === "here") {
     return (
       <div className="flex min-h-11 items-center justify-between gap-4 rounded-md border px-4 py-2">
@@ -73,13 +74,18 @@ function SendSwitch({
           </p>
         ) : (
           <>
-            <p>{t(enabled ? `${C}.marketingOn` : `${C}.marketingOff`)}</p>
+            {/* The cart reminder is switched on its own tab; the automations (docs/27 M4) on theirs */}
+            <p>
+              {cart
+                ? t(enabled ? `${C}.marketingOn` : `${C}.marketingOff`)
+                : t(enabled ? `${C}.automationOn` : `${C}.automationOff`)}
+            </p>
             <Link
               to="/settings/marketing"
-              search={{ part: "carts" }}
+              search={{ part: cart ? "carts" : "automations" }}
               className="font-medium text-primary-text underline underline-offset-4"
             >
-              {t(`${C}.marketingLink`)}
+              {t(cart ? `${C}.marketingLink` : `${C}.automationLink`)}
             </Link>
           </>
         )}
