@@ -584,7 +584,8 @@
       "llm_credits_per_month": "Aylık içerik kredisi",
       "custom_domains": "Özel alan adı",
       "ai_free_credits_per_month": "Aylık ücretsiz yapay zekâ kredisi",
-      "email_marketing_monthly": "Aylık pazarlama e-postası hakkı"
+      "email_marketing_monthly": "Aylık pazarlama e-postası hakkı",
+      "mailboxes_included": "Pakete dahil posta kutusu"
     },
     "unlimited": "Sınırsız",
     "megabytes": "{{value}} MB",
@@ -929,6 +930,7 @@
       "database_failed": "Veritabanı işlemi tamamlanamadı.",
       "database_name_invalid": "Veritabanı adı geçerli değil.",
       "email_sender_kept": "Amazon SES göndericisi tam kaldırılamadı; kaydı tutuldu, işlem sürdü. Günlüğe bakın.",
+      "mailboxes_kept": "Posta kutuları sağlayıcıda tam silinemedi; kayıtları tutuldu, işlem sürdü. Günlüğe bakın.",
       "env_value_invalid": "Mağazanın ayar değerlerinden biri geçerli değil.",
       "finish_failed": "Çalışmanın sonu kaydedilemedi.",
       "foreign_shop": "Bu adla başka bir mağazaya ait veritabanı ya da klasör var; dokunulmadı.",
@@ -1352,6 +1354,7 @@
       "remove_database": "Veritabanı silme",
       "remove_files": "Dosya ve yedek silme",
       "remove_email": "E-posta göndericisini kaldırma",
+      "remove_mailboxes": "Posta kutularını silme",
       "remove_records": "Kayıt temizliği",
       "order_count": "Sipariş sayımı"
     },

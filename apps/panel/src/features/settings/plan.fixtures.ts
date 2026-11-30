@@ -33,6 +33,15 @@ export const LIMITS: LimitStanding[] = [
     used: null,
     max: 5000,
   },
+  // Mailboxes the package includes (docs/27 M7): a grant, never a tile
+  {
+    key: "mailboxes_included",
+    kind: "grant",
+    unit: "count",
+    monthly: false,
+    used: null,
+    max: 3,
+  },
 ]
 
 export function planOf(

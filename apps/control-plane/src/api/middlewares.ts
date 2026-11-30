@@ -7,12 +7,15 @@ import {
   EMAIL_FORWARDING_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
+  MAILBOX_MAX_BYTES,
+  MAILBOX_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
 import { SES_EVENTS_PATH, SES_INBOUND_PATH } from "../lib/route-allowlist"
 import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
 import { AI_ROUTE_MIDDLEWARES } from "./http/ai-routes"
+import { MAILBOX_ROUTE_MIDDLEWARES } from "./http/mailbox-routes"
 import { auditAuth, auditCpRequests } from "./http/audit"
 import { CP_ROUTE_MIDDLEWARES } from "./http/cp-routes"
 import { csrfProtection } from "./http/csrf"
@@ -145,6 +148,12 @@ export default defineMiddlewares({
       methods: ["POST"],
       bodyParser: { sizeLimit: AI_CREDIT_ORDER_MAX_BYTES, preserveRawBody: true },
     },
+    // docs/27 M7: a mailbox change (a local part, a name, a password), its exact bytes signed
+    {
+      matcher: MAILBOX_PATHS.mailboxes,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: MAILBOX_MAX_BYTES, preserveRawBody: true },
+    },
     // docs/27 M6: a forwarding change (an address and an id), held to 2 KB
     {
       matcher: EMAIL_FORWARDING_PATHS.forwarding,
@@ -170,5 +179,6 @@ export default defineMiddlewares({
     ...VAULT_ROUTE_MIDDLEWARES,
     ...FLEET_ROUTE_MIDDLEWARES,
     ...AI_ROUTE_MIDDLEWARES,
+    ...MAILBOX_ROUTE_MIDDLEWARES,
   ],
 })

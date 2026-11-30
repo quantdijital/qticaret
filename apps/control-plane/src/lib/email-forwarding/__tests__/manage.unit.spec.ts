@@ -21,6 +21,7 @@ const target = (over: Partial<TargetState> = {}): TargetState => ({
 const state = (over: Partial<ForwardingState> = {}): ForwardingState => ({
   domain: "shop.example",
   senderVerified: true,
+  mailboxesOn: false,
   enabled: false,
   catchAllTargetId: null,
   targets: [target()],
@@ -57,6 +58,21 @@ describe("turning forwarding on", () => {
       kind: "refused",
       reason: "sender_not_ready",
     })
+  })
+
+  it("is refused while the shop's mailboxes are on (docs/27 M7), whatever the MX", () => {
+    expect(plan(state({ mailboxesOn: true }), on, "ours")).toEqual({
+      kind: "refused",
+      reason: "mailboxes_on",
+    })
+    // Turning it off is always allowed
+    expect(
+      plan(state({ mailboxesOn: true, enabled: true }), {
+        action: "set",
+        enabled: false,
+        catch_all_target_id: null,
+      })
+    ).toMatchObject({ kind: "set", enabled: false })
   })
 
   it("goes when the MX is ours; turning off needs no MX", () => {

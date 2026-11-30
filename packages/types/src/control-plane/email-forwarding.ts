@@ -122,6 +122,8 @@ export const EMAIL_FORWARDING_REFUSALS = Object.freeze({
   code_attempts: { status: 429, message: "email_forwarding.code_attempts" },
   resend_wait: { status: 429, message: "email_forwarding.resend_wait" },
   code_limit: { status: 429, message: "email_forwarding.code_limit" },
+  /** The shop's mailboxes are on (docs/27 M7): one domain, one receiver. */
+  mailboxes_on: { status: 409, message: "email_forwarding.mailboxes_on" },
   unavailable: { status: 503, message: "email_forwarding.unavailable" },
 } as const)
 

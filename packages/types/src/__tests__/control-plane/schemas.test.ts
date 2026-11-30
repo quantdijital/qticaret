@@ -276,7 +276,11 @@ describe("registries", () => {
     const grants = LIMIT_KEYS.filter((key) => LIMIT_REGISTRY[key].enforcement === "grant")
 
     expect([...GRANT_LIMIT_KEYS]).toEqual(grants)
-    expect(grants).toEqual(["ai_free_credits_per_month", "email_marketing_monthly"])
+    expect(grants).toEqual([
+      "ai_free_credits_per_month",
+      "email_marketing_monthly",
+      "mailboxes_included",
+    ])
     expect([...COUNTED_LIMIT_KEYS, ...GRANT_LIMIT_KEYS].sort()).toEqual([...LIMIT_KEYS].sort())
     expect(COUNTED_LIMIT_KEYS.some((key) => isGrantLimit(key))).toBe(false)
     expect(LIMIT_REGISTRY.ai_free_credits_per_month).toEqual({

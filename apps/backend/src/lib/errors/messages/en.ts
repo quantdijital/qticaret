@@ -898,6 +898,26 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "This e-mail pack is no longer offered. Pick another from the list.",
   "email_credits.unavailable":
     "E-mail credits cannot be read right now. Try again in a little while.",
+  "mailbox.invalid": "The mailbox request is not valid. Check the fields and try again.",
+  "mailbox.unavailable": "Business e-mail cannot be read right now. Try again in a little while.",
+  "mailbox.sender_not_ready":
+    "Your sending domain's DNS records must be verified first; then you can turn on mailboxes.",
+  "mailbox.forwarding_on":
+    "Mailboxes cannot be turned on while e-mail forwarding is on. Turn forwarding off first.",
+  "mailbox.mx_forwarding":
+    "Your domain's MX record still points to the forwarding server. Enter the MX record shown, then try again.",
+  "mailbox.not_enabled": "Turn on business e-mail first.",
+  "mailbox.not_empty": "Delete every mailbox before turning business e-mail off.",
+  "mailbox.limit_reached":
+    "You have used all your mailboxes. Ask for more or delete one you no longer use.",
+  "mailbox.taken": "This address is already in use. Pick another name.",
+  "mailbox.reserved": "This address is reserved for the mail system; pick another name.",
+  "mailbox.not_found": "This mailbox was not found. Refresh the page.",
+  "mailbox.order_pending":
+    "You already have a request for more mailboxes waiting. You can open a new one once it is settled.",
+  "mailbox.weak_password":
+    "The password must be at least 12 characters, with a letter and a digit, and no spaces; a common one, one found in a known breach or one holding the mailbox's name cannot be used.",
+  "mailbox.provider_failed": "The mail server could not complete the request. Try again later.",
   "email_forwarding.invalid":
     "The forwarding request is not valid. Check the fields and try again.",
   "email_forwarding.not_found": "This forwarding record was not found. Reload the page.",
@@ -924,6 +944,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "email_forwarding.resend_wait": "Wait a minute before asking for a new code.",
   "email_forwarding.code_limit":
     "Today's code limit for this address is reached. Try again tomorrow.",
+  "email_forwarding.mailboxes_on":
+    "Forwarding cannot be turned on while business e-mail (mailboxes) is on: both want your domain's mail. Delete the mailboxes and turn business e-mail off first.",
   "email_forwarding.unavailable":
     "Forwarding settings cannot be read right now. Try again in a little while.",
   "ai.unknown_entity": "The record the suggestion was asked for was not found.",

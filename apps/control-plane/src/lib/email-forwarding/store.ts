@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { TenantStatus } from "@qticaret/types/control-plane"
-import { emailSendingIn, tenantsIn } from "../../workflows/modules"
+import { emailSendingIn, mailboxIn, tenantsIn } from "../../workflows/modules"
 import type { RelaySender } from "../email-relay/relay"
 import type { ForwardShop, ForwardStore } from "./forward"
 import type { ForwardingState, TargetState } from "./manage"
@@ -19,6 +19,8 @@ export interface LoadedForwarding {
   shopName: string
   status: TenantStatus
   sender: { domain: string; status: RelaySender["status"]; sesTenantName: string } | null
+  /** The shop's mailboxes are on (docs/27 M7): its mailbox domain is held. */
+  mailboxesOn: boolean
   row: {
     id: string
     enabled: boolean
@@ -56,6 +58,10 @@ export async function loadForwarding(
   const module = emailSendingIn(container)
   const [sender] = await module.listEmailSenders({ tenant_id: tenantId }, { take: 1 })
   const [row] = await module.listEmailForwardings({ tenant_id: tenantId }, { take: 1 })
+  const mailboxDomains = await mailboxIn(container).listMailboxDomains(
+    { tenant_id: tenantId },
+    { take: 1 }
+  )
   const targets = await module.listEmailForwardTargets(
     { tenant_id: tenantId },
     { order: { created_at: "ASC" }, take: 50 }
@@ -71,6 +77,7 @@ export async function loadForwarding(
     sender: sender
       ? { domain: sender.domain, status: sender.status, sesTenantName: sender.ses_tenant_name }
       : null,
+    mailboxesOn: mailboxDomains.length > 0,
     row: row
       ? {
           id: row.id,
@@ -104,6 +111,7 @@ export function stateOf(
   return {
     domain: sender.domain,
     senderVerified: sender.status === "verified",
+    mailboxesOn: loaded.mailboxesOn,
     enabled: loaded.row?.enabled ?? false,
     catchAllTargetId: loaded.row?.catch_all_target_id ?? null,
     targets: loaded.targets.map((target): TargetState => ({

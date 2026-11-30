@@ -121,6 +121,7 @@ describe("PackagesPage: the packages (adr/0061 §2, C7)", () => {
           custom_domains: null,
           ai_free_credits_per_month: 0,
           email_marketing_monthly: 0,
+          mailboxes_included: 0,
         },
       })
     })

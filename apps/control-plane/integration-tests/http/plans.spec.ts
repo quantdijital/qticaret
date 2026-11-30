@@ -97,6 +97,7 @@ medusaIntegrationTestRunner({
         // A grant is never "no limit": absent, none (adr/0085 K5)
         ai_free_credits_per_month: 0,
         email_marketing_monthly: 0,
+        mailboxes_included: 0,
       })
       expect((await newPlan(finance, { limits: { seats: 3 } })).status).toBe(400)
       expect(JSON.stringify((await newPlan(finance, { code: "Paket 1" })).data)).toContain(

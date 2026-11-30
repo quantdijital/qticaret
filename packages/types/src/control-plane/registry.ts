@@ -53,7 +53,8 @@ export type BillingPeriod = (typeof BILLING_PERIODS)[number]
  * (orders), it warns at 80% and 100%; `later` is not enforced yet. `grant`
  * is not a cap but what the package gives each month (the AI platform
  * credits, adr/0085 K5): the shop counts no use of it and refuses nothing,
- * the control plane's wallet spends it. A grant is a whole number, never
+ * the control plane's wallet spends it (or, for mailboxes, counts them:
+ * docs/27 M7). A grant is a whole number, never
  * "no limit"; a package or document without it grants 0.
  */
 export type LimitEnforcement = "block" | "warn" | "later" | "grant"
@@ -74,6 +75,7 @@ export const LIMIT_KEYS = [
   "custom_domains",
   "ai_free_credits_per_month",
   "email_marketing_monthly",
+  "mailboxes_included",
 ] as const
 export type LimitKey = (typeof LIMIT_KEYS)[number]
 
@@ -81,6 +83,7 @@ export type LimitKey = (typeof LIMIT_KEYS)[number]
 export const GRANT_LIMIT_KEYS = [
   "ai_free_credits_per_month",
   "email_marketing_monthly",
+  "mailboxes_included",
 ] as const satisfies readonly LimitKey[]
 export type GrantLimitKey = (typeof GRANT_LIMIT_KEYS)[number]
 
@@ -112,6 +115,9 @@ export const LIMIT_REGISTRY: Readonly<Record<LimitKey, LimitDefinition>> = {
   ai_free_credits_per_month: { unit: "count", monthly: true, enforcement: "grant" },
   // Marketing e-mail credits given each month (docs/27 M2): renewed, never carried over
   email_marketing_monthly: { unit: "count", monthly: true, enforcement: "grant" },
+  // Mailboxes on the shop's domain the package includes (docs/27 M7): the control plane
+  // counts and refuses them, the shop counts nothing; not monthly
+  mailboxes_included: { unit: "count", monthly: false, enforcement: "grant" },
 }
 
 /** A share of a limit at which the panel warns (adr/0061 §5.3). */

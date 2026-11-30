@@ -34,6 +34,8 @@ export interface TargetState {
 export interface ForwardingState {
   domain: string
   senderVerified: boolean
+  /** The shop's mailboxes are on (docs/27 M7): forwarding cannot be turned on beside them. */
+  mailboxesOn: boolean
   enabled: boolean
   catchAllTargetId: string | null
   targets: readonly TargetState[]
@@ -69,6 +71,9 @@ function planSet(
   if (action.enabled) {
     if (!state.senderVerified) {
       return refused("sender_not_ready")
+    }
+    if (state.mailboxesOn) {
+      return refused("mailboxes_on")
     }
     if (context.mx === "other") {
       return refused("mx_other")
