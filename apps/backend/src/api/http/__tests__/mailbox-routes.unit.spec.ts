@@ -24,7 +24,9 @@ describe("mailboxes' step-up (docs/27 M7)", () => {
   })
 
   it("puts the step-up on the change, after its body is checked", () => {
-    const change = MAILBOX_ROUTES.find((route) => route.methods.includes("POST"))
+    const change = MAILBOX_ROUTES.find((route) =>
+      (route.methods as readonly string[]).includes("POST")
+    )
     expect(change?.middlewares).toHaveLength(4)
   })
 })
