@@ -242,6 +242,12 @@ D1 ilk taslaktaki "yalnız gösterim" değildir: Türkçe vitrinde döviz göste
   - Panel: Ürün › Fiyat sekmesinde "Yurt dışı fiyatı" kartı (yalnız yurt dışı satış açıkken ya da saklı elle fiyat varken): varyant başına "Kurla: $25,99" ve "Elle fiyat (USD)" alanı, "Kur fiyatına dön".
   - Açık: Merchant İngilizce kaynağı bir sonraki eşitlemede güncellenir (anında tetik yok); toplu elle fiyat (tablo/CSV) yok.
 - **Sahibi:** Deniz. **Yurt dışı kargo** (yabancı adres, uluslararası firma, gümrük, varış ülkesi kısıtları) ayrı projedir.
+- **D2-2 uygulandı (2026-11-30, sahip kararıyla Oğuzhan):**
+  - Fiyat geçmişi (`price_record`) zaten para birimi sütunluydu; yazım yalnız mağazanın para birimlerine (TL) bakıyordu. Artık mağazanınkilere ek olarak her bölgenin para birimine de yazılır (`pricedCurrencies`): uluslararası bölgenin dövizi geçmişe girer. Migration yok.
+  - Kur işinin günlük yeniden fiyatlaması **fiyat değişimi sayılır** (müşterinin gördüğü gerçek fiyattır): Medusa fiyat olayları ve saatlik denetim bugünkü TL yoluyla aynı biçimde döviz fiyatını yazar. Aynı tutar yazılmaz (kuruş/sent karşılaştırması; `,99` yuvarlaması dünkü fiyata düşerse satır yok); kur günde bir koştuğu için döviz kaynaklı satır varyant başına günde en çok bir (kabul edilen kur sıçramasıyla aynı gün ikinci koşu ikinci satırdır, o fiyat da gösterilmiştir). Koşunun kilitli sepet fiyatı (`exchange_run_id` kurallı) satış fiyatı değildir, geçmişe girmez.
+  - Okuma: "indirimden önceki 10 günün en düşüğü" (Fiyat Etiketi m.11, Reklam m.14) para birimi alır; `/en` sayfası URL pazarının para biriminde okur (D1-5), TL geçmişi dövize hiç karışmaz. Geçmişi henüz olmayan dövizde TL'deki geçmişsiz davranış geçerlidir (indirimsiz fiyat, `basis: "regular"`). Türkçe çıktı değişmez.
+  - Panel: ürünün Fiyat geçmişi kartında birden çok para birimi varsa TL/USD sekmesi; döviz sekmesinde kur notu. `GET /admin/products/:id/price-history` `currencies` listesini de verir.
+  - TL indirim listeleri hâlâ çevrilmez; dövizde indirim yalnız döviz fiyat listesi ya da otomatik kampanyayla olur.
 
 ## 4. Önerilen sıra ve iş bölümü
 

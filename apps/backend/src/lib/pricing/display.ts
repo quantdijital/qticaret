@@ -25,6 +25,38 @@ export interface PriceDisplay {
   rule_version: typeof DISCOUNT_RULE.version
 }
 
+const DAY_MS = 24 * 60 * 60 * 1000
+
+interface Live {
+  amount: Kurus
+  original: Kurus
+}
+
+// The recorded prices and, when they trail it, the live one from now
+const withLive = (history: readonly PricePoint[], live: Live, now: Date): PricePoint[] => {
+  const last = history.at(-1)
+  return last?.amount === live.amount && last.original === live.original
+    ? [...history]
+    : [...history, { at: now, amount: live.amount, original: live.original }]
+}
+
+/**
+ * How far back the history must reach for `priceDisplay` to read it as
+ * the whole history would (docs/24 §3 D2-2): the start of the rule's
+ * window before today's discount began. A price that applied only before
+ * it never counts. Null without a discount: nothing before now matters.
+ */
+export function historyNeededFrom(
+  history: readonly PricePoint[],
+  live: Live,
+  now: Date
+): Date | null {
+  const view = discountView(withLive(history, live, now))
+  return view?.discounted && view.since
+    ? new Date(view.since.getTime() - DISCOUNT_RULE.windowDays * DAY_MS)
+    : null
+}
+
 /**
  * The display from a variant's recorded prices (oldest first) and what it
  * sells at now. The history is written by events and an hourly check, so
@@ -40,12 +72,7 @@ export function priceDisplay(
   live: { amount: Kurus; original: Kurus },
   now: Date
 ): PriceDisplay {
-  const last = history.at(-1)
-  const points =
-    last?.amount === live.amount && last.original === live.original
-      ? history
-      : [...history, { at: now, amount: live.amount, original: live.original }]
-  const view = discountView(points)
+  const view = discountView(withLive(history, live, now))
   const before = view?.before ?? null
   const onSale = Boolean(view?.discounted) && before !== null && before > live.amount
   return {

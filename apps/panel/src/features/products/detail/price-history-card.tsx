@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import type { TFunction } from "i18next"
 import { CircleCheck, Info, TriangleAlert } from "lucide-react"
 import { useState } from "react"
@@ -16,6 +16,7 @@ import {
   SelectValue,
 } from "@qticaret/admin-ui/ui/select"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
+import { ToggleGroup, ToggleGroupItem } from "@qticaret/admin-ui/ui/toggle-group"
 import { priceHistoryQuery } from "@/features/products/api/price-history"
 import type {
   PriceDisplayView,
@@ -32,7 +33,10 @@ import {
 } from "@qticaret/admin-ui/lib/format"
 import { productFold } from "./sections"
 
-const CURRENCY = "try"
+const LIRA = "try"
+
+// A currency as its tab says it: lira as the shop knows it, others by code
+const currencyLabel = (code: string) => (code === LIRA ? "TL" : code.toUpperCase())
 
 // The price moved in the window: something for a line to show
 const changed = (steps: readonly { paid: number; regular: number }[]): boolean => {
@@ -47,11 +51,25 @@ const changed = (steps: readonly { paid: number; regular: number }[]): boolean =
 const WINDOW_DAYS = 10
 
 /** What the price-before rule makes of today's price, said with an icon as well as a colour. */
-function RuleNotice({ display, days }: { display: PriceDisplayView | null; days: number }) {
+function RuleNotice({
+  display,
+  days,
+  currency,
+}: {
+  display: PriceDisplayView | null
+  days: number
+  currency: string
+}) {
   const { t } = useTranslation()
-  const money = (amount: string) => formatMoney(amount, CURRENCY)
+  const money = (amount: string) => formatMoney(amount, currency)
   if (!display) {
-    return <p className="text-sm text-muted-foreground">{t("products.priceHistory.unpriced")}</p>
+    return (
+      <p className="text-sm text-muted-foreground">
+        {currency === LIRA
+          ? t("products.priceHistory.unpriced")
+          : t("products.priceHistory.unpricedIn", { currency: currencyLabel(currency) })}
+      </p>
+    )
   }
   const state = ruleState(display)
   if (state === "none") {
@@ -154,6 +172,39 @@ function VariantPicker({
   )
 }
 
+/** One tab per currency with a history (docs/24 §3 D2-2): lira, and the international currency. */
+function CurrencyPicker({
+  currencies,
+  value,
+  onChange,
+}: {
+  currencies: readonly string[]
+  value: string
+  onChange: (code: string) => void
+}) {
+  const { t } = useTranslation()
+  return (
+    <ToggleGroup
+      type="single"
+      variant="outline"
+      size="sm"
+      value={value}
+      aria-label={t("products.priceHistory.currency")}
+      onValueChange={(next) => {
+        if (next !== "") {
+          onChange(next)
+        }
+      }}
+    >
+      {currencies.map((code) => (
+        <ToggleGroupItem key={code} value={code}>
+          {currencyLabel(code)}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
+  )
+}
+
 /**
  * A product's price over the last 90 days (F4.3, ADR-0023): what was paid
  * against the price without a sale, and whether today's discount may be
@@ -170,7 +221,15 @@ export function PriceHistoryCard({
   fold?: SectionFindings
 }) {
   const { t } = useTranslation()
-  const history = useQuery(priceHistoryQuery(productId, CURRENCY))
+  const [currency, setCurrency] = useState(LIRA)
+  // The last currency's answer stays while the next loads: the tabs do not blink away
+  const history = useQuery({
+    ...priceHistoryQuery(productId, currency),
+    placeholderData: keepPreviousData,
+  })
+  const currencies = history.data?.currencies ?? [LIRA]
+  // The answer's own currency: the one its amounts are in, even while the next loads
+  const shown = history.data?.currency_code ?? currency
   const [picked, setPicked] = useState<string | null>(null)
   const variants = history.data?.variants ?? []
   const variant = variants.find((each) => each.id === picked) ?? variants[0]
@@ -182,10 +241,21 @@ export function PriceHistoryCard({
   return (
     <SectionCard
       title={t("products.priceHistory.title")}
-      description={t("products.priceHistory.hint", { days })}
+      description={
+        shown === LIRA
+          ? t("products.priceHistory.hint", { days })
+          : `${t("products.priceHistory.hint", { days })} ${t("products.priceHistory.rateNote")}`
+      }
       action={
-        variant && variants.length > 1 ? (
-          <VariantPicker variants={variants} value={variant.id} onChange={setPicked} />
+        currencies.length > 1 || (variant && variants.length > 1) ? (
+          <div className="flex flex-wrap items-center gap-2">
+            {currencies.length > 1 ? (
+              <CurrencyPicker currencies={currencies} value={currency} onChange={setCurrency} />
+            ) : null}
+            {variant && variants.length > 1 ? (
+              <VariantPicker variants={variants} value={variant.id} onChange={setPicked} />
+            ) : null}
+          </div>
         ) : null
       }
       collapse={fold && productFold(t, "priceHistory", fold, [historyLine(t, history.data)])}
@@ -199,12 +269,12 @@ export function PriceHistoryCard({
       ) : !changed(steps) ? (
         // dataviz: a line that never moves says less than a sentence
         <div className="flex flex-col gap-2">
-          <RuleNotice display={variant.display} days={days} />
+          <RuleNotice display={variant.display} days={days} currency={shown} />
           <p className="text-sm text-muted-foreground">{t("products.priceHistory.unchanged")}</p>
         </div>
       ) : (
         <div className="flex flex-col gap-4">
-          <RuleNotice display={variant.display} days={days} />
+          <RuleNotice display={variant.display} days={days} currency={shown} />
           {/* Folded, the chart waits: it sizes itself to a box a closed section does not have */}
           <WhileOpen>
             <StepChart
@@ -218,8 +288,8 @@ export function PriceHistoryCard({
                 value: t("products.priceHistory.paid"),
                 reference: t("products.priceHistory.regular"),
               }}
-              formatValue={(value) => formatMoney(value, CURRENCY)}
-              formatTick={(value) => formatCompactMoney(value, CURRENCY)}
+              formatValue={(value) => formatMoney(value, shown)}
+              formatTick={(value) => formatCompactMoney(value, shown)}
               formatTime={(at) => formatBucket(new Date(at).toISOString(), "day")}
               tableCaption={t("products.priceHistory.table", {
                 from: formatDate(new Date(start)),

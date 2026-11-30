@@ -61,6 +61,39 @@ moduleIntegrationTestRunner<PriceHistoryModuleService>({
       expect(await service.pricesSince("variant_9", "try", daysAgo(30))).toEqual([])
     })
 
+    it("reads a bounded history: the record in force at the bound, then every later one", async () => {
+      await service.recordPrices([
+        record(120, daysAgo(60)),
+        record(110, daysAgo(40)),
+        record(100, daysAgo(20)),
+        record(3, daysAgo(10), { currency_code: "usd" }),
+        record(90, daysAgo(5), { variant_id: "variant_2" }),
+      ])
+      const bounded = await service.historyOf(["variant_1", "variant_2"], "try", daysAgo(30))
+      expect(bounded.get("variant_1")?.map((row) => row.amount)).toEqual([110, 100])
+      expect(bounded.get("variant_2")?.map((row) => row.amount)).toEqual([90])
+      const all = await service.historyOf(["variant_1"], "try")
+      expect(all.get("variant_1")?.map((row) => row.amount)).toEqual([120, 110, 100])
+    })
+
+    it("writes one change once when several runs record it at the same time", async () => {
+      const change = () => [
+        record(25.99, daysAgo(1), { currency_code: "usd" }),
+        record(100, daysAgo(1)),
+      ]
+      const written = await Promise.all([
+        service.recordChangedPrices(change()),
+        service.recordChangedPrices(change()),
+        service.recordChangedPrices(change()),
+      ])
+      expect(written.flat()).toHaveLength(2)
+      expect(
+        await service.recordChangedPrices([record(26.99, new Date(), { currency_code: "usd" })])
+      ).toHaveLength(1)
+      const rows = await service.listPriceRecords({ variant_id: "variant_1" })
+      expect(rows).toHaveLength(3)
+    })
+
     it("refuses to change or remove a record", async () => {
       const [row] = await service.recordPrices([record(100, new Date())])
       const update = service.updatePriceRecords as unknown as (input: unknown) => unknown

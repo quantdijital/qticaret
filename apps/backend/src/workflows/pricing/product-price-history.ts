@@ -72,7 +72,9 @@ export async function productPriceHistory(
   const windowStart = new Date(now.getTime() - HISTORY_DAYS * DAY_MS)
   const [displays, history] = await Promise.all([
     priceDisplays(container, ids, currency, now),
-    container.resolve<PriceHistoryModuleService>(PRICE_HISTORY_MODULE).historyOf(ids, currency),
+    container
+      .resolve<PriceHistoryModuleService>(PRICE_HISTORY_MODULE)
+      .historyOf(ids, currency, windowStart),
   ])
   return {
     window_start: windowStart,
