@@ -14303,6 +14303,99 @@
       "submit": "Send request"
     }
   },
+  "mailboxes": {
+    "title": "Business e-mail",
+    "description": "Real mailboxes on your domain (e.g. ahmet@yourshop.com), read in web mail and on phones.",
+    "webmail": "Open web mail",
+    "offer": "Your package includes {{included}} mailboxes of {{quota}} GB each. Once on, your domain's mail comes to our mail server.",
+    "needsSender": "Your domain's DNS records must first be verified on the Sender address card; then you can turn on business e-mail.",
+    "forwardingOn": "Mailboxes cannot be turned on while e-mail forwarding is on: both want your domain's mail. Turn forwarding off first.",
+    "enable": "Turn on business e-mail",
+    "check": "Verify",
+    "dns": "DNS records",
+    "copy": "Copy the value of {{name}}",
+    "copied": "Copied",
+    "mx": {
+      "ours": "MX correct",
+      "missing": "No MX record",
+      "other": "MX at another provider",
+      "forwarding": "MX on forwarding",
+      "unknown": "MX could not be read"
+    },
+    "mxHint": {
+      "missing": "Your domain has no MX record. Add the records below in your domain provider's DNS settings, then press Verify.",
+      "other": "Your domain's MX record points to another provider (e.g. Google, Zoho). If you change the records, mailboxes there stop receiving mail; when you are ready to move, enter the records below.",
+      "forwarding": "Your domain's MX record still points to the forwarding server. Enter the MX record below, then press Verify.",
+      "unknown": "DNS did not answer just now. Press Verify in a little while."
+    },
+    "purpose": {
+      "mx": "incoming mail",
+      "spf": "SPF",
+      "dkim": "DKIM",
+      "dmarc": "DMARC",
+      "autoconfig": "auto setup",
+      "autodiscover": "auto discovery"
+    },
+    "used": "{{used}} / {{rights}} mailboxes in use, {{left}} left",
+    "orderMore": "Ask for more mailboxes",
+    "pending": "Your request for {{n}} more mailboxes is waiting for approval ({{price}} a month each). They are added once it is paid.",
+    "none": "No mailboxes yet.",
+    "status": {
+      "active": "Active",
+      "creating": "Setting up",
+      "suspended": "Suspended"
+    },
+    "usage": "{{address}} usage",
+    "usageOf": "{{used}} / {{size}}",
+    "usageUnknown": "Size {{size}}; usage could not be read just now",
+    "password": "Password (optional)",
+    "passwordHint": "Leave it empty and a strong password is made and shown once. If you type one, use at least 12 characters with a letter and a digit.",
+    "add": {
+      "open": "Add mailbox",
+      "title": "Add mailbox",
+      "description": "You have {{left}} mailboxes left.",
+      "address": "Address",
+      "addressPlaceholder": "ahmet",
+      "addressInvalid": "Use lower-case letters, digits, dots, underscores and hyphens only.",
+      "name": "Full name (optional)",
+      "namePlaceholder": "Ahmet Yılmaz",
+      "submit": "Create"
+    },
+    "reset": {
+      "open": "Reset password",
+      "title": "Reset password",
+      "description": "A new password for {{address}}. The old one stops working at once; the account on phones needs the new one too.",
+      "submit": "Change password"
+    },
+    "once": {
+      "title": "New password",
+      "description": "The password of {{address}}. Copy it and pass it to the mailbox's owner safely.",
+      "copy": "Copy password",
+      "copied": "Password copied",
+      "never": "This password is not shown again; if it is lost, reset it.",
+      "done": "I copied it"
+    },
+    "delete": {
+      "open": "Delete",
+      "title": "Delete this mailbox?",
+      "description": "{{address}} and all the mail in it are deleted for good. This cannot be undone.",
+      "confirm": "Delete mailbox"
+    },
+    "disable": {
+      "open": "Turn off business e-mail",
+      "title": "Turn off business e-mail?",
+      "description": "Your domain is taken off the mail server. You can then point your MX record to another provider or to forwarding.",
+      "confirm": "Turn off"
+    },
+    "order": {
+      "title": "Ask for more mailboxes",
+      "description": "Each extra mailbox is {{price}} a month. Your request goes to the platform team; the mailboxes are added once it is paid.",
+      "count": "How many",
+      "total": "{{total}} a month in all",
+      "submit": "Send request",
+      "sent": "Your request was sent"
+    }
+  },
   "popups": {
     "title": "Pop-ups",
     "description": "Windows on the storefront with news, a discount code or a newsletter sign-up.",

@@ -14303,6 +14303,99 @@
       "submit": "Talep gönder"
     }
   },
+  "mailboxes": {
+    "title": "Kurumsal e-posta",
+    "description": "Alan adınızda gerçek posta kutuları (ör. ahmet@magazaniz.com): web postasından ve telefondan okunur.",
+    "webmail": "Web postasını aç",
+    "offer": "Paketiniz {{included}} posta kutusu içeriyor, her biri {{quota}} GB. Açınca alan adınızın e-postası posta sunucumuza gelir.",
+    "needsSender": "Önce Gönderen adres kartında alan adınızın DNS kayıtları doğrulanmalı; sonra kurumsal e-postayı açabilirsiniz.",
+    "forwardingOn": "E-posta yönlendirme açıkken posta kutuları açılamaz: ikisi aynı alan adının postasını almak ister. Önce yönlendirmeyi kapatın.",
+    "enable": "Kurumsal e-postayı aç",
+    "check": "Doğrula",
+    "dns": "DNS kayıtları",
+    "copy": "{{name}} değerini kopyala",
+    "copied": "Kopyalandı",
+    "mx": {
+      "ours": "MX doğru",
+      "missing": "MX kaydı yok",
+      "other": "MX başka sağlayıcıda",
+      "forwarding": "MX yönlendirmede",
+      "unknown": "MX okunamadı"
+    },
+    "mxHint": {
+      "missing": "Alan adınızda MX kaydı yok. Aşağıdaki kayıtları alan adı sağlayıcınızın DNS ayarlarına ekleyin, sonra Doğrula'ya basın.",
+      "other": "Alan adınızın MX kaydı başka bir sağlayıcıyı gösteriyor (ör. Google, Zoho). Kayıtları değiştirirseniz oradaki posta kutularınıza e-posta gelmez; taşımaya hazırsanız aşağıdaki kayıtları girin.",
+      "forwarding": "Alan adınızın MX kaydı hâlâ yönlendirme sunucusunu gösteriyor. Aşağıdaki MX kaydını girin, sonra Doğrula'ya basın.",
+      "unknown": "DNS şu an yanıt vermedi. Biraz sonra Doğrula'ya basın."
+    },
+    "purpose": {
+      "mx": "gelen posta",
+      "spf": "SPF",
+      "dkim": "DKIM",
+      "dmarc": "DMARC",
+      "autoconfig": "otomatik ayar",
+      "autodiscover": "otomatik bulma"
+    },
+    "used": "{{used}} / {{rights}} posta kutusu kullanılıyor, {{left}} hak kaldı",
+    "orderMore": "Ek posta kutusu iste",
+    "pending": "{{n}} ek posta kutusu isteğiniz onay bekliyor (kutu başına aylık {{price}}). Ödeme alınınca hakkınıza eklenir.",
+    "none": "Henüz posta kutusu yok.",
+    "status": {
+      "active": "Etkin",
+      "creating": "Kuruluyor",
+      "suspended": "Askıda"
+    },
+    "usage": "{{address}} doluluk",
+    "usageOf": "{{used}} / {{size}}",
+    "usageUnknown": "Boyut {{size}}; doluluk şu an okunamadı",
+    "password": "Şifre (isteğe bağlı)",
+    "passwordHint": "Boş bırakırsanız güçlü bir şifre üretilir ve bir kez gösterilir. Yazarsanız en az 12 karakter, harf ve rakam içersin.",
+    "add": {
+      "open": "Posta kutusu ekle",
+      "title": "Posta kutusu ekle",
+      "description": "{{left}} posta kutusu hakkınız kaldı.",
+      "address": "Adres",
+      "addressPlaceholder": "ahmet",
+      "addressInvalid": "Yalnız küçük harf, rakam, nokta, alt çizgi ve tire kullanın.",
+      "name": "Ad soyad (isteğe bağlı)",
+      "namePlaceholder": "Ahmet Yılmaz",
+      "submit": "Oluştur"
+    },
+    "reset": {
+      "open": "Şifre sıfırla",
+      "title": "Şifre sıfırla",
+      "description": "{{address}} için yeni şifre. Eski şifre hemen geçersiz olur; telefondaki hesapta da yeni şifreyi girmek gerekir.",
+      "submit": "Şifreyi değiştir"
+    },
+    "once": {
+      "title": "Yeni şifre",
+      "description": "{{address}} şifresi. Kopyalayıp kutunun sahibine güvenli bir yoldan iletin.",
+      "copy": "Şifreyi kopyala",
+      "copied": "Şifre kopyalandı",
+      "never": "Bu şifre bir daha gösterilmez; kaybolursa yeniden sıfırlayın.",
+      "done": "Kopyaladım"
+    },
+    "delete": {
+      "open": "Sil",
+      "title": "Posta kutusu silinsin mi?",
+      "description": "{{address}} ve içindeki bütün e-postalar kalıcı olarak silinir. Bu işlem geri alınamaz.",
+      "confirm": "Posta kutusunu sil"
+    },
+    "disable": {
+      "open": "Kurumsal e-postayı kapat",
+      "title": "Kurumsal e-posta kapatılsın mı?",
+      "description": "Alan adınız posta sunucusundan çıkarılır. Sonra MX kaydınızı başka bir sağlayıcıya ya da yönlendirmeye çevirebilirsiniz.",
+      "confirm": "Kapat"
+    },
+    "order": {
+      "title": "Ek posta kutusu iste",
+      "description": "Her ek kutu aylık {{price}}. İsteğiniz platform ekibine gider; ödeme alınınca kutular hakkınıza eklenir.",
+      "count": "Kaç kutu",
+      "total": "Aylık toplam {{total}}",
+      "submit": "İstek gönder",
+      "sent": "İsteğiniz gönderildi"
+    }
+  },
   "popups": {
     "title": "Pop-up'lar",
     "description": "Vitrinde bilgi, kampanya kodu ya da bülten kaydı gösteren pencereler.",
