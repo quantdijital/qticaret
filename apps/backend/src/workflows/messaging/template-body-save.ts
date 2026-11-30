@@ -5,7 +5,11 @@ import {
   createStep,
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
-import { assertInboxFit, commercialWarnings } from "../../lib/email-design/transactional-checks"
+import {
+  assertInboxFit,
+  commercialWarnings,
+  externalLinkWarnings,
+} from "../../lib/email-design/transactional-checks"
 import type { TransactionalDesign } from "../../lib/email-design/transactional"
 import type { TransactionalRender } from "../../lib/email-design/transactional-render"
 import type { MessageLocale } from "../../lib/errors/messages"
@@ -37,7 +41,7 @@ export interface SaveTemplateBodyInput {
 }
 
 export interface SaveTemplateBodyResult {
-  /** Hints the panel shows after a save (`commercial_words`); never a refusal. */
+  /** Hints the panel shows after a save (`commercial_words`, `external_link`); never a refusal. */
   warnings: string[]
 }
 
@@ -53,14 +57,20 @@ async function drawSample(
   container: Container,
   template: BodyTemplate,
   locale: MessageLocale
-): Promise<(doc: TransactionalDesign) => Promise<TransactionalRender>> {
+): Promise<{
+  draw: (doc: TransactionalDesign) => Promise<TransactionalRender>
+  storefrontUrl: string | null
+}> {
   const [{ brand, facts }, texts] = await Promise.all([
     previewFactsOf(container),
     sendTextsOf(container, template.name, locale),
   ])
   const vars = previewVars(template, facts)
-  return (doc) =>
-    renderTemplateBody(container, { template, doc, vars, brand, own: texts.own, locale })
+  return {
+    draw: (doc) =>
+      renderTemplateBody(container, { template, doc, vars, brand, own: texts.own, locale }),
+    storefrontUrl: brand.storefrontUrl,
+  }
 }
 
 export const saveTemplateBodyStep = createStep(
@@ -72,12 +82,15 @@ export const saveTemplateBodyStep = createStep(
     const before = await messaging.templateTextOf(template.name, locale)
     const doc =
       input.body === null ? null : await checkTemplateBody(container, template, input.body)
+    const warnings: string[] = []
     if (doc) {
-      await assertInboxFit(doc, await drawSample(container, template, locale))
+      const sample = await drawSample(container, template, locale)
+      await assertInboxFit(doc, sample.draw)
+      warnings.push(...commercialWarnings(doc), ...externalLinkWarnings(doc, sample.storefrontUrl))
     }
     await messaging.saveTemplateBody(template.name, doc, input.actor_id, locale)
     return new StepResponse<SaveTemplateBodyResult, Saved>(
-      { warnings: doc ? commercialWarnings(doc) : [] },
+      { warnings },
       {
         template: template.name,
         locale,
@@ -123,7 +136,7 @@ export async function renderTemplateBodyDraft(
 ): Promise<BodyDraftRender> {
   const template = requireBodyTemplate(input.template)
   const locale = input.locale ?? DEFAULT_MESSAGE_LOCALE
-  const [doc, draw] = await Promise.all([
+  const [doc, { draw }] = await Promise.all([
     checkTemplateBody(container, template, input.body),
     drawSample(container, template, locale),
   ])

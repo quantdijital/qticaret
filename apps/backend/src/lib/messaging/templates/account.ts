@@ -1,7 +1,6 @@
-import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
+import { editedBody, withBody } from "./edited-body"
 import type { MessageTemplate } from "./types"
 
 /** A password reset: the link only the event knew, so a failed send is not tried again. */
@@ -52,20 +51,14 @@ export const passwordReset: MessageTemplate<ResetVars> = {
   channels: ["email"],
   retry: false,
   editable: RESET,
-  email: (vars, brand, context) => {
-    const text = textsFor(RESET, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
+  ...withBody(
+    editedBody(RESET, ["reset_link"], "footer.account", (vars) => ({
+      reset_link: [
         { kind: "button", label: messageText("password_reset.button"), url: vars.resetUrl },
         { kind: "note", text: messageText("password_reset.ignore") },
       ],
-      footer: messageText("footer.account", { shop: brand.shopName }),
-    })
-  },
+    }))
+  ),
   sample: { resetUrl: "https://magaza.example/hesap/sifre-yenile#token=ornek" },
 }
 
@@ -76,14 +69,9 @@ export const verifyEmail: MessageTemplate<VerifyVars> = {
   channels: ["email"],
   retry: false,
   editable: VERIFY,
-  email: (vars, brand, context) => {
-    const text = textsFor(VERIFY, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
+  ...withBody(
+    editedBody(VERIFY, ["verify_code"], "footer.account", (vars) => ({
+      verify_code: [
         ...(vars.verifyUrl
           ? [
               {
@@ -108,9 +96,8 @@ export const verifyEmail: MessageTemplate<VerifyVars> = {
           : []),
         { kind: "note", text: messageText("verify_email.ignore") },
       ],
-      footer: messageText("footer.account", { shop: brand.shopName }),
-    })
-  },
+    }))
+  ),
   sample: {
     code: "OrnekDogrulamaKodu",
     verifyUrl: "https://magaza.example/hesap/dogrula?code=OrnekDogrulamaKodu",
@@ -130,20 +117,14 @@ export const migrationInvite: MessageTemplate<MigrationInviteVars> = {
   channels: ["email"],
   retry: true,
   editable: MIGRATION,
-  email: (vars, brand, context) => {
-    const text = textsFor(MIGRATION, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
+  ...withBody(
+    editedBody(MIGRATION, ["account_invite"], "footer.account", (vars) => ({
+      account_invite: [
         { kind: "paragraph", text: messageText("migration_invite.orders") },
         { kind: "button", label: messageText("migration_invite.button"), url: vars.registerUrl },
         { kind: "note", text: messageText("migration_invite.password") },
       ],
-      footer: messageText("footer.account", { shop: brand.shopName }),
-    })
-  },
+    }))
+  ),
   sample: { registerUrl: "https://magaza.example/hesap/kayit?email=ornek%40example.com" },
 }
