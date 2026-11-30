@@ -38,11 +38,6 @@ function build(env: Env): EmailTransport | null {
     const endpoint = aiGatewayEndpoint()
     return endpoint ? createRelayTransport(endpoint) : null
   }
-  if (env.EMAIL_TRANSPORT === "relay") {
-    // docs/27 M1: the control plane's SES relay, signed with this shop's key
-    const endpoint = aiGatewayEndpoint()
-    return endpoint ? createRelayTransport(endpoint) : null
-  }
   if (env.EMAIL_TRANSPORT === "mailpit" && env.MAILPIT_URL) {
     return createMailpitTransport(env.MAILPIT_URL)
   }
