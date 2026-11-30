@@ -68,6 +68,7 @@ export const SUPPORT_DENIED: readonly Rule[] = [
   { methods: "*", path: "/admin/api-keys*" },
   { methods: "*", path: "/admin/webhooks*" },
   { methods: "*", path: "/admin/messaging/smtp*" },
+  { methods: "*", path: "/admin/messaging/mailboxes*" },
   { methods: "*", path: "/admin/einvoice/parasut*" },
   { methods: "*", path: "/admin/einvoice/birfatura*" },
   { methods: ["POST"], path: "/admin/google/connect" },
