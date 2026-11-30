@@ -7,7 +7,11 @@ import type PlatformSettingsModuleService from "../../../modules/platform-settin
 import type { StoreSettings } from "../../../modules/platform-settings/sections"
 import { brandOf } from "../brand"
 import type { MessageLocale } from "../../../lib/errors/messages"
-import { DEFAULT_MESSAGE_LOCALE, isMessageLocale } from "../../../lib/messaging/locale"
+import {
+  DATE_LOCALE_TAGS,
+  DEFAULT_MESSAGE_LOCALE,
+  isMessageLocale,
+} from "../../../lib/messaging/locale"
 import type { Loaded } from "./types"
 import { localeField } from "./types"
 
@@ -25,6 +29,12 @@ const RESET_PATHS: Readonly<Record<MessageLocale, string>> = {
 
 /** The storefront page that confirms an address (F18 builds it), with Medusa's code. */
 export const VERIFY_PATH = "/hesap/dogrula"
+
+/** The same page per storefront language (the route map's `accountVerify`). */
+const VERIFY_PATHS: Readonly<Record<MessageLocale, string>> = {
+  tr: VERIFY_PATH,
+  en: "/en/account/verify",
+}
 
 /**
  * A customer's reset link (auth.password_reset). The link needs the
@@ -73,6 +83,8 @@ export async function loadVerification(
   if (!email || !code) {
     return null
   }
+  // The language its request named (docs/24 E): the e-mail's, the page's and the date's
+  const locale = isMessageLocale(extra["locale"]) ? extra["locale"] : DEFAULT_MESSAGE_LOCALE
   const store = (await container
     .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
     .getSection("store")) as unknown as StoreSettings
@@ -82,11 +94,11 @@ export async function loadVerification(
     vars: {
       code,
       verifyUrl: storefrontUrl
-        ? `${storefrontUrl}${VERIFY_PATH}?${new URLSearchParams({ code }).toString()}`
+        ? `${storefrontUrl}${VERIFY_PATHS[locale]}?${new URLSearchParams({ code }).toString()}`
         : null,
       expiresAt:
         expires && !Number.isNaN(expires.getTime())
-          ? new Intl.DateTimeFormat("tr-TR", {
+          ? new Intl.DateTimeFormat(DATE_LOCALE_TAGS[locale], {
               dateStyle: "long",
               timeStyle: "short",
               timeZone: store.timezone,
@@ -96,6 +108,7 @@ export async function loadVerification(
     recipients: { email },
     receiverId: null,
     resourceType: "auth_identity",
+    ...localeField(locale),
   }
 }
 

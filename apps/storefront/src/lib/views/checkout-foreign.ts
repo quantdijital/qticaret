@@ -12,7 +12,9 @@ import type { CheckoutAddress, CheckoutCart } from "@/lib/checkout/cart"
 import { countryOptions } from "@/lib/checkout/foreign-address"
 import { regionCountries } from "@/lib/store-api/market"
 import type { Market } from "@/lib/store-api/market"
+import type { CustomerAddress } from "@/lib/account/auth"
 import type { CustomerDefaults } from "./checkout"
+import { savedForeignAddresses } from "./saved-foreign"
 
 const isForeign = (address: CheckoutAddress | null | undefined): address is CheckoutAddress =>
   Boolean(address?.country_code && address.country_code.toLowerCase() !== "tr")
@@ -82,16 +84,20 @@ export async function withForeignAddress(
   cart: CheckoutCart,
   market: Market,
   t: Translate,
-  customer: CustomerDefaults | null
+  customer: CustomerDefaults | null,
+  book: readonly CustomerAddress[] = []
 ): Promise<CheckoutPageView> {
   if (!asksForeignAddress(market, cart)) {
     return view
   }
   const locale = localeOf(t)
-  const countries = countryOptions(await regionCountries(market.regionId), locale)
+  const codes = await regionCountries(market.regionId)
+  const countries = countryOptions(codes, locale)
   if (countries.length === 0) {
     return view
   }
+  // The account's foreign addresses to pick from (never a Turkish one: that is the lira store's)
+  const saved = savedForeignAddresses(book, codes, locale)
   const address = cart.shipping_address
   return {
     ...view,
@@ -101,6 +107,7 @@ export async function withForeignAddress(
         values: foreignValuesOf(cart, customer),
         countries,
         turkeyPath: routeTo("checkout", ROUTE_DEFAULT_LOCALE),
+        ...(saved.length > 0 ? { saved } : {}),
       },
     },
     addressSummary:

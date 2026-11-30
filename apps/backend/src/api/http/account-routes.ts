@@ -27,7 +27,7 @@ import { customerOnPost, guardCartTransfer } from "./cart-transfer-guard"
 import { optionalCustomer, orderPageAccess } from "./order-access"
 import { rateLimit } from "./rate-limit"
 import { rejectRequest } from "./reject"
-import { resetRequestLocale } from "./reset-locale"
+import { resetRequestLocale, verificationRequestLocale } from "./reset-locale"
 
 interface ProviderIdentity {
   provider: string
@@ -232,6 +232,8 @@ export const ACCOUNT_ROUTES = [
   { matcher: "/auth/customer/emailpass/register", middlewares: [requireMailDomain()] },
   // docs/24 E3: a reset link's e-mail in the storefront's language; before Medusa's body check
   { matcher: "/auth/customer/emailpass/reset-password", middlewares: [resetRequestLocale] },
+  // docs/24 E: a verification code's e-mail in the storefront's language, the same way
+  { matcher: "/auth/verification/request", middlewares: [verificationRequestLocale] },
   // F15.1: a new password keeps the rule (adr/0043), and a changed one ends
   // the tokens given before it. Registration's without `methods`, like the
   // mail domain's above: it runs before Medusa's own route

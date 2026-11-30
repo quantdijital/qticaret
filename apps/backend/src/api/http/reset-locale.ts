@@ -55,3 +55,12 @@ export function resetRequestLocale(
     next(error)
   }
 }
+
+/**
+ * The same for an e-mail verification code (`POST /auth/verification/request?locale=en`,
+ * docs/24 E): Medusa keeps the body's `metadata` on the verification it
+ * creates and hands it to `auth.verification_requested` (2.22.7). Medusa
+ * keeps the first request's metadata when the same address asks again, so
+ * a code asked again carries the language of the first ask.
+ */
+export const verificationRequestLocale = resetRequestLocale

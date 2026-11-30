@@ -94,7 +94,7 @@ export async function loginAction(
     if (answer.kind === "verify") {
       const asking = answer.token
       await underGate("verification", () =>
-        requestVerification(asking, email, gateHeaders(form, "verification"))
+        requestVerification(asking, email, gateHeaders(form, "verification"), locale)
       )
       await rememberPending(answer.token)
     }
@@ -168,7 +168,7 @@ export async function registerAction(
   }
   try {
     await underGate("verification", () =>
-      requestVerification(token, input.email, gateHeaders(form, "verification"))
+      requestVerification(token, input.email, gateHeaders(form, "verification"), locale)
     )
     if (input.davet) {
       await rememberInvite(input.davet)

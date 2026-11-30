@@ -73,9 +73,12 @@ describe("account actions behind Turnstile", () => {
     expect(auth.login).toHaveBeenCalledWith("ayse@example.com", "uzun-bir-sifre", {
       "x-turnstile-token": "login-token",
     })
-    expect(auth.requestVerification).toHaveBeenCalledWith("pending", "ayse@example.com", {
-      "x-turnstile-token": "code-token",
-    })
+    expect(auth.requestVerification).toHaveBeenCalledWith(
+      "pending",
+      "ayse@example.com",
+      { "x-turnstile-token": "code-token" },
+      "tr"
+    )
   })
 
   it("asks the form for the code request's token when it had none", async () => {
@@ -116,9 +119,12 @@ describe("account actions behind Turnstile", () => {
     expect(auth.registerIdentity).toHaveBeenCalledWith("ayse@example.com", "uzun-bir-sifre", {
       "x-turnstile-token": "reg-token",
     })
-    expect(auth.requestVerification).toHaveBeenCalledWith("reg", "ayse@example.com", {
-      "x-turnstile-token": "code-token",
-    })
+    expect(auth.requestVerification).toHaveBeenCalledWith(
+      "reg",
+      "ayse@example.com",
+      { "x-turnstile-token": "code-token" },
+      "tr"
+    )
   })
 
   it("sent again after the code's check, resumes at the code: the login is not made twice", async () => {
@@ -159,9 +165,12 @@ describe("account actions behind Turnstile", () => {
       )
     ).resolves.toBe("/hesap/dogrula?gonderildi=1&yeni=1")
     expect(auth.createCustomer).toHaveBeenCalledTimes(1)
-    expect(auth.requestVerification).toHaveBeenLastCalledWith("reg", "ayse@example.com", {
-      "x-turnstile-fallback": "ts_verification.s.18.1.sig.5",
-    })
+    expect(auth.requestVerification).toHaveBeenLastCalledWith(
+      "reg",
+      "ayse@example.com",
+      { "x-turnstile-fallback": "ts_verification.s.18.1.sig.5" },
+      "tr"
+    )
   })
 
   it("a taken address without a key this browser kept stays a taken address", async () => {

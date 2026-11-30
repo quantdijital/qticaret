@@ -1,7 +1,13 @@
 "use client"
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react"
-import type { ActionResult, FormAction, ForeignAddressStepView } from "@qticaret/ui"
+import type {
+  ActionResult,
+  FormAction,
+  ForeignAddressStepView,
+  ForeignAddressValues,
+  SavedForeignAddressView,
+} from "@qticaret/ui"
 import {
   FOREIGN_ADDRESS_MAX,
   FOREIGN_FIELD_OF_ERROR,
@@ -9,6 +15,7 @@ import {
   type ForeignAddressField,
 } from "@qticaret/ui/lib/foreign-address"
 import { SelectField, TextField } from "./fields"
+import { SavedAddressPicker } from "./SavedAddressPicker"
 
 const INITIAL: ActionResult = { ok: false, error: null }
 
@@ -33,6 +40,8 @@ export interface ForeignAddressWords {
   postalCode: string
   turkeyQuestion: string
   turkeyLink: string
+  /** The saved addresses picker's heading; none: no picker. */
+  saved?: string
   submit: string
   saving: string
   errors: Record<string, string>
@@ -54,17 +63,26 @@ export function ForeignAddressForm({
   save,
   words,
   withEmail = true,
+  idPrefix = "",
+  addressId,
 }: {
   step: ForeignAddressStepView
   save: FormAction
   words: ForeignAddressWords
   withEmail?: boolean
+  /** Before every field's id: several forms on one page (the address book's). */
+  idPrefix?: string
+  /** A saved address being changed: sent as `id`. */
+  addressId?: string
 }) {
   const [state, dispatch, pending] = useActionState(save, INITIAL)
   const [local, setLocal] = useState<{ field: ForeignAddressField; error: string } | null>(null)
   const [edited, setEdited] = useState(false)
+  // A saved address picked: its values fill the fields, drawn again from them
+  const [picked, setPicked] = useState<{ id: string; values: ForeignAddressValues } | null>(null)
   const form = useRef<HTMLFormElement>(null)
   const countries = step.countries.map((option) => option.value)
+  const saved = step.saved ?? []
 
   const served =
     state.error && !edited
@@ -81,7 +99,15 @@ export function ForeignAddressForm({
     }
   }, [served?.field, state])
 
-  const v = step.values
+  const pick = ({ id, values }: SavedForeignAddressView) => {
+    // The e-mail typed stays: a saved address carries none of its own
+    const typed = form.current?.querySelector<HTMLInputElement>('[name="email"]')?.value
+    setPicked({ id, values: { ...values, email: typed ?? step.values.email } })
+    setLocal(null)
+    setEdited(true)
+  }
+
+  const v = picked?.values ?? step.values
   return (
     <form
       ref={form}
@@ -111,11 +137,21 @@ export function ForeignAddressForm({
       }}
       className="flex flex-col gap-8"
     >
-      <fieldset className="grid gap-4 sm:grid-cols-2">
+      {addressId && <input type="hidden" name="id" value={addressId} />}
+      {saved.length > 0 && words.saved && (
+        <SavedAddressPicker
+          heading={words.saved}
+          saved={saved}
+          picked={picked?.id ?? null}
+          onPick={pick}
+          legendClassName={LEGEND}
+        />
+      )}
+      <fieldset key={`contact-${picked?.id ?? ""}`} className="grid gap-4 sm:grid-cols-2">
         <legend className={LEGEND}>{words.contact}</legend>
         {withEmail && (
           <TextField
-            id="email"
+            id={`${idPrefix}email`}
             name="email"
             type="email"
             label={words.email}
@@ -129,7 +165,7 @@ export function ForeignAddressForm({
           />
         )}
         <TextField
-          id="phone"
+          id={`${idPrefix}phone`}
           name="phone"
           type="tel"
           label={words.phone}
@@ -143,13 +179,13 @@ export function ForeignAddressForm({
           defaultValue={v.phone}
         />
       </fieldset>
-      <fieldset className="grid gap-4 sm:grid-cols-2">
+      <fieldset key={`delivery-${picked?.id ?? ""}`} className="grid gap-4 sm:grid-cols-2">
         <legend className={LEGEND}>{words.delivery}</legend>
         {words.deliveryNote && (
           <p className="-mt-2 text-sm text-text-2 sm:col-span-2">{words.deliveryNote}</p>
         )}
         <TextField
-          id="first_name"
+          id={`${idPrefix}first_name`}
           name="first_name"
           label={words.firstName}
           error={errorOf("first_name")}
@@ -159,7 +195,7 @@ export function ForeignAddressForm({
           defaultValue={v.first_name}
         />
         <TextField
-          id="last_name"
+          id={`${idPrefix}last_name`}
           name="last_name"
           label={words.lastName}
           error={errorOf("last_name")}
@@ -170,7 +206,7 @@ export function ForeignAddressForm({
         />
         <div className="flex flex-col gap-2 sm:col-span-2">
           <SelectField
-            id="country"
+            id={`${idPrefix}country`}
             name="country"
             label={words.country}
             autoComplete="country"
@@ -199,7 +235,7 @@ export function ForeignAddressForm({
           </p>
         </div>
         <TextField
-          id="address_1"
+          id={`${idPrefix}address_1`}
           name="address_1"
           label={words.line1}
           hint={words.line1Hint}
@@ -212,7 +248,7 @@ export function ForeignAddressForm({
           className="sm:col-span-2"
         />
         <TextField
-          id="address_2"
+          id={`${idPrefix}address_2`}
           name="address_2"
           label={words.line2}
           error={errorOf("address_2")}
@@ -222,7 +258,7 @@ export function ForeignAddressForm({
           className="sm:col-span-2"
         />
         <TextField
-          id="city"
+          id={`${idPrefix}city`}
           name="city"
           label={words.city}
           error={errorOf("city")}
@@ -232,7 +268,7 @@ export function ForeignAddressForm({
           defaultValue={v.city}
         />
         <TextField
-          id="province"
+          id={`${idPrefix}province`}
           name="province"
           label={words.province}
           error={errorOf("province")}
@@ -241,7 +277,7 @@ export function ForeignAddressForm({
           defaultValue={v.province}
         />
         <TextField
-          id="postal_code"
+          id={`${idPrefix}postal_code`}
           name="postal_code"
           label={words.postalCode}
           error={errorOf("postal_code")}

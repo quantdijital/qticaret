@@ -104,6 +104,7 @@ export function accountView(
       | "privacyRequests"
       | "addresses"
       | "newAddress"
+      | "foreignAddress"
       | "categories"
     >
   > & {
@@ -126,6 +127,7 @@ export function accountView(
     favorites: rest.favorites ?? [],
     addresses: rest.addresses ?? [],
     newAddress: rest.newAddress ?? null,
+    ...(rest.foreignAddress ? { foreignAddress: rest.foreignAddress } : {}),
     privacyRequests: rest.privacyRequests ?? [],
     billing: rest.billing ?? null,
     pagination: rest.pagination ?? null,

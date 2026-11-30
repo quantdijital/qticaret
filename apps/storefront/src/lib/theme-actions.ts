@@ -19,6 +19,7 @@ import { saveConsents, saveProfile } from "@/app/actions/account-profile"
 import { addFavorite, removeFavorite, saveBilling } from "@/app/actions/favorites"
 import { installmentsFor } from "@/app/actions/installments"
 import { addAddress, removeAddress } from "@/app/actions/addresses"
+import { saveForeignBookAddress } from "@/app/actions/addresses-foreign"
 import { addAddonsToCart, saveLineAddons } from "@/app/actions/addons"
 import { addBookingToCart } from "@/app/actions/booking"
 import { requestBooking } from "@/app/actions/booking-request"
@@ -98,6 +99,7 @@ export const authActions: AuthActions = {
 export const accountActions: AccountActions = {
   removeAddress,
   addAddress,
+  saveForeignAddress: saveForeignBookAddress,
   districts: loadDistricts,
   neighborhoods: loadNeighborhoods,
   requestPrivacy,

@@ -63,6 +63,21 @@ export interface ForeignAddressStepView {
   countries: OptionView[]
   /** The Turkish store's checkout: a delivery in Turkey goes there and is paid in lira. */
   turkeyPath: string
+  /**
+   * The signed-in customer's saved foreign addresses in these countries,
+   * newest first: picking one fills the form, which is then sent as typed
+   * (the action checks it again). Never a Turkish one. Absent or empty: no
+   * picker.
+   */
+  saved?: SavedForeignAddressView[]
+}
+
+/** A saved foreign address to pick: its card's words and the values it fills the form with. */
+export interface SavedForeignAddressView {
+  id: string
+  name: string
+  lines: string[]
+  values: ForeignAddressValues
 }
 
 /** A filled address, for reading: name, lines, phone. */

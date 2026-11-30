@@ -149,6 +149,7 @@ import { guardStaffRoles } from "./http/staff-guard"
 import { guardPlanStatus } from "./http/plan-guard"
 import { recordSearchTerms } from "./http/search-terms"
 import { closePresignedUploads, hideJobResultFiles } from "./validation/upload-routes"
+import { refuseAddressText } from "./validation/address-text"
 import {
   ROOT,
   existingCartAddresses,
@@ -558,12 +559,12 @@ export default defineMiddlewares({
     {
       matcher: "/store/customers/me/addresses",
       methods: ["POST"],
-      middlewares: [validateTrAddresses([ROOT])],
+      middlewares: [refuseAddressText, validateTrAddresses([ROOT])],
     },
     {
       matcher: "/store/customers/me/addresses/:address_id",
       methods: ["POST"],
-      middlewares: [validateTrAddresses([ROOT], existingCustomerAddress)],
+      middlewares: [refuseAddressText, validateTrAddresses([ROOT], existingCustomerAddress)],
     },
     {
       matcher: "/store/carts",

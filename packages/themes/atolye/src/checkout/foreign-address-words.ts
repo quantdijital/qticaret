@@ -29,6 +29,7 @@ export function foreignAddressWords(
     postalCode: t("checkout.postal_code"),
     turkeyQuestion: t("checkout.turkey_question"),
     turkeyLink: t("checkout.turkey_link"),
+    saved: t("checkout.saved_addresses"),
     submit: t(ships ? "checkout.to_shipping" : "checkout.to_payment"),
     saving: t("checkout.saving"),
     errors: {
