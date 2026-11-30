@@ -14,9 +14,11 @@ const REQUEST = { type: "support_request", param: "id" } as const
 const S = "/admin/cp/support-requests"
 
 export const SUPPORT_ROUTES: RouteRule[] = [
-  { method: "GET", path: S, access: ALL },
+  // Review I2: the inbox names shops' owners and their subjects: its read is recorded
+  { method: "GET", path: S, access: ALL, auditRead: true },
   { method: "GET", path: `${S}/summary`, access: ALL },
-  { method: "GET", path: `${S}/assignees`, access: ALL },
+  // Review L1: the staff list is for who assigns
+  { method: "GET", path: `${S}/assignees`, access: ANSWER },
   { method: "GET", path: `${S}/:id`, access: ALL, resource: REQUEST, auditRead: true },
   ...["/messages", "/assign", "/close", "/reopen", "/read"].map((action): RouteRule => ({
     method: "POST",

@@ -12,7 +12,8 @@ import { SupportMessage } from "./support-message"
 export const SupportRequest = model
   .define("support_request", {
     id: model.id({ prefix: "supreq" }).primaryKey(),
-    number: model.autoincrement(),
+    /** The shop's own running number ("Talep #12"), given under the shop's lock. */
+    number: model.number(),
     tenant_id: model.text(),
     subject: model.text(),
     category: model.enum([...SUPPORT_CATEGORIES]),
@@ -32,7 +33,7 @@ export const SupportRequest = model
     messages: model.hasMany(() => SupportMessage, { mappedBy: "request" }),
   })
   .indexes([
-    { on: ["number"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["tenant_id", "number"], unique: true, where: "deleted_at IS NULL" },
     { on: ["tenant_id", "last_message_at"], where: "deleted_at IS NULL" },
     { on: ["status", "last_message_at"], where: "deleted_at IS NULL" },
   ])

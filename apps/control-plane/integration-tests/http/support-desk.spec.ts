@@ -83,16 +83,19 @@ medusaIntegrationTestRunner({
       const second = await shop()
       const request = await open(first)
       expect(request).toMatchObject({ state: "waiting_staff", unread: 0, category: "shipping" })
-      expect(request.number).toBeGreaterThan(0)
+      // Review L2: each shop counts its own requests
+      expect(request.number).toBe(1)
+      expect((await open(first, "İkinci soru")).number).toBe(2)
 
       const mine = supportListResponseSchema.parse(
         (await get(first, SUPPORT_DESK_PATHS.requests)).data
       )
-      expect(mine.requests.map((one) => one.id)).toEqual([request.id])
+      expect(mine.requests.map((one) => one.number).sort()).toEqual([1, 2])
       const theirs = supportListResponseSchema.parse(
         (await get(second, SUPPORT_DESK_PATHS.requests)).data
       )
       expect(theirs.requests).toEqual([])
+      expect((await open(second)).number).toBe(1)
       // Another shop's request is as unknown as none
       const foreign = await get(second, `${SUPPORT_DESK_PATHS.thread}?id=${request.id}`)
       expect(foreign.status).toBe(404)

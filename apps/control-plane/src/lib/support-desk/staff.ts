@@ -10,7 +10,15 @@ import {
   postSupportMessageWorkflow,
   setSupportStatusWorkflow,
 } from "../../workflows/support-desk/support-desk"
-import { firstOf, publicStaffName, staffMessage, staffNames, staffRow, staffRows } from "./views"
+import {
+  STAFF_FALLBACK,
+  firstOf,
+  publicStaffName,
+  staffMessage,
+  staffNames,
+  staffRow,
+  staffRows,
+} from "./views"
 import type { CpSupportRow } from "./views"
 
 type Container = MedusaContainer
@@ -52,7 +60,7 @@ export async function staffPost(
   await requestOf(container, input.requestId)
   const known = (await staffNames(container, [input.actor])).get(input.actor)
   const name = input.internal
-    ? firstOf(known?.name, known?.email, "Platform")
+    ? firstOf(known?.name, STAFF_FALLBACK)
     : await publicStaffName(container, input.actor)
   const { result } = await postSupportMessageWorkflow(container).run({
     input: {
@@ -102,7 +110,7 @@ export async function assignees(container: Container): Promise<{ id: string; nam
   return ids
     .flatMap((id) => {
       const known = names.get(id)
-      return known ? [{ id, name: firstOf(known.name, known.email, id) }] : []
+      return known ? [{ id, name: firstOf(known.name, STAFF_FALLBACK) }] : []
     })
     .sort((a, b) => a.name.localeCompare(b.name, "tr"))
 }

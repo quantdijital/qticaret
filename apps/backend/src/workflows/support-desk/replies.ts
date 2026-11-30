@@ -11,19 +11,24 @@ import { sendMessageWorkflow } from "../messaging/send-message"
 
 type Container = MedusaContainer
 
+/** How long a new answer's owner e-mail is tried again on each check. */
+export const REPLY_MAIL_RETRY_MS = 24 * 60 * 60 * 1000
+
 /**
  * The platform's answers told to the owners (adr/0061 Ek "Destek
  * talepleri"): a light pull of the shop's own list (the control plane
- * never calls in for this), and for each request with an answer not yet
- * read, one bell alert and one e-mail to each owner's login per new answer
- * (the request's last message time keys both, so a check that runs again
- * tells nobody twice). The mail goes when the shop's mail goes out; the
- * bell is enough otherwise. Nothing is thrown: a notice that cannot go is
- * logged by code, and the next check tries again.
+ * never calls in for this). For each request with an answer not yet read:
+ * one bell alert per new answer (keyed by the request's last public
+ * message time, checked before it is written), and an e-mail to each
+ * owner's login, keyed on its own (review L4): the mail is asked again on
+ * every check for a day after the answer, and the messaging layer sends
+ * it once per owner and key, again only after a failed send. The mail
+ * goes when the shop's mail goes out; the bell is enough otherwise.
+ * Nothing is thrown: what cannot go is logged by code.
  */
 export async function noticeSupportReplies(
   container: Container,
-  options: SupportDeskOptions = {}
+  options: SupportDeskOptions & { at?: number } = {}
 ): Promise<{ noticed: number }> {
   const result = await listSupportRequests(options)
   if (result.kind !== "ok") {
@@ -32,18 +37,24 @@ export async function noticeSupportReplies(
     }
     return { noticed: 0 }
   }
+  const at = options.at ?? Date.now()
   let noticed = 0
   for (const request of result.value.requests) {
-    if (request.unread > 0 && request.state === "waiting_shop") {
-      if (await notice(container, request)) {
-        noticed += 1
-      }
+    if (request.unread === 0 || request.state !== "waiting_shop") {
+      continue
+    }
+    if (await ringBell(container, request)) {
+      noticed += 1
+    }
+    if (at - new Date(request.last_message_at).getTime() < REPLY_MAIL_RETRY_MS) {
+      await mailOwners(container, request)
     }
   }
   return { noticed }
 }
 
-async function notice(container: Container, request: SupportSummary): Promise<boolean> {
+/** The bell, once per new answer; true when it rang now. */
+async function ringBell(container: Container, request: SupportSummary): Promise<boolean> {
   const key = `support.reply:${request.id}:${request.last_message_at}`
   const notifications = container.resolve(Modules.NOTIFICATION)
   try {
@@ -71,31 +82,36 @@ async function notice(container: Container, request: SupportSummary): Promise<bo
         ...notificationText("support.reply", values),
       },
     })
+    return true
   } catch (error) {
     logger.warn({ event: "support_desk.bell_failed", err: errorSummary(error) })
     return false
   }
+}
+
+/** Each owner's e-mail, one by one: one failure never keeps it from the others. */
+async function mailOwners(container: Container, request: SupportSummary): Promise<void> {
+  let owners: { user_id: string }[]
   try {
-    const owners = await container
+    owners = await container
       .resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE)
       .listStaffRoles({ role: "owner" }, { select: ["user_id"], take: 50 })
-    // Security review L3: one owner's failed mail never keeps it from the others
-    for (const owner of owners) {
-      try {
-        await sendMessageWorkflow(container).run({
-          input: {
-            template: "staff.support_reply",
-            resource_id: owner.user_id,
-            key: `${request.id}:${request.last_message_at}`,
-            extra: { number: String(request.number), subject: request.subject },
-          },
-        })
-      } catch (error) {
-        logger.warn({ event: "support_desk.mail_failed", err: errorSummary(error) })
-      }
-    }
   } catch (error) {
     logger.warn({ event: "support_desk.mail_failed", err: errorSummary(error) })
+    return
   }
-  return true
+  for (const owner of owners) {
+    try {
+      await sendMessageWorkflow(container).run({
+        input: {
+          template: "staff.support_reply",
+          resource_id: owner.user_id,
+          key: `${request.id}:${request.last_message_at}`,
+          extra: { number: String(request.number), subject: request.subject },
+        },
+      })
+    } catch (error) {
+      logger.warn({ event: "support_desk.mail_failed", err: errorSummary(error) })
+    }
+  }
 }

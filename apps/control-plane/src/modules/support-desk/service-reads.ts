@@ -96,6 +96,30 @@ export class SupportDeskReads extends MedusaService({ SupportRequest, SupportMes
     )
   }
 
+  /**
+   * A shop's request's public messages, oldest first: joined on the shop's
+   * own id, internal notes left out in the statement itself (review L5).
+   */
+  @InjectManager()
+  async messagesForShop(
+    tenantId: string,
+    requestId: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<SupportMessageRow[]> {
+    return await rowsOf<SupportMessageRow>(
+      manager(sharedContext),
+      `SELECT ${MESSAGE_COLUMNS.split(",")
+        .map((column) => `m.${column.trim()}`)
+        .join(", ")}
+         FROM support_message m
+         JOIN support_request r ON r.id = m.request_id AND r.deleted_at IS NULL
+        WHERE m.request_id = ? AND r.tenant_id = ? AND m.internal = false
+          AND m.deleted_at IS NULL
+        ORDER BY m.created_at ASC, m.id ASC`,
+      [requestId, tenantId]
+    )
+  }
+
   /** Staff's page of requests, most recent activity first, and how many match. */
   @InjectManager()
   async listForStaff(

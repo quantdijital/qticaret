@@ -7,26 +7,30 @@ import {
 } from "./steps/support-desk"
 import type { OpenSupportInput, PostSupportInput, SupportStatusInput } from "./steps/support-desk"
 
-/** "Yeni talep": a support request opened on the control plane (adr/0061 Ek "Destek talepleri"). */
+/**
+ * "Yeni talep": a support request opened on the control plane (adr/0061 Ek
+ * "Destek talepleri"). None of these keeps a run record (`store: false`,
+ * review I3): their inputs and outputs carry the owner's words.
+ */
 export const openSupportRequestWorkflow = createWorkflow(
-  "support-desk-open",
+  { name: "support-desk-open", store: false },
   (input: OpenSupportInput) => new WorkflowResponse(openSupportStep(input))
 )
 
 /** The shop's answer on one of its requests. */
 export const postSupportMessageWorkflow = createWorkflow(
-  "support-desk-message",
+  { name: "support-desk-message", store: false },
   (input: PostSupportInput) => new WorkflowResponse(postSupportStep(input))
 )
 
 /** A request closed or opened again by the shop. */
 export const setSupportStatusWorkflow = createWorkflow(
-  "support-desk-status",
+  { name: "support-desk-status", store: false },
   (input: SupportStatusInput) => new WorkflowResponse(supportStatusStep(input))
 )
 
 /** The platform's answers on a request read. */
 export const markSupportReadWorkflow = createWorkflow(
-  "support-desk-read",
+  { name: "support-desk-read", store: false },
   (input: { request_id: string }) => new WorkflowResponse(supportReadStep(input))
 )

@@ -114,15 +114,23 @@ class SupportDeskModuleService extends SupportDeskReads {
       throw conflict("support.daily_limit")
     }
     const now = input.now
+    // Review L2: the shop's own running number, under the same lock (deleted rows counted)
+    const [last] = await rowsOf<{ number: number }>(
+      db,
+      `SELECT coalesce(max(number), 0)::int AS number FROM support_request WHERE tenant_id = ?`,
+      [input.tenantId]
+    )
     const [row] = await rowsOf<SupportRequestRow>(
       db,
       `INSERT INTO support_request
-         (id, tenant_id, subject, category, status, last_public_from, opened_by_id, opened_by_name,
-          last_message_at, last_shop_at, shop_read_at, message_count, created_at, updated_at)
-       VALUES (?, ?, ?, ?, 'open', 'shop', ?, ?, ?, ?, ?, 1, ?, ?)
+         (id, number, tenant_id, subject, category, status, last_public_from, opened_by_id,
+          opened_by_name, last_message_at, last_shop_at, shop_read_at, message_count, created_at,
+          updated_at)
+       VALUES (?, ?, ?, ?, ?, 'open', 'shop', ?, ?, ?, ?, ?, 1, ?, ?)
        RETURNING ${REQUEST_COLUMNS}`,
       [
         generateEntityId(undefined, "supreq"),
+        (last?.number ?? 0) + 1,
         input.tenantId,
         input.subject,
         input.category,

@@ -389,11 +389,16 @@ describe("the control plane's route table (adr/0061 §3.5)", () => {
     for (const path of [
       "/admin/cp/support-requests",
       "/admin/cp/support-requests/summary",
-      "/admin/cp/support-requests/assignees",
       "/admin/cp/support-requests/supreq_1",
     ]) {
       expect(roles("GET", path)).toEqual([...CP_STAFF_ROLES])
     }
+    expect(roles("GET", "/admin/cp/support-requests/assignees")).toEqual([
+      "owner",
+      "operator",
+      "finance",
+    ])
+    expect(matchRoute("GET", "/admin/cp/support-requests")?.rule.auditRead).toBe(true)
     for (const action of ["messages", "assign", "close", "reopen", "read"]) {
       const path = `/admin/cp/support-requests/supreq_1/${action}`
       expect(roles("POST", path)).toEqual(["owner", "operator", "finance"])

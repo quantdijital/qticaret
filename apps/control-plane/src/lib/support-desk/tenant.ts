@@ -52,7 +52,7 @@ export async function shopThread(
   requestId: string
 ): Promise<SupportThreadResponse> {
   const { request } = await oneFor(container, tenantId, requestId)
-  const messages = await supportDeskIn(container).messagesOf(requestId, { internal: false })
+  const messages = await supportDeskIn(container).messagesForShop(tenantId, requestId)
   return { request, messages: messages.map(shopMessage) }
 }
 

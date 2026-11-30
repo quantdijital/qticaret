@@ -33,6 +33,9 @@ export const shopMessage = (row: SupportMessageRow): SupportMessage => ({
   created_at: iso(row.created_at),
 })
 
+/** A staff member without a name, wherever they are named: never their e-mail. */
+export const STAFF_FALLBACK = "Platform desteği"
+
 /** The first value that is not empty. */
 export const firstOf = (...values: (string | undefined)[]): string =>
   values.find((value) => value !== undefined && value !== "") ?? ""
@@ -45,27 +48,23 @@ const plainLine = (value: string): string =>
     .trim()
     .slice(0, SUPPORT_AUTHOR_NAME_MAX)
 
-/** Staff members' names by user id; their e-mail where no name is set (staff's own screens). */
+/** Staff members' names by user id (their e-mail is never read: review L1). */
 export async function staffNames(
   container: Container,
   ids: readonly string[]
-): Promise<Map<string, { name: string; email: string }>> {
+): Promise<Map<string, { name: string }>> {
   const unique = [...new Set(ids)]
   if (unique.length === 0) {
     return new Map()
   }
   const users = await container
     .resolve(Modules.USER)
-    .listUsers(
-      { id: unique },
-      { select: ["id", "first_name", "last_name", "email"], take: unique.length }
-    )
+    .listUsers({ id: unique }, { select: ["id", "first_name", "last_name"], take: unique.length })
   return new Map(
     users.map((user) => [
       user.id,
       {
         name: plainLine([user.first_name, user.last_name].filter(Boolean).join(" ")),
-        email: plainLine(user.email),
       },
     ])
   )
@@ -77,7 +76,7 @@ export async function staffNames(
  */
 export async function publicStaffName(container: Container, userId: string): Promise<string> {
   const known = (await staffNames(container, [userId])).get(userId)
-  return firstOf(known?.name, "Platform desteği")
+  return firstOf(known?.name, STAFF_FALLBACK)
 }
 
 export interface CpSupportRow {
@@ -136,7 +135,7 @@ export async function staffRows(
       category: row.category,
       state: supportStateOf(row),
       assignee: row.assignee_id
-        ? { id: row.assignee_id, name: firstOf(assignee?.name, assignee?.email, row.assignee_id) }
+        ? { id: row.assignee_id, name: firstOf(assignee?.name, STAFF_FALLBACK) }
         : null,
       opened_by_name: row.opened_by_name,
       created_at: iso(row.created_at),
