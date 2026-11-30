@@ -5,7 +5,7 @@ import { useWatch } from "react-hook-form"
 import type { UseFormReturn } from "react-hook-form"
 import { draftRenderQuery } from "@/features/bulk-messages/api/bulk-messages"
 import type { DraftRender } from "@/features/bulk-messages/api/types"
-import type { EditorValues } from "@/features/bulk-messages/form"
+import type { CampaignLocale, EditorValues } from "@/features/bulk-messages/form"
 import { blockProblem, isDesign } from "./model"
 import type { EmailDesign } from "./model"
 
@@ -63,18 +63,33 @@ export const liveState = (
 })
 
 /**
- * The campaign's block e-mail as typed, with its subject and preview line:
+ * The campaign's block e-mail as typed, with its subject and preview line,
+ * in the language being written (docs/27 M3):
  * never asked while a block is unfinished. The server budgets it per
  * person; the last answer stays on screen while the next one comes.
  */
-export function useLiveRender(id: string, form: UseFormReturn<EditorValues>): LiveRenderState {
-  const [subject, preheader, body] = useWatch({
+export function useLiveRender(
+  id: string,
+  form: UseFormReturn<EditorValues>,
+  locale: CampaignLocale = "tr"
+): LiveRenderState {
+  const en = locale === "en"
+  const [trSubject, trPreheader, trBody, english] = useWatch({
     control: form.control,
-    name: ["subject", "preheader", "body"],
+    name: ["subject", "preheader", "body", "translations.en"],
   })
+  const { subject, preheader, body } = en
+    ? english
+    : { subject: trSubject, preheader: trPreheader, body: trBody }
   const design = isDesign(body) ? body : null
+  // The English goes with its language: its footer and way out are written in it
   const content = designReady(design)
-    ? JSON.stringify({ subject: orNull(subject), preheader: orNull(preheader), body: design })
+    ? JSON.stringify({
+        subject: orNull(subject),
+        preheader: orNull(preheader),
+        body: design,
+        ...(en ? { locale } : {}),
+      })
     : null
   const asked = useRestingContent(content)
   const query = useQuery({

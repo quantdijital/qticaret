@@ -1,3 +1,4 @@
+import type { MessageLocale } from "../errors/messages"
 import type { ExclusionReason, SkipCounts } from "./types"
 import { noSkips } from "./types"
 
@@ -42,6 +43,8 @@ export interface Candidate {
   source: "customer" | "consent"
   source_id: string
   customer_id: string | null
+  /** Their language (docs/27 M3): their account's; a bare subscriber's is Turkish. */
+  locale?: MessageLocale
 }
 
 export interface Sorted {

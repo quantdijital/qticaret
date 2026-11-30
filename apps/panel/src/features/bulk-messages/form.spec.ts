@@ -22,6 +22,8 @@ const values = (more: Partial<EditorValues> = {}): EditorValues => ({
   subject: "{ad}, kış indirimi başladı",
   preheader: "",
   body: { type: "doc", content: [paragraph("Merhaba {ad}, {mağaza_adı} indirimde.")] },
+  translations: { en: { subject: "", preheader: "", body: EMPTY_DOC } },
+  untranslated: "skip",
   sms_text: "",
   ...more,
 })
@@ -94,7 +96,30 @@ describe("the body the editor sends", () => {
       preheader: null,
       body: null,
       sms_text: null,
+      translations: null,
+      untranslated: "skip",
     })
+  })
+
+  it("sends the English when any of it is written, its empty parts as null", () => {
+    const body = { type: "doc", content: [paragraph("Hello {ad}")] }
+    const request = requestOf(
+      values({
+        translations: { en: { subject: " Winter sale ", preheader: "", body } },
+        untranslated: "source",
+      })
+    )
+    expect(request.translations).toEqual({
+      en: { subject: "Winter sale", preheader: null, body },
+    })
+    expect(request.untranslated).toBe("source")
+  })
+
+  it("checks the English as it checks the Turkish", () => {
+    const errors = errorsOf(
+      values({ translations: { en: { subject: "{unknown}", preheader: "", body: EMPTY_DOC } } })
+    )
+    expect(errors).toEqual({ "translations.en.subject": "bulkMessages.errors.tokenUnknown" })
   })
 
   it("keeps a document holding only a card or an image", () => {
@@ -121,6 +146,8 @@ describe("the body the editor sends", () => {
       subject: "",
       preheader: "",
       body: EMPTY_DOC,
+      translations: { en: { subject: "", preheader: "", body: EMPTY_DOC } },
+      untranslated: "skip",
       sms_text: "Kış indirimi",
     })
   })

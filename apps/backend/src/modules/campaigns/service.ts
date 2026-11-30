@@ -22,6 +22,11 @@ export interface FrozenRecipient {
   source: "customer" | "consent"
   source_id: string
   customer_id: string | null
+  /** docs/27 M3: their language; Turkish when not given. */
+  locale?: string
+  /** Left out when fixed (a language the campaign lacks): `skipped` with its reason. */
+  status?: "pending" | "skipped"
+  reason?: string | null
 }
 
 /** Rows written at a time when a list is fixed. */
@@ -83,9 +88,11 @@ class CampaignsModuleService extends MedusaService({ BulkMessage, BulkMessageRec
     }
     for (let start = 0; start < recipients.length; start += FREEZE_CHUNK) {
       await this.createBulkMessageRecipients(
-        recipients
-          .slice(start, start + FREEZE_CHUNK)
-          .map((recipient) => ({ ...recipient, campaign_id: id, status: "pending" as const })),
+        recipients.slice(start, start + FREEZE_CHUNK).map((recipient) => ({
+          ...recipient,
+          campaign_id: id,
+          status: recipient.status ?? ("pending" as const),
+        })),
         sharedContext
       )
     }
@@ -106,6 +113,21 @@ class CampaignsModuleService extends MedusaService({ BulkMessage, BulkMessageRec
       reason: row.reason,
       count: Number(row.count),
     }))
+  }
+
+  /** docs/27 M3: the campaign's recipients counted by language and status, for its report. */
+  @InjectManager()
+  async tallyByLocale(
+    id: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ locale: string; status: string; count: number }[]> {
+    const manager = (sharedContext.manager ?? sharedContext.transactionManager) as Executor
+    const rows = await manager.execute<{ locale: string; status: string; count: string }[]>(
+      `SELECT locale, status, count(*) AS count FROM bulk_message_recipient
+       WHERE campaign_id = ? AND deleted_at IS NULL GROUP BY locale, status ORDER BY locale`,
+      [id]
+    )
+    return rows.map((row) => ({ locale: row.locale, status: row.status, count: Number(row.count) }))
   }
 
   /** The hashes another campaign reached since then: the 24-hour rule's (adr/0050 §3). */

@@ -37,6 +37,8 @@ export async function POST(
       preheader: body.preheader ?? null,
       body: body.body ?? null,
       sms_text: body.sms_text ?? null,
+      translations: body.translations ?? null,
+      ...(body.untranslated ? { untranslated: body.untranslated } : {}),
       created_by: req.auth_context.actor_id || null,
     },
   })

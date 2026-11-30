@@ -28,4 +28,10 @@ describe("unsubscribePageUrl (adr/0038 Ek 2026-11-02)", () => {
     expect(`${url.origin}${url.pathname}`).toBe("https://magaza.example/abonelik/cik")
     expect(url.searchParams.get("t")?.startsWith(`${hash}.`)).toBe(true)
   })
+
+  it("opens the page in the recipient's language (docs/27 M3)", () => {
+    const hash = "c".repeat(64)
+    const url = new URL(unsubscribePageUrl(hash, "https://magaza.example", "en") ?? "")
+    expect(url.pathname).toBe("/en/subscription/unsubscribe")
+  })
 })

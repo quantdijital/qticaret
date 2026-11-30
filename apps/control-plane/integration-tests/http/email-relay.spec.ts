@@ -99,7 +99,7 @@ medusaIntegrationTestRunner({
     it("gives the key back when SES fails, so the shop's retry sends it", async () => {
       const shop = await mailShop(http, getContainer(), owner)
       const body = mail(shop)
-      fakeSes().failNext("send")
+      fakeSes().failNext("send", "MessageRejected", 400)
       const failed = await sendAs(http, shop, body)
       expect([failed.status, failed.data.message]).toEqual([503, "email_relay.unavailable"])
       const retried = await sendAs(http, shop, body)

@@ -13949,7 +13949,8 @@
       "iys_pending": "Consent not yet reported to İYS",
       "recent": "Got another bulk message in the last 24 hours",
       "invalid_recipient": "Invalid address or number",
-      "over_quota": "Held by the daily limit"
+      "over_quota": "Held by the daily limit",
+      "untranslated": "The campaign has no text in their language"
     },
     "content": {
       "emailTitle": "E-mail",
@@ -14090,7 +14091,14 @@
       "revenue": "Revenue",
       "trafficNone": "Measured once sending starts.",
       "notStarted": "The numbers show here once sending starts.",
-      "notStartedAt": "Scheduled for {{when}}; the numbers show here once sending starts."
+      "notStartedAt": "Scheduled for {{when}}; the numbers show here once sending starts.",
+      "languagesTitle": "By language",
+      "languagesHint": "Recipients are counted by the storefront language on their account when the list was fixed.",
+      "language": "Language",
+      "languages": {
+        "tr": "Turkish",
+        "en": "English"
+      }
     },
     "errors": {
       "nameRequired": "Give the message a name.",
@@ -14342,6 +14350,21 @@
         "product_link": "Product link"
       },
       "systemFixed": "Comes from the message itself; can be moved, not deleted"
+    },
+    "language": {
+      "translate": "Translate with AI",
+      "translateEmpty": "Write the Turkish subject or text first.",
+      "translated": "English draft ready. Review and save it; nothing is sent before it is saved.",
+      "translate_refused": "The AI did not translate this text. You can write the English yourself.",
+      "translate_failed": "The translation could not be fetched. Try again shortly.",
+      "englishHint": "Customers whose storefront language is English get this text. With no subject and text, there is no English.",
+      "untranslated": "A recipient with no text in their language",
+      "policy": {
+        "skip": "Do not send",
+        "skipHint": "Recommended. The recipient is skipped and shown with the reason in the report.",
+        "source": "Send the Turkish",
+        "sourceHint": "Subject and text go in Turkish; the footer and unsubscribe link follow the recipient's language."
+      }
     }
   },
   "emailCredits": {

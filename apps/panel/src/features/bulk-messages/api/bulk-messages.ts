@@ -2,6 +2,8 @@ import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@ta
 import { withReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 import type {
+  CampaignTranslation,
+  CampaignTranslationDraft,
   AudiencePreview,
   AudienceSource,
   BulkChannel,
@@ -90,10 +92,19 @@ export const audiencePreviewQuery = (
  * one ask per stored content. The last one stays on screen while the next
  * comes, for the same channel only (an e-mail is no text's stand-in).
  */
-export const renderedPreviewQuery = (id: string, channel: BulkChannel, content: string) =>
+export const renderedPreviewQuery = (
+  id: string,
+  channel: BulkChannel,
+  content: string,
+  locale: "tr" | "en" = "tr"
+) =>
   queryOptions({
-    queryKey: [KEY, "rendered", id, channel, content],
-    queryFn: () => sdk.client.fetch<RenderedPreview>(path(id, "preview"), { query: { channel } }),
+    queryKey: [KEY, "rendered", id, channel, content, locale],
+    // docs/27 M3: the e-mail in English, as an English recipient gets it
+    queryFn: () =>
+      sdk.client.fetch<RenderedPreview>(path(id, "preview"), {
+        query: locale === "en" ? { channel, locale } : { channel },
+      }),
     staleTime: 60_000,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === channel ? previous : undefined,
@@ -177,6 +188,20 @@ export function useCopyBulkMessage(id: string) {
         })
       ).campaign,
     onSuccess: changed,
+  })
+}
+
+/**
+ * "Yapay zekâyla çevir" (docs/27 M3): the Turkish as typed, written in the
+ * language by the platform's translation task; nothing is saved.
+ */
+export function useTranslateBulkMessage(id: string) {
+  return useMutation({
+    mutationFn: (input: CampaignTranslation & { locale: "en" }) =>
+      sdk.client.fetch<CampaignTranslationDraft>(path(id, "translate"), {
+        method: "POST",
+        body: input,
+      }),
   })
 }
 

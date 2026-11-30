@@ -126,6 +126,8 @@ describe("BulkEditor (adr/0050 §10)", () => {
           content: [{ type: "paragraph", content: [{ type: "text", text: "Merhaba {ad}" }] }],
         },
         sms_text: null,
+        translations: null,
+        untranslated: "skip",
       },
     })
   })

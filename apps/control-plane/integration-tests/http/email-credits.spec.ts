@@ -100,11 +100,24 @@ medusaIntegrationTestRunner({
     it("gives the credit back when SES fails, and the retry takes it once", async () => {
       const shop = await mailShop(http, getContainer(), owner, { marketing: 2 })
       const body = marketing(shop)
-      fakeSes().failNext("send")
+      fakeSes().failNext("send", "MessageRejected", 400)
       expect((await sendAs(http, shop, body)).status).toBe(503)
       expect((await creditsOf(shop)).plan_balance).toBe(2)
       expect((await sendAs(http, shop, body)).status).toBe(200)
       expect((await creditsOf(shop)).plan_balance).toBe(1)
+    })
+
+    it("keeps the credit and the key in flight when SES's answer is unknown", async () => {
+      const shop = await mailShop(http, getContainer(), owner, { marketing: 2 })
+      const body = marketing(shop)
+      const before = fakeSes().sent.length
+      fakeSes().failNext("send", "TimeoutError")
+      expect((await sendAs(http, shop, body)).status).toBe(503)
+      expect((await creditsOf(shop)).plan_balance).toBe(1)
+      const again = await sendAs(http, shop, body)
+      expect([again.status, again.data.message]).toEqual([409, "email_relay.in_flight"])
+      expect((await creditsOf(shop)).plan_balance).toBe(1)
+      expect(fakeSes().sent.length).toBe(before)
     })
 
     it("sends transactional without credits, counting it for fair use", async () => {

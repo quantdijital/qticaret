@@ -16,8 +16,11 @@ export const EmailRelayMessage = model
     /** The UTC day it was taken, `YYYY-MM-DD`. */
     day: model.text(),
     ses_message_id: model.text().nullable(),
+    /** SES refused it and its credit could not go back (docs/27 M2: the reconcile gives it back). */
+    failed_at: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["tenant_id", "idempotency_key"], unique: true, where: "deleted_at IS NULL" },
     { on: ["tenant_id", "day"], where: "deleted_at IS NULL" },
+    { on: ["failed_at"], where: "failed_at IS NOT NULL AND deleted_at IS NULL" },
   ])

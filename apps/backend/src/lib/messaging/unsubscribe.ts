@@ -61,7 +61,14 @@ export const hasUnsubscribePage = (
  */
 export function unsubscribePageUrl(
   recipientHash: string,
-  storefrontUrl: string | null
+  storefrontUrl: string | null,
+  locale = "tr"
 ): string | null {
-  return emailLinkUrl("unsubscribe", unsubscribeToken(recipientHash), storefrontUrl)
+  return emailLinkUrl(
+    "unsubscribe",
+    unsubscribeToken(recipientHash),
+    storefrontUrl,
+    undefined,
+    locale
+  )
 }

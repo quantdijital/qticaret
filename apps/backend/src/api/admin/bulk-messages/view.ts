@@ -1,3 +1,4 @@
+import { translationsOf } from "../../../lib/campaigns/languages"
 import { countsOf, shownCounts } from "../../../lib/campaigns/types"
 
 interface CampaignRow {
@@ -9,6 +10,8 @@ interface CampaignRow {
   preheader: string | null
   body: unknown
   sms_text: string | null
+  translations?: unknown
+  untranslated?: string
   utm_campaign: string
   status: string
   paused_reason: string | null
@@ -48,6 +51,9 @@ export const campaignView = (campaign: CampaignRow) => ({
   preheader: campaign.preheader,
   body: campaign.body,
   sms_text: campaign.sms_text,
+  /** docs/27 M3: the e-mail per language besides Turkish, and what a recipient without one gets. */
+  translations: translationsOf(campaign.translations),
+  untranslated: campaign.untranslated ?? "skip",
   utm_campaign: campaign.utm_campaign,
   failure_reason: campaign.failure_reason,
   created_by: campaign.created_by,

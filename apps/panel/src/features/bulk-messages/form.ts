@@ -2,7 +2,12 @@ import type { JSONContent } from "@tiptap/react"
 import { z } from "zod"
 import { docText } from "@/features/content/doc-text"
 import { unknownShopTokens } from "@/features/settings/shop-tokens"
-import type { AudienceSource, BulkMessage, BulkMessageInput } from "./api/types"
+import type {
+  AudienceSource,
+  BulkMessage,
+  BulkMessageInput,
+  CampaignTranslations,
+} from "./api/types"
 import { SMS_MAX_PARTS } from "./sms"
 import {
   DESIGN_LIMITS,
@@ -128,6 +133,22 @@ const line = (max: number) =>
     .max(max, `${B}.tooLong`)
     .refine((text) => unknownTokens(text).length === 0, `${B}.tokenUnknown`)
 
+const bodySchema = () =>
+  z
+    .custom<Body>((value) => typeof value === "object" && value !== null)
+    .refine((body) => unknownBodyTokens(body).length === 0, `${B}.tokenUnknown`)
+    .refine((body) => !tooManyProducts(body), `${B}.tooManyProducts`)
+    .refine(
+      (body) => !isDesign(body) || body.blocks.every((block) => blockProblem(block) === null),
+      `${B}.designIncomplete`
+    )
+
+/** What a recipient whose language the campaign lacks gets: nothing (the default) or the Turkish. */
+export const UNTRANSLATED = ["skip", "source"] as const
+
+/** The languages a campaign is written in: Turkish, its own fields, and English (docs/27 M3). */
+export type CampaignLocale = "tr" | "en"
+
 /**
  * `smsParts` counts a text as it would go (its footer added); none while
  * the shop's details load, and the server counts it on save anyway.
@@ -142,14 +163,16 @@ export function editorSchema(smsParts?: (text: string) => number | null) {
       .max(LIMITS.sources, `${B}.audienceTooMany`),
     subject: line(LIMITS.subject),
     preheader: line(LIMITS.preheader),
-    body: z
-      .custom<Body>((value) => typeof value === "object" && value !== null)
-      .refine((body) => unknownBodyTokens(body).length === 0, `${B}.tokenUnknown`)
-      .refine((body) => !tooManyProducts(body), `${B}.tooManyProducts`)
-      .refine(
-        (body) => !isDesign(body) || body.blocks.every((block) => blockProblem(block) === null),
-        `${B}.designIncomplete`
-      ),
+    body: bodySchema(),
+    // docs/27 M3: the e-mail in English, checked as the Turkish is; empty is no translation
+    translations: z.object({
+      en: z.object({
+        subject: line(LIMITS.subject),
+        preheader: line(LIMITS.preheader),
+        body: bodySchema(),
+      }),
+    }),
+    untranslated: z.enum(UNTRANSLATED),
     sms_text: line(LIMITS.sms).refine((text) => {
       const parts = text.trim() === "" ? null : (smsParts?.(text) ?? null)
       return parts === null || parts <= SMS_MAX_PARTS
@@ -166,10 +189,48 @@ export const valuesOf = (campaign: BulkMessage): EditorValues => ({
   subject: campaign.subject ?? "",
   preheader: campaign.preheader ?? "",
   body: campaign.body ?? EMPTY_DOC,
+  translations: {
+    en: {
+      subject: campaign.translations?.en?.subject ?? "",
+      preheader: campaign.translations?.en?.preheader ?? "",
+      body: campaign.translations?.en?.body ?? EMPTY_DOC,
+    },
+  },
+  // A campaign the server has not marked keeps the default: no Turkish in an English inbox
+  untranslated: campaign.untranslated ?? "skip",
   sms_text: campaign.sms_text ?? "",
 })
 
 const orNull = (text: string): string | null => (text.trim() === "" ? null : text.trim())
+
+/** The English as the server stores it: nothing written in it is no translation at all. */
+export function translationsOf(
+  values: Pick<EditorValues, "translations">
+): CampaignTranslations | null {
+  const en = values.translations.en
+  const stored = {
+    subject: orNull(en.subject),
+    preheader: orNull(en.preheader),
+    body: isEmptyBody(en.body) ? null : en.body,
+  }
+  return stored.subject === null && stored.preheader === null && stored.body === null
+    ? null
+    : { en: stored }
+}
+
+/** The e-mail's subject, preview line and body in `locale`, the rest as typed. */
+export const contentIn = (
+  values: ContentFields & Pick<EditorValues, "translations">,
+  locale: CampaignLocale
+): ContentFields =>
+  locale === "tr"
+    ? values
+    : {
+        ...values,
+        subject: values.translations.en.subject,
+        preheader: values.translations.en.preheader,
+        body: values.translations.en.body,
+      }
 
 export type ContentFields = Pick<
   EditorValues,
@@ -195,6 +256,8 @@ export const requestOf = (values: EditorValues): BulkMessageInput => ({
   name: values.name.trim(),
   audience: values.audience,
   ...contentOf(values),
+  translations: translationsOf(values),
+  untranslated: values.untranslated,
 })
 
 /** What the channel needs before a test or a send (the backend's `assertComplete`). */

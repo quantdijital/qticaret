@@ -8,7 +8,8 @@ import { ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { ToggleGroup, ToggleGroupItem } from "@qticaret/admin-ui/ui/toggle-group"
 import type { BulkMessage } from "@/features/bulk-messages/api/types"
-import { contentKey, valuesOf } from "@/features/bulk-messages/form"
+import { contentIn, contentKey, valuesOf } from "@/features/bulk-messages/form"
+import type { CampaignLocale } from "@/features/bulk-messages/form"
 import type { EditorValues } from "@/features/bulk-messages/form"
 import { errorText } from "@/lib/errors"
 import { cn } from "@qticaret/admin-ui/lib/utils"
@@ -110,23 +111,28 @@ function SmsPreview({ sms, sender }: { sms: { text: string; parts: number }; sen
 export function PreviewCard({
   campaign,
   form,
+  locale = "tr",
   sender,
   rendered,
 }: {
   campaign: BulkMessage
   form: UseFormReturn<EditorValues>
+  /** The language shown (docs/27 M3): an e-mail in English as an English recipient gets it. */
+  locale?: CampaignLocale
   sender: string
   rendered: RenderedPreviewState
 }) {
   const { t } = useTranslation()
   const [device, setDevice] = useState<PreviewDevice>("desktop")
-  const [channel, subject, preheader, body, smsText] = useWatch({
+  const [channel, subject, preheader, body, smsText, translations] = useWatch({
     control: form.control,
-    name: ["channel", "subject", "preheader", "body", "sms_text"],
+    name: ["channel", "subject", "preheader", "body", "sms_text", "translations"],
   })
+  const shown = channel === "sms" ? "tr" : locale
   const unsaved =
-    contentKey({ channel, subject, preheader, body, sms_text: smsText }) !==
-    contentKey(valuesOf(campaign))
+    contentKey(
+      contentIn({ channel, subject, preheader, body, sms_text: smsText, translations }, shown)
+    ) !== contentKey(contentIn(valuesOf(campaign), shown))
   const { query, stale } = rendered
   const data = query.data
   const email = campaign.channel === "email" && data && "html" in data ? data : null

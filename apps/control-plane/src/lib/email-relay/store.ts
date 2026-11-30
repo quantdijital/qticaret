@@ -44,6 +44,7 @@ export function relayStoreIn(container: Container): RelayStore {
     countDay: (tenantId, day) => module.countDay(tenantId, day),
     settle: (id, messageId) => module.settleMessage(id, messageId),
     release: (id) => module.releaseMessage(id),
+    fail: (id) => module.failMessage(id),
     charge: (tenantId, key, now) => chargeMarketing(container, tenantId, key, now),
     refund: async (tenantId, key, now) => {
       await releaseMarketing(container, tenantId, key, now)

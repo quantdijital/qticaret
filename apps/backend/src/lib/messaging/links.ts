@@ -22,6 +22,8 @@ export const LOCALIZED_LINK_PATHS: Readonly<
   Partial<Record<EmailLinkKind, Readonly<Record<string, string>>>>
 > = {
   stock_alert: { en: "/en/stock-alert/confirm" },
+  // docs/27 M3: a campaign's way out in its recipient's language
+  unsubscribe: { en: "/en/subscription/unsubscribe" },
 }
 
 /** The backend's own pages, which the links sent before the storefront's still name. */

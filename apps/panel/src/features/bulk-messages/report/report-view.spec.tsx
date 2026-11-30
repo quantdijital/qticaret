@@ -71,6 +71,34 @@ describe("BulkReportView (adr/0050 §9)", () => {
     expect(screen.getByRole("button", { name: "Diğer işlemler" })).toBeInTheDocument()
   })
 
+  it("counts by language once more than Turkish was reached (docs/27 M3)", async () => {
+    const row = (locale: string, targeted: number, skipped: number) => ({
+      locale,
+      targeted,
+      sent: targeted - skipped,
+      pending: 0,
+      failed: 0,
+      skipped,
+    })
+    renderView(
+      campaign({ status: "sent", editable: false }),
+      report({ locales: [row("tr", 1100, 0), row("en", 140, 40)] })
+    )
+
+    const card =
+      (await screen.findByText("Dillere göre")).closest<HTMLElement>("section") ?? document.body
+    const english = within(card).getByRole("row", { name: /İngilizce/ })
+    expect(within(english).getByText("140")).toBeInTheDocument()
+    expect(within(english).getByText("100")).toBeInTheDocument()
+    expect(within(english).getByText("40")).toBeInTheDocument()
+  })
+
+  it("shows no language card for a Turkish-only send", async () => {
+    renderView(campaign({ status: "sent", editable: false }), report({ locales: [] }))
+    expect(await screen.findByText("Gönderilen")).toBeInTheDocument()
+    expect(screen.queryByText("Dillere göre")).not.toBeInTheDocument()
+  })
+
   it("leaves bounces and complaints out of a text's report", async () => {
     renderView(
       campaign({ channel: "sms", status: "sent", editable: false }),

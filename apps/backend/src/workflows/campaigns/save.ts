@@ -9,6 +9,7 @@ import {
 import { emptyCounts } from "../../lib/campaigns/types"
 import type { CampaignSource } from "../../lib/campaigns/types"
 import { ConflictError } from "../../lib/errors"
+import { translationsOf } from "../../lib/campaigns/languages"
 import { CAMPAIGNS_MODULE } from "../../modules/campaigns"
 import type CampaignsModuleService from "../../modules/campaigns/service"
 import { checkContent, utmCodeOf } from "./content"
@@ -22,6 +23,8 @@ const EDITABLE = [
   "preheader",
   "body",
   "sms_text",
+  "translations",
+  "untranslated",
 ] as const
 
 export type CampaignChanges = Partial<CampaignDraft>
@@ -55,6 +58,8 @@ const createCampaignStep = createStep(
       preheader: input.preheader,
       body: input.body as unknown as Record<string, unknown> | null,
       sms_text: input.sms_text,
+      translations: input.translations ?? null,
+      untranslated: input.untranslated ?? "skip",
       utm_campaign: utmCampaign,
       status: "draft",
       counts: emptyCounts() as unknown as Record<string, unknown>,
@@ -101,6 +106,11 @@ const updateCampaignStep = createStep(
           ? input.changes.body
           : (current.body as unknown as CampaignBody | null),
       sms_text: input.changes.sms_text !== undefined ? input.changes.sms_text : current.sms_text,
+      translations:
+        input.changes.translations !== undefined
+          ? input.changes.translations
+          : translationsOf(current.translations),
+      untranslated: input.changes.untranslated ?? current.untranslated,
     }
     await checkContent(container, merged, current.utm_campaign)
     const previous = Object.fromEntries(EDITABLE.map((field) => [field, current[field]]))
@@ -161,6 +171,8 @@ const copyCampaignStep = createStep(
       preheader: source.preheader,
       body: source.body,
       sms_text: source.sms_text,
+      translations: source.translations,
+      untranslated: source.untranslated,
       utm_campaign: utmCodeOf(input.name),
       status: "draft",
       counts: emptyCounts() as unknown as Record<string, unknown>,
