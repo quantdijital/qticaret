@@ -2,6 +2,7 @@ import { starterDesign } from "../../email-design/transactional"
 import { MESSAGING_MODULE } from "../../../modules/messaging"
 import { bodyTemplate } from "../../../workflows/messaging/template-body"
 import { messageInput } from "../../../workflows/ai/steps/message-input"
+import { fakeCampaignAnswer } from "../connectors/fake-campaign"
 import { acceptedDraft } from "../draft-candidates"
 import { blockWords, messageEntityId, messageEntityOf } from "../facts/message"
 import { MESSAGE_NO_LINK, MESSAGE_NO_SALE } from "../crafts/message"
@@ -227,6 +228,17 @@ describe("an order e-mail block's answer", () => {
     expect(of({ headings: ["Paketiniz yolda"], paragraphs: ["Yolda."] })).toEqual({
       problems: ["body.words"],
     })
+  })
+
+  it("passes the fake service's answer, so the core's tests run on it", () => {
+    const data = JSON.stringify({
+      data: { message: "Siparişiniz teslim edildi", language: "Türkçe" },
+    })
+    const answer = fakeCampaignAnswer(data) ?? ""
+
+    expect("words" in messageWordsOf(answer, { kind: "campaign", numbers: [], sms: null })).toBe(
+      true
+    )
   })
 
   it("is accepted by the heading picked, the server's whole text kept", () => {
