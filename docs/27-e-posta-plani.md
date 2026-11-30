@@ -206,7 +206,9 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 **Kalanlar**
 1. Üst panel arayüzü (Deniz'in alanı): talepler listesinde `product` sütunu (e-posta paketi talebi AI talebinden ayırt edilsin), e-posta paketleri ayar ekranı (rota hazır: `POST /admin/cp/ai/settings` `email_packs`).
 2. Sonra: e-posta cüzdanı uzlaştırma işi (defter + harcama = bakiye), `email_credit_charge` budaması; röle arada `credits_exhausted` derse o tek alıcı `failed` kalır (outbox anahtarı kesin ret), kredi gelince yeniden denenmez.
-3. Birleşmeden önce `security-reviewer` (kredi, ödeme talebi, göç); bulgular PR'a.
+3. Birleşmeden önce `security-reviewer` (kredi, ödeme talebi, göç); bulgular PR'a. Yapıldı (2026-11-30): KRİTİK/YÜKSEK yok; DÜŞÜK (SES aldıktan sonra kayıt düşerse iade/bırakma yok, maskeli olay `cp.email_relay_sent_unrecorded`) ve BİLGİ maddeleri kapatıldı: bilinen pazarlama şablonu (`EMAIL_MARKETING_TEMPLATES`) `transactional` akışta `invalid`; adil kullanımı aşan mağazalar günde bir `cp.email_fair_use_passed` uyarısıyla operatörlere (üst panelde personel kutusu yok, log uyarısı); `GET /tenant-api/v1/email/credits` kilitsiz ve yazmasız okur; kredi okunamazsa kampanya duraklı kalır.
+
+**Göç geri alma notu:** `plans/Migration20261130200100` down, `email_marketing_monthly` anahtarlı tüm `package_limit` satırlarını **ve mağazaya özel `tenant_override` istisnalarını siler** (eski CHECK bunları kabul etmez). Geri alınıp yeniden uygulanırsa paket değerleri seed'den gelir, mağaza istisnaları elle yeniden girilmelidir; geri almadan önce `tenant_override` satırları dışa alınır.
 
 **Güvenlik notları:** M1, M2, M6 ve M7 güvenlik dokunur (anahtar, kredi, gelen posta, kutu şifresi): birleşmeden önce `security-reviewer`. Hiçbir dilim vitrine dokunmaz; **vitrin çıktısı, SEO ve Türkçe adresler etkilenmez.** E-posta içindeki ürün bağlantıları bugünkü kanonik adresleri kullanır (utm toplu, adr/0050).
 

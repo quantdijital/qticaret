@@ -8,7 +8,10 @@ const AFTER = `${BEFORE}, 'email_marketing_monthly'`
  * The limit key `email_marketing_monthly` (docs/27 M2): the marketing
  * e-mail credits a package gives each month, and a shop's exception to it.
  * Down removes the rows holding the key first (they would break the
- * check), then puts the old check back.
+ * check), then puts the old check back. Note: that deletes every shop's
+ * own `email_marketing_monthly` exception (`tenant_override`) for good;
+ * a later up does not bring them back. Export them before rolling back
+ * (docs/27 M2, Göç geri alma notu).
  */
 export class Migration20261130200100 extends Migration {
   override async up(): Promise<void> {
