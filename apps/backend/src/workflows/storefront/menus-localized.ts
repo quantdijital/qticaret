@@ -15,7 +15,8 @@ import { STOREFRONT_MENUS_MODULE } from "../../modules/storefront-menus"
 import type StorefrontMenusModuleService from "../../modules/storefront-menus/service"
 import type { MenuLinkKind, MenuLocation } from "../../modules/storefront-menus/service"
 import type { ResolvedLink, StoredLink } from "./menu-links"
-import { BROKEN, rowsOf } from "./menus-read"
+import type { MenuSet } from "../../lib/storefront/layout-menus"
+import { BROKEN, draftRows, rowsOf } from "./menus-read"
 import type { StoreMenu, StoreMenuLink } from "./menus-read"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -119,6 +120,46 @@ export async function storeMenusIn(container: Container, locale: string): Promis
     menuTextRows(container, locale),
   ])
   return localizedMenus(rows, texts)
+}
+
+/**
+ * A design's menu set (adr/0063 §3) as the storefront would print it in
+ * `locale` once published: the publication keeps each place's words
+ * (`replaceAllMenus`: location and rank), so a draft menu takes the words
+ * of the live menu in its place, under the live menus' rules
+ * (`localizedMenus`); a link they do not name is left out, never in the
+ * default language.
+ */
+export async function draftMenusIn(
+  container: Container,
+  set: MenuSet,
+  locale: string
+): Promise<StoreMenu[]> {
+  const service = container.resolve<StorefrontMenusModuleService>(STOREFRONT_MENUS_MODULE)
+  const [rows, texts, live] = await Promise.all([
+    draftRows(container, set, locale),
+    menuTextRows(container, locale),
+    service.listStorefrontMenus({}, { select: ["id", "location", "rank"] }) as Promise<
+      { id: string; location: MenuLocation; rank: number }[]
+    >,
+  ])
+  const placeOf = (menu: { location: MenuLocation; rank: number }) =>
+    `${menu.location}|${String(menu.rank)}`
+  const byPlace = new Map<string, MenuTextRow>()
+  for (const menu of live) {
+    const row = texts.get(menu.id)
+    if (row) {
+      byPlace.set(placeOf(menu), row)
+    }
+  }
+  const draftTexts = new Map<string, MenuTextRow>()
+  for (const menu of rows.menus) {
+    const row = byPlace.get(placeOf(menu))
+    if (row) {
+      draftTexts.set(menu.id, row)
+    }
+  }
+  return localizedMenus(rows, draftTexts)
 }
 
 /** A link as the menu screen translates it: the default language's words beside the language's. */

@@ -146,6 +146,15 @@ function printed({
  * preview of a draft that carries one.
  */
 export async function draftMenus(container: Container, set: MenuSet): Promise<StoreMenu[]> {
+  return printed(await draftRows(container, set))
+}
+
+/** A design's menu set arranged and resolved as `rowsOf`'s live menus, its links in `locale`. */
+export async function draftRows(
+  container: Container,
+  set: MenuSet,
+  locale: string = CATALOG_LOCALE
+) {
   const menus: MenuRow[] = set.map((menu, index) => ({
     id: `m${String(index)}`,
     title: menu.title,
@@ -178,5 +187,5 @@ export async function draftMenus(container: Container, set: MenuSet): Promise<St
       ]
     })
   })
-  return printed(await arranged(container, menus, items))
+  return arranged(container, menus, items, locale)
 }

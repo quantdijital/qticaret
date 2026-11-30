@@ -21,7 +21,7 @@ vi.mock("../../account/session", () => ({
 }))
 vi.mock("../../env", () => ({ storefrontEnv: () => ({ NODE_ENV: "test" }) }))
 
-const { publishedPageLayout } = await import("../page-layout")
+const { previewPageLayout, publishedPageLayout, sessionPage } = await import("../page-layout")
 
 const LAYOUT = { page_id: "cnt_01KABC", sections: [] }
 
@@ -53,6 +53,24 @@ describe("a content page's layout in the request's language", () => {
     const [, options] = core.storeRequest.mock.calls[0] as [string, Record<string, unknown>]
     expect(options).not.toHaveProperty("query")
     expect(kept.keys).toEqual(["/store/storefront-layout/pages/cnt_01KDEF?{}"])
+  })
+
+  it("reads the theme editor's English preview of a page in English, never kept (adr/0089 Ek C5)", async () => {
+    i18n.requestLocale.mockResolvedValue("en")
+    const link = `sfl_01ABC.to51q5.${"a".repeat(43)}`
+    expect(await previewPageLayout(link, "cnt_01KJKL")).toBe(LAYOUT)
+    expect(core.storeRequest).toHaveBeenLastCalledWith(
+      `/store/storefront-layout/preview/${link}/pages/cnt_01KJKL`,
+      expect.objectContaining({ query: { locale: "en" } })
+    )
+    const session = `sfs_${"0a".repeat(16)}.to51q5.${"b".repeat(43)}`
+    core.storeRequest.mockResolvedValue({ data: { page: LAYOUT, entry: { id: "cnt_01KJKL" } } })
+    expect((await sessionPage(session, "cnt_01KJKL"))?.page).toBe(LAYOUT)
+    expect(core.storeRequest).toHaveBeenLastCalledWith(
+      `/store/storefront-layout/session/${session}/pages/cnt_01KJKL`,
+      expect.objectContaining({ query: { locale: "en" } })
+    )
+    expect(kept.keys).toEqual([])
   })
 
   it("gives null for a page the language has no design of", async () => {

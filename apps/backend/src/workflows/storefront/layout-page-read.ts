@@ -17,6 +17,7 @@ import { editionKey, layoutEdition } from "./layout-row"
 import { pageTextSources } from "./page-text-source"
 import { CATALOG_LOCALE } from "../../lib/seo/locales"
 import { localizedLayout } from "../../lib/storefront/layout-texts-localize"
+import type { LayoutTextMap } from "../../lib/storefront/layout-texts"
 import { publishedLayoutTexts } from "./layout-texts"
 
 /** A design as a page's read takes it: the document, and where older pages' text stands. */
@@ -150,10 +151,24 @@ export async function pageDesignIn(
   if (!ownsSections(design, pageId)) {
     return null
   }
-  const { document } = localizedLayout(
-    design.document,
-    await publishedLayoutTexts(container, locale)
-  )
+  return pageDesignWith(design, pageId, await publishedLayoutTexts(container, locale))
+}
+
+/**
+ * A page's design with a language's texts in place (`pageDesignIn`'s
+ * rule): the published ones for the storefront, the draft's for a preview
+ * (adr/0089 Ek C5). Null: the design does not lay the page out of its own
+ * sections, so the language has no page.
+ */
+export function pageDesignWith(
+  design: PageDesign,
+  pageId: string,
+  texts: LayoutTextMap
+): PageDesign | null {
+  if (!ownsSections(design, pageId)) {
+    return null
+  }
+  const { document } = localizedLayout(design.document, texts)
   return { document, text_at: {} }
 }
 
