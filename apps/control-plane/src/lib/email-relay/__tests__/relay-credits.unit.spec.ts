@@ -1,3 +1,4 @@
+import { EMAIL_MARKETING_TEMPLATES } from "@qticaret/types/control-plane"
 import type { EmailRelayRequest } from "@qticaret/types/control-plane"
 import type { EmailCharge } from "../../../modules/ai-credits/service-email"
 import type { MessageClaim } from "../../../modules/email-sending/service"
@@ -82,7 +83,7 @@ const message = (key: string, stream: EmailRelayRequest["stream"]): EmailRelayRe
   subject: "Kış indirimi",
   html: "<p>İndirim</p>",
   text: "İndirim",
-  template: "marketing_campaign",
+  template: stream === "marketing" ? "marketing_campaign" : "order_placed",
   list_unsubscribe: null,
 })
 
@@ -147,5 +148,66 @@ describe("relay credits (docs/27 M2)", () => {
     expect(result).toEqual({ kind: "refused", reason: "unavailable" })
     expect(credits.released).toEqual(["c:1"])
     expect(ses.sent).toHaveLength(0)
+  })
+
+  it("keeps the credit and the claim when SES took the message but its record failed", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    credits.store.settle = () => Promise.reject(new Error("db down"))
+    const warned: [string, Record<string, string>][] = []
+    const result = await relayEmail(
+      { ...deps(credits.store, ses), warn: (event, fields) => warned.push([event, fields]) },
+      TENANT,
+      message("c:1", "marketing")
+    )
+    expect(result.kind).toBe("sent")
+    expect(credits.left()).toBe(0)
+    expect(credits.released).toEqual([])
+    expect(warned).toEqual([["cp.email_relay_sent_unrecorded", { tenant_id: TENANT }]])
+    // The shop's retry is in flight, never a second e-mail
+    const again = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
+    expect(again).toEqual({ kind: "refused", reason: "in_flight" })
+    expect(ses.sent).toHaveLength(1)
+  })
+
+  it("logs a masked event when the refund after a failed send fails", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    credits.store.refund = () => Promise.reject(new Error("db down: ayse@example.com"))
+    const warned: [string, Record<string, string>][] = []
+    ses.failNext("send")
+    const result = await relayEmail(
+      { ...deps(credits.store, ses), warn: (event, fields) => warned.push([event, fields]) },
+      TENANT,
+      message("c:1", "marketing")
+    )
+    expect(result).toEqual({ kind: "refused", reason: "unavailable" })
+    expect(credits.released).toEqual(["c:1"])
+    expect(warned).toEqual([["cp.email_relay_refund_failed", { tenant_id: TENANT }]])
+  })
+
+  it("refuses a known marketing template on the transactional stream, taking nothing", async () => {
+    for (const template of EMAIL_MARKETING_TEMPLATES) {
+      const ses = createFakeSes()
+      const credits = creditStore(1)
+      const result = await relayEmail(deps(credits.store, ses), TENANT, {
+        ...message("c:1", "transactional"),
+        template,
+      })
+      expect(result).toEqual({ kind: "refused", reason: "invalid" })
+      expect(ses.sent).toHaveLength(0)
+      expect(credits.left()).toBe(1)
+    }
+  })
+
+  it("sends a template not listed as marketing on the stream the shop names", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    const result = await relayEmail(deps(credits.store, ses), TENANT, {
+      ...message("o:1", "transactional"),
+      template: "order_placed",
+    })
+    expect(result.kind).toBe("sent")
+    expect(credits.left()).toBe(1)
   })
 })
