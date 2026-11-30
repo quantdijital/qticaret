@@ -1,6 +1,14 @@
 import { SHOP_NO_PATTERN } from "@qticaret/types/control-plane"
 import { shopEntryUrl } from "../shop-entry"
-import { SHOP_NO_TRIES, issueShopNo, randomShopNo } from "../shop-no"
+import { MedusaError } from "@medusajs/framework/utils"
+import {
+  SHOP_NO_CLASH_RETRIES,
+  SHOP_NO_TRIES,
+  isShopNoClash,
+  issueShopNo,
+  randomShopNo,
+  retryOnShopNoClash,
+} from "../shop-no"
 
 describe("a shop's Mağaza No (owner decision 2026-11-29)", () => {
   it("draws six or seven digits, never a leading zero", () => {
@@ -73,5 +81,61 @@ describe("the local panel entry's address (adr/0091)", () => {
     }
     expect(shopEntryUrl(null, "local")).toBeNull()
     expect(shopEntryUrl({ ...open, shop_no: "012345" }, "local")).toBeNull()
+  })
+})
+
+describe("two shops drawing the same number at once", () => {
+  const clash = () =>
+    Object.assign(
+      new Error(
+        'duplicate key value violates unique constraint "IDX_tenant_shop_no_unique" (shop_no)'
+      ),
+      { code: "23505" }
+    )
+
+  it("knows the shop number's unique index refusing an insert, nothing else", () => {
+    expect(isShopNoClash(clash())).toBe(true)
+    expect(
+      isShopNoClash(
+        new MedusaError(
+          MedusaError.Types.DUPLICATE_ERROR,
+          "Tenant with shop_no: 482913, already exists."
+        )
+      )
+    ).toBe(true)
+    expect(isShopNoClash(Object.assign(new Error("slug already exists"), { code: "23505" }))).toBe(
+      false
+    )
+    expect(isShopNoClash(new Error("shop_no is required"))).toBe(false)
+    expect(isShopNoClash("shop_no duplicate")).toBe(false)
+  })
+
+  it("makes the record again with a fresh draw, a bounded number of times", async () => {
+    let tries = 0
+    const made = await retryOnShopNoClash(() => {
+      tries += 1
+      return tries < 3 ? Promise.reject(clash()) : Promise.resolve("ten_01")
+    })
+    expect([made, tries]).toEqual(["ten_01", 3])
+
+    let always = 0
+    await expect(
+      retryOnShopNoClash(() => {
+        always += 1
+        return Promise.reject(clash())
+      })
+    ).rejects.toThrow("IDX_tenant_shop_no_unique")
+    expect(always).toBe(SHOP_NO_CLASH_RETRIES + 1)
+  })
+
+  it("never retries another error", async () => {
+    let tries = 0
+    await expect(
+      retryOnShopNoClash(() => {
+        tries += 1
+        return Promise.reject(new MedusaError(MedusaError.Types.DUPLICATE_ERROR, "cp.slug_taken"))
+      })
+    ).rejects.toThrow("cp.slug_taken")
+    expect(tries).toBe(1)
   })
 })

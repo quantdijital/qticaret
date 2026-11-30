@@ -35,3 +35,45 @@ export async function issueShopNo(
   }
   throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "cp.shop_no_exhausted")
 }
+
+/** Times a new record is tried again after its number was taken meanwhile. */
+export const SHOP_NO_CLASH_RETRIES = 3
+
+/**
+ * Whether `error` is the shop number's unique index refusing an insert:
+ * two shops made at the same moment drew the same number (each checked it
+ * free before either was written). Postgres's `23505`, or Medusa's
+ * duplicate error, naming `shop_no`.
+ */
+export function isShopNoClash(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false
+  }
+  const { code, type } = error as Error & { code?: unknown; type?: unknown }
+  const duplicate =
+    code === "23505" ||
+    type === MedusaError.Types.DUPLICATE_ERROR ||
+    /unique|duplicate|already exists/i.test(error.message)
+  return duplicate && error.message.includes("shop_no")
+}
+
+/**
+ * A new record made again, with a fresh draw, when its number was taken
+ * between the check and the insert (each try is its own transaction, so a
+ * refused insert leaves nothing behind); any other error, or the last
+ * clash, is thrown.
+ */
+export async function retryOnShopNoClash<T>(
+  make: () => Promise<T>,
+  retries: number = SHOP_NO_CLASH_RETRIES
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await make()
+    } catch (error) {
+      if (attempt >= retries || !isShopNoClash(error)) {
+        throw error
+      }
+    }
+  }
+}

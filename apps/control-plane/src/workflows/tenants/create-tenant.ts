@@ -1,5 +1,6 @@
 import { WorkflowResponse, createWorkflow, transform } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
+import { retryOnShopNoClash } from "../../lib/tenants/shop-no"
 import { plansIn, tenantsIn } from "../modules"
 import { undoableStep } from "../undoable"
 
@@ -20,11 +21,15 @@ export interface CreateTenantInput {
   sample_catalog?: boolean
 }
 
-/** The record, its subdomain and first status row; undone, it is gone again, children too. */
+/**
+ * The record, its subdomain and first status row; undone, it is gone again,
+ * children too. A Mağaza No taken by a shop made at the same moment is
+ * drawn again (each try its own transaction).
+ */
 const createRecordStep = undoableStep(
   "cp-tenant-create-record",
   async (input: CreateTenantInput, container) => {
-    const tenant = await tenantsIn(container).createTenantRecord(input)
+    const tenant = await retryOnShopNoClash(() => tenantsIn(container).createTenantRecord(input))
     return { output: tenant, undo: tenant.id }
   },
   async (id: string, container) => {
