@@ -1,0 +1,122 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { MedusaError } from "@medusajs/framework/utils"
+import { CP_STAFF_MODULE } from "../../modules/cp-staff"
+import type CpStaffModuleService from "../../modules/cp-staff/service"
+import type { StaffFilter } from "../../modules/support-desk/service-reads"
+import { supportDeskIn } from "../../workflows/modules"
+import {
+  assignSupportRequestWorkflow,
+  markSupportReadWorkflow,
+  postSupportMessageWorkflow,
+  setSupportStatusWorkflow,
+} from "../../workflows/support-desk/support-desk"
+import { firstOf, publicStaffName, staffMessage, staffNames, staffRow, staffRows } from "./views"
+import type { CpSupportRow } from "./views"
+
+type Container = MedusaContainer
+
+/** What staff do on the support desk (adr/0061 Ek "Destek talepleri"); the route table decides who. */
+
+async function requestOf(container: Container, requestId: string) {
+  const row = await supportDeskIn(container).requestForStaff(requestId)
+  if (!row) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "cp.support_unknown")
+  }
+  return row
+}
+
+export async function staffList(container: Container, filter: StaffFilter) {
+  const { rows, count } = await supportDeskIn(container).listForStaff(filter)
+  return {
+    requests: await staffRows(container, rows),
+    count,
+    offset: filter.offset,
+    limit: filter.limit,
+  }
+}
+
+export async function staffThread(container: Container, requestId: string) {
+  const row = await requestOf(container, requestId)
+  const messages = await supportDeskIn(container).messagesOf(requestId, { internal: true })
+  return { request: await staffRow(container, row), messages: messages.map(staffMessage) }
+}
+
+/**
+ * A staff reply or note. The shop sees the member's own name on a reply
+ * (never their e-mail); a note keeps whatever names them to the team.
+ */
+export async function staffPost(
+  container: Container,
+  input: { requestId: string; actor: string; body: string; internal: boolean }
+): Promise<{ request: CpSupportRow }> {
+  await requestOf(container, input.requestId)
+  const known = (await staffNames(container, [input.actor])).get(input.actor)
+  const name = input.internal
+    ? firstOf(known?.name, known?.email, "Platform")
+    : await publicStaffName(container, input.actor)
+  const { result } = await postSupportMessageWorkflow(container).run({
+    input: {
+      requestId: input.requestId,
+      tenantId: null,
+      side: "staff",
+      internal: input.internal,
+      author: { id: input.actor, name },
+      body: input.body,
+      now: new Date(),
+    },
+  })
+  return { request: await staffRow(container, result) }
+}
+
+export async function staffStatus(
+  container: Container,
+  requestId: string,
+  action: "close" | "reopen"
+): Promise<{ request: CpSupportRow }> {
+  const { result } = await setSupportStatusWorkflow(container).run({
+    input: { requestId, tenantId: null, action, now: new Date() },
+  })
+  return { request: await staffRow(container, result) }
+}
+
+export async function staffRead(
+  container: Container,
+  requestId: string
+): Promise<{ request: CpSupportRow }> {
+  const { result } = await markSupportReadWorkflow(container).run({
+    input: { requestId, tenantId: null, side: "staff", now: new Date() },
+  })
+  return { request: await staffRow(container, result) }
+}
+
+/** The active, granted staff a request may be given to. */
+export async function assignees(container: Container): Promise<{ id: string; name: string }[]> {
+  const members = await container
+    .resolve<CpStaffModuleService>(CP_STAFF_MODULE)
+    .listCpStaffMembers(
+      { deactivated_at: null, enrol_by: null },
+      { select: ["user_id"], take: 200 }
+    )
+  const ids = members.map((member) => member.user_id)
+  const names = await staffNames(container, ids)
+  return ids
+    .flatMap((id) => {
+      const known = names.get(id)
+      return known ? [{ id, name: firstOf(known.name, known.email, id) }] : []
+    })
+    .sort((a, b) => a.name.localeCompare(b.name, "tr"))
+}
+
+export async function staffAssign(
+  container: Container,
+  requestId: string,
+  assigneeId: string | null
+): Promise<{ request: CpSupportRow }> {
+  if (assigneeId !== null && !(await assignees(container)).some((one) => one.id === assigneeId)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "cp.support_assignee_unknown")
+  }
+  const { result } = await assignSupportRequestWorkflow(container).run({
+    input: { requestId, assigneeId, now: new Date() },
+  })
+  return { request: await staffRow(container, result) }
+}

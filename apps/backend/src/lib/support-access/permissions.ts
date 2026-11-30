@@ -128,6 +128,9 @@ export const SUPPORT_DENIED: readonly Rule[] = [
   { methods: WRITES, path: "/admin/views*" },
   // The owner's switch, sessions and history
   { methods: "*", path: "/admin/support-access*" },
+  // The owner's conversation with the platform's support (adr/0061 Ek "Destek talepleri"):
+  // a support session neither reads nor writes it, nor answers in the owner's name
+  { methods: "*", path: "/admin/support-requests*" },
   // Money marked as come, and messages or prices in the shop's name (security review M-A)
   { methods: WRITES, path: "/admin/orders/:id/bank-transfer*" },
   { methods: WRITES, path: "/admin/payment-collections*" },

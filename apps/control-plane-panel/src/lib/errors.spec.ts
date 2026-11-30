@@ -8,6 +8,7 @@ import {
   CP_ERROR_CODES,
   PASSWORD_PROBLEMS,
   PROVISIONING_CODES,
+  SUPPORT_DESK_CODES,
   errorKey,
   errorText,
 } from "./errors"
@@ -112,6 +113,10 @@ describe("the control plane's refusals in words", () => {
     for (const code of AI_CREDITS_CODES) {
       expect(trKeys).toContain(`errors.ai_credits.${code}`)
       expect(enKeys).toContain(`errors.ai_credits.${code}`)
+    }
+    for (const code of SUPPORT_DESK_CODES) {
+      expect(trKeys).toContain(`errors.support.${code}`)
+      expect(enKeys).toContain(`errors.support.${code}`)
     }
   })
 

@@ -140,6 +140,24 @@ describe("decideSupport (adr/0061 Ek Destek erişimi, Karar 5)", () => {
     expect(allowed("POST", "/auth/user/emailpass/update")).toBe(false)
   })
 
+  it("never opens or reads the owner's support requests (adr/0061 Ek Destek talepleri)", () => {
+    for (const [method, path] of [
+      ["GET", "/admin/support-requests"],
+      ["POST", "/admin/support-requests"],
+      ["GET", "/admin/support-requests/supreq_1"],
+      ["POST", "/admin/support-requests/supreq_1/messages"],
+      ["POST", "/admin/support-requests/supreq_1/read"],
+      ["POST", "/admin/support-requests/supreq_1/close"],
+      ["GET", "/admin/Support-Requests"],
+    ] as const) {
+      expect(decideSupport(method, path.toLowerCase())).toEqual({
+        allowed: false,
+        reason: "support_denied",
+      })
+    }
+    expect(supportCapabilities().support).toBe(false)
+  })
+
   it("offers the panel the same answers", () => {
     const can = supportCapabilities()
     expect(can.catalog).toBe(true)

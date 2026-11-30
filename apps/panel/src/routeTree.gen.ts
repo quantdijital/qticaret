@@ -91,6 +91,7 @@ import { Route as AuthSettingsSeoRouteImport } from './routes/_auth/settings/seo
 import { Route as AuthSettingsStoreRouteImport } from './routes/_auth/settings/store'
 import { Route as AuthSettingsStorefrontRouteImport } from './routes/_auth/settings/storefront'
 import { Route as AuthSettingsSubscriptionRouteImport } from './routes/_auth/settings/subscription'
+import { Route as AuthSettingsSupportRouteImport } from './routes/_auth/settings/support'
 import { Route as AuthSettingsTeamRouteImport } from './routes/_auth/settings/team'
 import { Route as AuthStorefrontLooksRouteImport } from './routes/_auth/storefront/looks'
 import { Route as AuthStorefrontMenusRouteImport } from './routes/_auth/storefront/menus'
@@ -542,6 +543,11 @@ const AuthSettingsSubscriptionRoute =
     path: '/subscription',
     getParentRoute: () => AuthSettingsRoute,
   } as any)
+const AuthSettingsSupportRoute = AuthSettingsSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AuthSettingsRoute,
+} as any)
 const AuthSettingsTeamRoute = AuthSettingsTeamRouteImport.update({
   id: '/team',
   path: '/team',
@@ -816,6 +822,7 @@ export interface FileRoutesByFullPath {
   '/settings/store': typeof AuthSettingsStoreRoute
   '/settings/storefront': typeof AuthSettingsStorefrontRoute
   '/settings/subscription': typeof AuthSettingsSubscriptionRoute
+  '/settings/support': typeof AuthSettingsSupportRoute
   '/settings/team': typeof AuthSettingsTeamRoute
   '/storefront/looks': typeof AuthStorefrontLooksRoute
   '/storefront/menus': typeof AuthStorefrontMenusRoute
@@ -933,6 +940,7 @@ export interface FileRoutesByTo {
   '/settings/store': typeof AuthSettingsStoreRoute
   '/settings/storefront': typeof AuthSettingsStorefrontRoute
   '/settings/subscription': typeof AuthSettingsSubscriptionRoute
+  '/settings/support': typeof AuthSettingsSupportRoute
   '/settings/team': typeof AuthSettingsTeamRoute
   '/storefront/looks': typeof AuthStorefrontLooksRoute
   '/storefront/menus': typeof AuthStorefrontMenusRoute
@@ -1055,6 +1063,7 @@ export interface FileRoutesById {
   '/_auth/settings/store': typeof AuthSettingsStoreRoute
   '/_auth/settings/storefront': typeof AuthSettingsStorefrontRoute
   '/_auth/settings/subscription': typeof AuthSettingsSubscriptionRoute
+  '/_auth/settings/support': typeof AuthSettingsSupportRoute
   '/_auth/settings/team': typeof AuthSettingsTeamRoute
   '/_auth/storefront/looks': typeof AuthStorefrontLooksRoute
   '/_auth/storefront/menus': typeof AuthStorefrontMenusRoute
@@ -1176,6 +1185,7 @@ export interface FileRouteTypes {
     | '/settings/store'
     | '/settings/storefront'
     | '/settings/subscription'
+    | '/settings/support'
     | '/settings/team'
     | '/storefront/looks'
     | '/storefront/menus'
@@ -1293,6 +1303,7 @@ export interface FileRouteTypes {
     | '/settings/store'
     | '/settings/storefront'
     | '/settings/subscription'
+    | '/settings/support'
     | '/settings/team'
     | '/storefront/looks'
     | '/storefront/menus'
@@ -1414,6 +1425,7 @@ export interface FileRouteTypes {
     | '/_auth/settings/store'
     | '/_auth/settings/storefront'
     | '/_auth/settings/subscription'
+    | '/_auth/settings/support'
     | '/_auth/settings/team'
     | '/_auth/storefront/looks'
     | '/_auth/storefront/menus'
@@ -2055,6 +2067,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsSubscriptionRouteImport
       parentRoute: typeof AuthSettingsRoute
     }
+    '/_auth/settings/support': {
+      id: '/_auth/settings/support'
+      path: '/support'
+      fullPath: '/settings/support'
+      preLoaderRoute: typeof AuthSettingsSupportRouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
     '/_auth/settings/team': {
       id: '/_auth/settings/team'
       path: '/team'
@@ -2365,6 +2384,7 @@ interface AuthSettingsRouteChildren {
   AuthSettingsStoreRoute: typeof AuthSettingsStoreRoute
   AuthSettingsStorefrontRoute: typeof AuthSettingsStorefrontRoute
   AuthSettingsSubscriptionRoute: typeof AuthSettingsSubscriptionRoute
+  AuthSettingsSupportRoute: typeof AuthSettingsSupportRoute
   AuthSettingsTeamRoute: typeof AuthSettingsTeamRoute
   AuthSettingsIndexRoute: typeof AuthSettingsIndexRoute
   AuthSettingsLegalKindRoute: typeof AuthSettingsLegalKindRoute
@@ -2402,6 +2422,7 @@ const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
   AuthSettingsStoreRoute: AuthSettingsStoreRoute,
   AuthSettingsStorefrontRoute: AuthSettingsStorefrontRoute,
   AuthSettingsSubscriptionRoute: AuthSettingsSubscriptionRoute,
+  AuthSettingsSupportRoute: AuthSettingsSupportRoute,
   AuthSettingsTeamRoute: AuthSettingsTeamRoute,
   AuthSettingsIndexRoute: AuthSettingsIndexRoute,
   AuthSettingsLegalKindRoute: AuthSettingsLegalKindRoute,

@@ -141,7 +141,8 @@
     },
     "keys": "Keys",
     "aiOrders": "Credit requests",
-    "aiSettings": "AI"
+    "aiSettings": "AI",
+    "support": "Support requests"
   },
   "common": {
     "menu": "Menu",
@@ -894,7 +895,8 @@
       "tenant_purged": "This shop's data has already been deleted.",
       "tenant_went_live": "The shop opened or took an order once; its setup cannot be removed, close it instead.",
       "order_count_unknown": "The shop's order count could not be read; stopped to keep its data.",
-      "tenant_has_orders": "The shop took orders; its setup cannot be removed, close it instead."
+      "tenant_has_orders": "The shop took orders; its setup cannot be removed, close it instead.",
+      "support_unknown": "Request not found."
     },
     "ai_credits": {
       "pack_unknown": "Pack not found or not on sale.",
@@ -980,6 +982,11 @@
       "store_name_invalid": "The shop's name could not be written into its settings.",
       "tenant_status": "The shop's status does not allow this.",
       "order_count_unknown": "The order count could not be read; the data is kept for the legal period."
+    },
+    "support": {
+      "thread_full": "This request has reached its message limit; the shop should open a new one.",
+      "closed": "The request is closed; reopen it first.",
+      "invalid": "The message is not valid: write plain text only."
     }
   },
   "keys": {
@@ -2113,6 +2120,83 @@
       "text": "The shop's database, files, final backup, domains, contacts and notes are deleted. Subscription and payment records stay as financial evidence. This cannot be undone.",
       "submit": "Delete permanently",
       "done": "Deletion started; steps on the Setup tab."
+    }
+  },
+  "support": {
+    "title": "Support requests",
+    "text": "Requests the shops opened; replies show in the shop's panel, internal notes never do.",
+    "tab": "Support",
+    "list": "Requests",
+    "number": "Request #{{number}}",
+    "unread": "Unread reply",
+    "unreadCount_one": "{{count}} unread request",
+    "unreadCount_other": "{{count}} unread requests",
+    "columns": {
+      "subject": "Subject",
+      "shop": "Shop",
+      "category": "Category",
+      "state": "Status",
+      "assignee": "Assignee",
+      "activity": "Last activity"
+    },
+    "categories": {
+      "payment": "Payment",
+      "shipping": "Shipping",
+      "design": "Design",
+      "invoice": "Invoice",
+      "technical": "Technical",
+      "other": "Other"
+    },
+    "states": {
+      "waiting_staff": "Awaiting reply",
+      "waiting_shop": "Answered",
+      "closed": "Closed"
+    },
+    "filters": {
+      "state": "Request status",
+      "shop": "Shop",
+      "allShops": "All shops",
+      "category": "Category",
+      "allCategories": "All categories",
+      "states": {
+        "open": "Open",
+        "waiting_staff": "Awaiting reply",
+        "closed": "Closed",
+        "all": "All"
+      }
+    },
+    "empty": {
+      "open": "No open requests.",
+      "waiting_staff": "No requests awaiting a reply.",
+      "closed": "No closed requests.",
+      "all": "No requests yet."
+    },
+    "thread": {
+      "line": "Request #{{number}} · {{shop}} · {{category}} · {{date}}",
+      "openedBy": "Opened by: {{name}}",
+      "assignee": "Assignee",
+      "nobody": "Unassigned",
+      "assigned": "Assignee updated.",
+      "close": "Close request",
+      "reopen": "Reopen",
+      "closeDone": "Request closed.",
+      "reopenDone": "Request reopened.",
+      "closedHint": "This request is closed. Reopen it to reply.",
+      "messages": "Messages",
+      "fromShop": "{{name}} (shop)",
+      "internal": "Internal note",
+      "internalHint": "The shop never sees this note."
+    },
+    "composer": {
+      "label": "Your reply",
+      "noteLabel": "Internal note",
+      "placeholder": "E.g. Hello, we checked your shipping settings; the free shipping threshold under Settings > Shipping is 0 TL.",
+      "notePlaceholder": "E.g. Waiting for PayTR to approve the account; check again tomorrow.",
+      "internal": "Internal note (hidden from the shop)",
+      "send": "Send",
+      "saveNote": "Add note",
+      "sent": "Reply sent.",
+      "noted": "Internal note added."
     }
   }
 }

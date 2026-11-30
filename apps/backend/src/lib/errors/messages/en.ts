@@ -896,6 +896,18 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "You already have an e-mail pack request waiting. You can open a new one once it is settled.",
   "email_credits.pack_unknown":
     "This e-mail pack is no longer offered. Pick another from the list.",
+  "support.unmanaged":
+    "This shop is not connected to the platform; a support request cannot be opened.",
+  "support.unavailable": "Support requests cannot be read right now. Try again shortly.",
+  "support.request_unknown": "This support request was not found.",
+  "support.thread_full":
+    "This request has reached its message limit. Open a new request to continue.",
+  "support.too_many_open":
+    "You have reached the limit of open requests. Close finished ones first.",
+  "support.daily_limit":
+    "Today's limit of new requests is reached. Try tomorrow or write on an open request.",
+  "support.closed": "This request is closed. Reopen it to write.",
+  "support.invalid": "The request text is not valid. Write plain text within the limits.",
   "email_credits.unavailable":
     "E-mail credits cannot be read right now. Try again in a little while.",
   "ai.unknown_entity": "The record the suggestion was asked for was not found.",

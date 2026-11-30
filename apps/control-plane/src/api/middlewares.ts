@@ -5,6 +5,8 @@ import {
   EMAIL_CREDITS_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
+  SUPPORT_DESK_MAX_BYTES,
+  SUPPORT_DESK_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
 import { SES_EVENTS_PATH } from "../lib/route-allowlist"
@@ -25,6 +27,7 @@ import { guardSecondStep, noteSignInChallenge } from "./http/sign-in-code"
 import { guardCpStaff } from "./http/staff-guard"
 import { guardTenantApi, tenantCallerOf } from "./http/tenant-api"
 import { releaseVerifiedAddressSlot, tenantApiAddressLimit } from "./http/tenant-api-address"
+import { SUPPORT_ROUTE_MIDDLEWARES } from "./http/support-routes"
 import { TENANT_ROUTE_MIDDLEWARES } from "./http/tenant-routes"
 import { VAULT_ROUTE_MIDDLEWARES } from "./http/vault-routes"
 
@@ -106,7 +109,9 @@ export default defineMiddlewares({
               ? CP_RATE_LIMIT_PROFILES.tenant_api_ai
               : routePath(req).startsWith("/tenant-api/v1/email/")
                 ? CP_RATE_LIMIT_PROFILES.tenant_api_email
-                : CP_RATE_LIMIT_PROFILES.tenant_api_signer,
+                : routePath(req).startsWith("/tenant-api/v1/support/")
+                  ? CP_RATE_LIMIT_PROFILES.tenant_api_support
+                  : CP_RATE_LIMIT_PROFILES.tenant_api_signer,
           {
             identity: (req) => tenantCallerOf(req)?.tenantId,
           }
@@ -143,6 +148,17 @@ export default defineMiddlewares({
       methods: ["POST"],
       bodyParser: { sizeLimit: AI_CREDIT_ORDER_MAX_BYTES, preserveRawBody: true },
     },
+    // adr/0061 Ek "Destek talepleri": a support desk write's signature covers its exact bytes
+    ...[
+      SUPPORT_DESK_PATHS.requests,
+      SUPPORT_DESK_PATHS.messages,
+      SUPPORT_DESK_PATHS.read,
+      SUPPORT_DESK_PATHS.status,
+    ].map((matcher) => ({
+      matcher,
+      methods: ["POST" as const],
+      bodyParser: { sizeLimit: SUPPORT_DESK_MAX_BYTES, preserveRawBody: true },
+    })),
     // docs/27 M1: SES's events through SNS (text/plain JSON), signature checked in the route
     {
       matcher: SES_EVENTS_PATH,
@@ -155,5 +171,6 @@ export default defineMiddlewares({
     ...VAULT_ROUTE_MIDDLEWARES,
     ...FLEET_ROUTE_MIDDLEWARES,
     ...AI_ROUTE_MIDDLEWARES,
+    ...SUPPORT_ROUTE_MIDDLEWARES,
   ],
 })

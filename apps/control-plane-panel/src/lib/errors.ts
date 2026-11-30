@@ -136,6 +136,8 @@ export const CP_ERROR_CODES = [
   "support_no_panel",
   "support_reason_required",
   "support_unavailable",
+  // The support desk (adr/0061 Ek "Destek talepleri"): a request that is not there
+  "support_unknown",
   "tckn_company",
   "tckn_invalid",
   "tckn_none",
@@ -250,6 +252,9 @@ export const API_ERROR_CODES = [
 // The AI credits' tenant-facing keys (adr/0085): `errors.ai_credits.<name>`
 export const AI_CREDITS_CODES = ["pack_unknown", "unavailable"] as const
 
+// The support desk's refusals (adr/0061 Ek "Destek talepleri"): `errors.support.<name>`
+export const SUPPORT_DESK_CODES = ["thread_full", "closed", "invalid"] as const
+
 // The password rule shared with the shop (server-kit, adr/0043): `errors.password.<problem>`
 export const PASSWORD_PROBLEMS = ["too_short", "too_long", "common", "contains_email"] as const
 
@@ -258,6 +263,7 @@ const PASSWORD_KEY = /\bauth\.password_([a-z_]+)\b/
 const API_KEY = /^errors\.([a-z_]+)$/
 const PROVISIONING_KEY = /^provisioning\.([a-z_]+)$/
 const AI_CREDITS_KEY = /\bai_credits\.([a-z_]+)\b/
+const SUPPORT_DESK_KEY = /\bsupport\.([a-z_]+)\b/
 
 const known = <T extends string>(list: readonly T[], name: string | undefined): name is T =>
   name !== undefined && (list as readonly string[]).includes(name)
@@ -283,6 +289,10 @@ export function errorKey(error: unknown): string | null {
   const aiCredits = AI_CREDITS_KEY.exec(error.code)?.[1]
   if (known(AI_CREDITS_CODES, aiCredits)) {
     return `errors.ai_credits.${aiCredits}`
+  }
+  const supportDesk = SUPPORT_DESK_KEY.exec(error.code)?.[1]
+  if (known(SUPPORT_DESK_CODES, supportDesk)) {
+    return `errors.support.${supportDesk}`
   }
   const password = PASSWORD_KEY.exec(error.code)?.[1]
   if (known(PASSWORD_PROBLEMS, password)) {

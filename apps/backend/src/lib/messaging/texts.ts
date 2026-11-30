@@ -229,6 +229,12 @@ const TR: Readonly<Record<string, string>> = {
   "staff_support.reason": "Gerekçe: {{reason}}",
   "staff_support.not_wanted":
     "Bu girişi beklemiyorsanız Ayarlar > Güvenlik > Destek erişimi'nden oturumu hemen sonlandırabilir ya da destek erişimini kapatabilirsiniz.",
+  "staff_support_reply.subject": "Destek talebinize yanıt geldi (#{{number}})",
+  "staff_support_reply.heading": "Platform desteği yanıtladı",
+  "staff_support_reply.intro":
+    '{{shop}} mağazasının "{{subject}}" konulu destek talebine (#{{number}}) platform desteğinden yanıt geldi.',
+  "staff_support_reply.where":
+    "Yanıtı okumak ve cevap yazmak için yönetim panelinde Ayarlar > Destek'i açın.",
   "staff_invite.subject": "{{shop}} ekibine davet edildiniz",
   "staff_invite.preheader": "{{shop}} yönetim paneli için hesabınızı oluşturun.",
   "staff_invite.heading": "{{shop}} yönetim paneline davet",

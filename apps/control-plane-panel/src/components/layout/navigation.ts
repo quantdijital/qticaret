@@ -5,6 +5,7 @@ import {
   GitBranch,
   KeyRound,
   LayoutDashboard,
+  LifeBuoy,
   Package,
   ScrollText,
   Store,
@@ -31,8 +32,11 @@ export interface NavItem {
     | "/audit-log"
     | "/keys"
     | "/account"
+    | "/support"
   /** Who sees it; everyone when not set. The API decides again (route table). */
   roles?: readonly StaffRole[]
+  /** A count beside it, asked by its own query: the support requests unread (adr/0061 Ek "Destek talepleri"). */
+  badge?: "support"
 }
 
 export interface NavGroup {
@@ -56,6 +60,8 @@ export const NAV_GROUPS: readonly NavGroup[] = [
     key: "platform",
     items: [
       { key: "shops", icon: Store, to: "/tenants" },
+      // adr/0061 Ek "Destek talepleri": the shops' requests, every role reads them
+      { key: "support", icon: LifeBuoy, to: "/support", badge: "support" },
       { key: "packages", icon: Package, to: "/packages" },
       { key: "payments", icon: CreditCard, to: "/payments" },
       // adr/0085 K11: the top-up requests, the owner's alone

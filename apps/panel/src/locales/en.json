@@ -367,6 +367,7 @@
       "einvoice": "Invoices and accounting",
       "migration": "Migration",
       "subscription": "Subscription",
+      "support": "Support",
       "maintenance": "Maintenance mode"
     },
     "appearance": {
@@ -2503,6 +2504,7 @@
       "einvoice": "Invoicing program, timing and series, VAT, accounting",
       "migration": "Bring products, posts and customers from your old site; redirect its old addresses",
       "subscription": "Your package, limits and usage, payment status",
+      "support": "Support requests to the platform team and their replies",
       "maintenance": "Closing the storefront for a while, the maintenance page and the bypass link"
     },
     "marketing": {
@@ -16151,6 +16153,77 @@
       "noLanguage": "No storefront language besides Turkish is on. To turn one on: Settings › SEO › Addresses › Storefront languages.",
       "open": "Translate",
       "truncated": "Many records: counts cover each kind's newest 20,000."
+    }
+  },
+  "supportDesk": {
+    "title": "Support",
+    "description": "Write to the platform team: ask for help with payments, shipping, design, invoices or a technical matter, and read the replies here.",
+    "newRequest": "New request",
+    "empty": "You have no support requests yet. Open one when you have a question; the platform team answers here.",
+    "unavailable": "Support requests could not be loaded right now. Try again shortly.",
+    "footnote": "You are told in notifications and by e-mail when a reply comes. Screenshots cannot be attached; describe the problem step by step.",
+    "unread_one": "{{count}} unread reply",
+    "unread_other": "{{count}} unread replies",
+    "created": "Request #{{number}} opened",
+    "unmanaged": {
+      "title": "This shop is not connected to the platform",
+      "text": "Support requests can only be opened in shops the platform runs. This shop has no platform connection, so no request can be opened."
+    },
+    "columns": {
+      "subject": "Subject",
+      "category": "Category",
+      "state": "Status",
+      "last": "Last message"
+    },
+    "categories": {
+      "payment": "Payment",
+      "shipping": "Shipping",
+      "design": "Design",
+      "invoice": "Invoice",
+      "technical": "Technical",
+      "other": "Other"
+    },
+    "states": {
+      "waiting_staff": "Awaiting reply",
+      "waiting_shop": "Answered",
+      "closed": "Closed"
+    },
+    "new": {
+      "title": "New support request",
+      "description": "The platform team sees your request and answers it here.",
+      "subject": "Subject",
+      "subjectPlaceholder": "E.g. Cash on delivery does not show at checkout",
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "body": "Your message",
+      "bodyPlaceholder": "Write what you did, what you expected and what happened, step by step. E.g. When I add a product and go to checkout, cash on delivery is not listed.",
+      "bodyHint": "{{count}} / {{max}} characters. Plain text only; never write a password or card details.",
+      "submit": "Send request"
+    },
+    "issues": {
+      "required": "This field cannot be empty.",
+      "tooLong": "Too long; shorten it.",
+      "categoryRequired": "Choose a category."
+    },
+    "thread": {
+      "loading": "Loading the request",
+      "messages": "Messages",
+      "fromStaff": "{{name}} · Platform support",
+      "reply": "Your reply",
+      "replyPlaceholder": "Write your reply to the platform team",
+      "counter": "{{count}} / {{max}} characters",
+      "send": "Send",
+      "sent": "Your reply was sent",
+      "close": "Close request",
+      "closed": "Request closed",
+      "reopen": "Reopen",
+      "reopened": "Request reopened",
+      "closedNote": "This request is closed. Reopen it to write again."
+    },
+    "alert": {
+      "title": "Your support request has a reply (#{{number}})",
+      "titleUnnumbered": "Your support request has a reply",
+      "description": "Read the platform team's reply under Settings > Support."
     }
   }
 }

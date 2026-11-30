@@ -54,6 +54,11 @@ export const CP_RATE_LIMIT_PROFILES = {
   // adr/0085 §2: the AI credits' routes per verified shop, apart from the signer's 30 (P3b's calls too)
   tenant_api_ai: { name: "cp_tenant_api_ai", perIdentityAnyIp: { max: 60, windowMs: MINUTE } },
   // docs/27 M1: the e-mail relay per verified shop (a campaign sends 2/s, adr/0050), apart from the signer's
+  // adr/0061 Ek "Destek talepleri": a shop's support desk (its panel's reads and the bell's check)
+  tenant_api_support: {
+    name: "cp_tenant_api_support",
+    perIdentityAnyIp: { max: 60, windowMs: MINUTE },
+  },
   tenant_api_email: {
     name: "cp_tenant_api_email",
     perIdentityAnyIp: { max: 300, windowMs: MINUTE },

@@ -18,6 +18,8 @@ import {
   EMAIL_CREDITS_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
+  SUPPORT_DESK_MAX_BYTES,
+  SUPPORT_DESK_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
 import { AI_GATEWAY_MAX_BODY_BYTES } from "../ai-gateway/limits"
@@ -59,6 +61,13 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
   // docs/27 M2: the marketing e-mail credits and a top-up request (the e-mail rate profile)
   { method: "GET", path: EMAIL_CREDITS_PATHS.credits, maxBodyBytes: 0 },
   { method: "POST", path: EMAIL_CREDITS_PATHS.orders, maxBodyBytes: AI_CREDIT_ORDER_MAX_BYTES },
+  // adr/0061 Ek "Destek talepleri": the shop's own support requests (their own rate profile)
+  { method: "GET", path: SUPPORT_DESK_PATHS.requests, maxBodyBytes: 0 },
+  { method: "POST", path: SUPPORT_DESK_PATHS.requests, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  { method: "GET", path: SUPPORT_DESK_PATHS.thread, maxBodyBytes: 0 },
+  { method: "POST", path: SUPPORT_DESK_PATHS.messages, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  { method: "POST", path: SUPPORT_DESK_PATHS.read, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  { method: "POST", path: SUPPORT_DESK_PATHS.status, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
 ]
 
 /** The table's row for a request (HEAD as GET), or null. */

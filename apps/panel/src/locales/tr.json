@@ -367,6 +367,7 @@
       "einvoice": "Fatura ve muhasebe",
       "migration": "Taşıma",
       "subscription": "Abonelik",
+      "support": "Destek",
       "maintenance": "Bakım modu"
     },
     "appearance": {
@@ -2503,6 +2504,7 @@
       "einvoice": "Fatura programı, kesim anı ve seri, KDV, muhasebe",
       "migration": "Eski sitenizden ürün, yazı ve müşterileri getirin; eski adresleri yönlendirin",
       "subscription": "Paketiniz, limitler ve kullanım, ödeme durumu",
+      "support": "Platform ekibine destek talepleri ve yanıtları",
       "maintenance": "Vitrini geçici olarak kapatma, bakım sayfası ve atlatma bağlantısı"
     },
     "marketing": {
@@ -16151,6 +16153,77 @@
       "noLanguage": "Vitrinde Türkçeden başka dil açık değil. Dil açmak için: Ayarlar › SEO › Adresler › Vitrin dilleri.",
       "open": "Çevir",
       "truncated": "Kayıt çok: sayılar her türün en yeni 20.000 kaydını kapsar."
+    }
+  },
+  "supportDesk": {
+    "title": "Destek",
+    "description": "Platform ekibine yazın: ödeme, kargo, tasarım, fatura ya da teknik bir konuda yardım isteyin; yanıtları burada okuyun.",
+    "newRequest": "Yeni talep",
+    "empty": "Henüz destek talebiniz yok. Bir sorunuz olduğunda yeni talep açın; platform ekibi burada yanıtlar.",
+    "unavailable": "Destek talepleri şu an alınamadı. Birazdan yeniden deneyin.",
+    "footnote": "Yanıt geldiğinde bildirimlerde ve e-postanızda haber verilir. Ekran görüntüsü eklenemez; sorunu adımlarıyla yazın.",
+    "unread_one": "{{count}} okunmamış yanıt",
+    "unread_other": "{{count}} okunmamış yanıt",
+    "created": "Talep #{{number}} açıldı",
+    "unmanaged": {
+      "title": "Bu mağaza platforma bağlı değil",
+      "text": "Destek talepleri yalnızca platformun yönettiği mağazalarda açılır. Bu mağazanın platform bağlantısı tanımlı olmadığı için talep açılamaz."
+    },
+    "columns": {
+      "subject": "Konu",
+      "category": "Kategori",
+      "state": "Durum",
+      "last": "Son ileti"
+    },
+    "categories": {
+      "payment": "Ödeme",
+      "shipping": "Kargo",
+      "design": "Tasarım",
+      "invoice": "Fatura",
+      "technical": "Teknik",
+      "other": "Diğer"
+    },
+    "states": {
+      "waiting_staff": "Yanıt bekleniyor",
+      "waiting_shop": "Yanıtlandı",
+      "closed": "Kapalı"
+    },
+    "new": {
+      "title": "Yeni destek talebi",
+      "description": "Platform ekibi talebinizi görür ve buradan yanıtlar.",
+      "subject": "Konu",
+      "subjectPlaceholder": "Örn. Kapıda ödeme seçeneği ödeme adımında görünmüyor",
+      "category": "Kategori",
+      "categoryPlaceholder": "Bir kategori seçin",
+      "body": "Mesajınız",
+      "bodyPlaceholder": "Ne yaptığınızı, ne beklediğinizi ve ne olduğunu adım adım yazın. Örn. Sepete ürün ekleyip ödemeye geçtiğimde kapıda ödeme seçeneği listelenmiyor.",
+      "bodyHint": "{{count}} / {{max}} karakter. Yalnızca düz metin; şifre ya da kart bilgisi yazmayın.",
+      "submit": "Talebi gönder"
+    },
+    "issues": {
+      "required": "Bu alan boş bırakılamaz.",
+      "tooLong": "Çok uzun; kısaltın.",
+      "categoryRequired": "Bir kategori seçin."
+    },
+    "thread": {
+      "loading": "Talep yükleniyor",
+      "messages": "İletiler",
+      "fromStaff": "{{name}} · Platform desteği",
+      "reply": "Yanıtınız",
+      "replyPlaceholder": "Platform ekibine yanıtınızı yazın",
+      "counter": "{{count}} / {{max}} karakter",
+      "send": "Gönder",
+      "sent": "Yanıtınız gönderildi",
+      "close": "Talebi kapat",
+      "closed": "Talep kapatıldı",
+      "reopen": "Yeniden aç",
+      "reopened": "Talep yeniden açıldı",
+      "closedNote": "Bu talep kapalı. Yeniden yazmak için talebi yeniden açın."
+    },
+    "alert": {
+      "title": "Destek talebinize yanıt geldi (#{{number}})",
+      "titleUnnumbered": "Destek talebinize yanıt geldi",
+      "description": "Platform ekibinin yanıtını Ayarlar > Destek'te okuyun."
     }
   }
 }

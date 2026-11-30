@@ -182,6 +182,8 @@ const CAPABILITY_PROBES = {
   invoices: ["GET", "/admin/invoices/:id/pdf"],
   // F14: moving the shop in from its old platform, the owner's alone
   migration: ["POST", "/admin/migrations"],
+  // adr/0061 Ek "Destek talepleri": the requests to the platform's support, the owner's alone
+  support: ["GET", "/admin/support-requests"],
   // The sector pack's sample catalogue loaded and removed (owner, 2026-11-28): owner and admin
   samples: ["POST", "/admin/sample-catalog/remove"],
   // F15.6: releasing held orders and keeping the block list, owner and admin
