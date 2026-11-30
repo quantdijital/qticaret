@@ -204,7 +204,7 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 1. `security-reviewer` yapıldı (2026-11-30): KRİTİK/YÜKSEK yok; ORTA test ile doğrulandı (enjeksiyon yok), DÜŞÜK ve BİLGİ maddeleri kapatıldı; ayrıntı PR #572.
 2. Sonraki PR: işlem e-postası gövdeleri aynı editörle (aynı `lib/email-design`; alt bilgi kuralı türe göre: işlem e-postasında çıkış bağlantısı yok).
 3. Dil başına kampanya içeriği (kampanya modülünde dil alanı yok; şimdilik yalnız Türkçe, adr/0089 satırları).
-4. Yapay zekâ metin önerisinin blok editöre taşınması (bugün blok gövdede düğme gizli).
+4. ~~Yapay zekâ metin önerisinin blok editöre taşınması~~: kampanya blokları için yapıldı (M3c); işlem e-postası blokları M3c kalanı 1.
 5. Plan §9 kabul ölçütü "editörü açmayan mağazanın çıktısı aynı": eski gövde `classicEmail` yolundan değişmeden çizilir (`workflows/campaigns/__tests__/render-design.unit.spec.ts`); tam HTML anlık görüntüsü yok, işlem e-postaları dilimine eklenir.
 
 
@@ -226,9 +226,26 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 - `workflows/messaging/deliver.ts` 344 satırdan 274'e: yardımcılar (`creditsSpent`, `channelReady`, `noteSkip`, `clearSkip`, `shownInHistory`, `NotificationRows`) `deliver-parts.ts`'e taşındı, davranış aynı (`classic-html` anlık görüntüleri, `template-body`, `render-locale`, kampanya kredisi ve otomasyon gönderim testleri yeşil).
 
 **Kalanlar**
-1. Kalan işlem şablonları (iade, ödeme bağlantısı, rezervasyon, hediye kartı…) aynı `body` alanıyla parçalara bölünür (sonraki dilim); otomasyonlar (ticari, ayrı kural) ayrı iş.
+1. ~~Kalan işlem şablonları aynı `body` alanıyla parçalara bölünür~~: yapıldı (M3c); otomasyonlar (ticari, ayrı kural) ayrı iş.
 2. ~~Alt bilgi bloğunun panel notu türe göre ayrılmalı~~: yapıldı (`notes.footerTransactional`, `DesignEditor transactional`).
 3. ~~Birleşmeden önce `security-reviewer`~~: çalıştırıldı; KRİTİK/YÜKSEK/ORTA yok. Düşük bulgular kapatıldı: D1 düzenleyicide kalıcı İYS uyarısı + kayıtta ticari söz uyarısı (`commercial_words`, ret değil; `lib/email-design/transactional-checks.ts`); D2 kayıtta örnek veriyle çizim, Gmail kırpıyorsa ya da sistem blokları ilk 90 KB'ta değilse `email_design.too_large`; D3 denetim kaydına bağlantılar (`href`/`src`/metin bağlantıları) ve gövdenin sha256 özeti; B1 MJML hata logu yalnız `tagName` + `line`.
+
+### M3c durumu (2026-11-30, dal `oguzhan/e-posta-m3c-sablonlar`): kalan işlem şablonları ve blok yapay zekâ önerisi; PR açıldı, kalanlar aşağıda
+
+**Yapılanlar**
+- 57419da7c + b780c7754: `lib/messaging/__tests__/classic-html-rest.unit.spec.ts` (97 tam HTML+metin anlık görüntüsü, tr/en, dallar ve kendi metinler): iade (5), ödeme bağlantısı, rezervasyon (4), hediye kartı, sipariş bağlantısı, sipariş notu, ödeme hatası, hesap (3), stok (2). Görüntüler bölmeden önce üretildi (dosya ilk commit'e girmemişti, `__snapshots__` ikinci commit'te; içeriği bölmeden önceki koşunun çıktısıdır), bölmeden sonra birebir aynı.
+- Bu 19 şablon parçalara bölündü: `templates/edited-body.ts` (`editedBody`: mesaj parçası + şablonun parçaları + alt bilgi; `withBody`: `body` ve klasik `email`). Yeni parçalar (`BODY_PARTS`): `return_lines`, `return_code`, `refund`, `refused_lines`, `return_again`, `pay_items`, `pay_link`, `departures`, `cancel_terms`, `voucher`, `gift_message`, `gift_cards`, `gift_how_to`, `staff_note`, `cart_link`, `reset_link`, `verify_code`, `account_invite`, `confirm_link`, `product_link`; mevcut `order_link` sipariş bağlantısı, sipariş notu ve rezervasyon iptalinde yeniden kullanıldı. Panel adları `bulkMessages.design.system.*` (tr, en); sistem bloğu notları sipariş dışı mesajlara göre genelleştirildi ("Mesaj bölümü").
+- `bodyTemplate` değişmedi (düzenlenebilir + işlem türü + parçalı); böylece "E-posta düzeni" bu mesajlarda da açılır. Birim: `template-body.unit.spec.ts` (19 şablon parçalı, her parça bilinen ve tek; ödeme bağlantısı, şifre yenileme, iade kodu, hediye kartı kodu, kalkış başlangıç düzeninde çizilir).
+- Yapay zekâ (docs/27 M3 kalanı 4, yalnız kampanya): blok editörde başlık ve metin bloğunun ayar başlığında "Yapay zekâ ile yaz" (`design/block-ai.tsx`). Mevcut `campaign_email` görevi aynen kullanılır (kredi, rol, `MARKETING_CAMPAIGNS` bayrağı, kabul kaydı mevcut yoldan; arka uçta yeni rota yok). Başlık bloğu konu satırı adaylarından birini alır (seçilen sıra kabulde kaydedilir), metin bloğu paragrafları; dolu blokta bir kez daha sorulur; Vazgeç kırmızı (`variant="cancel"`). `CampaignAi`'ye isteğe bağlı `copy` (başlık/açıklama/düğme). Arka uç: blok gövdeli kampanyanın verisi artık başlık ve metin bloklarından ve ürün bloklarından okunur (`lib/ai/facts/campaign.ts` `designBodyFacts`; önce blok gövdede `body` boş gidiyordu). Vitest `design/block-ai.spec.tsx`.
+
+**Kararlar**
+- `consent.confirm` blok editöre açılmadı: çift onayın sözleri İYS kanıtıdır, düzeni platformundur (testte "düzenlenemez" örneği artık bu; önceki örnek `account.password_reset` artık parçalı).
+- Şifre yenileme ve doğrulama e-postaları açıldı: sırlı bağlantı/kod sistem bloğunda kalır, mağazanın kendi blokları yalnız kendi içeriği; ürün/kupon reddi ve 90 KB denetimi aynı.
+
+**Kalanlar**
+1. İşlem e-postası blokları için yapay zekâ önerisi: `campaign_email` bir kampanya kaydına bağlı (varlık `campaign`, bayrak `MARKETING_CAMPAIGNS`) olduğundan işlem düzeni penceresinde düğme yok. Gerekeni: yeni görev (ör. `message_block`; varlık mesaj şablonu adı, rol müşteri mesajı düzenleyebilenler, bayraksız, istem metninde "ticari dil, indirim, kampanya, ürün övgüsü yok; yalnız bilgilendirme" kısıtı ve kapı denetimi), üst panel `ai-gateway/limits.ts` ve `packages/types` kredi tablosuna görev satırı. Yapay zekâ ve kredi yoluna dokunduğu için ayrı PR + `security-reviewer`.
+2. Otomasyon şablonları (ticari) ayrı kural; bu dilime girmedi.
+3. Personel bildirimleri (`staff.*`) düzenlenebilir değil; blok editör kapsamı dışında.
 
 ### M2 durumu (2026-11-30, dal `oguzhan/e-posta-m2-kontor`): uygulandı, PR açıldı; kalanlar aşağıda
 
