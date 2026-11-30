@@ -7,6 +7,9 @@ export const BLOG_PATH = pathTo("blog")
 
 const PAGE = /^[1-9]\d{0,3}$/
 
+/** Posts on a page of a blog list (`/blog`, an archive, an author). */
+export const BLOG_PAGE_SIZE = 12
+
 /** A blog list's page (`/blog`, an archive): the bare address for the first. */
 export const blogPagePath = pagedPath
 

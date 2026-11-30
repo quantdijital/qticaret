@@ -8,7 +8,7 @@ import { JsonLd } from "@/lib/seo/JsonLd"
 import { blogAuthor, blogPosts, blogTermDescription, blogTerms } from "@/lib/store-api/blog"
 import { siteSeo } from "@/lib/store-api/requests"
 import { authorView } from "@/lib/views/authors"
-import { blogPageOf, blogPagination, blogTermBar } from "@/lib/views/blog"
+import { BLOG_PAGE_SIZE, blogPageOf, blogPagination, blogTermBar } from "@/lib/views/blog"
 import { postCards } from "@/lib/views/posts"
 import { listingTextView } from "@/lib/views/listing-text"
 import { breadcrumbsOf } from "@/lib/views/product"
@@ -23,8 +23,6 @@ interface Posts {
   entries: StoreContentSummary[]
   count: number
 }
-
-const PAGE_SIZE = 12
 
 /**
  * A record page's own address: the proxy hands the catch-all a page drawn
@@ -54,8 +52,8 @@ async function blogList(
   if (raw === "1") {
     permanentRedirect(base)
   }
-  const { entries, count } = await load((page - 1) * PAGE_SIZE, PAGE_SIZE)
-  const pages = Math.max(1, Math.ceil(count / PAGE_SIZE))
+  const { entries, count } = await load((page - 1) * BLOG_PAGE_SIZE, BLOG_PAGE_SIZE)
+  const pages = Math.max(1, Math.ceil(count / BLOG_PAGE_SIZE))
   if (page > pages) {
     notFound()
   }

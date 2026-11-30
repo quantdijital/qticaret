@@ -63,12 +63,14 @@ const entity = (
  * never a redirect; `localized`: a turned-on language's page (docs/24 B-2),
  * 200, drawn by the Turkish folder route `page`, `noindex`; `record`: a
  * record the index gate opened in that language (C8), 200, drawn by the
- * catch-all at `page`, no blanket `noindex`. `english`: the shop turned
+ * catch-all at `page`, no blanket `noindex`; `gated`: a storefront page
+ * drawn wholly in that language (C8), 200, drawn by the Turkish folder route
+ * `page`, no blanket `noindex` (its meta gates it). `english`: the shop turned
  * English on (off by default, as every shop today).
  */
 interface Row {
   path: string
-  expect: "page" | "file" | "not-found" | "localized" | "record"
+  expect: "page" | "file" | "not-found" | "localized" | "record" | "gated"
   resolve?: Resolution
   english?: boolean
   page?: string
@@ -142,6 +144,9 @@ const ROWS: readonly Row[] = [
     page: "/blog/author/ayse",
     resolve: entity("/blog/author/ayse", "post_author"),
   },
+  // The English blog index (C8): left to its meta, open only while a post is open in English
+  { path: "/en/blog", expect: "gated", english: true, page: "/blog" },
+  { path: "/en/blog?sayfa=2", expect: "gated", english: true, page: "/blog?sayfa=2" },
   // A content page whole in English, its row and its design (C8): open; one that is not is
   // no page there (the backend's resolve answers not found)
   {
@@ -277,6 +282,14 @@ describe.each(ROWS.map((row) => ({ english: false, ...row })))(
           expect(outcome.status).toBe(200)
           expect(outcome.rewrite).toBe(`https://${HOST}${row.page ?? ""}`)
           expect(outcome.robots).toBe("noindex")
+          expect(outcome.url).toBe(row.page)
+          expect(outcome.locale).toBe("en")
+          expect(edge.resolveForProxy).not.toHaveBeenCalled()
+          break
+        case "gated":
+          expect(outcome.status).toBe(200)
+          expect(outcome.rewrite).toBe(`https://${HOST}${row.page ?? ""}`)
+          expect(outcome.robots).toBeNull()
           expect(outcome.url).toBe(row.page)
           expect(outcome.locale).toBe("en")
           expect(edge.resolveForProxy).not.toHaveBeenCalled()

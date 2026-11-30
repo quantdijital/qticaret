@@ -2,12 +2,14 @@ import type { Metadata } from "next"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { enabledLocales, localesOf } from "@/lib/store-api/edge-locales"
 import type { EdgeSite } from "@/lib/store-api/edge"
+import type * as Locale from "@qticaret/types/locale"
 
 const page = vi.hoisted(() => ({
   headers: new Headers(),
   resolvePath: vi.fn(),
   siteSeo: vi.fn(),
   storefrontLayout: vi.fn(),
+  blogPostCountIn: vi.fn(),
   kinds: { en: [] as string[] },
 }))
 vi.mock("next/headers", () => ({ headers: () => Promise.resolve(page.headers) }))
@@ -15,6 +17,7 @@ vi.mock("@/lib/store-api/requests", () => ({
   resolvePath: page.resolvePath,
   siteSeo: page.siteSeo,
   storefrontLayout: page.storefrontLayout,
+  blogPostCountIn: page.blogPostCountIn,
 }))
 vi.mock("@qticaret/types/locale", async (original) => ({
   ...(await original<object>()),
@@ -122,6 +125,83 @@ describe("localeMetadata with the storefront's own page (docs/24 C8)", () => {
     expect(await localeMetadata(LIST, "shop")).toBe(LIST)
     page.headers = new Headers({ "x-qt-locale": "en" })
     expect((await localeMetadata(LIST, "shop")).robots).toBe("noindex,follow")
+  })
+})
+
+describe("the blog index through the gate (docs/24 C8)", () => {
+  const BLOG: Metadata = {
+    title: { absolute: "Blog | Demo" },
+    alternates: { canonical: "https://magaza.example/blog" },
+    robots: "index,follow",
+  }
+  const ENGLISH: Metadata = {
+    ...BLOG,
+    alternates: { canonical: "https://magaza.example/en/blog" },
+  }
+  const PAIR = {
+    tr: "https://magaza.example/blog",
+    en: "https://magaza.example/en/blog",
+    "x-default": "https://magaza.example/en/blog",
+  }
+
+  it("is drawn in English by the real list, beside the records", async () => {
+    const { LOCALIZED_PAGE_KINDS } = await vi.importActual<typeof Locale>("@qticaret/types/locale")
+    expect(LOCALIZED_PAGE_KINDS.en).toContain("blog")
+  })
+
+  it("stays closed while no post is open in English: noindex, no hreflang", async () => {
+    page.kinds.en = ["blog"]
+    page.blogPostCountIn.mockResolvedValue(0)
+    expect(await localeMetadata(BLOG, "blog")).toBe(BLOG)
+    page.headers = new Headers({ "x-qt-locale": "en" })
+    const english = await localeMetadata(ENGLISH, "blog")
+    expect(english.robots).toBe("noindex,follow")
+    expect(english.alternates).toBeNull()
+    expect(page.blogPostCountIn).toHaveBeenCalledWith("en")
+  })
+
+  it("opens with one English post: index, own canonical, the pair both ways", async () => {
+    page.kinds.en = ["blog"]
+    page.blogPostCountIn.mockResolvedValue(1)
+    expect((await localeMetadata(BLOG, "blog")).alternates).toEqual({
+      canonical: "https://magaza.example/blog",
+      languages: PAIR,
+    })
+    page.headers = new Headers({ "x-qt-locale": "en" })
+    const english = await localeMetadata(ENGLISH, "blog")
+    expect(english.robots).toBe("index,follow")
+    expect(english.alternates).toEqual({
+      canonical: "https://magaza.example/en/blog",
+      languages: PAIR,
+    })
+  })
+
+  it("pairs page N only while English has that many pages", async () => {
+    page.kinds.en = ["blog"]
+    page.blogPostCountIn.mockResolvedValue(12)
+    const second: Metadata = {
+      ...BLOG,
+      alternates: { canonical: "https://magaza.example/blog?sayfa=2" },
+    }
+    expect(await localeMetadata(second, "blog")).toBe(second)
+    page.blogPostCountIn.mockResolvedValue(13)
+    expect((await localeMetadata(second, "blog")).alternates).toEqual({
+      canonical: "https://magaza.example/blog?sayfa=2",
+      languages: {
+        tr: "https://magaza.example/blog?sayfa=2",
+        en: "https://magaza.example/en/blog?sayfa=2",
+        "x-default": "https://magaza.example/en/blog?sayfa=2",
+      },
+    })
+  })
+
+  it("asks no count for another page, nor while the design is not whole", async () => {
+    page.kinds.en = ["shop", "blog"]
+    await localeMetadata(LIST, "shop")
+    expect(page.blogPostCountIn).not.toHaveBeenCalled()
+    page.storefrontLayout.mockResolvedValue(layoutWhole(false))
+    page.blogPostCountIn.mockResolvedValue(5)
+    expect(await localeMetadata(BLOG, "blog")).toBe(BLOG)
   })
 })
 

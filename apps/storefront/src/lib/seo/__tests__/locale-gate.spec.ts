@@ -28,7 +28,7 @@ const PAIR = {
 }
 
 describe("the storefront pages' index gate (docs/24 C8)", () => {
-  it("draws records, not yet its own pages, wholly in English (K22)", () => {
+  it("draws records and, of its own pages, the blog index wholly in English (K22)", () => {
     expect(LOCALIZED_PAGE_KINDS).toEqual({
       en: [
         "product",
@@ -40,10 +40,12 @@ describe("the storefront pages' index gate (docs/24 C8)", () => {
         "post_category",
         "post_tag",
         "post_author",
+        "blog",
         "page",
       ],
     })
     expect(isDrawnIn("en", "shop")).toBe(false)
+    expect(isDrawnIn("en", "blog")).toBe(true)
     expect(isDrawnIn("tr", "shop")).toBe(true)
     expect(isDrawnIn("en", "shop", { en: ["shop"] })).toBe(true)
     expect(isSitePage("shop")).toBe(true)

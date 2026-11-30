@@ -31,9 +31,10 @@ export type GatedKind = string
  * Turkish: kept equal to `LOCALIZED_PAGE_KINDS` in `@qticaret/types`
  * source, adr/0061 Ek C10) by `locale-gate.unit.spec.ts`. English draws
  * products, categories, collections, brands, facet landing pages, blog
- * posts, blog archives, authors and content pages (their data read with
- * `?locale=en`, texts the language lacks left out, docs/24 K22; a content
- * page's sections are its design's in the language, whole there). The PR
+ * posts, blog archives, authors, content pages, and the blog index while a
+ * post is open there (their data read with `?locale=en`, texts the language
+ * lacks left out, docs/24 K22; a content page's sections are its design's
+ * in the language, whole there). The PR
  * that makes a kind whole in a language adds it here and there; the gate
  * then opens its finished pages.
  */
@@ -48,6 +49,7 @@ export const DRAWN_IN_LANGUAGE: Readonly<Record<string, readonly GatedKind[]>> =
     "post_category",
     "post_tag",
     "post_author",
+    "blog",
     "page",
   ],
 }

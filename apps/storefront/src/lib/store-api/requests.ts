@@ -1,7 +1,7 @@
 import "server-only"
 import { cache } from "react"
 import { ROUTE_DEFAULT_LOCALE } from "@qticaret/ui/routes"
-import type { RouteLocale } from "@qticaret/ui/routes"
+import type { PrefixedLocale, RouteLocale } from "@qticaret/ui/routes"
 import type {
   EntityType,
   LegalIdentity,
@@ -56,6 +56,21 @@ export const resolvePath = cache(async (path: string): Promise<Resolution> => {
 })
 
 export const siteSeo = cache(() => storePublicGet<SiteAnswer>("/store/seo/site"))
+
+/**
+ * How many live blog posts are open in `locale` (docs/24 C8: the blog
+ * index's gate there): the count of the language's first blog page, read
+ * shop-wide for any request's language (the Turkish page's hreflang asks too).
+ */
+export const blogPostCountIn = cache(async (locale: PrefixedLocale) => {
+  const { count } = await storePublicGet<{ count: number }>("/store/content", {
+    kind: "post",
+    offset: 0,
+    limit: 1,
+    locale,
+  })
+  return count
+})
 
 /** The frame the shop wrote (announcement bar, links, footer, trust strip) and its free shipping threshold (D3). */
 export const storefrontSettings = cache(() => storePublicGet<StorefrontAnswer>("/store/storefront"))
