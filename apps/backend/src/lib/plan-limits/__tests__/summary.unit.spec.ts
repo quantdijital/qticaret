@@ -95,6 +95,15 @@ describe("readPlanSummary (Settings > Abonelik, adr/0061 Ek C14)", () => {
         used: null,
         max: 0,
       },
+      // The mailboxes the package includes (docs/27 M7), the same way
+      {
+        key: "mailboxes_included",
+        kind: "grant",
+        unit: "count",
+        monthly: false,
+        used: null,
+        max: 0,
+      },
     ])
   })
 

@@ -584,7 +584,8 @@
       "llm_credits_per_month": "Content credits a month",
       "custom_domains": "Custom domains",
       "ai_free_credits_per_month": "Free AI credits a month",
-      "email_marketing_monthly": "Marketing e-mails a month"
+      "email_marketing_monthly": "Marketing e-mails a month",
+      "mailboxes_included": "Mailboxes included"
     },
     "unlimited": "Unlimited",
     "megabytes": "{{value}} MB",

@@ -584,7 +584,8 @@
       "llm_credits_per_month": "Aylık içerik kredisi",
       "custom_domains": "Özel alan adı",
       "ai_free_credits_per_month": "Aylık ücretsiz yapay zekâ kredisi",
-      "email_marketing_monthly": "Aylık pazarlama e-postası hakkı"
+      "email_marketing_monthly": "Aylık pazarlama e-postası hakkı",
+      "mailboxes_included": "Pakete dahil posta kutusu"
     },
     "unlimited": "Sınırsız",
     "megabytes": "{{value}} MB",

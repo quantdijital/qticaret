@@ -15021,7 +15021,8 @@
       "llm_credits_per_month": "Content drafts",
       "custom_domains": "Custom domains",
       "ai_free_credits_per_month": "Free AI credits",
-      "email_marketing_monthly": "Marketing e-mails a month"
+      "email_marketing_monthly": "Marketing e-mails a month",
+      "mailboxes_included": "Mailboxes included"
     },
     "notice": {
       "products": {
