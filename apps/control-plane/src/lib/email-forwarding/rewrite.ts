@@ -53,7 +53,14 @@ export interface ParsedMessage {
   body: Buffer
 }
 
-/** Splits a message into its header fields and body; null when there is no header block. */
+/** RFC 5322 §3.6.8: printable ASCII but the colon, no space. */
+const FIELD_NAME = /^[!-9;-~]+$/
+
+/**
+ * Splits a message into its header fields and body; null when there is no
+ * header block, or it is malformed: a line that is neither a field nor its
+ * fold, a field name off RFC 5322's set, a lone CR or LF inside a field.
+ */
 export function parseMessage(raw: Buffer): ParsedMessage | null {
   const crlf = raw.indexOf("\r\n\r\n")
   const lf = raw.indexOf("\n\n")
@@ -67,16 +74,21 @@ export function parseMessage(raw: Buffer): ParsedMessage | null {
   const body = raw.subarray(end + eol.length * 2)
   const fields: HeaderField[] = []
   for (const line of head.split(eol)) {
+    // A lone CR or LF inside a field would start a header of its own downstream (review O4)
+    if (/[\r\n]/.test(line)) {
+      return null
+    }
     const last = fields.at(-1)
     if (last && /^[ \t]/.test(line)) {
       last.raw += `${eol}${line}`
       continue
     }
     const colon = line.indexOf(":")
-    if (colon < 1) {
+    const name = line.slice(0, colon)
+    if (colon < 1 || !FIELD_NAME.test(name)) {
       return null
     }
-    fields.push({ name: line.slice(0, colon).trim().toLowerCase(), raw: line })
+    fields.push({ name: name.toLowerCase(), raw: line })
   }
   return { fields, eol, body }
 }
@@ -164,6 +176,24 @@ export interface RewriteInput {
   shopName: string
 }
 
+/** The longest a sender's name is shown: ` via <shop>` always fits after it (review D2). */
+export const SHOWN_SENDER_MAX = 60
+
+/** The sender as shown before ` via <shop>`: no control or format character (bidi, zero-width), clipped. */
+export function shownSender(sender: { name: string; email: string }): string {
+  const clean = (text: string) =>
+    text
+      .replace(/[\p{Cf}]+/gu, "")
+      .replace(/[\p{Cc}\u2028\u2029\s]+/gu, " ")
+      .trim()
+  const name = clean(sender.name)
+  const shown = name === "" ? clean(sender.email) : name
+  const chars = Array.from(shown)
+  return chars.length > SHOWN_SENDER_MAX
+    ? `${chars.slice(0, SHOWN_SENDER_MAX - 1).join("")}…`
+    : shown
+}
+
 /**
  * The message to send on, or null when it has no usable sender (no From we
  * can quote: nothing to reply to, nothing to forward).
@@ -174,8 +204,10 @@ export function rewriteForForward(message: ParsedMessage, input: RewriteInput): 
     return null
   }
   const replyTo = parseMailbox(first(message, "reply-to")) ?? sender
-  const shown = (sender.name === "" ? sender.email : sender.name).replace(/\s+/g, " ")
-  const from = mailbox({ email: input.fromAddress, name: `${shown} via ${input.shopName}` })
+  const from = mailbox({
+    email: input.fromAddress,
+    name: `${shownSender(sender)} via ${input.shopName}`,
+  })
   const kept = message.fields.filter(
     (field) =>
       !DROPPED.has(field.name) &&

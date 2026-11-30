@@ -1,6 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { forwardingSetup } from "../../../lib/email-forwarding/env"
+import { SlotsFull, createSlots } from "../../../lib/email-forwarding/slots"
 import { checkSnsMessage, isSnsUrl } from "../../../lib/email-relay/sns"
 import { createSeenMessages, fetchSnsCertificate } from "../../../lib/email-relay/sns-cache"
 import { forwardReceivedWorkflow } from "../../../workflows/email/forward-received"
@@ -11,11 +12,14 @@ import { forwardReceivedWorkflow } from "../../../workflows/email/forward-receiv
  * signature, `SignatureVersion` 2 only, our inbound topics only, an hour
  * at most), then the message is forwarded (`forward-received.ts`). A
  * forward that failed answers 500, so SNS delivers again; one already
- * handled within the hour is answered and not handled again. Logged by
- * outcome and count, never an address or a subject.
+ * handled within the hour is answered and not handled again. A few run
+ * at once (`slots.ts`); beyond its waiting line the answer is 503.
+ * Logged by outcome and count, never an address or a subject.
  */
 
 const handled = createSeenMessages()
+// A few forwards at once: each may hold a 25 MB message twice (review D1)
+const slots = createSlots()
 
 const parsedBody = (body: unknown): unknown => {
   if (typeof body !== "string") {
@@ -47,7 +51,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   }
   const message = check.message
   if (message.Type === "SubscriptionConfirmation") {
-    if (!message.SubscribeURL || !isSnsUrl(message.SubscribeURL)) {
+    if (!message.SubscribeURL || !isSnsUrl(message.SubscribeURL, { topicArn: message.TopicArn })) {
       res.status(403).json({ type: "not_allowed", message: "errors.refused" })
       return
     }
@@ -68,9 +72,21 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     res.status(200).json({ ok: true })
     return
   }
-  const { result } = await forwardReceivedWorkflow(req.scope).run({
-    input: { message: message.Message },
-  })
+  const run = await slots
+    .run(() => forwardReceivedWorkflow(req.scope).run({ input: { message: message.Message } }))
+    .catch((error: unknown) => {
+      if (error instanceof SlotsFull) {
+        return null
+      }
+      throw error
+    })
+  if (!run) {
+    // SNS delivers again later; the message waits in the bucket
+    logger.warn(`cp.ses_inbound_busy ${JSON.stringify(slots.load())}`)
+    res.status(503).json({ type: "unexpected_state", message: "errors.retry" })
+    return
+  }
+  const { result } = run
   logger.info(`cp.ses_inbound ${JSON.stringify(result ?? { ignored: true })}`)
   if (result && result.failed > 0) {
     res.status(500).json({ type: "unexpected_state", message: "errors.retry" })

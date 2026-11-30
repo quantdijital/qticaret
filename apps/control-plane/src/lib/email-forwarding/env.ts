@@ -35,8 +35,12 @@ export const EMAIL_FORWARDING_ENV = {
 }
 
 export const DEFAULT_FORWARD_DAILY_CAP = 200
-/** SES receives up to 40 MB; a forward larger than this is not sent on. */
-export const FORWARD_MAX_BYTES = 30 * 1024 * 1024
+/**
+ * SES receives up to 40 MB; a forward larger than this is not sent on
+ * (review D1: with `INBOUND_SLOTS` at once, the hook holds at most a few
+ * such messages and their rewritten copy in memory).
+ */
+export const FORWARD_MAX_BYTES = 25 * 1024 * 1024
 
 export interface ForwardingSetup {
   relay: EmailRelaySetup

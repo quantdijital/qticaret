@@ -43,19 +43,24 @@ export function receiptOf(text: string): ReceiptNotification | null {
   return notification.success ? notification.data : null
 }
 
-export type VerdictRefusal = "spam" | "virus" | "dmarc_reject"
+export type VerdictRefusal = "spam" | "virus" | "dmarc_reject" | "unscanned"
 
 /**
  * Whether SES's verdicts let the message on: spam or a virus (`FAIL`) never
  * goes; a DMARC failure whose sender asks for rejection neither (AWS's
  * advice; it would be a spoof of the sender). A verdict SES could not make
  * (`GRAY`, `PROCESSING_FAILED`) lets it on: the recipient's own filter decides.
+ * No spam or virus verdict at all is a rule that does not scan (review D3):
+ * dropped, never forwarded unchecked (the receipt rule has `ScanEnabled: true`).
  */
 export function verdictRefusal(receipt: ReceiptNotification["receipt"]): VerdictRefusal | null {
-  if (receipt.virusVerdict?.status === "FAIL") {
+  if (!receipt.spamVerdict || !receipt.virusVerdict) {
+    return "unscanned"
+  }
+  if (receipt.virusVerdict.status === "FAIL") {
     return "virus"
   }
-  if (receipt.spamVerdict?.status === "FAIL") {
+  if (receipt.spamVerdict.status === "FAIL") {
     return "spam"
   }
   if (receipt.dmarcVerdict?.status === "FAIL" && receipt.dmarcPolicy?.toUpperCase() === "REJECT") {

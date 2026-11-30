@@ -1,3 +1,4 @@
+import { mailbox } from "../../email-relay/mailbox"
 import {
   FORWARD_MARKER,
   decodeWords,
@@ -5,6 +6,8 @@ import {
   parseMailbox,
   parseMessage,
   rewriteForForward,
+  shownSender,
+  SHOWN_SENDER_MAX,
 } from "../rewrite"
 
 const BODY = "Merhaba,\r\nsiparişim nerede?\r\n"
@@ -144,6 +147,57 @@ describe("parseMessage", () => {
   it("refuses bytes without a header block", () => {
     expect(parseMessage(Buffer.from("no headers here"))).toBeNull()
     expect(parseMessage(Buffer.from("\r\n\r\nbody"))).toBeNull()
+  })
+
+  it.each([
+    [
+      "a lone LF inside a CRLF field",
+      "From: a@sender.example\r\nSubject: x\nBcc: victim@x.example\r\n\r\nbody",
+    ],
+    [
+      "a lone CR inside a CRLF field",
+      "From: a@sender.example\r\nSubject: x\rBcc: victim@x.example\r\n\r\nbody",
+    ],
+    [
+      "a CR inside an LF message's field",
+      "From: a@sender.example\nSubject: x\rBcc: v@x.example\n\nbody",
+    ],
+    ["a field name with a space", "From: a@sender.example\r\nBad Name: x\r\n\r\nbody"],
+    ["a field name with a control byte", "From: a@sender.example\r\nX\u0001: x\r\n\r\nbody"],
+    ["a space before the colon", "From: a@sender.example\r\nSubject : x\r\n\r\nbody"],
+  ])("refuses %s as malformed (review O4)", (_case, raw) => {
+    expect(parseMessage(Buffer.from(raw, "latin1"))).toBeNull()
+  })
+
+  it("keeps a folded field whole", () => {
+    const parsed = parseMessage(
+      Buffer.from("From: a@sender.example\r\nSubject: one\r\n two\r\n\r\nbody")
+    )
+    expect(parsed?.fields.map((field) => field.name)).toEqual(["from", "subject"])
+  })
+})
+
+describe("shownSender (review D2)", () => {
+  it("clips a long name so ' via <shop>' always follows", () => {
+    const long = "A".repeat(200)
+    const text = forward(received([`From: "${long}" <a@sender.example>`, "Subject: x"])).toString(
+      "utf8"
+    )
+    const fromLine = text.split("\r\n")[0] ?? ""
+    expect(Array.from(shownSender({ name: long, email: "a@sender.example" }))).toHaveLength(
+      SHOWN_SENDER_MAX
+    )
+    const decoded = /=\?UTF-8\?B\?([^?]+)\?=/.exec(fromLine)?.[1] ?? ""
+    expect(Buffer.from(decoded, "base64").toString("utf8")).toMatch(/… via Bıçak Atölyesi$/)
+  })
+
+  it("drops format characters (bidi overrides, zero-width) from the name", () => {
+    expect(shownSender({ name: "Ban\u202Eka\u200B\u2066 Destek", email: "a@x.example" })).toBe(
+      "Banka Destek"
+    )
+    expect(shownSender({ name: "\u200B\u200D", email: "a@x.example" })).toBe("a@x.example")
+    // The relay's own From too
+    expect(mailbox({ email: "a@x.example", name: "Ban\u202Eka" })).toBe('"Banka" <a@x.example>')
   })
 })
 

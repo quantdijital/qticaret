@@ -162,7 +162,8 @@ export function createSesClient(options: SesClientOptions): SesApi {
           TenantName: input.tenantName,
           ConfigurationSetName: input.configurationSet,
           Destination: { ToAddresses: [input.to] },
-          Content: { Raw: { Data: new Uint8Array(input.raw) } },
+          // A Buffer is a Uint8Array: no third copy of a forward (review D1)
+          Content: { Raw: { Data: input.raw } },
           EmailTags: Object.entries(input.tags).map(([Name, Value]) => ({ Name, Value })),
         }),
         bounded()
