@@ -512,6 +512,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "payments.currency_unsupported": "This way to pay does not take the cart's currency.",
   "shipping.manager_owner_only": "Only the store owner can change where shipping is managed.",
   "shipping.days_order": "The fewest days cannot be more than the most.",
+  "shipping.return_path_invalid":
+    "The return page must be one of your shop's pages: a path starting with / (e.g. /sayfa/iade).",
+  "shipping.return_path_required": "Enter the return page's path to print the return details.",
   "shipping.rate_table_order": "The price table's desi limits must rise, with at most one decimal.",
   "shipping.setup_incomplete":
     "The shop has several warehouses and none is the default (or none at all); choose the default warehouse under Settings > Locations.",

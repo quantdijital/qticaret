@@ -521,6 +521,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "shipping.manager_owner_only":
     "Kargonun nereden yönetildiğini yalnız mağaza sahibi değiştirebilir.",
   "shipping.days_order": "En az gün, en çok günden büyük olamaz.",
+  "shipping.return_path_invalid":
+    "İade sayfası mağazanızın bir sayfası olmalı: / ile başlayan yol yazın (ör. /sayfa/iade).",
+  "shipping.return_path_required": "İade bilgisini basmak için iade sayfasının yolunu yazın.",
   "shipping.rate_table_order":
     "Ücret tablosunun desi sınırları artan sırada ve en fazla bir ondalıkla olmalı.",
   "shipping.setup_incomplete":

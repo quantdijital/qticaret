@@ -1,5 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { defineSection } from "./define"
+import { PACKING_SLIP_DEFAULTS, packingSlipField } from "./packing-slip"
+import type { PackingSlipSettings } from "./packing-slip"
 
 export interface ShippingRate {
   /** Up to this many desi (one decimal). */
@@ -40,6 +42,8 @@ export interface ShippingSettings {
    * totals; off by default: a slip in a gift's box says no price.
    */
   packing_slip_prices: boolean
+  /** What else the packing slip prints (`packing-slip.ts`); its defaults print it as before. */
+  packing_slip: PackingSlipSettings
   /**
    * The shop's own shipping classes (adr/0087 §1): a product in one adds
    * its surcharge to the order's shipping, the highest once. The built-in
@@ -132,6 +136,7 @@ export const shippingSection = defineSection<ShippingSettings>(
       .strict()
       .nullable(),
     packing_slip_prices: z.boolean(),
+    packing_slip: packingSlipField,
     shipping_classes: z
       .array(
         z
@@ -164,6 +169,7 @@ export const shippingSection = defineSection<ShippingSettings>(
     label_custom: { width_mm: 100, height_mm: 150 },
     default_parcel: null,
     packing_slip_prices: false,
+    packing_slip: PACKING_SLIP_DEFAULTS,
     shipping_classes: [],
     primary_option_id: null,
     manager: "own",
@@ -174,6 +180,14 @@ export const shippingSection = defineSection<ShippingSettings>(
     }
     if (values.transit_days_min > values.transit_days_max) {
       ctx.addIssue({ code: "custom", path: ["transit_days_max"], message: "shipping.days_order" })
+    }
+    // The return lines print a link and a QR code: they need the page they point at
+    if (values.packing_slip.return_info && values.packing_slip.return_path === "") {
+      ctx.addIssue({
+        code: "custom",
+        path: ["packing_slip", "return_path"],
+        message: "shipping.return_path_required",
+      })
     }
     // A class's key names it on products: one class per key
     const keys = values.shipping_classes.map((each) => each.key)

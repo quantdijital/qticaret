@@ -97,6 +97,40 @@ export interface CashOnDeliverySettings {
   shipping_option_ids: string[]
 }
 
+/**
+ * What the packing slip adds or leaves out (`shipping.packing_slip`):
+ * plain texts, printed as text. The defaults print it as before.
+ */
+export interface PackingSlipSettings {
+  thanks_tr: string
+  thanks_en: string
+  customer_note: boolean
+  sku: boolean
+  images: boolean
+  barcode: boolean
+  return_info: boolean
+  /** A path on the shop's own address, `/sayfa/iade`. */
+  return_path: string
+  coupon: string
+}
+
+export const PACKING_SLIP_DEFAULTS: PackingSlipSettings = {
+  thanks_tr: "",
+  thanks_en: "",
+  customer_note: true,
+  sku: true,
+  images: false,
+  barcode: false,
+  return_info: false,
+  return_path: "",
+  coupon: "",
+}
+
+/** The server's limits (`packing-slip.ts`). */
+export const PACKING_SLIP_TEXT_MAX = 280
+export const PACKING_SLIP_COUPON_MAX = 120
+export const PACKING_SLIP_PATH_MAX = 200
+
 /** Shipping rules (F7.8): working days to leave and to arrive, the price table by desi (kuruş). */
 export interface ShippingSettings {
   handling_days_min: number
@@ -121,6 +155,8 @@ export interface ShippingSettings {
   default_parcel: { weight: number; length: number; width: number; height: number } | null
   /** Whether packing slips print the lines' prices and the order's totals; off by default. */
   packing_slip_prices: boolean
+  /** What else the packing slip prints; absent from an older backend: `PACKING_SLIP_DEFAULTS`. */
+  packing_slip?: PackingSlipSettings
   /** The shop's own shipping classes (adr/0087); absent from an older backend: none. */
   shipping_classes?: ShippingClass[]
   /** The option the "Kargo ücreti" answer prices; null or absent: the cheapest flat one. */

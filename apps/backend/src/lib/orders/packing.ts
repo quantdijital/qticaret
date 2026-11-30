@@ -2,12 +2,14 @@ import { MathBN } from "@medusajs/framework/utils"
 import { lineAddonsOf } from "../catalog/addons"
 import { fromMedusaAmount, toMedusaAmount } from "../money"
 import type { MedusaAmount } from "../money"
+import { messageLocaleOf } from "../messaging/locale"
 import { giftRecipientOf } from "../promotions/gift-sale"
 import { orderNoteOf } from "./customer-note"
 import { lineMetadataOf } from "./line-metadata"
 import type { LineMetadataRow } from "./line-metadata"
 import { paymentMethodOf } from "./payment-method"
 import type { PaymentMethod, PaymentMethodOrder } from "./payment-method"
+import type { PackingSlipSettings } from "../../modules/platform-settings/sections/packing-slip"
 
 /**
  * What a packing slip and a pick list print of an order: who it goes to,
@@ -24,6 +26,7 @@ export interface PackingItemRow extends LineMetadataRow {
   product_title?: string | null
   variant_title?: string | null
   variant_sku?: string | null
+  thumbnail?: string | null
   quantity?: MedusaAmount | null
   unit_price?: MedusaAmount | null
   total?: MedusaAmount | null
@@ -68,6 +71,8 @@ export interface PackingItem {
   title: string
   variant: string | null
   sku: string | null
+  /** The product's small picture, printed when the shop asks (`packing_slip.images`). */
+  thumbnail: string | null
   quantity: number
   /** A line that goes in no box (a gift card, a digital product). */
   ships: boolean
@@ -83,6 +88,11 @@ export interface PackingExtras {
   delivery: { name: string; carrier: string | null } | null
   tracking_number: string | null
   notes: string[]
+  /**
+   * What the slip prints (`shipping.packing_slip`): a field it leaves out is
+   * not sent either. The SKU stays: the pick list groups and prints by it.
+   */
+  slip: Pick<PackingSlipSettings, "customer_note" | "images">
 }
 
 const amount = (value: MedusaAmount | null | undefined): string =>
@@ -106,7 +116,7 @@ export function packingAddonsOf(metadata: unknown): {
   }
 }
 
-function itemOf(item: PackingItemRow, prices: boolean): PackingItem {
+function itemOf(item: PackingItemRow, prices: boolean, images: boolean): PackingItem {
   const metadata = lineMetadataOf(item)
   const gift = giftRecipientOf(metadata)
   const product = item.product_title ?? item.title ?? ""
@@ -116,6 +126,7 @@ function itemOf(item: PackingItemRow, prices: boolean): PackingItem {
     title: product,
     variant,
     sku: item.variant_sku ?? null,
+    thumbnail: images ? (item.thumbnail ?? null) : null,
     quantity: MathBN.convert(item.quantity ?? 0).toNumber(),
     ships: item.requires_shipping !== false,
     ...packingAddonsOf(metadata),
@@ -135,6 +146,20 @@ function itemOf(item: PackingItemRow, prices: boolean): PackingItem {
 const filled = (value: string | null | undefined): string | null =>
   value && value.trim() !== "" ? value : null
 
+/**
+ * What else the slips print (`shipping.packing_slip`), the return page as
+ * an address on the shop's own storefront: none while the shop prints no
+ * return lines or has no address yet (no canonical host).
+ */
+export function packingSlipOf(settings: PackingSlipSettings, storefrontUrl: string | null) {
+  const { return_info, return_path, ...rest } = settings
+  return {
+    ...rest,
+    return_url:
+      return_info && return_path !== "" && storefrontUrl ? storefrontUrl + return_path : null,
+  }
+}
+
 /** The order as its packing slip prints it. */
 export function packingOrderOf(order: PackingOrderRow, extras: PackingExtras) {
   const address = order.shipping_address
@@ -143,6 +168,8 @@ export function packingOrderOf(order: PackingOrderRow, extras: PackingExtras) {
     display_id: Number(order.display_id),
     created_at: new Date(order.created_at).toISOString(),
     currency_code: order.currency_code,
+    // The language checkout recorded: the slip's thank-you note is printed in it
+    locale: messageLocaleOf(order.metadata),
     email: order.email ?? null,
     shipping_address: address
       ? {
@@ -159,10 +186,10 @@ export function packingOrderOf(order: PackingOrderRow, extras: PackingExtras) {
     payment_method: paymentMethodOf(order) satisfies PaymentMethod,
     delivery: extras.delivery,
     tracking_number: extras.tracking_number,
-    items: present(order.items).map((item) => itemOf(item, extras.prices)),
+    items: present(order.items).map((item) => itemOf(item, extras.prices, extras.slip.images)),
     notes: extras.notes,
     // The shopper's own words at checkout (Batch 8 / O1), printed for whoever packs
-    customer_note: orderNoteOf(order.metadata),
+    customer_note: extras.slip.customer_note ? orderNoteOf(order.metadata) : null,
     totals: extras.prices
       ? {
           items: amount(order.original_item_total),

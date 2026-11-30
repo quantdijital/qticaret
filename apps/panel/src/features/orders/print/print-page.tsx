@@ -1,4 +1,5 @@
 import "./print.css"
+import "./print-paper.css"
 import { useQuery } from "@tanstack/react-query"
 import { getRouteApi } from "@tanstack/react-router"
 import { useEffect, useRef, useState } from "react"
@@ -101,6 +102,7 @@ export function PrintOrdersPage() {
             shop={slips.data.shop}
             prices={slips.data.prices}
             notes={notes}
+            slip={slips.data.slip}
           />
         ))
       )}

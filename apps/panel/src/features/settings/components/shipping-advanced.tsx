@@ -7,6 +7,7 @@ import { shopShippingOptionsQuery } from "@/features/settings/api/shipping-optio
 import { DefaultParcelCard } from "@/features/settings/components/default-parcel-card"
 import { DeliveryCard } from "@/features/settings/components/delivery-card"
 import { LabelSizeCard } from "@/features/settings/components/label-size-card"
+import { PackingSlipCard } from "@/features/settings/components/packing-slip-card"
 import { ShippingClassesCard } from "@/features/settings/components/shipping-classes-card"
 import { RatesCard } from "@/features/settings/components/shipping-rules-cards"
 import { advancedSummaries } from "@/features/settings/shipping-summaries"
@@ -60,6 +61,11 @@ export function ShippingAdvanced({ saved }: { saved: ShippingSettings }) {
           key={`labels-${JSON.stringify(saved)}`}
           saved={saved}
           collapse={fold("labels", summary.label)}
+        />
+        <PackingSlipCard
+          key={`slip-${JSON.stringify([saved.packing_slip_prices, saved.packing_slip ?? null])}`}
+          saved={saved}
+          collapse={fold("slip", summary.slip)}
         />
         <ShippingClassesCard
           key={`classes-${JSON.stringify(saved.shipping_classes ?? [])}`}

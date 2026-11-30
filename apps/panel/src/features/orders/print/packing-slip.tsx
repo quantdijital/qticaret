@@ -1,5 +1,13 @@
+import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
-import type { PackingItem, PackingOrder, PackingSlips } from "@/features/orders/api/packing"
+import { SLIP_AS_BEFORE } from "@/features/orders/api/packing"
+import type {
+  PackingItem,
+  PackingOrder,
+  PackingSlipView,
+  PackingSlips,
+} from "@/features/orders/api/packing"
+import { SlipBarcode, SlipFoot, SlipThumb } from "@/features/orders/print/slip-extras"
 import { formatDate, formatMoney } from "@qticaret/admin-ui/lib/format"
 
 const P = "orders.print"
@@ -9,10 +17,13 @@ export function PrintHead({
   shop,
   title,
   sub,
+  extra,
 }: {
   shop: PackingSlips["shop"]
   title: string
   sub?: string
+  /** Under the title: the slip's barcode when the shop prints it. */
+  extra?: ReactNode
 }) {
   return (
     <header className="print-head">
@@ -25,6 +36,7 @@ export function PrintHead({
       <div className="print-title">
         <h1>{title}</h1>
         {sub ? <div>{sub}</div> : null}
+        {extra}
       </div>
     </header>
   )
@@ -65,18 +77,21 @@ export function LineExtras({
  * goes to, how it was paid and goes, each line with its SKU, variant,
  * quantity and add-on texts; prices only when the shop prints them; the
  * team's notes only when asked for this print (they are never the shopper's);
- * the shopper's own note at checkout always.
+ * the shopper's own note at checkout. What else it prints is the shop's
+ * (`slip`, Settings > Shipping > Paket fişi); without it, as before.
  */
 export function PackingSlip({
   order,
   shop,
   prices,
   notes,
+  slip = SLIP_AS_BEFORE,
 }: {
   order: PackingOrder
   shop: PackingSlips["shop"]
   prices: boolean
   notes: boolean
+  slip?: PackingSlipView | undefined
 }) {
   const { t } = useTranslation()
   const address = order.shipping_address
@@ -87,6 +102,7 @@ export function PackingSlip({
         shop={shop}
         title={t(`${P}.slipTitle`)}
         sub={`#${String(order.display_id)} · ${formatDate(order.created_at)}`}
+        extra={slip.barcode ? <SlipBarcode value={String(order.display_id)} /> : undefined}
       />
       <div className="print-columns">
         <div className="print-box">
@@ -130,7 +146,7 @@ export function PackingSlip({
           <tr>
             <th className="check" aria-label={t(`${P}.packed`)} />
             <th>{t(`${P}.product`)}</th>
-            <th>{t(`${P}.sku`)}</th>
+            {slip.sku ? <th>{t(`${P}.sku`)}</th> : null}
             <th className="num">{t(`${P}.quantity`)}</th>
             {prices ? <th className="num">{t(`${P}.unitPrice`)}</th> : null}
             {prices ? <th className="num">{t(`${P}.lineTotal`)}</th> : null}
@@ -143,12 +159,13 @@ export function PackingSlip({
                 <span className="print-checkbox" />
               </td>
               <td>
+                {slip.images ? <SlipThumb url={item.thumbnail} /> : null}
                 <strong>{item.title}</strong>
                 {item.variant ? <div className="print-muted">{item.variant}</div> : null}
                 {!item.ships ? <div className="print-note">{t(`${P}.notShipped`)}</div> : null}
                 <LineExtras item={item} />
               </td>
-              <td>{item.sku ?? "—"}</td>
+              {slip.sku ? <td>{item.sku ?? "—"}</td> : null}
               <td className="num">{item.quantity}</td>
               {prices ? (
                 <td className="num">{item.unit_price ? money(item.unit_price) : "—"}</td>
@@ -180,7 +197,7 @@ export function PackingSlip({
           </div>
         </div>
       ) : null}
-      {order.customer_note ? (
+      {slip.customer_note && order.customer_note ? (
         <div className="print-section">
           <h2>{t(`${P}.customerNote`)}</h2>
           <p className="print-pre">{order.customer_note}</p>
@@ -194,6 +211,7 @@ export function PackingSlip({
           ))}
         </div>
       ) : null}
+      <SlipFoot slip={slip} locale={order.locale} />
     </section>
   )
 }

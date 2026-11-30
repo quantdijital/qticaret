@@ -2,6 +2,12 @@
 
 > Yalnız Oğuzhan'ın oturumlarının notları; en yeni en üstte. Ortak durum `PROGRESS.md`'de.
 
+## 2026-11-30: paket fişi ayarları
+
+- **Dal:** `oguzhan/paket-fisi-ayarlari`. `shipping.packing_slip` (yeni bölüm değil, kargo bölümünde iç içe alan; izin ve doğrulayıcı kargonunki): teşekkür notu tr/en (müşterinin dilinde, yoksa Türkçe), müşteri notu, SKU, ürün görseli, sipariş no barkodu (Code128, bağımlılıksız), iade sayfası bağlantısı + QR (`uqr`, panelde zaten vardı), kupon satırı. Varsayılanlar bugünkü fişi korur (dosya anlık görüntüsüyle test). Panel: Ayarlar > Kargo > Gelişmiş > "Paket fişi" kartı, canlı önizleme; "fiyatları göster" anahtarı etiket kartından buraya taşındı.
+- **Karar:** müşteri notu ve SKU varsayılanı açık (bugünkü fiş ikisini de basıyordu). İade yolu yalnız `/` ile başlayan yol; adres `seo.canonical_host` ile kurulur, alan adı yoksa iade satırı basılmaz.
+- **Sıradaki işler:** güvenlik incelemesi (ana oturum); tarayıcıda önizleme ve gerçek baskı denetimi.
+
 ## 2026-11-29: docs/24 C7, yapay zekâyla çeviri (onay bekleyen taslak)
 
 - **Dal:** `oguzhan/f19-yz-ceviri`. `POST /admin/translations/ai` (tek kayıt hemen, çok kayıt `ai.translation` işi; kayıt başına 3 kredi) yalnız `pending_review` yazar; çekirdek alanlar ve slug öneride bekler. `POST /admin/translations/approve` her kaydı adıyla yayımlar (yalnız oturum açmış kişi; API anahtarı onaylayamaz). Destek oturumu iki ucu da kullanabilir (yazım yardımı gibi). `call-service.ts` bölündü (`run-gated.ts`).
