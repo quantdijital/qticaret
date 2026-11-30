@@ -66,6 +66,9 @@ describe("the push target policy (Ek C9, review L4)", () => {
       // A bare namespace would take in every internal name (a cloud's metadata service)
       ".internal",
       ".local",
+      // Read as an address by the URL parser
+      "2130706433",
+      "0x7f000001",
     ]) {
       expect(() => parseTenantApiHosts(bad)).toThrow("CP_TENANT_API_HOSTS")
     }

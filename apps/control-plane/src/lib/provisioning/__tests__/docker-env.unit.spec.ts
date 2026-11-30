@@ -12,7 +12,7 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
   it.each([
     ADMIN,
     "postgresql://qt_provisioner:pw@pg.platform.internal/postgres",
-    "postgres://qt_provisioner@db.local:5433/postgres",
+    "postgres://qt_provisioner@db.platform.local:5433/postgres",
   ])("allows %s", (url) => {
     expect(dockerAdminUrlProblem(url)).toBeNull()
   })
@@ -31,6 +31,11 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
     ["postgres://u:pw@[::1]/db", "internal network"],
     ["postgres://u:pw@10.0.0.5/db", "internal network"],
     ["postgres://u:pw@db.example.com/db", "internal network"],
+    // A zone of its own, never the bare namespace, the Docker host or a metadata service
+    ["postgres://u:pw@db.internal/db", "internal network"],
+    ["postgres://u:pw@host.docker.internal/db", "internal network"],
+    ["postgres://u:pw@gateway.docker.internal/db", "internal network"],
+    ["postgres://u:pw@metadata.google.internal/db", "internal network"],
     ["postgres://postgres/db", "user and a database"],
     ["postgres://u:pw@postgres", "user and a database"],
   ])("refuses %s", (url, problem) => {
@@ -54,6 +59,14 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
     ])
     expect(
       issuesOf({ CP_PROVISIONER: "docker", CP_DOCKER_PG_ADMIN_URL: ADMIN, DATABASE_URL: ADMIN })
+    ).toContain("CP_DOCKER_PG_ADMIN_URL: must differ from DATABASE_URL")
+    // The same login on another database, scheme or spelling is the same login
+    expect(
+      issuesOf({
+        CP_PROVISIONER: "docker",
+        CP_DOCKER_PG_ADMIN_URL: ADMIN,
+        DATABASE_URL: "postgresql://qt_provisioner:other@POSTGRES/qticaret_cp",
+      })
     ).toContain("CP_DOCKER_PG_ADMIN_URL: must differ from DATABASE_URL")
   })
 })

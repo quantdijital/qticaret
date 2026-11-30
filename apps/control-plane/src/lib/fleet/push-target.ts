@@ -59,7 +59,11 @@ function parseEntry(raw: string): HostEntry | null {
   if (port !== null && (port < 1 || port > 65535)) {
     return null
   }
-  const named = host.startsWith(".") ? SUFFIX.test(host) : SINGLE.test(host) || INTERNAL.test(host)
+  // An all-digit or hex label is an address to the URL parser, never this name
+  const numeric = /^(?:0x[0-9a-f]*|\d+)$/.test(host)
+  const named = host.startsWith(".")
+    ? SUFFIX.test(host)
+    : (SINGLE.test(host) && !numeric) || INTERNAL.test(host)
   return named && host.length <= 200 ? { host, port } : null
 }
 

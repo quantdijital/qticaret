@@ -24,7 +24,10 @@ export const DOCKER_PROVISIONER_ENV = {
 }
 
 const LABEL = "[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
-const INTERNAL_HOST = new RegExp(`^(?:${LABEL}|(?:${LABEL}\\.)+(?:internal|local))$`)
+// A service name, or a name in a zone of its own under .internal/.local
+const INTERNAL_HOST = new RegExp(`^(?:${LABEL}|(?:${LABEL}\\.){2,}(?:internal|local))$`)
+// The host and the cloud's metadata service, never a database here
+const HOST_NAMES = /(?:^|\.)(?:docker\.internal|metadata\.google\.internal)$/
 // A number the resolver reads as an address (`2130706433`, `0x7f000001`)
 const NUMERIC = /^(?:0x[0-9a-f]*|\d+)$/
 const LOOPBACK_NAMES = new Set(["localhost", "ip6-localhost", "ip6-loopback"])
@@ -44,13 +47,33 @@ export function dockerAdminUrlProblem(value: string): string | null {
     return "must have no query string or fragment"
   }
   const host = url.hostname.toLowerCase()
-  if (!INTERNAL_HOST.test(host) || LOOPBACK_NAMES.has(host) || NUMERIC.test(host)) {
-    return "must name a host on the internal network (a service name or under .internal/.local)"
+  if (
+    !INTERNAL_HOST.test(host) ||
+    LOOPBACK_NAMES.has(host) ||
+    NUMERIC.test(host) ||
+    HOST_NAMES.test(host)
+  ) {
+    return "must name a host on the internal network (a service name or in a zone under .internal/.local)"
   }
   if (url.username === "" || url.pathname.length <= 1) {
     return "must name a user and a database"
   }
   return null
+}
+
+/** The same server and user (scheme, case, default port and encoding aside). */
+function sameLogin(a: string, b: string): boolean {
+  const login = (value: string): string | null => {
+    try {
+      const url = new URL(value)
+      const user = decodeURIComponent(url.username)
+      return `${url.hostname.toLowerCase()}:${url.port || "5432"}:${user}`
+    } catch {
+      return null
+    }
+  }
+  const first = login(a)
+  return first !== null && first === login(b)
 }
 
 interface DockerEnv {
@@ -81,7 +104,7 @@ export function checkDockerProvisionerEnv(
   if (problem) {
     issue("CP_DOCKER_PG_ADMIN_URL", problem)
   }
-  if (env.DATABASE_URL !== undefined && admin === env.DATABASE_URL) {
+  if (env.DATABASE_URL !== undefined && sameLogin(admin, env.DATABASE_URL)) {
     issue("CP_DOCKER_PG_ADMIN_URL", "must differ from DATABASE_URL")
   }
 }
