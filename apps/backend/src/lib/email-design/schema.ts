@@ -95,12 +95,13 @@ export const emailBlock = z.discriminatedUnion("kind", [
   }),
   // Products from the catalogue; name, picture and price read when it goes
   block("products", {
-    product_ids: z.array(recordId).min(1).max(EMAIL_DESIGN_LIMITS.productsPerBlock),
+    // Empty while the shop picks (a starter layout): drawn as nothing
+    product_ids: z.array(recordId).max(EMAIL_DESIGN_LIMITS.productsPerBlock),
     columns: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(2),
   }),
   // A promotion's code, read when it goes
   block("coupon", {
-    promotion_id: recordId,
+    promotion_id: recordId.nullable(),
     title: text(EMAIL_DESIGN_LIMITS.couponText).nullable().default(null),
     note: text(EMAIL_DESIGN_LIMITS.couponText).nullable().default(null),
   }),
@@ -201,7 +202,11 @@ export function designRefs(doc: EmailDesign) {
       ...new Set(doc.blocks.flatMap((each) => (each.kind === "products" ? each.product_ids : []))),
     ],
     promotions: [
-      ...new Set(doc.blocks.flatMap((each) => (each.kind === "coupon" ? [each.promotion_id] : []))),
+      ...new Set(
+        doc.blocks.flatMap((each) =>
+          each.kind === "coupon" && each.promotion_id ? [each.promotion_id] : []
+        )
+      ),
     ],
   }
 }

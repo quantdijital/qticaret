@@ -187,6 +187,26 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 3. Birleşmeden önce `security-reviewer`; bulgular PR'a yazılır. KVKK yurt dışı aktarım yolu ve SES bastırma listesinin saklama süresi canlıdan önce avukat/AWS belgesiyle doğrulanır.
 4. Canlıda `relay` açmanın önkoşulları: AWS canlı erişim (şirket), SNS konusu (`SignatureVersion=2` özniteliğiyle oluşturulur; kanca SHA1 imzalı iletiyi reddeder) + abonelik `/hooks/ses`, iki configuration set ve olay yayımı, mağazada `CONTROL_PLANE_URL`/`TENANT_ID`/`TENANT_SIGNING_KEY`.
 
+### M3 durumu (2026-11-30, dal `oguzhan/e-posta-m3-editor`): kampanya editörü yarıda, DEVİR
+
+**Yapılanlar (backend, commit bab73f7c2, push edildi; birim testleri yeşil)**
+- `mjml@5.4.1` (pnpm-lock değişti); tip bildirimi `apps/backend/src/types/mjml.d.ts`. MJML 5 eşzamansız: blok e-posta `prepareCampaign` içinde bir kez derlenir; alıcıya özel değerler yuvaya girer (`lib/email-design/slots.ts`: çıkış bağlantısı `UNSUBSCRIBE_SLOT`, `{ad}` HTML'de kaçışlı).
+- Belge modeli `lib/email-design/schema.ts` (`type:"email", version:1`, bloklar: header, heading, text (adr/0070 çıplak belge), image, button, products, coupon, divider, spacer, social, footer; bağlantı yalnız https ya da mağaza yolu; `ensureFooter` alt bilgiyi her zaman sona koyar, kayıtta da uygulanır). Eski gövde (`type:"doc"`) aynı yoldan, değişmeden çizilir (`templates/campaign.ts` `classicEmail`).
+- Çizim `lib/email-design/{mjml,render,resolve,brand}.ts`: her değer kaçışlı, yalnız http(s) bağlantı, `mj-raw/include/font` yok, uzak istek yok; Gmail 102 KB uyarısı (`clipped`). Ürün fiyatı gönderim anında sunucuda (`workflows/campaigns/cards.ts`, para birimi parametreli; kampanyalar bugün TRY). Kupon kodu promosyondan (`workflows/email-design/records.ts`), sosyal bağlantılar `legal.same_as`'tan.
+- Marka ayarları: yeni bölüm `email_design` (renk/null=mağaza rengi, güvenli yazı tipi listesi, logo aç/kapa, alt bilgi satırı).
+- Rota `POST /admin/bulk-messages/:id/render` (taslağı kaydetmeden çizer, kayıt denetimiyle aynı denetimler; kişi başı 120/10 dk; operations 403). Entegrasyon testi `integration-tests/http/campaigns-design.spec.ts` (yerelde koşulmadı).
+- Kayıt sonrası küçük değişiklik (commit edilmedi): `product_ids` boş, `promotion_id` null olabilir (hazır şablonlar için).
+
+**Panelde yazıldı, commit edilmedi / denenmedi** (`apps/panel/src/features/bulk-messages/design/`): `model.ts` (ekle/taşı/çoğalt/sil, alt bilgi sabit), `templates.ts` (duyuru, yeni ürünler, indirim/kupon, bülten), `block-list.tsx` (sürükle-bırak + oklar), `block-settings.tsx`, `pickers.tsx`, `brand-settings.tsx`, `design-editor.tsx`, `starter-gallery.tsx`, `use-live-render.ts` (700 ms bekleme), `live-preview-card.tsx`; `editor/email-content.tsx`, `editor/bulk-editor.tsx`, `form.ts`, `api/*`, `report/content-summary.tsx` bağlandı.
+
+**Kalanlar (sırayla)**
+1. Panel çeviri anahtarları yok: `bulkMessages.design.*` (kinds, fields, notes, problems, align, level, size, starters.<ad>.{name,about,heading,text,button,couponTitle,couponNote,section,sectionText}, brand.*, preview.{hint,clipped,size}, add, blocks, settings, pick, footerFixed, moveUp/moveDown/duplicate/remove, start, restart, productsCount) ve `bulkMessages.errors.designIncomplete`; tr ve en.
+2. `pnpm --filter panel exec tsc --noEmit` ya da commit kancasıyla tür/lint düzeltmesi (`bulk-editor.tsx` biçim, `JSONContent` ↔ `Body` türleri).
+3. Panel vitest: `design/model.spec.ts` (ekle/taşı/sil/çoğalt, alt bilgi silinmez), `design/use-live-render.spec.tsx` (sahte zamanla tek istek), editör ekle/sil akışı.
+4. Backend birim testlerini yeniden koş (`src/lib/email-design src/workflows/campaigns`) — boş ürün/kupon değişikliğinden sonra.
+5. PR (`gh pr create` → dev; "pnpm-lock değişti"; `## Güvenlik incelemesi` yer tutucusu) ve birleşmeden önce security-reviewer.
+6. Sonraki PR: işlem e-postası gövdeleri (aynı `lib/email-design`; footer kuralı türe göre), yapay zekâ metninin blok editöre taşınması, dil başına içerik (kampanya modülünde dil alanı yok: şimdilik yalnız Türkçe).
+
 **Güvenlik notları:** M1, M2, M6 ve M7 güvenlik dokunur (anahtar, kredi, gelen posta, kutu şifresi): birleşmeden önce `security-reviewer`. Hiçbir dilim vitrine dokunmaz; **vitrin çıktısı, SEO ve Türkçe adresler etkilenmez.** E-posta içindeki ürün bağlantıları bugünkü kanonik adresleri kullanır (utm toplu, adr/0050).
 
 ## 10. Açık sorular

@@ -89,7 +89,7 @@ function resolveBlock(block: EmailDesignBlock, lookups: DesignLookups): Resolved
       return cards.length > 0 ? { kind: "products", cards, columns: block.columns } : null
     }
     case "coupon": {
-      const code = lookups.coupons.get(block.promotion_id)
+      const code = block.promotion_id ? lookups.coupons.get(block.promotion_id) : undefined
       return code
         ? {
             kind: "coupon",
