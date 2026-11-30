@@ -24,7 +24,8 @@ import type { LocalSettings } from "./env-file"
 import { databaseNameOf, layoutOf, repoRoot } from "./layout"
 import type { ShopLayout } from "./layout"
 import { startCompanions, stopCompanions } from "./companions"
-import { healthOf, isPortFree, ownedPid, startShop, stopShop } from "./process"
+import { healthOf, isPortFree } from "./process"
+import { SPLIT_COMMAND_ENV, pairState, pairUp, startPair, stopPair } from "./shop-processes"
 import { localStorefrontOrigin } from "./storefront"
 
 export interface LocalProvisionerOptions {
@@ -43,6 +44,8 @@ export interface LocalProvisionerOptions {
   pooler?: string | null
   /** The shop roles' connection limit and timeouts (adr/0091 §5); today's role when omitted. */
   roleLimits?: RoleLimits
+  /** `CP_LOCAL_SHOP_SPLIT=on`: each shop as server + worker (shop-processes.ts). */
+  split?: boolean
   root?: string
 }
 
@@ -108,7 +111,7 @@ export class LocalProvisioner implements TenantProvisioner {
     return {
       ...(use === "runtime"
         ? runtimeDatabaseEnv(env, this.options.pooler ?? null)
-        : directDatabaseEnv(env)),
+        : { ...directDatabaseEnv(env), ...(this.options.split ? SPLIT_COMMAND_ENV : {}) }),
       STORE_CORS: storefront,
       STOREFRONT_ORIGIN: storefront,
       PATH: process.env["PATH"] ?? "/usr/bin:/bin",
@@ -184,7 +187,8 @@ export class LocalProvisioner implements TenantProvisioner {
     if (!(await ownEnvFile(layout.envFile, t.tenant_id))) {
       throw new ProvisioningError("provisioning.foreign_shop")
     }
-    if ((await ownedPid(layout, t.port)) !== null) {
+    const pair = await pairState(layout, t.port)
+    if (pair.server || pair.worker) {
       throw new ProvisioningError("provisioning.shop_running")
     }
     // Its panel and storefront keep nothing secret of the shop's: stopped, so no process
@@ -218,16 +222,17 @@ export class LocalProvisioner implements TenantProvisioner {
   }
 
   /**
-   * The backend, then beside it its panel (port + 1000, Ek 2026-11-28,
+   * The backend (and its worker when split, both together), then beside it its panel (port + 1000, Ek 2026-11-28,
    * Karar 8) and its storefront (port + 2000, Ek 2026-11-29), each a
    * convenience that leaves the start as it is when it cannot come up.
    */
   async start(t: ProvisionTarget): Promise<void> {
     const layout = this.layout(t)
-    if ((await ownedPid(layout, t.port)) === null) {
+    const split = this.options.split ?? false
+    if (!(await pairUp(layout, t.port, split))) {
       const env = await this.processEnv(layout, t, "runtime")
       await this.prepareServer(layout)
-      await startShop(layout, t.port, env)
+      await startPair(layout, t.port, env, split)
     }
     await startCompanions(layout, t.port, await this.shopEnv(layout, t))
   }
@@ -235,13 +240,15 @@ export class LocalProvisioner implements TenantProvisioner {
   async stop(t: ProvisionTarget): Promise<void> {
     const layout = this.layout(t)
     await stopCompanions(layout, t.port)
-    await stopShop(layout, t.port)
+    await stopPair(layout, t.port)
   }
 
   async probe(t: ProvisionTarget): Promise<HealthResult> {
     const layout = this.layout(t)
     const secrets = (await ownEnvFile(layout.envFile, t.tenant_id)) !== null
-    const running = (await ownedPid(layout, t.port)) !== null
+    const pair = await pairState(layout, t.port)
+    // Split, both must be up; `/health` is the server's (the worker loads no route)
+    const running = pair.server && (!this.options.split || pair.worker)
     // Another process on the port is not this shop: its answer is not asked
     const health = running ? await healthOf(t.port) : { status: null, latency_ms: null }
     return { secrets, running, healthy: health.status === 200, ...health }

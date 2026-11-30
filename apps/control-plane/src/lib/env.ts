@@ -8,6 +8,7 @@ import { MAILBOX_ENV, checkMailboxEnv } from "./mailbox/env"
 import { DOCKER_PROVISIONER_ENV, checkDockerProvisionerEnv } from "./provisioning/docker-env"
 import { localAdminUrlProblem } from "./provisioning/local/admin-url"
 import { LOCAL_POOLER_ENV } from "./provisioning/local/database-urls"
+import { LOCAL_SPLIT_ENV } from "./provisioning/local/shop-processes"
 import { SHOP_DATABASE_ENV } from "./provisioning/role-limits"
 import { localControlPlaneUrlProblem } from "./provisioning/local/control-plane-url"
 import {
@@ -156,6 +157,7 @@ const envSchema = z.object({
   // adr/0091 §5: the shop roles' limits; a local pooler for the running shops (docs/08)
   ...SHOP_DATABASE_ENV,
   ...LOCAL_POOLER_ENV,
+  ...LOCAL_SPLIT_ENV,
   // adr/0090, docs/27 M1: the e-mail relay (SES), its keys here only
   ...EMAIL_RELAY_ENV,
   // docs/27 M7: the mailboxes' provider (Mailcow), its key here only
@@ -196,6 +198,9 @@ function provisionerIssues(env: Env, issue: (path: keyof Env, message: string) =
   }
   if (env.CP_LOCAL_PG_POOLER !== undefined && !isLocalEnv(env)) {
     issue("CP_LOCAL_PG_POOLER", "is allowed on development and test only")
+  }
+  if (env.CP_LOCAL_SHOP_SPLIT !== undefined && !isLocalEnv(env)) {
+    issue("CP_LOCAL_SHOP_SPLIT", "is allowed on development and test only")
   }
   const problem = admin === undefined ? null : localAdminUrlProblem(admin)
   if (problem) {
