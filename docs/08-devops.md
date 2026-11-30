@@ -81,6 +81,15 @@ Dosya `infra/docker/backend.Dockerfile` (bağlam kök dizin, `.dockerignore` hi�
 - **Mağaza nesne deposuna HTTPS ile ulaşır:** canlıda `S3_ENDPOINT` `https` olmak zorunda (`lib/env.ts`). SeaweedFS yalnız veri ağındadır; mağazalar S3 API'sine nginx üzerinden (platform ağında `.20:443`, joker sertifikalı iç ad) ulaşır (infra/nginx).
 - **Backend PgBouncer'dan açıldı (2026-11-30):** canlı imaj, `qt-s<no>-shared` sınırlarıyla (1024m, 1,5 CPU, salt okunur kök), migration doğrudan (14 sn), açılış PgBouncer'dan, `/health` 5,4–5,6 sn'de; Postgres'teki 4 sunucu bağlantısının hepsi PgBouncer'ın adresinden.
 
+### Canlı sunucu: nginx (F16)
+`infra/nginx` (ayrıntı `infra/nginx/README.md`), compose'da `nginx` servisi, ana makinede port yayımlayan tek servis. Alan adı tek değer (`QT_DOMAIN`); şablonlar açılışta doldurulur.
+
+- **Yönlendirme:** `<no>.panel.<domain>` ve `<no>.shop.<domain>` tek joker sunucuyla; mağaza numarası addan, backend `s<no>.<bölge>:9000` istek anında Docker DNS'inden. Yeni mağazada nginx'e dokunulmaz. Dosya yalnız özel alan adı için (`domains.map`, `primary.map`, alan adının sertifikası; bağlanınca `nginx -s reload`).
+- **Ziyaretçi adresi:** `CF-Connecting-IP` yalnız Cloudflare aralıklarından; yukarı akışa giden `X-Forwarded-For` yalnız bu adres (yazılır, eklenmez). Backend `trust proxy = 1` ve `TRUST_CF_CONNECTING_IP` kapalı; vitrin `STOREFRONT_TRUSTED_PROXY_HOPS=1`. Bu, yukarıdaki "Vitrin vekil arkasında" ve docs/25 A4 "Vekil güvenilirliği" maddelerini karşılar.
+- **Mağazanın S3 adresi:** `S3_ENDPOINT=https://files.<domain>`, `S3_FILE_URL=https://files.<domain>/<bucket>`. Mağazalar bu adı platform ağında nginx'in takma adı olarak çözer (Cloudflare'e çıkmaz); sertifika jokerdir. Mağazanın yazmaları ve listeler yalnız platform ağından kabul edilir.
+- **Denendi (2026-11-30):** `infra/nginx/test/test-nginx.sh` 79/79 (her ad ve yol, başlıklar, gövde sınırları, 415, gerçek adres, log maskesi, hız sınırı); gerçek yığında backend nginx'ten (`/health` 200, Medusa'nın 401'i panel başlıklarıyla), olmayan mağaza 404/503, mağaza kapsayıcısından AWS SDK ile `https://files.<domain>`'e PUT/GET/imzalı GET (imzalı yanıt `private, no-store`).
+- **Denenemeyen:** gerçek DNS, gerçek sertifikalar ve DNS-01, Cloudflare'in kendisi, gerçek panel derlemesinin CSP ile tarayıcıda çalışması.
+
 ## Tenant provisioning (F16)
 `infra/tenant/create-tenant <slug>`:
 1. DB + kullanıcı oluştur (en az yetki)

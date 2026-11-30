@@ -1,0 +1,168 @@
+# Shared http-level settings of the platform's nginx (infra/nginx/README.md).
+# A template: the nginx image fills ${QT_...} from the environment at start
+# (envsubst, defined variables only), nginx's own $variables stay.
+
+# Docker's DNS: a shop's backend is found by name (s<no>.${QT_TENANT_ZONE})
+# at request time, so a new shop needs no reload. A stopped or unknown shop
+# has no name: the request ends on the "mağaza bulunamadı" page.
+resolver 127.0.0.11 valid=10s ipv6=off;
+resolver_timeout 2s;
+
+server_tokens off;
+charset utf-8;
+client_body_buffer_size 64k;
+client_header_buffer_size 4k;
+large_client_header_buffers 4 16k;
+client_body_timeout 60s;
+client_header_timeout 15s;
+send_timeout 60s;
+# Upstream timeouts; the upload routes raise them for themselves
+proxy_send_timeout 60s;
+proxy_read_timeout 60s;
+# Default request body; the upload routes raise it for themselves
+client_max_body_size 2m;
+# A slow reader never makes nginx spool an answer to disk or memory
+proxy_max_temp_file_size 0;
+
+# TLS: the wildcard certificate of the platform's names (README "Sertifika")
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:qt_tls:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+
+# The visitor's address: behind Cloudflare its CF-Connecting-IP, trusted
+# only from Cloudflare's own ranges (snippets/realip-cloudflare.conf); a
+# direct visitor's address is the connection's. From here on $remote_addr
+# is the visitor, and the only X-Forwarded-For an upstream sees is the one
+# written in snippets/proxy-common.conf: the backend's `trust proxy = 1` and
+# the storefront's STOREFRONT_TRUSTED_PROXY_HOPS=1 read it.
+include /etc/nginx/qt/realip-cloudflare.conf;
+real_ip_header CF-Connecting-IP;
+real_ip_recursive off;
+
+# One overall ceiling per address (docs/runbooks/kenar-ve-pentest.md: ~600
+# a minute); the applications' own limits stay the precise ones
+limit_req_zone $binary_remote_addr zone=qt_req:20m rate=10r/s;
+limit_req_zone $binary_remote_addr zone=qt_entry:5m rate=2r/s;
+limit_req_status 429;
+limit_req_log_level warn;
+limit_conn_log_level warn;
+# Providers' callbacks (PayTR, iyzico, BirFatura, SES) come from one address
+# for every shop: their own, looser zone, per address and host
+limit_req_zone $binary_remote_addr$host zone=qt_hooks:10m rate=50r/s;
+limit_conn_zone $binary_remote_addr zone=qt_conn:10m;
+limit_conn_status 429;
+
+# The shop number in a platform name (the server_name wildcard fixes the
+# rest of the name; each server compares the whole host again)
+map $host $qt_panel_shop {
+    "~^(?<n>[1-9][0-9]{5,6})\.panel\." $n;
+    default "";
+}
+map $host $qt_store_shop {
+    "~^(?<n>[1-9][0-9]{5,6})\.shop\." $n;
+    default "";
+}
+# A shop's own domains (written when a domain is bound; README "Özel alan adı")
+map $host $qt_custom_shop {
+    hostnames;
+    include /etc/qticaret/nginx/domains.map;
+    default "";
+}
+# A shop's primary own domain: its platform storefront name answers 301 there
+map $qt_store_shop $qt_primary_domain {
+    include /etc/qticaret/nginx/primary.map;
+    default "";
+}
+# The same, for a shop's panel: its storefront may be framed there (the
+# theme editor's preview, adr/0091 §3)
+map $qt_panel_shop $qt_panel_primary {
+    include /etc/qticaret/nginx/primary.map;
+    default "";
+}
+map $qt_panel_primary $qt_panel_primary_src {
+    "" "";
+    default "https://$qt_panel_primary";
+}
+# The certificate file of a bound domain, by the name the visitor asked for
+# (letters, digits, hyphens and single dots only: never a path)
+map $ssl_server_name $qt_custom_cert {
+    "~^(?<d>[a-z0-9-]+(?:\.[a-z0-9-]+)+)$" $d;
+    default "none";
+}
+
+# Logs: the path without its query (presigned links, tokens) and with a
+# preview's token masked (docs/04, docs/25 A4)
+map $uri $qt_log_path {
+    "~^(?<p>/(?:en/preview|onizleme|en/pay|ode))/" "$p/-";
+    default $uri;
+}
+log_format qt_main '$remote_addr [$time_iso8601] "$request_method $host $qt_log_path" '
+                   '$status $body_bytes_sent $request_time "$upstream_status" '
+                   '"$http_user_agent"';
+access_log /dev/stdout qt_main;
+
+# A path that hides a slash or a dot segment from nginx's location match but
+# not from the application (%2F, %5C, encoded dots): refused on the hosts
+# whose locations draw a security line (security review 2026-11-30)
+map $request_uri $qt_tricky_path {
+    "~*^[^?]*(?:%2f|%5c|%2e)" 1;
+    default 0;
+}
+# A backend answer without its own Cache-Control is never cached on the way
+map $upstream_http_cache_control $qt_api_cache {
+    "" "no-store";
+    default "";
+}
+# Who may write to, delete from or list the object store: the shops and the
+# control plane by their own connection address (never the bridge gateway,
+# behind which every host process and published port sits; never a
+# CF-Connecting-IP). The list is snippets/files-writers.conf.
+geo $realip_remote_addr $qt_files_writer {
+    default 0;
+    include /etc/nginx/qt/files-writers.conf;
+}
+map $request_method $qt_files_method_write {
+    GET 0;
+    HEAD 0;
+    default 1;
+}
+# A private path: from outside only with a presigned link
+map $uri $qt_files_private {
+    include /etc/nginx/qt/files-private.conf;
+    default 0;
+}
+map $args $qt_files_signed {
+    "~*(?:^|&)x-amz-signature=" 1;
+    default 0;
+}
+# Refused: a write from outside, or an unsigned read of a private path from outside
+map "$qt_files_method_write$qt_files_writer$qt_files_private$qt_files_signed" $qt_files_denied {
+    "~^10" 1;
+    "0010" 1;
+    default 0;
+}
+
+# A compressed request body is refused at the edge (the body-parser
+# decompression issue, adr/0003, docs/runbooks/kenar-ve-pentest.md)
+map $http_content_encoding $qt_compressed_body {
+    "" 0;
+    default 1;
+}
+
+# The object store: a document type is a download, never a page (docs/04);
+# a presigned link (a private result, 5 minutes) is never cached on the way
+map $uri $qt_files_disposition {
+    "~*\.(?:html?|xhtml|shtml|xml|xsl|js|mjs)$" "attachment";
+    default "";
+}
+map $args $qt_files_cache {
+    "~*(?:^|&)x-amz-signature=" "private, no-store";
+    default "";
+}
+
+gzip on;
+gzip_vary on;
+gzip_min_length 1024;
+gzip_types text/css application/javascript application/json image/svg+xml text/plain application/xml;
