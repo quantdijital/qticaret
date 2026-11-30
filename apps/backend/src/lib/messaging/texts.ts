@@ -1,4 +1,5 @@
 import type { MessageLocale } from "../errors/messages"
+import { AUTOMATION_TEXTS, AUTOMATION_TEXTS_EN } from "./automation-texts"
 import { BOOKING_TEXTS, BOOKING_TEXTS_EN } from "./booking-texts"
 import { currentMessageLocale } from "./locale"
 import { RETURN_TEXTS, RETURN_TEXTS_EN } from "./return-texts"
@@ -23,6 +24,7 @@ const TR: Readonly<Record<string, string>> = {
   ...STOCK_SHORT_TEXTS,
   ...PAYMENT_ISSUE_TEXTS,
   ...SMTP_TEST_TEXTS,
+  ...AUTOMATION_TEXTS,
   "footer.unsubscribe": "Bu iletileri almak istemiyorum",
   "footer.stock": "Bu e-postayı, {{shop}} mağazasında stok bildirimi istediğiniz için aldınız.",
   "footer.order": "Bu e-posta, {{shop}} mağazasındaki siparişiniz için gönderildi.",
@@ -298,6 +300,7 @@ export const MESSAGE_TEXTS_EN_ALL: Readonly<Record<string, string>> = {
   ...MESSAGE_TEXTS_EN,
   ...RETURN_TEXTS_EN,
   ...BOOKING_TEXTS_EN,
+  ...AUTOMATION_TEXTS_EN,
 }
 
 const CATALOG: Readonly<Record<MessageLocale, Readonly<Record<string, string>>>> = {

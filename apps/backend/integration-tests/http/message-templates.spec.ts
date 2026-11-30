@@ -44,7 +44,8 @@ medusaIntegrationTestRunner({
       // adr/0068 Ek 2026-11-15 (2): staff open wholesalers with a password, no mail goes
       // adr/0076 Ek D7b: four booking messages; Batch 9 / O3: a note sent to the customer
       // adr/0061 Ek "Destek erişimi": the owners told platform support signed in
-      expect(list.data.templates).toHaveLength(41)
+      // docs/27 M4: four ready-made marketing automations
+      expect(list.data.templates).toHaveLength(45)
       const names = list.data.templates.map((template) => template.name)
       expect(names).not.toContain("account.wholesale_invite")
       expect(names).not.toContain("account.wholesale_enabled")

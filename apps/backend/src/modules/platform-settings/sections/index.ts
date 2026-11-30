@@ -2,6 +2,7 @@ import { accountingSection } from "./accounting"
 import { aiGuidanceSection } from "./ai-guidance"
 import { aiScenesSection } from "./ai-scenes"
 import { appearanceSection } from "./appearance"
+import { automationsSection } from "./automations"
 import { bankTransferSection } from "./bank-transfer"
 import { cashOnDeliverySection } from "./cash-on-delivery"
 import { bookingFlowSection } from "./booking"
@@ -34,6 +35,7 @@ export type { AccountingSettings } from "./accounting"
 export type { AiAddress, AiGuidanceSettings, AiTaskGuidance, AiTone } from "./ai-guidance"
 export type { AiScenesSettings, OwnScene } from "./ai-scenes"
 export type { AppearanceSettings } from "./appearance"
+export type { AutomationSettings } from "./automations"
 export type { BankTransferSettings } from "./bank-transfer"
 export type { CashOnDeliverySettings } from "./cash-on-delivery"
 export type { BookingFlowSettings } from "./booking"
@@ -83,6 +85,8 @@ export const SECTIONS = {
   shipping: shippingSection,
   notifications: notificationsSection,
   marketing: marketingSection,
+  // docs/27 M4: the ready-made marketing automations
+  automations: automationsSection,
   accounting: accountingSection,
   invoicing: invoicingSection,
   security: securitySection,

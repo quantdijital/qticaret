@@ -24,6 +24,12 @@ export const MARKETING_ROUTES = [
     methods: ["GET" as const],
     middlewares: [requireUserActor],
   },
+  // docs/27 M4: the automations' list, switches and 30-day counts (aggregate only)
+  {
+    matcher: "/admin/marketing-automations",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor],
+  },
   // F10.9 (adr/0038 §4): the cookie banner's answer for the cart, within the checkout's budget
   {
     matcher: "/store/carts/:id/tracking",

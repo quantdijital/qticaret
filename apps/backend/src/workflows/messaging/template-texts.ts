@@ -16,12 +16,16 @@ import { traitsOf } from "../../lib/messaging/editable/tokens"
 import { TEXT_FIELDS } from "../../lib/messaging/editable/types"
 import type { MessageGroup, TextField } from "../../lib/messaging/editable/types"
 import { DEFAULT_MESSAGE_LOCALE, withMessageLocale } from "../../lib/messaging/locale"
+import { marketingSwitchOn } from "../../lib/marketing-automations/switches"
 import { previewVars } from "../../lib/messaging/preview"
 import type { MessageChannel } from "../../lib/messaging/recipients"
 import type { MessageKind } from "../../lib/messaging/templates"
 import { MESSAGING_MODULE } from "../../modules/messaging"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
-import type { MarketingSettings } from "../../modules/platform-settings/sections"
+import type {
+  AutomationSettings,
+  MarketingSettings,
+} from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import type MessagingModuleService from "../../modules/messaging/service"
 import type { TemplateTextRow } from "../../modules/messaging/types"
@@ -81,11 +85,12 @@ export async function customerMessageViews(
 ): Promise<CustomerMessageView[]> {
   const settings = container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
   const translated = locale !== DEFAULT_MESSAGE_LOCALE
-  const [{ brand, facts }, sources, languageRows, marketing] = await Promise.all([
+  const [{ brand, facts }, sources, languageRows, marketing, automations] = await Promise.all([
     previewFactsOf(container),
     messagingOf(container).templateTexts(),
     translated ? messagingOf(container).templateTexts(locale) : Promise.resolve(null),
     settings.getSection("marketing") as Promise<unknown> as Promise<MarketingSettings>,
+    settings.getSection("automations") as Promise<unknown> as Promise<AutomationSettings>,
   ])
   const switches = new Map(sources.map((row) => [row.template, row]))
   const words = new Map((languageRows ?? sources).map((row) => [row.template, row]))
@@ -106,7 +111,9 @@ export async function customerMessageViews(
         switch: switched,
         enabled:
           switched === "required" ||
-          (switched === "marketing" ? marketing.abandoned_cart_enabled : (source?.enabled ?? true)),
+          (switched === "marketing"
+            ? marketingSwitchOn(template.name, marketing, automations)
+            : (source?.enabled ?? true)),
         tokens: Object.keys(spec.tokens).map((name) => {
           const value = samples[name] ?? ""
           const traits = traitsOf(name)

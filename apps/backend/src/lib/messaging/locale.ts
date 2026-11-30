@@ -17,7 +17,7 @@ export const ORDER_LOCALE_KEY = "qt_locale"
 /** The catalog's default language, and every message's until a send names another. */
 export const DEFAULT_MESSAGE_LOCALE: MessageLocale = "tr"
 
-const MESSAGE_LOCALES: readonly MessageLocale[] = ["tr", "en"]
+export const MESSAGE_LOCALES: readonly MessageLocale[] = ["tr", "en"]
 
 export const isMessageLocale = (value: unknown): value is MessageLocale =>
   typeof value === "string" && (MESSAGE_LOCALES as readonly string[]).includes(value)

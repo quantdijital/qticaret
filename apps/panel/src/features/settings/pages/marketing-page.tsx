@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { SettingsTabs } from "@/features/settings/components/settings-tabs"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { AbandonedCartCard } from "@/features/settings/components/abandoned-cart-card"
+import { AutomationsCard } from "@/features/settings/components/automations-card"
 import { BulkMessageSettingsCard } from "@/features/settings/components/bulk-message-settings-card"
 import { ConversionsCard } from "@/features/settings/components/conversions-card"
 import { FeedRulesCard } from "@/features/settings/components/feed-rules-card"
@@ -38,6 +39,12 @@ export function MarketingPage() {
             ),
           },
           { key: "conversions", label: t(`${M}.tabs.conversions`), content: <ConversionsCard /> },
+          // docs/27 M4: the ready-made automations, beside the cart reminder they list
+          {
+            key: "automations",
+            label: t(`${M}.tabs.automations`),
+            content: <AutomationsCard />,
+          },
           { key: "carts", label: t(`${M}.tabs.carts`), content: <AbandonedCartCard /> },
           // adr/0050: the bulk messages' 24-hour limit and the hours texts go in
           { key: "bulk", label: t(`${M}.tabs.bulk`), content: <BulkMessageSettingsCard /> },

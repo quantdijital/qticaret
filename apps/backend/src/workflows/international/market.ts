@@ -7,7 +7,7 @@ import type { InternationalMarket } from "../../lib/markets"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { internationalSalesOpen, internationalSettings } from "./gate"
-import { internationalRegion } from "./sync-region"
+import { internationalRegion } from "./region-read"
 
 /**
  * The shop's international market now (docs/24 §3 D1-7, C9): live only

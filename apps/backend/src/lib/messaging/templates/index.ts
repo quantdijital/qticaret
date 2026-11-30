@@ -5,6 +5,12 @@ import {
   bookingDepartureCancelled,
   bookingReminder,
 } from "./booking"
+import {
+  automationPriceDrop,
+  automationReviewRequest,
+  automationWelcome,
+  automationWinback,
+} from "./automations"
 import { campaignMessage } from "./campaign"
 import { cartReminder } from "./cart-reminder"
 import { giftCardIssued } from "./gift-card"
@@ -49,6 +55,13 @@ export type {
   BookingTermVars,
   BookingVars,
 } from "./booking"
+export type {
+  AutomationCoupon,
+  PriceDropVars,
+  ReviewRequestVars,
+  WelcomeVars,
+  WinbackVars,
+} from "./automations"
 export type { CampaignVars } from "./campaign"
 export type { CartReminderVars } from "./cart-reminder"
 export type { ConsentConfirmVars } from "./consent"
@@ -112,6 +125,11 @@ export const MESSAGE_TEMPLATES = {
   "gift_card.issued": giftCardIssued,
   "marketing.announcement": announcement,
   "cart.reminder": cartReminder,
+  // docs/27 M4: the ready-made marketing automations, each with e-mail consent only
+  "automation.welcome": automationWelcome,
+  "automation.review_request": automationReviewRequest,
+  "automation.winback": automationWinback,
+  "automation.price_drop": automationPriceDrop,
   "consent.confirm": consentConfirm,
   "stock.alert_confirm": stockAlertConfirm,
   "stock.back_in_stock": backInStock,
