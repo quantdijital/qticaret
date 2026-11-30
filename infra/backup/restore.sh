@@ -2,7 +2,7 @@
 # A tenant's backup back into a database (F15.5, docs/runbooks/yedek-ve-geri-yukleme.md).
 #
 #   restore.sh --manifest <file> --identity <file> --target-db <database>
-#              [--files-to <dir>] [--strict]
+#              [--role <shop role>] [--files-to <dir>] [--strict]
 #
 # 1. Each encrypted file is checked against the manifest's sha256 first.
 # 2. The target database is made if missing; one that already holds tables
@@ -14,21 +14,30 @@
 #    written to while the backup ran), a failure with --strict.
 # 5. With --files-to, the files go into that directory (empty or new).
 #
+# --role: the shop's own role (qt_tenant_s<no>). The restore then runs as it
+# (pg_restore --role, a SET ROLE after signing in): the shop's objects are
+# its own, and nothing the dump holds (a default, a check, an index
+# expression calling a shop function) ever runs with the administrative
+# login's rights (security review 2026-11-30 M5). The database must exist,
+# owned by that role (the provisioner makes both); a restore under the
+# administrative login without --role is for a developer's machine only.
+#
 # The identity is the age secret key, kept offline (the runbook says where);
 # Postgres is reached as backup.sh reaches it (libpq variables, PG_EXEC).
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 --manifest <file> --identity <file> --target-db <database> [--files-to <dir>] [--strict]" >&2
+  echo "usage: $0 --manifest <file> --identity <file> --target-db <database> [--role <role>] [--files-to <dir>] [--strict]" >&2
   exit 2
 }
 
-manifest="" identity="" target="" files_to="" strict=0
+manifest="" identity="" target="" role="" files_to="" strict=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --manifest) manifest="${2:-}"; shift 2 ;;
     --identity) identity="${2:-}"; shift 2 ;;
     --target-db) target="${2:-}"; shift 2 ;;
+    --role) role="${2:-}"; shift 2 ;;
     --files-to) files_to="${2:-}"; shift 2 ;;
     --strict) strict=1; shift ;;
     *) usage ;;
@@ -43,6 +52,7 @@ done
 case "$target" in
   postgres | template0 | template1) echo "not into a system database: $target" >&2; exit 2 ;;
 esac
+[ -z "$role" ] || [[ "$role" =~ ^[A-Za-z0-9_]{1,63}$ ]] || { echo "not a role name: $role" >&2; exit 2; }
 command -v age > /dev/null || { echo "age is not installed" >&2; exit 2; }
 
 # PG_EXEC is split into words on purpose: a command and its arguments
@@ -88,7 +98,10 @@ opens=$(set +o pipefail; age --decrypt --identity "$identity" "$dir/$dump" 2> /d
 
 started=$(date -u +%s)
 exists=$(pg psql -X -At -d postgres -c "select 1 from pg_database where datname = '$target'")
-if [ -z "$exists" ]; then
+if [ -z "$exists" ] && [ -n "$role" ]; then
+  echo "$target does not exist: make the shop's database and role first (provisioner), then restore" >&2
+  exit 1
+elif [ -z "$exists" ]; then
   pg psql -X -q -v ON_ERROR_STOP=1 -d postgres -c "create database \"$target\" template template0"
 else
   tables=$(pg psql -X -At -d "$target" -c \
@@ -96,8 +109,10 @@ else
   [ "$tables" = "0" ] || { echo "$target already holds $tables tables; restore into an empty database" >&2; exit 1; }
 fi
 
+as_role=()
+[ -z "$role" ] || as_role=(--role="$role")
 age --decrypt --identity "$identity" "$dir/$dump" \
-  | pg pg_restore --no-owner --no-acl --exit-on-error --dbname="$target"
+  | pg pg_restore --no-owner --no-acl --exit-on-error "${as_role[@]}" --dbname="$target"
 
 # The manifest's counts against the restored ones, in the database itself
 # (psql reads JSON; no other tool needed). The manifest goes in as a

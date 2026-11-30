@@ -31,8 +31,10 @@ infra/backup/backup.sh --db <mağaza-veritabanı> --recipients /etc/quant/yedek/
 ## Geri yükleme
 
 ```sh
-infra/backup/restore.sh --manifest <yedek>.manifest.json --identity <gizli-anahtar> --target-db <yeni-veritabanı> [--files-to <dizin>] [--strict]
+infra/backup/restore.sh --manifest <yedek>.manifest.json --identity <gizli-anahtar> --target-db <yeni-veritabanı> [--role <mağaza-rolü>] [--files-to <dizin>] [--strict]
 ```
+
+Canlıda her zaman `--role qt_tenant_s<no>` ile (2026-11-30 güvenlik incelemesi M5): `pg_restore` mağazanın kendi rolüne geçer (`SET ROLE`), dökümdeki hiçbir kod (varsayılan değer, denetim, indeks ifadesi) yönetici girişinin yetkisiyle çalışmaz ve nesnelerin sahibi mağazadır. Bu kipte veritabanı önceden, mağaza rolünün sahipliğinde var olmalıdır (provisioner ya da `sunucu-tasima.md` "Tek mağaza"). Canlı komutlar ve zamanlanmış yedek: `docs/runbooks/sunucu-tasima.md`.
 
 Betik sırasıyla şunları yapar:
 1. Şifreli dosyaların özetini manifestle karşılaştırır. Fark varsa durur.
@@ -61,3 +63,4 @@ Hedef RTO önerisi mağaza başına 4 saattir (F16.8'de kesinleşir).
 - Mağazanın açılıp sipariş listesinin göründüğü kontrol edilir; ardından prova veritabanı kaldırılır.
 - Kayıt `docs/runbooks/tatbikatlar/` altına yazılır: süre, boyut, tablo eşleşmesi, sorunlar.
 - İlk prova (geliştirmede, 2026-10-31): `tatbikatlar/2026-10-31-yedek-geri-yukleme.md`.
+- Canlı yığınla prova (2026-11-30): `tatbikatlar/2026-11-30-sunucu-tasima-ve-geri-yukleme.md`.
