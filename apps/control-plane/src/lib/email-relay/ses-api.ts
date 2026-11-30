@@ -32,6 +32,21 @@ export interface SesApi {
   setMailFrom: (domain: string, mailFromDomain: string) => Promise<void>
   associate: (tenantName: string, resourceArn: string) => Promise<void>
   disassociate: (tenantName: string, resourceArn: string) => Promise<void>
+  /**
+   * docs/27 M6 O5: the platform's forwarding tenant, made when missing
+   * (`AlreadyExistsException` is done), its own suppression list with no
+   * reason SES adds an address for (security review O-1: one shop's code
+   * e-mail marked as spam must not stop every shop's forwards to that
+   * address). One that exists is set so again. A stop is ours, per shop
+   * and target (`workflows/email/ses-events.ts`).
+   */
+  ensureTenant: (tenantName: string) => Promise<void>
+  /**
+   * An association made when missing: true when this call made it, false
+   * when it was there already (`AlreadyExistsException`). A resource may
+   * be associated with more than one tenant (SES tenants guide).
+   */
+  ensureAssociated: (tenantName: string, resourceArn: string) => Promise<boolean>
   /** Whether the domain verified (DKIM `SUCCESS`). */
   identityVerified: (domain: string) => Promise<boolean>
   send: (input: SesSendInput) => Promise<{ messageId: string }>
@@ -42,6 +57,8 @@ export interface SesApi {
 export interface SesRawSendInput {
   tenantName: string
   configurationSet: string
+  /** The MIME's own From, sent as `FromEmailAddress` too (review D-1: the identity SES checks). */
+  from: string
   to: string
   raw: Buffer
   tags: Readonly<Record<string, string>>

@@ -72,6 +72,27 @@ describe("EmailForwardingCard (docs/27 M6)", () => {
     ).toBeInTheDocument()
   })
 
+  it("shows a stopped target and why, with its code entry (PR #582 review O-1)", async () => {
+    renderCard({
+      available: true,
+      forwarding: forwarding({
+        targets: [
+          { id: "emfwt_1", address_masked: "o***@gmail.com", status: "pending", stopped: "bounce" },
+        ],
+      }),
+    })
+    await card()
+    expect(screen.getByText("Durduruldu")).toBeInTheDocument()
+    expect(screen.getByText(/kalıcı olarak geri döndü; yönlendirme durduruldu/)).toBeInTheDocument()
+    expect(screen.getByLabelText("Onay kodu")).toBeInTheDocument()
+  })
+
+  it("says we turned forwarding off, only while it is off (review O-2)", async () => {
+    renderCard({ available: true, forwarding: forwarding({ auto_off: "complaints" }) })
+    await card()
+    expect(screen.getByRole("status")).toHaveTextContent(/istenmeyen e-posta şikâyeti/)
+  })
+
   it("explains another provider's MX and shows the record when none is added", async () => {
     renderCard({
       available: true,

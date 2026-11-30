@@ -214,5 +214,59 @@ medusaIntegrationTestRunner({
       })
       expect(audit.length).toBeGreaterThanOrEqual(1)
     })
+
+    it("a cancelled paid request suspends the newest past it; a new payment opens it (M7 kalan 7)", async () => {
+      const shop = await mailShop(http, getContainer(), owner, { mailboxes: 1 })
+      setMx(shop.domain, [FAKE_MX_HOST])
+      expect((await changeAs(shop, { action: "enable" })).status).toBe(200)
+      const payFor = async (count: number): Promise<string> => {
+        expect((await changeAs(shop, { action: "order", count, requested_by: null })).status).toBe(
+          200
+        )
+        const listed = await call.get("/admin/cp/mailbox-orders?status=pending", owner)
+        const id = (listed.data as { orders: { id: string; tenant_id: string }[] }).orders.find(
+          (each) => each.tenant_id === shop.id
+        )?.id
+        const at = `/admin/cp/mailbox-orders/${String(id)}`
+        const body = { method: "bank_transfer", reference: "EFT 3011-0003" }
+        const paid = await call.post(`${at}/paid`, body, owner, await proved(http, owner))
+        expect(paid.data).toMatchObject({ applied: true })
+        return at
+      }
+      const first = await payFor(1)
+      for (const local of ["eski", "yeni"]) {
+        const made = await changeAs(shop, {
+          action: "create",
+          local_part: local,
+          name: "",
+          password: null,
+        })
+        expect(made.status).toBe(200)
+      }
+      const cancelled = await call.post(
+        `${first}/cancel`,
+        { note: "iade" },
+        owner,
+        await proved(http, owner)
+      )
+      expect(cancelled.data).toMatchObject({ applied: true })
+      const after = await viewOf(shop)
+      const byAddress = (view: MailboxView | null, local: string) =>
+        view?.mailboxes.find((each) => each.address === `${local}@${shop.domain}`)
+      expect(byAddress(after, "eski")).toMatchObject({ status: "active" })
+      expect(byAddress(after, "yeni")).toMatchObject({
+        status: "suspended",
+        suspended_reason: "over_quota",
+      })
+      // Never deleted: still at the provider, stopped
+      expect(fakeMailboxProvider().mailboxes.get(`yeni@${shop.domain}`)?.active).toBe(false)
+
+      await payFor(1)
+      expect(byAddress(await viewOf(shop), "yeni")).toMatchObject({
+        status: "active",
+        suspended_reason: null,
+      })
+      expect(fakeMailboxProvider().mailboxes.get(`yeni@${shop.domain}`)?.active).toBe(true)
+    })
   },
 })

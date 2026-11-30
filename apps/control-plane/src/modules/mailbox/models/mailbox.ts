@@ -3,6 +3,7 @@ import {
   MAILBOX_MX_STATES,
   MAILBOX_ORDER_STATUSES,
   MAILBOX_STATUSES,
+  MAILBOX_SUSPEND_REASONS,
   PAYMENT_METHODS,
 } from "@qticaret/types/control-plane"
 
@@ -35,7 +36,9 @@ export const MailboxDomain = model
  * `orphan`: a make that failed and the provider would not take back
  * (security review O1); kept, it holds its place and is deleted at the
  * provider by the next change, the owner or the teardown. `suspended`:
- * the shop is suspended or closed (O2): no login, no sending.
+ * no login, no sending; `suspended_reason` says why (the shop is not
+ * served, O2; its allowance went down, M7 kalan 7; staff) and so who may
+ * let it go again: a reopened shop only the `tenant` ones.
  */
 export const MailboxAccount = model
   .define("mailbox_account", {
@@ -44,6 +47,7 @@ export const MailboxAccount = model
     domain: model.text(),
     local_part: model.text(),
     status: model.enum([...MAILBOX_STATUSES, "orphan"]).default("creating"),
+    suspended_reason: model.enum([...MAILBOX_SUSPEND_REASONS]).nullable(),
     quota_mb: model.number(),
     sends_per_hour: model.number(),
   })

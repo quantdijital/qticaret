@@ -85,6 +85,9 @@ export async function mailboxView(
         address: `${account.local_part}@${account.domain}`,
         // A failed make's leftover (O1) shows as not working: the owner may delete it
         status: account.status === "orphan" ? "suspended" : account.status,
+        // docs/27 M7 kalan 7: the panel tells "past the allowance" apart from the shop's suspension
+        suspended_reason:
+          account.status === "suspended" ? (account.suspended_reason ?? null) : null,
         quota_mb: account.quota_mb,
         used_mb: bytes === undefined ? null : Math.min(Math.ceil(bytes / MIB), 1_048_576),
         created_at: new Date(account.created_at).toISOString(),

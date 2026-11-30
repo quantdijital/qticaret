@@ -248,6 +248,23 @@ medusaIntegrationTestRunner({
       expect((await view(shop)).data.forwarding?.forwarded_today).toBe(1)
     })
 
+    it("forwards from the platform's forwarding tenant, its identity on it only while on (O5)", async () => {
+      const { shop } = await forwardingShop()
+      const identity = `qt-forwarding|arn:aws:ses:eu-central-1:000000000000:identity/${shop.domain}`
+      expect(fakeSes().associations.has(identity)).toBe(true)
+      expect(fakeSes().sent.at(-1)?.tenantName).toBe("qt-forwarding")
+      const before = fakeSes().sentRaw.length
+      expect((await receive(shop).post()).status).toBe(200)
+      expect(
+        fakeSes()
+          .sentRaw.slice(before)
+          .map((mail) => mail.tenantName)
+      ).toEqual(["qt-forwarding"])
+      const off = await change(shop, { action: "set", enabled: false, catch_all_target_id: null })
+      expect(off.status).toBe(200)
+      expect(fakeSes().associations.has(identity)).toBe(false)
+    })
+
     it("drops spam, skips an unrouted or unverified address, and forwards a repeat once", async () => {
       const { shop } = await forwardingShop()
       const pending = `yeni-${shop.id.toLowerCase()}@gmail.example`

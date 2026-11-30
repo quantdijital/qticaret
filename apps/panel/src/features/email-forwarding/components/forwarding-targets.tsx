@@ -96,9 +96,13 @@ export function ForwardingTargets({
             <li key={target.id} className="flex flex-col gap-2 px-3 py-2.5">
               <span className="flex flex-wrap items-center gap-2 text-sm">
                 <span className="font-mono">{target.address_masked}</span>
-                <StatusBadge tone={target.status === "verified" ? "success" : "warning"}>
-                  {t(`${F}.status.${target.status}`)}
-                </StatusBadge>
+                {target.stopped ? (
+                  <StatusBadge tone="danger">{t(`${F}.status.stopped`)}</StatusBadge>
+                ) : (
+                  <StatusBadge tone={target.status === "verified" ? "success" : "warning"}>
+                    {t(`${F}.status.${target.status}`)}
+                  </StatusBadge>
+                )}
                 {owner ? (
                   <Button
                     className="ml-auto"
@@ -113,6 +117,11 @@ export function ForwardingTargets({
                   </Button>
                 ) : null}
               </span>
+              {target.stopped ? (
+                <p className="text-xs text-muted-foreground">
+                  {t(`${F}.stopped.${target.stopped}`)}
+                </p>
+              ) : null}
               {owner && target.status === "pending" ? <CodeEntry target={target} /> : null}
             </li>
           ))}

@@ -72,6 +72,15 @@ export type MailboxMxState = (typeof MAILBOX_MX_STATES)[number]
 export const MAILBOX_STATUSES = ["creating", "active", "suspended"] as const
 export type MailboxStatus = (typeof MAILBOX_STATUSES)[number]
 
+/**
+ * Why a mailbox is `suspended` (docs/27 M7): its shop is not served
+ * (`tenant`: back when the shop is), the shop's allowance went below its
+ * mailboxes (`over_quota`: the newest past it, back when the allowance
+ * grows), or staff stopped it (`staff`: only staff let it go again).
+ */
+export const MAILBOX_SUSPEND_REASONS = ["tenant", "over_quota", "staff"] as const
+export type MailboxSuspendReason = (typeof MAILBOX_SUSPEND_REASONS)[number]
+
 export const MAILBOX_ORDER_STATUSES = ["pending", "paid", "cancelled"] as const
 
 const id = z
@@ -162,6 +171,8 @@ const viewOf = (object: ObjectMaker) =>
           id,
           address: z.string().max(254),
           status: z.enum(MAILBOX_STATUSES),
+          /** Set while `suspended` (an older control plane leaves it out). */
+          suspended_reason: z.enum(MAILBOX_SUSPEND_REASONS).nullable().optional(),
           quota_mb: count.max(1_048_576),
           /** null: the provider did not say just now. */
           used_mb: count.max(1_048_576).nullable(),

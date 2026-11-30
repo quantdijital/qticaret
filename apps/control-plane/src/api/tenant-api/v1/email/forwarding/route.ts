@@ -47,11 +47,12 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       emailForwardingChangeWorkflow(req.scope).run({
         input: { tenant_id: caller.tenantId, action: body.data },
       })
-    // docs/27 M7 review D6: turning forwarding on waits for the shop's mailboxes being turned on
-    const turnsOn = body.data.action === "set" && body.data.enabled
+    // docs/27 M7 review D6: turning forwarding on waits for the shop's mailboxes being turned
+    // on. PR #582 review D-2: every change does, so two of the shop's changes (on/off, a code
+    // e-mail's association) never interleave around the forwarding tenant's association
     ;({
       result: { refusal },
-    } = turnsOn ? await withMailDomainLock(req.scope, caller.tenantId, run) : await run())
+    } = await withMailDomainLock(req.scope, caller.tenantId, run))
   } catch {
     // The code e-mail SES refused (its error may quote the address): nothing kept
     refusal = "unavailable"

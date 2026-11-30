@@ -14345,8 +14345,10 @@
     "status": {
       "active": "Active",
       "creating": "Setting up",
-      "suspended": "Suspended"
+      "suspended": "Suspended",
+      "overQuota": "Over your allowance, suspended"
     },
+    "overQuotaHint": "Your allowance went down, so the newest mailboxes were suspended: mail still arrives, but they cannot sign in or send. Ask for more mailboxes or delete one, and they work again.",
     "usage": "{{address}} usage",
     "usageOf": "{{used}} / {{size}}",
     "usageUnknown": "Size {{size}}; usage could not be read just now",
@@ -14404,6 +14406,10 @@
     "senderNotReady": "Your sending domain's DNS records must be verified first. Add and verify them in the card above.",
     "enabled": "Forwarding on",
     "enabledHint": "While off, incoming e-mail is not passed on anywhere.",
+    "autoOff": {
+      "complaints": "Many of today's forwards were marked as spam, so we turned forwarding off to protect the shared sending reputation. Review your target addresses and turn it on again.",
+      "bounces": "Many of today's forwards bounced for good, so we turned forwarding off to protect the shared sending reputation. Review your target addresses and turn it on again."
+    },
     "today": "{{count}} e-mails forwarded today (daily limit {{cap}}).",
     "mx": {
       "label": "MX record",
@@ -14431,7 +14437,12 @@
       "resend": "Send the code again",
       "status": {
         "pending": "Awaiting confirmation",
-        "verified": "Confirmed"
+        "verified": "Confirmed",
+        "stopped": "Stopped"
+      },
+      "stopped": {
+        "bounce": "E-mail to this address bounced for good, so forwarding to it stopped. If the address is right, confirm it again with a new code.",
+        "complaint": "This address's owner marked one of our e-mails as spam, so forwarding to it stopped. If the address is yours, confirm it again with a new code."
       }
     },
     "routes": {

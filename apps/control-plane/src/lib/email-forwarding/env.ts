@@ -14,6 +14,9 @@ import type { FakeInboundBucket, InboundBucket } from "./bucket"
  * `SES_INBOUND_TOPIC_ARNS`: the SNS topics `/hooks/ses-inbound` accepts;
  * `SES_CONFIGURATION_SET_FORWARDING`: forwards' own configuration set
  * (default `forwarding`: kept apart from the shop's own mail);
+ * `SES_FORWARDING_TENANT`: the platform's one SES tenant forwards go out
+ * from (default `qt-forwarding`; review O5: a complaint about a forward
+ * never counts against the shop's own tenant);
  * `CP_EMAIL_FORWARD_DAILY_CAP`: a shop's forwards a day (default 200).
  */
 export const EMAIL_FORWARDING_ENV = {
@@ -32,9 +35,16 @@ export const EMAIL_FORWARDING_ENV = {
     .regex(/^[A-Za-z0-9_-]{1,64}$/)
     .optional(),
   CP_EMAIL_FORWARD_DAILY_CAP: z.coerce.number().int().min(1).max(100_000).optional(),
+  // Not `qt-ten_…`: a shop's own tenant is never the forwarding one
+  SES_FORWARDING_TENANT: z
+    .string()
+    .regex(/^(?!qt-ten_)[A-Za-z0-9_-]{1,64}$/)
+    .optional(),
 }
 
 export const DEFAULT_FORWARD_DAILY_CAP = 200
+/** docs/27 M6 O5: the platform's one SES tenant every forward goes out from. */
+export const DEFAULT_FORWARDING_TENANT = "qt-forwarding"
 /**
  * SES receives up to 40 MB; a forward larger than this is not sent on
  * (review D1: with `INBOUND_SLOTS` at once, the hook holds at most a few
@@ -48,6 +58,8 @@ export interface ForwardingSetup {
   bucketName: string
   topicArns: readonly string[]
   configurationSet: string
+  /** The SES tenant forwards and code e-mails go out from (never the shop's own). */
+  tenantName: string
   dailyCap: number
 }
 
@@ -75,6 +87,13 @@ const value = (env: NodeJS.ProcessEnv, name: string): string | undefined => {
 export const forwardDailyCap = (env: NodeJS.ProcessEnv = process.env): number =>
   Number(value(env, "CP_EMAIL_FORWARD_DAILY_CAP") ?? DEFAULT_FORWARD_DAILY_CAP)
 
+/**
+ * The forwarding tenant's name alone: a teardown takes a shop's identity
+ * off it even when receiving is not set up here (any more).
+ */
+export const forwardingTenantName = (env: NodeJS.ProcessEnv = process.env): string =>
+  value(env, "SES_FORWARDING_TENANT") ?? DEFAULT_FORWARDING_TENANT
+
 /** Forwarding's setup, or null when it is off here (no relay, or `aws` without bucket/topic). */
 export function forwardingSetup(env: NodeJS.ProcessEnv = process.env): ForwardingSetup | null {
   const relay = emailRelaySetup(env)
@@ -82,7 +101,12 @@ export function forwardingSetup(env: NodeJS.ProcessEnv = process.env): Forwardin
     return null
   }
   const mode = value(env, "CP_EMAIL_SES")
-  const names = ["SES_INBOUND_BUCKET", "SES_INBOUND_TOPIC_ARNS", "SES_CONFIGURATION_SET_FORWARDING"]
+  const names = [
+    "SES_INBOUND_BUCKET",
+    "SES_INBOUND_TOPIC_ARNS",
+    "SES_CONFIGURATION_SET_FORWARDING",
+    "SES_FORWARDING_TENANT",
+  ]
   const key = JSON.stringify([
     mode,
     relay.account.region,
@@ -109,6 +133,7 @@ export function forwardingSetup(env: NodeJS.ProcessEnv = process.env): Forwardin
       bucketName,
       topicArns,
       configurationSet: value(env, "SES_CONFIGURATION_SET_FORWARDING") ?? "forwarding",
+      tenantName: forwardingTenantName(env),
       dailyCap: forwardDailyCap(env),
     }
   }

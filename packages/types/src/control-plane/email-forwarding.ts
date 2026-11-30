@@ -39,6 +39,18 @@ export type EmailForwardMxState = (typeof EMAIL_FORWARD_MX_STATES)[number]
 
 export const EMAIL_FORWARD_TARGET_STATUSES = ["pending", "verified"] as const
 
+/**
+ * Why a target was stopped for this shop (PR #582 review O-1): SES
+ * bounced a forward or code e-mail to it for good, or its owner marked one
+ * as spam. It goes back to `pending`: a new code verifies it again.
+ */
+export const EMAIL_FORWARD_STOP_REASONS = ["bounce", "complaint"] as const
+export type EmailForwardStopReason = (typeof EMAIL_FORWARD_STOP_REASONS)[number]
+
+/** Why forwarding was turned off for the shop by us (review O-2): too many complaints or bounces in a day. */
+export const EMAIL_FORWARD_AUTO_OFF_REASONS = ["complaints", "bounces"] as const
+export type EmailForwardAutoOffReason = (typeof EMAIL_FORWARD_AUTO_OFF_REASONS)[number]
+
 const id = z
   .string()
   .min(1)
@@ -81,6 +93,8 @@ export const emailForwardingViewSchema = z.object({
         records: z.array(emailDnsRecordSchema).max(5),
       }),
       enabled: z.boolean(),
+      /** Set while forwarding stays off because we turned it off (review O-2). */
+      auto_off: z.enum(EMAIL_FORWARD_AUTO_OFF_REASONS).nullable().optional(),
       catch_all_target_id: z.string().nullable(),
       /** Masked (`o***@gmail.com`): the full address never leaves the control plane. */
       targets: z
@@ -89,6 +103,8 @@ export const emailForwardingViewSchema = z.object({
             id: z.string(),
             address_masked: z.string().max(260),
             status: z.enum(EMAIL_FORWARD_TARGET_STATUSES),
+            /** Set while a stopped target waits for its new code (review O-1). */
+            stopped: z.enum(EMAIL_FORWARD_STOP_REASONS).nullable().optional(),
           })
         )
         .max(EMAIL_FORWARD_MAX_TARGETS),

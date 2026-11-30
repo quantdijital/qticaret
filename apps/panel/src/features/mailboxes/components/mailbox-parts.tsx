@@ -107,6 +107,8 @@ export function MailboxRow({
 }) {
   const { t, i18n } = useTranslation()
   const used = mailbox.used_mb
+  // docs/27 M7 kalan 7: past the allowance, told apart from the shop's suspension
+  const overQuota = mailbox.status === "suspended" && mailbox.suspended_reason === "over_quota"
   const size = formatMegabytes(mailbox.quota_mb, i18n.language)
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-3 py-2.5">
@@ -114,9 +116,12 @@ export function MailboxRow({
         <span className="flex flex-wrap items-center gap-2">
           <span className="break-all font-medium">{mailbox.address}</span>
           <StatusBadge tone={STATUS_TONE[mailbox.status]}>
-            {t(`${M}.status.${mailbox.status}`)}
+            {overQuota ? t(`${M}.status.overQuota`) : t(`${M}.status.${mailbox.status}`)}
           </StatusBadge>
         </span>
+        {overQuota ? (
+          <span className="text-xs text-muted-foreground">{t(`${M}.overQuotaHint`)}</span>
+        ) : null}
         {used === null ? (
           <span className="text-xs text-muted-foreground">{t(`${M}.usageUnknown`, { size })}</span>
         ) : (

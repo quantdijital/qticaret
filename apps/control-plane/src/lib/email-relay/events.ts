@@ -13,14 +13,17 @@ import type { SesApi } from "./ses-api"
  *   ours); a resumed origin while the other is still off makes SES refuse
  *   the send, which the shop's outbox retries.
  *
- * Anything else is ignored, forwards' own events too (`stream` tag
- * `forwarding`, docs/27 M6). Addresses are passed on only to be hashed.
+ * A forward's own events (`stream` tag `forwarding`, docs/27 M6) never
+ * suppress in the shop's list: they stop that shop's target alone
+ * (`forward_stop`, PR #582 review O-1, O-2). Anything else is ignored.
+ * Addresses are passed on only to be hashed.
  */
 
 export type SesEventAction =
   | { kind: "suppress"; tenantId: string; address: string; reason: "bounce" | "complaint" }
   | { kind: "pause"; sesTenantName: string; cause: string }
   | { kind: "resume"; sesTenantName: string }
+  | { kind: "forward_stop"; tenantId: string; address: string; reason: "bounce" | "complaint" }
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -52,7 +55,7 @@ function recipients(items: unknown[]): string[] {
  * docs/27 M6 (review O5): a forward's bounce or complaint (its `stream`
  * tag `forwarding`) is about mail the shop did not write: someone else's
  * spam the owner marked, a target that stopped. It never suppresses an
- * address in the shop's own list.
+ * address in the shop's own list; it stops the shop's target (O-1).
  */
 const FORWARDING_STREAM = "forwarding"
 
@@ -63,16 +66,17 @@ function deliveryEvent(event: Record<string, unknown>): SesEventAction[] {
   const type = event["eventType"] ?? event["notificationType"]
   const mail = record(event["mail"])
   const tenantId = shopOf(mail)
-  if (!tenantId || streamOf(mail) === FORWARDING_STREAM) {
+  if (!tenantId) {
     return []
   }
+  const kind = streamOf(mail) === FORWARDING_STREAM ? "forward_stop" : "suppress"
   if (type === "Bounce") {
     const bounce = record(event["bounce"])
     if (bounce?.["bounceType"] !== "Permanent") {
       return []
     }
     return recipients(list(bounce["bouncedRecipients"])).map((address) => ({
-      kind: "suppress",
+      kind,
       tenantId,
       address,
       reason: "bounce",
@@ -81,7 +85,7 @@ function deliveryEvent(event: Record<string, unknown>): SesEventAction[] {
   if (type === "Complaint") {
     const complaint = record(event["complaint"])
     return recipients(list(complaint?.["complainedRecipients"])).map((address) => ({
-      kind: "suppress",
+      kind,
       tenantId,
       address,
       reason: "complaint",
