@@ -21,6 +21,33 @@ export const BODY_PARTS = [
   "parcel_contents",
   "returns_info",
   "invoice_link",
+  // Returns: the lines asked about, how to send them, what was paid back or refused
+  "return_lines",
+  "return_code",
+  "refund",
+  "refused_lines",
+  "return_again",
+  // A payment link: what is to be paid, and the link
+  "pay_items",
+  "pay_link",
+  // Bookings: the departures, the cancel terms, the voucher
+  "departures",
+  "cancel_terms",
+  "voucher",
+  // A gift card: the sender's words, the codes, how to spend them
+  "gift_message",
+  "gift_cards",
+  "gift_how_to",
+  // Staff's note on an order; a failed payment's way back to the cart
+  "staff_note",
+  "cart_link",
+  // Account: the reset link, the verification code, the invitation to open an account
+  "reset_link",
+  "verify_code",
+  "account_invite",
+  // Stock alerts: the confirmation link, the product's page
+  "confirm_link",
+  "product_link",
 ] as const
 export type BodyPart = (typeof BODY_PARTS)[number]
 

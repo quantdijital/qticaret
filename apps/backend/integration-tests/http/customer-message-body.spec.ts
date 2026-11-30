@@ -85,7 +85,7 @@ medusaIntegrationTestRunner({
       const list = await get<{ messages: View[] }>(LIST)
       const listed = list.data.messages.find((each) => each.name === "order.delivered")
       expect(listed?.body).toEqual({ parts: names, design: null })
-      const fixed = list.data.messages.find((each) => each.name === "account.password_reset")
+      const fixed = list.data.messages.find((each) => each.name === "consent.confirm")
       expect(fixed?.body ?? null).toBeNull()
 
       const turkish = await post<{ customer_message: View }>(`${LIST}/order.delivered/body`, {
@@ -145,7 +145,7 @@ medusaIntegrationTestRunner({
         "email_design.system_block_missing",
       ])
 
-      const fixed = await post(`${LIST}/account.password_reset/body`, { body: starter })
+      const fixed = await post(`${LIST}/consent.confirm/body`, { body: starter })
       expect(fixed.status).toBe(404)
     })
 

@@ -1,11 +1,11 @@
 import type { RefusalReason } from "../../orders/withdrawal-rules"
-import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
 import type { EmailBlock } from "./layout"
 import { contentLines } from "./line-addons"
 import type { MessageLineAddons } from "./line-addons"
+import { editedBody, withBody } from "./edited-body"
+import type { BodyPart } from "./parts"
 import type { MessageTemplate } from "./types"
 
 type ReturnLineVars = { title: string; detail: string | null; quantity: number } & MessageLineAddons
@@ -94,11 +94,13 @@ const editSpec = (key: string, required: boolean): EditSpec<ReturnVars> => ({
   }),
 })
 
+/** A return message in parts (docs/27 M3): the shop's words, then the request's own parts. */
 function template(
   name: string,
   key: string,
   required: boolean,
-  body: (vars: ReturnVars) => EmailBlock[]
+  names: readonly BodyPart[],
+  parts: (vars: ReturnVars) => Partial<Record<BodyPart, EmailBlock[]>>
 ): MessageTemplate<ReturnVars> {
   const edit = editSpec(key, required)
   return {
@@ -107,24 +109,19 @@ function template(
     channels: ["email"],
     retry: true,
     editable: edit,
-    email: (vars, brand, context) => {
-      const text = textsFor(edit, vars, brand, context?.own)
-      return renderEmail(brand, {
-        subject: text("subject"),
-        preheader: text("preheader"),
-        heading: text("heading"),
-        blocks: [{ kind: "paragraph", text: text("intro") }, ...body(vars)],
-        footer: messageText("footer.order", { shop: brand.shopName }),
-      })
-    },
+    ...withBody(editedBody(edit, names, "footer.order", parts)),
     sample: SAMPLE,
   }
 }
 
 /** "İade/değişim talebiniz alındı": the shop will look at it. */
-export const returnRequested = template("return.requested", "return_requested", false, (vars) => [
-  lines(vars),
-])
+export const returnRequested = template(
+  "return.requested",
+  "return_requested",
+  false,
+  ["return_lines"],
+  (vars) => ({ return_lines: [lines(vars)] })
+)
 
 /**
  * How to send the parcel back: with the shop's contracted return code, the
@@ -152,27 +149,50 @@ export function returnCodeBlock(
 }
 
 /** "Talebiniz onaylandı": how to send the parcel back. */
-export const returnApproved = template("return.approved", "return_approved", true, (vars) => [
-  lines(vars),
-  returnCodeBlock(vars),
-])
+export const returnApproved = template(
+  "return.approved",
+  "return_approved",
+  true,
+  ["return_lines", "return_code"],
+  (vars) => ({
+    return_lines: [lines(vars)],
+    return_code: [returnCodeBlock(vars)],
+  })
+)
 
 /**
  * "İadeniz yapıldı": what was paid back, and when it shows; what was
  * refused at receipt is not in it (its own message said so).
  */
-export const returnRefunded = template("return.refunded", "return_refunded", false, (vars) => [
-  {
-    kind: "summary",
-    rows: [
-      { label: messageText("return_refunded.amount"), value: vars.amount ?? "", strong: true },
+export const returnRefunded = template(
+  "return.refunded",
+  "return_refunded",
+  false,
+  ["refund"],
+  (vars) => ({
+    refund: [
+      {
+        kind: "summary",
+        rows: [
+          {
+            label: messageText("return_refunded.amount"),
+            value: vars.amount ?? "",
+            strong: true,
+          },
+        ],
+      },
+      ...(vars.refused.length
+        ? [
+            {
+              kind: "note" as const,
+              text: messageText("return_refunded.refused_note"),
+            },
+          ]
+        : []),
+      { kind: "note", text: messageText("return_refunded.when") },
     ],
-  },
-  ...(vars.refused.length
-    ? [{ kind: "note" as const, text: messageText("return_refunded.refused_note") }]
-    : []),
-  { kind: "note", text: messageText("return_refunded.when") },
-])
+  })
+)
 
 /**
  * "Talebiniz iptal edildi": staff took an approval back before anything
@@ -181,10 +201,16 @@ export const returnRefunded = template("return.refunded", "return_refunded", fal
  * and a new request may be made within the period. Staff's reason is
  * the team's, never in it.
  */
-export const returnCanceled = template("return.canceled", "return_canceled", false, (vars) => [
-  lines(vars),
-  { kind: "note", text: messageText("return_canceled.again") },
-])
+export const returnCanceled = template(
+  "return.canceled",
+  "return_canceled",
+  false,
+  ["return_lines", "return_again"],
+  (vars) => ({
+    return_lines: [lines(vars)],
+    return_again: [{ kind: "note", text: messageText("return_canceled.again") }],
+  })
+)
 
 /**
  * "Kabul edilmeyen ürünler" (adr/0032 Ek 2026-11-03): sent as the parcel
@@ -194,17 +220,19 @@ export const returnCanceled = template("return.canceled", "return_canceled", fal
  * choose. When everything was refused, this is the request's last message.
  */
 export const returnRefused: MessageTemplate<ReturnVars> = {
-  ...template("return.refused", "return_refused", true, (vars) => [
-    {
-      kind: "details",
-      title: messageText("return_refused.lines"),
-      lines: vars.refused.flatMap((line) => [
-        ...contentLines(line),
-        messageText(`return_refused.reason.${line.reason}`),
-      ]),
-    },
-    { kind: "paragraph", text: messageText("return_refused.goods") },
-    ...(vars.taken ? [{ kind: "note" as const, text: said("return_refused.rest", vars) }] : []),
-  ]),
+  ...template("return.refused", "return_refused", true, ["refused_lines"], (vars) => ({
+    refused_lines: [
+      {
+        kind: "details",
+        title: messageText("return_refused.lines"),
+        lines: vars.refused.flatMap((line) => [
+          ...contentLines(line),
+          messageText(`return_refused.reason.${line.reason}`),
+        ]),
+      },
+      { kind: "paragraph", text: messageText("return_refused.goods") },
+      ...(vars.taken ? [{ kind: "note" as const, text: said("return_refused.rest", vars) }] : []),
+    ],
+  })),
   sample: REFUSED_SAMPLE,
 }
