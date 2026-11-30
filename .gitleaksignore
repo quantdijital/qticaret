@@ -60,3 +60,7 @@ packages/ui/src/__tests__/gate.spec.ts:generic-api-key:138
 07716ca5dcdeb568f24bc8fd2c62c6259adbd9fd:apps/control-plane-panel/src/features/tenants/components/domains-card.spec.tsx:generic-api-key:21
 07716ca5dcdeb568f24bc8fd2c62c6259adbd9fd:apps/control-plane/src/lib/domains/__tests__/dns.unit.spec.ts:generic-api-key:5
 789f4cba33ce7db49154b5a78434453d73281121:apps/control-plane-panel/src/features/tenants/components/domains-card.spec.tsx:generic-api-key:21
+# storefront key command: made-up publishable keys (pk_ + abcdef0123456789, pk_ + "a1" repeated)
+11fd7a93eae27cc39e92aa293725a8b730cfc76f:apps/backend/src/scripts/__tests__/storefront-key.unit.spec.ts:generic-api-key:32
+11fd7a93eae27cc39e92aa293725a8b730cfc76f:apps/backend/src/scripts/__tests__/storefront-key.unit.spec.ts:generic-api-key:36
+11fd7a93eae27cc39e92aa293725a8b730cfc76f:packages/types/src/__tests__/control-plane/tenant-commands.test.ts:generic-api-key:91
