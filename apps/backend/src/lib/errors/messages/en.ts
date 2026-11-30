@@ -1793,6 +1793,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "campaigns.content_missing": "Write the message's subject and text before sending it.",
   "campaigns.schedule_invalid": "The send time must be ahead and within 90 days.",
   "campaigns.channel_off": "E-mail sending is not on for this shop.",
+  "campaigns.unsubscribe_missing":
+    "Connect the shop's domain before a mass e-mail: the unsubscribe link leads to it.",
   "campaigns.sender_unverified":
     "Bulk e-mail needs the shop's sender domain verified (Settings > E-mail).",
   "campaigns.sms_account_missing": "Connect the SMS account first (Integrations).",

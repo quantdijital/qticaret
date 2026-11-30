@@ -1794,6 +1794,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "campaigns.content_missing": "Göndermeden önce iletinin konusunu ve metnini yazın.",
   "campaigns.schedule_invalid": "Gönderim zamanı ileri bir tarih olmalı ve 90 günü geçmemeli.",
   "campaigns.channel_off": "E-posta gönderimi bu mağazada açık değil.",
+  "campaigns.unsubscribe_missing":
+    "Toplu e-posta için önce mağazanın alan adını bağlayın: aboneliği bırakma bağlantısı ona gider.",
   "campaigns.sender_unverified":
     "Toplu e-posta için mağazanın gönderen alan adı doğrulanmış olmalı (Ayarlar > E-posta).",
   "campaigns.sms_account_missing": "Toplu SMS için önce SMS hesabını bağlayın (Entegrasyonlar).",

@@ -46,6 +46,16 @@ export function unsubscribeUrl(recipientHash: string): string | null {
 }
 
 /**
+ * Whether a marketing e-mail can carry a way out that leads somewhere:
+ * the storefront's page, else the backend's. With neither the link would
+ * be `#`, and such a message does not go (security review, PR #572).
+ */
+export const hasUnsubscribePage = (
+  storefrontUrl: string | null,
+  backendUrl: string | null | undefined = parseEnv().BACKEND_URL
+): boolean => [storefrontUrl, backendUrl].some((url) => typeof url === "string" && url !== "")
+
+/**
  * The way out in the message's body (adr/0038 Ek 2026-11-02): the
  * storefront's page once the shop has a host, else the backend's own.
  */
