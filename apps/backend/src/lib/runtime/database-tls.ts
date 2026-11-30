@@ -30,5 +30,6 @@ export type MedusaTlsDefault = {
 export function medusaTlsDefault(databaseUrl: string): MedusaTlsDefault {
   return MEDUSA_LOCAL_OR_TLS_OFF.test(databaseUrl)
     ? { connection: { ssl: false } }
-    : { connection: { ssl: { rejectUnauthorized: false } } }
+    : // Medusa's own default for remote hosts, copied on purpose; strict verification is a separate F16 decision.
+      { connection: { ssl: { rejectUnauthorized: false } } } // nosemgrep
 }

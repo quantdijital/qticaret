@@ -81,7 +81,8 @@ describe("database pool (DATABASE_POOL_*)", () => {
   it("keeps Medusa's TLS default for a remote database when a pool size is set", () => {
     const remote = { ...base, DATABASE_URL: "postgres://shop:pw@pgbouncer.internal:6432/shop_a" }
     expect(databaseDriverOptions(parseEnv({ ...remote, DATABASE_POOL_MAX: "8" }))).toEqual({
-      connection: { ssl: { rejectUnauthorized: false } },
+      // Medusa's own default for remote hosts, copied on purpose; strict verification is a separate F16 decision.
+      connection: { ssl: { rejectUnauthorized: false } }, // nosemgrep
       pool: { max: 8 },
     })
     // Still nothing at all when no pool variable is set: Medusa's own default applies

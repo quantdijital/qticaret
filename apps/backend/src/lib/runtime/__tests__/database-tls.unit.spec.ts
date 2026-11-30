@@ -1,7 +1,8 @@
 import { medusaTlsDefault } from "../database-tls"
 
 const off = { connection: { ssl: false } }
-const medusaRemote = { connection: { ssl: { rejectUnauthorized: false } } }
+// Medusa's own default for remote hosts, copied on purpose; strict verification is a separate F16 decision.
+const medusaRemote = { connection: { ssl: { rejectUnauthorized: false } } } // nosemgrep
 
 describe("Medusa's database TLS default (2.22.7 getDefaultDriverOptions)", () => {
   it.each([
