@@ -1,0 +1,186 @@
+# E-posta planı: gönderim, işlem, pazarlama, kurumsal e-posta
+
+> Durum: **taslak; kararlar önerildi (Oğuzhan, 2026-11-30), ADR: `adr/0090-e-posta-uc-katman-ses-tenant.md`.** Kod yok. Sahip kararları bize bıraktı; iki makul senaryo olan yerde ikisi de bir soyutlamanın ya da ayarın arkasında tutulur.
+> Kod envanteri `origin/dev` (2026-11-30) üzerinden. Kaynaklar §11'de.
+> Alan: işin çoğu backend ve üst panelde (`apps/control-plane`), Deniz'in ağırlık merkezi. Her dilimde başlamadan önce dallarına ve açık PR'larına bakılır, PR'da ona not düşülür.
+
+## 1. Kısa özet
+
+E-posta dört katmanda ele alınır; hepsi bizim panelimizden yönetilir:
+
+| Katman | Ne | Kime ne kadar |
+|---|---|---|
+| 1. Gönderim altyapısı | Amazon SES tenant (eu-central-1), tek AWS hesabı bizde, üst panel rölesi | mağaza görmez |
+| 2. İşlem e-postaları | sipariş alındı, kargoda, teslim, fatura… | ücretsiz, adil kullanım 10.000/ay |
+| 3. Pazarlama | sürükle-bırak editör, kampanya, hazır otomasyonlar | giriş paketinde 5.000/ay; ek 10.000 = 99 TL |
+| 4. Kurumsal e-posta | `info@magaza` yönlendirme + isteğe bağlı posta kutusu | yönlendirme her pakette ücretsiz; 3 kutu (5 GB) dahil, ek kutu 25–30 TL/ay |
+
+Bütçe sınırı: ürün yılda ~20.000 TL'ye satılıyor; mağaza başı e-posta maliyeti hedefi yılda birkaç yüz TL (fiyatın ~%2–3'ü). §7'deki tabloya göre ~480 TL/yıl.
+
+## 2. Bugün nasıl gidiyor
+
+- **Gönderim:** tek yol `workflows/messaging/deliver.ts` (kanal → bastırma → izin → kota → Medusa `createNotifications`). Sağlayıcı `modules/notification-email`; taşıyıcılar `lib/messaging/email/transports.ts`, `shop-transport.ts`:
+  - **Resend API** (canlı),
+  - **Mailpit** (geliştirme),
+  - **mağazanın kendi SMTP'si** (isteğe bağlı; panelden girilir, nodemailer; adr/0036 ek 2026-11-10).
+- **Kendi SMTP sunucumuz yok.** Mailpit yalnız yerel yakalayıcıdır.
+- **Şablonlar:** 39 şablon (`workflows/messaging/loaders/index.ts`), TS fonksiyonu (`lib/messaging/templates/*.ts`, adr/0036 §3). Düzenlenebilen yalnız metin: `message_template_text` (açık/kapalı, konu, ön başlık, başlık, giriş, SMS). Gövde ve düzen düzenlenemez. Dil: adr/0089 kardeş satır (tr/en).
+- **Gönderen alan adı:** `sender_domain` (Resend), panel `sender-domain-card.tsx` (SPF/DKIM/DMARC, Doğrula). adr/0036 güvenlik eki "her mağazaya ayrı Resend hesabı" diyor; bunu üst panelden kuran otomasyon yok.
+- **Kota:** günlük e-posta 5.000, SMS 500 (`lib/messaging/email/quota.ts`), %80'de zil. E-posta kredisi ya da defteri yok.
+- **Kampanya:** `modules/campaigns` + panel `features/bulk-messages/` (adr/0050): kitle, içerik (Sayfalar editörü belgesi, adr/0019), deneme, zamanlama, rapor; 2/sn; şikâyet %0,3 ya da kalıcı bounce %5 → otomatik durdurma; kişi bazlı izleme yok.
+- **Otomasyon:** terk edilmiş sepet (`modules/cart-reminders`), stok geldi (`modules/back-in-stock`). Fiyat düşüşü yok.
+- **İYS:** `message_consent.iys_status`, `workflows/messaging/iys-sync.ts` (Netgsm İYS).
+
+**Neden taşınıyoruz:** Resend'de mağaza başına ayrı hesap açıp elle yönetmek ölçeklenmez; tek hesapta itibar ortak olur (bir mağazanın şikâyeti hepsini vurur). SES tenant itibarı mağaza başına izler, sorunlu mağazayı tek başına duraklatır ve ~7–10 kat ucuzdur. Pazarlama hakkını satabilmek için gönderimin bizim sayacımızdan geçmesi gerekir.
+
+## 3. Katman 1: gönderim altyapısı
+
+### 3.1 SES tenant düzeni
+- **Tek AWS hesabı, bizim**, bölge `eu-central-1` (Frankfurt).
+- Üst panel her mağaza için bir **SES tenant** ve bir **alan adı kimliği** (Easy DKIM, özel MAIL FROM) oluşturur; DNS kayıtları mağaza panelinde gösterilir (bugünkü `sender-domain-card` yerinde kalır, kaynağı değişir).
+- **İki ortak configuration set:** `transactional` ve `marketing`. Mağaza kimliği message tag olarak eklenir (olaylar mağazaya göre ayrılır). Tenant başına ayrı configuration set açılmaz (kota 10.000/bölge).
+- **Pazarlama `news.` alt alan adından** gider (`news.magaza.com`, kendi MAIL FROM'u): pazarlama itibarı işlem e-postasını vurmaz.
+- **`SuppressionScope=TENANT`:** bir mağazada bounce olan adres başka mağazayı etkilemez.
+- **Durdurma:** adr/0050 eşikleri (şikâyet %0,3, kalıcı bounce %5) yerinde kalır; ayrıca SES tenant duraklatma olayları (EventBridge "Sending Status Disabled") üst panelde yakalanır, mağazaya ve bize bildirim gider.
+- **Yeni mağaza:** kademeli kota (ilk günlerde düşük, temiz gönderimle artar); kampanya listesinde **çift onay** (double opt-in).
+
+### 3.2 Röle (üst panelde)
+- İnce röle: **doğrula → kota → kuyruk (SQS) → gönderici.** İmzalı istek (adr/0085'teki `QT-ED25519-V1`), AWS anahtarı mağazaya inmez.
+- Kota ve kredi gönderimden önce düşer; `List-Unsubscribe` ve bastırma tek yerde uygulanır.
+- **Mağaza tarafında outbox + yeniden deneme:** `deliver()` iletiyi önce yerel tabloya yazar, işçi röleye iletir; üst panel kapalıysa kaybolmaz.
+
+### 3.3 Sağlayıcı soyutlaması
+`EmailTransport` arayüzü üç gerçekleme taşır; seçim mağaza ayarıdır (varsayılan SES):
+
+| Sağlayıcı | Rol |
+|---|---|
+| SES (röle üzerinden) | varsayılan |
+| Resend | yedek ve geçiş dönemi; SES hesabı askıya alınırsa tek ayarla dönülür |
+| Mağazanın kendi SMTP'si | bugünkü ayar korunur; kendi sayacı, bizim kredimiz düşmez |
+
+Hesap askısı tek arıza noktasıdır; yedek Resend (ya da ileride ikinci AWS hesabı) bu yüzden kalır.
+
+### 3.4 Sandbox ve canlıya çıkış
+- Geliştirme **SES sandbox**'ta (yalnız doğrulanmış alıcılar). Testler ve yerel ortam Mailpit'le sürer.
+- **Canlı erişim (production access) şirket kurulduktan sonra** başvurulur; şirket henüz yok. Başvuru metnini biz hazırlarız (kullanım, bastırma, çıkış, şikâyet yönetimi). Onay haftalar sürebilir; bu sürede canlıda Resend devam eder.
+
+## 4. Katman 2: işlem e-postaları
+
+- **Ücretsiz**, adil kullanım 10.000/ay (aşan mağaza uyarılır, durdurulmaz; tekrarında görüşülür). Kredi düşmez.
+- **Blok editör gövdeler için de** (§5.2'deki aynı editör): mağaza sipariş e-postasının düzenini değiştirebilir; zorunlu bloklar (sipariş özeti, yasal alt bilgi) silinemez.
+- **Marka ayarları** (logo, renkler, alt bilgi) tek yerde girilir, bütün e-postalara uygulanır.
+- **Bugünkü görünüm varsayılan kalır:** yayımlanmış biçim sözleşmesidir (adr/0066 ruhu). Mevcut 39 şablonun bugünkü çıktısı "Klasik" düzen olarak korunur; editöre geçmeyen mağaza fark görmez. Görünüm kilidi benzeri bir anlık görüntü testi bunu bekler.
+- **Dil başına satır** (adr/0089): düzen ve metin dil başına kardeş satır; çevirisi yoksa Türkçe.
+
+## 5. Katman 3: pazarlama
+
+### 5.1 Hak, kredi, paket
+- **Aylık hak:** giriş paketinde 5.000/ay; üst paketlerde daha fazla. Değerler kodda değil, **üst panel plan ayarı**.
+- **Ek paket:** 10.000 e-posta = 99 TL (üst panel ayarı).
+- **Kredi defteri:** `ai-credits` (adr/0085) genelleştirilir: aynı defter, `kind` alanıyla (`ai`, `email_marketing`). Önce aylık hak, sonra satın alınan paket düşer.
+- **Kredi bitince yalnız kampanyalar durur**; işlem e-postaları ve otomasyonlar sürer (otomasyon da pazarlama hakkından düşer ama bitince "beklemede" olur, kampanya gibi durmaz; mağazaya zil).
+
+### 5.2 Blok editör
+- **Kendi panelimizde** kurulur, **MJML** ile işlenir (çıktı e-posta istemcilerinde güvenilir HTML).
+- Bloklar: logo/başlık, metin, görsel, düğme, **katalogdan ürün ızgarası**, kupon, ayırıcı, sosyal bağlantılar, alt bilgi.
+- Önce kampanyalarda, sonra işlem e-postalarında.
+- **B planı:** açık kaynak editör gömmek (GrapesJS + grapesjs-mjml ya da EasyEmail); lisans denetimi M3 başında yapılır. Belge biçimi bizim (blok JSON); editör değişse de kayıtlı e-postalar bozulmaz.
+- Yapay zekâ metni (adr/0050'deki) blok editöre taşınır.
+
+### 5.3 Hazır otomasyonlar (aç/kapa ayarı)
+
+| Otomasyon | Durum | Varsayılan |
+|---|---|---|
+| Hoş geldin | yeni | kapalı |
+| Terk edilmiş sepet | var (`cart-reminders`) | bugünkü ayar |
+| Satın alma sonrası yorum isteği | yeni | kapalı |
+| Geri kazanma (uzun süre almayan müşteri) | yeni | kapalı |
+| Fiyat düşüşü (favorideki ürün) | yeni | kapalı |
+| Stok geldi | var (`back-in-stock`) | bugünkü ayar |
+
+Her otomasyonun gecikme ve kupon ayarı vardır; içerik blok editörde. Akış kurucu (flow builder) sonra.
+
+### 5.4 Ölçüm
+- **Toplu açılma/tıklama** oranı kampanya başına.
+- **Kişi bazlı izleme yalnız izinle ve mağaza ayarıyla** (varsayılan kapalı; KVKK ve adr/0050 çizgisi).
+
+### 5.5 İYS
+Netgsm İYS yolu kalır; doğrudan İYS API seçeneği sonra eklenir (sağlayıcı ayarı).
+
+## 6. Katman 4: kurumsal e-posta
+
+### 6.1 Ücretsiz yönlendirme (her pakette)
+- SES alımı (eu-central-1) ile `info@magaza.com` → mağaza sahibinin adresi.
+- SPF yönlendirmede kırılır; `p=reject` gönderende Gmail reddeder. Çözüm: From'u **"Ad via Mağaza <yonlendirme@magaza.com>"** olarak yeniden yaz, **Reply-To** asıl gönderen, mağaza alan adıyla **DKIM**.
+- MX kaydını biz alırız; bu yüzden **yalnız o alan adında posta kutusu olmayan mağazalar** (Google Workspace kullanan mağazada kapalı). Panel MX'i görünce uyarır.
+- Yönlendirme ayrı bir tenant'tan gider (itibar ayrımı).
+
+### 6.2 Posta kutusu (sağlayıcı soyutlaması, iki senaryo)
+Panelde tek ekran: kutu ekle/sil, şifre, takma ad, kota. Sağlayıcı üst panel ayarıyla seçilir.
+
+**Senaryo A (şimdi; sözleşme gerektirmez):** kendi **Mailcow**'umuz bir VDS'te.
+- Giden posta SES rölesiyle.
+- **Pilot, sınırlarla:** kutu başı günlük gönderim sınırı, giden rspamd taraması (ele geçirilen hesap spam'i), başka bölgeye yedek, izleme ve uyarı.
+- 3 kutu (5 GB) pakete dahil; ek kutu 25–30 TL/ay.
+- KVKK artısı: veri Türkiye'de.
+
+**Senaryo B (şirket kurulunca):** bayi **Titan** ya da **OpenSRS** (API, beyaz etiket); isteğe bağlı **Google Workspace** premium (maliyet + pay). Ekran aynı kalır.
+
+**Okuma:** kullanıcı postasını web postasında (Mailcow'da SOGo, B'de sağlayıcının web postası) ve mobil uygulamalarda okur; panel **tek tıkla bağlantı** verir. Panelde posta istemcisi yazılmaz.
+
+## 7. Maliyet (1 $ ≈ 45 TL varsayımı)
+
+| Kalem | Varsayım | Aylık |
+|---|---|---|
+| İşlem e-postası | ~1.200/ay, SES 0,10 $/1000 + tenant | ≈ 6 TL |
+| Pazarlama hakkı | 5.000/ay | ≈ 25 TL |
+| Mailcow 3 kutu | VDS + yedek ~1.500–2.000 TL/ay ÷ ~500 kutu | ≈ 10 TL |
+| **Toplam** | | **≈ 40 TL/ay ≈ 480 TL/yıl (~%2,4)** |
+
+SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105 $. Ek paket 99 TL / 10.000 e-posta (maliyet ≈ 50 TL). Özel IP (ayda 15–25 $) şimdilik yok.
+
+## 8. Hukuk kontrol listesi ve sahibin işleri
+
+**Hukuk:**
+- **İYS:** ticari ileti gönderen kayıtlı, onay İYS'de. Bilgilendirme iletileri (sipariş, kargo, fatura) kapsam dışı; içine reklam girerse ticari olur (blok editörde işlem e-postasına kupon bloğu uyarı verir).
+- **KVKK:** pazarlama onayı ayrı; SES (Frankfurt), Titan/OpenSRS **yurt dışı aktarım** → avukata sorulur; `docs/kvkk-envanter.md` güncellenir.
+- **RFC 8058** tek tıkla çıkış (var), çıkış hızla işlenir.
+- **Gmail/Yahoo:** günde 5.000+ gönderende SPF, DKIM, hizalı DMARC; şikâyet < %0,3 (hedef %0,1).
+
+**Sahibin işleri (kod dışı):**
+- Şirketin kurulması.
+- AWS canlı erişim başvurusu (metni biz hazırlarız).
+- Bayi teklifleri (Titan, OpenSRS; Google Workspace bayiliği).
+- Yurt dışı aktarım için avukat görüşü.
+
+## 9. PR dilimleri (sıra)
+
+| # | Dilim | Alan | Kabul ölçütü |
+|---|---|---|---|
+| M0 | Bu plan + adr/0090 | not | ADR kabul edilir; docs/20 satırı düzelir |
+| M1 | Gönderim soyutlaması; üst panelde SES tenant + kimlik kurulumu; röle; mağazada outbox | backend, üst panel | Sandbox'ta doğrulanmış adrese SES'ten gider; röle kapalıyken ileti kaybolmaz, açılınca bir kez gider; Resend'e tek ayarla dönülür; AWS anahtarı mağaza ortamında yok; Mailpit geliştirme akışı değişmez |
+| M2 | Krediler: aylık hak + paketler (`ai-credits` genelleştirmesi) | üst panel, panel | Hak bitince kampanya durur, işlem e-postası gider; çift düşüm yok (tekrarsızlık anahtarı); paket değerleri üst panel ayarı |
+| M3 | Blok editör + MJML: önce kampanya, sonra işlem e-postaları | panel, backend | Editörü açmayan mağazanın e-posta çıktısı bugünküyle aynı (anlık görüntü testi); zorunlu bloklar silinemez; tr/en satırları |
+| M4 | Otomasyonlar (hoş geldin, yorum isteği, geri kazanma, fiyat düşüşü) | backend, panel | Hepsi varsayılan kapalı; izinsiz alıcıya gitmez; aynı olayda çift ileti yok |
+| M5 | Toplu ölçüm | backend, panel | Kişi bazlı satır yalnız ayar + izinle yazılır |
+| M6 | Yönlendirme (SES alımı) | üst panel | `p=reject` gönderenden gelen posta Gmail'e ulaşır (From yeniden yazma + DKIM); MX'i başka sağlayıcıda olan mağazada açılamaz |
+| M7 | Posta kutusu ekranı + Mailcow (A) | üst panel, panel, `infra/` | Kutu sınırı ve gönderim sınırı uygulanır; yedek başka bölgede; web postasına tek tıkla bağlantı |
+| M8 | Bayi sağlayıcısı (B) | üst panel | Şirketten sonra; aynı ekran, sağlayıcı ayarla değişir |
+
+**Güvenlik notları:** M1, M2, M6 ve M7 güvenlik dokunur (anahtar, kredi, gelen posta, kutu şifresi): birleşmeden önce `security-reviewer`. Hiçbir dilim vitrine dokunmaz; **vitrin çıktısı, SEO ve Türkçe adresler etkilenmez.** E-posta içindeki ürün bağlantıları bugünkü kanonik adresleri kullanır (utm toplu, adr/0050).
+
+## 10. Açık sorular
+- Kademeli kotanın basamakları (ilk hafta kaç/gün) M1'de sandbox ölçümüyle belirlenir.
+- Titan ve OpenSRS fiyatı yayımlanmıyor; teklif gelince §7 güncellenir.
+- VDS kapasitesi (~300–1000 kutu) doğrulanmadı; M7 pilotunda ölçülür.
+
+## 11. Kaynaklar
+- SES tenant: https://docs.aws.amazon.com/ses/latest/dg/tenants.html
+- SES kotaları: https://docs.aws.amazon.com/general/latest/gr/ses.html
+- SES fiyatı: https://aws.amazon.com/ses/pricing/
+- SES canlı erişim SSS: https://repost.aws/knowledge-center/ses-production-access-request-faq
+- Shopify Email fiyatı: https://help.shopify.com/manual/promoting-marketing/create-marketing/shopify-email/shopify-email-cost
+- Shopify ve SendGrid: https://customers.twilio.com/en-us/shopify-2
+- ikas e-posta: https://ikas.com/tr/ikas-e-posta
+- Titan ortaklık ve API: https://titan.email/partners , https://apidocs.titan.email/
+- İlgili ADR'ler: adr/0036 (bildirim altyapısı), adr/0038 (pazarlama ve ölçüm, İYS), adr/0050 (toplu kampanya), adr/0066 (biçim sözleşmesi), adr/0085 (kredi defteri), adr/0089 (dil başına satır), adr/0090 (bu plan).
