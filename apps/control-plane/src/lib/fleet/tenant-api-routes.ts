@@ -18,6 +18,8 @@ import {
   EMAIL_CREDITS_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
+  MAILBOX_MAX_BYTES,
+  MAILBOX_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
 import { AI_GATEWAY_MAX_BODY_BYTES } from "../ai-gateway/limits"
@@ -59,6 +61,9 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
   // docs/27 M2: the marketing e-mail credits and a top-up request (the e-mail rate profile)
   { method: "GET", path: EMAIL_CREDITS_PATHS.credits, maxBodyBytes: 0 },
   { method: "POST", path: EMAIL_CREDITS_PATHS.orders, maxBodyBytes: AI_CREDIT_ORDER_MAX_BYTES },
+  // docs/27 M7: mailboxes on the shop's domain, the view and one change at a time (the e-mail rate profile)
+  { method: "GET", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: 0 },
+  { method: "POST", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: MAILBOX_MAX_BYTES },
 ]
 
 /** The table's row for a request (HEAD as GET), or null. */
