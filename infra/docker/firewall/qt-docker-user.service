@@ -1,0 +1,20 @@
+# The platform network's firewall rules (docker-user.sh), applied after
+# Docker has made its chains, again whenever Docker restarts.
+#
+#   sudo install -m 0755 infra/docker/firewall/docker-user.sh /usr/local/sbin/qt-docker-user
+#   sudo install -m 0644 infra/docker/firewall/qt-docker-user.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now qt-docker-user
+[Unit]
+Description=Quant Ticaret platform network firewall (DOCKER-USER)
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/local/sbin/qt-docker-user
+ExecStop=/usr/local/sbin/qt-docker-user --remove
+
+[Install]
+WantedBy=docker.service

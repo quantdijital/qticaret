@@ -1,0 +1,74 @@
+#!/bin/sh
+# The platform's own roles on the shared Postgres (compose.prod.yml, docs/08
+# "Canlı sunucu"). Runs once on a fresh data directory (docker-entrypoint-
+# initdb.d); on an existing one (a moved or restored server) run it again by
+# hand, it only converges:
+#
+#   docker compose -f infra/docker/compose.prod.yml exec -u postgres postgres \
+#     sh /docker-entrypoint-initdb.d/10-platform-roles.sh
+#
+# - qt_provisioner: the control plane's administrative login
+#   (CP_DOCKER_PG_ADMIN_URL). Makes, limits, backs up and drops the shops'
+#   databases and roles; not a superuser. Every role it makes is granted to
+#   it (createrole_self_grant), which is what lets it own-through-membership
+#   a shop's database and read it for pg_dump.
+# - qt_control_plane: owns the control plane's database qticaret_cp.
+# - qt_pgbouncer_auth: PgBouncer's auth_user. It can only call
+#   pgbouncer.get_auth(), which answers a shop role's SCRAM verifier and
+#   nothing else (no superuser, no platform role).
+# - Nobody connects to `postgres` or `template1` unless granted.
+#
+# Passwords come from the Compose secrets, never from the command line.
+set -eu
+
+secret() { tr -d '\n' < "/run/secrets/$1"; }
+
+psql -X -v ON_ERROR_STOP=1 --username postgres --dbname postgres \
+  -v provisioner_pw="$(secret pg_provisioner_password)" \
+  -v control_plane_pw="$(secret pg_control_plane_password)" \
+  -v pgbouncer_pw="$(secret pgbouncer_auth_password)" <<'SQL'
+SELECT format('CREATE ROLE %I', r) FROM unnest(ARRAY['qt_provisioner', 'qt_control_plane', 'qt_pgbouncer_auth']) AS r
+WHERE NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = r) \gexec
+
+ALTER ROLE qt_provisioner LOGIN NOSUPERUSER CREATEDB CREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'provisioner_pw';
+ALTER ROLE qt_provisioner SET createrole_self_grant = 'set, inherit';
+ALTER ROLE qt_control_plane LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS PASSWORD :'control_plane_pw';
+ALTER ROLE qt_pgbouncer_auth LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS
+  CONNECTION LIMIT 5 PASSWORD :'pgbouncer_pw';
+
+SELECT 'CREATE DATABASE qticaret_cp OWNER qt_control_plane TEMPLATE template0 ENCODING ''UTF8'''
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'qticaret_cp') \gexec
+REVOKE ALL ON DATABASE qticaret_cp FROM PUBLIC;
+GRANT CONNECT, TEMPORARY ON DATABASE qticaret_cp TO qt_control_plane;
+
+REVOKE CONNECT ON DATABASE postgres FROM PUBLIC;
+REVOKE CONNECT ON DATABASE template1 FROM PUBLIC;
+GRANT CONNECT ON DATABASE postgres TO qt_provisioner, qt_pgbouncer_auth;
+
+CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
+
+-- PgBouncer's lookup (auth_dbname = postgres). SECURITY DEFINER runs as
+-- postgres; it answers only a login role named qt_tenant_* that is no
+-- superuser and has no special attribute, so the platform's roles and the
+-- superuser can never sign in through PgBouncer.
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+CREATE SCHEMA IF NOT EXISTS pgbouncer AUTHORIZATION postgres;
+REVOKE ALL ON SCHEMA pgbouncer FROM PUBLIC;
+CREATE OR REPLACE FUNCTION pgbouncer.get_auth(p_usename text)
+RETURNS TABLE (usename name, passwd text)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+  SELECT a.rolname, a.rolpassword
+  FROM pg_catalog.pg_authid AS a
+  WHERE a.rolname = p_usename
+    AND a.rolname LIKE 'qt\_tenant\_%'
+    AND a.rolcanlogin
+    AND NOT a.rolsuper AND NOT a.rolreplication AND NOT a.rolbypassrls
+    AND NOT a.rolcreaterole AND NOT a.rolcreatedb
+    AND (a.rolvaliduntil IS NULL OR a.rolvaliduntil > now())
+$$;
+REVOKE ALL ON FUNCTION pgbouncer.get_auth(text) FROM PUBLIC;
+GRANT USAGE ON SCHEMA pgbouncer TO qt_pgbouncer_auth;
+GRANT EXECUTE ON FUNCTION pgbouncer.get_auth(text) TO qt_pgbouncer_auth;
+SQL

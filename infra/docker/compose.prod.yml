@@ -1,0 +1,325 @@
+# The shared services of a production server (F16, adr/0091 §2, docs/08
+# "Canlı sunucu"): PostgreSQL, PgBouncer, the shared Redis, the object store
+# and the control plane. The shops themselves are not here: the control
+# plane's Docker provisioner starts them (qt-s<no>-*) on the platform network
+# this file creates. nginx (the only service with host ports) comes with
+# infra/nginx.
+#
+#   docker compose -f infra/docker/compose.prod.yml --env-file /etc/qticaret/compose.env up -d
+#
+# Settings: compose.env (template prod.env.example; QT_PREFIX renames the
+# volumes and networks, for a second stack on one machine such as a test). Passwords never live in
+# it: each is a file under QT_SECRETS_DIR, given to the service as a Compose
+# secret (not visible in `docker inspect`'s environment). Only named volumes
+# hold data, so the stack moves to another server with its volumes
+# (docs/runbooks/sunucu-tasima.md). Every image is pinned by digest.
+name: qticaret
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+x-service: &service
+  restart: unless-stopped
+  logging: *logging
+  security_opt:
+    - no-new-privileges:true
+
+services:
+  postgres:
+    <<: *service
+    image: postgres:16.15-alpine@sha256:f4610795587492cd4fb887c2dc3de301b813278bb6f616992061141b5f15ac36
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_DB: postgres
+      POSTGRES_INITDB_ARGS: --auth-local=peer --auth-host=scram-sha-256
+    secrets:
+      - postgres_password
+      - pg_provisioner_password
+      - pg_control_plane_password
+      - pgbouncer_auth_password
+    # Sized for ~8 GB left to the whole platform on the first server
+    # (README "Boyutlandırma"); each is overridable in compose.env. Slow
+    # queries through pg_stat_statements only: the ORM writes values into
+    # the SQL text, so no statement text reaches the log (docs/08).
+    command:
+      - postgres
+      - -c
+      - hba_file=/etc/qticaret/pg_hba.conf
+      - -c
+      - max_connections=${PG_MAX_CONNECTIONS:-100}
+      - -c
+      - shared_buffers=${PG_SHARED_BUFFERS:-768MB}
+      - -c
+      - effective_cache_size=${PG_EFFECTIVE_CACHE_SIZE:-2GB}
+      - -c
+      - work_mem=${PG_WORK_MEM:-8MB}
+      - -c
+      - maintenance_work_mem=${PG_MAINTENANCE_WORK_MEM:-128MB}
+      - -c
+      - max_parallel_workers_per_gather=${PG_MAX_PARALLEL_WORKERS_PER_GATHER:-1}
+      - -c
+      - wal_buffers=16MB
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - checkpoint_completion_target=0.9
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+      - -c
+      - log_min_error_statement=panic
+      - -c
+      - log_connections=off
+      - -c
+      - password_encryption=scram-sha-256
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./postgres/pg_hba.conf:/etc/qticaret/pg_hba.conf:ro
+      - ./postgres/platform-roles.sh:/docker-entrypoint-initdb.d/10-platform-roles.sh:ro
+    # Parallel query and big sorts use POSIX shared memory (/dev/shm)
+    shm_size: 256m
+    mem_limit: ${PG_MEM_LIMIT:-2g}
+    memswap_limit: ${PG_MEM_LIMIT:-2g}
+    cpus: ${PG_CPUS:-2}
+    stop_grace_period: 60s
+    networks:
+      platform:
+        ipv4_address: 172.30.0.10
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # Transaction pooling in front of the shops (adr/0091 §7.2); migrations,
+  # commands and backups bypass it. Shop roles sign in with their own
+  # password: PgBouncer reads the verifier through a low-privilege role
+  # that can only call a SECURITY DEFINER lookup (postgres/platform-roles.sh),
+  # never as a superuser. The pools are per database (pgbouncer.ini).
+  pgbouncer:
+    <<: *service
+    image: edoburu/pgbouncer:v1.24.1-p1@sha256:3db3d7223e93af52b4116f642951a1a5fa44702a88c2a59cf7562cac19320c9e
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets:
+      - pgbouncer_auth_password
+    # The auth user's line lives in memory only (tmpfs), never in an image or volume
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        set -eu
+        umask 077
+        printf '"qt_pgbouncer_auth" "%s"\n' "$$(cat /run/secrets/pgbouncer_auth_password)" > /tmp/userlist.txt
+        exec pgbouncer /etc/pgbouncer/pgbouncer.ini
+    volumes:
+      - ./pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
+      - ./pgbouncer/databases.ini:/etc/pgbouncer/databases.ini:ro
+    tmpfs:
+      - /tmp:size=1m,mode=0700,uid=70,gid=70
+    read_only: true
+    cap_drop: [ALL]
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.5
+    networks:
+      platform:
+        ipv4_address: 172.30.0.11
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 6432"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # Locks, sessions, rate limits and the shared caches of every shop and of
+  # the control plane, each under its own namespace (docs/08). Events and
+  # workflows live in each shop's own small Redis (adr/0091 Ek). ACL users
+  # are kept in users.acl on the volume (redis/start.sh writes the
+  # platform's own users from the secrets on every start).
+  redis:
+    <<: *service
+    image: redis:7.4.11-alpine@sha256:57e4255cc971b1c8d6f8a6ca283ac01bc3ecdd914273ef6bfaede87aaecd6541
+    secrets:
+      - redis_admin_password
+      - redis_shared_password
+    entrypoint: ["/bin/sh", "/etc/qticaret/start.sh"]
+    environment:
+      REDIS_MAXMEMORY: ${REDIS_MAXMEMORY:-200mb}
+    volumes:
+      - redis-data:/data
+      - ./redis/redis.conf:/etc/qticaret/redis.conf:ro
+      - ./redis/start.sh:/etc/qticaret/start.sh:ro
+    mem_limit: ${REDIS_MEM_LIMIT:-320m}
+    memswap_limit: ${REDIS_MEM_LIMIT:-320m}
+    cpus: 0.5
+    networks:
+      platform:
+        ipv4_address: 172.30.0.12
+    healthcheck:
+      # Answers PONG or NOAUTH: either means it is up (the probe holds no password)
+      test: ["CMD-SHELL", "redis-cli ping 2>&1 | grep -qE 'PONG|NOAUTH'"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  # S3-compatible object store (adr/0006). No host port: the files' public
+  # origin is nginx (infra/nginx, its own host name and headers, docs/04);
+  # the shops write through the platform network.
+  seaweedfs:
+    <<: *service
+    image: chrislusf/seaweedfs:4.48@sha256:4e61d15fd35994cb1e43e1e553dff106794841fd9a99ade2fc8c8bfce4d7872d
+    secrets:
+      - s3_access_key_id
+      - s3_secret_access_key
+    environment:
+      S3_BUCKET: ${S3_BUCKET:-qticaret}
+    entrypoint: ["/bin/sh", "/etc/qticaret/start.sh"]
+    volumes:
+      - seaweedfs-data:/data
+      - ./seaweedfs/start.sh:/etc/qticaret/start.sh:ro
+    mem_limit: ${SEAWEEDFS_MEM_LIMIT:-512m}
+    memswap_limit: ${SEAWEEDFS_MEM_LIMIT:-512m}
+    cpus: 1
+    networks:
+      platform:
+        ipv4_address: 172.30.0.13
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 20s
+
+  # The Docker API, cut down to what the provisioner's `docker` calls need
+  # (containers, networks, volumes, images, info), on a network only the
+  # control plane joins. It narrows what a compromised control plane can
+  # call; it does not make Docker access less than root (README "Kalan risk").
+  docker-api:
+    <<: *service
+    image: tecnativa/docker-socket-proxy:v0.4.1@sha256:3400c429c5f9e1b21d62130fb93b16e2e772d4fb7695bd52fc2b743800b9fe9e
+    environment:
+      CONTAINERS: 1
+      NETWORKS: 1
+      VOLUMES: 1
+      IMAGES: 1
+      INFO: 1
+      POST: 1
+      ALLOW_START: 1
+      ALLOW_STOP: 1
+      ALLOW_RESTARTS: 1
+      BUILD: 0
+      COMMIT: 0
+      CONFIGS: 0
+      DISTRIBUTION: 0
+      EXEC: 0
+      GRPC: 0
+      NODES: 0
+      PLUGINS: 0
+      SECRETS: 0
+      SERVICES: 0
+      SESSION: 0
+      SWARM: 0
+      SYSTEM: 0
+      TASKS: 0
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    read_only: true
+    tmpfs:
+      - /run:size=1m
+      - /tmp:size=1m
+    mem_limit: 64m
+    memswap_limit: 64m
+    cpus: 0.25
+    networks:
+      - docker-api
+
+  control-plane:
+    <<: *service
+    image: ${CONTROL_PLANE_IMAGE:?set in compose.env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      docker-api:
+        condition: service_started
+    env_file:
+      - ${QT_CONFIG_DIR:-/etc/qticaret}/control-plane.env
+    environment:
+      DOCKER_HOST: tcp://docker-api:2375
+      CP_DOCKER_NETWORK: ${QT_PREFIX:-qt}-platform
+      CP_DOCKER_STATE_DIR: /var/lib/qt-control-plane
+      CP_DOCKER_BACKUP_SCRIPT: /app/infra/backup/backup.sh
+      NODE_OPTIONS: --conditions=qt-compiled --max-old-space-size=${CONTROL_PLANE_HEAP_MB:-512}
+    volumes:
+      - control-plane-state:/var/lib/qt-control-plane
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m
+    cap_drop: [ALL]
+    mem_limit: ${CONTROL_PLANE_MEM_LIMIT:-768m}
+    memswap_limit: ${CONTROL_PLANE_MEM_LIMIT:-768m}
+    cpus: 1
+    pids_limit: 256
+    stop_grace_period: 30s
+    networks:
+      platform:
+        ipv4_address: 172.30.0.14
+      docker-api: {}
+
+volumes:
+  postgres-data:
+    name: ${QT_PREFIX:-qt}-postgres-data
+  redis-data:
+    name: ${QT_PREFIX:-qt}-redis-data
+  seaweedfs-data:
+    name: ${QT_PREFIX:-qt}-seaweedfs-data
+  control-plane-state:
+    name: ${QT_PREFIX:-qt}-control-plane-state
+
+networks:
+  # Every shop's backend joins it (CP_DOCKER_NETWORK) next to these services.
+  # Services sit at fixed addresses in 172.30.0.0/24; Docker hands the
+  # shops and their commands addresses from 172.30.2.0/23 only, so the
+  # DOCKER-USER rules (firewall/docker-user.sh) can tell them apart: no shop
+  # reaches another, outbound only to public HTTPS and mail ports.
+  platform:
+    name: ${QT_PREFIX:-qt}-platform
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: ${QT_PLATFORM_BRIDGE:-qt-platform0}
+    ipam:
+      config:
+        - subnet: 172.30.0.0/22
+          ip_range: 172.30.2.0/23
+          gateway: 172.30.0.1
+  # The control plane and the Docker API proxy only; no route out
+  docker-api:
+    name: ${QT_PREFIX:-qt}-docker-api
+    internal: true
+
+secrets:
+  postgres_password:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/postgres_password
+  pg_provisioner_password:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/pg_provisioner_password
+  pg_control_plane_password:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/pg_control_plane_password
+  pgbouncer_auth_password:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/pgbouncer_auth_password
+  redis_admin_password:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/redis_admin_password
+  redis_shared_password:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/redis_shared_password
+  s3_access_key_id:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_access_key_id
+  s3_secret_access_key:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_secret_access_key
