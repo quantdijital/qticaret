@@ -19,6 +19,7 @@ const SECTION_VALIDATORS = {
   shipping: validateAndTransformBody(SECTIONS.shipping.patch),
   notifications: validateAndTransformBody(SECTIONS.notifications.patch),
   marketing: validateAndTransformBody(SECTIONS.marketing.patch),
+  automations: validateAndTransformBody(SECTIONS.automations.patch),
   security: validateAndTransformBody(SECTIONS.security.patch),
   legal: validateAndTransformBody(SECTIONS.legal.patch),
   returns: validateAndTransformBody(SECTIONS.returns.patch),

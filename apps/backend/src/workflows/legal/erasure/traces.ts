@@ -25,6 +25,8 @@ import { PRODUCT_QA_MODULE } from "../../../modules/product-qa"
 import type ProductQaModuleService from "../../../modules/product-qa/service"
 import { PRODUCT_REVIEWS_MODULE } from "../../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../../modules/product-reviews/service"
+import { MARKETING_AUTOMATIONS_MODULE } from "../../../modules/marketing-automations"
+import type MarketingAutomationsModuleService from "../../../modules/marketing-automations/service"
 import { WISHLIST_MODULE } from "../../../modules/wishlist"
 import type WishlistModuleService from "../../../modules/wishlist/service"
 
@@ -145,6 +147,14 @@ async function eraseContributions(container: Container, customerId: string) {
   ])
   await alerts.deleteStockAlerts(waiting.map((row) => row.id))
   await saved.deleteWishlistItems(kept.map((row) => row.id))
+  // docs/27 M4: what the automations sent them (a keyed hash and ids) goes with them
+  const automations = container.resolve<MarketingAutomationsModuleService>(
+    MARKETING_AUTOMATIONS_MODULE
+  )
+  const sends = await automations.listAutomationSends(byCustomer, { select: ["id"] })
+  if (sends.length > 0) {
+    await automations.deleteAutomationSends(sends.map((row) => row.id))
+  }
 }
 
 /**

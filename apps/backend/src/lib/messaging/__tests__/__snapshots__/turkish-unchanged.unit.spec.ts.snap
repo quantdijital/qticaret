@@ -142,6 +142,188 @@ Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
 }
 `;
 
+exports[`Turkish automation.price_drop keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "7e4fc4943ea7c42a29bd0d4e380a173a7ef6931e879dcc372056f47a058fb2e1",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Önceki fiyat: ₺1.200,00
+Şimdiki fiyat: ₺990,00
+
+Ürüne git: https://magaza.example/urun/ornek
+
+Fiyatlar ve stok değişebilir; geçerli fiyat ödeme adımında görünür.
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish automation.price_drop renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "6e69c085e9c5f6455067dc97f82ed0cfe9edf43a2e69b040147400681b3fc240",
+    "subject": "Listenizdeki ürünün fiyatı düştü",
+    "text": "Örnek ürün için fiyat düştü
+
+İstek listenize eklediğiniz Örnek ürün şimdi daha uygun fiyatla Örnek Mağaza mağazasında.
+
+Önceki fiyat: ₺1.200,00
+Şimdiki fiyat: ₺990,00
+
+Ürüne git: https://magaza.example/urun/ornek
+
+Fiyatlar ve stok değişebilir; geçerli fiyat ödeme adımında görünür.
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+}
+`;
+
+exports[`Turkish automation.review_request keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "ec37e20a10f7269184e3f56e7893d628201f3882b7d56a7dbbb84ae0693b90c7",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Örnek ürün
+
+Değerlendir: https://magaza.example/urun/ornek#degerlendirmeler
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish automation.review_request renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "f722cf2f02a3c8b0e2206a769f95450df4d43d2b43b419a644a024f93724838c",
+    "subject": "Siparişinizi değerlendirir misiniz? (#1042)",
+    "text": "Ayşe, ürünlerinizden memnun musunuz?
+
+#1042 numaralı siparişiniz size ulaştı. Birkaç cümlelik yorumunuz hem bize hem de diğer müşterilerimize çok yardımcı olur.
+
+Örnek ürün
+
+Değerlendir: https://magaza.example/urun/ornek#degerlendirmeler
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+}
+`;
+
+exports[`Turkish automation.welcome keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "414c8e2e48c32d88df87c53541d5662686dcd4811e50fce51bed9961f5b9d121",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Size özel kod: HOSGELDIN10
+
+Kodu ödeme adımında girin. Kampanyanın koşulları mağazada yazılıdır.
+
+Mağazayı gezin: https://magaza.example
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish automation.welcome renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "d3d47ba7af0bc23ddfc84d48f7d015da670541d06dc7aab43fd93f057c262a80",
+    "subject": "Örnek Mağaza ailesine hoş geldiniz",
+    "text": "Hoş geldiniz, Ayşe
+
+Örnek Mağaza bültenine katıldığınız için teşekkür ederiz. Yeni ürünlerden ve kampanyalardan ilk siz haberdar olacaksınız.
+
+Size özel kod: HOSGELDIN10
+
+Kodu ödeme adımında girin. Kampanyanın koşulları mağazada yazılıdır.
+
+Mağazayı gezin: https://magaza.example
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+}
+`;
+
+exports[`Turkish automation.winback keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "102d5c5108d234ea9029be7bbca2c350fcc76e7e2910566e6a92909d1c72bdff",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Yeniliklere göz atın: https://magaza.example
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish automation.winback renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "e42bd244d0624ebafb8cff37d80e4436f3d3ff3f2f3c885de28e3c8b65d06cd8",
+    "subject": "Sizi özledik",
+    "text": "Ayşe, sizi özledik
+
+Bir süredir uğramadınız. Örnek Mağaza mağazasında yeni ürünler ve kampanyalar sizi bekliyor.
+
+Yeniliklere göz atın: https://magaza.example
+
+—
+
+Bu e-postayı Örnek Mağaza ticari ileti izniniz olduğu için aldınız. İzninizi hesabınızdan ya da destek@magaza.example adresine yazarak dilediğiniz an geri alabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567
+
+Bu iletileri almak istemiyorum: https://magaza.example/izin/abc",
+  },
+}
+`;
+
 exports[`Turkish booking.cancelled keeps the shop's own Turkish words as before 1`] = `
 {
   "html_sha256": "16492edbd7b21edfe4ec6b8a176fc93ee565a7cd2fe2b661367607b885c6d8d0",
