@@ -19,6 +19,7 @@ export const noSkips = () => ({
   recent: 0,
   invalid_recipient: 0,
   over_quota: 0,
+  untranslated: 0,
 })
 
 export const counts = (more: Partial<BulkCounts> = {}): BulkCounts => ({

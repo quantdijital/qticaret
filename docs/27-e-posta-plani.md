@@ -253,6 +253,32 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 
 **Göç geri alma notu:** `plans/Migration20261130200100` down, `email_marketing_monthly` anahtarlı tüm `package_limit` satırlarını **ve mağazaya özel `tenant_override` istisnalarını siler** (eski CHECK bunları kabul etmez). Geri alınıp yeniden uygulanırsa paket değerleri seed'den gelir, mağaza istisnaları elle yeniden girilmelidir; geri almadan önce `tenant_override` satırları dışa alınır.
 
+### M2 mutabakat + M3 dil başına kampanya durumu (2026-11-30, dal `oguzhan/e-posta-dil-mutabakat`): arka uç bitti, panel yarım; DEVİR (bağlam sınırı)
+
+**M2 mutabakat (commit 445ff13fc, üst panel, bitti)**
+- Röle: SES reddedip kredi iadesi de başarısız olursa claim silinmez, `email_relay_message.failed_at` ile işaretlenir (göç `email-sending/Migration20261201150000`); işaretlenemezse eskisi gibi silinir. Mağazanın yeniden denemesi işaretli claim'i bırakıp anahtarı yeniden alır (`claimMessage`), günlük sınır ve ay sayıları işaretlileri saymaz.
+- `modules/ai-credits/service-email-checks.ts` (`EmailCreditChecks`, zincirde `EmailCredits` ile `AiCreditOrders` arası): `emailChargeFindings` (düşülmüş ama claim'i failed/eksik/askıda), `refundFailedEmail` (cüzdan kilidi altında, claim hâlâ failed ise koşullu iade; kesin SES hatası tek iade durumu), `emailUnbilled` (SES'in aldığı pazarlama iletisi, anahtarına düşüm yok; cüzdan açılmadan önceki iletiler hariç), `emailWalletMismatches` (satın alınan: defter - düşülen = bakiye; aylık hak: allowance - bu ayın düşümü = bakiye; yalnız rapor).
+- `lib/email-credits/reconcile.ts` + `jobs/email-credit-reconcile.ts` (her gün 00:40 UTC, kilitli): failed → iade; eksik/askıda (1 saatten eski) → yalnız sayı logu `cp.email_credit_unsettled`; faturasız → `chargeMarketing` ile düşüm (kalmadıysa `unpaid` sayılır); mağaza başına bir `email_credit.reconcile` denetim kaydı (charge/mesaj kimlikleri ≤50, sayılar); özet logu `cp.email_credit_reconciled` (adres ve anahtar yok). Pencere 30 gün (röle satırları 35 günde budanır).
+- Testler: `lib/email-credits/__tests__/reconcile.unit.spec.ts`, `relay-credits.unit.spec.ts` (failed işaretleme) yeşil; entegrasyon `integration-tests/http/email-credits-reconcile.spec.ts` yazıldı, yerelde koşulmadı. control-plane `tsc` temiz.
+
+**M3 kalan 3, dil başına kampanya (commit 92a3d1150, arka uç bitti)**
+- Karar: adr/0089'un kardeş satırı yerine `bulk_message.translations` (jsonb, `{ en: { subject, preheader, body } }`): kampanya bir gönderim kaydıdır (durum, sayılar, tekil utm); kardeş satır her listelemeyi ve tekilliği bozardı. Yapay zekâ taslağı kaydedilmez, kişi kaydedince yayına girer (K14).
+- `bulk_message.untranslated` (`skip` | `source`): yeni kampanyada `skip`; göç eski kampanyaları `source` yapar (bugünkü davranış). `bulk_message_recipient.locale`: liste dondurulurken müşteri `metadata.qt_locale`'den (abonelik izni: tr). Çevirisi olmayan + `skip` → alıcı `skipped`, neden `untranslated` (yeni `SKIP_REASONS` öğesi). Göç `campaigns/Migration20261201160000`, anlık görüntü elle güncellendi.
+- Gönderim: `workflows/campaigns/languages.ts` (`preparedPerLocale`, `sendLocaleOf`); içerik alıcının dilinde (yoksa politikaya göre Türkçe), alt bilgi ve çıkış bağlantısı alıcının dilinde (`unsubscribePageUrl(..., locale)`, `LOCALIZED_LINK_PATHS.unsubscribe.en`). SMS herkese Türkçe (değişmedi).
+- Rotalar: `GET /:id/preview?locale=`, `POST /:id/render` gövdede `locale`, yeni `POST /admin/bulk-messages/:id/translate` (TRANSLATION_TASK yetki/kota/kullanım kaydı, `lib/campaigns/translate-texts.ts` ile segmentler; hız 20/10 dk; izin testi false). Rapor `locales` (dil kırılımı, `lib/campaigns/language-report.ts`).
+- Testler: `lib/campaigns/__tests__/languages.unit.spec.ts`, `translate-texts.unit.spec.ts`, `unsubscribe.unit.spec.ts` (İngilizce yol), izin testi; kampanya/mesajlaşma/hata/http birimleri yeşil (yerelde `.env.test` gerekir). Entegrasyon `integration-tests/http/campaigns-languages.spec.ts` yazıldı, koşulmadı. backend `tsc` temiz.
+
+**Panel (yarım; bu committe yalnız tip ve API)**: `api/types.ts` (`translations`, `untranslated`, `CampaignTranslationDraft`, `LanguageCounts`, rapor `locales`), `api/bulk-messages.ts` (`useTranslateBulkMessage`), `SKIP_REASONS`'a `untranslated`, fikstür. Panel `tsc` temiz.
+
+**Kalan adımlar (sırayla)**
+1. `form.ts`: `EditorValues`'a `translations.en {subject, preheader, body}` ve `untranslated`; `valuesOf`/`requestOf` (boş dil → `translations: null`), şema (belirteç denetimi aynı), `bulk-editor.tsx` `tabOf`'a `errors.translations`.
+2. `editor/email-content.tsx`: dil anahtarı (`useExtraLocales`, `customer-messages-card.tsx`'teki `ToggleGroup` deseni; dil yoksa görünmez); İngilizce sekmede alanlar `translations.en.*`'e bağlanır; yeni `editor/email-language.tsx`: "Yapay zekâyla çevir" (Türkçeyi `useTranslateBulkMessage`'a yollar, cevabı `form.setValue` ile doldurur, "gözden geçirip kaydedin" notu) ve politika seçimi ("Çevirisi olmayan alıcıya gönderme" varsayılan / "Türkçesini gönder").
+3. `design/use-live-render.ts`: `locale` parametresi; İngilizce sekmede `translations.en` alanlarını ve gövdeye `locale: "en"` koyar; `bulk-editor.tsx` dil durumunu tutup iki yere geçirir.
+4. Rapor: `report/` altında dil kırılımı kartı (`report.locales`, birden çok dil varsa); `bulkMessages.skip.untranslated` ve yeni metinler tr/en (`src/locales/*.json`, betik: scratchpad `i18n-add.cjs` yerine elle ya da prettier ile).
+5. Vitest: form eşlemesi, dil anahtarı + yapay zekâ doldurma, rapor kartı; `src/theme/house-rules.spec.ts` (her metin alanında i18n placeholder).
+6. Kalan küçükler: deneme gönderimi (`test-send.ts`) hâlâ Türkçe; ürün kartı adları/yolları Türkçe (`cards.ts`); SMS dil başına yok.
+7. PR aç (`## Güvenlik incelemesi` ana oturum dolduracak): göç (iki modül), kredi iadesi, yeni yazma rotası.
+
 ### M4 durumu (2026-11-30, dal `oguzhan/e-posta-m4-otomasyon`): uygulandı, PR açıldı; kalanlar aşağıda
 
 **Kararlar**

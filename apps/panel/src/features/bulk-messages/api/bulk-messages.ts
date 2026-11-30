@@ -2,6 +2,8 @@ import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@ta
 import { withReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 import type {
+  CampaignTranslation,
+  CampaignTranslationDraft,
   AudiencePreview,
   AudienceSource,
   BulkChannel,
@@ -177,6 +179,20 @@ export function useCopyBulkMessage(id: string) {
         })
       ).campaign,
     onSuccess: changed,
+  })
+}
+
+/**
+ * "Yapay zekâyla çevir" (docs/27 M3): the Turkish as typed, written in the
+ * language by the platform's translation task; nothing is saved.
+ */
+export function useTranslateBulkMessage(id: string) {
+  return useMutation({
+    mutationFn: (input: CampaignTranslation & { locale: "en" }) =>
+      sdk.client.fetch<CampaignTranslationDraft>(path(id, "translate"), {
+        method: "POST",
+        body: input,
+      }),
   })
 }
 

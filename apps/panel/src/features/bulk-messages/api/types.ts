@@ -44,6 +44,7 @@ export const SKIP_REASONS = [
   "recent",
   "invalid_recipient",
   "over_quota",
+  "untranslated",
 ] as const
 export type SkipReason = (typeof SKIP_REASONS)[number]
 export type SkipCounts = Record<SkipReason, number>
@@ -100,6 +101,38 @@ export interface BulkMessage extends BulkMessageSummary {
   sent_by: string | null
   /** A draft: its content may change. */
   editable: boolean
+  /** docs/27 M3: the e-mail in each storefront language besides Turkish. */
+  translations?: CampaignTranslations
+  /** What a recipient whose language the campaign lacks gets: nothing, or the Turkish. */
+  untranslated?: Untranslated
+}
+
+export type Untranslated = "skip" | "source"
+
+/** One language's e-mail (docs/27 M3). */
+export interface CampaignTranslation {
+  subject: string | null
+  preheader: string | null
+  body: JSONContent | EmailDesign | null
+}
+
+export type CampaignTranslations = Partial<Record<"en", CampaignTranslation>>
+
+/** `POST /admin/bulk-messages/:id/translate`: the AI's draft, shown and saved by a person. */
+export interface CampaignTranslationDraft {
+  status: "drafted" | "refused" | "failed"
+  translation: CampaignTranslation | null
+  problems: string[]
+}
+
+/** One recipient language's numbers in the report (docs/27 M3). */
+export interface LanguageCounts {
+  locale: string
+  targeted: number
+  sent: number
+  pending: number
+  failed: number
+  skipped: number
 }
 
 export interface BulkMessageList {
@@ -119,6 +152,8 @@ export interface BulkMessageInput {
   /** The older content document (adr/0019) or a block e-mail (docs/27 M3). */
   body: JSONContent | EmailDesign | null
   sms_text: string | null
+  translations?: CampaignTranslations | null
+  untranslated?: Untranslated
 }
 
 /** `POST /admin/bulk-messages/:id/audience-preview`. */
@@ -179,6 +214,8 @@ export interface BulkReport {
   traffic: { carts: number; orders: number; revenue: number } | null
   /** docs/27 M5: opens and clicks, estimated; null when none of its messages was measured. */
   engagement?: Engagement | null
+  /** docs/27 M3: by recipient language; empty before the list is fixed and after it is pruned. */
+  locales?: LanguageCounts[]
 }
 
 /** `POST /admin/bulk-messages/:id/test-send`: the masked address it went to. */
