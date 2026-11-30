@@ -66,6 +66,31 @@ Ana makinede yayımlanan port yok; 80/443 yalnız nginx'te (infra/nginx).
 
 Sınırların toplamı (ortak servisler ~3,8 GB + nginx, bir mağaza ~1,2 GB + vitrin, komut sürerken +1,5 GB) 8 GB'a sığar; boşta toplam ~0,8 GB.
 
+## Ortak Redis kullanıcıları
+
+`--aclfile` (`/data/users.acl`, kalıcı birimde); `redis.conf`'ta `user`/`requirepass` satırı yok; Redis 7.4.11 (en az 7.4.6 gerekir, docs/08). `redis/start.sh` her açılışta yalnız platformun kullanıcılarını şifre dosyalarından yeniden yazar, diğer satırlara (mağazaların `qt-s<no>` kullanıcıları) dokunmaz:
+
+| Kullanıcı | Kim | Yetki |
+| --- | --- | --- |
+| `default` | — | kapalı |
+| `qt-provisioner` | üst panel, `CP_DOCKER_REDIS_ADMIN_URL=redis://qt-provisioner:<redis_admin_password>@redis:6379` | yalnız docs/08'deki kurallar: `ACL`, `SCAN`, `UNLINK`, `PING`, `INFO`, `CLIENT SETINFO/SETNAME/KILL`, `SCRIPT/FUNCTION KILL`; anahtar okuyamaz |
+| `qt-control-plane` | üst panelin kendi `REDIS_URL`'i (`redis_shared_password`) | anahtarlar, yönetim komutu ve `FLUSH*`/`MIGRATE` yok; mağazaya verilmez |
+| `qt-s<no>` | her mağaza | üst panel yazar (`ACL SETUSER` + `ACL SAVE`), yalnız kendi ad alanı ailelerine (docs/08) |
+
+2026-11-30 denemesi: `qt-provisioner` ile `ACL SETUSER` + `ACL SAVE` çalıştı, `GET` ve `CONFIG GET` `NOPERM`; mağaza kendi `qt-s<no>` kullanıcısıyla açıldı (`/health` 4 sn). Bu imajdaki tek ret ioredis'in hazır denetimi `INFO`'ydu (#607 kaldırıyor). `busy-reply-threshold 1000`: uzun bir `EVAL` diğerlerine 1 sn sonra `BUSY` der, `SCRIPT KILL` ulaşır.
+
+## Nesne deposu kimlikleri
+
+SeaweedFS'in dinamik (filer'da, birimde duran) kimlikleri kullanılır; sabit bir `-s3.config` dosyası **yoktur**, çünkü onu ezer ve üst panel her mağazanın anahtarını ve önek ilkesini gömülü IAM API'siyle yazar (`-s3.iam.readOnly=false`, S3 ile aynı port, `https://files.<domain>/`, yalnız platform ağından). `seaweedfs/start.sh` her açılışta yalnız şu üçünü yeniden yazar (anahtarlar `weed shell`'e standart girdiden gider), gerisine dokunmaz:
+
+| Kimlik | Ne | Anahtar |
+| --- | --- | --- |
+| `qt-iam-admin` | genel Admin: yalnız üst panelin IAM girişi | `s3_admin_access_key_id` / `s3_admin_secret_access_key`; üst panele `control-plane.env` ile (değişken adı provisioner'ın belgesinde) |
+| `qt-platform` | bucket'ta okuma/yazma/liste: mağazaların her birinin kendi anahtarı gelene dek ortak anahtar | `s3_access_key_id` / `s3_secret_access_key`; mağazalara ortak ayar dosyasıyla (`S3_*`) |
+| `anonymous` | bucket'ta okuma: herkese açık ürün görselleri | — |
+
+2026-11-30 denemesi (nginx üzerinden, HTTPS): `qt-platform` ile PUT/GET/imzalı GET; `qt-iam-admin` ile `CreateUser`/`DeleteUser` 200; `qt-platform` ile `CreateUser` 403; anonim GET 200. Açılışta S3 kapısı kimlikler yazılmadan birkaç saniye önce dinlemeye başlar; o an yalnız veri ağından (nginx) ulaşılır.
+
 ## Redis bellek
 
 Ortak Redis kilitleri, oturumları, hız sınırı sayaçlarını ve önbelleği tutar; hepsi TTL taşır. `volatile-*` ya da `allkeys-*` atma politikası bir kilidi ya da oturumu önbellek kaydı kadar kolay atar (Redis ayırt edemez): sessizce düşen kilit iki işlemi aynı anda koşturur. Bu yüzden `noeviction`: sınırda yazma yüksek sesle hata verir (kilit 503, giriş başarısız). `used_memory` izlenir (`redis-cli --user qt-admin INFO memory`); %80'i geçerse `REDIS_MAXMEMORY` büyütülür.
@@ -80,7 +105,7 @@ Mağazanın migration'ları ve komutları Postgres'e doğrudan bağlanır (PgBou
 
 ## Kalan risk: nesne deposu
 
-Bütün mağazalar tek bucket'ı paylaşır ve anonim kullanıcı bucket'ın tamamını okuyabilir (docs/04: "Prod'da private bucket ya da anonim okumasız politika F16 şartıdır"). Özel dosyalar (iş sonuçları) bugün yalnız tahmin edilemez adlarıyla korunur. Çözüm (backend ve provisioner işi): özel dosyalar için anonim okumasız ayrı bir bucket ya da önek.
+Herkese açık ürün görselleri anonim okuma ister; bugün özel dosyalar (iş sonuçları, dışa aktarımlar, video kaynakları) aynı bucket'ta ve aynı önekte durur, yani **adresini bilen okuyabilir** (yalnız tahmin edilemez adlarıyla korunur; sızan bir imzalı bağlantının sorgusu silinince de açılır). Ayrı bir iş özel dosyaları ayrı bir bucket'a ya da öneke alacak (docs/04: "Prod'da private bucket ya da anonim okumasız politika F16 şartıdır"). Kenar buna hazır: `infra/nginx/snippets/files-private.conf`'a o önek yazılınca dışarıdan imzasız istek 403 olur (`infra/nginx/README.md`).
 
 ## Kalan risk: üst panelin ayarları
 
