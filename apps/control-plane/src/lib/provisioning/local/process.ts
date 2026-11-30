@@ -71,6 +71,23 @@ export const backendProcess = (layout: ShopLayout, port: number): ShopProcess =>
   port,
 })
 
+/**
+ * The shop's background worker (`MEDUSA_WORKER_MODE=worker`, adr/0091 §5)
+ * when it runs split: the same `medusa start`, on its backend's port +
+ * 3000. Medusa 2.22.7's `start` listens in every mode (a worker answers
+ * `/health` and loads no API route), so the worker needs a port of its own,
+ * and that port tells its command line from the backend's.
+ */
+export const LOCAL_WORKER_OFFSET = 3000
+
+export const workerProcess = (layout: ShopLayout, port: number): ShopProcess => ({
+  pidFile: layout.workerPidFile,
+  logFile: join(layout.logDir, "worker.log"),
+  cwd: layout.serverDir,
+  args: startArgs(layout, port + LOCAL_WORKER_OFFSET),
+  port: port + LOCAL_WORKER_OFFSET,
+})
+
 /** The shop's panel on this machine: its backend's port + 1000 (Ek C10 I1). */
 export const LOCAL_PANEL_OFFSET = 1000
 

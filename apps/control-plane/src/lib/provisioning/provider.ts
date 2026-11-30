@@ -28,6 +28,7 @@ export function provisioner(): TenantProvisioner {
     env.CP_LOCAL_PG_EXEC,
     env.CP_ESCROW_RECIPIENTS,
     env.CP_LOCAL_PG_POOLER,
+    env.CP_LOCAL_SHOP_SPLIT,
     JSON.stringify(roleLimitsOf(env)),
   ].join("|")
   if (held?.key === key) {
@@ -47,6 +48,7 @@ export function provisioner(): TenantProvisioner {
         pgExec: env.CP_LOCAL_PG_EXEC ?? null,
         pooler: env.CP_LOCAL_PG_POOLER ?? null,
         roleLimits: roleLimitsOf(env),
+        split: env.CP_LOCAL_SHOP_SPLIT === "on",
       })
       break
     case "fake":

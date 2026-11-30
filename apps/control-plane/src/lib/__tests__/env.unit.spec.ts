@@ -283,4 +283,14 @@ describe("parseEnv", () => {
       problems({ ...valid, NODE_ENV: "production", CP_LOCAL_PG_POOLER: "localhost:56432" })
     ).toContain("CP_LOCAL_PG_POOLER: is allowed on development and test only")
   })
+
+  it("splits local shops into server + worker here only (adr/0091 §5)", () => {
+    expect(parseEnv({ ...valid, CP_LOCAL_SHOP_SPLIT: "on" })).toMatchObject({
+      CP_LOCAL_SHOP_SPLIT: "on",
+    })
+    expect(problems({ ...valid, CP_LOCAL_SHOP_SPLIT: "yes" })).toContain("CP_LOCAL_SHOP_SPLIT")
+    expect(problems({ ...valid, NODE_ENV: "production", CP_LOCAL_SHOP_SPLIT: "on" })).toContain(
+      "CP_LOCAL_SHOP_SPLIT: is allowed on development and test only"
+    )
+  })
 })

@@ -40,6 +40,8 @@ export interface ShopLayout {
   dir: string
   envFile: string
   pidFile: string
+  /** Its background worker's pid, when the shop runs split (`CP_LOCAL_SHOP_SPLIT`, adr/0091 §5). */
+  workerPidFile: string
   /** The shop's panel's pid (development: its Vite dev server, Ek 2026-11-28). */
   panelPidFile: string
   logDir: string
@@ -93,6 +95,7 @@ export function layoutOf(slug: string, root: string = repoRoot()): ShopLayout {
     dir,
     envFile: join(dir, ".env"),
     pidFile: join(dir, "backend.pid"),
+    workerPidFile: join(dir, "worker.pid"),
     panelPidFile: join(dir, "panel.pid"),
     logDir: join(dir, "logs"),
     serverDir,
