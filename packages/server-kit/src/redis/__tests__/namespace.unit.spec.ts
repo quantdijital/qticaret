@@ -21,4 +21,24 @@ describe("tenantNamespace", () => {
     expect(one).toBe("localhost:5432/qticaret/test/a1b2c3d4")
     expect(other).not.toBe(one)
   })
+
+  it("names a tenant by its id when one is given, whatever its database URL", () => {
+    expect(
+      tenantNamespace("postgres://pgbouncer:6432/shop_a", "production", undefined, "ten_01ABC")
+    ).toBe("ten_01ABC")
+    expect(tenantNamespace("postgres://db:5432/shop_a", "production", undefined, "ten_01ABC")).toBe(
+      "ten_01ABC"
+    )
+    expect(tenantNamespace("postgres://db/shop_a", "test", "a1b2c3d4", "ten_01ABC")).toBe(
+      "ten_01ABC/test/a1b2c3d4"
+    )
+  })
+
+  it("refuses an id that is empty or would bend a Redis key", () => {
+    for (const id of ["", "ten 1", "ten:1", "ten/1", "ten*", "x".repeat(65)]) {
+      expect(() => tenantNamespace("postgres://db/shop_a", "production", undefined, id)).toThrow(
+        /tenant id/
+      )
+    }
+  })
 })

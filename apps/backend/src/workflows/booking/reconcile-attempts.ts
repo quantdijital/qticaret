@@ -1,6 +1,6 @@
 import type Redis from "ioredis"
 import { parseEnv } from "../../lib/env"
-import { createRedisClient, tenantNamespace } from "../../lib/redis"
+import { createRedisClient, shopNamespace } from "../../lib/redis"
 import { registerProcessCache } from "../../lib/cache/process-caches"
 
 // Failed tries the reconcile job gives one order before it leaves it alone
@@ -87,7 +87,7 @@ export function reconcileAttempts(): ReconcileAttempts {
   let client: Redis | undefined
   shared = createRedisReconcileAttempts(
     () => (client ??= createRedisClient(url, "booking_reconcile")),
-    `qt:${tenantNamespace(env.DATABASE_URL, env.NODE_ENV)}:`
+    `qt:${shopNamespace(env)}:`
   )
   return shared
 }

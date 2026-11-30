@@ -1,6 +1,6 @@
 import type Redis from "ioredis"
 import { parseEnv } from "../env"
-import { createRedisClient, tenantNamespace } from "../redis"
+import { createRedisClient, shopNamespace } from "../redis"
 import { registerProcessCache } from "../cache/process-caches"
 
 /**
@@ -130,7 +130,7 @@ export function staffAccountStore(): AccountStore {
     return shared
   }
   const env = parseEnv()
-  const prefix = `qt:staff:${tenantNamespace(env.DATABASE_URL, env.NODE_ENV, process.env["QT_TEST_RUN"])}:`
+  const prefix = `qt:staff:${shopNamespace(env)}:`
   shared = env.REDIS_URL
     ? createRedisAccountStore(createRedisClient(env.REDIS_URL, "staff_account"), prefix)
     : createMemoryAccountStore()

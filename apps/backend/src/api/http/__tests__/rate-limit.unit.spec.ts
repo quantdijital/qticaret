@@ -176,30 +176,55 @@ describe("rateLimit", () => {
 
 describe("rateLimitPrefix", () => {
   it("namespaces counters by database, so tenants and test runs sharing a Redis stay apart", () => {
-    expect(rateLimitPrefix("postgres://u:p@db:6432/tenant_acme")).toBe("qt:rl:db:6432/tenant_acme:")
-    expect(rateLimitPrefix("postgres://localhost/medusa-01abc-integration-1")).toBe(
-      "qt:rl:localhost:5432/medusa-01abc-integration-1:"
+    expect(rateLimitPrefix({ DATABASE_URL: "postgres://u:p@db:6432/tenant_acme" })).toBe(
+      "qt:rl:db:6432/tenant_acme:"
     )
-    expect(rateLimitPrefix("postgres://localhost")).toBe("qt:rl:localhost:5432/default:")
+    expect(
+      rateLimitPrefix({ DATABASE_URL: "postgres://localhost/medusa-01abc-integration-1" })
+    ).toBe("qt:rl:localhost:5432/medusa-01abc-integration-1:")
+    expect(rateLimitPrefix({ DATABASE_URL: "postgres://localhost" })).toBe(
+      "qt:rl:localhost:5432/default:"
+    )
   })
 
   it("names a test run apart from dev on the same database", () => {
-    expect(rateLimitPrefix("postgres://localhost/qticaret", "test", undefined)).toBe(
-      "qt:rl:localhost:5432/qticaret/test:"
-    )
-    expect(rateLimitPrefix("postgres://localhost/qticaret", "development", "a1b2c3d4")).toBe(
-      "qt:rl:localhost:5432/qticaret:"
-    )
+    expect(
+      rateLimitPrefix(
+        { DATABASE_URL: "postgres://localhost/qticaret", NODE_ENV: "test" },
+        undefined
+      )
+    ).toBe("qt:rl:localhost:5432/qticaret/test:")
+    expect(
+      rateLimitPrefix(
+        { DATABASE_URL: "postgres://localhost/qticaret", NODE_ENV: "development" },
+        "a1b2c3d4"
+      )
+    ).toBe("qt:rl:localhost:5432/qticaret:")
   })
 
   it("gives an integration test file a run of its own, so runs never fill each other's limits", () => {
-    expect(rateLimitPrefix("postgres://localhost/qticaret", "test", "a1b2c3d4")).toBe(
-      "qt:rl:localhost:5432/qticaret/test/a1b2c3d4:"
+    expect(
+      rateLimitPrefix(
+        { DATABASE_URL: "postgres://localhost/qticaret", NODE_ENV: "test" },
+        "a1b2c3d4"
+      )
+    ).toBe("qt:rl:localhost:5432/qticaret/test/a1b2c3d4:")
+  })
+
+  it("names a deployed shop by its tenant id, the same through PgBouncer and directly", () => {
+    const shop = { NODE_ENV: "production", TENANT_ID: "ten_01ABC" }
+    expect(rateLimitPrefix({ ...shop, DATABASE_URL: "postgres://pgbouncer:6432/shop_a" })).toBe(
+      "qt:rl:ten_01ABC:"
+    )
+    expect(rateLimitPrefix({ ...shop, DATABASE_URL: "postgres://db:5432/shop_a" })).toBe(
+      "qt:rl:ten_01ABC:"
     )
   })
 
   it("keeps a malformed escape as written instead of throwing", () => {
-    expect(rateLimitPrefix("postgres://localhost/shop%zz")).toBe("qt:rl:localhost:5432/shop%zz:")
+    expect(rateLimitPrefix({ DATABASE_URL: "postgres://localhost/shop%zz" })).toBe(
+      "qt:rl:localhost:5432/shop%zz:"
+    )
   })
 })
 
