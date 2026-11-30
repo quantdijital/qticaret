@@ -2664,7 +2664,8 @@
         "conversions": "Conversion tracking",
         "automations": "Automations",
         "carts": "Abandoned carts",
-        "bulk": "Bulk messages"
+        "bulk": "Bulk messages",
+        "measure": "E-mail measurement"
       },
       "bulk": {
         "title": "Bulk message rules",
@@ -6757,7 +6758,8 @@
       "description": "Campaign e-mails and texts go only to customers who agreed. Record what the customer told you by phone or in the shop; each change is kept with who made it.",
       "channels": {
         "email": "E-mail",
-        "sms": "SMS"
+        "sms": "SMS",
+        "email_tracking": "Person-level e-mail measurement"
       },
       "granted": "Agreed · {{source}} · {{date}}",
       "revoked": "Withdrawn · {{source}} · {{date}}",
@@ -16201,6 +16203,37 @@
       "noLanguage": "No storefront language besides Turkish is on. To turn one on: Settings › SEO › Addresses › Storefront languages.",
       "open": "Translate",
       "truncated": "Many records: counts cover each kind's newest 20,000."
+    }
+  },
+  "emailMetrics": {
+    "rate": "Rate: {{rate}}",
+    "tiles": {
+      "sent": "Measured sends",
+      "delivered": "Delivered (estimated)",
+      "opened": "Opened (estimated)",
+      "clicked": "Clicked (estimated)",
+      "clickToOpen": "Clicked among opened"
+    },
+    "estimateNote": "These numbers are estimates: some mail apps (such as Apple Mail) load images by themselves and some security scanners follow links. Totals are kept, not who opened.",
+    "off": "E-mail measurement is off. Turn it on under Settings > Marketing > E-mail measurement.",
+    "campaign": {
+      "title": "Opens and clicks",
+      "description": "How many people opened this campaign's e-mails and clicked their links. Who opened is not kept.",
+      "none": "No measurement for this campaign. E-mails sent while measurement was off, or before it started, are not counted."
+    },
+    "automations": {
+      "title": "Automated e-mails: opens and clicks",
+      "description": "Marketing e-mails sent by themselves in the last three months (such as the abandoned cart reminder). Bounces and complaints are not known per automation.",
+      "none": "No measured automated marketing e-mail in the last three months."
+    },
+    "settings": {
+      "title": "E-mail measurement",
+      "description": "Open and click rates of campaigns and automated marketing e-mails.",
+      "measure": "Count opens and clicks",
+      "measureHint": "A small invisible image is added to the e-mail and links open through the shop's server. Only totals are kept, not who opened.",
+      "person": "Person-level tracking",
+      "personHint": "Only for customers who gave this consent, which e-mails they opened and clicked is kept for 90 days. The consent is recorded on the customer's page, in the communication consents card. Default: off.",
+      "saved": "E-mail measurement settings saved."
     }
   }
 }

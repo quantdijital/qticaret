@@ -8,6 +8,8 @@ import { ConversionsCard } from "@/features/settings/components/conversions-card
 import { FeedRulesCard } from "@/features/settings/components/feed-rules-card"
 import { GoogleMerchantCard } from "@/features/settings/components/google-merchant-card"
 import { ProductFeedsCard } from "@/features/settings/components/product-feeds-card"
+import { AutomationMetricsCard } from "@/features/email-metrics/automation-metrics-card"
+import { EmailTrackingCard } from "@/features/email-metrics/email-tracking-card"
 
 const M = "settings.marketing"
 
@@ -46,6 +48,17 @@ export function MarketingPage() {
           { key: "carts", label: t(`${M}.tabs.carts`), content: <AbandonedCartCard /> },
           // adr/0050: the bulk messages' 24-hour limit and the hours texts go in
           { key: "bulk", label: t(`${M}.tabs.bulk`), content: <BulkMessageSettingsCard /> },
+          // docs/27 M5: marketing e-mails measured, the setting and the automations' rates
+          {
+            key: "measure",
+            label: t(`${M}.tabs.measure`),
+            content: (
+              <>
+                <EmailTrackingCard />
+                <AutomationMetricsCard />
+              </>
+            ),
+          },
         ]}
       />
     </div>

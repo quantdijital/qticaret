@@ -24,7 +24,7 @@ import { errorText } from "@/lib/errors"
 import { formatDate } from "@qticaret/admin-ui/lib/format"
 
 const C = "customers.consents"
-const CHANNELS: readonly ConsentChannel[] = ["email", "sms"]
+const CHANNELS: readonly ConsentChannel[] = ["email", "sms", "email_tracking"]
 /** The shortest proof the server takes: a word or two says nothing. */
 const MIN_EVIDENCE = 10
 
@@ -147,7 +147,10 @@ export function ConsentCard({ customerId }: { customerId: string }) {
       ) : (
         <ul className="flex flex-col gap-4">
           {CHANNELS.map((channel) => {
-            const state = query.data[channel]
+            const state = query.data[channel] as ConsentState | undefined
+            if (!state) {
+              return null
+            }
             const id = `consent-${channel}`
             return (
               <li key={channel} className="flex items-start justify-between gap-4">

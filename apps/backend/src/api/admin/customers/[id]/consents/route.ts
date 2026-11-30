@@ -2,15 +2,18 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { ValidationError } from "../../../../../lib/errors"
 import { MESSAGING_MODULE } from "../../../../../modules/messaging"
 import type MessagingModuleService from "../../../../../modules/messaging/service"
-import { customerAddresses, customerConsents } from "../../../../../workflows/messaging/consents"
+import {
+  customerAddresses,
+  customerConsentsForStaff,
+} from "../../../../../workflows/messaging/consents"
 import type { AdminPostCustomerConsentType } from "./validators"
 
 /**
- * GET /admin/customers/:id/consents (F9.5, adr/0036): whether the customer
+ * GET /admin/customers/:id/consents (F9.5, adr/0036; docs/27 M5): whether the customer
  * takes commercial e-mail and SMS, and since when. A recorded read.
  */
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
-  res.json({ consents: await customerConsents(req.scope, req.params["id"] ?? "") })
+  res.json({ consents: await customerConsentsForStaff(req.scope, req.params["id"] ?? "") })
 }
 
 /**
@@ -24,7 +27,8 @@ export async function POST(
 ): Promise<void> {
   const customerId = req.params["id"] ?? ""
   const { channel, status, evidence } = req.validatedBody
-  const address = (await customerAddresses(req.scope, customerId))[channel]
+  const addresses = await customerAddresses(req.scope, customerId)
+  const address = addresses[channel === "email_tracking" ? "email" : channel]
   if (!address) {
     throw new ValidationError("messaging.no_address", { field: "channel" })
   }
@@ -37,5 +41,5 @@ export async function POST(
     changed_by: req.auth_context.actor_id || null,
     evidence: evidence ? { note: evidence } : null,
   })
-  res.json({ consents: await customerConsents(req.scope, customerId) })
+  res.json({ consents: await customerConsentsForStaff(req.scope, customerId) })
 }

@@ -10,6 +10,7 @@ import { TRAFFIC_SOURCES_MODULE } from "../../modules/traffic-sources"
 import type TrafficSourcesModuleService from "../../modules/traffic-sources/service"
 import { reportedRates } from "./rates"
 import { campaignOf } from "./save"
+import { campaignEngagement } from "../email-metrics/report"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -121,5 +122,7 @@ export async function campaignReport(container: MedusaContainer, id: string) {
     finished_at: campaign.finished_at,
     counts: shownCounts(counts),
     traffic: campaign.started_at ? await trafficOf(container, campaign) : null,
+    // docs/27 M5: opens and clicks, estimated and counted only; null when none was measured
+    engagement: await campaignEngagement(container, campaign, counts.bounces),
   }
 }

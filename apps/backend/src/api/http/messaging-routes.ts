@@ -82,6 +82,12 @@ export const MESSAGING_ROUTES = [
       requireReauth((req) => forwardingNeedsReauth(req.validatedBody)),
     ],
   },
+  // docs/27 M5: the automations' opens and clicks, numbers only
+  {
+    matcher: "/admin/messaging/email-metrics",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor],
+  },
   // F10 M11: how the consents are reaching İYS
   { matcher: "/admin/messaging/iys", methods: ["GET" as const], middlewares: [requireUserActor] },
   {

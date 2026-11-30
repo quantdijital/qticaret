@@ -80,13 +80,18 @@ const ISTANBUL = new Intl.DateTimeFormat("sv-SE", {
  */
 export function iysRecordOf(
   consent: {
-    channel: IysChannel
+    /** A channel İYS does not know (`email_tracking`, docs/27 M5) is not taken. */
+    channel: IysChannel | (string & {})
     status: "granted" | "revoked"
     source: string
     changed_at: Date | string
   },
   address: string
 ): IysRecord | null {
+  if (!Object.hasOwn(TYPES, consent.channel)) {
+    return null
+  }
+  const type = TYPES[consent.channel as IysChannel]
   const source = SOURCES[consent.source]
   const recipient = consent.channel === "email" ? address.trim().toLowerCase() : address.trim()
   const valid =
@@ -97,7 +102,7 @@ export function iysRecordOf(
     return null
   }
   return {
-    type: TYPES[consent.channel],
+    type,
     source,
     recipient,
     status: consent.status === "granted" ? "ONAY" : "RET",

@@ -22,6 +22,7 @@ import { removeReviewPhotos } from "../../customers/review-photos"
 import { erasePaymentLinks } from "../../payment-links/retention"
 import { MIGRATION_MODULE } from "../../../modules/migration"
 import type MigrationModuleService from "../../../modules/migration/service"
+import { eraseEngagements } from "../../email-metrics/customer-data"
 import { PRODUCT_QA_MODULE } from "../../../modules/product-qa"
 import type ProductQaModuleService from "../../../modules/product-qa/service"
 import { PRODUCT_REVIEWS_MODULE } from "../../../modules/product-reviews"
@@ -221,6 +222,8 @@ export async function eraseTraces(container: Container, customerId: string, addr
   await eraseLegacyOrders(container, customerId, addresses)
   // What they wrote from the contact form, by account or address (adr/0047)
   await eraseContactMessages(container, customerId, addresses)
+  // Person-level e-mail opens and clicks (docs/27 M5, opt-in), by their addresses
+  await eraseEngagements(container, addresses)
   // The bulk messages' rows naming them (adr/0050 §8); the campaigns' counts stay
   await eraseCampaignRecipients(container, customerId, addresses)
   // Payment links made for them (adr/0051): an open one canceled, every one's contact gone

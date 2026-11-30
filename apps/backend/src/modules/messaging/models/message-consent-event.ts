@@ -5,7 +5,7 @@ export const MessageConsentEvent = model
   .define("message_consent_event", {
     id: model.id({ prefix: "mcev" }).primaryKey(),
     consent_id: model.text(),
-    channel: model.enum(["email", "sms", "call"]),
+    channel: model.enum(["email", "sms", "call", "email_tracking"]),
     status: model.enum(["granted", "revoked"]),
     source: model.enum([
       "checkout",

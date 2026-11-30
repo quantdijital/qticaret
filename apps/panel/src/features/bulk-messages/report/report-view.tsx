@@ -13,6 +13,7 @@ import { LineTabs } from "@/features/bulk-messages/components/line-tabs"
 import { errorText } from "@/lib/errors"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 import { ContentSummary } from "./content-summary"
+import { EngagementCard } from "./engagement-card"
 import { ReportCounters, SkipCard, TrafficCard } from "./report-cards"
 
 const R = "bulkMessages.report"
@@ -41,6 +42,7 @@ function ReportBody({ campaign }: { campaign: BulkMessage }) {
   return (
     <>
       <ReportCounters report={report.data} />
+      <EngagementCard report={report.data} />
       <PageGrid>
         <PageColumn span={6}>
           <SkipCard report={report.data} />

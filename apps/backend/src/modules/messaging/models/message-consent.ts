@@ -10,7 +10,7 @@ import { model } from "@medusajs/framework/utils"
 export const MessageConsent = model
   .define("message_consent", {
     id: model.id({ prefix: "mcons" }).primaryKey(),
-    channel: model.enum(["email", "sms", "call"]),
+    channel: model.enum(["email", "sms", "call", "email_tracking"]),
     recipient_hash: model.text(),
     recipient_masked: model.text(),
     recipient_encrypted: model.text().nullable(),

@@ -1,5 +1,6 @@
 import type { JSONContent } from "@tiptap/react"
 import type { EmailDesign } from "@/features/bulk-messages/design/model"
+import type { Engagement } from "@/features/email-metrics/api"
 
 /**
  * Bulk e-mail and SMS (adr/0050) as the API gives them: the backend's
@@ -176,6 +177,8 @@ export interface BulkReport {
   counts: BulkCounts
   /** What its links brought within the week; none before it started. */
   traffic: { carts: number; orders: number; revenue: number } | null
+  /** docs/27 M5: opens and clicks, estimated; null when none of its messages was measured. */
+  engagement?: Engagement | null
 }
 
 /** `POST /admin/bulk-messages/:id/test-send`: the masked address it went to. */

@@ -48,6 +48,21 @@ export async function customerConsents(
 }
 
 /**
+ * The panel's view (docs/27 M5): the channels, and the customer's consent
+ * to person-level e-mail measurement, kept against their e-mail.
+ */
+export async function customerConsentsForStaff(container: Container, customerId: string) {
+  const consents = await customerConsents(container, customerId)
+  const addresses = await customerAddresses(container, customerId)
+  const tracking = addresses.email
+    ? await container
+        .resolve<MessagingModuleService>(MESSAGING_MODULE)
+        .consentRecordOf("email_tracking", addresses.email)
+    : null
+  return { ...consents, email_tracking: { address: addresses.email !== null, consent: tracking } }
+}
+
+/**
  * What a storefront consent is kept with (adr/0038 §2): the consent text's
  * version and a keyed hash of the IP it came from, never the IP itself.
  */
