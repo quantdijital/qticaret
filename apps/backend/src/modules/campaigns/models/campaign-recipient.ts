@@ -18,6 +18,8 @@ export const BulkMessageRecipient = model
     /** The customer's or the consent's id. */
     source_id: model.text(),
     customer_id: model.text().nullable(),
+    /** Their language as fixed at the first send: their account's, Turkish for a bare subscriber. */
+    locale: model.text().default("tr"),
     status: model.enum([...RECIPIENT_STATUSES]).default("pending"),
     /** Why it was skipped or failed: deliver()'s outcome. */
     reason: model.text().nullable(),

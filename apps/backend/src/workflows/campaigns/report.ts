@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { countsOf, shownCounts, tallied } from "../../lib/campaigns/types"
+import { languageBreakdown } from "../../lib/campaigns/language-report"
 import type { CampaignCounts } from "../../lib/campaigns/types"
 import { CAMPAIGNS_MODULE } from "../../modules/campaigns"
 import type CampaignsModuleService from "../../modules/campaigns/service"
@@ -124,5 +125,9 @@ export async function campaignReport(container: MedusaContainer, id: string) {
     traffic: campaign.started_at ? await trafficOf(container, campaign) : null,
     // docs/27 M5: opens and clicks, estimated and counted only; null when none was measured
     engagement: await campaignEngagement(container, campaign, counts.bounces),
+    // docs/27 M3: per recipient language; empty before the list is fixed and after it is pruned
+    locales: languageBreakdown(
+      await container.resolve<CampaignsModuleService>(CAMPAIGNS_MODULE).tallyByLocale(campaign.id)
+    ),
   }
 }

@@ -11,7 +11,9 @@ import type { SendOutcome } from "../messaging/deliver"
 import { sendableNow } from "../../lib/campaigns/email-credits"
 import { campaignCreditFit } from "./credits"
 import { quotaLeft } from "./quota"
-import { personalise, prepareCampaign } from "./prepare"
+import { personalise } from "./prepare"
+import { preparedPerLocale, sendLocaleOf } from "./languages"
+import { UNTRANSLATED_REASON } from "../../lib/campaigns/languages"
 
 type Campaign = Awaited<ReturnType<CampaignsModuleService["listBulkMessages"]>>[number]
 type Recipient = Awaited<ReturnType<CampaignsModuleService["listBulkMessageRecipients"]>>[number]
@@ -104,7 +106,8 @@ export async function sendTurn(
   if (rows.length === 0) {
     return { sent: 0, stop: null }
   }
-  const prepared = await prepareCampaign(container, campaign)
+  // docs/27 M3: each recipient in their language, the campaign prepared once per language
+  const preparedIn = preparedPerLocale(container, campaign)
   const targets = await targetsOf(container, campaign.channel, rows)
   const started = Date.now()
   let sent = 0
@@ -125,6 +128,16 @@ export async function sendTurn(
         break
       }
     }
+    const locale = sendLocaleOf(campaign, row)
+    const prepared = await preparedIn(locale)
+    if (!prepared) {
+      await service.updateBulkMessageRecipients({
+        id: row.id,
+        status: "skipped",
+        reason: UNTRANSLATED_REASON,
+      })
+      continue
+    }
     const target = targets.get(row.id)
     const outcome: SendOutcome = target?.address
       ? ((
@@ -138,6 +151,7 @@ export async function sendTurn(
             receiverId: row.customer_id,
             vars: personalise(prepared, target.firstName),
             key: campaign.id,
+            locale,
           })
         )[campaign.channel] ?? "invalid_recipient")
       : "invalid_recipient"

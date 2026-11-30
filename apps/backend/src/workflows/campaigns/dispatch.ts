@@ -21,6 +21,8 @@ import { channelBlocker } from "./lifecycle"
 import { reportedRates } from "./rates"
 import { sendTurn } from "./turn"
 import type { CampaignSource } from "../../lib/campaigns/types"
+import { UNTRANSLATED_REASON, contentLocaleFor } from "../../lib/campaigns/languages"
+import { DEFAULT_MESSAGE_LOCALE } from "../../lib/messaging/locale"
 
 type Campaign = Awaited<ReturnType<CampaignsModuleService["listBulkMessages"]>>[number]
 
@@ -132,7 +134,17 @@ async function freezeOnce(container: MedusaContainer, campaign: Campaign, now: D
     })
     await serviceOf(container).freeze(
       campaign.id,
-      sorted.eligible.map(({ hash, ...rest }) => ({ recipient_hash: hash, ...rest })),
+      sorted.eligible.map(({ hash, locale, ...rest }) => {
+        // docs/27 M3: one whose language the campaign lacks (and does not send the Turkish) gets nothing
+        const language = locale ?? DEFAULT_MESSAGE_LOCALE
+        const skip = contentLocaleFor(campaign, language) === null
+        return {
+          recipient_hash: hash,
+          ...rest,
+          locale: language,
+          ...(skip ? { status: "skipped" as const, reason: UNTRANSLATED_REASON } : {}),
+        }
+      }),
       { ...emptyCounts(), audience: sorted.audience, excluded: sorted.excluded }
     )
     return true

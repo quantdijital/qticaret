@@ -12,6 +12,8 @@ import { assertSmsFits } from "./sms-length"
 import { designTexts, hasContent, isEmailDesign } from "../../lib/email-design/schema"
 import type { EmailDesign } from "../../lib/email-design/schema"
 import { assertDesignRecords } from "../email-design/records"
+import { translationsOf } from "../../lib/campaigns/languages"
+import type { CampaignTranslations, CampaignUntranslated } from "../../lib/campaigns/languages"
 
 /** An e-mail's body: the older content document (adr/0019) or a block e-mail (docs/27 M3). */
 export type CampaignBody = ContentDoc | EmailDesign
@@ -25,6 +27,9 @@ export interface CampaignDraft {
   preheader: string | null
   body: CampaignBody | null
   sms_text: string | null
+  /** docs/27 M3: the e-mail in other languages, and what a recipient whose language it lacks gets. */
+  translations?: CampaignTranslations | null
+  untranslated?: CampaignUntranslated
 }
 
 const refuseTokens = (text: string | null, field: string) => {
@@ -48,31 +53,46 @@ export async function checkContent(
   refuseTokens(draft.subject, "subject")
   refuseTokens(draft.preheader, "preheader")
   refuseTokens(draft.sms_text, "sms_text")
-  if (draft.body && isEmailDesign(draft.body)) {
-    const texts = designTexts(draft.body)
+  await checkBody(container, draft.body, "body")
+  // Each language's e-mail is held to the same rules as the Turkish
+  for (const [locale, translation] of Object.entries(translationsOf(draft.translations))) {
+    if (!translation) {
+      continue
+    }
+    const at = `translations.${locale}`
+    refuseTokens(translation.subject, `${at}.subject`)
+    refuseTokens(translation.preheader, `${at}.preheader`)
+    await checkBody(container, translation.body as CampaignBody | null, `${at}.body`)
+  }
+  await assertSmsFits(container, { sms_text: draft.sms_text, utm_campaign: utmCampaign })
+}
+
+/** An e-mail body's tokens, pictures and cards (adr/0050 §4, docs/27 M3). */
+async function checkBody(container: MedusaContainer, body: CampaignBody | null, field: string) {
+  if (body && isEmailDesign(body)) {
+    const texts = designTexts(body)
     if (
       texts.lines.some((line) => unknownCampaignTokens(line).length > 0) ||
       texts.docs.some((doc) => unknownCampaignDocTokens(doc).length > 0)
     ) {
-      throw new ValidationError("campaigns.token_unknown", { field: "body" })
+      throw new ValidationError("campaigns.token_unknown", { field })
     }
-    await assertDesignRecords(container, draft.body, "body")
-  } else if (draft.body) {
-    if (unknownCampaignDocTokens(draft.body).length > 0) {
-      throw new ValidationError("campaigns.token_unknown", { field: "body" })
+    await assertDesignRecords(container, body, field)
+  } else if (body) {
+    if (unknownCampaignDocTokens(body).length > 0) {
+      throw new ValidationError("campaigns.token_unknown", { field })
     }
-    const stats = docStats(draft.body)
+    const stats = docStats(body)
     if (new Set(stats.cards.product).size > MAX_PRODUCT_CARDS) {
-      throw new ValidationError("campaigns.too_many_products", { field: "body" })
+      throw new ValidationError("campaigns.too_many_products", { field })
     }
     await mediaOf(
       container,
       stats.images.map((image) => image.src),
-      "body"
+      field
     )
-    await assertCards(container, draft.body)
+    await assertCards(container, body)
   }
-  await assertSmsFits(container, { sms_text: draft.sms_text, utm_campaign: utmCampaign })
 }
 
 /** Whether the campaign has what its channel needs to go: a subject and a body, or a text. */

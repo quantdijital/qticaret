@@ -1857,6 +1857,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "campaigns.sms_too_long":
     "With the shop's name and the opt-out line, the text must fit in 3 SMS parts; shorten it.",
   "campaigns.content_missing": "Write the message's subject and text before sending it.",
+  "campaigns.translation_email_only": "Only an e-mail campaign can be translated.",
   "campaigns.schedule_invalid": "The send time must be ahead and within 90 days.",
   "campaigns.channel_off": "E-mail sending is not on for this shop.",
   "campaigns.unsubscribe_missing":

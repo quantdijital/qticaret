@@ -17,6 +17,7 @@ import {
   AdminPreviewCampaignAudience,
   AdminRenderCampaignDraft,
   AdminScheduleCampaign,
+  AdminTranslateCampaign,
   AdminUpdateCampaign,
 } from "../admin/bulk-messages/validators"
 import { requireUserActor } from "./actor"
@@ -53,6 +54,15 @@ const PREVIEW: RateLimitProfile = {
 const RENDER: RateLimitProfile = {
   name: "campaign_render",
   perIdentityAnyIp: { max: 120, windowMs: 10 * 60 * 1000 },
+}
+
+/**
+ * The AI translation of the e-mail (docs/27 M3): each one is a paid call,
+ * counted against the shop's AI quota too; twenty in ten minutes a person.
+ */
+const TRANSLATE: RateLimitProfile = {
+  name: "campaign_translate",
+  perIdentityAnyIp: { max: 20, windowMs: 10 * 60 * 1000 },
 }
 
 // Counting an audience reads every customer and consent: a small budget per staff member
@@ -113,6 +123,7 @@ export const CAMPAIGN_ROUTES = [
   ),
   action("test-send", perStaff(TEST_SEND), validateAndTransformBody(AdminCampaignAction)),
   action("render", perStaff(RENDER), validateAndTransformBody(AdminRenderCampaignDraft)),
+  action("translate", perStaff(TRANSLATE), validateAndTransformBody(AdminTranslateCampaign)),
   action("schedule", validateAndTransformBody(AdminScheduleCampaign), requireReauth()),
   action("send", validateAndTransformBody(AdminCampaignAction), requireReauth()),
   action("pause", validateAndTransformBody(AdminCampaignAction)),

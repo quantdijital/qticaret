@@ -6,7 +6,9 @@ import type CampaignsModuleService from "../../modules/campaigns/service"
 import { MESSAGING_MODULE } from "../../modules/messaging"
 import type MessagingModuleService from "../../modules/messaging/service"
 import type { Loaded } from "../messaging/loaders/types"
-import { personalise, prepareCampaign } from "./prepare"
+import { localeField } from "../messaging/loaders/types"
+import { preparedPerLocale, sendLocaleOf } from "./languages"
+import { personalise } from "./prepare"
 
 /** A customer's address on the channel and first name, as they are now. */
 async function customerTarget(
@@ -66,8 +68,14 @@ export async function loadCampaignMessage(
     recipient.source === "customer"
       ? await customerTarget(container, sourceId, campaign.channel)
       : await subscriberTarget(container, sourceId)
-  const prepared = await prepareCampaign(container as MedusaContainer, campaign)
+  // docs/27 M3: in the recipient's language, as the turn sent it; none when the campaign lacks it
+  const locale = sendLocaleOf(campaign, recipient)
+  const prepared = await preparedPerLocale(container as MedusaContainer, campaign)(locale)
+  if (!prepared) {
+    return null
+  }
   return {
+    ...localeField(locale),
     vars: personalise(prepared, firstName),
     recipients: { [campaign.channel]: address },
     receiverId: recipient.customer_id,

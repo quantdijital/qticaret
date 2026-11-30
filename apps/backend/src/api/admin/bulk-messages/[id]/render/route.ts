@@ -20,6 +20,7 @@ export async function POST(
     subject: body.subject ?? null,
     preheader: body.preheader ?? null,
     body: body.body,
+    locale: body.locale,
   })
   res.setHeader("Cache-Control", "no-store")
   res.json(rendered)

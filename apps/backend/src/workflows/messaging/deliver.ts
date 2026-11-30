@@ -195,7 +195,7 @@ export async function deliver<N extends MessageTemplateName>(
     const commercialMail = template.kind === "commercial" && channel === "email"
     const leave = commercialMail ? unsubscribeUrl(recipient.hash) : null
     const leavePage = commercialMail
-      ? unsubscribePageUrl(recipient.hash, brand.storefrontUrl)
+      ? unsubscribePageUrl(recipient.hash, brand.storefrontUrl, input.locale)
       : null
     // docs/27 M3: the shop's own layout of a transactional e-mail, else the classic one
     const designed =

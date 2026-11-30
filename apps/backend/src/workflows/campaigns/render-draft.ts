@@ -1,7 +1,9 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import type { EmailDesign } from "../../lib/email-design/schema"
+import type { MessageLocale } from "../../lib/errors/messages"
 import { emailLinkUrl } from "../../lib/messaging/links"
+import { DEFAULT_MESSAGE_LOCALE, withMessageLocale } from "../../lib/messaging/locale"
 import { CAMPAIGNS_MODULE } from "../../modules/campaigns"
 import { brandOf } from "../messaging/brand"
 import { checkContent } from "./content"
@@ -35,7 +37,18 @@ export async function renderCampaignDraft(
     subject: string | null
     preheader: string | null
     body: EmailDesign
+    /** The footer's and way out's language (docs/27 M3); Turkish by default. */
+    locale?: MessageLocale | undefined
   }
+): Promise<DraftRender> {
+  const locale = input.locale ?? DEFAULT_MESSAGE_LOCALE
+  return withMessageLocale(locale, () => renderIn(container, input, locale))
+}
+
+async function renderIn(
+  container: MedusaContainer,
+  input: Parameters<typeof renderCampaignDraft>[1],
+  locale: MessageLocale
 ): Promise<DraftRender> {
   const campaign = await campaignOf(container.resolve(CAMPAIGNS_MODULE), input.id)
   const draft = {
@@ -59,7 +72,13 @@ export async function renderCampaignDraft(
     prepareCampaign(container, draft),
   ])
   const vars = personalise(prepared, user?.first_name ?? null)
-  const leave = emailLinkUrl("unsubscribe", PREVIEW_UNSUBSCRIBE_TOKEN, brand.storefrontUrl)
+  const leave = emailLinkUrl(
+    "unsubscribe",
+    PREVIEW_UNSUBSCRIBE_TOKEN,
+    brand.storefrontUrl,
+    undefined,
+    locale
+  )
   const rendered = renderCampaign("email", vars, brand, leave)
   if (rendered.channel !== "email") {
     throw new Error("campaigns: an e-mail rendered as a text")

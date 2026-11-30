@@ -3,6 +3,7 @@ import { campaignAudience } from "../../../lib/campaigns/types"
 import { contentDoc } from "../../../lib/content"
 import { emailDesign, ensureFooter } from "../../../lib/email-design/schema"
 import { CAMPAIGN_STATUSES } from "../../../modules/campaigns/models/campaign"
+import { CAMPAIGN_UNTRANSLATED } from "../../../lib/campaigns/languages"
 
 const name = z.string().trim().min(1).max(100)
 const line = (max: number) => z.string().trim().max(max).nullable()
@@ -21,6 +22,21 @@ const fields = {
   // The older content document, or a block e-mail (docs/27 M3), its footer always last
   body: z.union([contentDoc, emailDesign.transform(ensureFooter)]).nullable(),
   sms_text: z.string().trim().max(800).nullable(),
+  // docs/27 M3: the e-mail in each storefront language besides Turkish
+  translations: z
+    .object({
+      en: z
+        .object({
+          subject: line(120),
+          preheader: line(150),
+          body: z.union([contentDoc, emailDesign.transform(ensureFooter)]).nullable(),
+        })
+        .strict()
+        .optional(),
+    })
+    .strict()
+    .nullable(),
+  untranslated: z.enum(CAMPAIGN_UNTRANSLATED),
 }
 
 export const AdminPostCampaign = z
@@ -32,6 +48,8 @@ export const AdminPostCampaign = z
     preheader: fields.preheader.optional(),
     body: fields.body.optional(),
     sms_text: fields.sms_text.optional(),
+    translations: fields.translations.optional(),
+    untranslated: fields.untranslated.optional(),
   })
   .strict()
 export type AdminPostCampaignType = z.infer<typeof AdminPostCampaign>
@@ -45,6 +63,8 @@ export const AdminUpdateCampaign = z
     preheader: fields.preheader.optional(),
     body: fields.body.optional(),
     sms_text: fields.sms_text.optional(),
+    translations: fields.translations.optional(),
+    untranslated: fields.untranslated.optional(),
   })
   .strict()
 export type AdminUpdateCampaignType = z.infer<typeof AdminUpdateCampaign>
@@ -73,7 +93,9 @@ export const AdminGetCampaigns = z
 export type AdminGetCampaignsType = z.infer<typeof AdminGetCampaigns>
 
 /** The rendered preview (adr/0050 §10): the campaign's own channel unless another is asked. */
-export const AdminGetCampaignPreview = z.object({ channel: fields.channel.optional() }).strict()
+export const AdminGetCampaignPreview = z
+  .object({ channel: fields.channel.optional(), locale: z.enum(["tr", "en"]).optional() })
+  .strict()
 export type AdminGetCampaignPreviewType = z.infer<typeof AdminGetCampaignPreview>
 
 /**
@@ -85,6 +107,8 @@ export const AdminRenderCampaignDraft = z
     subject: fields.subject.optional(),
     preheader: fields.preheader.optional(),
     body: emailDesign.transform(ensureFooter),
+    /** The language the footer and its way out are written in (docs/27 M3); Turkish by default. */
+    locale: z.enum(["tr", "en"]).optional(),
   })
   .strict()
 export type AdminRenderCampaignDraftType = z.infer<typeof AdminRenderCampaignDraft>
@@ -94,3 +118,17 @@ export const AdminPreviewCampaignAudience = z
   .object({ channel: fields.channel.optional(), audience: fields.audience.optional() })
   .strict()
 export type AdminPreviewCampaignAudienceType = z.infer<typeof AdminPreviewCampaignAudience>
+
+/**
+ * "Yapay zekâyla çevir" (docs/27 M3): the Turkish e-mail as the editor
+ * holds it and the language to write it in; the answer is shown, not saved.
+ */
+export const AdminTranslateCampaign = z
+  .object({
+    locale: z.enum(["en"]),
+    subject: fields.subject,
+    preheader: fields.preheader,
+    body: fields.body,
+  })
+  .strict()
+export type AdminTranslateCampaignType = z.infer<typeof AdminTranslateCampaign>

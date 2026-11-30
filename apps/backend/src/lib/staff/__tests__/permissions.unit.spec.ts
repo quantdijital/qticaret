@@ -711,6 +711,7 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/bulk-messages/:id/audience-preview": false,
   "POST /admin/bulk-messages/:id/test-send": false,
   "POST /admin/bulk-messages/:id/render": false,
+  "POST /admin/bulk-messages/:id/translate": false,
   "POST /admin/bulk-messages/:id/schedule": false,
   "POST /admin/bulk-messages/:id/send": false,
   "POST /admin/bulk-messages/:id/pause": false,

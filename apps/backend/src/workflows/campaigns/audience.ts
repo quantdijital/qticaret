@@ -14,6 +14,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { MarketingSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { activeWholesalers, wholesalersPhones } from "../wholesale/marketing"
+import { messageLocaleOf } from "../../lib/messaging/locale"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -33,6 +34,7 @@ interface CustomerRow {
   id: string
   email: string | null
   phone: string | null
+  metadata?: Record<string, unknown> | null
 }
 
 /** Every page of a list, read PAGE rows at a time. */
@@ -94,7 +96,7 @@ async function customersOf(container: Container, groupId: string | null) {
   const customers = container.resolve(Modules.CUSTOMER)
   return (await allPages((skip) =>
     customers.listCustomers(groupId ? { groups: groupId } : {}, {
-      select: ["id", "email", "phone"],
+      select: ["id", "email", "phone", "metadata"],
       take: PAGE,
       skip,
       order: { id: "ASC" },
@@ -169,6 +171,8 @@ export async function resolveAudience(container: Container, input: AudienceInput
       source: "customer",
       source_id: customer.id,
       customer_id: customer.id,
+      // docs/27 M3: their account's language picks the content they get
+      locale: messageLocaleOf(customer.metadata),
     })
   }
   for (const source of input.sources) {

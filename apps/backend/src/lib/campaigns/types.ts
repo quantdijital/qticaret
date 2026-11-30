@@ -30,11 +30,13 @@ export const SKIP_REASONS = [
   "recent",
   "invalid_recipient",
   "over_quota",
+  // docs/27 M3: the campaign has no content in their language and does not send the Turkish
+  "untranslated",
 ] as const
 export type SkipReason = (typeof SKIP_REASONS)[number]
 
 /** What the frozen list left out: decided before any send. */
-export type ExclusionReason = Exclude<SkipReason, "over_quota">
+export type ExclusionReason = Exclude<SkipReason, "over_quota" | "untranslated">
 
 export type SkipCounts = Record<SkipReason, number>
 
@@ -66,6 +68,7 @@ export const noSkips = (): SkipCounts => ({
   recent: 0,
   invalid_recipient: 0,
   over_quota: 0,
+  untranslated: 0,
 })
 
 export const emptyCounts = (): CampaignCounts => ({

@@ -48,6 +48,13 @@ export const BulkMessage = model
     /** The e-mail's body: a content document (adr/0019). */
     body: model.json().nullable(),
     sms_text: model.text().nullable(),
+    /**
+     * The e-mail in other languages (docs/27 M3, `CampaignTranslations`):
+     * per storefront language its subject, preview line and body.
+     */
+    translations: model.json().nullable(),
+    /** What a recipient whose language the campaign lacks gets: nothing, or the Turkish. */
+    untranslated: model.enum(["skip", "source"]).default("skip"),
     /** The `utm_campaign` its links carry and the sales report finds it by. */
     utm_campaign: model.text(),
     status: model.enum([...CAMPAIGN_STATUSES]).default("draft"),

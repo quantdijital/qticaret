@@ -1854,6 +1854,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "campaigns.sms_too_long":
     "SMS metni, mağaza adı ve ret metniyle birlikte en çok 3 SMS boyunu geçmemeli; metni kısaltın.",
   "campaigns.content_missing": "Göndermeden önce iletinin konusunu ve metnini yazın.",
+  "campaigns.translation_email_only": "Yalnız e-posta kampanyası çevrilebilir.",
   "campaigns.schedule_invalid": "Gönderim zamanı ileri bir tarih olmalı ve 90 günü geçmemeli.",
   "campaigns.channel_off": "E-posta gönderimi bu mağazada açık değil.",
   "campaigns.unsubscribe_missing":
