@@ -1,6 +1,6 @@
 import { INVITE_TOKEN } from "@qticaret/types/control-plane"
-import type { DomainRecord } from "../../modules/tenants/types"
-import { isVerifiedDomain } from "../tenants/kinds"
+import { dockerShopOf } from "./docker/names"
+import { panelOrigin } from "./docker/shop-env"
 import { ProvisioningError } from "./provisioner"
 import type { ProvisionTarget, TenantProvisioner } from "./provisioner"
 
@@ -14,8 +14,9 @@ import type { ProvisionTarget, TenantProvisioner } from "./provisioner"
  *   its backend port + 1000 (`PANEL_PORT=<port + 1000>
  *   PANEL_BACKEND_URL=http://localhost:<port> pnpm --filter panel dev`); the
  *   development panel on 5173 talks to the main shop and could not accept it
- * - deployed: the shop's primary verified domain, else its platform
- *   subdomain, over https (the panel shares the shop's host, adr/0022)
+ * - Docker: `https://<shop no>.panel.<platform domain>` (adr/0091 §3: one
+ *   panel host per shop, signed into with its Mağaza No), the platform's one
+ *   domain setting (`PLATFORM_DOMAIN`), as the shop's own `BACKEND_URL`
  */
 
 export const LOCAL_PANEL_OFFSET = 1000
@@ -23,19 +24,20 @@ export const LOCAL_PANEL_OFFSET = 1000
 export function shopPanelOrigin(
   kind: TenantProvisioner["kind"],
   target: ProvisionTarget,
-  domains: readonly Pick<DomainRecord, "hostname" | "kind" | "verification" | "is_primary">[]
+  /** `PLATFORM_DOMAIN`, read only for a Docker shop. */
+  platformDomain: () => string
 ): string {
   if (kind === "local" || kind === "fake") {
     return `http://localhost:${String(target.port + LOCAL_PANEL_OFFSET)}`
   }
-  const verified = domains.filter((domain) => isVerifiedDomain(domain.verification))
-  const host =
-    verified.find((domain) => domain.is_primary)?.hostname ??
-    verified.find((domain) => domain.kind === "platform_subdomain")?.hostname
-  if (!host) {
+  if (target.shop_no === undefined) {
     throw new ProvisioningError("provisioning.no_panel_host")
   }
-  return `https://${host}`
+  // The same origin the shop was given (docker/shop-env.ts): its number checked there
+  return panelOrigin(
+    dockerShopOf({ tenant_id: target.tenant_id, shop_no: target.shop_no }),
+    platformDomain()
+  )
 }
 
 /** `<origin>/invite#token=…`, the panel's own page; a token of any other shape is refused. */

@@ -5,6 +5,7 @@ import { inviteOwnerResultSchema } from "@qticaret/types/control-plane"
 import type { TenantRecord } from "../../modules/tenants/types"
 import { tenantsIn } from "../../workflows/modules"
 import { ownerInviteEmail } from "../mail/invite"
+import { parseEnv } from "../env"
 import { emailTransport } from "../mail/transport"
 import { ownerInviteLink, shopPanelOrigin } from "./invite-link"
 import { provisioner } from "./provider"
@@ -64,7 +65,7 @@ export async function sendOwnerInvite(
   let link: string
   try {
     link = ownerInviteLink(
-      shopPanelOrigin(which.kind, target, await tenants.domainsOf(tenant.id)),
+      shopPanelOrigin(which.kind, target, () => parseEnv().PLATFORM_DOMAIN),
       result.token
     )
   } catch (error) {

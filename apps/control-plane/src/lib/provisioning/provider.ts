@@ -86,7 +86,8 @@ function dockerProvisioner(env: ReturnType<typeof parseEnv>): DockerProvisioner 
     network: required(env.CP_DOCKER_NETWORK),
     stateDir: required(env.CP_DOCKER_STATE_DIR),
     zone: env.CP_DOCKER_TENANT_ZONE ?? "tenants.internal",
-    publicDomain: required(env.CP_DOCKER_PUBLIC_DOMAIN),
+    // The platform's one domain (adr/0091 §3): the shops' panels and storefronts under it
+    publicDomain: env.PLATFORM_DOMAIN,
     controlPlaneUrl: new URL(required(env.CP_DOCKER_CONTROL_PLANE_URL)).origin,
     sharedEnvFile: env.CP_DOCKER_SHOP_ENV_FILE ?? null,
     pgTls: env.CP_DOCKER_PG_TLS !== "off",

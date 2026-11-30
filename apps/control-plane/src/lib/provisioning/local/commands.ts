@@ -40,6 +40,32 @@ const PRESET = /^[a-z][a-z0-9-]{1,39}$/
 const CLEAN = /^[^\p{Cc}\p{Cf}\u2028\u2029]+$/u
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,63}$/
 
+/**
+ * What a command reads on stdin, or null: the signed plan document, the
+ * profile (the company's details), the owner's address. None of them on
+ * a command line, where `ps`, the shell's history and the container
+ * runtime's records would keep them.
+ */
+export function stdinOf(cmd: TenantCommand): string | null {
+  switch (cmd.name) {
+    case "plan-import":
+    case "apply-profile":
+      return cmd.document
+    case "invite-owner":
+      if (!EMAIL.test(cmd.email)) {
+        throw new ProvisioningError("provisioning.owner_email_invalid")
+      }
+      return `${cmd.email}\n`
+    case "migrate":
+    case "bootstrap":
+    case "apply-pack":
+    case "apply-preset":
+    case "load-samples":
+    case "order-count":
+      return null
+  }
+}
+
 /** The CLI arguments of a command. */
 export function argvOf(cmd: TenantCommand): string[] {
   switch (cmd.name) {
@@ -55,7 +81,8 @@ export function argvOf(cmd: TenantCommand): string[] {
       if (!EMAIL.test(cmd.email)) {
         throw new ProvisioningError("provisioning.owner_email_invalid")
       }
-      return ["exec", "./src/scripts/invite-owner.js", `email=${cmd.email}`]
+      // The address on stdin (stdinOf): never on a command line (`ps`, docker's events)
+      return ["exec", "./src/scripts/invite-owner.js"]
     case "plan-import":
       return ["exec", "./src/scripts/plan-import.js"]
     case "apply-pack":
