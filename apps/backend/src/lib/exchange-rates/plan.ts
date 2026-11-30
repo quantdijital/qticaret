@@ -48,25 +48,24 @@ const isBase = (price: PriceRow): boolean =>
  * base lira price converted. A variant without a lira price, or whose
  * conversion fails (a zero price), is left out: never priced at nothing.
  * Lira sale prices (price lists) are not converted; D2 brings them.
+ *
+ * A variant with a hand-set price in the currency (`manual`, docs/24 §3
+ * D2-1) takes that amount instead of the conversion, lira price or not:
+ * the run writes it as the base and the kept price, never the rate's.
  */
 export function plannedPrices(
   variants: readonly VariantPrices[],
-  terms: ConversionTerms
+  terms: ConversionTerms,
+  manual: ReadonlyMap<string, number> = new Map()
 ): { planned: PlannedPrice[]; skipped: string[] } {
   const planned: PlannedPrice[] = []
   const skipped: string[] = []
   for (const variant of variants) {
     const priceSet = variant.price_set
     const prices = (priceSet?.prices ?? []).filter((row): row is PriceRow => !!row && isBase(row))
-    const lira = prices.find((row) => row.currency_code === "try")
-    if (!priceSet || lira?.amount === null || lira?.amount === undefined) {
-      skipped.push(variant.id)
-      continue
-    }
-    let amount: number
-    try {
-      amount = convertPrice(lira.amount, terms.rate, terms.margin_percent, terms.rounding)
-    } catch {
+    const set = manual.get(variant.id)
+    const amount = priceSet ? (set ?? convertedOrNull(prices, terms)) : null
+    if (!priceSet || amount === null) {
       skipped.push(variant.id)
       continue
     }
@@ -82,6 +81,22 @@ export function plannedPrices(
     })
   }
   return { planned, skipped }
+}
+
+/** The base lira price converted; null without one, or when it converts to nothing. */
+export function convertedOrNull(
+  prices: readonly PriceRow[],
+  terms: ConversionTerms
+): number | null {
+  const lira = prices.find((row) => isBase(row) && row.currency_code === "try")
+  if (lira?.amount === null || lira?.amount === undefined) {
+    return null
+  }
+  try {
+    return convertPrice(lira.amount, terms.rate, terms.margin_percent, terms.rounding)
+  } catch {
+    return null
+  }
 }
 
 /** A day's move past this is taken for a bad sheet: the last rate stays and the shop is told. */

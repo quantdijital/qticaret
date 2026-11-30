@@ -200,8 +200,10 @@ export async function categoryInLanguage(
  * A blog post's subject in the language: its approved whole row's title,
  * excerpt (else its text's summary) and image alt; its author by name
  * alone here (the caller links their page where the gate holds it open,
- * `postAuthorIn`). Null: no approved row (the
- * index gate, `isOpenRecord`, measured the row whole before this is asked).
+ * `postAuthorIn`). A content page alike, its row's title and excerpt (its
+ * text is its design's, so the row has no summary; without an excerpt the
+ * language's own sentence), no trail. Null: no approved row (the index
+ * gate, `isOpenRecord`, measured the row whole before this is asked).
  */
 export async function postInLanguage(
   container: Container,
@@ -209,8 +211,9 @@ export async function postInLanguage(
   sources: { id: string; seo: ProductSources["seo"] },
   locale: string
 ): Promise<SeoSubject | null> {
+  const kind = subject.kind === "page" ? "page" : "post"
   const [served, overrides] = await Promise.all([
-    servedTranslations(container, "content_entry", [{ id: sources.id, kind: "post" }], locale),
+    servedTranslations(container, "content_entry", [{ id: sources.id, kind }], locale),
     overridesIn(container, sources.seo, locale),
   ])
   const row = served.get(sources.id)
@@ -222,10 +225,10 @@ export async function postInLanguage(
   return {
     ...subject,
     name,
-    description: text(row["excerpt"]) || text(row["body_summary"]),
+    description: text(row["excerpt"]) || (kind === "post" ? text(row["body_summary"]) : ""),
     overrides,
     image: subject.image ? { ...subject.image, alt: text(row["image_alt"]) || name } : null,
-    trail: [{ name: "Blog", path: storefrontPathIn(locale, "/blog") }],
+    trail: kind === "post" ? [{ name: "Blog", path: storefrontPathIn(locale, "/blog") }] : [],
     article: subject.article && {
       ...subject.article,
       headline: name,

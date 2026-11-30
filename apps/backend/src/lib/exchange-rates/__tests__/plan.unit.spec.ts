@@ -78,6 +78,30 @@ describe("plannedPrices", () => {
     expect(planned).toEqual([])
     expect(skipped).toEqual(["none", "no-set", "tiny"])
   })
+
+  it("writes a hand-set price instead of the rate's, lira price or not (D2-1)", () => {
+    const { planned, skipped } = plannedPrices(
+      [
+        variant("a", [
+          price({ id: "p1", amount: 1000 }),
+          price({ id: "p2", amount: 25, currency_code: "usd" }),
+        ]),
+        variant("b", []),
+        variant("c", [price({ id: "p3", amount: 400 })]),
+      ],
+      TERMS,
+      new Map([
+        ["a", 19.5],
+        ["b", 7],
+      ])
+    )
+    expect(skipped).toEqual([])
+    expect(planned).toEqual([
+      { variant_id: "a", price_set_id: "pset_a", amount: 19.5, previous: { id: "p2", amount: 25 } },
+      { variant_id: "b", price_set_id: "pset_b", amount: 7, previous: null },
+      { variant_id: "c", price_set_id: "pset_c", amount: 10, previous: null },
+    ])
+  })
 })
 
 describe("suspiciousMove", () => {

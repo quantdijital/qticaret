@@ -4947,6 +4947,21 @@
       "table": "{{from}} tarihinden bugüne fiyatlar",
       "unchanged": "Son 90 günde fiyat değişmedi."
     },
+    "foreignPrice": {
+      "title": "Yurt dışı fiyatı",
+      "hint": "{{currency}} fiyatı TL fiyatından günün kuruyla hesaplanır (son kur: {{date}}). Elle fiyat girerseniz kur fiyatının yerine o kullanılır.",
+      "hintNoRate": "{{currency}} fiyatı TL fiyatından günün kuruyla hesaplanır; henüz kur alınmadı. Elle fiyat girerseniz kur fiyatının yerine o kullanılır.",
+      "ratePrice": "Kurla: {{price}}",
+      "noRatePrice": "Kurla: henüz yok",
+      "manual": "Elle fiyat ({{currency}})",
+      "manualTerm": "fixed price",
+      "manualHint": "Boş bırakırsanız kur fiyatı kullanılır. Sepette ve ödemede bu fiyat geçer.",
+      "invalid": "Sıfırdan büyük, en çok iki ondalıklı bir fiyat girin (ör. 19,99).",
+      "save": "Kaydet",
+      "backToRate": "Kur fiyatına dön",
+      "saved": "Elle fiyat kaydedildi",
+      "cleared": "Kur fiyatına dönüldü"
+    },
     "sale": {
       "label": "İndirimli fiyat",
       "hint": "Boş bırakırsanız indirim yok. Vitrinde üstü çizili fiyat, indirimden önceki 10 günün en düşük fiyatıdır.",

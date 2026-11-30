@@ -95,19 +95,61 @@ describe("an English-complete product (docs/24 C8, K6)", () => {
 describe("the other record kinds under /en (docs/24 C8)", () => {
   const asKind = (entity_type: string) => ({ ...ENGLISH, entity_type }) as Resolution
 
-  it("indexes an English-complete brand, landing page, blog archive and author by their own canonical", async () => {
-    for (const kind of ["brand", "landing", "post_category", "post_tag", "post_author"]) {
+  it("indexes an English-complete brand, landing page, blog archive, author and content page by their own canonical", async () => {
+    for (const kind of ["brand", "landing", "post_category", "post_tag", "post_author", "page"]) {
       const metadata = await metadataAt(EN_PATH, "en", asKind(kind))
       expect(metadata.robots).toBe("index,follow")
       expect(metadata.alternates?.canonical).toBe(url(`/en${EN_PATH}`))
     }
   })
 
-  it("keeps content pages a 404 there, whatever the registry says", async () => {
-    for (const kind of ["page"]) {
-      const metadata = await metadataAt(EN_PATH, "en", asKind(kind))
-      expect(metadata.robots).toBe("noindex,follow")
-      expect(metadata.alternates).toBeUndefined()
-    }
+  it("keeps a content page its row or design leaves incomplete a 404 (the gate's not found)", async () => {
+    const metadata = await metadataAt(EN_PATH, "en", { type: "not_found", path: null })
+    expect(metadata.robots).toBe("noindex,follow")
+    expect(metadata.alternates).toBeUndefined()
+  })
+
+  it("keeps a kind the storefront does not draw there a 404, whatever the registry says", async () => {
+    const metadata = await metadataAt(EN_PATH, "en", asKind("sale"))
+    expect(metadata.robots).toBe("noindex,follow")
+    expect(metadata.alternates).toBeUndefined()
+  })
+})
+
+describe("an English-complete content page (docs/24 C8)", () => {
+  const TR_PAGE = "/hakkimizda"
+  const EN_PAGE = "/about-us"
+  const pagePair: SeoPayload["hreflang"] = [
+    { locale: "tr", url: url(TR_PAGE) },
+    { locale: "en", url: url(`/en${EN_PAGE}`) },
+    { locale: "x-default", url: url(TR_PAGE) },
+  ]
+  const seo = (path: string, hreflang: SeoPayload["hreflang"]): SeoPayload => ({
+    ...turkishSeo,
+    title: path === EN_PAGE ? "About us | Demo Mağaza" : "Hakkımızda | Demo Mağaza",
+    canonical: url(path === EN_PAGE ? `/en${EN_PAGE}` : TR_PAGE),
+    robots: "index,follow",
+    hreflang,
+  })
+  const answer = (path: string, hreflang: SeoPayload["hreflang"]): Resolution => ({
+    type: "entity",
+    path,
+    entity_type: "page",
+    entity_id: "cnt_01KABOUT",
+    seo: seo(path, hreflang),
+  })
+
+  it("is indexed under /en and named both ways with the Turkish page", async () => {
+    const english = await metadataAt(EN_PAGE, "en", answer(EN_PAGE, pagePair))
+    const tr = await metadataAt(TR_PAGE, null, answer(TR_PAGE, pagePair))
+    expect(english.robots).toBe("index,follow")
+    expect(english.title).toEqual({ absolute: "About us | Demo Mağaza" })
+    expect(english.alternates?.canonical).toBe(url(`/en${EN_PAGE}`))
+    expect((tr.alternates?.languages as Record<string, string>)["en"]).toBe(
+      english.alternates?.canonical
+    )
+    expect((english.alternates?.languages as Record<string, string>)["tr"]).toBe(
+      tr.alternates?.canonical
+    )
   })
 })

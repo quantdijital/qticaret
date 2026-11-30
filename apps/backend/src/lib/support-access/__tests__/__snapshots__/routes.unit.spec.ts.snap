@@ -122,6 +122,7 @@ exports[`every admin route decided for a support session reaches only the listed
   "GET /admin/products/:id/bookable",
   "GET /admin/products/:id/booking-slots",
   "GET /admin/products/:id/catalog",
+  "GET /admin/products/:id/foreign-prices",
   "GET /admin/products/:id/interest",
   "GET /admin/products/:id/options",
   "GET /admin/products/:id/price-history",
