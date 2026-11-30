@@ -69,12 +69,11 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 
 ## Vitrin (eksik)
 
-Mağaza başına vitrin süreci canlıda henüz kurulmuyor. Var olan: `next.config.ts`'de `output: "standalone"`. Eksik olan:
+Mağaza başına vitrin süreci canlıda henüz kurulmuyor. Var olan: vitrin imajı (`infra/docker/storefront.Dockerfile`, docs/08 "Vitrin imajı"; ayarlar açılışta ortamdan) ve publishable key'i veren mağaza komutu (`tenant:storefront-key`). Eksik olan (provisioner işi):
 
-1. Vitrin imajı (Dockerfile): `STOREFRONT_THEME` ile `next build`, `.next/standalone` + `.next/static` + `public/` kopyası, root olmayan kullanıcı, sağlık denetimi.
-2. Provisioner'da vitrin rolü: kapsayıcı `qt-s<no>-web`, platform ağında `s<no>-web.<bölge>` takma adı (nginx bu adı bekler), sınırlar.
-3. Vitrinin backend'e erişimi: platform ağında mağazadan mağazaya trafik kapalı (vitrin ve backend ikisi de mağaza aralığında). Vitrin mağazanın kendi ağına (`qt-s<no>`) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`).
-4. Vitrinin canlı ortamı: `MEDUSA_BACKEND_URL`, `STOREFRONT_ORIGIN`, `STOREFRONT_PUBLISHABLE_KEY` (geliştirmedeki `/dev/storefront-key` canlıda yok), `STOREFRONT_IP_SECRET`, `STOREFRONT_TRUSTED_PROXY_HOPS=1`, `PAYMENT_FRAME_ORIGINS`, `PAYMENT_REDIRECT_ORIGINS`, `PANEL_ENTRY_URL`.
+1. Provisioner'da vitrin rolü: kapsayıcı `qt-s<no>-web`, platform ağında `s<no>-web.<bölge>` takma adı (nginx bu adı bekler), sınırlar.
+2. Vitrinin backend'e erişimi: platform ağında mağazadan mağazaya trafik kapalı (vitrin ve backend ikisi de mağaza aralığında). Vitrin mağazanın kendi ağına (`qt-s<no>`) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`).
+3. Vitrinin canlı ortamı: `MEDUSA_BACKEND_URL`, `STOREFRONT_ORIGIN`, `STOREFRONT_PUBLISHABLE_KEY` (`tenant:storefront-key`'in sonucundan; geliştirmedeki `/dev/storefront-key` canlıda yok), `STOREFRONT_IP_SECRET`, `STOREFRONT_TRUSTED_PROXY_HOPS=1`, `PAYMENT_FRAME_ORIGINS`, `PAYMENT_REDIRECT_ORIGINS`, `PANEL_ENTRY_URL`.
 
 ## Deneme
 

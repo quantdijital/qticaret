@@ -10,7 +10,9 @@ import type { StorefrontEnv } from "./env"
 export function checkStorefrontEnvAtStart(
   source: Record<string, string | undefined> = process.env,
   exit: (code: number) => never = (code) => process.exit(code),
-  log: (line: string) => void = (line) => console.error(line)
+  log: (line: string) => void = (line) => {
+    process.stderr.write(`${line}\n`)
+  }
 ): StorefrontEnv {
   try {
     return parseStorefrontEnv(source)
