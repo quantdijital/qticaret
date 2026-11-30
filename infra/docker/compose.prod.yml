@@ -220,6 +220,8 @@ services:
     secrets:
       - s3_access_key_id
       - s3_secret_access_key
+      - s3_admin_access_key_id
+      - s3_admin_secret_access_key
     environment:
       S3_BUCKET: ${S3_BUCKET:-qticaret}
     entrypoint: ["/bin/sh", "/etc/qticaret/start.sh"]
@@ -399,3 +401,7 @@ secrets:
     file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_access_key_id
   s3_secret_access_key:
     file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_secret_access_key
+  s3_admin_access_key_id:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_admin_access_key_id
+  s3_admin_secret_access_key:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_admin_secret_access_key

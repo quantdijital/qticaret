@@ -22,6 +22,8 @@ names=(
   redis_shared_password
   s3_access_key_id
   s3_secret_access_key
+  s3_admin_access_key_id
+  s3_admin_secret_access_key
 )
 
 umask 077
@@ -33,7 +35,7 @@ for name in "${names[@]}"; do
     echo "kept    $name"
     continue
   fi
-  if [ "$name" = s3_access_key_id ]; then
+  if [ "$name" = s3_access_key_id ] || [ "$name" = s3_admin_access_key_id ]; then
     # S3 access key ids are conventionally upper-case alphanumerics
     value="QT$(od -An -N10 -tx1 /dev/urandom | tr -d ' \n' | tr 'a-f' 'A-F')"
   else
