@@ -14,7 +14,7 @@ import {
 } from "@qticaret/admin-ui/ui/dialog"
 import { ToggleGroup, ToggleGroupItem } from "@qticaret/admin-ui/ui/toggle-group"
 import { aiServicesQuery } from "@/features/ai/api/ai"
-import type { AiSuggestion } from "@/features/ai/api/suggestions"
+import type { AiEntity, AiSuggestion } from "@/features/ai/api/suggestions"
 import { AiConnectHint } from "@/features/ai/components/ai-connect-hint"
 import { AiServicePicker } from "@/features/ai/components/ai-service-picker"
 import { AiSuggestionBox } from "@/features/ai/components/ai-suggestion-box"
@@ -24,8 +24,9 @@ import { useAiSuggestion } from "@/features/ai/use-ai-suggestion"
 const A = "bulkMessages.ai"
 
 export interface CampaignAiProps {
-  task: "campaign_email" | "campaign_sms"
-  campaignId: string
+  task: "campaign_email" | "campaign_sms" | "transactional_email_text"
+  /** The record the words are read from on the server: a campaign, an order e-mail's block. */
+  entity: AiEntity
   /** Unsaved changes in the editor: the words are written from what is saved, said in the dialog. */
   dirty: boolean
   /** The field holds words "Kullan" would replace: asked once more first. */
@@ -49,7 +50,7 @@ export interface CampaignAiProps {
  * typed and nothing is saved. Drawn only for a role the task allows.
  */
 export function CampaignAi(props: CampaignAiProps) {
-  const { task, campaignId, dirty, filled, preview, onUse, acceptIndex, confirm, copy } = props
+  const { task, entity, dirty, filled, preview, onUse, acceptIndex, confirm, copy } = props
   const { t } = useTranslation()
   const services = useQuery(aiServicesQuery())
   const view = services.data?.tasks.find((each) => each.id === task)
@@ -61,7 +62,7 @@ export function CampaignAi(props: CampaignAiProps) {
   const [open, setOpen] = useState(false)
   const [confirming, setConfirming] = useState<{ candidate: string | undefined } | null>(null)
   const [hintGone, setHintGone] = useState(hintClosed)
-  const suggestion = useAiSuggestion(task, { type: "campaign", id: campaignId })
+  const suggestion = useAiSuggestion(task, entity)
   const { state } = suggestion
 
   if (!view?.allowed || (usable.length === 0 && hintGone)) {
@@ -178,29 +179,31 @@ export function CampaignAi(props: CampaignAiProps) {
               </div>
             ) : !started ? (
               <div className="flex flex-col gap-3">
-                <div className="flex flex-col gap-1.5">
-                  <span id={`${task}-purpose`} className="text-sm font-medium">
-                    {t(`${A}.purpose`)}
-                  </span>
-                  <ToggleGroup
-                    type="single"
-                    variant="outline"
-                    size="sm"
-                    value={option ?? ""}
-                    aria-labelledby={`${task}-purpose`}
-                    onValueChange={(next) => {
-                      setOption(next === "" ? undefined : next)
-                    }}
-                    className="w-full flex-wrap"
-                  >
-                    {view.options.map((each) => (
-                      <ToggleGroupItem key={each} value={each} className="flex-1">
-                        {t(`ai.options.${each}`, { defaultValue: each })}
-                      </ToggleGroupItem>
-                    ))}
-                  </ToggleGroup>
-                  <p className="text-xs text-muted-foreground">{t(`${A}.purposeHint`)}</p>
-                </div>
+                {view.options.length > 0 ? (
+                  <div className="flex flex-col gap-1.5">
+                    <span id={`${task}-purpose`} className="text-sm font-medium">
+                      {t(`${A}.purpose`)}
+                    </span>
+                    <ToggleGroup
+                      type="single"
+                      variant="outline"
+                      size="sm"
+                      value={option ?? ""}
+                      aria-labelledby={`${task}-purpose`}
+                      onValueChange={(next) => {
+                        setOption(next === "" ? undefined : next)
+                      }}
+                      className="w-full flex-wrap"
+                    >
+                      {view.options.map((each) => (
+                        <ToggleGroupItem key={each} value={each} className="flex-1">
+                          {t(`ai.options.${each}`, { defaultValue: each })}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                    <p className="text-xs text-muted-foreground">{t(`${A}.purposeHint`)}</p>
+                  </div>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
                   <Button
                     type="button"

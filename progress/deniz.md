@@ -37,6 +37,28 @@
 
 Bitenler: #292–#307 (2026-11-24 notunda); #230 (notlar); sayfa rolleri sayfa kimliğiyle (#231); ADR-0073 Ek 2 kararı (#232); ADR-0073 içerik sayfalarında bölümler, dilim S1–S5 (#225–#229); BirFatura F1 + F2 (#209, #210); ADR-0069 ürün videoları (dilim 1–6 ve 8; dilim 7 iptal); D4-1 (#185); vitrin `core.ts` köken denetimi (#186); toptan analitik L1/L2 + SMS L4 (#187). Sıra: 1 hemen; 2 test sunucusu kurulunca; 3 canlıya çıkışta; 5 ve 6 sahipte.
 
+## 2026-11-29/30 — canlı mimari kararı, Mağaza No, destek talepleri, F16 başlangıcı
+
+Karar (sahip, 2026-11-29; adr/0091, #578): Medusa kalır; mağaza başına backend süreci + veritabanı, gerisi ortak (PostgreSQL, Redis, depo, nginx, wildcard DNS/SSL, tek panel derlemesi). Panel `<mağaza-no>.panel.<platform>`, tek giriş sayfası. Tek backend, çekirdeği yeniden yazma, merkezi kimlik reddedildi.
+
+Birleşenler:
+- Yerel mağazanın kendi vitrini (port + 2000; #554), Mağaza No ve panel girişi (#579), destek talepleri: mağaza panelinde Ayarlar › Destek, üst panelde gelen kutusu ve mağaza sekmesi (#580). Mevcut "Destek erişimi" (#506) aynen duruyor.
+- F16: Redis ad alanı canlıda `TENANT_ID`'den (#586); `MEDUSA_WORKER_MODE` ve `DATABASE_POOL_*` ortam değişkenleri, oturum ön eki (#587); canlı backend imajı `infra/docker/backend.Dockerfile` + Trivy iş akışı (#592); admin yolu envanter testi tüm dışa aktarım biçimlerini görüyor, açık yol çıkmadı (#589).
+
+Açık PR: Redis olay yolu, workflow motoru ve önbellek mağaza ad alanıyla (#591; `dev` ile çakışma çözülüyor).
+
+İlk ölçüm (imaj, canlı mod, boşta, yük yok): tek süreç 365 MB, işçi 317 MB, açılış 3,6 sn, migration 12–13 sn. adr/0091 "Ek 2026-11-30".
+
+Bilinen açıklar:
+- `DATABASE_POOL_*` ayarlanınca Medusa'nın uzak veritabanı TLS varsayılanı düşüyor (#587'den; düzeltme yolda, değişkenler henüz hiçbir yerde ayarlı değil).
+- Medusa 2.22.7'de `dtrx:` workflow anahtarları, `staging:` olay anahtarları ve `orchestrator:` kanalı ön ek alamıyor: mağaza başına Redis ACL bunları çitleyemez. Karar gerekir (olay yolu için mağaza başına küçük Redis ya da Medusa'ya ön ek seçeneği); o zamana kadar workflow `transactionId` yalnız iki mağazanın paylaşabileceği veriden kurulmaz.
+- Havuzda kuyruk bekleme süresi Medusa yapılandırmasından ayarlanamıyor; PgBouncer tarafında çözülecek.
+- İmajda düzeltmesi yayımlanmamış 10 kritik (ffmpeg/libav, libxml2); `undici` 7.30.0 → 7.30.1 için `overrides` PR'ı gerekli.
+
+F16 sırası (ön inceleme, 15 PR): bitti 1, 2, 6; açık 3. Sıradaki: doğrudan veritabanı adresi + rol sınırları (4), yerel kurulumcuda sunucu + işçi (5), kurulumcu arayüzü temizliği (7), DockerProvisioner (8–10), canlı compose (11), nginx şablonları (12). Sahibi bekleyenler: platform alan adı (12–13), sunucu seçimi (11, 14).
+
+Sahibin bekleyen kararları: platform alan adı; sunucu (ayrı VPS ya da daha fazla RAM); destek erişimi anahtarı varsayılan açık mı.
+
 ## 2026-11-27/28 — editör tek panel, üst şerit ve kaydırıcı, taşıma ekranı, üst panel kurulumu ve destek erişimi
 
 Çalışma düzeni (sahip kararı 2026-11-27): görünen işlerde dal önce sahibin çalışma kopyasına alınır (önce `origin/dev` birleştirilir), sahip görür, düzeltmeler aynı dalda; onay + yeşil CI sonrası birleşir.

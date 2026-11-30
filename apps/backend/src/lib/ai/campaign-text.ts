@@ -75,7 +75,7 @@ const MARKUP = /<\/?[a-z!?]/i
 const TOKEN = /[{}]/
 
 /** A text as stored: plain (`suggestionText`), then one line. */
-const oneLine = (raw: string): string => suggestionText(raw).replace(/\s+/gu, " ").trim()
+export const oneLine = (raw: string): string => suggestionText(raw).replace(/\s+/gu, " ").trim()
 
 const asTask = (task: AiTask, maxLength: number): AiTask => ({
   ...task,
@@ -116,7 +116,7 @@ const fold = (text: string): string =>
     .trim()
 
 /** Each string that passes, repeats dropped, up to `count`; the first problems seen when none. */
-function passing(
+export function passing(
   values: readonly unknown[],
   task: AiTask,
   allowed: CampaignAllowed,

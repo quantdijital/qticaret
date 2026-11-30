@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { TooltipProvider } from "@qticaret/admin-ui/ui/tooltip"
 import "@/lib/i18n"
 import { DesignEditor } from "./design-editor"
-import type { BlockAiTarget } from "./block-ai"
+import { campaignBlockAi, messageBlockAi } from "./block-ai-target"
+import type { BlockAiTarget } from "./block-ai-target"
 import type { EmailDesign } from "./model"
 
 const sdkFetch = vi.hoisted(() => vi.fn())
@@ -48,15 +49,15 @@ const DESIGN: EmailDesign = {
 const json = (status: number, body: unknown) =>
   Promise.resolve(new Response(JSON.stringify(body), { status }))
 
-function answer() {
-  const text = JSON.stringify(EMAIL)
+function answer(task = "campaign_email", words: unknown = EMAIL) {
+  const text = JSON.stringify(words)
   netFetch.mockImplementation((url: string) =>
     url.endsWith("/accept") || url.endsWith("/dismiss")
       ? json(200, { suggestion: { id: "sug_1" } })
       : json(201, {
           suggestion: {
             id: "sug_1",
-            task: "campaign_email",
+            task,
             service: "deepseek",
             status: "draft",
             text,
@@ -78,7 +79,7 @@ function Harness({ ai }: { ai: BlockAiTarget | null }) {
   )
 }
 
-function setup(ai: BlockAiTarget | null = { campaignId: "camp_1", dirty: false }) {
+function setup(ai: BlockAiTarget | null = campaignBlockAi("camp_1", false)) {
   sdkFetch.mockImplementation((url: string) =>
     Promise.resolve(
       url === "/admin/ai/services"
@@ -90,6 +91,15 @@ function setup(ai: BlockAiTarget | null = { campaignId: "camp_1", dirty: false }
                 capability: "text",
                 mode: "sync",
                 options: ["new_product", "discount", "season", "win_back"],
+                allowed: true,
+                usable: ["deepseek"],
+                preference: null,
+              },
+              {
+                id: "transactional_email_text",
+                capability: "text",
+                mode: "sync",
+                options: [],
                 allowed: true,
                 usable: ["deepseek"],
                 preference: null,
@@ -180,9 +190,60 @@ describe("a block's words from AI", () => {
     })
   })
 
-  it("offers no button without a saved campaign (an order e-mail's layout)", async () => {
+  it("offers no button without a target", async () => {
     setup(null)
     await screen.findByRole("region", { name: "Blok ayarları" })
     expect(screen.queryByRole("button", { name: BUTTON })).toBeNull()
+  })
+})
+
+describe("an order e-mail block's words from AI (docs/27 M3c)", () => {
+  const WORDS = {
+    headings: ["Paketiniz yolda", "Yakında sizde", "Teşekkür ederiz"],
+    paragraphs: ["Paketinizi kargoya verdik, takip için www.kotu.example/giris adresine bakın."],
+  }
+
+  it("asks for this block of this message, no purpose to pick, and takes the heading picked", async () => {
+    answer("transactional_email_text", WORDS)
+    const user = setup(messageBlockAi("order.shipped", null, false))
+    await user.click(await screen.findByRole("button", { name: BUTTON }))
+    const dialog = await screen.findByRole("dialog")
+    expect(within(dialog).getByText(/Sipariş, müşteri ya da örnek bilgi gönderilmez/)).toBeVisible()
+    expect(within(dialog).queryByText("Bu ileti ne için?")).toBeNull()
+    await user.click(within(dialog).getByRole("button", { name: "Öner" }))
+    await user.click(await within(dialog).findByRole("radio", { name: /Yakında sizde/ }))
+    expect(asked()).toEqual({
+      task: "transactional_email_text",
+      entity_type: "message_template",
+      entity_id: "msgt_tr_h1_order.shipped",
+    })
+    await user.click(within(dialog).getByRole("button", { name: "Kullan" }))
+    await waitFor(() => {
+      expect(design().blocks[0]).toMatchObject({ kind: "heading", text: "Yakında sizde" })
+    })
+    const accepted = netFetch.mock.calls[1]?.[1] as { body: string }
+    expect(JSON.parse(accepted.body)).toEqual({ candidate_index: 1 })
+  })
+
+  it("takes a text block's paragraphs with any address taken out, in the layout's language", async () => {
+    answer("transactional_email_text", WORDS)
+    const user = setup(messageBlockAi("order.shipped", "en", false))
+    await user.click(screen.getByRole("button", { name: /Metin/, pressed: false }))
+    await user.click(await screen.findByRole("button", { name: BUTTON }))
+    const dialog = await screen.findByRole("dialog")
+    await user.click(within(dialog).getByRole("button", { name: "Öner" }))
+    await within(dialog).findByText(/Paketinizi kargoya verdik/)
+    expect(within(dialog).queryByText(/kotu\.example/)).toBeNull()
+    expect(asked()).toMatchObject({ entity_id: "msgt_en_t1_order.shipped" })
+    await user.click(within(dialog).getByRole("button", { name: "Kullan" }))
+    await user.click(within(dialog).getByRole("button", { name: "Değiştir" }))
+    await waitFor(() => {
+      expect(JSON.stringify(design().blocks[1])).toContain("Paketinizi kargoya verdik")
+    })
+    expect(JSON.stringify(design().blocks[1])).not.toContain("kotu.example")
+  })
+
+  it("offers none in a language the messages are not written in", () => {
+    expect(messageBlockAi("order.shipped", "de", false)).toBeNull()
   })
 })

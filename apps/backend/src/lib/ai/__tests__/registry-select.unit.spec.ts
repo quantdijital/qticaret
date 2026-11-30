@@ -63,6 +63,7 @@ describe("AI registries (adr/0071 §2)", () => {
       "product_faq",
       "campaign_email",
       "campaign_sms",
+      "transactional_email_text",
       "post_draft",
       "translation",
     ])

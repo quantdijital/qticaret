@@ -22,8 +22,9 @@ import { buildPrompt } from "../../../lib/ai/prompt"
 import { factLengthsOf, findAiTask, isTaskEntity } from "../../../lib/ai/registry/tasks"
 import type { AiTask } from "../../../lib/ai/registry/tasks"
 import type { CampaignAllowed } from "../../../lib/ai/campaign-text"
-import { isCampaignTask } from "../../../lib/ai/run-campaign"
+import { isCampaignTask, isMessageWordsTask } from "../../../lib/ai/run-campaign"
 import { campaignInput } from "./campaign-input"
+import { messageInput } from "./message-input"
 import { postDraftInput } from "./post-draft-input"
 
 export { AI_ENTITY_TYPES } from "../../../lib/ai/facts"
@@ -253,6 +254,9 @@ export const taskInputStep = createStep(
     if (isCampaignTask(task)) {
       const campaign = await campaignInput(container, task, instruction, input.entity_id)
       return new StepResponse<TaskInput>({ ...campaign, image_file_id: null, allowed: null })
+    }
+    if (isMessageWordsTask(task)) {
+      return new StepResponse<TaskInput>(await messageInput(container, task, instruction, input))
     }
     if (task.gate === "post_draft") {
       const draft = await postDraftInput(container, task, instruction, input)

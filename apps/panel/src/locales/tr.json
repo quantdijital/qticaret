@@ -14156,7 +14156,17 @@
         "headings": "Başlık",
         "replaceHeading": "Bu blokta başlık var. Seçtiğiniz başlık bugünkünün yerine geçer.",
         "replaceText": "Bu blokta yazı var. Önerilen metin bugünkü yazının yerine geçer. Kaydetmeden çıkarsanız eski metin geri gelir.",
-        "replaceAction": "Değiştir"
+        "replaceAction": "Değiştir",
+        "message": {
+          "heading": {
+            "title": "Başlık öner",
+            "description": "Yapay zekâ e-postanın konusundan ve bu bloğun kayıtlı metninden üç kısa bilgilendirme başlığı yazar. Sipariş, müşteri ya da örnek bilgi gönderilmez; reklam, indirim ve ürün tanıtımı yazılmaz. Kaydet'e basana kadar hiçbir şey değişmez."
+          },
+          "text": {
+            "title": "Metin öner",
+            "description": "Yapay zekâ e-postanın konusundan ve bu bloğun kayıtlı metninden kısa bir bilgilendirme metni yazar. Sipariş, müşteri ya da örnek bilgi gönderilmez; reklam, indirim ve ürün tanıtımı yazılmaz, bağlantılar çıkarılır. Kaydet'e basana kadar hiçbir şey değişmez."
+          }
+        }
       }
     },
     "placeholders": {
@@ -15826,6 +15836,7 @@
       "translation": "Yapay zekâyla çeviri",
       "campaign_email": "E-posta bülteni metni",
       "campaign_sms": "SMS kampanya metni",
+      "transactional_email_text": "Bilgilendirme e-postası metni",
       "image_scene": "Sahneye yerleştirme"
     },
     "options": {

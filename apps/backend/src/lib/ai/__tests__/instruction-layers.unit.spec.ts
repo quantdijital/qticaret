@@ -51,6 +51,7 @@ describe("the system message's layers (adr/0074 §1)", () => {
         "review_summary",
         "seo_description",
         "seo_title",
+        "transactional_email_text",
         "translation",
       ].sort()
     )

@@ -1,5 +1,6 @@
 import { campaignEmailOf, campaignSmsOf } from "./campaign-text"
 import type { CampaignAllowed } from "./campaign-text"
+import { messageWordsOf } from "./message-text"
 import type { TextConnector } from "./connectors/types"
 import type { PromptMessages } from "./prompt"
 import type { AiTask } from "./registry/tasks"
@@ -9,6 +10,10 @@ import type { GatedText, TextTaskResult } from "./run-text"
 /** Whether a task is a bulk message's words (registry/campaign-tasks.ts). */
 export const isCampaignTask = (task: Pick<AiTask, "gate">): boolean =>
   task.gate === "campaign_email" || task.gate === "campaign_sms"
+
+/** Whether a task is an order e-mail's block words (registry/message-tasks.ts), run as a campaign's. */
+export const isMessageWordsTask = (task: Pick<AiTask, "gate">): boolean =>
+  task.gate === "transactional_email_text"
 
 /**
  * A bulk message's call and gate as one step (adr/0071 §8, §9), as
@@ -40,6 +45,14 @@ export async function runCampaignTask(input: {
     usage: answer.usage,
     correction: null,
   })
+  if (isMessageWordsTask(task)) {
+    const words = messageWordsOf(answer.text, allowed)
+    if ("problems" in words) {
+      return refused(words.problems)
+    }
+    const text = JSON.stringify(words.words) as GatedText
+    return { status: "succeeded", text, candidates: [text], usage: answer.usage, correction: null }
+  }
   if (task.gate === "campaign_sms") {
     const result = campaignSmsOf(answer.text, allowed)
     if ("problems" in result) {

@@ -150,3 +150,21 @@ Destek talepleri (sahip, 2026-11-29) ayrı iştir, bu sıraya bağlı değildir.
 2. **Sunucu kararı:** ayrı VPS mi, mevcut aaPanel VPS'ine RAM eklemek mi (docs/25 A0)? §8'in 16 GB / 4 çekirdek varsayımı buna bağlı. Sahipten beklenir.
 3. **Panel kısa yolunun adı:** `/yonetim` mağaza başına değiştirilebilir mi (ör. `/panel`, `/giris`)? Öneri: varsayılan `/yonetim`, ayar olarak değiştirilebilir; güvenlik kazancı yoktur (yalnız yönlendirme), yalnız alışkanlık içindir.
 4. **Oturum çerezi:** Medusa oturum ayarlarıyla `__Host-` önekli, host'a bağlı çerez verilebiliyor mu? Mağaza No işinde Context7 ile doğrulanır; verilemiyorsa host'a bağlı çerez (`Domain` yok) yeterli sayılır, çünkü kardeş alt alan adlarının hepsi bizim panelimizdir.
+
+## Ek 2026-11-30: ilk ölçüm ve düzeltmeler
+
+Canlı imajla (#592), `NODE_ENV=production`, geçici PostgreSQL 16 ve Redis 7'ye karşı, **boşta ve yük altında değil** ölçüldü:
+
+| | Ölçüm |
+|---|---|
+| Tek süreç (`shared`), boşta | 363–367 MB (süreç RSS 401 MB); açılış tepe değeri 611 MB |
+| İşçi (`MEDUSA_WORKER_MODE=worker`), boşta | 317 MB (RSS 359 MB) |
+| Açılış (`/health` 200'e kadar) | 3,5–3,7 sn |
+| Boş veritabanında migration | 12–13 sn |
+
+Sonuçlar:
+
+- §8'deki "backend başına 550 MB" tahmini tek süreç için boşta yüksek kalıyor; ancak sunucu + işçi düzeninde mağaza başına boşta yaklaşık 680 MB eder. 10 mağaza için boşta yaklaşık 6,8 GB; tablodaki 5,5 GB bu düzende yetmez. Yük altındaki değer ölçülmeden kesin boyutlandırma yapılmaz.
+- Zamanlanmış iş sayısı 59 değil 63'tür.
+- Havuzda kuyruk bekleme süresi (15 sn) Medusa 2.22.7 yapılandırmasından ayarlanamaz (`databaseDriverOptions.pool` yalnız `min`, `max`, `idleTimeoutMillis`, `reapIntervalMillis`, `createRetryIntervalMillis` geçirir); PgBouncer'ın `query_wait_timeout` ayarıyla sağlanır.
+- Ortak Redis'te Medusa'nın `dtrx:` (workflow kayıtları), `staging:` (gruplu olaylar) anahtarları ve `orchestrator:` kanalı ön ek alamıyor. Kuyruklar ve önbellek mağaza ad alanında (#591), ama bu üç aile mağaza başına Redis ACL ile çitlenemez. Mağaza başına ACL'e geçmeden önce karar verilir: olay yolu ve workflow motoru için mağaza başına küçük bir Redis, ya da Medusa'ya ön ek seçeneği.
