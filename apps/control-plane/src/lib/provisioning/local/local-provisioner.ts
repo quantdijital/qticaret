@@ -3,6 +3,7 @@ import { lstat, mkdir, readFile, readdir, readlink, rm, symlink } from "node:fs/
 import { join } from "node:path"
 import type { RuntimeSecrets } from "../../vault/tenant-secrets"
 import { ProvisioningError } from "../provisioner"
+import type { RoleLimits } from "../role-limits"
 import type {
   BackupSummary,
   BuiltRelease,
@@ -17,6 +18,7 @@ import { removeBackupDir, runBackup, sweepStalePassDirs } from "./backup"
 import { assertFreshBuilds } from "./build-check"
 import { COMMAND_TIMEOUT_MS, argvOf, runCommand } from "./commands"
 import * as database from "./database"
+import { directDatabaseEnv, runtimeDatabaseEnv } from "./database-urls"
 import { composeEnv, databasePasswordOf, ownEnvFile, shopRedisUrl, writeEnvFile } from "./env-file"
 import type { LocalSettings } from "./env-file"
 import { databaseNameOf, layoutOf, repoRoot } from "./layout"
@@ -37,6 +39,10 @@ export interface LocalProvisionerOptions {
   backupRecipients?: readonly string[]
   /** `CP_LOCAL_PG_EXEC`: how the backup script reaches the dev Postgres's tools, when set. */
   pgExec?: string | null
+  /** `CP_LOCAL_PG_POOLER`: the running shops connect through it (`host:port`); commands never. */
+  pooler?: string | null
+  /** The shop roles' connection limit and timeouts (adr/0091 §5); today's role when omitted. */
+  roleLimits?: RoleLimits
   root?: string
 }
 
@@ -91,12 +97,18 @@ export class LocalProvisioner implements TenantProvisioner {
   /**
    * What a shop's process gets: its own env, its own storefront (Ek
    * 2026-11-29: set here, so a shop whose store was written before has it
-   * too), a path and a home, the compiled packages' condition.
+   * too), a path and a home, the compiled packages' condition. The running
+   * shop gets the runtime URL (the pooler's, when one is named); a command
+   * the direct URL with the role's timeouts off for its own session
+   * (database-urls.ts), which the running shop never gets.
    */
-  private async processEnv(layout: ShopLayout, t: ProvisionTarget) {
+  private async processEnv(layout: ShopLayout, t: ProvisionTarget, use: "runtime" | "direct") {
     const storefront = localStorefrontOrigin(t.port)
+    const env = await this.shopEnv(layout, t)
     return {
-      ...(await this.shopEnv(layout, t)),
+      ...(use === "runtime"
+        ? runtimeDatabaseEnv(env, this.options.pooler ?? null)
+        : directDatabaseEnv(env)),
       STORE_CORS: storefront,
       STOREFRONT_ORIGIN: storefront,
       PATH: process.env["PATH"] ?? "/usr/bin:/bin",
@@ -141,7 +153,8 @@ export class LocalProvisioner implements TenantProvisioner {
       this.options.adminUrl,
       databaseNameOf(t.slug),
       password,
-      t.tenant_id
+      t.tenant_id,
+      this.options.roleLimits
     )
     return { created: made.database }
   }
@@ -184,7 +197,7 @@ export class LocalProvisioner implements TenantProvisioner {
   async runTenantCommand(t: ProvisionTarget, cmd: TenantCommand): Promise<CommandResult> {
     const layout = this.layout(t)
     const args = argvOf(cmd)
-    const env = await this.processEnv(layout, t)
+    const env = await this.processEnv(layout, t, "direct")
     await this.prepareServer(layout)
     return await runCommand({
       cli: layout.cli,
@@ -212,7 +225,7 @@ export class LocalProvisioner implements TenantProvisioner {
   async start(t: ProvisionTarget): Promise<void> {
     const layout = this.layout(t)
     if ((await ownedPid(layout, t.port)) === null) {
-      const env = await this.processEnv(layout, t)
+      const env = await this.processEnv(layout, t, "runtime")
       await this.prepareServer(layout)
       await startShop(layout, t.port, env)
     }

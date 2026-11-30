@@ -3,6 +3,7 @@ import { parseEnv } from "../env"
 import { FakeProvisioner } from "./fake-provisioner"
 import { LocalProvisioner } from "./local/local-provisioner"
 import { ProvisioningError } from "./provisioner"
+import { roleLimitsOf } from "./role-limits"
 import type { TenantProvisioner } from "./provisioner"
 
 /** Where a local shop reaches the control plane (adr/0061 §6.3: this machine's port 9100). */
@@ -26,6 +27,8 @@ export function provisioner(): TenantProvisioner {
     env.CP_LOCAL_CONTROL_PLANE_URL,
     env.CP_LOCAL_PG_EXEC,
     env.CP_ESCROW_RECIPIENTS,
+    env.CP_LOCAL_PG_POOLER,
+    JSON.stringify(roleLimitsOf(env)),
   ].join("|")
   if (held?.key === key) {
     return held.provisioner
@@ -42,6 +45,8 @@ export function provisioner(): TenantProvisioner {
         // Audit 3.2: backups go to the same offline keys as the escrow
         backupRecipients: parseAgeRecipients(env.CP_ESCROW_RECIPIENTS, "CP_ESCROW_RECIPIENTS"),
         pgExec: env.CP_LOCAL_PG_EXEC ?? null,
+        pooler: env.CP_LOCAL_PG_POOLER ?? null,
+        roleLimits: roleLimitsOf(env),
       })
       break
     case "fake":

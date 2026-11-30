@@ -1,6 +1,8 @@
 import { ModulesSdkUtils } from "@medusajs/framework/utils"
 import { tenantIdSchema } from "@qticaret/types/control-plane"
 import { ProvisioningError } from "../provisioner"
+import { LOCAL_ROLE_LIMITS, roleSettingsSql } from "../role-limits"
+import type { RoleLimits } from "../role-limits"
 import { SCRAM_VERIFIER, scramVerifier } from "./scram"
 
 /**
@@ -17,6 +19,8 @@ import { SCRAM_VERIFIER, scramVerifier } from "./scram"
  *   L2): the plaintext never reaches the server.
  * - DDL takes no bind parameters: names, ids and the verifier are checked
  *   against strict patterns before they go into a statement.
+ * - The role's connection limit and timeouts (adr/0091 §5, `RoleLimits`)
+ *   are set on every call, so an existing role converges to them.
  */
 
 interface Sql {
@@ -77,15 +81,18 @@ const ours = (thing: Found, tenantId: string) => !thing.exists || thing.mark ===
  * The role (made, or its password set to the store's again) and the
  * database it owns, made if missing, each marked with the shop's id. What
  * this call made comes back; another shop's (or an unmarked) one is refused.
+ * The role's limits are brought to `limits` each time (today's role when omitted).
  */
 export async function ensureDatabase(
   adminUrl: string,
   name: string,
   password: string,
-  tenantId: string
+  tenantId: string,
+  limits: RoleLimits = LOCAL_ROLE_LIMITS
 ): Promise<{ database: boolean; role: boolean }> {
   const ident = quoted(name)
   const comment = mark(tenantId)
+  const settings = roleSettingsSql(ident, limits)
   if (!PASSWORD.test(password)) {
     throw new ProvisioningError("provisioning.database_name_invalid")
   }
@@ -99,15 +106,22 @@ export async function ensureDatabase(
     if (!ours(role, tenantId) || !ours(database, tenantId)) {
       throw new ProvisioningError("provisioning.foreign_shop")
     }
-    const limits = "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+    const attributes = "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
     await sql.raw(
-      `${role.exists ? "ALTER" : "CREATE"} ROLE ${ident} LOGIN ${limits} CONNECTION LIMIT 40 PASSWORD '${verifier}'`
+      `${role.exists ? "ALTER" : "CREATE"} ROLE ${ident} LOGIN ${attributes} PASSWORD '${verifier}'`
     )
+    for (const statement of settings) {
+      await sql.raw(statement)
+    }
     await sql.raw(`COMMENT ON ROLE ${ident} IS ${comment}`)
     if (!database.exists) {
       await sql.raw(`CREATE DATABASE ${ident} OWNER ${ident} TEMPLATE template0 ENCODING 'UTF8'`)
       await sql.raw(`COMMENT ON DATABASE ${ident} IS ${comment}`)
     }
+    // The role owns its database and may set defaults there, which outrank the role's own
+    // (security review L1): cleared, so the role's limits above are what its sessions start with
+    await sql.raw(`ALTER ROLE ${ident} IN DATABASE ${ident} RESET ALL`)
+    await sql.raw(`ALTER DATABASE ${ident} RESET ALL`)
     // No one else connects: Postgres gives every role CONNECT on a new database
     await sql.raw(`REVOKE ALL ON DATABASE ${ident} FROM PUBLIC`)
     await sql.raw(`GRANT CONNECT, TEMPORARY ON DATABASE ${ident} TO ${ident}`)
