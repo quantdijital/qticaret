@@ -31,6 +31,7 @@ interface Board {
 interface Slips {
   shop: { name: string | null }
   prices: boolean
+  slip: { thanks_tr: string; sku: boolean; customer_note: boolean; return_url: string | null }
   orders: {
     id: string
     payment_method: string
@@ -228,9 +229,28 @@ medusaIntegrationTestRunner({
       const anonymous = await settle(http.get(`/admin/packing-slips?ids=${first}`))
       await post("/admin/platform-settings/shipping", { packing_slip_prices: true })
       const priced = await get<Slips>(`/admin/packing-slips?ids=${first}`)
+      const offSite = await post("/admin/platform-settings/shipping", {
+        packing_slip: { return_info: true, return_path: "//evil.example/iade" },
+      })
+      await post("/admin/platform-settings/seo", { canonical_host: "magaza.example.com" })
+      await post("/admin/platform-settings/shipping", {
+        packing_slip: {
+          thanks_tr: "Teşekkürler <b>",
+          return_info: true,
+          return_path: "/sayfa/iade",
+        },
+      })
+      const thanked = await get<Slips>(`/admin/packing-slips?ids=${first}`)
 
       expect(slips.status).toBe(200)
       expect(slips.data.prices).toBe(false)
+      // The defaults print the slip as before the settings: SKU and the shopper's note on
+      expect(slips.data.slip).toMatchObject({
+        thanks_tr: "",
+        sku: true,
+        customer_note: true,
+        return_url: null,
+      })
       expect(slips.data.orders.map((order) => order.id)).toEqual([second, first])
       const slip = slips.data.orders[1]
       expect(slip?.notes).toEqual(["Hediye paketi yapılacak"])
@@ -248,6 +268,10 @@ medusaIntegrationTestRunner({
       expect(priced.data.prices).toBe(true)
       expect(priced.data.orders[0]?.totals).toMatchObject({ total: expect.any(String) as unknown })
       expect(priced.data.orders[0]?.items[0]?.unit_price).toEqual(expect.any(String))
+      expect(offSite.status).toBe(400)
+      // Plain text kept as typed (the panel prints it as text); the path on the shop's own address
+      expect(thanked.data.slip.thanks_tr).toBe("Teşekkürler <b>")
+      expect(thanked.data.slip.return_url).toBe("https://magaza.example.com/sayfa/iade")
     })
 
     it("exports the filtered list for the owner alone, a row per line, and records it", async () => {

@@ -1,4 +1,5 @@
-import { packingOrderOf } from "../packing"
+import { PACKING_SLIP_DEFAULTS } from "../../../modules/platform-settings/sections/packing-slip"
+import { packingOrderOf, packingSlipOf } from "../packing"
 import type { PackingOrderRow } from "../packing"
 
 const ADDONS = {
@@ -138,5 +139,40 @@ describe("packingOrderOf", () => {
       total: "2720.00",
     })
     expect(priced.items[0]).toMatchObject({ unit_price: "1335.00", total: "2670.00" })
+  })
+})
+
+describe("packing slip extras", () => {
+  it("prints in the language checkout recorded, Turkish without one, and carries the picture", () => {
+    const english = packingOrderOf(
+      { ...order, metadata: { qt_locale: "en" }, items: [{ id: "i", thumbnail: "/p.jpg" }] },
+      { ...extras, prices: false }
+    )
+    const plain = packingOrderOf(order, { ...extras, prices: false })
+
+    expect(english.locale).toBe("en")
+    expect(english.items[0]?.thumbnail).toBe("/p.jpg")
+    expect(plain.locale).toBe("tr")
+    expect(plain.items[0]?.thumbnail).toBeNull()
+  })
+
+  it("points the return lines at the shop's storefront, or nowhere without one", () => {
+    const on = { ...PACKING_SLIP_DEFAULTS, return_info: true, return_path: "/sayfa/iade" }
+
+    expect(packingSlipOf(on, "https://magaza.example.com").return_url).toBe(
+      "https://magaza.example.com/sayfa/iade"
+    )
+    expect(packingSlipOf(on, null).return_url).toBeNull()
+    expect(packingSlipOf({ ...on, return_info: false }, "https://m.example").return_url).toBeNull()
+    expect(packingSlipOf(PACKING_SLIP_DEFAULTS, "https://m.example")).toEqual({
+      thanks_tr: "",
+      thanks_en: "",
+      customer_note: true,
+      sku: true,
+      images: false,
+      barcode: false,
+      coupon: "",
+      return_url: null,
+    })
   })
 })
