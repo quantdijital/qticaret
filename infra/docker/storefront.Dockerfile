@@ -38,13 +38,15 @@ RUN pnpm dlx turbo@2.11.7 prune @qticaret/storefront --docker
 # ---------------------------------------------------------------------------
 # Every dependency, dev included (Next, TypeScript and Tailwind build it).
 # No install scripts (pnpm-workspace.yaml allowBuilds); the images are
-# served as made (`images.unoptimized`), so no sharp is needed
+# served as made (`images.unoptimized`), so no sharp is needed. A slow
+# registry gets ten minutes a download (Next's own package is large; the
+# default minute failed twice on 2026-12-01)
 FROM base AS deps
 WORKDIR /repo
 COPY --from=prune /repo/out/json/ ./
 RUN --mount=type=cache,id=qt-pnpm-store,target=/pnpm/store \
     --mount=type=cache,id=qt-pnpm-cache,target=/root/.cache/pnpm \
-    pnpm install --frozen-lockfile --ignore-scripts
+    pnpm_config_fetch_timeout=600000 pnpm install --frozen-lockfile --ignore-scripts
 
 # ---------------------------------------------------------------------------
 # `next build`: the standalone server with only the files it traces
