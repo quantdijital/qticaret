@@ -121,7 +121,8 @@ medusaIntegrationTestRunner({
       const removed = await metrics().prune(future, future)
       expect(removed.engagements).toBeGreaterThanOrEqual(1)
       expect(removed.marks).toBeGreaterThanOrEqual(3)
-      expect(await counter()).toMatchObject({ sent: 2, open_marks: 2, click_marks: 1 })
+      // Two plain messages and the named one opened; one clicked
+      expect(await counter()).toMatchObject({ sent: 2, open_marks: 3, click_marks: 1 })
     })
 
     it("stops counting when the shop turns measurement off", async () => {
