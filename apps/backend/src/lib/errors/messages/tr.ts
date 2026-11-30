@@ -1841,6 +1841,14 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_design.product_unknown": "Seçilen ürünlerden biri bulunamadı ya da yayında değil.",
   "email_design.coupon_unknown":
     "Seçilen indirim bulunamadı, kodu yok, etkin değil ya da süresi bitmiş.",
+  "email_design.invalid": "E-posta düzeni okunamadı; sayfayı yenileyip yeniden deneyin.",
+  "email_design.commercial_block":
+    "Sipariş e-postalarına ürün ya da kupon bloğu eklenemez: bunlar ticari ileti sayılır.",
+  "email_design.system_block_unknown": "Düzende bu e-postaya ait olmayan bir sistem bloğu var.",
+  "email_design.system_block_repeated": "Bir sistem bloğu düzende yalnız bir kez yer alabilir.",
+  "email_design.system_block_missing":
+    "Sistem blokları (sipariş özeti, kargo takibi gibi) silinemez; düzeni varsayılana döndürüp yeniden deneyin.",
+  "email_design.body_not_editable": "Bu e-postanın düzeni değiştirilemez.",
   "campaigns.sms_too_long":
     "SMS metni, mağaza adı ve ret metniyle birlikte en çok 3 SMS boyunu geçmemeli; metni kısaltın.",
   "campaigns.content_missing": "Göndermeden önce iletinin konusunu ve metnini yazın.",

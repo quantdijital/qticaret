@@ -1,10 +1,13 @@
 import { validateAndTransformBody, validateAndTransformQuery } from "@medusajs/framework/http"
 import type { AuthenticatedMedusaRequest } from "@medusajs/framework/http"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
+import type { RateLimitProfile } from "../../lib/security/rate-limit"
 import { AdminPostAiCreditOrder } from "../admin/ai/validators"
 import {
+  AdminPostTemplateBody,
   AdminPostTemplateTexts,
   AdminPostTemplateTranslation,
+  AdminRenderTemplateBody,
 } from "../admin/messaging/customer-messages/validators"
 import { AdminPostEmailForwarding } from "../admin/messaging/email-forwarding/validators"
 import { AdminPostSenderDomain } from "../admin/messaging/sender-domain/validators"
@@ -33,6 +36,16 @@ export const FORWARDING_REAUTH_ACTIONS: ReadonlySet<string> = new Set([
 export const forwardingNeedsReauth = (body: unknown): boolean => {
   const action = (body as { action?: unknown } | null | undefined)?.action
   return typeof action === "string" && FORWARDING_REAUTH_ACTIONS.has(action)
+}
+
+/**
+ * The order e-mails' block editor preview (docs/27 M3), as the campaign's
+ * (`campaign_render`): asked 700 ms after the last change, so a budget for
+ * typing; each one compiles MJML.
+ */
+const BODY_RENDER: RateLimitProfile = {
+  name: "message_body_render",
+  perIdentityAnyIp: { max: 120, windowMs: 10 * 60 * 1000 },
 }
 
 const perStaff = () =>
@@ -125,6 +138,23 @@ export const MESSAGING_ROUTES = [
     matcher: "/admin/messaging/customer-messages/:name",
     methods: ["POST" as const],
     middlewares: [requireUserActor, validateAndTransformBody(AdminPostTemplateTexts)],
+  },
+  // docs/27 M3: its e-mail laid out in blocks, and the editor's live preview (asked as one types)
+  {
+    matcher: "/admin/messaging/customer-messages/:name/body",
+    methods: ["POST" as const],
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostTemplateBody)],
+  },
+  {
+    matcher: "/admin/messaging/customer-messages/:name/render",
+    methods: ["POST" as const],
+    middlewares: [
+      requireUserActor,
+      rateLimit(() => BODY_RENDER, {
+        identity: (req) => (req as Partial<AuthenticatedMedusaRequest>).auth_context?.actor_id,
+      }),
+      validateAndTransformBody(AdminRenderTemplateBody),
+    ],
   },
   // docs/24 E3: its words in another language
   {

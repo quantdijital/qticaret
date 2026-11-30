@@ -5,7 +5,7 @@ import { messageTranslationLocaleOf, requestMessageLocaleOf } from "../../../lib
 import { MESSAGE_TEMPLATES } from "../../../lib/messaging/templates"
 import type { Brand } from "../../../lib/messaging/templates"
 import type { TemplateTextRow } from "../../../modules/messaging/types"
-import { sendTextsFrom } from "../template-language"
+import { sendDesignFrom, sendTextsFrom } from "../template-language"
 
 const row = (over: Partial<TemplateTextRow>): TemplateTextRow => ({
   template: "order.placed",
@@ -120,5 +120,27 @@ describe("request languages", () => {
     expect(messageTranslationLocaleOf("en")).toBe("en")
     expect(() => messageTranslationLocaleOf("tr")).toThrow("translation.locale_is_source")
     expect(() => messageTranslationLocaleOf("fr")).toThrow("translation.locale_invalid")
+  })
+})
+
+/** docs/27 M3: which saved e-mail layout a send in a language uses (adr/0089). */
+describe("sendDesignFrom", () => {
+  const layout = { type: "email", version: 1, blocks: [] }
+  const englishLayout = { type: "email", version: 1, blocks: [{ kind: "divider", id: "en01" }] }
+
+  it("draws a Turkish send with the Turkish row's layout, none with none", () => {
+    expect(sendDesignFrom("tr", row({ body: layout }), null)).toBe(layout)
+    expect(sendDesignFrom("tr", row({}), null)).toBeNull()
+    expect(sendDesignFrom("tr", null, null)).toBeNull()
+  })
+
+  it("draws another language with its own row's layout", () => {
+    const own = row({ locale: "en", body: englishLayout, translation_status: "draft" })
+    expect(sendDesignFrom("en", row({ body: layout }), own)).toBe(englishLayout)
+  })
+
+  it("falls back to the classic layout, never the Turkish one, when the language has none", () => {
+    expect(sendDesignFrom("en", row({ body: layout }), null)).toBeNull()
+    expect(sendDesignFrom("en", row({ body: layout }), row({ locale: "en" }))).toBeNull()
   })
 })

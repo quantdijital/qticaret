@@ -9,6 +9,8 @@ import type { TemplateTextRow } from "../../modules/messaging/types"
 export interface SendTexts {
   off: boolean
   own: OwnTexts
+  /** The e-mail's layout as saved (docs/27 M3, `sendDesignFrom`); none: the classic layout. */
+  design?: unknown
 }
 
 /** A kept row as the checks read it: its switch and its five fields. */
@@ -44,3 +46,15 @@ export function sendTextsFrom(
   const approved = language?.locale === locale && language.translation_status === "approved"
   return { off, own: approved ? ownTextsOf(checkedOf(language)) : {} }
 }
+
+/**
+ * The layout a send in `locale` uses (adr/0089): a Turkish send the
+ * Turkish row's; another language its own row's, else the classic layout,
+ * never the Turkish one (the shop's Turkish blocks never go into an
+ * English message, as its words do not).
+ */
+export const sendDesignFrom = (
+  locale: MessageLocale,
+  source: TemplateTextRow | null,
+  language: TemplateTextRow | null
+): unknown => (locale === DEFAULT_MESSAGE_LOCALE ? source?.body : language?.body) ?? null

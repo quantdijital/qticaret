@@ -1844,6 +1844,14 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "email_design.product_unknown": "One of the products picked was not found or is not published.",
   "email_design.coupon_unknown":
     "The promotion picked was not found, has no code, is not active or has ended.",
+  "email_design.invalid": "The e-mail's layout could not be read; reload the page and try again.",
+  "email_design.commercial_block":
+    "Order e-mails cannot hold a product or coupon block: those make it a commercial message.",
+  "email_design.system_block_unknown": "The layout holds a system block that is not this e-mail's.",
+  "email_design.system_block_repeated": "A system block can be in the layout only once.",
+  "email_design.system_block_missing":
+    "System blocks (the order summary, the tracking) cannot be removed; reset the layout and try again.",
+  "email_design.body_not_editable": "This e-mail's layout cannot be changed.",
   "campaigns.sms_too_long":
     "With the shop's name and the opt-out line, the text must fit in 3 SMS parts; shorten it.",
   "campaigns.content_missing": "Write the message's subject and text before sending it.",

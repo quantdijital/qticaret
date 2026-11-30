@@ -25,6 +25,7 @@ import type { SkipInput } from "../../modules/messaging/types"
 import { brandOf } from "./brand"
 import { HISTORY_RESOURCE_TYPES, isCustomerTemplate } from "./history"
 import { senderAddress } from "./sender-domain"
+import { designedEmail } from "./template-body"
 import { sendTextsOf } from "./template-texts"
 import { withinQuota } from "./quota"
 import { measureEmail } from "../email-metrics/measure"
@@ -266,14 +267,28 @@ export async function deliver<N extends MessageTemplateName>(
     const leavePage = commercialMail
       ? unsubscribePageUrl(recipient.hash, brand.storefrontUrl)
       : null
-    const content = render(
-      input.template,
-      channel,
-      input.vars,
-      brand,
-      { unsubscribeUrl: leavePage, own: texts.own },
-      input.locale
-    )
+    // docs/27 M3: the shop's own layout of a transactional e-mail, else the classic one
+    const designed =
+      channel === "email" && texts.design
+        ? await designedEmail(container, {
+            name: template.name,
+            stored: texts.design,
+            vars: input.vars,
+            brand,
+            own: texts.own,
+            locale: input.locale ?? DEFAULT_MESSAGE_LOCALE,
+          })
+        : null
+    const content =
+      designed ??
+      render(
+        input.template,
+        channel,
+        input.vars,
+        brand,
+        { unsubscribeUrl: leavePage, own: texts.own },
+        input.locale
+      )
     // docs/27 M5: a marketing e-mail's open pixel and links through the redirect
     const measured = commercialMail
       ? await measureEmail(container, content as EmailContent, {

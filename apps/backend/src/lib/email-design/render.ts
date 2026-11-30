@@ -1,5 +1,6 @@
 import mjml2html from "mjml"
 import { errorSummary, logger } from "../logging"
+import { blockText as classicBlockText } from "../messaging/templates/layout"
 import type { EmailRun } from "../messaging/templates/layout"
 import { designMjml, linkable } from "./mjml"
 import type { DesignInput, ResolvedBlock, TextPart } from "./mjml"
@@ -58,6 +59,10 @@ function blockText(block: ResolvedBlock, input: DesignInput): string {
       return "—"
     case "spacer":
       return ""
+    case "classic":
+      return [block.heading, ...block.blocks.map(classicBlockText)]
+        .filter((part) => part !== "")
+        .join("\n\n")
     case "social":
       return block.links.map((link) => `${link.label}: ${link.url}`).join("\n")
     case "footer": {

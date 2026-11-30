@@ -1,7 +1,8 @@
 import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
+import { classicEmail } from "./parts"
+import type { BodyParts } from "./parts"
 import type { EmailBlock } from "./layout"
 import { addonLines } from "./line-addons"
 import type { MessageLineAddons } from "./line-addons"
@@ -112,6 +113,31 @@ const EDIT: EditSpec<OrderVars> = {
   }),
 }
 
+/** Its parts (docs/27 M3): the words, how to pay, the order itself, the link to its page. */
+const BODY: BodyParts<OrderVars> = {
+  names: ["message", "payment", "order_summary", "order_link"],
+  build: (vars, brand, context) => {
+    const text = textsFor(EDIT, vars, brand, context?.own)
+    return {
+      subject: text("subject"),
+      preheader: text("preheader"),
+      heading: text("heading"),
+      parts: {
+        message: [{ kind: "paragraph", text: text("intro") }],
+        payment: paymentBlocks(vars),
+        order_summary: orderSummary(vars),
+        order_link: [
+          { kind: "button", label: messageText("order.view"), url: vars.orderUrl },
+          ...(vars.contracts && vars.orderUrl
+            ? [{ kind: "note" as const, text: messageText("order_placed.contracts") }]
+            : []),
+        ],
+      },
+      footer: messageText("footer.order", { shop: brand.shopName }),
+    }
+  },
+}
+
 /** "Siparişiniz alındı": card, bank transfer awaited, or paid at the door. */
 export const orderPlaced: MessageTemplate<OrderVars> = {
   name: "order.placed",
@@ -119,24 +145,8 @@ export const orderPlaced: MessageTemplate<OrderVars> = {
   channels: ["email", "sms"],
   retry: true,
   editable: EDIT,
-  email: (vars, brand, context) => {
-    const text = textsFor(EDIT, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
-        ...paymentBlocks(vars),
-        ...orderSummary(vars),
-        { kind: "button", label: messageText("order.view"), url: vars.orderUrl },
-        ...(vars.contracts && vars.orderUrl
-          ? [{ kind: "note" as const, text: messageText("order_placed.contracts") }]
-          : []),
-      ],
-      footer: messageText("footer.order", { shop: brand.shopName }),
-    })
-  },
+  body: BODY,
+  email: classicEmail(BODY),
   sms: (vars, brand, own) => textsFor(EDIT, vars, brand, own)("sms"),
   sample: {
     number: "1042",

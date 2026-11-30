@@ -17,6 +17,7 @@ const TEMPLATE_TEXT_FIELDS = [
   "heading",
   "intro",
   "sms",
+  "body",
   "updated_by",
 ] as const
 
@@ -200,13 +201,36 @@ class MessagingModuleService extends ConsentRequests {
     }
   }
 
+  /**
+   * Saves a template's e-mail layout in a language (docs/27 M3), its words
+   * and switch untouched; null brings the classic layout back. Another
+   * language's row is made as `saveTemplateText` makes it.
+   */
+  async saveTemplateBody(
+    template: string,
+    body: Record<string, unknown> | null,
+    by: string | null,
+    locale: string = CATALOG_LOCALE
+  ) {
+    try {
+      await this.saveTemplateText_(template, { body }, by, locale, null)
+    } catch (error) {
+      const keys = uniqueViolationKeys(error)
+      if (!keys?.includes("template") && !keys?.includes("source_id")) {
+        throw error
+      }
+      await this.saveTemplateText_(template, { body }, by, locale, null)
+    }
+  }
+
   @InjectTransactionManager()
   protected async saveTemplateText_(
     template: string,
-    values: TemplateTextValues,
+    values: Partial<TemplateTextValues> & { body?: Record<string, unknown> | null },
     by: string | null,
     locale: string,
-    status: TranslationStatus,
+    // The words' review state; null leaves it (a layout says nothing of the words)
+    status: TranslationStatus | null,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
     const rowOf = async (of: string) => {
@@ -219,7 +243,8 @@ class MessagingModuleService extends ConsentRequests {
     }
     const row = await rowOf(locale)
     if (row) {
-      const language = locale === CATALOG_LOCALE ? {} : { translation_status: status }
+      const language =
+        locale === CATALOG_LOCALE || status === null ? {} : { translation_status: status }
       await this.updateMessageTemplateTexts(
         { id: row.id, ...values, ...language, updated_by: by },
         sharedContext
@@ -240,7 +265,7 @@ class MessagingModuleService extends ConsentRequests {
         // The switch is the Turkish row's alone
         enabled: true,
         locale,
-        translation_status: status,
+        translation_status: status ?? "approved",
         source_id: source.id,
         updated_by: by,
       },
