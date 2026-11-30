@@ -45,7 +45,9 @@ function renderCard(answer: unknown) {
   )
 }
 
-const card = () => screen.findByRole("heading", { name: "Yönlendirmeler" })
+// The heading is drawn over the loading skeleton too; the description names
+// the domain, so it appears only once the answer is in.
+const card = () => screen.findByText(/magaza\.com adreslerine gelen e-postaları/)
 const beat = () => new Promise((resolve) => setTimeout(resolve, 20))
 
 beforeEach(() => {
