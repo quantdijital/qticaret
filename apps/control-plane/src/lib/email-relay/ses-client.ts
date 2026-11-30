@@ -10,7 +10,7 @@ import {
   SESv2Client,
   SendEmailCommand,
 } from "@aws-sdk/client-sesv2"
-import { ignoreMissing } from "./retire"
+import { ignoreExisting, ignoreMissing } from "./retire"
 import type { SesApi } from "./ses-api"
 
 /**
@@ -117,6 +117,30 @@ export function createSesClient(options: SesClientOptions): SesApi {
         )
       )
     },
+    ensureTenant: async (tenantName) => {
+      await ignoreExisting(() =>
+        client.send(
+          new CreateTenantCommand({
+            TenantName: tenantName,
+            SuppressionAttributes: {
+              SuppressionScope: "TENANT",
+              SuppressedReasons: ["BOUNCE", "COMPLAINT"],
+            },
+          }),
+          bounded()
+        )
+      )
+    },
+    ensureAssociated: async (tenantName, resourceArn) =>
+      !(await ignoreExisting(() =>
+        client.send(
+          new CreateTenantResourceAssociationCommand({
+            TenantName: tenantName,
+            ResourceArn: resourceArn,
+          }),
+          bounded()
+        )
+      )),
     identityVerified: async (domain) => {
       const answer = await client.send(
         new GetEmailIdentityCommand({ EmailIdentity: domain }),

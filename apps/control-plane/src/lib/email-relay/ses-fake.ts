@@ -65,6 +65,10 @@ export function createFakeSes(): FakeSes {
     },
     deleteIdentity: async (domain) => {
       await check("deleteIdentity")
+      // Strict on purpose: a teardown must take every association off first (docs/27 M6 O5)
+      if ([...fake.associations].some((key) => key.endsWith(`:identity/${domain}`))) {
+        throw new Error("fake ses: identity still associated")
+      }
       fake.identities.delete(domain)
     },
     setMailFrom: async (domain, mailFrom) => {
@@ -82,6 +86,19 @@ export function createFakeSes(): FakeSes {
     disassociate: async (tenant, arn) => {
       await check("disassociate")
       fake.associations.delete(`${tenant}|${arn}`)
+    },
+    ensureTenant: async (name) => {
+      await check("ensureTenant")
+      fake.tenants.add(name)
+    },
+    ensureAssociated: async (tenant, arn) => {
+      await check("ensureAssociated")
+      const key = `${tenant}|${arn}`
+      if (fake.associations.has(key)) {
+        return false
+      }
+      fake.associations.add(key)
+      return true
     },
     identityVerified: async (domain) => {
       await check("identityVerified")

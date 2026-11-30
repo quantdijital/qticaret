@@ -16,12 +16,15 @@ import { CODE_TTL_MS, newCode } from "../../lib/email-forwarding/codes"
 import { addressHash, codeHash, openAddress, sealAddress } from "../../lib/email-forwarding/targets"
 import { mxStateOf } from "../../lib/email-forwarding/view"
 import { emailSendingIn } from "../modules"
+import { forwardingTenantOf, forwardingTenantStep } from "./forwarding-tenant"
+import { attachToForwardingTenant } from "../../lib/email-forwarding/ses-tenant"
 import { undoableStep } from "../undoable"
 
 /**
  * One change to a shop's forwarding (docs/27 M6), from its panel through
  * `POST /tenant-api/v1/email/forwarding`: plan (`manage.ts`, the MX read
- * fresh when turning on) → apply (the day's code e-mails and attempts
+ * fresh when turning on) → the shop's identity on/off the platform's
+ * forwarding tenant (`forwarding-tenant.ts`, review O5) → apply (the day's code e-mails and attempts
  * counted in one statement each, `code-limits.ts`) → the code e-mail when
  * a target is added or asks again. The code is made, kept (as its hash) and sent within its
  * own step, so it never travels between steps; a send SES refuses puts the
@@ -87,6 +90,9 @@ const planStep = createStep(
     })
   }
 )
+
+/** Forwarding on/off: the shop's identity on/off the forwarding tenant (review O5). */
+const tenantStep = forwardingTenantStep<Prepared>("cp-email-forwarding-tenant")
 
 type Container = Parameters<typeof emailSendingIn>[0]
 
@@ -220,6 +226,8 @@ const codeStep = createStep(
     if (!target) {
       return new StepResponse(undefined)
     }
+    // The code e-mail goes from the forwarding tenant too (review O5): its identity in place first
+    await attachToForwardingTenant(forwardingTenantOf(setup), input.prepared.domain)
     const previous = {
       code_hash: target.code_hash,
       code_expires_at: target.code_expires_at,
@@ -237,7 +245,7 @@ const codeStep = createStep(
     try {
       await setup.relay.ses.send(
         codeEmail({
-          tenantName: input.prepared.sesTenantName,
+          tenantName: setup.tenantName,
           configurationSet: setup.configurationSet,
           tenantId: input.prepared.tenantId,
           shopName: input.prepared.shopName,
@@ -258,7 +266,8 @@ const codeStep = createStep(
 export const emailForwardingChangeWorkflow = createWorkflow(
   { name: "cp-email-forwarding-change", store: false },
   (input: WorkflowData<ForwardingChangeInput>) => {
-    const prepared = planStep(input)
+    const planned = planStep(input)
+    const prepared = tenantStep(planned)
     const applied = applyStep(prepared)
     codeStep({ prepared, applied })
     return new WorkflowResponse(applied)

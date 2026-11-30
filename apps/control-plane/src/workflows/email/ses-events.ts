@@ -7,6 +7,7 @@ import {
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
+import { forwardingTenantName } from "../../lib/email-forwarding/env"
 import { emailRelaySetup } from "../../lib/email-relay/env"
 import { resumedStatus } from "../../lib/email-relay/events"
 import type { SesEventAction } from "../../lib/email-relay/events"
@@ -45,6 +46,10 @@ const applyStep = createStep(
         { take: 1 }
       )
       if (!sender) {
+        if (action.sesTenantName === forwardingTenantName()) {
+          // docs/27 M6 O5: every shop's forwards stop (or go again); for us, no shop is paused
+          logger.error(`cp.email_forwarding_tenant_${action.kind}`)
+        }
         continue
       }
       if (action.kind === "pause") {

@@ -1,5 +1,6 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { emailRelaySetup } from "../../lib/email-relay/env"
+import { forwardingTenantName } from "../../lib/email-forwarding/env"
 import { retireSender } from "../../lib/email-relay/retire"
 import { ProvisioningError } from "../../lib/provisioning/provisioner"
 import { emailSendingIn, tenantsIn } from "../modules"
@@ -27,6 +28,8 @@ export const removeEmailStep = provisionStep("remove_email", async (input, conta
   const outcome = await retireSender({
     ses: setup ? { api: setup.ses, account: setup.account } : null,
     sender: row ? { domain: row.domain, sesTenantName: row.ses_tenant_name } : null,
+    // Its identity off the forwarding tenant first (docs/27 M6 O5)
+    forwardingTenant: forwardingTenantName(),
     forget: async () => {
       const [suppressions, messages] = await Promise.all([
         sending.listEmailSuppressions({ tenant_id: id }, { select: ["id"] }),

@@ -129,6 +129,7 @@ function deps(
     bucket,
     bucketName: BUCKET,
     configurationSet: "forwarding",
+    tenantName: "qt-forwarding",
     dailyCap: 200,
     maxBytes: 1024 * 1024,
     now: NOW,
@@ -151,7 +152,8 @@ describe("forwardReceived", () => {
     expect(ses.sentRaw).toHaveLength(1)
     const sent = ses.sentRaw[0]
     expect(sent?.to).toBe("owner@gmail.example")
-    expect(sent?.tenantName).toBe("qt-ten_shop")
+    // review O5: the platform's forwarding tenant, never the shop's own (qt-ten_shop)
+    expect(sent?.tenantName).toBe("qt-forwarding")
     expect(sent?.configurationSet).toBe("forwarding")
     expect(sent?.tags).toEqual({ shop_id: "ten_shop", stream: "forwarding" })
     const text = sent?.raw.toString("utf8") ?? ""

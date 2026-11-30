@@ -32,6 +32,17 @@ export interface SesApi {
   setMailFrom: (domain: string, mailFromDomain: string) => Promise<void>
   associate: (tenantName: string, resourceArn: string) => Promise<void>
   disassociate: (tenantName: string, resourceArn: string) => Promise<void>
+  /**
+   * docs/27 M6 O5: the platform's forwarding tenant, made when missing
+   * (`AlreadyExistsException` is done), its own suppression list.
+   */
+  ensureTenant: (tenantName: string) => Promise<void>
+  /**
+   * An association made when missing: true when this call made it, false
+   * when it was there already (`AlreadyExistsException`). A resource may
+   * be associated with more than one tenant (SES tenants guide).
+   */
+  ensureAssociated: (tenantName: string, resourceArn: string) => Promise<boolean>
   /** Whether the domain verified (DKIM `SUCCESS`). */
   identityVerified: (domain: string) => Promise<boolean>
   send: (input: SesSendInput) => Promise<{ messageId: string }>

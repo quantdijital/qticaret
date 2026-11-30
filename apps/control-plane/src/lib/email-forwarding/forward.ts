@@ -20,7 +20,7 @@ import { isLooping, originalSender, parseMessage, rewriteForForward } from "./re
  * the target is not on the shop's own domain (loop); the receipt id and
  * target are claimed once (a repeated notification sends nothing twice),
  * then a slot of the shop's day (one statement under the cap). Then SES sends the rewritten MIME under the
- * shop's tenant and the forwarding configuration set. The message is
+ * platform's forwarding tenant (review O5, `ses-tenant.ts`) and the forwarding configuration set. The message is
  * deleted from the bucket once nothing is left to retry; a failed send
  * keeps it (the hook answers 500, SNS tries again; the bucket's lifecycle
  * ends it within a day), but one SES rejects as it is (`MessageRejected`,
@@ -65,6 +65,8 @@ export interface ForwardDeps {
   bucket: InboundBucket
   bucketName: string
   configurationSet: string
+  /** The platform's forwarding tenant (review O5), never the shop's own. */
+  tenantName: string
   dailyCap: number
   maxBytes: number
   now: Date
@@ -257,7 +259,7 @@ export async function forwardReceived(
     }
     try {
       const { messageId } = await deps.ses.sendRaw({
-        tenantName: shop.sesTenantName,
+        tenantName: deps.tenantName,
         configurationSet: deps.configurationSet,
         to,
         raw: rewritten,
