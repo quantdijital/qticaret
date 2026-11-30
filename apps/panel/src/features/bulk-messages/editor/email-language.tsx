@@ -121,9 +121,10 @@ function TranslateButton({
 }
 
 /**
- * The e-mail's languages (docs/27 M3), only when the shop turned a
- * storefront language on: which one is being written, the English drafted
- * by AI, and what a recipient whose language the campaign lacks gets.
+ * The message's languages (docs/27 M3), only when the shop turned a
+ * storefront language on: which one is being written, the English e-mail
+ * drafted by AI, and what a recipient whose language the campaign lacks
+ * gets. A text has the same switch and rule; its English is written by hand.
  */
 export function EmailLanguage({
   form,
@@ -131,6 +132,7 @@ export function EmailLanguage({
   locale,
   onLocale,
   campaignId,
+  channel = "email",
 }: {
   form: UseFormReturn<EditorValues>
   locales: readonly StorefrontExtraLocale[]
@@ -138,18 +140,21 @@ export function EmailLanguage({
   onLocale: (locale: CampaignLocale) => void
   /** The campaign the translation is asked for; none: no "Yapay zekâyla çevir". */
   campaignId: string | null
+  channel?: "email" | "sms"
 }) {
   const { t } = useTranslation()
   return (
     <div className="flex flex-col gap-3 rounded-md border p-3" data-slot="email-language">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <LanguageSwitch locales={locales} value={locale} onChange={onLocale} />
-        {locale === "en" && campaignId ? (
+        {locale === "en" && campaignId && channel === "email" ? (
           <TranslateButton form={form} campaignId={campaignId} />
         ) : null}
       </div>
       {locale === "en" ? (
-        <p className="text-xs text-muted-foreground">{t(`${L}.englishHint`)}</p>
+        <p className="text-xs text-muted-foreground">
+          {t(channel === "sms" ? `${L}.smsEnglishHint` : `${L}.englishHint`)}
+        </p>
       ) : null}
       <div className="flex flex-col gap-1.5">
         <span id="bulk-untranslated-label" className="text-sm font-medium">

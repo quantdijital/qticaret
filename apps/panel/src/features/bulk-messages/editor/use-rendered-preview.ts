@@ -18,8 +18,8 @@ interface Asked {
 const storedOf = (campaign: BulkMessage, locale: CampaignLocale): Asked => ({
   channel: campaign.channel,
   content: `${contentKey(contentIn(valuesOf(campaign), locale))}|${campaign.utm_campaign}`,
-  // A text goes in Turkish to everyone
-  locale: campaign.channel === "sms" ? "tr" : locale,
+  // A text has its languages too (docs/27 M3)
+  locale,
 })
 
 /**

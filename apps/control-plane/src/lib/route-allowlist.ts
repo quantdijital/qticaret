@@ -3,6 +3,9 @@ export const SES_EVENTS_PATH = "/hooks/ses"
 /** SES's receipt notifications for forwarding (SNS), docs/27 M6. */
 export const SES_INBOUND_PATH = "/hooks/ses-inbound"
 
+/** The local panel entry's one public question (owner decision 2026-11-29; development and test only). */
+export const SHOP_ENTRY_PATH = "/public/shop-entry"
+
 /**
  * The control plane's boundary (adr/0061 §1.1): Medusa's commerce routes
  * stay registered but unreachable. Only these paths are answered; every
@@ -29,6 +32,10 @@ export const SES_INBOUND_PATH = "/hooks/ses-inbound"
  *   signature checked by its route (docs/27 M1)
  * - `/hooks/ses-inbound` (exact): SES's receipt notifications for
  *   forwarding, checked the same way (docs/27 M6); nothing else under `/hooks`
+ * - `/public/shop-entry/*`: a Mağaza No's local panel address, for the
+ *   panel entry on a developer's machine (owner decision 2026-11-29,
+ *   adr/0091); its route answers 404 to everything once deployed. Nothing
+ *   else under `/public`
  */
 export const ALLOWED_EXACT: readonly string[] = [
   "/health",
@@ -43,6 +50,7 @@ export const ALLOWED_PREFIXES: readonly string[] = [
   "/auth/mfa/challenges",
   "/admin/cp",
   "/tenant-api",
+  SHOP_ENTRY_PATH,
 ]
 
 /** Whether a route path (`routePathOf`) is one the control plane answers. */

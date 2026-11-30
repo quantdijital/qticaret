@@ -7,6 +7,7 @@ import {
   Gauge,
   Import,
   KeyRound,
+  LifeBuoy,
   ListChecks,
   Megaphone,
   Scale,
@@ -88,6 +89,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     sections: [
       // adr/0061 Ek C14: the package, limits and payment; owner and admin (the API's own rule)
       { key: "subscription", to: "/settings/subscription", icon: Gauge, needs: "settings" },
+      // adr/0061 Ek "Destek talepleri": requests to the platform, the owner's alone
+      { key: "support", to: "/settings/support", icon: LifeBuoy, needs: "support" },
       // One's own account, the team (a tab for those who may see it) and fraud, in tabs
       // (the owner, 2026-11-23: Ekip joined Güvenlik)
       { key: "security", to: "/settings/security", icon: ShieldCheck },

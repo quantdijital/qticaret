@@ -367,6 +367,7 @@
       "einvoice": "Invoices and accounting",
       "migration": "Migration",
       "subscription": "Subscription",
+      "support": "Support",
       "maintenance": "Maintenance mode"
     },
     "appearance": {
@@ -2482,7 +2483,11 @@
         "label": "Opt-out line",
         "placeholder": "The opt-out line your SMS service gave you",
         "hint": "At most {{max}} characters. Type the opt-out line your SMS service (Netgsm, İYS) gave you exactly. Left empty, no bulk SMS can be sent.",
-        "saved": "Opt-out line saved."
+        "saved": "Opt-out line saved.",
+        "labelEn": "English opt-out line",
+        "placeholderEn": "The opt-out line in English",
+        "hintEn": "The English line ends English texts; left empty, they carry the Turkish one.",
+        "numberMismatch": "The English line must give the number in the Turkish one: {{numbers}}"
       }
     },
     "groups": {
@@ -2519,6 +2524,7 @@
       "einvoice": "Invoicing program, timing and series, VAT, accounting",
       "migration": "Bring products, posts and customers from your old site; redirect its old addresses",
       "subscription": "Your package, limits and usage, payment status",
+      "support": "Support requests to the platform team and their replies",
       "maintenance": "Closing the storefront for a while, the maintenance page and the bypass link"
     },
     "marketing": {
@@ -13940,6 +13946,7 @@
         "excluded": "Left out",
         "noneExcluded": "Nobody is left out.",
         "quotaLater": "Because of the daily limit it reaches {{today}} people today; the other {{later}} follow after 03:00 the next day.",
+        "smsParts": "The longest text (in any language, with the longest name) takes {{parts}} parts; the limit is {{max}}.",
         "estimate": "An estimate from today's consents; the recipient list is fixed when sending starts."
       }
     },
@@ -13966,7 +13973,8 @@
       "footer": "Added to the end of every SMS",
       "optOutMissing": "No opt-out line yet; no bulk SMS can be sent.",
       "optOutLink": "Enter the opt-out line",
-      "shopFallback": "Mağaza"
+      "shopFallback": "Mağaza",
+      "optOutEnglishMissing": "No English opt-out line yet; English texts end with the Turkish one."
     },
     "preview": {
       "title": "Preview",
@@ -13993,7 +14001,8 @@
         "sms": "The test goes to the phone in the shop's details and counts towards the daily limit. At most 10 tests an hour."
       },
       "send": "Send to me",
-      "sent": "Test sent to {{to}}."
+      "sent": "Test sent to {{to}}.",
+      "inEnglish": "The test goes with the English text of the open language tab."
     },
     "send": {
       "title": "Sending",
@@ -14364,7 +14373,10 @@
         "skipHint": "Recommended. The recipient is skipped and shown with the reason in the report.",
         "source": "Send the Turkish",
         "sourceHint": "Subject and text go in Turkish; the footer and unsubscribe link follow the recipient's language."
-      }
+      },
+      "copy": "Copy from Turkish",
+      "copyHint": "Copies the Turkish text and layout into the English field to write over. Takes effect once saved.",
+      "smsEnglishHint": "Customers whose storefront language is English get this SMS. Left empty, there is no English."
     }
   },
   "emailCredits": {
@@ -16396,6 +16408,85 @@
       "open": "Translate",
       "truncated": "Many records: counts cover each kind's newest 20,000."
     }
+  },
+  "supportDesk": {
+    "title": "Support",
+    "description": "Write to the platform team: ask for help with payments, shipping, design, invoices or a technical matter, and read the replies here.",
+    "newRequest": "New request",
+    "empty": "You have no support requests yet. Open one when you have a question; the platform team answers here.",
+    "unavailable": "Support requests could not be loaded right now. Try again shortly.",
+    "footnote": "You are told in notifications and by e-mail when a reply comes. Screenshots cannot be attached; describe the problem step by step.",
+    "unread_one": "{{count}} unread reply",
+    "unread_other": "{{count}} unread replies",
+    "created": "Request #{{number}} opened",
+    "unmanaged": {
+      "title": "This shop is not connected to the platform",
+      "text": "Support requests can only be opened in shops the platform runs. This shop has no platform connection, so no request can be opened."
+    },
+    "columns": {
+      "subject": "Subject",
+      "category": "Category",
+      "state": "Status",
+      "last": "Last message"
+    },
+    "categories": {
+      "payment": "Payment",
+      "shipping": "Shipping",
+      "design": "Design",
+      "invoice": "Invoice",
+      "technical": "Technical",
+      "other": "Other"
+    },
+    "states": {
+      "waiting_staff": "Awaiting reply",
+      "waiting_shop": "Answered",
+      "closed": "Closed"
+    },
+    "new": {
+      "title": "New support request",
+      "description": "The platform team sees your request and answers it here.",
+      "subject": "Subject",
+      "subjectPlaceholder": "E.g. Cash on delivery does not show at checkout",
+      "category": "Category",
+      "categoryPlaceholder": "Choose a category",
+      "body": "Your message",
+      "bodyPlaceholder": "Write what you did, what you expected and what happened, step by step. E.g. When I add a product and go to checkout, cash on delivery is not listed.",
+      "bodyHint": "{{count}} / {{max}} characters. Plain text only; never write a password or card details.",
+      "submit": "Send request"
+    },
+    "issues": {
+      "required": "This field cannot be empty.",
+      "tooLong": "Too long; shorten it.",
+      "categoryRequired": "Choose a category."
+    },
+    "thread": {
+      "loading": "Loading the request",
+      "messages": "Messages",
+      "fromStaff": "{{name}} · Platform support",
+      "reply": "Your reply",
+      "replyPlaceholder": "Write your reply to the platform team",
+      "counter": "{{count}} / {{max}} characters",
+      "send": "Send",
+      "sent": "Your reply was sent",
+      "close": "Close request",
+      "closed": "Request closed",
+      "reopen": "Reopen",
+      "reopened": "Request reopened",
+      "closedNote": "This request is closed. Reopen it to write again."
+    },
+    "alert": {
+      "title": "Your support request has a reply (#{{number}})",
+      "titleUnnumbered": "Your support request has a reply",
+      "description": "Read the platform team's reply under Settings > Support."
+    }
+  },
+  "shopNo": {
+    "label": "Shop No",
+    "hint": "You type this number when you sign in to the panel.",
+    "copy": "Copy the Shop No",
+    "copied": "Shop No copied.",
+    "copyFailed": "Could not copy; select the number and copy it.",
+    "line": "Shop No: {{no}}"
   },
   "emailMetrics": {
     "rate": "Rate: {{rate}}",

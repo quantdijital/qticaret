@@ -141,7 +141,8 @@
     },
     "keys": "Anahtarlar",
     "aiOrders": "Kredi talepleri",
-    "aiSettings": "Yapay zekâ"
+    "aiSettings": "Yapay zekâ",
+    "support": "Destek talepleri"
   },
   "common": {
     "menu": "Menü",
@@ -357,7 +358,7 @@
     "title": "Mağazalar",
     "text": "Platformdaki mağazalar, durumları ve paketleri.",
     "list": "Mağaza listesi",
-    "search": "Ad ya da adresle ara",
+    "search": "Ad, adres ya da Mağaza No ile ara",
     "tabsLabel": "Mağaza durumu",
     "all": "Tümü",
     "empty": "Bu görünümde mağaza yok.",
@@ -895,7 +896,8 @@
       "tenant_purged": "Bu mağazanın verileri zaten kalıcı silindi.",
       "tenant_went_live": "Mağaza bir kez açıldı ya da sipariş aldı; kurulumu kaldırılamaz, kapatılabilir.",
       "order_count_unknown": "Mağazanın sipariş sayısı okunamadı; veri korunarak işlem durduruldu.",
-      "tenant_has_orders": "Mağaza sipariş almış; kurulumu kaldırılamaz, kapatılabilir."
+      "tenant_has_orders": "Mağaza sipariş almış; kurulumu kaldırılamaz, kapatılabilir.",
+      "support_unknown": "Talep bulunamadı."
     },
     "ai_credits": {
       "pack_unknown": "Paket bulunamadı ya da satışta değil.",
@@ -982,6 +984,11 @@
       "store_name_invalid": "Mağaza adı mağaza ayarlarına yazılamadı.",
       "tenant_status": "Mağazanın durumu bu işleme uygun değil.",
       "order_count_unknown": "Sipariş sayısı okunamadı; veriler yasal süre boyunca saklanacak."
+    },
+    "support": {
+      "thread_full": "Bu talepte mesaj sınırına ulaşıldı; mağaza yeni bir talep açmalı.",
+      "closed": "Talep kapalı; önce yeniden açın.",
+      "invalid": "Mesaj geçersiz: yalnızca düz metin yazın."
     }
   },
   "keys": {
@@ -1401,12 +1408,13 @@
       "problem": "Sorun"
     },
     "local": {
-      "title": "Mağaza paneli (bu bilgisayar)",
-      "text": "Yerel kurulumda mağazanın paneli mağazayla birlikte, sunucusunun portunun 1000 fazlasında başlar.",
+      "title": "Mağaza paneli ve vitrini (bu bilgisayar)",
+      "text": "Yerel kurulumda mağazanın paneli ve vitrini mağazayla birlikte başlar: panel sunucusunun portunun 1000, vitrin 2000 fazlasında.",
       "address": "Adres",
       "copy": "Komutu kopyala",
       "copied": "Komut kopyalandı.",
       "open": "Paneli aç",
+      "openStorefront": "Vitrini aç",
       "commandFallback": "Panel açılmazsa bu komutla başlatın"
     },
     "pack": {
@@ -2117,5 +2125,99 @@
       "submit": "Kalıcı sil",
       "done": "Kalıcı silme başladı; adımlar Kurulum sekmesinde."
     }
+  },
+  "support": {
+    "title": "Destek talepleri",
+    "text": "Mağazaların açtığı talepler; yanıtlar mağaza panelinde görünür, iç notları mağaza görmez.",
+    "tab": "Destek",
+    "list": "Talepler",
+    "number": "Talep #{{number}}",
+    "unread": "Okunmamış yanıt var",
+    "unreadCount_one": "{{count}} okunmamış talep",
+    "unreadCount_other": "{{count}} okunmamış talep",
+    "columns": {
+      "subject": "Konu",
+      "shop": "Mağaza",
+      "category": "Kategori",
+      "state": "Durum",
+      "assignee": "Sorumlu",
+      "activity": "Son hareket"
+    },
+    "categories": {
+      "payment": "Ödeme",
+      "shipping": "Kargo",
+      "design": "Tasarım",
+      "invoice": "Fatura",
+      "technical": "Teknik",
+      "other": "Diğer"
+    },
+    "states": {
+      "waiting_staff": "Yanıt bekliyor",
+      "waiting_shop": "Yanıtlandı",
+      "closed": "Kapalı"
+    },
+    "filters": {
+      "state": "Talep durumu",
+      "shop": "Mağaza",
+      "allShops": "Tüm mağazalar",
+      "category": "Kategori",
+      "allCategories": "Tüm kategoriler",
+      "states": {
+        "open": "Açık",
+        "waiting_staff": "Yanıt bekliyor",
+        "closed": "Kapalı",
+        "all": "Tümü"
+      }
+    },
+    "empty": {
+      "open": "Açık talep yok.",
+      "waiting_staff": "Yanıt bekleyen talep yok.",
+      "closed": "Kapalı talep yok.",
+      "all": "Henüz talep yok."
+    },
+    "thread": {
+      "line": "Talep #{{number}} · {{shop}} · {{category}} · {{date}}",
+      "openedBy": "Açan: {{name}}",
+      "assignee": "Sorumlu",
+      "nobody": "Atanmadı",
+      "assigned": "Sorumlu güncellendi.",
+      "close": "Talebi kapat",
+      "reopen": "Yeniden aç",
+      "closeDone": "Talep kapatıldı.",
+      "reopenDone": "Talep yeniden açıldı.",
+      "closedHint": "Talep kapalı. Yanıt yazmak için önce yeniden açın.",
+      "messages": "Mesajlar",
+      "fromShop": "{{name}} (mağaza)",
+      "internal": "İç not",
+      "internalHint": "Mağaza bu notu görmez."
+    },
+    "composer": {
+      "label": "Yanıtınız",
+      "noteLabel": "İç not",
+      "placeholder": "Örn. Merhaba, kargo ayarınızı kontrol ettik; Ayarlar > Kargo'da ücretsiz kargo eşiği 0 TL görünüyor.",
+      "notePlaceholder": "Örn. PayTR tarafında hesap onayı bekleniyor, yarın tekrar bakılacak.",
+      "internal": "İç not (mağaza görmez)",
+      "send": "Gönder",
+      "saveNote": "Notu ekle",
+      "sent": "Yanıt gönderildi.",
+      "noted": "İç not eklendi."
+    }
+  },
+  "shopNo": {
+    "label": "Mağaza No",
+    "copy": "Mağaza No'yu kopyala",
+    "copied": "Mağaza No kopyalandı."
+  },
+  "shopEntry": {
+    "title": "Mağaza paneline giriş",
+    "subtitle": "Mağaza No'nuzu yazın; mağazanızın giriş sayfası açılır.",
+    "label": "Mağaza No",
+    "placeholder": "Örn. 482913",
+    "hint": "Mağaza No, mağazanız kurulduğunda gelen e-postada ve panelinizde Ayarlar › Mağaza profili'nde yazar.",
+    "submit": "Devam et",
+    "invalid": "Mağaza No 6 ya da 7 haneli bir sayıdır; 0 ile başlamaz.",
+    "not_found": "Bu numarayla açık bir mağaza bulunamadı. Numarayı kontrol edin.",
+    "busy": "Çok fazla deneme yapıldı. Birkaç dakika sonra yeniden deneyin.",
+    "failed": "Şu an bağlanılamıyor. Biraz sonra yeniden deneyin."
   }
 }

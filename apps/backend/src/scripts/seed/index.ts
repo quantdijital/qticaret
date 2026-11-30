@@ -1,9 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import {
-  createApiKeysWorkflow,
-  linkSalesChannelsToApiKeyWorkflow,
-} from "@medusajs/medusa/core-flows"
+import { defaultSalesChannelIdOf, ensurePublishableKey } from "../../lib/storefront/publishable-key"
 import { bootstrapTenant } from "../bootstrap"
 import { ensureDemoCatalog } from "./catalog"
 import { DEMO_PUBLISHABLE_KEY_TITLE } from "./data"
@@ -23,7 +19,11 @@ export interface DemoSeedResult {
 export async function seedDemo(container: MedusaContainer): Promise<DemoSeedResult> {
   const { regionId, locationId } = await bootstrapTenant(container)
   const salesChannelId = await defaultSalesChannelId(container)
-  const publishableKeyId = await ensurePublishableKey(container, salesChannelId)
+  const { id: publishableKeyId } = await ensurePublishableKey(
+    container,
+    DEMO_PUBLISHABLE_KEY_TITLE,
+    salesChannelId
+  )
 
   const fulfillment = await ensureDemoFulfillment(container, {
     regionId,
@@ -37,43 +37,9 @@ export async function seedDemo(container: MedusaContainer): Promise<DemoSeedResu
 }
 
 async function defaultSalesChannelId(container: MedusaContainer): Promise<string> {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({ entity: "store", fields: ["default_sales_channel_id"] })
-  const id = data[0]?.default_sales_channel_id
+  const id = await defaultSalesChannelIdOf(container)
   if (!id) {
     throw new Error("seed: store has no default sales channel")
   }
   return id
-}
-
-async function ensurePublishableKey(
-  container: MedusaContainer,
-  salesChannelId: string
-): Promise<string> {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity: "api_key",
-    fields: ["id", "sales_channels.id"],
-    filters: { title: DEMO_PUBLISHABLE_KEY_TITLE, type: "publishable" },
-  })
-
-  let keyId = data[0]?.id
-  const isLinked = (data[0]?.sales_channels ?? []).some((channel) => channel?.id === salesChannelId)
-  if (!keyId) {
-    const { result } = await createApiKeysWorkflow(container).run({
-      input: {
-        api_keys: [{ title: DEMO_PUBLISHABLE_KEY_TITLE, type: "publishable", created_by: "" }],
-      },
-    })
-    keyId = result[0]?.id
-    if (!keyId) {
-      throw new Error("seed: createApiKeysWorkflow returned no key")
-    }
-  }
-  if (!isLinked) {
-    await linkSalesChannelsToApiKeyWorkflow(container).run({
-      input: { id: keyId, add: [salesChannelId] },
-    })
-  }
-  return keyId
 }

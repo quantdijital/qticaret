@@ -27,13 +27,20 @@ import {
   takeCounter,
 } from "./forwarding-sql"
 import type { CounterKey } from "./forwarding-sql"
+import {
+  claimMessage as claimMessageIn,
+  holdWarmup as holdWarmupIn,
+  markSending as markSendingIn,
+  markUncertain as markUncertainIn,
+  reputationSince as reputationSinceIn,
+  settleFromEvent as settleFromEventIn,
+  noteWarmupSend as noteWarmupSendIn,
+  warmingSenders as warmingSendersIn,
+} from "./relay-sql"
+import type { MessageClaim, SendingReputation, WarmingSender } from "./relay-sql"
 
-/** A message's key, as the relay finds it. */
-export type MessageClaim =
-  { kind: "claimed"; id: string } | { kind: "sent"; messageId: string } | { kind: "in_flight" }
-
-/** A claim older than this with no message id is a send that died: it may be taken again. */
-export const STALE_CLAIM_MS = 10 * 60 * 1000
+export { STALE_CLAIM_MS } from "./relay-sql"
+export type { MessageClaim } from "./relay-sql"
 
 /**
  * The e-mail relay's records (adr/0090 §2, §3; docs/27 M1): each shop's SES
@@ -51,49 +58,73 @@ class EmailSendingModuleService extends MedusaService({
   EmailForwardMessage,
   EmailForwardCounter,
 }) {
-  /** Takes the key for one send, or says it was sent (its id) or is being sent. */
+  /** Takes the key for one send, or says it was sent (its id), is being sent or went unknown. */
   @InjectManager()
   async claimMessage(
     input: { tenantId: string; key: string; stream: EmailStream; now: Date },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<MessageClaim> {
-    const day = input.now.toISOString().slice(0, 10)
-    // A claim that died mid-send (no message id, long gone) is let go first
-    await rowsOf(
-      sharedContext,
-      `DELETE FROM email_relay_message
-        WHERE tenant_id = ? AND idempotency_key = ? AND ses_message_id IS NULL
-          AND deleted_at IS NULL AND (created_at < ? OR failed_at IS NOT NULL)`,
-      [input.tenantId, input.key, new Date(input.now.getTime() - STALE_CLAIM_MS)]
-    )
-    const [claimed] = await rowsOf<{ id: string }>(
-      sharedContext,
-      `INSERT INTO email_relay_message (id, tenant_id, idempotency_key, stream, day, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?)
-       ON CONFLICT (tenant_id, idempotency_key) WHERE deleted_at IS NULL DO NOTHING
-       RETURNING id`,
-      [
-        generateEntityId(undefined, "emmsg"),
-        input.tenantId,
-        input.key,
-        input.stream,
-        day,
-        input.now,
-        input.now,
-      ]
-    )
-    if (claimed) {
-      return { kind: "claimed", id: claimed.id }
-    }
-    const [held] = await rowsOf<{ ses_message_id: string | null }>(
-      sharedContext,
-      `SELECT ses_message_id FROM email_relay_message
-        WHERE tenant_id = ? AND idempotency_key = ? AND deleted_at IS NULL`,
-      [input.tenantId, input.key]
-    )
-    return held?.ses_message_id
-      ? { kind: "sent", messageId: held.ses_message_id }
-      : { kind: "in_flight" }
+    return claimMessageIn(sharedContext, input)
+  }
+
+  /** SES's answer never came: the claim is kept, never retaken (the shop hears `uncertain`). */
+  @InjectManager()
+  async markUncertain(id: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
+    await markUncertainIn(sharedContext, id)
+  }
+
+  /** An SES event for a claim (its `relay_message` tag): SES took it; true when one settled. */
+  @InjectManager()
+  async settleFromEvent(
+    input: { tenantId: string; claimId: string; messageId: string },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    return settleFromEventIn(sharedContext, input)
+  }
+
+  /** The claim is handed to SES now: never let go as stale after this. */
+  @InjectManager()
+  async markSending(
+    id: string,
+    now: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await markSendingIn(sharedContext, id, now)
+  }
+
+  /** docs/27 M1 warm-up: a marketing message SES took on the shop's ramp (the first starts it). */
+  @InjectManager()
+  async noteWarmupSend(
+    tenantId: string,
+    now: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await noteWarmupSendIn(sharedContext, tenantId, now)
+  }
+
+  @InjectManager()
+  async warmingSenders(
+    input: { since: Date; doneSent: number; after: string; take: number },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<WarmingSender[]> {
+    return warmingSendersIn(sharedContext, input)
+  }
+
+  @InjectManager()
+  async reputationSince(
+    tenantId: string,
+    from: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<SendingReputation> {
+    return reputationSinceIn(sharedContext, tenantId, from)
+  }
+
+  @InjectManager()
+  async holdWarmup(
+    input: { id: string; held: boolean; now: Date },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await holdWarmupIn(sharedContext, input)
   }
 
   /** The send went out: its SES id kept. */

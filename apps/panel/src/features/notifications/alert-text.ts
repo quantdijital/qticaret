@@ -19,6 +19,7 @@ import { lowStockAlert } from "@/features/notifications/low-stock-alert"
 import { orderAlert } from "@/features/notifications/order-alert"
 import { paymentLinkAlert } from "@/features/payment-links/components/link-alert"
 import { isConnectable } from "@/features/settings/payment-methods"
+import { supportReplyAlert } from "@/features/support-desk/support-alert"
 import { formatDate } from "@qticaret/admin-ui/lib/format"
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "")
@@ -36,7 +37,8 @@ export function useAlertText(data: Record<string, unknown>) {
     stockShortAlert(t, data) ??
     paymentIssueAlert(t, data) ??
     orderAlert(t, data) ??
-    lowStockAlert(t, data)
+    lowStockAlert(t, data) ??
+    supportReplyAlert(t, data)
   if (alert) {
     return alert
   }

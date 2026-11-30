@@ -5,6 +5,7 @@ import { MAILBOX_ROUTES } from "./route-table-mailbox"
 import { BILLING_ROUTES } from "./route-table-billing"
 import { FLEET_ROUTES } from "./route-table-fleet"
 import { CLOSURE_ROUTES, PROVISIONING_ROUTES } from "./route-table-provisioning"
+import { SUPPORT_ROUTES } from "./route-table-support"
 
 /**
  * Every `/admin/cp/*` route and who may call it (adr/0061 §3.5, the shop's
@@ -91,6 +92,7 @@ const TENANT_ROUTES: RouteRule[] = [
   { method: "GET", path: "/admin/cp/tenants/:id/activity", access: ALL, resource: TENANT },
   // docs/27 M1: the shop's SES sender and its DNS records (no personal data, no key)
   { method: "GET", path: "/admin/cp/tenants/:id/email-sender", access: ALL, resource: TENANT },
+  { method: "GET", path: "/admin/cp/tenants/:id/email-warmup", access: ALL, resource: TENANT },
   // Ek C13: its usage totals and health probes, read by all (no personal data: not recorded)
   { method: "GET", path: "/admin/cp/tenants/:id/usage-health", access: ALL, resource: TENANT },
   // C11: a new shop's address checked while typed, by who may make one; no personal data
@@ -111,6 +113,8 @@ const TENANT_ROUTES: RouteRule[] = [
       "/feature-overrides",
       // docs/27 M1: the shop's SES sender set up (tenant, identity, associations)
       "/email-sender",
+      // docs/27 M1: the staff's own marketing day limit for a warming shop (audited)
+      "/email-warmup",
     ],
     SHOPS
   ),
@@ -328,6 +332,7 @@ export const CP_ROUTES: readonly RouteRule[] = [
   ...BILLING_ROUTES,
   ...FLEET_ROUTES,
   ...AI_ROUTES,
+  ...SUPPORT_ROUTES,
   ...MAILBOX_ROUTES,
 ]
 

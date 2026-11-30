@@ -9,7 +9,9 @@ import { isLocalEnv } from "@qticaret/server-kit"
  *   verified custom domain): the probe can never be pointed at an address
  *   that is not the shop's
  * - on a developer's machine and in tests: this machine only, ports
- *   8000–8099 (the development storefront is `localhost:8000`)
+ *   8000–8099 (the development storefront is `localhost:8000`) and
+ *   11200–11299 (a local shop's own storefront, its backend's port + 2000,
+ *   adr/0061 Ek 2026-11-29)
  * - a base URL only: no credentials, query, fragment or path
  *
  * The probe follows no redirect, waits a few seconds and never reads the
@@ -19,7 +21,8 @@ import { isLocalEnv } from "@qticaret/server-kit"
  */
 
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"])
-const LOCAL_PORTS = (port: number) => port >= 8000 && port <= 8099
+const LOCAL_PORTS = (port: number) =>
+  (port >= 8000 && port <= 8099) || (port >= 11200 && port <= 11299)
 
 export interface StorefrontPolicy {
   local: boolean

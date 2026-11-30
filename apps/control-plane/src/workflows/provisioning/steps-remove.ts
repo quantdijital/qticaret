@@ -1,5 +1,5 @@
 import { ProvisioningError } from "../../lib/provisioning/provisioner"
-import { billingIn, fleetIn, provisioningIn, tenantsIn, vaultIn } from "../modules"
+import { billingIn, fleetIn, provisioningIn, supportDeskIn, tenantsIn, vaultIn } from "../modules"
 import { provisionStep } from "./step"
 
 const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
@@ -8,8 +8,8 @@ const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
  * "Kurulumu kaldır" and "Kalıcı sil" 5 (F16.11, docs/kvkk-envanter.md §5):
  * what the control plane held for the shop's running, gone: its domains
  * (their names free again), keys, plan documents, monitoring, target
- * release, runtime secrets and their escrow; its contacts and notes
- * (personal data kept "while the shop is our customer"). Kept: the
+ * release, runtime secrets and their escrow; its contacts, notes and
+ * support requests (personal data kept "while the shop is our customer"). Kept: the
  * record itself (closed, with when its data went), its status history,
  * runs and audit rows, its subscription, charges and AI credit ledger
  * (financial evidence) and, when it was ever charged, its company (the
@@ -44,6 +44,7 @@ export const removeRecordsStep = provisionStep("remove_records", async (input, c
   await fleet.deletePlanDocuments(
     ids(await fleet.listPlanDocuments({ tenant_id: id }, { select: ["id"] }))
   )
+  const supportRequests = await supportDeskIn(container).forgetTenant(id)
   await fleet.forgetMonitoring(id)
   await fleet.forgetTarget(id)
   await vault.deleteSecretRecords(
@@ -74,6 +75,7 @@ export const removeRecordsStep = provisionStep("remove_records", async (input, c
       domains: domains.length,
       contacts: contacts.length,
       notes: notes.length,
+      support_requests: supportRequests,
       company_kept: charges.length > 0 && company.length > 0,
     },
   }

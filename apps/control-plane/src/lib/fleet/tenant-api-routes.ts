@@ -20,6 +20,8 @@ import {
   EMAIL_FORWARDING_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
+  SUPPORT_DESK_MAX_BYTES,
+  SUPPORT_DESK_PATHS,
   MAILBOX_MAX_BYTES,
   MAILBOX_PATHS,
   USAGE_REPORT_MAX_BYTES,
@@ -63,6 +65,13 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
   // docs/27 M2: the marketing e-mail credits and a top-up request (the e-mail rate profile)
   { method: "GET", path: EMAIL_CREDITS_PATHS.credits, maxBodyBytes: 0 },
   { method: "POST", path: EMAIL_CREDITS_PATHS.orders, maxBodyBytes: AI_CREDIT_ORDER_MAX_BYTES },
+  // adr/0061 Ek "Destek talepleri": the shop's own support requests (their own rate profile)
+  { method: "GET", path: SUPPORT_DESK_PATHS.requests, maxBodyBytes: 0 },
+  { method: "POST", path: SUPPORT_DESK_PATHS.requests, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  { method: "GET", path: SUPPORT_DESK_PATHS.thread, maxBodyBytes: 0 },
+  { method: "POST", path: SUPPORT_DESK_PATHS.messages, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  { method: "POST", path: SUPPORT_DESK_PATHS.read, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  { method: "POST", path: SUPPORT_DESK_PATHS.status, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
   // docs/27 M7: mailboxes on the shop's domain, the view and one change at a time (the e-mail rate profile)
   { method: "GET", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: 0 },
   { method: "POST", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: MAILBOX_MAX_BYTES },

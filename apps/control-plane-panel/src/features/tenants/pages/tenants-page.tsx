@@ -20,6 +20,7 @@ import { BackupLine } from "@/features/provisioning/components/backup-line"
 import { setupProgress } from "@/features/monitoring/setup-rules"
 import { TENANTS_PAGE_SIZE, tenantsQuery } from "@/features/tenants/api"
 import type { TenantRow } from "@/features/tenants/api"
+import { ShopNo } from "@/features/tenants/components/shop-no"
 import { TenantStatusBadge } from "@/features/tenants/components/tenant-status"
 import { canManageShops } from "@/features/tenants/permissions"
 import { errorText } from "@/lib/errors"
@@ -30,7 +31,7 @@ type View = TenantStatus | "all"
 
 /**
  * The platform's shops (adr/0061 §2): newest first, by status in tabs with
- * their counts, by name or address; a row opens the shop's page. "Yeni
+ * their counts, by name, address or Mağaza No; a row opens the shop's page. "Yeni
  * mağaza" (owner, operator) opens the wizard (C11), the single way in.
  */
 export function TenantsPage() {
@@ -67,6 +68,7 @@ export function TenantsPage() {
           <span className="truncate text-xs text-muted-foreground">
             {row.primary_hostname ?? row.slug}
           </span>
+          <ShopNo shopNo={row.shop_no} className="text-xs" />
         </div>
       ),
     },

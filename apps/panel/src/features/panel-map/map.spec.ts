@@ -82,6 +82,7 @@ const CAPABILITIES = {
   looks: true,
   wholesale: true,
   samples: true,
+  support: true,
 } satisfies Record<Capability, true>
 
 const FLAGS = new Set([

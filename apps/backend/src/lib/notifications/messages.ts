@@ -164,6 +164,10 @@ export const NOTIFICATION_MESSAGES: Readonly<
       title: "Bir {{source}} muhasebe programına aktarılamadı",
       description: "Defalarca denendi; Ayarlar > Muhasebe'den yeniden deneyin.",
     },
+    "support.reply": {
+      title: "Destek talebinize yanıt geldi (#{{number}})",
+      description: "{{subject}}. Ayarlar > Destek'ten okuyup yanıtlayabilirsiniz.",
+    },
     "support_access.started": {
       title: "Platform desteği panelinize giriş yaptı ({{operator}})",
       description:
@@ -399,6 +403,10 @@ export const NOTIFICATION_MESSAGES: Readonly<
     "accounting.sync_stopped": {
       title: "A {{source}} could not be sent to the accounting program",
       description: "It was tried many times; try it again from Settings > Accounting.",
+    },
+    "support.reply": {
+      title: "Your support request has a reply (#{{number}})",
+      description: "{{subject}}. Read and answer it under Settings > Support.",
     },
     "support_access.started": {
       title: "Platform support signed in to your panel ({{operator}})",

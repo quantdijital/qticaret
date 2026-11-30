@@ -19,7 +19,7 @@ type Container = Pick<MedusaContainer, "resolve">
 /**
  * What a shop's document says now (Ek C9): its status, its package's
  * limits and flags with its unexpired exceptions, its billing (Ek C16),
- * its proved hosts (F16.7). Null for a shop on no
+ * its proved hosts (F16.7), its Mağaza No. Null for a shop on no
  * package: no document is issued for it, and a shop that had one keeps
  * its last (the package code is part of the contract).
  */
@@ -54,6 +54,8 @@ export async function planContentOf(
     domains: planDomainsOf(
       domains.map((domain) => ({ ...domain, verified: isVerifiedDomain(domain.verification) }))
     ),
+    // The shop's Mağaza No, shown in its panel (owner decision 2026-11-29)
+    shopNo: tenant.shop_no,
     now,
     nodeEnv: process.env["NODE_ENV"],
   })

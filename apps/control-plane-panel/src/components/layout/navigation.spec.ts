@@ -16,11 +16,12 @@ describe("the control plane's menu", () => {
     }
   })
 
-  it("opens the shops, packages, payments and releases to every role", () => {
+  it("opens the shops, support requests, packages, payments and releases to every role", () => {
     for (const role of ["operator", "finance", "readonly"] as const) {
       const platform = navFor(role).find((group) => group.key === "platform")
       expect(platform?.items.map((item) => [item.key, item.to])).toEqual([
         ["shops", "/tenants"],
+        ["support", "/support"],
         ["packages", "/packages"],
         ["payments", "/payments"],
         ["releases", "/releases"],
@@ -32,6 +33,7 @@ describe("the control plane's menu", () => {
     const platform = navFor("owner").find((group) => group.key === "platform")
     expect(platform?.items.map((item) => [item.key, item.to])).toEqual([
       ["shops", "/tenants"],
+      ["support", "/support"],
       ["packages", "/packages"],
       ["payments", "/payments"],
       ["aiOrders", "/ai-orders"],
@@ -51,6 +53,7 @@ describe("the control plane's menu", () => {
     expect(activeKey("/staff")).toBe("staff")
     expect(activeKey("/tenants")).toBe("shops")
     expect(activeKey("/tenants/ten_01")).toBe("shops")
+    expect(activeKey("/support")).toBe("support")
     expect(activeKey("/packages")).toBe("packages")
     expect(activeKey("/payments")).toBe("payments")
     expect(activeKey("/releases")).toBe("releases")

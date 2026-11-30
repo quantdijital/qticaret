@@ -14,6 +14,7 @@ import { useMe } from "@/features/auth/api"
 import { SubscriptionTab } from "@/features/billing/components/subscription-tab"
 import { UsageHealthTab } from "@/features/monitoring/components/usage-health-tab"
 import { SetupTab } from "@/features/provisioning/components/setup-tab"
+import { SupportTab } from "@/features/support/components/support-tab"
 import { VersionTab } from "@/features/releases/components/version-tab"
 import { tenantQuery } from "@/features/tenants/api"
 import type { TenantDetail } from "@/features/tenants/api"
@@ -29,6 +30,7 @@ import { PlanCard } from "@/features/tenants/components/plan-card"
 import { SummaryCard } from "@/features/tenants/components/summary-card"
 import { StatusActions } from "@/features/tenants/components/status-actions"
 import { SupportAccess } from "@/features/tenants/components/support-access"
+import { ShopNo } from "@/features/tenants/components/shop-no"
 import { TenantStatusBadge } from "@/features/tenants/components/tenant-status"
 import { canManageShops } from "@/features/tenants/permissions"
 import { errorText } from "@/lib/errors"
@@ -108,6 +110,12 @@ function TenantTabs({ shop }: { shop: TenantDetail }) {
           label: t("activity.title"),
           content: <ActivityCard id={shop.tenant.id} />,
         },
+        // adr/0061 Ek "Destek talepleri": the shop's own requests, every role's (answers by role)
+        {
+          key: "support",
+          label: t("support.tab"),
+          content: <SupportTab tenantId={shop.tenant.id} />,
+        },
       ]}
     />
   )
@@ -152,6 +160,7 @@ export function TenantPage() {
         badge={<TenantStatusBadge status={shop.tenant.status} />}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            <ShopNo shopNo={shop.tenant.shop_no} className="mr-1 text-sm" />
             <SupportAccess tenantId={shop.tenant.id} status={shop.tenant.status} />
             <StatusActions tenantId={shop.tenant.id} status={shop.tenant.status} />
           </div>

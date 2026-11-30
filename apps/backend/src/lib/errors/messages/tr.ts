@@ -902,6 +902,16 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bekleyen bir e-posta paketi talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "email_credits.pack_unknown":
     "Bu e-posta paketi artık sunulmuyor. Listeden başka bir paket seçin.",
+  "support.unmanaged": "Bu mağaza platforma bağlı değil; destek talebi açılamıyor.",
+  "support.unavailable": "Destek talepleri şu an okunamıyor. Biraz sonra yeniden deneyin.",
+  "support.request_unknown": "Bu destek talebi bulunamadı.",
+  "support.thread_full":
+    "Bu talepte yazışma sınırına ulaşıldı. Devam etmek için yeni bir talep açın.",
+  "support.too_many_open": "Açık talep sınırına ulaştınız. Yeni talep için önce bitenleri kapatın.",
+  "support.daily_limit":
+    "Bugünkü yeni talep sınırına ulaşıldı. Yarın yeniden deneyin ya da açık bir talebe yazın.",
+  "support.closed": "Bu talep kapalı. Yazmak için önce yeniden açın.",
+  "support.invalid": "Talep metni geçersiz. Düz metin yazın ve sınırları aşmayın.",
   "email_credits.unavailable": "E-posta kredileri şu an okunamıyor. Biraz sonra yeniden deneyin.",
   "mailbox.invalid": "Posta kutusu isteği geçersiz. Alanları denetleyip yeniden deneyin.",
   "mailbox.unavailable": "Kurumsal e-posta şu an okunamıyor. Biraz sonra yeniden deneyin.",
@@ -1234,6 +1244,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "platform_settings.hours_invalid":
     "Çalışma saatleri geçerli değil: her aralık açılıştan sonra kapanmalı ve aynı gün içinde çakışmamalı.",
   "platform_settings.phone_invalid": "Geçerli bir Türkiye telefon numarası girin.",
+  "platform_settings.opt_out_number_mismatch":
+    "İngilizce ret metni Türkçe metindeki numarayı vermeli (dört ve daha çok haneli her numara).",
   "platform_settings.merchant_en_needs_foreign_sales":
     "İngilizce Merchant Center kaynağı, yurt dışı satış açılmadan açılamaz: fiyatlar o pazarın para biriminde olmalı.",
   "platform_settings.robots_invalid":

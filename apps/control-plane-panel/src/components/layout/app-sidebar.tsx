@@ -16,6 +16,7 @@ import {
 } from "@qticaret/admin-ui/ui/sidebar"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { useMe } from "@/features/auth/api"
+import { SupportUnreadBadge } from "@/features/support/components/unread-badge"
 import { ACCOUNT_ITEM, activeKey, navFor } from "./navigation"
 import type { NavItem } from "./navigation"
 
@@ -60,6 +61,7 @@ function NavEntry({ item, active }: { item: NavItem; active: boolean }) {
           <span>{label}</span>
         </Link>
       </SidebarMenuButton>
+      {item.badge === "support" ? <SupportUnreadBadge /> : null}
     </SidebarMenuItem>
   )
 }

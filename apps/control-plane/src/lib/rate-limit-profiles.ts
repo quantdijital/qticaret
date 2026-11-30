@@ -43,6 +43,9 @@ export const CP_RATE_LIMIT_PROFILES = {
   },
   // An invitation's page and its acceptance, before any account: the link is the credential
   invite_public: { name: "cp_invite_public", perIp: { max: 20, windowMs: HOUR } },
+  // The panel entry (owner decision 2026-11-29): a Mağaza No looked up, per address. An owner
+  // types theirs a few times at most; walking the numbers stops here
+  shop_entry: { name: "cp_shop_entry", perIp: { max: 20, windowMs: 15 * MINUTE } },
   // Per address, before the signature: only what no signature vouched for (D4, tenant-api-address.ts)
   tenant_api: { name: "cp_tenant_api", perIp: { max: 300, windowMs: MINUTE } },
   // Ek C13 review M1: per shop as its signature proves it, every tenant API
@@ -54,6 +57,11 @@ export const CP_RATE_LIMIT_PROFILES = {
   // adr/0085 §2: the AI credits' routes per verified shop, apart from the signer's 30 (P3b's calls too)
   tenant_api_ai: { name: "cp_tenant_api_ai", perIdentityAnyIp: { max: 60, windowMs: MINUTE } },
   // docs/27 M1: the e-mail relay per verified shop (a campaign sends 2/s, adr/0050), apart from the signer's
+  // adr/0061 Ek "Destek talepleri": a shop's support desk (its panel's reads and the bell's check)
+  tenant_api_support: {
+    name: "cp_tenant_api_support",
+    perIdentityAnyIp: { max: 60, windowMs: MINUTE },
+  },
   tenant_api_email: {
     name: "cp_tenant_api_email",
     perIdentityAnyIp: { max: 300, windowMs: MINUTE },

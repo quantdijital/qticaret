@@ -15,7 +15,10 @@ import type { SesApi } from "./ses-api"
  *
  * A forward's own events (`stream` tag `forwarding`, docs/27 M6) never
  * suppress in the shop's list: they stop that shop's target alone
- * (`forward_stop`, PR #582 review O-1, O-2). Anything else is ignored.
+ * (`forward_stop`, PR #582 review O-1, O-2). Any event of a relayed
+ * send that SES took (`TAKEN`: not `Reject`, a render failure, an open) names its
+ * claim (the `relay_message` tag) and settles it (`settle`): a send whose
+ * answer never came is known sent. Anything else is ignored.
  * Addresses are passed on only to be hashed.
  */
 
@@ -24,6 +27,7 @@ export type SesEventAction =
   | { kind: "pause"; sesTenantName: string; cause: string }
   | { kind: "resume"; sesTenantName: string }
   | { kind: "forward_stop"; tenantId: string; address: string; reason: "bounce" | "complaint" }
+  | { kind: "settle"; tenantId: string; claimId: string; messageId: string }
 
 const record = (value: unknown): Record<string, unknown> | null =>
   typeof value === "object" && value !== null && !Array.isArray(value)
@@ -38,6 +42,31 @@ const TENANT_ARN =
   /^arn:aws:ses:[a-z0-9-]+:\d{12}:tenant\/([A-Za-z0-9_-]{1,64})(?:\/[A-Za-z0-9_-]+)?$/
 
 const MAX_RECIPIENTS = 50
+const CLAIM_ID = /^emmsg_[A-Za-z0-9]{1,60}$/
+const SES_MESSAGE_ID = /^[A-Za-z0-9._@-]{1,200}$/
+/** Events that prove SES took a message (not `Reject`, a render failure, an open or a click). */
+const TAKEN = new Set(["Send", "Delivery", "DeliveryDelay", "Bounce", "Complaint"])
+
+/** The claim an event's relayed send settles, if any. */
+function settleOf(
+  type: unknown,
+  mail: Record<string, unknown> | null,
+  tenantId: string
+): SesEventAction[] {
+  const claimId = list(record(mail?.["tags"])?.["relay_message"])[0]
+  const messageId = mail?.["messageId"]
+  if (
+    typeof type !== "string" ||
+    !TAKEN.has(type) ||
+    typeof claimId !== "string" ||
+    !CLAIM_ID.test(claimId) ||
+    typeof messageId !== "string" ||
+    !SES_MESSAGE_ID.test(messageId)
+  ) {
+    return []
+  }
+  return [{ kind: "settle", tenantId, claimId, messageId }]
+}
 
 function shopOf(mail: Record<string, unknown> | null): string | null {
   const tag = list(record(mail?.["tags"])?.["shop_id"])[0]
@@ -70,6 +99,16 @@ function deliveryEvent(event: Record<string, unknown>): SesEventAction[] {
     return []
   }
   const kind = streamOf(mail) === FORWARDING_STREAM ? "forward_stop" : "suppress"
+  const settle = settleOf(type, mail, tenantId)
+  return [...settle, ...addressEvent(event, type, kind, tenantId)]
+}
+
+function addressEvent(
+  event: Record<string, unknown>,
+  type: unknown,
+  kind: "forward_stop" | "suppress",
+  tenantId: string
+): SesEventAction[] {
   if (type === "Bounce") {
     const bounce = record(event["bounce"])
     if (bounce?.["bounceType"] !== "Permanent") {

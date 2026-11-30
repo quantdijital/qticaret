@@ -58,6 +58,8 @@ export type Capability =
   | "wholesale"
   /** The sector pack's sample catalogue loaded and removed (2026-11-28): owner and admin. */
   | "samples"
+  /** Settings › Destek: the shop's requests to the platform (adr/0061 Ek "Destek talepleri"): the owner's alone. */
+  | "support"
 
 export interface StaffMe {
   user_id: string

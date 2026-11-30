@@ -69,9 +69,12 @@ describe("the storefront probe's policy (Ek C13)", () => {
     }
   })
 
-  it("takes this machine's 8000-8099 in development, and a base URL only", () => {
+  it("takes this machine's 8000-8099 and the local shops' 11200-11299 in development, a base URL only", () => {
     expect(storefrontTargetProblem("http://localhost:8000", local)).toBeNull()
     expect(storefrontTargetProblem("http://127.0.0.1:8099/", local)).toBeNull()
+    expect(storefrontTargetProblem("http://localhost:11231/", local)).toBeNull()
+    expect(storefrontTargetProblem("http://localhost:11300/", local)).toBe("target_not_allowed")
+    expect(storefrontTargetProblem("http://localhost:10231/", local)).toBe("target_not_allowed")
     expect(storefrontTargetProblem("http://localhost:9000/", local)).toBe("target_not_allowed")
     expect(storefrontTargetProblem("http://example.com:8000/", local)).toBe("target_not_allowed")
     for (const url of [

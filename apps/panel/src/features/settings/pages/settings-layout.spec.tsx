@@ -77,7 +77,8 @@ describe("Settings home", () => {
     // storefront preferences (the owner, 2026-11-16)
     // adr/0071 §13: AI joined the system group
     // Ekip is a tab of Güvenlik and İşler one of Denetim kaydı (the owner, 2026-11-23)
-    expect(screen.getAllByRole("link")).toHaveLength(19)
+    // adr/0061 Ek "Destek talepleri": Destek joined the system group (the owner's)
+    expect(screen.getAllByRole("link")).toHaveLength(20)
     expect(screen.queryByRole("link", { name: /^Ekip/ })).toBeNull()
     expect(screen.queryByRole("link", { name: /^İşler/ })).toBeNull()
     expect(screen.getByRole("link", { name: /Güvenlik.*ekip üyeleri/ })).toHaveAttribute(

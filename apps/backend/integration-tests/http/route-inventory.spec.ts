@@ -9,7 +9,28 @@ import { createStorefront } from "../helpers/storefront"
 jest.setTimeout(300 * 1000)
 
 const API = join(__dirname, "../../src/api")
-const HANDLER = /export\s+(?:async\s+function|const)\s+(GET|POST|PUT|PATCH|DELETE)\b/g
+const METHODS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE"])
+// `export (async) function GET`, `export const|let|var GET`
+const DECLARED = /export\s+(?:(?:async\s+)?function\s*\*?|const|let|var)\s+([A-Za-z_$][\w$]*)/g
+// `export { GET }`, `export { handler as GET } from "…"`
+const LISTED = /export\s*(?:type\s*)?\{([^}]*)\}/g
+
+/** Handler names a route file exports, however it writes them. */
+function methodsOf(source: string): Route["method"][] {
+  const names = [...source.matchAll(DECLARED)].map((match) => match[1] ?? "")
+  for (const [whole, list = ""] of source.matchAll(LISTED)) {
+    if (/^export\s*type\b/.test(whole)) continue
+    for (const item of list.split(",")) {
+      // `handler as GET` exports GET
+      const [name = ""] = item
+        .trim()
+        .split(/\s+as\s+/)
+        .reverse()
+      names.push(name)
+    }
+  }
+  return [...new Set(names)].filter((name): name is Route["method"] => METHODS.has(name))
+}
 
 interface Route {
   path: string
@@ -27,8 +48,8 @@ function routesOf(area: string): Route[] {
       } else if (entry.name === "route.ts") {
         const segments = relative(API, dir).split(sep)
         const path = `/${segments.map((part) => (/^\[.+\]$/.test(part) ? "x" : part)).join("/")}`
-        for (const [, method] of readFileSync(full, "utf8").matchAll(HANDLER)) {
-          found.push({ path, method: method as Route["method"] })
+        for (const method of methodsOf(readFileSync(full, "utf8"))) {
+          found.push({ path, method })
         }
       }
     }
@@ -37,8 +58,13 @@ function routesOf(area: string): Route[] {
   return found
 }
 
-// Open before a sign-in by design: the invitation's own token proves it (adr/0040 §4)
-const PUBLIC_ADMIN = new Set(["POST /admin/staff/invites/info", "POST /admin/staff/invites/accept"])
+// Open before a sign-in by design: the invitation's own token proves it (adr/0040 §4);
+// the sign-in page's public config holds nothing secret (adr/0044 Ek 2026-11-24)
+const PUBLIC_ADMIN = new Set([
+  "POST /admin/staff/invites/info",
+  "POST /admin/staff/invites/accept",
+  "GET /admin/public-config",
+])
 
 /**
  * F15.2 (docs/04): our own routes, read from the files, each asked without

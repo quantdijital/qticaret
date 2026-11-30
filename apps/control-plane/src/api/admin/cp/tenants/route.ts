@@ -15,6 +15,7 @@ import type { GetTenantsType, PostTenantType } from "./validators"
 interface ListRow {
   id: string
   slug: string
+  shop_no: string
   name: string
   status: string
   status_changed_at: Date
@@ -31,8 +32,8 @@ async function onPackage(req: AuthenticatedMedusaRequest, packageId: string | un
 }
 
 /**
- * GET /admin/cp/tenants (all staff): the shops, newest first, by name or
- * slug, status and package, with each one's primary address and package,
+ * GET /admin/cp/tenants (all staff): the shops, newest first, by name,
+ * slug or Mağaza No, status and package, with each one's primary address and package,
  * and how many are in each status (the list's tabs), and its health
  * standing (Ek C13), version (Ek C18) and setup checklist (Ek C21). No contact here: the list
  * reads no personal data.
@@ -53,12 +54,22 @@ export async function GET(
     {
       ...(status ? { status } : {}),
       ...(ids ? { id: ids } : {}),
-      ...(q ? { $or: [{ name: { $ilike: likeOf(q) } }, { slug: { $ilike: likeOf(q) } }] } : {}),
+      ...(q
+        ? {
+            $or: [
+              { name: { $ilike: likeOf(q) } },
+              { slug: { $ilike: likeOf(q) } },
+              // The Mağaza No an owner reads out on the phone
+              { shop_no: { $ilike: likeOf(q) } },
+            ],
+          }
+        : {}),
     },
     {
       select: [
         "id",
         "slug",
+        "shop_no",
         "name",
         "status",
         "status_changed_at",
@@ -100,6 +111,7 @@ export async function GET(
       return {
         id: row.id,
         slug: row.slug,
+        shop_no: row.shop_no,
         name: row.name,
         status: row.status,
         status_changed_at: row.status_changed_at,

@@ -96,6 +96,8 @@ describe("a local shop's process (Ek C10)", () => {
       NODE_ENV: "development",
       PANEL_PORT: "10231",
       PANEL_BACKEND_URL: "http://localhost:9231",
+      // Its theme editor frames the shop's own storefront (Ek 2026-11-29)
+      VITE_STOREFRONT_ORIGIN: "http://localhost:11231",
     })
   })
 

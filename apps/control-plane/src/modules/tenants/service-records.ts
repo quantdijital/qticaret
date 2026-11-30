@@ -9,6 +9,7 @@ import {
 import { TENANT_STATUSES, canTransitionTenant } from "@qticaret/types/control-plane"
 import type { TenantStatus } from "@qticaret/types/control-plane"
 import { omit } from "../../lib/omit"
+import { issueShopNo } from "../../lib/tenants/shop-no"
 import { Tenant } from "./models/tenant"
 import { TenantCompany } from "./models/tenant-company"
 import { TenantContact } from "./models/tenant-contact"
@@ -38,7 +39,10 @@ export class TenantsRecords extends MedusaService({
   TenantStatusChange,
   TenantNote,
 }) {
-  /** A new shop record: `provisioning`, its platform subdomain primary, its first status row. */
+  /**
+   * A new shop record: `provisioning`, its Mağaza No, its platform subdomain
+   * primary, its first status row.
+   */
   @InjectTransactionManager()
   async createTenantRecord(
     input: {
@@ -57,10 +61,19 @@ export class TenantsRecords extends MedusaService({
       throw taken("cp.slug_taken")
     }
     await this.refuseTakenHost(input.hostname, sharedContext)
+    // Every row's number, a deleted shop's too: one is never handed on
+    const executor = sharedContext.transactionManager as Executor
+    const shopNo = await issueShopNo(async (candidate) => {
+      const rows = (await executor.execute("SELECT 1 FROM tenant WHERE shop_no = ? LIMIT 1", [
+        candidate,
+      ])) as unknown[]
+      return rows.length > 0
+    })
     const [tenant] = await this.createTenants(
       [
         {
           slug: input.slug,
+          shop_no: shopNo,
           name: input.name,
           status: "provisioning",
           status_changed_at: new Date(),

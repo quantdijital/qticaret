@@ -168,6 +168,13 @@ export type PostDomainType = z.infer<typeof PostDomain>
 export const PostEmailSender = z.object({ domain: z.string().trim().min(4).max(253) }).strict()
 export type PostEmailSenderType = z.infer<typeof PostEmailSender>
 
+// docs/27 M1: the staff's own marketing day limit for a warming shop (null: the ramp's);
+// 0 is allowed on purpose: it stops the shop's marketing (`marketing_paused`), transactional still goes
+export const PostEmailWarmup = z
+  .object({ limit: z.number().int().min(0).max(1_000_000).nullable() })
+  .strict()
+export type PostEmailWarmupType = z.infer<typeof PostEmailWarmup>
+
 const noteBody = z
   .string()
   .trim()

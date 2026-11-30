@@ -1,4 +1,10 @@
-import { OUTBOX_MAX_ATTEMPTS, attemptDelivery, backoffMs } from "../outbox"
+import {
+  OUTBOX_DAY_WAIT_MAX_MS,
+  OUTBOX_MAX_ATTEMPTS,
+  attemptDelivery,
+  backoffMs,
+  nextDayAt,
+} from "../outbox"
 import type { OutboxRow, OutboxStore } from "../outbox"
 import { RelayError } from "../relay"
 import type { EmailTransport, OutgoingEmail } from "../transports"
@@ -105,6 +111,49 @@ describe("the outbox's retries (docs/27 M1)", () => {
     const outcome = await attemptDelivery(store, down.transport, row(OUTBOX_MAX_ATTEMPTS - 1), NOW)
     expect(outcome).toEqual({ kind: "failed", code: "unreachable", suppressed: false })
     expect(rows.get("emout_1")?.attempts).toBe(OUTBOX_MAX_ATTEMPTS)
+  })
+
+  it("gives up a send the relay calls uncertain, never trying it again", async () => {
+    const { store, rows } = memory()
+    const unknown = relay(0, new RelayError("uncertain", true))
+    const outcome = await attemptDelivery(store, unknown.transport, row(0), NOW)
+    expect(outcome).toEqual({ kind: "failed", code: "uncertain", suppressed: false })
+    expect(rows.get("emout_1")).toMatchObject({ status: "failed", error: "uncertain" })
+  })
+
+  it.each(["daily_cap", "warmup_cap"])("waits for the next UTC day after %s", async (code) => {
+    const { store, rows } = memory()
+    const capped = relay(0, new RelayError(code, false))
+    const outcome = await attemptDelivery(store, capped.transport, row(0), NOW)
+    expect(outcome.kind).toBe("retry")
+    const at = outcome.kind === "retry" ? outcome.at.getTime() : 0
+    const midnight = Date.UTC(2026, 11, 1)
+    expect(at).toBeGreaterThanOrEqual(midnight)
+    expect(at).toBeLessThan(midnight + 60 * 60 * 1000)
+    // A full day is not a failed try: the count stays
+    expect(rows.get("emout_1")).toMatchObject({ status: "pending", attempts: 0, error: code })
+  })
+
+  it("keeps a large campaign waiting past ten full days, giving it up at 30 days old", async () => {
+    const { store, rows } = memory()
+    const capped = relay(0, new RelayError("warmup_cap", false))
+    const created = new Date(NOW.getTime() - 20 * 24 * 60 * 60 * 1000)
+    const waiting = { ...row(OUTBOX_MAX_ATTEMPTS - 1), createdAt: created }
+    expect((await attemptDelivery(store, capped.transport, waiting, NOW)).kind).toBe("retry")
+    expect(rows.get("emout_1")).toMatchObject({ attempts: OUTBOX_MAX_ATTEMPTS - 1 })
+    const old = { ...row(3), createdAt: new Date(NOW.getTime() - OUTBOX_DAY_WAIT_MAX_MS) }
+    expect(await attemptDelivery(store, capped.transport, old, NOW)).toEqual({
+      kind: "failed",
+      code: "warmup_cap",
+      suppressed: false,
+    })
+    expect(rows.get("emout_1")).toMatchObject({ status: "failed", error: "warmup_cap" })
+  })
+
+  it("spreads the next day's rows by their id, the same row the same way", () => {
+    const late = new Date("2026-11-30T23:59:59Z")
+    expect(nextDayAt(late, "emout_a")).toEqual(nextDayAt(NOW, "emout_a"))
+    expect(nextDayAt(NOW, "emout_a")).not.toEqual(nextDayAt(NOW, "emout_b"))
   })
 
   it("retries a transport's unnamed failure under its own code", async () => {

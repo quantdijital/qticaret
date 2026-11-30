@@ -42,6 +42,9 @@ describe("TenantsPage: the shops (adr/0061 §2, C7)", () => {
     expect(within(table).getByText("Profesyonel")).toBeInTheDocument()
     expect(within(table).getByText("Paket yok")).toBeInTheDocument()
     expect(within(table).getByText("Kuruluyor")).toBeInTheDocument()
+    // Each one's Mağaza No, copied with one press that does not open the row
+    expect(within(table).getByText("482913")).toBeInTheDocument()
+    expect(within(table).getAllByRole("button", { name: "Mağaza No'yu kopyala" })).toHaveLength(2)
     // Ek C13: the worse of its two standings in words; a dash when never probed
     expect(within(table).getByRole("columnheader", { name: "Sağlık" })).toBeInTheDocument()
     const rowOf = (name: string) =>

@@ -13,6 +13,8 @@ import { PLANS_MODULE } from "../modules/plans"
 import type PlansModuleService from "../modules/plans/service"
 import { PROVISIONING_MODULE } from "../modules/provisioning"
 import type ProvisioningModuleService from "../modules/provisioning/service"
+import { SUPPORT_DESK_MODULE } from "../modules/support-desk"
+import type SupportDeskModuleService from "../modules/support-desk/service"
 import { TENANTS_MODULE } from "../modules/tenants"
 import type TenantsModuleService from "../modules/tenants/service"
 import { VAULT_MODULE } from "../modules/vault"
@@ -41,5 +43,7 @@ export const emailSendingIn = (container: Container) =>
 export const aiCreditsIn = (container: Container) =>
   container.resolve<AiCreditsModuleService>(AI_CREDITS_MODULE)
 
+export const supportDeskIn = (container: Container) =>
+  container.resolve<SupportDeskModuleService>(SUPPORT_DESK_MODULE)
 export const mailboxIn = (container: Container) =>
   container.resolve<MailboxModuleService>(MAILBOX_MODULE)

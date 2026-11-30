@@ -19,6 +19,7 @@ const campaign = (more: Record<string, unknown> = {}) => ({
   subject: "Kış indirimi",
   preheader: "Yüzde 40'a varan",
   body: DOC,
+  sms_text: null,
   translations: { en: EN },
   untranslated: "skip",
   ...more,
@@ -51,13 +52,20 @@ describe("a campaign in its recipients' languages (docs/27 M3)", () => {
     expect(readyLocales(campaign())).toEqual(["tr", "en"])
   })
 
-  it("sends a text in Turkish to everyone, as before", () => {
-    expect(contentLocaleFor(campaign({ channel: "sms", translations: null }), "en")).toBe("tr")
+  it("holds a text to the same rule: its own language's text, else the campaign's choice", () => {
+    const sms = campaign({ channel: "sms", translations: null })
+    expect(contentLocaleFor(sms, "en")).toBeNull()
+    expect(contentLocaleFor({ ...sms, untranslated: "source" }, "en")).toBe("tr")
+    const english = campaign({ channel: "sms", translations: { en: { sms: "Winter sale" } } })
+    expect(contentLocaleFor(english, "en")).toBe("en")
+    expect(readyLocales(english)).toEqual(["tr", "en"])
+    expect(readyLocales(campaign({ channel: "sms" }))).toEqual(["tr"])
+    expect(contentIn({ ...english, sms_text: "Kış indirimi" }, "en").sms_text).toBe("Winter sale")
   })
 
   it("reads stored translations defensively: unknown languages and Turkish are dropped", () => {
     expect(translationsOf({ tr: EN, de: EN, en: { subject: 3 } })).toEqual({
-      en: { subject: null, preheader: null, body: null },
+      en: { subject: null, preheader: null, body: null, sms: null },
     })
     expect(translationsOf(["en"])).toEqual({})
     expect(bodyHasContent({ type: "doc", content: [] })).toBe(false)

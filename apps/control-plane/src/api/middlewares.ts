@@ -7,11 +7,13 @@ import {
   EMAIL_FORWARDING_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
+  SUPPORT_DESK_MAX_BYTES,
+  SUPPORT_DESK_PATHS,
   MAILBOX_MAX_BYTES,
   MAILBOX_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
-import { SES_EVENTS_PATH, SES_INBOUND_PATH } from "../lib/route-allowlist"
+import { SES_EVENTS_PATH, SES_INBOUND_PATH, SHOP_ENTRY_PATH } from "../lib/route-allowlist"
 import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
 import { AI_ROUTE_MIDDLEWARES } from "./http/ai-routes"
@@ -30,6 +32,7 @@ import { guardSecondStep, noteSignInChallenge } from "./http/sign-in-code"
 import { guardCpStaff } from "./http/staff-guard"
 import { guardTenantApi, tenantCallerOf } from "./http/tenant-api"
 import { releaseVerifiedAddressSlot, tenantApiAddressLimit } from "./http/tenant-api-address"
+import { SUPPORT_ROUTE_MIDDLEWARES } from "./http/support-routes"
 import { TENANT_ROUTE_MIDDLEWARES } from "./http/tenant-routes"
 import { VAULT_ROUTE_MIDDLEWARES } from "./http/vault-routes"
 
@@ -111,7 +114,9 @@ export default defineMiddlewares({
               ? CP_RATE_LIMIT_PROFILES.tenant_api_ai
               : routePath(req).startsWith("/tenant-api/v1/email/")
                 ? CP_RATE_LIMIT_PROFILES.tenant_api_email
-                : CP_RATE_LIMIT_PROFILES.tenant_api_signer,
+                : routePath(req).startsWith("/tenant-api/v1/support/")
+                  ? CP_RATE_LIMIT_PROFILES.tenant_api_support
+                  : CP_RATE_LIMIT_PROFILES.tenant_api_signer,
           {
             identity: (req) => tenantCallerOf(req)?.tenantId,
           }
@@ -148,6 +153,17 @@ export default defineMiddlewares({
       methods: ["POST"],
       bodyParser: { sizeLimit: AI_CREDIT_ORDER_MAX_BYTES, preserveRawBody: true },
     },
+    // adr/0061 Ek "Destek talepleri": a support desk write's signature covers its exact bytes
+    ...[
+      SUPPORT_DESK_PATHS.requests,
+      SUPPORT_DESK_PATHS.messages,
+      SUPPORT_DESK_PATHS.read,
+      SUPPORT_DESK_PATHS.status,
+    ].map((matcher) => ({
+      matcher,
+      methods: ["POST" as const],
+      bodyParser: { sizeLimit: SUPPORT_DESK_MAX_BYTES, preserveRawBody: true },
+    })),
     // docs/27 M7: a mailbox change (a local part, a name, a password), its exact bytes signed
     {
       matcher: MAILBOX_PATHS.mailboxes,
@@ -174,11 +190,18 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: 300 * 1024 },
       middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
     },
+    // The panel entry (owner decision 2026-11-29): per address, before any read
+    {
+      matcher: `${SHOP_ENTRY_PATH}/*`,
+      methods: ["GET"],
+      middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.shop_entry)],
+    },
     ...CP_ROUTE_MIDDLEWARES,
     ...TENANT_ROUTE_MIDDLEWARES,
     ...VAULT_ROUTE_MIDDLEWARES,
     ...FLEET_ROUTE_MIDDLEWARES,
     ...AI_ROUTE_MIDDLEWARES,
+    ...SUPPORT_ROUTE_MIDDLEWARES,
     ...MAILBOX_ROUTE_MIDDLEWARES,
   ],
 })

@@ -2299,6 +2299,26 @@ Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönd
 }
 `;
 
+exports[`Turkish staff.support_reply renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "a8cf48098117d17d3b4348d8322b0cf2ace40630b019926d518c44da0ce6ab12",
+    "subject": "Destek talebinize yanıt geldi (#12)",
+    "text": "Platform desteği yanıtladı
+
+Örnek Mağaza mağazasının "Kargo etiketi basılmıyor" konulu destek talebine (#12) platform desteğinden yanıt geldi.
+
+Yanıtı okumak ve cevap yazmak için yönetim panelinde Ayarlar > Destek'i açın.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
 exports[`Turkish stock.alert_confirm keeps the shop's own Turkish words as before 1`] = `
 {
   "html_sha256": "541238f91e0c7a39cc7393b9cf0d8cd1fa62de4ee49f4f047d41f6760199801c",
