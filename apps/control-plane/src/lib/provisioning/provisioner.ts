@@ -135,6 +135,19 @@ export interface TenantProvisioner {
    * null when it cannot tell. Local: the compiled backend's `release.json`.
    */
   availableRelease(t: ProvisionTarget): Promise<BuiltRelease | null>
+  /**
+   * Whether a port no shop holds yet may be given to a new one (the
+   * `allocate` step; the port is the shop's for good after). Local: nothing
+   * on this machine listens on it.
+   */
+  portUsable(port: number): Promise<boolean>
+  /**
+   * Where the control plane reaches the shop's backend (its plan document's
+   * push, its health): a base URL, checked against the push policy
+   * (`tenantApiUrlProblem`) before it is stored. Local: this machine's port.
+   * Built from the target only, never from anything the shop said.
+   */
+  apiBaseUrl(t: ProvisionTarget): string
 }
 
 /** A provisioner's refusal or failure, as a code the run records (never a value). */

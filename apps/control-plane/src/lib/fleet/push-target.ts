@@ -10,8 +10,13 @@ import { isLocalEnv } from "@qticaret/server-kit"
  * - `CP_TENANT_API_HOSTS`, comma-separated entries `name[:port]`. A name is
  *   a single-label host (`tenant-mylarte`, a Docker service) or one under
  *   an internal namespace (`shop.internal`, `shop.local`); a `.suffix`
- *   entry (`.tenants.internal`, `.internal`) only in those namespaces. An
- *   entry without a port allows 9000 (Medusa's), 80 and 443 only.
+ *   entry (`.tenants.internal`) only for a zone of its own under those
+ *   namespaces: never the bare `.internal` or `.local`, which would take in
+ *   every internal name the host resolves (a cloud's metadata service,
+ *   `metadata.google.internal`, among them). A Docker provisioner's shops
+ *   are names in such a zone (`<shop>.tenants.internal`, network aliases),
+ *   listed once by its suffix. An entry without a port allows 9000
+ *   (Medusa's), 80 and 443 only.
  * - on a developer's machine and in tests, this machine too, on 9000 and
  *   the local provisioner's 9200–9299 (adr/0061 §6.3)
  * - a base URL only: no credentials, query, fragment or path; `http:` is
@@ -28,7 +33,7 @@ const LOCAL_PORTS = (port: number) => port === 9000 || (port >= 9200 && port <= 
 const LABEL = "[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
 const SINGLE = new RegExp(`^${LABEL}$`)
 const INTERNAL = new RegExp(`^(?:${LABEL}\\.)*${LABEL}\\.(?:internal|local)$`)
-const SUFFIX = new RegExp(`^\\.(?:(?:${LABEL}\\.)*${LABEL}\\.)?(?:internal|local)$`)
+const SUFFIX = new RegExp(`^\\.(?:${LABEL}\\.)+(?:internal|local)$`)
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]", "::1"])
 
 export interface HostEntry {
@@ -54,7 +59,11 @@ function parseEntry(raw: string): HostEntry | null {
   if (port !== null && (port < 1 || port > 65535)) {
     return null
   }
-  const named = host.startsWith(".") ? SUFFIX.test(host) : SINGLE.test(host) || INTERNAL.test(host)
+  // An all-digit or hex label is an address to the URL parser, never this name
+  const numeric = /^(?:0x[0-9a-f]*|\d+)$/.test(host)
+  const named = host.startsWith(".")
+    ? SUFFIX.test(host)
+    : (SINGLE.test(host) && !numeric) || INTERNAL.test(host)
   return named && host.length <= 200 ? { host, port } : null
 }
 

@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto"
 import { sectorPack, storefrontPreset, summaryOf } from "@qticaret/sector-packs"
 import type { RuntimeSecrets } from "../vault/tenant-secrets"
 import { loadFakeSamples } from "./fake-samples"
+import { isPortFree } from "./local/process"
 import { ProvisioningError } from "./provisioner"
 import type {
   BackupSummary,
@@ -291,5 +292,19 @@ export class FakeProvisioner implements TenantProvisioner {
   async availableRelease(): Promise<BuiltRelease | null> {
     this.call("availableRelease")
     return await Promise.resolve(fakeState().built)
+  }
+
+  /**
+   * Not a recorded call (tests read `calls` for the shop's own steps): this
+   * machine's ports, as the local one answers, so a test run beside a
+   * developer's local shops never hands out a port one of them holds.
+   */
+  portUsable(port: number): Promise<boolean> {
+    return isPortFree(port)
+  }
+
+  /** The local provisioner's address: the tests read it back as the shop's push target. */
+  apiBaseUrl(t: ProvisionTarget): string {
+    return `http://localhost:${String(t.port)}`
   }
 }

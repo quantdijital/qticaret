@@ -96,19 +96,17 @@ export const healthStep = provisionStep("health", async (input, container) => {
   }
 })
 
-/** Where the control plane reaches a shop's backend: this machine's port here; F16 names a service. */
-export const apiBaseUrlOf = (target: ProvisionTarget): string =>
-  `http://localhost:${String(target.port)}`
-
 /**
- * 10. The shop's address for its plan document's push (Ek C9), checked by
- * the push policy first. The same already: skipped. Undone: the old one.
+ * 10. The shop's address for its plan document's push (Ek C9), as its
+ * provisioner names it (local: this machine's port; F16: a service on the
+ * internal network), checked by the push policy first. The same already:
+ * skipped. Undone: the old one.
  */
 export const apiUrlStep = provisionStep<{ tenant_id: string; from: string | null }>(
   "api_url",
   async (input, container) => {
     const { tenant, target } = await contextOf(container, input.tenant_id)
-    const url = apiBaseUrlOf(target)
+    const url = provisioner().apiBaseUrl(target)
     if (tenantApiUrlProblem(url)) {
       throw new ProvisioningError("provisioning.api_url_refused")
     }

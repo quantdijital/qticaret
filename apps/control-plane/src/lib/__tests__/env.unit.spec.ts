@@ -232,7 +232,30 @@ describe("parseEnv", () => {
     expect(problems({ ...valid, CP_PROVISIONER: "fake" })).toContain(
       "CP_PROVISIONER: fake is allowed in tests only"
     )
-    expect(problems({ ...valid, CP_PROVISIONER: "docker" })).toContain("not available yet")
+    expect(problems({ ...valid, CP_PROVISIONER: "docker" })).toContain(
+      "CP_PROVISIONER: docker is not implemented yet"
+    )
+  })
+
+  it("prepares the Docker provisioner's Postgres login, and refuses it until it exists (F16.4)", () => {
+    const admin = "postgres://qt_provisioner:pw@postgres:5432/postgres"
+    const docker = problems({ ...valid, NODE_ENV: "production", CP_PROVISIONER: "docker" })
+    expect(docker).toContain("CP_PROVISIONER: docker is not implemented yet")
+    expect(docker).toContain("CP_DOCKER_PG_ADMIN_URL: is required with CP_PROVISIONER=docker")
+    // A valid login still leaves docker refused
+    expect(
+      problems({ ...valid, CP_PROVISIONER: "docker", CP_DOCKER_PG_ADMIN_URL: admin })
+    ).not.toContain("CP_DOCKER_PG_ADMIN_URL")
+    // Read with docker only
+    const stray = problems({ ...valid, CP_DOCKER_PG_ADMIN_URL: admin })
+    expect(stray).toContain("CP_DOCKER_PG_ADMIN_URL: is read with CP_PROVISIONER=docker only")
+    expect(stray).not.toContain(":pw@")
+    const same = problems({
+      ...valid,
+      CP_PROVISIONER: "docker",
+      CP_DOCKER_PG_ADMIN_URL: valid.DATABASE_URL,
+    })
+    expect(same).toContain("CP_DOCKER_PG_ADMIN_URL")
   })
 
   it("lets a local shop reach a second copy on this machine only (Ek C13)", () => {
