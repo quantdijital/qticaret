@@ -5,6 +5,7 @@ import { MAILBOX_ROUTES } from "./route-table-mailbox"
 import { BILLING_ROUTES } from "./route-table-billing"
 import { FLEET_ROUTES } from "./route-table-fleet"
 import { CLOSURE_ROUTES, PROVISIONING_ROUTES } from "./route-table-provisioning"
+import { SUPPORT_ROUTES } from "./route-table-support"
 
 /**
  * Every `/admin/cp/*` route and who may call it (adr/0061 §3.5, the shop's
@@ -331,6 +332,7 @@ export const CP_ROUTES: readonly RouteRule[] = [
   ...BILLING_ROUTES,
   ...FLEET_ROUTES,
   ...AI_ROUTES,
+  ...SUPPORT_ROUTES,
   ...MAILBOX_ROUTES,
 ]
 

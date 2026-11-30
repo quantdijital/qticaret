@@ -18,6 +18,21 @@ export const SETTINGS_SYSTEM_ENTRIES = [
     },
   },
   {
+    key: "settings.support",
+    parent: "settings",
+    path: "/settings/support",
+    needs: "support",
+    label: "settings.sections.support",
+    keywords: {
+      tr: ["destek", "destek talebi", "yardım", "platforma yaz", "sorun bildir"],
+      en: ["support", "support request", "help", "ticket", "report a problem"],
+    },
+    help: {
+      tr: "Platform ekibine talep açar, yanıtlarını okur ve yazışmayı sürdürürsünüz.",
+      en: "Open a request to the platform team, read their replies and answer them.",
+    },
+  },
+  {
     key: "settings.security",
     parent: "settings",
     path: "/settings/security",

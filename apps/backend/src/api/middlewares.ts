@@ -64,6 +64,7 @@ import { CHARGEBACK_ROUTES } from "./http/chargeback-routes"
 import { COMMUNICATION_ROUTES } from "./http/communication-routes"
 import { CONTACT_ROUTES } from "./http/contact-routes"
 import { ALERT_ROUTES } from "./http/alert-routes"
+import { SUPPORT_DESK_ROUTES } from "./http/support-desk-routes"
 import { EMAIL_LINK_ROUTES } from "./http/email-link-routes"
 import { STOREFRONT_MENU_ROUTES } from "./http/storefront-menu-routes"
 import { STOREFRONT_DESIGN_ROUTES } from "./http/storefront-design-routes"
@@ -402,6 +403,7 @@ export default defineMiddlewares({
     ...MAILBOX_ROUTES,
     // adr/0020: the bell and its page, read per staff member
     ...ALERT_ROUTES,
+    ...SUPPORT_DESK_ROUTES,
     // adr/0061 Ek C9: the control plane's signed plan document push
     ...CONTROL_PLANE_ROUTES,
     // adr/0061 Ek "Destek erişimi": the platform's support sessions

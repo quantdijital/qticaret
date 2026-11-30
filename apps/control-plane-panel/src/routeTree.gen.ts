@@ -25,6 +25,7 @@ import { Route as AppPackagesRouteImport } from './routes/_app/packages'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
 import { Route as AppReleasesRouteImport } from './routes/_app/releases'
 import { Route as AppStaffRouteImport } from './routes/_app/staff'
+import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as SecuritySetupRouteImport } from './routes/security/setup'
 import { Route as AppTenantsIndexRouteImport } from './routes/_app/tenants/index'
 import { Route as AppTenantsIdRouteImport } from './routes/_app/tenants/$id'
@@ -109,6 +110,11 @@ const AppStaffRoute = AppStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSupportRoute = AppSupportRouteImport.update({
+  id: '/support',
+  path: '/support',
+  getParentRoute: () => AppRoute,
+} as any)
 const SecuritySetupRoute = SecuritySetupRouteImport.update({
   id: '/security/setup',
   path: '/security/setup',
@@ -146,6 +152,7 @@ export interface FileRoutesByFullPath {
   '/payments': typeof AppPaymentsRoute
   '/releases': typeof AppReleasesRoute
   '/staff': typeof AppStaffRoute
+  '/support': typeof AppSupportRoute
   '/security/setup': typeof SecuritySetupRoute
   '/tenants/$id': typeof AppTenantsIdRoute
   '/tenants/new': typeof AppTenantsNewRoute
@@ -166,6 +173,7 @@ export interface FileRoutesByTo {
   '/payments': typeof AppPaymentsRoute
   '/releases': typeof AppReleasesRoute
   '/staff': typeof AppStaffRoute
+  '/support': typeof AppSupportRoute
   '/security/setup': typeof SecuritySetupRoute
   '/': typeof AppIndexRoute
   '/tenants/$id': typeof AppTenantsIdRoute
@@ -189,6 +197,7 @@ export interface FileRoutesById {
   '/_app/payments': typeof AppPaymentsRoute
   '/_app/releases': typeof AppReleasesRoute
   '/_app/staff': typeof AppStaffRoute
+  '/_app/support': typeof AppSupportRoute
   '/security/setup': typeof SecuritySetupRoute
   '/_app/': typeof AppIndexRoute
   '/_app/tenants/$id': typeof AppTenantsIdRoute
@@ -213,6 +222,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/releases'
     | '/staff'
+    | '/support'
     | '/security/setup'
     | '/tenants/$id'
     | '/tenants/new'
@@ -233,6 +243,7 @@ export interface FileRouteTypes {
     | '/payments'
     | '/releases'
     | '/staff'
+    | '/support'
     | '/security/setup'
     | '/'
     | '/tenants/$id'
@@ -255,6 +266,7 @@ export interface FileRouteTypes {
     | '/_app/payments'
     | '/_app/releases'
     | '/_app/staff'
+    | '/_app/support'
     | '/security/setup'
     | '/_app/'
     | '/_app/tenants/$id'
@@ -386,6 +398,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/support': {
+      id: '/_app/support'
+      path: '/support'
+      fullPath: '/support'
+      preLoaderRoute: typeof AppSupportRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/security/setup': {
       id: '/security/setup'
       path: '/security/setup'
@@ -427,6 +446,7 @@ interface AppRouteChildren {
   AppPaymentsRoute: typeof AppPaymentsRoute
   AppReleasesRoute: typeof AppReleasesRoute
   AppStaffRoute: typeof AppStaffRoute
+  AppSupportRoute: typeof AppSupportRoute
   AppIndexRoute: typeof AppIndexRoute
   AppTenantsIdRoute: typeof AppTenantsIdRoute
   AppTenantsNewRoute: typeof AppTenantsNewRoute
@@ -443,6 +463,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppPaymentsRoute: AppPaymentsRoute,
   AppReleasesRoute: AppReleasesRoute,
   AppStaffRoute: AppStaffRoute,
+  AppSupportRoute: AppSupportRoute,
   AppIndexRoute: AppIndexRoute,
   AppTenantsIdRoute: AppTenantsIdRoute,
   AppTenantsNewRoute: AppTenantsNewRoute,

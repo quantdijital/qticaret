@@ -138,6 +138,7 @@ const CAN_ALL = {
   looks: true,
   wholesale: true,
   samples: true,
+  support: true,
 }
 
 export const staff = (role: "owner" | "operations"): StaffMe => ({
@@ -161,6 +162,7 @@ export const staff = (role: "owner" | "operations"): StaffMe => ({
           looks: false,
           wholesale: false,
           samples: false,
+          support: false,
         },
   mfa: { available: true, required: false, enabled: true, passed: true },
 })

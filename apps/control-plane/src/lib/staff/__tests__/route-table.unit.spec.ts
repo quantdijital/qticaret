@@ -306,7 +306,7 @@ describe("the control plane's route table (adr/0061 §3.5)", () => {
 
   it("gives a shop's closing, reopening and deletions to the owner alone, proved again (F16.11)", () => {
     const closure = CP_ROUTES.filter((rule) =>
-      /\/(close|reopen|remove-setup|purge)$/.test(rule.path)
+      /^\/admin\/cp\/tenants\/.*\/(close|reopen|remove-setup|purge)$/.test(rule.path)
     )
     expect(closure.map((rule) => `${rule.method} ${rule.path}`).sort()).toEqual([
       "POST /admin/cp/tenants/:id/close",
@@ -381,5 +381,36 @@ describe("the control plane's route table (adr/0061 §3.5)", () => {
     expect(allowedRoles("POST", "/admin/cp/tenants/ten_1/charges/chg_1/void")).toEqual(["owner"])
     expect(allowedRoles("POST", "/admin/cp/billing-settings")).toEqual(["owner"])
     expect(matchRoute("POST", "/admin/cp/billing-settings")?.rule.stepUp).toBe(true)
+  })
+
+  it("lets every role read the support desk; owner, operator and finance answer it", () => {
+    const roles = (method: string, path: string) =>
+      CP_STAFF_ROLES.filter((role) => {
+        const found = matchRoute(method, path)
+        return found !== null && decide(found.rule, staff(role)).allowed
+      })
+    for (const path of [
+      "/admin/cp/support-requests",
+      "/admin/cp/support-requests/summary",
+      "/admin/cp/support-requests/supreq_1",
+    ]) {
+      expect(roles("GET", path)).toEqual([...CP_STAFF_ROLES])
+    }
+    expect(roles("GET", "/admin/cp/support-requests/assignees")).toEqual([
+      "owner",
+      "operator",
+      "finance",
+    ])
+    expect(matchRoute("GET", "/admin/cp/support-requests")?.rule.auditRead).toBe(true)
+    for (const action of ["messages", "assign", "close", "reopen", "read"]) {
+      const path = `/admin/cp/support-requests/supreq_1/${action}`
+      expect(roles("POST", path)).toEqual(["owner", "operator", "finance"])
+      expect(matchRoute("POST", path)?.rule.stepUp).toBeUndefined()
+    }
+    // A thread holds a shop owner's words: its read is recorded against the request
+    expect(matchRoute("GET", "/admin/cp/support-requests/supreq_1")?.rule).toMatchObject({
+      auditRead: true,
+      resource: { type: "support_request", param: "id" },
+    })
   })
 })

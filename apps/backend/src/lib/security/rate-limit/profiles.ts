@@ -142,6 +142,11 @@ export const RATE_LIMIT_PROFILES = {
     name: "ai_credit_order",
     perIdentityAnyIp: { max: 5, windowMs: HOUR },
   },
+  // adr/0061 Ek "Destek talepleri": a request or an answer to the platform's support, per user
+  support_desk_write: {
+    name: "support_desk_write",
+    perIdentityAnyIp: { max: 60, windowMs: HOUR },
+  },
   // adr/0071 §8: image and video work, dearer and slower than text: narrower
   ai_media: {
     name: "ai_media",

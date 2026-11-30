@@ -83,6 +83,8 @@ export const ALERT_ACCESS: Readonly<Record<string, readonly [Method, string]>> =
   "migration.not_found_seen": ["POST", "/admin/migrations"],
   // The platform's support signed in (adr/0061 Ek "Destek erişimi"): the owner's alone, as its page
   "support_access.started": ["GET", "/admin/support-access"],
+  // adr/0061 Ek "Destek talepleri": the platform answered a request, the owner's alone
+  "support.reply": ["GET", "/admin/support-requests"],
   // The accounting program refusing records: sending them again
   "accounting.sync_stopped": ["POST", "/admin/accounting/syncs/:id/retry"],
   // A provider's statement not matching the orders: the money's (the `money` capability's route)

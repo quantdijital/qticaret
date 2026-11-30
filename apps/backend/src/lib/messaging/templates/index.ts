@@ -45,6 +45,7 @@ import { staffAccountChanged, staffEmailConfirm } from "./staff-account"
 import { staffPaymentIssue } from "./staff-payment-issue"
 import { staffSmtpRejections } from "./staff-smtp-rejections"
 import { staffSupportAccess } from "./staff-support-access"
+import { staffSupportReply } from "./staff-support-reply"
 import { staffStockShort } from "./staff-stock-short"
 
 export type { MigrationInviteVars, ResetVars, VerifyVars } from "./account"
@@ -150,6 +151,8 @@ export const MESSAGE_TEMPLATES = {
   "staff.mfa_changed": staffMfaChanged,
   // adr/0061 Ek "Destek erişimi": the platform's support opened a session in the panel
   "staff.support_access": staffSupportAccess,
+  // adr/0061 Ek "Destek talepleri": the platform's support answered a request
+  "staff.support_reply": staffSupportReply,
   // The owner, 2026-11-06: a staff member's own address confirmed, their password or address changed
   "staff.email_confirm": staffEmailConfirm,
   "staff.account_changed": staffAccountChanged,
