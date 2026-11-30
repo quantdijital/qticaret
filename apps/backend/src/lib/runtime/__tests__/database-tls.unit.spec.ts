@@ -28,4 +28,17 @@ describe("Medusa's database TLS default (2.22.7 getDefaultDriverOptions)", () =>
   ])("respects an explicit TLS off in the URL: %s", (url) => {
     expect(medusaTlsDefault(url)).toEqual(off)
   })
+
+  it("matches the whole URL as Medusa does, not only the host", () => {
+    // A remote database whose password names localhost counts as local (Medusa's rule, kept)
+    expect(medusaTlsDefault("postgres://u:localhost@db.example.com/x")).toEqual(off)
+  })
+
+  it.each([
+    "postgres://u:pw@[::1]:5432/x",
+    "postgres://u:pw@db.example.com/x?sslmode=verify-full",
+    "postgres://u:pw@db.example.com/x?sslmode=prefer",
+  ])("gives Medusa's remote default to anything else: %s", (url) => {
+    expect(medusaTlsDefault(url)).toEqual(medusaRemote)
+  })
 })
