@@ -9,23 +9,15 @@ import {
   when,
 } from "@medusajs/framework/workflows-sdk"
 import { createRegionsWorkflow, updateRegionsWorkflow } from "@medusajs/medusa/core-flows"
-import { INTERNATIONAL_MARKET, planRegion } from "../../lib/international/region"
+import { planRegion } from "../../lib/international/region"
 import type { CountryRow, RegionPlan } from "../../lib/international/region"
 import { errorSummary, logger } from "../../lib/logging"
 import type { InternationalSettings } from "../../modules/platform-settings/sections"
 import { internationalSalesReady, internationalSettings } from "./gate"
 import { forgetStoreMarkets } from "./markets"
+import { internationalRegion } from "./region-read"
 
-/** The shop's international region, told by its metadata; null when none was made yet. */
-export async function internationalRegion(
-  container: MedusaContainer
-): Promise<{ id: string; currency_code: string } | null> {
-  const regions = await container
-    .resolve(Modules.REGION)
-    .listRegions({}, { select: ["id", "currency_code", "metadata"], take: null })
-  const found = regions.find((region) => region.metadata?.["market"] === INTERNATIONAL_MARKET)
-  return found ? { id: found.id, currency_code: found.currency_code } : null
-}
+export { internationalRegion }
 
 /**
  * What the international region should become, read only: the region

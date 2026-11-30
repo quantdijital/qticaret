@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { MessageTemplateName } from "../../../lib/messaging/templates"
 import { loadCampaignMessage } from "../../campaigns/loader"
+import { loadAutomationMessage } from "../../marketing/automations/loader"
 import type { VarsOf } from "../deliver"
 import { loadAnnouncement, loadPasswordReset, loadVerification } from "./account"
 import { loadBookingCancel, loadBookingConfirmed, loadBookingReminder } from "./booking"
@@ -67,6 +68,17 @@ export const MESSAGE_LOADERS: { readonly [N in MessageTemplateName]: Loader<N> }
   "gift_card.issued": loadGiftCardMessage,
   "marketing.announcement": loadAnnouncement,
   "cart.reminder": loadCartReminder,
+  // docs/27 M4: the automation's send row, the address read again from its source
+  "automation.welcome": (container, id) =>
+    loadAutomationMessage(container, id) as Promise<Loaded<VarsOf<"automation.welcome">> | null>,
+  "automation.review_request": (container, id) =>
+    loadAutomationMessage(container, id) as Promise<Loaded<
+      VarsOf<"automation.review_request">
+    > | null>,
+  "automation.winback": (container, id) =>
+    loadAutomationMessage(container, id) as Promise<Loaded<VarsOf<"automation.winback">> | null>,
+  "automation.price_drop": (container, id) =>
+    loadAutomationMessage(container, id) as Promise<Loaded<VarsOf<"automation.price_drop">> | null>,
   "consent.confirm": loadConsentRequest,
   "stock.alert_confirm": loadStockAlert,
   "stock.back_in_stock": loadStockAlert,

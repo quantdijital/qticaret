@@ -22,7 +22,7 @@ interface VariantRow {
 }
 
 /** The product's storefront path in `locale`, else its Turkish one (an English ask came from a page). */
-async function productPathOf(
+export async function productPathOf(
   container: Container,
   productId: string,
   locale: MessageLocale

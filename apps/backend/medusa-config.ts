@@ -285,6 +285,8 @@ module.exports = defineConfig({
     },
     // F10.7 (adr/0038 §1): one reminder per cart left behind, its link opening the cart once
     { resolve: "./src/modules/cart-reminders" },
+    // docs/27 M4: ready-made marketing automations, one send per key (ids and keyed hashes)
+    { resolve: "./src/modules/marketing-automations" },
     // docs/27 M1 (adr/0090 §3): e-mails waiting for the control plane's relay, encrypted
     {
       resolve: "./src/modules/email-outbox",

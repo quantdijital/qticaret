@@ -81,6 +81,11 @@ export const EMAIL_MARKETING_TEMPLATES: readonly string[] = Object.freeze([
   "marketing_announcement",
   "marketing_campaign",
   "cart_reminder",
+  // docs/27 M4: the ready-made marketing automations
+  "automation_welcome",
+  "automation_review_request",
+  "automation_winback",
+  "automation_price_drop",
 ])
 
 /** Sent (or sent already under this key): SES's message id. */
