@@ -24,7 +24,7 @@ export function BlockSettings({
   block: DesignBlock
   onChange: (next: DesignBlock) => void
   /** The `{belirteç}`s the text offers besides the shop's; none: a campaign's `{ad}`. */
-  tokens?: ExtraToken[]
+  tokens?: ExtraToken[] | undefined
   /** Whether the shop's details are offered (an order e-mail offers its own tokens only). */
   shopDetails?: boolean
 }) {

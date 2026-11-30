@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { Info, RotateCcw } from "lucide-react"
+import { Info, LayoutTemplate, RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -106,11 +106,14 @@ export function CustomerMessageDialog({
   message,
   locale = null,
   onClose,
+  onLayout,
 }: {
   message: CustomerMessage
   /** The words' language (docs/24 E3): null is Turkish, with the switch. */
   locale?: MessageLocale
   onClose: () => void
+  /** Opens the e-mail's layout in blocks (docs/27 M3), for a message that has one. */
+  onLayout?: () => void
 }) {
   const { t } = useTranslation()
   const editable = useCan("settings")
@@ -222,6 +225,23 @@ export function CustomerMessageDialog({
             disabled={!editable || save.isPending}
           />
         )}
+        {message.body && onLayout ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={dirty || save.isPending}
+              onClick={onLayout}
+            >
+              <LayoutTemplate />
+              {t(`${C}.layout.open`)}
+            </Button>
+            <p className="text-xs text-muted-foreground">
+              {t(dirty ? `${C}.layout.saveFirst` : `${C}.layout.openHint`)}
+            </p>
+          </div>
+        ) : null}
         {save.isError ? (
           <Alert variant="destructive">
             <AlertDescription>{errorText(t, save.error)}</AlertDescription>

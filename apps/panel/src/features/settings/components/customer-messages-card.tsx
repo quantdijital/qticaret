@@ -14,6 +14,7 @@ import { groupMessages, isReworded } from "@/features/settings/customer-messages
 import { useExtraLocales } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 import { CustomerMessageDialog } from "./customer-message-dialog"
+import { MessageLayoutDialog } from "./message-layout-dialog"
 
 const C = "settings.notifications.customer"
 const NAMES = "settings.notifications.templates.names"
@@ -106,6 +107,9 @@ export function CustomerMessagesCard() {
   const [open, setOpen] = useState<string | null>(null)
   const messages = list.data?.messages ?? []
   const chosen = messages.find((message) => message.name === open) ?? null
+  // The e-mail's layout in blocks (docs/27 M3), opened from the message's dialog
+  const [layout, setLayout] = useState<string | null>(null)
+  const laidOut = messages.find((message) => message.name === layout) ?? null
   return (
     <SectionCard title={t(`${C}.title`)} description={t(`${C}.description`)} flush>
       {locales.length > 0 ? (
@@ -154,6 +158,20 @@ export function CustomerMessagesCard() {
           locale={locale}
           onClose={() => {
             setOpen(null)
+          }}
+          onLayout={() => {
+            setOpen(null)
+            setLayout(chosen.name)
+          }}
+        />
+      ) : null}
+      {laidOut?.body ? (
+        <MessageLayoutDialog
+          key={`${laidOut.name}:${locale ?? "tr"}`}
+          message={{ ...laidOut, body: laidOut.body }}
+          locale={locale}
+          onClose={() => {
+            setLayout(null)
           }}
         />
       ) : null}
