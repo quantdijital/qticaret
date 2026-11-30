@@ -9,6 +9,7 @@ import type {
   BulkMessageInput,
   BulkMessageList,
   BulkReport,
+  DraftRender,
   BulkStatus,
   RenderedPreview,
   TestSendResult,
@@ -96,6 +97,25 @@ export const renderedPreviewQuery = (id: string, channel: BulkChannel, content: 
     staleTime: 60_000,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === channel ? previous : undefined,
+  })
+
+/**
+ * The block editor's live preview (docs/27 M3): what is typed, rendered by
+ * the server as it would go. `content` is the typed draft as one text, so
+ * the same draft is asked once; the last answer stays on screen meanwhile.
+ */
+export const draftRenderQuery = (id: string, content: string) =>
+  queryOptions({
+    queryKey: [KEY, "draft-render", id, content],
+    queryFn: ({ signal }) =>
+      sdk.client.fetch<DraftRender>(path(id, "render"), {
+        method: "POST",
+        body: JSON.parse(content) as Record<string, unknown>,
+        signal,
+      }),
+    staleTime: 60_000,
+    retry: false,
+    placeholderData: keepPreviousData,
   })
 
 /** Lists, the campaign and its report read again; never the audience counts (rate-limited). */

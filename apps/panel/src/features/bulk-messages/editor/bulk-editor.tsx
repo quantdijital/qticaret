@@ -30,6 +30,8 @@ import { TestSendCard } from "./test-send-card"
 import { useAudiencePreview } from "./use-audience-preview"
 import { storedSmsParts, useRenderedPreview } from "./use-rendered-preview"
 import { useSmsRules } from "./use-sms-rules"
+import { LivePreviewCard } from "@/features/bulk-messages/design/live-preview-card"
+import { useLiveRender } from "@/features/bulk-messages/design/use-live-render"
 
 const E = "bulkMessages.editor"
 
@@ -66,6 +68,7 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
   })
   const preview = useAudiencePreview(campaign.id, form)
   const rendered = useRenderedPreview(campaign)
+  const live = useLiveRender(campaign.id, form)
   const [channel, subject, body, smsText] = useWatch({
     control: form.control,
     name: ["channel", "subject", "body", "sms_text"],
@@ -189,12 +192,16 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
         </PageColumn>
         <PageColumn span={4} sticky>
           <AudienceSummary state={preview} />
-          <PreviewCard
-            campaign={campaign}
-            form={form}
-            sender={rules.shopName}
-            rendered={rendered}
-          />
+          {live.active && channel === "email" ? (
+            <LivePreviewCard live={live} sender={rules.shopName} />
+          ) : (
+            <PreviewCard
+              campaign={campaign}
+              form={form}
+              sender={rules.shopName}
+              rendered={rendered}
+            />
+          )}
         </PageColumn>
       </PageGrid>
     </div>
