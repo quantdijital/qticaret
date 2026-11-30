@@ -1,0 +1,41 @@
+# Build context of infra/docker/backend.Dockerfile (docs/08 "Üretim imajı").
+# Never secrets, never local installs or builds: the image builds from the
+# sources and the lockfile alone.
+
+# Secrets and local settings (docs/04): no .env of any kind
+**/.env
+**/.env.*
+infra/tenants/
+infra/docker/.env
+.claude/
+**/.playwright-mcp/
+
+# VCS and editor state
+.git/
+.github/
+.husky/
+**/.DS_Store
+
+# Installs and build outputs, rebuilt inside the image
+**/node_modules/
+**/.medusa/
+**/dist/
+**/.turbo/
+**/.next/
+**/.vite/
+**/.tanstack/
+**/coverage/
+**/*.tsbuildinfo
+**/*.log
+
+# Local uploads and test bundles
+apps/backend/static/
+apps/backend/integration-tests/.bundles/
+apps/*/e2e/.auth/
+apps/*/e2e/.results/
+apps/*/e2e/.report/
+
+# Notes: nothing the build reads
+docs/
+adr/
+progress/
