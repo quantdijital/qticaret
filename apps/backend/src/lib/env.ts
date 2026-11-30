@@ -115,7 +115,8 @@ const envSchema = z.object({
   CARRIER_DHLECOMMERCE_ENABLED: z.enum(["true", "false"]).optional(),
   // F9 (adr/0036): where e-mail leaves us. Unset sends none; Mailpit only on
   // a developer's machine, Resend once deployed
-  EMAIL_TRANSPORT: z.enum(["resend", "mailpit"]).optional(),
+  // docs/27 M1: `relay` sends through the control plane (SES, adr/0090), signed as the pull
+  EMAIL_TRANSPORT: z.enum(["resend", "mailpit", "relay"]).optional(),
   // The platform's sender until the shop's own domain is verified
   EMAIL_FROM: z.email().max(254).optional(),
   RESEND_API_KEY: z
@@ -339,6 +340,17 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
       code: "custom",
       path: ["EMAIL_FROM"],
       message: "is required with EMAIL_TRANSPORT",
+    })
+  }
+  // The relay is the control plane's: its address and this shop's signing key (Ek C9)
+  if (
+    env.EMAIL_TRANSPORT === "relay" &&
+    (env.CONTROL_PLANE_URL === undefined || env.TENANT_SIGNING_KEY === undefined)
+  ) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["EMAIL_TRANSPORT"],
+      message: "relay needs CONTROL_PLANE_URL and TENANT_SIGNING_KEY",
     })
   }
   if (env.EMAIL_TRANSPORT === "resend" && env.RESEND_API_KEY === undefined) {

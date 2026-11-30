@@ -12,7 +12,8 @@ export const MessageSuppression = model
     recipient_hash: model.text(),
     recipient_masked: model.text(),
     reason: model.enum(["bounce", "complaint", "manual"]),
-    source: model.enum(["resend", "netgsm", "panel", "smtp"]),
+    // `relay`: the control plane said SES suppressed it for this shop (docs/27 M1)
+    source: model.enum(["resend", "netgsm", "panel", "smtp", "relay"]),
     /** The provider's short word for it (`Permanent`, `General`), never its message. */
     detail: model.text().nullable(),
     created_by: model.text().nullable(),

@@ -28,7 +28,7 @@ export async function reportedRates(
     .listMessageSuppressions(
       {
         channel: "email",
-        source: ["resend", "smtp"],
+        source: ["resend", "smtp", "relay"],
         reason: ["bounce", "complaint"],
         created_at: { $gte: new Date(campaign.started_at) },
       },

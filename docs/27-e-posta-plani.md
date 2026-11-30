@@ -167,6 +167,21 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 | M7 | Posta kutusu ekranı + Mailcow (A) | üst panel, panel, `infra/` | Kutu sınırı ve gönderim sınırı uygulanır; yedek başka bölgede; web postasına tek tıkla bağlantı |
 | M8 | Bayi sağlayıcısı (B) | üst panel | Şirketten sonra; aynı ekran, sağlayıcı ayarla değişir |
 
+### M1 durumu (2026-11-30, dal `oguzhan/e-posta-m1-ses`): kısmen uygulandı, devir notu
+
+**Yapılanlar**
+- Ortak sözleşme: `packages/types/src/control-plane/email-relay.ts` (yollar, istek şeması 512 KB içerik sınırı, ret anahtarları, DNS kayıt şeması).
+- Üst panel (commit c1ef932e3): `@aws-sdk/client-sesv2@3.1169.0` (pnpm-lock değişti); `lib/email-relay/` (SES arayüzü `ses-api.ts`, gerçek `ses-client.ts`, sahte `ses-fake.ts`, kurulum+geri alma `provision.ts`, röle `relay.ts`, SNS imza denetimi `sns.ts`, olay eşleme `events.ts`, ortam `env.ts`: `CP_EMAIL_SES=aws|fake`, `SES_*`, `SES_EVENTS_TOPIC_ARNS`, `CP_EMAIL_DAILY_CAP`); modül `email-sending` (göç `Migration20261130120000`: `email_sender`, `email_suppression` (adres yalnız anahtarlı özet), `email_relay_message` (yalnız kimlikler)); iş akışları `workflows/email/provision-sender.ts` (telafili), `ses-events.ts`; rotalar `POST /tenant-api/v1/email/send`, `GET /tenant-api/v1/email/sender`, `GET|POST /admin/cp/tenants/:id/email-sender`, `POST /hooks/ses` (izin listesine tam yol); hız profili `tenant_api_email` 300/dk; iş `jobs/email-senders.ts` (DKIM doğrulama, 35 gün budama). Birim testleri: `lib/email-relay/__tests__/` (115 test yeşil, rota tablosu testleri dahil).
+- Mağaza: `EMAIL_TRANSPORT=relay` (CONTROL_PLANE_URL + TENANT_SIGNING_KEY ister; geliştirmede varsayılan Mailpit değişmedi); `lib/messaging/email/relay.ts` (imzalı istek, `RelayError.final/suppressed`); outbox modülü `email-outbox` (göç `Migration20261130151000`, ileti şifreli `PII_ENCRYPTION_KEY`, gönderilince silinir); kurallar `outbox.ts` (30 sn'den 6 saate katlanan bekleme, 10 deneme); `relay-outbox.ts` (önce yaz, bir kez dene; bastırılan alıcı yerelde `source: relay`); iş `jobs/email-outbox.ts` (dakikada bir, o anki taşıyıcıyla: Resend'e dönülünce kuyruk Resend'den gider); `deliver()` ve kampanya denemesi `provider_data.stream` gönderir (ticari → `marketing`). `messaging` göçü `Migration20261130150000` (`message_suppression.source` += `relay`). Birim testleri: `lib/messaging/email/__tests__/relay.unit.spec.ts`, `outbox.unit.spec.ts`.
+
+**Kalanlar (sırayla)**
+1. Mağaza tarafı commit edilmedi ise commit + push; `.env.example` dosyalarına değişken adları (backend: `EMAIL_TRANSPORT=relay` açıklaması; control-plane `env.example`: `CP_EMAIL_SES`, `SES_REGION`, `SES_ACCOUNT_ID`, `SES_ACCESS_KEY_ID`, `SES_SECRET_ACCESS_KEY`, `SES_CONFIGURATION_SET_TRANSACTIONAL`, `SES_CONFIGURATION_SET_MARKETING`, `SES_EVENTS_TOPIC_ARNS`, `CP_EMAIL_DAILY_CAP`).
+2. Gönderen adresi: röle From'u mağazanın SES alan adında ister; `senderAddress()` bugün Resend `sender_domain`'den okur. Panel `sender-domain-card` kaynağını `GET /tenant-api/v1/email/sender`'a bağla; bağlanana kadar `relay` canlıda açılmaz.
+3. Entegrasyon testleri: control-plane `integration-tests/http/email-relay.spec.ts` (`CP_EMAIL_SES=fake`: imzalı gönderim, yabancı alan reddi, tekrar anahtarı, günlük sınır, `/hooks/ses` imza reddi); backend outbox modülü için modül testi (`claimDue` kilidi, `enqueue` çakışması).
+4. Üst panel arayüzü (Deniz'in alanı): mağaza sayfasında "E-posta göndereni kur" + DNS kayıtları; duraklatma olayında personele bildirim.
+5. SQS kuyruğu, kademeli kota, M2 kredisi `relay.ts` içindeki günlük sınır noktasına bağlanır.
+6. `docs/kvkk-envanter.md`: e-posta içeriği SES (Frankfurt) satırı; security-reviewer çalıştırılıp bulgular PR'a yazılır.
+
 **Güvenlik notları:** M1, M2, M6 ve M7 güvenlik dokunur (anahtar, kredi, gelen posta, kutu şifresi): birleşmeden önce `security-reviewer`. Hiçbir dilim vitrine dokunmaz; **vitrin çıktısı, SEO ve Türkçe adresler etkilenmez.** E-posta içindeki ürün bağlantıları bugünkü kanonik adresleri kullanır (utm toplu, adr/0050).
 
 ## 10. Açık sorular

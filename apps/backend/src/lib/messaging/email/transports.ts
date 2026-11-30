@@ -22,11 +22,16 @@ export interface OutgoingEmail {
   idempotencyKey: string
   /** Extra headers our sends set: the unsubscribe pair (RFC 8058) only. */
   headers?: Record<"List-Unsubscribe" | "List-Unsubscribe-Post", string>
+  /** Which of the relay's two streams it goes by (adr/0090): a commercial message is `marketing`. */
+  stream?: "transactional" | "marketing"
 }
 
 export interface EmailTransport {
-  /** `smtp`: the shop's own mail server, entered in the panel (adr/0036 Ek 2026-11-10). */
-  readonly name: "resend" | "mailpit" | "smtp"
+  /**
+   * `smtp`: the shop's own mail server, entered in the panel (adr/0036 Ek 2026-11-10);
+   * `relay`: the control plane's SES relay, through the outbox (docs/27 M1)
+   */
+  readonly name: "resend" | "mailpit" | "smtp" | "relay"
   send: (email: OutgoingEmail, signal?: AbortSignal) => Promise<{ id: string }>
 }
 

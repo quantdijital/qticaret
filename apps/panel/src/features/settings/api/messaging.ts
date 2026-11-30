@@ -6,7 +6,7 @@ export interface Suppression {
   channel: "email" | "sms"
   recipient_masked: string
   reason: "bounce" | "complaint" | "manual"
-  source: "resend" | "netgsm" | "panel" | "smtp"
+  source: "resend" | "netgsm" | "panel" | "smtp" | "relay"
   detail: string | null
   created_at: string
 }
