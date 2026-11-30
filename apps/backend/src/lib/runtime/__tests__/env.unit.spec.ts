@@ -44,16 +44,22 @@ describe("worker mode (MEDUSA_WORKER_MODE)", () => {
     expect(refusal({ MEDUSA_WORKER_MODE: "both" })).toContain("MEDUSA_WORKER_MODE")
   })
 
-  it.each(["server", "worker"])(
-    "refuses %s without the Redis event bus: the server's events would be lost",
-    (mode) => {
-      expect(refusal({ MEDUSA_WORKER_MODE: mode })).toContain("MEDUSA_WORKER_MODE")
-      // A Redis alone does not do on a developer's machine: the modules stay off there
-      expect(refusal({ MEDUSA_WORKER_MODE: mode, REDIS_URL: "redis://localhost:56379" })).toContain(
-        "MEDUSA_REDIS_MODULES=on"
+  it("refuses a worker without the Redis event bus: the server's events would be lost", () => {
+    expect(refusal({ MEDUSA_WORKER_MODE: "worker" })).toContain("MEDUSA_WORKER_MODE")
+    // A Redis alone does not do on a developer's machine: the modules stay off there
+    expect(
+      refusal({ MEDUSA_WORKER_MODE: "worker", REDIS_URL: "redis://localhost:56379" })
+    ).toContain("MEDUSA_REDIS_MODULES=on")
+  })
+
+  it("takes server locally without them, as Medusa's own CLI commands set it (db:migrate, exec)", () => {
+    expect(workerMode(parseEnv({ ...base, MEDUSA_WORKER_MODE: "server" }))).toBe("server")
+    expect(
+      workerMode(
+        parseEnv({ ...base, MEDUSA_WORKER_MODE: "server", REDIS_URL: "redis://localhost:56379" })
       )
-    }
-  )
+    ).toBe("server")
+  })
 
   it("refuses MEDUSA_REDIS_MODULES=off once deployed, takes it locally", () => {
     expect(refusal({ NODE_ENV: "staging", MEDUSA_REDIS_MODULES: "off" })).toContain(

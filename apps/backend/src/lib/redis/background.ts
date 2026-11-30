@@ -104,10 +104,19 @@ export function redisModules(env: RedisModulesEnv, namespace: string) {
 /**
  * Split processes need the Redis event bus: a `server`'s events would
  * otherwise never reach the `worker`, and a worker would have nothing to run.
+ * `worker` is refused everywhere. `server` only once deployed: Medusa's own
+ * CLI commands (`db:migrate`, `exec`, `user`, `db:run-scripts`,
+ * `db:rollback`) set MEDUSA_WORKER_MODE=server in their process before the
+ * config loads, so on a developer's machine, where the modules are off by
+ * default, a script and a deliberate `server` cannot be told apart. Deployed,
+ * the modules are on whenever there is a Redis, scripts included.
  */
 export function splitWithoutRedisModules(
   env: RedisModulesEnv & { MEDUSA_WORKER_MODE?: string | undefined }
 ): boolean {
+  if (redisModulesOn(env)) {
+    return false
+  }
   const mode = env.MEDUSA_WORKER_MODE ?? "shared"
-  return mode !== "shared" && !redisModulesOn(env)
+  return mode === "worker" || (mode === "server" && !isLocalEnv(env))
 }

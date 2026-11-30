@@ -58,7 +58,7 @@ export function checkRuntimeEnv(
     // A server's events would never reach the worker: refuse to start
     issue(
       "MEDUSA_WORKER_MODE",
-      "server and worker need the Redis event bus and workflow engine (REDIS_URL, and MEDUSA_REDIS_MODULES=on on a developer's machine); events would be lost"
+      "worker, and server once deployed, need the Redis event bus and workflow engine (REDIS_URL, and MEDUSA_REDIS_MODULES=on on a developer's machine); events would be lost"
     )
   }
   if (env.MEDUSA_REDIS_MODULES === "off" && !isLocalEnv(env)) {

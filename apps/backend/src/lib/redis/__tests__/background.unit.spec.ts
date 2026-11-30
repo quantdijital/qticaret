@@ -127,7 +127,7 @@ describe("Medusa's Redis modules (F16)", () => {
   })
 
   describe("split processes", () => {
-    it("refuses server or worker without the Redis event bus", () => {
+    it("refuses server or worker without the Redis event bus once deployed", () => {
       for (const mode of ["server", "worker"]) {
         expect(splitWithoutRedisModules({ MEDUSA_WORKER_MODE: mode, NODE_ENV: "production" })).toBe(
           true
@@ -135,16 +135,24 @@ describe("Medusa's Redis modules (F16)", () => {
         expect(
           splitWithoutRedisModules({
             MEDUSA_WORKER_MODE: mode,
-            NODE_ENV: "development",
-            REDIS_URL: REDIS,
-          })
-        ).toBe(true)
-        expect(
-          splitWithoutRedisModules({
-            MEDUSA_WORKER_MODE: mode,
             NODE_ENV: "production",
             REDIS_URL: REDIS,
           })
+        ).toBe(false)
+      }
+    })
+
+    it("refuses a worker without them on a developer's machine too", () => {
+      const local = { MEDUSA_WORKER_MODE: "worker", NODE_ENV: "development", REDIS_URL: REDIS }
+      expect(splitWithoutRedisModules(local)).toBe(true)
+      expect(splitWithoutRedisModules({ ...local, MEDUSA_REDIS_MODULES: "on" })).toBe(false)
+    })
+
+    it("lets Medusa's CLI scripts run locally: they set MEDUSA_WORKER_MODE=server themselves", () => {
+      for (const NODE_ENV of ["development", "test"]) {
+        expect(splitWithoutRedisModules({ MEDUSA_WORKER_MODE: "server", NODE_ENV })).toBe(false)
+        expect(
+          splitWithoutRedisModules({ MEDUSA_WORKER_MODE: "server", NODE_ENV, REDIS_URL: REDIS })
         ).toBe(false)
       }
     })
