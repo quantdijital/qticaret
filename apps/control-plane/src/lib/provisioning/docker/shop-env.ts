@@ -4,16 +4,19 @@ import type { ProvisionTarget } from "../provisioner"
 import { databaseUrl, withoutLibpqEnv } from "../local/database-urls"
 import { managedShopEnv } from "../shop-env"
 import type { DockerShop } from "./names"
+import { shopRedisUrl } from "./redis-acl"
 
 /**
  * A Docker shop's environment (F16.4). Three parts, put together each
  * time a container is made, never written down together:
  *
  * 1. its store (`writeRuntimeSecrets`): its secrets, its database URL
- *    (direct, without a query), its origins and its id; a 0600 file
+ *    (direct, without a query), its shared Redis URL (its own ACL user),
+ *    its origins and its id; a 0600 file
  *    under the control plane's state folder (docker-provisioner.ts);
  * 2. the platform's shared settings for every shop (`CP_DOCKER_SHOP_ENV_FILE`,
- *    0600: the object store's keys, Turnstile, mail, the shared Redis):
+ *    0600: the object store's keys, Turnstile, mail; never the shared Redis's
+ *    URL, each shop has its own user there, redis-acl.ts):
  *    read at each start, so a rotated key reaches every shop at its next
  *    start. It may not set what the store or the provisioner sets;
  * 3. what the provisioner derives: the running shop's or a command's
@@ -35,6 +38,8 @@ export interface DockerShopSettings {
   control_plane_url: string
   /** The platform's domain: the shop's panel is `https://<no>.panel.<domain>` (adr/0091 §3). */
   public_domain: string
+  /** `CP_DOCKER_REDIS_ADMIN_URL`: the shared Redis's server; the shop gets its own user there. */
+  redis_admin_url: string
 }
 
 const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/
@@ -73,6 +78,8 @@ export function composeDockerStore(
     NODE_ENV: "production",
     // The direct URL; the running shop's and a command's are derived from it (below)
     DATABASE_URL: databaseUrl(shop.database, secrets.DATABASE_PASSWORD, settings.pg_host),
+    // Its own ACL user on the shared Redis (redis-acl.ts), never the platform's login
+    REDIS_URL: shopRedisUrl(settings.redis_admin_url, shop, secrets.REDIS_PASSWORD),
     BACKEND_URL: panel,
     ADMIN_CORS: panel,
     AUTH_CORS: panel,
@@ -84,9 +91,10 @@ export function composeDockerStore(
 }
 
 // The shared settings file names only these (review M2, L4: an allowlist, not a
-// blocklist): the object store, Turnstile, mail, the shared Redis, the pool sizes, traces
+// blocklist): the object store, Turnstile, mail, the pool sizes, traces. Not
+// REDIS_URL: each shop's is its own user's, in its store (redis-acl.ts)
 const SHARED_NAMES =
-  /^(?:S3_[A-Z0-9_]+|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|REDIS_URL|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL)$/
+  /^(?:S3_[A-Z0-9_]+|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL)$/
 // Never in a store either: what bends the docker CLI, the loader or Node and libpq
 const STORE_RESERVED =
   /^(?:DOCKER_.*|BUILDKIT_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR|LD_.*|GCONV_PATH|SSL_CERT_.*|UV_.*|NODE_(?!ENV$).*|PORT|MEDUSA_WORKER_MODE)$/

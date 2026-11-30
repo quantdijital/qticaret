@@ -232,6 +232,8 @@ export const PROVISIONING_CODES = [
   "plan_import_timeout",
   "port_in_use",
   "preset_unknown",
+  "redis_acl_failed",
+  "redis_cleanup_incomplete",
   "release_ahead_of_control_plane",
   "release_not_built",
   "repo_unknown",

@@ -30,8 +30,8 @@ export const RUNTIME_ENV = {
   // Medusa's event bus, workflow engine and cache on Redis (lib/redis/background.ts):
   // unset, on with REDIS_URL once deployed and off on a developer's machine
   MEDUSA_REDIS_MODULES: z.enum(REDIS_MODULES_SWITCH).optional(),
-  // The event bus's and workflow engine's own Redis (adr/0091 Ek 2026-11-30: one per
-  // shop); unset, REDIS_URL. Cache, locks, sessions and limits stay on REDIS_URL
+  // The event bus's, workflow engine's and cache's own Redis (adr/0091 Ek 2026-11-30:
+  // one per shop); unset, REDIS_URL. Locks, sessions and limits stay on REDIS_URL
   EVENTS_REDIS_URL: z.url({ protocol: /^rediss?$/, error: "must be a redis:// URL" }).optional(),
   // Connections this process keeps open to Postgres (PgBouncer in front once deployed)
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).optional(),

@@ -21,6 +21,12 @@ import { publicDomainProblem } from "./docker/shop-env"
  * `sslmode=`…), which could send the connection elsewhere than the host
  * checked here (C10 review L4). Never the control plane's own
  * `DATABASE_URL`. The answers name the variable, never the value.
+ *
+ * `CP_DOCKER_REDIS_ADMIN_URL`: the shared Redis's administrative login (a
+ * named ACL user allowed `ACL` and `SCAN`/`UNLINK`), used to make, save and
+ * remove each shop's own user and, on removal, its keys (docker/redis-acl.ts).
+ * The same host rules as the Postgres one; never the control plane's own
+ * `REDIS_URL` login.
  */
 const absolute = (what: string) =>
   z.string().regex(/^\/[A-Za-z0-9._/-]*$/, `must be an absolute path (${what})`)
@@ -29,6 +35,9 @@ const SHOP_NO_LIST = /^[1-9][0-9]{5,6}(?:,[1-9][0-9]{5,6})*$/
 export const DOCKER_PROVISIONER_ENV = {
   CP_DOCKER_PG_ADMIN_URL: z
     .url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// URL" })
+    .optional(),
+  CP_DOCKER_REDIS_ADMIN_URL: z
+    .url({ protocol: /^rediss?$/, error: "must be a redis:// URL" })
     .optional(),
   // The shops' image and their events Redis's, already on the host (`--pull never`);
   // pinned by digest in production
@@ -68,6 +77,7 @@ export const DOCKER_PROVISIONER_ENV = {
 
 const REQUIRED = [
   "CP_DOCKER_PG_ADMIN_URL",
+  "CP_DOCKER_REDIS_ADMIN_URL",
   "CP_DOCKER_IMAGE",
   "CP_DOCKER_REDIS_IMAGE",
   "CP_DOCKER_NETWORK",
@@ -134,13 +144,40 @@ export function dockerAdminUrlProblem(value: string): string | null {
   return null
 }
 
+/** Why `value` may not be the Docker provisioner's Redis admin URL, or null. */
+export function dockerRedisAdminUrlProblem(value: string): string | null {
+  let url: URL
+  try {
+    url = new URL(value)
+  } catch {
+    return "must be a redis:// URL"
+  }
+  if (url.protocol !== "redis:" && url.protocol !== "rediss:") {
+    return "must be a redis:// URL"
+  }
+  if (url.search !== "" || url.hash !== "" || value.includes("?") || value.includes("#")) {
+    return "must have no query string or fragment"
+  }
+  if (internalHostProblem(url.hostname)) {
+    return "must name a host on the internal network (a service name or in a zone under .internal/.local)"
+  }
+  // A named user (never `default`) and its password; database 0 only (ACLs are server-wide)
+  if (url.username === "" || url.username === "default" || url.password === "") {
+    return "must name a user other than default and its password"
+  }
+  if (url.pathname !== "" && url.pathname !== "/" && url.pathname !== "/0") {
+    return "must use database 0"
+  }
+  return null
+}
+
 /** The same server and user (scheme, case, default port and encoding aside). */
-function sameLogin(a: string, b: string): boolean {
+function sameLogin(a: string, b: string, defaultPort = "5432"): boolean {
   const login = (value: string): string | null => {
     try {
       const url = new URL(value)
       const user = decodeURIComponent(url.username)
-      return `${url.hostname.toLowerCase()}:${url.port || "5432"}:${user}`
+      return `${url.hostname.toLowerCase()}:${url.port || defaultPort}:${user}`
     } catch {
       return null
     }
@@ -154,6 +191,7 @@ type DockerVariable = keyof typeof DOCKER_PROVISIONER_ENV
 type DockerEnv = Partial<Record<DockerVariable, string | undefined>> & {
   CP_PROVISIONER?: string | undefined
   DATABASE_URL?: string | undefined
+  REDIS_URL?: string | undefined
   NODE_ENV?: string | undefined
 }
 
@@ -177,6 +215,16 @@ export function checkDockerProvisionerEnv(
     }
   }
   checkDockerValues(env, issue)
+  const redisAdmin = env.CP_DOCKER_REDIS_ADMIN_URL
+  if (redisAdmin !== undefined) {
+    const problem = dockerRedisAdminUrlProblem(redisAdmin)
+    if (problem) {
+      issue("CP_DOCKER_REDIS_ADMIN_URL", problem)
+    }
+    if (env.REDIS_URL !== undefined && sameLogin(redisAdmin, env.REDIS_URL, "6379")) {
+      issue("CP_DOCKER_REDIS_ADMIN_URL", "must differ from REDIS_URL")
+    }
+  }
   const admin = env.CP_DOCKER_PG_ADMIN_URL
   if (admin === undefined) {
     return

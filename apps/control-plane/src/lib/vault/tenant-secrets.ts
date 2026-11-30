@@ -15,6 +15,9 @@ import { recordTenantKeysWorkflow } from "../../workflows/vault/tenant-keys"
 const HEX_SECRETS = [
   // The shop database role's password; the provisioner builds DATABASE_URL from it
   "DATABASE_PASSWORD",
+  // A Docker shop's own user on the shared Redis (docker/redis-acl.ts); the local
+  // provisioner's shops share the developer's Redis and do not use it
+  "REDIS_PASSWORD",
   "JWT_SECRET",
   "COOKIE_SECRET",
   "PII_ENCRYPTION_KEY",

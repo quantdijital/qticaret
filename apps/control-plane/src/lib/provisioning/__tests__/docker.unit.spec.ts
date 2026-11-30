@@ -38,6 +38,7 @@ const settings = {
   pg_tls: false,
   control_plane_url: "http://control-plane:9100",
   public_domain: "quantticaret.com",
+  redis_admin_url: "redis://qt-provisioner:adminpw@redis:6379",
 }
 
 const codeOf = (run: () => unknown): string => {
@@ -126,16 +127,20 @@ describe("the Docker shop's env (F16.4)", () => {
       TENANT_ID: TENANT,
       TENANT_SIGNING_KEY: secrets.values.TENANT_SIGNING_KEY,
       CONTROL_PLANE_URL: "http://control-plane:9100",
+      // Its own user on the shared Redis, never the provisioner's login
+      REDIS_URL: `redis://qt-s482913:${secrets.values.REDIS_PASSWORD}@redis:6379`,
     })
+    expect(Object.values(store).join("\n")).not.toContain("adminpw")
   })
 
   it("takes the platform's shared settings, never over what the store or the CLI owns", () => {
-    expect(mergeShopEnv(store, { S3_BUCKET: "shops", REDIS_URL: "redis://redis:6379" })).toEqual({
+    expect(mergeShopEnv(store, { S3_BUCKET: "shops" })).toEqual({
       S3_BUCKET: "shops",
-      REDIS_URL: "redis://redis:6379",
       ...store,
     })
     for (const name of [
+      // Each shop's own user's URL is in its store (redis-acl.ts): never one for every shop
+      "REDIS_URL",
       "DATABASE_URL",
       "TENANT_ID",
       "JWT_SECRET",
@@ -330,8 +335,17 @@ describe("the Docker CLI's arguments (F16.4)", () => {
 describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
   let dir: string
   let fake: string
+  let redisCalls: string[][]
   const options = (stateDir: string, dockerBin: string) => ({
     adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
+    redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
+    redisAdmin: () => ({
+      call: (...args: string[]) => {
+        redisCalls.push(args)
+        return Promise.resolve(args[0] === "SCAN" ? ["0", []] : "OK")
+      },
+      quit: () => Promise.resolve("OK"),
+    }),
     image: "qticaret-backend:0.1.0",
     network: "qt-platform",
     stateDir,
@@ -350,6 +364,7 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
   })
 
   beforeEach(async () => {
+    redisCalls = []
     dir = await mkdtemp(join(tmpdir(), "qt-f16dk-"))
     fake = join(dir, "docker")
     // Records its argv and what of the shop's env it was given, prints a result line
@@ -364,6 +379,7 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
         'if [ "$1" = "run" ]; then',
         `  printf '%s\\n' "$JWT_SECRET" > "${dir}/env-jwt"`,
         `  printf '%s\\n' "$EVENTS_REDIS_URL" > "${dir}/env-events"`,
+        `  printf '%s\\n' "$REDIS_URL" > "${dir}/env-redis"`,
         `  printf '%s\\n' "$DATABASE_URL" > "${dir}/env-db"`,
         `  printf '%s\\n' "$PGOPTIONS" > "${dir}/env-pgoptions"`,
         `  cat > "${dir}/stdin"`,
@@ -391,6 +407,15 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
           new DockerProvisioner({
             ...options(state, fake),
             adminUrl: "postgres://u:pw@localhost/postgres",
+          })
+      )
+    ).toBe("provisioning.docker_settings_invalid")
+    expect(
+      codeOf(
+        () =>
+          new DockerProvisioner({
+            ...options(state, fake),
+            redisAdminUrl: "redis://default:pw@redis:6379",
           })
       )
     ).toBe("provisioning.docker_settings_invalid")
@@ -439,6 +464,16 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
       "statement_timeout=0"
     )
     expect(await readFile(join(dir, "stdin"), "utf8")).toBe('{"signed":"doc"}')
+    // The shop's own Redis user, applied again before the command and saved
+    expect((await readFile(join(dir, "env-redis"), "utf8")).trim()).toBe(
+      `redis://qt-s482913:${secrets.values.REDIS_PASSWORD}@redis:6379`
+    )
+    expect(argv).not.toContain(secrets.values.REDIS_PASSWORD)
+    expect(redisCalls.map((call) => call.slice(0, 3))).toEqual([
+      ["ACL", "SETUSER", "qt-s482913"],
+      ["ACL", "SAVE"],
+    ])
+    expect(redisCalls.flat()).not.toContain(secrets.values.REDIS_PASSWORD)
 
     expect(provisioner.apiBaseUrl(target)).toBe("http://s482913.tenants.internal:9000")
     await expect(provisioner.portUsable(9231)).resolves.toBe(true)

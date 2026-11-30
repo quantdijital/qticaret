@@ -1,13 +1,16 @@
 import {
   checkDockerProvisionerEnv,
   dockerAdminUrlProblem,
+  dockerRedisAdminUrlProblem,
   internalHostPortProblem,
 } from "../docker-env"
 
 const ADMIN = "postgres://qt_provisioner:pw@postgres:5432/postgres"
+const REDIS_ADMIN = "redis://qt-provisioner:pw@redis:6379"
 const COMPLETE = {
   CP_PROVISIONER: "docker",
   CP_DOCKER_PG_ADMIN_URL: ADMIN,
+  CP_DOCKER_REDIS_ADMIN_URL: REDIS_ADMIN,
   CP_DOCKER_IMAGE: "qticaret-backend:0.1.0",
   CP_DOCKER_REDIS_IMAGE: "redis:7.4.11-alpine",
   CP_DOCKER_NETWORK: "qt-platform",
@@ -63,6 +66,7 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
     expect(issuesOf({ CP_PROVISIONER: "local" })).toEqual([])
     expect(issuesOf({ CP_PROVISIONER: "docker", NODE_ENV: "staging" })).toEqual([
       "CP_DOCKER_PG_ADMIN_URL: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_REDIS_ADMIN_URL: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_IMAGE: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_REDIS_IMAGE: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_NETWORK: is required with CP_PROVISIONER=docker",
@@ -134,6 +138,44 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
         DATABASE_URL: "postgresql://qt_provisioner:other@POSTGRES/qticaret_cp",
       })
     ).toContain("CP_DOCKER_PG_ADMIN_URL: must differ from DATABASE_URL")
+  })
+})
+
+describe("the Docker provisioner's Redis login (F16, per-shop ACL users)", () => {
+  it.each([
+    REDIS_ADMIN,
+    "rediss://qt-provisioner:pw@redis.platform.internal:6380",
+    "redis://qt-provisioner:pw@redis:6379/0",
+  ])("allows %s", (url) => {
+    expect(dockerRedisAdminUrlProblem(url)).toBeNull()
+  })
+
+  it.each([
+    ["postgres://u:pw@redis/0", "redis://"],
+    ["not a url", "redis://"],
+    ["redis://u:pw@redis:6379?db=1", "query string"],
+    ["redis://u:pw@localhost:6379", "internal network"],
+    ["redis://u:pw@10.0.0.5:6379", "internal network"],
+    ["redis://u:pw@host.docker.internal:6379", "internal network"],
+    ["redis://u:pw@cache.example.com:6379", "internal network"],
+    // A named user with its password: never the default user, never none
+    ["redis://:pw@redis:6379", "user other than default"],
+    ["redis://default:pw@redis:6379", "user other than default"],
+    ["redis://qt-provisioner@redis:6379", "user other than default"],
+    ["redis://u:pw@redis:6379/2", "database 0"],
+  ])("refuses %s", (url, problem) => {
+    const answer = dockerRedisAdminUrlProblem(url)
+    expect(answer).toContain(problem)
+    expect(answer).not.toContain("pw")
+  })
+
+  it("never takes the control plane's own Redis login as the admin one", () => {
+    expect(
+      issuesOf({ ...COMPLETE, NODE_ENV: "staging", REDIS_URL: "redis://qt-provisioner:x@REDIS" })
+    ).toEqual(["CP_DOCKER_REDIS_ADMIN_URL: must differ from REDIS_URL"])
+    expect(
+      issuesOf({ ...COMPLETE, NODE_ENV: "staging", REDIS_URL: "redis://qt-cp:x@redis:6379" })
+    ).toEqual([])
   })
 })
 

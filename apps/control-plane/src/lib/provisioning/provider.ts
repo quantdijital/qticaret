@@ -80,6 +80,7 @@ function dockerProvisioner(env: ReturnType<typeof parseEnv>): DockerProvisioner 
   }
   return new DockerProvisioner({
     adminUrl: required(env.CP_DOCKER_PG_ADMIN_URL),
+    redisAdminUrl: required(env.CP_DOCKER_REDIS_ADMIN_URL),
     image: required(env.CP_DOCKER_IMAGE),
     redisImage: required(env.CP_DOCKER_REDIS_IMAGE),
     network: required(env.CP_DOCKER_NETWORK),

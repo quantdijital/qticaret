@@ -35,10 +35,12 @@ export const REDIS_MODULES_SWITCH = ["on", "off"] as const
 export interface RedisModulesEnv {
   REDIS_URL?: string | undefined
   /**
-   * The event bus's and workflow engine's own Redis (adr/0091 Ek
+   * The event bus's, workflow engine's and cache's own Redis (adr/0091 Ek
    * 2026-11-30: a small one per shop, as their `staging:`, `dtrx:` and
-   * `orchestrator:` names take no prefix); unset, `REDIS_URL`. The cache,
-   * locks, sessions and limits stay on `REDIS_URL`.
+   * `orchestrator:` names take no prefix, and the cache invalidates with
+   * SCAN, which shows every key name of a shared Redis whatever the
+   * shop's ACL user may touch); unset, `REDIS_URL`. Locks, sessions and
+   * limits stay on `REDIS_URL`.
    */
   EVENTS_REDIS_URL?: string | undefined
   NODE_ENV?: string | undefined
@@ -77,7 +79,9 @@ export function cacheNamespace(namespace: string): string {
 
 /**
  * Each module's options, every name under the shop's namespace; the event
- * bus and workflow engine on `eventsUrl` when given (the shop's own Redis).
+ * bus, workflow engine and cache on `eventsUrl` when given (the shop's own
+ * Redis): on a shared Redis each shop has an ACL user that may not SCAN,
+ * and the cache's `invalidate` (the auth module's OAuth state) is a SCAN.
  */
 export function redisModuleOptions(redisUrl: string, namespace: string, eventsUrl?: string) {
   const prefix = bullPrefix(namespace)
@@ -92,7 +96,7 @@ export function redisModuleOptions(redisUrl: string, namespace: string, eventsUr
     workflowEngine: {
       redis: { redisUrl: events, queueOptions: { prefix }, workerOptions: { prefix } },
     },
-    cache: { redisUrl, namespace: cacheNamespace(namespace) },
+    cache: { redisUrl: events, namespace: cacheNamespace(namespace) },
   }
 }
 
