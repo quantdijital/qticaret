@@ -11,7 +11,13 @@ import { backendUrl, isLocalEnv, parseEnv, s3Settings, sharedFileOrigins } from 
 import { assertTurnstileConfigured } from "./src/lib/security/turnstile/env"
 import { warnFakeProviders } from "./src/lib/fake-providers"
 import { DEFAULT_LOG_LEVEL, MedusaPinoLogger, baseLogger, logger } from "./src/lib/logging"
-import { lockingModules, redisModules, sessionRedisPrefix, shopNamespace } from "./src/lib/redis"
+import {
+  lockingModules,
+  redisModules,
+  redisModulesOn,
+  sessionRedisPrefix,
+  shopNamespace,
+} from "./src/lib/redis"
 import { adminDisabled, databaseDriverOptions, workerMode } from "./src/lib/runtime/env"
 
 loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd())
@@ -38,6 +44,11 @@ if (!s3 && !isLocalEnv(env)) {
   // NODE_ENV unset counts as deployed: files on local disk are lost on
   // restart and served unauthenticated under /static (F16 sets NODE_ENV)
   logger.warn({ event: "files.local_disk", nodeEnv: env.NODE_ENV ?? null })
+}
+// Deployed without them (no REDIS_URL, NODE_ENV neither production nor
+// staging), events, workflows and cache live in memory and a restart loses them
+if (!isLocalEnv(env) && !redisModulesOn(env)) {
+  logger.warn({ event: "redis.modules_in_memory", nodeEnv: env.NODE_ENV ?? null })
 }
 // Files served from a page's own origin: an uploaded file runs under its cookies (docs/04)
 const sharing = sharedFileOrigins(env)

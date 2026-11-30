@@ -99,6 +99,13 @@ describe("Medusa's Redis modules (F16)", () => {
     })
   })
 
+  it("drops completed event jobs at once and failed ones within 3 days, 1000 at most", () => {
+    expect(redisModuleOptions(REDIS, shopA).eventBus.jobOptions).toEqual({
+      removeOnComplete: true,
+      removeOnFail: { age: 3 * 24 * 60 * 60, count: 1000 },
+    })
+  })
+
   it("passes the named options as the modules' own", () => {
     const options = redisModuleOptions(REDIS, shopA)
     expect(redisModules({ REDIS_URL: REDIS, NODE_ENV: "production" }, shopA)).toEqual([

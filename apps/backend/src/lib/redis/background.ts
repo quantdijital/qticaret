@@ -38,10 +38,12 @@ export interface RedisModulesEnv {
   MEDUSA_REDIS_MODULES?: (typeof REDIS_MODULES_SWITCH)[number] | undefined
 }
 
-// Failed event jobs keep their payload for a week, then go; completed ones
-// go at once (Medusa's default). Unbounded, a failing subscriber would keep
-// every event it failed on in Redis forever
-const FAILED_EVENT_TTL_SECONDS = 7 * 24 * 60 * 60
+// Failed event jobs keep their payload (an e-mail and a reset token in
+// `auth.password_reset`) for 3 days and at most 1000 of them, then go;
+// completed ones go at once (Medusa's default `removeOnComplete: true`,
+// which these options merge with). Unbounded, a failing subscriber would
+// keep every event it failed on in Redis forever
+const FAILED_EVENTS_KEPT = { age: 3 * 24 * 60 * 60, count: 1000 }
 
 /**
  * On with a Redis once deployed; on a developer's machine and in tests only
@@ -74,7 +76,7 @@ export function redisModuleOptions(redisUrl: string, namespace: string) {
       redisUrl,
       queueOptions: { prefix },
       workerOptions: { prefix },
-      jobOptions: { removeOnFail: { age: FAILED_EVENT_TTL_SECONDS } },
+      jobOptions: { removeOnComplete: true, removeOnFail: FAILED_EVENTS_KEPT },
     },
     workflowEngine: {
       redis: { redisUrl, queueOptions: { prefix }, workerOptions: { prefix } },
