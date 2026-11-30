@@ -59,7 +59,7 @@ export async function customerConsentsForStaff(container: Container, customerId:
         .resolve<MessagingModuleService>(MESSAGING_MODULE)
         .consentRecordOf("email_tracking", addresses.email)
     : null
-  return { ...consents, tracking: { address: addresses.email !== null, consent: tracking } }
+  return { ...consents, email_tracking: { address: addresses.email !== null, consent: tracking } }
 }
 
 /**
