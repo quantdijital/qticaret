@@ -14406,6 +14406,10 @@
     "senderNotReady": "Yönlendirme için önce gönderen alan adınızın DNS kayıtları doğrulanmalı. Yukarıdaki kartta kayıtları ekleyip doğrulayın.",
     "enabled": "Yönlendirme açık",
     "enabledHint": "Kapalıyken gelen e-postalar hiçbir yere iletilmez.",
+    "autoOff": {
+      "complaints": "Bugün yönlendirdiğimiz e-postalar için çok sayıda istenmeyen e-posta şikâyeti geldi; ortak gönderim itibarını korumak için yönlendirmeyi kapattık. Hedef adreslerinizi gözden geçirip yeniden açabilirsiniz.",
+      "bounces": "Bugün yönlendirdiğimiz e-postalardan çoğu kalıcı olarak geri döndü; ortak gönderim itibarını korumak için yönlendirmeyi kapattık. Hedef adreslerinizi gözden geçirip yeniden açabilirsiniz."
+    },
     "today": "Bugün {{count}} e-posta yönlendirildi (günlük sınır {{cap}}).",
     "mx": {
       "label": "MX kaydı",
@@ -14433,7 +14437,12 @@
       "resend": "Kodu yeniden gönder",
       "status": {
         "pending": "Onay bekliyor",
-        "verified": "Onaylandı"
+        "verified": "Onaylandı",
+        "stopped": "Durduruldu"
+      },
+      "stopped": {
+        "bounce": "Bu adrese giden e-posta kalıcı olarak geri döndü; yönlendirme durduruldu. Adres doğruysa yeni kodla yeniden onaylayın.",
+        "complaint": "Bu adresin sahibi bir e-postamızı istenmeyen olarak işaretledi; yönlendirme durduruldu. Adres sizinse yeni kodla yeniden onaylayın."
       }
     },
     "routes": {

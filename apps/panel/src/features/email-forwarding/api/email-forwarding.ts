@@ -27,12 +27,16 @@ const forwardingSchema = z.object({
     records: z.array(recordSchema),
   }),
   enabled: z.boolean(),
+  /** PR #582 review O-2: we turned it off (too many complaints or bounces today). */
+  auto_off: z.enum(["complaints", "bounces"]).nullable().optional(),
   catch_all_target_id: z.string().nullable(),
   targets: z.array(
     z.object({
       id: z.string(),
       address_masked: z.string(),
       status: z.enum(["pending", "verified"]),
+      /** Review O-1: stopped for this shop; a new code verifies it again. */
+      stopped: z.enum(["bounce", "complaint"]).nullable().optional(),
     })
   ),
   routes: z.array(z.object({ id: z.string(), local_part: z.string(), target_id: z.string() })),

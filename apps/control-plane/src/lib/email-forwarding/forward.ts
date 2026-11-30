@@ -8,7 +8,7 @@ import { InboundTooLarge } from "./bucket"
 import type { InboundBucket } from "./bucket"
 import { splitAddress, targetFor, verdictRefusal } from "./inbound"
 import type { ReceiptNotification, ShopRoutes } from "./inbound"
-import { isLooping, originalSender, parseMessage, rewriteForForward } from "./rewrite"
+import { fromDomainOf, isLooping, originalSender, parseMessage, rewriteForForward } from "./rewrite"
 
 /**
  * One received message forwarded (docs/27 §6.1, M6). In order: the
@@ -94,6 +94,8 @@ export type SkipReason =
   | "daily_cap"
   | "duplicate"
   | "rejected"
+  /** Review D-1: the rewritten From is not on the shop's own domain (never sent). */
+  | "from_mismatch"
 
 export interface ForwardOutcome {
   forwarded: number
@@ -233,12 +235,16 @@ export async function forwardReceived(
       skip("loop")
       continue
     }
-    const rewritten = rewriteForForward(message, {
-      fromAddress: forwardFrom(shop.domain),
-      shopName: shop.shopName,
-    })
+    const from = forwardFrom(shop.domain)
+    const rewritten = rewriteForForward(message, { fromAddress: from, shopName: shop.shopName })
     if (!rewritten) {
       skip("no_sender")
+      continue
+    }
+    // Review D-1: the shared tenant sends for many shops; this one only from its own domain
+    if (fromDomainOf(rewritten) !== shop.domain.toLowerCase()) {
+      skip("from_mismatch")
+      deps.warn?.("cp.email_forward_from_mismatch", { tenant_id: shop.tenantId })
       continue
     }
     const claim = await deps.store.claim({
@@ -261,6 +267,7 @@ export async function forwardReceived(
       const { messageId } = await deps.ses.sendRaw({
         tenantName: deps.tenantName,
         configurationSet: deps.configurationSet,
+        from,
         to,
         raw: rewritten,
         tags: { shop_id: shop.tenantId, stream: "forwarding" },

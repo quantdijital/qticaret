@@ -41,6 +41,12 @@ describe("the forwarding tenant (docs/27 M6, review O5)", () => {
     expect(ses.associations.has(`${SHOP_TENANT}|${IDENTITY}`)).toBe(true)
   })
 
+  it("keeps no suppression of SES's own on the forwarding tenant (PR #582 review O-1)", async () => {
+    await attachToForwardingTenant(link(), DOMAIN)
+    expect(ses.tenantSuppression.get("qt-forwarding")).toEqual([])
+    expect(ses.tenantSuppression.get(SHOP_TENANT)).toEqual(["BOUNCE", "COMPLAINT"])
+  })
+
   it("again changes nothing and says the identity was there already", async () => {
     await attachToForwardingTenant(link(), DOMAIN)
     const before = new Set(ses.associations)

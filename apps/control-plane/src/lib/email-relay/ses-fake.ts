@@ -10,6 +10,8 @@ export interface FakeSes extends SesApi {
   tenants: Set<string>
   identities: Map<string, { mailFrom: string | null; verified: boolean }>
   associations: Set<string>
+  /** The reasons SES adds an address to each tenant's own list for (`ensureTenant`: none). */
+  tenantSuppression: Map<string, string[]>
   sent: SesSendInput[]
   /** docs/27 M6: forwards sent as raw MIME. */
   sentRaw: SesRawSendInput[]
@@ -36,6 +38,7 @@ export function createFakeSes(): FakeSes {
     tenants: new Set(),
     identities: new Map(),
     associations: new Set(),
+    tenantSuppression: new Map(),
     sent: [],
     sentRaw: [],
     failNext: (call, errorName) => {
@@ -53,6 +56,7 @@ export function createFakeSes(): FakeSes {
         throw new Error("fake ses: tenant exists")
       }
       fake.tenants.add(name)
+      fake.tenantSuppression.set(name, ["BOUNCE", "COMPLAINT"])
     },
     deleteTenant: async (name) => {
       await check("deleteTenant")
@@ -90,6 +94,7 @@ export function createFakeSes(): FakeSes {
     ensureTenant: async (name) => {
       await check("ensureTenant")
       fake.tenants.add(name)
+      fake.tenantSuppression.set(name, [])
     },
     ensureAssociated: async (tenant, arn) => {
       await check("ensureAssociated")

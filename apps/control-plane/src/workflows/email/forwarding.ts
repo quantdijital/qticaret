@@ -10,14 +10,17 @@ import { codeEmail } from "../../lib/email-forwarding/code-mail"
 import { forwardingSetup } from "../../lib/email-forwarding/env"
 import { planForwarding } from "../../lib/email-forwarding/manage"
 import type { ForwardingPlan } from "../../lib/email-forwarding/manage"
-import { loadForwarding, stateOf } from "../../lib/email-forwarding/store"
+import { loadForwarding, saveForwardingSetting, stateOf } from "../../lib/email-forwarding/store"
 import { checkCode, takeCodeSend } from "../../lib/email-forwarding/code-limits"
 import { CODE_TTL_MS, newCode } from "../../lib/email-forwarding/codes"
 import { addressHash, codeHash, openAddress, sealAddress } from "../../lib/email-forwarding/targets"
 import { mxStateOf } from "../../lib/email-forwarding/view"
 import { emailSendingIn } from "../modules"
 import { forwardingTenantOf, forwardingTenantStep } from "./forwarding-tenant"
-import { attachToForwardingTenant } from "../../lib/email-forwarding/ses-tenant"
+import {
+  attachToForwardingTenant,
+  detachFromForwardingTenant,
+} from "../../lib/email-forwarding/ses-tenant"
 import { undoableStep } from "../undoable"
 
 /**
@@ -42,6 +45,10 @@ interface Prepared {
   domain: string
   sesTenantName: string
   plan: ForwardingPlan
+  /** Forwarding on as saved before this change. */
+  enabled: boolean
+  /** The forwarding tenant the identity was associated with, as saved (review D-4). */
+  linkedTenant: string | null
 }
 
 export interface ForwardingChangeResult {
@@ -60,6 +67,8 @@ const planStep = createStep(
         domain: "",
         sesTenantName: "",
         plan: { kind: "refused", reason },
+        enabled: false,
+        linkedTenant: null,
       })
     if (!setup || !loaded) {
       return refused("unavailable")
@@ -79,7 +88,10 @@ const planStep = createStep(
       hashAddress: addressHash,
     })
     if (mx !== null) {
-      await saveSetting(container, input.tenant_id, { mx_state: mx, mx_checked_at: now })
+      await saveForwardingSetting(container, input.tenant_id, {
+        mx_state: mx,
+        mx_checked_at: now,
+      })
     }
     return new StepResponse<Prepared>({
       tenantId: input.tenant_id,
@@ -87,31 +99,14 @@ const planStep = createStep(
       domain: sender.domain,
       sesTenantName: sender.sesTenantName,
       plan,
+      enabled: loaded.row?.enabled ?? false,
+      linkedTenant: loaded.row?.ses_tenant_name ?? null,
     })
   }
 )
 
 /** Forwarding on/off: the shop's identity on/off the forwarding tenant (review O5). */
 const tenantStep = forwardingTenantStep<Prepared>("cp-email-forwarding-tenant")
-
-type Container = Parameters<typeof emailSendingIn>[0]
-
-async function saveSetting(
-  container: Container,
-  tenantId: string,
-  values: {
-    enabled?: boolean
-    catch_all_target_id?: string | null
-    mx_state?: "ours" | "missing" | "other" | "unknown"
-    mx_checked_at?: Date
-  }
-): Promise<void> {
-  const module = emailSendingIn(container)
-  const [row] = await module.listEmailForwardings({ tenant_id: tenantId }, { take: 1 })
-  await (row
-    ? module.updateEmailForwardings({ id: row.id, ...values })
-    : module.createEmailForwardings({ tenant_id: tenantId, ...values }))
-}
 
 interface Applied {
   refusal: EmailForwardingRefusal | null
@@ -131,9 +126,12 @@ const applyStep = undoableStep(
       case "nothing":
         return done({ refusal: null, codeFor: null })
       case "set":
-        await saveSetting(container, tenantId, {
+        await saveForwardingSetting(container, tenantId, {
           enabled: plan.enabled,
           catch_all_target_id: plan.catchAllTargetId,
+          // Review D-4: the tenant the identity is on now; review O-2: turned on again by its owner
+          ses_tenant_name: plan.enabled ? (forwardingSetup()?.tenantName ?? null) : null,
+          ...(plan.enabled ? { auto_off_reason: null, auto_off_at: null } : {}),
         })
         return done({ refusal: null, codeFor: null })
       case "add_target": {
@@ -178,12 +176,15 @@ const applyStep = undoableStep(
           verified_at: new Date(),
           code_hash: null,
           code_expires_at: null,
+          // Review O-1: a stopped target verified again forwards again
+          stopped_reason: null,
+          stopped_at: null,
         })
         return done({ refusal: null, codeFor: null })
       }
       case "remove_target":
         if (plan.clearCatchAll) {
-          await saveSetting(container, tenantId, { catch_all_target_id: null })
+          await saveForwardingSetting(container, tenantId, { catch_all_target_id: null })
         }
         if (plan.routeIds.length > 0) {
           await module.deleteEmailForwardRoutes(plan.routeIds)
@@ -227,7 +228,14 @@ const codeStep = createStep(
       return new StepResponse(undefined)
     }
     // The code e-mail goes from the forwarding tenant too (review O5): its identity in place first
-    await attachToForwardingTenant(forwardingTenantOf(setup), input.prepared.domain)
+    const link = forwardingTenantOf(setup)
+    const made = await attachToForwardingTenant(link, input.prepared.domain)
+    // Review D-3: an association made only for this e-mail goes once it is sent (or refused)
+    const letGo = async () => {
+      if (made && !input.prepared.enabled) {
+        await detachFromForwardingTenant(link, input.prepared.domain).catch(() => undefined)
+      }
+    }
     const previous = {
       code_hash: target.code_hash,
       code_expires_at: target.code_expires_at,
@@ -257,8 +265,10 @@ const codeStep = createStep(
     } catch (error) {
       // The code that never left is not kept; a target added by this run goes (compensation)
       await module.updateEmailForwardTargets({ id: targetId, ...previous })
+      await letGo()
       throw error
     }
+    await letGo()
     return new StepResponse(undefined)
   }
 )

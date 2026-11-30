@@ -2,6 +2,7 @@ import { mailbox } from "../../email-relay/mailbox"
 import {
   FORWARD_MARKER,
   decodeWords,
+  fromDomainOf,
   isLooping,
   parseMailbox,
   parseMessage,
@@ -198,6 +199,24 @@ describe("shownSender (review D2)", () => {
     expect(shownSender({ name: "\u200B\u200D", email: "a@x.example" })).toBe("a@x.example")
     // The relay's own From too
     expect(mailbox({ email: "a@x.example", name: "Ban\u202Eka" })).toBe('"Banka" <a@x.example>')
+  })
+})
+
+describe("fromDomainOf (PR #582 review D-1)", () => {
+  it("reads the rewritten From's domain: the shop's, never the original sender's", () => {
+    expect(fromDomainOf(forward(received(ORIGINAL)))).toBe("shop.example")
+  })
+
+  it("is null for no From, two From fields, or a From with no domain", () => {
+    expect(fromDomainOf(received(["To: a@b.example", "Subject: x"]))).toBeNull()
+    expect(
+      fromDomainOf(received(["From: a@shop.example", "From: b@other.example", "Subject: x"]))
+    ).toBeNull()
+    expect(fromDomainOf(received(["From: nobody", "Subject: x"]))).toBeNull()
+  })
+
+  it("lower-cases the domain", () => {
+    expect(fromDomainOf(received(["From: A <a@Shop.Example>", "Subject: x"]))).toBe("shop.example")
   })
 })
 

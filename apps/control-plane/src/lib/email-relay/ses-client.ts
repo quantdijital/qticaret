@@ -7,6 +7,7 @@ import {
   DeleteTenantResourceAssociationCommand,
   GetEmailIdentityCommand,
   PutEmailIdentityMailFromAttributesCommand,
+  PutTenantSuppressionAttributesCommand,
   SESv2Client,
   SendEmailCommand,
 } from "@aws-sdk/client-sesv2"
@@ -118,18 +119,26 @@ export function createSesClient(options: SesClientOptions): SesApi {
       )
     },
     ensureTenant: async (tenantName) => {
-      await ignoreExisting(() =>
+      // Review O-1: no reason SES suppresses for; the stops are ours, per shop and target
+      const existed = await ignoreExisting(() =>
         client.send(
           new CreateTenantCommand({
             TenantName: tenantName,
-            SuppressionAttributes: {
-              SuppressionScope: "TENANT",
-              SuppressedReasons: ["BOUNCE", "COMPLAINT"],
-            },
+            SuppressionAttributes: { SuppressionScope: "TENANT", SuppressedReasons: [] },
           }),
           bounded()
         )
       )
+      if (existed) {
+        await client.send(
+          new PutTenantSuppressionAttributesCommand({
+            TenantName: tenantName,
+            SuppressionScope: "TENANT",
+            SuppressedReasons: [],
+          }),
+          bounded()
+        )
+      }
     },
     ensureAssociated: async (tenantName, resourceArn) =>
       !(await ignoreExisting(() =>
@@ -185,6 +194,8 @@ export function createSesClient(options: SesClientOptions): SesApi {
         new SendEmailCommand({
           TenantName: input.tenantName,
           ConfigurationSetName: input.configurationSet,
+          // Review D-1: SES checks the tenant may use this address's identity
+          FromEmailAddress: input.from,
           Destination: { ToAddresses: [input.to] },
           // A Buffer is a Uint8Array: no third copy of a forward (review D1)
           Content: { Raw: { Data: input.raw } },

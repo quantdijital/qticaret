@@ -154,6 +154,8 @@ describe("forwardReceived", () => {
     expect(sent?.to).toBe("owner@gmail.example")
     // review O5: the platform's forwarding tenant, never the shop's own (qt-ten_shop)
     expect(sent?.tenantName).toBe("qt-forwarding")
+    // PR #582 review D-1: SES checks this address's identity against the shared tenant
+    expect(sent?.from).toBe("yonlendirme@shop.example")
     expect(sent?.configurationSet).toBe("forwarding")
     expect(sent?.tags).toEqual({ shop_id: "ten_shop", stream: "forwarding" })
     const text = sent?.raw.toString("utf8") ?? ""

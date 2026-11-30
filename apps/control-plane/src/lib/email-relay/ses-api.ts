@@ -34,7 +34,11 @@ export interface SesApi {
   disassociate: (tenantName: string, resourceArn: string) => Promise<void>
   /**
    * docs/27 M6 O5: the platform's forwarding tenant, made when missing
-   * (`AlreadyExistsException` is done), its own suppression list.
+   * (`AlreadyExistsException` is done), its own suppression list with no
+   * reason SES adds an address for (security review O-1: one shop's code
+   * e-mail marked as spam must not stop every shop's forwards to that
+   * address). One that exists is set so again. A stop is ours, per shop
+   * and target (`workflows/email/ses-events.ts`).
    */
   ensureTenant: (tenantName: string) => Promise<void>
   /**
@@ -53,6 +57,8 @@ export interface SesApi {
 export interface SesRawSendInput {
   tenantName: string
   configurationSet: string
+  /** The MIME's own From, sent as `FromEmailAddress` too (review D-1: the identity SES checks). */
+  from: string
   to: string
   raw: Buffer
   tags: Readonly<Record<string, string>>

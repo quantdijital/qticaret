@@ -2,7 +2,7 @@ import { createFakeMailboxProvider } from "../fake"
 import type { FakeMailboxProvider } from "../fake"
 import type { MailboxSetup } from "../env"
 import { clearLeftoverMailboxes, takeBackFailedMake } from "../leftovers"
-import { mailDomainLockKey, withMailDomainLock } from "../lock"
+import { mailDomainLockKey, mailboxSyncLockKey, withMailDomainLock } from "../lock"
 import { syncAllMailboxes, syncMailboxesToTenant } from "../tenant-sync"
 
 /**
@@ -25,6 +25,8 @@ interface Row {
 const rows = new Map<string, Row>()
 const mockTenantOf = jest.fn()
 const mockAllowance = jest.fn()
+// Runs just before a conditional write: a test changes a row there (an owner's delete in between)
+const mockBeforeWrite = jest.fn()
 
 jest.mock("../quota", () => ({
   mailboxAllowance: () => Promise.resolve(mockAllowance()),
@@ -50,7 +52,22 @@ jest.mock("../../../workflows/modules", () => ({
       ),
     tenantsWithMailboxes: () =>
       Promise.resolve([...new Set([...rows.values()].map((row) => row.tenant_id))]),
-    updateMailboxAccounts: ({ id, ...change }: { id: string } & Partial<Row>) => {
+    updateMailboxAccounts: (
+      input: ({ id: string } & Partial<Row>) | { selector: Partial<Row>; data: Partial<Row> }
+    ) => {
+      if ("selector" in input) {
+        // Review O-4: written only while the row still matches what was read
+        const hit = [...rows.values()].filter((row) =>
+          Object.entries(input.selector).every(([key, value]) => row[key as keyof Row] === value)
+        )
+        mockBeforeWrite(hit)
+        const still = hit.filter((row) =>
+          Object.entries(input.selector).every(([key, value]) => row[key as keyof Row] === value)
+        )
+        still.forEach((row) => Object.assign(row, input.data))
+        return Promise.resolve(still)
+      }
+      const { id, ...change } = input
       const row = rows.get(id)
       if (row) {
         Object.assign(row, change)
@@ -66,7 +83,25 @@ jest.mock("../../../workflows/modules", () => ({
 
 const DOMAIN = "magaza.example"
 const warn = jest.fn()
-const container = { resolve: (() => ({ warn, error: warn, info: warn })) as never }
+const info = jest.fn()
+const lockKeys: string[] = []
+// The logger and, for `withMailboxSyncLock`, the connection (one transaction, its advisory lock)
+const container = {
+  resolve: (() => ({
+    warn,
+    error: warn,
+    info,
+    transaction: (
+      work: (trx: { raw: (sql: string, keys: string[]) => Promise<void> }) => unknown
+    ) =>
+      work({
+        raw: (_sql, keys) => {
+          lockKeys.push(...keys)
+          return Promise.resolve()
+        },
+      }),
+  })) as never,
+}
 
 const fakeBox = () => ({
   name: "",
@@ -106,6 +141,9 @@ const setupOf = (): MailboxSetup => ({ provider }) as unknown as MailboxSetup
 beforeEach(() => {
   rows.clear()
   warn.mockReset()
+  info.mockReset()
+  mockBeforeWrite.mockReset()
+  lockKeys.length = 0
   mockTenantOf.mockReset()
   mockAllowance.mockReset()
   mockAllowance.mockReturnValue(100)
@@ -276,6 +314,61 @@ describe("mailboxes past the allowance (docs/27 M7 kalan 7 and 8)", () => {
     await syncMailboxesToTenant(container, "ten_1", setupOf())
     expect(rows.get("mbx_1")).toMatchObject({ status: "suspended", suspended_reason: "tenant" })
     expect(provider.mailboxes.get(`eski@${DOMAIN}`)?.active).toBe(false)
+  })
+})
+
+describe("one fit at a time, written only as read (PR #582 review O-4, D-5)", () => {
+  it("fits under the shop's own sync lock, never the mail-domain one", async () => {
+    row("mbx_1", "ahmet", "active")
+    provider.mailboxes.set(`ahmet@${DOMAIN}`, fakeBox())
+    mockTenantOf.mockResolvedValue({ status: "suspended" })
+    await syncMailboxesToTenant(container, "ten_1", setupOf())
+    expect(lockKeys).toEqual([mailboxSyncLockKey("ten_1")])
+    expect(mailboxSyncLockKey("ten_1")).toBe("mailbox-sync:ten_1")
+  })
+
+  it("leaves a row another change moved in between, and counts it as raced", async () => {
+    row("mbx_1", "ahmet", "active")
+    provider.mailboxes.set(`ahmet@${DOMAIN}`, fakeBox())
+    mockTenantOf.mockResolvedValue({ status: "suspended" })
+    mockBeforeWrite.mockImplementation((hit: Row[]) => {
+      // The owner's delete got there first
+      hit.forEach((one) => Object.assign(one, { status: "orphan" }))
+    })
+    expect(await syncMailboxesToTenant(container, "ten_1", setupOf())).toEqual({
+      changed: 0,
+      failed: 0,
+    })
+    expect(rows.get("mbx_1")?.status).toBe("orphan")
+    expect(info.mock.calls.join(" ")).toContain('"raced":1')
+  })
+
+  it("the job stops a suspended mailbox again at the provider when it is on there", async () => {
+    row("mbx_1", "ahmet", "suspended", "ten_1", "staff")
+    provider.mailboxes.set(`ahmet@${DOMAIN}`, fakeBox())
+    mockTenantOf.mockResolvedValue({ status: "active" })
+    await syncMailboxesToTenant(container, "ten_1", setupOf())
+    expect(provider.mailboxes.get(`ahmet@${DOMAIN}`)?.active).toBe(true)
+    await syncAllMailboxes(container, setupOf())
+    expect(provider.mailboxes.get(`ahmet@${DOMAIN}`)?.active).toBe(false)
+    expect(rows.get("mbx_1")).toMatchObject({ status: "suspended", suspended_reason: "staff" })
+  })
+
+  it("logs the shop, the counts and the cause of a change, never an address", async () => {
+    row("mbx_1", "ahmet", "active")
+    row("mbx_2", "ayse", "active")
+    provider.mailboxes.set(`ahmet@${DOMAIN}`, fakeBox())
+    provider.mailboxes.set(`ayse@${DOMAIN}`, fakeBox())
+    mockTenantOf.mockResolvedValue({ status: "active" })
+    mockAllowance.mockReturnValue(1)
+    await syncAllMailboxes(container, setupOf())
+    const line = (info.mock.calls as unknown[][]).map((call) => String(call[0])).join("\n")
+    expect(line).toContain("cp.mailbox_sync_changed")
+    expect(line).toContain('"tenant_id":"ten_1"')
+    expect(line).toContain('"cause":"job"')
+    expect(line).toContain('"suspended":1')
+    expect(line).not.toContain("ayse")
+    expect(line).not.toContain(DOMAIN)
   })
 })
 

@@ -12,11 +12,14 @@ import { emailRelaySetup } from "../../lib/email-relay/env"
 import { resumedStatus } from "../../lib/email-relay/events"
 import type { SesEventAction } from "../../lib/email-relay/events"
 import { emailAddressHash } from "../../lib/email-relay/store"
+import { applyForwardStop } from "../../lib/email-forwarding/stops"
 import { emailSendingIn } from "../modules"
+import { forwardStopDepsIn } from "./forward-stops"
 
 /**
  * SES's events as the relay keeps them (docs/27 M1): an address suppressed
- * for its shop (its hash), a tenant's sender paused or sending again. Each
+ * for its shop (its hash), a tenant's sender paused or sending again, a
+ * forward's target stopped for its shop (`forward-stops.ts`). Each
  * write is idempotent (SNS may deliver a message twice), so nothing is
  * undone. Logs name the shop and the kind, never an address.
  */
@@ -31,7 +34,14 @@ const applyStep = createStep(
     const sending = emailSendingIn(container)
     const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER)
     let applied = 0
+    const stops = forwardStopDepsIn(container)
     for (const action of input.actions) {
+      if (action.kind === "forward_stop") {
+        // PR #582 review O-1, O-2: the shop's target stopped, its forwarding off past the limit
+        await applyForwardStop(stops, action, new Date())
+        applied += 1
+        continue
+      }
       if (action.kind === "suppress") {
         await sending.suppress({
           tenantId: action.tenantId,

@@ -74,6 +74,7 @@ export async function viewOf(
         await openAddress(loaded.tenantId, target.address_sealed).catch(() => "")
       ),
       status: target.status,
+      stopped: target.stopped_reason,
     }))
   )
   return {
@@ -82,6 +83,7 @@ export async function viewOf(
       sender_ready: verified,
       mx: { state: mx, records: [inboundMxRecord(sender.domain, region)] },
       enabled: loaded.row?.enabled ?? false,
+      auto_off: loaded.row?.auto_off_reason ?? null,
       catch_all_target_id: loaded.row?.catch_all_target_id ?? null,
       targets,
       routes: loaded.routes,
