@@ -1,4 +1,5 @@
 import mjml2html from "mjml"
+import { errorSummary, logger } from "../logging"
 import type { EmailRun } from "../messaging/templates/layout"
 import { designMjml, linkable } from "./mjml"
 import type { DesignInput, ResolvedBlock, TextPart } from "./mjml"
@@ -80,16 +81,34 @@ export const designText = (input: DesignInput): string =>
     .filter((part) => part.trim() !== "")
     .join("\n\n")
 
+/**
+ * What leaves the server when MJML fails: a fixed key, never MJML's own
+ * words (they quote the markup, so the shop's values). Those go to the log.
+ */
+export const RENDER_FAILED = "email_design.render_failed"
+
 export async function renderDesign(input: DesignInput): Promise<RenderedDesign> {
-  const { html, errors } = await mjml2html(designMjml(input), {
-    validationLevel: "soft",
-    fonts: {},
-    keepComments: false,
-    ignoreIncludes: true,
-  })
+  let compiled: Awaited<ReturnType<typeof mjml2html>>
+  try {
+    compiled = await mjml2html(designMjml(input), {
+      validationLevel: "soft",
+      fonts: {},
+      keepComments: false,
+      ignoreIncludes: true,
+    })
+  } catch (error) {
+    logger.error({ event: "email_design.mjml_failed", err: errorSummary(error) })
+    // The cause stays on the server: the error handler never answers with it
+    throw new Error(RENDER_FAILED, { cause: error })
+  }
+  const { html, errors } = compiled
   if (errors.length > 0) {
     // Our markup, not the shop's: a mistake in the builder, caught by the tests
-    throw new Error(`email-design: mjml ${errors.map((each) => each.formattedMessage).join("; ")}`)
+    logger.error({
+      event: "email_design.mjml_invalid",
+      errors: errors.map((each) => each.formattedMessage).slice(0, 5),
+    })
+    throw new Error(RENDER_FAILED)
   }
   const bytes = Buffer.byteLength(html, "utf8")
   return { html, text: designText(input), bytes, clipped: bytes > GMAIL_CLIP_BYTES }
