@@ -13,6 +13,7 @@ import { providerAccountsQuery } from "@/features/settings/api/payments"
 import { AccountAlert } from "@/features/settings/components/account-form"
 import { AiAcceptanceCard } from "@/features/settings/components/ai-acceptance-card"
 import { AiCreditsCard } from "@/features/settings/components/ai-credits-card"
+import { EmailCreditsCard } from "@/features/email-credits/components/email-credits-card"
 import { AiGuidanceTab } from "@/features/settings/components/ai-guidance-tab"
 import { AiReviewsCard } from "@/features/settings/components/ai-reviews-card"
 import { AiScenesCard } from "@/features/settings/components/ai-scenes-card"
@@ -90,6 +91,7 @@ function AiServicesTab() {
             keyConfigured={keyConfigured}
           />
           <AiCreditsCard />
+          <EmailCreditsCard />
           <AiReviewsCard />
           <AssistantSetting />
           <AiStorefrontSearchCard ownKey={hasOwnTextKey(data.services, ownKeys)} />

@@ -49,7 +49,8 @@ const KEY = /^[A-Za-z0-9_.:@-]{1,200}$/
 export const relayKeyOf = (key: string): string =>
   KEY.test(key) ? key : `sha256:${createHash("sha256").update(key).digest("hex")}`
 
-const tagOf = (template: string): string =>
+/** A template name as the relay tags it (`marketing.campaign` → `marketing_campaign`). */
+export const relayTagOf = (template: string): string =>
   template.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 64) || "message"
 
 export function relayRequestOf(email: OutgoingEmail): EmailRelayRequest | null {
@@ -62,7 +63,7 @@ export function relayRequestOf(email: OutgoingEmail): EmailRelayRequest | null {
     subject: email.subject,
     html: email.html,
     text: email.text,
-    template: tagOf(email.template),
+    template: relayTagOf(email.template),
     list_unsubscribe: email.headers ?? null,
   })
   return parsed.success ? parsed.data : null

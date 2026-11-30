@@ -3,6 +3,7 @@ import { SMS_MAX_PARTS } from "../../../../../lib/campaigns/sms"
 import type { CampaignSource } from "../../../../../lib/campaigns/types"
 import { CAMPAIGNS_MODULE } from "../../../../../modules/campaigns"
 import { resolveAudience } from "../../../../../workflows/campaigns/audience"
+import { campaignCreditFit } from "../../../../../workflows/campaigns/credits"
 import { quotaLeft } from "../../../../../workflows/campaigns/quota"
 import { campaignOf } from "../../../../../workflows/campaigns/save"
 import { smsPartsOf } from "../../../../../workflows/campaigns/sms-length"
@@ -11,8 +12,11 @@ import type { AdminPreviewCampaignAudienceType } from "../../validators"
 /**
  * POST /admin/bulk-messages/:id/audience-preview (adr/0050 §3): how many the
  * campaign would reach now, and why the rest would not; with what today's
- * quota sends today and what waits for the next day. Counts only: no
- * address, no name. Nothing is fixed until it is sent.
+ * quota sends today and what waits for the next day; for e-mail, how it
+ * fits the marketing credits left (docs/27 M2: `short` recipients past
+ * them, the scheduling warning; `enforced` false when the shop does not
+ * send through the relay). Counts only: no address, no name. Nothing is
+ * fixed until it is sent.
  */
 export async function POST(
   req: AuthenticatedMedusaRequest<AdminPreviewCampaignAudienceType>,
@@ -28,6 +32,7 @@ export async function POST(
   const quota = await quotaLeft(req.scope, channel, new Date())
   const eligible = sorted.eligible.length
   const today = Math.min(eligible, quota.left)
+  const credits = channel === "email" ? await campaignCreditFit(req.scope, eligible, true) : null
   res.setHeader("Cache-Control", "no-store")
   res.json({
     channel,
@@ -35,6 +40,7 @@ export async function POST(
     eligible,
     excluded: sorted.excluded,
     quota: { limit: quota.limit, left: quota.left, today, later: eligible - today },
+    credits,
     sms:
       channel === "sms" && campaign.sms_text
         ? { parts: await smsPartsOf(req.scope, campaign), max_parts: SMS_MAX_PARTS }

@@ -898,6 +898,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.credits_order_open":
     "Bekleyen bir kredi yükleme talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "ai.credits_pack_unknown": "Bu kredi paketi artık sunulmuyor. Listeden başka bir paket seçin.",
+  "email_credits.order_open":
+    "Bekleyen bir e-posta paketi talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
+  "email_credits.pack_unknown":
+    "Bu e-posta paketi artık sunulmuyor. Listeden başka bir paket seçin.",
+  "email_credits.unavailable": "E-posta kredileri şu an okunamıyor. Biraz sonra yeniden deneyin.",
   "ai.unknown_entity": "Öneri istenen kayıt bulunamadı.",
   "ai.unknown_task": "Böyle bir yapay zekâ işi yok.",
   "ai.suggestion_not_open": "Bu öneri artık karar beklemiyor.",

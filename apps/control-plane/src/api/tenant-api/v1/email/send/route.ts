@@ -34,6 +34,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     refuse("unavailable")
     return
   }
+  const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER)
   const result = await relayEmail(
     {
       store: relayStoreIn(req.scope),
@@ -42,11 +43,14 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
       dailyCap: setup.dailyCap,
       hashAddress: emailAddressHash,
       now: new Date(),
+      warn: (event, fields) => {
+        logger.warn(`${event} ${JSON.stringify(fields)}`)
+      },
     },
     caller.tenantId,
     body.data
   )
-  req.scope.resolve(ContainerRegistrationKeys.LOGGER).info(
+  logger.info(
     `cp.email_relay ${JSON.stringify({
       tenant_id: caller.tenantId,
       stream: body.data.stream,

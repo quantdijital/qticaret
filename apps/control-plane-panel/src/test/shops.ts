@@ -8,6 +8,7 @@ const LIMITS = {
   storage_mb: 20480,
   llm_credits_per_month: 2000,
   ai_free_credits_per_month: 300,
+  email_marketing_monthly: 5000,
   custom_domains: 3,
 }
 
@@ -190,6 +191,7 @@ export const SHOP: TenantDetail = {
     { key: "llm_credits_per_month", package: 2000, value: 2000 },
     { key: "custom_domains", package: 3, value: 3 },
     { key: "ai_free_credits_per_month", package: 300, value: 300 },
+    { key: "email_marketing_monthly", package: 5000, value: 5000 },
   ],
   platform_flags: [{ key: "test.platform_sample", default: true }],
   features: [{ key: "test.platform_sample", default: true, package: false, value: false }],

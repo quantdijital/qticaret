@@ -28,6 +28,10 @@ import { sendTextsOf } from "./template-texts"
 import { withinQuota } from "./quota"
 import type { MessageRecipients } from "./loaders/types"
 
+// Medusa's notification module words a provider's error into its own (`…:\n<message>`)
+const creditsSpent = (error: unknown): boolean =>
+  error instanceof Error && error.message.includes("email relay: credits_exhausted")
+
 export type SendOutcome =
   | "sent"
   | "duplicate"
@@ -36,6 +40,8 @@ export type SendOutcome =
   | "suppressed"
   | "no_consent"
   | "over_quota"
+  // docs/27 M2: the relay refused a marketing e-mail, the shop's credits spent
+  | "no_credits"
   | "failed"
   // The shop turned the message off (adr/0036 Ek 2026-11-10)
   | "template_off"
@@ -304,7 +310,7 @@ export async function deliver<N extends MessageTemplateName>(
         to: recipient.masked,
         err: errorSummary(error),
       })
-      outcomes[channel] = "failed"
+      outcomes[channel] = creditsSpent(error) ? "no_credits" : "failed"
     }
   }
   return outcomes

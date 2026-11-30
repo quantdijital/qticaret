@@ -13756,14 +13756,16 @@
       "quota": "Daily limit reached",
       "quiet_hours": "Outside SMS hours",
       "complaints": "Complaint rate high",
-      "channel_off": "Channel unavailable"
+      "channel_off": "Channel unavailable",
+      "credits": "Marketing e-mails used up"
     },
     "pause": {
       "staff": "Someone on the team paused it. Resumed, it goes to the remaining recipients.",
       "quota": "The daily sending limit was reached. It goes on by itself when the limit resets at 03:00.",
       "quiet_hours": "Outside the bulk SMS hours. It goes on by itself when they open (Settings > Marketing).",
       "complaints": "The complaint or bounce rate passed its limit; sending stopped. Review it and resume.",
-      "channel_off": "The sender domain or the SMS account cannot be used right now. It goes on by itself once the channel works again."
+      "channel_off": "The sender domain or the SMS account cannot be used right now. It goes on by itself once the channel works again.",
+      "credits": "The marketing e-mail allowance is used up. It goes on by itself once a pack is bought or the new month starts."
     },
     "failure": {
       "generic": "Sending could not start. Copy the message and try again.",
@@ -14044,6 +14046,32 @@
       "sms": "e.g. Our November sale has started: 20% off everything.",
       "subject": "e.g. Our November sale has started",
       "preheader": "e.g. 20% off everything until Sunday night"
+    }
+  },
+  "emailCredits": {
+    "title": "Marketing e-mail",
+    "description": "Campaign e-mails come out of the monthly allowance first, then the packs you buy. Order and account e-mails never do.",
+    "buy": "Buy a pack",
+    "planOf": "{{remaining}} of {{allowance}} left this month",
+    "renews": "renews on {{date}}",
+    "bar": "Monthly marketing e-mail allowance",
+    "barValue": "{{remaining}} of {{allowance}} left",
+    "noAllowance": "Your package has no monthly marketing e-mail allowance.",
+    "purchased": "Bought: {{emails}} e-mails (no expiry)",
+    "exhausted": "Your marketing e-mails are used up. Campaigns wait until a pack is bought or the new month starts.",
+    "pending": "Your pack request is in; the e-mails are added once it is paid.",
+    "pendingPack": "{{emails}} e-mails, {{amount}}",
+    "noPacks": "No packs on offer right now.",
+    "requested": "Your pack request is in.",
+    "short_one": "The audience is {{short}} person past the e-mails left ({{remaining}}). The campaign pauses when they run out and goes on once a pack is bought or the month turns.",
+    "short_other": "The audience is {{short}} people past the e-mails left ({{remaining}}). The campaign pauses when they run out and goes on once a pack is bought or the month turns.",
+    "dialog": {
+      "title": "Extra marketing e-mail pack",
+      "description": "Pick a pack. Your request goes to the platform's team; the e-mails are added once it is paid.",
+      "packs": "Packs",
+      "packEmails_one": "{{emails}} e-mail",
+      "packEmails_other": "{{emails}} e-mails",
+      "submit": "Send request"
     }
   },
   "popups": {
@@ -14763,7 +14791,8 @@
       "storage_mb": "Storage",
       "llm_credits_per_month": "Content drafts",
       "custom_domains": "Custom domains",
-      "ai_free_credits_per_month": "Free AI credits"
+      "ai_free_credits_per_month": "Free AI credits",
+      "email_marketing_monthly": "Marketing e-mails a month"
     },
     "notice": {
       "products": {

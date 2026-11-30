@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { hashPii, parseKey } from "@qticaret/server-kit"
 import { emailSendingIn, tenantsIn } from "../../workflows/modules"
 import { parseEnv } from "../env"
+import { chargeMarketing, releaseMarketing } from "../email-credits/credits"
 import type { RelaySender, RelayStore } from "./relay"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -43,5 +44,9 @@ export function relayStoreIn(container: Container): RelayStore {
     countDay: (tenantId, day) => module.countDay(tenantId, day),
     settle: (id, messageId) => module.settleMessage(id, messageId),
     release: (id) => module.releaseMessage(id),
+    charge: (tenantId, key, now) => chargeMarketing(container, tenantId, key, now),
+    refund: async (tenantId, key, now) => {
+      await releaseMarketing(container, tenantId, key, now)
+    },
   }
 }

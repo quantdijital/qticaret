@@ -58,6 +58,10 @@ export const OPEN_ALERTS: readonly string[] = [
   "messaging.smtp_rejections",
   "messaging.email_daily_limit",
   "messaging.sms_daily_limit",
+  // docs/27 M2: counts only (used, allowance, left)
+  "messaging.email_credits_warn",
+  "messaging.email_credits_exhausted",
+  "messaging.email_fair_use",
   "campaigns.paused_complaints",
 ]
 

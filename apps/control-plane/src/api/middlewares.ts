@@ -2,6 +2,7 @@ import { defineMiddlewares } from "@medusajs/framework/http"
 import {
   AI_CREDITS_PATHS,
   AI_CREDIT_ORDER_MAX_BYTES,
+  EMAIL_CREDITS_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
   USAGE_REPORT_MAX_BYTES,
@@ -135,6 +136,12 @@ export default defineMiddlewares({
       matcher: EMAIL_RELAY_PATHS.send,
       methods: ["POST"],
       bodyParser: { sizeLimit: EMAIL_RELAY_MAX_BYTES, preserveRawBody: true },
+    },
+    // docs/27 M2: an e-mail pack's top-up request, held to 1 KB like the AI one
+    {
+      matcher: EMAIL_CREDITS_PATHS.orders,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: AI_CREDIT_ORDER_MAX_BYTES, preserveRawBody: true },
     },
     // docs/27 M1: SES's events through SNS (text/plain JSON), signature checked in the route
     {

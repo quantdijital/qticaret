@@ -583,7 +583,8 @@
       "storage_mb": "Depolama",
       "llm_credits_per_month": "Aylık içerik kredisi",
       "custom_domains": "Özel alan adı",
-      "ai_free_credits_per_month": "Aylık ücretsiz yapay zekâ kredisi"
+      "ai_free_credits_per_month": "Aylık ücretsiz yapay zekâ kredisi",
+      "email_marketing_monthly": "Aylık pazarlama e-postası hakkı"
     },
     "unlimited": "Sınırsız",
     "megabytes": "{{value}} MB",

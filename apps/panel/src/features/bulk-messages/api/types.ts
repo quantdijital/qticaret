@@ -24,7 +24,14 @@ export const BULK_CHANNELS = ["email", "sms"] as const
 export type BulkChannel = (typeof BULK_CHANNELS)[number]
 
 /** Why a sending campaign waits (`paused_reason`). */
-export const PAUSE_REASONS = ["staff", "quota", "quiet_hours", "complaints", "channel_off"] as const
+export const PAUSE_REASONS = [
+  "staff",
+  "quota",
+  "quiet_hours",
+  "complaints",
+  "channel_off",
+  "credits",
+] as const
 export type PauseReason = (typeof PAUSE_REASONS)[number]
 
 /** Why someone in the audience gets nothing: left out before sending, or at send time. */
@@ -120,6 +127,12 @@ export interface AudiencePreview {
   excluded: SkipCounts
   /** What today's quota sends today, and what waits for the next day. */
   quota: { limit: number; left: number; today: number; later: number }
+  /**
+   * E-mail only (docs/27 M2): how the audience fits the marketing credits
+   * left; `short` recipients past them, `enforced` false where the credits
+   * stop nothing. Null: SMS, or the credits unread.
+   */
+  credits?: { enforced: boolean; remaining: number; short: number } | null
   /** From the stored text, not the one being typed. */
   sms: { parts: number; max_parts: number } | null
 }

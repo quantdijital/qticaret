@@ -15,9 +15,17 @@ export type CampaignStatus = (typeof CAMPAIGN_STATUSES)[number]
 /**
  * Why a campaign waits: staff paused it, the day's quota ran out, texts are
  * outside their hours, complaints or bounces passed their limit, or the
- * channel cannot send (no sender, no SMS account).
+ * channel cannot send (no sender, no SMS account), or the marketing e-mail
+ * credits ran out (docs/27 M2: it goes on when credits are back).
  */
-export const PAUSE_REASONS = ["staff", "quota", "quiet_hours", "complaints", "channel_off"] as const
+export const PAUSE_REASONS = [
+  "staff",
+  "quota",
+  "quiet_hours",
+  "complaints",
+  "channel_off",
+  "credits",
+] as const
 export type PauseReason = (typeof PAUSE_REASONS)[number]
 
 /**

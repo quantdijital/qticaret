@@ -82,6 +82,7 @@ export const SUPPORT_DENIED: readonly Rule[] = [
   { methods: WRITES, path: "/admin/products/:id/foreign-prices*" },
   { methods: "*", path: "/admin/plan*" },
   { methods: "*", path: "/admin/ai/credits/orders*" },
+  { methods: "*", path: "/admin/messaging/email-credits/orders*" },
   // Money moved or promised, and words sent in the shop's name: they outlive the session
   // (security review M2; the session is for the looks and the catalogue)
   { methods: WRITES, path: "/admin/orders/:id/refunds*" },

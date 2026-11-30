@@ -9,8 +9,8 @@ import type { AiCreditOrder } from "@qticaret/types/control-plane"
 import { errorSummary, logger } from "../logging"
 import { aiGatewayEndpoint } from "./ai-gateway"
 import type { AiGatewayEndpoint } from "./ai-gateway"
-import { readCapped } from "./pull"
-import type { Fetch } from "./pull"
+import { readCapped } from "./read-capped"
+import type { Fetch } from "./read-capped"
 
 /**
  * A top-up request for the platform's AI credits (adr/0085 K11):
@@ -48,6 +48,8 @@ export interface AiCreditOrderOptions {
   endpoint?: AiGatewayEndpoint | null | undefined
   fetch?: Fetch | undefined
   now?: (() => number) | undefined
+  /** docs/27 M2: the e-mail packs' path (`EMAIL_CREDITS_PATHS.orders`); the AI one otherwise. */
+  path?: string | undefined
 }
 
 const unavailable = (code: string): AiCreditOrderResult => ({ kind: "unavailable", code })
@@ -104,7 +106,7 @@ export async function requestAiCreditOrder(
   if (Buffer.byteLength(body) > AI_CREDIT_ORDER_MAX_BYTES) {
     return unavailable("request_too_large")
   }
-  const path = AI_CREDITS_PATHS.orders
+  const path = options.path ?? AI_CREDITS_PATHS.orders
   const signed = signRequest({
     method: "POST",
     path,

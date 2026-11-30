@@ -11,11 +11,11 @@ import emailSendersJob from "../../src/jobs/email-senders"
 import { fakeSes } from "../../src/lib/email-relay/env"
 import { stringToSign } from "../../src/lib/email-relay/sns"
 import type { SnsMessage } from "../../src/lib/email-relay/sns"
-import { tenantsIn } from "../../src/workflows/modules"
-import { shopKey, signedGet, signedPost } from "./fleet"
+import { plansIn, tenantsIn } from "../../src/workflows/modules"
+import { packageFor, shopKey, signedGet, signedPost } from "./fleet"
 import { anyStatus } from "./staff"
 import type { Answer, HttpClient, Member } from "./staff"
-import { makeTenant } from "./tenants"
+import { freshSlug, makeTenant } from "./tenants"
 
 /**
  * The e-mail relay's tests (docs/27 M1): the fake SES (`CP_EMAIL_SES=fake`,
@@ -39,18 +39,27 @@ export interface MailShop {
   domain: string
 }
 
-/** An active shop with a key and its SES sender set up by `owner`; verified unless told. */
+/**
+ * An active shop with a key and its SES sender set up by `owner`; verified
+ * unless told. Its package gives `marketing` marketing credits a month
+ * (docs/27 M2; 1000 unless told).
+ */
 export async function mailShop(
   http: HttpClient,
   container: MedusaContainer,
   owner: Member,
-  options: { verified?: boolean } = {}
+  options: { verified?: boolean; marketing?: number } = {}
 ): Promise<MailShop> {
   const tenant = await makeTenant(http, owner)
   await tenantsIn(container).changeStatus(tenant.id, "active", {
     reason_code: "provisioned",
     actor: "system",
   })
+  const packageId = await packageFor(container, freshSlug("eposta"), {
+    limits: { products: 500, email_marketing_monthly: options.marketing ?? 1000 },
+    features: {},
+  })
+  await plansIn(container).assignPlan(tenant.id, packageId, null)
   const domain = `${tenant.slug}.example.com`
   const made = await http.post(
     `/admin/cp/tenants/${tenant.id}/email-sender`,

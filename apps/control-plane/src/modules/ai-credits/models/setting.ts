@@ -20,6 +20,8 @@ export const AiCreditSetting = model
     purchased_lifetime_months: model.number(),
     packs: model.json(),
     routing: model.json(),
+    /** The marketing e-mail packs (docs/27 M2); null: `EMAIL_PACK_DEFAULT` alone. */
+    email_packs: model.json().nullable(),
     /** The platform user who saved it last. */
     updated_by: model.text().nullable(),
   })

@@ -51,6 +51,21 @@ export const NOTIFICATION_MESSAGES: Readonly<
       description:
         "Bugün {{count}}/{{limit}} e-posta gönderildi. Sınıra ulaşınca e-posta gitmez; Ayarlar > Bildirimler'den değiştirebilirsiniz.",
     },
+    "messaging.email_credits_warn": {
+      title: "Aylık pazarlama e-postası hakkının %80'i kullanıldı",
+      description:
+        "Bu ay {{used}}/{{allowance}} pazarlama e-postası gönderildi, {{remaining}} kaldı. Hak bitince kampanyalar durur; Pazarlama > Toplu mesaj'dan ek paket alabilirsiniz.",
+    },
+    "messaging.email_credits_exhausted": {
+      title: "Pazarlama e-postası hakkı bitti",
+      description:
+        "Kampanyalar ek paket alınana ya da yeni ay başlayana kadar bekler; sipariş ve hesap e-postaları gitmeye devam eder. Pazarlama > Toplu mesaj'dan ek paket alabilirsiniz.",
+    },
+    "messaging.email_fair_use": {
+      title: "İşlem e-postaları adil kullanım sınırını aştı",
+      description:
+        "Bu ay {{count}} işlem e-postası gönderildi (sınır {{limit}}). Gönderim durmaz; sürerse sizinle iletişime geçeceğiz.",
+    },
     "messaging.smtp_rejections": {
       title: "E-posta sunucunuz alıcıları reddediyor",
       description:
@@ -267,6 +282,21 @@ export const NOTIFICATION_MESSAGES: Readonly<
       title: "80% of today's e-mail limit used",
       description:
         "{{count}}/{{limit}} e-mails sent today. At the limit no e-mail goes; change it under Settings > Notifications.",
+    },
+    "messaging.email_credits_warn": {
+      title: "80% of this month's marketing e-mails used",
+      description:
+        "{{used}}/{{allowance}} marketing e-mails sent this month, {{remaining}} left. When they run out campaigns stop; buy an extra pack under Marketing > Bulk messages.",
+    },
+    "messaging.email_credits_exhausted": {
+      title: "Marketing e-mails used up",
+      description:
+        "Campaigns wait until a pack is bought or a new month starts; order and account e-mails keep going. Buy an extra pack under Marketing > Bulk messages.",
+    },
+    "messaging.email_fair_use": {
+      title: "Transactional e-mail passed its fair-use line",
+      description:
+        "{{count}} transactional e-mails sent this month (line {{limit}}). Nothing stops; if it goes on we will get in touch.",
     },
     "messaging.smtp_rejections": {
       title: "Your mail server is refusing recipients",

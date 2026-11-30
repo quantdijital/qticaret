@@ -177,7 +177,7 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["staff", "quota", "quiet_hours", "complaints", "channel_off"],
+          "enumItems": ["staff", "quota", "quiet_hours", "complaints", "channel_off", "credits"],
           "mappedType": "enum"
         },
         "paused_day": {

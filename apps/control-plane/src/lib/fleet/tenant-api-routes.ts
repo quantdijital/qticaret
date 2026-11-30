@@ -15,6 +15,7 @@
 import {
   AI_CREDITS_PATHS,
   AI_CREDIT_ORDER_MAX_BYTES,
+  EMAIL_CREDITS_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
   USAGE_REPORT_MAX_BYTES,
@@ -55,6 +56,9 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
   // adr/0090 §3, docs/27 M1: the e-mail relay (one rendered e-mail, JSON) and the sender's DNS
   { method: "POST", path: EMAIL_RELAY_PATHS.send, maxBodyBytes: EMAIL_RELAY_MAX_BYTES },
   { method: "GET", path: EMAIL_RELAY_PATHS.sender, maxBodyBytes: 0 },
+  // docs/27 M2: the marketing e-mail credits and a top-up request (the e-mail rate profile)
+  { method: "GET", path: EMAIL_CREDITS_PATHS.credits, maxBodyBytes: 0 },
+  { method: "POST", path: EMAIL_CREDITS_PATHS.orders, maxBodyBytes: AI_CREDIT_ORDER_MAX_BYTES },
 ]
 
 /** The table's row for a request (HEAD as GET), or null. */

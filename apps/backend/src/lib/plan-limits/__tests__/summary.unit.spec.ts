@@ -86,6 +86,15 @@ describe("readPlanSummary (Settings > Abonelik, adr/0061 Ek C14)", () => {
         used: null,
         max: 0,
       },
+      // The marketing e-mail credits' allowance, the same way (docs/27 M2)
+      {
+        key: "email_marketing_monthly",
+        kind: "grant",
+        unit: "count",
+        monthly: true,
+        used: null,
+        max: 0,
+      },
     ])
   })
 

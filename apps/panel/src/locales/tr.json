@@ -13756,14 +13756,16 @@
       "quota": "Günlük sınır doldu",
       "quiet_hours": "SMS saatleri dışında",
       "complaints": "Şikâyet oranı yüksek",
-      "channel_off": "Kanal kullanılamıyor"
+      "channel_off": "Kanal kullanılamıyor",
+      "credits": "Pazarlama e-postası hakkı bitti"
     },
     "pause": {
       "staff": "Ekipten biri gönderimi duraklattı. Sürdürünce kalan alıcılara gider.",
       "quota": "Günlük gönderim sınırı doldu. Sınır 03:00'te yenilenince kendiliğinden sürer.",
       "quiet_hours": "Toplu SMS saatlerinin dışında. Saat gelince kendiliğinden sürer (Ayarlar > Pazarlama).",
       "complaints": "Şikâyet ya da geri dönen ileti oranı sınırı geçti; gönderim durduruldu. İnceleyip sürdürebilirsiniz.",
-      "channel_off": "Gönderen alan adı ya da SMS hesabı şu an kullanılamıyor. Kanal yeniden çalışınca kendiliğinden sürer."
+      "channel_off": "Gönderen alan adı ya da SMS hesabı şu an kullanılamıyor. Kanal yeniden çalışınca kendiliğinden sürer.",
+      "credits": "Pazarlama e-postası hakkı bitti. Ek paket alınınca ya da yeni ay başlayınca kendiliğinden sürer."
     },
     "failure": {
       "generic": "Gönderim başlatılamadı. Mesajı kopyalayıp yeniden deneyin.",
@@ -14044,6 +14046,32 @@
       "sms": "Örn. Kasım indirimi başladı: tüm ürünlerde %20 indirim.",
       "subject": "Örn. Kasım indirimi başladı",
       "preheader": "Örn. Tüm ürünlerde %20 indirim, pazar gecesine kadar"
+    }
+  },
+  "emailCredits": {
+    "title": "Pazarlama e-postası",
+    "description": "Kampanya e-postaları önce aylık haktan, bitince aldığınız paketlerden düşer. Sipariş ve hesap e-postaları haktan düşmez.",
+    "buy": "Ek paket al",
+    "planOf": "Bu ay {{remaining}} / {{allowance}} kaldı",
+    "renews": "{{date}} tarihinde yenilenir",
+    "bar": "Aylık pazarlama e-postası hakkı",
+    "barValue": "{{allowance}} hakkın {{remaining}} kadarı kaldı",
+    "noAllowance": "Paketinizde aylık pazarlama e-postası hakkı yok.",
+    "purchased": "Satın alınan: {{emails}} e-posta (süresiz)",
+    "exhausted": "Pazarlama e-postası hakkınız bitti. Kampanyalar ek paket alınana ya da yeni ay başlayana kadar bekler.",
+    "pending": "Paket talebiniz alındı; ödeme onaylanınca e-postalar eklenir.",
+    "pendingPack": "{{emails}} e-posta, {{amount}}",
+    "noPacks": "Şu an satın alınabilecek paket yok.",
+    "requested": "Paket talebiniz alındı.",
+    "short_one": "Kitle kalan haktan {{short}} kişi fazla (kalan {{remaining}}). Hak bitince kampanya duraklar; ek paket alınca ya da yeni ay başlayınca sürer.",
+    "short_other": "Kitle kalan haktan {{short}} kişi fazla (kalan {{remaining}}). Hak bitince kampanya duraklar; ek paket alınca ya da yeni ay başlayınca sürer.",
+    "dialog": {
+      "title": "Ek pazarlama e-postası paketi",
+      "description": "Bir paket seçin. Talebiniz platform ekibine gider; ödeme onaylanınca e-postalar hesabınıza eklenir.",
+      "packs": "Paketler",
+      "packEmails_one": "{{emails}} e-posta",
+      "packEmails_other": "{{emails}} e-posta",
+      "submit": "Talep gönder"
     }
   },
   "popups": {
@@ -14763,7 +14791,8 @@
       "storage_mb": "Depolama",
       "llm_credits_per_month": "İçerik taslakları",
       "custom_domains": "Özel alan adları",
-      "ai_free_credits_per_month": "Ücretsiz yapay zekâ kredisi"
+      "ai_free_credits_per_month": "Ücretsiz yapay zekâ kredisi",
+      "email_marketing_monthly": "Aylık pazarlama e-postası"
     },
     "notice": {
       "products": {
