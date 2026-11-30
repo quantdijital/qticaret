@@ -2,7 +2,8 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { campaignInput, smsRoom } from "../../../workflows/ai/steps/campaign-input"
 import { CAMPAIGNS_MODULE } from "../../../modules/campaigns"
 import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
-import { cardProductIds } from "../facts/campaign"
+import { cardProductIds, designBodyFacts } from "../facts/campaign"
+import type { EmailDesign } from "../../email-design/schema"
 import { GUIDANCE_HEADING } from "../guidance"
 import { RULES_HEADING, isCraftTask, isTaskOption, systemOf, takesGuidance } from "../instructions"
 import { CAMPAIGN_EMAIL_TASK, CAMPAIGN_SMS_TASK } from "../registry/tasks"
@@ -180,6 +181,42 @@ describe("a bulk e-mail's data block", () => {
   it("reads a card's products four at most, as the e-mail draws them", () => {
     const body = { content: ["a", "b", "c", "d", "e"].map((id) => card(`prod_${id}`)) }
     expect(cardProductIds(body)).toHaveLength(4)
+  })
+
+  it("reads a block e-mail's headings and texts, and its product blocks' products", () => {
+    const doc = {
+      type: "email" as const,
+      version: 1 as const,
+      blocks: [
+        { kind: "header" as const, id: "h", align: "center" as const },
+        {
+          kind: "heading" as const,
+          id: "t",
+          text: " Kış seçkisi ",
+          level: 1 as const,
+          align: "left" as const,
+        },
+        {
+          kind: "text" as const,
+          id: "x",
+          doc: {
+            type: "doc" as const,
+            content: [{ type: "paragraph", content: [{ type: "text", text: "Yeni kupalar" }] }],
+          },
+        },
+        {
+          kind: "products" as const,
+          id: "p",
+          product_ids: ["prod_a", "prod_b"],
+          columns: 2 as const,
+        },
+        { kind: "footer" as const, id: "footer" },
+      ],
+    }
+    expect(designBodyFacts(doc as unknown as EmailDesign)).toEqual({
+      body: "Kış seçkisi\n\nYeni kupalar",
+      productIds: ["prod_a", "prod_b"],
+    })
   })
 })
 

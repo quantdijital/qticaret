@@ -3,6 +3,8 @@ import { cardKeys } from "../../content/cards"
 import { docPlainText } from "../../content/plain"
 import type { ContentDoc } from "../../content"
 import { MAX_PRODUCT_CARDS } from "../../campaigns/email-doc"
+import { designRefs, isEmailDesign } from "../../email-design/schema"
+import type { EmailDesign } from "../../email-design/schema"
 import { CAMPAIGNS_MODULE } from "../../../modules/campaigns"
 import type CampaignsModuleService from "../../../modules/campaigns/service"
 import { aiValidationError } from "../errors"
@@ -64,6 +66,26 @@ const isDoc = (value: unknown): value is ContentDoc =>
   value !== null &&
   Array.isArray((value as { content?: unknown }).content)
 
+/**
+ * A block e-mail's words and products (docs/27 M3): its headings and text
+ * blocks, as the classic body's words; pictures, buttons and links left out.
+ */
+export function designBodyFacts(doc: EmailDesign): { body: string; productIds: string[] } {
+  const parts = doc.blocks.flatMap((each) => {
+    if (each.kind === "heading") {
+      return [each.text.trim()]
+    }
+    return each.kind === "text" ? [docPlainText(each.doc, CAMPAIGN_BODY_FACT_LENGTH).text] : []
+  })
+  return {
+    body: parts
+      .filter((part) => part !== "")
+      .join("\n\n")
+      .slice(0, CAMPAIGN_BODY_FACT_LENGTH),
+    productIds: designRefs(doc).products.slice(0, MAX_PRODUCT_CARDS),
+  }
+}
+
 /** The ids of the products the body shows as cards, in no order; the e-mail draws four at most. */
 export function cardProductIds(body: unknown): string[] {
   return [...cardKeys(body)]
@@ -116,8 +138,16 @@ export async function campaignFacts(container: FactsContainer, id: string): Prom
   if (row.channel === "sms") {
     return { channel: "sms", fields: { campaign: name, sms_text: text(row.sms_text) } }
   }
-  const products = await shownProductNames(container, cardProductIds(row.body))
-  const body = isDoc(row.body) ? docPlainText(row.body, CAMPAIGN_BODY_FACT_LENGTH).text : ""
+  const design = isEmailDesign(row.body) ? designBodyFacts(row.body) : null
+  const products = await shownProductNames(
+    container,
+    design ? design.productIds : cardProductIds(row.body)
+  )
+  const body = design
+    ? design.body
+    : isDoc(row.body)
+      ? docPlainText(row.body, CAMPAIGN_BODY_FACT_LENGTH).text
+      : ""
   return {
     channel: "email",
     fields: {
