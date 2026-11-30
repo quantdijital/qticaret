@@ -299,6 +299,25 @@ export interface MarketingSettings {
   sms_opt_out_text: string | null
 }
 
+/** Pazarlama > Otomasyonlar (docs/27 M4): the ready-made automations' switches and settings. */
+export interface AutomationSettings {
+  welcome_enabled: boolean
+  /** Hours after sign-up the welcome goes (0–72). */
+  welcome_delay_hours: number
+  /** A coupon promotion the welcome carries (`promo_…`), or none. */
+  welcome_promotion_id: string | null
+  review_request_enabled: boolean
+  /** Days after delivery the review request goes (1–60). */
+  review_request_days: number
+  winback_enabled: boolean
+  /** Days since the last order before a customer counts as gone (30–365). */
+  winback_days: number
+  winback_promotion_id: string | null
+  price_drop_enabled: boolean
+  /** How far a favourite's price must fall, in percent (5–50). */
+  price_drop_percent: number
+}
+
 /** The icons a promise in the storefront's trust strip may carry (docs/19 §4). */
 export const TRUST_ICONS = [
   "truck",

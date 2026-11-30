@@ -17,6 +17,7 @@ import { erasedKeyOf } from "../../../lib/migration/erased"
 import { eraseCartTravelers } from "../../booking/traveler-retention"
 import { eraseCampaignRecipients } from "../../campaigns/customer-data"
 import { eraseContactMessages } from "../../contact/customer-data"
+import { eraseAutomationSends } from "../../marketing/automations/customer-data"
 import { removeReviewPhotos } from "../../customers/review-photos"
 import { erasePaymentLinks } from "../../payment-links/retention"
 import { MIGRATION_MODULE } from "../../../modules/migration"
@@ -224,6 +225,8 @@ export async function eraseTraces(container: Container, customerId: string, addr
   await eraseCampaignRecipients(container, customerId, addresses)
   // Payment links made for them (adr/0051): an open one canceled, every one's contact gone
   await erasePaymentLinks(container, customerId, addresses)
+  // What the automations sent them (docs/27 M4), by account or address
+  await eraseAutomationSends(container, customerId, addresses)
   await eraseExports(container, customerId)
   return { carts, messages }
 }

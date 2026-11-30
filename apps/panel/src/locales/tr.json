@@ -2209,6 +2209,12 @@
             "reminder": "Kalkış hatırlatması",
             "cancelled": "Rezervasyon iptal edildi",
             "departure_cancelled": "Kalkış iptal edildi (mağaza)"
+          },
+          "automation": {
+            "welcome": "Hoş geldin",
+            "review_request": "Yorum isteği",
+            "winback": "Geri kazanma",
+            "price_drop": "Fiyat düşüşü"
           }
         }
       },
@@ -2332,7 +2338,10 @@
         "mayBeEmpty": "{{tokens}} bazı gönderimlerde boş kalır (gönderen ya da takip bilgisi yoksa); metin onsuz da okunmalı.",
         "englishHint": "İngilizce siparişlerin müşterilerine giden metinler. Boş bıraktığınız alanda standart İngilizce metin gider; Türkçe metniniz İngilizce mesaja girmez.",
         "switchInTurkish": "Mesajı açıp kapatmak Türkçe sekmesindedir; seçiminiz İngilizce siparişlerde de geçerlidir.",
-        "smsUcs2Risk": "Müşterinin yazdığı bir bilgi (ad gibi) Türkçe alfabe dışı harf (â, î, û) içerirse SMS 70 karakterlik parçalara bölünür."
+        "smsUcs2Risk": "Müşterinin yazdığı bir bilgi (ad gibi) Türkçe alfabe dışı harf (â, î, û) içerirse SMS 70 karakterlik parçalara bölünür.",
+        "automationOn": "Bu otomasyon açık. Açıp kapatmak Pazarlama > Otomasyonlar sekmesindedir.",
+        "automationOff": "Bu otomasyon kapalı. Açıp kapatmak Pazarlama > Otomasyonlar sekmesindedir.",
+        "automationLink": "Otomasyonlara git"
       },
       "smtp": {
         "name": "E-posta sunucusu",
@@ -2653,6 +2662,7 @@
       "tabs": {
         "feeds": "Ürün akışları",
         "conversions": "Dönüşüm ölçümü",
+        "automations": "Otomasyonlar",
         "carts": "Terk edilen sepet",
         "bulk": "Toplu mesaj"
       },
@@ -2667,6 +2677,63 @@
         "end": "Bitiş",
         "hoursInvalid": "Bitiş saati başlangıç saatinden sonra olmalı.",
         "saved": "Toplu mesaj kuralları kaydedildi."
+      },
+      "automations": {
+        "title": "Otomasyonlar",
+        "description": "Kendiliğinden giden pazarlama e-postaları. Her birini açıp kapatabilir, gönderim zamanını ve metnini ayarlayabilirsiniz.",
+        "on": "Açık",
+        "off": "Kapalı",
+        "sent_one": "Son 30 gün: {{sent}} e-posta",
+        "sent_other": "Son 30 gün: {{sent}} e-posta",
+        "editText": "Metni düzenle",
+        "saved": "Otomasyon ayarı kaydedildi.",
+        "turnedOn": "{{name}} açıldı.",
+        "turnedOff": "{{name}} kapatıldı.",
+        "note": "Bu e-postaların hepsi yalnız e-posta izni olan müşterilere gider. Bir kişiye günde en çok bir otomasyon e-postası, 09:00–21:00 arasında gönderilir. Platformun e-posta rölesi açıksa her gönderim pazarlama kredisinden düşer.",
+        "items": {
+          "welcome": {
+            "name": "Hoş geldin",
+            "description": "Yeni üye olan müşteriye bir kez gider; isterseniz bir kupon da taşır."
+          },
+          "cart_reminder": {
+            "name": "Terk edilmiş sepet",
+            "description": "Sepetine ürün ekleyip ayrılan müşteriye bir kez hatırlatma gider."
+          },
+          "review_request": {
+            "name": "Yorum isteği",
+            "description": "Siparişi teslim edilen müşteriden aldığı ürünler için yorum istenir."
+          },
+          "winback": {
+            "name": "Geri kazanma",
+            "description": "Uzun süredir sipariş vermeyen müşteriye bir kez hatırlatma gider."
+          },
+          "price_drop": {
+            "name": "Fiyat düşüşü",
+            "description": "Favorilerine eklediği ürünün fiyatı düşünce müşteriye haber verilir."
+          },
+          "back_in_stock": {
+            "name": "Stok geldi",
+            "description": "Stok bildirimi isteyen müşteriye ürün yeniden stoğa girince haber verilir."
+          }
+        },
+        "params": {
+          "welcomeDelay": "Üyelikten sonra",
+          "reviewDays": "Teslimattan sonra",
+          "winbackDays": "Son siparişten sonra",
+          "priceDropPercent": "Fiyat en az bu kadar düşünce",
+          "now": "Hemen",
+          "hours_one": "{{count}} saat",
+          "hours_other": "{{count}} saat",
+          "days_one": "{{count}} gün",
+          "days_other": "{{count}} gün",
+          "percent_one": "%{{count}}",
+          "percent_other": "%{{count}}",
+          "coupon": "Kupon",
+          "noCoupon": "Kupon yok",
+          "unavailableCoupon": "Artık geçerli olmayan kupon",
+          "cartDelay": "Gönderim süresi Terk edilen sepet sekmesinde ayarlanır.",
+          "cartLink": "Sepet hatırlatma ayarına git"
+        }
       }
     },
     "accounting": {

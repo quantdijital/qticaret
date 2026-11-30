@@ -2209,6 +2209,12 @@
             "reminder": "Departure reminder",
             "cancelled": "Booking cancelled",
             "departure_cancelled": "Departure cancelled (shop)"
+          },
+          "automation": {
+            "welcome": "Welcome",
+            "review_request": "Review request",
+            "winback": "Win-back",
+            "price_drop": "Price drop"
           }
         }
       },
@@ -2332,7 +2338,10 @@
         "mayBeEmpty": "{{tokens}} is empty in some sends (no sender or tracking yet); the text should read well without it.",
         "englishHint": "The texts English orders' customers get. Where you leave a field empty the standard English text goes; your Turkish text never goes into an English message.",
         "switchInTurkish": "Turn the message on or off on the Türkçe tab; your choice holds for English orders too.",
-        "smsUcs2Risk": "If a detail a customer typed (a name) has letters outside the Turkish alphabet (â, î, û), the SMS splits into 70-character parts."
+        "smsUcs2Risk": "If a detail a customer typed (a name) has letters outside the Turkish alphabet (â, î, û), the SMS splits into 70-character parts.",
+        "automationOn": "This automation is on. It is turned on and off in Marketing > Automations.",
+        "automationOff": "This automation is off. It is turned on and off in Marketing > Automations.",
+        "automationLink": "Go to automations"
       },
       "smtp": {
         "name": "Mail server",
@@ -2653,6 +2662,7 @@
       "tabs": {
         "feeds": "Product feeds",
         "conversions": "Conversion tracking",
+        "automations": "Automations",
         "carts": "Abandoned carts",
         "bulk": "Bulk messages"
       },
@@ -2667,6 +2677,63 @@
         "end": "Until",
         "hoursInvalid": "The end hour must come after the start hour.",
         "saved": "Bulk message rules saved."
+      },
+      "automations": {
+        "title": "Automations",
+        "description": "Marketing e-mails that go by themselves. Turn each on or off and set when it goes and what it says.",
+        "on": "On",
+        "off": "Off",
+        "sent_one": "Last 30 days: {{sent}} e-mail",
+        "sent_other": "Last 30 days: {{sent}} e-mails",
+        "editText": "Edit text",
+        "saved": "Automation settings saved.",
+        "turnedOn": "{{name}} turned on.",
+        "turnedOff": "{{name}} turned off.",
+        "note": "All of these e-mails go only to customers with e-mail consent. A person gets at most one automation e-mail a day, between 09:00 and 21:00. When the platform's e-mail relay is on, each send uses marketing credits.",
+        "items": {
+          "welcome": {
+            "name": "Welcome",
+            "description": "Goes once to a newly signed-up customer, with a coupon if you choose one."
+          },
+          "cart_reminder": {
+            "name": "Abandoned cart",
+            "description": "A customer who left items in the cart gets one reminder."
+          },
+          "review_request": {
+            "name": "Review request",
+            "description": "Asks a customer whose order was delivered to review the products."
+          },
+          "winback": {
+            "name": "Win-back",
+            "description": "A customer who has not ordered for a long time gets one reminder."
+          },
+          "price_drop": {
+            "name": "Price drop",
+            "description": "Tells a customer when a product in their favourites gets cheaper."
+          },
+          "back_in_stock": {
+            "name": "Back in stock",
+            "description": "Tells a customer who asked for a stock alert when the product is back."
+          }
+        },
+        "params": {
+          "welcomeDelay": "After sign-up",
+          "reviewDays": "After delivery",
+          "winbackDays": "After the last order",
+          "priceDropPercent": "When the price falls at least",
+          "now": "Right away",
+          "hours_one": "{{count}} hour",
+          "hours_other": "{{count}} hours",
+          "days_one": "{{count}} day",
+          "days_other": "{{count}} days",
+          "percent_one": "{{count}}%",
+          "percent_other": "{{count}}%",
+          "coupon": "Coupon",
+          "noCoupon": "No coupon",
+          "unavailableCoupon": "Coupon no longer valid",
+          "cartDelay": "When it goes is set on the Abandoned cart tab.",
+          "cartLink": "Go to cart reminder settings"
+        }
       }
     },
     "accounting": {
