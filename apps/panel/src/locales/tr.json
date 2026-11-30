@@ -14157,7 +14157,7 @@
         "spacer": "Boşluk",
         "social": "Sosyal bağlantılar",
         "footer": "Alt bilgi",
-        "system": "Sipariş bölümü"
+        "system": "Mesaj bölümü"
       },
       "fields": {
         "align": "Hizalama",
@@ -14207,8 +14207,8 @@
         "social": "Mağaza ayarlarındaki sosyal medya adresleri gösterilir; adres yoksa blok görünmez.",
         "divider": "İnce bir çizgi; ayarı yok.",
         "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz.",
-        "footerTransactional": "Mağaza bilgileri ve e-postanın neden gönderildiği (siparişinizle ilgili bilgilendirme). İşlem e-postası olduğu için listeden çıkma bağlantısı yoktur; silinemez, taşınamaz.",
-        "system": "Bu bölüm siparişin kendi bilgilerini gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir."
+        "footerTransactional": "Mağaza bilgileri ve e-postanın neden gönderildiği (siparişiniz ya da hesabınızla ilgili bilgilendirme). İşlem e-postası olduğu için listeden çıkma bağlantısı yoktur; silinemez, taşınamaz.",
+        "system": "Bu bölüm mesajın kendi bilgilerini (sipariş, iade, bağlantı, kod gibi) gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir."
       },
       "problems": {
         "heading": "Başlık metnini yazın.",
@@ -14302,9 +14302,29 @@
         "tracking": "Kargo takibi",
         "parcel_contents": "Koli içeriği",
         "returns_info": "İade bilgisi",
-        "invoice_link": "Fatura bağlantısı"
+        "invoice_link": "Fatura bağlantısı",
+        "return_lines": "Talep edilen ürünler",
+        "return_code": "İade kodu ve gönderim",
+        "refund": "Geri ödeme",
+        "refused_lines": "Kabul edilmeyen ürünler",
+        "return_again": "Yeni talep bilgisi",
+        "pay_items": "Ödenecek ürünler",
+        "pay_link": "Ödeme bağlantısı",
+        "departures": "Kalkış bilgileri",
+        "cancel_terms": "İptal koşulları",
+        "voucher": "Rezervasyon belgesi",
+        "gift_message": "Gönderenin notu",
+        "gift_cards": "Hediye kartı kodları",
+        "gift_how_to": "Kullanım bilgisi",
+        "staff_note": "Mağazanın notu",
+        "cart_link": "Sepete dönüş bağlantısı",
+        "reset_link": "Şifre yenileme bağlantısı",
+        "verify_code": "Doğrulama bağlantısı ve kodu",
+        "account_invite": "Hesap açma bağlantısı",
+        "confirm_link": "Onay bağlantısı",
+        "product_link": "Ürün bağlantısı"
       },
-      "systemFixed": "Siparişten gelir; taşınabilir, silinemez"
+      "systemFixed": "Mesajın kendisinden gelir; taşınabilir, silinemez"
     }
   },
   "emailCredits": {
