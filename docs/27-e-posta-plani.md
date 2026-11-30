@@ -229,6 +229,31 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 
 **Göç geri alma notu:** `plans/Migration20261130200100` down, `email_marketing_monthly` anahtarlı tüm `package_limit` satırlarını **ve mağazaya özel `tenant_override` istisnalarını siler** (eski CHECK bunları kabul etmez). Geri alınıp yeniden uygulanırsa paket değerleri seed'den gelir, mağaza istisnaları elle yeniden girilmelidir; geri almadan önce `tenant_override` satırları dışa alınır.
 
+### M6 durumu (2026-11-30, dal `oguzhan/e-posta-m6-yonlendirme`): üst panel + mağaza arka ucu bitti, panel kartı yarım (DEVİR: bağlam sınırı)
+
+**Kararlar**
+- Tek alım kuralı (alıcı süzgeci yok, doğrulanmış tüm alan adlarımız): S3 eylemi (`SES_INBOUND_BUCKET`, SSE-KMS, 1 gün yaşam) + SNS konusu (`SES_INBOUND_TOPIC_ARNS`, `SignatureVersion=2`) → `POST /hooks/ses-inbound`. Alan adı başına kural çağrısı yok (SES v1 API'si gerekmez); yönlendirmesi kapalı alan adına gelen ileti silinir. `@aws-sdk/client-s3@3.1169.0` eklendi (pnpm-lock değişti).
+- Yönlendirme mağazanın kendi SES tenant'ı ve ayrı `forwarding` configuration set'iyle gider (görev metni; §6.1'deki "ayrı tenant" yerine); kredi/kota düşmez, günlük sınır `CP_EMAIL_FORWARD_DAILY_CAP` (200).
+- MX kaydı gönderen kartına eklenmedi (Google kullanan mağazanın postasını bozardı); şemaya `purpose: inbound_mx` eklendi, yalnız yönlendirme görünümü gösterir.
+- Tenant API rota tablosu yalnız sabit yol + GET/POST aldığı için tek uç: `GET|POST /tenant-api/v1/email/forwarding` (gövde `action` ayrımlı, `packages/types/src/control-plane/email-forwarding.ts`).
+- Hedef onayı bağlantı değil 6 haneli kod (bağlantı tarayıcıları tıklamasın, herkese açık sayfa gerekmesin): anahtarlı özet, 24 sa, 5 deneme, 1 dk yeniden gönderim. Hedef adres zarfla mühürlü (`CP_MASTER_KEY`) + anahtarlı özet; panele yalnız maskeli döner.
+- Mağaza tarafında yazma yalnız sahip, okuma sahip+yönetici, destek oturumuna kapalı.
+
+**Yapılanlar (commit'ler)**
+- `3ab857d12` üst panel: `lib/email-forwarding/` (rewrite: From "Ad via Mağaza <yonlendirme@alan>", Reply-To, DKIM/ARC/Return-Path/Message-ID/X-SES-* atılır, `X-QT-Forwarded` döngü işareti, 30 Received sınırı; forward: verdict FAIL (spam, virüs, DMARC reject) reddi, onaysız hedef reddi, hedef=mağaza alan adı ve `yonlendirme@` döngü reddi, günlük sınır, (SES messageId, hedef) başına tek gönderim, SES hatasında talep geri verilir ve ileti S3'te kalır (kanca 500, SNS yeniden dener); mx: DNS'ten okuma; manage: saf karar; bucket: S3 + sahte), göç `email-sending/Migration20261130230000` (4 tablo), iş akışları `workflows/email/forwarding.ts` (kod e-postası telafili) ve `forward-received.ts`, rotalar, izin listesi, ortam örneği, `SesApi.sendRaw`.
+- `f7c8cc753` üst panel entegrasyon testi `integration-tests/http/email-forwarding.spec.ts` (yerelde koşulmadı).
+- `6e9507ae2` mağaza arka ucu: `lib/control-plane/email-forwarding.ts`, `GET|POST /admin/messaging/email-forwarding`, izin kuralları + `permissions.unit.spec.ts`, destek kapalı listesi, tr/en hata cümleleri.
+- Panel (commit'lenmedi ya da WIP): `apps/panel/src/features/email-forwarding/` (api, kart, hedefler, kurallar, spec), `notifications-page.tsx`'e kart, tr/en `emailForwarding.*`.
+
+**Koşulan testler:** üst panel `lib/email-forwarding/__tests__` (47 yeşil), `route-allowlist`, `push-target`, `route-table`, `workflows store`, `email-relay/__tests__` yeşil; backend `email-forwarding.unit.spec.ts`, `permissions.unit.spec.ts`, `support-access routes`, `errors/messages` yeşil (`early-refusals` soket testi bu ortamda kırmızı, dokunulmadı).
+
+**Kalanlar (sırayla)**
+1. Panel spec'i 7/14 kırmızı: `email-forwarding-card.spec.tsx` metin bulamıyor (ör. `info@magaza.com` — kart çizilmiyor olabilir; `useStaff` sahte, sorgu cevabı ya da `SectionCard` başlık rolü denetlenmeli). Düzelt, `npx vitest run src/features/email-forwarding src/theme/house-rules.spec.ts`.
+2. Panel eslint, commit, push; PR (`gh pr create --base dev`, `## Güvenlik incelemesi` boş).
+3. CI'da tip denetimi: yerelde tam typecheck koşulmadı; üst panel `MedusaService` üretilen yöntem adları (`listEmailForwardings`, `createEmailForwardTargets`…) ve `stateOf` imzası ilk denetlenecek yerler.
+4. KVKK envanteri: `email_forward_target` (mühürlü adres + özet), `email_forward_message` (yalnız kimlik, 35 gün budama `pruneMessages`'ta), S3'te ham ileti en çok 1 gün; `docs/kvkk-envanter.md` §5'e yazılacak.
+5. Canlı önkoşulları: alım kural seti, KMS'li kova + yaşam kuralı, SNS konusu + abonelik, IAM `s3:GetObject/DeleteObject`, `forwarding` configuration set. `security-reviewer` birleşmeden önce.
+
 **Güvenlik notları:** M1, M2, M6 ve M7 güvenlik dokunur (anahtar, kredi, gelen posta, kutu şifresi): birleşmeden önce `security-reviewer`. Hiçbir dilim vitrine dokunmaz; **vitrin çıktısı, SEO ve Türkçe adresler etkilenmez.** E-posta içindeki ürün bağlantıları bugünkü kanonik adresleri kullanır (utm toplu, adr/0050).
 
 ## 10. Açık sorular
