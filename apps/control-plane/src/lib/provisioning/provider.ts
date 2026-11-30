@@ -34,6 +34,8 @@ export function provisioner(): TenantProvisioner {
     env.CP_ESCROW_RECIPIENTS,
     env.CP_LOCAL_PG_POOLER,
     env.CP_LOCAL_SHOP_SPLIT,
+    // The Docker shops' panel and storefront domain (review L1)
+    env.PLATFORM_DOMAIN,
     JSON.stringify(roleLimitsOf(env)),
     JSON.stringify(Object.entries(env).filter(([name]) => name.startsWith("CP_DOCKER_"))),
   ].join("|")

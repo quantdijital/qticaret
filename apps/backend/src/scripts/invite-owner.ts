@@ -42,6 +42,10 @@ export function emailArg(args: readonly string[], input: string | null = null): 
  */
 export default async function inviteOwner({ container, args }: ExecArgs): Promise<void> {
   const given = args.some((value) => value.startsWith(ARG))
+  // A person at a terminal without `email=`: the usage, not a wait for Ctrl-D
+  if (!given && process.stdin.isTTY) {
+    emailArg(args)
+  }
   const result = await createOwnerInvite(
     container,
     emailArg(args, given ? null : await readInput(process.stdin, MAX_EMAIL_BYTES))
