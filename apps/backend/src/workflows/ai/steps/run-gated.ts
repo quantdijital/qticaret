@@ -11,7 +11,7 @@ import { isPickAllowed, isPickTask } from "../../../lib/ai/product-picks"
 import type { PickAllowed } from "../../../lib/ai/product-picks"
 import type { PromptMessages } from "../../../lib/ai/prompt"
 import type { AiTask } from "../../../lib/ai/registry/tasks"
-import { isCampaignTask, runCampaignTask } from "../../../lib/ai/run-campaign"
+import { isCampaignTask, isMessageWordsTask, runCampaignTask } from "../../../lib/ai/run-campaign"
 import {
   runAttributesTask,
   runCardTask,
@@ -58,7 +58,7 @@ export function runGatedTask(input: GatedRunInput): Promise<TextTaskResult> {
       allowed: isTranslationAllowed(allowed) ? allowed : { kind: "translation", segments: {} },
     })
   }
-  if (isCampaignTask(task)) {
+  if (isCampaignTask(task) || isMessageWordsTask(task)) {
     return runCampaignTask({
       connector,
       task,

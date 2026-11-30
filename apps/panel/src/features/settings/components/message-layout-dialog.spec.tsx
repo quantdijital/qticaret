@@ -218,4 +218,40 @@ describe("MessageLayoutDialog", () => {
     ).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Varsayılana dön" })).not.toBeInTheDocument()
   })
+
+  it("offers 'Yapay zekâ ile yaz' on its own heading block, asked for this block (docs/27 M3c)", async () => {
+    const services = {
+      services: [],
+      tasks: [
+        {
+          id: "transactional_email_text",
+          capability: "text",
+          mode: "sync",
+          options: [],
+          allowed: true,
+          usable: ["deepseek"],
+          preference: null,
+        },
+      ],
+      flags: { own_keys: true },
+    }
+    const base = fetchMock.getMockImplementation()
+    fetchMock.mockImplementation((path: string, init?: { method?: string }) =>
+      path === "/admin/ai/services"
+        ? Promise.resolve(services)
+        : (base?.(path, init) as Promise<unknown>)
+    )
+    const [header, ...rest] = starterLayout(PARTS).blocks
+    const saved = {
+      ...starterLayout(PARTS),
+      blocks: [
+        header,
+        { kind: "heading", id: "head1", text: "Teşekkürler", level: 1, align: "left" },
+        ...rest,
+      ],
+    } as EmailDesign
+    renderDialog(withBody(saved))
+
+    expect(await screen.findByRole("button", { name: "Yapay zekâ ile yaz" })).toBeInTheDocument()
+  })
 })

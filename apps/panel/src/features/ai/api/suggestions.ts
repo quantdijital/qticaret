@@ -31,6 +31,8 @@ export interface AiEntity {
     | "review"
     | "question"
     | "campaign"
+    // An order e-mail's heading or text block (docs/27 M3c): `msgt_<language>_<block>_<message>`
+    | "message_template"
   id: string
 }
 

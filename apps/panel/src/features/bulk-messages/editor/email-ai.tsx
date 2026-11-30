@@ -74,7 +74,7 @@ export function EmailAi({
   return (
     <CampaignAi
       task="campaign_email"
-      campaignId={campaignId}
+      entity={{ type: "campaign", id: campaignId }}
       dirty={dirty}
       filled={docText(body) !== ""}
       confirm={{

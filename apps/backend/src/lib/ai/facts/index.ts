@@ -2,6 +2,7 @@ import { brandOf } from "../../../workflows/messaging/brand"
 import { aiValidationError } from "../errors"
 import { categoryFacts } from "./category"
 import { campaignFacts } from "./campaign"
+import { MESSAGE_ENTITY_PREFIX, messageFacts } from "./message"
 import { brandFacts, collectionFacts } from "./listing"
 import { mediaFacts } from "./media"
 import type { AiImageRef } from "./media"
@@ -34,6 +35,8 @@ export const AI_ENTITY_TYPES = [
   "question",
   // A bulk message (adr/0050): its own words only, never its audience (facts/campaign.ts)
   "campaign",
+  // An order e-mail's block (docs/27 M3c): which message, its saved words; no order, no person
+  "message_template",
 ] as const
 export type AiEntityType = (typeof AI_ENTITY_TYPES)[number]
 
@@ -51,6 +54,7 @@ export const AI_ENTITY_ID_PREFIX: Readonly<Record<AiEntityType, string>> = {
   review: "prev",
   question: "pq",
   campaign: "camp",
+  message_template: MESSAGE_ENTITY_PREFIX,
 }
 
 interface ReadRecord {
@@ -82,6 +86,7 @@ const READERS: Readonly<
   review: fieldsOnly(reviewFacts),
   question: fieldsOnly(questionFacts),
   campaign: fieldsOnly(async (container, id) => (await campaignFacts(container, id)).fields),
+  message_template: fieldsOnly(messageFacts),
 }
 
 // A page's text names the shop it is on; an image is described by what it shows alone
@@ -95,6 +100,7 @@ const WITH_SHOP: ReadonlySet<AiEntityType> = new Set([
   "review",
   "question",
   "campaign",
+  "message_template",
 ])
 
 /** Longest text per field where it differs from the data block's default. */

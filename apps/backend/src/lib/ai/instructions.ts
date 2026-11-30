@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import { CAMPAIGN_INSTRUCTIONS } from "./crafts/campaign"
+import { MESSAGE_INSTRUCTIONS } from "./crafts/message"
 import { CONTENT_INSTRUCTIONS } from "./crafts/content"
 import { LISTING_INSTRUCTIONS } from "./crafts/listing"
 import { POST_DRAFT_INSTRUCTIONS } from "./crafts/post-draft"
@@ -45,6 +46,7 @@ const INSTRUCTIONS: Readonly<Record<string, TaskInstruction>> = {
   ...POST_DRAFT_INSTRUCTIONS,
   ...REVIEW_INSTRUCTIONS,
   ...CAMPAIGN_INSTRUCTIONS,
+  ...MESSAGE_INSTRUCTIONS,
   ...TRANSLATION_INSTRUCTIONS,
 }
 
@@ -64,6 +66,8 @@ const SUBJECTS: Readonly<Record<AiEntityType, string>> = {
     "Veri bir müşterinin ürün sorusuna ve sorunun sorulduğu ürünün mağazada yayımlanmış bilgilerine aittir.",
   campaign:
     "Veri mağazanın izin vermiş müşterilerine göndereceği bir toplu iletiye (e-posta ya da SMS) aittir.",
+  message_template:
+    "Veri mağazanın bir müşterisine işlemi üzerine kendiliğinden giden bilgilendirme e-postasına (sipariş, kargo, iade, hesap gibi) ve o e-postadaki bir bloğa aittir. Bu bir reklam ya da kampanya iletisi değildir.",
 }
 
 /** The heading of the rules layer, the system message's last. */

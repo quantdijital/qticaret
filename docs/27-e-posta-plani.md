@@ -249,9 +249,27 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 - BİLGİ: `{ödeme_bağlantısı}` yalnız `payment_link.sent`'te var ve o kilitli; hiçbir düzenlenebilir gövde onu sunmaz (test).
 
 **Kalanlar**
-1. İşlem e-postası blokları için yapay zekâ önerisi: `campaign_email` bir kampanya kaydına bağlı (varlık `campaign`, bayrak `MARKETING_CAMPAIGNS`) olduğundan işlem düzeni penceresinde düğme yok. Gerekeni: yeni görev (ör. `message_block`; varlık mesaj şablonu adı, rol müşteri mesajı düzenleyebilenler, bayraksız, istem metninde "ticari dil, indirim, kampanya, ürün övgüsü yok; yalnız bilgilendirme" kısıtı ve kapı denetimi), üst panel `ai-gateway/limits.ts` ve `packages/types` kredi tablosuna görev satırı. Yapay zekâ ve kredi yoluna dokunduğu için ayrı PR + `security-reviewer`.
+1. ~~İşlem e-postası blokları için yapay zekâ önerisi~~: yapıldı (aşağıda "M3c kalanı 1 durumu"). `campaign_email` bir kampanya kaydına bağlı (varlık `campaign`, bayrak `MARKETING_CAMPAIGNS`) olduğundan işlem düzeni penceresinde düğme yok. Gerekeni: yeni görev (ör. `message_block`; varlık mesaj şablonu adı, rol müşteri mesajı düzenleyebilenler, bayraksız, istem metninde "ticari dil, indirim, kampanya, ürün övgüsü yok; yalnız bilgilendirme" kısıtı ve kapı denetimi), üst panel `ai-gateway/limits.ts` ve `packages/types` kredi tablosuna görev satırı. Yapay zekâ ve kredi yoluna dokunduğu için ayrı PR + `security-reviewer`.
 2. Otomasyon şablonları (ticari) ayrı kural; bu dilime girmedi.
 3. Personel bildirimleri (`staff.*`) düzenlenebilir değil; blok editör kapsamı dışında.
+
+### M3c kalanı 1 durumu (2026-11-30, dal `oguzhan/e-posta-islem-ai`): işlem e-postası bloklarında yapay zekâ; PR açıldı
+
+**Yapılanlar**
+- Yeni görev `transactional_email_text` (`lib/ai/registry/message-tasks.ts`): metin, eşzamanlı, JSON + düzyazı (mağazanın yazım yönergesi ve görev talimatı uygulanır), seçeneksiz, bayraksız, rol sahip + yönetici (destek oturumunun rolü yok, `authorize-task` reddeder). Yanıt `{"headings": [3], "paragraphs": [1-3]}`.
+- Varlık `message_template`, kimlik `msgt_<dil>_<blok>_<şablon>` (ör. `msgt_tr_b1a2c3d4_order.shipped`; doğrulayıcı deseni ayrı). Veri (`lib/ai/facts/message.ts`): mesajın konu satırı (mağazanınki, yoksa platformun o dildeki metni; belirteçler doldurulmadan), o bloğun **kayıtlı** metni, mağaza adı, dil. Sipariş, müşteri, önizlemenin örnek değerleri gönderilmez; kilitli güvenlik şablonları ve blok düzeni olmayan mesajlar `ai.unknown_entity`. Paneldeki kaydedilmemiş sözler gitmez (kampanyadaki gibi "kayıtlı hâlinden yazılır" notu).
+- İstem (`lib/ai/crafts/message.ts`): değişmez kurallarda (sahibin görev talimatı bunları değiştiremez) reklam/kampanya/indirim/kupon/ürün tanıtımı/alışverişe çağrı yasağı (İYS) ve bağlantı/adres/telefon yasağı; yalnız verideki rakamlar; kişi adı ve `{yer tutucu}` yok; dil verideki `language` alanından.
+- Kapı (`lib/ai/message-text.ts`): kampanya e-postasının kapısı (biçim, bağlantı, kişisel veri, belirteç, verilmeyen rakam) + ticari söz (`readsCommercial`, kayıttaki uyarıyla aynı liste) reddi. Kabulde seçilen başlığın sırası kaydedilir (`draft-candidates.ts` `LISTED`).
+- Kredi 2 (`campaign_email` ile aynı sınıf), üst panel tavanı `text(4_800)` (= `maxTokensOf`, `shop-parity` yeşil); kullanım kaydı ve hız sınırı (`ai_text`) mevcut `/admin/ai/suggestions` yolundan; yeni rota yok.
+- Panel: `design/block-ai-target.ts` (`campaignBlockAi`, `messageBlockAi`, `readBlockWords`), `BlockAi` göreve ve bloğa göre varlık alır; `CampaignAi` artık `entity` alır, seçeneksiz görevde amaç seçimi gizli. E-posta düzeni penceresi (yazma yetkisiyle, Türkçe ve İngilizce düzen) başlık/metin bloğunda "Yapay zekâ ile yaz"; metin paragraflarındaki adresler önizleme ve kabul öncesi ayıklanır (`ai-words.ts`). Çeviri: `bulkMessages.ai.block.message.*`, `ai.tasks.transactional_email_text`; yönerge görev listesine eklendi.
+- Testler: `lib/ai/__tests__/message-text.unit.spec.ts` (13: kimlik, veri bloğu ve örnek veri yokluğu, kilitli şablon, kurallar katmanı, rol/bayrak, kapı, sahte servis, kabul sırası), `registry-select`/`instruction-layers` listeleri, `credit-table`, üst panel `shop-parity`; panel `block-ai.spec.tsx` (+3), `message-layout-dialog.spec.tsx` (+1), house-rules. Entegrasyon `integration-tests/http/ai-message-block.spec.ts` yazıldı, yerelde koşulmadı.
+
+**Kararlar**
+- Görev metni "o blokta yazılı metin" diyordu; metin istemciden alınmaz, sunucuda kayıtlı düzenden blok kimliğiyle okunur (adr/0071 §10: kaydın metni istemciden gelmez).
+- Bir çağrı hem başlıkları hem paragrafları döner (kampanya gibi); başlık bloğu birini, metin bloğu paragrafları alır.
+
+**Kalanlar**
+1. Birleşmeden önce `security-reviewer` (yapay zekâ ve kredi yolu); bulgular PR'a.
 
 ### M2 durumu (2026-11-30, dal `oguzhan/e-posta-m2-kontor`): uygulandı, PR açıldı; kalanlar aşağıda
 

@@ -31,6 +31,8 @@ export const AI_TASK_CREDITS = Object.freeze({
   product_faq: 2,
   review_summary: 2,
   campaign_email: 2,
+  // An order e-mail block's headings and text (docs/27 M3c): as a bulk e-mail's words
+  transactional_email_text: 2,
   // A blog post's draft
   post_draft: 4,
   // A record's translation into another storefront language (docs/24 C7)
@@ -89,6 +91,7 @@ export const AI_TASK_CAPABILITIES: Readonly<Record<AiCreditTask, readonly AiCred
     product_faq: ["text"],
     review_summary: ["text"],
     campaign_email: ["text"],
+    transactional_email_text: ["text"],
     post_draft: ["text"],
     translation: ["text"],
     image_alt_text: ["vision"],

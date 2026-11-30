@@ -26,7 +26,7 @@ export function SmsAi({
   return (
     <CampaignAi
       task="campaign_sms"
-      campaignId={campaignId}
+      entity={{ type: "campaign", id: campaignId }}
       dirty={dirty}
       filled={text.trim() !== ""}
       confirm={{ text: t(`${A}.replaceSms`), replace: t(`${A}.replaceSmsAction`) }}

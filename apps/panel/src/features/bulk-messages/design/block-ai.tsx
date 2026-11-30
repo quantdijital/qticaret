@@ -1,24 +1,20 @@
 import { useState } from "react"
 import type { JSONContent } from "@tiptap/react"
 import { useTranslation } from "react-i18next"
-import { readCampaignEmail } from "@/features/ai/campaign-text"
-import type { AiCampaignEmail } from "@/features/ai/campaign-text"
 import { AiCandidates } from "@/features/ai/components/ai-candidates"
 import { docText } from "@/features/content/doc-text"
 import { CampaignAi } from "@/features/bulk-messages/editor/campaign-ai"
 import { suggestedParagraphs } from "./ai-words"
+import { readBlockWords } from "./block-ai-target"
+import type { BlockAiTarget, BlockWords } from "./block-ai-target"
 import { DESIGN_LIMITS } from "./model"
 import type { DesignBlock } from "./model"
+
+export type { BlockAiTarget } from "./block-ai-target"
 
 const A = "bulkMessages.ai"
 
 type WordsBlock = Extract<DesignBlock, { kind: "heading" | "text" }>
-
-/** The campaign the words are asked for; none (an order e-mail): no button. */
-export interface BlockAiTarget {
-  campaignId: string
-  dirty: boolean
-}
 
 /** A text block's words: the suggestion's paragraphs, plain, no addresses, each its own paragraph. */
 const paragraphsDoc = (paragraphs: string[]): JSONContent => ({
@@ -27,11 +23,13 @@ const paragraphsDoc = (paragraphs: string[]): JSONContent => ({
 })
 
 /**
- * "Yapay zekâ ile yaz" on a heading or text block (docs/27 M3): the
- * campaign's own e-mail suggestion (adr/0074 §5 madde 6), the same task,
- * credits and roles, read from the saved campaign. A heading takes one of
- * its subject lines, a text block its paragraphs; nothing else changes and
- * nothing is saved until the editor's Save.
+ * "Yapay zekâ ile yaz" on a heading or text block (docs/27 M3, M3c): a
+ * campaign's own e-mail suggestion (adr/0074 §5 madde 6) or an order
+ * e-mail block's (`transactional_email_text`), each with its task's
+ * credits and roles, read from what is saved. A heading takes one of its
+ * headings (a campaign's subject lines), a text block its paragraphs,
+ * any address taken out first; nothing else changes and nothing is saved
+ * until the editor's Save.
  */
 export function BlockAi({
   block,
@@ -44,70 +42,73 @@ export function BlockAi({
 }) {
   const { t } = useTranslation()
   const heading = block.kind === "heading"
+  // An order e-mail's words are its own: their own titles and descriptions
+  const copy = target.task === "transactional_email_text" ? `${A}.block.message` : `${A}.block`
   // The pick belongs to one suggestion: a new one starts at its first heading
-  const [picked, setPicked] = useState<{ id: string; subject: string } | null>(null)
-  const subjectOf = (id: string, email: AiCampaignEmail) =>
-    picked?.id === id && email.subjects.includes(picked.subject)
-      ? picked.subject
-      : (email.subjects[0] ?? "")
+  const [picked, setPicked] = useState<{ id: string; heading: string } | null>(null)
+  const headingOf = (id: string, words: BlockWords) =>
+    picked?.id === id && words.headings.includes(picked.heading)
+      ? picked.heading
+      : (words.headings[0] ?? "")
+  const read = (text: string) => readBlockWords(target.task, text)
   const filled = heading ? block.text.trim() !== "" : docText(block.doc) !== ""
   return (
     <CampaignAi
-      task="campaign_email"
-      campaignId={target.campaignId}
+      task={target.task}
+      entity={target.entity(block.id)}
       dirty={target.dirty}
       filled={filled}
       copy={{
         button: t(`${A}.block.button`),
-        title: t(`${A}.block.${block.kind}.title`),
-        description: t(`${A}.block.${block.kind}.description`),
+        title: t(`${copy}.${block.kind}.title`),
+        description: t(`${copy}.${block.kind}.description`),
       }}
       confirm={{
         text: t(heading ? `${A}.block.replaceHeading` : `${A}.block.replaceText`),
         replace: t(`${A}.block.replaceAction`),
       }}
       preview={(suggestion) => {
-        const email = readCampaignEmail(suggestion.text)
-        if (!email) {
+        const words = read(suggestion.text)
+        if (!words) {
           return <p>{t("ai.suggest.refused")}</p>
         }
         return heading ? (
           <div className="flex flex-col gap-1.5" data-slot="ai-block-heading">
             <p className="text-xs font-medium text-muted-foreground">{t(`${A}.block.headings`)}</p>
             <AiCandidates
-              candidates={email.subjects}
-              value={subjectOf(suggestion.id, email)}
-              onChange={(subject) => {
-                setPicked({ id: suggestion.id, subject })
+              candidates={words.headings}
+              value={headingOf(suggestion.id, words)}
+              onChange={(next) => {
+                setPicked({ id: suggestion.id, heading: next })
               }}
             />
           </div>
         ) : (
           <div className="flex flex-col gap-1.5" data-slot="ai-block-text">
-            {suggestedParagraphs(email.paragraphs).map((text, index) => (
+            {suggestedParagraphs(words.paragraphs).map((text, index) => (
               <p key={index}>{text}</p>
             ))}
           </div>
         )
       }}
       acceptIndex={(suggestion) => {
-        const email = readCampaignEmail(suggestion.text)
-        if (!heading || !email) {
+        const words = read(suggestion.text)
+        if (!heading || !words) {
           return undefined
         }
-        const at = email.subjects.indexOf(subjectOf(suggestion.id, email))
+        const at = words.headings.indexOf(headingOf(suggestion.id, words))
         return at === -1 ? undefined : at
       }}
       onUse={(suggestion) => {
-        const email = readCampaignEmail(suggestion.text)
-        if (!email) {
+        const words = read(suggestion.text)
+        if (!words) {
           return
         }
         if (block.kind === "heading") {
-          const text = subjectOf(suggestion.id, email).slice(0, DESIGN_LIMITS.heading)
+          const text = headingOf(suggestion.id, words).slice(0, DESIGN_LIMITS.heading)
           onChange({ ...block, text })
         } else {
-          onChange({ ...block, doc: paragraphsDoc(suggestedParagraphs(email.paragraphs)) })
+          onChange({ ...block, doc: paragraphsDoc(suggestedParagraphs(words.paragraphs)) })
         }
         setPicked(null)
       }}
