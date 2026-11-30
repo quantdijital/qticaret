@@ -10,12 +10,34 @@
 ## Local (docker compose)
 Postgres, Redis, Mailpit (e-posta yakalama), SeaweedFS (S3; MinIO arşivlendi, adr/0006). `pnpm dev` backend'i host'ta çalıştırır (hızlı reload).
 
+**PgBouncer (isteğe bağlı, işlem kipi):** `pnpm db:up` başlatmaz. Denemek için:
+1. `docker compose -f infra/docker/compose.dev.yml --profile pgbouncer up -d pgbouncer` (yalnız `127.0.0.1:56432`).
+2. Yalnız deneme mağazasının `DATABASE_URL`'i `postgres://postgres:<şifre>@localhost:56432/<veritabanı>` olur; geliştirme mağazası ve testler 55432'de kalır.
+3. `db:migrate` ve `medusa exec` PgBouncer'ı atlayıp doğrudan 55432'ye bağlanır (canlıdaki gibi).
+4. İşlem kipinde oturum durumu (advisory lock, `LISTEN`, oturum `SET`'i) işlem bitince kaybolur; bir sorun görülürse önce bu düşünülür. Kapatmak: `docker compose -f infra/docker/compose.dev.yml --profile pgbouncer stop pgbouncer`.
+
 ## Üretim imajı
 - Multi-stage Dockerfile (`infra/docker/backend.Dockerfile`), `node:24-trixie-slim` tabanı (Debian 13; ffmpeg ≥ 7 için, aşağıda), non-root kullanıcı
 - Aynı imaj iki rolde: `MEDUSA_WORKER_MODE=server` ve `=worker`
-  - `MEDUSA_WORKER_MODE`: `shared` (varsayılan, tek süreç), `server` (yalnız HTTP), `worker` (yalnız abone, zamanlanmış iş, workflow; Medusa admin'i burada hep kapalı). Geçersiz değer açılışı durdurur. **Redis olay yolu ve workflow motoru kurulana dek yalnız `shared` kullanılır:** bugün ikisi de süreç belleğinde, ayrı `server`/`worker` süreçlerinde sunucunun olayları işçiye ulaşmaz. Kurulduklarında kuyruk adları ve ön ekleri `shopNamespace` ile ayrılır (BullMQ'nun varsayılan `events-queue` adı paylaşılan Redis'te mağazaları karıştırır).
+  - `MEDUSA_WORKER_MODE`: `shared` (varsayılan, tek süreç), `server` (yalnız HTTP), `worker` (yalnız abone, zamanlanmış iş, workflow; Medusa admin'i burada hep kapalı). Geçersiz değer açılışı durdurur. `worker` her yerde, `server` canlıda yalnız Redis olay yolu ve workflow motoruyla açılır (aşağıda); yoksa açılış durur (sunucunun olayları işçiye ulaşmazdı). Yerelde `server` serbest: Medusa'nın kendi komutları (`db:migrate`, `exec`, `user`, `db:run-scripts`) süreçlerinde `MEDUSA_WORKER_MODE=server` yazar, ayırt edilemez.
+  - **Redis olay yolu, workflow motoru, önbellek (`MEDUSA_REDIS_MODULES`, `lib/redis/background.ts`):** canlıda (`NODE_ENV` development/test değilken) `REDIS_URL` varsa üçü de Medusa'nın Redis'li modülleridir (`event-bus-redis`, `workflow-engine-redis`, `cache-redis`); `off` canlıda reddedilir. Geliştirmede ve testte `REDIS_URL` olsa da bellek içinde kalır (bugünkü davranış; kuyruktaki işler yeniden başlatmada tekrar koşmaz), `MEDUSA_REDIS_MODULES=on` ile açılır. Bellek içinden Redis'e geçen bir veritabanında bir kez `db:migrate` koşulur (Redis motorunun kendi, `IF NOT EXISTS` migration'ları). Medusa'nın yeni önbellek modülü (`@medusajs/caching`, `MEDUSA_FF_CACHING`) kapalı ve yapılandırılmamış; açılırsa sağlayıcının `prefix`'i `qt:mc:<ad alanı>:` olmalı.
   - Veritabanı havuzu (süreç başına, önünde PgBouncer): `DATABASE_POOL_MAX` (1–100), `DATABASE_POOL_MIN` (0–100, max'tan büyük olamaz), `DATABASE_POOL_IDLE_TIMEOUT_MS` (1000–3600000). Boşsa Medusa'nın kendi ayarı kalır (min 2, max 10). Bağlantı bekleme (acquire) süresi Medusa 2.22.7'de ayarlanamıyor: `databaseDriverOptions.pool`'dan yalnız min, max, boşta kalma ve iki aralık ayarı geçiyor.
   - Paylaşılan Redis'te ad alanı: canlıda (`NODE_ENV` development/test değilken) mağazanın tüm anahtarları (kilit, önbellek sürümü, hız sınırı, oturum `qt:web:<TENANT_ID>:sess:`) `TENANT_ID` altında; PgBouncer'dan bağlanan sunucu ile doğrudan bağlanan `db:migrate`/`medusa exec` aynı kilitleri görür. Yerelde ve testte veritabanı adından türetilir (değişmedi).
+- **Paylaşılan Redis'te mağazanın anahtar aileleri** (mağaza başına Redis ACL'i bunlardan yazılır; `<ns>` = `shopNamespace`, canlıda `TENANT_ID`). ACL deseni aile aile yazılır (`~qt:bull:<ns>:*` …), `~qt:*:<ns>:*` gibi joker değil: `*` iki nokta da yuttuğu için başka mağazanın anahtarının ortasındaki `:<ns>:` ile eşleşebilir.
+  | Aile | Ne | Nasıl ayrılır |
+  |---|---|---|
+  | `qt:bull:<ns>:<kuyruk>:…` | BullMQ kuyrukları: `events-queue` (olay yolu), `medusa-workflows`, `medusa-workflows-jobs` (zamanlanmış işler), `workflows-cleaner` | kuyruk ve işçinin `prefix` ayarı |
+  | `qt:cache:<ns>:<anahtar>` | Medusa önbelleği (MFA sınaması, OAuth durumu, …) | `cache-redis` `namespace` |
+  | `qt:lock:<ns>:…` | kilitler (adr/0020) | `locking-redis` `namespace` |
+  | `qt:web:<ns>:sess:<id>` | oturumlar (yalnız canlıda; yerelde Medusa'nın çıplak `sess:`'i) | `redisPrefix` |
+  | `qt:rl:<ns>:…`, `qt:staff:<ns>:…`, `qt:support:<ns>:…`, `qt:sfs:<ns>:…`, `qt:aiconv:<ns>:…`, `qt:if:<ns>:…` | hız sınırı, personel hesabı, destek erişimi, vitrin düzenleyici oturumu, asistan konuşması, sağlayıcı hata günlüğü | kendi önekleri |
+  | `qt:{redirects,seo,settings,control-plane,credentials,staff-roles,search-synonyms}:<ns>:…` | süreçler arası önbellek sürümleri | modül seçeneği `versionKey` |
+  | `qt:<ns>:booking:reconcile:fail:<sipariş>` | rezervasyon uzlaştırma denemeleri | önek ama aile adı `<ns>`'den sonra: ACL'de ayrı satır |
+  | `staging:<olay grubu>` | olay yolunun gruplanmış olayları (10 dk TTL) | **ayrılamıyor** |
+  | `dtrx:<workflow>:<işlem>`, `…:lock` | workflow durumu (girdi/çıktı dahil) | **ayrılamıyor** |
+  | kanal `orchestrator:<workflow>` | workflow bildirimleri (pub/sub) | **ayrılamıyor** |
+
+  Son üçünün Medusa 2.22.7'de ayarı yok; ioredis `keyPrefix` de olmaz (BullMQ önekli bağlantıyı reddeder, modüller tek bağlantıyı ikisine verir; kanal adlarına önek uygulanmaz). Kimlikleri rastgele (ULID) olduğundan mağazalar pratikte buluşmaz, ama mağaza başına ACL bunları çitleyemez: ACL'e geçmeden önce ya mağaza başına küçük bir Redis (olay yolu + workflow motoru için) ya da Medusa'ya önek ayarı (upstream) gerekir; karar adr/0091'e ek olarak yazılır. Mağaza başına mantıksal Redis veritabanı (`SELECT n`) çözüm değildir: pub/sub veritabanı numarasına bakmaz. O zamana dek kural: workflow `transactionId`'si iki mağazanın aynı üretebileceği veriden (sağlayıcının idempotency anahtarı, sabit ad) tek başına kurulmaz; rastgele kimlik içerir. Başarısız olay işleri yükleriyle en çok 3 gün ve en çok 1000 tane `qt:bull:<ns>:events-queue:` altında kalır (KVKK envanteri). Canlıda Redis modülleri olmadan açılan mağaza `redis.modules_in_memory` uyarısı yazar.
 - Medusa'nın admin derlemesi imaja girmez: `MEDUSA_ADMIN` boşken admin kapalıdır (adr/0022 §3), `medusa build` onu atlar. Bizim panelimiz (`apps/panel`) ayrı statik derlemedir, bu imajda değildir. Bu imajla `MEDUSA_ADMIN=on` çalışmaz (admin paketi yok).
 - Health check endpoint'i; graceful shutdown (SIGTERM'de iş bitirme)
 - DB ve Redis bağlantıları TLS + auth; yalnızca iç ağdan erişim (docs/04)
