@@ -23,7 +23,10 @@ export interface DocContext {
   categories: ReadonlyMap<string, { title: string; url: string | null }>
 }
 
-function runsOf(content: readonly Inline[] | undefined, context: DocContext): EmailRun[] {
+export function runsOf(
+  content: readonly Inline[] | undefined,
+  context: Pick<DocContext, "link" | "fill">
+): EmailRun[] {
   return (content ?? []).map((node): EmailRun => {
     if (node.type === "hardBreak") {
       return { text: "\n" }
@@ -57,7 +60,7 @@ function paragraphBlock(node: Paragraph, context: DocContext): EmailBlock | null
 }
 
 /** A list item's text: its paragraphs, and a nested list's items as lines under it. */
-function itemRuns(item: ListItem, context: DocContext): EmailRun[] {
+export function itemRuns(item: ListItem, context: Pick<DocContext, "link" | "fill">): EmailRun[] {
   const runs: EmailRun[] = []
   for (const child of item.content) {
     if (runs.length > 0) {

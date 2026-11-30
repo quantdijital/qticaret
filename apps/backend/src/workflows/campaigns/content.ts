@@ -9,6 +9,12 @@ import { ValidationError } from "../../lib/errors"
 import { toSlug } from "../../lib/seo/slug"
 import { assertCards, mediaOf } from "../content/rules"
 import { assertSmsFits } from "./sms-length"
+import { designTexts, hasContent, isEmailDesign } from "../../lib/email-design/schema"
+import type { EmailDesign } from "../../lib/email-design/schema"
+import { assertDesignRecords } from "../email-design/records"
+
+/** An e-mail's body: the older content document (adr/0019) or a block e-mail (docs/27 M3). */
+export type CampaignBody = ContentDoc | EmailDesign
 
 /** A campaign as staff write it (adr/0050 §4). */
 export interface CampaignDraft {
@@ -17,7 +23,7 @@ export interface CampaignDraft {
   audience: CampaignSource[]
   subject: string | null
   preheader: string | null
-  body: ContentDoc | null
+  body: CampaignBody | null
   sms_text: string | null
 }
 
@@ -42,7 +48,16 @@ export async function checkContent(
   refuseTokens(draft.subject, "subject")
   refuseTokens(draft.preheader, "preheader")
   refuseTokens(draft.sms_text, "sms_text")
-  if (draft.body) {
+  if (draft.body && isEmailDesign(draft.body)) {
+    const texts = designTexts(draft.body)
+    if (
+      texts.lines.some((line) => unknownCampaignTokens(line).length > 0) ||
+      texts.docs.some((doc) => unknownCampaignDocTokens(doc).length > 0)
+    ) {
+      throw new ValidationError("campaigns.token_unknown", { field: "body" })
+    }
+    await assertDesignRecords(container, draft.body, "body")
+  } else if (draft.body) {
     if (unknownCampaignDocTokens(draft.body).length > 0) {
       throw new ValidationError("campaigns.token_unknown", { field: "body" })
     }
@@ -73,11 +88,12 @@ export function assertComplete(campaign: {
     }
     return
   }
-  const body = campaign.body as ContentDoc | null
+  const body = campaign.body as CampaignBody | null
   if (!campaign.subject?.trim()) {
     throw new ValidationError("campaigns.content_missing", { field: "subject" })
   }
-  if (!body || body.content.length === 0) {
+  const empty = !body || (isEmailDesign(body) ? !hasContent(body) : body.content.length === 0)
+  if (empty) {
     throw new ValidationError("campaigns.content_missing", { field: "body" })
   }
 }

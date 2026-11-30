@@ -30,6 +30,7 @@ export const MESSAGE_TEXTS_EN: Readonly<Record<string, string>> = {
   "campaign.test_subject": "[Test] {{subject}}",
   "campaign.test_sms": "[Test] {{text}}",
   "campaign.mersis": "MERSIS {{mersis}}",
+  "design.coupon": "Discount code",
   "announcement.button": "Go to the shop",
   "announcement.sms": "{{shop}}: {{title}} {{body}} To opt out, contact the shop.",
   "order.subtotal": "Subtotal",

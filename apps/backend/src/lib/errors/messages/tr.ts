@@ -1780,6 +1780,14 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "campaigns.token_unknown":
     "Metinde tanınmayan bir belirteç var. Yalnızca {ad} ve mağaza bilgisi belirteçleri kullanılabilir.",
   "campaigns.too_many_products": "Bir e-postada en çok 4 ürün kartı olabilir.",
+  "email_design.link_invalid": "Bağlantı https:// ile ya da mağazadaki bir yolla (/...) başlamalı.",
+  "email_design.image_invalid": "Görsel medya kütüphanesinden seçilmeli.",
+  "email_design.text_invalid": "Metin izin verilmeyen bir karakter ya da biçim içeriyor.",
+  "email_design.block_id_repeated":
+    "E-postada aynı blok iki kez yer alıyor; sayfayı yenileyip tekrar deneyin.",
+  "email_design.too_many_products": "Bir e-postada en çok 12 farklı ürün olabilir.",
+  "email_design.product_unknown": "Seçilen ürünlerden biri bulunamadı ya da yayında değil.",
+  "email_design.coupon_unknown": "Seçilen indirim bulunamadı ya da bir kodu yok.",
   "campaigns.sms_too_long":
     "SMS metni, mağaza adı ve ret metniyle birlikte en çok 3 SMS boyunu geçmemeli; metni kısaltın.",
   "campaigns.content_missing": "Göndermeden önce iletinin konusunu ve metnini yazın.",
