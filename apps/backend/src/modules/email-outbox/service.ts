@@ -58,7 +58,7 @@ class EmailOutboxModuleService extends MedusaService({ EmailOutbox }) implements
       [
         generateEntityId(undefined, "emout"),
         input.key,
-        input.email.stream ?? "transactional",
+        input.email.stream ?? "marketing",
         sealPayload(input.email, this.key),
         new Date(input.now.getTime() + OUTBOX_LEASE_MS),
         input.now,
@@ -97,7 +97,7 @@ class EmailOutboxModuleService extends MedusaService({ EmailOutbox }) implements
           SELECT id FROM email_outbox
            WHERE status = 'pending' AND next_attempt_at <= ? AND deleted_at IS NULL
            ORDER BY next_attempt_at LIMIT ? FOR UPDATE SKIP LOCKED)
-       RETURNING id, attempts, payload_encrypted`,
+       RETURNING id, attempts, payload_encrypted, created_at`,
       [new Date(now.getTime() + OUTBOX_LEASE_MS), now, now, limit]
     )
     const { opened, broken } = openRows(rows, this.key)
@@ -110,7 +110,7 @@ class EmailOutboxModuleService extends MedusaService({ EmailOutbox }) implements
   async rowOf(id: string, @MedusaContext() sharedContext: Context = {}): Promise<OutboxRow | null> {
     const rows = await rowsOf<SealedRow>(
       sharedContext,
-      `SELECT id, attempts, payload_encrypted FROM email_outbox WHERE id = ? AND status = 'pending'`,
+      `SELECT id, attempts, payload_encrypted, created_at FROM email_outbox WHERE id = ? AND status = 'pending'`,
       [id]
     )
     const { opened, broken } = openRows(rows, this.key)

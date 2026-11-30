@@ -31,7 +31,7 @@ const senderOf = (data: Record<string, unknown> | null | undefined): Sender | nu
         reply_to: typeof replyTo === "string" ? replyTo : null,
         list_unsubscribe:
           typeof leave === "string" && /^https?:\/\/[^\s<>,]+$/.test(leave) ? leave : null,
-        stream: data?.["stream"] === "marketing" ? "marketing" : "transactional",
+        stream: data?.["stream"] === "transactional" ? "transactional" : "marketing",
       }
     : null
 }

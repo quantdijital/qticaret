@@ -88,6 +88,54 @@ export const EMAIL_MARKETING_TEMPLATES: readonly string[] = Object.freeze([
   "automation_price_drop",
 ])
 
+/**
+ * The shop's transactional templates as their tags (security review
+ * DÜŞÜK-1): the only ones the relay sends on the `transactional` stream.
+ * Any other template the shop calls transactional goes as `marketing` (its
+ * credit, its warm-up): the list is an allow list, not a deny list. The
+ * backend's unit test holds it equal to its non-commercial templates.
+ */
+export const EMAIL_TRANSACTIONAL_TEMPLATES: readonly string[] = Object.freeze([
+  "order_placed",
+  "order_access_link",
+  "order_shipped",
+  "order_delivered",
+  "order_invoiced",
+  "order_note",
+  "booking_confirmed",
+  "booking_reminder",
+  "booking_cancelled",
+  "booking_departure_cancelled",
+  "return_requested",
+  "return_approved",
+  "return_refunded",
+  "return_refused",
+  "return_canceled",
+  "account_password_reset",
+  "account_verify_email",
+  "account_migration_invite",
+  "payment_failed",
+  "gift_card_issued",
+  "consent_confirm",
+  "stock_alert_confirm",
+  "stock_back_in_stock",
+  "staff_new_order",
+  "staff_bank_transfer",
+  "staff_low_stock",
+  "staff_stock_short",
+  "staff_payment_issue",
+  "staff_smtp_rejections",
+  "staff_seo_digest",
+  "staff_contact_message",
+  "staff_invite",
+  "staff_password_reset",
+  "staff_mfa_changed",
+  "staff_support_access",
+  "staff_email_confirm",
+  "staff_account_changed",
+  "payment_link_sent",
+])
+
 /** Sent (or sent already under this key): SES's message id. */
 export const emailRelayResponseSchema = z.object({ message_id: z.string().min(1).max(200) })
 
@@ -100,9 +148,12 @@ export const emailRelayResponseSchema = z.object({ message_id: z.string().min(1)
  * the same key is being sent right now; `unavailable_tenant`: the shop is
  * suspended, closing or closed (or unknown); `credits_exhausted`: a
  * marketing message and the shop's marketing credits are spent (docs/27
- * M2; transactional never hears it). The first two, `invalid`,
- * `unavailable_tenant` and `credits_exhausted` are final; the rest are
- * tried again later.
+ * M2; transactional never hears it); `warmup_cap`: a new shop's marketing
+ * day under its warm-up is used up (docs/27 M1; transactional never hears
+ * it); `uncertain`: SES's answer to this key's send never came, so it may
+ * have gone and is never sent again. The first two, `invalid`,
+ * `unavailable_tenant`, `credits_exhausted` and `uncertain` are final;
+ * the rest are tried again later (`daily_cap` and `warmup_cap` the next day).
  *
  * The stream (`transactional`/`marketing`) and `reply_to` are the shop's
  * own choice: the relay sends what the shop's backend says (its outbox
@@ -121,6 +172,8 @@ export const EMAIL_RELAY_REFUSALS = Object.freeze({
   unavailable: { status: 503, message: "email_relay.unavailable" },
   unavailable_tenant: { status: 403, message: "email_relay.unavailable_tenant" },
   credits_exhausted: { status: 402, message: "email_relay.credits_exhausted" },
+  warmup_cap: { status: 429, message: "email_relay.warmup_cap" },
+  uncertain: { status: 409, message: "email_relay.uncertain" },
 } as const)
 
 export type EmailRelayRefusal = keyof typeof EMAIL_RELAY_REFUSALS
@@ -132,7 +185,11 @@ export const EMAIL_RELAY_FINAL_REFUSALS: readonly EmailRelayRefusal[] = [
   "suppressed",
   "unavailable_tenant",
   "credits_exhausted",
+  "uncertain",
 ]
+
+/** Refusals of a used-up day: the shop's outbox tries again on the next UTC day. */
+export const EMAIL_RELAY_DAY_REFUSALS: readonly EmailRelayRefusal[] = ["daily_cap", "warmup_cap"]
 
 export const EMAIL_DNS_RECORD_TYPES = ["CNAME", "MX", "TXT"] as const
 

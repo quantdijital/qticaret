@@ -13,7 +13,7 @@ import {
 } from "@qticaret/types/control-plane/testing"
 import { logger } from "../../../logging"
 import { emailTransport } from ".."
-import { RelayError, createRelayTransport, relayKeyOf } from "../relay"
+import { RelayError, createRelayTransport, relayKeyOf, relayRequestOf } from "../relay"
 import type { OutgoingEmail } from "../transports"
 
 const shop = signerFromPrivateKey(privateKeyFromSeed(TEST_ONLY_TENANT_SEED))
@@ -105,6 +105,18 @@ describe("the relay transport (docs/27 M1)", () => {
     expect(error.message).not.toContain("ayse")
   })
 
+  it.each([
+    [409, "email_relay.uncertain", "uncertain", true],
+    [409, "email_relay.in_flight", "in_flight", false],
+    [429, "email_relay.warmup_cap", "warmup_cap", false],
+    [429, "email_relay.daily_cap", "daily_cap", false],
+  ])("reads %s %s as %s (final: %s)", async (status, message, code, final) => {
+    const transport = createRelayTransport(ENDPOINT, {
+      fetch: () => answer(status, { type: "refused", message }),
+    })
+    await expect(transport.send(EMAIL)).rejects.toMatchObject({ code, final })
+  })
+
   it("refuses a message the relay would refuse, without a request", async () => {
     let called = false
     const transport = createRelayTransport(ENDPOINT, {
@@ -126,6 +138,13 @@ describe("the relay transport (docs/27 M1)", () => {
     const odd = relayKeyOf("reset:email:cus_1:ş ç")
     expect(odd).toMatch(/^sha256:[0-9a-f]{64}$/)
     expect(relayKeyOf("reset:email:cus_1:ş ç")).toBe(odd)
+  })
+
+  it("sends an e-mail with no stream named as marketing, never as a free transactional one", () => {
+    const unnamed: OutgoingEmail = { ...EMAIL }
+    delete unnamed.stream
+    expect(relayRequestOf(unnamed)?.stream).toBe("marketing")
+    expect(relayRequestOf({ ...EMAIL, stream: "transactional" })?.stream).toBe("transactional")
   })
 })
 

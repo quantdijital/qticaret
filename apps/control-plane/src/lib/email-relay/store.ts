@@ -36,15 +36,25 @@ export function relayStoreIn(container: Container): RelayStore {
             domain: row.domain,
             status: row.status,
             sesTenantName: row.ses_tenant_name,
+            warmup: {
+              startedAt: row.warmup_started_at ? new Date(row.warmup_started_at) : null,
+              heldAt: row.warmup_held_at ? new Date(row.warmup_held_at) : null,
+              override: row.warmup_override ?? null,
+              sent: row.warmup_sent,
+            },
           } satisfies RelaySender)
         : null
     },
     isSuppressed: (tenantId, hash) => module.isSuppressed(tenantId, hash),
     claim: (input) => module.claimMessage(input),
     countDay: (tenantId, day) => module.countDay(tenantId, day),
+    countMarketingDay: (tenantId, day) => module.countStreamSince(tenantId, "marketing", day),
     settle: (id, messageId) => module.settleMessage(id, messageId),
     release: (id) => module.releaseMessage(id),
     fail: (id) => module.failMessage(id),
+    markUncertain: (id) => module.markUncertain(id),
+    markSending: (id, now) => module.markSending(id, now),
+    noteWarmupSend: (tenantId, now) => module.noteWarmupSend(tenantId, now),
     charge: (tenantId, key, now) => chargeMarketing(container, tenantId, key, now),
     refund: async (tenantId, key, now) => {
       await releaseMarketing(container, tenantId, key, now)

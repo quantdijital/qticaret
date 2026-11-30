@@ -26,6 +26,7 @@ import {
   PostContact,
   PostDomain,
   PostEmailSender,
+  PostEmailWarmup,
   PostFeatureOverride,
   PostNote,
   PostNoteUpdate,
@@ -77,6 +78,7 @@ export const TENANT_ROUTE_MIDDLEWARES: MiddlewareRoute[] = [
   // Ek C13: the shop's usage and health, nothing to ask for
   query(`${T}/:id/usage-health`, NoQuery),
   query(`${T}/:id/email-sender`, NoQuery),
+  query(`${T}/:id/email-warmup`, NoQuery),
   query(P, NoQuery),
   // C12: the sector packs this control plane offers
   query("/admin/cp/sector-packs", NoQuery),
@@ -113,6 +115,7 @@ export const TENANT_ROUTE_MIDDLEWARES: MiddlewareRoute[] = [
   body(`${T}/:id/contacts/:contact_id`, PostContact),
   body(`${T}/:id/domains`, PostDomain),
   body(`${T}/:id/email-sender`, PostEmailSender),
+  body(`${T}/:id/email-warmup`, PostEmailWarmup),
   body(`${T}/:id/domains/:domain_id/primary`, NoBody),
   {
     matcher: `${T}/:id/domains/:domain_id/check`,

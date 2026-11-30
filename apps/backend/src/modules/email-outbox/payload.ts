@@ -31,6 +31,8 @@ export interface SealedRow {
   id: string
   attempts: number
   payload_encrypted: string | null
+  /** When the row was written: a row waiting on used-up days is given up at 30 days. */
+  created_at?: Date | string | null
 }
 
 /** The rows opened, and the ids of those that would not open (a settled row, no payload, is neither). */
@@ -46,7 +48,12 @@ export function openRows(
     }
     const email = openPayload(row.payload_encrypted, key)
     if (email) {
-      opened.push({ id: row.id, attempts: row.attempts, email })
+      opened.push({
+        id: row.id,
+        attempts: row.attempts,
+        email,
+        ...(row.created_at ? { createdAt: new Date(row.created_at) } : {}),
+      })
     } else {
       broken.push(row)
     }
