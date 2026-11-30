@@ -30,6 +30,7 @@ import {
 } from "./product-page-tasks"
 import { QUESTION_ANSWER_TASK, REVIEW_REPLY_TASK, REVIEW_SUMMARY_TASK } from "./review-tasks"
 import { CAMPAIGN_EMAIL_TASK, CAMPAIGN_SMS_TASK } from "./campaign-tasks"
+import { TRANSACTIONAL_EMAIL_TEXT_TASK } from "./message-tasks"
 import { TRANSLATION_TASK } from "./translation-tasks"
 
 /** What a task is asked for: a text record, or a picture of the media library. */
@@ -71,6 +72,8 @@ export const AI_GATES = [
   // A bulk message's words: each text through the shared gate, an SMS counted as sent (lib/ai/campaign-text.ts)
   "campaign_email",
   "campaign_sms",
+  // An order e-mail's block words: as a bulk e-mail's, and no advert (lib/ai/message-text.ts)
+  "transactional_email_text",
   // A blog post's draft: each heading and paragraph through the shared gate, links by code (lib/ai/post-draft.ts)
   "post_draft",
   // A storefront search's filter: a closed schema and the shop's lists (lib/ai/search-intent)
@@ -250,6 +253,7 @@ export * from "./listing-tasks"
 export * from "./product-page-tasks"
 export * from "./review-tasks"
 export * from "./campaign-tasks"
+export * from "./message-tasks"
 export * from "./translation-tasks"
 
 const TASKS: readonly AiTask[] = [
@@ -275,6 +279,7 @@ const TASKS: readonly AiTask[] = [
   PRODUCT_FAQ_TASK,
   CAMPAIGN_EMAIL_TASK,
   CAMPAIGN_SMS_TASK,
+  TRANSACTIONAL_EMAIL_TEXT_TASK,
   POST_DRAFT_TASK,
   TRANSLATION_TASK,
 ]

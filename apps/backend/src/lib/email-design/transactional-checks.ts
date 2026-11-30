@@ -69,14 +69,19 @@ const COMMERCIAL = [
 export function commercialWarnings(doc: TransactionalDesign): string[] {
   const { lines, docs } = designTexts(ownBlocks(doc))
   const texts = [...lines, ...docs.flatMap((each) => [...textsOf(each.content)])]
-  // Both lowerings: Turkish keeps İNDİRİM whole, English keeps DISCOUNT's i
-  const found = texts.some((text) =>
-    [text.toLocaleLowerCase("tr"), text.toLocaleLowerCase("en")].some((lower) =>
-      COMMERCIAL.some((pattern) => pattern.test(lower))
-    )
-  )
-  return found ? [COMMERCIAL_WORDS] : []
+  return texts.some(readsCommercial) ? [COMMERCIAL_WORDS] : []
 }
+
+/**
+ * Whether one text reads like a sale (the same words as the save's
+ * warning); an AI suggestion for an order e-mail that does is refused
+ * (lib/ai/message-text.ts).
+ */
+export const readsCommercial = (text: string): boolean =>
+  // Both lowerings: Turkish keeps İNDİRİM whole, English keeps DISCOUNT's i
+  [text.toLocaleLowerCase("tr"), text.toLocaleLowerCase("en")].some((lower) =>
+    COMMERCIAL.some((pattern) => pattern.test(lower))
+  )
 
 /** A warning the panel shows after a save: a link leads away from the shop. */
 export const EXTERNAL_LINK = "external_link"

@@ -44,6 +44,7 @@ export const AI_TASK_LIMITS: Readonly<Record<AiCreditTask, AiTaskLimits>> = Obje
   product_faq: text(8_000),
   review_summary: text(2_400),
   campaign_email: text(6_400),
+  transactional_email_text: text(4_800),
   post_draft: text(8_000),
   // apps/backend lib/ai/registry/translation-tasks.ts `TRANSLATION_MAX_TOKENS`
   translation: text(12_000),
