@@ -257,4 +257,30 @@ describe("parseEnv", () => {
       })
     ).toContain("CP_LOCAL_CONTROL_PLANE_URL: is allowed on development and test only")
   })
+
+  it("takes a local pooler here only, and the shop roles' limits as numbers (adr/0091 §5)", () => {
+    expect(
+      parseEnv({
+        ...valid,
+        CP_LOCAL_PG_POOLER: "localhost:56432",
+        CP_SHOP_DB_CONNECTION_LIMIT: "12",
+        CP_SHOP_DB_STATEMENT_TIMEOUT_MS: "30000",
+        CP_SHOP_DB_IDLE_TX_TIMEOUT_MS: "0",
+      })
+    ).toMatchObject({
+      CP_LOCAL_PG_POOLER: "localhost:56432",
+      CP_SHOP_DB_CONNECTION_LIMIT: 12,
+      CP_SHOP_DB_STATEMENT_TIMEOUT_MS: 30_000,
+      CP_SHOP_DB_IDLE_TX_TIMEOUT_MS: 0,
+    })
+    expect(problems({ ...valid, CP_LOCAL_PG_POOLER: "db.example.com:6432" })).toContain(
+      "CP_LOCAL_PG_POOLER"
+    )
+    expect(problems({ ...valid, CP_SHOP_DB_CONNECTION_LIMIT: "0" })).toContain(
+      "CP_SHOP_DB_CONNECTION_LIMIT"
+    )
+    expect(
+      problems({ ...valid, NODE_ENV: "production", CP_LOCAL_PG_POOLER: "localhost:56432" })
+    ).toContain("CP_LOCAL_PG_POOLER: is allowed on development and test only")
+  })
 })

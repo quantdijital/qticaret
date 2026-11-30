@@ -1,6 +1,7 @@
 import type { RuntimeSecrets } from "../../vault/tenant-secrets"
 import { ProvisioningError } from "../provisioner"
 import type { ProvisionTarget } from "../provisioner"
+import { databaseUrl } from "./database-urls"
 import { databaseNameOf } from "./layout"
 import { readPrivateFile, writePrivateFile } from "./private-files"
 import { localStorefrontOrigin } from "./storefront"
@@ -37,7 +38,8 @@ export function composeEnv(
   const own = `http://localhost:${String(t.port)}`
   const env: Record<string, string> = {
     NODE_ENV: "development",
-    DATABASE_URL: `postgres://${name}:${secrets.DATABASE_PASSWORD}@${settings.pg_host}/${name}`,
+    // The direct URL (database-urls.ts): the running shop's is derived from it at its start
+    DATABASE_URL: databaseUrl(name, secrets.DATABASE_PASSWORD, settings.pg_host),
     // The panel's proxy sends the backend's own origin (apps/panel/vite.config.ts)
     // The shop's own storefront beside it (port + 2000, Ek 2026-11-29), never the main
     // development shop's localhost:8000
