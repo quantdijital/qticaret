@@ -27,6 +27,7 @@ const TONE: Record<NonNullable<SenderDomainView["domain"]>["status"], StatusTone
   pending: "warning",
   temporary_failure: "warning",
   failure: "danger",
+  paused: "danger",
 }
 
 /** One DNS record to publish, its value copied rather than typed. */
@@ -100,14 +101,18 @@ export function SenderDomainCard() {
   const remove = useMutation({ mutationFn: removeSenderDomain, onSuccess: done, onError: failed })
   const view = query.data
   const busy = add.isPending || check.isPending || remove.isPending
+  // The domain set up by the platform (the relay, docs/27 M1): its records only
+  const managed = view?.sending === true && view.managed === true
   // The shop's own domain only where it can verify one; otherwise the address it sends from
-  const ownDomain = !view || (view.sending && view.available)
+  const ownDomain = !view || (view.sending && view.available) || managed
   // Nothing sends: the one line in the body says it all
-  const description = ownDomain
-    ? t(`${D}.description`)
-    : view.sending
-      ? t(`${D}.senderDescription`)
-      : ""
+  const description = managed
+    ? t(`${D}.managedDescription`)
+    : ownDomain
+      ? t(`${D}.description`)
+      : view.sending
+        ? t(`${D}.senderDescription`)
+        : ""
   return (
     <SectionCard title={t(ownDomain ? `${D}.title` : `${D}.senderTitle`)} description={description}>
       {!view ? (
@@ -116,11 +121,17 @@ export function SenderDomainCard() {
         <p className="text-[13px] text-muted-foreground">{t(`${D}.notSending`)}</p>
       ) : (
         <div className="flex flex-col gap-4">
-          <p className="text-sm">
-            {t(`${D}.sender`)} <span className="font-mono">{view.sender}</span>
-          </p>
+          {view.sender ? (
+            <p className="text-sm">
+              {t(`${D}.sender`)} <span className="font-mono">{view.sender}</span>
+            </p>
+          ) : managed && view.domain ? (
+            <p className="text-[13px] text-muted-foreground">{t(`${D}.notVerifiedYet`)}</p>
+          ) : null}
           {view.transport === "smtp" && view.dns ? <SenderDnsList dns={view.dns} /> : null}
-          {!view.available ? null : !view.domain ? (
+          {managed && !view.domain ? (
+            <p className="text-[13px] text-muted-foreground">{t(`${D}.notProvisioned`)}</p>
+          ) : !view.available && !managed ? null : !view.domain ? (
             <form
               className="grid gap-2 sm:grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto]"
               onSubmit={(event) => {
@@ -172,18 +183,20 @@ export function SenderDomainCard() {
                     record={record}
                   />
                 ))}
-                <RecordRow record={view.dmarc} suggested />
+                {view.dmarc ? <RecordRow record={view.dmarc} suggested /> : null}
               </ul>
               <div className="flex flex-wrap justify-end gap-2">
-                <Button
-                  variant="outline"
-                  disabled={busy}
-                  onClick={() => {
-                    remove.mutate()
-                  }}
-                >
-                  {t(`${D}.remove`)}
-                </Button>
+                {managed ? null : (
+                  <Button
+                    variant="outline"
+                    disabled={busy}
+                    onClick={() => {
+                      remove.mutate()
+                    }}
+                  >
+                    {t(`${D}.remove`)}
+                  </Button>
+                )}
                 <Button
                   disabled={busy}
                   onClick={() => {

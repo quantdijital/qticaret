@@ -285,6 +285,11 @@ module.exports = defineConfig({
     },
     // F10.7 (adr/0038 §1): one reminder per cart left behind, its link opening the cart once
     { resolve: "./src/modules/cart-reminders" },
+    // docs/27 M1 (adr/0090 §3): e-mails waiting for the control plane's relay, encrypted
+    {
+      resolve: "./src/modules/email-outbox",
+      options: { encryptionKey: env.PII_ENCRYPTION_KEY },
+    },
     // adr/0050: bulk e-mail and SMS, recipients by keyed hash only
     { resolve: "./src/modules/campaigns" },
     // adr/0080: storefront pop-ups and their daily counters (no personal data)

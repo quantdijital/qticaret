@@ -13,6 +13,7 @@ describe("isAllowedRoute", () => {
     "/admin/cp",
     "/admin/cp/tenants/ten_01",
     "/tenant-api/v1/plan",
+    "/hooks/ses",
     "/ADMIN/CP/Tenants/",
     "/health?probe=1",
   ])("lets %s through", (target) => {
@@ -45,6 +46,8 @@ describe("isAllowedRoute", () => {
     "/auth/mfa/recovery-codes",
     "/auth/mfa/challengesx",
     "/hooks/paytr",
+    "/hooks/ses/x",
+    "/hooks/sesx",
     "/static/file.png",
     "/healthz",
     "/tenant-apix",

@@ -1,6 +1,8 @@
 import { parseEnv } from "../../env"
 import type { Env } from "../../env"
 import { logger } from "../../logging"
+import { aiGatewayEndpoint } from "../../control-plane/ai-gateway"
+import { createRelayTransport } from "./relay"
 import { createMailpitTransport, createResendTransport } from "./transports"
 import type { EmailTransport } from "./transports"
 import { registerProcessCache } from "../../cache/process-caches"
@@ -31,6 +33,11 @@ function build(env: Env): EmailTransport | null {
       ...(env.RESEND_BASE_URL ? { baseUrl: env.RESEND_BASE_URL } : {}),
     })
   }
+  if (env.EMAIL_TRANSPORT === "relay") {
+    // docs/27 M1: the control plane's SES relay, signed with this shop's key
+    const endpoint = aiGatewayEndpoint()
+    return endpoint ? createRelayTransport(endpoint) : null
+  }
   if (env.EMAIL_TRANSPORT === "mailpit" && env.MAILPIT_URL) {
     return createMailpitTransport(env.MAILPIT_URL)
   }
@@ -52,7 +59,14 @@ registerProcessCache(() => {
  */
 export function emailTransport(): EmailTransport | null {
   const env = parseEnv()
-  const key = [env.EMAIL_TRANSPORT, env.MAILPIT_URL, env.RESEND_BASE_URL, env.BACKEND_URL].join("|")
+  const key = [
+    env.EMAIL_TRANSPORT,
+    env.MAILPIT_URL,
+    env.RESEND_BASE_URL,
+    env.BACKEND_URL,
+    env.CONTROL_PLANE_URL,
+    env.TENANT_ID,
+  ].join("|")
   if (shared?.key !== key) {
     shared = { key, transport: build(env) }
     if (!shared.transport) {

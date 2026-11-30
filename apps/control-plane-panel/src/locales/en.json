@@ -927,6 +927,7 @@
       "control_plane_release_unknown": "The control plane's own version could not be read; nothing was upgraded.",
       "database_failed": "The database operation could not finish.",
       "database_name_invalid": "The database name is not valid.",
+      "email_sender_kept": "The Amazon SES sender could not be fully removed; its record is kept and the run went on. See the log.",
       "env_value_invalid": "One of the shop's settings is not valid.",
       "finish_failed": "The run's end could not be recorded.",
       "foreign_shop": "A database or folder of another shop has this name; it was left alone.",
@@ -1349,6 +1350,7 @@
       "remove_stop": "Stop",
       "remove_database": "Drop database",
       "remove_files": "Delete files and backups",
+      "remove_email": "Remove e-mail sender",
       "remove_records": "Clean records",
       "order_count": "Order count"
     },

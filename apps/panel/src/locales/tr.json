@@ -2053,6 +2053,9 @@
         "sender": "Şu an gönderen adres:",
         "senderTitle": "Gönderen adres",
         "senderDescription": "E-postalarınız bu adresten, mağazanızın adıyla gider; müşteri yanıtları iletişim e-postanıza ulaşır.",
+        "managedDescription": "E-postalarınız mağazanızın alan adından gider. Alan adını platform kurar; aşağıdaki kayıtları alan adınızın DNS ayarlarına ekleyin.",
+        "notProvisioned": "Gönderici alan adınız henüz kurulmadı; kurulunca DNS kayıtları burada görünür.",
+        "notVerifiedYet": "Alan adı doğrulanınca e-postalarınız bu alan adından gitmeye başlar.",
         "notSending": "E-postalarınız şu an gönderilmiyor.",
         "localPart": "Adresin @ öncesi",
         "name": "Alan adı",
@@ -2071,7 +2074,8 @@
           "pending": "Bekleniyor",
           "verified": "Doğrulandı",
           "failure": "Doğrulanamadı",
-          "temporary_failure": "Geçici sorun"
+          "temporary_failure": "Geçici sorun",
+          "paused": "Duraklatıldı"
         },
         "dns": {
           "names": {

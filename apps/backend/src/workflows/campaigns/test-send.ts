@@ -88,6 +88,7 @@ const testSendStep = createStep(
                 from_name: brand.shopName,
                 reply_to: brand.contactEmail,
                 ...(leave ? { list_unsubscribe: leave } : {}),
+                stream: "marketing",
               }
             : { commercial: true },
         trigger_type: template.name,

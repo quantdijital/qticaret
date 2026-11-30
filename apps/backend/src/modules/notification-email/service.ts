@@ -4,6 +4,7 @@ import { AbstractNotificationProviderService } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
 import { emailTransport } from "../../lib/messaging/email"
 import type { OutgoingEmail } from "../../lib/messaging/email"
+import { sendThroughOutbox } from "../../lib/messaging/email/relay-outbox"
 import { shopSmtpAccount, smtpTransportFor } from "../../lib/messaging/email/shop-transport"
 import { suppressRefusedRecipient } from "../../lib/messaging/email/smtp-bounce"
 
@@ -14,6 +15,8 @@ interface Sender {
   reply_to: string | null
   /** A commercial e-mail's one-click way out (RFC 8058); an https or http address. */
   list_unsubscribe: string | null
+  /** The relay's stream (docs/27 M1): `marketing` for a commercial message, else transactional. */
+  stream: "transactional" | "marketing"
 }
 
 const senderOf = (data: Record<string, unknown> | null | undefined): Sender | null => {
@@ -28,6 +31,7 @@ const senderOf = (data: Record<string, unknown> | null | undefined): Sender | nu
         reply_to: typeof replyTo === "string" ? replyTo : null,
         list_unsubscribe:
           typeof leave === "string" && /^https?:\/\/[^\s<>,]+$/.test(leave) ? leave : null,
+        stream: data?.["stream"] === "marketing" ? "marketing" : "transactional",
       }
     : null
 }
@@ -85,6 +89,7 @@ class EmailNotificationService extends AbstractNotificationProviderService {
       text: content.text ?? "",
       template: notification.template,
       idempotencyKey: key,
+      stream: sender.stream,
       ...(sender.list_unsubscribe
         ? {
             headers: {
@@ -93,6 +98,10 @@ class EmailNotificationService extends AbstractNotificationProviderService {
             },
           }
         : {}),
+    }
+    // docs/27 M1: the relay's e-mail goes through the outbox (kept while the relay is down)
+    if (transport.name === "relay") {
+      return sendThroughOutbox(container, transport, email)
     }
     const { id } = await suppressRefusedRecipient(
       container,

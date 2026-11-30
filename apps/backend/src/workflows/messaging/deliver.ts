@@ -282,6 +282,8 @@ export async function deliver<N extends MessageTemplateName>(
                   from_name: brand.shopName,
                   reply_to: brand.contactEmail,
                   ...(leave ? { list_unsubscribe: leave } : {}),
+                  // docs/27 M1: the relay's stream (SES configuration set)
+                  stream: template.kind === "commercial" ? "marketing" : "transactional",
                 }
               : { commercial: template.kind === "commercial" },
           trigger_type: template.name,

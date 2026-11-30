@@ -927,6 +927,7 @@
       "control_plane_release_unknown": "Üst panelin kendi sürümü okunamadı; yükseltme yapılmadı.",
       "database_failed": "Veritabanı işlemi tamamlanamadı.",
       "database_name_invalid": "Veritabanı adı geçerli değil.",
+      "email_sender_kept": "Amazon SES göndericisi tam kaldırılamadı; kaydı tutuldu, işlem sürdü. Günlüğe bakın.",
       "env_value_invalid": "Mağazanın ayar değerlerinden biri geçerli değil.",
       "finish_failed": "Çalışmanın sonu kaydedilemedi.",
       "foreign_shop": "Bu adla başka bir mağazaya ait veritabanı ya da klasör var; dokunulmadı.",
@@ -1349,6 +1350,7 @@
       "remove_stop": "Durdurma",
       "remove_database": "Veritabanı silme",
       "remove_files": "Dosya ve yedek silme",
+      "remove_email": "E-posta göndericisini kaldırma",
       "remove_records": "Kayıt temizliği",
       "order_count": "Sipariş sayımı"
     },

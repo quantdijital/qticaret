@@ -1,0 +1,23 @@
+import { model } from "@medusajs/framework/utils"
+import { EMAIL_STREAMS } from "@qticaret/types/control-plane"
+
+/**
+ * One message the relay took (adr/0090 §3): the shop's idempotency key
+ * (the same key sends once), its stream and day (the day's cap counts
+ * these; M2's credits will too) and SES's message id once sent; null while
+ * it is being sent. Ids only: no address, subject or body is kept.
+ */
+export const EmailRelayMessage = model
+  .define("email_relay_message", {
+    id: model.id({ prefix: "emmsg" }).primaryKey(),
+    tenant_id: model.text(),
+    idempotency_key: model.text(),
+    stream: model.enum([...EMAIL_STREAMS]),
+    /** The UTC day it was taken, `YYYY-MM-DD`. */
+    day: model.text(),
+    ses_message_id: model.text().nullable(),
+  })
+  .indexes([
+    { on: ["tenant_id", "idempotency_key"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["tenant_id", "day"], where: "deleted_at IS NULL" },
+  ])

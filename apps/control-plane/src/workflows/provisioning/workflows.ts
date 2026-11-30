@@ -27,6 +27,7 @@ import {
   removeFilesStep,
   removeStopStep,
 } from "./steps-close"
+import { removeEmailStep } from "./steps-email"
 import { removeRecordsStep } from "./steps-remove"
 
 /**
@@ -41,6 +42,7 @@ const REMOVAL = [
   "remove_stop",
   "remove_database",
   "remove_files",
+  "remove_email",
   "remove_records",
 ] as const
 
@@ -206,6 +208,7 @@ export const removeShopWorkflow = createWorkflow(
     removeStopStep(input)
     removeDatabaseStep(input)
     removeFilesStep(input)
+    removeEmailStep(input)
     removeRecordsStep(input)
     return new WorkflowResponse({ run_id: input.run_id })
   }

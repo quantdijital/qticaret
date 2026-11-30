@@ -6,7 +6,7 @@ export interface Suppression {
   channel: "email" | "sms"
   recipient_masked: string
   reason: "bounce" | "complaint" | "manual"
-  source: "resend" | "netgsm" | "panel" | "smtp"
+  source: "resend" | "netgsm" | "panel" | "smtp" | "relay"
   detail: string | null
   created_at: string
 }
@@ -59,8 +59,10 @@ export interface SenderDomainView {
   sending: boolean
   /** Whether e-mail goes through Resend here: only then can a domain be verified. */
   available: boolean
+  /** The platform set the domain up (the control plane's relay, docs/27 M1): records only, nothing to add or remove. */
+  managed?: boolean
   /** What the e-mail leaves by: `smtp` is the shop's own mail server. */
-  transport?: "resend" | "mailpit" | "smtp" | null
+  transport?: "resend" | "mailpit" | "smtp" | "relay" | null
   /** With the shop's own mail server: whether its domain publishes SPF, DKIM, DMARC. */
   dns?: SenderDns | null
   /** The address the shop's e-mail goes from now. */
@@ -68,12 +70,13 @@ export interface SenderDomainView {
   domain: {
     name: string
     local_part: string
-    status: "not_started" | "pending" | "verified" | "failure" | "temporary_failure"
+    status: "not_started" | "pending" | "verified" | "failure" | "temporary_failure" | "paused"
     records: DnsRecord[]
     checked_at: string | null
     verified_at: string | null
   } | null
-  dmarc: DnsRecord
+  /** The suggested DMARC record; null where the domain's own records carry one. */
+  dmarc: DnsRecord | null
 }
 
 const DOMAIN_PATH = "/admin/messaging/sender-domain"

@@ -1,0 +1,129 @@
+import type {
+  EmailRelayRefusal,
+  EmailRelayRequest,
+  EmailStream,
+  TenantStatus,
+} from "@qticaret/types/control-plane"
+import type { MessageClaim } from "../../modules/email-sending/service"
+import { addressOnDomain } from "./dns-records"
+import type { SesAccount, SesApi } from "./ses-api"
+import { mailbox } from "./mailbox"
+
+/**
+ * The relay's one send (adr/0090 §3, docs/27 M1): validate → cap → send.
+ * In order: the shop is one we serve (`RELAY_SERVES`); it has a verified
+ * sender (not paused by SES); the From address is on its domain (or a
+ * subdomain, `news.`); the recipient is not suppressed at this shop; the key is claimed once (a repeat answers the
+ * first send's id, never a second e-mail); the day's cap holds (M2's
+ * credits hook in here); then SES `SendEmail` under the shop's tenant, the
+ * stream's configuration set and the `shop_id` tag. A send that fails
+ * gives its claim back, so the shop's outbox may try the key again.
+ */
+
+export interface RelaySender {
+  domain: string
+  status: "pending_dns" | "verified" | "paused" | "failed"
+  sesTenantName: string
+}
+
+/**
+ * Shops whose e-mail goes: one being set up (its owner's invitation), one
+ * that sells and a `restricted` one (an overdue payment still sends its
+ * orders' e-mail). A suspended, closing or closed shop sends nothing: its
+ * outbox hears `unavailable_tenant` and gives the message up.
+ */
+export const RELAY_SERVES: readonly TenantStatus[] = ["provisioning", "active", "restricted"]
+
+export interface RelayStore {
+  /** The shop's status, or null when there is no such shop. */
+  tenantStatusOf: (tenantId: string) => Promise<TenantStatus | null>
+  senderOf: (tenantId: string) => Promise<RelaySender | null>
+  isSuppressed: (tenantId: string, addressHash: string) => Promise<boolean>
+  claim: (input: {
+    tenantId: string
+    key: string
+    stream: EmailStream
+    now: Date
+  }) => Promise<MessageClaim>
+  countDay: (tenantId: string, day: string) => Promise<number>
+  settle: (id: string, messageId: string) => Promise<void>
+  release: (id: string) => Promise<void>
+}
+
+export interface RelayDeps {
+  store: RelayStore
+  ses: SesApi
+  account: SesAccount
+  dailyCap: number
+  hashAddress: (address: string) => string
+  now: Date
+}
+
+export type RelayResult =
+  { kind: "sent"; messageId: string } | { kind: "refused"; reason: EmailRelayRefusal }
+
+const refused = (reason: EmailRelayRefusal): RelayResult => ({ kind: "refused", reason })
+
+export async function relayEmail(
+  deps: RelayDeps,
+  tenantId: string,
+  email: EmailRelayRequest
+): Promise<RelayResult> {
+  const status = await deps.store.tenantStatusOf(tenantId)
+  if (!status || !RELAY_SERVES.includes(status)) {
+    return refused("unavailable_tenant")
+  }
+  const sender = await deps.store.senderOf(tenantId)
+  if (!sender || sender.status === "pending_dns" || sender.status === "failed") {
+    return refused("sender_not_ready")
+  }
+  if (sender.status === "paused") {
+    return refused("paused")
+  }
+  if (!addressOnDomain(email.from.email, sender.domain)) {
+    return refused("domain_not_allowed")
+  }
+  if (await deps.store.isSuppressed(tenantId, deps.hashAddress(email.to))) {
+    return refused("suppressed")
+  }
+  const claim = await deps.store.claim({
+    tenantId,
+    key: email.idempotency_key,
+    stream: email.stream,
+    now: deps.now,
+  })
+  if (claim.kind === "sent") {
+    return { kind: "sent", messageId: claim.messageId }
+  }
+  if (claim.kind === "in_flight") {
+    return refused("in_flight")
+  }
+  const day = deps.now.toISOString().slice(0, 10)
+  // The claim itself is counted: the cap'th message goes, the next does not
+  if ((await deps.store.countDay(tenantId, day)) > deps.dailyCap) {
+    await deps.store.release(claim.id)
+    return refused("daily_cap")
+  }
+  try {
+    const { messageId } = await deps.ses.send({
+      tenantName: sender.sesTenantName,
+      configurationSet: deps.account.configurationSets[email.stream],
+      from: mailbox(email.from),
+      to: email.to,
+      replyTo: email.reply_to,
+      subject: email.subject,
+      html: email.html,
+      text: email.text,
+      headers: email.list_unsubscribe
+        ? Object.entries(email.list_unsubscribe).map(([name, value]) => ({ name, value }))
+        : [],
+      tags: { shop_id: tenantId, stream: email.stream, template: email.template },
+    })
+    await deps.store.settle(claim.id, messageId)
+    return { kind: "sent", messageId }
+  } catch {
+    // SES's error may quote the message: it is not kept, the claim goes back
+    await deps.store.release(claim.id)
+    return refused("unavailable")
+  }
+}
