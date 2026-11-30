@@ -2,7 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { supportCreateRequestSchema } from "@qticaret/types/control-plane"
 import { z } from "zod"
 import { listShopRequests, openShopRequest } from "../../../../../lib/support-desk/tenant"
-import { supportCaller } from "../../../../http/support-desk"
+import { answeringSupportConflicts, supportCaller } from "../../../../http/support-desk"
 
 /**
  * GET /tenant-api/v1/support/requests (a shop, signed; adr/0061 Ek "Destek
@@ -24,6 +24,11 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
 export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const caller = supportCaller(req, res, supportCreateRequestSchema, req.body)
   if (caller) {
-    res.status(201).json(await openShopRequest(req.scope, caller.tenantId, caller.body))
+    const answer = await answeringSupportConflicts(res, () =>
+      openShopRequest(req.scope, caller.tenantId, caller.body)
+    )
+    if (answer) {
+      res.status(201).json(answer)
+    }
   }
 }

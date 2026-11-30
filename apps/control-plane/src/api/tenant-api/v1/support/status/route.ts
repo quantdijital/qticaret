@@ -1,7 +1,7 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { supportStatusSchema } from "@qticaret/types/control-plane"
 import { setShopStatus } from "../../../../../lib/support-desk/tenant"
-import { supportCaller } from "../../../../http/support-desk"
+import { answeringSupportConflicts, supportCaller } from "../../../../http/support-desk"
 
 /**
  * POST /tenant-api/v1/support/status (a shop, signed): one of its own
@@ -10,6 +10,11 @@ import { supportCaller } from "../../../../http/support-desk"
 export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<void> {
   const caller = supportCaller(req, res, supportStatusSchema, req.body)
   if (caller) {
-    res.json(await setShopStatus(req.scope, caller.tenantId, caller.body))
+    const answer = await answeringSupportConflicts(res, () =>
+      setShopStatus(req.scope, caller.tenantId, caller.body)
+    )
+    if (answer) {
+      res.json(answer)
+    }
   }
 }

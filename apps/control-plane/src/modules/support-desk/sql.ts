@@ -59,8 +59,12 @@ const DAY_MS = 24 * 60 * 60 * 1000
 // Turkey keeps UTC+3 all year
 const ISTANBUL_OFFSET_MS = 3 * 60 * 60 * 1000
 
-/** The start of `now`'s day in Istanbul, as an instant. */
-export function istanbulDayStart(now: Date): Date {
-  const local = now.getTime() + ISTANBUL_OFFSET_MS
+/**
+ * The start of `now`'s day in Istanbul, as an instant. A workflow's input
+ * reaches its step serialized, so a `Date` given to the workflow arrives as
+ * its ISO text: both are taken.
+ */
+export function istanbulDayStart(now: Date | string): Date {
+  const local = new Date(now).getTime() + ISTANBUL_OFFSET_MS
   return new Date(Math.floor(local / DAY_MS) * DAY_MS - ISTANBUL_OFFSET_MS)
 }

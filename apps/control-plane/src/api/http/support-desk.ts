@@ -28,3 +28,37 @@ export function supportCaller<T extends z.ZodType>(
   }
   return { tenantId: caller.tenantId, body: parsed.data }
 }
+
+/**
+ * The support desk's conflicts the shop's panel and staff act on: its
+ * limits, a closed request, a full thread. Medusa's error handler words
+ * every 409 its own way (an idempotency hint), so the routes say these keys
+ * themselves, as the AI credits' do (ai-conflicts.ts). Fixed words, never input.
+ */
+const SUPPORT_CONFLICT_KEYS: ReadonlySet<string> = new Set([
+  "support.too_many_open",
+  "support.daily_limit",
+  "support.closed",
+  "support.thread_full",
+])
+
+/**
+ * `run`'s result; or, when it throws one of the support desk's conflicts,
+ * a 409 saying its key and `undefined` (the route has answered). Any other
+ * error goes on to the error handler.
+ */
+export async function answeringSupportConflicts<T>(
+  res: MedusaResponse,
+  run: () => Promise<T>
+): Promise<T | undefined> {
+  try {
+    return await run()
+  } catch (error) {
+    const message = (error as { message?: unknown } | null)?.message
+    if (typeof message === "string" && SUPPORT_CONFLICT_KEYS.has(message)) {
+      res.status(409).json({ type: "conflict", message })
+      return undefined
+    }
+    throw error
+  }
+}

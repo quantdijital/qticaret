@@ -10,7 +10,7 @@ import {
   supportStateOf,
   supportStatusSchema,
   supportThreadResponseSchema,
-} from "../../control-plane"
+} from "../../control-plane/index.js"
 
 const author = { id: "user_01OWNER", name: "Deniz Yılmaz" }
 const request = { subject: "Kargo etiketi", category: "shipping", body: "Merhaba", author }

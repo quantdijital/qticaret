@@ -171,7 +171,7 @@ medusaIntegrationTestRunner({
       const staffView = await call.get(`${S}/${request.id}`, readonly)
       expect(staffView.status).toBe(200)
       const messages = (staffView.data as { messages: { internal: boolean }[] }).messages
-      expect(messages.map((one) => one.internal)).toEqual([false, true, false])
+      expect(messages.map((one) => one.internal)).toEqual([false, true, false, true])
       const reads = await auditRows(getContainer(), {
         resource_type: "support_request",
         resource_id: request.id,
