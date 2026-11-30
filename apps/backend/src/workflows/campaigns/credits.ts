@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { creditFit } from "../../lib/campaigns/email-credits"
+import { creditFit, sendableNow } from "../../lib/campaigns/email-credits"
 import type { CreditFit } from "../../lib/campaigns/email-credits"
 import { emailCreditsStatus } from "../../lib/control-plane/email-credits"
 import { emailTransport } from "../../lib/messaging/email"
@@ -33,4 +33,14 @@ export async function campaignCreditFit(
     emailCreditsStatus({ fresh }),
   ])
   return creditFit(audience, status, enforced)
+}
+
+/**
+ * Whether a campaign paused for credits may send again: a pack paid, a new
+ * month's allowance, or the shop no longer sends through the relay. When
+ * the credits cannot be read it goes on (the relay still decides, and a
+ * refusal pauses it again).
+ */
+export async function creditsBack(container: Container): Promise<boolean> {
+  return sendableNow(1, await campaignCreditFit(container, 0, true)) > 0
 }

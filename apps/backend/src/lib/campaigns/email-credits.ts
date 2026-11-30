@@ -55,9 +55,9 @@ export function creditLevel(status: EmailCreditsStatus): CreditLevel | null {
   if (status.plan_allowance <= 0) {
     return null
   }
-  const used = status.plan_allowance - status.plan_balance
-  return used >= status.plan_allowance * EMAIL_CREDIT_WARN_RATIO &&
-    remaining < status.plan_allowance * (1 - EMAIL_CREDIT_WARN_RATIO)
+  // What is left counted against the allowance: bought credits push it back
+  // (no `1 - ratio` here: 0.19999… would miss exactly 80%)
+  return status.plan_allowance - remaining >= status.plan_allowance * EMAIL_CREDIT_WARN_RATIO
     ? "warn"
     : null
 }

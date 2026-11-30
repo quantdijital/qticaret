@@ -1,7 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { overLimit, quotaDay, withinSmsHours } from "../../lib/campaigns/pause"
-import { sendableNow } from "../../lib/campaigns/email-credits"
 import { countsOf, emptyCounts, tallied } from "../../lib/campaigns/types"
 import type { CampaignCounts } from "../../lib/campaigns/types"
 import { isValidationError } from "../../lib/errors"
@@ -16,7 +15,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { MarketingSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { resolveAudience } from "./audience"
-import { campaignCreditFit } from "./credits"
+import { creditsBack } from "./credits"
 import { quotaLeft } from "./quota"
 import { channelBlocker } from "./lifecycle"
 import { reportedRates } from "./rates"
@@ -108,7 +107,7 @@ async function wakeUp(container: MedusaContainer, now: Date) {
         : campaign.paused_reason === "quiet_hours"
           ? withinSmsHours(now, marketing.campaign_sms_start_hour, marketing.campaign_sms_end_hour)
           : campaign.paused_reason === "credits"
-            ? sendableNow(1, await campaignCreditFit(container, 0)) > 0
+            ? await creditsBack(container)
             : (await channelBlocker(container, campaign.channel)) === null
     if (ready) {
       await service.transition(campaign.id, ["paused"], "sending", {
