@@ -1433,7 +1433,9 @@
         "countriesHint": "Two-letter country codes, comma separated (e.g. DE, US, GB).",
         "countriesInvalid": "Write the country codes as two letters, separated by commas.",
         "turkeyNotAllowed": "Turkey cannot be in the international region; orders to Turkey are in TRY.",
-        "countryRepeated": "A country code is written more than once."
+        "countryRepeated": "A country code is written more than once.",
+        "etgbWarning": "ETGB limit warning",
+        "etgbWarningHint": "A foreign-currency cart past the micro-export limit (30,000 € or 600 kg a shipment) is warned on the cart and checkout; the order is not blocked."
       }
     },
     "shipping": {

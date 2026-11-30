@@ -16,7 +16,8 @@ import { billingOf } from "@/lib/views/account"
 import { hasBookingLines } from "@/lib/views/booking"
 import { checkoutView, stepOf } from "@/lib/views/checkout"
 import { withForeignAddress } from "@/lib/views/checkout-foreign"
-import { joinNotices, marketNoticeOf } from "@/lib/views/market-notice"
+import { exportLimitNoticeOf, joinNotices, marketNoticeOf } from "@/lib/views/market-notice"
+import { cartPastExportLimit } from "@/lib/cart/export-limit"
 import { requestMarket } from "@/lib/store-api/market"
 import { theme } from "@/theme"
 import { routeTo } from "@qticaret/ui/routes"
@@ -60,16 +61,20 @@ export default async function CheckoutPage({
   const asked = typeof query["adim"] === "string" ? query["adim"] : undefined
   const failed = typeof query["hata"] === "string" ? query["hata"] : null
   const error = failed && RETURN_ERRORS.has(failed) ? t(failed) : null
-  const [[saved], billing, gifts, short, amounts, travelers, market] = await Promise.all([
-    customer ? customerAddresses() : Promise.resolve([]),
-    customer ? billingOf() : Promise.resolve(null),
-    shopperGiftLines(cart.id),
-    cartShortLines(cart.id),
-    visitorAmounts(),
-    // A dated line's departure may ask for its travelers (adr/0076 Ek D6b)
-    hasBookingLines(cart.items) ? cartTravelers(cart.id) : Promise.resolve(null),
-    requestMarket(),
-  ])
+  const [[saved], billing, gifts, short, amounts, travelers, market, pastLimit] = await Promise.all(
+    [
+      customer ? customerAddresses() : Promise.resolve([]),
+      customer ? billingOf() : Promise.resolve(null),
+      shopperGiftLines(cart.id),
+      cartShortLines(cart.id),
+      visitorAmounts(),
+      // A dated line's departure may ask for its travelers (adr/0076 Ek D6b)
+      hasBookingLines(cart.items) ? cartTravelers(cart.id) : Promise.resolve(null),
+      requestMarket(),
+      // docs/24 D2-5: a foreign-currency cart past the ETGB limits (a lira cart asks nothing)
+      cartPastExportLimit(cart),
+    ]
+  )
   // A unit another order took since it was put in the cart: seen in the cart, before paying
   // (adr/0026 Ek 2026-11-06); the payment's start checks again
   if (short.length > 0) {
@@ -99,7 +104,11 @@ export default async function CheckoutPage({
         }
       : view
   // docs/24 D1-5: a cart gone to lira for a Turkish address, or a foreign one's customs, said
-  const marketNotice = marketNoticeOf(market, cart.currency_code, t)
+  // docs/24 D2-5: and a foreign-currency cart past the ETGB limits, warned
+  const marketNotice = joinNotices(
+    marketNoticeOf(market, cart.currency_code, t),
+    exportLimitNoticeOf(pastLimit, cart.currency_code, t)
+  )
   const shown = marketNotice
     ? {
         ...paid,

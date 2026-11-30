@@ -94,21 +94,33 @@ class ExchangeRatesModuleService extends MedusaService({
    * The sheet's rates for `currencies` stored, a day already stored kept
    * as it is. The rows created (a compensation takes them back) and the
    * row for each currency now.
+   *
+   * `sideCurrencies` are kept beside the priced ones (the euro for the ETGB
+   * limit, docs/24 D2-5): stored when new, never priced with, and a row of
+   * theirs rejected by the jump guard stays rejected (security review of
+   * #567): only the priced currency's run, past the guard or the platform
+   * admin's approval, takes a rejected bulletin back.
    */
   async storeSheet(
     sheet: RateSheet,
     currencies: readonly string[],
-    fetchedAt: Date
+    fetchedAt: Date,
+    sideCurrencies: readonly string[] = []
   ): Promise<{ created: string[]; rows: ExchangeRateRow[] }> {
     const created: string[] = []
     const rows: ExchangeRateRow[] = []
-    for (const currency of currencies) {
+    const side = new Set(sideCurrencies.filter((currency) => !currencies.includes(currency)))
+    for (const currency of [...currencies, ...side]) {
       const rates = sheet.rates[currency]
       if (!rates) {
         continue
       }
       const key = { source: sheet.source, currency_code: currency, rate_date: sheet.rate_date }
       const [stored] = await this.listExchangeRates(key, { take: 1 })
+      if (stored?.rejected_at && side.has(currency)) {
+        // A side currency's rejected bulletin is left as it is, unread (`lastRate` skips it)
+        continue
+      }
       if (stored?.rejected_at) {
         // A bulletin rejected earlier and taken now (the platform admin accepted it)
         rows.push(await this.updateExchangeRates({ id: stored.id, rejected_at: null }))

@@ -20,6 +20,20 @@ export function marketNoticeOf(
   return currency && currency !== "try" ? t("checkout.duties_notice") : null
 }
 
+/**
+ * A foreign-currency cart past micro-export's limits (docs/24 D2-5, the
+ * backend's flag): a warning only, the shop may split the shipment. Never
+ * on a lira cart.
+ */
+export function exportLimitNoticeOf(
+  exceeded: boolean,
+  cartCurrency: string | null | undefined,
+  t: Translate
+): string | null {
+  const currency = cartCurrency?.toLowerCase()
+  return exceeded && currency && currency !== "try" ? t("checkout.export_limit_notice") : null
+}
+
 /** Two notes in one line, either left out when it says nothing. */
 export const joinNotices = (...notes: (string | null | undefined)[]): string | null =>
   notes.filter((note): note is string => Boolean(note)).join(" ") || null

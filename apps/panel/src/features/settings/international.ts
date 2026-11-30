@@ -18,6 +18,8 @@ export interface InternationalSettings {
   rate_type: (typeof RATE_TYPES)[number]
   margin_percent: number
   rounding: (typeof PRICE_ROUNDINGS)[number]
+  /** "ETGB sınırı uyarısı" (docs/24 D2-5): a foreign cart past 30.000 € or 600 kg says so. */
+  etgb_limit_warning: boolean
 }
 
 const I = "settings.payments.international"
@@ -47,6 +49,7 @@ export const internationalSchema = z
       return /^\d{1,3}(?:[.,]\d{1,2})?$/.test(text.trim()) && Number.isFinite(value) && value <= 100
     }, `${I}.marginInvalid`),
     rounding: z.enum(PRICE_ROUNDINGS),
+    etgb_limit_warning: z.boolean(),
   })
   .superRefine((values, context) => {
     if (values.allCountries) {
@@ -81,6 +84,7 @@ export const internationalValuesOf = (saved: InternationalSettings): Internation
   rate_type: saved.rate_type,
   margin_percent: String(saved.margin_percent).replace(".", ","),
   rounding: saved.rounding,
+  etgb_limit_warning: saved.etgb_limit_warning,
 })
 
 /**
@@ -100,5 +104,6 @@ export function internationalPayloadOf(
     rate_type: values.rate_type,
     margin_percent: Number(values.margin_percent.trim().replace(",", ".")),
     rounding: values.rounding,
+    etgb_limit_warning: values.etgb_limit_warning,
   }
 }

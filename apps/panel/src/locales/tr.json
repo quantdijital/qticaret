@@ -1433,7 +1433,9 @@
         "countriesHint": "İki harfli ülke kodları, virgülle (ör. DE, US, GB).",
         "countriesInvalid": "Ülke kodlarını iki harf olarak, virgülle ayırarak yazın.",
         "turkeyNotAllowed": "Türkiye yurt dışı bölgesine eklenemez; Türkiye siparişleri TL'dir.",
-        "countryRepeated": "Bir ülke kodu birden çok kez yazılmış."
+        "countryRepeated": "Bir ülke kodu birden çok kez yazılmış.",
+        "etgbWarning": "ETGB sınırı uyarısı",
+        "etgbWarningHint": "Döviz sepeti mikro ihracat sınırını (gönderi başına 30.000 €, 600 kg) aşarsa sepette ve ödemede uyarı gösterilir; sipariş engellenmez."
       }
     },
     "shipping": {
