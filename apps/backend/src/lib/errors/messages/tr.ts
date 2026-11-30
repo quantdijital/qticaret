@@ -1787,7 +1787,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "E-postada aynı blok iki kez yer alıyor; sayfayı yenileyip tekrar deneyin.",
   "email_design.too_many_products": "Bir e-postada en çok 12 farklı ürün olabilir.",
   "email_design.product_unknown": "Seçilen ürünlerden biri bulunamadı ya da yayında değil.",
-  "email_design.coupon_unknown": "Seçilen indirim bulunamadı ya da bir kodu yok.",
+  "email_design.coupon_unknown":
+    "Seçilen indirim bulunamadı, kodu yok, etkin değil ya da süresi bitmiş.",
   "campaigns.sms_too_long":
     "SMS metni, mağaza adı ve ret metniyle birlikte en çok 3 SMS boyunu geçmemeli; metni kısaltın.",
   "campaigns.content_missing": "Göndermeden önce iletinin konusunu ve metnini yazın.",

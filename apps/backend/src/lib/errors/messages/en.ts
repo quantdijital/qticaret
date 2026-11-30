@@ -1786,7 +1786,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "A block appears twice in the e-mail; reload the page and try again.",
   "email_design.too_many_products": "An e-mail can show at most 12 different products.",
   "email_design.product_unknown": "One of the products picked was not found or is not published.",
-  "email_design.coupon_unknown": "The promotion picked was not found or has no code.",
+  "email_design.coupon_unknown":
+    "The promotion picked was not found, has no code, is not active or has ended.",
   "campaigns.sms_too_long":
     "With the shop's name and the opt-out line, the text must fit in 3 SMS parts; shorten it.",
   "campaigns.content_missing": "Write the message's subject and text before sending it.",

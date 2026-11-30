@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { emailBrandOf } from "../../lib/email-design/brand"
 import type { EmailBrand, EmailDesignSettings } from "../../lib/email-design/brand"
 import { socialLinks } from "../../lib/email-design/resolve"
@@ -9,11 +9,14 @@ import type { EmailDesign } from "../../lib/email-design/schema"
 import { ValidationError } from "../../lib/errors"
 import type { Brand } from "../../lib/messaging/templates"
 import { messageText } from "../../lib/messaging/texts"
+import { promotionState } from "../../lib/popups/eligibility"
+import type { PopupPromotion } from "../../lib/popups/eligibility"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { LegalSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { productCards } from "../campaigns/cards"
 import { mediaOf } from "../content/rules"
+import { promotionsById } from "../popups/promotions"
 
 /**
  * What a block e-mail reads from the shop's records (docs/27 §5.2): on
@@ -45,19 +48,33 @@ export async function assertDesignRecords(
   }
 }
 
-/** The promotions' codes; one without a code (automatic) or gone is left out. */
+/**
+ * Whether a promotion's code may go out in a mass e-mail: coded (not
+ * automatic), active, its campaign not ended (one yet to start may be
+ * announced), not used up, and never a code meant for one person.
+ */
+export function isMailablePromotion(promotion: PopupPromotion, now: Date): boolean {
+  if (!promotion.code || promotion.is_automatic) {
+    return false
+  }
+  const state = promotionState(promotion, now)
+  return state === "live" || state === "not_started"
+}
+
+/** The promotions' codes; one without a code (automatic), not active, ended or gone is left out. */
 export async function promotionCodes(
   container: Pick<MedusaContainer, "resolve">,
-  ids: readonly string[]
+  ids: readonly string[],
+  now = new Date()
 ): Promise<Map<string, string>> {
   if (ids.length === 0) {
     return new Map()
   }
-  const rows = await container
-    .resolve(Modules.PROMOTION)
-    .listPromotions({ id: [...ids] }, { select: ["id", "code", "is_automatic"], take: ids.length })
+  const rows = await promotionsById(container, ids)
   return new Map(
-    rows.flatMap((row) => (row.code && !row.is_automatic ? [[row.id, row.code] as const] : []))
+    [...rows.values()].flatMap((row) =>
+      row.code && isMailablePromotion(row, now) ? [[row.id, row.code] as const] : []
+    )
   )
 }
 
