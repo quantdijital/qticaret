@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { errorSummary } from "@qticaret/server-kit"
+import { fairUseCheckDue, warnFairUse } from "../lib/email-credits/fair-use"
 import { emailRelaySetup } from "../lib/email-relay/env"
 import { emailSendingIn } from "../workflows/modules"
 
@@ -8,7 +9,9 @@ import { emailSendingIn } from "../workflows/modules"
  * The e-mail relay's upkeep (docs/27 M1), one process at a time: senders
  * waiting for their DNS asked of SES (verified once DKIM passes), and the
  * relay's message rows older than 35 days removed (the day's cap reads
- * today's; idempotency keys are a shop's retries of hours, not weeks).
+ * today's; idempotency keys are a shop's retries of hours, not weeks);
+ * once a day the shops past the transactional fair use named to the
+ * operators (`warnFairUse`).
  */
 
 const LOCK = "cp-email-senders"
@@ -29,6 +32,13 @@ async function upkeep(container: MedusaContainer): Promise<{ verified: number; p
     }
   }
   const pruned = await sending.pruneMessages(new Date(Date.now() - KEEP_MS))
+  const now = new Date()
+  if (fairUseCheckDue(now)) {
+    const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+    await warnFairUse(container, now, (event, fields) => {
+      logger.warn(`${event} ${JSON.stringify(fields)}`)
+    })
+  }
   return { verified, pruned }
 }
 

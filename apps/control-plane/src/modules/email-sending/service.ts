@@ -133,6 +133,22 @@ class EmailSendingModuleService extends MedusaService({
     return Number(row?.count ?? 0)
   }
 
+  /** The shops past `limit` messages of one stream from a UTC day on, most first (at most `take`). */
+  @InjectManager()
+  async shopsPastStreamSince(
+    input: { stream: EmailStream; fromDay: string; limit: number; take: number },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ tenantId: string; count: number }[]> {
+    const rows = await rowsOf<{ tenant_id: string; count: string | number }>(
+      sharedContext,
+      `SELECT tenant_id, count(*) AS count FROM email_relay_message
+        WHERE stream = ? AND day >= ? AND deleted_at IS NULL
+        GROUP BY tenant_id HAVING count(*) > ? ORDER BY count(*) DESC, tenant_id LIMIT ?`,
+      [input.stream, input.fromDay, input.limit, input.take]
+    )
+    return rows.map((row) => ({ tenantId: row.tenant_id, count: Number(row.count) }))
+  }
+
   /** Suppresses an address (its hash) for one shop; once is enough. */
   @InjectManager()
   async suppress(
