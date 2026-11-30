@@ -10,6 +10,8 @@ import type {
 export interface TenantRecord {
   id: string
   slug: string
+  /** Its Mağaza No (owner decision 2026-11-29): fixed at creation. */
+  shop_no: string
   name: string
   status: TenantStatus
   status_changed_at: Date

@@ -110,6 +110,7 @@ export async function tenantDetail(
     tenant: {
       id: tenant.id,
       slug: tenant.slug,
+      shop_no: tenant.shop_no,
       name: tenant.name,
       status: tenant.status,
       status_changed_at: tenant.status_changed_at,

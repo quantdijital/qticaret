@@ -12,6 +12,7 @@ import { storeQuery } from "@/features/settings/api/store"
 import { LegalIdentityCard } from "@/features/settings/components/legal-identity-card"
 import { OpeningHoursCard } from "@/features/settings/components/opening-hours-card"
 import { SettingsTabs } from "@/features/settings/components/settings-tabs"
+import { ShopNoChip } from "@/features/settings/components/shop-no-chip"
 import { SocialAccountsCard } from "@/features/settings/components/social-accounts-card"
 import { StoreBrandCard } from "@/features/settings/components/store-brand-card"
 import { StoreContactCard } from "@/features/settings/components/store-contact-card"
@@ -65,7 +66,12 @@ export function StorePage() {
   })
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t(`${S}.title`)} description={t(`${S}.subtitle`)} />
+      {/* The shop's Mağaza No beside the title: read-only, copied with one press */}
+      <PageHeader
+        title={t(`${S}.title`)}
+        description={t(`${S}.subtitle`)}
+        action={<ShopNoChip />}
+      />
       <SettingsTabs
         label={t(`${S}.title`)}
         tabs={[

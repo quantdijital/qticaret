@@ -43,6 +43,9 @@ export const SYSTEM_ROOTS = [
   // The storefront's own route handlers (`/api/yenile`, the live search's `/api/search/suggest`):
   // never a record (the backend reserves `api`), never a 404 to report
   "api",
+  // The panel shortcut (owner decision 2026-11-29): a redirect to the platform's panel entry
+  "yonetim",
+  "admin",
 ] as const
 
 /**

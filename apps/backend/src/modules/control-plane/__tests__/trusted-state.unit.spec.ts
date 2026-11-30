@@ -50,6 +50,16 @@ describe("the stored plan document, checked again (adr/0061 Ek C19 I2)", () => {
     )
   })
 
+  it("reads the shop's Mağaza No from a signed document, none from an older one", () => {
+    expect(stateOfStored(row()).shop_no).toBeNull()
+    const withNo = row({ ...planDocument, shop_no: "482913" })
+    expect(storedRowProblem(withNo, config)).toBeNull()
+    expect(stateOfStored(withNo).shop_no).toBe("482913")
+    // Changed after signing: not believed
+    const changed = { ...withNo, document: { ...withNo.document, shop_no: "731204" } }
+    expect(storedRowProblem(changed, config)).toBe("signature.invalid")
+  })
+
   it("trusts a row only when its own serial and shop are the signed document's (review A-3)", () => {
     const stored = row()
     // An older signed document taken again by lowering the column

@@ -14,6 +14,7 @@ import { Route as EnrolRouteImport } from './routes/enrol'
 import { Route as InviteRouteImport } from './routes/invite'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as NoAccessRouteImport } from './routes/no-access'
+import { Route as ShopEntryRouteImport } from './routes/shop-entry'
 import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppAccountRouteImport } from './routes/_app/account'
 import { Route as AppAiOrdersRouteImport } from './routes/_app/ai-orders'
@@ -51,6 +52,11 @@ const LoginRoute = LoginRouteImport.update({
 const NoAccessRoute = NoAccessRouteImport.update({
   id: '/no-access',
   path: '/no-access',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopEntryRoute = ShopEntryRouteImport.update({
+  id: '/shop-entry',
+  path: '/shop-entry',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AppIndexRoute = AppIndexRouteImport.update({
@@ -130,6 +136,7 @@ export interface FileRoutesByFullPath {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
+  '/shop-entry': typeof ShopEntryRoute
   '/account': typeof AppAccountRoute
   '/ai-orders': typeof AppAiOrdersRoute
   '/ai-settings': typeof AppAiSettingsRoute
@@ -149,6 +156,7 @@ export interface FileRoutesByTo {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
+  '/shop-entry': typeof ShopEntryRoute
   '/account': typeof AppAccountRoute
   '/ai-orders': typeof AppAiOrdersRoute
   '/ai-settings': typeof AppAiSettingsRoute
@@ -171,6 +179,7 @@ export interface FileRoutesById {
   '/invite': typeof InviteRoute
   '/login': typeof LoginRoute
   '/no-access': typeof NoAccessRoute
+  '/shop-entry': typeof ShopEntryRoute
   '/_app/account': typeof AppAccountRoute
   '/_app/ai-orders': typeof AppAiOrdersRoute
   '/_app/ai-settings': typeof AppAiSettingsRoute
@@ -194,6 +203,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/no-access'
+    | '/shop-entry'
     | '/account'
     | '/ai-orders'
     | '/ai-settings'
@@ -213,6 +223,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/no-access'
+    | '/shop-entry'
     | '/account'
     | '/ai-orders'
     | '/ai-settings'
@@ -234,6 +245,7 @@ export interface FileRouteTypes {
     | '/invite'
     | '/login'
     | '/no-access'
+    | '/shop-entry'
     | '/_app/account'
     | '/_app/ai-orders'
     | '/_app/ai-settings'
@@ -256,6 +268,7 @@ export interface RootRouteChildren {
   InviteRoute: typeof InviteRoute
   LoginRoute: typeof LoginRoute
   NoAccessRoute: typeof NoAccessRoute
+  ShopEntryRoute: typeof ShopEntryRoute
   SecuritySetupRoute: typeof SecuritySetupRoute
 }
 
@@ -294,6 +307,13 @@ declare module '@tanstack/react-router' {
       path: '/no-access'
       fullPath: '/no-access'
       preLoaderRoute: typeof NoAccessRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shop-entry': {
+      id: '/shop-entry'
+      path: '/shop-entry'
+      fullPath: '/shop-entry'
+      preLoaderRoute: typeof ShopEntryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_app/': {
@@ -437,6 +457,7 @@ const rootRouteChildren: RootRouteChildren = {
   InviteRoute: InviteRoute,
   LoginRoute: LoginRoute,
   NoAccessRoute: NoAccessRoute,
+  ShopEntryRoute: ShopEntryRoute,
   SecuritySetupRoute: SecuritySetupRoute,
 }
 export const routeTree = rootRouteImport

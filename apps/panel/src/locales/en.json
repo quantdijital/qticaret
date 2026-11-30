@@ -16152,5 +16152,13 @@
       "open": "Translate",
       "truncated": "Many records: counts cover each kind's newest 20,000."
     }
+  },
+  "shopNo": {
+    "label": "Shop No",
+    "hint": "You type this number when you sign in to the panel.",
+    "copy": "Copy the Shop No",
+    "copied": "Shop No copied.",
+    "copyFailed": "Could not copy; select the number and copy it.",
+    "line": "Shop No: {{no}}"
   }
 }
