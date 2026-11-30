@@ -13,7 +13,7 @@ import { CustomerMessagesCard } from "./customer-messages-card"
 import { MessageLayoutDialog } from "./message-layout-dialog"
 
 const fetchMock = vi.hoisted(() => vi.fn())
-const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }))
+const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn(), warning: vi.fn() }))
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("sonner", () => ({ toast }))
@@ -66,6 +66,7 @@ describe("MessageLayoutDialog", () => {
   beforeEach(() => {
     fetchMock.mockReset()
     toast.success.mockReset()
+    toast.warning.mockReset()
     fetchMock.mockImplementation((path: string, init?: { method?: string }) => {
       if (path === "/admin/platform-settings/seo") {
         return Promise.resolve({ section: "seo", values: { storefront_locales: [] }, version: 1 })
@@ -145,6 +146,36 @@ describe("MessageLayoutDialog", () => {
     const [, init] = posts(`${BASE}/body`)[0] as [string, { body: { body: unknown } }]
     expect(init.body).toEqual({ body: null })
     expect(toast.success).toHaveBeenCalledWith("E-posta düzeni kaydedildi")
+  })
+
+  // PR #583 security review (D1): an order e-mail must not advertise (İYS)
+  it("warns for good that the e-mail takes no advert, and its footer has no way out", async () => {
+    renderDialog(withBody(starterLayout(PARTS)))
+
+    expect(await screen.findByText(/İYS onayını gerektirir/)).toBeInTheDocument()
+    const [footer] = screen.getAllByText("Alt bilgi")
+    if (!footer) {
+      throw new Error("no footer block")
+    }
+    await userEvent.click(footer)
+    expect(await screen.findByText(/listeden çıkma bağlantısı yoktur/)).toBeInTheDocument()
+    expect(screen.queryByText(/Her pazarlama e-postasında/)).not.toBeInTheDocument()
+  })
+
+  it("passes on the server's hint when the words read like an advert", async () => {
+    const plain = fetchMock.getMockImplementation()
+    fetchMock.mockImplementation((path: string, init?: { method?: string }) =>
+      path === `${BASE}/body` && init?.method === "POST"
+        ? Promise.resolve({ customer_message: withBody(null), warnings: ["commercial_words"] })
+        : (plain?.(path, init) as Promise<unknown>)
+    )
+    renderDialog(withBody(starterLayout(PARTS)))
+
+    await userEvent.click(await screen.findByRole("button", { name: "Varsayılana dön" }))
+    await userEvent.click(screen.getByRole("button", { name: "Kaydet" }))
+    await waitFor(() => {
+      expect(toast.warning).toHaveBeenCalledWith(expect.stringMatching(/indirim, kupon/))
+    })
   })
 
   it("lets a role without the settings right look, not change", async () => {

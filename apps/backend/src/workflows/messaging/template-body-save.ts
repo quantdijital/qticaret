@@ -5,6 +5,9 @@ import {
   createStep,
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
+import { assertInboxFit, commercialWarnings } from "../../lib/email-design/transactional-checks"
+import type { TransactionalDesign } from "../../lib/email-design/transactional"
+import type { TransactionalRender } from "../../lib/email-design/transactional-render"
 import type { MessageLocale } from "../../lib/errors/messages"
 import { DEFAULT_MESSAGE_LOCALE } from "../../lib/messaging/locale"
 import { previewVars } from "../../lib/messaging/preview"
@@ -18,10 +21,12 @@ import { sendTextsOf } from "./template-texts"
  * A customer message's e-mail layout kept and drawn before it is kept
  * (docs/27 M3, işlem gövdeleri). Checked as a send would need it: the
  * template's parts each once, nothing commercial, the template's tokens
- * only, pictures from the media library.
+ * only, pictures from the media library; drawn with the template's sample
+ * so that Gmail never cuts the order's parts off (PR #583, D2).
  */
 
 type Container = Pick<MedusaContainer, "resolve">
+type BodyTemplate = ReturnType<typeof requireBodyTemplate>
 
 export interface SaveTemplateBodyInput {
   template: string
@@ -31,11 +36,31 @@ export interface SaveTemplateBodyInput {
   locale?: MessageLocale
 }
 
+export interface SaveTemplateBodyResult {
+  /** Hints the panel shows after a save (`commercial_words`); never a refusal. */
+  warnings: string[]
+}
+
 interface Saved {
   template: string
   locale: MessageLocale
   before: Record<string, unknown> | null
   by: string | null
+}
+
+/** A layout drawn with the template's made-up sample and the shop's words in `locale`. */
+async function drawSample(
+  container: Container,
+  template: BodyTemplate,
+  locale: MessageLocale
+): Promise<(doc: TransactionalDesign) => Promise<TransactionalRender>> {
+  const [{ brand, facts }, texts] = await Promise.all([
+    previewFactsOf(container),
+    sendTextsOf(container, template.name, locale),
+  ])
+  const vars = previewVars(template, facts)
+  return (doc) =>
+    renderTemplateBody(container, { template, doc, vars, brand, own: texts.own, locale })
 }
 
 export const saveTemplateBodyStep = createStep(
@@ -47,13 +72,19 @@ export const saveTemplateBodyStep = createStep(
     const before = await messaging.templateTextOf(template.name, locale)
     const doc =
       input.body === null ? null : await checkTemplateBody(container, template, input.body)
+    if (doc) {
+      await assertInboxFit(doc, await drawSample(container, template, locale))
+    }
     await messaging.saveTemplateBody(template.name, doc, input.actor_id, locale)
-    return new StepResponse<undefined, Saved>(undefined, {
-      template: template.name,
-      locale,
-      before: before?.body ?? null,
-      by: before?.updated_by ?? null,
-    })
+    return new StepResponse<SaveTemplateBodyResult, Saved>(
+      { warnings: doc ? commercialWarnings(doc) : [] },
+      {
+        template: template.name,
+        locale,
+        before: before?.body ?? null,
+        by: before?.updated_by ?? null,
+      }
+    )
   },
   async (saved, { container }) => {
     if (!saved) {
@@ -92,19 +123,11 @@ export async function renderTemplateBodyDraft(
 ): Promise<BodyDraftRender> {
   const template = requireBodyTemplate(input.template)
   const locale = input.locale ?? DEFAULT_MESSAGE_LOCALE
-  const [doc, { brand, facts }, texts] = await Promise.all([
+  const [doc, draw] = await Promise.all([
     checkTemplateBody(container, template, input.body),
-    previewFactsOf(container),
-    sendTextsOf(container, template.name, locale),
+    drawSample(container, template, locale),
   ])
-  const rendered = await renderTemplateBody(container, {
-    template,
-    doc,
-    vars: previewVars(template, facts),
-    brand,
-    own: texts.own,
-    locale,
-  })
+  const rendered = await draw(doc)
   return {
     subject: rendered.subject,
     preheader: rendered.preheader,

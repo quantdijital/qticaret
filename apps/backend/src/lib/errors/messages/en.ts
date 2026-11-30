@@ -1852,6 +1852,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "email_design.system_block_missing":
     "System blocks (the order summary, the tracking) cannot be removed; reset the layout and try again.",
   "email_design.body_not_editable": "This e-mail's layout cannot be changed.",
+  "email_design.too_large":
+    "The e-mail is too large: Gmail would clip it, or the order's parts would not fit in its first 90 KB. Remove blocks, images or text, or move the order's parts up.",
   "campaigns.sms_too_long":
     "With the shop's name and the opt-out line, the text must fit in 3 SMS parts; shorten it.",
   "campaigns.content_missing": "Write the message's subject and text before sending it.",

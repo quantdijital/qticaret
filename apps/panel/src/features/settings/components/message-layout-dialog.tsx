@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Info, LayoutTemplate, RotateCcw } from "lucide-react"
+import { Info, LayoutTemplate, RotateCcw, TriangleAlert } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -93,8 +93,12 @@ export function MessageLayoutDialog({
       canSubmit={editable && (design === null || designReady(design))}
       onSubmit={() => {
         save.mutate(design, {
-          onSuccess: () => {
+          onSuccess: ({ warnings }) => {
             toast.success(t(`${C}.saved`))
+            // Kept all the same: words like "indirim" are a hint, not proof of an advert
+            if (warnings?.includes("commercial_words")) {
+              toast.warning(t(`${C}.commercialWords`))
+            }
             onClose()
           },
         })
@@ -122,6 +126,10 @@ export function MessageLayoutDialog({
               <AlertDescription>{errorText(t, save.error)}</AlertDescription>
             </Alert>
           ) : null}
+          <Alert>
+            <TriangleAlert aria-hidden="true" />
+            <AlertDescription>{t(`${C}.noAds`)}</AlertDescription>
+          </Alert>
           {design === null ? (
             <div className="grid min-w-0 gap-6 lg:grid-cols-2">
               <div className="flex flex-col items-start gap-3">
@@ -162,6 +170,7 @@ export function MessageLayoutDialog({
                 addable={TRANSACTIONAL_ADDABLE}
                 tokens={layoutTokens(message)}
                 shopDetails={false}
+                transactional
               />
               <LiveLayoutPreview message={message} design={design} locale={locale} />
             </div>

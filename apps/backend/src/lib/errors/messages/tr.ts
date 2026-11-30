@@ -1849,6 +1849,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_design.system_block_missing":
     "Sistem blokları (sipariş özeti, kargo takibi gibi) silinemez; düzeni varsayılana döndürüp yeniden deneyin.",
   "email_design.body_not_editable": "Bu e-postanın düzeni değiştirilemez.",
+  "email_design.too_large":
+    "E-posta çok büyük: Gmail kırpar ya da sipariş bölümleri ilk 90 KB içinde kalmıyor. Blok, görsel ya da metin azaltın ya da sipariş bölümlerini yukarı taşıyın.",
   "campaigns.sms_too_long":
     "SMS metni, mağaza adı ve ret metniyle birlikte en çok 3 SMS boyunu geçmemeli; metni kısaltın.",
   "campaigns.content_missing": "Göndermeden önce iletinin konusunu ve metnini yazın.",

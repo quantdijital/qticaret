@@ -2352,7 +2352,9 @@
           "resetPending": "When you save, the e-mail goes back to its classic layout.",
           "open": "E-mail layout",
           "openHint": "The blocks' order, the logo, your own text and buttons.",
-          "saveFirst": "Save the changes to the words first."
+          "saveFirst": "Save the changes to the words first.",
+          "noAds": "Do not add campaigns, discounts or product promotions to this e-mail; such content counts as a commercial message and needs the recipient's İYS consent. Use Bulk messages for campaigns.",
+          "commercialWords": "The layout was saved, but its text has words like discount, coupon or campaign. An order e-mail cannot advertise; remove them if they promote."
         }
       },
       "smtp": {
@@ -14205,6 +14207,7 @@
         "social": "Shows the social media addresses from the shop settings; with none, the block is left out.",
         "divider": "A thin line; it has no settings.",
         "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved.",
+        "footerTransactional": "The shop's details and why the e-mail was sent (an update about the order). As a transactional e-mail it has no unsubscribe link; it cannot be deleted or moved.",
         "system": "This part shows the order's own details and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog."
       },
       "problems": {

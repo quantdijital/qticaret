@@ -227,8 +227,8 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 
 **Kalanlar**
 1. Kalan işlem şablonları (iade, ödeme bağlantısı, rezervasyon, hediye kartı…) aynı `body` alanıyla parçalara bölünür (sonraki dilim); otomasyonlar (ticari, ayrı kural) ayrı iş.
-2. Alt bilgi bloğunun panel notu kampanyanınki ("listeden çıkma bağlantısı"); işlem e-postasında çıkış bağlantısı yok, not türe göre ayrılmalı (küçük metin işi).
-3. Birleşmeden önce `security-reviewer` (yeni yazma rotası, göç, HTML çizimi).
+2. ~~Alt bilgi bloğunun panel notu türe göre ayrılmalı~~: yapıldı (`notes.footerTransactional`, `DesignEditor transactional`).
+3. ~~Birleşmeden önce `security-reviewer`~~: çalıştırıldı; KRİTİK/YÜKSEK/ORTA yok. Düşük bulgular kapatıldı: D1 düzenleyicide kalıcı İYS uyarısı + kayıtta ticari söz uyarısı (`commercial_words`, ret değil; `lib/email-design/transactional-checks.ts`); D2 kayıtta örnek veriyle çizim, Gmail kırpıyorsa ya da sistem blokları ilk 90 KB'ta değilse `email_design.too_large`; D3 denetim kaydına bağlantılar (`href`/`src`/metin bağlantıları) ve gövdenin sha256 özeti; B1 MJML hata logu yalnız `tagName` + `line`.
 
 ### M2 durumu (2026-11-30, dal `oguzhan/e-posta-m2-kontor`): uygulandı, PR açıldı; kalanlar aşağıda
 

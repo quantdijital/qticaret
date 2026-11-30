@@ -21,7 +21,7 @@ export async function POST(
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "messaging.template_unknown")
   }
   const locale = requestMessageLocaleOf(req.validatedBody.locale)
-  await saveTemplateBodyWorkflow(req.scope).run({
+  const { result } = await saveTemplateBodyWorkflow(req.scope).run({
     input: {
       template: name,
       body: req.validatedBody.body,
@@ -29,5 +29,9 @@ export async function POST(
       locale,
     },
   })
-  res.json({ customer_message: await customerMessageView(req.scope, name, locale) })
+  // `warnings`: words that read like an advert (PR #583, D1); kept all the same
+  res.json({
+    customer_message: await customerMessageView(req.scope, name, locale),
+    warnings: result.warnings,
+  })
 }

@@ -20,6 +20,7 @@ export function BlockSettings({
   onChange,
   tokens,
   shopDetails = true,
+  transactional = false,
 }: {
   block: DesignBlock
   onChange: (next: DesignBlock) => void
@@ -27,6 +28,8 @@ export function BlockSettings({
   tokens?: ExtraToken[] | undefined
   /** Whether the shop's details are offered (an order e-mail offers its own tokens only). */
   shopDetails?: boolean
+  /** An order e-mail: its footer says why the message came, with no unsubscribe link. */
+  transactional?: boolean
 }) {
   const { t } = useTranslation()
   const name = useNameToken()
@@ -247,7 +250,9 @@ export function BlockSettings({
     case "divider":
       return <Note>{t(`${D}.notes.divider`)}</Note>
     case "footer":
-      return <Note>{t(`${D}.notes.footer`)}</Note>
+      return (
+        <Note>{t(transactional ? `${D}.notes.footerTransactional` : `${D}.notes.footer`)}</Note>
+      )
     case "system":
       return <Note>{t(`${D}.notes.system`)}</Note>
   }

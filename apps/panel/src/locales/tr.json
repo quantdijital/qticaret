@@ -2352,7 +2352,9 @@
           "resetPending": "Kaydettiğinizde e-posta klasik düzenine döner.",
           "open": "E-posta düzeni",
           "openHint": "Blokların sırası, logo, kendi metin ve düğmeleriniz.",
-          "saveFirst": "Önce metindeki değişiklikleri kaydedin."
+          "saveFirst": "Önce metindeki değişiklikleri kaydedin.",
+          "noAds": "Bu e-postaya kampanya, indirim ya da ürün tanıtımı eklemeyin; böyle içerik ticari ileti sayılır ve alıcının İYS onayını gerektirir. Kampanyalar için Toplu mesaj ekranını kullanın.",
+          "commercialWords": "Düzen kaydedildi, ancak metinde indirim, kupon ya da kampanya gibi ifadeler var. Sipariş e-postası tanıtım içeremez; bu ifadeler reklam amaçlıysa kaldırın."
         }
       },
       "smtp": {
@@ -14205,6 +14207,7 @@
         "social": "Mağaza ayarlarındaki sosyal medya adresleri gösterilir; adres yoksa blok görünmez.",
         "divider": "İnce bir çizgi; ayarı yok.",
         "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz.",
+        "footerTransactional": "Mağaza bilgileri ve e-postanın neden gönderildiği (siparişinizle ilgili bilgilendirme). İşlem e-postası olduğu için listeden çıkma bağlantısı yoktur; silinemez, taşınamaz.",
         "system": "Bu bölüm siparişin kendi bilgilerini gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir."
       },
       "problems": {

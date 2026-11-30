@@ -108,10 +108,11 @@ export async function renderDesign(input: DesignInput): Promise<RenderedDesign> 
   }
   const { html, errors } = compiled
   if (errors.length > 0) {
-    // Our markup, not the shop's: a mistake in the builder, caught by the tests
+    // Our markup, not the shop's: a mistake in the builder, caught by the
+    // tests. Where only: MJML's message quotes the markup, so the shop's values
     logger.error({
       event: "email_design.mjml_invalid",
-      errors: errors.map((each) => each.formattedMessage).slice(0, 5),
+      errors: errors.slice(0, 5).map((each) => ({ tagName: each.tagName, line: each.line })),
     })
     throw new Error(RENDER_FAILED)
   }

@@ -29,6 +29,7 @@ export function DesignEditor({
   addable = ADDABLE,
   tokens,
   shopDetails = true,
+  transactional = false,
   brand = true,
 }: {
   value: EmailDesign
@@ -39,6 +40,8 @@ export function DesignEditor({
   tokens?: ExtraToken[]
   /** Whether the shop's details are offered as tokens. */
   shopDetails?: boolean
+  /** An order e-mail (docs/27 M3): its footer has no way out, and the notes say so. */
+  transactional?: boolean
   /** The shop-wide look below, folded; a page that shows it elsewhere leaves it out. */
   brand?: boolean
 }) {
@@ -108,6 +111,7 @@ export function DesignEditor({
                 block={block}
                 tokens={tokens}
                 shopDetails={shopDetails}
+                transactional={transactional}
                 onChange={(next) => {
                   onChange(updateBlock(value, next))
                 }}

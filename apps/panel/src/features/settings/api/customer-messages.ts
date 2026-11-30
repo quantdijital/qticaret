@@ -129,7 +129,8 @@ export function useSaveMessageBody(name: string, locale: MessageLocale = null) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (body: EmailDesign | null) =>
-      sdk.client.fetch<{ customer_message: CustomerMessage }>(
+      // `warnings`: hints after a save (`commercial_words`), the layout kept all the same
+      sdk.client.fetch<{ customer_message: CustomerMessage; warnings?: string[] }>(
         `${LIST}/${encodeURIComponent(name)}/body`,
         { method: "POST", body: { body, ...(locale ? { locale } : {}) } }
       ),
