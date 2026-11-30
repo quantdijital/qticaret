@@ -12,7 +12,8 @@ import { BlockList } from "./block-list"
 import { BlockSettings } from "./block-settings"
 import { BrandSettings } from "./brand-settings"
 import { ADDABLE, DESIGN_LIMITS, insertBlock, updateBlock } from "./model"
-import type { EmailDesign } from "./model"
+import type { AddableKind, EmailDesign } from "./model"
+import type { ExtraToken } from "@/features/settings/components/shop-token-menu"
 
 const D = "bulkMessages.design"
 
@@ -25,9 +26,21 @@ const D = "bulkMessages.design"
 export function DesignEditor({
   value,
   onChange,
+  addable = ADDABLE,
+  tokens,
+  shopDetails = true,
+  brand = true,
 }: {
   value: EmailDesign
   onChange: (next: EmailDesign) => void
+  /** What "Blok ekle" offers; an order e-mail offers nothing commercial (docs/27 M3). */
+  addable?: readonly AddableKind[]
+  /** The texts' `{belirteç}`s besides the shop's; none: a campaign's `{ad}`. */
+  tokens?: ExtraToken[]
+  /** Whether the shop's details are offered as tokens. */
+  shopDetails?: boolean
+  /** The shop-wide look below, folded; a page that shows it elsewhere leaves it out. */
+  brand?: boolean
 }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<string | null>(
@@ -35,7 +48,7 @@ export function DesignEditor({
   )
   const block = value.blocks.find((each) => each.id === selected) ?? null
   const full = value.blocks.length >= DESIGN_LIMITS.blocks
-  const add = (kind: (typeof ADDABLE)[number]) => {
+  const add = (kind: AddableKind) => {
     const at = block ? value.blocks.indexOf(block) + 1 : undefined
     const next = insertBlock(value, kind, at)
     const added = next.blocks.find((each) => !value.blocks.some((old) => old.id === each.id))
@@ -58,7 +71,7 @@ export function DesignEditor({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {ADDABLE.map((kind) => (
+                {addable.map((kind) => (
                   <DropdownMenuItem
                     key={kind}
                     onSelect={() => {
@@ -93,6 +106,8 @@ export function DesignEditor({
               <BlockSettings
                 key={block.id}
                 block={block}
+                tokens={tokens}
+                shopDetails={shopDetails}
                 onChange={(next) => {
                   onChange(updateBlock(value, next))
                 }}
@@ -103,7 +118,7 @@ export function DesignEditor({
           )}
         </section>
       </div>
-      <BrandSettings />
+      {brand ? <BrandSettings /> : null}
     </div>
   )
 }
