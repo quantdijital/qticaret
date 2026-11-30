@@ -63,7 +63,7 @@ class EmailSendingModuleService extends MedusaService({
       sharedContext,
       `DELETE FROM email_relay_message
         WHERE tenant_id = ? AND idempotency_key = ? AND ses_message_id IS NULL
-          AND deleted_at IS NULL AND created_at < ?`,
+          AND deleted_at IS NULL AND (created_at < ? OR failed_at IS NOT NULL)`,
       [input.tenantId, input.key, new Date(input.now.getTime() - STALE_CLAIM_MS)]
     )
     const [claimed] = await rowsOf<{ id: string }>(
@@ -116,6 +116,21 @@ class EmailSendingModuleService extends MedusaService({
     await rowsOf(sharedContext, `DELETE FROM email_relay_message WHERE id = ?`, [id])
   }
 
+  /**
+   * SES refused the send and its credit would not go back (docs/27 M2): the
+   * claim stays, marked failed, so the reconcile knows it did not go; the
+   * shop's retry lets it go and takes the key again.
+   */
+  @InjectManager()
+  async failMessage(id: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
+    await rowsOf(
+      sharedContext,
+      `UPDATE email_relay_message SET failed_at = now(), updated_at = now()
+        WHERE id = ? AND ses_message_id IS NULL`,
+      [id]
+    )
+  }
+
   /** The shop's messages taken on a UTC day (claims included). */
   @InjectManager()
   async countDay(
@@ -126,7 +141,7 @@ class EmailSendingModuleService extends MedusaService({
     const [row] = await rowsOf<{ count: string | number }>(
       sharedContext,
       `SELECT count(*) AS count FROM email_relay_message
-        WHERE tenant_id = ? AND day = ? AND deleted_at IS NULL`,
+        WHERE tenant_id = ? AND day = ? AND deleted_at IS NULL AND failed_at IS NULL`,
       [tenantId, day]
     )
     return Number(row?.count ?? 0)
@@ -143,7 +158,7 @@ class EmailSendingModuleService extends MedusaService({
     const [row] = await rowsOf<{ count: string | number }>(
       sharedContext,
       `SELECT count(*) AS count FROM email_relay_message
-        WHERE tenant_id = ? AND stream = ? AND day >= ? AND deleted_at IS NULL`,
+        WHERE tenant_id = ? AND stream = ? AND day >= ? AND deleted_at IS NULL AND failed_at IS NULL`,
       [tenantId, stream, fromDay]
     )
     return Number(row?.count ?? 0)
@@ -158,7 +173,7 @@ class EmailSendingModuleService extends MedusaService({
     const rows = await rowsOf<{ tenant_id: string; count: string | number }>(
       sharedContext,
       `SELECT tenant_id, count(*) AS count FROM email_relay_message
-        WHERE stream = ? AND day >= ? AND deleted_at IS NULL
+        WHERE stream = ? AND day >= ? AND deleted_at IS NULL AND failed_at IS NULL
         GROUP BY tenant_id HAVING count(*) > ? ORDER BY count(*) DESC, tenant_id LIMIT ?`,
       [input.stream, input.fromDay, input.limit, input.take]
     )

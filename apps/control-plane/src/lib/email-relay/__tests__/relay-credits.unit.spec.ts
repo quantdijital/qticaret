@@ -16,6 +16,7 @@ function creditStore(credits: number) {
   const charges = new Map<string, "charged" | "released">()
   const claims = new Map<string, string | null>()
   const released: string[] = []
+  const failed: string[] = []
   const store: RelayStore = {
     tenantStatusOf: () => Promise.resolve("active"),
     senderOf: () =>
@@ -39,6 +40,10 @@ function creditStore(credits: number) {
       released.push(id)
       return Promise.resolve()
     },
+    fail: (id) => {
+      failed.push(id)
+      return Promise.resolve()
+    },
     charge: (_tenant, key): Promise<EmailCharge> => {
       if (charges.get(key) === "charged") {
         return Promise.resolve({ kind: "already" })
@@ -58,7 +63,7 @@ function creditStore(credits: number) {
       return Promise.resolve()
     },
   }
-  return { store, charges, released, left: () => left }
+  return { store, charges, released, failed, left: () => left }
 }
 
 const deps = (store: RelayStore, ses: FakeSes): RelayDeps => ({
@@ -182,8 +187,30 @@ describe("relay credits (docs/27 M2)", () => {
       message("c:1", "marketing")
     )
     expect(result).toEqual({ kind: "refused", reason: "unavailable" })
-    expect(credits.released).toEqual(["c:1"])
+    // The claim stays, marked failed: the daily reconcile gives the credit back for certain
+    expect(credits.released).toEqual([])
+    expect(credits.failed).toEqual(["c:1"])
     expect(warned).toEqual([["cp.email_relay_refund_failed", { tenant_id: TENANT }]])
+  })
+
+  it("lets the claim go when marking it failed fails too", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    credits.store.refund = () => Promise.reject(new Error("db down"))
+    credits.store.fail = () => Promise.reject(new Error("db down"))
+    ses.failNext("send")
+    const result = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
+    expect(result).toEqual({ kind: "refused", reason: "unavailable" })
+    expect(credits.released).toEqual(["c:1"])
+  })
+
+  it("lets the claim go after a refused send whose credit came back", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    ses.failNext("send")
+    await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
+    expect(credits.released).toEqual(["c:1"])
+    expect(credits.failed).toEqual([])
   })
 
   it("refuses a known marketing template on the transactional stream, taking nothing", async () => {

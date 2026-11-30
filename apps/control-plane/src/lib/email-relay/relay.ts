@@ -21,7 +21,9 @@ import { mailbox } from "./mailbox"
  * left is the final `credits_exhausted`; transactional never takes one);
  * then SES `SendEmail` under the shop's tenant, the stream's
  * configuration set and the `shop_id` tag. A send SES refuses gives its
- * claim and its credit back, so the shop's outbox may try the key again; a
+ * claim and its credit back, so the shop's outbox may try the key again (a
+ * credit that would not go back keeps its claim marked failed, for the
+ * daily reconcile to give back); a
  * send SES took whose record then fails keeps both (the claim stays in
  * flight, never a second e-mail) and is logged. A known commercial template
  * on the transactional stream is `invalid` (it would skip its credit).
@@ -55,6 +57,8 @@ export interface RelayStore {
   countDay: (tenantId: string, day: string) => Promise<number>
   settle: (id: string, messageId: string) => Promise<void>
   release: (id: string) => Promise<void>
+  /** SES refused the send and its credit could not go back: the claim kept, marked failed. */
+  fail: (id: string) => Promise<void>
   /** docs/27 M2: one marketing message's credit, once per key. */
   charge: (tenantId: string, key: string, now: Date) => Promise<EmailCharge>
   /** The credit given back after a failed send. */
@@ -152,12 +156,22 @@ export async function relayEmail(
     }))
   } catch {
     // SES's error may quote the message: it is not kept, the claim and the credit go back
-    if (marketing) {
-      await deps.store.refund(tenantId, email.idempotency_key, deps.now).catch(() => {
-        deps.warn?.("cp.email_relay_refund_failed", { tenant_id: tenantId })
-      })
+    const refunded = marketing
+      ? await deps.store.refund(tenantId, email.idempotency_key, deps.now).then(
+          () => true,
+          () => {
+            deps.warn?.("cp.email_relay_refund_failed", { tenant_id: tenantId })
+            return false
+          }
+        )
+      : true
+    if (refunded) {
+      await deps.store.release(claim.id)
+    } else {
+      // The claim stays, marked refused by SES: the daily reconcile gives the credit back
+      // for certain (docs/27 M2) and the shop's retry takes the key again
+      await deps.store.fail(claim.id).catch(() => deps.store.release(claim.id))
     }
-    await deps.store.release(claim.id)
     return refused("unavailable")
   }
   try {

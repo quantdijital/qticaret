@@ -11,7 +11,7 @@ import type { AiCreditPack, PaymentMethod } from "@qticaret/types/control-plane"
 import { ID_MAX, REFERENCE_MAX, movedCredits, optionalLine, requiredLine } from "./inputs"
 import { StaleWallet, isStale, rowsOf } from "./sql"
 import type { Executor, Stale, WalletClock } from "./sql"
-import { EmailCredits } from "./service-email"
+import { EmailCreditChecks } from "./service-email-checks"
 
 /** What a top-up request buys (docs/27 M2). */
 export type CreditProduct = "ai" | "email_marketing"
@@ -58,7 +58,7 @@ const executorOf = (sharedContext: Context): Executor =>
  * staff's name only the request and say so (`orderAsStaff`,
  * `cancelOrderAsStaff`, `markOrderPaid`).
  */
-export class AiCreditOrders extends EmailCredits {
+export class AiCreditOrders extends EmailCreditChecks {
   /**
    * A top-up asked for (K11): the pack as it is now, copied. A shop with a
    * request still pending gets `cp.ai_credit_order_pending` (the partial

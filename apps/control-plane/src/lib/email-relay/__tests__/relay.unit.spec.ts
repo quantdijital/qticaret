@@ -62,6 +62,7 @@ function memoryStore(
     // Credits are relay-credits.unit.spec.ts's: here always one left
     charge: () => Promise.resolve({ kind: "charged", bucket: "plan" }),
     refund: () => Promise.resolve(),
+    fail: () => Promise.resolve(),
   }
   return { store, rows }
 }
