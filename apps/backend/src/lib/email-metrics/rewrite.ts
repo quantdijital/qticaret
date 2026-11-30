@@ -68,6 +68,19 @@ export function measureHtml(html: string, measuring: Measuring): string {
     return `${prefix}${quote}${escapeXml(measuring.click(url))}${quote}`
   })
   const pixel = pixelOf(measuring.open)
-  const end = linked.toLowerCase().lastIndexOf("</body>")
+  const end = lastBodyEnd(linked)
   return end === -1 ? `${linked}${pixel}` : `${linked.slice(0, end)}${pixel}${linked.slice(end)}`
+}
+
+/**
+ * Where the last `</body>` starts, in any letter case. Searched in the HTML
+ * itself, never in a lower-cased copy: lower-casing "İ" gives two code
+ * units, and every index after one would land a character early.
+ */
+function lastBodyEnd(html: string): number {
+  let end = -1
+  for (const match of html.matchAll(/<\/body\s*>/gi)) {
+    end = match.index
+  }
+  return end
 }

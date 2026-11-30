@@ -13,6 +13,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../src/modules/platform-settings"
 import type PlatformSettingsModuleService from "../../src/modules/platform-settings/service"
 import { placeOrder } from "../../src/scripts/seed/orders/place"
 import { createAdminUser } from "../helpers/admin"
+import { trackedTargets } from "../helpers/email-track"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
 import { PAYTR_ADDRESS, readyCart } from "../helpers/paytr"
@@ -127,7 +128,10 @@ medusaIntegrationTestRunner({
       await cartReminders(getContainer())
       await cartReminders(getContainer())
       const [mail] = mailsTo(email)
-      const token = /geri-don\?token=([\w-]{43})/.exec(mail?.html ?? "")?.[1] ?? ""
+      // The link goes through the click redirect (docs/27 M5); following it
+      // counts the click and spends nothing: the cart still opens once below
+      const [target] = await trackedTargets(http, mail?.html ?? "")
+      const token = /geri-don\?token=([\w-]{43})/.exec(target ?? "")?.[1] ?? ""
       const opened = await redeem(token)
       const again = await redeem(token)
       const summary = await http.get<{ summary: Record<string, number> }>(
@@ -142,7 +146,7 @@ medusaIntegrationTestRunner({
 
       expect(mailsTo(email)).toHaveLength(1)
       expect(mail?.template).toBe("cart.reminder")
-      expect(mail?.html).toContain("https://magaza.example.com/sepet/geri-don?token=")
+      expect(target).toMatch(/^https:\/\/magaza\.example\.com\/sepet\/geri-don\?token=[\w-]{43}$/)
       expect(mail?.headers["List-Unsubscribe"]).toMatch(/^<https?:\/\//)
       expect(opened.data).toEqual({ cart_id: cartId })
       expect(again.status).toBe(404)

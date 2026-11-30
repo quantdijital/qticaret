@@ -46,6 +46,14 @@ describe("a marketing e-mail made measurable (docs/27 M5)", () => {
     expect(measureHtml("<p>x</p>", measuring())).toMatch(/^<p>x<\/p><img /)
   })
 
+  it("puts the pixel before </body> however many dotted capital İ come first", () => {
+    // Lower-cased, "İ" is two code units: an index found in a lower-cased copy lands early
+    const html = "<html><body><p>İzninizi İptal İçin</p></body></html>"
+    const out = measureHtml(html, measuring())
+    expect(out).toMatch(/<\/p><img [^>]*\/><\/body><\/html>$/)
+    expect(out).not.toContain("<<img")
+  })
+
   it("undoes XML's entities only", () => {
     expect(unescapeAttribute("a&amp;b&quot;c&apos;d&#39;e&lt;f&gt;&nbsp;")).toBe(
       `a&b"c'd'e<f>&nbsp;`
