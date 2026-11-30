@@ -12,6 +12,7 @@ import {
 } from "@/features/bulk-messages/api/bulk-messages"
 import type { AudiencePreview, BulkChannel } from "@/features/bulk-messages/api/types"
 import { hourText, readSchedule, withinSmsHours } from "@/features/bulk-messages/schedule"
+import { CreditsShort } from "@/features/email-credits/components/credits-short"
 import { errorText } from "@/lib/errors"
 import { formatCount, formatDateTime } from "@qticaret/admin-ui/lib/format"
 import { isReauthCancelled } from "@/lib/reauth"
@@ -86,6 +87,7 @@ export function SendCard({
             })}
           </p>
         ) : null}
+        <CreditsShort credits={preview?.credits} />
         {quiet ? (
           <p className="text-[13px] text-muted-foreground">
             {t(`${S}.quiet`, { start: hourText(quiet.start), end: hourText(quiet.end) })}

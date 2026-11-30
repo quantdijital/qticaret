@@ -23,6 +23,7 @@ import { useBulkColumns } from "@/features/bulk-messages/components/bulk-columns
 import { BulkGate } from "@/features/bulk-messages/components/bulk-gate"
 import { useBulkAccess } from "@/features/bulk-messages/components/use-bulk-access"
 import { NewBulkMessageDialog } from "@/features/bulk-messages/components/new-bulk-message-dialog"
+import { EmailCreditsCard } from "@/features/email-credits/components/email-credits-card"
 import type { BulkMessageSearch } from "@/features/bulk-messages/search"
 import { errorText } from "@/lib/errors"
 
@@ -164,6 +165,7 @@ export function BulkMessagesPage() {
         }
       />
       <BulkGate gate={gate}>
+        <EmailCreditsCard />
         <BulkList onNew={open} />
         <NewBulkMessageDialog open={creating} onOpenChange={setCreating} />
       </BulkGate>
