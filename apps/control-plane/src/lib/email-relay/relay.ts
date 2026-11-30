@@ -1,4 +1,7 @@
-import { EMAIL_MARKETING_TEMPLATES } from "@qticaret/types/control-plane"
+import {
+  EMAIL_MARKETING_TEMPLATES,
+  EMAIL_TRANSACTIONAL_TEMPLATES,
+} from "@qticaret/types/control-plane"
 import type {
   EmailRelayRefusal,
   EmailRelayRequest,
@@ -11,7 +14,7 @@ import { addressOnDomain } from "./dns-records"
 import type { SesAccount, SesApi } from "./ses-api"
 import { mailbox } from "./mailbox"
 import { sesRefusedForCertain } from "./ses-errors"
-import { warmupLimit } from "./warmup"
+import { WARMUP_STEPS, warmupLimit, warmupStep } from "./warmup"
 import type { WarmupState } from "./warmup"
 
 /**
@@ -33,7 +36,8 @@ import type { WarmupState } from "./warmup"
  * `relay_message` tag) settles it; a send SES took whose record then fails
  * keeps both, marked the same way, and is logged. A new shop's marketing
  * waits for its warm-up's day limit (`warmup.ts`, `warmup_cap`). A known commercial template
- * on the transactional stream is `invalid` (it would skip its credit).
+ * on the transactional stream is `invalid` (it would skip its credit); a
+ * template not on the transactional allow list goes as marketing.
  */
 
 export interface RelaySender {
@@ -70,10 +74,12 @@ export interface RelayStore {
   release: (id: string) => Promise<void>
   /** SES refused the send and its credit could not go back: the claim kept, marked failed. */
   fail: (id: string) => Promise<void>
+  /** The claim is handed to SES now: never let go as stale after this. */
+  markSending: (id: string, now: Date) => Promise<void>
   /** SES's answer never came: the claim kept, marked, never retaken. */
   markUncertain: (id: string) => Promise<void>
-  /** The shop's first relayed message went: its warm-up starts (once). */
-  startWarmup: (tenantId: string, now: Date) => Promise<void>
+  /** A marketing message SES took on the shop's ramp: the first starts it, each is counted. */
+  noteWarmupSend: (tenantId: string, now: Date) => Promise<void>
   /** docs/27 M2: one marketing message's credit, once per key. */
   charge: (tenantId: string, key: string, now: Date) => Promise<EmailCharge>
   /** The credit given back after a failed send. */
@@ -104,6 +110,12 @@ export async function relayEmail(
   if (email.stream === "transactional" && EMAIL_MARKETING_TEMPLATES.includes(email.template)) {
     return refused("invalid")
   }
+  // Transactional only by the allow list (security review DÜŞÜK-1): any
+  // other template goes as marketing, its credit and warm-up with it
+  const stream: EmailStream =
+    email.stream === "transactional" && EMAIL_TRANSACTIONAL_TEMPLATES.includes(email.template)
+      ? "transactional"
+      : "marketing"
   const status = await deps.store.tenantStatusOf(tenantId)
   if (!status || !RELAY_SERVES.includes(status)) {
     return refused("unavailable_tenant")
@@ -124,7 +136,7 @@ export async function relayEmail(
   const claim = await deps.store.claim({
     tenantId,
     key: email.idempotency_key,
-    stream: email.stream,
+    stream,
     now: deps.now,
   })
   if (claim.kind === "sent") {
@@ -143,7 +155,7 @@ export async function relayEmail(
     await deps.store.release(claim.id)
     return refused("daily_cap")
   }
-  const marketing = email.stream === "marketing"
+  const marketing = stream === "marketing"
   if (marketing && (await overWarmup(deps, tenantId, sender, day))) {
     await deps.store.release(claim.id)
     return refused("warmup_cap")
@@ -161,11 +173,26 @@ export async function relayEmail(
       return refused("credits_exhausted")
     }
   }
+  // Marked before the call (security review DÜŞÜK-2): from here the claim is
+  // never let go as stale, even if the uncertain mark below fails
+  const handed = await deps.store.markSending(claim.id, deps.now).then(
+    () => true,
+    () => false
+  )
+  if (!handed) {
+    if (marketing) {
+      await deps.store.refund(tenantId, email.idempotency_key, deps.now).catch(() => {
+        deps.warn?.("cp.email_relay_refund_failed", { tenant_id: tenantId })
+      })
+    }
+    await deps.store.release(claim.id).catch(() => undefined)
+    return refused("unavailable")
+  }
   let messageId: string
   try {
     ;({ messageId } = await deps.ses.send({
       tenantName: sender.sesTenantName,
-      configurationSet: deps.account.configurationSets[email.stream],
+      configurationSet: deps.account.configurationSets[stream],
       from: mailbox(email.from),
       to: email.to,
       replyTo: email.reply_to,
@@ -178,7 +205,7 @@ export async function relayEmail(
       // `relay_message`: SES's events name the claim, so an unknown send is settled
       tags: {
         shop_id: tenantId,
-        stream: email.stream,
+        stream,
         template: email.template,
         relay_message: claim.id,
       },
@@ -190,7 +217,8 @@ export async function relayEmail(
       // stays, marked uncertain (never retaken as stale: no second e-mail),
       // and the credit stays taken; the shop gives the message up and the
       // daily reconcile counts it unsettled. Unmarked (the store failing
-      // too), it stays in flight and the shop's retry hears `in_flight`
+      // too), its `sending_at` still keeps it: the shop's retry hears
+      // `in_flight`, then `uncertain` once the claim is stale
       deps.warn?.("cp.email_relay_send_uncertain", { tenant_id: tenantId })
       const marked = await deps.store.markUncertain(claim.id).then(
         () => true,
@@ -224,9 +252,11 @@ export async function relayEmail(
     deps.warn?.("cp.email_relay_sent_unrecorded", { tenant_id: tenantId })
     await deps.store.markUncertain(claim.id).catch(() => undefined)
   }
-  if (!sender.warmup.startedAt) {
-    await deps.store.startWarmup(tenantId, deps.now).catch(() => {
-      deps.warn?.("cp.email_warmup_not_started", { tenant_id: tenantId })
+  // Only marketing starts and grows the ramp (security review ORTA-2): an
+  // order's e-mail never ages a shop's warm-up
+  if (marketing && warmupStep(sender.warmup, deps.now) < WARMUP_STEPS.length) {
+    await deps.store.noteWarmupSend(tenantId, deps.now).catch(() => {
+      deps.warn?.("cp.email_warmup_not_counted", { tenant_id: tenantId })
     })
   }
   return { kind: "sent", messageId }

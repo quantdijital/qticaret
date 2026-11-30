@@ -30,10 +30,11 @@ import type { CounterKey } from "./forwarding-sql"
 import {
   claimMessage as claimMessageIn,
   holdWarmup as holdWarmupIn,
+  markSending as markSendingIn,
   markUncertain as markUncertainIn,
   reputationSince as reputationSinceIn,
   settleFromEvent as settleFromEventIn,
-  startWarmup as startWarmupIn,
+  noteWarmupSend as noteWarmupSendIn,
   warmingSenders as warmingSendersIn,
 } from "./relay-sql"
 import type { MessageClaim, SendingReputation, WarmingSender } from "./relay-sql"
@@ -81,23 +82,32 @@ class EmailSendingModuleService extends MedusaService({
     return settleFromEventIn(sharedContext, input)
   }
 
-  /** docs/27 M1 warm-up: the shop's first relayed message went. */
+  /** The claim is handed to SES now: never let go as stale after this. */
   @InjectManager()
-  async startWarmup(
+  async markSending(
+    id: string,
+    now: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await markSendingIn(sharedContext, id, now)
+  }
+
+  /** docs/27 M1 warm-up: a marketing message SES took on the shop's ramp (the first starts it). */
+  @InjectManager()
+  async noteWarmupSend(
     tenantId: string,
     now: Date,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
-    await startWarmupIn(sharedContext, tenantId, now)
+    await noteWarmupSendIn(sharedContext, tenantId, now)
   }
 
   @InjectManager()
   async warmingSenders(
-    since: Date,
-    take: number,
+    input: { since: Date; doneSent: number; after: string; take: number },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<WarmingSender[]> {
-    return warmingSendersIn(sharedContext, since, take)
+    return warmingSendersIn(sharedContext, input)
   }
 
   @InjectManager()

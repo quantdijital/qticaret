@@ -24,15 +24,17 @@ export async function claimMessage(
   input: { tenantId: string; key: string; stream: EmailStream; now: Date }
 ): Promise<MessageClaim> {
   const day = input.now.toISOString().slice(0, 10)
-  // A claim that died mid-send (no message id, long gone) or SES refused for
-  // certain is let go first; one whose send SES left unknown never is
+  const stale = new Date(input.now.getTime() - STALE_CLAIM_MS)
+  // A claim that died before its send (no message id, never handed to SES,
+  // long gone) or SES refused for certain is let go first; one handed to
+  // SES (`sending_at`: its fate may be unknown even unmarked) never is
   await rowsOf(
     context,
     `DELETE FROM email_relay_message
       WHERE tenant_id = ? AND idempotency_key = ? AND ses_message_id IS NULL
         AND uncertain_at IS NULL AND deleted_at IS NULL
-        AND (created_at < ? OR failed_at IS NOT NULL)`,
-    [input.tenantId, input.key, new Date(input.now.getTime() - STALE_CLAIM_MS)]
+        AND ((created_at < ? AND sending_at IS NULL) OR failed_at IS NOT NULL)`,
+    [input.tenantId, input.key, stale]
   )
   const [claimed] = await rowsOf<{ id: string }>(
     context,
@@ -53,16 +55,36 @@ export async function claimMessage(
   if (claimed) {
     return { kind: "claimed", id: claimed.id }
   }
-  const [held] = await rowsOf<{ ses_message_id: string | null; uncertain_at: Date | null }>(
+  const [held] = await rowsOf<{
+    ses_message_id: string | null
+    uncertain_at: Date | null
+    sending_at: Date | null
+  }>(
     context,
-    `SELECT ses_message_id, uncertain_at FROM email_relay_message
+    `SELECT ses_message_id, uncertain_at, sending_at FROM email_relay_message
       WHERE tenant_id = ? AND idempotency_key = ? AND deleted_at IS NULL`,
     [input.tenantId, input.key]
   )
   if (held?.ses_message_id) {
     return { kind: "sent", messageId: held.ses_message_id }
   }
-  return held?.uncertain_at ? { kind: "uncertain" } : { kind: "in_flight" }
+  // Handed to SES long ago and never settled nor marked (the mark failed, or
+  // the relay died mid-call): as unknown as a marked one
+  const lost = held?.sending_at ? new Date(held.sending_at) < stale : false
+  return held?.uncertain_at || lost ? { kind: "uncertain" } : { kind: "in_flight" }
+}
+
+/**
+ * The claim is handed to SES now (security review DÜŞÜK-2): written before
+ * the call, so a claim whose uncertain mark then fails is never let go as
+ * stale and sent twice.
+ */
+export async function markSending(context: Context, id: string, now: Date): Promise<void> {
+  await rowsOf(
+    context,
+    `UPDATE email_relay_message SET sending_at = ?, updated_at = now() WHERE id = ?`,
+    [now, id]
+  )
 }
 
 /** SES's answer never came: the claim stays, marked, never let go as stale. */
@@ -95,12 +117,17 @@ export async function settleFromEvent(
   return rows.length > 0
 }
 
-/** The shop's first relayed message went: its warm-up starts (once). */
-export async function startWarmup(context: Context, tenantId: string, now: Date): Promise<void> {
+/**
+ * A marketing message SES took on the shop's ramp: its warm-up starts (the
+ * first one; an order's e-mail never starts it) and the ramp's count grows.
+ */
+export async function noteWarmupSend(context: Context, tenantId: string, now: Date): Promise<void> {
   await rowsOf(
     context,
-    `UPDATE email_sender SET warmup_started_at = ?, updated_at = now()
-      WHERE tenant_id = ? AND warmup_started_at IS NULL AND deleted_at IS NULL`,
+    `UPDATE email_sender
+        SET warmup_started_at = COALESCE(warmup_started_at, ?), warmup_sent = warmup_sent + 1,
+            updated_at = now()
+      WHERE tenant_id = ? AND deleted_at IS NULL`,
     [now, tenantId]
   )
 }
@@ -112,19 +139,22 @@ export interface WarmingSender {
   warmup_held_at: Date | null
 }
 
-/** Senders still ramping (started after `since`) or held, the staff's own limit aside. */
+/**
+ * Senders still ramping (started after `since`, or fewer than `doneSent`
+ * sent) or held, the staff's own limit aside: one page, by id after `after`.
+ */
 export async function warmingSenders(
   context: Context,
-  since: Date,
-  take: number
+  input: { since: Date; doneSent: number; after: string; take: number }
 ): Promise<WarmingSender[]> {
   return rowsOf<WarmingSender>(
     context,
     `SELECT id, tenant_id, warmup_started_at, warmup_held_at FROM email_sender
       WHERE deleted_at IS NULL AND warmup_override IS NULL AND warmup_started_at IS NOT NULL
-        AND (warmup_started_at > ? OR warmup_held_at IS NOT NULL)
+        AND (warmup_started_at > ? OR warmup_sent < ? OR warmup_held_at IS NOT NULL)
+        AND id > ?
       ORDER BY id LIMIT ?`,
-    [since, take]
+    [input.since, input.doneSent, input.after, input.take]
   )
 }
 

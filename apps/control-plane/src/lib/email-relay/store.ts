@@ -40,6 +40,7 @@ export function relayStoreIn(container: Container): RelayStore {
               startedAt: row.warmup_started_at ? new Date(row.warmup_started_at) : null,
               heldAt: row.warmup_held_at ? new Date(row.warmup_held_at) : null,
               override: row.warmup_override ?? null,
+              sent: row.warmup_sent,
             },
           } satisfies RelaySender)
         : null
@@ -52,7 +53,8 @@ export function relayStoreIn(container: Container): RelayStore {
     release: (id) => module.releaseMessage(id),
     fail: (id) => module.failMessage(id),
     markUncertain: (id) => module.markUncertain(id),
-    startWarmup: (tenantId, now) => module.startWarmup(tenantId, now),
+    markSending: (id, now) => module.markSending(id, now),
+    noteWarmupSend: (tenantId, now) => module.noteWarmupSend(tenantId, now),
     charge: (tenantId, key, now) => chargeMarketing(container, tenantId, key, now),
     refund: async (tenantId, key, now) => {
       await releaseMarketing(container, tenantId, key, now)

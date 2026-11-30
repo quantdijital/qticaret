@@ -15,6 +15,10 @@ export interface EmailWarmupView {
   day: number
   /** Marketing e-mails allowed today (the day's cap when the relay is off). */
   limit_today: number
+  /** Marketing e-mails SES took on the ramp so far (a step needs its volume too). */
+  sent: number
+  /** The staff set the limit to 0: the shop's marketing is stopped (transactional still goes). */
+  marketing_paused: boolean
   daily_cap: number | null
 }
 
@@ -34,6 +38,7 @@ export async function emailWarmupView(
     startedAt: row.warmup_started_at ? new Date(row.warmup_started_at) : null,
     heldAt: row.warmup_held_at ? new Date(row.warmup_held_at) : null,
     override: row.warmup_override ?? null,
+    sent: row.warmup_sent,
   }
   const cap = emailRelaySetup()?.dailyCap ?? null
   return {
@@ -42,8 +47,10 @@ export async function emailWarmupView(
       held_at: state.heldAt?.toISOString() ?? null,
       override: state.override,
       day: warmupDay(state, now),
+      sent: state.sent,
       limit_today: warmupLimit(state, now, cap ?? Number.MAX_SAFE_INTEGER),
       daily_cap: cap,
+      marketing_paused: state.override === 0,
     },
   }
 }

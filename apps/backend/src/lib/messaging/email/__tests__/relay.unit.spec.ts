@@ -13,7 +13,7 @@ import {
 } from "@qticaret/types/control-plane/testing"
 import { logger } from "../../../logging"
 import { emailTransport } from ".."
-import { RelayError, createRelayTransport, relayKeyOf } from "../relay"
+import { RelayError, createRelayTransport, relayKeyOf, relayRequestOf } from "../relay"
 import type { OutgoingEmail } from "../transports"
 
 const shop = signerFromPrivateKey(privateKeyFromSeed(TEST_ONLY_TENANT_SEED))
@@ -138,6 +138,13 @@ describe("the relay transport (docs/27 M1)", () => {
     const odd = relayKeyOf("reset:email:cus_1:ş ç")
     expect(odd).toMatch(/^sha256:[0-9a-f]{64}$/)
     expect(relayKeyOf("reset:email:cus_1:ş ç")).toBe(odd)
+  })
+
+  it("sends an e-mail with no stream named as marketing, never as a free transactional one", () => {
+    const unnamed: OutgoingEmail = { ...EMAIL }
+    delete unnamed.stream
+    expect(relayRequestOf(unnamed)?.stream).toBe("marketing")
+    expect(relayRequestOf({ ...EMAIL, stream: "transactional" })?.stream).toBe("transactional")
   })
 })
 

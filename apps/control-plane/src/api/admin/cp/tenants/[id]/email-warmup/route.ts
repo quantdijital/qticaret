@@ -19,7 +19,8 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
 /**
  * POST /admin/cp/tenants/:id/email-warmup (owner, operator; audited): the
  * staff's own marketing day limit for the shop, `null` back to the ramp. A
- * large number ends the warm-up; the day's cap still holds. Transactional
+ * large number ends the warm-up; the day's cap still holds; 0 stops the
+ * shop's marketing (the answer's `marketing_paused`). Transactional
  * e-mail is never limited by it.
  */
 export async function POST(

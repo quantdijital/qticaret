@@ -1,6 +1,6 @@
-import { reputationHolds, warmupDay, warmupLimit } from "../warmup"
+import { WARMUP_DONE_SENT, reputationHolds, warmupDay, warmupLimit } from "../warmup"
 import type { WarmupState } from "../warmup"
-import { checkWarmups } from "../warmup-check"
+import { WARMUP_CHECK_BATCH, checkWarmups } from "../warmup-check"
 import type { WarmupCheckDeps } from "../warmup-check"
 
 const DAY = 24 * 60 * 60 * 1000
@@ -10,6 +10,8 @@ const state = (overrides: Partial<WarmupState> = {}): WarmupState => ({
   startedAt: START,
   heldAt: null,
   override: null,
+  // Volume never limits here: the day alone picks the step
+  sent: 1_000_000,
   ...overrides,
 })
 
@@ -49,6 +51,18 @@ describe("the marketing warm-up's steps (docs/27 M1)", () => {
     expect(warmupLimit(state({ override: 0 }), at(0), 5000)).toBe(0)
   })
 
+  it("climbs a step only once enough marketing went before it (security review ORTA-2)", () => {
+    // Day 30, little sent: still the first steps, so a first big campaign is spread out
+    expect(warmupLimit(state({ sent: 0 }), at(30), 5000)).toBe(200)
+    expect(warmupLimit(state({ sent: 299 }), at(30), 5000)).toBe(200)
+    expect(warmupLimit(state({ sent: 300 }), at(30), 5000)).toBe(1000)
+    expect(warmupLimit(state({ sent: 2000 }), at(30), 5000)).toBe(3000)
+    expect(warmupLimit(state({ sent: WARMUP_DONE_SENT - 1 }), at(30), 5000)).toBe(3000)
+    expect(warmupLimit(state({ sent: WARMUP_DONE_SENT }), at(30), 5000)).toBe(5000)
+    // Volume alone never skips the days
+    expect(warmupLimit(state({ sent: WARMUP_DONE_SENT }), at(0), 5000)).toBe(200)
+  })
+
   it("stays on the step it reached while held", () => {
     const held = state({ heldAt: at(2) })
     expect(warmupDay(held, at(20))).toBe(3)
@@ -81,14 +95,19 @@ describe("checkWarmups", () => {
     return {
       holds,
       warned,
-      warmingSenders: () =>
+      // One page by id, as the module's query reads it
+      warmingSenders: ({ after, take }) =>
         Promise.resolve(
-          senders.map((sender) => ({
-            id: sender.id,
-            tenant_id: sender.tenant_id,
-            warmup_started_at: START,
-            warmup_held_at: sender.held,
-          }))
+          senders
+            .filter((sender) => sender.id > after)
+            .sort((a, b) => (a.id < b.id ? -1 : 1))
+            .slice(0, take)
+            .map((sender) => ({
+              id: sender.id,
+              tenant_id: sender.tenant_id,
+              warmup_started_at: START,
+              warmup_held_at: sender.held,
+            }))
         ),
       reputationSince: (tenantId) =>
         Promise.resolve(
@@ -117,5 +136,17 @@ describe("checkWarmups", () => {
       { id: "emsnd_b", held: false },
     ])
     expect(check.warned).toEqual(["cp.email_warmup_held"])
+  })
+
+  it("reads every warming shop, past the first page (security review DÜŞÜK-3)", async () => {
+    const many = Array.from({ length: WARMUP_CHECK_BATCH * 2 + 5 }, (_, index) => ({
+      id: `emsnd_${String(index).padStart(4, "0")}`,
+      tenant_id: `ten_${String(index)}`,
+      held: null,
+      bad: true,
+    }))
+    const check = deps(many)
+    expect(await checkWarmups(check, NOW)).toEqual({ held: many.length, released: 0 })
+    expect(new Set(check.holds.map((hold) => hold.id)).size).toBe(many.length)
   })
 })

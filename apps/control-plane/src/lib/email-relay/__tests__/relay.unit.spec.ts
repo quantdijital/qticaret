@@ -65,8 +65,9 @@ function memoryStore(
     fail: () => Promise.resolve(),
     // The warm-up and the uncertain mark are relay-warmup.unit.spec.ts's and relay-credits'
     countMarketingDay: () => Promise.resolve(0),
+    markSending: () => Promise.resolve(),
     markUncertain: () => Promise.resolve(),
-    startWarmup: () => Promise.resolve(),
+    noteWarmupSend: () => Promise.resolve(),
   }
   return { store, rows }
 }
@@ -75,7 +76,12 @@ const VERIFIED: RelaySender = {
   domain: "shop.com.tr",
   status: "verified",
   sesTenantName: "qt-ten_01shop",
-  warmup: { startedAt: new Date("2026-01-01T00:00:00Z"), heldAt: null, override: null },
+  warmup: {
+    startedAt: new Date("2026-01-01T00:00:00Z"),
+    heldAt: null,
+    override: null,
+    sent: 1_000_000,
+  },
 }
 
 function deps(store: RelayStore, ses: FakeSes, dailyCap = 100): RelayDeps {

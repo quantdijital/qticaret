@@ -46,7 +46,7 @@ async function upkeep(
   }
   const warmups = await checkWarmups(
     {
-      warmingSenders: (since, take) => sending.warmingSenders(since, take),
+      warmingSenders: (input) => sending.warmingSenders(input),
       reputationSince: (tenantId, from) => sending.reputationSince(tenantId, from),
       holdWarmup: (input) => sending.holdWarmup(input),
       warn,

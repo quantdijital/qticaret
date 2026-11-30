@@ -18,6 +18,7 @@ function creditStore(credits: number) {
   const released: string[] = []
   const failed: string[] = []
   const uncertain = new Set<string>()
+  const sending = new Set<string>()
   const store: RelayStore = {
     tenantStatusOf: () => Promise.resolve("active"),
     senderOf: () =>
@@ -26,7 +27,12 @@ function creditStore(credits: number) {
         status: "verified",
         sesTenantName: "qt-shop",
         // Warmed up long ago: the warm-up is relay.unit.spec.ts's
-        warmup: { startedAt: new Date("2026-01-01T00:00:00Z"), heldAt: null, override: null },
+        warmup: {
+          startedAt: new Date("2026-01-01T00:00:00Z"),
+          heldAt: null,
+          override: null,
+          sent: 1_000_000,
+        },
       }),
     isSuppressed: () => Promise.resolve(false),
     claim: ({ key }): Promise<MessageClaim> => {
@@ -42,11 +48,15 @@ function creditStore(credits: number) {
     },
     countDay: () => Promise.resolve(claims.size),
     countMarketingDay: () => Promise.resolve(claims.size),
+    markSending: (id) => {
+      sending.add(id)
+      return Promise.resolve()
+    },
     markUncertain: (id) => {
       uncertain.add(id)
       return Promise.resolve()
     },
-    startWarmup: () => Promise.resolve(),
+    noteWarmupSend: () => Promise.resolve(),
     settle: (id, messageId) => {
       claims.set(id, messageId)
       return Promise.resolve()
@@ -79,7 +89,7 @@ function creditStore(credits: number) {
       return Promise.resolve()
     },
   }
-  return { store, charges, released, failed, uncertain, left: () => left }
+  return { store, charges, released, failed, uncertain, sending, left: () => left }
 }
 
 const deps = (store: RelayStore, ses: FakeSes): RelayDeps => ({
@@ -213,6 +223,40 @@ describe("relay credits (docs/27 M2)", () => {
     const again = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
     expect(again).toEqual({ kind: "refused", reason: "in_flight" })
     expect(credits.released).toEqual([])
+  })
+
+  it("marks the claim handed to SES before the call (security review DÜŞÜK-2)", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    credits.store.markUncertain = () => Promise.reject(new Error("db down"))
+    ses.failNext("send", "TimeoutError")
+    await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
+    // Unmarked uncertain, it still carries `sending_at`: the module never lets it go as stale
+    expect(credits.sending.has("c:1")).toBe(true)
+  })
+
+  it("sends nothing and gives all back when the hand-over mark cannot be kept", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    credits.store.markSending = () => Promise.reject(new Error("db down"))
+    const result = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
+    expect(result).toEqual({ kind: "refused", reason: "unavailable" })
+    expect(ses.sent).toHaveLength(0)
+    expect(credits.released).toEqual(["c:1"])
+    expect(credits.left()).toBe(1)
+  })
+
+  it("sends an unknown template named transactional as marketing, its credit taken (DÜŞÜK-1)", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    const unknown = { ...message("x:1", "transactional"), template: "newsletter_digest" }
+    expect((await relayEmail(deps(credits.store, ses), TENANT, unknown)).kind).toBe("sent")
+    expect(credits.left()).toBe(0)
+    expect(ses.sent[0]).toMatchObject({ configurationSet: "qt-mk" })
+    // A known transactional template stays free
+    const order = message("o:9", "transactional")
+    expect((await relayEmail(deps(credits.store, ses), TENANT, order)).kind).toBe("sent")
+    expect(ses.sent[1]).toMatchObject({ configurationSet: "qt-tx" })
   })
 
   it("answers unavailable and gives the claim back when the charge cannot be read", async () => {

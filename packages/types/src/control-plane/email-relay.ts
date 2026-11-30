@@ -88,6 +88,54 @@ export const EMAIL_MARKETING_TEMPLATES: readonly string[] = Object.freeze([
   "automation_price_drop",
 ])
 
+/**
+ * The shop's transactional templates as their tags (security review
+ * DÜŞÜK-1): the only ones the relay sends on the `transactional` stream.
+ * Any other template the shop calls transactional goes as `marketing` (its
+ * credit, its warm-up): the list is an allow list, not a deny list. The
+ * backend's unit test holds it equal to its non-commercial templates.
+ */
+export const EMAIL_TRANSACTIONAL_TEMPLATES: readonly string[] = Object.freeze([
+  "order_placed",
+  "order_access_link",
+  "order_shipped",
+  "order_delivered",
+  "order_invoiced",
+  "order_note",
+  "booking_confirmed",
+  "booking_reminder",
+  "booking_cancelled",
+  "booking_departure_cancelled",
+  "return_requested",
+  "return_approved",
+  "return_refunded",
+  "return_refused",
+  "return_canceled",
+  "account_password_reset",
+  "account_verify_email",
+  "account_migration_invite",
+  "payment_failed",
+  "gift_card_issued",
+  "consent_confirm",
+  "stock_alert_confirm",
+  "stock_back_in_stock",
+  "staff_new_order",
+  "staff_bank_transfer",
+  "staff_low_stock",
+  "staff_stock_short",
+  "staff_payment_issue",
+  "staff_smtp_rejections",
+  "staff_seo_digest",
+  "staff_contact_message",
+  "staff_invite",
+  "staff_password_reset",
+  "staff_mfa_changed",
+  "staff_support_access",
+  "staff_email_confirm",
+  "staff_account_changed",
+  "payment_link_sent",
+])
+
 /** Sent (or sent already under this key): SES's message id. */
 export const emailRelayResponseSchema = z.object({ message_id: z.string().min(1).max(200) })
 

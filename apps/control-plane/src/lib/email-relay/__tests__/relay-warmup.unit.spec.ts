@@ -43,8 +43,9 @@ function warmupStore(warmup: WarmupState, held: Record<string, MessageClaim> = {
       return Promise.resolve()
     },
     fail: () => Promise.resolve(),
+    markSending: () => Promise.resolve(),
     markUncertain: () => Promise.resolve(),
-    startWarmup: (_tenant, now) => {
+    noteWarmupSend: (_tenant, now) => {
       started.push(now)
       return Promise.resolve()
     },
@@ -88,6 +89,7 @@ const startedDaysAgo = (days: number): WarmupState => ({
   startedAt: new Date(NOW.getTime() - days * DAY),
   heldAt: null,
   override: null,
+  sent: 1_000_000,
 })
 
 describe("the relay's marketing warm-up (docs/27 M1)", () => {
@@ -128,13 +130,21 @@ describe("the relay's marketing warm-up (docs/27 M1)", () => {
     expect(result.kind).toBe("sent")
   })
 
-  it("starts the warm-up on the shop's first sent message, once", async () => {
-    const fresh = warmupStore({ startedAt: null, heldAt: null, override: null })
+  it("starts and counts the ramp on marketing only, never on an order's e-mail (ORTA-2)", async () => {
+    const fresh = warmupStore({ startedAt: null, heldAt: null, override: null, sent: 0 })
     await relayEmail(deps(fresh.store), TENANT, message("o:1", "transactional"))
+    expect(fresh.started).toEqual([])
+    await relayEmail(deps(fresh.store), TENANT, message("m:1", "marketing"))
     expect(fresh.started).toEqual([NOW])
-    const going = warmupStore(startedDaysAgo(2))
-    await relayEmail(deps(going.store), TENANT, message("o:1", "transactional"))
-    expect(going.started).toEqual([])
+  })
+
+  it("stops counting once the ramp is over by days and volume", async () => {
+    const done = warmupStore(startedDaysAgo(30))
+    await relayEmail(deps(done.store), TENANT, message("m:1", "marketing"))
+    expect(done.started).toEqual([])
+    const old = warmupStore({ ...startedDaysAgo(30), sent: 10 })
+    await relayEmail(deps(old.store), TENANT, message("m:1", "marketing"))
+    expect(old.started).toEqual([NOW])
   })
 
   it("is a refusal the shop's outbox retries on the next day", () => {

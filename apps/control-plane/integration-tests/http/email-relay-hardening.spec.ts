@@ -1,6 +1,9 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { WARMUP_DONE_SENT } from "../../src/lib/email-relay/warmup"
+import { Migration20261201170000 } from "../../src/modules/email-sending/migrations/Migration20261201170000"
 import { fakeSes } from "../../src/lib/email-relay/env"
 import { emailSendingIn } from "../../src/workflows/modules"
+import { pgOf } from "../helpers/ai-credits"
 import { ensureSigningKey } from "../helpers/fleet"
 import {
   CERT_URL,
@@ -78,6 +81,58 @@ medusaIntegrationTestRunner({
       })
       expect(later).toEqual({ kind: "uncertain" })
       expect(fakeSes().sent.length).toBe(before)
+    })
+
+    it("never lets go a claim handed to SES, even unmarked uncertain (review DÜŞÜK-2)", async () => {
+      const shop = await mailShop(http, getContainer(), owner)
+      const sending = emailSendingIn(getContainer())
+      const key = `handed:${shop.id}`
+      const now = new Date()
+      const claim = await sending.claimMessage({ tenantId: shop.id, key, stream: "marketing", now })
+      expect(claim.kind).toBe("claimed")
+      await sending.markSending(claim.kind === "claimed" ? claim.id : "", now)
+      expect(
+        await sending.claimMessage({ tenantId: shop.id, key, stream: "marketing", now })
+      ).toEqual({ kind: "in_flight" })
+      const later = new Date(now.getTime() + 60 * 60 * 1000)
+      expect(
+        await sending.claimMessage({ tenantId: shop.id, key, stream: "marketing", now: later })
+      ).toEqual({ kind: "uncertain" })
+    })
+
+    it("fills a sending shop's warm-up on migration, once (review ORTA-1)", async () => {
+      const shop = await mailShop(http, getContainer(), owner)
+      const pg = pgOf(getContainer())
+      await pg.raw(
+        `UPDATE email_sender SET warmup_started_at = NULL, warmup_sent = 0,
+            created_at = now() - interval '90 days' WHERE tenant_id = ?`,
+        [shop.id]
+      )
+      const migration = new Migration20261201170000({} as never, {} as never)
+      await migration.up()
+      const fills = ([...migration.getQueries()] as string[]).filter((sql) =>
+        sql.trim().startsWith("update")
+      )
+      expect(fills).toHaveLength(2)
+      for (const sql of fills) {
+        await pg.raw(sql)
+      }
+      const read = async () =>
+        (
+          await pg.raw(
+            `SELECT warmup_started_at, warmup_sent FROM email_sender WHERE tenant_id = ?`,
+            [shop.id]
+          )
+        ).rows[0] as { warmup_started_at: Date | null; warmup_sent: number }
+      const filled = await read()
+      expect(filled.warmup_started_at).toBeTruthy()
+      expect(filled.warmup_sent).toBe(WARMUP_DONE_SENT)
+      // Run again: nothing more changes
+      await pg.raw(`UPDATE email_sender SET warmup_sent = 5 WHERE tenant_id = ?`, [shop.id])
+      for (const sql of fills) {
+        await pg.raw(sql)
+      }
+      expect((await read()).warmup_sent).toBe(5)
     })
 
     it("settles an uncertain send from SES's event for it", async () => {

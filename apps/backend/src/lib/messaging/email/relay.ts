@@ -56,7 +56,8 @@ export const relayTagOf = (template: string): string =>
 export function relayRequestOf(email: OutgoingEmail): EmailRelayRequest | null {
   const parsed = emailRelayRequestSchema.safeParse({
     idempotency_key: relayKeyOf(email.idempotencyKey),
-    stream: email.stream ?? "transactional",
+    // Unnamed, it is marketing (security review DÜŞÜK-1): a credit, never a free pass
+    stream: email.stream ?? "marketing",
     from: email.from,
     to: email.to,
     reply_to: email.replyTo,

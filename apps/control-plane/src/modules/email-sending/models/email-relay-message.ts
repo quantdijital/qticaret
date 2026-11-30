@@ -24,6 +24,8 @@ export const EmailRelayMessage = model
      * `uncertain`; an SES event for it settles it (its id kept, this cleared).
      */
     uncertain_at: model.dateTime().nullable(),
+    /** Handed to SES (before the call): never let go as stale after it (security review DÜŞÜK-2). */
+    sending_at: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["tenant_id", "idempotency_key"], unique: true, where: "deleted_at IS NULL" },
