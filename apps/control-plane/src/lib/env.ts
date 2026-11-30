@@ -2,6 +2,7 @@ import { z } from "@medusajs/framework/zod"
 import { parseTenantApiHosts } from "./fleet/push-target"
 import { parseRoutingTarget } from "./domains/verification"
 import { publicDomainProblem } from "./tenants/hostname"
+import { EMAIL_RELAY_ENV, checkEmailRelayEnv } from "./email-relay/env"
 import { localAdminUrlProblem } from "./provisioning/local/admin-url"
 import { localControlPlaneUrlProblem } from "./provisioning/local/control-plane-url"
 import {
@@ -146,6 +147,8 @@ const envSchema = z.object({
       "must be a base URL on this machine (localhost, 127.0.0.1)"
     )
     .optional(),
+  // adr/0090, docs/27 M1: the e-mail relay (SES), its keys here only
+  ...EMAIL_RELAY_ENV,
 })
 
 export type Env = z.infer<typeof envSchema>
@@ -267,6 +270,9 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
       message: "must be https outside development and test",
     })
   }
+  checkEmailRelayEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
   provisionerIssues(env, (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })

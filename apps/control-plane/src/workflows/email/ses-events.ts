@@ -1,0 +1,67 @@
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import {
+  StepResponse,
+  WorkflowResponse,
+  createStep,
+  createWorkflow,
+} from "@medusajs/framework/workflows-sdk"
+import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
+import type { SesEventAction } from "../../lib/email-relay/events"
+import { emailAddressHash } from "../../lib/email-relay/store"
+import { emailSendingIn } from "../modules"
+
+/**
+ * SES's events as the relay keeps them (docs/27 M1): an address suppressed
+ * for its shop (its hash), a tenant's sender paused or sending again. Each
+ * write is idempotent (SNS may deliver a message twice), so nothing is
+ * undone. Logs name the shop and the kind, never an address.
+ */
+
+export interface SesEventsInput {
+  actions: SesEventAction[]
+}
+
+const applyStep = createStep(
+  "cp-email-ses-events",
+  async (input: SesEventsInput, { container }) => {
+    const sending = emailSendingIn(container)
+    const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+    let applied = 0
+    for (const action of input.actions) {
+      if (action.kind === "suppress") {
+        await sending.suppress({
+          tenantId: action.tenantId,
+          addressHash: emailAddressHash(action.address),
+          reason: action.reason,
+        })
+        applied += 1
+        continue
+      }
+      const [sender] = await sending.listEmailSenders(
+        { ses_tenant_name: action.sesTenantName },
+        { take: 1 }
+      )
+      if (!sender) {
+        continue
+      }
+      if (action.kind === "pause") {
+        await sending.updateEmailSenders({
+          id: sender.id,
+          status: "paused",
+          paused_cause: action.cause,
+        })
+        logger.warn(`cp.email_sender_paused ${JSON.stringify({ tenant_id: sender.tenant_id })}`)
+      } else if (sender.status === "paused") {
+        await sending.updateEmailSenders({ id: sender.id, status: "verified", paused_cause: null })
+        logger.info(`cp.email_sender_resumed ${JSON.stringify({ tenant_id: sender.tenant_id })}`)
+      }
+      applied += 1
+    }
+    return new StepResponse(applied)
+  }
+)
+
+export const applySesEventsWorkflow = createWorkflow(
+  { name: "cp-email-ses-events", store: false },
+  (input: WorkflowData<SesEventsInput>) => new WorkflowResponse(applyStep(input))
+)

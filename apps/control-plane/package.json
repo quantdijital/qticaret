@@ -28,6 +28,7 @@
     "cp:link-local": "medusa exec ./src/scripts/link-local.ts"
   },
   "dependencies": {
+    "@aws-sdk/client-sesv2": "3.1169.0",
     "@medusajs/caching": "2.22.7",
     "@medusajs/cli": "2.22.7",
     "@medusajs/draft-order": "2.22.7",

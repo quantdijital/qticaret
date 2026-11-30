@@ -1,0 +1,88 @@
+import { randomUUID } from "node:crypto"
+import type { SesApi, SesSendInput } from "./ses-api"
+
+/**
+ * SES in memory, for the tests and a developer's machine (`CP_EMAIL_SES=fake`):
+ * it keeps what was made and sent, and can be told to fail one call by name.
+ * No network.
+ */
+export interface FakeSes extends SesApi {
+  tenants: Set<string>
+  identities: Map<string, { mailFrom: string | null; verified: boolean }>
+  associations: Set<string>
+  sent: SesSendInput[]
+  /** The next call of this name throws. */
+  failNext: (call: keyof SesApi) => void
+  verify: (domain: string) => void
+}
+
+export function createFakeSes(): FakeSes {
+  const failing = new Set<keyof SesApi>()
+  const check = async (call: keyof SesApi): Promise<void> => {
+    await Promise.resolve()
+    if (failing.delete(call)) {
+      throw new Error(`fake ses: ${call} failed`)
+    }
+  }
+  const fake: FakeSes = {
+    tenants: new Set(),
+    identities: new Map(),
+    associations: new Set(),
+    sent: [],
+    failNext: (call) => {
+      failing.add(call)
+    },
+    verify: (domain) => {
+      const identity = fake.identities.get(domain)
+      if (identity) {
+        identity.verified = true
+      }
+    },
+    createTenant: async (name) => {
+      await check("createTenant")
+      if (fake.tenants.has(name)) {
+        throw new Error("fake ses: tenant exists")
+      }
+      fake.tenants.add(name)
+    },
+    deleteTenant: async (name) => {
+      await check("deleteTenant")
+      fake.tenants.delete(name)
+    },
+    createDomainIdentity: async (domain) => {
+      await check("createDomainIdentity")
+      fake.identities.set(domain, { mailFrom: null, verified: false })
+      return { dkimTokens: ["tok1", "tok2", "tok3"] }
+    },
+    deleteIdentity: async (domain) => {
+      await check("deleteIdentity")
+      fake.identities.delete(domain)
+    },
+    setMailFrom: async (domain, mailFrom) => {
+      await check("setMailFrom")
+      const identity = fake.identities.get(domain)
+      if (!identity) {
+        throw new Error("fake ses: no identity")
+      }
+      identity.mailFrom = mailFrom
+    },
+    associate: async (tenant, arn) => {
+      await check("associate")
+      fake.associations.add(`${tenant}|${arn}`)
+    },
+    disassociate: async (tenant, arn) => {
+      await check("disassociate")
+      fake.associations.delete(`${tenant}|${arn}`)
+    },
+    identityVerified: async (domain) => {
+      await check("identityVerified")
+      return fake.identities.get(domain)?.verified === true
+    },
+    send: async (input) => {
+      await check("send")
+      fake.sent.push(input)
+      return { messageId: `fake-${randomUUID()}` }
+    },
+  }
+  return fake
+}

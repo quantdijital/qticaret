@@ -88,6 +88,8 @@ const TENANT_ROUTES: RouteRule[] = [
     auditBefore: true,
   },
   { method: "GET", path: "/admin/cp/tenants/:id/activity", access: ALL, resource: TENANT },
+  // docs/27 M1: the shop's SES sender and its DNS records (no personal data, no key)
+  { method: "GET", path: "/admin/cp/tenants/:id/email-sender", access: ALL, resource: TENANT },
   // Ek C13: its usage totals and health probes, read by all (no personal data: not recorded)
   { method: "GET", path: "/admin/cp/tenants/:id/usage-health", access: ALL, resource: TENANT },
   // C11: a new shop's address checked while typed, by who may make one; no personal data
@@ -106,6 +108,8 @@ const TENANT_ROUTES: RouteRule[] = [
       "/overrides",
       // Ek C9: a platform flag's exception, beside the limits' (no step-up, as theirs)
       "/feature-overrides",
+      // docs/27 M1: the shop's SES sender set up (tenant, identity, associations)
+      "/email-sender",
     ],
     SHOPS
   ),

@@ -1,3 +1,6 @@
+/** SES's bounce, complaint and tenant status events (SNS), docs/27 M1. */
+export const SES_EVENTS_PATH = "/hooks/ses"
+
 /**
  * The control plane's boundary (adr/0061 §1.1): Medusa's commerce routes
  * stay registered but unreachable. Only these paths are answered; every
@@ -20,12 +23,15 @@
  * - `/admin/cp/*`: the control plane's own admin API (Medusa authenticates
  *   every `/admin` route)
  * - `/tenant-api/*`: the shops' signed calls (adr/0061 §3.2)
+ * - `/hooks/ses` (exact): SES's events through SNS, each message's AWS
+ *   signature checked by its route (docs/27 M1); nothing else under `/hooks`
  */
 export const ALLOWED_EXACT: readonly string[] = [
   "/health",
   "/auth/user/emailpass",
   "/auth/user/emailpass/register",
   "/auth/session",
+  SES_EVENTS_PATH,
 ]
 
 export const ALLOWED_PREFIXES: readonly string[] = [

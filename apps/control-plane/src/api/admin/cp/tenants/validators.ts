@@ -164,6 +164,10 @@ export type PostContactType = z.infer<typeof PostContact>
 export const PostDomain = z.object({ hostname: z.string().trim().min(1).max(253) }).strict()
 export type PostDomainType = z.infer<typeof PostDomain>
 
+// docs/27 M1: the shop's sending domain at SES (checked again by `sendingDomainOf`)
+export const PostEmailSender = z.object({ domain: z.string().trim().min(4).max(253) }).strict()
+export type PostEmailSenderType = z.infer<typeof PostEmailSender>
+
 const noteBody = z
   .string()
   .trim()

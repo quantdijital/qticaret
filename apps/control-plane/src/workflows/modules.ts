@@ -3,6 +3,8 @@ import { AI_CREDITS_MODULE } from "../modules/ai-credits"
 import type AiCreditsModuleService from "../modules/ai-credits/service"
 import { BILLING_MODULE } from "../modules/billing"
 import type BillingModuleService from "../modules/billing/service"
+import { EMAIL_SENDING_MODULE } from "../modules/email-sending"
+import type EmailSendingModuleService from "../modules/email-sending/service"
 import { FLEET_MODULE } from "../modules/fleet"
 import type FleetModuleService from "../modules/fleet/service"
 import { PLANS_MODULE } from "../modules/plans"
@@ -30,6 +32,9 @@ export const provisioningIn = (container: Container) =>
 
 export const billingIn = (container: Container) =>
   container.resolve<BillingModuleService>(BILLING_MODULE)
+
+export const emailSendingIn = (container: Container) =>
+  container.resolve<EmailSendingModuleService>(EMAIL_SENDING_MODULE)
 
 export const aiCreditsIn = (container: Container) =>
   container.resolve<AiCreditsModuleService>(AI_CREDITS_MODULE)

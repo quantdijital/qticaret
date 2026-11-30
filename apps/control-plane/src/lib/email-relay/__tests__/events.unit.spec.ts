@@ -1,0 +1,135 @@
+import { createSign, generateKeyPairSync } from "node:crypto"
+import { sesEventActions } from "../events"
+import { checkSnsMessage, isSnsUrl, stringToSign } from "../sns"
+import type { SnsMessage } from "../sns"
+
+const json = (value: unknown) => JSON.stringify(value)
+
+describe("sesEventActions (docs/27 M1)", () => {
+  const mail = { tags: { shop_id: ["ten_01shop"], stream: ["transactional"] } }
+
+  it("suppresses a permanent bounce's recipients for the tagged shop", () => {
+    const actions = sesEventActions(
+      json({
+        eventType: "Bounce",
+        mail,
+        bounce: { bounceType: "Permanent", bouncedRecipients: [{ emailAddress: "a@x.com" }] },
+      })
+    )
+    expect(actions).toEqual([
+      { kind: "suppress", tenantId: "ten_01shop", address: "a@x.com", reason: "bounce" },
+    ])
+  })
+
+  it("leaves a transient bounce alone", () => {
+    const transient = {
+      eventType: "Bounce",
+      mail,
+      bounce: { bounceType: "Transient", bouncedRecipients: [{ emailAddress: "a@x.com" }] },
+    }
+    expect(sesEventActions(json(transient))).toEqual([])
+  })
+
+  it("suppresses a complaint (SES's notification format too)", () => {
+    const complaint = {
+      notificationType: "Complaint",
+      mail,
+      complaint: { complainedRecipients: [{ emailAddress: "b@y.com" }] },
+    }
+    expect(sesEventActions(json(complaint))).toEqual([
+      { kind: "suppress", tenantId: "ten_01shop", address: "b@y.com", reason: "complaint" },
+    ])
+  })
+
+  it("ignores an event without our shop tag", () => {
+    const untagged = {
+      eventType: "Complaint",
+      mail: { tags: { shop_id: ["evil"] } },
+      complaint: { complainedRecipients: [{ emailAddress: "b@y.com" }] },
+    }
+    expect(sesEventActions(json(untagged))).toEqual([])
+    expect(sesEventActions("not json")).toEqual([])
+  })
+
+  it("pauses and resumes a tenant from EventBridge's status events", () => {
+    const resources = ["arn:aws:ses:eu-central-1:123456789012:tenant/qt-ten_01shop/abc123"]
+    const disabled = {
+      source: "aws.ses",
+      "detail-type": "Sending Status Disabled",
+      resources,
+      detail: { data: { origin: "AWS_SES", record: { status: "DISABLED", cause: "bounce rate" } } },
+    }
+    expect(sesEventActions(json(disabled))).toEqual([
+      { kind: "pause", sesTenantName: "qt-ten_01shop", cause: "AWS_SES: bounce rate" },
+    ])
+    const enabled = { ...disabled, "detail-type": "Sending Status Enabled" }
+    expect(sesEventActions(json(enabled))).toEqual([
+      { kind: "resume", sesTenantName: "qt-ten_01shop" },
+    ])
+  })
+})
+
+describe("checkSnsMessage (docs/27 M1)", () => {
+  const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 })
+  const pem = publicKey.export({ type: "spki", format: "pem" }).toString()
+  const TOPIC = "arn:aws:sns:eu-central-1:123456789012:qt-ses-events"
+  const NOW = new Date("2026-11-30T10:00:00Z")
+
+  const signed = (overrides: Partial<SnsMessage> = {}): SnsMessage => {
+    const message: SnsMessage = {
+      Type: "Notification",
+      MessageId: "m-1",
+      TopicArn: TOPIC,
+      Message: json({ eventType: "Bounce" }),
+      Timestamp: "2026-11-30T09:59:00.000Z",
+      SignatureVersion: "2",
+      Signature: "",
+      SigningCertURL: "https://sns.eu-central-1.amazonaws.com/SimpleNotificationService-x.pem",
+      ...overrides,
+    }
+    const signer = createSign("RSA-SHA256")
+    signer.update(stringToSign(message))
+    return { ...message, Signature: signer.sign(privateKey, "base64") }
+  }
+
+  const options = { topicArns: [TOPIC], certificate: () => Promise.resolve(pem), now: NOW }
+
+  it("takes a message AWS signed, on our topic, on time", async () => {
+    expect((await checkSnsMessage(signed(), options)).ok).toBe(true)
+  })
+
+  it("refuses a changed message", async () => {
+    const message = { ...signed(), Message: json({ eventType: "Complaint" }) }
+    expect(await checkSnsMessage(message, options)).toEqual({ ok: false, reason: "signature" })
+  })
+
+  it("refuses another topic, an old message, a certificate off AWS's host", async () => {
+    expect(await checkSnsMessage(signed({ TopicArn: `${TOPIC}x` }), options)).toEqual({
+      ok: false,
+      reason: "topic",
+    })
+    expect(
+      await checkSnsMessage(signed({ Timestamp: "2026-11-30T07:00:00.000Z" }), options)
+    ).toEqual({ ok: false, reason: "stale" })
+    const elsewhere = signed({ SigningCertURL: "https://evil.example/cert.pem" })
+    expect(await checkSnsMessage(elsewhere, options)).toEqual({
+      ok: false,
+      reason: "certificate",
+    })
+    expect(await checkSnsMessage({ Type: "Notification" }, options)).toEqual({
+      ok: false,
+      reason: "shape",
+    })
+  })
+
+  it.each([
+    ["https://sns.eu-central-1.amazonaws.com/x.pem", true],
+    ["http://sns.eu-central-1.amazonaws.com/x.pem", false],
+    ["https://sns.eu-central-1.amazonaws.com.evil.com/x.pem", false],
+    ["https://sns.eu-central-1.amazonaws.com:8443/x.pem", false],
+    ["https://evil@sns.eu-central-1.amazonaws.com/x.pem", false],
+    ["https://sns.eu-central-1.amazonaws.com/x.txt", false],
+  ])("reads %s as AWS's certificate: %s", (url, ok) => {
+    expect(isSnsUrl(url, true)).toBe(ok)
+  })
+})

@@ -15,6 +15,8 @@
 import {
   AI_CREDITS_PATHS,
   AI_CREDIT_ORDER_MAX_BYTES,
+  EMAIL_RELAY_MAX_BYTES,
+  EMAIL_RELAY_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
 import { AI_GATEWAY_MAX_BODY_BYTES } from "../ai-gateway/limits"
@@ -50,6 +52,9 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
     maxBodyBytes: AI_GATEWAY_MAX_BODY_BYTES,
     rawBody: true,
   },
+  // adr/0090 §3, docs/27 M1: the e-mail relay (one rendered e-mail, JSON) and the sender's DNS
+  { method: "POST", path: EMAIL_RELAY_PATHS.send, maxBodyBytes: EMAIL_RELAY_MAX_BYTES },
+  { method: "GET", path: EMAIL_RELAY_PATHS.sender, maxBodyBytes: 0 },
 ]
 
 /** The table's row for a request (HEAD as GET), or null. */

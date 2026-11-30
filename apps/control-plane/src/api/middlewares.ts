@@ -2,8 +2,11 @@ import { defineMiddlewares } from "@medusajs/framework/http"
 import {
   AI_CREDITS_PATHS,
   AI_CREDIT_ORDER_MAX_BYTES,
+  EMAIL_RELAY_MAX_BYTES,
+  EMAIL_RELAY_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
+import { SES_EVENTS_PATH } from "../lib/route-allowlist"
 import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
 import { AI_ROUTE_MIDDLEWARES } from "./http/ai-routes"
@@ -100,7 +103,9 @@ export default defineMiddlewares({
           (req) =>
             routePath(req).startsWith("/tenant-api/v1/ai/")
               ? CP_RATE_LIMIT_PROFILES.tenant_api_ai
-              : CP_RATE_LIMIT_PROFILES.tenant_api_signer,
+              : routePath(req).startsWith("/tenant-api/v1/email/")
+                ? CP_RATE_LIMIT_PROFILES.tenant_api_email
+                : CP_RATE_LIMIT_PROFILES.tenant_api_signer,
           {
             identity: (req) => tenantCallerOf(req)?.tenantId,
           }
@@ -124,6 +129,19 @@ export default defineMiddlewares({
       matcher: AI_CREDITS_PATHS.calls,
       methods: ["POST"],
       bodyParser: false,
+    },
+    // docs/27 M1: one rendered e-mail; its signature covers its exact bytes
+    {
+      matcher: EMAIL_RELAY_PATHS.send,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: EMAIL_RELAY_MAX_BYTES, preserveRawBody: true },
+    },
+    // docs/27 M1: SES's events through SNS (text/plain JSON), signature checked in the route
+    {
+      matcher: SES_EVENTS_PATH,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: 300 * 1024 },
+      middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
     },
     ...CP_ROUTE_MIDDLEWARES,
     ...TENANT_ROUTE_MIDDLEWARES,
