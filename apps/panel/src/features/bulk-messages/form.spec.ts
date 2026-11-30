@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { BulkMessage } from "./api/types"
 import {
   EMPTY_DOC,
+  contentIn,
   editorSchema,
   hasSource,
   isEmptyDoc,
@@ -22,13 +23,16 @@ const values = (more: Partial<EditorValues> = {}): EditorValues => ({
   subject: "{ad}, kış indirimi başladı",
   preheader: "",
   body: { type: "doc", content: [paragraph("Merhaba {ad}, {mağaza_adı} indirimde.")] },
-  translations: { en: { subject: "", preheader: "", body: EMPTY_DOC } },
+  translations: { en: { subject: "", preheader: "", body: EMPTY_DOC, sms: "" } },
   untranslated: "skip",
   sms_text: "",
   ...more,
 })
 
-const errorsOf = (input: EditorValues, parts?: (text: string) => number | null) => {
+const errorsOf = (
+  input: EditorValues,
+  parts?: (text: string, locale: "tr" | "en") => number | null
+) => {
   const result = editorSchema(parts).safeParse(input)
   return result.success
     ? {}
@@ -105,21 +109,59 @@ describe("the body the editor sends", () => {
     const body = { type: "doc", content: [paragraph("Hello {ad}")] }
     const request = requestOf(
       values({
-        translations: { en: { subject: " Winter sale ", preheader: "", body } },
+        translations: { en: { subject: " Winter sale ", preheader: "", body, sms: "" } },
         untranslated: "source",
       })
     )
     expect(request.translations).toEqual({
-      en: { subject: "Winter sale", preheader: null, body },
+      en: { subject: "Winter sale", preheader: null, body, sms: null },
     })
     expect(request.untranslated).toBe("source")
   })
 
   it("checks the English as it checks the Turkish", () => {
     const errors = errorsOf(
-      values({ translations: { en: { subject: "{unknown}", preheader: "", body: EMPTY_DOC } } })
+      values({
+        translations: { en: { subject: "{unknown}", preheader: "", body: EMPTY_DOC, sms: "" } },
+      })
     )
     expect(errors).toEqual({ "translations.en.subject": "bulkMessages.errors.tokenUnknown" })
+  })
+
+  it("counts the English text with its own language's end, and sends it alone", () => {
+    const asked: string[] = []
+    const errors = errorsOf(
+      values({
+        channel: "sms",
+        sms_text: "Kış",
+        translations: { en: { subject: "", preheader: "", body: EMPTY_DOC, sms: "Winter" } },
+      }),
+      (text, locale) => {
+        asked.push(`${locale}:${text}`)
+        return locale === "en" ? 4 : 1
+      }
+    )
+    expect(asked.sort()).toEqual(["en:Winter", "tr:Kış"])
+    expect(errors).toEqual({ "translations.en.sms": "bulkMessages.errors.smsTooLong" })
+    const request = requestOf(
+      values({
+        channel: "sms",
+        sms_text: "Kış",
+        translations: { en: { subject: "", preheader: "", body: EMPTY_DOC, sms: " Winter " } },
+      })
+    )
+    expect(request.translations).toEqual({
+      en: { subject: null, preheader: null, body: null, sms: "Winter" },
+    })
+    expect(
+      contentIn(
+        values({
+          channel: "sms",
+          translations: { en: { subject: "", preheader: "", body: EMPTY_DOC, sms: "Winter" } },
+        }),
+        "en"
+      ).sms_text
+    ).toBe("Winter")
   })
 
   it("keeps a document holding only a card or an image", () => {
@@ -146,7 +188,7 @@ describe("the body the editor sends", () => {
       subject: "",
       preheader: "",
       body: EMPTY_DOC,
-      translations: { en: { subject: "", preheader: "", body: EMPTY_DOC } },
+      translations: { en: { subject: "", preheader: "", body: EMPTY_DOC, sms: "" } },
       untranslated: "skip",
       sms_text: "Kış indirimi",
     })

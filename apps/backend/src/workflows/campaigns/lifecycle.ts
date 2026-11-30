@@ -25,7 +25,7 @@ import { currentSenderDomain } from "../messaging/sender-domain"
 import { resolveAudience } from "./audience"
 import { assertComplete } from "./content"
 import { campaignOf } from "./save"
-import { assertSmsFits } from "./sms-length"
+import { assertCampaignSmsFits } from "./sms-length"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -92,7 +92,8 @@ async function assertReady(container: MedusaContainer, id: string) {
   const campaign = await campaignOf(serviceOf(container), id)
   assertComplete(campaign)
   if (campaign.channel === "sms") {
-    await assertSmsFits(container, campaign)
+    // In every recipient's language, as it would go now (docs/27 M3)
+    await assertCampaignSmsFits(container, campaign)
   }
   const blocker = await channelBlocker(container, campaign.channel)
   if (blocker) {

@@ -15,7 +15,13 @@ import type { BulkMessage } from "@/features/bulk-messages/api/types"
 import { BulkActions } from "@/features/bulk-messages/components/bulk-actions"
 import { BulkStatusBadge } from "@/features/bulk-messages/components/bulk-status"
 import { LineTabs } from "@/features/bulk-messages/components/line-tabs"
-import { editorSchema, missingContent, requestOf, valuesOf } from "@/features/bulk-messages/form"
+import {
+  contentIn,
+  editorSchema,
+  missingContent,
+  requestOf,
+  valuesOf,
+} from "@/features/bulk-messages/form"
 import type { CampaignLocale, EditorValues } from "@/features/bulk-messages/form"
 import { useExtraLocales } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
@@ -64,31 +70,37 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
   const update = useUpdateBulkMessage(campaign.id)
   const [tab, setTab] = useState<Tab>("audience")
   const form = useForm<EditorValues>({
-    resolver: zodResolver(editorSchema((text) => rules.measure(text)?.length.parts ?? null)),
+    resolver: zodResolver(
+      editorSchema((text, locale) => rules.measure(text, locale)?.length.parts ?? null)
+    ),
     defaultValues: valuesOf(campaign),
   })
-  // The e-mail's language being written (docs/27 M3); one the shop turned off is Turkish
+  // The language being written and tested (docs/27 M3); one the shop turned off is Turkish
   const locales = useExtraLocales()
   const [asked, setLocale] = useState<CampaignLocale>("tr")
   const locale: CampaignLocale = asked === "en" && locales.includes("en") ? "en" : "tr"
   const preview = useAudiencePreview(campaign.id, form)
   const rendered = useRenderedPreview(campaign, locale)
   const live = useLiveRender(campaign.id, form, locale)
-  const [channel, subject, body, smsText] = useWatch({
+  const [channel, subject, preheader, body, smsText, translations] = useWatch({
     control: form.control,
-    name: ["channel", "subject", "body", "sms_text"],
+    name: ["channel", "subject", "preheader", "body", "sms_text", "translations"],
   })
   const dirty = form.formState.isDirty
   // The words are asked for the saved campaign: only while the editor shows its own channel
   const ai = channel === campaign.channel ? { campaignId: campaign.id, dirty } : null
-  const missing = missingContent({ channel, subject, body, sms_text: smsText })
-  const blocked = dirty
-    ? t(`${E}.unsaved`)
-    : missing.length > 0
-      ? t(`${E}.incomplete`, {
-          fields: missing.map((field) => t(`${E}.missing.${field}`)).join(", "),
-        })
-      : null
+  const fields = { channel, subject, preheader, body, sms_text: smsText, translations }
+  const blockedBy = (missing: string[]) =>
+    dirty
+      ? t(`${E}.unsaved`)
+      : missing.length > 0
+        ? t(`${E}.incomplete`, {
+            fields: missing.map((field) => t(`${E}.missing.${field}`)).join(", "),
+          })
+        : null
+  // A send needs the Turkish; a test goes in the language shown, so needs that one's
+  const blocked = blockedBy(missingContent(fields))
+  const testBlocked = blockedBy(missingContent(contentIn(fields, locale)))
   const eligible = preview.query.data?.eligible
   const sendBlocked =
     blocked ??
@@ -105,7 +117,10 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
           const refusal = FIELD_REFUSALS[refusalKey(failure) ?? ""]
           if (refusal) {
             setTab("content")
-            form.setError(refusal.field, { message: refusal.message })
+            // The language shown is the one being written: its text was refused
+            form.setError(locale === "en" ? "translations.en.sms" : refusal.field, {
+              message: refusal.message,
+            })
             return
           }
           toast.error(errorText(t, failure))
@@ -118,7 +133,10 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
         setTab(where)
       }
       // Only the English is refused: show it
-      if (errors.translations && !(errors.subject || errors.preheader || errors.body)) {
+      if (
+        errors.translations &&
+        !(errors.subject || errors.preheader || errors.body || errors.sms_text)
+      ) {
         setLocale("en")
       }
       toast.error(t(`${E}.invalid`))
@@ -173,8 +191,15 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
                     <SmsContent
                       form={form}
                       rules={rules}
-                      stored={{ text: campaign.sms_text, parts: storedSmsParts(rendered) }}
+                      stored={{
+                        text:
+                          locale === "en"
+                            ? (campaign.translations?.en?.sms ?? null)
+                            : campaign.sms_text,
+                        parts: storedSmsParts(rendered),
+                      }}
                       ai={ai}
+                      language={{ locales, locale, onLocale: setLocale }}
                     />
                   ) : (
                     <EmailContent
@@ -189,7 +214,12 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
                 label: t(`${E}.tabs.send`),
                 content: (
                   <div className="grid items-stretch gap-[var(--grid-gap)] lg:grid-cols-2">
-                    <TestSendCard id={campaign.id} channel={channel} blocked={blocked} />
+                    <TestSendCard
+                      id={campaign.id}
+                      channel={channel}
+                      blocked={testBlocked}
+                      locale={locale}
+                    />
                     <SendCard
                       id={campaign.id}
                       channel={channel}

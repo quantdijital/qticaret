@@ -10,6 +10,7 @@ import type { RateLimitProfile } from "../../lib/security/rate-limit"
 import { MARKETING_CAMPAIGNS } from "../../modules/platform-settings/features"
 import {
   AdminCampaignAction,
+  AdminTestSendCampaign,
   AdminCopyCampaign,
   AdminGetCampaignPreview,
   AdminGetCampaigns,
@@ -121,7 +122,7 @@ export const CAMPAIGN_ROUTES = [
     perStaff(RATE_LIMIT_PROFILES.bulk_ship),
     validateAndTransformBody(AdminPreviewCampaignAudience)
   ),
-  action("test-send", perStaff(TEST_SEND), validateAndTransformBody(AdminCampaignAction)),
+  action("test-send", perStaff(TEST_SEND), validateAndTransformBody(AdminTestSendCampaign)),
   action("render", perStaff(RENDER), validateAndTransformBody(AdminRenderCampaignDraft)),
   action("translate", perStaff(TRANSLATE), validateAndTransformBody(AdminTranslateCampaign)),
   action("schedule", validateAndTransformBody(AdminScheduleCampaign), requireReauth()),

@@ -29,6 +29,12 @@ export interface MarketingSettings {
    */
   sms_opt_out_text: string | null
   /**
+   * docs/27 M3: the same line in each storefront language besides Turkish,
+   * for a text sent in that language; null: that text carries the Turkish
+   * line (never none, 6563).
+   */
+  sms_opt_out_translations: { en: string | null }
+  /**
    * The English market's Merchant Center data source (docs/24 §3 C9): off
    * by default; turning it on is refused while the shop does not sell
    * abroad (`assertMerchantEnglishStep`, D1-7), since its prices must be
@@ -59,6 +65,23 @@ const optOutText = z
   .transform((value) => (value === "" ? null : value))
   .nullable()
 
+/** The numbers an opt-out line sends to: four digits or more (an İYS short code, a phone). */
+const optOutNumbers = (text: string): string[] => text.match(/\d{4,}/g) ?? []
+
+/**
+ * docs/27 M3: a translated opt-out line leads where the Turkish one does,
+ * every number of four digits or more in the Turkish line is in it too, so
+ * an English reader is never sent to a wrong or made-up number. An empty
+ * line (the Turkish goes in its place) has nothing to match.
+ */
+export function optOutNumbersMatch(turkish: string | null, translated: string | null): boolean {
+  if (!turkish || !translated) {
+    return true
+  }
+  const theirs = optOutNumbers(translated)
+  return optOutNumbers(turkish).every((number) => theirs.includes(number))
+}
+
 /** What the shop sends to sell more (F10, adr/0038): off until the shop turns it on. */
 export const marketingSection = defineSection<MarketingSettings>(
   "marketing",
@@ -73,6 +96,7 @@ export const marketingSection = defineSection<MarketingSettings>(
     campaign_sms_start_hour: z.number().int().min(0).max(23),
     campaign_sms_end_hour: z.number().int().min(1).max(24),
     sms_opt_out_text: optOutText,
+    sms_opt_out_translations: z.object({ en: optOutText }).strict(),
     merchant_en_enabled: z.boolean(),
     email_measure_enabled: z.boolean(),
     email_person_tracking: z.boolean(),
@@ -86,6 +110,7 @@ export const marketingSection = defineSection<MarketingSettings>(
     campaign_sms_start_hour: 9,
     campaign_sms_end_hour: 20,
     sms_opt_out_text: null,
+    sms_opt_out_translations: { en: null },
     merchant_en_enabled: false,
     email_measure_enabled: true,
     email_person_tracking: false,
@@ -96,6 +121,13 @@ export const marketingSection = defineSection<MarketingSettings>(
         code: "custom",
         message: "platform_settings.hours_invalid",
         path: ["campaign_sms_end_hour"],
+      })
+    }
+    if (!optOutNumbersMatch(values.sms_opt_out_text, values.sms_opt_out_translations.en)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "platform_settings.opt_out_number_mismatch",
+        path: ["sms_opt_out_translations", "en"],
       })
     }
   }

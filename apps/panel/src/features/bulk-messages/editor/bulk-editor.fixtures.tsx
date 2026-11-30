@@ -46,12 +46,22 @@ export interface Served {
   locales?: string[]
   /** `POST /admin/bulk-messages/bm_1/translate`'s answer. */
   translated?: unknown
+  /** Ayarlar > SMS's English opt-out line (docs/27 M3); none by default. */
+  optOutEn?: string | null
 }
 
 function serve(
   mocks: EditorMocks,
-  { stored = campaign(), audience = preview(), smsParts = 2, locales = [], translated }: Served
+  {
+    stored = campaign(),
+    audience = preview(),
+    smsParts = 2,
+    locales = [],
+    translated,
+    optOutEn = null,
+  }: Served
 ) {
+  const marketing = { ...MARKETING, sms_opt_out_translations: { en: optOutEn } }
   mocks.save.mockImplementation((_url: string, init: { body: string }) =>
     json(200, { campaign: { ...stored, ...(JSON.parse(init.body) as Partial<BulkMessage>) } })
   )
@@ -100,7 +110,9 @@ function serve(
           ? Promise.reject(new Error("unexpected translate"))
           : Promise.resolve(translated)
       case "/admin/platform-settings/marketing":
-        return Promise.resolve({ section: "marketing", values: MARKETING, version: 1 })
+        return Promise.resolve({ section: "marketing", values: marketing, version: 1 })
+      case "/admin/bulk-messages/bm_1/test-send":
+        return Promise.resolve({ sent: true, channel: stored.channel, to: "s***@ornek.com" })
       case "/admin/bulk-messages/bm_1/audience-preview":
         return Promise.resolve(audience)
       case "/admin/bulk-messages/bm_1/preview":

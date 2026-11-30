@@ -6,7 +6,7 @@ import { resolveAudience } from "../../../../../workflows/campaigns/audience"
 import { campaignCreditFit } from "../../../../../workflows/campaigns/credits"
 import { quotaLeft } from "../../../../../workflows/campaigns/quota"
 import { campaignOf } from "../../../../../workflows/campaigns/save"
-import { smsPartsOf } from "../../../../../workflows/campaigns/sms-length"
+import { longestSmsOf } from "../../../../../workflows/campaigns/sms-length"
 import type { AdminPreviewCampaignAudienceType } from "../../validators"
 
 /**
@@ -33,6 +33,8 @@ export async function POST(
   const eligible = sorted.eligible.length
   const today = Math.min(eligible, quota.left)
   const credits = channel === "email" ? await campaignCreditFit(req.scope, eligible, true) : null
+  // The longest text any recipient gets, across its languages (docs/27 M3)
+  const longest = channel === "sms" ? await longestSmsOf(req.scope, campaign) : null
   res.setHeader("Cache-Control", "no-store")
   res.json({
     channel,
@@ -41,9 +43,6 @@ export async function POST(
     excluded: sorted.excluded,
     quota: { limit: quota.limit, left: quota.left, today, later: eligible - today },
     credits,
-    sms:
-      channel === "sms" && campaign.sms_text
-        ? { parts: await smsPartsOf(req.scope, campaign), max_parts: SMS_MAX_PARTS }
-        : null,
+    sms: longest ? { parts: longest.parts, max_parts: SMS_MAX_PARTS } : null,
   })
 }

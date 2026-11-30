@@ -208,8 +208,12 @@ export function useTranslateBulkMessage(id: string) {
 /** "Bana gönder": to the signed-in person's own address; nothing else can be asked. */
 export function useTestSend(id: string) {
   return useMutation({
-    mutationFn: () =>
-      sdk.client.fetch<TestSendResult>(path(id, "test-send"), { method: "POST", body: {} }),
+    // In the language the editor shows (docs/27 M3); Turkish asks as before
+    mutationFn: (locale: "tr" | "en") =>
+      sdk.client.fetch<TestSendResult>(path(id, "test-send"), {
+        method: "POST",
+        body: locale === "tr" ? {} : { locale },
+      }),
   })
 }
 

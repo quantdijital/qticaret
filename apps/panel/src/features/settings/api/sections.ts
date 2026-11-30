@@ -297,6 +297,8 @@ export interface MarketingSettings {
   campaign_sms_end_hour: number
   /** The way to refuse added to every bulk SMS (80 at most); none: no SMS campaign starts. */
   sms_opt_out_text: string | null
+  /** docs/27 M3: the same line for an English text; none: the Turkish line goes with it. */
+  sms_opt_out_translations?: { en: string | null }
   /** docs/27 M5: marketing e-mails' opens and clicks counted per campaign and automation. */
   email_measure_enabled: boolean
   /** docs/27 M5: person-level opens and clicks, for consenting customers only; off by default. */
