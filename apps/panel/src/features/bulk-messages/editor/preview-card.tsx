@@ -128,7 +128,7 @@ export function PreviewCard({
     control: form.control,
     name: ["channel", "subject", "preheader", "body", "sms_text", "translations"],
   })
-  const shown = channel === "sms" ? "tr" : locale
+  const shown = locale
   const unsaved =
     contentKey(
       contentIn({ channel, subject, preheader, body, sms_text: smsText, translations }, shown)

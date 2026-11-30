@@ -89,4 +89,39 @@ describe("the bulk messages' settings (adr/0050)", () => {
       body: { sms_opt_out_text: "Ret için RET yazıp 4609'a gönderin" },
     })
   })
+
+  it("keeps an English line for English texts once the storefront speaks English", async () => {
+    fetchMock.mockImplementation((path: string, init?: { body?: object }) =>
+      Promise.resolve(
+        path === "/admin/platform-settings/seo"
+          ? { section: "seo", values: { storefront_locales: ["en"] }, version: 1 }
+          : {
+              section: "marketing",
+              values: {
+                ...STORED,
+                sms_opt_out_text: "Ret için RET",
+                sms_opt_out_translations: { en: null },
+                ...init?.body,
+              },
+              version: 1,
+            }
+      )
+    )
+    const user = userEvent.setup()
+    renderCard("optOut")
+
+    await user.type(await screen.findByLabelText("İngilizce ret metni"), " Text STOP to opt out ")
+    await user.click(screen.getByRole("button", { name: "Kaydet" }))
+
+    await waitFor(() => {
+      expect(posts()).toHaveLength(1)
+    })
+    expect(posts()[0]?.[1]).toEqual({
+      method: "POST",
+      body: {
+        sms_opt_out_text: "Ret için RET",
+        sms_opt_out_translations: { en: "Text STOP to opt out" },
+      },
+    })
+  })
 })

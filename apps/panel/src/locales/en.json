@@ -2482,7 +2482,10 @@
         "label": "Opt-out line",
         "placeholder": "The opt-out line your SMS service gave you",
         "hint": "At most {{max}} characters. Type the opt-out line your SMS service (Netgsm, İYS) gave you exactly. Left empty, no bulk SMS can be sent.",
-        "saved": "Opt-out line saved."
+        "saved": "Opt-out line saved.",
+        "labelEn": "English opt-out line",
+        "placeholderEn": "The opt-out line in English",
+        "hintEn": "The English line ends English texts; left empty, they carry the Turkish one."
       }
     },
     "groups": {
@@ -13966,7 +13969,8 @@
       "footer": "Added to the end of every SMS",
       "optOutMissing": "No opt-out line yet; no bulk SMS can be sent.",
       "optOutLink": "Enter the opt-out line",
-      "shopFallback": "Mağaza"
+      "shopFallback": "Mağaza",
+      "optOutEnglishMissing": "No English opt-out line yet; English texts end with the Turkish one."
     },
     "preview": {
       "title": "Preview",
@@ -13993,7 +13997,8 @@
         "sms": "The test goes to the phone in the shop's details and counts towards the daily limit. At most 10 tests an hour."
       },
       "send": "Send to me",
-      "sent": "Test sent to {{to}}."
+      "sent": "Test sent to {{to}}.",
+      "inEnglish": "The test goes with the English text of the open language tab."
     },
     "send": {
       "title": "Sending",
@@ -14364,7 +14369,10 @@
         "skipHint": "Recommended. The recipient is skipped and shown with the reason in the report.",
         "source": "Send the Turkish",
         "sourceHint": "Subject and text go in Turkish; the footer and unsubscribe link follow the recipient's language."
-      }
+      },
+      "copy": "Copy from Turkish",
+      "copyHint": "Copies the Turkish text and layout into the English field to write over. Takes effect once saved.",
+      "smsEnglishHint": "Customers whose storefront language is English get this SMS. Left empty, there is no English."
     }
   },
   "emailCredits": {

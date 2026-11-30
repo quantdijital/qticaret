@@ -9,24 +9,33 @@ import { Input } from "@qticaret/admin-ui/ui/input"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { sectionQuery, useSaveSection } from "@/features/settings/api/sections"
 import type { MarketingSettings } from "@/features/settings/api/sections"
+import { useExtraLocales } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 
 const O = "settings.sms.optOut"
 const MAX = 80
 
+const orNull = (text: string) => (text.trim() === "" ? null : text.trim())
+
 /**
  * Settings > Messages > SMS: how a person refuses commercial texts (the
  * İYS opt-out line), added after the shop's name to every bulk SMS
  * (adr/0050 §4). Without it no SMS campaign starts. Kept in the marketing
- * settings; empty clears it.
+ * settings; empty clears it. With English on the storefront, the same line
+ * in English for English texts (docs/27 M3); empty, they carry the Turkish.
  */
 export function SmsOptOutCard() {
   const { t } = useTranslation()
   const section = useQuery(sectionQuery<MarketingSettings>("marketing"))
   const save = useSaveSection<MarketingSettings>("marketing")
+  const english = useExtraLocales().includes("en")
   const stored = section.data?.values.sms_opt_out_text ?? ""
+  const storedEn = section.data?.values.sms_opt_out_translations?.en ?? ""
   const [draft, setDraft] = useState<string | null>(null)
+  const [draftEn, setDraftEn] = useState<string | null>(null)
   const text = draft ?? stored
+  const textEn = draftEn ?? storedEn
+  const changed = (draft !== null && draft !== stored) || (draftEn !== null && draftEn !== storedEn)
   return (
     <SectionCard title={t(`${O}.title`)} description={t(`${O}.description`)}>
       {section.data ? (
@@ -35,10 +44,14 @@ export function SmsOptOutCard() {
           onSubmit={(event) => {
             event.preventDefault()
             save.mutate(
-              { sms_opt_out_text: text.trim() === "" ? null : text.trim() },
+              {
+                sms_opt_out_text: orNull(text),
+                ...(draftEn !== null ? { sms_opt_out_translations: { en: orNull(textEn) } } : {}),
+              },
               {
                 onSuccess: () => {
                   setDraft(null)
+                  setDraftEn(null)
                   toast.success(t(`${O}.saved`))
                 },
                 onError: (failure) => toast.error(errorText(t, failure)),
@@ -61,12 +74,31 @@ export function SmsOptOutCard() {
               }}
             />
           </div>
-          <Button type="submit" disabled={draft === null || draft === stored || save.isPending}>
+          {english ? (
+            <div className="flex min-w-0 flex-[1_1_20rem] flex-col gap-2">
+              <label htmlFor="sms-opt-out-en" className="text-sm font-medium">
+                {t(`${O}.labelEn`)}
+              </label>
+              <Input
+                id="sms-opt-out-en"
+                lang="en"
+                value={textEn}
+                maxLength={MAX}
+                placeholder={t(`${O}.placeholderEn`)}
+                aria-describedby="sms-opt-out-hint"
+                onChange={(event) => {
+                  setDraftEn(event.target.value)
+                }}
+              />
+            </div>
+          ) : null}
+          <Button type="submit" disabled={!changed || save.isPending}>
             {save.isPending ? <Loader2 className="animate-spin" /> : null}
             {t("common.save")}
           </Button>
           <p id="sms-opt-out-hint" className="w-full text-xs text-muted-foreground">
             {t(`${O}.hint`, { max: MAX })}
+            {english ? ` ${t(`${O}.hintEn`)}` : null}
           </p>
         </form>
       ) : (

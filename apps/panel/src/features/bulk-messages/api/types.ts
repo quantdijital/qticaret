@@ -109,11 +109,12 @@ export interface BulkMessage extends BulkMessageSummary {
 
 export type Untranslated = "skip" | "source"
 
-/** One language's e-mail (docs/27 M3). */
+/** One language's e-mail, and its text for an SMS campaign (docs/27 M3). */
 export interface CampaignTranslation {
   subject: string | null
   preheader: string | null
   body: JSONContent | EmailDesign | null
+  sms?: string | null
 }
 
 export type CampaignTranslations = Partial<Record<"en", CampaignTranslation>>

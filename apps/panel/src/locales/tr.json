@@ -2482,7 +2482,10 @@
         "label": "Ret metni",
         "placeholder": "SMS hizmetinizin verdiği ret satırı",
         "hint": "En çok {{max}} karakter. SMS hizmetinizin (Netgsm, İYS) verdiği ret satırını aynen yazın. Boş bırakırsanız toplu SMS gönderilemez.",
-        "saved": "Ret metni kaydedildi."
+        "saved": "Ret metni kaydedildi.",
+        "labelEn": "İngilizce ret metni",
+        "placeholderEn": "Ret satırının İngilizcesi",
+        "hintEn": "İngilizce ret metni İngilizce SMS'lerin sonuna eklenir; boşsa onlara da Türkçesi eklenir."
       }
     },
     "groups": {
@@ -13966,7 +13969,8 @@
       "footer": "Her SMS'in sonuna kendiliğinden eklenir",
       "optOutMissing": "Ret metni girilmemiş; toplu SMS gönderilemez.",
       "optOutLink": "Ret metnini gir",
-      "shopFallback": "Mağaza"
+      "shopFallback": "Mağaza",
+      "optOutEnglishMissing": "İngilizce ret metni girilmemiş; İngilizce SMS'in sonuna Türkçe ret metni eklenir."
     },
     "preview": {
       "title": "Önizleme",
@@ -13993,7 +13997,8 @@
         "sms": "Deneme, mağaza bilgilerindeki telefona gider ve günlük sınırdan düşer. Saatte en çok 10 deneme."
       },
       "send": "Bana gönder",
-      "sent": "Deneme {{to}} adresine gönderildi."
+      "sent": "Deneme {{to}} adresine gönderildi.",
+      "inEnglish": "Deneme, açık dil sekmesindeki İngilizce metinle gider."
     },
     "send": {
       "title": "Gönderim",
@@ -14364,7 +14369,10 @@
         "skipHint": "Önerilen. Alıcı atlanır, raporda nedeniyle görünür.",
         "source": "Türkçesini gönder",
         "sourceHint": "Metin ve konu Türkçe gider; alt bilgi ve çıkış bağlantısı alıcının dilinde olur."
-      }
+      },
+      "copy": "Türkçeden kopyala",
+      "copyHint": "Türkçe metni ve düzeni İngilizce alana kopyalar; üzerine İngilizcesini yazarsınız. Kaydedince geçerli olur.",
+      "smsEnglishHint": "Vitrin dili İngilizce olan müşterilere bu SMS gider. Boşsa İngilizce yok sayılır."
     }
   },
   "emailCredits": {

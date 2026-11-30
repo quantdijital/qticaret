@@ -1,4 +1,4 @@
-import { LayoutTemplate } from "lucide-react"
+import { Copy, LayoutTemplate } from "lucide-react"
 import type { StorefrontExtraLocale } from "@qticaret/types/locale"
 import { useState } from "react"
 import { Controller, useWatch } from "react-hook-form"
@@ -114,6 +114,10 @@ export function EmailContent({
   const max = design ? DESIGN_LIMITS.products : LIMITS.productCards
   const bodyError = messageOf(form.getFieldState(bodyPath, form.formState).error)
   const [gallery, setGallery] = useState(false)
+  // A copy starts the editors again with the Turkish body in them
+  const [copies, setCopies] = useState(0)
+  const turkish = useWatch({ control: form.control, name: "body" })
+  const canCopy = locale === "en" && isEmptyBody(body) && !isEmptyBody(turkish)
   return (
     <SectionCard
       title={t("bulkMessages.content.emailTitle")}
@@ -137,7 +141,7 @@ export function EmailContent({
           />
         ) : null}
         {/* Each language its own fields: the editors start again on a change */}
-        <div key={locale} className="flex flex-col gap-5">
+        <div key={`${locale}:${String(copies)}`} className="flex flex-col gap-5">
           <div className="grid items-start gap-5 md:grid-cols-2">
             <LineField
               form={form}
@@ -160,17 +164,38 @@ export function EmailContent({
                 {t(`${F}.body`)}
                 {locale === "tr" ? <span className="ml-0.5 text-destructive-text">*</span> : null}
               </span>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  setGallery(true)
-                }}
-              >
-                <LayoutTemplate />
-                {t(design ? "bulkMessages.design.restart" : "bulkMessages.design.start")}
-              </Button>
+              <div className="flex flex-wrap gap-2">
+                {canCopy ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    title={t("bulkMessages.language.copyHint")}
+                    onClick={() => {
+                      // The Turkish layout and words to write over; saved only when a person saves
+                      form.setValue(bodyPath, structuredClone(turkish), {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      })
+                      setCopies((count) => count + 1)
+                    }}
+                  >
+                    <Copy />
+                    {t("bulkMessages.language.copy")}
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setGallery(true)
+                  }}
+                >
+                  <LayoutTemplate />
+                  {t(design ? "bulkMessages.design.restart" : "bulkMessages.design.start")}
+                </Button>
+              </div>
             </div>
             <div>
               <Controller

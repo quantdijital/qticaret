@@ -8,11 +8,13 @@ import { Alert, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import { LIMITS } from "@/features/bulk-messages/form"
-import type { EditorValues } from "@/features/bulk-messages/form"
+import type { CampaignLocale, EditorValues } from "@/features/bulk-messages/form"
 import { SMS_MAX_PARTS } from "@/features/bulk-messages/sms"
 import { TokenSlot } from "@/features/settings/components/shop-token-menu"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import type { EmailLanguages } from "./email-content"
+import { EmailLanguage } from "./email-language"
 import { useNameToken } from "./name-token"
 import { SmsAi } from "./sms-ai"
 import type { SmsRules } from "./use-sms-rules"
@@ -35,13 +37,16 @@ export function SmsCounter({
   text,
   rules,
   stored,
+  locale = "tr",
 }: {
   text: string
   rules: SmsRules
   stored: StoredSms
+  /** The language counted (docs/27 M3): its own opt-out line in the count. */
+  locale?: CampaignLocale
 }) {
   const { t } = useTranslation()
-  const measured = rules.measure(text)
+  const measured = rules.measure(text, locale)
   if (!measured) {
     return <Skeleton className="h-4 w-40" />
   }
@@ -77,42 +82,63 @@ export function SmsCounter({
  * A bulk text (adr/0050 §4): plain words, three SMS at most with the end
  * the backend adds to every one (the shop's name and the opt-out line).
  * The save refuses a text too long at its longest; that refusal shows
- * under the field. Without an opt-out line no SMS campaign starts.
+ * under the field. Without an opt-out line no SMS campaign starts. With a
+ * storefront language on, the text in English too (docs/27 M3), its own
+ * opt-out line after it (Turkish while the shop has written none).
  */
 export function SmsContent({
   form,
   rules,
   stored,
   ai,
+  language,
 }: {
   form: UseFormReturn<EditorValues>
   rules: SmsRules
+  /** The stored text of the language shown, and the backend's count of it. */
   stored: StoredSms
   /** The saved campaign the words are asked for; none: no "Yapay zekâ ile öner". */
   ai?: { campaignId: string; dirty: boolean } | null | undefined
+  language?: EmailLanguages | undefined
 }) {
   const { t } = useTranslation()
   const extra = useNameToken()
-  const text = useWatch({ control: form.control, name: "sms_text" })
-  const error = form.formState.errors.sms_text?.message
+  const locale = language?.locale ?? "tr"
+  const field = locale === "en" ? "translations.en.sms" : "sms_text"
+  const text = useWatch({ control: form.control, name: field })
+  const error = form.getFieldState(field, form.formState).error?.message
   return (
     <SectionCard
       title={t(`${S}.title`)}
       description={t(`${S}.description`)}
-      action={ai ? <SmsAi form={form} campaignId={ai.campaignId} dirty={ai.dirty} /> : undefined}
+      action={
+        ai && locale === "tr" ? (
+          <SmsAi form={form} campaignId={ai.campaignId} dirty={ai.dirty} />
+        ) : undefined
+      }
     >
       <div className="flex flex-col gap-4">
-        <div className="flex flex-col gap-2">
+        {language && language.locales.length > 0 ? (
+          <EmailLanguage
+            form={form}
+            locales={language.locales}
+            locale={locale}
+            onLocale={language.onLocale}
+            campaignId={null}
+            channel="sms"
+          />
+        ) : null}
+        <div key={locale} className="flex flex-col gap-2">
           <label htmlFor="bulk-sms" className="text-sm font-medium">
             {t(`${S}.text`)}
-            <span className="ml-0.5 text-destructive-text">*</span>
+            {locale === "tr" ? <span className="ml-0.5 text-destructive-text">*</span> : null}
           </label>
           <TokenSlot
             fieldId="bulk-sms"
             multiline
             extra={extra}
             onInsert={(next) => {
-              form.setValue("sms_text", next, { shouldDirty: true, shouldValidate: true })
+              form.setValue(field, next, { shouldDirty: true, shouldValidate: true })
             }}
           >
             <Textarea
@@ -122,7 +148,7 @@ export function SmsContent({
               maxLength={LIMITS.sms}
               className="pr-9"
               aria-invalid={error ? true : undefined}
-              {...form.register("sms_text")}
+              {...form.register(field)}
             />
           </TokenSlot>
           {error ? (
@@ -130,11 +156,14 @@ export function SmsContent({
               {t(error, { limit: LIMITS.sms, parts: SMS_MAX_PARTS })}
             </p>
           ) : null}
-          <SmsCounter text={text} rules={rules} stored={stored} />
+          <SmsCounter text={text} rules={rules} stored={stored} locale={locale} />
         </div>
         <div className="flex flex-col gap-1.5 rounded-md border bg-muted/40 px-3 py-2.5">
           <span className="text-xs font-medium text-muted-foreground">{t(`${S}.footer`)}</span>
-          <p className="text-[13px]">{rules.ready ? rules.footer : "…"}</p>
+          <p className="text-[13px]">{rules.ready ? rules.footerIn(locale) : "…"}</p>
+          {rules.ready && rules.optOut && !rules.ownOptOut(locale) ? (
+            <p className="text-xs text-muted-foreground">{t(`${S}.optOutEnglishMissing`)}</p>
+          ) : null}
         </div>
         {rules.ready && !rules.optOut ? (
           <Alert>

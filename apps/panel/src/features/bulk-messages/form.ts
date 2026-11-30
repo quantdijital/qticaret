@@ -150,10 +150,16 @@ export const UNTRANSLATED = ["skip", "source"] as const
 export type CampaignLocale = "tr" | "en"
 
 /**
- * `smsParts` counts a text as it would go (its footer added); none while
- * the shop's details load, and the server counts it on save anyway.
+ * `smsParts` counts a text as it would go in its language (its footer
+ * added); none while the shop's details load, and the server counts it
+ * on save anyway.
  */
-export function editorSchema(smsParts?: (text: string) => number | null) {
+export function editorSchema(smsParts?: (text: string, locale: CampaignLocale) => number | null) {
+  const smsText = (locale: CampaignLocale) =>
+    line(LIMITS.sms).refine((text) => {
+      const parts = text.trim() === "" ? null : (smsParts?.(text, locale) ?? null)
+      return parts === null || parts <= SMS_MAX_PARTS
+    }, `${B}.smsTooLong`)
   return z.object({
     name: z.string().trim().min(1, `${B}.nameRequired`).max(LIMITS.name, `${B}.tooLong`),
     channel: z.enum(["email", "sms"]),
@@ -164,19 +170,17 @@ export function editorSchema(smsParts?: (text: string) => number | null) {
     subject: line(LIMITS.subject),
     preheader: line(LIMITS.preheader),
     body: bodySchema(),
-    // docs/27 M3: the e-mail in English, checked as the Turkish is; empty is no translation
+    // docs/27 M3: the e-mail or text in English, checked as the Turkish is; empty is no translation
     translations: z.object({
       en: z.object({
         subject: line(LIMITS.subject),
         preheader: line(LIMITS.preheader),
         body: bodySchema(),
+        sms: smsText("en"),
       }),
     }),
     untranslated: z.enum(UNTRANSLATED),
-    sms_text: line(LIMITS.sms).refine((text) => {
-      const parts = text.trim() === "" ? null : (smsParts?.(text) ?? null)
-      return parts === null || parts <= SMS_MAX_PARTS
-    }, `${B}.smsTooLong`),
+    sms_text: smsText("tr"),
   })
 }
 
@@ -194,6 +198,7 @@ export const valuesOf = (campaign: BulkMessage): EditorValues => ({
       subject: campaign.translations?.en?.subject ?? "",
       preheader: campaign.translations?.en?.preheader ?? "",
       body: campaign.translations?.en?.body ?? EMPTY_DOC,
+      sms: campaign.translations?.en?.sms ?? "",
     },
   },
   // A campaign the server has not marked keeps the default: no Turkish in an English inbox
@@ -212,13 +217,12 @@ export function translationsOf(
     subject: orNull(en.subject),
     preheader: orNull(en.preheader),
     body: isEmptyBody(en.body) ? null : en.body,
+    sms: orNull(en.sms),
   }
-  return stored.subject === null && stored.preheader === null && stored.body === null
-    ? null
-    : { en: stored }
+  return Object.values(stored).every((value) => value === null) ? null : { en: stored }
 }
 
-/** The e-mail's subject, preview line and body in `locale`, the rest as typed. */
+/** The e-mail's subject, preview line and body, or the text, in `locale`; the rest as typed. */
 export const contentIn = (
   values: ContentFields & Pick<EditorValues, "translations">,
   locale: CampaignLocale
@@ -230,6 +234,7 @@ export const contentIn = (
         subject: values.translations.en.subject,
         preheader: values.translations.en.preheader,
         body: values.translations.en.body,
+        sms_text: values.translations.en.sms,
       }
 
 export type ContentFields = Pick<
