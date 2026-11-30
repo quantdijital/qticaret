@@ -57,7 +57,7 @@ export async function changeMailboxes(
   }
   try {
     const run = () =>
-      mailboxChangeWorkflow(container).run({
+      mailboxChangeWorkflow(container as MedusaContainer).run({
         input: { tenant_id: tenantId, action: passed, sealed_password: sealed },
       })
     // Review D6: turning mailboxes on waits for a forwarding change of the same shop

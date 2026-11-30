@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { mailboxViewSchema } from "@qticaret/types/control-plane"
 import type { MailboxDnsRecord, MailboxView } from "@qticaret/types/control-plane"
 import type { MailboxSetup } from "./env"
+import { readMailboxMx } from "./mx"
 import { loadMailboxes } from "./store"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -53,11 +54,15 @@ export async function mailboxView(
         withinWait(() => setup.provider.usage(addresses), new Map<string, number>()),
       ])
     : [[], new Map<string, number>()]
+  // Not turned on yet: the MX is read now, so the panel can tell why it cannot be
+  const mxState =
+    domainRow?.mx_state ??
+    (state.domain ? await readMailboxMx(state.domain, setup.provider.mxHosts()) : "unknown")
   return mailboxViewSchema.parse({
     domain: state.domain,
     sender_ready: state.senderReady,
     enabled: Boolean(domainRow),
-    mx_state: domainRow?.mx_state ?? "unknown",
+    mx_state: mxState,
     forwarding_on: state.forwardingOn,
     dns_records: records.slice(0, 12),
     webmail_url: domainRow ? setup.provider.webmailUrl() : null,
