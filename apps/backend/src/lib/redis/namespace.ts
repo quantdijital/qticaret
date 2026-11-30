@@ -24,6 +24,21 @@ export function shopNamespace(
   env: NamespaceEnv,
   testRun: string | undefined = process.env["QT_TEST_RUN"]
 ): string {
-  const tenantId = isLocalEnv(env) ? undefined : env.TENANT_ID
-  return tenantNamespace(env.DATABASE_URL, env.NODE_ENV, testRun, tenantId)
+  return tenantNamespace(env.DATABASE_URL, env.NODE_ENV, testRun, stableTenantId(env))
+}
+
+/** The id the namespace is made from, when it is one: deployed and set. */
+function stableTenantId(env: NamespaceEnv): string | undefined {
+  return isLocalEnv(env) ? undefined : env.TENANT_ID
+}
+
+/**
+ * The prefix of Medusa's session keys (`<prefix>sess:<id>`, projectConfig
+ * `redisPrefix`), so shops sharing a Redis never share `sess:` keys. Only
+ * with a tenant-id namespace: where the namespace is still the database's
+ * (a developer's machine, tests) Medusa's bare `sess:` stays, and no one
+ * signed in there is signed out by this.
+ */
+export function sessionRedisPrefix(env: NamespaceEnv): string | undefined {
+  return stableTenantId(env) === undefined ? undefined : `qt:web:${shopNamespace(env)}:`
 }

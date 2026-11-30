@@ -11,7 +11,8 @@ import { backendUrl, isLocalEnv, parseEnv, s3Settings, sharedFileOrigins } from 
 import { assertTurnstileConfigured } from "./src/lib/security/turnstile/env"
 import { warnFakeProviders } from "./src/lib/fake-providers"
 import { DEFAULT_LOG_LEVEL, MedusaPinoLogger, baseLogger, logger } from "./src/lib/logging"
-import { lockingModules, shopNamespace } from "./src/lib/redis"
+import { lockingModules, sessionRedisPrefix, shopNamespace } from "./src/lib/redis"
+import { adminDisabled, databaseDriverOptions, workerMode } from "./src/lib/runtime/env"
 
 loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd())
 
@@ -26,6 +27,10 @@ const auth = customerAuthProviders(env)
 // Redis keys of this tenant; a test file apart from dev and from every other
 // test file, also one of another run at the same time (lib/redis/namespace.ts)
 const namespace = shopNamespace(env)
+// F16: pool sizes when set (else Medusa's own); session keys of a deployed
+// shop under its namespace (lib/redis/namespace.ts)
+const pool = databaseDriverOptions(env)
+const sessionPrefix = sessionRedisPrefix(env)
 // Tests keep files local (CI has no object store); elsewhere S3 when set,
 // which the env schema requires once deployed (adr/0014)
 const s3 = env.NODE_ENV === "test" ? null : s3Settings(env)
@@ -48,18 +53,24 @@ if (env.NODE_ENV !== "test") {
 
 module.exports = defineConfig({
   // adr/0022 §3: the shop works in our panel; Medusa's own admin is off
-  // unless the platform team opens it (MEDUSA_ADMIN=on)
-  admin: { disable: env.MEDUSA_ADMIN !== "on" },
+  // unless the platform team opens it (MEDUSA_ADMIN=on), and always in a worker
+  admin: { disable: adminDisabled(env) },
   // Core, modules and scripts log through the platform logger: JSON,
   // redacted, with the request ID (docs/10)
   logger: new MedusaPinoLogger(baseLogger, env.LOG_LEVEL ?? DEFAULT_LOG_LEVEL),
   projectConfig: {
     databaseUrl: env.DATABASE_URL,
+    // F16: shared (default), server or worker (MEDUSA_WORKER_MODE)
+    workerMode: workerMode(env),
+    // Pool sizes only when set; unset, Medusa's own (lib/runtime/env.ts)
+    ...(pool ? { databaseDriverOptions: pool } : {}),
     // Integration tests: Medusa's test runner replaces the driver options, so
     // the test database settings live in integration-tests/database.js
     // Session store for cookie auth (adr/0004); without it sessions live in
     // process memory, so the env schema requires it when deployed.
     ...(env.REDIS_URL ? { redisUrl: env.REDIS_URL } : {}),
+    // Deployed, session keys under the shop's namespace on the shared Redis
+    ...(sessionPrefix ? { redisPrefix: sessionPrefix } : {}),
     // Customer web sessions: never readable by scripts, sent on top-level
     // navigation only, HTTPS-only unless explicitly local (adr/0004; CSRF in
     // F2.10). Session lifetime is Medusa's default, stated explicitly: 10
