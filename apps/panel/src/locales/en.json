@@ -14147,7 +14147,17 @@
         "headings": "Heading",
         "replaceHeading": "This block has a heading. The one you pick replaces it.",
         "replaceText": "This block has text. The suggested text replaces it. If you leave without saving, the old text comes back.",
-        "replaceAction": "Replace"
+        "replaceAction": "Replace",
+        "message": {
+          "heading": {
+            "title": "Suggest a heading",
+            "description": "AI writes three short informational headings from the e-mail's subject and this block's saved words. No order, customer or sample details are sent; no ads, discounts or product promotion are written. Nothing changes until you press Save."
+          },
+          "text": {
+            "title": "Suggest text",
+            "description": "AI writes a short informational text from the e-mail's subject and this block's saved words. No order, customer or sample details are sent; no ads, discounts or product promotion are written, and links are removed. Nothing changes until you press Save."
+          }
+        }
       }
     },
     "placeholders": {
@@ -15814,6 +15824,7 @@
       "translation": "AI translation",
       "campaign_email": "Newsletter e-mail text",
       "campaign_sms": "SMS campaign text",
+      "transactional_email_text": "Transactional e-mail text",
       "image_scene": "Place in a scene"
     },
     "options": {

@@ -47,6 +47,7 @@ export const GUIDANCE_TASKS = [
   "review_summary",
   "campaign_email",
   "campaign_sms",
+  "transactional_email_text",
 ] as const
 export type GuidanceTask = (typeof GUIDANCE_TASKS)[number]
 

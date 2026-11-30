@@ -8,6 +8,7 @@ import { Alert, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
 import { DesignEditor } from "@/features/bulk-messages/design/design-editor"
+import { messageBlockAi } from "@/features/bulk-messages/design/block-ai-target"
 import { LivePreviewCard } from "@/features/bulk-messages/design/live-preview-card"
 import {
   designReady,
@@ -175,6 +176,7 @@ export function MessageLayoutDialog({
                 tokens={layoutTokens(message)}
                 shopDetails={false}
                 transactional
+                ai={editable ? messageBlockAi(message.name, locale, dirty) : null}
               />
               <LiveLayoutPreview message={message} design={design} locale={locale} />
             </div>

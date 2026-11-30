@@ -10,6 +10,7 @@ import { Input } from "@qticaret/admin-ui/ui/input"
 import { RichEditor } from "@/features/content/editor/rich-editor"
 import { LIMITS, isEmptyBody, productCardCount } from "@/features/bulk-messages/form"
 import { DesignEditor } from "@/features/bulk-messages/design/design-editor"
+import { campaignBlockAi } from "@/features/bulk-messages/design/block-ai-target"
 import { DESIGN_LIMITS, designProductCount, isDesign } from "@/features/bulk-messages/design/model"
 import { StarterGallery } from "@/features/bulk-messages/design/starter-gallery"
 import { starterDesign } from "@/features/bulk-messages/design/templates"
@@ -181,7 +182,7 @@ export function EmailContent({
                     <DesignEditor
                       value={field.value}
                       onChange={field.onChange}
-                      ai={locale === "tr" ? (ai ?? null) : null}
+                      ai={locale === "tr" && ai ? campaignBlockAi(ai.campaignId, ai.dirty) : null}
                     />
                   ) : (
                     <RichEditor
