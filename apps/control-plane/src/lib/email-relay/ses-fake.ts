@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import type { SesApi, SesSendInput } from "./ses-api"
+import type { SesApi, SesRawSendInput, SesSendInput } from "./ses-api"
 
 /**
  * SES in memory, for the tests and a developer's machine (`CP_EMAIL_SES=fake`):
@@ -11,17 +11,25 @@ export interface FakeSes extends SesApi {
   identities: Map<string, { mailFrom: string | null; verified: boolean }>
   associations: Set<string>
   sent: SesSendInput[]
-  /** The next call of this name throws. */
-  failNext: (call: keyof SesApi) => void
+  /** docs/27 M6: forwards sent as raw MIME. */
+  sentRaw: SesRawSendInput[]
+  /** The next call of this name throws (an AWS error's name, when given: `MessageRejected`). */
+  failNext: (call: keyof SesApi, errorName?: string) => void
   verify: (domain: string) => void
 }
 
 export function createFakeSes(): FakeSes {
-  const failing = new Set<keyof SesApi>()
+  const failing = new Map<keyof SesApi, string | undefined>()
   const check = async (call: keyof SesApi): Promise<void> => {
     await Promise.resolve()
-    if (failing.delete(call)) {
-      throw new Error(`fake ses: ${call} failed`)
+    if (failing.has(call)) {
+      const name = failing.get(call)
+      failing.delete(call)
+      const error = new Error(`fake ses: ${call} failed`)
+      if (name) {
+        error.name = name
+      }
+      throw error
     }
   }
   const fake: FakeSes = {
@@ -29,8 +37,9 @@ export function createFakeSes(): FakeSes {
     identities: new Map(),
     associations: new Set(),
     sent: [],
-    failNext: (call) => {
-      failing.add(call)
+    sentRaw: [],
+    failNext: (call, errorName) => {
+      failing.set(call, errorName)
     },
     verify: (domain) => {
       const identity = fake.identities.get(domain)
@@ -81,6 +90,11 @@ export function createFakeSes(): FakeSes {
     send: async (input) => {
       await check("send")
       fake.sent.push(input)
+      return { messageId: `fake-${randomUUID()}` }
+    },
+    sendRaw: async (input) => {
+      await check("sendRaw")
+      fake.sentRaw.push(input)
       return { messageId: `fake-${randomUUID()}` }
     },
   }

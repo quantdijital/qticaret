@@ -903,6 +903,31 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_credits.pack_unknown":
     "Bu e-posta paketi artık sunulmuyor. Listeden başka bir paket seçin.",
   "email_credits.unavailable": "E-posta kredileri şu an okunamıyor. Biraz sonra yeniden deneyin.",
+  "email_forwarding.invalid": "Yönlendirme isteği geçersiz. Alanları denetleyip yeniden deneyin.",
+  "email_forwarding.not_found": "Bu yönlendirme kaydı bulunamadı. Sayfayı yenileyin.",
+  "email_forwarding.sender_not_ready":
+    "Önce gönderen alan adınızın DNS kayıtları doğrulanmalı; sonra yönlendirmeyi açabilirsiniz.",
+  "email_forwarding.mx_other":
+    "Alan adınızın e-postası başka bir sağlayıcıda (ör. Google, Zoho). Yönlendirme açılırsa oradaki posta kutularınız e-posta alamaz; bu yüzden açılamaz.",
+  "email_forwarding.mx_missing":
+    "Alan adınızda MX kaydı yok. Gösterilen MX kaydını ekleyin, sonra yeniden deneyin.",
+  "email_forwarding.target_unverified": "Bu adres henüz onaylanmadı. Adrese giden kodu girin.",
+  "email_forwarding.target_on_domain":
+    "Mağazanızın kendi alan adındaki bir adrese yönlendirilemez; kişisel adresinizi girin.",
+  "email_forwarding.target_limit":
+    "En çok 5 hedef adres eklenebilir. Kullanmadığınız bir adresi silin.",
+  "email_forwarding.target_exists": "Bu adres zaten ekli.",
+  "email_forwarding.route_limit": "En çok 20 yönlendirme eklenebilir.",
+  "email_forwarding.route_exists": "Bu adres için zaten bir yönlendirme var.",
+  "email_forwarding.route_reserved": "Bu adres yönlendirme için ayrılmıştır; başka bir ad seçin.",
+  "email_forwarding.code_invalid": "Kod yanlış. Adrese gelen e-postadaki 6 haneli kodu girin.",
+  "email_forwarding.code_expired": "Kodun süresi doldu. Yeni kod gönderin.",
+  "email_forwarding.code_attempts": "Çok fazla yanlış deneme. Yeni kod gönderin.",
+  "email_forwarding.resend_wait": "Yeni kod için bir dakika bekleyin.",
+  "email_forwarding.code_limit":
+    "Bu adres için bugünkü kod sınırına ulaşıldı. Yarın yeniden deneyin.",
+  "email_forwarding.unavailable":
+    "Yönlendirme ayarları şu an okunamıyor. Biraz sonra yeniden deneyin.",
   "ai.unknown_entity": "Öneri istenen kayıt bulunamadı.",
   "ai.unknown_task": "Böyle bir yapay zekâ işi yok.",
   "ai.suggestion_not_open": "Bu öneri artık karar beklemiyor.",

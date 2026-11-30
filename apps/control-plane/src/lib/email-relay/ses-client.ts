@@ -155,5 +155,23 @@ export function createSesClient(options: SesClientOptions): SesApi {
       }
       return { messageId: answer.MessageId }
     },
+    // docs/27 M6: a forward, its MIME as rewritten (`lib/email-forwarding/rewrite.ts`)
+    sendRaw: async (input) => {
+      const answer = await client.send(
+        new SendEmailCommand({
+          TenantName: input.tenantName,
+          ConfigurationSetName: input.configurationSet,
+          Destination: { ToAddresses: [input.to] },
+          // A Buffer is a Uint8Array: no third copy of a forward (review D1)
+          Content: { Raw: { Data: input.raw } },
+          EmailTags: Object.entries(input.tags).map(([Name, Value]) => ({ Name, Value })),
+        }),
+        bounded()
+      )
+      if (!answer.MessageId) {
+        throw new Error("ses: no message id")
+      }
+      return { messageId: answer.MessageId }
+    },
   }
 }

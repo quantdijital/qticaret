@@ -56,6 +56,13 @@ export const MAIL_MESSAGES_TR = {
   "billing_reminder.month.10": "Ekim",
   "billing_reminder.month.11": "Kasım",
   "billing_reminder.month.12": "Aralık",
+  "forward_code.subject": "{shop}: e-posta yönlendirme onay kodu {code}",
+  "forward_code.intro":
+    "{shop} mağazası {domain} adreslerine gelen e-postaları bu adrese yönlendirmek istiyor.",
+  "forward_code.action": "Onaylamak için mağaza panelinde bu kodu girin: {code}",
+  "forward_code.expiry": "Kod 24 saat geçerlidir.",
+  "forward_code.ignore":
+    "Bu isteği siz yapmadıysanız e-postayı yok sayın; kod girilmedikçe bu adrese hiçbir e-posta yönlendirilmez.",
   "role.owner": "sahip",
   "role.operator": "operatör",
   "role.finance": "finans",

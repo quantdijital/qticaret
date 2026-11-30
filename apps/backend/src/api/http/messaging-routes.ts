@@ -6,6 +6,7 @@ import {
   AdminPostTemplateTexts,
   AdminPostTemplateTranslation,
 } from "../admin/messaging/customer-messages/validators"
+import { AdminPostEmailForwarding } from "../admin/messaging/email-forwarding/validators"
 import { AdminPostSenderDomain } from "../admin/messaging/sender-domain/validators"
 import { AdminPostSmtpTest } from "../admin/messaging/smtp/test/validators"
 import {
@@ -14,6 +15,25 @@ import {
 } from "../admin/messaging/suppressions/validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
+import { requireReauth } from "./reauth"
+
+/**
+ * docs/27 M6 (review O6): what sends the shop's mail somewhere new asks the
+ * owner to prove it again: forwarding on/off or the catch-all, a new
+ * target (its code mail) or its verification, a new route. Removing one
+ * and asking for a code again do not.
+ */
+export const FORWARDING_REAUTH_ACTIONS: ReadonlySet<string> = new Set([
+  "set",
+  "add_target",
+  "verify_target",
+  "add_route",
+])
+
+export const forwardingNeedsReauth = (body: unknown): boolean => {
+  const action = (body as { action?: unknown } | null | undefined)?.action
+  return typeof action === "string" && FORWARDING_REAUTH_ACTIONS.has(action)
+}
 
 const perStaff = () =>
   rateLimit(() => RATE_LIMIT_PROFILES.provider_check, {
@@ -44,6 +64,22 @@ export const MESSAGING_ROUTES = [
         identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
       }),
       validateAndTransformBody(AdminPostAiCreditOrder),
+    ],
+  },
+  // docs/27 M6: free forwarding of the shop's addresses, kept by the control plane
+  {
+    matcher: "/admin/messaging/email-forwarding",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor],
+  },
+  {
+    matcher: "/admin/messaging/email-forwarding",
+    methods: ["POST" as const],
+    middlewares: [
+      requireUserActor,
+      perStaff(),
+      validateAndTransformBody(AdminPostEmailForwarding),
+      requireReauth((req) => forwardingNeedsReauth(req.validatedBody)),
     ],
   },
   // docs/27 M5: the automations' opens and clicks, numbers only
