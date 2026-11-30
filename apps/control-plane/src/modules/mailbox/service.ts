@@ -8,7 +8,7 @@ import {
   generateEntityId,
 } from "@medusajs/framework/utils"
 import type { PaymentMethod } from "@qticaret/types/control-plane"
-import { MailboxAccount, MailboxDomain, MailboxOrder } from "./models"
+import { MailboxAccount, MailboxDomain, MailboxOrder } from "./models/mailbox"
 
 interface Executor {
   execute: (sql: string, params: unknown[]) => Promise<unknown>

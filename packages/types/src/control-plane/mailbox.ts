@@ -112,7 +112,14 @@ export const mailboxActionSchema = z.discriminatedUnion("action", [
 export type MailboxAction = z.infer<typeof mailboxActionSchema>
 
 /** What a mailbox DNS record is for. */
-export const MAILBOX_DNS_PURPOSES = ["mx", "spf", "dkim", "dmarc", "autoconfig", "autodiscover"] as const
+export const MAILBOX_DNS_PURPOSES = [
+  "mx",
+  "spf",
+  "dkim",
+  "dmarc",
+  "autoconfig",
+  "autodiscover",
+] as const
 
 export const mailboxDnsRecordSchema = z.object({
   type: z.enum(["CNAME", "MX", "TXT"]),
