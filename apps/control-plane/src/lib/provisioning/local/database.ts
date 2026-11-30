@@ -118,6 +118,10 @@ export async function ensureDatabase(
       await sql.raw(`CREATE DATABASE ${ident} OWNER ${ident} TEMPLATE template0 ENCODING 'UTF8'`)
       await sql.raw(`COMMENT ON DATABASE ${ident} IS ${comment}`)
     }
+    // The role owns its database and may set defaults there, which outrank the role's own
+    // (security review L1): cleared, so the role's limits above are what its sessions start with
+    await sql.raw(`ALTER ROLE ${ident} IN DATABASE ${ident} RESET ALL`)
+    await sql.raw(`ALTER DATABASE ${ident} RESET ALL`)
     // No one else connects: Postgres gives every role CONNECT on a new database
     await sql.raw(`REVOKE ALL ON DATABASE ${ident} FROM PUBLIC`)
     await sql.raw(`GRANT CONNECT, TEMPORARY ON DATABASE ${ident} TO ${ident}`)

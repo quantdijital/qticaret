@@ -72,7 +72,13 @@ describe("a shop's two database URLs (adr/0091 §5)", () => {
     const pooler = LOCAL_POOLER_ENV.CP_LOCAL_PG_POOLER
     expect(pooler.safeParse("localhost:56432").success).toBe(true)
     expect(pooler.safeParse("127.0.0.1:6432").success).toBe(true)
-    for (const bad of ["db.example.com:6432", "localhost", "localhost:56432/x", "a@localhost:1"]) {
+    for (const bad of [
+      "db.example.com:6432",
+      "localhost",
+      "localhost:99999",
+      "localhost:56432/x",
+      "a@localhost:1",
+    ]) {
       expect(pooler.safeParse(bad).success).toBe(false)
     }
   })

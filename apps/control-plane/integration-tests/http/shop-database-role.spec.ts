@@ -57,7 +57,12 @@ const roleRow = () =>
     return rows[0] as { rolconnlimit: number; rolconfig: string[] | null }
   })
 
-/** The two timeouts a session as the shop's role sees, with `PGOPTIONS` as given. */
+/**
+ * The two timeouts a session as the shop's role sees, with `PGOPTIONS` as
+ * given: through the environment on purpose, as the provisioner hands it to
+ * a command (node-postgres reads it there). This file opens no other
+ * connection meanwhile.
+ */
 async function sessionTimeouts(options?: string) {
   const before = process.env["PGOPTIONS"]
   if (options === undefined) {
@@ -109,6 +114,21 @@ describe("a shop's database role (adr/0091 §5)", () => {
       expect(await roleRow()).toEqual({ rolconnlimit: 40, rolconfig: null })
     }
     expect(await sessionTimeouts()).toEqual({ statement: "0", idle: "0" })
+    // Defaults the role set for itself in its own database (it owns it) are cleared
+    await withConnection(databaseUrl(name, password, host), async (sql) => {
+      await sql.raw(`ALTER ROLE ${name} IN DATABASE ${name} SET statement_timeout = 0`)
+      await sql.raw(`ALTER DATABASE ${name} SET work_mem = '64MB'`)
+    })
+    await ensureDatabase(adminUrl, name, password, tenantId, PRODUCTION_ROLE_LIMITS)
+    expect(await sessionTimeouts()).toEqual({ statement: "30s", idle: "1min" })
+    const leftovers = await withConnection(adminUrl, async (sql) => {
+      const { rows } = await sql.raw(
+        "SELECT count(*)::int AS n FROM pg_db_role_setting s JOIN pg_database d ON d.oid = s.setdatabase WHERE d.datname = ?",
+        [name]
+      )
+      return rows[0]?.["n"]
+    })
+    expect(leftovers).toBe(0)
     // And back: today's role (limits omitted) is the local one
     await ensureDatabase(adminUrl, name, password, tenantId, PRODUCTION_ROLE_LIMITS)
     await ensureDatabase(adminUrl, name, password, tenantId)

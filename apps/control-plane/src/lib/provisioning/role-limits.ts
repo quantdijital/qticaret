@@ -8,8 +8,11 @@ import { ProvisioningError } from "./provisioner"
  * `idle_in_transaction_session_timeout`, so one shop cannot starve the
  * others on the shared Postgres. The timeouts are the role's defaults for
  * every session; the direct sessions (migrations, the closed command list)
- * turn them off for themselves (`DIRECT_SESSION_OPTIONS`), the running shop
- * never does.
+ * turn them off for themselves (`DIRECT_SESSION_OPTIONS`); the running shop
+ * is never given that override. They are defaults, not a fence: any session
+ * may `SET` its own timeout (our code does not). Once deployed, PgBouncer's
+ * `query_timeout` and `idle_transaction_timeout` are the limits a shop cannot
+ * lift. The connection limit the role cannot change.
  *
  * Unset, a deployed control plane takes the ADR's production values; a
  * developer's machine keeps today's role (limit 40, no timeouts): a dev

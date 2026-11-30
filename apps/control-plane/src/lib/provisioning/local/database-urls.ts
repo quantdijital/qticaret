@@ -21,6 +21,7 @@ export const LOCAL_POOLER_ENV = {
   CP_LOCAL_PG_POOLER: z
     .string()
     .regex(/^(localhost|127\.0\.0\.1):[1-9][0-9]{0,4}$/, "must be localhost:<port>")
+    .refine((value) => Number(value.split(":")[1]) <= 65_535, "must be localhost:<port>")
     .optional(),
 }
 
