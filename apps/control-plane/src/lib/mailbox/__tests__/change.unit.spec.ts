@@ -2,6 +2,7 @@ import { changeMailboxes } from "../change"
 import { MailboxProviderError } from "../provider"
 
 const mockRun = jest.fn<Promise<unknown>, [unknown]>()
+const mockLocked = jest.fn<unknown, [string]>()
 const mockTenantOf = jest.fn()
 
 jest.mock("../../../workflows/mailbox/change", () => ({
@@ -9,6 +10,13 @@ jest.mock("../../../workflows/mailbox/change", () => ({
 }))
 jest.mock("../../../workflows/modules", () => ({
   tenantsIn: () => ({ tenantOf: mockTenantOf }),
+}))
+// Review D6: the lock records the shop it was taken for and runs the change
+jest.mock("../lock", () => ({
+  withMailDomainLock: (_container: unknown, tenantId: string, run: () => Promise<unknown>) => {
+    mockLocked(tenantId)
+    return run()
+  },
 }))
 // The master key is not here: a stand-in seal that keeps the password out of sight
 jest.mock("../secret", () => ({
@@ -32,6 +40,7 @@ describe("a mailbox change from the signed route (docs/27 M7)", () => {
   beforeEach(() => {
     mockRun.mockReset()
     mockTenantOf.mockReset()
+    mockLocked.mockReset()
     mockTenantOf.mockResolvedValue({ status: "active" })
   })
 
@@ -114,5 +123,15 @@ describe("a mailbox change from the signed route (docs/27 M7)", () => {
       })
     }
     expect(mockRun).not.toHaveBeenCalled()
+  })
+
+  it("turns mailboxes on under the shop's mail domain lock, other changes without it (D6)", async () => {
+    mockRun.mockResolvedValue({ result: { refusal: null } })
+    await changeMailboxes(container(), "ten_1", { action: "enable" })
+    expect(mockLocked).toHaveBeenCalledWith("ten_1")
+    mockLocked.mockReset()
+    await changeMailboxes(container(), "ten_1", { action: "check" })
+    expect(mockLocked).not.toHaveBeenCalled()
+    expect(mockRun).toHaveBeenCalledTimes(2)
   })
 })

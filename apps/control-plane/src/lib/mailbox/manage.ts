@@ -15,7 +15,7 @@ import type { MailboxAction, MailboxMxState, MailboxRefusal } from "@qticaret/ty
 export interface AccountState {
   id: string
   localPart: string
-  status: "creating" | "active" | "suspended"
+  status: "creating" | "active" | "suspended" | "orphan"
 }
 
 export interface MailboxState {
@@ -132,9 +132,10 @@ export function planMailbox(
     case "create":
       return planCreate(state, enabled, action)
     case "reset_password": {
-      // A mailbox still being made has no password to change yet
+      // A mailbox still being made, or one a failed make left (O1), has no password to change
       const account = state.accounts.find(
-        (each) => each.id === action.mailbox_id && each.status !== "creating"
+        (each) =>
+          each.id === action.mailbox_id && (each.status === "active" || each.status === "suspended")
       )
       return account
         ? { kind: "reset_password", accountId: account.id, address: addressOf(account) }

@@ -31,7 +31,11 @@ export const MailboxDomain = model
  * The address and the limits it was made with; never a password, never
  * the person's name (the provider holds those). `creating` while the
  * provider makes it: a row stuck there is a make that died (the next
- * change of the shop clears it).
+ * change of the shop deletes it at the provider first, then here).
+ * `orphan`: a make that failed and the provider would not take back
+ * (security review O1); kept, it holds its place and is deleted at the
+ * provider by the next change, the owner or the teardown. `suspended`:
+ * the shop is suspended or closed (O2): no login, no sending.
  */
 export const MailboxAccount = model
   .define("mailbox_account", {
@@ -39,7 +43,7 @@ export const MailboxAccount = model
     tenant_id: model.text(),
     domain: model.text(),
     local_part: model.text(),
-    status: model.enum([...MAILBOX_STATUSES]).default("creating"),
+    status: model.enum([...MAILBOX_STATUSES, "orphan"]).default("creating"),
     quota_mb: model.number(),
     sends_per_hour: model.number(),
   })

@@ -1,4 +1,6 @@
-import { mailboxActionOf } from "../../admin/messaging/mailboxes/route"
+import { mailboxActionOf, mailboxPasswordRefused } from "../../admin/messaging/mailboxes/route"
+import { MAILBOX_TIMEOUT_MS } from "../../../lib/control-plane/mailboxes"
+import { newPasswordProblem } from "../password-policy"
 import { EMAIL_FORWARDING_REFUSALS, MAILBOX_REFUSALS } from "@qticaret/types/control-plane"
 import { SERVER_ERROR_MESSAGES_EN } from "../../../lib/errors/messages/en"
 import { SERVER_ERROR_MESSAGES_TR } from "../../../lib/errors/messages/tr"
@@ -69,4 +71,42 @@ describe("every mailbox refusal in Turkish and English", () => {
       expect(SERVER_ERROR_MESSAGES_EN[message]).toEqual(expect.any(String))
     }
   )
+})
+
+describe("an owner's typed mailbox password (security review D2)", () => {
+  // Built at run time: test values, no secret
+  const strong = ["Kuzey", "Ruzgari", "7391"].join("-")
+  const create = (password: string | null) =>
+    ({ action: "create", local_part: "ahmet", name: "", password }) as const
+
+  it("refuses a common one and one holding the mailbox's name, before it is signed", async () => {
+    const offline = (password: string, email: string | null) => newPasswordProblem(password, email)
+    expect(await mailboxPasswordRefused(create("password1234"), offline)).toBe(true)
+    expect(await mailboxPasswordRefused(create("ahmet-Guclu-2026"), offline)).toBe(true)
+    expect(await mailboxPasswordRefused(create(strong), offline)).toBe(false)
+  })
+
+  it("refuses one the breach list knows; asks nothing when the platform makes it", async () => {
+    const check = jest.fn<Promise<string | null>, [string, string | null]>(() =>
+      Promise.resolve("auth.password_breached")
+    )
+    expect(await mailboxPasswordRefused(create(strong), check)).toBe(true)
+    expect(check).toHaveBeenCalledWith(strong, "ahmet@mailbox")
+    check.mockClear()
+    expect(await mailboxPasswordRefused(create(null), check)).toBe(false)
+    expect(
+      await mailboxPasswordRefused(
+        { action: "reset_password", mailbox_id: "mbx_1", password: null },
+        check
+      )
+    ).toBe(false)
+    expect(await mailboxPasswordRefused({ action: "delete", mailbox_id: "mbx_1" }, check)).toBe(
+      false
+    )
+    expect(check).not.toHaveBeenCalled()
+  })
+
+  it("waits 35 seconds for a change: two mail server calls of ten each (D4)", () => {
+    expect(MAILBOX_TIMEOUT_MS).toBe(35_000)
+  })
 })

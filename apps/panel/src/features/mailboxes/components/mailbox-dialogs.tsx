@@ -23,6 +23,17 @@ const closer = (onClose: () => void) => (open: boolean) => {
   }
 }
 
+/**
+ * A dialog that carries a password closes with its change forgotten
+ * (docs/27 M7 security review): the typed password (the mutation's
+ * variables) and the made one (its data) are not held after it.
+ */
+const forgetting = (change: { reset: () => void }, onClose: () => void) =>
+  closer(() => {
+    change.reset()
+    onClose()
+  })
+
 /** The error under a dialog's fields, read out when it comes. */
 function Failure({ error }: { error: unknown }) {
   const { t } = useTranslation()
@@ -84,7 +95,7 @@ export function AddMailboxDialog({
   return (
     <FormDialog
       open
-      onOpenChange={closer(onClose)}
+      onOpenChange={forgetting(change, onClose)}
       title={t(`${M}.add.title`)}
       description={t(`${M}.add.description`, { left })}
       size="sm"
@@ -99,6 +110,7 @@ export function AddMailboxDialog({
           {
             onSuccess: (made) => {
               onDone(made, `${local}@${domain}`)
+              change.reset()
             },
           }
         )
@@ -160,7 +172,7 @@ export function ResetPasswordDialog({
   return (
     <FormDialog
       open
-      onOpenChange={closer(onClose)}
+      onOpenChange={forgetting(change, onClose)}
       title={t(`${M}.reset.title`)}
       description={t(`${M}.reset.description`, { address: mailbox.address })}
       size="sm"
@@ -171,7 +183,12 @@ export function ResetPasswordDialog({
       onSubmit={() => {
         change.mutate(
           { action: "reset_password", mailbox_id: mailbox.id, password: password || null },
-          { onSuccess: onDone }
+          {
+            onSuccess: (made) => {
+              onDone(made)
+              change.reset()
+            },
+          }
         )
       }}
     >

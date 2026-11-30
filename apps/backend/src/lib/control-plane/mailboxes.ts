@@ -18,7 +18,7 @@ import type { Fetch } from "./read-capped"
 /**
  * The shop's mailboxes on its own domain, kept by the control plane
  * (docs/27 M7): `GET|POST /tenant-api/v1/email/mailboxes`, signed as the
- * pull is (Ek C9), no redirect, fifteen seconds (a change waits on the
+ * pull is (Ek C9), no redirect, 35 seconds (a change waits on the
  * mail server), the answer's bytes capped. A change answers the new view
  * and, when the platform made the password, that password once; or the
  * control plane's refusal by key. Anything else (unconfigured,
@@ -26,7 +26,8 @@ import type { Fetch } from "./read-capped"
  * sent nor the one answered is ever logged.
  */
 
-const TIMEOUT_MS = 15_000
+// Review D4: the control plane makes up to two Mailcow calls of ten seconds each, then its view
+export const MAILBOX_TIMEOUT_MS = 35_000
 // A hundred mailboxes and a dozen DNS records: far below this
 const ANSWER_MAX_BYTES = 64 * 1024
 
@@ -108,7 +109,7 @@ async function call(
       },
       ...(method === "POST" ? { body } : {}),
       redirect: "error",
-      signal: AbortSignal.timeout(TIMEOUT_MS),
+      signal: AbortSignal.timeout(MAILBOX_TIMEOUT_MS),
     })
   } catch (error) {
     logger.warn({ event: "mailbox.unreachable", err: errorSummary(error) })

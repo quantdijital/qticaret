@@ -43,7 +43,9 @@ export async function mailboxView(
   }
   const loaded = await loadMailboxes(container, tenantId)
   const { state, domainRow, accounts } = loaded
-  const live = accounts.filter((account) => account.status !== "creating")
+  const live = accounts.filter(
+    (account) => account.status === "active" || account.status === "suspended"
+  )
   const addresses = live.map((account) => `${account.local_part}@${account.domain}`)
   const [records, usage] = domainRow
     ? await Promise.all([
@@ -76,7 +78,8 @@ export async function mailboxView(
       return {
         id: account.id,
         address: `${account.local_part}@${account.domain}`,
-        status: account.status,
+        // A failed make's leftover (O1) shows as not working: the owner may delete it
+        status: account.status === "orphan" ? "suspended" : account.status,
         quota_mb: account.quota_mb,
         used_mb: bytes === undefined ? null : Math.min(Math.ceil(bytes / MIB), 1_048_576),
         created_at: new Date(account.created_at).toISOString(),

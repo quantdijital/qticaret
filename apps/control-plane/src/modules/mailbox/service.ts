@@ -38,7 +38,16 @@ export interface MailboxOrderRow {
 const ORDER_COLUMNS = `id, tenant_id, count, unit_price, currency, status, method, reference,
   requested_by, decided_by, requested_at, decided_at`
 
-export type Reservation = { kind: "reserved"; id: string } | { kind: "limit" } | { kind: "taken" }
+export type Reservation =
+  { kind: "reserved"; id: string } | { kind: "limit" } | { kind: "taken" } | { kind: "not_enabled" }
+
+/** A mailbox row the provider may still hold though no make finished (review O1). */
+export interface LeftoverRow {
+  id: string
+  domain: string
+  local_part: string
+  status: "creating" | "orphan"
+}
 
 /** A make that died this long ago (still `creating`) no longer holds its place. */
 export const STALE_CREATING_MS = 10 * 60 * 1000
@@ -63,9 +72,49 @@ class MailboxModuleService extends MedusaService({ MailboxDomain, MailboxAccount
   }
 
   /**
+   * The shop's rows the provider may hold with no make behind them
+   * (review O1): `creating` ones older than `STALE_CREATING_MS` and
+   * `orphan` ones. The caller deletes each at the provider first and only
+   * then its row; one the provider keeps stays (it holds its place).
+   */
+  @InjectManager()
+  async leftoverMailboxes(
+    input: { tenantId: string; now: Date; take: number },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<LeftoverRow[]> {
+    return await rowsOf<LeftoverRow>(
+      managerOf(sharedContext),
+      `SELECT id, domain, local_part, status FROM mailbox_account
+        WHERE tenant_id = ? AND deleted_at IS NULL
+          AND (status = 'orphan' OR (status = 'creating' AND updated_at < ?))
+        ORDER BY created_at ASC
+        LIMIT ?`,
+      [input.tenantId, new Date(input.now.getTime() - STALE_CREATING_MS), input.take]
+    )
+  }
+
+  /** The shops holding live or suspended mailboxes (review O2: kept in step with the shop's status). */
+  @InjectManager()
+  async tenantsWithMailboxes(
+    take: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string[]> {
+    const rows = await rowsOf<{ tenant_id: string }>(
+      managerOf(sharedContext),
+      `SELECT DISTINCT tenant_id FROM mailbox_account
+        WHERE deleted_at IS NULL AND status IN ('active', 'suspended')
+        ORDER BY tenant_id
+        LIMIT ?`,
+      [take]
+    )
+    return rows.map((row) => row.tenant_id)
+  }
+
+  /**
    * A place for one mailbox, `creating`, if the shop is under `allowance`
-   * and the address is free; a `creating` row older than
-   * `STALE_CREATING_MS` is let go first.
+   * and the address is free. Leftovers are not let go here: only once the
+   * provider has deleted them (`leftoverMailboxes`). The domain's row gone
+   * meanwhile (mailboxes turned off) answers `not_enabled` (review D3).
    */
   @InjectTransactionManager()
   async reserveMailbox(
@@ -82,17 +131,15 @@ class MailboxModuleService extends MedusaService({ MailboxDomain, MailboxAccount
     @MedusaContext() sharedContext: Context = {}
   ): Promise<Reservation> {
     const manager = sharedContext.transactionManager as Executor
-    await rowsOf(
+    const [domain] = await rowsOf<{ id: string }>(
       manager,
-      `SELECT id FROM mailbox_domain WHERE id = ? AND tenant_id = ? FOR UPDATE`,
+      `SELECT id FROM mailbox_domain
+        WHERE id = ? AND tenant_id = ? AND deleted_at IS NULL FOR UPDATE`,
       [input.domainId, input.tenantId]
     )
-    await rowsOf(
-      manager,
-      `DELETE FROM mailbox_account
-        WHERE tenant_id = ? AND status = 'creating' AND updated_at < ?`,
-      [input.tenantId, new Date(input.now.getTime() - STALE_CREATING_MS)]
-    )
+    if (!domain) {
+      return { kind: "not_enabled" }
+    }
     const [held] = await rowsOf<{ count: string | number }>(
       manager,
       `SELECT count(*) AS count FROM mailbox_account WHERE tenant_id = ? AND deleted_at IS NULL`,

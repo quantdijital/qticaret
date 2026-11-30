@@ -35,7 +35,8 @@ export const MAILBOX_ENV = {
     .string()
     .regex(/^[a-z0-9.-]+$/)
     .optional(),
-  MAILCOW_WEBMAIL_URL: z.url().optional(),
+  // The panel opens it in a new tab: https only (security review, BİLGİ)
+  MAILCOW_WEBMAIL_URL: z.url({ protocol: /^https$/ }).optional(),
   CP_MAILBOX_QUOTA_MB: z.coerce.number().int().min(256).max(102_400).optional(),
   CP_MAILBOX_SENDS_PER_HOUR: z.coerce.number().int().min(1).max(10_000).optional(),
   // Kuruş a month

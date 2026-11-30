@@ -14349,7 +14349,7 @@
     "usageOf": "{{used}} / {{size}}",
     "usageUnknown": "Size {{size}}; usage could not be read just now",
     "password": "Password (optional)",
-    "passwordHint": "Leave it empty and a strong password is made and shown once. If you type one, use at least 12 characters with a letter and a digit.",
+    "passwordHint": "Leave it empty and a strong password is made and shown once. If you type one, use at least 12 characters with a letter and a digit; common or breached passwords and ones holding the mailbox name are refused.",
     "add": {
       "open": "Add mailbox",
       "title": "Add mailbox",

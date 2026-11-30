@@ -4,6 +4,7 @@ import type { MailboxAction, MailboxRefusal } from "@qticaret/types/control-plan
 import { mailboxChangeWorkflow } from "../../workflows/mailbox/change"
 import { tenantsIn } from "../../workflows/modules"
 import { RELAY_SERVES } from "../email-relay/relay"
+import { withMailDomainLock } from "./lock"
 import { generatePassword } from "./password"
 import { providerCodeOf } from "./provider"
 import type { MailboxProviderErrorCode } from "./provider"
@@ -55,9 +56,13 @@ export async function changeMailboxes(
     passed = { ...action, password: null }
   }
   try {
-    const { result } = await mailboxChangeWorkflow(container).run({
-      input: { tenant_id: tenantId, action: passed, sealed_password: sealed },
-    })
+    const run = () =>
+      mailboxChangeWorkflow(container).run({
+        input: { tenant_id: tenantId, action: passed, sealed_password: sealed },
+      })
+    // Review D6: turning mailboxes on waits for a forwarding change of the same shop
+    const { result } =
+      action.action === "enable" ? await withMailDomainLock(container, tenantId, run) : await run()
     return result.refusal
       ? { kind: "refused", reason: result.refusal }
       : { kind: "done", passwordOnce }

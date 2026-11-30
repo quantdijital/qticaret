@@ -5,16 +5,16 @@ import {
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
-import { MAILBOX_HARD_MAX } from "@qticaret/types/control-plane"
-import type { MailboxAction, MailboxMxState, MailboxRefusal } from "@qticaret/types/control-plane"
+import type { MailboxAction, MailboxRefusal } from "@qticaret/types/control-plane"
 import { mailboxSetup } from "../../lib/mailbox/env"
 import { planMailbox } from "../../lib/mailbox/manage"
-import type { MailboxPlan } from "../../lib/mailbox/manage"
 import { readMailboxMx } from "../../lib/mailbox/mx"
-import { openPassword } from "../../lib/mailbox/secret"
+import { clearLeftoverMailboxes } from "../../lib/mailbox/leftovers"
 import { loadMailboxes } from "../../lib/mailbox/store"
 import { mailboxIn } from "../modules"
 import { undoableStep } from "../undoable"
+import { providerStep } from "./provider-step"
+import type { Prepared, Reserved } from "./provider-step"
 
 /**
  * One change to a shop's mailboxes (docs/27 M7), from its panel through
@@ -22,7 +22,8 @@ import { undoableStep } from "../undoable"
  * fresh when turning on or checking) → reserve our row (a domain, a
  * mailbox's place under the lock, a request) → the provider's call →
  * settle our rows. A provider call that fails throws: the reserved row
- * is taken back, and a later failure takes the provider's change back
+ * is taken back (a make that may have left its mailbox deletes it there
+ * first; one the provider keeps leaves the row `orphan`, review O1), and a later failure takes the provider's change back
  * too (compensation: the domain or the mailbox removed again). A
  * password's change and a mailbox's removal cannot be undone at the
  * provider: they are the last outside call of their run.
@@ -38,21 +39,11 @@ export interface MailboxChangeInput {
   sealed_password: string | null
 }
 
-interface Prepared {
-  tenantId: string
-  plan: MailboxPlan
-  mx: MailboxMxState | null
-}
-
-interface Reserved {
-  refusal: MailboxRefusal | null
-  accountId: string | null
-  domainRowId: string | null
-}
-
 export interface MailboxChangeResult {
   refusal: MailboxRefusal | null
 }
+
+const CLEARS_LEFTOVERS = new Set<MailboxAction["action"]>(["create", "check", "disable"])
 
 const planStep = createStep("cp-mailbox-plan", async (input: MailboxChangeInput, { container }) => {
   const setup = mailboxSetup()
@@ -62,6 +53,10 @@ const planStep = createStep("cp-mailbox-plan", async (input: MailboxChangeInput,
       plan: { kind: "refused", reason: "unavailable" },
       mx: null,
     })
+  }
+  // Review O1: a dead or failed make's mailbox deleted at the provider before its place is freed
+  if (CLEARS_LEFTOVERS.has(input.action.action)) {
+    await clearLeftoverMailboxes(container, setup.provider, input.tenant_id).catch(() => undefined)
   }
   const loaded = await loadMailboxes(container, input.tenant_id)
   const domain = loaded.state.enabled?.domain ?? loaded.state.domain
@@ -73,6 +68,13 @@ const planStep = createStep("cp-mailbox-plan", async (input: MailboxChangeInput,
     mx,
   })
 })
+
+const RESERVE_REFUSAL = {
+  limit: "limit_reached",
+  taken: "taken",
+  // Review D3: mailboxes turned off meanwhile
+  not_enabled: "not_enabled",
+} as const satisfies Record<string, MailboxRefusal>
 
 type ReserveUndo = { kind: "none" } | { kind: "domain" | "account" | "order"; id: string }
 
@@ -112,7 +114,7 @@ const reserveStep = undoableStep(
         now,
       })
       if (reservation.kind !== "reserved") {
-        const reason: MailboxRefusal = reservation.kind === "limit" ? "limit_reached" : "taken"
+        const reason: MailboxRefusal = RESERVE_REFUSAL[reservation.kind]
         return { output: { ...none, refusal: reason }, undo: { kind: "none" } }
       }
       return {
@@ -139,98 +141,13 @@ const reserveStep = undoableStep(
     if (undo.kind === "domain") {
       await mailboxes.deleteMailboxDomains(undo.id)
     } else if (undo.kind === "account") {
-      await mailboxes.deleteMailboxAccounts(undo.id)
+      // Review O1: an orphan's mailbox the provider would not delete keeps its row
+      const [row] = await mailboxes.listMailboxAccounts({ id: undo.id }, { select: ["status"] })
+      if (row?.status !== "orphan") {
+        await mailboxes.deleteMailboxAccounts(undo.id)
+      }
     } else if (undo.kind === "order") {
       await mailboxes.deleteMailboxOrders(undo.id)
-    }
-  }
-)
-
-type ProviderUndo =
-  | { kind: "none" }
-  | { kind: "remove_domain"; domain: string }
-  | { kind: "add_domain"; domain: string }
-  | { kind: "remove_mailbox"; address: string }
-
-const providerStep = createStep(
-  "cp-mailbox-provider",
-  async (input: { prepared: Prepared; reserved: Reserved; sealed: string | null }) => {
-    const setup = mailboxSetup()
-    const { plan, tenantId } = input.prepared
-    const sealed = input.sealed
-    const none = new StepResponse<undefined, ProviderUndo>(undefined, { kind: "none" })
-    if (!setup || input.reserved.refusal) {
-      return none
-    }
-    const provider = setup.provider
-    const limits = { quotaMb: setup.quotaMb, sendsPerHour: setup.sendsPerHour }
-    switch (plan.kind) {
-      case "enable":
-        await provider.addDomain({ domain: plan.domain, maxMailboxes: MAILBOX_HARD_MAX, ...limits })
-        return new StepResponse<undefined, ProviderUndo>(undefined, {
-          kind: "remove_domain",
-          domain: plan.domain,
-        })
-      case "disable":
-        await provider.removeDomain(plan.domain)
-        return new StepResponse<undefined, ProviderUndo>(undefined, {
-          kind: "add_domain",
-          domain: plan.domain,
-        })
-      case "create": {
-        const address = `${plan.localPart}@${plan.domain}`
-        if (!sealed) {
-          throw new Error("cp.mailbox_password_missing")
-        }
-        await provider.createMailbox({
-          localPart: plan.localPart,
-          domain: plan.domain,
-          name: plan.name,
-          password: await openPassword(tenantId, plan.localPart, sealed),
-          ...limits,
-        })
-        return new StepResponse<undefined, ProviderUndo>(undefined, {
-          kind: "remove_mailbox",
-          address,
-        })
-      }
-      case "reset_password": {
-        if (!sealed) {
-          throw new Error("cp.mailbox_password_missing")
-        }
-        await provider.setPassword(
-          plan.address,
-          await openPassword(tenantId, plan.accountId, sealed)
-        )
-        return none
-      }
-      case "delete":
-        await provider.deleteMailbox(plan.address)
-        return none
-      // Ours alone (the MX read, a request) or nothing to do
-      case "check":
-      case "order":
-      case "nothing":
-      case "refused":
-        return none
-    }
-  },
-  async (undo) => {
-    const setup = mailboxSetup()
-    if (!setup || !undo) {
-      return
-    }
-    const limits = { quotaMb: setup.quotaMb, sendsPerHour: setup.sendsPerHour }
-    if (undo.kind === "remove_domain") {
-      await setup.provider.removeDomain(undo.domain)
-    } else if (undo.kind === "add_domain") {
-      await setup.provider.addDomain({
-        domain: undo.domain,
-        maxMailboxes: MAILBOX_HARD_MAX,
-        ...limits,
-      })
-    } else if (undo.kind === "remove_mailbox") {
-      await setup.provider.deleteMailbox(undo.address)
     }
   }
 )

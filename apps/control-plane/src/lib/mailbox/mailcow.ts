@@ -1,6 +1,7 @@
 import type { MailboxDnsRecord } from "@qticaret/types/control-plane"
 import { MailboxProviderError, commonRecords, ignoreMissing } from "./provider"
 import type { MailboxProvider, MailboxProviderErrorCode } from "./provider"
+import { readCapped } from "./read-capped"
 
 /**
  * Scenario A (docs/27 §6.2, M7): our own Mailcow on a VDS, through its REST
@@ -11,7 +12,10 @@ import type { MailboxProvider, MailboxProviderErrorCode } from "./provider"
  *
  * Neither the key nor a password is ever logged or put in an error: an
  * error carries its code only (`MailboxProviderError`). No redirect is
- * followed (the key would go with it), each call is held to 15 seconds.
+ * followed (the key would go with it), each call is held to 10 seconds
+ * (a change makes two: the shop's side waits 35, review D4) and its
+ * answer to 256 KB (D5). `access_denied` is a refusal, never "not found"
+ * (D1): a remove it answers is not done.
  */
 
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>
@@ -27,13 +31,15 @@ export interface MailcowOptions {
   fetch?: Fetch | undefined
 }
 
-const TIMEOUT_MS = 15_000
+export const MAILCOW_TIMEOUT_MS = 10_000
+// A hundred mailboxes' rows with their attributes: far below this
+export const MAILCOW_ANSWER_MAX_BYTES = 256 * 1024
 // Mailcow's DKIM selector as it makes keys (`add/domain` `dkim_selector`)
 const DKIM_SELECTOR = "dkim"
 const DKIM_KEY_SIZE = 2048
 
 const EXISTS = new Set(["object_exists", "domain_exists", "is_alias_or_mailbox", "aliasd_exists"])
-const NOT_FOUND = new Set(["domain_not_found", "access_denied", "mailbox_invalid", "alias_invalid"])
+const NOT_FOUND = new Set(["domain_not_found", "mailbox_invalid", "alias_invalid"])
 
 interface Message {
   type?: unknown
@@ -88,16 +94,26 @@ export function createMailcowProvider(options: MailcowOptions): MailboxProvider 
         },
         ...(body === undefined ? {} : { body: JSON.stringify(body) }),
         redirect: "error",
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(MAILCOW_TIMEOUT_MS),
       })
     } catch {
       throw new MailboxProviderError("unreachable")
     }
     if (response.status === 401 || response.status === 403 || response.status >= 500) {
+      await response.body?.cancel().catch(() => undefined)
       throw new MailboxProviderError("unreachable")
     }
+    let text: string | null
     try {
-      const data: unknown = await response.json()
+      text = await readCapped(response, MAILCOW_ANSWER_MAX_BYTES)
+    } catch {
+      throw new MailboxProviderError("unreachable")
+    }
+    if (text === null) {
+      throw new MailboxProviderError("rejected")
+    }
+    try {
+      const data: unknown = JSON.parse(text)
       return data
     } catch {
       throw new MailboxProviderError("rejected")
@@ -200,6 +216,23 @@ export function createMailcowProvider(options: MailcowOptions): MailboxProvider 
       }
     },
     deleteMailbox: (address) => ignoreMissing(() => write("delete/mailbox", [address])),
+    listMailboxes: async (domain) => {
+      const wanted = domain.toLowerCase()
+      const rows = await call("GET", `get/mailbox/all/${encodeURIComponent(wanted)}`)
+      // Mailcow answers every mailbox it holds for a domain it does not know:
+      // only this domain's addresses are taken, never another shop's
+      const found = new Set<string>()
+      for (const row of Array.isArray(rows) ? (rows as ({ username?: unknown } | null)[]) : []) {
+        const username = typeof row?.username === "string" ? row.username.toLowerCase() : ""
+        if (
+          username.endsWith(`@${wanted}`) &&
+          username.indexOf("@") === username.lastIndexOf("@")
+        ) {
+          found.add(username)
+        }
+      }
+      return [...found]
+    },
     setActive: (address, active) =>
       write("edit/mailbox", { items: [address], attr: { active: active ? 1 : 2 } }),
     setPassword: (address, password) =>

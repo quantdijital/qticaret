@@ -921,7 +921,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "mailbox.order_pending":
     "Bekleyen bir ek posta kutusu isteğiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "mailbox.weak_password":
-    "Şifre en az 12 karakter olmalı, harf ve rakam içermeli, boşluk içermemeli.",
+    "Şifre en az 12 karakter olmalı, harf ve rakam içermeli, boşluk içermemeli; yaygın, bilinen bir sızıntıda geçen ya da kutunun adını içeren bir şifre seçilemez.",
   "mailbox.provider_failed": "Posta sunucusu isteği tamamlayamadı. Biraz sonra yeniden deneyin.",
   "email_forwarding.invalid": "Yönlendirme isteği geçersiz. Alanları denetleyip yeniden deneyin.",
   "email_forwarding.not_found": "Bu yönlendirme kaydı bulunamadı. Sayfayı yenileyin.",

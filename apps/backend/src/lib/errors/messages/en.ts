@@ -916,7 +916,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "mailbox.order_pending":
     "You already have a request for more mailboxes waiting. You can open a new one once it is settled.",
   "mailbox.weak_password":
-    "The password must be at least 12 characters, with a letter and a digit, and no spaces.",
+    "The password must be at least 12 characters, with a letter and a digit, and no spaces; a common one, one found in a known breach or one holding the mailbox's name cannot be used.",
   "mailbox.provider_failed": "The mail server could not complete the request. Try again later.",
   "email_forwarding.invalid":
     "The forwarding request is not valid. Check the fields and try again.",

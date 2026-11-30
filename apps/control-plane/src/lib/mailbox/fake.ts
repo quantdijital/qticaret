@@ -117,6 +117,10 @@ export function createFakeMailboxProvider(): FakeMailboxProvider {
       await check("deleteMailbox")
       mailboxes.delete(address)
     },
+    listMailboxes: async (domain) => {
+      await check("listMailboxes")
+      return [...mailboxes.keys()].filter((address) => domainOf(address) === domain)
+    },
     setActive: async (address, active) => {
       await check("setActive")
       mailbox(address).active = active

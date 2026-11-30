@@ -51,6 +51,12 @@ export interface MailboxProvider {
   /** A mailbox made with its size and its hourly sending limit; all or nothing. */
   createMailbox: (input: MailboxInput) => Promise<void>
   deleteMailbox: (address: string) => Promise<void>
+  /**
+   * Every mailbox the provider holds on `domain` (lower case), ours or not
+   * (review O1: a make that half failed may have left one we have no row
+   * for). Never an address on another domain.
+   */
+  listMailboxes: (domain: string) => Promise<string[]>
   /** Login and sending stopped (`false`, mail still accepted) or allowed again. */
   setActive: (address: string, active: boolean) => Promise<void>
   setPassword: (address: string, password: string) => Promise<void>

@@ -16,7 +16,7 @@ export interface AccountRow {
   id: string
   domain: string
   local_part: string
-  status: "creating" | "active" | "suspended"
+  status: "creating" | "active" | "suspended" | "orphan"
   quota_mb: number
   created_at: Date
 }

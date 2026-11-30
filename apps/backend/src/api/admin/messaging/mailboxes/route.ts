@@ -8,6 +8,7 @@ import type { MailboxAction } from "@qticaret/types/control-plane"
 import { changeMailboxes, mailboxesView } from "../../../../lib/control-plane/mailboxes"
 import type { MailboxesResult } from "../../../../lib/control-plane/mailboxes"
 import { AUDIT_RESULT } from "../../../http/audit/notes"
+import { newPasswordProblem } from "../../../http/password-policy"
 import { rejectRequest } from "../../../http/reject"
 import type { AdminPostMailboxType } from "./validators"
 
@@ -65,6 +66,28 @@ export function mailboxActionOf(body: AdminPostMailboxType, actorId: string): Ma
   }
 }
 
+/**
+ * A password the owner typed, held to the platform's own rule before it
+ * is signed (security review D2; adr/0043, `newPasswordProblem`): not a
+ * common one, not the mailbox's name, not in a known breach (the list
+ * out of reach lets it through, logged). The contract's shape (12
+ * characters, a letter and a digit) is checked after, by the client.
+ */
+export async function mailboxPasswordRefused(
+  action: MailboxAction,
+  check: (password: string, email: string | null) => Promise<string | null> = newPasswordProblem
+): Promise<boolean> {
+  if (action.action !== "create" && action.action !== "reset_password") {
+    return false
+  }
+  if (action.password === null) {
+    return false
+  }
+  // The mailbox's own name, read as an address's (`contains_email`)
+  const named = action.action === "create" ? `${action.local_part}@mailbox` : null
+  return (await check(action.password, named)) !== null
+}
+
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const result = await mailboxesView()
   if (result.kind !== "view") {
@@ -81,5 +104,9 @@ export async function POST(
 ): Promise<void> {
   const action = mailboxActionOf(req.validatedBody, req.auth_context.actor_id)
   res.locals[AUDIT_RESULT] = { action: action.action }
+  if (await mailboxPasswordRefused(action)) {
+    answer(req, res, { kind: "refused", reason: "weak_password" })
+    return
+  }
   answer(req, res, await changeMailboxes(action))
 }

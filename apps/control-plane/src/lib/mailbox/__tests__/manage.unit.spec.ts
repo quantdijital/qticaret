@@ -146,6 +146,22 @@ describe("a mailbox change planned (docs/27 M7)", () => {
       address: `yeni@${DOMAIN}`,
     })
   })
+
+  it("never resets a failed make's leftover; the owner may delete it (review O1)", () => {
+    const left = state({ accounts: [{ id: "mbx_8", localPart: "yarim", status: "orphan" }] })
+    const reset = { action: "reset_password", mailbox_id: "mbx_8", password: null } as const
+    expect(planMailbox(left, reset, { mx: null })).toEqual({ kind: "refused", reason: "not_found" })
+    expect(planMailbox(left, { action: "delete", mailbox_id: "mbx_8" }, { mx: null })).toEqual({
+      kind: "delete",
+      accountId: "mbx_8",
+      address: `yarim@${DOMAIN}`,
+    })
+    // An orphan holds its place, and keeps the domain from being turned off
+    expect(planMailbox(left, { action: "disable" }, { mx: null })).toEqual({
+      kind: "refused",
+      reason: "not_empty",
+    })
+  })
 })
 
 describe("the mailbox contract's limits (docs/27 M7)", () => {

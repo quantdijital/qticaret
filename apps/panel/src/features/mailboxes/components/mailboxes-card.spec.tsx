@@ -43,8 +43,10 @@ const VIEW: MailboxView = {
   ],
 }
 
+let client: QueryClient
+
 function renderCard() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
       <MailboxesCard />
@@ -129,6 +131,32 @@ describe("MailboxesCard", () => {
     const once = await screen.findByRole("dialog", { name: "Yeni şifre" })
     expect(within(once).getByText(MADE)).toBeInTheDocument()
     expect(within(once).getByText(/satis@magaza.com.tr/)).toBeInTheDocument()
+  })
+
+  it("forgets a typed password once the change is done (security review)", async () => {
+    const typed = ["yazilan", "Parola", "2026"].join("-")
+    sdkFetch.mockResolvedValueOnce(answer(VIEW))
+    sdkFetch.mockResolvedValueOnce(answer(VIEW))
+    renderCard()
+    await userEvent.click(await screen.findByRole("button", { name: "Şifre sıfırla" }))
+    const dialog = await screen.findByRole("dialog")
+    await userEvent.type(within(dialog).getByLabelText("Şifre (isteğe bağlı)"), typed)
+    await userEvent.click(within(dialog).getByRole("button", { name: "Şifreyi değiştir" }))
+    await waitFor(() => {
+      expect(sdkFetch).toHaveBeenCalledWith(
+        "/admin/messaging/mailboxes",
+        expect.objectContaining({
+          body: { action: "reset_password", mailbox_id: "mbx_1", password: typed },
+        })
+      )
+    })
+    await waitFor(() => {
+      const held = client
+        .getMutationCache()
+        .getAll()
+        .map((each) => each.state)
+      expect(JSON.stringify(held)).not.toContain(typed)
+    })
   })
 
   it("deletes a mailbox only after asking", async () => {

@@ -1,5 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { reissuePlanDocuments } from "../../../../lib/fleet/reissue"
+import { syncMailboxesSoon } from "../../../../lib/mailbox/tenant-sync"
 import { provisioner } from "../../../../lib/provisioning/provider"
 import { ProvisioningError } from "../../../../lib/provisioning/provisioner"
 import {
@@ -93,6 +94,8 @@ async function moved(
     throw error
   }
   noteAuditChanges(req, { status: { from: result.from, to: result.to } })
+  // docs/27 M7 review O2: the shop's mailboxes stopped or let work again
+  syncMailboxesSoon(req.scope, tenant.id)
   return true
 }
 

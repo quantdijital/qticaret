@@ -14349,7 +14349,7 @@
     "usageOf": "{{used}} / {{size}}",
     "usageUnknown": "Boyut {{size}}; doluluk şu an okunamadı",
     "password": "Şifre (isteğe bağlı)",
-    "passwordHint": "Boş bırakırsanız güçlü bir şifre üretilir ve bir kez gösterilir. Yazarsanız en az 12 karakter, harf ve rakam içersin.",
+    "passwordHint": "Boş bırakırsanız güçlü bir şifre üretilir ve bir kez gösterilir. Yazarsanız en az 12 karakter, harf ve rakam içersin; yaygın, sızdırılmış ya da kutunun adını içeren şifreler kabul edilmez.",
     "add": {
       "open": "Posta kutusu ekle",
       "title": "Posta kutusu ekle",
