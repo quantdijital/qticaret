@@ -9,7 +9,8 @@ import {
 import type { AuthRouteKind } from "@qticaret/server-kit"
 import { isLocalEnv, parseEnv } from "../../lib/env"
 import { errorSummary, logger } from "../../lib/logging"
-import { tenantNamespace } from "../../lib/redis"
+import { shopNamespace } from "../../lib/redis"
+import type { NamespaceEnv } from "../../lib/redis/namespace"
 import {
   RATE_LIMIT_PROFILES,
   createMemoryStore,
@@ -38,16 +39,15 @@ registerProcessCache(() => {
 })
 
 /**
- * Counters live under the tenant's namespace (see `tenantNamespace`). An
+ * Counters live under the shop's namespace (see `shopNamespace`). An
  * integration test file counts under a run of its own (`QT_TEST_RUN`), so
  * one run's sign-ups never fill the next one's limits.
  */
 export function rateLimitPrefix(
-  databaseUrl: string,
-  nodeEnv?: string,
+  env: NamespaceEnv,
   testRun: string | undefined = process.env["QT_TEST_RUN"]
 ): string {
-  return `qt:rl:${tenantNamespace(databaseUrl, nodeEnv, testRun)}:`
+  return `qt:rl:${shopNamespace(env, testRun)}:`
 }
 
 /** The tenant's shared counters (Redis, or process memory while it is down): for SMS quotas too. */
@@ -71,15 +71,11 @@ function defaultStore(): RateLimitStore {
     }
     sharedStore = memory
   } else {
-    sharedStore = withFallback(
-      createRedisStore(env.REDIS_URL, rateLimitPrefix(env.DATABASE_URL, env.NODE_ENV)),
-      memory,
-      {
-        onError: (error) => {
-          logger.error({ event: "rate_limit.store_failed", err: errorSummary(error) })
-        },
-      }
-    )
+    sharedStore = withFallback(createRedisStore(env.REDIS_URL, rateLimitPrefix(env)), memory, {
+      onError: (error) => {
+        logger.error({ event: "rate_limit.store_failed", err: errorSummary(error) })
+      },
+    })
   }
   return sharedStore
 }

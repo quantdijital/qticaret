@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto"
 import type Redis from "ioredis"
 import { previewSigner } from "../content/preview-token"
 import { parseEnv } from "../env"
-import { createRedisClient, tenantNamespace } from "../redis"
+import { createRedisClient, shopNamespace } from "../redis"
 import { registerProcessCache } from "../cache/process-caches"
 
 /**
@@ -114,7 +114,7 @@ export function editorSessionStore(): EditorSessionStore {
     return shared
   }
   const env = parseEnv()
-  const prefix = `qt:sfs:${tenantNamespace(env.DATABASE_URL, env.NODE_ENV, process.env["QT_TEST_RUN"])}:`
+  const prefix = `qt:sfs:${shopNamespace(env)}:`
   shared = env.REDIS_URL
     ? createRedisSessionStore(createRedisClient(env.REDIS_URL, "editor_session"), prefix)
     : createMemorySessionStore()

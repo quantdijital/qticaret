@@ -3,7 +3,7 @@ import { registerProcessCache } from "../cache/process-caches"
 import { parseEnv } from "../env"
 import { ProviderError } from "../errors"
 import { currentRequestId, errorSummary, logger } from "../logging"
-import { createRedisClient, tenantNamespace } from "../redis"
+import { createRedisClient, shopNamespace } from "../redis"
 
 /**
  * The last calls a provider failed (F12.2, adr/0002 ek): what the
@@ -97,7 +97,7 @@ export function providerFailureLog(): FailureLog {
   let client: Redis | undefined
   shared = createRedisFailureLog(
     () => (client ??= createRedisClient(url, "failure_log")),
-    `qt:if:${tenantNamespace(env.DATABASE_URL, env.NODE_ENV)}:`
+    `qt:if:${shopNamespace(env)}:`
   )
   return shared
 }

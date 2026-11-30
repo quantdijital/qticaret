@@ -1,7 +1,7 @@
 import type Redis from "ioredis"
 import { registerProcessCache } from "../cache/process-caches"
 import { parseEnv } from "../env"
-import { createRedisClient, tenantNamespace } from "../redis"
+import { createRedisClient, shopNamespace } from "../redis"
 
 /**
  * Where the shop keeps its support sessions (adr/0061 Ek "Destek erişimi",
@@ -129,7 +129,7 @@ export function supportStore(): SupportStore {
     return shared
   }
   const env = parseEnv()
-  const prefix = `qt:support:${tenantNamespace(env.DATABASE_URL, env.NODE_ENV, process.env["QT_TEST_RUN"])}:`
+  const prefix = `qt:support:${shopNamespace(env)}:`
   shared = env.REDIS_URL
     ? createRedisSupportStore(createRedisClient(env.REDIS_URL, "support_access"), prefix)
     : createMemorySupportStore()

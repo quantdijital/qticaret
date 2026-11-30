@@ -11,7 +11,7 @@ import { backendUrl, isLocalEnv, parseEnv, s3Settings, sharedFileOrigins } from 
 import { assertTurnstileConfigured } from "./src/lib/security/turnstile/env"
 import { warnFakeProviders } from "./src/lib/fake-providers"
 import { DEFAULT_LOG_LEVEL, MedusaPinoLogger, baseLogger, logger } from "./src/lib/logging"
-import { lockingModules, tenantNamespace } from "./src/lib/redis"
+import { lockingModules, shopNamespace } from "./src/lib/redis"
 
 loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd())
 
@@ -25,7 +25,7 @@ assertCompiledPackages(isLocalEnv(env))
 const auth = customerAuthProviders(env)
 // Redis keys of this tenant; a test file apart from dev and from every other
 // test file, also one of another run at the same time (lib/redis/namespace.ts)
-const namespace = tenantNamespace(env.DATABASE_URL, env.NODE_ENV, process.env["QT_TEST_RUN"])
+const namespace = shopNamespace(env)
 // Tests keep files local (CI has no object store); elsewhere S3 when set,
 // which the env schema requires once deployed (adr/0014)
 const s3 = env.NODE_ENV === "test" ? null : s3Settings(env)

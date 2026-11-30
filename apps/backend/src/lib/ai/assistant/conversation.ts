@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto"
 import type Redis from "ioredis"
 import { parseEnv } from "../../env"
-import { createRedisClient, tenantNamespace } from "../../redis"
+import { createRedisClient, shopNamespace } from "../../redis"
 import type { ConverseMessage, ToolCall } from "../connectors/types"
 import { registerProcessCache } from "../../cache/process-caches"
 
@@ -174,7 +174,7 @@ export function conversationStore(): ConversationStore {
     return shared
   }
   const env = parseEnv()
-  const prefix = `qt:aiconv:${tenantNamespace(env.DATABASE_URL, env.NODE_ENV, process.env["QT_TEST_RUN"])}:`
+  const prefix = `qt:aiconv:${shopNamespace(env)}:`
   shared = env.REDIS_URL
     ? createRedisConversationStore(createRedisClient(env.REDIS_URL, "ai_conversation"), prefix)
     : createMemoryConversationStore()

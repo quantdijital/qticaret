@@ -1,7 +1,7 @@
-import { lockingModules, tenantNamespace } from ".."
+import { lockingModules, shopNamespace } from ".."
 
 describe("the locking module's config (adr/0020)", () => {
-  const namespace = tenantNamespace("postgres://db.internal:5432/shop_a")
+  const namespace = shopNamespace({ DATABASE_URL: "postgres://db.internal:5432/shop_a" }, undefined)
 
   it("keeps Medusa's in-memory locks without a Redis", () => {
     expect(lockingModules(undefined, namespace)).toEqual([])
