@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import type { SesApi, SesSendInput } from "./ses-api"
+import type { SesApi, SesRawSendInput, SesSendInput } from "./ses-api"
 
 /**
  * SES in memory, for the tests and a developer's machine (`CP_EMAIL_SES=fake`):
@@ -11,6 +11,8 @@ export interface FakeSes extends SesApi {
   identities: Map<string, { mailFrom: string | null; verified: boolean }>
   associations: Set<string>
   sent: SesSendInput[]
+  /** docs/27 M6: forwards sent as raw MIME. */
+  sentRaw: SesRawSendInput[]
   /** The next call of this name throws. */
   failNext: (call: keyof SesApi) => void
   verify: (domain: string) => void
@@ -29,6 +31,7 @@ export function createFakeSes(): FakeSes {
     identities: new Map(),
     associations: new Set(),
     sent: [],
+    sentRaw: [],
     failNext: (call) => {
       failing.add(call)
     },
@@ -81,6 +84,11 @@ export function createFakeSes(): FakeSes {
     send: async (input) => {
       await check("send")
       fake.sent.push(input)
+      return { messageId: `fake-${randomUUID()}` }
+    },
+    sendRaw: async (input) => {
+      await check("sendRaw")
+      fake.sentRaw.push(input)
       return { messageId: `fake-${randomUUID()}` }
     },
   }

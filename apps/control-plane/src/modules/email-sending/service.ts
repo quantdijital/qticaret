@@ -9,6 +9,12 @@ import type { EmailStream } from "@qticaret/types/control-plane"
 import { EmailRelayMessage } from "./models/email-relay-message"
 import { EmailSender } from "./models/email-sender"
 import { EmailSuppression } from "./models/email-suppression"
+import {
+  EmailForwardMessage,
+  EmailForwardRoute,
+  EmailForwardTarget,
+  EmailForwarding,
+} from "./models/email-forwarding"
 
 interface Executor {
   execute: (sql: string, params: unknown[]) => Promise<unknown>
@@ -34,6 +40,10 @@ class EmailSendingModuleService extends MedusaService({
   EmailSender,
   EmailSuppression,
   EmailRelayMessage,
+  EmailForwarding,
+  EmailForwardTarget,
+  EmailForwardRoute,
+  EmailForwardMessage,
 }) {
   /** Takes the key for one send, or says it was sent (its id) or is being sent. */
   @InjectManager()
@@ -187,7 +197,72 @@ class EmailSendingModuleService extends MedusaService({
       `DELETE FROM email_relay_message WHERE created_at < ? RETURNING id`,
       [before]
     )
-    return rows.length
+    const forwarded = await rowsOf(
+      sharedContext,
+      `DELETE FROM email_forward_message WHERE created_at < ? RETURNING id`,
+      [before]
+    )
+    return rows.length + forwarded.length
+  }
+
+  /**
+   * docs/27 M6: one received message's forward to one target, taken once
+   * (a repeated SNS notification finds it taken: null). Counted in the day.
+   */
+  @InjectManager()
+  async claimForward(
+    input: { tenantId: string; inboundId: string; targetId: string; now: Date },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string | null> {
+    const [claimed] = await rowsOf<{ id: string }>(
+      sharedContext,
+      `INSERT INTO email_forward_message (id, tenant_id, inbound_id, target_id, day, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?)
+       ON CONFLICT (inbound_id, target_id) WHERE deleted_at IS NULL DO NOTHING
+       RETURNING id`,
+      [
+        generateEntityId(undefined, "emfwm"),
+        input.tenantId,
+        input.inboundId,
+        input.targetId,
+        input.now.toISOString().slice(0, 10),
+        input.now,
+        input.now,
+      ]
+    )
+    return claimed?.id ?? null
+  }
+
+  /** The forward went out (its SES id), or failed (null: the claim goes, a retry may take it). */
+  @InjectManager()
+  async settleForward(
+    id: string,
+    messageId: string | null,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await (messageId === null
+      ? rowsOf(sharedContext, `DELETE FROM email_forward_message WHERE id = ?`, [id])
+      : rowsOf(
+          sharedContext,
+          `UPDATE email_forward_message SET ses_message_id = ?, updated_at = now() WHERE id = ?`,
+          [messageId, id]
+        ))
+  }
+
+  /** The shop's forwards taken on a UTC day (claims included). */
+  @InjectManager()
+  async countForwardDay(
+    tenantId: string,
+    day: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    const [row] = await rowsOf<{ count: string | number }>(
+      sharedContext,
+      `SELECT count(*) AS count FROM email_forward_message
+        WHERE tenant_id = ? AND day = ? AND deleted_at IS NULL`,
+      [tenantId, day]
+    )
+    return Number(row?.count ?? 0)
   }
 }
 

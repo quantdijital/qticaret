@@ -35,6 +35,16 @@ export interface SesApi {
   /** Whether the domain verified (DKIM `SUCCESS`). */
   identityVerified: (domain: string) => Promise<boolean>
   send: (input: SesSendInput) => Promise<{ messageId: string }>
+  /** docs/27 M6: a whole MIME message as is (a forward), to one recipient. */
+  sendRaw: (input: SesRawSendInput) => Promise<{ messageId: string }>
+}
+
+export interface SesRawSendInput {
+  tenantName: string
+  configurationSet: string
+  to: string
+  raw: Buffer
+  tags: Readonly<Record<string, string>>
 }
 
 /** Where the account's SES lives and what its two shared configuration sets are called. */
