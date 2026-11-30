@@ -14,6 +14,9 @@ server {
     if ($host != "${qt_panel_shop}.panel.${QT_DOMAIN}") {
         return 444;
     }
+    if ($qt_tricky_path) {
+        return 400;
+    }
     set $qt_backend "s${qt_panel_shop}.${QT_TENANT_ZONE}:9000";
     set $qt_panel_csp "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://files.${QT_DOMAIN}; font-src 'self' data:; connect-src 'self' https://files.${QT_DOMAIN}; frame-src 'self' blob: https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://${qt_panel_shop}.shop.${QT_DOMAIN} ${qt_panel_primary_src}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
@@ -53,7 +56,11 @@ server {
         proxy_read_timeout 120s;
     }
     # Whole path segments only: the panel's own /storefront/... is no /store call
-    location ~ ^/(?:admin|auth|store|static|health|google|hooks)(?:/|$) {
+    location ~ ^/hooks(?:/|$) {
+        limit_req zone=qt_hooks burst=100 nodelay;
+        include /etc/nginx/qt/backend-pass.conf;
+    }
+    location ~ ^/(?:admin|auth|store|static|health|google)(?:/|$) {
         include /etc/nginx/qt/backend-pass.conf;
     }
     location = /.well-known/security.txt {
@@ -77,6 +84,9 @@ server {
     location = /_qt_shop_alive {
         internal;
         proxy_pass http://$qt_backend/health;
+        proxy_pass_request_headers off;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-For $remote_addr;
         proxy_pass_request_body off;
         proxy_set_header Content-Length "";
         proxy_connect_timeout 3s;

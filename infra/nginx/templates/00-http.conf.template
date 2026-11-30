@@ -21,6 +21,8 @@ proxy_send_timeout 60s;
 proxy_read_timeout 60s;
 # Default request body; the upload routes raise it for themselves
 client_max_body_size 2m;
+# A slow reader never makes nginx spool an answer to disk or memory
+proxy_max_temp_file_size 0;
 
 # TLS: the wildcard certificate of the platform's names (README "Sertifika")
 ssl_protocols TLSv1.2 TLSv1.3;
@@ -44,6 +46,11 @@ real_ip_recursive off;
 limit_req_zone $binary_remote_addr zone=qt_req:20m rate=10r/s;
 limit_req_zone $binary_remote_addr zone=qt_entry:5m rate=2r/s;
 limit_req_status 429;
+limit_req_log_level warn;
+limit_conn_log_level warn;
+# Providers' callbacks (PayTR, iyzico, BirFatura, SES) come from one address
+# for every shop: their own, looser zone, per address and host
+limit_req_zone $binary_remote_addr$host zone=qt_hooks:10m rate=50r/s;
 limit_conn_zone $binary_remote_addr zone=qt_conn:10m;
 limit_conn_status 429;
 
@@ -88,13 +95,43 @@ map $ssl_server_name $qt_custom_cert {
 # Logs: the path without its query (presigned links, tokens) and with a
 # preview's token masked (docs/04, docs/25 A4)
 map $uri $qt_log_path {
-    "~^(?<p>/(?:en/preview|onizleme))/" "$p/-";
+    "~^(?<p>/(?:en/preview|onizleme|en/pay|ode))/" "$p/-";
     default $uri;
 }
 log_format qt_main '$remote_addr [$time_iso8601] "$request_method $host $qt_log_path" '
                    '$status $body_bytes_sent $request_time "$upstream_status" '
                    '"$http_user_agent"';
 access_log /dev/stdout qt_main;
+
+# A path that hides a slash or a dot segment from nginx's location match but
+# not from the application (%2F, %5C, encoded dots): refused on the hosts
+# whose locations draw a security line (security review 2026-11-30)
+map $request_uri $qt_tricky_path {
+    "~*^[^?]*(?:%2f|%5c|%2e)" 1;
+    default 0;
+}
+# A backend answer without its own Cache-Control is never cached on the way
+map $upstream_http_cache_control $qt_api_cache {
+    "" "no-store";
+    default "";
+}
+# Who may write to, delete from or list the object store: the shops and the
+# control plane by their own connection address (never the bridge gateway,
+# behind which every host process and published port sits; never a
+# CF-Connecting-IP). The list is snippets/files-writers.conf.
+geo $realip_remote_addr $qt_files_writer {
+    default 0;
+    include /etc/nginx/qt/files-writers.conf;
+}
+map $request_method $qt_files_method_write {
+    GET 0;
+    HEAD 0;
+    default 1;
+}
+map "$qt_files_method_write$qt_files_writer" $qt_files_denied {
+    "10" 1;
+    default 0;
+}
 
 # A compressed request body is refused at the edge (the body-parser
 # decompression issue, adr/0003, docs/runbooks/kenar-ve-pentest.md)

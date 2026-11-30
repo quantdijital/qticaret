@@ -38,6 +38,7 @@ server {
     server_name _;
     ssl_certificate /etc/qticaret/nginx/tls/custom/$qt_custom_cert.crt;
     ssl_certificate_key /etc/qticaret/nginx/tls/custom/$qt_custom_cert.key;
+    ssl_certificate_cache max=1000 inactive=1h valid=10m;
 
     if ($qt_custom_shop = "") {
         return 444;

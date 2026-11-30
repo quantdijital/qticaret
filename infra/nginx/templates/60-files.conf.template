@@ -16,15 +16,30 @@ server {
     limit_conn qt_conn 128;
     set $qt_files_upstream "seaweedfs:8333";
 
+    # A slow reader is fed straight from the store, never spooled
+    proxy_buffering off;
+
+    if ($qt_files_denied) {
+        return 403;
+    }
+    # response-content-type / -disposition would let a link draw a file as
+    # a page of another type: not from outside
+    set $qt_files_override "$qt_files_writer";
+    if ($args ~* "(?:^|&)response-") {
+        set $qt_files_override "${qt_files_override}x";
+    }
+    if ($qt_files_override = "0x") {
+        return 403;
+    }
+
     # The bucket's root: a listing; never from outside
     location ~ ^/[^/]*/?$ {
-        include /etc/nginx/qt/files-writers.conf;
+        if ($qt_files_writer = 0) {
+            return 403;
+        }
         include /etc/nginx/qt/files-pass.conf;
     }
     location / {
-        limit_except GET HEAD {
-            include /etc/nginx/qt/files-writers.conf;
-        }
         include /etc/nginx/qt/files-pass.conf;
     }
 }

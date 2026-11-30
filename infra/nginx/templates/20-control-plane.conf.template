@@ -17,13 +17,28 @@ server {
     set $qt_backend "control-plane:9100";
     include /etc/nginx/qt/backend-down.conf;
 
+    if ($qt_tricky_path) {
+        return 400;
+    }
+
     location ~ ^/(?:auth|admin/cp|health)(?:/|$) {
         include /etc/nginx/qt/backend-pass.conf;
     }
     # SES's notifications (SNS; each message's signature is checked by its route)
-    location ~ ^/hooks/ses(?:-inbound)?$ {
+    # The path the application sees is fixed here, whatever the request held
+    location = /hooks/ses {
         allow all;
-        include /etc/nginx/qt/backend-pass.conf;
+        limit_req zone=qt_hooks burst=100 nodelay;
+        include /etc/nginx/qt/proxy-common.conf;
+        include /etc/nginx/qt/headers-api.conf;
+        proxy_pass http://$qt_backend/hooks/ses;
+    }
+    location = /hooks/ses-inbound {
+        allow all;
+        limit_req zone=qt_hooks burst=100 nodelay;
+        include /etc/nginx/qt/proxy-common.conf;
+        include /etc/nginx/qt/headers-api.conf;
+        proxy_pass http://$qt_backend/hooks/ses-inbound;
     }
     location ^~ /assets/ {
         include /etc/nginx/qt/headers-common.conf;

@@ -46,7 +46,7 @@ echo CP-INDEX > "$work/web/cp-panel/index.html"
 echo 'console.log(2)' > "$work/web/cp-panel/assets/c.js"
 # "Cloudflare" is the test client at $CF; "the platform network" is $WRITER
 printf 'set_real_ip_from %s/32;\n' "$CF" > "$work/realip.conf"
-printf 'allow %s;\ndeny all;\n' "$WRITER" > "$work/writers.conf"
+printf '%s 1;\n' "$WRITER" > "$work/writers.conf"
 
 # --- fake upstreams: each answers its own name and echoes what nginx sent ---
 cat > "$work/up/echo.conf" << 'EOF'
@@ -145,6 +145,7 @@ req visitor 100001.panel.$D /admin/x -H "X-Forwarded-For: 6.6.6.6" -H "CF-Connec
 check "direct visitor: XFF is the connection, spoofed ones dropped" "$(hdr visitor x-echo-xff)" "$VISITOR"
 check "direct visitor: CF-Connecting-IP not passed on" "$(hdr visitor x-echo-cf)" ""
 check "backend API CSP replaces the upstream's" "$(hdr visitor content-security-policy)" "default-src 'none'; frame-ancestors 'none'*"
+check "backend answer without Cache-Control: no-store" "$(hdr visitor cache-control)" "no-store"
 check "X-Forwarded-Proto https" "$(hdr visitor x-echo-proto)" "https"
 req cf 100001.panel.$D /admin/x -H "CF-Connecting-IP: 203.0.113.7" -H "X-Forwarded-For: 6.6.6.6" > /dev/null
 check "via Cloudflare: XFF is CF-Connecting-IP" "$(hdr cf x-echo-xff)" "203.0.113.7"
@@ -173,6 +174,9 @@ check "allowed address: API" "$(req visitor cp.$D /admin/cp/tenants) $(body visi
 check "tenant-api is not public" "$(req visitor cp.$D /tenant-api/plan) $(body visitor)" "200 0 CP-INDEX"
 check "other address: refused" "$(req other cp.$D /)" "403 0"
 check "other address: SES hook still reaches it" "$(req other cp.$D /hooks/ses -X POST --data x) $(body other)" "200 0 UPSTREAM cp *"
+check "SES hook: the application sees only /hooks/ses" "$(req other cp.$D /hooks/ses?x=1 -X POST --data x) $(body other)" "200 0 UPSTREAM cp POST /hooks/ses"
+check "encoded slash cannot borrow the hook's allow" "$(req other cp.$D '/admin/cp/tenants/x%2F..%2F..%2F..%2Fhooks%2Fses')" "400 0"
+check "encoded slash on a panel: refused" "$(req visitor 100001.panel.$D '/admin/orders/x%2F..%2F..%2Fproducts%2Fp%2Fvideos' -X POST --data x)" "400 0"
 
 echo "--- storefronts"
 check "platform name" "$(req visitor 100001.shop.$D /urun/x) $(body visitor)" "200 0 UPSTREAM web *"
@@ -196,6 +200,7 @@ req visitor files.$D /qticaret/logo.svg > /dev/null
 check "SVG shows (inline, sandboxed)" "$(hdr visitor content-disposition)|$(hdr visitor content-security-policy)" "|*sandbox"
 req visitor files.$D "/qticaret/r.csv?X-Amz-Signature=abc&X-Amz-Expires=300" > /dev/null
 check "presigned link never cached" "$(hdr visitor cache-control)" "private, no-store"
+check "response-content-type from outside: refused" "$(req visitor files.$D '/qticaret/a.png?response-content-type=text/html')" "403 0"
 check "write from outside: refused" "$(req visitor files.$D /qticaret/x.png -X PUT --data x)" "403 0"
 check "listing from outside: refused" "$(req visitor files.$D /qticaret/)" "403 0"
 check "write from the platform network" "$(req writer files.$D /qticaret/x.png -X PUT --data x) $(body writer)" "200 0 UPSTREAM s3 PUT *"
@@ -203,9 +208,11 @@ check "S3 sees the public name (SigV4 host)" "$(hdr writer x-echo-host)" "files.
 
 echo "--- logs and limits"
 req visitor 100001.shop.$D /onizleme/SECRET-PREVIEW-TOKEN > /dev/null
+req visitor 100001.shop.$D /ode/SECRET-PAY-TOKEN > /dev/null
 req visitor files.$D "/qticaret/r.csv?X-Amz-Signature=LOGGED-SIGNATURE" > /dev/null
 logs=$(docker logs "$P-nginx" 2>&1)
 check "preview token masked in the log" "$(grep -c 'SECRET-PREVIEW-TOKEN' <<< "$logs" || true)" "0"
+check "payment link token masked in the log" "$(grep -c 'SECRET-PAY-TOKEN' <<< "$logs" || true)" "0"
 check "presigned query not in the log" "$(grep -c 'LOGGED-SIGNATURE' <<< "$logs" || true)" "0"
 check "the log has the masked path" "$(grep -c '/onizleme/-' <<< "$logs" || true)" "[1-9]*"
 limited=$(docker exec "$P-other" sh -c "for i in \$(seq 1 80); do curl -sk -o /dev/null -w '%{http_code}\n' --resolve panel.$D:443:$NGX https://panel.$D/shop-entry; done | grep -c 429" || true)

@@ -24,8 +24,10 @@ Dosya yalnız **özel alan adı** için gerekir, çünkü onun adı numarayı ta
 tls/platform.crt, tls/platform.key        joker sertifika (aşağıda)
 tls/custom/<alan-adı>.crt|.key            bağlı özel alan adları
 domains.map, primary.map                  boş olabilir
-cp-allow.conf                             ör. "allow 203.0.113.10;" (yoksa üst panel kimseye açılmaz)
+cp-allow.conf                             ör. "allow 203.0.113.10;" (boşsa üst panel kimseye açılmaz)
 ```
+
+Üç dosya da var olmalıdır (boş olabilir); biri eksikse nginx açılmaz. `domains.map` ve `primary.map`'e satır yazan (bugün elle, ileride üst panel) yalnız doğrulanmış değer yazar: alan adı küçük harf punycode `^[a-z0-9-]+(\.[a-z0-9-]+)+$`, Mağaza No `^[1-9][0-9]{5,6}$`; sonra `nginx -t`, başarısızsa geri alınır (bu dosyalar nginx yapılandırmasıdır: `;`, `}` ya da `$` taşıyan bir değer yapılandırmaya kod ekler).
 
 Statik derlemeler `QT_WEB_DIR`'de: `panel/` (`pnpm --filter panel build` çıktısı) ve `cp-panel/` (`VITE_SHOP_PANEL_URL_TEMPLATE=https://{shop_no}.panel.<domain> pnpm --filter control-plane-panel build`).
 
@@ -57,8 +59,12 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 - Panel: HSTS, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'` ve panel CSP'si (Turnstile; tema düzenleyicinin önizlemesi için mağazanın vitrin adları `frame-src`'de). Backend yanıtlarında uygulamanın başlıkları gizlenip tek kopya yazılır, Medusa'nın kendi 401'i de alır.
 - Depo: `nosniff`, `default-src 'none'; style-src 'unsafe-inline'; sandbox`, HTML/XML/JS `attachment`, imzalı bağlantıda `private, no-store`; liste ve yazma yalnız platform ağından. SVG `<img>` içinde görünür, doğrudan açılınca kum havuzunda.
 - Gövde: varsayılan 2 MB; `/admin/uploads` 26 MB, ürün videosu 53 MB, WordPress paketi 51 MB, müşteri içe aktarma 26 MB, katalog / Search Console / fatura PDF'i 11 MB (uygulamanın sınırları + pay; akışla iletilir, uygulama keser). Sıkıştırılmış istek gövdesi 415.
-- Hız: adres başına saniyede 10 istek (anlık 100–200), giriş kapısında 2.
-- Log: sorgu dizgisi yazılmaz (imzalı bağlantılar, belirteçler), önizleme belirteci `/onizleme/-` olarak maskelenir.
+- Hız: adres başına saniyede 10 istek (anlık 100–200), giriş kapısında 2; `/hooks` (ödeme, kargo, fatura sağlayıcıları bütün mağazalara aynı adresten gelir) adres + ad başına 50.
+- Log: sorgu dizgisi yazılmaz (imzalı bağlantılar, belirteçler), önizleme ve ödeme bağlantısı belirteçleri (`/onizleme/`, `/ode/`, `/en/preview/`, `/en/pay/`) maskelenir. Hata logu yalnız `crit` (daha alt düzeyler istek satırını sorgusuyla yazar); yukarı akış hataları erişim logunun `upstream_status` alanında.
+- Kodlanmış eğik çizgi ya da nokta (`%2F`, `%5C`, `%2E`) taşıyan yol panelde ve üst panelde 400: nginx'in yol eşleşmesiyle uygulamanın gördüğü yol ayrışmasın (üst panelin SES kancasının `allow all`'ı başka yola taşınamaz; kancaya giden yol sabit yazılır).
+- Bellek: yanıtlar diske ya da belleğe biriktirilmez (`proxy_max_temp_file_size 0`, depoda `proxy_buffering off`); büyük gövdeler akışla geçer, kalanlar diskteki `nginx-temp` biriminde.
+- Depo: yazma/liste kararı bağlantının gerçek adresine bakar (`$realip_remote_addr`; köprü ağ geçidi ve `CF-Connecting-IP` sayılmaz); dışarıdan `response-*` parametreli istek 403.
+- Kalan risk: anonim kullanıcı bucket'ın tamamını okuyabilir; özel dosyalar yalnız tahmin edilemez adlarıyla korunur, sızan bir imzalı bağlantının sorgusu silinince de açılır (`infra/docker/README.md` "Kalan risk: nesne deposu").
 
 ## Vitrin (eksik)
 

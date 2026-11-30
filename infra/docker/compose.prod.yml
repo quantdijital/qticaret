@@ -272,10 +272,12 @@ services:
       - ${QT_CONFIG_DIR:-/etc/qticaret}/nginx:/etc/qticaret/nginx:ro
       - ${QT_WEB_DIR:-/opt/qticaret/web}:/srv/web:ro
       - ${QT_ACME_DIR:-/var/lib/qticaret/acme}:/var/www/acme:ro
+      # Request bodies over the in-memory buffer go to disk, never to the
+      # memory limit (security review 2026-11-30)
+      - nginx-temp:/var/cache/nginx
     read_only: true
     tmpfs:
       - /etc/nginx/conf.d:size=1m
-      - /var/cache/nginx:size=64m
       - /var/run:size=1m
       - /tmp:size=16m
     cap_drop: [ALL]
@@ -390,6 +392,8 @@ volumes:
     name: ${QT_PREFIX:-qt}-seaweedfs-data
   control-plane-state:
     name: ${QT_PREFIX:-qt}-control-plane-state
+  nginx-temp:
+    name: ${QT_PREFIX:-qt}-nginx-temp
 
 networks:
   # Every shop's backend and one-off command joins it (CP_DOCKER_NETWORK),
