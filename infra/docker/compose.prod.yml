@@ -90,6 +90,11 @@ services:
     cpus: ${PG_CPUS:-2}
     stop_grace_period: 60s
     networks:
+      # `pg-data` names it on the data network only: PgBouncer and the control
+      # plane's own database reach it there, whatever Docker's DNS answers
+      # for `postgres` (the platform address, which the shops' commands use)
+      data:
+        aliases: [pg-data]
       platform:
         ipv4_address: 172.30.0.10
     healthcheck:
@@ -127,10 +132,14 @@ services:
       - /tmp:size=1m,mode=0700,uid=70,gid=70
     read_only: true
     cap_drop: [ALL]
+    # One descriptor per client and per server connection (max_client_conn)
+    ulimits:
+      nofile: 4096
     mem_limit: 64m
     memswap_limit: 64m
     cpus: 0.5
     networks:
+      data: {}
       platform:
         ipv4_address: 172.30.0.11
     healthcheck:
@@ -161,6 +170,7 @@ services:
     memswap_limit: ${REDIS_MEM_LIMIT:-320m}
     cpus: 0.5
     networks:
+      data: {}
       platform:
         ipv4_address: 172.30.0.12
     healthcheck:
@@ -170,9 +180,10 @@ services:
       timeout: 3s
       retries: 5
 
-  # S3-compatible object store (adr/0006). No host port: the files' public
-  # origin is nginx (infra/nginx, its own host name and headers, docs/04);
-  # the shops write through the platform network.
+  # S3-compatible object store (adr/0006), on the data network only. No
+  # host port: the files' public origin is nginx (its own host name and
+  # headers, docs/04), and the shops reach the S3 API over HTTPS through
+  # nginx too (a shop's S3_ENDPOINT must be https once deployed).
   seaweedfs:
     <<: *service
     image: chrislusf/seaweedfs:4.48@sha256:4e61d15fd35994cb1e43e1e553dff106794841fd9a99ade2fc8c8bfce4d7872d
@@ -189,8 +200,7 @@ services:
     memswap_limit: ${SEAWEEDFS_MEM_LIMIT:-512m}
     cpus: 1
     networks:
-      platform:
-        ipv4_address: 172.30.0.13
+      - data
     healthcheck:
       test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8333/healthz"]
       interval: 10s
@@ -263,7 +273,9 @@ services:
       - control-plane-state:/var/lib/qt-control-plane
     read_only: true
     tmpfs:
-      - /tmp:size=64m
+      - /tmp:size=64m,mode=1777
+      # Medusa's CLI keeps its settings in ~/.config/medusa
+      - /home/node:size=16m,uid=1000,gid=1000,mode=0700
     cap_drop: [ALL]
     mem_limit: ${CONTROL_PLANE_MEM_LIMIT:-768m}
     memswap_limit: ${CONTROL_PLANE_MEM_LIMIT:-768m}
@@ -271,6 +283,7 @@ services:
     pids_limit: 256
     stop_grace_period: 30s
     networks:
+      data: {}
       platform:
         ipv4_address: 172.30.0.14
       docker-api: {}
@@ -286,21 +299,37 @@ volumes:
     name: ${QT_PREFIX:-qt}-control-plane-state
 
 networks:
-  # Every shop's backend joins it (CP_DOCKER_NETWORK) next to these services.
-  # Services sit at fixed addresses in 172.30.0.0/24; Docker hands the
-  # shops and their commands addresses from 172.30.2.0/23 only, so the
-  # DOCKER-USER rules (firewall/docker-user.sh) can tell them apart: no shop
-  # reaches another, outbound only to public HTTPS and mail ports.
+  # Every shop's backend and one-off command joins it (CP_DOCKER_NETWORK),
+  # next to the services they use. Container-to-container traffic on it is
+  # off (enable_icc=false: Docker itself drops it, so without the firewall
+  # script nothing on this bridge talks, it never silently opens up).
+  # firewall/docker-user.sh lets through only: a shop to Postgres,
+  # PgBouncer, the shared Redis, the control plane and nginx on their ports;
+  # the control plane and nginx to a shop's port; the services among
+  # themselves. Never a shop to another shop. Services sit at fixed
+  # addresses in 172.30.0.0/24 (nginx: .20), Docker hands the shops
+  # addresses from 172.30.2.0/23 only; pg_hba.conf and the firewall script
+  # name the same ranges.
   platform:
     name: ${QT_PREFIX:-qt}-platform
     driver: bridge
     driver_opts:
       com.docker.network.bridge.name: ${QT_PLATFORM_BRIDGE:-qt-platform0}
+      com.docker.network.bridge.enable_icc: "false"
     ipam:
       config:
         - subnet: 172.30.0.0/22
           ip_range: 172.30.2.0/23
           gateway: 172.30.0.1
+  # The services among themselves (PgBouncer to Postgres, the control plane
+  # to Postgres and Redis, nginx to the object store): no route out, no
+  # shop on it, so this traffic needs no firewall rule
+  data:
+    name: ${QT_PREFIX:-qt}-data
+    internal: true
+    ipam:
+      config:
+        - subnet: 172.30.4.0/24
   # The control plane and the Docker API proxy only; no route out
   docker-api:
     name: ${QT_PREFIX:-qt}-docker-api

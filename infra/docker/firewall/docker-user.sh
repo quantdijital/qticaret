@@ -1,31 +1,39 @@
 #!/usr/bin/env bash
 # What Compose cannot do for the platform network (compose.prod.yml,
-# docs/08 "Ağ ayrımı"): iptables rules in Docker's DOCKER-USER chain (for
-# traffic through the bridge) and in INPUT (for traffic to the host itself).
-# Run as root after Docker starts (qt-docker-user.service runs it); it
-# rewrites its own chains each time, so running it again is harmless.
+# docs/08 "Canlı sunucu"): iptables rules in Docker's DOCKER-USER chain (traffic
+# through the bridge) and in INPUT (traffic to the host itself). Run as root
+# after Docker starts (qt-docker-user.service runs it); it rewrites its own
+# chains each time, so running it again is harmless.
 #
-#   sudo infra/docker/firewall/docker-user.sh          apply
-#   sudo infra/docker/firewall/docker-user.sh --remove take the rules out
+#   sudo infra/docker/firewall/docker-user.sh            apply
+#   sudo infra/docker/firewall/docker-user.sh --remove   take the rules out
+#   sudo infra/docker/firewall/docker-user.sh --print    show what is applied
 #
-# On the platform bridge (services at fixed addresses in SERVICES, the
-# shops and their commands in SHOPS, Docker's ip_range):
-#   - a shop never reaches another shop (any port);
-#   - shops and services talk freely (PgBouncer, Redis, S3, the control
-#     plane, nginx -> shop);
-#   - out of the bridge, a shop reaches only public addresses on
-#     SHOP_EGRESS_PORTS (payment, cargo, e-invoice and SMS APIs over HTTPS,
-#     SMTP submission); never private ranges, link-local (cloud metadata
-#     169.254.169.254) or loopback;
-#   - out of the bridge, of the services only the control plane, on 443;
+# The platform bridge has container-to-container traffic off
+# (enable_icc=false): Docker drops it after DOCKER-USER, so these rules only
+# ACCEPT what is needed and a missing rule fails closed. On the bridge:
+#   - a shop never reaches another shop (any port): no rule accepts it;
+#   - a shop reaches the services in SHOP_TO_SERVICES (address:port) only;
+#   - the control plane and nginx (SHOP_CALLERS) reach a shop on SHOP_PORTS;
+#   - the services (SERVICES range) reach each other.
+# Out of the bridge:
+#   - a shop reaches only public addresses on SHOP_EGRESS_PORTS (payment,
+#     cargo, e-invoice and SMS APIs over HTTPS; SMTP submission); never
+#     private ranges, link-local (cloud metadata 169.254.169.254), loopback;
+#   - of the services only the control plane, on CONTROL_PLANE_EGRESS_PORTS;
 #   - to the host itself (its own services: aaPanel, MySQL, SSH, ...) only
-#     the mail submission ports, for a mail server on this same machine.
+#     HOST_PORTS (mail submission, for a mail server on this same machine).
 # IPv4 only: the platform network has no IPv6.
 set -euo pipefail
 
 BRIDGE="${QT_PLATFORM_BRIDGE:-qt-platform0}"
 SERVICES="${QT_PLATFORM_SERVICES:-172.30.0.0/24}"
 SHOPS="${QT_PLATFORM_SHOPS:-172.30.2.0/23}"
+# Postgres (commands and migrations), PgBouncer, the shared Redis, the
+# control plane's /tenant-api, nginx (the S3 API over HTTPS, docs/08)
+SHOP_TO_SERVICES="${QT_SHOP_TO_SERVICES:-172.30.0.10:5432 172.30.0.11:6432 172.30.0.12:6379 172.30.0.14:9100 172.30.0.20:443}"
+SHOP_CALLERS="${QT_SHOP_CALLERS:-172.30.0.14 172.30.0.20}"
+SHOP_PORTS="${QT_SHOP_PORTS:-9000}"
 CONTROL_PLANE="${QT_PLATFORM_CONTROL_PLANE:-172.30.0.14}"
 SHOP_EGRESS_PORTS="${QT_SHOP_EGRESS_PORTS:-80,443,465,587}"
 CONTROL_PLANE_EGRESS_PORTS="${QT_CONTROL_PLANE_EGRESS_PORTS:-443}"
@@ -47,15 +55,27 @@ unhook() {
   done
 }
 
-if [ "${1:-}" = "--remove" ]; then
-  unhook
-  for chain in "$FWD" "$IN"; do
-    $IPT -F "$chain" 2> /dev/null || true
-    $IPT -X "$chain" 2> /dev/null || true
-  done
-  echo "removed"
-  exit 0
-fi
+case "${1:-}" in
+  --remove)
+    unhook
+    for chain in "$FWD" "$IN"; do
+      $IPT -F "$chain" 2> /dev/null || true
+      $IPT -X "$chain" 2> /dev/null || true
+    done
+    echo "removed"
+    exit 0
+    ;;
+  --print)
+    $IPT -S "$FWD"
+    $IPT -S "$IN"
+    exit 0
+    ;;
+  "") ;;
+  *)
+    echo "usage: $0 [--remove|--print]" >&2
+    exit 2
+    ;;
+esac
 
 # Docker makes DOCKER-USER when it starts; without it these rules would sit
 # where Docker's own accept rules come first
@@ -68,18 +88,25 @@ for chain in "$FWD" "$IN"; do
   $IPT -N "$chain" 2> /dev/null || $IPT -F "$chain"
 done
 
-# --- through the bridge (FORWARD -> DOCKER-USER), packets coming from it ---
-$IPT -A "$FWD" -m conntrack --ctstate ESTABLISHED,RELATED -j RETURN
-# shop -> shop: never
+# --- packets coming from the bridge (FORWARD -> DOCKER-USER) ---
+$IPT -A "$FWD" -m conntrack --ctstate ESTABLISHED,RELATED -j ACCEPT
+# Staying on the bridge: only the listed flows; the rest falls to Docker's
+# enable_icc=false drop
 $IPT -A "$FWD" -o "$BRIDGE" -s "$SHOPS" -d "$SHOPS" -j DROP
-# everything else that stays on the bridge: shop <-> service, service <-> service
-$IPT -A "$FWD" -o "$BRIDGE" -j RETURN
-# leaving the bridge: never to private, link-local or loopback ranges
+for target in $SHOP_TO_SERVICES; do
+  $IPT -A "$FWD" -o "$BRIDGE" -s "$SHOPS" -d "${target%:*}" -p tcp --dport "${target##*:}" -j ACCEPT
+done
+for caller in $SHOP_CALLERS; do
+  $IPT -A "$FWD" -o "$BRIDGE" -s "$caller" -d "$SHOPS" -p tcp -m multiport --dports "$SHOP_PORTS" -j ACCEPT
+done
+$IPT -A "$FWD" -o "$BRIDGE" -s "$SERVICES" -d "$SERVICES" -j ACCEPT
+$IPT -A "$FWD" -o "$BRIDGE" -j DROP
+# Leaving the bridge: never to private, link-local or loopback ranges
 for net in "${PRIVATE[@]}"; do
   $IPT -A "$FWD" -d "$net" -j DROP
 done
-$IPT -A "$FWD" -s "$CONTROL_PLANE" -p tcp -m multiport --dports "$CONTROL_PLANE_EGRESS_PORTS" -j RETURN
-$IPT -A "$FWD" -s "$SHOPS" -p tcp -m multiport --dports "$SHOP_EGRESS_PORTS" -j RETURN
+$IPT -A "$FWD" -s "$CONTROL_PLANE" -p tcp -m multiport --dports "$CONTROL_PLANE_EGRESS_PORTS" -j ACCEPT
+$IPT -A "$FWD" -s "$SHOPS" -p tcp -m multiport --dports "$SHOP_EGRESS_PORTS" -j ACCEPT
 $IPT -A "$FWD" -j DROP
 
 # --- to the host itself (INPUT), from the bridge ---
