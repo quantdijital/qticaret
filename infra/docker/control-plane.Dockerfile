@@ -77,11 +77,18 @@ RUN --mount=type=cache,id=qt-pnpm-store,target=/pnpm/store \
 
 # ---------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
-# pg_dump/psql (Debian's 17 reads a 16 server), age for the encrypted
-# backups, tini as PID 1. npm and friends are no part of what runs.
+# pg_dump/pg_restore/psql of the server's own major version, from the
+# PostgreSQL project's apt repository: Debian 13's client is 17, whose dumps
+# a 16 server refuses to restore (`SET transaction_timeout`, found in the
+# 2026-11-30 restore drill). Change PG_MAJOR with the server's image.
+# age for the encrypted backups, tini as PID 1. npm and friends are no part
+# of what runs.
+ARG PG_MAJOR=16
 RUN apt-get update \
  && apt-get upgrade -y \
- && apt-get install -y --no-install-recommends postgresql-client age tini ca-certificates \
+ && apt-get install -y --no-install-recommends postgresql-common age tini ca-certificates \
+ && /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y \
+ && apt-get install -y --no-install-recommends "postgresql-client-${PG_MAJOR}" \
  && rm -rf /var/lib/apt/lists/* \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
  && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
