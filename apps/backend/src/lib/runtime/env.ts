@@ -1,4 +1,6 @@
 import { z } from "@medusajs/framework/zod"
+import { isLocalEnv } from "@qticaret/server-kit"
+import { REDIS_MODULES_SWITCH, splitWithoutRedisModules } from "../redis/background"
 
 /**
  * How this process runs (F16): Medusa's worker mode and the database pool,
@@ -24,6 +26,9 @@ export const RUNTIME_ENV = {
   // shared: HTTP and background work in one process; server: HTTP only;
   // worker: subscribers, scheduled jobs and workflows only (no HTTP, no admin)
   MEDUSA_WORKER_MODE: z.enum(WORKER_MODES).optional(),
+  // Medusa's event bus, workflow engine and cache on Redis (lib/redis/background.ts):
+  // unset, on with REDIS_URL once deployed and off on a developer's machine
+  MEDUSA_REDIS_MODULES: z.enum(REDIS_MODULES_SWITCH).optional(),
   // Connections this process keeps open to Postgres (PgBouncer in front once deployed)
   DATABASE_POOL_MAX: z.coerce.number().int().min(1).max(100).optional(),
   DATABASE_POOL_MIN: z.coerce.number().int().min(0).max(100).optional(),
@@ -33,16 +38,33 @@ export const RUNTIME_ENV = {
 
 interface RuntimeEnv {
   MEDUSA_WORKER_MODE?: WorkerMode | undefined
+  MEDUSA_REDIS_MODULES?: (typeof REDIS_MODULES_SWITCH)[number] | undefined
+  REDIS_URL?: string | undefined
+  NODE_ENV?: string | undefined
   DATABASE_POOL_MAX?: number | undefined
   DATABASE_POOL_MIN?: number | undefined
   DATABASE_POOL_IDLE_TIMEOUT_MS?: number | undefined
 }
 
-/** The pairings the schema cannot state per variable: a pool's min within its max. */
+/**
+ * The pairings the schema cannot state per variable: a pool's min within its
+ * max, and split processes only with the Redis event bus between them.
+ */
 export function checkRuntimeEnv(
   env: RuntimeEnv,
   issue: (path: string, message: string) => void
 ): void {
+  if (splitWithoutRedisModules(env)) {
+    // A server's events would never reach the worker: refuse to start
+    issue(
+      "MEDUSA_WORKER_MODE",
+      "worker, and server once deployed, need the Redis event bus and workflow engine (REDIS_URL, and MEDUSA_REDIS_MODULES=on on a developer's machine); events would be lost"
+    )
+  }
+  if (env.MEDUSA_REDIS_MODULES === "off" && !isLocalEnv(env)) {
+    // Deployed, events and workflows in process memory are lost on restart
+    issue("MEDUSA_REDIS_MODULES", "must not be off once deployed (development and test only)")
+  }
   const min = env.DATABASE_POOL_MIN ?? DEFAULT_POOL_MIN
   const max = env.DATABASE_POOL_MAX ?? DEFAULT_POOL_MAX
   if (min > max) {

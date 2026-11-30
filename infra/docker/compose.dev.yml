@@ -88,6 +88,28 @@ services:
       timeout: 5s
       retries: 20
 
+  # PgBouncer in transaction mode, as in front of the deployed shops (adr/0091
+  # §5). Opt-in, never started by `pnpm db:up`: `--profile pgbouncer` (docs/08).
+  # One pool per database; it signs in as the postgres user. Renovate pins
+  # the digest (docker:pinDigests)
+  pgbouncer:
+    image: edoburu/pgbouncer:v1.24.1-p1
+    profiles: ["pgbouncer"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_USER: postgres
+      DB_PASSWORD: ${POSTGRES_PASSWORD:?set in infra/docker/.env}
+      LISTEN_PORT: "5432"
+      AUTH_TYPE: scram-sha-256
+      POOL_MODE: transaction
+      DEFAULT_POOL_SIZE: "10"
+      MAX_CLIENT_CONN: "200"
+    ports:
+      - "127.0.0.1:56432:5432"
+
 volumes:
   postgres-data:
   redis-data:
