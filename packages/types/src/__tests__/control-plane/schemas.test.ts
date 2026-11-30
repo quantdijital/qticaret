@@ -105,6 +105,19 @@ describe("plan document schema", () => {
     expect(planDocumentSchema.safeParse(document).success).toBe(false)
   })
 
+  it("takes a document with and without the shop's Mağaza No, only six or seven digits", () => {
+    const withNo = { ...planDocument, shop_no: "482913" }
+
+    expect(planDocumentSchema.parse(withNo)).toEqual(withNo)
+    expect(planDocumentSchema.parse({ ...planDocument, shop_no: "4829137" }).shop_no).toBe(
+      "4829137"
+    )
+    expect("shop_no" in planDocumentSchema.parse(planDocument)).toBe(false)
+    for (const shop_no of ["048291", "48291", "48291370", "48 913", "ten_01", 482913, null]) {
+      expect(planDocumentSchema.safeParse({ ...planDocument, shop_no }).success).toBe(false)
+    }
+  })
+
   it("takes null as unlimited", () => {
     const limits = Object.fromEntries(COUNTED_LIMIT_KEYS.map((key) => [key, null]))
 

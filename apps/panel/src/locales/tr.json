@@ -16407,6 +16407,14 @@
       "truncated": "Kayıt çok: sayılar her türün en yeni 20.000 kaydını kapsar."
     }
   },
+  "shopNo": {
+    "label": "Mağaza No",
+    "hint": "Panele girişte bu numarayı yazarsınız.",
+    "copy": "Mağaza No'yu kopyala",
+    "copied": "Mağaza No kopyalandı.",
+    "copyFailed": "Kopyalanamadı; numarayı seçip kopyalayın.",
+    "line": "Mağaza No: {{no}}"
+  },
   "emailMetrics": {
     "rate": "Oran: {{rate}}",
     "tiles": {

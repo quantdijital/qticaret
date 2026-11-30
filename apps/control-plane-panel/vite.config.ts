@@ -17,7 +17,8 @@ const CONTROL_PLANE_URL = process.env["CP_PANEL_BACKEND_URL"] ?? "http://localho
 // The panel's own port (C12: a second copy, an agent's or the e2e's, beside the
 // one in use); the control plane's ADMIN_CORS/AUTH_CORS must name its origin
 const PANEL_PORT = Number(process.env["CP_PANEL_PORT"] ?? "5174")
-const API_PATHS = ["/auth", "/admin/cp", "/health"]
+// `/public/shop-entry`: the local panel entry's lookup (owner decision 2026-11-29, adr/0091)
+const API_PATHS = ["/auth", "/admin/cp", "/health", "/public/shop-entry"]
 // Whole path segments only (a key starting with `^` is a pattern to Vite)
 const segment = (path: string) => `^${path}(?:[/?]|$)`
 

@@ -11,7 +11,7 @@ import {
   MAILBOX_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
-import { SES_EVENTS_PATH, SES_INBOUND_PATH } from "../lib/route-allowlist"
+import { SES_EVENTS_PATH, SES_INBOUND_PATH, SHOP_ENTRY_PATH } from "../lib/route-allowlist"
 import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
 import { AI_ROUTE_MIDDLEWARES } from "./http/ai-routes"
@@ -166,6 +166,12 @@ export default defineMiddlewares({
       methods: ["POST"],
       bodyParser: { sizeLimit: 300 * 1024 },
       middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
+    },
+    // The panel entry (owner decision 2026-11-29): per address, before any read
+    {
+      matcher: `${SHOP_ENTRY_PATH}/*`,
+      methods: ["GET"],
+      middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.shop_entry)],
     },
     // docs/27 M6: SES's receipt notifications (the message itself lies in S3), checked in the route
     {

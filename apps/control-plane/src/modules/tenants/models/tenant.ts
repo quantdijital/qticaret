@@ -16,6 +16,15 @@ export const Tenant = model
   .define("tenant", {
     id: model.id({ prefix: "ten" }).primaryKey(),
     slug: model.text(),
+    /**
+     * Its Mağaza No (owner decision 2026-11-29, lib/tenants/shop-no.ts):
+     * what its owner types at the panel entry. Issued with the record,
+     * never changed, never given to another shop: unique over live rows
+     * here, and over every row, a soft-deleted one's too, by the migration's
+     * hand-written `IDX_tenant_shop_no_ever` (Medusa's DML adds
+     * `WHERE deleted_at IS NULL` to every index it declares).
+     */
+    shop_no: model.text(),
     name: model.text(),
     status: model.enum([...TENANT_STATUSES]).default("provisioning"),
     status_changed_at: model.dateTime(),
@@ -84,6 +93,7 @@ export const Tenant = model
   })
   .indexes([
     { on: ["slug"], unique: true, where: "deleted_at IS NULL" },
+    { on: ["shop_no"], unique: true },
     { on: ["status"], where: "deleted_at IS NULL" },
     { on: ["created_at"], where: "deleted_at IS NULL" },
   ])

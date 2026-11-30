@@ -46,6 +46,8 @@ export interface PlanState {
   /** As the document carries them; the flag registry decides which apply. */
   platform_flags: Record<string, boolean>
   billing: PlanBillingSummary | null
+  /** The shop's Mağaza No as the document gives it (owner decision 2026-11-29); null without. */
+  shop_no: string | null
   serial: number | null
   issued_at: string | null
   received_at: Date | null
@@ -66,6 +68,7 @@ export const DEFAULT_PLAN_STATE = (managed: boolean): PlanState => ({
   limits: { ...NO_LIMITS },
   platform_flags: {},
   billing: null,
+  shop_no: null,
   serial: null,
   issued_at: null,
   received_at: null,

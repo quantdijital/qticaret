@@ -66,6 +66,7 @@ export function stateOfStored(stored: StoredPlan): PlanState {
     limits: { ...document.limits },
     platform_flags: { ...document.platform_flags },
     billing: { ...document.billing },
+    shop_no: document.shop_no ?? null,
     serial: stored.serial,
     issued_at: document.issued_at,
     received_at: stored.received_at,
