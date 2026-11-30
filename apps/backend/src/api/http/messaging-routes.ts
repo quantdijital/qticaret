@@ -6,6 +6,7 @@ import {
   AdminPostTemplateTexts,
   AdminPostTemplateTranslation,
 } from "../admin/messaging/customer-messages/validators"
+import { AdminPostEmailForwarding } from "../admin/messaging/email-forwarding/validators"
 import { AdminPostSenderDomain } from "../admin/messaging/sender-domain/validators"
 import { AdminPostSmtpTest } from "../admin/messaging/smtp/test/validators"
 import {
@@ -45,6 +46,17 @@ export const MESSAGING_ROUTES = [
       }),
       validateAndTransformBody(AdminPostAiCreditOrder),
     ],
+  },
+  // docs/27 M6: free forwarding of the shop's addresses, kept by the control plane
+  {
+    matcher: "/admin/messaging/email-forwarding",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor],
+  },
+  {
+    matcher: "/admin/messaging/email-forwarding",
+    methods: ["POST" as const],
+    middlewares: [requireUserActor, perStaff(), validateAndTransformBody(AdminPostEmailForwarding)],
   },
   // F10 M11: how the consents are reaching İYS
   { matcher: "/admin/messaging/iys", methods: ["GET" as const], middlewares: [requireUserActor] },
