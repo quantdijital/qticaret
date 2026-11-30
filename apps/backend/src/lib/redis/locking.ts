@@ -1,3 +1,5 @@
+import { SHARED_REDIS_OPTIONS } from "./client"
+
 /**
  * The locking module's config (adr/0020). With a Redis, locks hold across
  * processes and replicas: the stock reservation at checkout and our own
@@ -20,7 +22,11 @@ export function lockingModules(redisUrl: string | undefined, namespace: string) 
             resolve: "@medusajs/medusa/locking-redis",
             id: "locking-redis",
             is_default: true,
-            options: { redisUrl, namespace: `qt:lock:${namespace}:` },
+            options: {
+              redisUrl,
+              namespace: `qt:lock:${namespace}:`,
+              redisOptions: SHARED_REDIS_OPTIONS,
+            },
           },
         ],
       },
