@@ -1,0 +1,25 @@
+{
+  "_": "The return page's path cases (isShopPath): the server (packing-slip-section.unit.spec.ts) and the panel (packing-slip-rules.spec.ts) both run them, so the two copies of the rule agree.",
+  "inside": ["", "/sayfa/iade", "/iade-ve-degisim", "/sayfa/iade.html", "/a_b~c", "/%C4%B0ade"],
+  "outside": [
+    "https://evil.example/iade",
+    "http://evil.example",
+    "//evil.example/iade",
+    "///evil.example",
+    "/\\evil.example",
+    "\\\\evil.example",
+    "javascript:alert(1)",
+    "sayfa/iade",
+    " /iade",
+    "/iade?next=https://evil.example",
+    "/iade#x",
+    "/%2f%2fevil.example",
+    "/%2F%2Fevil.example",
+    "/%5cevil.example",
+    "/a//b",
+    "/iade ve degisim",
+    "/iade\n",
+    "/@evil.example",
+    "/iade:x"
+  ]
+}

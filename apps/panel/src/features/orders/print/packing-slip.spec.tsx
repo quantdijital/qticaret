@@ -86,6 +86,24 @@ describe("PackingSlip: the shop's settings", () => {
     const pictures = container.querySelectorAll("img.print-thumb")
     expect(pictures).toHaveLength(1)
     expect(pictures[0]?.getAttribute("src")).toBe("https://cdn.example/sef.jpg")
+    expect(pictures[0]?.getAttribute("referrerpolicy")).toBe("no-referrer")
+  })
+
+  it("loads a picture over https alone, none from any other address", () => {
+    const { container } = draw(
+      { images: true },
+      {
+        items: [
+          "http://cdn.example/a.jpg",
+          "javascript:alert(1)",
+          "data:image/png;base64,AAAA",
+          "/static/a.jpg",
+          "//cdn.example/a.jpg",
+        ].map((thumbnail, n) => item({ id: `ordli_${String(n)}`, thumbnail })),
+      }
+    )
+
+    expect(container.querySelectorAll("img")).toHaveLength(0)
   })
 
   it("draws the order number as a Code 128 barcode", () => {

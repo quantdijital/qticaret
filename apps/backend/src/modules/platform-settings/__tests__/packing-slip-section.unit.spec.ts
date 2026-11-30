@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs"
+import { join } from "node:path"
 import { mergePatch } from "../sections/define"
 import { PACKING_SLIP_DEFAULTS, isShopPath } from "../sections/packing-slip"
 import { parseStored } from "../sections/stored"
@@ -35,6 +37,20 @@ describe("shipping section: the packing slip's settings", () => {
     expect(values.packing_slip_prices).toBe(true)
   })
 
+  it("fills a stored slip missing its newer fields from the defaults, and drops a bad one alone", () => {
+    const partial = parseStored("shipping", { packing_slip: { barcode: true } }) as {
+      packing_slip: unknown
+    }
+    const bad = parseStored("shipping", {
+      packing_slip_prices: true,
+      packing_slip: { ...PACKING_SLIP_DEFAULTS, return_path: "//evil.example/iade" },
+    }) as { packing_slip: unknown; packing_slip_prices: boolean }
+
+    expect(partial.packing_slip).toEqual({ ...PACKING_SLIP_DEFAULTS, barcode: true })
+    expect(bad.packing_slip).toEqual(PACKING_SLIP_DEFAULTS)
+    expect(bad.packing_slip_prices).toBe(true)
+  })
+
   it("takes a part of it alone, the rest kept (a patch merges one level down)", () => {
     expect(patch.safeParse({ packing_slip: { barcode: true } }).success).toBe(true)
     const merged = mergePatch(defaults, { packing_slip: { barcode: true } }) as {
@@ -66,21 +82,18 @@ describe("shipping section: the packing slip's settings", () => {
   })
 
   it("takes only a path on the shop's own address for the return page", () => {
-    expect(isShopPath("/sayfa/iade")).toBe(true)
-    expect(isShopPath("/iade-ve-degisim")).toBe(true)
-    expect(isShopPath("")).toBe(true)
-    for (const outside of [
-      "https://evil.example/iade",
-      "//evil.example/iade",
-      "/\\evil.example",
-      "javascript:alert(1)",
-      "sayfa/iade",
-      "/iade?next=https://evil.example",
-      "/iade#x",
-      "/%2f%2fevil.example",
-      "/a//b",
-    ]) {
-      expect(isShopPath(outside)).toBe(false)
+    // The panel's copy of the rule runs the same cases (panel packing-slip-rules.spec.ts)
+    const cases = JSON.parse(readFileSync(join(__dirname, "shop-path-cases.json"), "utf8")) as {
+      inside: string[]
+      outside: string[]
+    }
+    expect(cases.inside.length).toBeGreaterThan(0)
+    expect(cases.outside.length).toBeGreaterThan(0)
+    for (const inside of cases.inside) {
+      expect([inside, isShopPath(inside)]).toEqual([inside, true])
+    }
+    for (const outside of cases.outside) {
+      expect([outside, isShopPath(outside)]).toEqual([outside, false])
     }
     expect(saved({ return_path: "https://evil.example" }).error?.issues[0]?.message).toBe(
       "shipping.return_path_invalid"

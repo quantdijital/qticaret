@@ -78,6 +78,8 @@ describe("PackingSlipCard", () => {
     expect(within(slip).queryByText("Zile basmayın, kapıya bırakın.")).toBeNull()
     expect(within(slip).getByRole("img", { name: "#1001 sipariş barkodu" })).toBeInTheDocument()
     expect(within(slip).getByRole("img", { name: "İade sayfasının QR kodu" })).toBeInTheDocument()
+    // The sample line's stand-in picture: the slip's https-only rule lets it through
+    expect(slip.querySelectorAll("img.print-thumb")).toHaveLength(1)
     // Plain text: the angle brackets print as typed, never as markup
     expect(within(slip).getByText("Teşekkürler <b>")).toBeInTheDocument()
     expect(within(slip).getByText("%10: KOD10")).toBeInTheDocument()

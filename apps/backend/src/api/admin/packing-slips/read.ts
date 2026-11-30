@@ -141,6 +141,7 @@ export async function readPackingSlips(scope: MedusaContainer, ids: string[]) {
           delivery: delivery ? { name: delivery.name, carrier: delivery.carrier } : null,
           tracking_number: parcels.get(id)?.tracking_number ?? null,
           notes: notes.get(id) ?? [],
+          slip: { customer_note: slip.customer_note, images: slip.images },
         }),
       ]
     }),

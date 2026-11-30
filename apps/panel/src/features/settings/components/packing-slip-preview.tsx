@@ -2,18 +2,12 @@ import "@/features/orders/print/print.css"
 import { useTranslation } from "react-i18next"
 import type { PackingOrder, PackingSlips } from "@/features/orders/api/packing"
 import { PackingSlip } from "@/features/orders/print/packing-slip"
+import { SAMPLE_PICTURE } from "@/features/orders/print/print-image"
 import type { PackingSlipSettings } from "@/features/settings/api/sections"
 import { previewSlipOf } from "@/features/settings/packing-slip-rules"
 
 const S = "settings.shipping.slip"
 const SAMPLE = `${S}.sample`
-
-// A light grey square, as a picture the preview can show without a product
-const SAMPLE_PICTURE =
-  "data:image/svg+xml;utf8," +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><rect width="4" height="4" fill="silver"/></svg>'
-  )
 
 /**
  * The packing slip of a sample order, drawn by the print page's own

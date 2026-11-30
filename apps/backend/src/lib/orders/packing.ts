@@ -88,6 +88,11 @@ export interface PackingExtras {
   delivery: { name: string; carrier: string | null } | null
   tracking_number: string | null
   notes: string[]
+  /**
+   * What the slip prints (`shipping.packing_slip`): a field it leaves out is
+   * not sent either. The SKU stays: the pick list groups and prints by it.
+   */
+  slip: Pick<PackingSlipSettings, "customer_note" | "images">
 }
 
 const amount = (value: MedusaAmount | null | undefined): string =>
@@ -111,7 +116,7 @@ export function packingAddonsOf(metadata: unknown): {
   }
 }
 
-function itemOf(item: PackingItemRow, prices: boolean): PackingItem {
+function itemOf(item: PackingItemRow, prices: boolean, images: boolean): PackingItem {
   const metadata = lineMetadataOf(item)
   const gift = giftRecipientOf(metadata)
   const product = item.product_title ?? item.title ?? ""
@@ -121,7 +126,7 @@ function itemOf(item: PackingItemRow, prices: boolean): PackingItem {
     title: product,
     variant,
     sku: item.variant_sku ?? null,
-    thumbnail: item.thumbnail ?? null,
+    thumbnail: images ? (item.thumbnail ?? null) : null,
     quantity: MathBN.convert(item.quantity ?? 0).toNumber(),
     ships: item.requires_shipping !== false,
     ...packingAddonsOf(metadata),
@@ -181,10 +186,10 @@ export function packingOrderOf(order: PackingOrderRow, extras: PackingExtras) {
     payment_method: paymentMethodOf(order) satisfies PaymentMethod,
     delivery: extras.delivery,
     tracking_number: extras.tracking_number,
-    items: present(order.items).map((item) => itemOf(item, extras.prices)),
+    items: present(order.items).map((item) => itemOf(item, extras.prices, extras.slip.images)),
     notes: extras.notes,
     // The shopper's own words at checkout (Batch 8 / O1), printed for whoever packs
-    customer_note: orderNoteOf(order.metadata),
+    customer_note: extras.slip.customer_note ? orderNoteOf(order.metadata) : null,
     totals: extras.prices
       ? {
           items: amount(order.original_item_total),

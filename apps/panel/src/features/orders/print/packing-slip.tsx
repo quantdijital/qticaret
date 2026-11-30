@@ -7,7 +7,7 @@ import type {
   PackingSlipView,
   PackingSlips,
 } from "@/features/orders/api/packing"
-import { SlipBarcode, SlipFoot } from "@/features/orders/print/slip-extras"
+import { SlipBarcode, SlipFoot, SlipThumb } from "@/features/orders/print/slip-extras"
 import { formatDate, formatMoney } from "@qticaret/admin-ui/lib/format"
 
 const P = "orders.print"
@@ -159,9 +159,7 @@ export function PackingSlip({
                 <span className="print-checkbox" />
               </td>
               <td>
-                {slip.images && item.thumbnail ? (
-                  <img className="print-thumb" src={item.thumbnail} alt="" />
-                ) : null}
+                {slip.images ? <SlipThumb url={item.thumbnail} /> : null}
                 <strong>{item.title}</strong>
                 {item.variant ? <div className="print-muted">{item.variant}</div> : null}
                 {!item.ships ? <div className="print-note">{t(`${P}.notShipped`)}</div> : null}

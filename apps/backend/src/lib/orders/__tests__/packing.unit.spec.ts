@@ -86,6 +86,7 @@ const extras = {
   delivery: { name: "Aras Kargo", carrier: "aras" },
   tracking_number: "ARS123456",
   notes: ["Hediye paketi yapılacak"],
+  slip: { customer_note: true, images: true },
 }
 
 describe("packingOrderOf", () => {
@@ -154,6 +155,27 @@ describe("packing slip extras", () => {
     expect(english.items[0]?.thumbnail).toBe("/p.jpg")
     expect(plain.locale).toBe("tr")
     expect(plain.items[0]?.thumbnail).toBeNull()
+  })
+
+  it("sends the shopper's note and the pictures only while the slip prints them; the SKU always", () => {
+    const row: PackingOrderRow = {
+      ...order,
+      metadata: { qt_order_note: "Zile basmayın" },
+      items: [{ id: "i", thumbnail: "https://cdn.example/p.jpg", variant_sku: "SEF-20" }],
+    }
+    const on = packingOrderOf(row, { ...extras, prices: false })
+    const off = packingOrderOf(row, {
+      ...extras,
+      prices: false,
+      slip: { customer_note: false, images: false },
+    })
+
+    expect(on.customer_note).toBe("Zile basmayın")
+    expect(on.items[0]?.thumbnail).toBe("https://cdn.example/p.jpg")
+    expect(off.customer_note).toBeNull()
+    expect(off.items[0]?.thumbnail).toBeNull()
+    // The pick list groups and prints by SKU whatever the slip shows
+    expect(off.items[0]?.sku).toBe("SEF-20")
   })
 
   it("points the return lines at the shop's storefront, or nowhere without one", () => {

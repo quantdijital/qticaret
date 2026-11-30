@@ -3,12 +3,22 @@ import { useTranslation } from "react-i18next"
 import { renderSVG } from "uqr"
 import type { PackingSlipView } from "@/features/orders/api/packing"
 import { code128Bars } from "@/features/orders/print/code128"
+import { printableImage } from "@/features/orders/print/print-image"
 
 const P = "orders.print"
 
 // A module of the barcode on paper: 0.33 mm, read by any hand scanner from an A4 print
 const MODULE_MM = 0.33
 const BAR_HEIGHT_MM = 10
+
+/**
+ * A line's small picture: loaded only over `https:` and with no referrer, so
+ * printing tells the picture's host nothing of the panel's address.
+ */
+export function SlipThumb({ url }: { url: string | null | undefined }) {
+  const src = printableImage(url)
+  return src ? <img className="print-thumb" src={src} alt="" referrerPolicy="no-referrer" /> : null
+}
 
 /** The order number as a Code 128 barcode, drawn as bars (never markup from a string). */
 export function SlipBarcode({ value }: { value: string }) {
