@@ -11,7 +11,7 @@ import { backendUrl, isLocalEnv, parseEnv, s3Settings, sharedFileOrigins } from 
 import { assertTurnstileConfigured } from "./src/lib/security/turnstile/env"
 import { warnFakeProviders } from "./src/lib/fake-providers"
 import { DEFAULT_LOG_LEVEL, MedusaPinoLogger, baseLogger, logger } from "./src/lib/logging"
-import { lockingModules, sessionRedisPrefix, shopNamespace } from "./src/lib/redis"
+import { lockingModules, redisModules, sessionRedisPrefix, shopNamespace } from "./src/lib/redis"
 import { adminDisabled, databaseDriverOptions, workerMode } from "./src/lib/runtime/env"
 
 loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd())
@@ -351,6 +351,10 @@ module.exports = defineConfig({
     },
     // Locks shared by every process of the tenant (adr/0020)
     ...lockingModules(env.REDIS_URL, namespace),
+    // F16: events, workflows and cache shared by the shop's server and worker,
+    // under its namespace; in memory on a developer's machine unless
+    // MEDUSA_REDIS_MODULES=on (lib/redis/background.ts)
+    ...redisModules(env, namespace),
     // Without it Medusa keeps files on local disk (dev and test only)
     ...(s3
       ? [

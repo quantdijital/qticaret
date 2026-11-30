@@ -1,0 +1,111 @@
+import { isLocalEnv } from "@qticaret/server-kit"
+
+/**
+ * Medusa's event bus, workflow engine and cache on Redis (F16, adr/0091 §5).
+ * In process memory, events a `server` process emits never reach the
+ * `worker`'s subscribers and long-running workflows are lost on restart;
+ * on Redis both are shared by the shop's processes and survive one.
+ *
+ * Shops share a Redis, so nothing may use Medusa's default names: BullMQ's
+ * queues (`events-queue`, `medusa-workflows`, `medusa-workflows-jobs`,
+ * `workflows-cleaner`) would be consumed by every shop's worker alike. Every
+ * queue therefore lives under the shop's own BullMQ prefix, and the cache
+ * under its own namespace. Verified in Medusa 2.22.7's source (bullmq
+ * 5.13.0), see docs/08 "Redis anahtarları":
+ * - event-bus-redis: `queueOptions.prefix` and `workerOptions.prefix` (both,
+ *   or the worker would listen on another queue than the one written to;
+ *   default `RedisEventBusService`)
+ * - workflow-engine-redis: `redis.queueOptions.prefix` and
+ *   `redis.workerOptions.prefix`, which its main, job and cleaner queues all
+ *   take (default `bull`)
+ * - cache-redis: `namespace` (default `medusa`), every key and every
+ *   invalidation SCAN under it
+ * Three families have no option and keep Medusa's fixed names: the event
+ * bus's `staging:<event group id>` lists, the workflow engine's
+ * `dtrx:<workflow>:<transaction>` checkpoints (and their `:lock`), and its
+ * `orchestrator:<workflow>` pub/sub channel. ioredis' `keyPrefix` cannot
+ * cover them: BullMQ refuses a connection that has one, and the modules
+ * hand one connection to both. Their ids are random (ULIDs), so shops do not
+ * meet there in practice, but a per-shop Redis ACL cannot fence them.
+ */
+
+/** Whether the shop runs Medusa's Redis modules: `MEDUSA_REDIS_MODULES`. */
+export const REDIS_MODULES_SWITCH = ["on", "off"] as const
+
+export interface RedisModulesEnv {
+  REDIS_URL?: string | undefined
+  NODE_ENV?: string | undefined
+  MEDUSA_REDIS_MODULES?: (typeof REDIS_MODULES_SWITCH)[number] | undefined
+}
+
+// Failed event jobs keep their payload for a week, then go; completed ones
+// go at once (Medusa's default). Unbounded, a failing subscriber would keep
+// every event it failed on in Redis forever
+const FAILED_EVENT_TTL_SECONDS = 7 * 24 * 60 * 60
+
+/**
+ * On with a Redis once deployed; on a developer's machine and in tests only
+ * with `MEDUSA_REDIS_MODULES=on`. The dev `.env` has a Redis for sessions
+ * and locks; switching its events and workflows to Redis by surprise would
+ * replay queued jobs across restarts and run scheduled jobs from Redis.
+ */
+export function redisModulesOn(env: RedisModulesEnv): boolean {
+  if (!env.REDIS_URL || env.MEDUSA_REDIS_MODULES === "off") {
+    return false
+  }
+  return env.MEDUSA_REDIS_MODULES === "on" || !isLocalEnv(env)
+}
+
+/** The BullMQ prefix every queue of this shop lives under. */
+export function bullPrefix(namespace: string): string {
+  return `qt:bull:${namespace}`
+}
+
+/** The cache module's namespace: keys `qt:cache:<namespace>:<key>`. */
+export function cacheNamespace(namespace: string): string {
+  return `qt:cache:${namespace}`
+}
+
+/** Each module's options, every name under the shop's namespace. */
+export function redisModuleOptions(redisUrl: string, namespace: string) {
+  const prefix = bullPrefix(namespace)
+  return {
+    eventBus: {
+      redisUrl,
+      queueOptions: { prefix },
+      workerOptions: { prefix },
+      jobOptions: { removeOnFail: { age: FAILED_EVENT_TTL_SECONDS } },
+    },
+    workflowEngine: {
+      redis: { redisUrl, queueOptions: { prefix }, workerOptions: { prefix } },
+    },
+    cache: { redisUrl, namespace: cacheNamespace(namespace) },
+  }
+}
+
+/**
+ * The event bus, workflow engine and cache modules on Redis under the
+ * shop's namespace, or none: Medusa's in-memory defaults stay.
+ */
+export function redisModules(env: RedisModulesEnv, namespace: string) {
+  if (!redisModulesOn(env) || !env.REDIS_URL) {
+    return []
+  }
+  const options = redisModuleOptions(env.REDIS_URL, namespace)
+  return [
+    { resolve: "@medusajs/medusa/event-bus-redis", options: options.eventBus },
+    { resolve: "@medusajs/medusa/workflow-engine-redis", options: options.workflowEngine },
+    { resolve: "@medusajs/medusa/cache-redis", options: options.cache },
+  ]
+}
+
+/**
+ * Split processes need the Redis event bus: a `server`'s events would
+ * otherwise never reach the `worker`, and a worker would have nothing to run.
+ */
+export function splitWithoutRedisModules(
+  env: RedisModulesEnv & { MEDUSA_WORKER_MODE?: string | undefined }
+): boolean {
+  const mode = env.MEDUSA_WORKER_MODE ?? "shared"
+  return mode !== "shared" && !redisModulesOn(env)
+}
