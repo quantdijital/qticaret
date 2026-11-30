@@ -9,6 +9,7 @@ import {
   TENANT_STATUSES,
 } from "./registry"
 import type { CountedLimitKey, GrantLimitKey } from "./registry"
+import { SHOP_NO_PATTERN } from "./shop-no"
 import { ed25519SignatureSchema, keyIdSchema, tenantIdSchema } from "./signature"
 
 /**
@@ -134,6 +135,14 @@ export const planDocumentSchema = z.strictObject({
     .refine((flags) => Object.keys(flags).length <= 100, "has too many flags"),
   billing: billingSummarySchema,
   domains: domainsSchema.optional(),
+  /**
+   * The shop's Mağaza No (`SHOP_NO_PATTERN`, owner decision 2026-11-29):
+   * shown in its panel and on its sign-in page. Optional, as F16.7's
+   * `domains`: a shop takes documents with and without it, so the fleet's
+   * shops are updated before the control plane sends it (adr/0061 rollout:
+   * the receiver first).
+   */
+  shop_no: z.string().regex(SHOP_NO_PATTERN, "must be a shop number").optional(),
 })
 export type PlanDocument = z.infer<typeof planDocumentSchema>
 export type PlanLimits = PlanDocument["limits"]

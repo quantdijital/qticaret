@@ -16275,5 +16275,13 @@
       "titleUnnumbered": "Destek talebinize yanıt geldi",
       "description": "Platform ekibinin yanıtını Ayarlar > Destek'te okuyun."
     }
+  },
+  "shopNo": {
+    "label": "Mağaza No",
+    "hint": "Panele girişte bu numarayı yazarsınız.",
+    "copy": "Mağaza No'yu kopyala",
+    "copied": "Mağaza No kopyalandı.",
+    "copyFailed": "Kopyalanamadı; numarayı seçip kopyalayın.",
+    "line": "Mağaza No: {{no}}"
   }
 }

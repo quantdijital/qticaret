@@ -114,6 +114,9 @@ const isRead = (method: string) => method === "GET" || method === "HEAD"
  */
 const isCrawlerFile = (path: string) => backendFile(path) !== null
 
+/** The panel shortcut's pages (`lib/panel-entry.ts`): a redirect, nothing of the shop. */
+const isPanelShortcut = (path: string) => path === "/yonetim" || path === "/admin"
+
 /**
  * The storefront's own paths that stay open while the shop is dark:
  * - a preview (the panel's theme editor and a draft's link);
@@ -121,6 +124,7 @@ const isCrawlerFile = (path: string) => backendFile(path) !== null
  *   must not meet the maintenance page);
  * - the bypass link's page;
  * - robots.txt and the sitemaps (a 5xx robots.txt stops all crawling);
+ * - the panel shortcut (`/yonetim`, `/admin`): the owner reaches the panel;
  * - Next's own files and the storefront's files (`isStaticFile`).
  * The IndexNow key file and the backend's files are answered before the
  * proxy looks at maintenance, the storefront's files too. Open to GET and
@@ -131,6 +135,7 @@ export function isStorefrontOpenPath(path: string): boolean {
     path.startsWith(`${pathTo("preview")}/`) ||
     PAYMENT_RETURN_PATHS.has(path) ||
     path === BYPASS_PATH ||
+    isPanelShortcut(path) ||
     isCrawlerFile(path) ||
     isNextOwn(path) ||
     isStaticFile(path)

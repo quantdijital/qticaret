@@ -75,7 +75,7 @@ export async function sendOwnerInvite(
     return notSent("provisioning.mail_off")
   }
   try {
-    await transport.send(ownerInviteEmail(owner.email, tenant.name, link))
+    await transport.send(ownerInviteEmail(owner.email, tenant.name, link, tenant.shop_no))
   } catch (error) {
     container
       .resolve(ContainerRegistrationKeys.LOGGER)

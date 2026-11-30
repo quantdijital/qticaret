@@ -358,7 +358,7 @@
     "title": "Shops",
     "text": "The platform's shops, their status and packages.",
     "list": "Shop list",
-    "search": "Search by name or address",
+    "search": "Search by name, address or Shop No",
     "tabsLabel": "Shop status",
     "all": "All",
     "empty": "No shop in this view.",
@@ -2198,5 +2198,22 @@
       "sent": "Reply sent.",
       "noted": "Internal note added."
     }
+  },
+  "shopNo": {
+    "label": "Shop No",
+    "copy": "Copy the Shop No",
+    "copied": "Shop No copied."
+  },
+  "shopEntry": {
+    "title": "Sign in to your shop's panel",
+    "subtitle": "Type your Shop No; your shop's sign-in page opens.",
+    "label": "Shop No",
+    "placeholder": "e.g. 482913",
+    "hint": "Your Shop No is in the e-mail you got when your shop was set up, and in your panel under Settings › Store profile.",
+    "submit": "Continue",
+    "invalid": "A Shop No is a 6 or 7 digit number that does not start with 0.",
+    "not_found": "No open shop has this number. Check the number.",
+    "busy": "Too many tries. Try again in a few minutes.",
+    "failed": "Cannot connect right now. Try again shortly."
   }
 }

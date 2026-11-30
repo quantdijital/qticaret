@@ -358,7 +358,7 @@
     "title": "Mağazalar",
     "text": "Platformdaki mağazalar, durumları ve paketleri.",
     "list": "Mağaza listesi",
-    "search": "Ad ya da adresle ara",
+    "search": "Ad, adres ya da Mağaza No ile ara",
     "tabsLabel": "Mağaza durumu",
     "all": "Tümü",
     "empty": "Bu görünümde mağaza yok.",
@@ -2198,5 +2198,22 @@
       "sent": "Yanıt gönderildi.",
       "noted": "İç not eklendi."
     }
+  },
+  "shopNo": {
+    "label": "Mağaza No",
+    "copy": "Mağaza No'yu kopyala",
+    "copied": "Mağaza No kopyalandı."
+  },
+  "shopEntry": {
+    "title": "Mağaza paneline giriş",
+    "subtitle": "Mağaza No'nuzu yazın; mağazanızın giriş sayfası açılır.",
+    "label": "Mağaza No",
+    "placeholder": "Örn. 482913",
+    "hint": "Mağaza No, mağazanız kurulduğunda gelen e-postada ve panelinizde Ayarlar › Mağaza profili'nde yazar.",
+    "submit": "Devam et",
+    "invalid": "Mağaza No 6 ya da 7 haneli bir sayıdır; 0 ile başlamaz.",
+    "not_found": "Bu numarayla açık bir mağaza bulunamadı. Numarayı kontrol edin.",
+    "busy": "Çok fazla deneme yapıldı. Birkaç dakika sonra yeniden deneyin.",
+    "failed": "Şu an bağlanılamıyor. Biraz sonra yeniden deneyin."
   }
 }

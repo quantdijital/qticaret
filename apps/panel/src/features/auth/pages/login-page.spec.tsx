@@ -27,7 +27,7 @@ interface Answer {
 }
 
 /** The backend as the page meets it: its public config, then the sign-in's answers in turn. */
-function backend(answers: Answer[], siteKey: string | null = null) {
+function backend(answers: Answer[], siteKey: string | null = null, shopNo?: string | null) {
   const sent: { url: string; headers: Record<string, string> }[] = []
   vi.stubGlobal(
     "fetch",
@@ -35,7 +35,13 @@ function backend(answers: Answer[], siteKey: string | null = null) {
       const path = String(url)
       if (path.endsWith("/admin/public-config")) {
         return Promise.resolve(
-          new Response(JSON.stringify({ turnstile: { site_key: siteKey } }), { status: 200 })
+          new Response(
+            JSON.stringify({
+              turnstile: { site_key: siteKey },
+              ...(shopNo === undefined ? {} : { shop_no: shopNo }),
+            }),
+            { status: 200 }
+          )
         )
       }
       sent.push({ url: path, headers: (init?.headers ?? {}) as Record<string, string> })
@@ -92,6 +98,21 @@ describe("LoginPage", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
     delete window.turnstile
+  })
+
+  it("names the shop's Mağaza No under the box, nothing without one (owner decision 2026-11-29)", async () => {
+    backend([], null, "482913")
+    const { unmount } = renderPage()
+    expect(await screen.findByTestId("login-shop-no")).toHaveTextContent("Mağaza No: 482913")
+    unmount()
+
+    backend([], null, null)
+    renderPage()
+    await screen.findByRole("button", { name: "Giriş yap" })
+    await waitFor(() => {
+      expect(vi.mocked(fetch)).toHaveBeenCalled()
+    })
+    expect(screen.queryByTestId("login-shop-no")).toBeNull()
   })
 
   it("solves the proof of work asked after five tries, then signs in (adr/0044)", async () => {

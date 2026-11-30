@@ -6,11 +6,20 @@ import type { TurnstileGate, TurnstilePublic } from "@qticaret/types"
 import { TurnstileWidget, loadTurnstile } from "@/lib/turnstile"
 import type { StaffGate } from "../api/gated-post"
 
-/** The sign-in pages' public settings, asked before a session (adr/0044 Ek 2026-11-24). */
+/**
+ * The sign-in pages' public settings, asked before a session (adr/0044 Ek
+ * 2026-11-24): Turnstile's site key, and the shop's Mağaza No (owner
+ * decision 2026-11-29; null while the shop has none, absent from an older backend).
+ */
+export interface PublicConfig {
+  turnstile: TurnstilePublic
+  shop_no?: string | null
+}
+
 export const publicConfigQuery = () =>
   queryOptions({
     queryKey: ["public-config"],
-    queryFn: async (): Promise<{ turnstile: TurnstilePublic }> => {
+    queryFn: async (): Promise<PublicConfig> => {
       const response = await fetch("/admin/public-config", {
         headers: { accept: "application/json" },
       })
@@ -19,7 +28,7 @@ export const publicConfigQuery = () =>
           status: response.status,
         })
       }
-      return (await response.json()) as { turnstile: TurnstilePublic }
+      return (await response.json()) as PublicConfig
     },
     staleTime: Infinity,
     retry: 1,

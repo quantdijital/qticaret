@@ -97,6 +97,8 @@ export interface PlanContentInput {
   billing?: PlanBillingSummary | undefined
   /** The shop's proved hosts (F16.7); left out of the document without a proved own domain. */
   domains?: PlanDomains | undefined
+  /** The shop's Mağaza No (owner decision 2026-11-29); left out when it has none. */
+  shopNo?: string | undefined
   now: Date
   nodeEnv: string | undefined
 }
@@ -123,6 +125,7 @@ export function planContent(input: PlanContentInput): PlanContent {
     platform_flags: Object.fromEntries(flags.map((flag) => [flag.key, flag.value])),
     billing: { ...(input.billing ?? NEUTRAL_BILLING) },
     ...(input.domains ? { domains: { ...input.domains, hosts: [...input.domains.hosts] } } : {}),
+    ...(input.shopNo ? { shop_no: input.shopNo } : {}),
   }
 }
 

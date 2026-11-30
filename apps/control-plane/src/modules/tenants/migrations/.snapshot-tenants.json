@@ -36,6 +36,22 @@
           "enumItems": [],
           "mappedType": "text"
         },
+        "shop_no": {
+          "name": "shop_no",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "name": {
           "name": "name",
           "type": "text",
@@ -393,6 +409,15 @@
           "primary": false,
           "unique": false,
           "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_tenant_slug_unique\" ON \"tenant\" (\"slug\") WHERE deleted_at IS NULL"
+        },
+        {
+          "keyName": "IDX_tenant_shop_no_unique",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_tenant_shop_no_unique\" ON \"tenant\" (\"shop_no\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "IDX_tenant_status",

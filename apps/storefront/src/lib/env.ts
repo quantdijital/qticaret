@@ -38,6 +38,9 @@ const schema = z.object({
   // adr/0049: the panel whose theme editor frames the storefront's preview
   // pages (CSP frame-ancestors on /onizleme only); the dev panel when unset
   PANEL_ORIGIN: origin.optional(),
+  // The platform's panel entry (owner decision 2026-11-29): `/yonetim` and `/admin` send the
+  // shop's owner there, the shop's Mağaza No filled in; unset, both are a 404
+  PANEL_ENTRY_URL: z.url({ protocol: /^https?$/ }).optional(),
 })
 
 export type StorefrontEnv = z.infer<typeof schema>
@@ -81,6 +84,11 @@ export function parseStorefrontEnv(
     if (env.PANEL_ORIGIN?.startsWith("http:")) {
       throw new StorefrontEnvError(
         "Invalid storefront configuration:\n  - PANEL_ORIGIN: must be https in production"
+      )
+    }
+    if (env.PANEL_ENTRY_URL?.startsWith("http:")) {
+      throw new StorefrontEnvError(
+        "Invalid storefront configuration:\n  - PANEL_ENTRY_URL: must be https in production"
       )
     }
   }

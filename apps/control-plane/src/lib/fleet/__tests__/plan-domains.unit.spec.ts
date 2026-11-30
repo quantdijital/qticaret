@@ -74,3 +74,30 @@ describe("a shop's proved hosts in its plan document (F16.7)", () => {
     expect(() => planDocumentSchema.parse(planDocumentOf(content(undefined), 1, NOW))).not.toThrow()
   })
 })
+
+describe("a shop's Mağaza No in its plan document (owner decision 2026-11-29)", () => {
+  const base = {
+    tenantId: "ten_01JCP0TEST0000000000000000",
+    status: "active" as const,
+    packageCode: "baslangic",
+    packageLimits: fullLimits({ products: 500 }),
+    packageFeatures: {},
+    limitOverrides: [],
+    flagOverrides: [],
+    now: NOW,
+    nodeEnv: "test",
+  }
+
+  it("carries it, held to the contract", () => {
+    const withNo = planContent({ ...base, shopNo: "482913" })
+    expect(withNo.shop_no).toBe("482913")
+    expect(planDocumentSchema.parse(planDocumentOf(withNo, 1, NOW)).shop_no).toBe("482913")
+    // A new number is a new document: the shop learns it on the next issue
+    expect(contentHash(withNo)).not.toBe(contentHash(planContent(base)))
+  })
+
+  it("leaves the field out without one", () => {
+    expect("shop_no" in planContent(base)).toBe(false)
+    expect(() => planDocumentOf(planContent({ ...base, shopNo: "012345" }), 1, NOW)).toThrow()
+  })
+})

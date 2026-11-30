@@ -52,6 +52,7 @@ export const LIST: TenantList = {
     {
       id: "ten_mylarte",
       slug: "mylarte",
+      shop_no: "482913",
       name: "My L'arte",
       status: "active",
       status_changed_at: "2026-11-10T09:00:00.000Z",
@@ -91,6 +92,7 @@ export const LIST: TenantList = {
     {
       id: "ten_kahve",
       slug: "kahveduragi",
+      shop_no: "731204",
       name: "Kahve Durağı",
       status: "provisioning",
       status_changed_at: "2026-11-11T09:00:00.000Z",
@@ -113,6 +115,7 @@ export const SHOP: TenantDetail = {
   tenant: {
     id: "ten_kahve",
     slug: "kahveduragi",
+    shop_no: "731204",
     name: "Kahve Durağı",
     status: "provisioning",
     status_changed_at: "2026-11-11T09:00:00.000Z",
