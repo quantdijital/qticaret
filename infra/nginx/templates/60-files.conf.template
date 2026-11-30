@@ -1,0 +1,30 @@
+# The object store, on its own origin: https://files.${QT_DOMAIN} (docs/04
+# "Sunum başlıkları"). No cookie of ours is ever set for it. Anyone may
+# GET and HEAD a file (public files, and private results by their 5-minute
+# presigned link); writes, deletes and listings come only from the
+# platform network, where the shops reach this same name (the nginx
+# container's alias) as their S3_ENDPOINT, over HTTPS.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name files.${QT_DOMAIN};
+    include /etc/nginx/qt/tls-platform.conf;
+
+    # Writes: what a shop's upload stores (the backend's own limits are lower)
+    client_max_body_size 64m;
+    proxy_request_buffering off;
+    limit_conn qt_conn 128;
+    set $qt_files_upstream "seaweedfs:8333";
+
+    # The bucket's root: a listing; never from outside
+    location ~ ^/[^/]*/?$ {
+        include /etc/nginx/qt/files-writers.conf;
+        include /etc/nginx/qt/files-pass.conf;
+    }
+    location / {
+        limit_except GET HEAD {
+            include /etc/nginx/qt/files-writers.conf;
+        }
+        include /etc/nginx/qt/files-pass.conf;
+    }
+}

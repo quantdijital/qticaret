@@ -16,7 +16,9 @@ large_client_header_buffers 4 16k;
 client_body_timeout 60s;
 client_header_timeout 15s;
 send_timeout 60s;
-keepalive_timeout 30s;
+# Upstream timeouts; the upload routes raise them for themselves
+proxy_send_timeout 60s;
+proxy_read_timeout 60s;
 # Default request body; the upload routes raise it for themselves
 client_max_body_size 2m;
 
@@ -65,6 +67,16 @@ map $host $qt_custom_shop {
 map $qt_store_shop $qt_primary_domain {
     include /etc/qticaret/nginx/primary.map;
     default "";
+}
+# The same, for a shop's panel: its storefront may be framed there (the
+# theme editor's preview, adr/0091 §3)
+map $qt_panel_shop $qt_panel_primary {
+    include /etc/qticaret/nginx/primary.map;
+    default "";
+}
+map $qt_panel_primary $qt_panel_primary_src {
+    "" "";
+    default "https://$qt_panel_primary";
 }
 # The certificate file of a bound domain, by the name the visitor asked for
 # (letters, digits, hyphens and single dots only: never a path)

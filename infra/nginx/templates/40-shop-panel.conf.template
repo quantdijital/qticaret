@@ -1,0 +1,92 @@
+# A shop's panel: https://<shop-no>.panel.${QT_DOMAIN} (adr/0091 §3.1). The
+# one panel build for every shop at the root, the shop's backend for the
+# backend's paths (apps/panel/vite.config.ts BACKEND_PATHS, plus /hooks
+# and security.txt, docs/25 A4). The backend is found by name through
+# Docker's DNS, so a new shop needs no reload; an unknown or stopped shop
+# gets the "mağaza bulunamadı" page.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name *.panel.${QT_DOMAIN};
+    include /etc/nginx/qt/tls-platform.conf;
+
+    # Only <shop-no>.panel.<domain> itself: no deeper name, no other number form
+    if ($host != "${qt_panel_shop}.panel.${QT_DOMAIN}") {
+        return 444;
+    }
+    set $qt_backend "s${qt_panel_shop}.${QT_TENANT_ZONE}:9000";
+    set $qt_panel_csp "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://files.${QT_DOMAIN}; font-src 'self' data:; connect-src 'self' https://files.${QT_DOMAIN}; frame-src 'self' blob: https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://${qt_panel_shop}.shop.${QT_DOMAIN} ${qt_panel_primary_src}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+
+    root /srv/web/panel;
+    limit_req zone=qt_req burst=200 nodelay;
+    limit_conn qt_conn 64;
+
+    include /etc/nginx/qt/backend-down.conf;
+
+    # Uploads: the backend's own limits plus a margin (request-limits.ts and
+    # the routes' constants); streamed, the backend cuts what is over
+    location ~ ^/admin/products/[^/]+/videos/?$ {
+        client_max_body_size 53m;
+        proxy_request_buffering off;
+        include /etc/nginx/qt/backend-pass.conf;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+    location ~ ^/admin/migrations/?$ {
+        client_max_body_size 51m;
+        proxy_request_buffering off;
+        include /etc/nginx/qt/backend-pass.conf;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+    location ~ ^/admin/(?:uploads|migrations/customers)/?$ {
+        client_max_body_size 26m;
+        proxy_request_buffering off;
+        include /etc/nginx/qt/backend-pass.conf;
+        proxy_read_timeout 300s;
+        proxy_send_timeout 300s;
+    }
+    location ~ ^/admin/(?:catalog/imports|migrations/urls/search-console|invoices/[^/]+/pdf)/?$ {
+        client_max_body_size 11m;
+        proxy_request_buffering off;
+        include /etc/nginx/qt/backend-pass.conf;
+        proxy_read_timeout 120s;
+    }
+    # Whole path segments only: the panel's own /storefront/... is no /store call
+    location ~ ^/(?:admin|auth|store|static|health|google|hooks)(?:/|$) {
+        include /etc/nginx/qt/backend-pass.conf;
+    }
+    location = /.well-known/security.txt {
+        include /etc/nginx/qt/backend-pass.conf;
+    }
+
+    # The panel's hashed assets: the same for every shop, cached for long
+    location ^~ /assets/ {
+        include /etc/nginx/qt/headers-panel.conf;
+        add_header Cache-Control "public, max-age=31536000, immutable" always;
+        try_files $uri =404;
+    }
+    # Everything else is the panel's page, once the shop is known to exist
+    location / {
+        auth_request /_qt_shop_alive;
+        error_page 401 403 500 502 503 504 =404 @qt_shop_missing;
+        include /etc/nginx/qt/headers-panel.conf;
+        add_header Cache-Control "no-cache" always;
+        try_files $uri /index.html;
+    }
+    location = /_qt_shop_alive {
+        internal;
+        proxy_pass http://$qt_backend/health;
+        proxy_pass_request_body off;
+        proxy_set_header Content-Length "";
+        proxy_connect_timeout 3s;
+        proxy_read_timeout 5s;
+    }
+    location @qt_shop_missing {
+        root /etc/nginx/qt-errors;
+        include /etc/nginx/qt/headers-common.conf;
+        add_header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; frame-ancestors 'none'" always;
+        add_header Cache-Control "no-store" always;
+        try_files /magaza-bulunamadi.html =404;
+    }
+}
