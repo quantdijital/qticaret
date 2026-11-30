@@ -112,6 +112,7 @@ body() { docker exec "$P-$1" cat /tmp/b; }
 # 444 closes the connection: curl 52 over HTTP/1.1, 92 (stream reset) over HTTP/2
 check() {
   local desc=$1 got=$2 want=$3
+  # shellcheck disable=SC2053 # $want is a glob on purpose
   if [[ "$got" == $want ]]; then
     pass=$((pass + 1))
     echo "ok    $desc"
