@@ -1,0 +1,12 @@
+# 03:30 every night (Europe/Istanbul when the server's clock is), up to
+# 15 minutes late on purpose; a missed run (server off) runs at boot
+[Unit]
+Description=Quant Ticaret nightly backups
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

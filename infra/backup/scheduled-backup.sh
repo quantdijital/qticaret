@@ -11,8 +11,10 @@
 #   QT_COMPOSE        compose file          (infra/docker/compose.prod.yml)
 #   QT_COMPOSE_ENV    its settings          (/etc/qticaret/compose.env)
 #   QT_SECRETS_DIR    password files        (/etc/qticaret/secrets)
+#   QT_COMPOSE_PROJECT  compose project name (unset: the file's, qticaret)
 #   QT_KEEP_DAYS      daily backups kept    (35)
 #   QT_KEEP_MONTHS    first of each month   (12)
+#   QT_STATE_VOLUME   the control plane's volume (qt-control-plane-state)
 #   QT_OFFSITE_CMD    run with the backups folder as its one argument, after
 #                     pruning (e.g. an rclone/rsync wrapper); unset: none
 # The recipients file (public keys only) is
@@ -27,6 +29,7 @@ KEEP_DAYS="${QT_KEEP_DAYS:-35}"
 KEEP_MONTHS="${QT_KEEP_MONTHS:-12}"
 STATE=/var/lib/qt-control-plane
 C=(docker compose -f "$COMPOSE" --env-file "$ENV_FILE")
+[ -z "${QT_COMPOSE_PROJECT:-}" ] || C+=(-p "$QT_COMPOSE_PROJECT")
 
 # Passwords go to the container by name (-e NAME), never on a command line
 PGPASSWORD=$(tr -d '\n' < "$SECRETS/pg_provisioner_password")
@@ -92,7 +95,7 @@ unset PGPASSWORD
 
 if [ -n "${QT_OFFSITE_CMD:-}" ]; then
   # The volume's folder on this host, for the copy tool to read
-  src=$(docker volume inspect -f '{{.Mountpoint}}' "$("${C[@]}" config --format json | sed -n 's/.*"name": *"\([^"]*control-plane-state\)".*/\1/p' | head -1)")
+  src=$(docker volume inspect -f '{{.Mountpoint}}' "${QT_STATE_VOLUME:-qt-control-plane-state}")
   "$QT_OFFSITE_CMD" "$src/backups" || { echo "FAILED  off-site copy" >&2; failed=$((failed + 1)); }
 fi
 

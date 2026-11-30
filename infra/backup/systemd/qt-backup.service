@@ -1,0 +1,16 @@
+# Nightly backups (scheduled-backup.sh); settings in /etc/qticaret/backup.env
+#
+#   sudo install -m 0644 infra/backup/systemd/qt-backup.service infra/backup/systemd/qt-backup.timer /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now qt-backup.timer
+#   systemctl list-timers qt-backup.timer; journalctl -u qt-backup
+[Unit]
+Description=Quant Ticaret nightly backups
+After=docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/qticaret/backup.env
+ExecStart=/opt/qticaret/infra/backup/scheduled-backup.sh
+Nice=10
+IOSchedulingClass=idle
