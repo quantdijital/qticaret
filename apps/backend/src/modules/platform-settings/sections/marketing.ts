@@ -65,6 +65,23 @@ const optOutText = z
   .transform((value) => (value === "" ? null : value))
   .nullable()
 
+/** The numbers an opt-out line sends to: four digits or more (an İYS short code, a phone). */
+const optOutNumbers = (text: string): string[] => text.match(/\d{4,}/g) ?? []
+
+/**
+ * docs/27 M3: a translated opt-out line leads where the Turkish one does,
+ * every number of four digits or more in the Turkish line is in it too, so
+ * an English reader is never sent to a wrong or made-up number. An empty
+ * line (the Turkish goes in its place) has nothing to match.
+ */
+export function optOutNumbersMatch(turkish: string | null, translated: string | null): boolean {
+  if (!turkish || !translated) {
+    return true
+  }
+  const theirs = optOutNumbers(translated)
+  return optOutNumbers(turkish).every((number) => theirs.includes(number))
+}
+
 /** What the shop sends to sell more (F10, adr/0038): off until the shop turns it on. */
 export const marketingSection = defineSection<MarketingSettings>(
   "marketing",
@@ -104,6 +121,13 @@ export const marketingSection = defineSection<MarketingSettings>(
         code: "custom",
         message: "platform_settings.hours_invalid",
         path: ["campaign_sms_end_hour"],
+      })
+    }
+    if (!optOutNumbersMatch(values.sms_opt_out_text, values.sms_opt_out_translations.en)) {
+      ctx.addIssue({
+        code: "custom",
+        message: "platform_settings.opt_out_number_mismatch",
+        path: ["sms_opt_out_translations", "en"],
       })
     }
   }

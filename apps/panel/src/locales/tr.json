@@ -2485,7 +2485,8 @@
         "saved": "Ret metni kaydedildi.",
         "labelEn": "İngilizce ret metni",
         "placeholderEn": "Ret satırının İngilizcesi",
-        "hintEn": "İngilizce ret metni İngilizce SMS'lerin sonuna eklenir; boşsa onlara da Türkçesi eklenir."
+        "hintEn": "İngilizce ret metni İngilizce SMS'lerin sonuna eklenir; boşsa onlara da Türkçesi eklenir.",
+        "numberMismatch": "İngilizce ret metni Türkçedeki numarayı vermeli: {{numbers}}"
       }
     },
     "groups": {
@@ -13943,6 +13944,7 @@
         "excluded": "Dışarıda kalanlar",
         "noneExcluded": "Dışarıda kalan yok.",
         "quotaLater": "Günlük sınır nedeniyle bugün {{today}} kişiye gider; kalan {{later}} kişiye ertesi gün 03:00'ten sonra devam eder.",
+        "smsParts": "En uzun SMS (her dilde, en uzun adla) {{parts}} parça; sınır {{max}}.",
         "estimate": "Sayı şu anki izinlere göre bir tahmindir; alıcı listesi gönderim başlarken kesinleşir."
       }
     },

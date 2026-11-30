@@ -86,6 +86,18 @@ export function AudienceCount({
           })}
         </p>
       ) : null}
+      {preview.sms ? (
+        <p
+          className={cn(
+            "text-[13px] tabular-nums",
+            preview.sms.parts > preview.sms.max_parts
+              ? "font-medium text-destructive-text"
+              : "text-muted-foreground"
+          )}
+        >
+          {t(`${A}.smsParts`, { parts: preview.sms.parts, max: preview.sms.max_parts })}
+        </p>
+      ) : null}
       <p className="text-xs text-muted-foreground">{t(`${A}.estimate`)}</p>
     </div>
   )

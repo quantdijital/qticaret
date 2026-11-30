@@ -2485,7 +2485,8 @@
         "saved": "Opt-out line saved.",
         "labelEn": "English opt-out line",
         "placeholderEn": "The opt-out line in English",
-        "hintEn": "The English line ends English texts; left empty, they carry the Turkish one."
+        "hintEn": "The English line ends English texts; left empty, they carry the Turkish one.",
+        "numberMismatch": "The English line must give the number in the Turkish one: {{numbers}}"
       }
     },
     "groups": {
@@ -13943,6 +13944,7 @@
         "excluded": "Left out",
         "noneExcluded": "Nobody is left out.",
         "quotaLater": "Because of the daily limit it reaches {{today}} people today; the other {{later}} follow after 03:00 the next day.",
+        "smsParts": "The longest text (in any language, with the longest name) takes {{parts}} parts; the limit is {{max}}.",
         "estimate": "An estimate from today's consents; the recipient list is fixed when sending starts."
       }
     },

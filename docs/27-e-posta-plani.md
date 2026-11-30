@@ -330,6 +330,11 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 2. SMS için "Yapay zekâyla çevir" yok (çeviri rotası e-posta alanlarını alır); gerekirse `translate` rotasına `sms` alanı.
 3. Kayıt reddi `campaigns.sms_too_long` panelde açık dil sekmesinin alanına yazılır (sunucu hata alanını panele taşımıyor); iki dil de uzunsa önce açık olan gösterilir.
 
+**Güvenlik incelemesi düzeltmeleri** (KRİTİK/YÜKSEK yok)
+- ORTA, SMS uzunluğu her alıcı dilinde: `smsVariantsOf` / `assertCampaignSmsFits` / `longestSmsOf` (`workflows/campaigns/sms-length.ts`) her vitrin dilinde alıcıya gerçekte gidecek metni (`contentLocaleFor` + `contentIn`) o dilin selamlaması ve ret satırıyla, en uzun adla sayar. Kayıt (`checkContent`), başlatma/zamanlama (`assertReady`, ret satırı sonradan uzadıysa) ve `audience-preview` (en büyük parça sayısı) bunu kullanır. `untranslated: source` iken Türkçe metin İngilizce satırla da ölçülür, aşarsa alan `sms_text`. Panel kitle sayımında "En uzun SMS ... N parça; sınır 3" satırı (aşınca kırmızı).
+- DÜŞÜK, İngilizce ret satırının numarası: pazarlama bölümü denetimi Türkçe satırdaki dört ve daha uzun her rakam dizisini İngilizce satırda da ister, yoksa `platform_settings.opt_out_number_mismatch` (alan `sms_opt_out_translations.en`). Panel ret metni kartı aynı denetimi yazarken gösterir, Kaydet kapanır.
+- Testler: `sms-locale.unit.spec.ts` (kaynak dilde gönderim, sonradan uzayan satır, en uzun parça), `marketing-opt-out.unit.spec.ts`; panel `audience-count.spec.tsx`, `bulk-message-settings-card.spec.tsx`.
+
 ### M4 durumu (2026-11-30, dal `oguzhan/e-posta-m4-otomasyon`): uygulandı, PR açıldı; kalanlar aşağıda
 
 **Kararlar**

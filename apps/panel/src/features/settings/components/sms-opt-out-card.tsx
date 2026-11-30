@@ -17,6 +17,20 @@ const MAX = 80
 
 const orNull = (text: string) => (text.trim() === "" ? null : text.trim())
 
+const numbersIn = (text: string): string[] => text.match(/\d{4,}/g) ?? []
+
+/**
+ * The Turkish line's numbers (four digits or more) the English one leaves
+ * out; the backend refuses such a line (`platform_settings.opt_out_number_mismatch`).
+ */
+function missingOptOutNumbers(turkish: string, english: string): string[] {
+  if (turkish.trim() === "" || english.trim() === "") {
+    return []
+  }
+  const theirs = numbersIn(english)
+  return numbersIn(turkish).filter((number) => !theirs.includes(number))
+}
+
 /**
  * Settings > Messages > SMS: how a person refuses commercial texts (the
  * İYS opt-out line), added after the shop's name to every bulk SMS
@@ -36,6 +50,7 @@ export function SmsOptOutCard() {
   const text = draft ?? stored
   const textEn = draftEn ?? storedEn
   const changed = (draft !== null && draft !== stored) || (draftEn !== null && draftEn !== storedEn)
+  const missing = english ? missingOptOutNumbers(text, textEn) : []
   return (
     <SectionCard title={t(`${O}.title`)} description={t(`${O}.description`)}>
       {section.data ? (
@@ -85,17 +100,29 @@ export function SmsOptOutCard() {
                 value={textEn}
                 maxLength={MAX}
                 placeholder={t(`${O}.placeholderEn`)}
-                aria-describedby="sms-opt-out-hint"
+                aria-describedby={
+                  missing.length > 0 ? "sms-opt-out-en-error sms-opt-out-hint" : "sms-opt-out-hint"
+                }
+                aria-invalid={missing.length > 0 || undefined}
                 onChange={(event) => {
                   setDraftEn(event.target.value)
                 }}
               />
             </div>
           ) : null}
-          <Button type="submit" disabled={!changed || save.isPending}>
+          <Button type="submit" disabled={!changed || missing.length > 0 || save.isPending}>
             {save.isPending ? <Loader2 className="animate-spin" /> : null}
             {t("common.save")}
           </Button>
+          {missing.length > 0 ? (
+            <p
+              id="sms-opt-out-en-error"
+              role="alert"
+              className="w-full text-xs font-medium text-destructive-text"
+            >
+              {t(`${O}.numberMismatch`, { numbers: missing.join(", ") })}
+            </p>
+          ) : null}
           <p id="sms-opt-out-hint" className="w-full text-xs text-muted-foreground">
             {t(`${O}.hint`, { max: MAX })}
             {english ? ` ${t(`${O}.hintEn`)}` : null}

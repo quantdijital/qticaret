@@ -8,13 +8,12 @@ import type { ContentDoc } from "../../lib/content"
 import { ValidationError } from "../../lib/errors"
 import { toSlug } from "../../lib/seo/slug"
 import { assertCards, mediaOf } from "../content/rules"
-import { assertSmsFits } from "./sms-length"
+import { assertCampaignSmsFits } from "./sms-length"
 import { designTexts, hasContent, isEmailDesign } from "../../lib/email-design/schema"
 import type { EmailDesign } from "../../lib/email-design/schema"
 import { assertDesignRecords } from "../email-design/records"
 import { translationsOf } from "../../lib/campaigns/languages"
 import type { CampaignTranslations, CampaignUntranslated } from "../../lib/campaigns/languages"
-import type { MessageLocale } from "../../lib/errors/messages"
 
 /** An e-mail's body: the older content document (adr/0019) or a block e-mail (docs/27 M3). */
 export type CampaignBody = ContentDoc | EmailDesign
@@ -65,15 +64,15 @@ export async function checkContent(
     refuseTokens(translation.preheader, `${at}.preheader`)
     refuseTokens(translation.sms ?? null, `${at}.sms`)
     await checkBody(container, translation.body as CampaignBody | null, `${at}.body`)
-    // A text in its language: its own opt-out line counted in (docs/27 M3)
-    await assertSmsFits(
-      container,
-      { sms_text: translation.sms ?? null, utm_campaign: utmCampaign },
-      locale as MessageLocale,
-      `${at}.sms`
-    )
   }
-  await assertSmsFits(container, { sms_text: draft.sms_text, utm_campaign: utmCampaign })
+  // Every text as a recipient gets it (docs/27 M3): each language with its
+  // own opt-out line, the Turkish sent to a reader it lacks with theirs
+  await assertCampaignSmsFits(container, {
+    sms_text: draft.sms_text,
+    utm_campaign: utmCampaign,
+    translations: draft.translations,
+    untranslated: draft.untranslated,
+  })
 }
 
 /** An e-mail body's tokens, pictures and cards (adr/0050 §4, docs/27 M3). */

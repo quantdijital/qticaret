@@ -39,6 +39,20 @@ describe("AudienceCount (adr/0050 §3)", () => {
     ).toBeInTheDocument()
   })
 
+  it("shows the longest text's parts across its languages (docs/27 M3)", () => {
+    const { rerender } = render(
+      <AudienceCount preview={preview({ channel: "sms", sms: { parts: 2, max_parts: 3 } })} />
+    )
+    expect(
+      screen.getByText("En uzun SMS (her dilde, en uzun adla) 2 parça; sınır 3.")
+    ).toBeInTheDocument()
+
+    rerender(
+      <AudienceCount preview={preview({ channel: "sms", sms: { parts: 4, max_parts: 3 } })} />
+    )
+    expect(screen.getByText(/4 parça/)).toHaveClass("text-destructive-text")
+  })
+
   it("says so when nobody is left out, and waits with a skeleton", () => {
     const { rerender } = render(<AudienceCount preview={undefined} />)
     expect(document.querySelector("[aria-busy=true]")).not.toBeNull()

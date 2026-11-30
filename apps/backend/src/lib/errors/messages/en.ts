@@ -1229,6 +1229,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "platform_settings.hours_invalid":
     "The opening hours are not valid: each range must close after it opens and not overlap another on the same day.",
   "platform_settings.phone_invalid": "Enter a valid Turkish phone number.",
+  "platform_settings.opt_out_number_mismatch":
+    "The English opt-out line must give the same number as the Turkish one (every number of four digits or more).",
   "platform_settings.merchant_en_needs_foreign_sales":
     "The English Merchant Center source cannot be turned on before selling abroad: its prices must be in that market's currency.",
   "platform_settings.robots_invalid":
