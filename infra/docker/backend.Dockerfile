@@ -56,7 +56,12 @@ COPY scripts/stamp-release.mjs scripts/stamp-release.mjs
 # values: build-time placeholders, never a shop's (nothing connects at
 # build). Medusa's CLI runs a build as development when NODE_ENV is unset,
 # as in CI. The default heap runs out during the type build.
-RUN NODE_OPTIONS=--max-old-space-size=6144 \
+# turbo called directly and each package's `pnpm run build` without pnpm 11's
+# dependency check: it re-verifies the lockfile against the registry (one
+# request per package, ~1450), which stalled the build for over half an
+# hour on a slow registry; `deps` above installed everything already
+RUN pnpm_config_verify_deps_before_run=false \
+    NODE_OPTIONS=--max-old-space-size=6144 \
     DATABASE_URL=postgres://build@localhost:5432/build \
     STORE_CORS=http://localhost:8000 \
     ADMIN_CORS=http://localhost:9000 \
@@ -65,7 +70,7 @@ RUN NODE_OPTIONS=--max-old-space-size=6144 \
     COOKIE_SECRET=image-build-placeholder-not-a-secret-2 \
     PII_ENCRYPTION_KEY=0000000000000000000000000000000000000000000000000000000000000000 \
     PII_HASH_KEY=1111111111111111111111111111111111111111111111111111111111111111 \
-    pnpm turbo run build --filter=@qticaret/backend
+    ./node_modules/.bin/turbo run build --filter=@qticaret/backend
 # What this image is (adr/0061 §5.4, Ek C13): release.json beside the
 # compiled server, read by the shop's usage report. Without a commit the
 # file is left out and the shop reports itself as unknown.
