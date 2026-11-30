@@ -86,9 +86,14 @@ describe("SetupTab: the shop's setup (C11, Ek C10)", () => {
     const open = screen.getByRole("link", { name: "Paneli aç" })
     expect(open).toHaveAttribute("href", "http://localhost:10200")
     expect(open).toHaveAttribute("rel", "noopener noreferrer")
+    // And its own storefront beside it: its port plus 2000, never the main shop's 8000
+    const storefront = screen.getByRole("link", { name: "Vitrini aç" })
+    expect(storefront).toHaveAttribute("href", "http://localhost:11200")
+    expect(storefront).toHaveAttribute("target", "_blank")
+    expect(storefront).toHaveAttribute("rel", "noopener noreferrer")
     expect(
       screen.getByText(
-        "PANEL_PORT=10200 PANEL_BACKEND_URL=http://localhost:9200 pnpm --filter panel dev"
+        "PANEL_PORT=10200 PANEL_BACKEND_URL=http://localhost:9200 VITE_STOREFRONT_ORIGIN=http://localhost:11200 pnpm --filter panel dev"
       )
     ).toBeInTheDocument()
   })

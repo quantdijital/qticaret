@@ -7,6 +7,8 @@ coverage
 # Next.js build and dev output (apps/storefront)
 .next
 next-env.d.ts
+# A local shop's own storefront output (apps/storefront/.shops, adr/0061 Ek 2026-11-29)
+.shops
 pnpm-lock.yaml
 
 # Documentation is hand-formatted (Turkish tables); prettier would reflow it

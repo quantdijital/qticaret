@@ -1,2 +1,4 @@
 .next/
 next-env.d.ts
+# A shop the control plane's local provisioner started: its own Next output and tsconfig
+.shops/

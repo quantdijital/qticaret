@@ -5,6 +5,7 @@ import { join } from "node:path"
 import { promisify } from "node:util"
 import { ProvisioningError } from "../provisioner"
 import type { ShopLayout } from "./layout"
+import { localStorefrontOrigin } from "./storefront"
 import { openLog, readPrivateFile, writePrivateFile } from "./private-files"
 
 /**
@@ -93,7 +94,8 @@ export const panelProcess = (layout: ShopLayout, port: number): ShopProcess => {
 }
 
 /**
- * The panel's environment: where its backend is and which port it takes,
+ * The panel's environment: where its backend is, which port it takes and
+ * which storefront its theme editor frames (the shop's own, Ek 2026-11-29),
  * nothing of the shop's secrets (the panel holds none; it proxies to the
  * backend, adr/0022).
  */
@@ -103,6 +105,7 @@ export const panelEnv = (port: number, base: NodeJS.ProcessEnv = process.env) =>
   NODE_ENV: "development",
   PANEL_PORT: String(port + LOCAL_PANEL_OFFSET),
   PANEL_BACKEND_URL: `http://localhost:${String(port)}`,
+  VITE_STOREFRONT_ORIGIN: localStorefrontOrigin(port),
 })
 
 async function pidIn(pidFile: string): Promise<number | null> {
