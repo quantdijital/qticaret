@@ -19,6 +19,7 @@ const SAVED: InternationalSettings = {
   rate_type: "forex_selling",
   margin_percent: 0,
   rounding: "ninety_nine",
+  etgb_limit_warning: false,
 }
 
 const URL = "/admin/platform-settings/international"
@@ -102,6 +103,20 @@ describe("InternationalSalesCard", () => {
     expect(posted()[0]?.[1]).toMatchObject({
       body: { international_sales: true, countries: ["de", "us"] },
     })
+  })
+
+  it("turns the ETGB limit warning on, off by default (docs/24 D2-5)", async () => {
+    renderCard(false)
+    const etgb = await screen.findByRole("switch", { name: "ETGB sınırı uyarısı" })
+    expect(etgb).toBeEnabled()
+    expect(etgb).not.toBeChecked()
+    expect(screen.getByText(/30\.000 €, 600 kg/)).toBeInTheDocument()
+    await userEvent.click(etgb)
+    await userEvent.click(screen.getByRole("button", { name: "Kaydet" }))
+    await waitFor(() => {
+      expect(posted()).toHaveLength(1)
+    })
+    expect(posted()[0]?.[1]).toMatchObject({ body: { etgb_limit_warning: true } })
   })
 
   it("refuses a margin past 100 and puts back what was saved with the red Vazgeç", async () => {

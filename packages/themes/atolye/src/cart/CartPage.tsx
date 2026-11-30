@@ -111,6 +111,7 @@ export function CartPage({
         </div>
         {view.error && <Note text={view.error} error />}
         {view.giftNotice && <Note text={view.giftNotice} />}
+        {view.notice && <Note text={view.notice} />}
         {view.locked && <LockedNote note={view.locked} view={view} t={t} actions={actions} />}
         <div className="grid items-start gap-(--gap-columns) lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)] lg:gap-12">
           <div className="flex min-w-0 flex-col gap-3">

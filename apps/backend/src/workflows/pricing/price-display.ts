@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { chunksOf } from "../../lib/catalog"
 import { fromMedusaAmount, kurus } from "../../lib/money"
 import type { Kurus } from "../../lib/money"
-import { priceDisplay } from "../../lib/pricing"
+import { historyNeededFrom, priceDisplay } from "../../lib/pricing"
 import type { PriceDisplay } from "../../lib/pricing"
 import { pricesWithOffers } from "../../lib/pricing/offers"
 import type { CartOffer, Offer } from "../../lib/pricing/offers"
@@ -10,6 +10,7 @@ import { PRICE_HISTORY_MODULE } from "../../modules/price-history"
 import type { PriceRecordRow } from "../../modules/price-history/service"
 import type PriceHistoryModuleService from "../../modules/price-history/service"
 import { automaticOffers, shownOffers } from "./automatic-offers"
+import type { VariantOffers } from "./automatic-offers"
 import { sellingPrices } from "./selling-prices"
 
 // Variants priced per query
@@ -44,9 +45,35 @@ export interface LinePrice extends UnitPrice {
 interface Pricing {
   container: Resolver
   currency: string
-  history: ReadonlyMap<string, readonly PriceRecordRow[]>
+  history: Map<string, readonly PriceRecordRow[]>
+  /** From when each variant's history was read (the in-force record before it included). */
+  readFrom: Map<string, Date>
   offers: () => Promise<ReadonlyMap<string, Offer>>
   now: Date
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000
+/**
+ * How far back a display reads the history first, and at most (docs/24 §3
+ * D2-2): a foreign price moves with the daily rate, so the whole history
+ * of a hundred variants is too much for a public read. A discount that
+ * began before the first reach is read again from the second; one older
+ * than that is not struck through (its start is unknown, and a price that
+ * stayed "reduced" for over a year is the regular one).
+ */
+const FIRST_REACH_DAYS = 90
+const LAST_REACH_DAYS = 400
+
+const daysBefore = (now: Date, days: number) => new Date(now.getTime() - days * DAY_MS)
+
+async function readHistory(pricing: Pricing, ids: readonly string[], from: Date) {
+  const rows = await pricing.container
+    .resolve<PriceHistoryModuleService>(PRICE_HISTORY_MODULE)
+    .historyOf(ids, pricing.currency, from)
+  for (const id of ids) {
+    pricing.history.set(id, rows.get(id) ?? [])
+    pricing.readFrom.set(id, from)
+  }
 }
 
 async function pricingFor(
@@ -55,18 +82,54 @@ async function pricingFor(
   currency: string,
   now: Date
 ): Promise<Pricing> {
-  const history = await container
-    .resolve<PriceHistoryModuleService>(PRICE_HISTORY_MODULE)
-    .historyOf(ids, currency)
   let offers: Promise<ReadonlyMap<string, Offer>> | undefined
-  return {
+  const pricing: Pricing = {
     container,
     currency,
-    history,
+    history: new Map(),
+    readFrom: new Map(),
     offers: () => (offers ??= shownOffers(container, currency)),
     now,
   }
+  await readHistory(pricing, ids, daysBefore(now, FIRST_REACH_DAYS))
+  return pricing
 }
+
+/** A unit's display from the history read so far, and whether that history was enough. */
+function shownFrom(pricing: Pricing, unit: LinePrice, offer: VariantOffers | undefined) {
+  const rows = pricing.history.get(unit.variant_id) ?? []
+  const points = pricesWithOffers(
+    rows.map((row) => ({
+      at: new Date(row.recorded_at),
+      amount: toKurus(row.amount),
+      original: toKurus(row.original_amount),
+    })),
+    offer?.price ?? []
+  )
+  const live = {
+    amount: offer ? kurus(Math.max(0, unit.amount - offer.discount)) : unit.amount,
+    original: unit.original,
+  }
+  const readFrom = pricing.readFrom.get(unit.variant_id)
+  const first = rows[0]
+  // Read whole: nothing recorded before the record in force at the read's start
+  const whole = !readFrom || !first || new Date(first.recorded_at) >= readFrom
+  const needed = historyNeededFrom(points, live, pricing.now)
+  return {
+    display: { ...priceDisplay(points, live, pricing.now), cart_offer: offer?.cart ?? null },
+    enough: whole || needed === null || needed >= readFrom,
+  }
+}
+
+// A discount whose start lies beyond the last reach: shown at its price, never struck through
+const unstruck = (display: ShownPrice): ShownPrice => ({
+  ...display,
+  before: null,
+  lowest_before: null,
+  on_sale: false,
+  since: null,
+  basis: null,
+})
 
 /** The displays of at most a chunk of units. */
 async function displaysOf(
@@ -75,22 +138,30 @@ async function displaysOf(
 ): Promise<Map<string, ShownPrice>> {
   const displays = new Map<string, ShownPrice>()
   const offers = await automaticOffers(pricing.container, units, pricing.currency, pricing.offers)
+  const short: string[] = []
   for (const [id, unit] of units) {
-    const points = (pricing.history.get(unit.variant_id) ?? []).map((row) => ({
-      at: new Date(row.recorded_at),
-      amount: toKurus(row.amount),
-      original: toKurus(row.original_amount),
-    }))
-    const offer = offers.get(id)
-    const paid = offer ? kurus(Math.max(0, unit.amount - offer.discount)) : unit.amount
-    displays.set(id, {
-      ...priceDisplay(
-        pricesWithOffers(points, offer?.price ?? []),
-        { amount: paid, original: unit.original },
-        pricing.now
-      ),
-      cart_offer: offer?.cart ?? null,
-    })
+    const { display, enough } = shownFrom(pricing, unit, offers.get(id))
+    displays.set(id, display)
+    if (!enough) {
+      short.push(id)
+    }
+  }
+  if (short.length === 0) {
+    return displays
+  }
+  const lastReach = daysBefore(pricing.now, LAST_REACH_DAYS)
+  const variants = [...new Set(short.map((id) => units.get(id)?.variant_id ?? ""))]
+  await readHistory(
+    pricing,
+    variants.filter((variant) => (pricing.readFrom.get(variant) ?? lastReach) > lastReach),
+    lastReach
+  )
+  for (const id of short) {
+    const unit = units.get(id)
+    if (unit) {
+      const { display, enough } = shownFrom(pricing, unit, offers.get(id))
+      displays.set(id, enough ? display : unstruck(display))
+    }
   }
   return displays
 }

@@ -36,6 +36,12 @@ export interface InternationalSettings {
   /** Added on top of the converted price, in percent (0–100, two decimals). */
   margin_percent: number
   rounding: PriceRounding
+  /**
+   * "ETGB sınırı uyarısı" (docs/24 D2-5): a foreign-currency cart past
+   * micro-export's per-shipment limits (30.000 €, 600 kg) says so on the
+   * cart and checkout. A warning only; off by default.
+   */
+  etgb_limit_warning: boolean
 }
 
 const country = z
@@ -72,6 +78,7 @@ export const internationalSection = defineSection<InternationalSettings>(
     rate_type: z.enum(RATE_TYPES),
     margin_percent: margin,
     rounding: z.enum(PRICE_ROUNDINGS),
+    etgb_limit_warning: z.boolean(),
   },
   {
     international_sales: false,
@@ -81,5 +88,6 @@ export const internationalSection = defineSection<InternationalSettings>(
     rate_type: "forex_selling",
     margin_percent: 0,
     rounding: "ninety_nine",
+    etgb_limit_warning: false,
   }
 )

@@ -88,9 +88,9 @@ function Form({ saved, ready }: { saved: InternationalSettings; ready: boolean }
     values,
     resetOptions: { keepDirtyValues: true },
   })
-  const [selling, allCountries] = useWatch({
+  const [selling, allCountries, etgb] = useWatch({
     control: form.control,
-    name: ["international_sales", "allCountries"],
+    name: ["international_sales", "allCountries", "etgb_limit_warning"],
   })
   const { errors, isDirty } = form.formState
   const submit = form.handleSubmit((next) => {
@@ -201,6 +201,24 @@ function Form({ saved, ready }: { saved: InternationalSettings; ready: boolean }
             />
           </Field>
         )}
+      </div>
+      <div className="flex items-start justify-between gap-4 border-t pt-4">
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <label htmlFor="international-etgb" className="text-sm font-medium">
+            {t(`${I}.etgbWarning`)}
+          </label>
+          <span id="international-etgb-hint" className="text-[13px] text-muted-foreground">
+            {t(`${I}.etgbWarningHint`)}
+          </span>
+        </div>
+        <Switch
+          id="international-etgb"
+          aria-describedby="international-etgb-hint"
+          checked={etgb}
+          onCheckedChange={(next) => {
+            form.setValue("etgb_limit_warning", next, { shouldDirty: true })
+          }}
+        />
       </div>
       <div
         className={isDirty || save.isPending ? "flex justify-end gap-2 border-t pt-4" : "hidden"}

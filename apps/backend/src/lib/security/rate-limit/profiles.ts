@@ -81,6 +81,9 @@ export const RATE_LIMIT_PROFILES = {
   // The cart's shipping before an address (WooCommerce parity, 2026-11-26): the cart page and
   // the header's drawer ask once a page view with a cart; reads only, no carrier is called
   shipping_estimate: { name: "shipping_estimate", perIp: { max: 240, windowMs: MINUTE } },
+  // docs/24 D2-5: a foreign-currency cart's ETGB limit check, once a cart or checkout page
+  // view; reads only (a sum and two stored rates)
+  export_limit: { name: "export_limit", perIp: { max: 240, windowMs: MINUTE } },
   // S3: a product page's linked products and a cart's cross-sells, once a page view
   linked_products: { name: "linked_products", perIp: { max: 240, windowMs: MINUTE } },
   // A month's departure calendar (adr/0077 §6): asked as a shopper opens the date

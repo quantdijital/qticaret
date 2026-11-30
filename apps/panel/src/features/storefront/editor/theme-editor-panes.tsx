@@ -27,6 +27,8 @@ export function EditorTreePane({
       doc={tree.doc}
       page={tree.page}
       contentPage={tree.contentPage.id}
+      // A section picked in the preview: its texts brought into view
+      focus={tree.opened?.kind === "section" ? tree.opened : null}
       onSaved={onTextsSaved}
     />
   ) : (

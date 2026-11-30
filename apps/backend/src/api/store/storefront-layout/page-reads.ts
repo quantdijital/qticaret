@@ -2,7 +2,14 @@ import type { MedusaStoreRequest } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { PAGE_ID, readStoredLayoutTexts } from "../../../lib/storefront/layout"
 import type { layoutRow } from "../../../workflows/storefront/layout"
-import { contentPageOf, storePageLayout } from "../../../workflows/storefront/layout-page-read"
+import { CATALOG_LOCALE } from "../../../lib/seo/locales"
+import {
+  contentPageOf,
+  ownsSections,
+  pageDesignWith,
+  storePageLayout,
+} from "../../../workflows/storefront/layout-page-read"
+import { draftLayoutTexts } from "../../../workflows/storefront/layout-texts-draft"
 import type { ShownPage } from "../../../workflows/storefront/layout-page-read"
 
 type Row = NonNullable<Awaited<ReturnType<typeof layoutRow>>>
@@ -33,15 +40,31 @@ export async function namedPage(req: MedusaStoreRequest): Promise<{ id: string; 
   return page
 }
 
-/** A content page's layout in the draft as the storefront would show it (signed link, live session). */
-export const draftPageLayout = (
+/**
+ * A content page's layout in the draft as the storefront would show it
+ * (signed link, live session). In another storefront language (`locale`,
+ * checked by the caller; adr/0089 Ek C5) the draft's texts last saved in
+ * it, as the published page holds its live ones (`pageDesignIn`): a
+ * section without a required text left out, an optional one missing left
+ * out of it; a page the draft does not lay out of its own sections is
+ * null there, never its Turkish text.
+ */
+export async function draftPageLayout(
   req: MedusaStoreRequest,
   row: Row,
-  id: string
-): Promise<ShownPage> =>
-  storePageLayout(
-    req.scope,
-    readStoredLayoutTexts(row.draft),
-    id,
-    req.publishable_key_context.sales_channel_ids
-  )
+  id: string,
+  locale: string = CATALOG_LOCALE
+): Promise<ShownPage> {
+  const channels = req.publishable_key_context.sales_channel_ids
+  const design = readStoredLayoutTexts(row.draft)
+  if (locale === CATALOG_LOCALE) {
+    return storePageLayout(req.scope, design, id, channels)
+  }
+  if (!ownsSections(design, id)) {
+    return null
+  }
+  const shown = pageDesignWith(design, id, await draftLayoutTexts(req.scope, locale))
+  return shown
+    ? storePageLayout(req.scope, shown, id, channels, new Date(), undefined, locale)
+    : null
+}

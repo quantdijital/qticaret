@@ -2,7 +2,8 @@ import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/htt
 import { toMedusaAmount } from "../../../lib/money"
 import type { CartOffer } from "../../../lib/pricing/offers"
 import { priceDisplays } from "../../../workflows/pricing/price-display"
-import { shopperVariantIds } from "../../../workflows/pricing/selling-prices"
+import { MedusaError } from "@medusajs/framework/utils"
+import { pricedCurrencies, shopperVariantIds } from "../../../workflows/pricing/selling-prices"
 import type { StoreGetPriceDisplayType } from "./validators"
 import { varyOnPublishableKey } from "../../../lib/http/vary"
 
@@ -25,6 +26,10 @@ export async function GET(
 ): Promise<void> {
   const { variant_id: ids, currency_code: currency } =
     req.validatedQuery as StoreGetPriceDisplayType
+  // Only a currency a shopper can be priced in (the store's, a region's): no read for any other
+  if (!(await pricedCurrencies(req.scope)).includes(currency)) {
+    throw new MedusaError(MedusaError.Types.INVALID_DATA, "price_display.unknown_currency")
+  }
   const visible = await shopperVariantIds(
     req.scope,
     ids,

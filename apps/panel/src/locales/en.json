@@ -1433,7 +1433,9 @@
         "countriesHint": "Two-letter country codes, comma separated (e.g. DE, US, GB).",
         "countriesInvalid": "Write the country codes as two letters, separated by commas.",
         "turkeyNotAllowed": "Turkey cannot be in the international region; orders to Turkey are in TRY.",
-        "countryRepeated": "A country code is written more than once."
+        "countryRepeated": "A country code is written more than once.",
+        "etgbWarning": "ETGB limit warning",
+        "etgbWarningHint": "A foreign-currency cart past the micro-export limit (30,000 € or 600 kg a shipment) is warned on the cart and checkout; the order is not blocked."
       }
     },
     "shipping": {
@@ -4938,6 +4940,9 @@
       "regular": "Price without a sale",
       "empty": "No prices recorded yet.",
       "unpriced": "This variant has no Turkish lira price.",
+      "unpricedIn": "This variant has no {{currency}} price.",
+      "currency": "Currency",
+      "rateNote": "The foreign currency price is recalculated from the rate every day; each price that changes is recorded and counts towards the lowest price before a discount.",
       "none": "No discount. Selling price {{price}}.",
       "struck": "The discount is shown struck through",
       "struckDetail": "The shop shows {{before}} struck through, with {{price}} beside it.",

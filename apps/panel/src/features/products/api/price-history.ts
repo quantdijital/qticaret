@@ -30,6 +30,8 @@ export interface VariantPriceHistory {
 
 export interface PriceHistory {
   currency_code: string
+  /** Every currency with a history (docs/24 §3 D2-2): lira, and the international currency. */
+  currencies: string[]
   rule_version: string
   window_days: number
   window_start: string

@@ -7,6 +7,7 @@ import type { layoutRow } from "../../../workflows/storefront/layout"
 import { storeLayout } from "../../../workflows/storefront/layout-read"
 import { layoutTextRow } from "../../../workflows/storefront/layout-texts"
 import { draftMenus } from "../../../workflows/storefront/menus-read"
+import { draftMenusIn } from "../../../workflows/storefront/menus-localized"
 
 type Row = NonNullable<Awaited<ReturnType<typeof layoutRow>>>
 
@@ -24,8 +25,9 @@ const asMap = (value: unknown): LayoutTextMap =>
  * Ek C5) the draft holds that language's draft texts, as the published
  * design holds its live ones (`publishedLayout`): a section without a
  * required text is left out, and `translation` says which pages are whole.
- * The menus are then the live ones in that language (the storefront's own
- * read): a draft menu set has no words in it yet.
+ * A menu set the draft carries comes in that language too, each menu with
+ * the words of the live menu in its place (`draftMenusIn`: the publication
+ * keeps them there); none: the storefront shows the live menus in it.
  */
 export async function draftLayout(req: MedusaStoreRequest, row: Row, locale = CATALOG_LOCALE) {
   const channels = req.publishable_key_context.sales_channel_ids
@@ -39,10 +41,13 @@ export async function draftLayout(req: MedusaStoreRequest, row: Row, locale = CA
   }
   const texts = asMap((await layoutTextRow(req.scope, locale))?.draft)
   const { document, reports } = localizedLayout(draft, texts)
-  const layout = await storeLayout(req.scope, document, channels, new Date(), undefined, locale)
+  const [layout, menus] = await Promise.all([
+    storeLayout(req.scope, document, channels, new Date(), undefined, locale),
+    draft.settings.menus ? draftMenusIn(req.scope, draft.settings.menus, locale) : null,
+  ])
   return {
     ...layout,
-    settings: { ...layout.settings, menus: null },
+    settings: { ...layout.settings, menus },
     translation: {
       locale,
       pages: layoutPagesComplete(reports),

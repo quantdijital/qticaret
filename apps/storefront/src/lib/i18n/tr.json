@@ -257,6 +257,7 @@
   "checkout.free": "Ücretsiz",
   "checkout.region_lira_notice": "Teslimat adresiniz Türkiye'de olduğu için sepetiniz Türk lirasına geçti; fiyatlar ve ödeme TL'dir.",
   "checkout.duties_notice": "Gümrük vergileri ve varış ülkesindeki vergiler alıcıya aittir (DAP).",
+  "checkout.export_limit_notice": "Bu sepet mikro ihracat sınırını (gönderi başına 30.000 € ya da 600 kg) aşıyor. Mağaza gönderiyi bölmek için sizinle iletişime geçebilir.",
   "checkout.phone_intl": "Telefon",
   "checkout.phone_intl_hint": "Ülke koduyla. Kargo firması teslimat için arayabilir.",
   "checkout.phone_intl_placeholder": "+44 20 7946 0958",

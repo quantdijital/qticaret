@@ -45,6 +45,7 @@ import { BOOKING_CANCEL_ROUTES } from "./http/booking-cancel-routes"
 import { BOOKING_VOUCHER_ROUTES } from "./http/booking-voucher-routes"
 import { BOOKING_STORE_ROUTES } from "./http/booking-store-routes"
 import { RESIDENCY_ROUTES } from "./http/residency-routes"
+import { EXPORT_LIMIT_ROUTES } from "./http/export-limit-routes"
 import { BANK_TRANSFER_ROUTES } from "./http/bank-transfer-routes"
 import { CUSTOMER_ROUTES } from "./http/customer-routes"
 import { CUSTOMER_SEGMENT_ROUTES } from "./http/customer-segment-routes"
@@ -482,6 +483,8 @@ export default defineMiddlewares({
     ...BOOKING_STORE_ROUTES,
     // docs/24 D1-6: the buyer's citizenship and residence on a foreign-currency service cart
     ...RESIDENCY_ROUTES,
+    // docs/24 D2-5: a foreign-currency cart past the ETGB limits, warned
+    ...EXPORT_LIMIT_ROUTES,
     // adr/0076 D7a: a departure of a dated order cancelled with its refund, a departure cancelled
     ...BOOKING_CANCEL_ROUTES,
     // adr/0076 D7b: a booking's voucher for its shopper, its code checked by staff
