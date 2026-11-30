@@ -22,10 +22,11 @@ EOF
 
 # Master, volume and filer listen on loopback only: their HTTP APIs read and
 # write every file without a key. Only the S3 gateway (which checks the
-# identities above) listens on the platform network. The bucket is made on
-# the first write.
+# identities above) listens on the network. The platform's key is an admin
+# of its own bucket only, which cannot create a bucket: the bucket is made
+# here once the server answers (again on every start; an existing one stays).
 mkdir -p /data/master /data/volume
-exec weed server \
+weed server \
   -dir=/data/volume \
   -master.dir=/data/master \
   -master.volumeSizeLimitMB=1024 \
@@ -36,5 +37,20 @@ exec weed server \
   -s3 \
   -s3.port=8333 \
   -s3.ip.bind=0.0.0.0 \
-  -s3.autoCreateBucket \
-  -s3.config=/etc/seaweedfs/s3.json
+  -s3.config=/etc/seaweedfs/s3.json &
+pid=$!
+trap 'kill -TERM "$pid" 2> /dev/null; wait "$pid"' TERM INT
+
+tries=0
+until echo "s3.bucket.list" | weed shell -master=127.0.0.1:9333 > /dev/null 2>&1; do
+  tries=$((tries + 1))
+  if [ "$tries" -ge 120 ] || ! kill -0 "$pid" 2> /dev/null; then
+    echo "seaweedfs: the server did not answer; bucket not checked" >&2
+    break
+  fi
+  sleep 1
+done
+if ! echo "s3.bucket.list" | weed shell -master=127.0.0.1:9333 2> /dev/null | grep -q "^  ${bucket}"; then
+  echo "s3.bucket.create -name ${bucket}" | weed shell -master=127.0.0.1:9333
+fi
+wait "$pid"
