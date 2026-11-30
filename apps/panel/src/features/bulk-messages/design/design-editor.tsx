@@ -8,6 +8,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@qticaret/admin-ui/ui/dropdown-menu"
+import { BlockAi } from "./block-ai"
+import type { BlockAiTarget } from "./block-ai"
 import { BlockList } from "./block-list"
 import { BlockSettings } from "./block-settings"
 import { BrandSettings } from "./brand-settings"
@@ -31,6 +33,7 @@ export function DesignEditor({
   shopDetails = true,
   transactional = false,
   brand = true,
+  ai = null,
 }: {
   value: EmailDesign
   onChange: (next: EmailDesign) => void
@@ -44,6 +47,8 @@ export function DesignEditor({
   transactional?: boolean
   /** The shop-wide look below, folded; a page that shows it elsewhere leaves it out. */
   brand?: boolean
+  /** The saved campaign a heading's or text's words may be asked for; none: no AI button. */
+  ai?: BlockAiTarget | null
 }) {
   const { t } = useTranslation()
   const [selected, setSelected] = useState<string | null>(
@@ -105,7 +110,19 @@ export function DesignEditor({
         >
           {block ? (
             <>
-              <h3 className="text-sm font-semibold">{t(`${D}.kinds.${block.kind}`)}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold">{t(`${D}.kinds.${block.kind}`)}</h3>
+                {ai && (block.kind === "heading" || block.kind === "text") ? (
+                  <BlockAi
+                    key={block.id}
+                    block={block}
+                    target={ai}
+                    onChange={(next) => {
+                      onChange(updateBlock(value, next))
+                    }}
+                  />
+                ) : null}
+              </div>
               <BlockSettings
                 key={block.id}
                 block={block}

@@ -14123,6 +14123,21 @@
       "campaign_sms": {
         "title": "Suggest SMS text",
         "description": "AI writes three short texts from the message's name and its current text; each fits one SMS with the shop's name and the opt-out line. No recipient list is sent; nothing changes until you save."
+      },
+      "block": {
+        "button": "Write with AI",
+        "heading": {
+          "title": "Suggest a heading",
+          "description": "AI writes three headings from the message's name, its saved words and the products in its product blocks. Pick one and use it; nothing changes until you press Save."
+        },
+        "text": {
+          "title": "Suggest text",
+          "description": "AI writes a short text for this block from the message's name, its saved words and the products in its product blocks. The recipient list is not sent; nothing changes until you press Save."
+        },
+        "headings": "Heading",
+        "replaceHeading": "This block has a heading. The one you pick replaces it.",
+        "replaceText": "This block has text. The suggested text replaces it. If you leave without saving, the old text comes back.",
+        "replaceAction": "Replace"
       }
     },
     "placeholders": {

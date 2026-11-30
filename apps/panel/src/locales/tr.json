@@ -14123,6 +14123,21 @@
       "campaign_sms": {
         "title": "SMS metni öner",
         "description": "Yapay zekâ iletinin adından ve bugünkü metninden üç kısa metin yazar; her biri mağaza adı ve ret satırıyla tek SMS'e sığar. Alıcı listesi gönderilmez; Kaydet'e basana kadar hiçbir şey değişmez."
+      },
+      "block": {
+        "button": "Yapay zekâ ile yaz",
+        "heading": {
+          "title": "Başlık öner",
+          "description": "Yapay zekâ iletinin adından, kayıtlı metinlerinden ve ürün bloklarındaki ürünlerden üç başlık yazar. Birini seçip kullanın; Kaydet'e basana kadar hiçbir şey değişmez."
+        },
+        "text": {
+          "title": "Metin öner",
+          "description": "Yapay zekâ iletinin adından, kayıtlı metinlerinden ve ürün bloklarındaki ürünlerden bu blok için kısa bir metin yazar. Alıcı listesi gönderilmez; Kaydet'e basana kadar hiçbir şey değişmez."
+        },
+        "headings": "Başlık",
+        "replaceHeading": "Bu blokta başlık var. Seçtiğiniz başlık bugünkünün yerine geçer.",
+        "replaceText": "Bu blokta yazı var. Önerilen metin bugünkü yazının yerine geçer. Kaydetmeden çıkarsanız eski metin geri gelir.",
+        "replaceAction": "Değiştir"
       }
     },
     "placeholders": {
