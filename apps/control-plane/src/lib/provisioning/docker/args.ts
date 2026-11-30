@@ -114,6 +114,11 @@ export interface CommandRun {
   /** Medusa CLI's arguments (local/commands.ts `argvOf`). */
   medusa: readonly string[]
   limits: ContainerLimits
+  /**
+   * Its time limit inside the container (coreutils `timeout`, SIGKILL 10 s
+   * after): it holds even when the control plane cannot remove it.
+   */
+  timeoutSeconds: number
 }
 
 /**
@@ -123,6 +128,13 @@ export interface CommandRun {
  */
 export function commandRunArgs(run: CommandRun): string[] {
   if (!DOCKER_NAME.test(run.name) || !DOCKER_NAME.test(run.network)) {
+    invalid()
+  }
+  if (
+    !Number.isInteger(run.timeoutSeconds) ||
+    run.timeoutSeconds < 10 ||
+    run.timeoutSeconds > 7200
+  ) {
     invalid()
   }
   for (const arg of run.medusa) {
@@ -151,6 +163,9 @@ export function commandRunArgs(run: CommandRun): string[] {
     ...labelArgs(run.labels),
     ...envNameArgs(run.envNames),
     run.image,
+    "timeout",
+    "--kill-after=10",
+    String(run.timeoutSeconds),
     "medusa",
     ...run.medusa,
   ]
@@ -169,18 +184,48 @@ export function forceRemoveArgs(name: string): string[] {
   return ["rm", "--force", "--volumes", name]
 }
 
-/**
- * The containers carrying every one of `labels`, running or not, as
- * `name<TAB>label value…` lines (`listedContainers`).
- */
-export function listByLabelsArgs(labels: Record<string, string>): string[] {
-  const filters = Object.entries(labels).flatMap(([key, value]) => {
+/** The ids of the containers carrying every one of `labels`, running or not. */
+export function idsByLabelsArgs(labels: Record<string, string>): string[] {
+  return ["ps", "--all", "--quiet", "--no-trunc", ...labelFilters(labels)]
+}
+
+/** The id of the container named exactly `name`, if any. */
+export function idsByNameArgs(name: string): string[] {
+  if (!DOCKER_NAME.test(name)) {
+    invalid()
+  }
+  return ["ps", "--all", "--quiet", "--no-trunc", "--filter", `name=^/${name}$`]
+}
+
+/** Every non-empty line counts: an id this code cannot read is still a container. */
+export const countedLines = (stdout: string): number =>
+  stdout.split("\n").filter((line) => line.trim() !== "").length
+
+/** Whether the daemon logs request bodies (a create's environment among them). */
+export const daemonDebugArgs = (): string[] => ["info", "--format", "{{json .Debug}}"]
+
+function labelFilters(labels: Record<string, string>): string[] {
+  return Object.entries(labels).flatMap(([key, value]) => {
     if (!LABEL_KEY.test(key) || !LABEL_VALUE.test(value)) {
       invalid()
     }
     return ["--filter", `label=${key}=${value}`]
   })
-  return ["ps", "--all", "--no-trunc", ...filters, "--format", "{{.Names}}\t{{.State}}"]
+}
+
+/**
+ * The containers carrying every one of `labels`, running or not, as
+ * `name<TAB>label value…` lines (`listedContainers`).
+ */
+export function listByLabelsArgs(labels: Record<string, string>): string[] {
+  return [
+    "ps",
+    "--all",
+    "--no-trunc",
+    ...labelFilters(labels),
+    "--format",
+    "{{.Names}}\t{{.State}}",
+  ]
 }
 
 export interface Listed {

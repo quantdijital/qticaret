@@ -1,7 +1,16 @@
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import { COMMAND_LIMITS, commandRunArgs, hardeningArgs, listedContainers } from "../docker/args"
+import {
+  COMMAND_LIMITS,
+  commandRunArgs,
+  countedLines,
+  hardeningArgs,
+  listedContainers,
+} from "../docker/args"
+import { withShopLock } from "../docker/shop-lock"
+import { runCommand } from "../local/commands"
+import { LOG_MAX_BYTES } from "../local/private-files"
 import { cliBaseEnv, cliRunEnv } from "../docker/docker-cli"
 import { DockerProvisioner, releaseOfLabels } from "../docker/docker-provisioner"
 import {
@@ -136,10 +145,14 @@ describe("the Docker shop's env (F16.4)", () => {
       "DOCKER_HOST",
       "HTTPS_PROXY",
       "NODE_OPTIONS",
+      "NODE_EXTRA_CA_CERTS",
+      "NODE_TLS_REJECT_UNAUTHORIZED",
+      "LD_PRELOAD",
       "PATH",
       "PGHOST",
       "PGOPTIONS",
       "MEDUSA_WORKER_MODE",
+      "PAYTR_BASE_URL",
     ]) {
       expect(codeOf(() => mergeShopEnv(store, { [name]: "x" }))).toBe(
         "provisioning.docker_shared_env_invalid"
@@ -173,7 +186,14 @@ describe("the Docker shop's env (F16.4)", () => {
     const run = cliRunEnv({ TENANT_ID: TENANT, JWT_SECRET: "s" }, { PATH: "/usr/bin" })
     expect(run.names).toEqual(["JWT_SECRET", "TENANT_ID"])
     expect(run.env).toMatchObject({ JWT_SECRET: "s", PATH: "/usr/bin" })
-    for (const name of ["DOCKER_HOST", "PATH", "HTTP_PROXY", "GODEBUG"]) {
+    for (const name of [
+      "DOCKER_HOST",
+      "PATH",
+      "HTTP_PROXY",
+      "GODEBUG",
+      "LD_PRELOAD",
+      "GCONV_PATH",
+    ]) {
       expect(codeOf(() => cliRunEnv({ [name]: "x" }))).toBe("provisioning.env_value_invalid")
     }
   })
@@ -192,6 +212,7 @@ describe("the Docker CLI's arguments (F16.4)", () => {
     stdin: true,
     medusa: ["exec", "./src/scripts/plan-import.js"],
     limits: COMMAND_LIMITS,
+    timeoutSeconds: 105,
   })
 
   it("runs hardened: no capability, no privilege gain, read-only, limited, the image's user", () => {
@@ -225,8 +246,12 @@ describe("the Docker CLI's arguments (F16.4)", () => {
       expect(args).not.toContain(flag)
     }
     expect(args.some((arg) => arg.startsWith("--network=host") || arg === "host")).toBe(false)
-    expect(args.slice(-4)).toEqual([
+    // Its time limit inside the container too, so it holds without the control plane
+    expect(args.slice(-7)).toEqual([
       "qticaret-backend:0.1.0",
+      "timeout",
+      "--kill-after=10",
+      "105",
       "medusa",
       "exec",
       "./src/scripts/plan-import.js",
@@ -264,11 +289,15 @@ describe("the Docker CLI's arguments (F16.4)", () => {
       stdin: false,
       medusa: ["db:migrate"],
       limits: COMMAND_LIMITS,
+      timeoutSeconds: 585,
     }
     expect(codeOf(() => commandRunArgs({ ...run, envNames: ["A=b"] }))).toBe(
       "provisioning.docker_argument_invalid"
     )
     expect(codeOf(() => commandRunArgs({ ...run, labels: { "com.x": "a=b c" } }))).toBe(
+      "provisioning.docker_argument_invalid"
+    )
+    expect(codeOf(() => commandRunArgs({ ...run, timeoutSeconds: 0 }))).toBe(
       "provisioning.docker_argument_invalid"
     )
     expect(codeOf(() => commandRunArgs({ ...run, network: "--privileged" }))).toBe(
@@ -324,6 +353,7 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
       [
         "#!/bin/sh",
         `printf '%s\\n' "$@" >> "${dir}/argv"`,
+        `if [ "$1" = "info" ]; then cat "${dir}/debug" 2>/dev/null || echo false; exit 0; fi`,
         'if [ "$1" = "run" ]; then',
         `  printf '%s\\n' "$JWT_SECRET" > "${dir}/env-jwt"`,
         `  printf '%s\\n' "$DATABASE_URL" > "${dir}/env-db"`,
@@ -437,5 +467,76 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
     await expect(provisioner.start(target)).rejects.toMatchObject({
       code: "provisioning.docker_not_implemented",
     })
+  })
+
+  it("refuses to hand a shop's values to a daemon in debug mode (it logs request bodies)", async () => {
+    const state = join(dir, "state")
+    const provisioner = new DockerProvisioner(options(state, fake))
+    await provisioner.writeRuntimeSecrets(target, generateRuntimeSecrets())
+    await writeFile(join(dir, "debug"), "true\n")
+    await expect(provisioner.runTenantCommand(target, { name: "migrate" })).rejects.toMatchObject({
+      code: "provisioning.docker_daemon_debug",
+    })
+    // Nothing ran
+    expect(await readFile(join(dir, "argv"), "utf8")).not.toContain("run\n")
+  })
+
+  it("takes a docker CLI by absolute path only", () => {
+    expect(codeOf(() => new DockerProvisioner(options(join(dir, "s"), "docker")))).toBe(
+      "provisioning.docker_settings_invalid"
+    )
+  })
+})
+
+describe("the shop's store operations, one at a time (F16.4 review L5)", () => {
+  it("runs a shop's operations in order, another shop's beside them", async () => {
+    const seen: string[] = []
+    const slow = (label: string, ms: number) => async () => {
+      seen.push(`${label}:start`)
+      await new Promise((resolve) => setTimeout(resolve, ms))
+      seen.push(`${label}:end`)
+      return label
+    }
+    const results = await Promise.all([
+      withShopLock("482913", slow("a1", 30)),
+      withShopLock("482913", slow("a2", 1)),
+      withShopLock("555555", slow("b1", 1)),
+    ])
+    expect(results).toEqual(["a1", "a2", "b1"])
+    expect(seen.indexOf("a2:start")).toBeGreaterThan(seen.indexOf("a1:end"))
+    expect(seen.indexOf("b1:end")).toBeLessThan(seen.indexOf("a1:end"))
+  })
+
+  it("goes on after a failed operation", async () => {
+    await expect(withShopLock("482913", () => Promise.reject(new Error("failed")))).rejects.toThrow(
+      "failed"
+    )
+    await expect(withShopLock("482913", () => Promise.resolve("next"))).resolves.toBe("next")
+  })
+
+  it("counts every listed line as a container, readable or not", () => {
+    expect(countedLines("")).toBe(0)
+    expect(countedLines("abc\n\n  \nname,with,aliases\n")).toBe(2)
+  })
+
+  it("writes one run's output to its log up to the log's cap only (review L9)", async () => {
+    const folder = await mkdtemp(join(tmpdir(), "qt-f16dk-log-"))
+    try {
+      await chmod(folder, 0o700)
+      const logFile = join(folder, "commands.log")
+      const result = await runCommand({
+        cli: "",
+        program: process.execPath,
+        cwd: folder,
+        env: { PATH: process.env["PATH"] ?? "/usr/bin" },
+        args: ["-e", `process.stdout.write("x".repeat(${String(LOG_MAX_BYTES + 1024 * 1024)}))`],
+        timeoutMs: 30_000,
+        logFile,
+      })
+      expect(result.ok).toBe(true)
+      expect((await stat(logFile)).size).toBe(LOG_MAX_BYTES)
+    } finally {
+      await rm(folder, { recursive: true, force: true })
+    }
   })
 })

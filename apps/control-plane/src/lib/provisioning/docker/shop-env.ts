@@ -20,8 +20,11 @@ import type { DockerShop } from "./names"
  *    database URL (database-urls.ts's rules), the worker mode.
  *
  * The values reach Docker through the CLI's own environment and `-e NAME`
- * (names only on its command line, docker-cli.ts): never argv, a label or
- * a log.
+ * (names only on its command line, docker-cli.ts): never argv or a label.
+ * Docker keeps a container's environment in its config (`docker inspect`,
+ * readable by whoever reaches the daemon, root-equivalent anyway); a daemon
+ * in debug mode would log it, so the provisioner refuses to run on one
+ * (review M1).
  */
 
 export interface DockerShopSettings {
@@ -80,29 +83,31 @@ export function composeDockerStore(
   }
 }
 
-// Never from the shared settings file: what the docker CLI itself reads (where the
-// daemon is, its proxies), what bends the image (its Node flags, path, home), libpq's
-// variables, and the provisioner's own derived values
-const CLI_RESERVED =
-  /^(?:DOCKER_.*|BUILDKIT_.*|COMPOSE_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR|SSL_CERT_.*|NODE_OPTIONS|NODE_PATH|PG[A-Z]+|PORT|MEDUSA_WORKER_MODE)$/
+// The shared settings file names only these (review M2, L4: an allowlist, not a
+// blocklist): the object store, Turnstile, mail, the shared Redis, the pool sizes, traces
+const SHARED_NAMES =
+  /^(?:S3_[A-Z0-9_]+|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|REDIS_URL|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL)$/
+// Never in a store either: what bends the docker CLI, the loader or Node and libpq
+const STORE_RESERVED =
+  /^(?:DOCKER_.*|BUILDKIT_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR|LD_.*|GCONV_PATH|SSL_CERT_.*|UV_.*|NODE_(?!ENV$).*|PORT|MEDUSA_WORKER_MODE)$/
 const NAME = /^[A-Z][A-Z0-9_]*$/
 
 /**
  * The store and the shared settings as one env: refused when the settings
- * name a variable the store has or one reserved above (the name only in
- * the code, never the value).
+ * name a variable outside their list or one the store has (the name only
+ * in the code, never the value); libpq's variables dropped from the store.
  */
 export function mergeShopEnv(
   store: Record<string, string>,
   shared: Record<string, string>
 ): Record<string, string> {
   for (const name of Object.keys(shared)) {
-    if (!NAME.test(name) || CLI_RESERVED.test(name) || name in store) {
+    if (!SHARED_NAMES.test(name) || name in store) {
       throw new ProvisioningError("provisioning.docker_shared_env_invalid")
     }
   }
   for (const name of Object.keys(store)) {
-    if (!NAME.test(name) || (CLI_RESERVED.test(name) && !name.startsWith("PG"))) {
+    if (!NAME.test(name) || STORE_RESERVED.test(name)) {
       throw new ProvisioningError("provisioning.env_value_invalid")
     }
   }

@@ -24,8 +24,10 @@ const PASSED = [
   "DOCKER_TLS_VERIFY",
 ] as const
 
-// What the CLI reads itself: a shop's variable never takes one of these names
-const CLI_OWN = /^(?:DOCKER_.*|BUILDKIT_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR)$/
+// What the CLI (a dynamically linked Go program) reads itself: a shop's variable never
+// takes one of these names (review L4: the loader's too)
+const CLI_OWN =
+  /^(?:DOCKER_.*|BUILDKIT_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR|LD_.*|GCONV_PATH|SSL_CERT_.*)$/
 
 /** The CLI's own environment, without any shop's variable. */
 export function cliBaseEnv(source: NodeJS.ProcessEnv = process.env): Record<string, string> {

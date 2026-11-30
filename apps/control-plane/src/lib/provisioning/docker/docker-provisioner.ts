@@ -1,6 +1,5 @@
-import { randomBytes } from "node:crypto"
-import { lstat, rm } from "node:fs/promises"
-import { isAbsolute, join } from "node:path"
+import { lstat, mkdir, rm } from "node:fs/promises"
+import { dirname, isAbsolute, join } from "node:path"
 import type { RuntimeSecrets } from "../../vault/tenant-secrets"
 import { dockerAdminUrlProblem } from "../docker-env"
 import { ProvisioningError } from "../provisioner"
@@ -13,39 +12,27 @@ import type {
   TenantCommand,
   TenantProvisioner,
 } from "../provisioner"
-import { DIRECT_SESSION_OPTIONS, PRODUCTION_ROLE_LIMITS } from "../role-limits"
+import { PRODUCTION_ROLE_LIMITS } from "../role-limits"
 import type { RoleLimits } from "../role-limits"
-import { COMMAND_TIMEOUT_MS, argvOf, runCommand } from "../local/commands"
+import { argvOf } from "../local/commands"
 import * as database from "../local/database"
 import { databasePasswordOf, ownEnvFile, readEnvFile, writeEnvFile } from "../local/env-file"
-import {
-  COMMAND_LIMITS,
-  commandRunArgs,
-  forceRemoveArgs,
-  imageLabelsArgs,
-  listByLabelsArgs,
-  listedContainers,
-} from "./args"
+import { countedLines, daemonDebugArgs, idsByLabelsArgs, imageLabelsArgs } from "./args"
 import type { ContainerLimits } from "./args"
-import { cliRunEnv, docker, dockerOk } from "./docker-cli"
+import { releaseOfLabels, runShopCommand } from "./command-run"
+import { docker, dockerOk } from "./docker-cli"
 import {
   LABELS,
   MANAGED_BY,
   aliasOf,
-  commandContainerName,
   dockerShopOf,
   imageRefProblem,
-  labelsOf,
   networkNameProblem,
   zoneProblem,
 } from "./names"
 import type { DockerShop } from "./names"
-import {
-  composeDockerStore,
-  dockerDatabaseUrl,
-  mergeShopEnv,
-  publicDomainProblem,
-} from "./shop-env"
+import { withShopLock } from "./shop-lock"
+import { composeDockerStore, mergeShopEnv, publicDomainProblem } from "./shop-env"
 
 export interface DockerProvisionerOptions {
   /** `CP_DOCKER_PG_ADMIN_URL`: makes and drops the shops' databases and roles only. */
@@ -67,7 +54,7 @@ export interface DockerProvisionerOptions {
   pgTls: boolean
   roleLimits?: RoleLimits
   commandLimits?: ContainerLimits
-  /** The docker CLI (`docker` on PATH). */
+  /** The docker CLI, by absolute path (`/usr/bin/docker`). */
   dockerBin?: string
 }
 
@@ -97,7 +84,33 @@ export class DockerProvisioner implements TenantProvisioner {
     if (problems.some((problem) => problem !== null)) {
       throw new ProvisioningError("provisioning.docker_settings_invalid")
     }
-    this.bin = options.dockerBin ?? "docker"
+    this.bin = options.dockerBin ?? "/usr/bin/docker"
+    if (!isAbsolute(this.bin)) {
+      throw new ProvisioningError("provisioning.docker_settings_invalid")
+    }
+  }
+
+  private daemonChecked = false
+
+  /**
+   * Review M1: a daemon in debug mode logs each create request's body, the
+   * container's environment (the shop's secrets) among it. Refused before
+   * the first container with the shop's values; asked once.
+   */
+  private async assertDaemonQuiet(): Promise<void> {
+    if (this.daemonChecked) {
+      return
+    }
+    const answer = await dockerOk(
+      this.bin,
+      daemonDebugArgs(),
+      "provisioning.docker_failed",
+      QUICK_MS
+    )
+    if (answer.trim() !== "false") {
+      throw new ProvisioningError("provisioning.docker_daemon_debug")
+    }
+    this.daemonChecked = true
   }
 
   private shop(t: ProvisionTarget): DockerShop {
@@ -127,15 +140,19 @@ export class DockerProvisioner implements TenantProvisioner {
     return mergeShopEnv(await this.store(shop), shared)
   }
 
-  /** The containers this provisioner made for the shop (by its labels, never a name alone). */
-  private async owned(shop: DockerShop) {
+  /**
+   * How many containers this provisioner made for the shop exist, in any
+   * state (by its labels, never a name alone). Every line counts (review
+   * L5a): what this code cannot read is still a container.
+   */
+  private async ownedCount(shop: DockerShop): Promise<number> {
     const out = await dockerOk(
       this.bin,
-      listByLabelsArgs({ [LABELS.managed]: MANAGED_BY, [LABELS.tenant]: shop.tenant_id }),
+      idsByLabelsArgs({ [LABELS.managed]: MANAGED_BY, [LABELS.tenant]: shop.tenant_id }),
       "provisioning.docker_failed",
       QUICK_MS
     )
-    return listedContainers(out)
+    return countedLines(out)
   }
 
   async ensureDatabase(t: ProvisionTarget): Promise<{ created: boolean }> {
@@ -162,9 +179,20 @@ export class DockerProvisioner implements TenantProvisioner {
   /** A new store only: a folder already there (any shop's, or none's) is not written into. */
   async writeRuntimeSecrets(t: ProvisionTarget, secrets: RuntimeSecrets): Promise<void> {
     const shop = this.shop(t)
+    await withShopLock(shop.shop_no, () => this.writeStore(t, shop, secrets))
+  }
+
+  private async writeStore(t: ProvisionTarget, shop: DockerShop, secrets: RuntimeSecrets) {
     const paths = this.paths(shop)
-    if (await lstat(paths.dir).catch(() => null)) {
-      throw new ProvisioningError("provisioning.foreign_shop")
+    await mkdir(dirname(paths.dir), { recursive: true, mode: 0o700 })
+    try {
+      // Review L6: the shop's folder made by this call alone (never recursive here)
+      await mkdir(paths.dir, { mode: 0o700 })
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === "EEXIST") {
+        throw new ProvisioningError("provisioning.foreign_shop")
+      }
+      throw error
     }
     const settings = {
       pg_host: new URL(this.options.adminUrl).host,
@@ -178,17 +206,19 @@ export class DockerProvisioner implements TenantProvisioner {
   /** The store and its folder: only this shop's, and not while a container of it exists. */
   async removeRuntimeSecrets(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
-    const paths = this.paths(shop)
-    if (!(await lstat(paths.dir).catch(() => null))) {
-      return
-    }
-    if (!(await ownEnvFile(paths.envFile, shop.tenant_id))) {
-      throw new ProvisioningError("provisioning.foreign_shop")
-    }
-    if ((await this.owned(shop)).length > 0) {
-      throw new ProvisioningError("provisioning.shop_running")
-    }
-    await rm(paths.dir, { recursive: true, force: true })
+    await withShopLock(shop.shop_no, async () => {
+      const paths = this.paths(shop)
+      if (!(await lstat(paths.dir).catch(() => null))) {
+        return
+      }
+      if (!(await ownEnvFile(paths.envFile, shop.tenant_id))) {
+        throw new ProvisioningError("provisioning.foreign_shop")
+      }
+      if ((await this.ownedCount(shop)) > 0) {
+        throw new ProvisioningError("provisioning.shop_running")
+      }
+      await rm(paths.dir, { recursive: true, force: true })
+    })
   }
 
   /**
@@ -201,50 +231,34 @@ export class DockerProvisioner implements TenantProvisioner {
   async runTenantCommand(t: ProvisionTarget, cmd: TenantCommand): Promise<CommandResult> {
     const shop = this.shop(t)
     const medusa = argvOf(cmd)
+    return await withShopLock(shop.shop_no, () => this.runCommandOf(shop, cmd, medusa))
+  }
+
+  private async runCommandOf(
+    shop: DockerShop,
+    cmd: TenantCommand,
+    medusa: string[]
+  ): Promise<CommandResult> {
     const env = await this.shopEnv(shop)
-    const stored = env["DATABASE_URL"]
-    if (!stored) {
-      throw new ProvisioningError("provisioning.secrets_missing")
-    }
-    const direct = {
-      ...env,
-      DATABASE_URL: dockerDatabaseUrl(stored, null, this.options.pgTls),
-      PGOPTIONS: DIRECT_SESSION_OPTIONS,
-    }
-    const cli = cliRunEnv(direct)
-    const name = commandContainerName(shop, randomBytes(6).toString("hex"))
-    const stdin = cmd.name === "plan-import" || cmd.name === "apply-profile"
-    const args = commandRunArgs({
-      name,
+    await this.assertDaemonQuiet()
+    return await runShopCommand({
+      bin: this.bin,
       image: this.options.image,
       network: this.options.network,
-      labels: labelsOf(shop, "command"),
-      envNames: cli.names,
-      stdin,
+      shop,
+      env,
+      pgTls: this.options.pgTls,
+      cmd,
       medusa,
-      limits: this.options.commandLimits ?? COMMAND_LIMITS,
+      ...(this.options.commandLimits ? { limits: this.options.commandLimits } : {}),
+      cwd: this.options.stateDir,
+      // The owner's invitation token is in that output, the profile's values may be in an
+      // error's: kept nowhere
+      logFile:
+        cmd.name === "invite-owner" || cmd.name === "apply-profile"
+          ? null
+          : join(this.paths(shop).logDir, "commands.log"),
     })
-    try {
-      return await runCommand({
-        cli: "",
-        program: this.bin,
-        cwd: this.options.stateDir,
-        env: cli.env,
-        args,
-        ...(stdin ? { stdin: cmd.document } : {}),
-        timeoutMs: COMMAND_TIMEOUT_MS[cmd.name],
-        // The owner's invitation token is in that output, the profile's values may be in an
-        // error's: kept nowhere
-        logFile:
-          cmd.name === "invite-owner" || cmd.name === "apply-profile"
-            ? null
-            : join(this.paths(shop).logDir, "commands.log"),
-      })
-    } finally {
-      // Gone already after a normal exit (`--rm`); past the time limit, or when the CLI was
-      // killed, the container may still run: removed, so no command outlives its step
-      await docker(this.bin, forceRemoveArgs(name), QUICK_MS)
-    }
   }
 
   /** Part 2. */
@@ -298,22 +312,4 @@ export class DockerProvisioner implements TenantProvisioner {
   }
 }
 
-const SEMVER = /^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$/
-const COMMIT = /^[0-9a-f]{7,40}$/
-
-/** `docker image inspect`'s labels read for the release; null unless both are well formed. */
-export function releaseOfLabels(stdout: string): BuiltRelease | null {
-  try {
-    const labels = JSON.parse(stdout) as Record<string, unknown> | null
-    const version = labels?.["org.opencontainers.image.version"]
-    const commit = labels?.["org.opencontainers.image.revision"]
-    return typeof version === "string" &&
-      SEMVER.test(version) &&
-      typeof commit === "string" &&
-      COMMIT.test(commit)
-      ? { version, commit }
-      : null
-  } catch {
-    return null
-  }
-}
+export { releaseOfLabels }

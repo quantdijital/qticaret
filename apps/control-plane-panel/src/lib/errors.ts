@@ -188,6 +188,7 @@ export const PROVISIONING_CODES = [
   "database_failed",
   "database_name_invalid",
   "docker_argument_invalid",
+  "docker_daemon_debug",
   "docker_failed",
   "docker_name_invalid",
   "docker_not_implemented",
