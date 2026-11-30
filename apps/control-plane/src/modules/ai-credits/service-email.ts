@@ -276,19 +276,40 @@ export class EmailCredits extends AiCreditClosing {
     return true
   }
 
-  /** The wallet made current and the month's marketing messages counted. */
-  @InjectTransactionManager()
+  /**
+   * The wallet as the shop sees it, read without a lock or a write (security
+   * review B3): a month behind shows the month's allowance as the next
+   * charge will roll it (`STALE` when that allowance was not brought); a
+   * shop with no wallet yet shows the same with nothing bought.
+   */
+  @InjectManager()
   async emailWallet(
     tenantId: string,
     clock: EmailClock,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<EmailWalletView | Stale> {
-    const manager = sharedContext.transactionManager as Executor
-    const wallet = await this.touchEmail(manager, tenantId, clock)
-    if (isStale(wallet)) {
-      return STALE
-    }
+    const manager = sharedContext.manager as Executor
     const period = istanbulMonth(clock.now)
+    const [row] = await rowsOf<EmailWalletRow>(
+      manager,
+      `SELECT ${EMAIL_WALLET_COLUMNS} FROM email_credit_wallet
+        WHERE tenant_id = ? AND deleted_at IS NULL`,
+      [tenantId]
+    )
+    let wallet: EmailWalletRow
+    if (row && row.plan_period !== null && row.plan_period >= period) {
+      wallet = row
+    } else if (clock.grant === null) {
+      return STALE
+    } else {
+      const grant = wholeCredits(clock.grant)
+      wallet = {
+        plan_balance: grant,
+        plan_allowance: grant,
+        plan_period: period,
+        purchased_balance: row?.purchased_balance ?? 0,
+      }
+    }
     const [used] = await rowsOf<{ count: string | number }>(
       manager,
       `SELECT count(*) AS count FROM email_credit_charge

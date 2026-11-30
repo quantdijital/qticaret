@@ -84,7 +84,8 @@ async function activeEmailPacks(container: Container) {
 }
 
 /**
- * `GET /tenant-api/v1/email/credits`: the shop's wallet made current, the
+ * `GET /tenant-api/v1/email/credits`: the shop's wallet as of now (read
+ * without a lock or a write; the next charge rolls the month), the
  * month's use, its transactional count against the fair-use line, the
  * packs and its pending request. Read whatever the shop's transport: a
  * shop not on the relay sees them as information only.
