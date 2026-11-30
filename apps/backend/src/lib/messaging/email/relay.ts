@@ -10,8 +10,8 @@ import {
 } from "@qticaret/types/control-plane"
 import type { EmailRelayRefusal, EmailRelayRequest } from "@qticaret/types/control-plane"
 import type { AiGatewayEndpoint } from "../../control-plane/ai-gateway"
-import { readCapped } from "../../control-plane/pull"
-import type { Fetch } from "../../control-plane/pull"
+import { readCapped } from "../../control-plane/read-capped"
+import type { Fetch } from "../../control-plane/read-capped"
 import type { EmailTransport, OutgoingEmail } from "./transports"
 
 /**

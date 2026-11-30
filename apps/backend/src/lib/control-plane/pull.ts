@@ -13,6 +13,8 @@ import type ControlPlaneModuleService from "../../modules/control-plane/service"
 import { controlPlaneConfig, tenantSigner } from "./config"
 import { receivePlanDocument } from "./receive"
 import type { ReceiveResult } from "./receive"
+import { readCapped } from "./read-capped"
+import type { Fetch } from "./read-capped"
 
 export const PLAN_PATH = "/tenant-api/v1/plan"
 const PULL_TIMEOUT_MS = 10_000
@@ -21,33 +23,11 @@ const PULL_MAX_BYTES = PLAN_DOCUMENT_MAX_BYTES + 1024
 /** How long the shop may hear nothing before it says so (adr/0061 §3.3). */
 export const STALE_AFTER_MS = 24 * 60 * 60 * 1000
 
-export type Fetch = (url: string, init: RequestInit) => Promise<Response>
+export { readCapped }
+export type { Fetch }
 
 export type PullResult =
   ReceiveResult | { outcome: "not_configured" | "unreachable" | "none" | "bad_answer" }
-
-/** The answer's bytes, at most `limit`; null past it (the rest is not read). */
-export async function readCapped(response: Response, limit: number): Promise<string | null> {
-  const reader = response.body?.getReader()
-  if (!reader) {
-    return ""
-  }
-  const chunks: Uint8Array[] = []
-  let size = 0
-  for (;;) {
-    const { done, value } = await reader.read()
-    if (done) {
-      break
-    }
-    size += value.byteLength
-    if (size > limit) {
-      await reader.cancel().catch(() => undefined)
-      return null
-    }
-    chunks.push(value)
-  }
-  return Buffer.concat(chunks).toString("utf8")
-}
 
 /**
  * The pull (adr/0061 §3.2, Ek C9): `GET CONTROL_PLANE_URL/tenant-api/v1/plan`

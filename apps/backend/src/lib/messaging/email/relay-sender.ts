@@ -3,8 +3,8 @@ import { EMAIL_RELAY_PATHS, emailSenderViewSchema } from "@qticaret/types/contro
 import type { EmailSenderView } from "@qticaret/types/control-plane"
 import { registerProcessCache } from "../../cache/process-caches"
 import type { AiGatewayEndpoint } from "../../control-plane/ai-gateway"
-import { readCapped } from "../../control-plane/pull"
-import type { Fetch } from "../../control-plane/pull"
+import { readCapped } from "../../control-plane/read-capped"
+import type { Fetch } from "../../control-plane/read-capped"
 import { logger } from "../../logging"
 
 /**
