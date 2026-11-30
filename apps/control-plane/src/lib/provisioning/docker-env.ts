@@ -52,7 +52,7 @@ export const DOCKER_PROVISIONER_ENV = {
   // PgBouncer on the platform network, `host:port`; the running shops only
   CP_DOCKER_PG_POOLER: z
     .string()
-    .regex(/^[a-z0-9][a-z0-9.-]*:[1-9][0-9]{0,4}$/, "must be host:port")
+    .refine((value) => internalHostPortProblem(value) === null, "must be an internal host:port")
     .optional(),
   // adr/0091 Ek 2026-11-30: `shared` (default, one process) or `split` (server + worker)
   // for every shop; CP_DOCKER_SPLIT_SHOPS lists the shop numbers split whatever the default
@@ -83,6 +83,30 @@ const HOST_NAMES = /(?:^|\.)(?:docker\.internal|metadata\.google\.internal)$/
 const NUMERIC = /^(?:0x[0-9a-f]*|\d+)$/
 const LOOPBACK_NAMES = new Set(["localhost", "ip6-localhost", "ip6-loopback"])
 
+/**
+ * Why `host` is not a name on the platform's internal network (a service
+ * name, or a name in a zone of its own under .internal/.local), or null:
+ * never loopback, an address, the Docker host or a metadata service.
+ */
+export function internalHostProblem(value: string): string | null {
+  const host = value.toLowerCase()
+  return !INTERNAL_HOST.test(host) ||
+    LOOPBACK_NAMES.has(host) ||
+    NUMERIC.test(host) ||
+    HOST_NAMES.test(host)
+    ? "must name a host on the internal network"
+    : null
+}
+
+/** `host:port` of an internal service (the pooler), or why not. */
+export function internalHostPortProblem(value: string): string | null {
+  const match = /^([^:]+):([1-9][0-9]{0,4})$/.exec(value)
+  if (!match?.[1] || !match[2] || Number(match[2]) > 65_535) {
+    return "must be host:port"
+  }
+  return internalHostProblem(match[1])
+}
+
 /** Why `value` may not be the Docker provisioner's admin URL, or null. */
 export function dockerAdminUrlProblem(value: string): string | null {
   let url: URL
@@ -97,13 +121,7 @@ export function dockerAdminUrlProblem(value: string): string | null {
   if (url.search !== "" || url.hash !== "" || value.includes("?") || value.includes("#")) {
     return "must have no query string or fragment"
   }
-  const host = url.hostname.toLowerCase()
-  if (
-    !INTERNAL_HOST.test(host) ||
-    LOOPBACK_NAMES.has(host) ||
-    NUMERIC.test(host) ||
-    HOST_NAMES.test(host)
-  ) {
+  if (internalHostProblem(url.hostname)) {
     return "must name a host on the internal network (a service name or in a zone under .internal/.local)"
   }
   if (url.username === "" || url.pathname.length <= 1) {
@@ -141,7 +159,8 @@ export function checkDockerProvisionerEnv(
   issue: (path: "CP_PROVISIONER" | DockerVariable, message: string) => void
 ): void {
   const docker = env.CP_PROVISIONER === "docker"
-  if (docker && (env.NODE_ENV === "development" || env.NODE_ENV === "test")) {
+  // An allowlist: an unset NODE_ENV is neither (review M1)
+  if (docker && env.NODE_ENV !== "production" && env.NODE_ENV !== "staging") {
     issue("CP_PROVISIONER", "docker is allowed on production and staging only")
   }
   for (const name of Object.keys(DOCKER_PROVISIONER_ENV) as DockerVariable[]) {
@@ -178,7 +197,9 @@ function checkDockerValues(
       issue(name, "must be an image reference")
     }
     // What runs in production is what was scanned: a retag on the host never changes it
-    if (image !== undefined && env.NODE_ENV === "production" && !DIGEST.test(image)) {
+    // (production, or an unset NODE_ENV, which counts as production)
+    const live = !["staging", "development", "test"].includes(env.NODE_ENV ?? "")
+    if (image !== undefined && live && !DIGEST.test(image)) {
       issue(name, "must be pinned by digest (@sha256:…) in production")
     }
   }

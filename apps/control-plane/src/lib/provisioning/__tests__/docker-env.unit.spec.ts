@@ -1,4 +1,8 @@
-import { checkDockerProvisionerEnv, dockerAdminUrlProblem } from "../docker-env"
+import {
+  checkDockerProvisionerEnv,
+  dockerAdminUrlProblem,
+  internalHostPortProblem,
+} from "../docker-env"
 
 const ADMIN = "postgres://qt_provisioner:pw@postgres:5432/postgres"
 const COMPLETE = {
@@ -72,12 +76,19 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
         "CP_PROVISIONER: docker is allowed on production and staging only",
       ])
     }
+    // An unset NODE_ENV is neither production nor staging (review M1)
+    expect(issuesOf({ ...COMPLETE })).toContain(
+      "CP_PROVISIONER: docker is allowed on production and staging only"
+    )
+    expect(issuesOf({ ...COMPLETE, NODE_ENV: "production" })).not.toContain(
+      "CP_PROVISIONER: docker is allowed on production and staging only"
+    )
     expect(issuesOf({ CP_PROVISIONER: "local", CP_DOCKER_PG_ADMIN_URL: ADMIN })).toEqual([
       "CP_DOCKER_PG_ADMIN_URL: is read with CP_PROVISIONER=docker only",
     ])
-    expect(issuesOf({ CP_PROVISIONER: "local", CP_DOCKER_IMAGE: "qt:1" })).toEqual([
-      "CP_DOCKER_IMAGE: is read with CP_PROVISIONER=docker only",
-    ])
+    expect(
+      issuesOf({ CP_PROVISIONER: "local", CP_DOCKER_IMAGE: "qt:1", NODE_ENV: "development" })
+    ).toEqual(["CP_DOCKER_IMAGE: is read with CP_PROVISIONER=docker only"])
   })
 
   it("checks each value; production runs images pinned by digest only", () => {
@@ -123,5 +134,24 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
         DATABASE_URL: "postgresql://qt_provisioner:other@POSTGRES/qticaret_cp",
       })
     ).toContain("CP_DOCKER_PG_ADMIN_URL: must differ from DATABASE_URL")
+  })
+})
+
+describe("the Docker shops' pooler (F16.4 review L3)", () => {
+  it("takes an internal host:port only", () => {
+    expect(internalHostPortProblem("pgbouncer:6432")).toBeNull()
+    expect(internalHostPortProblem("pool.platform.internal:6432")).toBeNull()
+    for (const value of [
+      "pgbouncer",
+      "pgbouncer:0",
+      "pgbouncer:99999",
+      "localhost:6432",
+      "2130706433:6432",
+      "host.docker.internal:6432",
+      "metadata.google.internal:80",
+      "db.example.com:6432",
+    ]) {
+      expect(internalHostPortProblem(value)).not.toBeNull()
+    }
   })
 })

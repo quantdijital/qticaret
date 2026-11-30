@@ -193,7 +193,8 @@ export function forceRemoveArgs(name: string): string[] {
 
 /** The ids of the containers carrying every one of `labels`, running or not. */
 export function idsByLabelsArgs(labels: Record<string, string>): string[] {
-  return ["ps", "--all", "--quiet", "--no-trunc", ...labelFilters(labels)]
+  // Short ids (12 hex): usable as names below
+  return ["ps", "--all", "--quiet", ...labelFilters(labels)]
 }
 
 /** The id of the container named exactly `name`, if any. */
@@ -202,6 +203,14 @@ export function idsByNameArgs(name: string): string[] {
     invalid()
   }
   return ["ps", "--all", "--quiet", "--no-trunc", "--filter", `name=^/${name}$`]
+}
+
+/** A network's or volume's name if it exists (exit 0 and nothing: it does not). */
+export function nameListArgs(kind: "network" | "volume", name: string): string[] {
+  if (!DOCKER_NAME.test(name)) {
+    invalid()
+  }
+  return [kind, "ls", "--quiet", "--filter", `name=^${name}$`]
 }
 
 /** Every non-empty line counts: an id this code cannot read is still a container. */

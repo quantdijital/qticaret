@@ -1,5 +1,13 @@
 import { ProvisioningError } from "../provisioner"
-import { forceRemoveArgs, listByLabelsArgs, listedContainers } from "./args"
+import {
+  countedLines,
+  forceRemoveArgs,
+  idsByLabelsArgs,
+  listByLabelsArgs,
+  listedContainers,
+  nameListArgs,
+} from "./args"
+import { removeContainer } from "./command-run"
 import type { Listed } from "./args"
 import { cliRunEnv, docker, dockerOk } from "./docker-cli"
 import { LABELS, MANAGED_BY, containerName, labelsOf } from "./names"
@@ -66,16 +74,25 @@ export async function ownedContainers(rt: Runtime, shop: DockerShop): Promise<Li
  */
 async function ownership(
   rt: Runtime,
-  args: string[],
+  kind: "network" | "volume",
+  name: string,
   shop: DockerShop
 ): Promise<"absent" | "ours"> {
-  const answer = await docker(rt.bin, args, QUICK_MS)
-  if (answer.code !== 0) {
+  // Absent only when the daemon says so (review L2): any other failure is an error,
+  // never a reason to skip removing what may hold the shop's queued events
+  const listed = await dockerOk(rt.bin, nameListArgs(kind, name), "provisioning.docker_failed")
+  if (countedLines(listed) === 0) {
     return "absent"
   }
+  const answer = await dockerOk(
+    rt.bin,
+    kind === "network" ? networkInspectLabelsArgs(name) : volumeInspectLabelsArgs(name),
+    "provisioning.docker_failed",
+    QUICK_MS
+  )
   let labels: Record<string, string> | null
   try {
-    labels = JSON.parse(answer.stdout) as Record<string, string> | null
+    labels = JSON.parse(answer) as Record<string, string> | null
   } catch {
     labels = null
   }
@@ -91,11 +108,11 @@ async function ownership(
  */
 export async function ensureEventsRedis(rt: Runtime, shop: DockerShop): Promise<void> {
   const labels = labelsOf(shop, "redis")
-  if ((await ownership(rt, networkInspectLabelsArgs(shop.network), shop)) === "absent") {
+  if ((await ownership(rt, "network", shop.network, shop)) === "absent") {
     await dockerOk(rt.bin, networkCreateArgs(shop.network, labels), "provisioning.docker_failed")
   }
   const volume = volumeOf(shop)
-  if ((await ownership(rt, volumeInspectLabelsArgs(volume), shop)) === "absent") {
+  if ((await ownership(rt, "volume", volume, shop)) === "absent") {
     await dockerOk(rt.bin, volumeCreateArgs(volume, labels), "provisioning.docker_failed")
   }
   const name = redisNameOf(shop)
@@ -151,6 +168,8 @@ export async function startShop(
   alias: string
 ): Promise<void> {
   try {
+    // Leftovers of an earlier start: stopped with their grace first (review L1)
+    await stopContainers(rt, shop, (each) => each.role !== "redis")
     await removeContainers(rt, shop, (each) => each.role !== "redis")
     await ensureEventsRedis(rt, shop)
     for (const role of rolesOf(layout)) {
@@ -172,11 +191,45 @@ export async function startShop(
       }
     }
   } catch (error) {
-    await stopShop(rt, shop).catch(() => undefined)
+    await rollBack(rt, shop)
     throw error instanceof ProvisioningError
       ? error
       : new ProvisioningError("provisioning.start_failed")
   }
+}
+
+/**
+ * A failed start undone (review M2): everything listed, then each name
+ * this start may have made, removed and checked gone (a `run` killed at
+ * its time limit may still be finishing in the daemon). Anything of the
+ * shop left: `provisioning.start_rollback_incomplete`, never silence.
+ */
+async function rollBack(rt: Runtime, shop: DockerShop): Promise<void> {
+  try {
+    await stopShop(rt, shop)
+    for (const role of ["shared", "server", "worker", "redis"] as const) {
+      await removeContainer(rt.bin, containerName(shop, role))
+    }
+    if ((await ownedIds(rt, shop)).length > 0) {
+      throw new ProvisioningError("provisioning.start_rollback_incomplete")
+    }
+  } catch {
+    throw new ProvisioningError("provisioning.start_rollback_incomplete")
+  }
+}
+
+/** The ids of every container of the shop, any state, readable or not. */
+async function ownedIds(rt: Runtime, shop: DockerShop): Promise<string[]> {
+  const out = await dockerOk(
+    rt.bin,
+    idsByLabelsArgs({ [LABELS.managed]: MANAGED_BY, [LABELS.tenant]: shop.tenant_id }),
+    "provisioning.docker_failed",
+    QUICK_MS
+  )
+  return out
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "")
 }
 
 /**
@@ -186,13 +239,30 @@ export async function startShop(
  * checkpoints survive); they go with the store.
  */
 export async function stopShop(rt: Runtime, shop: DockerShop): Promise<void> {
-  const owned = await ownedContainers(rt, shop)
   // Backends first, so none writes to a Redis already gone
-  const order = [...owned].sort((a, b) => Number(a.role === "redis") - Number(b.role === "redis"))
-  for (const each of order.filter((c) => c.state === "running" || c.state === "restarting")) {
+  await stopContainers(rt, shop, (each) => each.role !== "redis")
+  await stopContainers(rt, shop, (each) => each.role === "redis")
+  // By id, every container carrying the shop's labels, a line this code cannot read
+  // included (review M2c); then checked: none may be left
+  for (const id of await ownedIds(rt, shop)) {
+    await dockerOk(rt.bin, forceRemoveArgs(id), "provisioning.docker_failed", STOP_MS)
+  }
+  if ((await ownedIds(rt, shop)).length > 0) {
+    throw new ProvisioningError("provisioning.docker_failed")
+  }
+}
+
+async function stopContainers(
+  rt: Runtime,
+  shop: DockerShop,
+  which: (each: Listed) => boolean
+): Promise<void> {
+  const running = (await ownedContainers(rt, shop)).filter(
+    (each) => (each.state === "running" || each.state === "restarting") && which(each)
+  )
+  for (const each of running) {
     await docker(rt.bin, stopArgs(each.name), STOP_MS)
   }
-  await removeContainers(rt, shop, () => true)
 }
 
 async function removeContainers(
@@ -207,11 +277,11 @@ async function removeContainers(
 
 /** The shop's network and events volume, once no container of it is left. */
 export async function removeShopResources(rt: Runtime, shop: DockerShop): Promise<void> {
-  if ((await ownership(rt, networkInspectLabelsArgs(shop.network), shop)) === "ours") {
+  if ((await ownership(rt, "network", shop.network, shop)) === "ours") {
     await dockerOk(rt.bin, networkRemoveArgs(shop.network), "provisioning.docker_failed")
   }
   const volume = volumeOf(shop)
-  if ((await ownership(rt, volumeInspectLabelsArgs(volume), shop)) === "ours") {
+  if ((await ownership(rt, "volume", volume, shop)) === "ours") {
     await dockerOk(rt.bin, volumeRemoveArgs(volume), "provisioning.docker_failed")
   }
 }

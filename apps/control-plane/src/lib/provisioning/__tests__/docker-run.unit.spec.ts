@@ -164,7 +164,8 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
         "#!/bin/sh",
         `printf '%s\\n' "$*" >> "${dir}/calls"`,
         'if [ "$1" = "info" ]; then echo false; exit 0; fi',
-        `if [ "$2" = "inspect" ]; then cat "${dir}/inspect" 2>/dev/null && exit 0; exit 1; fi`,
+        `if [ "$2" = "ls" ]; then [ -f "${dir}/inspect" ] && echo found; exit 0; fi`,
+        `if [ "$2" = "inspect" ]; then cat "${dir}/inspect"; exit 0; fi`,
         'if [ "$1" = "run" ]; then echo 0123abcd; fi',
         "exit 0",
         "",
@@ -217,5 +218,35 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
     })
     // Nothing of the shop was run
     expect(await readFile(join(dir, "calls"), "utf8")).not.toMatch(/^run /m)
+  })
+
+  it("undoes a failed start and says so when something of the shop is left", async () => {
+    const provisioner = provisionerIn("split")
+    await provisioner.writeRuntimeSecrets(target, generateRuntimeSecrets())
+    // The worker's run fails: the start fails, every name it may have made is removed
+    await writeFile(
+      fake,
+      [
+        "#!/bin/sh",
+        `printf '%s\\n' "$*" >> "${dir}/calls"`,
+        'if [ "$1" = "info" ]; then echo false; exit 0; fi',
+        'case " $* " in *" --name qt-s482913-worker "*) exit 125;; esac',
+        `if [ "$1" = "ps" ] && [ -f "${dir}/stuck" ]; then echo 0123456789ab; fi`,
+        "exit 0",
+        "",
+      ].join("\n")
+    )
+    await expect(provisioner.start(target)).rejects.toMatchObject({
+      code: "provisioning.start_failed",
+    })
+    const calls = await readFile(join(dir, "calls"), "utf8")
+    for (const role of ["shared", "server", "worker", "redis"]) {
+      expect(calls).toContain(`rm --force --volumes qt-s482913-${role}`)
+    }
+    // A container the daemon will not let go: never reported as a clean failure
+    await writeFile(join(dir, "stuck"), "")
+    await expect(provisioner.start(target)).rejects.toMatchObject({
+      code: "provisioning.start_rollback_incomplete",
+    })
   })
 })

@@ -1,6 +1,6 @@
 import { isAbsolute, join } from "node:path"
 import type { RuntimeSecrets } from "../../vault/tenant-secrets"
-import { dockerAdminUrlProblem } from "../docker-env"
+import { dockerAdminUrlProblem, internalHostPortProblem } from "../docker-env"
 import { ProvisioningError } from "../provisioner"
 import type {
   BackupSummary,
@@ -114,9 +114,7 @@ export class DockerProvisioner implements TenantProvisioner {
       isAbsolute(options.stateDir) ? null : "state folder",
       isAbsolute(options.backupScript) ? null : "backup script",
       options.sharedEnvFile === null || isAbsolute(options.sharedEnvFile) ? null : "shared env",
-      options.pooler === null || /^[a-z0-9][a-z0-9.-]*:[0-9]{1,5}$/.test(options.pooler)
-        ? null
-        : "pooler",
+      options.pooler === null ? null : internalHostPortProblem(options.pooler),
     ]
     this.bin = options.dockerBin ?? "/usr/bin/docker"
     if (problems.some((problem) => problem !== null) || !isAbsolute(this.bin)) {
