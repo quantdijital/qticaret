@@ -246,6 +246,7 @@ export const PROVISIONING_CODES = [
   "shop_running",
   "slug_invalid",
   "start_failed",
+  "start_rollback_incomplete",
   "step_failed",
   "store_name_invalid",
   "tenant_id_invalid",

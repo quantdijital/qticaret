@@ -124,8 +124,8 @@ const envSchema = z.object({
     .optional(),
   // Ek C10: who sets a shop up (adr/0061 §6). `local` on a developer's
   // machine only (a real shop process and database here); `fake` in the
-  // tests only; `docker` comes with F16.4 (refused until it exists; its
-  // variables: provisioning/docker-env.ts). Unset: no provisioning
+  // tests only; `docker` once deployed (F16.4; its variables and rules:
+  // provisioning/docker-env.ts). Unset: no provisioning
   CP_PROVISIONER: z.enum(["local", "docker", "fake"]).optional(),
   // Ek C16 (adr/0061 §7): our own e-invoice for subscriptions. `off` (the
   // default, `SubscriptionInvoiceIssuer` `none`) until the company exists;
@@ -171,7 +171,7 @@ export type Env = z.infer<typeof envSchema>
 /**
  * Ek C10: the local provisioner makes databases and processes on this
  * machine, so it boots on a developer's machine only, against a Postgres
- * here; the fake one exists for the tests; Docker is F16.4's.
+ * here; the fake one exists for the tests; Docker's once deployed (F16.4).
  */
 function provisionerIssues(env: Env, issue: (path: keyof Env, message: string) => void): void {
   const admin = env.CP_LOCAL_PG_ADMIN_URL

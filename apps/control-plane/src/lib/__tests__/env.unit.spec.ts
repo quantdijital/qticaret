@@ -233,16 +233,16 @@ describe("parseEnv", () => {
       "CP_PROVISIONER: fake is allowed in tests only"
     )
     expect(problems({ ...valid, CP_PROVISIONER: "docker" })).toContain(
-      "CP_PROVISIONER: docker is not implemented yet"
+      "CP_PROVISIONER: docker is allowed on production and staging only"
     )
   })
 
-  it("prepares the Docker provisioner's Postgres login, and refuses it until it exists (F16.4)", () => {
+  it("takes the Docker provisioner once deployed, with its Postgres login (F16.4)", () => {
     const admin = "postgres://qt_provisioner:pw@postgres:5432/postgres"
     const docker = problems({ ...valid, NODE_ENV: "production", CP_PROVISIONER: "docker" })
-    expect(docker).toContain("CP_PROVISIONER: docker is not implemented yet")
+    expect(docker).not.toContain("CP_PROVISIONER: docker")
     expect(docker).toContain("CP_DOCKER_PG_ADMIN_URL: is required with CP_PROVISIONER=docker")
-    // A valid login still leaves docker refused
+    // A valid login is taken as it is
     expect(
       problems({ ...valid, CP_PROVISIONER: "docker", CP_DOCKER_PG_ADMIN_URL: admin })
     ).not.toContain("CP_DOCKER_PG_ADMIN_URL")

@@ -993,7 +993,8 @@
       "docker_shared_env_missing": "The shops' shared settings file is missing.",
       "shop_no_invalid": "The shop number is not valid.",
       "tenant_id_invalid": "The shop id is not valid.",
-      "docker_daemon_debug": "Docker runs in debug mode; no container was made, as the shop's secrets would reach its log."
+      "docker_daemon_debug": "Docker runs in debug mode; no container was made, as the shop's secrets would reach its log.",
+      "start_rollback_incomplete": "The shop did not start and the rollback did not complete; one of its containers may be left. Check the server."
     },
     "support": {
       "thread_full": "This request has reached its message limit; the shop should open a new one.",

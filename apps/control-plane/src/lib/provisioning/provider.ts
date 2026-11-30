@@ -1,6 +1,11 @@
 import { parseAgeRecipients } from "@qticaret/server-kit/escrow"
 import { parseEnv } from "../env"
+import { join } from "node:path"
+import { accessSync, constants } from "node:fs"
+import { DockerProvisioner } from "./docker/docker-provisioner"
+import { limitsOf } from "./docker/limits"
 import { FakeProvisioner } from "./fake-provisioner"
+import { repoRoot } from "./local/layout"
 import { LocalProvisioner } from "./local/local-provisioner"
 import { ProvisioningError } from "./provisioner"
 import { roleLimitsOf } from "./role-limits"
@@ -30,6 +35,7 @@ export function provisioner(): TenantProvisioner {
     env.CP_LOCAL_PG_POOLER,
     env.CP_LOCAL_SHOP_SPLIT,
     JSON.stringify(roleLimitsOf(env)),
+    JSON.stringify(Object.entries(env).filter(([name]) => name.startsWith("CP_DOCKER_"))),
   ].join("|")
   if (held?.key === key) {
     return held.provisioner
@@ -55,9 +61,55 @@ export function provisioner(): TenantProvisioner {
       made = new FakeProvisioner(env.NODE_ENV)
       break
     case "docker":
+      made = dockerProvisioner(env)
+      break
     case undefined:
       throw new ProvisioningError("cp.provisioner_unavailable")
   }
   held = { key, provisioner: made }
   return made
+}
+
+/** F16.4: the env's checks (lib/env.ts, docker-env.ts) passed; the provisioner checks again. */
+function dockerProvisioner(env: ReturnType<typeof parseEnv>): DockerProvisioner {
+  const required = (value: string | undefined): string => {
+    if (value === undefined) {
+      throw new ProvisioningError("cp.provisioner_unavailable")
+    }
+    return value
+  }
+  return new DockerProvisioner({
+    adminUrl: required(env.CP_DOCKER_PG_ADMIN_URL),
+    image: required(env.CP_DOCKER_IMAGE),
+    redisImage: required(env.CP_DOCKER_REDIS_IMAGE),
+    network: required(env.CP_DOCKER_NETWORK),
+    stateDir: required(env.CP_DOCKER_STATE_DIR),
+    zone: env.CP_DOCKER_TENANT_ZONE ?? "tenants.internal",
+    publicDomain: required(env.CP_DOCKER_PUBLIC_DOMAIN),
+    controlPlaneUrl: new URL(required(env.CP_DOCKER_CONTROL_PLANE_URL)).origin,
+    sharedEnvFile: env.CP_DOCKER_SHOP_ENV_FILE ?? null,
+    pgTls: env.CP_DOCKER_PG_TLS !== "off",
+    pooler: env.CP_DOCKER_PG_POOLER ?? null,
+    layout: env.CP_DOCKER_SHOP_LAYOUT ?? "shared",
+    splitShops: new Set((env.CP_DOCKER_SPLIT_SHOPS ?? "").split(",").filter(Boolean)),
+    // Audit 3.2: backups go to the same offline keys as the escrow
+    backupRecipients: parseAgeRecipients(env.CP_ESCROW_RECIPIENTS, "CP_ESCROW_RECIPIENTS"),
+    backupScript: env.CP_DOCKER_BACKUP_SCRIPT ?? join(repoRoot(), "infra", "backup", "backup.sh"),
+    roleLimits: roleLimitsOf(env),
+    limits: limitsOf(env),
+    dockerBin: env.CP_DOCKER_BIN ?? dockerOnPath(),
+  })
+}
+
+/** `docker` on PATH, as an absolute path (no host path is written in the code). */
+function dockerOnPath(): string {
+  for (const dir of (process.env["PATH"] ?? "").split(":").filter((each) => each.startsWith("/"))) {
+    try {
+      accessSync(join(dir, "docker"), constants.X_OK)
+      return join(dir, "docker")
+    } catch {
+      // Not here
+    }
+  }
+  throw new ProvisioningError("cp.provisioner_unavailable")
 }

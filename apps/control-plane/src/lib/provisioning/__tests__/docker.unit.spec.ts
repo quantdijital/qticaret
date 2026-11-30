@@ -1,14 +1,11 @@
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import {
-  COMMAND_LIMITS,
-  commandRunArgs,
-  countedLines,
-  hardeningArgs,
-  listedContainers,
-} from "../docker/args"
+import { commandRunArgs, countedLines, hardeningArgs, listedContainers } from "../docker/args"
 import { withShopLock } from "../docker/shop-lock"
+import { DEFAULT_LIMITS } from "../docker/limits"
+
+const COMMAND_LIMITS = DEFAULT_LIMITS.command
 import { runCommand } from "../local/commands"
 import { LOG_MAX_BYTES } from "../local/private-files"
 import { cliBaseEnv, cliRunEnv } from "../docker/docker-cli"
@@ -307,10 +304,12 @@ describe("the Docker CLI's arguments (F16.4)", () => {
 
   it("reads the listing and the image's release back", () => {
     expect(
-      listedContainers("qt-s482913-shared\trunning\nbad line\n\nqt-s482913-redis\texited\n")
+      listedContainers(
+        "qt-s482913-shared\trunning\tshared\nbad line\n\nqt-s482913-redis\texited\tredis\n"
+      )
     ).toEqual([
-      { name: "qt-s482913-shared", state: "running" },
-      { name: "qt-s482913-redis", state: "exited" },
+      { name: "qt-s482913-shared", state: "running", role: "shared" },
+      { name: "qt-s482913-redis", state: "exited", role: "redis" },
     ])
     const labels = {
       "org.opencontainers.image.version": "0.1.0",
@@ -341,6 +340,12 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
     controlPlaneUrl: "http://control-plane:9100",
     sharedEnvFile: null,
     pgTls: false,
+    redisImage: "redis:7.4.11-alpine",
+    pooler: null,
+    layout: "shared" as const,
+    splitShops: new Set<string>(),
+    backupRecipients: [],
+    backupScript: "/opt/qt/infra/backup/backup.sh",
     dockerBin,
   })
 
@@ -354,8 +359,11 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
         "#!/bin/sh",
         `printf '%s\\n' "$@" >> "${dir}/argv"`,
         `if [ "$1" = "info" ]; then cat "${dir}/debug" 2>/dev/null || echo false; exit 0; fi`,
+        'if [ "$1" = "network" ] || [ "$1" = "volume" ]; then [ "$2" = "inspect" ] && exit 1; exit 0; fi',
+        'case " $* " in *" --detach "*) echo 0123abcd; exit 0;; esac',
         'if [ "$1" = "run" ]; then',
         `  printf '%s\\n' "$JWT_SECRET" > "${dir}/env-jwt"`,
+        `  printf '%s\\n' "$EVENTS_REDIS_URL" > "${dir}/env-events"`,
         `  printf '%s\\n' "$DATABASE_URL" > "${dir}/env-db"`,
         `  printf '%s\\n' "$PGOPTIONS" > "${dir}/env-pgoptions"`,
         `  cat > "${dir}/stdin"`,
@@ -463,9 +471,6 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
     )
     await expect(provisioner.removeRuntimeSecrets(target)).rejects.toMatchObject({
       code: "provisioning.shop_running",
-    })
-    await expect(provisioner.start(target)).rejects.toMatchObject({
-      code: "provisioning.docker_not_implemented",
     })
   })
 

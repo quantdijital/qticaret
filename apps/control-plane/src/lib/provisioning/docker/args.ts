@@ -23,14 +23,6 @@ export interface ContainerLimits {
   tmp: string
 }
 
-/** A one-off command: the slowest (bootstrap, samples) within these. */
-export const COMMAND_LIMITS: Readonly<ContainerLimits> = {
-  memory: "1536m",
-  cpus: "1.5",
-  pids: 256,
-  tmp: "256m",
-}
-
 const SIZE = /^[1-9][0-9]{0,5}[mg]$/
 const CPUS = /^(?:[1-9][0-9]?|0)(?:\.[0-9]{1,2})?$/
 const ENV_NAME = /^[A-Z][A-Z0-9_]*$/
@@ -107,6 +99,8 @@ export interface CommandRun {
   name: string
   image: string
   network: string
+  /** The shop's own network too (its events Redis), when it has one. */
+  shopNetwork?: string
   labels: Record<string, string>
   envNames: readonly string[]
   /** The document goes in on stdin (`plan-import`, `apply-profile`). */
@@ -127,7 +121,11 @@ export interface CommandRun {
  * invitation link is in one), on the platform network to reach Postgres.
  */
 export function commandRunArgs(run: CommandRun): string[] {
-  if (!DOCKER_NAME.test(run.name) || !DOCKER_NAME.test(run.network)) {
+  if (
+    !DOCKER_NAME.test(run.name) ||
+    !DOCKER_NAME.test(run.network) ||
+    (run.shopNetwork !== undefined && !DOCKER_NAME.test(run.shopNetwork))
+  ) {
     invalid()
   }
   if (
@@ -155,6 +153,7 @@ export function commandRunArgs(run: CommandRun): string[] {
     "none",
     "--network",
     run.network,
+    ...(run.shopNetwork === undefined ? [] : ["--network", run.shopNetwork]),
     "--stop-timeout",
     "10",
     ...hardeningArgs(run.limits, IMAGE_USER),
@@ -186,7 +185,8 @@ export function forceRemoveArgs(name: string): string[] {
 
 /** The ids of the containers carrying every one of `labels`, running or not. */
 export function idsByLabelsArgs(labels: Record<string, string>): string[] {
-  return ["ps", "--all", "--quiet", "--no-trunc", ...labelFilters(labels)]
+  // Short ids (12 hex): usable as names below
+  return ["ps", "--all", "--quiet", ...labelFilters(labels)]
 }
 
 /** The id of the container named exactly `name`, if any. */
@@ -195,6 +195,14 @@ export function idsByNameArgs(name: string): string[] {
     invalid()
   }
   return ["ps", "--all", "--quiet", "--no-trunc", "--filter", `name=^/${name}$`]
+}
+
+/** A network's or volume's name if it exists (exit 0 and nothing: it does not). */
+export function nameListArgs(kind: "network" | "volume", name: string): string[] {
+  if (!DOCKER_NAME.test(name)) {
+    invalid()
+  }
+  return [kind, "ls", "--quiet", "--filter", `name=^${name}$`]
 }
 
 /** Every non-empty line counts: an id this code cannot read is still a container. */
@@ -224,23 +232,30 @@ export function listByLabelsArgs(labels: Record<string, string>): string[] {
     "--no-trunc",
     ...labelFilters(labels),
     "--format",
-    "{{.Names}}\t{{.State}}",
+    '{{.Names}}\t{{.State}}\t{{.Label "com.quantticaret.role"}}',
   ]
 }
 
 export interface Listed {
   name: string
   state: string
+  role: string
 }
 
-/** `listByLabelsArgs`'s output read back; anything not shaped so is left out. */
+/**
+ * `listByLabelsArgs`'s output read back; a line not shaped so is left out
+ * (a reader of states only: whether any container exists is `countedLines`'s).
+ */
 export function listedContainers(stdout: string): Listed[] {
   return stdout
     .split("\n")
     .map((line) => line.trim().split("\t"))
     .filter(
-      (parts): parts is [string, string] =>
-        parts.length === 2 && DOCKER_NAME.test(parts[0] ?? "") && /^[a-z]+$/.test(parts[1] ?? "")
+      (parts): parts is [string, string, string] =>
+        parts.length === 3 &&
+        DOCKER_NAME.test(parts[0] ?? "") &&
+        /^[a-z]+$/.test(parts[1] ?? "") &&
+        /^[a-z]+$/.test(parts[2] ?? "")
     )
-    .map(([name, state]) => ({ name, state }))
+    .map(([name, state, role]) => ({ name, state, role }))
 }

@@ -1,10 +1,15 @@
 import { z } from "@medusajs/framework/zod"
+import { DOCKER_LIMITS_ENV } from "./docker/limits"
+import { imageRefProblem, networkNameProblem, zoneProblem } from "./docker/names"
+import { publicDomainProblem } from "./docker/shop-env"
 
 /**
  * The Docker provisioner's variables (F16.4, adr/0091 §2), part of the
- * control plane's env schema (lib/env.ts). The provisioner itself is not
- * written yet: `CP_PROVISIONER=docker` stays refused, and these are read
- * with it only.
+ * control plane's env schema (lib/env.ts), read with `CP_PROVISIONER=docker`
+ * only. Docker is allowed once deployed only (production, staging): a
+ * developer's machine has the local provisioner and the tests the fake
+ * one, the shops' internal names resolve on the platform network only,
+ * and a developer's control plane never makes containers by surprise.
  *
  * `CP_DOCKER_PG_ADMIN_URL`: the shared Postgres server's administrative
  * login, used to make and drop `qt_tenant_<…>` and its role, nothing else.
@@ -17,11 +22,61 @@ import { z } from "@medusajs/framework/zod"
  * checked here (C10 review L4). Never the control plane's own
  * `DATABASE_URL`. The answers name the variable, never the value.
  */
+const absolute = (what: string) =>
+  z.string().regex(/^\/[A-Za-z0-9._/-]*$/, `must be an absolute path (${what})`)
+const SHOP_NO_LIST = /^[1-9][0-9]{5,6}(?:,[1-9][0-9]{5,6})*$/
+
 export const DOCKER_PROVISIONER_ENV = {
   CP_DOCKER_PG_ADMIN_URL: z
     .url({ protocol: /^postgres(ql)?$/, error: "must be a postgres:// URL" })
     .optional(),
+  // The shops' image and their events Redis's, already on the host (`--pull never`);
+  // pinned by digest in production
+  CP_DOCKER_IMAGE: z.string().max(255).optional(),
+  CP_DOCKER_REDIS_IMAGE: z.string().max(255).optional(),
+  // The platform network: Postgres, PgBouncer, the shared Redis, this control plane
+  CP_DOCKER_NETWORK: z.string().max(63).optional(),
+  // This control plane's folder for the shops' stores, logs and backups
+  CP_DOCKER_STATE_DIR: absolute("the state folder").optional(),
+  // The shops' aliases' zone, listed in CP_TENANT_API_HOSTS as `.tenants.internal`
+  CP_DOCKER_TENANT_ZONE: z.string().max(200).optional(),
+  // The platform's domain: a shop's panel at https://<no>.panel.<domain> (adr/0091 §3)
+  CP_DOCKER_PUBLIC_DOMAIN: z.string().max(200).optional(),
+  // Where a shop reaches this control plane on the platform network (its pull, its report)
+  CP_DOCKER_CONTROL_PLANE_URL: z
+    .url({ protocol: /^https?$/, error: "must be an http(s):// URL" })
+    .optional(),
+  // The platform's settings for every shop (0600; names on an allowlist, docker/shop-env.ts)
+  CP_DOCKER_SHOP_ENV_FILE: absolute("the shared settings file").optional(),
+  // `off` when the internal Postgres speaks no TLS (sslmode=disable on every shop URL)
+  CP_DOCKER_PG_TLS: z.enum(["on", "off"]).optional(),
+  // PgBouncer on the platform network, `host:port`; the running shops only
+  CP_DOCKER_PG_POOLER: z
+    .string()
+    .refine((value) => internalHostPortProblem(value) === null, "must be an internal host:port")
+    .optional(),
+  // adr/0091 Ek 2026-11-30: `shared` (default, one process) or `split` (server + worker)
+  // for every shop; CP_DOCKER_SPLIT_SHOPS lists the shop numbers split whatever the default
+  CP_DOCKER_SHOP_LAYOUT: z.enum(["shared", "split"]).optional(),
+  CP_DOCKER_SPLIT_SHOPS: z.string().regex(SHOP_NO_LIST, "must list shop numbers").optional(),
+  // Unset: `docker` found on PATH at start
+  CP_DOCKER_BIN: absolute("the docker CLI").optional(),
+  CP_DOCKER_BACKUP_SCRIPT: absolute("infra/backup/backup.sh").optional(),
+  // Each role's container limits over the defaults (docker/limits.ts, docs/08)
+  ...DOCKER_LIMITS_ENV,
 }
+
+const REQUIRED = [
+  "CP_DOCKER_PG_ADMIN_URL",
+  "CP_DOCKER_IMAGE",
+  "CP_DOCKER_REDIS_IMAGE",
+  "CP_DOCKER_NETWORK",
+  "CP_DOCKER_STATE_DIR",
+  "CP_DOCKER_PUBLIC_DOMAIN",
+  "CP_DOCKER_CONTROL_PLANE_URL",
+] as const
+
+const DIGEST = /@sha256:[a-f0-9]{64}$/
 
 const LABEL = "[a-z0-9](?:[a-z0-9-]*[a-z0-9])?"
 // A service name, or a name in a zone of its own under .internal/.local
@@ -31,6 +86,30 @@ const HOST_NAMES = /(?:^|\.)(?:docker\.internal|metadata\.google\.internal)$/
 // A number the resolver reads as an address (`2130706433`, `0x7f000001`)
 const NUMERIC = /^(?:0x[0-9a-f]*|\d+)$/
 const LOOPBACK_NAMES = new Set(["localhost", "ip6-localhost", "ip6-loopback"])
+
+/**
+ * Why `host` is not a name on the platform's internal network (a service
+ * name, or a name in a zone of its own under .internal/.local), or null:
+ * never loopback, an address, the Docker host or a metadata service.
+ */
+export function internalHostProblem(value: string): string | null {
+  const host = value.toLowerCase()
+  return !INTERNAL_HOST.test(host) ||
+    LOOPBACK_NAMES.has(host) ||
+    NUMERIC.test(host) ||
+    HOST_NAMES.test(host)
+    ? "must name a host on the internal network"
+    : null
+}
+
+/** `host:port` of an internal service (the pooler), or why not. */
+export function internalHostPortProblem(value: string): string | null {
+  const match = /^([^:]+):([1-9][0-9]{0,4})$/.exec(value)
+  if (!match?.[1] || !match[2] || Number(match[2]) > 65_535) {
+    return "must be host:port"
+  }
+  return internalHostProblem(match[1])
+}
 
 /** Why `value` may not be the Docker provisioner's admin URL, or null. */
 export function dockerAdminUrlProblem(value: string): string | null {
@@ -46,13 +125,7 @@ export function dockerAdminUrlProblem(value: string): string | null {
   if (url.search !== "" || url.hash !== "" || value.includes("?") || value.includes("#")) {
     return "must have no query string or fragment"
   }
-  const host = url.hostname.toLowerCase()
-  if (
-    !INTERNAL_HOST.test(host) ||
-    LOOPBACK_NAMES.has(host) ||
-    NUMERIC.test(host) ||
-    HOST_NAMES.test(host)
-  ) {
+  if (internalHostProblem(url.hostname)) {
     return "must name a host on the internal network (a service name or in a zone under .internal/.local)"
   }
   if (url.username === "" || url.pathname.length <= 1) {
@@ -76,29 +149,37 @@ function sameLogin(a: string, b: string): boolean {
   return first !== null && first === login(b)
 }
 
-interface DockerEnv {
+type DockerVariable = keyof typeof DOCKER_PROVISIONER_ENV
+
+type DockerEnv = Partial<Record<DockerVariable, string | undefined>> & {
   CP_PROVISIONER?: string | undefined
-  CP_DOCKER_PG_ADMIN_URL?: string | undefined
   DATABASE_URL?: string | undefined
+  NODE_ENV?: string | undefined
 }
 
 /** The cross-variable rules, added to the control plane's schema; messages name variables only. */
 export function checkDockerProvisionerEnv(
   env: DockerEnv,
-  issue: (path: "CP_PROVISIONER" | "CP_DOCKER_PG_ADMIN_URL", message: string) => void
+  issue: (path: "CP_PROVISIONER" | DockerVariable, message: string) => void
 ): void {
-  const admin = env.CP_DOCKER_PG_ADMIN_URL
-  if (env.CP_PROVISIONER === "docker") {
-    issue("CP_PROVISIONER", "docker is not implemented yet (F16.4: no DockerProvisioner)")
-    if (admin === undefined) {
-      issue("CP_DOCKER_PG_ADMIN_URL", "is required with CP_PROVISIONER=docker")
+  const docker = env.CP_PROVISIONER === "docker"
+  // An allowlist: an unset NODE_ENV is neither (review M1)
+  if (docker && env.NODE_ENV !== "production" && env.NODE_ENV !== "staging") {
+    issue("CP_PROVISIONER", "docker is allowed on production and staging only")
+  }
+  for (const name of Object.keys(DOCKER_PROVISIONER_ENV) as DockerVariable[]) {
+    if (env[name] === undefined) {
+      if (docker && (REQUIRED as readonly string[]).includes(name)) {
+        issue(name, "is required with CP_PROVISIONER=docker")
+      }
+    } else if (!docker) {
+      issue(name, "is read with CP_PROVISIONER=docker only")
     }
   }
+  checkDockerValues(env, issue)
+  const admin = env.CP_DOCKER_PG_ADMIN_URL
   if (admin === undefined) {
     return
-  }
-  if (env.CP_PROVISIONER !== "docker") {
-    issue("CP_DOCKER_PG_ADMIN_URL", "is read with CP_PROVISIONER=docker only")
   }
   const problem = dockerAdminUrlProblem(admin)
   if (problem) {
@@ -106,5 +187,35 @@ export function checkDockerProvisionerEnv(
   }
   if (env.DATABASE_URL !== undefined && sameLogin(admin, env.DATABASE_URL)) {
     issue("CP_DOCKER_PG_ADMIN_URL", "must differ from DATABASE_URL")
+  }
+}
+
+/** Each value's own shape, as the provisioner checks it again when it is made. */
+function checkDockerValues(
+  env: DockerEnv,
+  issue: (path: DockerVariable, message: string) => void
+): void {
+  for (const name of ["CP_DOCKER_IMAGE", "CP_DOCKER_REDIS_IMAGE"] as const) {
+    const image = env[name]
+    if (image !== undefined && imageRefProblem(image)) {
+      issue(name, "must be an image reference")
+    }
+    // What runs in production is what was scanned: a retag on the host never changes it
+    // (production, or an unset NODE_ENV, which counts as production)
+    const live = !["staging", "development", "test"].includes(env.NODE_ENV ?? "")
+    if (image !== undefined && live && !DIGEST.test(image)) {
+      issue(name, "must be pinned by digest (@sha256:…) in production")
+    }
+  }
+  if (env.CP_DOCKER_NETWORK !== undefined && networkNameProblem(env.CP_DOCKER_NETWORK)) {
+    issue("CP_DOCKER_NETWORK", "must be a Docker network name")
+  }
+  const zone = env.CP_DOCKER_TENANT_ZONE
+  if (zone !== undefined && zoneProblem(zone)) {
+    issue("CP_DOCKER_TENANT_ZONE", "must be a zone of its own under .internal or .local")
+  }
+  const domain = env.CP_DOCKER_PUBLIC_DOMAIN
+  if (domain !== undefined && publicDomainProblem(domain)) {
+    issue("CP_DOCKER_PUBLIC_DOMAIN", "must be a domain name")
   }
 }

@@ -1,6 +1,20 @@
-import { checkDockerProvisionerEnv, dockerAdminUrlProblem } from "../docker-env"
+import {
+  checkDockerProvisionerEnv,
+  dockerAdminUrlProblem,
+  internalHostPortProblem,
+} from "../docker-env"
 
 const ADMIN = "postgres://qt_provisioner:pw@postgres:5432/postgres"
+const COMPLETE = {
+  CP_PROVISIONER: "docker",
+  CP_DOCKER_PG_ADMIN_URL: ADMIN,
+  CP_DOCKER_IMAGE: "qticaret-backend:0.1.0",
+  CP_DOCKER_REDIS_IMAGE: "redis:7.4.11-alpine",
+  CP_DOCKER_NETWORK: "qt-platform",
+  CP_DOCKER_STATE_DIR: "/var/lib/qt-control-plane",
+  CP_DOCKER_PUBLIC_DOMAIN: "quantticaret.com",
+  CP_DOCKER_CONTROL_PLANE_URL: "http://control-plane:9100",
+}
 
 const issuesOf = (env: Parameters<typeof checkDockerProvisionerEnv>[0]): string[] => {
   const found: string[] = []
@@ -44,19 +58,71 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
     expect(answer).not.toContain("pw")
   })
 
-  it("is refused with docker (not implemented yet), required by it, and read with it only", () => {
+  it("is allowed once deployed only, needs its variables, and they are read with it only", () => {
     expect(issuesOf({})).toEqual([])
     expect(issuesOf({ CP_PROVISIONER: "local" })).toEqual([])
-    expect(issuesOf({ CP_PROVISIONER: "docker" })).toEqual([
-      "CP_PROVISIONER: docker is not implemented yet (F16.4: no DockerProvisioner)",
+    expect(issuesOf({ CP_PROVISIONER: "docker", NODE_ENV: "staging" })).toEqual([
       "CP_DOCKER_PG_ADMIN_URL: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_IMAGE: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_REDIS_IMAGE: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_NETWORK: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_STATE_DIR: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_PUBLIC_DOMAIN: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_CONTROL_PLANE_URL: is required with CP_PROVISIONER=docker",
     ])
-    expect(issuesOf({ CP_PROVISIONER: "docker", CP_DOCKER_PG_ADMIN_URL: ADMIN })).toEqual([
-      "CP_PROVISIONER: docker is not implemented yet (F16.4: no DockerProvisioner)",
-    ])
+    expect(issuesOf({ ...COMPLETE, NODE_ENV: "staging" })).toEqual([])
+    for (const NODE_ENV of ["development", "test"]) {
+      expect(issuesOf({ ...COMPLETE, NODE_ENV })).toEqual([
+        "CP_PROVISIONER: docker is allowed on production and staging only",
+      ])
+    }
+    // An unset NODE_ENV is neither production nor staging (review M1)
+    expect(issuesOf({ ...COMPLETE })).toContain(
+      "CP_PROVISIONER: docker is allowed on production and staging only"
+    )
+    expect(issuesOf({ ...COMPLETE, NODE_ENV: "production" })).not.toContain(
+      "CP_PROVISIONER: docker is allowed on production and staging only"
+    )
     expect(issuesOf({ CP_PROVISIONER: "local", CP_DOCKER_PG_ADMIN_URL: ADMIN })).toEqual([
       "CP_DOCKER_PG_ADMIN_URL: is read with CP_PROVISIONER=docker only",
     ])
+    expect(
+      issuesOf({ CP_PROVISIONER: "local", CP_DOCKER_IMAGE: "qt:1", NODE_ENV: "development" })
+    ).toEqual(["CP_DOCKER_IMAGE: is read with CP_PROVISIONER=docker only"])
+  })
+
+  it("checks each value; production runs images pinned by digest only", () => {
+    expect(issuesOf({ ...COMPLETE, NODE_ENV: "production" })).toEqual([
+      "CP_DOCKER_IMAGE: must be pinned by digest (@sha256:…) in production",
+      "CP_DOCKER_REDIS_IMAGE: must be pinned by digest (@sha256:…) in production",
+    ])
+    const digest = `@sha256:${"a".repeat(64)}`
+    expect(
+      issuesOf({
+        ...COMPLETE,
+        NODE_ENV: "production",
+        CP_DOCKER_IMAGE: `qticaret-backend:0.1.0${digest}`,
+        CP_DOCKER_REDIS_IMAGE: `redis:7.4.11-alpine${digest}`,
+      })
+    ).toEqual([])
+    expect(
+      issuesOf({
+        ...COMPLETE,
+        NODE_ENV: "staging",
+        CP_DOCKER_IMAGE: "--privileged",
+        CP_DOCKER_NETWORK: "host network",
+        CP_DOCKER_TENANT_ZONE: "internal",
+        CP_DOCKER_PUBLIC_DOMAIN: "not a domain",
+      })
+    ).toEqual([
+      "CP_DOCKER_IMAGE: must be an image reference",
+      "CP_DOCKER_NETWORK: must be a Docker network name",
+      "CP_DOCKER_TENANT_ZONE: must be a zone of its own under .internal or .local",
+      "CP_DOCKER_PUBLIC_DOMAIN: must be a domain name",
+    ])
+  })
+
+  it("never takes the control plane's own login as the admin one", () => {
     expect(
       issuesOf({ CP_PROVISIONER: "docker", CP_DOCKER_PG_ADMIN_URL: ADMIN, DATABASE_URL: ADMIN })
     ).toContain("CP_DOCKER_PG_ADMIN_URL: must differ from DATABASE_URL")
@@ -68,5 +134,24 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
         DATABASE_URL: "postgresql://qt_provisioner:other@POSTGRES/qticaret_cp",
       })
     ).toContain("CP_DOCKER_PG_ADMIN_URL: must differ from DATABASE_URL")
+  })
+})
+
+describe("the Docker shops' pooler (F16.4 review L3)", () => {
+  it("takes an internal host:port only", () => {
+    expect(internalHostPortProblem("pgbouncer:6432")).toBeNull()
+    expect(internalHostPortProblem("pool.platform.internal:6432")).toBeNull()
+    for (const value of [
+      "pgbouncer",
+      "pgbouncer:0",
+      "pgbouncer:99999",
+      "localhost:6432",
+      "2130706433:6432",
+      "host.docker.internal:6432",
+      "metadata.google.internal:80",
+      "db.example.com:6432",
+    ]) {
+      expect(internalHostPortProblem(value)).not.toBeNull()
+    }
   })
 })

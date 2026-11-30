@@ -61,6 +61,16 @@ describe("worker mode (MEDUSA_WORKER_MODE)", () => {
     ).toBe("server")
   })
 
+  it("takes the events' own Redis beside REDIS_URL only (adr/0091 Ek 2026-11-30)", () => {
+    expect(
+      parseEnv({ ...base, ...redis, EVENTS_REDIS_URL: "redis://events:6379" }).EVENTS_REDIS_URL
+    ).toBe("redis://events:6379")
+    expect(refusal({ EVENTS_REDIS_URL: "redis://events:6379" })).toContain("EVENTS_REDIS_URL")
+    expect(refusal({ ...redis, EVENTS_REDIS_URL: "http://events:6379" })).toContain(
+      "EVENTS_REDIS_URL"
+    )
+  })
+
   it("refuses MEDUSA_REDIS_MODULES=off once deployed, takes it locally", () => {
     expect(refusal({ NODE_ENV: "staging", MEDUSA_REDIS_MODULES: "off" })).toContain(
       "MEDUSA_REDIS_MODULES"
