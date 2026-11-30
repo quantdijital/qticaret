@@ -13947,7 +13947,8 @@
       "iys_pending": "İzni İYS'ye henüz bildirilmedi",
       "recent": "Son 24 saatte başka bir toplu mesaj aldı",
       "invalid_recipient": "Adresi ya da numarası geçersiz",
-      "over_quota": "Günlük sınıra takıldı"
+      "over_quota": "Günlük sınıra takıldı",
+      "untranslated": "Kampanyada kendi dilinde metin yok"
     },
     "content": {
       "emailTitle": "E-posta",
@@ -14088,7 +14089,14 @@
       "revenue": "Ciro",
       "trafficNone": "Gönderim başlayınca ölçülür.",
       "notStarted": "Gönderim başlayınca sayılar burada görünür.",
-      "notStartedAt": "İleti {{when}} için zamanlandı; gönderim başlayınca sayılar burada görünür."
+      "notStartedAt": "İleti {{when}} için zamanlandı; gönderim başlayınca sayılar burada görünür.",
+      "languagesTitle": "Dillere göre",
+      "languagesHint": "Alıcılar, liste dondurulduğunda hesaplarındaki vitrin diline göre sayılır.",
+      "language": "Dil",
+      "languages": {
+        "tr": "Türkçe",
+        "en": "İngilizce"
+      }
     },
     "errors": {
       "nameRequired": "İletiye bir ad verin.",
@@ -14305,6 +14313,21 @@
         "invoice_link": "Fatura bağlantısı"
       },
       "systemFixed": "Siparişten gelir; taşınabilir, silinemez"
+    },
+    "language": {
+      "translate": "Yapay zekâyla çevir",
+      "translateEmpty": "Önce Türkçe konu ya da metni yazın.",
+      "translated": "İngilizce taslak hazır. Gözden geçirip kaydedin; kaydedilmeden gönderilmez.",
+      "translate_refused": "Yapay zekâ bu metni çevirmedi. İngilizcesini elle yazabilirsiniz.",
+      "translate_failed": "Çeviri şu an alınamadı. Biraz sonra yeniden deneyin.",
+      "englishHint": "Vitrin dili İngilizce olan müşterilere bu metin gider. Konu ve metin boşsa İngilizce yok sayılır.",
+      "untranslated": "Kendi dilinde metin olmayan alıcıya",
+      "policy": {
+        "skip": "Gönderme",
+        "skipHint": "Önerilen. Alıcı atlanır, raporda nedeniyle görünür.",
+        "source": "Türkçesini gönder",
+        "sourceHint": "Metin ve konu Türkçe gider; alt bilgi ve çıkış bağlantısı alıcının dilinde olur."
+      }
     }
   },
   "emailCredits": {

@@ -14,6 +14,7 @@ import { errorText } from "@/lib/errors"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 import { ContentSummary } from "./content-summary"
 import { EngagementCard } from "./engagement-card"
+import { LanguageCard } from "./language-card"
 import { ReportCounters, SkipCard, TrafficCard } from "./report-cards"
 
 const R = "bulkMessages.report"
@@ -43,6 +44,7 @@ function ReportBody({ campaign }: { campaign: BulkMessage }) {
     <>
       <ReportCounters report={report.data} />
       <EngagementCard report={report.data} />
+      <LanguageCard report={report.data} />
       <PageGrid>
         <PageColumn span={6}>
           <SkipCard report={report.data} />

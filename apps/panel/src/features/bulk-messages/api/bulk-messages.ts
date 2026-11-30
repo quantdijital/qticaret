@@ -92,10 +92,19 @@ export const audiencePreviewQuery = (
  * one ask per stored content. The last one stays on screen while the next
  * comes, for the same channel only (an e-mail is no text's stand-in).
  */
-export const renderedPreviewQuery = (id: string, channel: BulkChannel, content: string) =>
+export const renderedPreviewQuery = (
+  id: string,
+  channel: BulkChannel,
+  content: string,
+  locale: "tr" | "en" = "tr"
+) =>
   queryOptions({
-    queryKey: [KEY, "rendered", id, channel, content],
-    queryFn: () => sdk.client.fetch<RenderedPreview>(path(id, "preview"), { query: { channel } }),
+    queryKey: [KEY, "rendered", id, channel, content, locale],
+    // docs/27 M3: the e-mail in English, as an English recipient gets it
+    queryFn: () =>
+      sdk.client.fetch<RenderedPreview>(path(id, "preview"), {
+        query: locale === "en" ? { channel, locale } : { channel },
+      }),
     staleTime: 60_000,
     placeholderData: (previous, previousQuery) =>
       previousQuery?.queryKey[3] === channel ? previous : undefined,

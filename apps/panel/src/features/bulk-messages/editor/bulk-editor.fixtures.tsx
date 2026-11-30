@@ -42,11 +42,15 @@ export interface Served {
   audience?: AudiencePreview
   /** The backend's parts for the stored text, at its longest. */
   smsParts?: number
+  /** The storefront languages turned on besides Turkish (docs/27 M3). */
+  locales?: string[]
+  /** `POST /admin/bulk-messages/bm_1/translate`'s answer. */
+  translated?: unknown
 }
 
 function serve(
   mocks: EditorMocks,
-  { stored = campaign(), audience = preview(), smsParts = 2 }: Served
+  { stored = campaign(), audience = preview(), smsParts = 2, locales = [], translated }: Served
 ) {
   mocks.save.mockImplementation((_url: string, init: { body: string }) =>
     json(200, { campaign: { ...stored, ...(JSON.parse(init.body) as Partial<BulkMessage>) } })
@@ -85,6 +89,16 @@ function serve(
             { name: "telefon", value: "0532 000 00 00" },
           ],
         })
+      case "/admin/platform-settings/seo":
+        return Promise.resolve({
+          section: "seo",
+          values: { storefront_locales: locales },
+          version: 1,
+        })
+      case "/admin/bulk-messages/bm_1/translate":
+        return translated === undefined
+          ? Promise.reject(new Error("unexpected translate"))
+          : Promise.resolve(translated)
       case "/admin/platform-settings/marketing":
         return Promise.resolve({ section: "marketing", values: MARKETING, version: 1 })
       case "/admin/bulk-messages/bm_1/audience-preview":

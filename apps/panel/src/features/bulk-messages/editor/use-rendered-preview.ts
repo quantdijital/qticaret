@@ -2,7 +2,8 @@ import { useQuery } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { renderedPreviewQuery } from "@/features/bulk-messages/api/bulk-messages"
 import type { BulkChannel, BulkMessage } from "@/features/bulk-messages/api/types"
-import { contentKey, valuesOf } from "@/features/bulk-messages/form"
+import { contentIn, contentKey, valuesOf } from "@/features/bulk-messages/form"
+import type { CampaignLocale } from "@/features/bulk-messages/form"
 
 /** How long a saved content must rest before it is rendered: saves in a row make one request. */
 export const RENDER_DELAY_MS = 600
@@ -10,12 +11,15 @@ export const RENDER_DELAY_MS = 600
 interface Asked {
   channel: BulkChannel
   content: string
+  locale: CampaignLocale
 }
 
 // The utm code goes into every shop link, so it is part of what is rendered
-const storedOf = (campaign: BulkMessage): Asked => ({
+const storedOf = (campaign: BulkMessage, locale: CampaignLocale): Asked => ({
   channel: campaign.channel,
-  content: `${contentKey(valuesOf(campaign))}|${campaign.utm_campaign}`,
+  content: `${contentKey(contentIn(valuesOf(campaign), locale))}|${campaign.utm_campaign}`,
+  // A text goes in Turkish to everyone
+  locale: campaign.channel === "sms" ? "tr" : locale,
 })
 
 /**
@@ -24,8 +28,8 @@ const storedOf = (campaign: BulkMessage): Asked => ({
  * and again once a save changes the content and rests. Its budget is sixty
  * a ten minutes per person: a save of the name or the audience asks nothing.
  */
-export function useRenderedPreview(campaign: BulkMessage) {
-  const stored = storedOf(campaign)
+export function useRenderedPreview(campaign: BulkMessage, locale: CampaignLocale = "tr") {
+  const stored = storedOf(campaign, locale)
   const key = JSON.stringify(stored)
   const [asked, setAsked] = useState<Asked>(stored)
   useEffect(() => {
@@ -36,7 +40,9 @@ export function useRenderedPreview(campaign: BulkMessage) {
       window.clearTimeout(timer)
     }
   }, [key])
-  const query = useQuery(renderedPreviewQuery(campaign.id, asked.channel, asked.content))
+  const query = useQuery(
+    renderedPreviewQuery(campaign.id, asked.channel, asked.content, asked.locale)
+  )
   return {
     query,
     /** What is shown is not yet the stored content's own rendering. */

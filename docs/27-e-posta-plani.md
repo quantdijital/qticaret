@@ -253,7 +253,7 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 
 **Göç geri alma notu:** `plans/Migration20261130200100` down, `email_marketing_monthly` anahtarlı tüm `package_limit` satırlarını **ve mağazaya özel `tenant_override` istisnalarını siler** (eski CHECK bunları kabul etmez). Geri alınıp yeniden uygulanırsa paket değerleri seed'den gelir, mağaza istisnaları elle yeniden girilmelidir; geri almadan önce `tenant_override` satırları dışa alınır.
 
-### M2 mutabakat + M3 dil başına kampanya durumu (2026-11-30, dal `oguzhan/e-posta-dil-mutabakat`): arka uç bitti, panel yarım; DEVİR (bağlam sınırı)
+### M2 mutabakat + M3 dil başına kampanya durumu (2026-11-30, dal `oguzhan/e-posta-dil-mutabakat`): bitti, PR açık
 
 **M2 mutabakat (commit 445ff13fc, üst panel, bitti)**
 - Röle: SES reddedip kredi iadesi de başarısız olursa claim silinmez, `email_relay_message.failed_at` ile işaretlenir (göç `email-sending/Migration20261201150000`); işaretlenemezse eskisi gibi silinir. Mağazanın yeniden denemesi işaretli claim'i bırakıp anahtarı yeniden alır (`claimMessage`), günlük sınır ve ay sayıları işaretlileri saymaz.
@@ -268,16 +268,14 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 - Rotalar: `GET /:id/preview?locale=`, `POST /:id/render` gövdede `locale`, yeni `POST /admin/bulk-messages/:id/translate` (TRANSLATION_TASK yetki/kota/kullanım kaydı, `lib/campaigns/translate-texts.ts` ile segmentler; hız 20/10 dk; izin testi false). Rapor `locales` (dil kırılımı, `lib/campaigns/language-report.ts`).
 - Testler: `lib/campaigns/__tests__/languages.unit.spec.ts`, `translate-texts.unit.spec.ts`, `unsubscribe.unit.spec.ts` (İngilizce yol), izin testi; kampanya/mesajlaşma/hata/http birimleri yeşil (yerelde `.env.test` gerekir). Entegrasyon `integration-tests/http/campaigns-languages.spec.ts` yazıldı, koşulmadı. backend `tsc` temiz.
 
-**Panel (yarım; bu committe yalnız tip ve API)**: `api/types.ts` (`translations`, `untranslated`, `CampaignTranslationDraft`, `LanguageCounts`, rapor `locales`), `api/bulk-messages.ts` (`useTranslateBulkMessage`), `SKIP_REASONS`'a `untranslated`, fikstür. Panel `tsc` temiz.
+**Panel (bitti)**: `form.ts` (`translations.en` ve `untranslated` alanları, İngilizce Türkçeyle aynı denetimden geçer; boş İngilizce `translations: null`; `contentIn` bir dilin içeriği), `editor/email-language.tsx` (vitrin dili açıksa "Türkçe | English" anahtarı, İngilizce sekmede "Yapay zekâyla çevir": yazılan Türkçe `POST /:id/translate`'e gider, cevap alanlara kaydedilmemiş değişiklik olarak dolar, kişi kaydeder; "Kendi dilinde metin olmayan alıcıya": "Gönderme" varsayılan / "Türkçesini gönder"), `editor/email-content.tsx` (alanlar ve gövde seçili dile bağlanır, dil değişince editör yeniden kurulur; "Yapay zekâ ile öner" yalnız Türkçede), canlı ve kayıtlı önizleme seçili dilde (`useLiveRender(..., locale)`, `renderedPreviewQuery(..., locale)`), kaydetme hatası yalnız İngilizcedeyse İngilizce sekme açılır; rapor `report/language-card.tsx` (Türkçe dışında dil varsa dillere göre hedef/gönderilen/sırada/başarısız/atlanan); tr/en metinler (`bulkMessages.language.*`, `bulkMessages.skip.untranslated`, `bulkMessages.report.languages*`). adr/0089'a kardeş satırdan sapmanın gerekçesi ek olarak yazıldı.
+- Testler (yerel, yeşil): `form.spec.ts`, `editor/email-language.spec.tsx` (yeni: dil kapalıyken anahtar yok; yapay zekâ taslağı alanlara dolar, kaydetmeden yazılmaz, kayıtta `translations` ve `untranslated` gider; reddedilince alanlar boş kalır), `report/report-view.spec.tsx` (dil kartı), `bulk-editor.spec.tsx`; `bulk-messages` altındaki 17 dosya + `src/theme/house-rules.spec.ts` (96 test). Panel `tsc` ve `eslint` temiz.
 
-**Kalan adımlar (sırayla)**
-1. `form.ts`: `EditorValues`'a `translations.en {subject, preheader, body}` ve `untranslated`; `valuesOf`/`requestOf` (boş dil → `translations: null`), şema (belirteç denetimi aynı), `bulk-editor.tsx` `tabOf`'a `errors.translations`.
-2. `editor/email-content.tsx`: dil anahtarı (`useExtraLocales`, `customer-messages-card.tsx`'teki `ToggleGroup` deseni; dil yoksa görünmez); İngilizce sekmede alanlar `translations.en.*`'e bağlanır; yeni `editor/email-language.tsx`: "Yapay zekâyla çevir" (Türkçeyi `useTranslateBulkMessage`'a yollar, cevabı `form.setValue` ile doldurur, "gözden geçirip kaydedin" notu) ve politika seçimi ("Çevirisi olmayan alıcıya gönderme" varsayılan / "Türkçesini gönder").
-3. `design/use-live-render.ts`: `locale` parametresi; İngilizce sekmede `translations.en` alanlarını ve gövdeye `locale: "en"` koyar; `bulk-editor.tsx` dil durumunu tutup iki yere geçirir.
-4. Rapor: `report/` altında dil kırılımı kartı (`report.locales`, birden çok dil varsa); `bulkMessages.skip.untranslated` ve yeni metinler tr/en (`src/locales/*.json`, betik: scratchpad `i18n-add.cjs` yerine elle ya da prettier ile).
-5. Vitest: form eşlemesi, dil anahtarı + yapay zekâ doldurma, rapor kartı; `src/theme/house-rules.spec.ts` (her metin alanında i18n placeholder).
-6. Kalan küçükler: deneme gönderimi (`test-send.ts`) hâlâ Türkçe; ürün kartı adları/yolları Türkçe (`cards.ts`); SMS dil başına yok.
-7. PR aç (`## Güvenlik incelemesi` ana oturum dolduracak): göç (iki modül), kredi iadesi, yeni yazma rotası.
+**Kalanlar**
+1. Deneme gönderimi (`test-send.ts`) hâlâ Türkçe gider; İngilizce sekmedeyken İngilizcesini göndermesi sonraki iş.
+2. Ürün kartlarının adları/yolları Türkçe (`cards.ts`); İngilizce e-postada ürünün İngilizce adı ve yolu sonraki iş.
+3. SMS dil başına yok (herkese Türkçe).
+4. İngilizce gövde boş başlar, Türkçe tasarım elle kopyalanmaz: "Yapay zekâyla çevir" (tasarımı koruyup metinleri çevirir) ya da başlangıç galerisi. "Türkçeden kopyala" düğmesi gerekirse sonraki iş.
 
 ### M4 durumu (2026-11-30, dal `oguzhan/e-posta-m4-otomasyon`): uygulandı, PR açıldı; kalanlar aşağıda
 

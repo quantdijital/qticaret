@@ -16,7 +16,8 @@ import { BulkActions } from "@/features/bulk-messages/components/bulk-actions"
 import { BulkStatusBadge } from "@/features/bulk-messages/components/bulk-status"
 import { LineTabs } from "@/features/bulk-messages/components/line-tabs"
 import { editorSchema, missingContent, requestOf, valuesOf } from "@/features/bulk-messages/form"
-import type { EditorValues } from "@/features/bulk-messages/form"
+import type { CampaignLocale, EditorValues } from "@/features/bulk-messages/form"
+import { useExtraLocales } from "@/features/translations/locales"
 import { errorText } from "@/lib/errors"
 import { FULL_RESET, beginSave } from "@qticaret/admin-ui/lib/forms"
 import { AudienceSources } from "./audience-sources"
@@ -41,7 +42,7 @@ type Tab = "audience" | "content" | "send"
 const tabOf = (errors: FieldErrors<EditorValues>): Tab | null =>
   errors.audience
     ? "audience"
-    : errors.subject || errors.preheader || errors.body || errors.sms_text
+    : errors.subject || errors.preheader || errors.body || errors.translations || errors.sms_text
       ? "content"
       : null
 
@@ -66,9 +67,13 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
     resolver: zodResolver(editorSchema((text) => rules.measure(text)?.length.parts ?? null)),
     defaultValues: valuesOf(campaign),
   })
+  // The e-mail's language being written (docs/27 M3); one the shop turned off is Turkish
+  const locales = useExtraLocales()
+  const [asked, setLocale] = useState<CampaignLocale>("tr")
+  const locale: CampaignLocale = asked === "en" && locales.includes("en") ? "en" : "tr"
   const preview = useAudiencePreview(campaign.id, form)
-  const rendered = useRenderedPreview(campaign)
-  const live = useLiveRender(campaign.id, form)
+  const rendered = useRenderedPreview(campaign, locale)
+  const live = useLiveRender(campaign.id, form, locale)
   const [channel, subject, body, smsText] = useWatch({
     control: form.control,
     name: ["channel", "subject", "body", "sms_text"],
@@ -111,6 +116,10 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
       const where = tabOf(errors)
       if (where) {
         setTab(where)
+      }
+      // Only the English is refused: show it
+      if (errors.translations && !(errors.subject || errors.preheader || errors.body)) {
+        setLocale("en")
       }
       toast.error(t(`${E}.invalid`))
     }
@@ -168,7 +177,11 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
                       ai={ai}
                     />
                   ) : (
-                    <EmailContent form={form} ai={ai} />
+                    <EmailContent
+                      form={form}
+                      ai={ai}
+                      language={{ locales, locale, onLocale: setLocale }}
+                    />
                   ),
               },
               {
@@ -198,6 +211,7 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
             <PreviewCard
               campaign={campaign}
               form={form}
+              locale={locale}
               sender={rules.shopName}
               rendered={rendered}
             />
