@@ -42,13 +42,13 @@ export interface MailShop {
 /**
  * An active shop with a key and its SES sender set up by `owner`; verified
  * unless told. Its package gives `marketing` marketing credits a month
- * (docs/27 M2; 1000 unless told).
+ * (docs/27 M2; 1000 unless told) and `mailboxes` mailboxes (docs/27 M7; the package's default unless told).
  */
 export async function mailShop(
   http: HttpClient,
   container: MedusaContainer,
   owner: Member,
-  options: { verified?: boolean; marketing?: number } = {}
+  options: { verified?: boolean; marketing?: number; mailboxes?: number } = {}
 ): Promise<MailShop> {
   const tenant = await makeTenant(http, owner)
   await tenantsIn(container).changeStatus(tenant.id, "active", {
@@ -56,7 +56,11 @@ export async function mailShop(
     actor: "system",
   })
   const packageId = await packageFor(container, freshSlug("eposta"), {
-    limits: { products: 500, email_marketing_monthly: options.marketing ?? 1000 },
+    limits: {
+      products: 500,
+      email_marketing_monthly: options.marketing ?? 1000,
+      ...(options.mailboxes === undefined ? {} : { mailboxes_included: options.mailboxes }),
+    },
     features: {},
   })
   await plansIn(container).assignPlan(tenant.id, packageId, null)
