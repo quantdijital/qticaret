@@ -300,11 +300,35 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 - Çeviri yalnız taslak kampanyada: değilse `ConflictError("campaigns.locked")` (`lib/campaigns/translatable.ts`).
 - Testler: `ses-errors.unit.spec.ts`, `relay-credits.unit.spec.ts` (zaman aşımı/5xx/kimliksiz: kredi ve claim kalır, yeniden deneme `in_flight`), `reconcile.unit.spec.ts`, backend `translatable.unit.spec.ts`; entegrasyon `email-credits.spec.ts`'e belirsiz durum eklendi (CI'da).
 
+**Kalanlar** (dördü de yapıldı: aşağıdaki "dil başına kampanya kalanları" bölümü)
+1. ~~Deneme gönderimi İngilizce sekmede İngilizce~~
+2. ~~Ürün kartlarının İngilizce adı ve yolu~~
+3. ~~SMS dil başına~~
+4. ~~"Türkçeden kopyala" düğmesi~~
+
+### M3 dil başına kampanya kalanları (2026-11-30, dal `oguzhan/e-posta-dil-ekleri`): bitti, PR açık
+
+**Arka uç (commit de54fd58f)**
+- Deneme gönderimi seçilen dilde: `POST /admin/bulk-messages/:id/test-send` gövdesi `{ locale?: "tr" | "en" }` (`AdminTestSendCampaign`, yoksa Türkçe). İçerik o dilin çevirisinden, hazırlık ve çizim `withMessageLocale` içinde: konu öneki (`[Test]`), alt bilgi ve çıkış bağlantısı (`unsubscribePageUrl(..., locale)`) o dilde. Kampanya o dilde tam değilse `400 campaigns.content_missing` (`field: translations.en`); Türkçeye düşülmez (deneme ne gideceğini göstermeli).
+- Ürün kartları alıcının dilinde (`workflows/campaigns/cards.ts`): mesajın dili (`currentMessageLocale`, gönderimde alıcınınki) Türkçe değilse ürün Store API kuralıyla o dilde tamsa (`rowsInLocale`, Merchant beslemesinin aynı denetimi: Medusa Translation başlık/açıklama, varyant adları, onaylı ve tam `product_extension` satırı) **ve** url-registry'de o dilde etkin yolu varsa İngilizce ad + `/en/...` yolu; değilse Türkçe ad + Türkçe yol (ikisi birlikte; İngilizce adın yanına Türkçe yol ya da tersi konmaz). Kategori bağlantıları aynı kural (`categoryNamesIn` + İngilizce yol). `untranslated: source` ile Türkçe metin alan İngilizce alıcıda da kartlar İngilizcedir (alıcının dili; alt bilgi gibi).
+- **Fiyat kuralı:** kart fiyatı alıcının pazarına göre değil, kampanyanın para biriminde (bugün herkes için TRY, `productCards(..., currency = "try")`, biçim `tr-TR`). İngilizce alıcı da ₺ görür; vitrindeki `/en` pazar fiyatıyla (D1) aynı olmayabilir. Pazar başına fiyat ayrı karar ister (kampanyanın para birimi alanı ya da alıcı pazarı); yapılmadı.
+- SMS dil başına: aynı `bulk_message.translations` JSON'unda `en.sms` alanı (doğrulayıcıda isteğe bağlı, eski kayıtlar bozulmaz). `translationReady(t, channel)`: SMS için metin dolu olmalı; `contentLocaleFor` ve `sendLocaleOf` artık SMS'e de alıcının dilini uygular, aynı `untranslated` politikası (yeni kampanyada `skip`: İngilizce SMS'i olmayan kampanya İngilizce alıcıyı atlar, neden `untranslated`). Önizleme `?locale=en` SMS'te de çalışır; parça sayısı o dilin sonuyla sayılır.
+- İYS/ret satırı alıcının dilinde: yeni pazarlama ayarı `marketing.sms_opt_out_translations: { en: string | null }` (80 karakter, temiz metin). `optOutLineIn` (`workflows/campaigns/prepare.ts`): dilin kendi satırı, boşsa Türkçe satır (SMS hiçbir zaman ret satırsız gitmez, 6563). Kayıt denetimi İngilizce SMS'i kendi satırıyla en uzun haliyle sayar, aşarsa `campaigns.sms_too_long` alanı `translations.en.sms`.
+- Selamlama: `{ad}` adı olmayan alıcıda hazırlandığı dilin selamlamasıyla dolar (`PreparedCampaign.greeting`; İngilizcede "Dear customer"); önceden İngilizce e-postada da Türkçe selamlama çıkıyordu.
+- Testler (yerel, yeşil): `workflows/campaigns/__tests__/cards-locale.unit.spec.ts`, `sms-locale.unit.spec.ts`, `lib/campaigns/__tests__/languages.unit.spec.ts` (SMS kuralı), mevcut kampanya birimleri; `way-out.unit.spec.ts` yerelde `.env.test` olmadan koşmaz (önceden de öyle). Entegrasyon `integration-tests/http/campaigns-languages-sms.spec.ts` (İngilizce deneme, eksik dilde ret, SMS İngilizce ret satırı ve Türkçeye düşüş, uzunluk) yazıldı, yerelde koşulmadı. backend `tsc` temiz (yerelde `.medusa` tipleri olmadan yalnız ilgisiz TS7006'lar).
+
+**Panel (commit 2174208b1)**
+- Deneme: `TestSendCard` içerik sekmesinde açık dili gönderir (`useTestSend` `{ locale: "en" }`), İngilizcede "Deneme, açık dil sekmesindeki İngilizce metinle gider." notu; düğme o dilin içeriği eksikse kapalı. Gerçek gönderimin engeli dilden bağımsız (Türkçe tam olmalı).
+- SMS: `SmsContent` vitrin dili açıksa aynı "Türkçe | English" anahtarı ve "Kendi dilinde metin olmayan alıcıya" seçeneği (`EmailLanguage` `channel="sms"`; yapay zekâ çevirisi SMS'te yok, İngilizce elle yazılır). Alan `translations.en.sms`, sayaç ve "Her SMS'in sonuna" satırı o dilin ret satırıyla (`useSmsRules` `measure(text, locale)`, `footerIn`); İngilizce satır yoksa uyarı notu. Kayıtlı önizleme ve parça sayısı seçili dilde.
+- Ayarlar > SMS ret metni kartında vitrin İngilizcesi açıksa "İngilizce ret metni" alanı (`sms_opt_out_translations.en`).
+- "Türkçeden kopyala": İngilizce sekmede gövde boş ve Türkçe gövde doluyken görünür; Türkçe gövdeyi (blok tasarım ya da eski belge) kopyalar, editör yeniden kurulur; kaydedilmemiş değişikliktir, kişi kaydeder.
+- Çeviri: `bulkMessages.language.copy/copyHint/smsEnglishHint`, `bulkMessages.sms.optOutEnglishMissing`, `bulkMessages.test.inEnglish`, `settings.sms.optOut.labelEn/placeholderEn/hintEn` (tr, en).
+- Testler (yerel, yeşil): yeni `editor/language-extras.spec.tsx` (kopyala, İngilizce deneme, eksik dilde düğme kapalı, İngilizce SMS ve ret satırı), `form.spec.ts` (İngilizce SMS sayımı ve gövdesi), `bulk-message-settings-card.spec.tsx` (İngilizce ret metni); `bulk-messages` 21 dosya + `house-rules` + ayar kartı: 117 test. Panel `tsc` ve değişen dosyalarda `eslint` temiz.
+
 **Kalanlar**
-1. Deneme gönderimi (`test-send.ts`) hâlâ Türkçe gider; İngilizce sekmedeyken İngilizcesini göndermesi sonraki iş.
-2. Ürün kartlarının adları/yolları Türkçe (`cards.ts`); İngilizce e-postada ürünün İngilizce adı ve yolu sonraki iş.
-3. SMS dil başına yok (herkese Türkçe).
-4. İngilizce gövde boş başlar, Türkçe tasarım elle kopyalanmaz: "Yapay zekâyla çevir" (tasarımı koruyup metinleri çevirir) ya da başlangıç galerisi. "Türkçeden kopyala" düğmesi gerekirse sonraki iş.
+1. Kart fiyatı alıcının pazar para biriminde değil (yukarıdaki fiyat kuralı); gerekirse ayrı karar.
+2. SMS için "Yapay zekâyla çevir" yok (çeviri rotası e-posta alanlarını alır); gerekirse `translate` rotasına `sms` alanı.
+3. Kayıt reddi `campaigns.sms_too_long` panelde açık dil sekmesinin alanına yazılır (sunucu hata alanını panele taşımıyor); iki dil de uzunsa önce açık olan gösterilir.
 
 ### M4 durumu (2026-11-30, dal `oguzhan/e-posta-m4-otomasyon`): uygulandı, PR açıldı; kalanlar aşağıda
 
