@@ -115,6 +115,25 @@ describe("Medusa's Redis modules (F16)", () => {
     ])
   })
 
+  it("puts the event bus and workflow engine on the shop's own Redis when given, the cache not", () => {
+    const EVENTS = "redis://qt-s482913-redis:6379"
+    const options = redisModuleOptions(REDIS, shopA, EVENTS)
+    expect(options.eventBus.redisUrl).toBe(EVENTS)
+    expect(options.workflowEngine.redis.redisUrl).toBe(EVENTS)
+    expect(options.cache.redisUrl).toBe(REDIS)
+    // The names stay the shop's either way
+    expect(options.eventBus.queueOptions.prefix).toBe(bullPrefix(shopA))
+    expect(
+      redisModules({ REDIS_URL: REDIS, EVENTS_REDIS_URL: EVENTS, NODE_ENV: "production" }, shopA)
+    ).toEqual([
+      { resolve: "@medusajs/medusa/event-bus-redis", options: options.eventBus },
+      { resolve: "@medusajs/medusa/workflow-engine-redis", options: options.workflowEngine },
+      { resolve: "@medusajs/medusa/cache-redis", options: options.cache },
+    ])
+    // Unset: today's one Redis
+    expect(redisModuleOptions(REDIS, shopA).eventBus.redisUrl).toBe(REDIS)
+  })
+
   it("replaces Medusa's in-memory event bus, workflow engine and cache", () => {
     const config = defineConfig({
       projectConfig: { databaseUrl: "postgres://db.internal:5432/shop_a", http: {} as never },

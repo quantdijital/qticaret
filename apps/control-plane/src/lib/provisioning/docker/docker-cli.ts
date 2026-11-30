@@ -74,14 +74,16 @@ const OUTPUT_BYTES = 1024 * 1024
 export function docker(
   bin: string,
   args: readonly string[],
-  timeoutMs = 60_000
+  timeoutMs = 60_000,
+  /** A `run`'s: `cliRunEnv`'s, the shop's values for `-e NAME`. */
+  env: Record<string, string> = cliBaseEnv()
 ): Promise<DockerAnswer> {
   return new Promise((resolve) => {
     execFile(
       bin,
       [...args],
       {
-        env: cliBaseEnv(),
+        env,
         shell: false,
         timeout: timeoutMs,
         killSignal: "SIGKILL",

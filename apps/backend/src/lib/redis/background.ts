@@ -34,6 +34,13 @@ export const REDIS_MODULES_SWITCH = ["on", "off"] as const
 
 export interface RedisModulesEnv {
   REDIS_URL?: string | undefined
+  /**
+   * The event bus's and workflow engine's own Redis (adr/0091 Ek
+   * 2026-11-30: a small one per shop, as their `staging:`, `dtrx:` and
+   * `orchestrator:` names take no prefix); unset, `REDIS_URL`. The cache,
+   * locks, sessions and limits stay on `REDIS_URL`.
+   */
+  EVENTS_REDIS_URL?: string | undefined
   NODE_ENV?: string | undefined
   MEDUSA_REDIS_MODULES?: (typeof REDIS_MODULES_SWITCH)[number] | undefined
 }
@@ -68,18 +75,22 @@ export function cacheNamespace(namespace: string): string {
   return `qt:cache:${namespace}`
 }
 
-/** Each module's options, every name under the shop's namespace. */
-export function redisModuleOptions(redisUrl: string, namespace: string) {
+/**
+ * Each module's options, every name under the shop's namespace; the event
+ * bus and workflow engine on `eventsUrl` when given (the shop's own Redis).
+ */
+export function redisModuleOptions(redisUrl: string, namespace: string, eventsUrl?: string) {
   const prefix = bullPrefix(namespace)
+  const events = eventsUrl ?? redisUrl
   return {
     eventBus: {
-      redisUrl,
+      redisUrl: events,
       queueOptions: { prefix },
       workerOptions: { prefix },
       jobOptions: { removeOnComplete: true, removeOnFail: FAILED_EVENTS_KEPT },
     },
     workflowEngine: {
-      redis: { redisUrl, queueOptions: { prefix }, workerOptions: { prefix } },
+      redis: { redisUrl: events, queueOptions: { prefix }, workerOptions: { prefix } },
     },
     cache: { redisUrl, namespace: cacheNamespace(namespace) },
   }
@@ -93,7 +104,7 @@ export function redisModules(env: RedisModulesEnv, namespace: string) {
   if (!redisModulesOn(env) || !env.REDIS_URL) {
     return []
   }
-  const options = redisModuleOptions(env.REDIS_URL, namespace)
+  const options = redisModuleOptions(env.REDIS_URL, namespace, env.EVENTS_REDIS_URL)
   return [
     { resolve: "@medusajs/medusa/event-bus-redis", options: options.eventBus },
     { resolve: "@medusajs/medusa/workflow-engine-redis", options: options.workflowEngine },

@@ -22,6 +22,11 @@ export interface ShopCommand {
   bin: string
   image: string
   network: string
+  /**
+   * The shop's network and its events Redis there (part 2): a setup's
+   * scripts emit events its worker takes later.
+   */
+  events?: { network: string; redisUrl: string }
   shop: DockerShop
   /** The shop's env (store and shared settings, shop-env.ts `mergeShopEnv`). */
   env: Record<string, string>
@@ -51,6 +56,7 @@ export async function runShopCommand(run: ShopCommand): Promise<CommandResult> {
     ...run.env,
     DATABASE_URL: dockerDatabaseUrl(stored, null, run.pgTls),
     PGOPTIONS: DIRECT_SESSION_OPTIONS,
+    ...(run.events ? { EVENTS_REDIS_URL: run.events.redisUrl } : {}),
   })
   const name = commandContainerName(run.shop, randomBytes(6).toString("hex"))
   const document =
@@ -60,6 +66,7 @@ export async function runShopCommand(run: ShopCommand): Promise<CommandResult> {
     name,
     image: run.image,
     network: run.network,
+    ...(run.events ? { shopNetwork: run.events.network } : {}),
     labels: labelsOf(run.shop, "command"),
     envNames: cli.names,
     stdin: document !== null,
