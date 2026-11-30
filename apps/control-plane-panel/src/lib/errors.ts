@@ -185,6 +185,7 @@ export const PROVISIONING_CODES = [
   "control_plane_release_unknown",
   "database_failed",
   "database_name_invalid",
+  "email_sender_kept",
   "env_value_invalid",
   "finish_failed",
   "foreign_shop",

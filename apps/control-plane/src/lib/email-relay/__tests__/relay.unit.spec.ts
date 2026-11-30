@@ -1,5 +1,5 @@
-import { emailRelayRequestSchema } from "@qticaret/types/control-plane"
-import type { EmailRelayRequest } from "@qticaret/types/control-plane"
+import { EMAIL_RELAY_FINAL_REFUSALS, emailRelayRequestSchema } from "@qticaret/types/control-plane"
+import type { EmailRelayRequest, TenantStatus } from "@qticaret/types/control-plane"
 import type { MessageClaim } from "../../../modules/email-sending/service"
 import { relayEmail } from "../relay"
 import type { RelayDeps, RelaySender, RelayStore } from "../relay"
@@ -16,10 +16,15 @@ interface Row {
   messageId: string | null
 }
 
-function memoryStore(sender: RelaySender | null, suppressed: string[] = []) {
+function memoryStore(
+  sender: RelaySender | null,
+  suppressed: string[] = [],
+  status: TenantStatus | null = "active"
+) {
   const rows: Row[] = []
   let next = 0
   const store: RelayStore = {
+    tenantStatusOf: () => Promise.resolve(status),
     senderOf: () => Promise.resolve(sender),
     isSuppressed: (_tenant, hash) => Promise.resolve(suppressed.includes(hash)),
     claim: ({ key, now }): Promise<MessageClaim> => {
@@ -148,6 +153,29 @@ describe("relayEmail (docs/27 M1)", () => {
     expect(result).toEqual({ kind: "refused", reason: "domain_not_allowed" })
     expect(ses.sent).toHaveLength(0)
     expect(rows).toHaveLength(0)
+  })
+
+  it.each([["suspended"], ["closing"], ["closed"], [null]] as const)(
+    "refuses a shop that is %s (final for its outbox), before anything is claimed",
+    async (status) => {
+      const ses = createFakeSes()
+      const { store, rows } = memoryStore(VERIFIED, [], status)
+      const result = await relayEmail(deps(store, ses), TENANT, email())
+      expect(result).toEqual({ kind: "refused", reason: "unavailable_tenant" })
+      expect(EMAIL_RELAY_FINAL_REFUSALS).toContain("unavailable_tenant")
+      expect(ses.sent).toHaveLength(0)
+      expect(rows).toHaveLength(0)
+    }
+  )
+
+  it.each([["provisioning"], ["restricted"]] as const)("sends for a %s shop", async (status) => {
+    const ses = createFakeSes()
+    const result = await relayEmail(
+      deps(memoryStore(VERIFIED, [], status).store, ses),
+      TENANT,
+      email()
+    )
+    expect(result.kind).toBe("sent")
   })
 
   it.each([

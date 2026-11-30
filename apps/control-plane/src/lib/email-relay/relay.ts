@@ -2,6 +2,7 @@ import type {
   EmailRelayRefusal,
   EmailRelayRequest,
   EmailStream,
+  TenantStatus,
 } from "@qticaret/types/control-plane"
 import type { MessageClaim } from "../../modules/email-sending/service"
 import { addressOnDomain } from "./dns-records"
@@ -10,9 +11,9 @@ import { mailbox } from "./mailbox"
 
 /**
  * The relay's one send (adr/0090 §3, docs/27 M1): validate → cap → send.
- * In order: the shop has a verified sender (not paused by SES); the From
- * address is on its domain (or a subdomain, `news.`); the recipient is not
- * suppressed at this shop; the key is claimed once (a repeat answers the
+ * In order: the shop is one we serve (`RELAY_SERVES`); it has a verified
+ * sender (not paused by SES); the From address is on its domain (or a
+ * subdomain, `news.`); the recipient is not suppressed at this shop; the key is claimed once (a repeat answers the
  * first send's id, never a second e-mail); the day's cap holds (M2's
  * credits hook in here); then SES `SendEmail` under the shop's tenant, the
  * stream's configuration set and the `shop_id` tag. A send that fails
@@ -25,7 +26,17 @@ export interface RelaySender {
   sesTenantName: string
 }
 
+/**
+ * Shops whose e-mail goes: one being set up (its owner's invitation), one
+ * that sells and a `restricted` one (an overdue payment still sends its
+ * orders' e-mail). A suspended, closing or closed shop sends nothing: its
+ * outbox hears `unavailable_tenant` and gives the message up.
+ */
+export const RELAY_SERVES: readonly TenantStatus[] = ["provisioning", "active", "restricted"]
+
 export interface RelayStore {
+  /** The shop's status, or null when there is no such shop. */
+  tenantStatusOf: (tenantId: string) => Promise<TenantStatus | null>
   senderOf: (tenantId: string) => Promise<RelaySender | null>
   isSuppressed: (tenantId: string, addressHash: string) => Promise<boolean>
   claim: (input: {
@@ -58,6 +69,10 @@ export async function relayEmail(
   tenantId: string,
   email: EmailRelayRequest
 ): Promise<RelayResult> {
+  const status = await deps.store.tenantStatusOf(tenantId)
+  if (!status || !RELAY_SERVES.includes(status)) {
+    return refused("unavailable_tenant")
+  }
   const sender = await deps.store.senderOf(tenantId)
   if (!sender || sender.status === "pending_dns" || sender.status === "failed") {
     return refused("sender_not_ready")

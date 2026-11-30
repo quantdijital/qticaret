@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { hashPii, parseKey } from "@qticaret/server-kit"
-import { emailSendingIn } from "../../workflows/modules"
+import { emailSendingIn, tenantsIn } from "../../workflows/modules"
 import { parseEnv } from "../env"
 import type { RelaySender, RelayStore } from "./relay"
 
@@ -21,6 +21,13 @@ export function emailAddressHash(address: string): string {
 export function relayStoreIn(container: Container): RelayStore {
   const module = emailSendingIn(container)
   return {
+    tenantStatusOf: async (tenantId) => {
+      const [tenant] = await tenantsIn(container).listTenants(
+        { id: tenantId },
+        { select: ["id", "status"], take: 1 }
+      )
+      return tenant?.status ?? null
+    },
     senderOf: async (tenantId) => {
       const [row] = await module.listEmailSenders({ tenant_id: tenantId }, { take: 1 })
       return row

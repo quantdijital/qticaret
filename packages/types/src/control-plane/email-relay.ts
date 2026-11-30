@@ -80,8 +80,13 @@ export const emailRelayResponseSchema = z.object({ message_id: z.string().min(1)
  * `domain_not_allowed`: the sender's domain is not the shop's verified one;
  * `sender_not_ready`: none provisioned or verified yet; `paused`: SES paused
  * the shop's tenant; `daily_cap`: the shop's day is used up; `in_flight`:
- * the same key is being sent right now. The first two and `invalid` are
- * final; the rest are tried again later.
+ * the same key is being sent right now; `unavailable_tenant`: the shop is
+ * suspended, closing or closed (or unknown). The first two, `invalid` and
+ * `unavailable_tenant` are final; the rest are tried again later.
+ *
+ * The stream (`transactional`/`marketing`) and `reply_to` are the shop's
+ * own choice: the relay sends what the shop's backend says (its outbox
+ * marks commercial messages `marketing`); the configuration set follows it.
  */
 export const EMAIL_RELAY_REFUSALS = Object.freeze({
   invalid: { status: 400, message: "email_relay.invalid" },
@@ -92,6 +97,7 @@ export const EMAIL_RELAY_REFUSALS = Object.freeze({
   in_flight: { status: 409, message: "email_relay.in_flight" },
   daily_cap: { status: 429, message: "email_relay.daily_cap" },
   unavailable: { status: 503, message: "email_relay.unavailable" },
+  unavailable_tenant: { status: 403, message: "email_relay.unavailable_tenant" },
 } as const)
 
 export type EmailRelayRefusal = keyof typeof EMAIL_RELAY_REFUSALS
@@ -101,6 +107,7 @@ export const EMAIL_RELAY_FINAL_REFUSALS: readonly EmailRelayRefusal[] = [
   "invalid",
   "domain_not_allowed",
   "suppressed",
+  "unavailable_tenant",
 ]
 
 export const EMAIL_DNS_RECORD_TYPES = ["CNAME", "MX", "TXT"] as const

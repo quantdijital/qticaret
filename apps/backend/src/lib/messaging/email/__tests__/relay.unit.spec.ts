@@ -77,6 +77,7 @@ describe("the relay transport (docs/27 M1)", () => {
   it.each([
     [409, "email_relay.suppressed", "suppressed", true],
     [403, "email_relay.domain_not_allowed", "domain_not_allowed", true],
+    [403, "email_relay.unavailable_tenant", "unavailable_tenant", true],
     [423, "email_relay.paused", "paused", false],
     [429, "email_relay.daily_cap", "daily_cap", false],
     [503, "email_relay.unavailable", "unavailable", false],
