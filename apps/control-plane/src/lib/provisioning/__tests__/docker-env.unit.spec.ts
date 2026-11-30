@@ -162,6 +162,9 @@ describe("the Docker provisioner's Redis login (F16, per-shop ACL users)", () =>
     ["redis://:pw@redis:6379", "user other than default"],
     ["redis://default:pw@redis:6379", "user other than default"],
     ["redis://qt-provisioner@redis:6379", "user other than default"],
+    // Encoded `default`, a shop's own user (ensureUser would reset it)
+    ["redis://%64efault:pw@redis:6379", "user other than default"],
+    ["redis://qt-s482913:pw@redis:6379", "user other than default"],
     ["redis://u:pw@redis:6379/2", "database 0"],
   ])("refuses %s", (url, problem) => {
     const answer = dockerRedisAdminUrlProblem(url)
@@ -176,6 +179,9 @@ describe("the Docker provisioner's Redis login (F16, per-shop ACL users)", () =>
     expect(
       issuesOf({ ...COMPLETE, NODE_ENV: "staging", REDIS_URL: "redis://qt-cp:x@redis:6379" })
     ).toEqual([])
+    expect(
+      issuesOf({ ...COMPLETE, NODE_ENV: "staging", REDIS_URL: "redis://qt-s1:x@redis:6379" })
+    ).toEqual(["CP_DOCKER_REDIS_ADMIN_URL: REDIS_URL must not log in as a shop's user (qt-s<no>)"])
   })
 })
 

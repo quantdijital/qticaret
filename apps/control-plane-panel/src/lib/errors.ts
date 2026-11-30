@@ -234,6 +234,7 @@ export const PROVISIONING_CODES = [
   "preset_unknown",
   "redis_acl_failed",
   "redis_cleanup_incomplete",
+  "redis_version_unsupported",
   "release_ahead_of_control_plane",
   "release_not_built",
   "repo_unknown",

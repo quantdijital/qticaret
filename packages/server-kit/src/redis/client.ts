@@ -12,13 +12,13 @@ const ERROR_REPORT_EVERY_MS = 60_000
 export function createRedisClient(
   redisUrl: string,
   onError: (error: unknown) => void,
-  options: { readyCheck?: boolean } = {}
+  options: { readyCheck?: boolean; commandTimeoutMs?: number } = {}
 ): Redis {
   const client = new Redis(redisUrl, {
     maxRetriesPerRequest: 1,
     enableOfflineQueue: true,
     connectTimeout: 2_000,
-    commandTimeout: 500,
+    commandTimeout: options.commandTimeoutMs ?? 500,
     lazyConnect: false,
     // ioredis's ready check is an INFO, which a user without it is refused
     enableReadyCheck: options.readyCheck ?? true,

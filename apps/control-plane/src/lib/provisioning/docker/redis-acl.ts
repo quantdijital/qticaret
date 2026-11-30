@@ -153,10 +153,44 @@ export interface AdminRedis {
 
 export type AdminRedisFactory = (url: string) => AdminRedis
 
+// Its own client: ACL SAVE writes a file and a SCAN page of a large Redis
+// takes longer than the shops' 500 ms; no ready check (its INFO is ours to send)
 const adminClient: AdminRedisFactory = (url) =>
-  createRedisClient(url, () => {
-    // The failure reaches the caller as a code; the URL and its error stay out of logs
-  })
+  createRedisClient(
+    url,
+    () => {
+      // The failure reaches the caller as a code; the URL and its error stay out of logs
+    },
+    { readyCheck: false, commandTimeoutMs: 10_000 }
+  )
+
+/**
+ * The oldest release of each line whose Lua sandbox holds (a shop may
+ * EVAL: CVE-2025-49844, -46817, -46818, -46819 fixed in 7.2.11, 7.4.6,
+ * 8.0.4, 8.2.2). Any other line, or older: refused.
+ */
+const PATCHED: Readonly<Record<string, number>> = { "7.2": 11, "7.4": 6, "8.0": 4, "8.2": 2 }
+
+/** Why the shared Redis's `redis_version` may not host shops' users, or null. */
+export function redisVersionProblem(version: string): string | null {
+  const match = /^(\d+)\.(\d+)\.(\d+)$/.exec(version)
+  if (!match) {
+    return "unknown version"
+  }
+  const [major, minor, patch] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const line = `${String(major)}.${String(minor)}`
+  const oldest = PATCHED[line]
+  if (oldest !== undefined) {
+    return patch >= oldest ? null : `${line} before ${line}.${String(oldest)}`
+  }
+  // A line newer than every listed one carries the fixes
+  return major > 8 || (major === 8 && minor > 2) ? null : `${line} is not a supported line`
+}
+
+function versionOf(info: unknown): string {
+  const match = typeof info === "string" ? /^redis_version:(\S+)$/m.exec(info) : null
+  return match?.[1] ?? ""
+}
 
 // A full pass over a large shared Redis (1000 keys a round) stays bounded
 const SCAN_COUNT = "1000"
@@ -180,12 +214,36 @@ export class ShopRedisAcl {
     }
   }
 
-  /** The shop's user as its rules say, saved to the ACL file. */
+  /**
+   * The shop's user as its rules say, saved to the ACL file; refused on a
+   * Redis whose Lua sandbox is not patched (redisVersionProblem).
+   */
   async ensureUser(shop: DockerShop, password: string): Promise<void> {
     const rules = shopAclRules(shop, password)
     await this.withAdmin(async (redis) => {
+      if (redisVersionProblem(versionOf(await redis.call("INFO", "server")))) {
+        throw new ProvisioningError("provisioning.redis_version_unsupported")
+      }
       await redis.call("ACL", "SETUSER", shopRedisUser(shop), ...rules)
       await redis.call("ACL", "SAVE")
+    }, "provisioning.redis_acl_failed")
+  }
+
+  /**
+   * The shop's user switched off and saved, then its open connections
+   * closed (Redis keeps a switched-off user's connections): a stopped
+   * shop's password opens nothing. `ensureUser` switches it on again.
+   */
+  async disableUser(shop: DockerShop): Promise<void> {
+    await this.withAdmin(async (redis) => {
+      const user = shopRedisUser(shop)
+      // A user that is not there (never made, or removed) is left alone
+      if ((await redis.call("ACL", "GETUSER", user)) === null) {
+        return
+      }
+      await redis.call("ACL", "SETUSER", user, "off")
+      await redis.call("ACL", "SAVE")
+      await redis.call("CLIENT", "KILL", "USER", user)
     }, "provisioning.redis_acl_failed")
   }
 
@@ -198,7 +256,11 @@ export class ShopRedisAcl {
     const prefixes = shopKeyPrefixes(shop)
     await this.withAdmin(async (redis) => {
       await redis.call("ACL", "DELUSER", shopRedisUser(shop))
-      await redis.call("ACL", "SAVE")
+      // The keys go even when saving fails; the failure is thrown at the end
+      const saved = await redis.call("ACL", "SAVE").then(
+        () => true,
+        () => false
+      )
       let cursor = "0"
       for (let round = 0; round < MAX_SCAN_ROUNDS; round++) {
         const answer = await redis.call(
@@ -215,6 +277,9 @@ export class ShopRedisAcl {
           await redis.call("UNLINK", ...own)
         }
         if (next === "0") {
+          if (!saved) {
+            throw new ProvisioningError("provisioning.redis_acl_failed")
+          }
           return
         }
         cursor = next

@@ -4,6 +4,7 @@ import {
   SHOP_REDIS_COMMANDS,
   ShopRedisAcl,
   redisPasswordOf,
+  redisVersionProblem,
   shopAclRules,
   shopKeyPrefixes,
   shopRedisUrl,
@@ -17,14 +18,20 @@ const PASSWORD = "a".repeat(64)
 const ADMIN = "redis://qt-provisioner:adminpw@redis:6379"
 
 /** A stand-in admin connection: records calls, answers SCAN from `pages`. */
-function fakeAdmin(pages: [string, string[]][] = [["0", []]], fail?: string) {
+function fakeAdmin(pages: [string, string[]][] = [["0", []]], fail?: string, version = "7.4.11") {
   const calls: string[][] = []
   let quits = 0
   const client: AdminRedis = {
     call: (...args: string[]) => {
       calls.push(args)
-      if (fail && args[0] === fail) {
+      if (fail && args.join(" ").startsWith(fail)) {
         return Promise.reject(new Error("redis://qt-provisioner:adminpw@redis NOPERM"))
+      }
+      if (args[0] === "INFO") {
+        return Promise.resolve(`# Server\r\nredis_version:${version}\r\nredis_mode:standalone\r\n`)
+      }
+      if (args[0] === "ACL" && args[1] === "GETUSER") {
+        return Promise.resolve(args[2] === "qt-s482913" ? ["flags", ["on"]] : null)
       }
       return Promise.resolve(args[0] === "SCAN" ? (pages.shift() ?? ["0", []]) : "OK")
     },
@@ -113,10 +120,40 @@ describe("a Docker shop's user on the shared Redis (F16)", () => {
     const admin = fakeAdmin()
     await new ShopRedisAcl(ADMIN, admin.connect).ensureUser(A, PASSWORD)
     expect(admin.calls).toEqual([
+      ["INFO", "server"],
       ["ACL", "SETUSER", "qt-s482913", ...shopAclRules(A, PASSWORD)],
       ["ACL", "SAVE"],
     ])
     expect(admin.quits()).toBe(1)
+  })
+
+  it("refuses a Redis whose Lua sandbox is not patched, before writing anything", async () => {
+    for (const version of ["7.4.5", "7.2.10", "7.0.15", "6.2.16", "8.0.3", "8.1.0", "weird"]) {
+      expect(redisVersionProblem(version)).not.toBeNull()
+    }
+    for (const version of ["7.4.6", "7.4.11", "7.2.11", "8.0.4", "8.2.2", "8.4.0", "9.0.0"]) {
+      expect(redisVersionProblem(version)).toBeNull()
+    }
+    const admin = fakeAdmin(undefined, undefined, "7.4.5")
+    await expect(
+      new ShopRedisAcl(ADMIN, admin.connect).ensureUser(A, PASSWORD)
+    ).rejects.toMatchObject({ code: "provisioning.redis_version_unsupported" })
+    expect(admin.calls).toEqual([["INFO", "server"]])
+  })
+
+  it("switches a stopped shop's user off, saves it and closes its connections", async () => {
+    const admin = fakeAdmin()
+    await new ShopRedisAcl(ADMIN, admin.connect).disableUser(A)
+    expect(admin.calls).toEqual([
+      ["ACL", "GETUSER", "qt-s482913"],
+      ["ACL", "SETUSER", "qt-s482913", "off"],
+      ["ACL", "SAVE"],
+      ["CLIENT", "KILL", "USER", "qt-s482913"],
+    ])
+    // No user (never made, or removed): nothing is written
+    const none = fakeAdmin()
+    await new ShopRedisAcl(ADMIN, none.connect).disableUser(B)
+    expect(none.calls).toEqual([["ACL", "GETUSER", "qt-s551204"]])
   })
 
   it("fails as a code when Redis refuses (no ACL file: ACL SAVE fails), never with the URL", async () => {
@@ -145,6 +182,15 @@ describe("a Docker shop's user on the shared Redis (F16)", () => {
       ["UNLINK", `qt:${ns}:booking:reconcile:fail:o1`],
     ])
     expect(admin.calls.some((call) => call[0]?.startsWith("FLUSH"))).toBe(false)
+  })
+
+  it("removes the keys even when the ACL file cannot be saved, then says so", async () => {
+    const ns = A.tenant_id
+    const admin = fakeAdmin([["0", [`qt:lock:${ns}:cart:1`]]], "ACL SAVE")
+    await expect(new ShopRedisAcl(ADMIN, admin.connect).removeUser(A)).rejects.toMatchObject({
+      code: "provisioning.redis_acl_failed",
+    })
+    expect(admin.calls).toContainEqual(["UNLINK", `qt:lock:${ns}:cart:1`])
   })
 
   it("stops a scan that never ends and says so", async () => {

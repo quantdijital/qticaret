@@ -144,6 +144,17 @@ export function dockerAdminUrlProblem(value: string): string | null {
   return null
 }
 
+// A shop's user on the shared Redis (docker/redis-acl.ts shopRedisUser)
+const SHOP_USER = /^qt-s\d+$/
+
+function decodedUser(url: URL): string {
+  try {
+    return decodeURIComponent(url.username)
+  } catch {
+    return url.username
+  }
+}
+
 /** Why `value` may not be the Docker provisioner's Redis admin URL, or null. */
 export function dockerRedisAdminUrlProblem(value: string): string | null {
   let url: URL
@@ -161,14 +172,25 @@ export function dockerRedisAdminUrlProblem(value: string): string | null {
   if (internalHostProblem(url.hostname)) {
     return "must name a host on the internal network (a service name or in a zone under .internal/.local)"
   }
-  // A named user (never `default`) and its password; database 0 only (ACLs are server-wide)
-  if (url.username === "" || url.username === "default" || url.password === "") {
-    return "must name a user other than default and its password"
+  // A named user (never `default`, never a shop's `qt-s<no>`, which ensureUser would
+  // reset) and its password; database 0 only (ACLs are server-wide)
+  const user = decodedUser(url)
+  if (user === "" || user === "default" || SHOP_USER.test(user) || url.password === "") {
+    return "must name a user other than default or a shop's, and its password"
   }
   if (url.pathname !== "" && url.pathname !== "/" && url.pathname !== "/0") {
     return "must use database 0"
   }
   return null
+}
+
+/** Whether a Redis URL logs in as a shop's user. */
+function redisUserIsShops(value: string): boolean {
+  try {
+    return SHOP_USER.test(decodedUser(new URL(value)))
+  } catch {
+    return false
+  }
 }
 
 /** The same server and user (scheme, case, default port and encoding aside). */
@@ -223,6 +245,9 @@ export function checkDockerProvisionerEnv(
     }
     if (env.REDIS_URL !== undefined && sameLogin(redisAdmin, env.REDIS_URL, "6379")) {
       issue("CP_DOCKER_REDIS_ADMIN_URL", "must differ from REDIS_URL")
+    }
+    if (env.REDIS_URL !== undefined && redisUserIsShops(env.REDIS_URL)) {
+      issue("CP_DOCKER_REDIS_ADMIN_URL", "REDIS_URL must not log in as a shop's user (qt-s<no>)")
     }
   }
   const admin = env.CP_DOCKER_PG_ADMIN_URL

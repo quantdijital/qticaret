@@ -996,6 +996,7 @@
       "docker_daemon_debug": "Docker hata ayıklama kipinde çalışıyor; mağazanın gizli değerleri günlüğe düşeceği için kapsayıcı açılmadı.",
       "redis_acl_failed": "Mağazanın paylaşılan Redis'teki kullanıcısı yazılamadı ya da kaldırılamadı.",
       "redis_cleanup_incomplete": "Mağazanın paylaşılan Redis'teki anahtarlarının hepsi silinemedi; işlem yeniden denenmeli.",
+      "redis_version_unsupported": "Paylaşılan Redis'in sürümü eski; mağaza kullanıcısı açılmadı. Redis güncellenmeli (docs/08).",
       "start_rollback_incomplete": "Mağaza başlatılamadı ve geri alma tamamlanamadı; mağazanın kapsayıcılarından biri kalmış olabilir. Sunucuda denetlenmeli."
     },
     "support": {

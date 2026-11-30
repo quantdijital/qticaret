@@ -342,6 +342,9 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
     redisAdmin: () => ({
       call: (...args: string[]) => {
         redisCalls.push(args)
+        if (args[0] === "INFO") {
+          return Promise.resolve("redis_version:7.4.11\r\n")
+        }
         return Promise.resolve(args[0] === "SCAN" ? ["0", []] : "OK")
       },
       quit: () => Promise.resolve("OK"),
@@ -470,6 +473,8 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
     )
     expect(argv).not.toContain(secrets.values.REDIS_PASSWORD)
     expect(redisCalls.map((call) => call.slice(0, 3))).toEqual([
+      // The Redis's version first: its Lua sandbox must hold (shops may EVAL)
+      ["INFO", "server"],
       ["ACL", "SETUSER", "qt-s482913"],
       ["ACL", "SAVE"],
     ])

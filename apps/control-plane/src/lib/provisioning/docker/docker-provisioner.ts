@@ -197,7 +197,8 @@ export class DockerProvisioner implements TenantProvisioner {
   async dropDatabase(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
     await database.dropDatabase(this.options.adminUrl, shop.database, shop.tenant_id)
-    await this.redisAcl.removeUser(shop)
+    // Under the shop's lock: a start or command running now cannot write the user back
+    await withShopLock(shop.shop_no, () => this.redisAcl.removeUser(shop))
   }
 
   /**
@@ -296,10 +297,18 @@ export class DockerProvisioner implements TenantProvisioner {
     })
   }
 
-  /** Every container of the shop, stopped and removed together. */
+  /**
+   * Every container of the shop, stopped and removed together; then its
+   * user on the shared Redis switched off and its connections closed, so
+   * a stopped (or suspended) shop's password opens nothing. The next
+   * start or command switches it on again.
+   */
   async stop(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
-    await withShopLock(shop.shop_no, () => stopShop(this.rt, shop))
+    await withShopLock(shop.shop_no, async () => {
+      await stopShop(this.rt, shop)
+      await this.redisAcl.disableUser(shop)
+    })
   }
 
   /** Its store, its containers (all of its layout running) and the server's `/health`. */
