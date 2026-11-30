@@ -38,9 +38,16 @@ export async function campaignCreditFit(
 /**
  * Whether a campaign paused for credits may send again: a pack paid, a new
  * month's allowance, or the shop no longer sends through the relay. When
- * the credits cannot be read it goes on (the relay still decides, and a
- * refusal pauses it again).
+ * the credits cannot be read it stays paused and the next dispatch run
+ * asks again (security review B4: an unreadable wallet is not a credit).
  */
 export async function creditsBack(container: Container): Promise<boolean> {
-  return sendableNow(1, await campaignCreditFit(container, 0, true)) > 0
+  const [enforced, status] = await Promise.all([
+    marketingCreditsEnforced(container),
+    emailCreditsStatus({ fresh: true }),
+  ])
+  if (!enforced) {
+    return true
+  }
+  return status !== null && sendableNow(1, creditFit(0, status, true)) > 0
 }

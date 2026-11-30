@@ -168,12 +168,20 @@ describe("a campaign paused for credits wakes", () => {
     expect(emailCreditsStatus).toHaveBeenLastCalledWith({ fresh: true })
   })
 
-  it("when the shop no longer sends through the relay, or the credits cannot be read", async () => {
+  it("when the shop no longer sends through the relay", async () => {
     jest.mocked(emailCreditsStatus).mockResolvedValue(status({ plan_balance: 0 }))
     jest.mocked(emailTransport).mockReturnValue({ name: "resend" } as never)
     expect(await creditsBack(container as never)).toBe(true)
+    jest.mocked(emailCreditsStatus).mockResolvedValue(null)
+    expect(await creditsBack(container as never)).toBe(true)
+    jest.mocked(emailTransport).mockReturnValue({ name: "relay" } as never)
+  })
+
+  it("stays paused while the credits cannot be read, and wakes once they can", async () => {
     jest.mocked(emailTransport).mockReturnValue({ name: "relay" } as never)
     jest.mocked(emailCreditsStatus).mockResolvedValue(null)
+    expect(await creditsBack(container as never)).toBe(false)
+    jest.mocked(emailCreditsStatus).mockResolvedValue(status({ plan_balance: 5 }))
     expect(await creditsBack(container as never)).toBe(true)
   })
 })
