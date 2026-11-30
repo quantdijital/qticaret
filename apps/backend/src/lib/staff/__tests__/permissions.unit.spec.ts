@@ -763,6 +763,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/messaging/customer-messages/:name": false,
   // docs/24 E3: their words in another language, as the Turkish ones
   "POST /admin/messaging/customer-messages/:name/translations/:locale": false,
+  // docs/27 M3: the order e-mails' layout and its live preview, as the words
+  "POST /admin/messaging/customer-messages/:name/body": false,
+  "POST /admin/messaging/customer-messages/:name/render": false,
   "POST /admin/messaging/templates/:name/preview": false,
   "POST /admin/order-board/ship": true,
   "POST /admin/order-board/deliver": true,

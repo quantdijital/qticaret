@@ -1,5 +1,6 @@
 import type { EditSpec, OwnTexts } from "../editable/types"
 import type { MessageChannel } from "../recipients"
+import type { BodyParts } from "./parts"
 
 /**
  * A message template (adr/0036): what it says on each channel, whether it
@@ -55,6 +56,11 @@ export interface MessageTemplate<V> {
    * for messages whose body is written per send (a campaign).
    */
   editable?: EditSpec<V>
+  /**
+   * The e-mail in parts the block editor may lay out (docs/27 M3); none:
+   * its layout is fixed. A template with parts draws `email` from them.
+   */
+  body?: BodyParts<V>
   /** Values for the panel's preview: made up, never a real customer's. */
   sample: V
 }

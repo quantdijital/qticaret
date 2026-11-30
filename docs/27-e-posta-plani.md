@@ -207,6 +207,29 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 4. Yapay zekâ metin önerisinin blok editöre taşınması (bugün blok gövdede düğme gizli).
 5. Plan §9 kabul ölçütü "editörü açmayan mağazanın çıktısı aynı": eski gövde `classicEmail` yolundan değişmeden çizilir (`workflows/campaigns/__tests__/render-design.unit.spec.ts`); tam HTML anlık görüntüsü yok, işlem e-postaları dilimine eklenir.
 
+
+### M3b durumu (2026-11-30, dal `oguzhan/e-posta-m3b-islem-govdesi`): arka uç ve panel bitti, PR açıldı; kalanlar aşağıda
+
+**Yapılanlar (push edildi)**
+- b25cd0a4d: `lib/messaging/__tests__/classic-html.unit.spec.ts` + anlık görüntü: order.placed/shipped/delivered/invoiced tam HTML+metin, tr/en, dallar ve kendi metinler (26 görüntü). Parçalara bölmeden ÖNCE yazıldı; bölmeden sonra birebir aynı (kabul ölçütü "editörü açmayan mağazanın çıktısı aynı").
+- 883a9751d (arka uç): `templates/parts.ts` (`BODY_PARTS`: message, payment, order_summary, order_link, tracking, parcel_contents, returns_info, invoice_link; `classicEmail`), dört şablon parçalardan çizilir; `lib/email-design/transactional.ts` (sistem bloğu `{kind:"system", part}`, her parça tam bir kez, ürün/kupon reddi `email_design.commercial_block`, `system_block_missing|repeated|unknown`, şablon belirteçleri dışında `messaging.template_token_unknown`, alt bilgi sonda), `transactional-render.ts` (sistem bloğu klasik düzenin HTML'iyle `mj-text` içinde; çıkış bağlantısı yok); `message_template_text.body` (jsonb, göç `Migration20261201140000`, anlık görüntü elle); servis `saveTemplateBody` (dil satırında çeviri durumuna dokunmaz); `workflows/messaging/template-body.ts` (+ `template-body-save.ts`, telafili adım); `deliver()` ve önizlemeler kayıtlı düzeni kullanır, hata/uymayan düzende klasiğe düşer; rotalar `POST /admin/messaging/customer-messages/:name/body` (`{body|null, locale?}`) ve `/render` (canlı önizleme, kişi başı 120/10 dk); denetim kaydı (blok sırası); izin testleri; birim testleri yeşil (`lib/email-design/__tests__/transactional*.unit.spec.ts`, `workflows/messaging/__tests__/template-body.unit.spec.ts`, `template-language.unit.spec.ts`); entegrasyon `integration-tests/http/customer-message-body.spec.ts` (yerelde koşulmadı).
+
+**Kararlar**
+- Dil düşüşü: Türkçe gönderim Türkçe satırın düzenini; başka dil yalnız kendi satırının düzenini kullanır, yoksa **klasik düzene** düşer (Türkçe bloklar İngilizce iletiye girmez; metinlerdeki adr/0089 kuralıyla aynı). Görev metni "Türkçe/varsayılana" diyordu; varsayılan seçildi.
+- Başlık ve giriş metni "message" sistem bloğudur; sözler mevcut metin alanlarından (Müşteri mesajları penceresi) gelir. Sistem bloklarının yazı tipi klasik (Arial) kalır; marka yazı tipi yalnız mağazanın kendi bloklarına uygulanır.
+
+**Panel (commit'ler f7074b921 + bc7b5b45e)**
+- `bulk-messages/design/model.ts` (`system` türü, `isLocked`, `AddableKind`), `block-list.tsx` (sistem bloğu taşınır, kopyalanmaz/silinmez, kilit simgesi), `block-settings.tsx` (`tokens`, `shopDetails`, sistem notu), `design-editor.tsx` (`addable`, `tokens`, `shopDetails`, `brand`), `use-live-render.ts` (`useRestingContent`, `liveState`, `designReady`; kampanya davranışı aynı), `content/editor/{rich-editor,toolbar,token-menu}.tsx` (`shopDetails`), `settings/api/customer-messages.ts` (`body`, `useSaveMessageBody`, `bodyRenderQuery`), `settings/message-layout.ts` (başlangıç düzeni arka uçla aynı kimliklerle; ürün/kupon eklenemez), `settings/components/message-layout-dialog.tsx`.
+- Bağlantı: Müşteri mesajları penceresinde, düzeni olan e-postada "E-posta düzeni" düğmesi (metinde kaydedilmemiş değişiklik varken kapalı, "önce kaydedin" notu); düğme mesaj penceresini kapatıp düzen penceresini aynı dilde açar (`customer-messages-card.tsx`). Düzen penceresi: klasik düzen önizlemesi + "Bloklarla düzenlemeye başla", blok editörü + canlı önizleme (`/render`), "Varsayılana dön" (kaydedince `body: null`), Vazgeç FormDialog'un kırmızı `cancel` düğmesi; yetkisiz rol yalnız görür.
+- Çeviri: `bulkMessages.design.kinds.system`, `bulkMessages.design.system.*`, `systemFixed`, `notes.system`, `settings.notifications.customer.layout.*` (tr, en).
+- Vitest: `settings/message-layout.spec.ts`, `settings/components/message-layout-dialog.spec.tsx` (karttan açılır; başla → sistem blokları, menüde ürün/kupon yok, canlı önizleme isteği; Varsayılana dön → `{ body: null }`; salt okur), `design/model.spec.ts`'e sistem bloğu; bulk-messages/design, müşteri mesajları kartı ve `house-rules.spec.ts` ile 11 dosya 52 test yeşil; panel `tsc --noEmit` temiz, değişen dosyalarda eslint temiz.
+- `workflows/messaging/deliver.ts` 344 satırdan 274'e: yardımcılar (`creditsSpent`, `channelReady`, `noteSkip`, `clearSkip`, `shownInHistory`, `NotificationRows`) `deliver-parts.ts`'e taşındı, davranış aynı (`classic-html` anlık görüntüleri, `template-body`, `render-locale`, kampanya kredisi ve otomasyon gönderim testleri yeşil).
+
+**Kalanlar**
+1. Kalan işlem şablonları (iade, ödeme bağlantısı, rezervasyon, hediye kartı…) aynı `body` alanıyla parçalara bölünür (sonraki dilim); otomasyonlar (ticari, ayrı kural) ayrı iş.
+2. ~~Alt bilgi bloğunun panel notu türe göre ayrılmalı~~: yapıldı (`notes.footerTransactional`, `DesignEditor transactional`).
+3. ~~Birleşmeden önce `security-reviewer`~~: çalıştırıldı; KRİTİK/YÜKSEK/ORTA yok. Düşük bulgular kapatıldı: D1 düzenleyicide kalıcı İYS uyarısı + kayıtta ticari söz uyarısı (`commercial_words`, ret değil; `lib/email-design/transactional-checks.ts`); D2 kayıtta örnek veriyle çizim, Gmail kırpıyorsa ya da sistem blokları ilk 90 KB'ta değilse `email_design.too_large`; D3 denetim kaydına bağlantılar (`href`/`src`/metin bağlantıları) ve gövdenin sha256 özeti; B1 MJML hata logu yalnız `tagName` + `line`.
+
 ### M2 durumu (2026-11-30, dal `oguzhan/e-posta-m2-kontor`): uygulandı, PR açıldı; kalanlar aşağıda
 
 **Kararlar**

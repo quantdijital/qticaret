@@ -2341,7 +2341,21 @@
         "smsUcs2Risk": "If a detail a customer typed (a name) has letters outside the Turkish alphabet (â, î, û), the SMS splits into 70-character parts.",
         "automationOn": "This automation is on. It is turned on and off in Marketing > Automations.",
         "automationOff": "This automation is off. It is turned on and off in Marketing > Automations.",
-        "automationLink": "Go to automations"
+        "automationLink": "Go to automations",
+        "layout": {
+          "title": "E-mail layout",
+          "description": "Reorder the order's parts and add your own text, images and buttons. Product and coupon blocks are not offered in an order e-mail.",
+          "saved": "E-mail layout saved",
+          "reset": "Back to default",
+          "classic": "This e-mail goes with its classic layout. If you start with blocks, nothing changes until you save.",
+          "start": "Start laying it out in blocks",
+          "resetPending": "When you save, the e-mail goes back to its classic layout.",
+          "open": "E-mail layout",
+          "openHint": "The blocks' order, the logo, your own text and buttons.",
+          "saveFirst": "Save the changes to the words first.",
+          "noAds": "Do not add campaigns, discounts or product promotions to this e-mail; such content counts as a commercial message and needs the recipient's İYS consent. Use Bulk messages for campaigns.",
+          "commercialWords": "The layout was saved, but its text has words like discount, coupon or campaign. An order e-mail cannot advertise; remove them if they promote."
+        }
       },
       "smtp": {
         "name": "Mail server",
@@ -14142,7 +14156,8 @@
         "divider": "Divider",
         "spacer": "Spacer",
         "social": "Social links",
-        "footer": "Footer"
+        "footer": "Footer",
+        "system": "Order part"
       },
       "fields": {
         "align": "Alignment",
@@ -14191,7 +14206,9 @@
         "products": "A product not picked or no longer published is left out of the e-mail.",
         "social": "Shows the social media addresses from the shop settings; with none, the block is left out.",
         "divider": "A thin line; it has no settings.",
-        "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved."
+        "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved.",
+        "footerTransactional": "The shop's details and why the e-mail was sent (an update about the order). As a transactional e-mail it has no unsubscribe link; it cannot be deleted or moved.",
+        "system": "This part shows the order's own details and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog."
       },
       "problems": {
         "heading": "Write the heading text.",
@@ -14276,7 +14293,18 @@
         "link": "e.g. https://shop.com/sale or /sale",
         "couponTitle": "e.g. 20% off everything",
         "couponNote": "e.g. Valid until Sunday midnight"
-      }
+      },
+      "system": {
+        "message": "Heading and intro",
+        "payment": "Payment details",
+        "order_summary": "Order summary",
+        "order_link": "Order link",
+        "tracking": "Shipment tracking",
+        "parcel_contents": "Parcel contents",
+        "returns_info": "Returns information",
+        "invoice_link": "Invoice link"
+      },
+      "systemFixed": "Comes from the order; can be moved, not deleted"
     }
   },
   "emailCredits": {

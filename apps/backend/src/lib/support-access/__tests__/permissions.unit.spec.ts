@@ -82,6 +82,7 @@ describe("decideSupport (adr/0061 Ek Destek erişimi, Karar 5)", () => {
     ["GET", "/admin/wholesale/accounts"],
     ["POST", "/admin/messaging/customer-messages/order.placed"],
     ["POST", "/admin/messaging/customer-messages/order.placed/translations/en"],
+    ["POST", "/admin/messaging/customer-messages/order.placed/body"],
     ["POST", "/admin/platform-settings/store"],
     ["POST", "/admin/platform-settings/notifications"],
     ["POST", "/admin/promotions"],

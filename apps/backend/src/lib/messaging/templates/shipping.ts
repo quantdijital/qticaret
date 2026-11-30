@@ -1,10 +1,11 @@
 import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
+import { classicEmail } from "./parts"
+import type { BodyParts } from "./parts"
 import { contentLines } from "./line-addons"
 import type { MessageLineAddons } from "./line-addons"
-import type { MessageTemplate } from "./types"
+import type { Brand, MessageTemplate } from "./types"
 
 /** A parcel as its messages show it. */
 export interface ParcelVars {
@@ -87,6 +88,57 @@ const DELIVERED: EditSpec<ParcelVars> = {
   values: (vars, brand) => parcelValues(vars, brand.shopName),
 }
 
+const footer = (brand: Brand) => messageText("footer.order", { shop: brand.shopName })
+
+/** Its parts (docs/27 M3): the words, where to follow the parcel, what it holds. */
+const SHIPPED_BODY: BodyParts<ParcelVars> = {
+  names: ["message", "tracking", "parcel_contents"],
+  build: (vars, brand, context) => {
+    const text = textsFor(SHIPPED, vars, brand, context?.own)
+    return {
+      subject: text("subject"),
+      preheader: text("preheader"),
+      heading: text("heading"),
+      parts: {
+        message: [{ kind: "paragraph", text: text("intro") }],
+        tracking: [
+          ...(trackingLines(vars).length > 0
+            ? [
+                {
+                  kind: "details" as const,
+                  title: messageText("parcel.title"),
+                  lines: trackingLines(vars),
+                },
+              ]
+            : []),
+          { kind: "button", label: messageText("parcel.follow"), url: vars.trackingUrl },
+        ],
+        parcel_contents: [contents(vars)],
+      },
+      footer: footer(brand),
+    }
+  },
+}
+
+/** Its parts: the words, what came, how to send something back. */
+const DELIVERED_BODY: BodyParts<ParcelVars> = {
+  names: ["message", "parcel_contents", "returns_info"],
+  build: (vars, brand, context) => {
+    const text = textsFor(DELIVERED, vars, brand, context?.own)
+    return {
+      subject: text("subject"),
+      preheader: text("preheader"),
+      heading: text("heading"),
+      parts: {
+        message: [{ kind: "paragraph", text: text("intro") }],
+        parcel_contents: [contents(vars)],
+        returns_info: [{ kind: "note", text: messageText("order_delivered.returns") }],
+      },
+      footer: footer(brand),
+    }
+  },
+}
+
 /** "Siparişiniz kargoya verildi", with the carrier and where to follow it. */
 export const orderShipped: MessageTemplate<ParcelVars> = {
   name: "order.shipped",
@@ -94,33 +146,8 @@ export const orderShipped: MessageTemplate<ParcelVars> = {
   channels: ["email", "sms"],
   retry: true,
   editable: SHIPPED,
-  email: (vars, brand, context) => {
-    const text = textsFor(SHIPPED, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
-        ...(trackingLines(vars).length > 0
-          ? [
-              {
-                kind: "details" as const,
-                title: messageText("parcel.title"),
-                lines: trackingLines(vars),
-              },
-            ]
-          : []),
-        {
-          kind: "button",
-          label: messageText("parcel.follow"),
-          url: vars.trackingUrl,
-        },
-        contents(vars),
-      ],
-      footer: messageText("footer.order", { shop: brand.shopName }),
-    })
-  },
+  body: SHIPPED_BODY,
+  email: classicEmail(SHIPPED_BODY),
   sms: (vars, brand, own) => textsFor(SHIPPED, vars, brand, own)("sms"),
   sample: SAMPLE,
 }
@@ -132,19 +159,7 @@ export const orderDelivered: MessageTemplate<ParcelVars> = {
   channels: ["email"],
   retry: true,
   editable: DELIVERED,
-  email: (vars, brand, context) => {
-    const text = textsFor(DELIVERED, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
-        contents(vars),
-        { kind: "note", text: messageText("order_delivered.returns") },
-      ],
-      footer: messageText("footer.order", { shop: brand.shopName }),
-    })
-  },
+  body: DELIVERED_BODY,
+  email: classicEmail(DELIVERED_BODY),
   sample: SAMPLE,
 }

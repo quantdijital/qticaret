@@ -6,6 +6,7 @@ import {
   duplicateBlock,
   insertBlock,
   moveBlock,
+  isLocked,
   removeBlock,
   withFooter,
 } from "./model"
@@ -115,5 +116,27 @@ describe("the block e-mail's moves (docs/27 M3)", () => {
     ).toBe("altMissing")
     expect(designHasContent(design([{ kind: "header", id: "h1", align: "center" }]))).toBe(false)
     expect(designHasContent(base)).toBe(true)
+  })
+})
+
+describe("an order e-mail's system blocks (docs/27 M3)", () => {
+  const order = design([
+    { kind: "header", id: "head1", align: "center" },
+    { kind: "system", id: "smessage", part: "message" },
+    { kind: "system", id: "sordersummary", part: "order_summary" },
+    { kind: "text", id: "txt1", doc: { type: "doc", content: [] } },
+    { kind: "footer", id: "footer" },
+  ])
+
+  it("moves a system block but never removes or copies it", () => {
+    expect(order.blocks.map(isLocked)).toEqual([false, true, true, false, true])
+    expect(removeBlock(order, 1)).toBe(order)
+    expect(duplicateBlock(order, 2)).toBe(order)
+    expect(kinds(moveBlock(order, 2, 3))).toEqual(["header", "system", "text", "system", "footer"])
+    expect(moveBlock(order, 2, 3).blocks[3]).toEqual(order.blocks[2])
+  })
+
+  it("never adds a system block from the menu", () => {
+    expect(insertBlock(order, "system")).toBe(order)
   })
 })

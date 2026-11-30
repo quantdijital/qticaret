@@ -2341,7 +2341,21 @@
         "smsUcs2Risk": "Müşterinin yazdığı bir bilgi (ad gibi) Türkçe alfabe dışı harf (â, î, û) içerirse SMS 70 karakterlik parçalara bölünür.",
         "automationOn": "Bu otomasyon açık. Açıp kapatmak Pazarlama > Otomasyonlar sekmesindedir.",
         "automationOff": "Bu otomasyon kapalı. Açıp kapatmak Pazarlama > Otomasyonlar sekmesindedir.",
-        "automationLink": "Otomasyonlara git"
+        "automationLink": "Otomasyonlara git",
+        "layout": {
+          "title": "E-posta düzeni",
+          "description": "Sipariş bölümlerinin sırasını değiştirin, kendi metin, görsel ve düğmelerinizi ekleyin. Ürün ve kupon blokları işlem e-postasında yoktur.",
+          "saved": "E-posta düzeni kaydedildi",
+          "reset": "Varsayılana dön",
+          "classic": "Bu e-posta şu an klasik düzeniyle gidiyor. Bloklarla düzenlemeye başlarsanız kaydedene kadar hiçbir şey değişmez.",
+          "start": "Bloklarla düzenlemeye başla",
+          "resetPending": "Kaydettiğinizde e-posta klasik düzenine döner.",
+          "open": "E-posta düzeni",
+          "openHint": "Blokların sırası, logo, kendi metin ve düğmeleriniz.",
+          "saveFirst": "Önce metindeki değişiklikleri kaydedin.",
+          "noAds": "Bu e-postaya kampanya, indirim ya da ürün tanıtımı eklemeyin; böyle içerik ticari ileti sayılır ve alıcının İYS onayını gerektirir. Kampanyalar için Toplu mesaj ekranını kullanın.",
+          "commercialWords": "Düzen kaydedildi, ancak metinde indirim, kupon ya da kampanya gibi ifadeler var. Sipariş e-postası tanıtım içeremez; bu ifadeler reklam amaçlıysa kaldırın."
+        }
       },
       "smtp": {
         "name": "E-posta sunucusu",
@@ -14142,7 +14156,8 @@
         "divider": "Ayırıcı çizgi",
         "spacer": "Boşluk",
         "social": "Sosyal bağlantılar",
-        "footer": "Alt bilgi"
+        "footer": "Alt bilgi",
+        "system": "Sipariş bölümü"
       },
       "fields": {
         "align": "Hizalama",
@@ -14191,7 +14206,9 @@
         "products": "Seçilmemiş ya da yayından kalkmış ürün e-postada görünmez.",
         "social": "Mağaza ayarlarındaki sosyal medya adresleri gösterilir; adres yoksa blok görünmez.",
         "divider": "İnce bir çizgi; ayarı yok.",
-        "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz."
+        "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz.",
+        "footerTransactional": "Mağaza bilgileri ve e-postanın neden gönderildiği (siparişinizle ilgili bilgilendirme). İşlem e-postası olduğu için listeden çıkma bağlantısı yoktur; silinemez, taşınamaz.",
+        "system": "Bu bölüm siparişin kendi bilgilerini gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir."
       },
       "problems": {
         "heading": "Başlık metnini yazın.",
@@ -14276,7 +14293,18 @@
         "link": "ör. https://magaza.com/indirim ya da /indirim",
         "couponTitle": "ör. Tüm ürünlerde %20 indirim",
         "couponNote": "ör. Pazar gece yarısına kadar geçerli"
-      }
+      },
+      "system": {
+        "message": "Başlık ve giriş metni",
+        "payment": "Ödeme bilgisi",
+        "order_summary": "Sipariş özeti",
+        "order_link": "Sipariş bağlantısı",
+        "tracking": "Kargo takibi",
+        "parcel_contents": "Koli içeriği",
+        "returns_info": "İade bilgisi",
+        "invoice_link": "Fatura bağlantısı"
+      },
+      "systemFixed": "Siparişten gelir; taşınabilir, silinemez"
     }
   },
   "emailCredits": {

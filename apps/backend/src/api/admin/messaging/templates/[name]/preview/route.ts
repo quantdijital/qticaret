@@ -30,8 +30,8 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
   const template = templateParam(req)
   // docs/24 E3: `?locale=en` shows it in that language, with the shop's approved words in it
   const locale = requestMessageLocaleOf(req.query["locale"])
-  const { own } = await sendTextsOf(req.scope, template.name, locale)
-  const { email, sms } = await messagePreview(req.scope, template, own, locale)
+  const { own, design } = await sendTextsOf(req.scope, template.name, locale)
+  const { email, sms } = await messagePreview(req.scope, template, own, locale, design)
   res.setHeader("Cache-Control", "no-store")
   res.json({ name: template.name, kind: template.kind, email, sms })
 }
@@ -47,8 +47,18 @@ export async function POST(
 ): Promise<void> {
   const template = templateParam(req)
   const locale = requestMessageLocaleOf(req.query["locale"])
-  const checked = await checkDraftTexts(req.scope, template.name, req.validatedBody, locale)
-  const { email, sms } = await messagePreview(req.scope, template, ownTextsOf(checked), locale)
+  const [checked, { design }] = await Promise.all([
+    checkDraftTexts(req.scope, template.name, req.validatedBody, locale),
+    sendTextsOf(req.scope, template.name, locale),
+  ])
+  // The words typed, in the layout saved (docs/27 M3)
+  const { email, sms } = await messagePreview(
+    req.scope,
+    template,
+    ownTextsOf(checked),
+    locale,
+    design
+  )
   res.setHeader("Cache-Control", "no-store")
   res.json({ name: template.name, kind: template.kind, email, sms })
 }

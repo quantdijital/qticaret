@@ -63,6 +63,8 @@ interface ToolbarProps {
   tokens?: boolean
   /** Tokens the menu offers besides the shop's details. */
   extraTokens?: readonly ExtraToken[] | undefined
+  /** False: `extraTokens` alone in the token menu, not the shop's details. */
+  shopDetails?: boolean
   /** A short text (a product's short description): h3–h4, no quotes or tables. */
   short?: boolean
   /** A bare text (a footer block's): no headings, quotes or tables either. */
@@ -78,6 +80,7 @@ export function Toolbar({
   media = true,
   tokens = false,
   extraTokens,
+  shopDetails = true,
   short = false,
   bare = false,
 }: ToolbarProps) {
@@ -197,7 +200,7 @@ export function Toolbar({
       {tokens ? (
         <>
           <Separator orientation="vertical" className="mx-1 h-5" />
-          <EditorTokenMenu editor={editor} extra={extraTokens} />
+          <EditorTokenMenu editor={editor} extra={extraTokens} shopDetails={shopDetails} />
         </>
       ) : null}
       {state.table ? <TableTools editor={editor} /> : null}

@@ -45,6 +45,7 @@ export function RichEditor({
   media = true,
   shopTokens = false,
   extraTokens,
+  shopDetails = true,
   short = false,
   maxChars,
   placeholder,
@@ -59,6 +60,8 @@ export function RichEditor({
   shopTokens?: boolean
   /** Tokens besides the shop's details, with `shopTokens` (a campaign's `{ad}`). */
   extraTokens?: readonly ExtraToken[] | undefined
+  /** False: the token menu offers `extraTokens` alone (an order e-mail's own, docs/27 M3). */
+  shopDetails?: boolean
   /**
    * A short text (a product's short description, ADR-0055 Ek 2026-11-06):
    * a few lines high and growing with its text, h3–h4, no quotes, tables,
@@ -128,6 +131,7 @@ export function RichEditor({
         media={media && !short && !bare}
         tokens={shopTokens}
         extraTokens={extraTokens}
+        shopDetails={shopDetails}
         short={short}
         bare={bare}
       />

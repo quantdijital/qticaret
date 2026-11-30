@@ -1,0 +1,697 @@
+// Jest Snapshot v1, https://goo.gl/fbAQLP
+
+exports[`order.delivered, classic layout en sample renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your order has been delivered (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Your Örnek Mağaza order has reached you.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, your order has been delivered</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Your order #1042 has been delivered. Enjoy it.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Items in the parcel</strong><br>2 × Örnek ürün (Mavi / M)</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">If something is wrong, you can open a return or exchange request from the order page in your account within 14 days of delivery.</p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Your order has been delivered (#1042)",
+  "text": "Ayşe, your order has been delivered
+
+Your order #1042 has been delivered. Enjoy it.
+
+Items in the parcel
+2 × Örnek ürün (Mavi / M)
+
+If something is wrong, you can open a return or exchange request from the order page in your account within 14 days of delivery.
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.delivered, classic layout keeps the shop's own words as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kendi konumuz 1042</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişiniz size ulaştı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Merhaba Ayşe</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Birinci satır<br>İkinci satır Örnek Mağaza</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Kolideki ürünler</strong><br>2 × Örnek ürün (Mavi / M)</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Bir sorun varsa teslimden sonraki 14 gün içinde hesabınızdaki sipariş sayfasından iade ya da değişim talebi açabilirsiniz.</p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Kendi konumuz 1042",
+  "text": "Merhaba Ayşe
+
+Birinci satır
+İkinci satır Örnek Mağaza
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+Bir sorun varsa teslimden sonraki 14 gün içinde hesabınızdaki sipariş sayfasından iade ya da değişim talebi açabilirsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.delivered, classic layout tr sample renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz teslim edildi (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişiniz size ulaştı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, siparişiniz teslim edildi</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişiniz teslim edildi. Güle güle kullanın.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Kolideki ürünler</strong><br>2 × Örnek ürün (Mavi / M)</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Bir sorun varsa teslimden sonraki 14 gün içinde hesabınızdaki sipariş sayfasından iade ya da değişim talebi açabilirsiniz.</p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz teslim edildi (#1042)",
+  "text": "Ayşe, siparişiniz teslim edildi
+
+#1042 numaralı siparişiniz teslim edildi. Güle güle kullanın.
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+Bir sorun varsa teslimden sonraki 14 gün içinde hesabınızdaki sipariş sayfasından iade ya da değişim talebi açabilirsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.invoiced, classic layout en no link renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your invoice is ready (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">The invoice for your Örnek Mağaza order has been issued.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, your invoice is ready</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">The e-Arşiv invoice for your order #1042 has been issued with number ABC2026000000123. You can download it from your order page.</p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Your invoice is ready (#1042)",
+  "text": "Ayşe, your invoice is ready
+
+The e-Arşiv invoice for your order #1042 has been issued with number ABC2026000000123. You can download it from your order page.
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.invoiced, classic layout en sample renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your invoice is ready (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">The invoice for your Örnek Mağaza order has been issued.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, your invoice is ready</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">The e-Arşiv invoice for your order #1042 has been issued with number ABC2026000000123. You can download it from your order page.</p><p style="margin:8px 0 24px"><a href="https://magaza.example/siparis/order_ornek?token=ornek" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">View invoice</a></p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Your invoice is ready (#1042)",
+  "text": "Ayşe, your invoice is ready
+
+The e-Arşiv invoice for your order #1042 has been issued with number ABC2026000000123. You can download it from your order page.
+
+View invoice: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.invoiced, classic layout keeps the shop's own words as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kendi konumuz 1042</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizin faturası kesildi.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Merhaba Ayşe</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Birinci satır<br>İkinci satır Örnek Mağaza</p><p style="margin:8px 0 24px"><a href="https://magaza.example/siparis/order_ornek?token=ornek" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Faturayı görüntüle</a></p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Kendi konumuz 1042",
+  "text": "Merhaba Ayşe
+
+Birinci satır
+İkinci satır Örnek Mağaza
+
+Faturayı görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.invoiced, classic layout tr no link renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faturanız hazır (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizin faturası kesildi.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Merhaba Ayşe, faturanız hazır</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişinizin e-Arşiv faturası ABC2026000000123 numarasıyla kesildi. Faturanızı sipariş sayfanızdan indirebilirsiniz.</p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Faturanız hazır (#1042)",
+  "text": "Merhaba Ayşe, faturanız hazır
+
+#1042 numaralı siparişinizin e-Arşiv faturası ABC2026000000123 numarasıyla kesildi. Faturanızı sipariş sayfanızdan indirebilirsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.invoiced, classic layout tr sample renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Faturanız hazır (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizin faturası kesildi.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Merhaba Ayşe, faturanız hazır</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişinizin e-Arşiv faturası ABC2026000000123 numarasıyla kesildi. Faturanızı sipariş sayfanızdan indirebilirsiniz.</p><p style="margin:8px 0 24px"><a href="https://magaza.example/siparis/order_ornek?token=ornek" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Faturayı görüntüle</a></p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Faturanız hazır (#1042)",
+  "text": "Merhaba Ayşe, faturanız hazır
+
+#1042 numaralı siparişinizin e-Arşiv faturası ABC2026000000123 numarasıyla kesildi. Faturanızı sipariş sayfanızdan indirebilirsiniz.
+
+Faturayı görüntüle: https://magaza.example/siparis/order_ornek?token=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout en card renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>We&apos;ve received your order (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza has received your order.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, thank you for your order</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">We&apos;ve received your order #1042. We&apos;ll let you know when it ships.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Subtotal</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Shipping</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Total</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Delivery address</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div><p style="margin:8px 0 24px"><a href="https://magaza.example/s/1" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">View order</a></p><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">The distance sales contract and pre-contract information form you accepted are on your order page; you can open and save them at any time.</p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "We've received your order (#1042)",
+  "text": "Ayşe, thank you for your order
+
+We've received your order #1042. We'll let you know when it ships.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Subtotal: ₺329,90
+Shipping: ₺59,90
+Total: ₺389,80
+
+Delivery address
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+View order: https://magaza.example/s/1
+
+The distance sales contract and pre-contract information form you accepted are on your order page; you can open and save them at any time.
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout en cash renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>We&apos;ve received your order (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza has received your order.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, thank you for your order</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">We&apos;ve received your order #1042. We&apos;ll let you know when it ships.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">You will pay (₺389,80) to the courier when your order is delivered.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Subtotal</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Shipping</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Discount</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">-₺20,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Total</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Delivery address</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "We've received your order (#1042)",
+  "text": "Ayşe, thank you for your order
+
+We've received your order #1042. We'll let you know when it ships.
+
+You will pay (₺389,80) to the courier when your order is delivered.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Subtotal: ₺329,90
+Shipping: ₺59,90
+Discount: -₺20,00
+Total: ₺389,80
+
+Delivery address
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout en no deadline renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>We&apos;ve received your order (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza has received your order.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, thank you for your order</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">We&apos;ve received your order #1042. We&apos;ll let you know when it ships.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">To prepare your order, send the payment of ₺389,80 to the account below and write your order number as the reference.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Bank transfer details</strong><br>Account holder: Örnek Ticaret Ltd. Şti.<br>Bank: Örnek Bank<br>IBAN: TR00 0000 0000 0000 0000 0000 00<br>Reference: #1042</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Subtotal</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Shipping</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Total</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Delivery address</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "We've received your order (#1042)",
+  "text": "Ayşe, thank you for your order
+
+We've received your order #1042. We'll let you know when it ships.
+
+To prepare your order, send the payment of ₺389,80 to the account below and write your order number as the reference.
+
+Bank transfer details
+Account holder: Örnek Ticaret Ltd. Şti.
+Bank: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Reference: #1042
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Subtotal: ₺329,90
+Shipping: ₺59,90
+Total: ₺389,80
+
+Delivery address
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout en sample renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>We&apos;ve received your order (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza has received your order.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, thank you for your order</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">We&apos;ve received your order #1042. We&apos;ll let you know when it ships.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">To prepare your order, send the payment of ₺389,80 to the account below and write your order number as the reference.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Bank transfer details</strong><br>Account holder: Örnek Ticaret Ltd. Şti.<br>Bank: Örnek Bank<br>IBAN: TR00 0000 0000 0000 0000 0000 00<br>Reference: #1042</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Pay by: 30 Ekim 2026 18:00. If the payment does not arrive, the order is cancelled.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Subtotal</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Shipping</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Total</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Delivery address</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "We've received your order (#1042)",
+  "text": "Ayşe, thank you for your order
+
+We've received your order #1042. We'll let you know when it ships.
+
+To prepare your order, send the payment of ₺389,80 to the account below and write your order number as the reference.
+
+Bank transfer details
+Account holder: Örnek Ticaret Ltd. Şti.
+Bank: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Reference: #1042
+
+Pay by: 30 Ekim 2026 18:00. If the payment does not arrive, the order is cancelled.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Subtotal: ₺329,90
+Shipping: ₺59,90
+Total: ₺389,80
+
+Delivery address
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout en unshipped renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>We&apos;ve received your order (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza has received your order.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, thank you for your order</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">We&apos;ve received your order #1042. Its details are below.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">To prepare your order, send the payment of ₺389,80 to the account below and write your order number as the reference.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Bank transfer details</strong><br>Account holder: Örnek Ticaret Ltd. Şti.<br>Bank: Örnek Bank<br>IBAN: TR00 0000 0000 0000 0000 0000 00<br>Reference: #1042</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Pay by: 30 Ekim 2026 18:00. If the payment does not arrive, the order is cancelled.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Subtotal</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Total</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "We've received your order (#1042)",
+  "text": "Ayşe, thank you for your order
+
+We've received your order #1042. Its details are below.
+
+To prepare your order, send the payment of ₺389,80 to the account below and write your order number as the reference.
+
+Bank transfer details
+Account holder: Örnek Ticaret Ltd. Şti.
+Bank: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Reference: #1042
+
+Pay by: 30 Ekim 2026 18:00. If the payment does not arrive, the order is cancelled.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Subtotal: ₺329,90
+Total: ₺389,80
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout keeps the shop's own words as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kendi konumuz 1042</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi aldı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Merhaba Ayşe</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Birinci satır<br>İkinci satır Örnek Mağaza</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Havale bilgileri</strong><br>Alıcı: Örnek Ticaret Ltd. Şti.<br>Banka: Örnek Bank<br>IBAN: TR00 0000 0000 0000 0000 0000 00<br>Açıklama: #1042</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Ara toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Kargo</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Teslimat adresi</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Kendi konumuz 1042",
+  "text": "Merhaba Ayşe
+
+Birinci satır
+İkinci satır Örnek Mağaza
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout tr card renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz alındı (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi aldı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Teşekkürler Ayşe, siparişiniz alındı</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Ara toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Kargo</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Teslimat adresi</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div><p style="margin:8px 0 24px"><a href="https://magaza.example/s/1" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Siparişi görüntüle</a></p><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Onayladığınız mesafeli satış sözleşmesi ve ön bilgilendirme formu sipariş sayfanızda; istediğiniz zaman açıp kaydedebilirsiniz.</p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz alındı (#1042)",
+  "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+Siparişi görüntüle: https://magaza.example/s/1
+
+Onayladığınız mesafeli satış sözleşmesi ve ön bilgilendirme formu sipariş sayfanızda; istediğiniz zaman açıp kaydedebilirsiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout tr cash renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz alındı (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi aldı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Teşekkürler Ayşe, siparişiniz alındı</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Ödemeyi (₺389,80) siparişiniz teslim edilirken kuryeye yapacaksınız.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Ara toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Kargo</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">İndirim</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">-₺20,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Teslimat adresi</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz alındı (#1042)",
+  "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+Ödemeyi (₺389,80) siparişiniz teslim edilirken kuryeye yapacaksınız.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+İndirim: -₺20,00
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout tr no deadline renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz alındı (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi aldı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Teşekkürler Ayşe, siparişiniz alındı</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Havale bilgileri</strong><br>Alıcı: Örnek Ticaret Ltd. Şti.<br>Banka: Örnek Bank<br>IBAN: TR00 0000 0000 0000 0000 0000 00<br>Açıklama: #1042</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Ara toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Kargo</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Teslimat adresi</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz alındı (#1042)",
+  "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout tr sample renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz alındı (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi aldı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Teşekkürler Ayşe, siparişiniz alındı</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Havale bilgileri</strong><br>Alıcı: Örnek Ticaret Ltd. Şti.<br>Banka: Örnek Bank<br>IBAN: TR00 0000 0000 0000 0000 0000 00<br>Açıklama: #1042</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Ara toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Kargo</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺59,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Teslimat adresi</strong><br>Ayşe Yılmaz<br>Moda Mah., Atatürk Cad. No: 5<br>Kadıköy / İstanbul</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz alındı (#1042)",
+  "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Kargoya verildiğinde size haber vereceğiz.
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Kargo: ₺59,90
+Toplam: ₺389,80
+
+Teslimat adresi
+Ayşe Yılmaz
+Moda Mah., Atatürk Cad. No: 5
+Kadıköy / İstanbul
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.placed, classic layout tr unshipped renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz alındı (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi aldı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Teşekkürler Ayşe, siparişiniz alındı</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişinizi aldık. Siparişinizin ayrıntıları aşağıdadır.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Havale bilgileri</strong><br>Alıcı: Örnek Ticaret Ltd. Şti.<br>Banka: Örnek Bank<br>IBAN: TR00 0000 0000 0000 0000 0000 00<br>Açıklama: #1042</div><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.</p><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">Örnek ürün<br><span style="color:#6b7280;font-size:13px">Mavi / M</span></td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 2</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺240,00</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827">İkinci ürün</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px;border-bottom:1px solid #e5e7eb;color:#6b7280;text-align:center;white-space:nowrap">× 1</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:8px 0;border-bottom:1px solid #e5e7eb;color:#111827;text-align:right;white-space:nowrap">₺89,90</td></tr></table><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 16px"><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#6b7280;">Ara toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;">₺329,90</td></tr><tr><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;color:#111827;font-weight:bold;">Toplam</td><td style="font-family:Arial,Helvetica,sans-serif;font-size:14px;padding:4px 0;text-align:right;color:#111827;font-weight:bold;">₺389,80</td></tr></table></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz alındı (#1042)",
+  "text": "Teşekkürler Ayşe, siparişiniz alındı
+
+#1042 numaralı siparişinizi aldık. Siparişinizin ayrıntıları aşağıdadır.
+
+Siparişinizi hazırlamamız için ₺389,80 tutarındaki ödemeyi aşağıdaki hesaba gönderin ve açıklamaya sipariş numaranızı yazın.
+
+Havale bilgileri
+Alıcı: Örnek Ticaret Ltd. Şti.
+Banka: Örnek Bank
+IBAN: TR00 0000 0000 0000 0000 0000 00
+Açıklama: #1042
+
+Son ödeme zamanı: 30 Ekim 2026 18:00. Ödeme gelmezse sipariş iptal edilir.
+
+2 × Örnek ürün (Mavi / M): ₺240,00
+1 × İkinci ürün: ₺89,90
+
+Ara toplam: ₺329,90
+Toplam: ₺389,80
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.shipped, classic layout en add-ons renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your order has shipped (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza has sent your order on its way.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, your order is on its way</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Your order #1042 has been handed to the carrier.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Shipment</strong><br>Carrier: Aras Kargo<br>Tracking number: 1234567890</div><p style="margin:8px 0 24px"><a href="https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Track your parcel</a></p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Items in the parcel</strong><br>1 × &lt;b&gt;Bıçak&lt;/b&gt; (20 cm)<br>İsim: A&amp;B<br>Personalised item: no right of withdrawal</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Your order has shipped (#1042)",
+  "text": "Ayşe, your order is on its way
+
+Your order #1042 has been handed to the carrier.
+
+Shipment
+Carrier: Aras Kargo
+Tracking number: 1234567890
+
+Track your parcel: https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890
+
+Items in the parcel
+1 × <b>Bıçak</b> (20 cm)
+İsim: A&B
+Personalised item: no right of withdrawal
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.shipped, classic layout en own delivery renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your order has shipped (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza has sent your order on its way.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, your order is on its way</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Your order #1042 has been handed to the carrier.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Items in the parcel</strong><br>2 × Örnek ürün (Mavi / M)</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Your order has shipped (#1042)",
+  "text": "Ayşe, your order is on its way
+
+Your order #1042 has been handed to the carrier.
+
+Items in the parcel
+2 × Örnek ürün (Mavi / M)
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.shipped, classic layout en sample renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Your order has shipped (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza has sent your order on its way.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, your order is on its way</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Your order #1042 has been handed to the carrier.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Shipment</strong><br>Carrier: Aras Kargo<br>Tracking number: 1234567890</div><p style="margin:8px 0 24px"><a href="https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Track your parcel</a></p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Items in the parcel</strong><br>2 × Örnek ürün (Mavi / M)</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your order at Örnek Mağaza.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Your order has shipped (#1042)",
+  "text": "Ayşe, your order is on its way
+
+Your order #1042 has been handed to the carrier.
+
+Shipment
+Carrier: Aras Kargo
+Tracking number: 1234567890
+
+Track your parcel: https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890
+
+Items in the parcel
+2 × Örnek ürün (Mavi / M)
+
+—
+
+This e-mail was sent about your order at Örnek Mağaza.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.shipped, classic layout keeps the shop's own words as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kendi konumuz 1042</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi yola çıkardı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Merhaba Ayşe</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Birinci satır<br>İkinci satır Örnek Mağaza</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Gönderi</strong><br>Kargo firması: Aras Kargo<br>Takip numarası: 1234567890</div><p style="margin:8px 0 24px"><a href="https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Kargonu takip et</a></p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Kolideki ürünler</strong><br>2 × Örnek ürün (Mavi / M)</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Kendi konumuz 1042",
+  "text": "Merhaba Ayşe
+
+Birinci satır
+İkinci satır Örnek Mağaza
+
+Gönderi
+Kargo firması: Aras Kargo
+Takip numarası: 1234567890
+
+Kargonu takip et: https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.shipped, classic layout tr add-ons renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz kargoya verildi (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi yola çıkardı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, siparişiniz yolda</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişiniz kargoya verildi.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Gönderi</strong><br>Kargo firması: Aras Kargo<br>Takip numarası: 1234567890</div><p style="margin:8px 0 24px"><a href="https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Kargonu takip et</a></p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Kolideki ürünler</strong><br>1 × &lt;b&gt;Bıçak&lt;/b&gt; (20 cm)<br>İsim: A&amp;B<br>Kişiye özel ürün: cayma hakkı yok</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz kargoya verildi (#1042)",
+  "text": "Ayşe, siparişiniz yolda
+
+#1042 numaralı siparişiniz kargoya verildi.
+
+Gönderi
+Kargo firması: Aras Kargo
+Takip numarası: 1234567890
+
+Kargonu takip et: https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890
+
+Kolideki ürünler
+1 × <b>Bıçak</b> (20 cm)
+İsim: A&B
+Kişiye özel ürün: cayma hakkı yok
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.shipped, classic layout tr own delivery renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz kargoya verildi (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi yola çıkardı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, siparişiniz yolda</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişiniz kargoya verildi.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Kolideki ürünler</strong><br>2 × Örnek ürün (Mavi / M)</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz kargoya verildi (#1042)",
+  "text": "Ayşe, siparişiniz yolda
+
+#1042 numaralı siparişiniz kargoya verildi.
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`order.shipped, classic layout tr sample renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Siparişiniz kargoya verildi (#1042)</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Örnek Mağaza siparişinizi yola çıkardı.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Ayşe, siparişiniz yolda</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">#1042 numaralı siparişiniz kargoya verildi.</p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Gönderi</strong><br>Kargo firması: Aras Kargo<br>Takip numarası: 1234567890</div><p style="margin:8px 0 24px"><a href="https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Kargonu takip et</a></p><div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>Kolideki ürünler</strong><br>2 × Örnek ürün (Mavi / M)</div></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Siparişiniz kargoya verildi (#1042)",
+  "text": "Ayşe, siparişiniz yolda
+
+#1042 numaralı siparişiniz kargoya verildi.
+
+Gönderi
+Kargo firması: Aras Kargo
+Takip numarası: 1234567890
+
+Kargonu takip et: https://kargotakip.araskargo.com.tr/mainpage.aspx?code=1234567890
+
+Kolideki ürünler
+2 × Örnek ürün (Mavi / M)
+
+—
+
+Bu e-posta, Örnek Mağaza mağazasındaki siparişiniz için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;

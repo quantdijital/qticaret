@@ -62,6 +62,18 @@ describe("a failed MJML compile", () => {
     expect(error.message).not.toContain("gizli")
   })
 
+  it("logs only where MJML stumbled (tag and line), never its message", async () => {
+    mjml.mockResolvedValue({
+      html: "",
+      errors: [{ formattedMessage: SECRET, message: SECRET, tagName: "mj-text", line: 12 }],
+    })
+    await failure()
+    const logged = JSON.stringify((logger.error as jest.Mock).mock.calls)
+    expect(logged).not.toContain("gizli")
+    expect(logged).toContain('"tagName":"mj-text"')
+    expect(logged).toContain('"line":12')
+  })
+
   it("answers the render route with the generic 500, no MJML text", async () => {
     mjml.mockResolvedValue({ html: "", errors: [{ formattedMessage: SECRET }] })
     const error = await failure()

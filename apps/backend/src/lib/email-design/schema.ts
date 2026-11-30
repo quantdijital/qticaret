@@ -89,20 +89,25 @@ const bareDoc = z.unknown().transform((value, ctx): ContentDoc => {
   return parsed.data
 })
 
-const block = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
+export const designBlock = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
   z.object({ kind: z.literal(kind), id: blockId, ...shape }).strict()
 
-export const emailBlock = z.discriminatedUnion("kind", [
+/**
+ * Each block's schema, by kind: the campaign's union is all of them; a
+ * transactional body (`transactional.ts`) takes all but the commercial
+ * ones (products, coupon) and adds its own system blocks.
+ */
+export const DESIGN_BLOCKS = {
   // The shop's logo (or its name) from the brand settings
-  block("header", { align: z.enum(["left", "center"]).default("center") }),
-  block("heading", {
+  header: designBlock("header", { align: z.enum(["left", "center"]).default("center") }),
+  heading: designBlock("heading", {
     text: text(EMAIL_DESIGN_LIMITS.heading, 1),
     level: z.union([z.literal(1), z.literal(2)]).default(1),
     align,
   }),
-  block("text", { doc: bareDoc }),
+  text: designBlock("text", { doc: bareDoc }),
   // From the shop's media library only: the save checks the address
-  block("image", {
+  image: designBlock("image", {
     src: z
       .string()
       .trim()
@@ -112,29 +117,45 @@ export const emailBlock = z.discriminatedUnion("kind", [
     alt: text(EMAIL_DESIGN_LIMITS.alt, 1),
     href: href.nullable().default(null),
   }),
-  block("button", {
+  button: designBlock("button", {
     label: text(EMAIL_DESIGN_LIMITS.label, 1),
     href,
     align: z.enum(["left", "center"]).default("center"),
   }),
   // Products from the catalogue; name, picture and price read when it goes
-  block("products", {
+  products: designBlock("products", {
     // Empty while the shop picks (a starter layout): drawn as nothing
     product_ids: z.array(recordId).max(EMAIL_DESIGN_LIMITS.productsPerBlock),
     columns: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(2),
   }),
   // A promotion's code, read when it goes
-  block("coupon", {
+  coupon: designBlock("coupon", {
     promotion_id: recordId.nullable(),
     title: text(EMAIL_DESIGN_LIMITS.couponText).nullable().default(null),
     note: text(EMAIL_DESIGN_LIMITS.couponText).nullable().default(null),
   }),
-  block("divider", {}),
-  block("spacer", { size: z.enum(["s", "m", "l"]).default("m") }),
+  divider: designBlock("divider", {}),
+  spacer: designBlock("spacer", { size: z.enum(["s", "m", "l"]).default("m") }),
   // The shop's social profiles (Ayarlar > Yasal bilgiler)
-  block("social", { align: z.enum(["left", "center"]).default("center") }),
+  social: designBlock("social", { align: z.enum(["left", "center"]).default("center") }),
   // Legal identity and the way out; in a marketing e-mail always there, always last
-  block("footer", {}),
+  footer: designBlock("footer", {}),
+} as const
+
+const B = DESIGN_BLOCKS
+
+export const emailBlock = z.discriminatedUnion("kind", [
+  B.header,
+  B.heading,
+  B.text,
+  B.image,
+  B.button,
+  B.products,
+  B.coupon,
+  B.divider,
+  B.spacer,
+  B.social,
+  B.footer,
 ])
 export type EmailDesignBlock = z.infer<typeof emailBlock>
 export type EmailBlockKind = EmailDesignBlock["kind"]
@@ -169,7 +190,7 @@ export const isEmailDesign = (value: unknown): value is EmailDesign =>
  * A footer sent elsewhere moves to the end; a missing one is added, so no
  * save can leave the legal identity or the way out behind.
  */
-export function ensureFooter(doc: EmailDesign): EmailDesign {
+export function ensureFooter<D extends { blocks: { kind: string; id: string }[] }>(doc: D): D {
   const footer = doc.blocks.find((each) => each.kind === "footer") ?? {
     kind: "footer" as const,
     id: "footer",
