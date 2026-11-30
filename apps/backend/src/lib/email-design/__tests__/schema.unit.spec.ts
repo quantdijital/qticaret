@@ -1,4 +1,11 @@
-import { EMAIL_DESIGN_LIMITS, emailDesign, ensureFooter, hasContent, isEmailHref } from "../schema"
+import {
+  designRefs,
+  EMAIL_DESIGN_LIMITS,
+  emailDesign,
+  ensureFooter,
+  hasContent,
+  isEmailHref,
+} from "../schema"
 
 const text = (words: string) => ({
   type: "doc",
@@ -108,6 +115,16 @@ describe("a block e-mail's document (docs/27 M3)", () => {
       ])
     )
     expect(ensureFooter(first).blocks.map((each) => each.kind)).toEqual(["heading", "footer"])
+  })
+
+  it("keeps a starter's empty product list and missing coupon, asking nothing of them", () => {
+    const starter = emailDesign.parse(
+      doc([
+        { kind: "products", id: "prd1", product_ids: [] },
+        { kind: "coupon", id: "cpn1", promotion_id: null },
+      ])
+    )
+    expect(designRefs(starter)).toMatchObject({ products: [], promotions: [] })
   })
 
   it("counts a document of structure alone as empty", () => {
