@@ -2,7 +2,9 @@ import { composeSms } from "../../campaigns/sms"
 import { messageText } from "../texts"
 import { renderEmail } from "./layout"
 import type { EmailBlock } from "./layout"
-import type { MessageTemplate } from "./types"
+import type { Brand, EmailContext, MessageTemplate } from "./types"
+import { withUnsubscribe } from "../../email-design/slots"
+import type { CompiledDesign } from "../../email-design/slots"
 
 /** The shop's legal identity as a bulk message's footer names it. */
 export interface CampaignLegal {
@@ -46,7 +48,38 @@ export interface CampaignVars {
   sms: string
   /** A test send to the staff member themselves: marked so. */
   test: boolean
+  /**
+   * A block e-mail (docs/27 M3), compiled when it was prepared, the
+   * recipient's name in place; its way out still a slot. Null: the older
+   * body, drawn from `blocks` by the classic layout, as before.
+   */
+  design?: CompiledDesign | null
 }
+
+const subjectOf = (vars: CampaignVars): string =>
+  vars.test ? messageText("campaign.test_subject", { subject: vars.subject }) : vars.subject
+
+/** The older body (a content document) in the layout every template shares: unchanged by M3. */
+const classicEmail = (vars: CampaignVars, brand: Brand, context?: EmailContext) =>
+  renderEmail(brand, {
+    subject: subjectOf(vars),
+    preheader: vars.preheader,
+    heading: "",
+    blocks: vars.blocks,
+    footer: [
+      messageText("footer.commercial", {
+        shop: brand.shopName,
+        contact: brand.contactEmail ?? brand.shopName,
+      }),
+      vars.legal,
+    ]
+      .filter(Boolean)
+      .join(" "),
+    unsubscribe: {
+      label: messageText("footer.unsubscribe"),
+      url: context?.unsubscribeUrl ?? null,
+    },
+  })
 
 /**
  * `marketing.campaign` (adr/0050): commercial, so deliver() sends it only
@@ -60,27 +93,12 @@ export const campaignMessage: MessageTemplate<CampaignVars> = {
   channels: ["email", "sms"],
   retry: true,
   email: (vars, brand, context) =>
-    renderEmail(brand, {
-      subject: vars.test
-        ? messageText("campaign.test_subject", { subject: vars.subject })
-        : vars.subject,
-      preheader: vars.preheader,
-      heading: "",
-      blocks: vars.blocks,
-      footer: [
-        messageText("footer.commercial", {
-          shop: brand.shopName,
-          contact: brand.contactEmail ?? brand.shopName,
-        }),
-        vars.legal,
-      ]
-        .filter(Boolean)
-        .join(" "),
-      unsubscribe: {
-        label: messageText("footer.unsubscribe"),
-        url: context?.unsubscribeUrl ?? null,
-      },
-    }),
+    vars.design
+      ? {
+          subject: subjectOf(vars),
+          ...withUnsubscribe(vars.design, context?.unsubscribeUrl ?? null),
+        }
+      : classicEmail(vars, brand, context),
   sms: (vars) => (vars.test ? messageText("campaign.test_sms", { text: vars.sms }) : vars.sms),
   sample: {
     subject: "Hafta sonuna özel %20 indirim",

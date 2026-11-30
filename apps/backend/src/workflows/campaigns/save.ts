@@ -8,12 +8,11 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import { emptyCounts } from "../../lib/campaigns/types"
 import type { CampaignSource } from "../../lib/campaigns/types"
-import type { ContentDoc } from "../../lib/content"
 import { ConflictError } from "../../lib/errors"
 import { CAMPAIGNS_MODULE } from "../../modules/campaigns"
 import type CampaignsModuleService from "../../modules/campaigns/service"
 import { checkContent, utmCodeOf } from "./content"
-import type { CampaignDraft } from "./content"
+import type { CampaignBody, CampaignDraft } from "./content"
 
 const EDITABLE = [
   "name",
@@ -100,7 +99,7 @@ const updateCampaignStep = createStep(
       body:
         input.changes.body !== undefined
           ? input.changes.body
-          : (current.body as unknown as ContentDoc | null),
+          : (current.body as unknown as CampaignBody | null),
       sms_text: input.changes.sms_text !== undefined ? input.changes.sms_text : current.sms_text,
     }
     await checkContent(container, merged, current.utm_campaign)

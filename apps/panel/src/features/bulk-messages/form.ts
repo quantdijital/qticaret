@@ -4,6 +4,15 @@ import { docText } from "@/features/content/doc-text"
 import { unknownShopTokens } from "@/features/settings/shop-tokens"
 import type { AudienceSource, BulkMessage, BulkMessageInput } from "./api/types"
 import { SMS_MAX_PARTS } from "./sms"
+import {
+  DESIGN_LIMITS,
+  blockProblem,
+  designHasContent,
+  designLines,
+  designProductCount,
+  isDesign,
+} from "./design/model"
+import type { EmailDesign } from "./design/model"
 
 /**
  * The bulk message editor's values and the body it sends: the backend's
@@ -75,6 +84,37 @@ const hasMedia = (node: JSONContent): boolean =>
 export const isEmptyDoc = (doc: JSONContent | null | undefined): boolean =>
   !doc || (!hasMedia(doc) && docText(doc) === "")
 
+/** An e-mail's body: the older content document or a block e-mail (docs/27 M3). */
+export type Body = JSONContent | EmailDesign
+
+/** Nothing written yet: an empty document, or blocks of structure alone. */
+export const isEmptyBody = (body: Body | null | undefined): boolean =>
+  isDesign(body) ? !designHasContent(body) : isEmptyDoc(body)
+
+/** The unknown `{name}`s anywhere in the body. */
+export function unknownBodyTokens(body: Body): string[] {
+  if (!isDesign(body)) {
+    return unknownDocTokens(body)
+  }
+  const { lines, docs } = designLines(body)
+  return [...new Set([...lines.flatMap(unknownTokens), ...docs.flatMap(unknownDocTokens)])]
+}
+
+/** Whether the body shows more products than the server takes. */
+export const tooManyProducts = (body: Body): boolean =>
+  isDesign(body)
+    ? designProductCount(body) > DESIGN_LIMITS.products
+    : productCardCount(body) > LIMITS.productCards
+
+/** The body's words as one line (the report's summary). */
+export function bodyText(body: Body | null): string {
+  if (!isDesign(body)) {
+    return docText(body)
+  }
+  const { lines, docs } = designLines(body)
+  return [...lines, ...docs.map(docText)].join(" ").replace(/\s+/g, " ").trim()
+}
+
 const sourceSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("segment"), id: z.string().min(1) }),
   z.object({ kind: z.literal("group"), id: z.string().min(1) }),
@@ -103,9 +143,13 @@ export function editorSchema(smsParts?: (text: string) => number | null) {
     subject: line(LIMITS.subject),
     preheader: line(LIMITS.preheader),
     body: z
-      .custom<JSONContent>((value) => typeof value === "object" && value !== null)
-      .refine((doc) => unknownDocTokens(doc).length === 0, `${B}.tokenUnknown`)
-      .refine((doc) => productCardCount(doc) <= LIMITS.productCards, `${B}.tooManyProducts`),
+      .custom<Body>((value) => typeof value === "object" && value !== null)
+      .refine((body) => unknownBodyTokens(body).length === 0, `${B}.tokenUnknown`)
+      .refine((body) => !tooManyProducts(body), `${B}.tooManyProducts`)
+      .refine(
+        (body) => !isDesign(body) || body.blocks.every((block) => blockProblem(block) === null),
+        `${B}.designIncomplete`
+      ),
     sms_text: line(LIMITS.sms).refine((text) => {
       const parts = text.trim() === "" ? null : (smsParts?.(text) ?? null)
       return parts === null || parts <= SMS_MAX_PARTS
@@ -139,7 +183,7 @@ export const contentOf = (
   channel: values.channel,
   subject: orNull(values.subject),
   preheader: orNull(values.preheader),
-  body: isEmptyDoc(values.body) ? null : values.body,
+  body: isEmptyBody(values.body) ? null : values.body,
   sms_text: orNull(values.sms_text),
 })
 
@@ -163,7 +207,7 @@ export const missingContent = (
       : []
     : [
         ...(values.subject.trim() === "" ? (["subject"] as const) : []),
-        ...(isEmptyDoc(values.body) ? (["body"] as const) : []),
+        ...(isEmptyBody(values.body) ? (["body"] as const) : []),
       ]
 
 /** One source picked or dropped; two sources of the same kind and id never sit together. */

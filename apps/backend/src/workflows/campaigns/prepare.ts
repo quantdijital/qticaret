@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { composeSms } from "../../lib/campaigns/sms"
 import { fillName } from "../../lib/campaigns/tokens"
 import { campaignLink } from "../../lib/campaigns/utm"
@@ -9,20 +8,19 @@ import type { ContentDoc } from "../../lib/content"
 import { MESSAGE_TEMPLATES } from "../../lib/messaging/templates"
 import type { Brand, CampaignVars, EmailContent } from "../../lib/messaging/templates"
 import { campaignLegalLine } from "../../lib/messaging/templates/campaign"
-import type { EmailBlock, EmailProductCard } from "../../lib/messaging/templates/layout"
+import type { EmailBlock } from "../../lib/messaging/templates/layout"
 import { fillShopText } from "../../lib/shop/tokens"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { LegalSettings, MarketingSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
-import { URL_REGISTRY_MODULE } from "../../modules/url-registry"
-import type UrlRegistryModuleService from "../../modules/url-registry/service"
-import { CATALOG_ENTITY_TYPES, CATALOG_LOCALE } from "../catalog/entity-paths"
 import { brandOf } from "../messaging/brand"
 import { GREETING, personName } from "../messaging/loaders/types"
-import { priceDisplays } from "../pricing/price-display"
-import { PRODUCT_FACT_FIELDS, productFacts } from "../seo/facts"
-import type { FactRow } from "../seo/facts"
 import { shopInfoValues } from "../shop/info-values"
+import { categoryLinks, productCards } from "./cards"
+import { prepareDesign } from "./design"
+import { isEmailDesign } from "../../lib/email-design/schema"
+import { withName } from "../../lib/email-design/slots"
+import type { CompiledDesign } from "../../lib/email-design/slots"
 
 /** What a campaign's message is made from: its record's own fields. */
 export interface CampaignContent {
@@ -41,99 +39,8 @@ export interface PreparedCampaign {
   blocks: EmailBlock[]
   legal: string | null
   sms: string
-}
-
-const lira = (amount: number): string =>
-  new Intl.NumberFormat("tr-TR", {
-    style: "currency",
-    currency: "TRY",
-    minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(amount)
-
-/** The active storefront paths of these records. */
-async function pathsOf(
-  container: MedusaContainer,
-  entityType: string,
-  ids: string[],
-  locale: string = CATALOG_LOCALE
-) {
-  if (ids.length === 0) {
-    return new Map<string, string>()
-  }
-  const entries = await container
-    .resolve<UrlRegistryModuleService>(URL_REGISTRY_MODULE)
-    .listUrlEntries(
-      { locale, entity_type: entityType, entity_id: ids, status: "active" },
-      { select: ["entity_id", "path"], take: ids.length }
-    )
-  return new Map(entries.map((entry) => [entry.entity_id, entry.path]))
-}
-
-/**
- * The cards' products as they sell now (adr/0050 §4): published only, the
- * cheapest variant's price and, where the 30-day rule allows, the price
- * struck through, from the facts the product page's JSON-LD is built from.
- */
-async function productCards(
-  container: MedusaContainer,
-  ids: string[],
-  link: (href: string) => string | null
-): Promise<Map<string, EmailProductCard>> {
-  if (ids.length === 0) {
-    return new Map()
-  }
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "product",
-    fields: ["id", "title", "thumbnail", ...PRODUCT_FACT_FIELDS],
-    filters: { id: ids, status: "published" },
-  })
-  const rows = data as (FactRow & { id: string })[]
-  const variants = rows.flatMap((row) => (row.variants ?? []).flatMap((each) => each?.id ?? []))
-  const [displays, paths] = await Promise.all([
-    priceDisplays(container, variants, "try"),
-    pathsOf(container, CATALOG_ENTITY_TYPES.product, ids),
-  ])
-  const cards = new Map<string, EmailProductCard>()
-  for (const row of rows) {
-    const facts = productFacts(row, null, "", displays)
-    const [cheapest] = facts.variants
-      .filter((variant) => variant.price !== null)
-      .sort((a, b) => (a.price ?? 0) - (b.price ?? 0))
-    const path = paths.get(row.id)
-    cards.set(row.id, {
-      title: facts.name,
-      url: path ? link(path) : null,
-      image: facts.images[0] ?? null,
-      price: cheapest?.price ? lira(cheapest.price) : null,
-      before: cheapest?.strikethrough ? lira(cheapest.strikethrough) : null,
-    })
-  }
-  return cards
-}
-
-async function categoryLinks(
-  container: MedusaContainer,
-  ids: string[],
-  link: (href: string) => string | null
-) {
-  if (ids.length === 0) {
-    return new Map<string, { title: string; url: string | null }>()
-  }
-  const [{ data }, paths] = await Promise.all([
-    container.resolve(ContainerRegistrationKeys.QUERY).graph({
-      entity: "product_category",
-      fields: ["id", "name"],
-      filters: { id: ids },
-    }),
-    pathsOf(container, CATALOG_ENTITY_TYPES.category, ids),
-  ])
-  return new Map(
-    (data as { id: string; name: string }[]).map((row) => {
-      const path = paths.get(row.id)
-      return [row.id, { title: row.name, url: path ? link(path) : null }] as const
-    })
-  )
+  /** A block e-mail compiled (docs/27 M3), with its size; none for the older body and a text. */
+  design?: (CompiledDesign & { bytes: number; clipped: boolean }) | null
 }
 
 // Addresses written in a text, for their utm (adr/0050 §4)
@@ -163,6 +70,21 @@ export async function prepareCampaign(
       legal: null,
       sms: composeSms(text, brand.shopName, marketing.sms_opt_out_text ?? ""),
     }
+  }
+  if (isEmailDesign(campaign.body)) {
+    const subject = fill(campaign.subject ?? "")
+    const preheader = fill(campaign.preheader ?? "")
+    const legalLine = campaignLegalLine(legal)
+    const design = await prepareDesign(container, campaign.body, {
+      subject,
+      preheader,
+      link,
+      fill,
+      brand,
+      legal,
+      legalLine,
+    })
+    return { subject, preheader, blocks: [], legal: legalLine, sms: "", design }
   }
   const doc = (campaign.body ?? { type: "doc", content: [] }) as ContentDoc
   const { cards } = docStats(doc)
@@ -198,6 +120,7 @@ export function personalise(
     legal: prepared.legal,
     sms: fillOne(prepared.sms),
     test,
+    design: prepared.design ? withName(prepared.design, name) : null,
   }
 }
 

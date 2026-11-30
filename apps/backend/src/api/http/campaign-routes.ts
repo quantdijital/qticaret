@@ -15,6 +15,7 @@ import {
   AdminGetCampaigns,
   AdminPostCampaign,
   AdminPreviewCampaignAudience,
+  AdminRenderCampaignDraft,
   AdminScheduleCampaign,
   AdminUpdateCampaign,
 } from "../admin/bulk-messages/validators"
@@ -42,6 +43,16 @@ const TEST_SEND: RateLimitProfile = {
 const PREVIEW: RateLimitProfile = {
   name: "campaign_preview",
   perIdentityAnyIp: { max: 60, windowMs: 10 * 60 * 1000 },
+}
+
+/**
+ * The block editor's live preview (docs/27 M3): asked as one types, 700 ms
+ * after the last change (the panel), so a larger budget than the saved
+ * preview's; each one still compiles MJML and reads the products' prices.
+ */
+const RENDER: RateLimitProfile = {
+  name: "campaign_render",
+  perIdentityAnyIp: { max: 120, windowMs: 10 * 60 * 1000 },
 }
 
 // Counting an audience reads every customer and consent: a small budget per staff member
@@ -101,6 +112,7 @@ export const CAMPAIGN_ROUTES = [
     validateAndTransformBody(AdminPreviewCampaignAudience)
   ),
   action("test-send", perStaff(TEST_SEND), validateAndTransformBody(AdminCampaignAction)),
+  action("render", perStaff(RENDER), validateAndTransformBody(AdminRenderCampaignDraft)),
   action("schedule", validateAndTransformBody(AdminScheduleCampaign), requireReauth()),
   action("send", validateAndTransformBody(AdminCampaignAction), requireReauth()),
   action("pause", validateAndTransformBody(AdminCampaignAction)),

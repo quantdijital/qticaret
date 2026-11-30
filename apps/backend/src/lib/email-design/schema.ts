@@ -1,0 +1,236 @@
+import { z } from "@medusajs/framework/zod"
+import { contentDoc, fitsBare, isSafeHref } from "../content"
+import type { ContentDoc } from "../content"
+import { isCleanText } from "../security/text"
+
+/**
+ * An e-mail built of blocks (docs/27 §5.2, M3): the block editor's
+ * document, kept as JSON beside the older content-document body (adr/0019).
+ * Ours, not the editor's: another editor could write the same document,
+ * and a stored one keeps rendering (`version`). No HTML or CSS is written
+ * by anyone: every block holds plain values, the renderer escapes them.
+ *
+ * Shared by campaigns now and by transactional bodies later: what a kind
+ * of message must carry (the marketing footer) is `ensureFooter`'s, not
+ * the schema's.
+ */
+
+export const EMAIL_DESIGN_VERSION = 1
+
+export const EMAIL_DESIGN_LIMITS = {
+  blocks: 40,
+  productsPerBlock: 6,
+  /** Different products in one e-mail: each one reads its price at send time. */
+  products: 12,
+  heading: 200,
+  label: 60,
+  alt: 200,
+  couponText: 160,
+} as const
+
+/**
+ * The address mail clients get: https, or a path on the shop (made
+ * absolute with the utm at send time). No `{belirteç}` in it: the
+ * recipient's name (`{ad}`) would go to whoever the link leads to.
+ */
+export const isEmailHref = (href: string): boolean =>
+  isSafeHref(href) && !/[{}]/.test(href) && (href.startsWith("/") || /^https:\/\//i.test(href))
+
+/** A picture's address: https only, and no `{belirteç}`. */
+export const isEmailImage = (src: string): boolean =>
+  isSafeHref(src) && !/[{}]/.test(src) && /^https:\/\//i.test(src)
+
+/** Every link a content document holds (its link marks), however deep. */
+export function docHrefs(node: unknown): string[] {
+  if (typeof node !== "object" || node === null) {
+    return []
+  }
+  const { content, marks } = node as { content?: unknown; marks?: unknown }
+  const own = Array.isArray(marks)
+    ? marks.flatMap((mark: { type?: unknown; attrs?: { href?: unknown } }) =>
+        mark.type === "link" && typeof mark.attrs?.href === "string" ? [mark.attrs.href] : []
+      )
+    : []
+  return [...own, ...(Array.isArray(content) ? content.flatMap(docHrefs) : [])]
+}
+
+const href = z
+  .string()
+  .trim()
+  .min(1)
+  .max(2048)
+  .refine(isEmailHref, { message: "email_design.link_invalid" })
+
+const text = (max: number, min = 0) =>
+  z
+    .string()
+    .trim()
+    .min(min)
+    .max(max)
+    .refine((value) => isCleanText(value), { message: "email_design.text_invalid" })
+
+const blockId = z.string().regex(/^[a-z0-9]{4,16}$/)
+const recordId = z.string().regex(/^[a-z]+_[0-9A-Z]{26}$/)
+const align = z.enum(["left", "center"]).default("left")
+
+// A text block: paragraphs and lists, bold, italic and links (adr/0070's bare document)
+export const TEXT_BLOCK_LIMITS = { nodes: 400, textLength: 5000, depth: 4 } as const
+
+const bareDoc = z.unknown().transform((value, ctx): ContentDoc => {
+  const parsed = contentDoc.safeParse(value)
+  if (
+    !parsed.success ||
+    !fitsBare(parsed.data, TEXT_BLOCK_LIMITS) ||
+    !docHrefs(parsed.data).every(isEmailHref)
+  ) {
+    ctx.addIssue({ code: "custom", message: "email_design.text_invalid" })
+    return z.NEVER
+  }
+  return parsed.data
+})
+
+const block = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
+  z.object({ kind: z.literal(kind), id: blockId, ...shape }).strict()
+
+export const emailBlock = z.discriminatedUnion("kind", [
+  // The shop's logo (or its name) from the brand settings
+  block("header", { align: z.enum(["left", "center"]).default("center") }),
+  block("heading", {
+    text: text(EMAIL_DESIGN_LIMITS.heading, 1),
+    level: z.union([z.literal(1), z.literal(2)]).default(1),
+    align,
+  }),
+  block("text", { doc: bareDoc }),
+  // From the shop's media library only: the save checks the address
+  block("image", {
+    src: z
+      .string()
+      .trim()
+      .min(1)
+      .max(2048)
+      .refine(isEmailImage, { message: "email_design.image_invalid" }),
+    alt: text(EMAIL_DESIGN_LIMITS.alt, 1),
+    href: href.nullable().default(null),
+  }),
+  block("button", {
+    label: text(EMAIL_DESIGN_LIMITS.label, 1),
+    href,
+    align: z.enum(["left", "center"]).default("center"),
+  }),
+  // Products from the catalogue; name, picture and price read when it goes
+  block("products", {
+    // Empty while the shop picks (a starter layout): drawn as nothing
+    product_ids: z.array(recordId).max(EMAIL_DESIGN_LIMITS.productsPerBlock),
+    columns: z.union([z.literal(1), z.literal(2), z.literal(3)]).default(2),
+  }),
+  // A promotion's code, read when it goes
+  block("coupon", {
+    promotion_id: recordId.nullable(),
+    title: text(EMAIL_DESIGN_LIMITS.couponText).nullable().default(null),
+    note: text(EMAIL_DESIGN_LIMITS.couponText).nullable().default(null),
+  }),
+  block("divider", {}),
+  block("spacer", { size: z.enum(["s", "m", "l"]).default("m") }),
+  // The shop's social profiles (Ayarlar > Yasal bilgiler)
+  block("social", { align: z.enum(["left", "center"]).default("center") }),
+  // Legal identity and the way out; in a marketing e-mail always there, always last
+  block("footer", {}),
+])
+export type EmailDesignBlock = z.infer<typeof emailBlock>
+export type EmailBlockKind = EmailDesignBlock["kind"]
+
+export const emailDesign = z
+  .object({
+    type: z.literal("email"),
+    version: z.literal(EMAIL_DESIGN_VERSION),
+    blocks: z.array(emailBlock).max(EMAIL_DESIGN_LIMITS.blocks),
+  })
+  .strict()
+  .superRefine((doc, ctx) => {
+    const ids = new Set(doc.blocks.map((each) => each.id))
+    if (ids.size !== doc.blocks.length) {
+      ctx.addIssue({ code: "custom", message: "email_design.block_id_repeated" })
+    }
+    const products = new Set(
+      doc.blocks.flatMap((each) => (each.kind === "products" ? each.product_ids : []))
+    )
+    if (products.size > EMAIL_DESIGN_LIMITS.products) {
+      ctx.addIssue({ code: "custom", message: "email_design.too_many_products" })
+    }
+  })
+export type EmailDesign = z.infer<typeof emailDesign>
+
+/** Whether a stored body is a block e-mail (the older one is a content document, `type: "doc"`). */
+export const isEmailDesign = (value: unknown): value is EmailDesign =>
+  typeof value === "object" && value !== null && (value as { type?: unknown }).type === "email"
+
+/**
+ * The document as a marketing e-mail must be: exactly one footer, last.
+ * A footer sent elsewhere moves to the end; a missing one is added, so no
+ * save can leave the legal identity or the way out behind.
+ */
+export function ensureFooter(doc: EmailDesign): EmailDesign {
+  const footer = doc.blocks.find((each) => each.kind === "footer") ?? {
+    kind: "footer" as const,
+    id: "footer",
+  }
+  const rest = doc.blocks.filter((each) => each.kind !== "footer")
+  const id = rest.some((each) => each.id === footer.id) ? "footerx" : footer.id
+  return { ...doc, blocks: [...rest, { ...footer, id }] }
+}
+
+/** Blocks that say something: a document of structure alone (header, footer, lines) is empty. */
+export const hasContent = (doc: EmailDesign): boolean =>
+  doc.blocks.some((each) =>
+    ["heading", "text", "image", "button", "products", "coupon"].includes(each.kind)
+  )
+
+/** The texts a shop wrote, for its `{belirteç}`s check. */
+export function designTexts(doc: EmailDesign): { lines: string[]; docs: ContentDoc[] } {
+  const lines: string[] = []
+  const docs: ContentDoc[] = []
+  for (const each of doc.blocks) {
+    switch (each.kind) {
+      case "heading":
+        lines.push(each.text)
+        break
+      case "text":
+        docs.push(each.doc)
+        break
+      case "image":
+        lines.push(each.alt)
+        break
+      case "button":
+        lines.push(each.label)
+        break
+      case "coupon":
+        lines.push(...[each.title, each.note].filter((line): line is string => line !== null))
+        break
+      case "header":
+      case "products":
+      case "divider":
+      case "spacer":
+      case "social":
+      case "footer":
+        break
+    }
+  }
+  return { lines, docs }
+}
+
+/** What a save must find in the shop's own records: pictures, products, promotions. */
+export function designRefs(doc: EmailDesign) {
+  return {
+    images: doc.blocks.flatMap((each) => (each.kind === "image" ? [each.src] : [])),
+    products: [
+      ...new Set(doc.blocks.flatMap((each) => (each.kind === "products" ? each.product_ids : []))),
+    ],
+    promotions: [
+      ...new Set(
+        doc.blocks.flatMap((each) =>
+          each.kind === "coupon" && each.promotion_id ? [each.promotion_id] : []
+        )
+      ),
+    ],
+  }
+}

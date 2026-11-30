@@ -14015,7 +14015,8 @@
       "audienceTooMany": "En çok {{limit}} kaynak seçilebilir.",
       "tooManyProducts": "Bir e-postada en çok {{max}} ürün kartı olabilir.",
       "smsTooLong": "Metin, mağaza adı ve ret metniyle birlikte {{parts}} SMS boyunu geçiyor; kısaltın.",
-      "smsTooLongStored": "Metin, en uzun alıcı adı ve bağlantıların kampanya koduyla {{parts}} parçayı geçiyor; kısaltın."
+      "smsTooLongStored": "Metin, en uzun alıcı adı ve bağlantıların kampanya koduyla {{parts}} parçayı geçiyor; kısaltın.",
+      "designIncomplete": "Bazı bloklar eksik: uyarı işaretli blokları tamamlayın."
     },
     "ai": {
       "button": "Yapay zekâ ile öner",
@@ -14046,6 +14047,167 @@
       "sms": "Örn. Kasım indirimi başladı: tüm ürünlerde %20 indirim.",
       "subject": "Örn. Kasım indirimi başladı",
       "preheader": "Örn. Tüm ürünlerde %20 indirim, pazar gecesine kadar"
+    },
+    "design": {
+      "start": "Hazır düzenle başla",
+      "restart": "Başka düzen seç",
+      "blocks": "Bloklar",
+      "add": "Blok ekle",
+      "settings": "Blok ayarları",
+      "pick": "Ayarlarını görmek için bir blok seçin.",
+      "footerFixed": "Her e-postanın sonunda; silinemez",
+      "moveUp": "{{name}} bloğunu yukarı taşı",
+      "moveDown": "{{name}} bloğunu aşağı taşı",
+      "duplicate": "{{name}} bloğunu çoğalt",
+      "remove": "{{name}} bloğunu sil",
+      "productsCount_one": "Bu e-postada {{count}} ürün var (en çok {{max}}).",
+      "productsCount_other": "Bu e-postada {{count}} ürün var (en çok {{max}}).",
+      "kinds": {
+        "header": "Üst bilgi (logo)",
+        "heading": "Başlık",
+        "text": "Metin",
+        "image": "Görsel",
+        "button": "Düğme",
+        "products": "Ürünler",
+        "coupon": "Kupon",
+        "divider": "Ayırıcı çizgi",
+        "spacer": "Boşluk",
+        "social": "Sosyal bağlantılar",
+        "footer": "Alt bilgi"
+      },
+      "fields": {
+        "align": "Hizalama",
+        "heading": "Başlık metni",
+        "tokensHint": "Alıcının adı için {ad} yazabilirsiniz.",
+        "level": "Boyut",
+        "image": "Görsel",
+        "alt": "Görsel açıklaması",
+        "altHint": "Görselleri kapalı e-posta programlarında ve ekran okuyucularda bu yazı görünür.",
+        "imageLink": "Görselin bağlantısı",
+        "linkHint": "https:// ile başlayan adres ya da mağaza yolu (/indirim gibi).",
+        "label": "Düğme yazısı",
+        "link": "Bağlantı",
+        "columns": "Sütun",
+        "products": "Ürünler",
+        "productsHint": "En çok {{max}} ürün; ad, görsel ve fiyat gönderim anında güncel okunur.",
+        "productRemove": "{{name}} ürününü çıkar",
+        "productPick": "Ürün ara",
+        "productNone": "Ürün bulunamadı.",
+        "productDraft": "Yayında değil",
+        "coupon": "İndirim kodu",
+        "couponHint": "Kodlu bir promosyon seçin; kod gönderim anında okunur.",
+        "couponPick": "Promosyon ara",
+        "couponNone": "Kodlu promosyon bulunamadı.",
+        "couponInactive": "Etkin değil",
+        "couponLoading": "Yükleniyor…",
+        "couponTitle": "Kupon başlığı",
+        "couponNote": "Kupon notu",
+        "size": "Yükseklik"
+      },
+      "align": {
+        "left": "Sola",
+        "center": "Ortaya"
+      },
+      "level": {
+        "1": "Büyük",
+        "2": "Orta"
+      },
+      "size": {
+        "s": "Küçük",
+        "m": "Orta",
+        "l": "Büyük"
+      },
+      "notes": {
+        "header": "Logo ya da mağaza adı; marka ayarlarından gelir.",
+        "products": "Seçilmemiş ya da yayından kalkmış ürün e-postada görünmez.",
+        "social": "Mağaza ayarlarındaki sosyal medya adresleri gösterilir; adres yoksa blok görünmez.",
+        "divider": "İnce bir çizgi; ayarı yok.",
+        "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz."
+      },
+      "problems": {
+        "heading": "Başlık metnini yazın.",
+        "imageMissing": "Bir görsel seçin.",
+        "altMissing": "Görsel açıklamasını yazın.",
+        "label": "Düğme yazısını yazın.",
+        "link": "Bağlantı https:// ya da / ile başlamalı."
+      },
+      "preview": {
+        "hint": "E-posta gönderimde olacağı gibi; yazmayı bırakınca yenilenir.",
+        "clipped": "E-posta {{size}} KB; Gmail 102 KB'tan sonrasını keser ve \"İletinin tamamını göster\" bağlantısı koyar. Görsel ya da blok azaltın.",
+        "size": "Boyut: {{size}} KB"
+      },
+      "brand": {
+        "title": "Marka ayarları",
+        "hint": "Renk, yazı tipi ve logo; mağazanın tüm blok e-postalarında geçerli.",
+        "color": "Ana renk",
+        "colorHint": "Düğme ve bağlantılar bu renkte olur; kapalıyken vitrinin marka rengi kullanılır.",
+        "ownColor": "Ayrı renk kullan",
+        "shopColor": "Vitrinin marka rengi",
+        "font": "Yazı tipi",
+        "fonts": {
+          "arial": "Arial",
+          "helvetica": "Helvetica",
+          "verdana": "Verdana",
+          "tahoma": "Tahoma",
+          "trebuchet": "Trebuchet MS",
+          "georgia": "Georgia",
+          "times": "Times New Roman"
+        },
+        "showLogo": "Üstte logoyu göster",
+        "footer": "Alt bilgi satırı",
+        "footerHint": "İsteğe bağlı; alt bilgide mağaza bilgilerinin üstünde görünür.",
+        "saved": "Marka ayarları kaydedildi.",
+        "examples": {
+          "color": "ör. #111827",
+          "footer": "ör. Kasım indirimleri stoklarla sınırlıdır."
+        }
+      },
+      "starters": {
+        "title": "Hazır düzenler",
+        "hint": "Bir düzen seçin; sonra blokları dilediğiniz gibi değiştirin.",
+        "replaces": "Seçtiğiniz düzen e-postadaki mevcut içeriğin yerini alır.",
+        "announcement": {
+          "name": "Duyuru",
+          "about": "Başlık, kısa bir metin ve bir düğme.",
+          "heading": "Merhaba {ad}, size bir haberimiz var",
+          "text": "Mağazamızda yeni bir dönem başlıyor. Ayrıntıları aşağıdaki bağlantıda bulabilirsiniz.",
+          "button": "Hemen inceleyin"
+        },
+        "products": {
+          "name": "Yeni ürünler",
+          "about": "Seçtiğiniz ürünler fiyatlarıyla birlikte.",
+          "heading": "Yeni gelenler",
+          "text": "Bu hafta raflara eklenen ürünlerden bir seçki hazırladık.",
+          "button": "Tümünü görün"
+        },
+        "coupon": {
+          "name": "İndirim kuponu",
+          "about": "Bir promosyonun kodu, öne çıkan bir kutuda.",
+          "heading": "{ad}, size özel bir indirim",
+          "text": "Bir sonraki alışverişinizde aşağıdaki kodu kullanabilirsiniz.",
+          "couponTitle": "İndirim kodunuz",
+          "couponNote": "Kodu ödeme adımında girin.",
+          "button": "Alışverişe başlayın"
+        },
+        "newsletter": {
+          "name": "Bülten",
+          "about": "Birkaç bölümlü haber mektubu ve sosyal bağlantılar.",
+          "heading": "Bu ayın bülteni",
+          "text": "Mağazamızdan son haberler ve öneriler.",
+          "section": "Öne çıkan",
+          "sectionText": "Bu ay en çok ilgi gören ürün ve kullanım önerileri.",
+          "button": "Devamını okuyun"
+        }
+      },
+      "examples": {
+        "heading": "ör. Kasım indirimi başladı, {ad}",
+        "alt": "ör. Şef bıçağı seti ahşap tezgâhta",
+        "imageLink": "ör. /koleksiyon/kasim",
+        "label": "ör. Alışverişe başla",
+        "link": "ör. https://magaza.com/indirim ya da /indirim",
+        "couponTitle": "ör. Tüm ürünlerde %20 indirim",
+        "couponNote": "ör. Pazar gece yarısına kadar geçerli"
+      }
     }
   },
   "emailCredits": {

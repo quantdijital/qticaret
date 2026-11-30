@@ -11,6 +11,7 @@ import { ConflictError, ValidationError } from "../../lib/errors"
 import { emailTransport } from "../../lib/messaging/email"
 import { shopSmtpAccount } from "../../lib/messaging/email/shop-transport"
 import { netgsmAccountOf } from "../../lib/messaging/sms/netgsm"
+import { hasUnsubscribePage } from "../../lib/messaging/unsubscribe"
 import { CAMPAIGNS_MODULE } from "../../modules/campaigns"
 import type { CampaignStatus } from "../../modules/campaigns/models/campaign"
 import type CampaignsModuleService from "../../modules/campaigns/service"
@@ -19,6 +20,7 @@ import type IntegrationCredentialsModuleService from "../../modules/integration-
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { MarketingSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
+import { brandOf } from "../messaging/brand"
 import { currentSenderDomain } from "../messaging/sender-domain"
 import { resolveAudience } from "./audience"
 import { assertComplete } from "./content"
@@ -30,6 +32,20 @@ type Container = Pick<MedusaContainer, "resolve">
 /** How far ahead a campaign may be scheduled. */
 const SCHEDULE_MAX_MS = 90 * 24 * 60 * 60 * 1000
 
+async function emailSenderBlocker(container: Container): Promise<string | null> {
+  // The shop's own mail server: its domain's records are a warning on the
+  // panel, never a stop (adr/0036 Ek 2026-11-10); the pace is its own
+  if (await shopSmtpAccount(container)) {
+    return null
+  }
+  if (emailTransport() === null) {
+    return "campaigns.channel_off"
+  }
+  return (await currentSenderDomain(container))?.status === "verified"
+    ? null
+    : "campaigns.sender_unverified"
+}
+
 /**
  * Why the channel cannot carry a campaign now, or null (adr/0050 §7): an
  * e-mail goes only from the shop's own verified domain or its own mail server, a text only with
@@ -40,17 +56,14 @@ export async function channelBlocker(
   channel: "email" | "sms"
 ): Promise<string | null> {
   if (channel === "email") {
-    // The shop's own mail server: its domain's records are a warning on the
-    // panel, never a stop (adr/0036 Ek 2026-11-10); the pace is its own
-    if (await shopSmtpAccount(container)) {
-      return null
+    const sender = await emailSenderBlocker(container)
+    if (sender) {
+      return sender
     }
-    if (emailTransport() === null) {
-      return "campaigns.channel_off"
-    }
-    return (await currentSenderDomain(container))?.status === "verified"
+    // Its way out must lead somewhere: the storefront's page, else the backend's
+    return hasUnsubscribePage((await brandOf(container)).storefrontUrl)
       ? null
-      : "campaigns.sender_unverified"
+      : "campaigns.unsubscribe_missing"
   }
   const account = await container
     .resolve<IntegrationCredentialsModuleService>(INTEGRATION_CREDENTIALS_MODULE)

@@ -7,6 +7,7 @@ import { cashOnDeliverySection } from "./cash-on-delivery"
 import { bookingFlowSection } from "./booking"
 import { catalogSection } from "./catalog"
 import type { SectionDefinition } from "./define"
+import { emailDesignSection } from "./email-design"
 import { inventorySection } from "./inventory"
 import { internationalSection } from "./international"
 import { invoicingSection } from "./invoicing"
@@ -37,6 +38,7 @@ export type { BankTransferSettings } from "./bank-transfer"
 export type { CashOnDeliverySettings } from "./cash-on-delivery"
 export type { BookingFlowSettings } from "./booking"
 export type { CatalogSettings } from "./catalog"
+export type { EmailDesignSettings } from "../../../lib/email-design/brand"
 export type { InternationalSettings } from "./international"
 export type { InventorySettings } from "./inventory"
 export type { CarrierIdentity, InvoiceCarrier, InvoicingSettings } from "./invoicing"
@@ -98,6 +100,7 @@ export const SECTIONS = {
   product_badges: productBadgesSection,
   panel_layout: panelLayoutSection,
   international: internationalSection,
+  email_design: emailDesignSection,
 } as const
 
 export type SectionName = keyof typeof SECTIONS

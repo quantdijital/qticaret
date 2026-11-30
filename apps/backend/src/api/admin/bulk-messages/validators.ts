@@ -1,6 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { campaignAudience } from "../../../lib/campaigns/types"
 import { contentDoc } from "../../../lib/content"
+import { emailDesign, ensureFooter } from "../../../lib/email-design/schema"
 import { CAMPAIGN_STATUSES } from "../../../modules/campaigns/models/campaign"
 
 const name = z.string().trim().min(1).max(100)
@@ -17,7 +18,8 @@ const fields = {
   audience: campaignAudience,
   subject: line(120),
   preheader: line(150),
-  body: contentDoc.nullable(),
+  // The older content document, or a block e-mail (docs/27 M3), its footer always last
+  body: z.union([contentDoc, emailDesign.transform(ensureFooter)]).nullable(),
   sms_text: z.string().trim().max(800).nullable(),
 }
 
@@ -73,6 +75,19 @@ export type AdminGetCampaignsType = z.infer<typeof AdminGetCampaigns>
 /** The rendered preview (adr/0050 §10): the campaign's own channel unless another is asked. */
 export const AdminGetCampaignPreview = z.object({ channel: fields.channel.optional() }).strict()
 export type AdminGetCampaignPreviewType = z.infer<typeof AdminGetCampaignPreview>
+
+/**
+ * The block editor's live preview (docs/27 M3): a block e-mail as typed,
+ * not yet saved, rendered as it would go. Checked as a save checks it.
+ */
+export const AdminRenderCampaignDraft = z
+  .object({
+    subject: fields.subject.optional(),
+    preheader: fields.preheader.optional(),
+    body: emailDesign.transform(ensureFooter),
+  })
+  .strict()
+export type AdminRenderCampaignDraftType = z.infer<typeof AdminRenderCampaignDraft>
 
 /** The live count (adr/0050 §3): the campaign's own audience, or the one being edited. */
 export const AdminPreviewCampaignAudience = z

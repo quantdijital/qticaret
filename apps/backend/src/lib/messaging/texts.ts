@@ -97,6 +97,7 @@ const TR: Readonly<Record<string, string>> = {
   "campaign.test_subject": "[Deneme] {{subject}}",
   "campaign.test_sms": "[Deneme] {{text}}",
   "campaign.mersis": "MERSİS {{mersis}}",
+  "design.coupon": "İndirim kodu",
   "announcement.button": "Mağazaya git",
   "announcement.sms": "{{shop}}: {{title}} {{body}} Ret için mağazayla iletişime geçin.",
   "order.subtotal": "Ara toplam",

@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/react"
+import type { EmailDesign } from "@/features/bulk-messages/design/model"
 
 /**
  * Bulk e-mail and SMS (adr/0050) as the API gives them: the backend's
@@ -88,7 +89,8 @@ export interface BulkMessageSummary {
 export interface BulkMessage extends BulkMessageSummary {
   subject: string | null
   preheader: string | null
-  body: JSONContent | null
+  /** The older content document (adr/0019) or a block e-mail (docs/27 M3). */
+  body: JSONContent | EmailDesign | null
   sms_text: string | null
   utm_campaign: string
   /** An i18n key (`campaigns.segment_unknown`) when the campaign failed. */
@@ -113,7 +115,8 @@ export interface BulkMessageInput {
   audience: AudienceSource[]
   subject: string | null
   preheader: string | null
-  body: JSONContent | null
+  /** The older content document (adr/0019) or a block e-mail (docs/27 M3). */
+  body: JSONContent | EmailDesign | null
   sms_text: string | null
 }
 
@@ -146,6 +149,19 @@ export interface AudiencePreview {
  */
 export type RenderedPreview =
   { subject: string; preheader: string; html: string } | { text: string; parts: number }
+
+/**
+ * `POST /admin/bulk-messages/:id/render`: the block e-mail as typed, not
+ * yet saved, made as a send makes it. `clipped`: past Gmail's ~102 KB.
+ */
+export interface DraftRender {
+  subject: string
+  preheader: string
+  html: string
+  text: string
+  bytes: number
+  clipped: boolean
+}
 
 /** `GET /admin/bulk-messages/:id/report`. */
 export interface BulkReport {

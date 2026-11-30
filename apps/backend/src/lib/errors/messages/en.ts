@@ -1785,11 +1785,22 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "campaigns.token_unknown":
     "The text has an unknown token. Only {ad} and the shop detail tokens can be used.",
   "campaigns.too_many_products": "An e-mail can have at most 4 product cards.",
+  "email_design.link_invalid": "A link must start with https:// or be a path on the shop (/...).",
+  "email_design.image_invalid": "Pick the image from the media library.",
+  "email_design.text_invalid": "The text holds a character or format that is not allowed.",
+  "email_design.block_id_repeated":
+    "A block appears twice in the e-mail; reload the page and try again.",
+  "email_design.too_many_products": "An e-mail can show at most 12 different products.",
+  "email_design.product_unknown": "One of the products picked was not found or is not published.",
+  "email_design.coupon_unknown":
+    "The promotion picked was not found, has no code, is not active or has ended.",
   "campaigns.sms_too_long":
     "With the shop's name and the opt-out line, the text must fit in 3 SMS parts; shorten it.",
   "campaigns.content_missing": "Write the message's subject and text before sending it.",
   "campaigns.schedule_invalid": "The send time must be ahead and within 90 days.",
   "campaigns.channel_off": "E-mail sending is not on for this shop.",
+  "campaigns.unsubscribe_missing":
+    "Connect the shop's domain before a mass e-mail: the unsubscribe link leads to it.",
   "campaigns.sender_unverified":
     "Bulk e-mail needs the shop's sender domain verified (Settings > E-mail).",
   "campaigns.sms_account_missing": "Connect the SMS account first (Integrations).",

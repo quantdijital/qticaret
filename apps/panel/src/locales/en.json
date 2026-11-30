@@ -14015,7 +14015,8 @@
       "audienceTooMany": "At most {{limit}} sources can be chosen.",
       "tooManyProducts": "An e-mail can hold at most {{max}} product cards.",
       "smsTooLong": "With the shop's name and the opt-out line the text is longer than {{parts}} SMS; shorten it.",
-      "smsTooLongStored": "With the longest first name and the links' campaign code the text is longer than {{parts}} parts; shorten it."
+      "smsTooLongStored": "With the longest first name and the links' campaign code the text is longer than {{parts}} parts; shorten it.",
+      "designIncomplete": "Some blocks are incomplete: finish the ones marked with a warning."
     },
     "ai": {
       "button": "Suggest with AI",
@@ -14046,6 +14047,167 @@
       "sms": "e.g. Our November sale has started: 20% off everything.",
       "subject": "e.g. Our November sale has started",
       "preheader": "e.g. 20% off everything until Sunday night"
+    },
+    "design": {
+      "start": "Start from a layout",
+      "restart": "Pick another layout",
+      "blocks": "Blocks",
+      "add": "Add block",
+      "settings": "Block settings",
+      "pick": "Select a block to see its settings.",
+      "footerFixed": "Ends every e-mail; cannot be deleted",
+      "moveUp": "Move the {{name}} block up",
+      "moveDown": "Move the {{name}} block down",
+      "duplicate": "Duplicate the {{name}} block",
+      "remove": "Delete the {{name}} block",
+      "productsCount_one": "This e-mail shows {{count}} product (at most {{max}}).",
+      "productsCount_other": "This e-mail shows {{count}} products (at most {{max}}).",
+      "kinds": {
+        "header": "Header (logo)",
+        "heading": "Heading",
+        "text": "Text",
+        "image": "Image",
+        "button": "Button",
+        "products": "Products",
+        "coupon": "Coupon",
+        "divider": "Divider",
+        "spacer": "Spacer",
+        "social": "Social links",
+        "footer": "Footer"
+      },
+      "fields": {
+        "align": "Alignment",
+        "heading": "Heading text",
+        "tokensHint": "Use {ad} for the recipient's name.",
+        "level": "Size",
+        "image": "Image",
+        "alt": "Image description",
+        "altHint": "Shown by mail apps that block images and read by screen readers.",
+        "imageLink": "Image link",
+        "linkHint": "An address starting with https:// or a path on the shop (such as /sale).",
+        "label": "Button text",
+        "link": "Link",
+        "columns": "Columns",
+        "products": "Products",
+        "productsHint": "At most {{max}} products; name, picture and price are read fresh when it goes.",
+        "productRemove": "Remove {{name}}",
+        "productPick": "Search products",
+        "productNone": "No products found.",
+        "productDraft": "Not published",
+        "coupon": "Discount code",
+        "couponHint": "Pick a promotion with a code; the code is read when it goes.",
+        "couponPick": "Search promotions",
+        "couponNone": "No promotion with a code found.",
+        "couponInactive": "Not active",
+        "couponLoading": "Loading…",
+        "couponTitle": "Coupon title",
+        "couponNote": "Coupon note",
+        "size": "Height"
+      },
+      "align": {
+        "left": "Left",
+        "center": "Centre"
+      },
+      "level": {
+        "1": "Large",
+        "2": "Medium"
+      },
+      "size": {
+        "s": "Small",
+        "m": "Medium",
+        "l": "Large"
+      },
+      "notes": {
+        "header": "The logo or the shop's name, from the brand settings.",
+        "products": "A product not picked or no longer published is left out of the e-mail.",
+        "social": "Shows the social media addresses from the shop settings; with none, the block is left out.",
+        "divider": "A thin line; it has no settings.",
+        "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved."
+      },
+      "problems": {
+        "heading": "Write the heading text.",
+        "imageMissing": "Pick an image.",
+        "altMissing": "Write the image description.",
+        "label": "Write the button text.",
+        "link": "The link must start with https:// or /."
+      },
+      "preview": {
+        "hint": "The e-mail as it will go; refreshed once you stop typing.",
+        "clipped": "The e-mail is {{size}} KB; Gmail cuts it after 102 KB and adds a \"View entire message\" link. Use fewer images or blocks.",
+        "size": "Size: {{size}} KB"
+      },
+      "brand": {
+        "title": "Brand settings",
+        "hint": "Colour, font and logo; used by every block e-mail of the shop.",
+        "color": "Main colour",
+        "colorHint": "Buttons and links use this colour; when off, the storefront's brand colour.",
+        "ownColor": "Use a separate colour",
+        "shopColor": "The storefront's brand colour",
+        "font": "Font",
+        "fonts": {
+          "arial": "Arial",
+          "helvetica": "Helvetica",
+          "verdana": "Verdana",
+          "tahoma": "Tahoma",
+          "trebuchet": "Trebuchet MS",
+          "georgia": "Georgia",
+          "times": "Times New Roman"
+        },
+        "showLogo": "Show the logo at the top",
+        "footer": "Footer line",
+        "footerHint": "Optional; shown in the footer above the shop's details.",
+        "saved": "Brand settings saved.",
+        "examples": {
+          "color": "e.g. #111827",
+          "footer": "e.g. November offers while stocks last."
+        }
+      },
+      "starters": {
+        "title": "Layouts",
+        "hint": "Pick a layout, then change its blocks as you like.",
+        "replaces": "The layout you pick replaces what the e-mail holds now.",
+        "announcement": {
+          "name": "Announcement",
+          "about": "A heading, a short text and a button.",
+          "heading": "Hello {ad}, we have news for you",
+          "text": "A new season starts at our shop. Find the details at the link below.",
+          "button": "Take a look"
+        },
+        "products": {
+          "name": "New products",
+          "about": "The products you pick, with their prices.",
+          "heading": "New arrivals",
+          "text": "A selection of what reached our shelves this week.",
+          "button": "See them all"
+        },
+        "coupon": {
+          "name": "Discount coupon",
+          "about": "A promotion's code in a box that stands out.",
+          "heading": "{ad}, a discount just for you",
+          "text": "Use the code below on your next order.",
+          "couponTitle": "Your discount code",
+          "couponNote": "Enter the code at checkout.",
+          "button": "Start shopping"
+        },
+        "newsletter": {
+          "name": "Newsletter",
+          "about": "A letter of a few sections and the social links.",
+          "heading": "This month's newsletter",
+          "text": "The latest news and tips from our shop.",
+          "section": "Featured",
+          "sectionText": "This month's most loved product and how to use it.",
+          "button": "Read more"
+        }
+      },
+      "examples": {
+        "heading": "e.g. Our November sale has started, {ad}",
+        "alt": "e.g. Chef's knife set on a wooden counter",
+        "imageLink": "e.g. /collection/november",
+        "label": "e.g. Start shopping",
+        "link": "e.g. https://shop.com/sale or /sale",
+        "couponTitle": "e.g. 20% off everything",
+        "couponNote": "e.g. Valid until Sunday midnight"
+      }
     }
   },
   "emailCredits": {

@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import type { AudienceSource, BulkMessage } from "@/features/bulk-messages/api/types"
 import { customerGroupsQuery, customerSegmentsQuery } from "@/features/customers/api/groups"
-import { docText } from "@/features/content/doc-text"
+import { bodyText } from "@/features/bulk-messages/form"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 
 const C = "bulkMessages.locked"
@@ -48,7 +48,7 @@ export function ContentSummary({ campaign }: { campaign: BulkMessage }) {
       : [
           { key: "subject", value: campaign.subject },
           { key: "preheader", value: campaign.preheader },
-          { key: "body", value: campaign.body ? docText(campaign.body) : null },
+          { key: "body", value: campaign.body ? bodyText(campaign.body) : null },
         ]
   return (
     <SectionCard title={t(`${C}.title`)} description={t(`${C}.description`)}>

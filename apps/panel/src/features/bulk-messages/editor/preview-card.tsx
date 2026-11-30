@@ -18,7 +18,7 @@ import type { RenderedPreviewState } from "./use-rendered-preview"
 
 const P = "bulkMessages.preview"
 
-function DeviceToggle({
+export function DeviceToggle({
   value,
   onChange,
 }: {
@@ -58,7 +58,7 @@ function DeviceToggle({
 }
 
 /** The inbox line (sender, subject, preview line) above the e-mail itself. */
-function EmailPreview({
+export function EmailPreview({
   email,
   sender,
   device,

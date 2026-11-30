@@ -1785,11 +1785,22 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "campaigns.token_unknown":
     "Metinde tanınmayan bir belirteç var. Yalnızca {ad} ve mağaza bilgisi belirteçleri kullanılabilir.",
   "campaigns.too_many_products": "Bir e-postada en çok 4 ürün kartı olabilir.",
+  "email_design.link_invalid": "Bağlantı https:// ile ya da mağazadaki bir yolla (/...) başlamalı.",
+  "email_design.image_invalid": "Görsel medya kütüphanesinden seçilmeli.",
+  "email_design.text_invalid": "Metin izin verilmeyen bir karakter ya da biçim içeriyor.",
+  "email_design.block_id_repeated":
+    "E-postada aynı blok iki kez yer alıyor; sayfayı yenileyip tekrar deneyin.",
+  "email_design.too_many_products": "Bir e-postada en çok 12 farklı ürün olabilir.",
+  "email_design.product_unknown": "Seçilen ürünlerden biri bulunamadı ya da yayında değil.",
+  "email_design.coupon_unknown":
+    "Seçilen indirim bulunamadı, kodu yok, etkin değil ya da süresi bitmiş.",
   "campaigns.sms_too_long":
     "SMS metni, mağaza adı ve ret metniyle birlikte en çok 3 SMS boyunu geçmemeli; metni kısaltın.",
   "campaigns.content_missing": "Göndermeden önce iletinin konusunu ve metnini yazın.",
   "campaigns.schedule_invalid": "Gönderim zamanı ileri bir tarih olmalı ve 90 günü geçmemeli.",
   "campaigns.channel_off": "E-posta gönderimi bu mağazada açık değil.",
+  "campaigns.unsubscribe_missing":
+    "Toplu e-posta için önce mağazanın alan adını bağlayın: aboneliği bırakma bağlantısı ona gider.",
   "campaigns.sender_unverified":
     "Toplu e-posta için mağazanın gönderen alan adı doğrulanmış olmalı (Ayarlar > E-posta).",
   "campaigns.sms_account_missing": "Toplu SMS için önce SMS hesabını bağlayın (Entegrasyonlar).",

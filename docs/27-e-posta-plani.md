@@ -187,6 +187,25 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 3. Birleşmeden önce `security-reviewer`; bulgular PR'a yazılır. KVKK yurt dışı aktarım yolu ve SES bastırma listesinin saklama süresi canlıdan önce avukat/AWS belgesiyle doğrulanır.
 4. Canlıda `relay` açmanın önkoşulları: AWS canlı erişim (şirket), SNS konusu (`SignatureVersion=2` özniteliğiyle oluşturulur; kanca SHA1 imzalı iletiyi reddeder) + abonelik `/hooks/ses`, iki configuration set ve olay yayımı, mağazada `CONTROL_PLANE_URL`/`TENANT_ID`/`TENANT_SIGNING_KEY`.
 
+### M3 durumu (2026-11-30, dal `oguzhan/e-posta-m3-editor`): kampanya editörü uygulandı, PR açıldı; kalanlar aşağıda
+
+**Yapılanlar (backend, commit bab73f7c2, push edildi; birim testleri yeşil)**
+- `mjml@5.4.1` (pnpm-lock değişti); tip bildirimi `apps/backend/src/types/mjml.d.ts`. MJML 5 eşzamansız: blok e-posta `prepareCampaign` içinde bir kez derlenir; alıcıya özel değerler yuvaya girer (`lib/email-design/slots.ts`: çıkış bağlantısı `UNSUBSCRIBE_SLOT`, `{ad}` HTML'de kaçışlı).
+- Belge modeli `lib/email-design/schema.ts` (`type:"email", version:1`, bloklar: header, heading, text (adr/0070 çıplak belge), image, button, products, coupon, divider, spacer, social, footer; bağlantı yalnız https ya da mağaza yolu; `ensureFooter` alt bilgiyi her zaman sona koyar, kayıtta da uygulanır). Eski gövde (`type:"doc"`) aynı yoldan, değişmeden çizilir (`templates/campaign.ts` `classicEmail`).
+- Çizim `lib/email-design/{mjml,render,resolve,brand}.ts`: her değer kaçışlı, yalnız http(s) bağlantı, `mj-raw/include/font` yok, uzak istek yok; Gmail 102 KB uyarısı (`clipped`). Ürün fiyatı gönderim anında sunucuda (`workflows/campaigns/cards.ts`, para birimi parametreli; kampanyalar bugün TRY). Kupon kodu promosyondan (`workflows/email-design/records.ts`), sosyal bağlantılar `legal.same_as`'tan.
+- Marka ayarları: yeni bölüm `email_design` (renk/null=mağaza rengi, güvenli yazı tipi listesi, logo aç/kapa, alt bilgi satırı).
+- Rota `POST /admin/bulk-messages/:id/render` (taslağı kaydetmeden çizer, kayıt denetimiyle aynı denetimler; kişi başı 120/10 dk; operations 403). Entegrasyon testi `integration-tests/http/campaigns-design.spec.ts` (yerelde koşulmadı).
+- Hazır şablonlar için (commit 75a8ee008): `product_ids` boş, `promotion_id` null olabilir; boş blok çizilmez (birim testi `schema.unit.spec.ts`, commit 77fb17916).
+
+**Panel (commit 1e020431f, testler 9379a1911)** `apps/panel/src/features/bulk-messages/design/`: `model.ts` (ekle/taşı/çoğalt/sil, alt bilgi sabit ve son), `templates.ts` (duyuru, yeni ürünler, indirim kuponu, bülten; yalnız veri, sözler çeviri dosyasından), `block-list.tsx` (sürükle-bırak + klavyeyle ok düğmeleri, WCAG 2.5.7), `block-settings.tsx` + `fields.tsx`, `pickers.tsx` (ürün ve kodlu promosyon seçici), `brand-settings.tsx` + `brand.ts` (katlanır "Marka ayarları", ayrı kaydedilir, Vazgeç kırmızı), `design-editor.tsx`, `starter-gallery.tsx` (dolu gövdeyi değiştireceğini uyarır), `use-live-render.ts` (700 ms bekleme, `POST /admin/bulk-messages/:id/render`, eksik blokta istek yok), `live-preview-card.tsx` (masaüstü/telefon, boyut, Gmail kesme uyarısı). Bağlantılar: `editor/email-content.tsx` ("Hazır düzenle başla"; blok gövdede yapay zekâ önerisi gizli), `editor/bulk-editor.tsx` (blok gövdede canlı önizleme kartı), `form.ts` (`Body`, eksik blok hatası `designIncomplete`), `api/*`, `report/content-summary.tsx`. Çeviri: `bulkMessages.design.*` ve `bulkMessages.errors.designIncomplete`, tr ve en. Vitest: `design/model.spec.ts`, `design-editor.spec.tsx` (ekle, klavyeyle taşı, çoğalt, sil, alt bilgi silinmez), `starter-gallery.spec.tsx`, `use-live-render.spec.tsx`, `brand-settings.spec.tsx`; bulk-messages paketinin 80 testi yeşil, panel `tsc` temiz.
+
+**Kalanlar**
+1. `security-reviewer` yapıldı (2026-11-30): KRİTİK/YÜKSEK yok; ORTA test ile doğrulandı (enjeksiyon yok), DÜŞÜK ve BİLGİ maddeleri kapatıldı; ayrıntı PR #572.
+2. Sonraki PR: işlem e-postası gövdeleri aynı editörle (aynı `lib/email-design`; alt bilgi kuralı türe göre: işlem e-postasında çıkış bağlantısı yok).
+3. Dil başına kampanya içeriği (kampanya modülünde dil alanı yok; şimdilik yalnız Türkçe, adr/0089 satırları).
+4. Yapay zekâ metin önerisinin blok editöre taşınması (bugün blok gövdede düğme gizli).
+5. Plan §9 kabul ölçütü "editörü açmayan mağazanın çıktısı aynı": eski gövde `classicEmail` yolundan değişmeden çizilir (`workflows/campaigns/__tests__/render-design.unit.spec.ts`); tam HTML anlık görüntüsü yok, işlem e-postaları dilimine eklenir.
+
 ### M2 durumu (2026-11-30, dal `oguzhan/e-posta-m2-kontor`): uygulandı, PR açıldı; kalanlar aşağıda
 
 **Kararlar**
