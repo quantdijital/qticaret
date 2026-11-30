@@ -16,6 +16,7 @@ export const settingsView = (settings: AiCreditPlatformSettings) => ({
   purchased_lifetime_months: settings.lifetimeMonths,
   packs: settings.packs,
   routing: settings.routing,
+  email_packs: settings.emailPacks,
   updated_at: settings.updatedAt,
   updated_by: settings.updatedBy,
 })
@@ -39,6 +40,7 @@ export const targetsView = () =>
 export const orderView = (order: AiCreditOrderRow, tenant: OrderShop | null) => ({
   id: order.id,
   tenant_id: order.tenant_id,
+  product: order.product,
   pack: {
     id: order.pack_id,
     name: order.pack_name,
@@ -69,6 +71,9 @@ export function settingsChanges(before: AiCreditPlatformSettings, after: AiCredi
   const packs = (settings: AiCreditPlatformSettings) =>
     settings.packs.map(({ id, credits, amount, active }) => ({ id, credits, amount, active }))
   note("packs", packs(before), packs(after))
+  const emailPacks = (settings: AiCreditPlatformSettings) =>
+    settings.emailPacks.map(({ id, credits, amount, active }) => ({ id, credits, amount, active }))
+  note("email_packs", emailPacks(before), emailPacks(after))
   note("routing", before.routing, after.routing)
   return changes
 }

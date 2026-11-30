@@ -15,6 +15,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type { MarketingSettings } from "../../modules/platform-settings/sections"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { resolveAudience } from "./audience"
+import { creditsBack } from "./credits"
 import { quotaLeft } from "./quota"
 import { channelBlocker } from "./lifecycle"
 import { reportedRates } from "./rates"
@@ -82,7 +83,7 @@ async function warnStaff(container: MedusaContainer, campaign: Campaign, which: 
 /**
  * Starts what is due and resumes what waited on the clock: a schedule
  * reached, the quota's day turned or its budget raised, the texts' hours
- * open, the channel back. A pause staff made waits for staff.
+ * open, the channel back, marketing credits back (a pack paid, a new month). A pause staff made waits for staff.
  */
 async function wakeUp(container: MedusaContainer, now: Date) {
   const service = serviceOf(container)
@@ -94,7 +95,7 @@ async function wakeUp(container: MedusaContainer, now: Date) {
     await service.transition(campaign.id, ["scheduled"], "sending", { started_at: now })
   }
   const waiting = await service.listBulkMessages(
-    { status: "paused", paused_reason: ["quota", "quiet_hours", "channel_off"] },
+    { status: "paused", paused_reason: ["quota", "quiet_hours", "channel_off", "credits"] },
     { take: 20 }
   )
   const marketing = await marketingOf(container)
@@ -105,7 +106,9 @@ async function wakeUp(container: MedusaContainer, now: Date) {
           (await quotaLeft(container, campaign.channel, now)).left > 0
         : campaign.paused_reason === "quiet_hours"
           ? withinSmsHours(now, marketing.campaign_sms_start_hour, marketing.campaign_sms_end_hour)
-          : (await channelBlocker(container, campaign.channel)) === null
+          : campaign.paused_reason === "credits"
+            ? await creditsBack(container)
+            : (await channelBlocker(container, campaign.channel)) === null
     if (ready) {
       await service.transition(campaign.id, ["paused"], "sending", {
         paused_reason: null,

@@ -24,6 +24,15 @@ export const LIMITS: LimitStanding[] = [
     used: null,
     max: 300,
   },
+  // Marketing e-mails a month (docs/27 M2): a grant too, never a tile
+  {
+    key: "email_marketing_monthly",
+    kind: "grant",
+    unit: "count",
+    monthly: true,
+    used: null,
+    max: 5000,
+  },
 ]
 
 export function planOf(

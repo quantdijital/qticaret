@@ -40,6 +40,7 @@ const PACKAGES: CreatePackageInput[] = [
       storage_mb: 2_048,
       llm_credits_per_month: 200,
       custom_domains: 1,
+      email_marketing_monthly: 5_000,
     },
   },
   {
@@ -56,6 +57,7 @@ const PACKAGES: CreatePackageInput[] = [
       storage_mb: 20_480,
       llm_credits_per_month: 2_000,
       custom_domains: 3,
+      email_marketing_monthly: 20_000,
     },
   },
 ]

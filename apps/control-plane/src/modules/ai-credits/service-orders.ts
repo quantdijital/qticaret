@@ -11,11 +11,15 @@ import type { AiCreditPack, PaymentMethod } from "@qticaret/types/control-plane"
 import { ID_MAX, REFERENCE_MAX, movedCredits, optionalLine, requiredLine } from "./inputs"
 import { StaleWallet, isStale, rowsOf } from "./sql"
 import type { Executor, Stale, WalletClock } from "./sql"
-import { AiCreditClosing } from "./service-closing"
+import { EmailCredits } from "./service-email"
+
+/** What a top-up request buys (docs/27 M2). */
+export type CreditProduct = "ai" | "email_marketing"
 
 export interface AiCreditOrderRow {
   id: string
   tenant_id: string
+  product: CreditProduct
   pack_id: string
   pack_name: string
   credits: number
@@ -30,7 +34,7 @@ export interface AiCreditOrderRow {
   decided_at: Date | null
 }
 
-export const ORDER_COLUMNS = `id, tenant_id, pack_id, pack_name, credits, amount, currency, status, method,
+export const ORDER_COLUMNS = `id, tenant_id, product, pack_id, pack_name, credits, amount, currency, status, method,
   reference, requested_by, decided_by, requested_at, decided_at`
 
 export interface OrderPayment {
@@ -54,7 +58,7 @@ const executorOf = (sharedContext: Context): Executor =>
  * staff's name only the request and say so (`orderAsStaff`,
  * `cancelOrderAsStaff`, `markOrderPaid`).
  */
-export class AiCreditOrders extends AiCreditClosing {
+export class AiCreditOrders extends EmailCredits {
   /**
    * A top-up asked for (K11): the pack as it is now, copied. A shop with a
    * request still pending gets `cp.ai_credit_order_pending` (the partial
@@ -66,6 +70,7 @@ export class AiCreditOrders extends AiCreditClosing {
     pack: AiCreditPack,
     requestedBy: string | null,
     now: Date,
+    product: CreditProduct = "ai",
     @MedusaContext() sharedContext: Context = {}
   ): Promise<AiCreditOrderRow> {
     const valid = aiCreditPackSchema.parse(pack)
@@ -74,14 +79,15 @@ export class AiCreditOrders extends AiCreditClosing {
     const [row] = await rowsOf<AiCreditOrderRow>(
       sharedContext.transactionManager as Executor,
       `INSERT INTO ai_credit_order
-         (id, tenant_id, pack_id, pack_name, credits, amount, currency, status, requested_by,
-          requested_at, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
-       ON CONFLICT (tenant_id) WHERE status = 'pending' AND deleted_at IS NULL DO NOTHING
+         (id, tenant_id, product, pack_id, pack_name, credits, amount, currency, status,
+          requested_by, requested_at, created_at, updated_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending', ?, ?, ?, ?)
+       ON CONFLICT (tenant_id, product) WHERE status = 'pending' AND deleted_at IS NULL DO NOTHING
        RETURNING ${ORDER_COLUMNS}`,
       [
         generateEntityId(undefined, "aiord"),
         tenantId,
+        product,
         valid.id,
         valid.name,
         valid.credits,
@@ -150,6 +156,21 @@ export class AiCreditOrders extends AiCreditClosing {
         return { applied: false, order }
       }
       throw orderClosed()
+    }
+    if (paid.product === "email_marketing") {
+      // docs/27 M2: the e-mail wallet, in this same transaction; no month to roll
+      const email = await this.addEmailPurchase(
+        manager,
+        {
+          tenantId: paid.tenant_id,
+          credits: paid.credits,
+          grantRef: `order:${paid.id}`,
+          actor,
+          note: `${paid.pack_id} ${paid.pack_name}`,
+        },
+        clock.now
+      )
+      return { applied: email.applied, order: paid }
     }
     const granted = await this.addPurchase(
       manager,

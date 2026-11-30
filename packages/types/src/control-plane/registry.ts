@@ -73,11 +73,15 @@ export const LIMIT_KEYS = [
   "llm_credits_per_month",
   "custom_domains",
   "ai_free_credits_per_month",
+  "email_marketing_monthly",
 ] as const
 export type LimitKey = (typeof LIMIT_KEYS)[number]
 
 /** The keys whose enforcement is `grant` (a test holds this list to the registry). */
-export const GRANT_LIMIT_KEYS = ["ai_free_credits_per_month"] as const satisfies readonly LimitKey[]
+export const GRANT_LIMIT_KEYS = [
+  "ai_free_credits_per_month",
+  "email_marketing_monthly",
+] as const satisfies readonly LimitKey[]
 export type GrantLimitKey = (typeof GRANT_LIMIT_KEYS)[number]
 
 /**
@@ -106,6 +110,8 @@ export const LIMIT_REGISTRY: Readonly<Record<LimitKey, LimitDefinition>> = {
   custom_domains: { unit: "count", monthly: false, enforcement: "later" },
   // AI platform credits given each month (adr/0085 K5): renewed, never carried over
   ai_free_credits_per_month: { unit: "count", monthly: true, enforcement: "grant" },
+  // Marketing e-mail credits given each month (docs/27 M2): renewed, never carried over
+  email_marketing_monthly: { unit: "count", monthly: true, enforcement: "grant" },
 }
 
 /** A share of a limit at which the panel warns (adr/0061 §5.3). */

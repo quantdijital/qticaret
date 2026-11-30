@@ -1,4 +1,13 @@
-import { Boxes, Globe, HardDrive, InfinityIcon, ShoppingBag, Sparkles, Users } from "lucide-react"
+import {
+  Boxes,
+  Globe,
+  HardDrive,
+  InfinityIcon,
+  Mail,
+  ShoppingBag,
+  Sparkles,
+  Users,
+} from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useId } from "react"
 import { useTranslation } from "react-i18next"
@@ -29,6 +38,7 @@ const ICONS: Record<LimitKey, LucideIcon> = {
   custom_domains: Globe,
   // Never a tile (`shownLimits` leaves grants out); listed as the record needs every key
   ai_free_credits_per_month: Sparkles,
+  email_marketing_monthly: Mail,
 }
 
 const TONES: Record<UseTone, StatusTone> = {

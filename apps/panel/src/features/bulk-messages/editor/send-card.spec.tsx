@@ -205,4 +205,13 @@ describe("SendCard (adr/0050 §6–7)", () => {
       )
     ).toBeInTheDocument()
   })
+
+  it("warns before scheduling when the audience is past the marketing e-mails left (docs/27 M2)", () => {
+    renderCard({ preview: preview({ credits: { enforced: true, remaining: 1_000, short: 240 } }) })
+    expect(
+      screen.getByText(/Kitle kalan haktan 240 kişi fazla \(kalan 1\.000\)/)
+    ).toBeInTheDocument()
+    // Sending stays open: the campaign pauses at the last credit, it is not refused
+    expect(screen.getByRole("button", { name: "Zamanla" })).toBeEnabled()
+  })
 })

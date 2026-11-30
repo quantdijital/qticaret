@@ -1,7 +1,11 @@
 import { randomBytes } from "node:crypto"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
-import { AI_CREDIT_CURRENCY, aiCreditPackSchema } from "@qticaret/types/control-plane"
+import {
+  AI_CREDIT_CURRENCY,
+  EMAIL_PACK_DEFAULT,
+  aiCreditPackSchema,
+} from "@qticaret/types/control-plane"
 import type { AiCreditPack } from "@qticaret/types/control-plane"
 import { z } from "zod"
 import type { AiCreditSettingRow } from "../../modules/ai-credits/service"
@@ -28,6 +32,8 @@ export interface AiCreditPlatformSettings {
   packs: AiPackSetting[]
   /** §2: capability → service and model. */
   routing: AiRouting
+  /** docs/27 M2: the marketing e-mail packs (`EMAIL_PACK_DEFAULT` while none were saved). */
+  emailPacks: AiPackSetting[]
   updatedAt: Date | null
   updatedBy: string | null
 }
@@ -47,6 +53,7 @@ export interface AiSettingsChange {
   purchased_lifetime_months?: number | undefined
   packs?: readonly AiPackInput[] | undefined
   routing?: Readonly<Record<string, AiRoute | null>> | undefined
+  email_packs?: readonly AiPackInput[] | undefined
 }
 
 function storedPacks(value: unknown): AiPackSetting[] {
@@ -65,9 +72,17 @@ const settingsOf = (row: AiCreditSettingRow): AiCreditPlatformSettings => ({
   lifetimeMonths: row.purchased_lifetime_months,
   packs: storedPacks(row.packs),
   routing: storedRouting(row.routing),
+  emailPacks:
+    row.email_packs === null || row.email_packs === undefined
+      ? [{ ...EMAIL_PACK_DEFAULT, active: true }]
+      : storedPacks(row.email_packs),
   updatedAt: row.updated_at,
   updatedBy: row.updated_by,
 })
+
+// What is kept of the e-mail packs when a save leaves them out: as stored, null included
+const storedEmailPacks = (row: AiCreditSettingRow): unknown[] | null =>
+  Array.isArray(row.email_packs) ? (row.email_packs as unknown[]) : null
 
 /** The settings as saved; the defaults (300 a day, 12 months, no pack, no routing) before any save. */
 export async function aiCreditSettingsOf(container: Container): Promise<AiCreditPlatformSettings> {
@@ -146,6 +161,10 @@ export async function saveAiCreditSettings(
       purchased_lifetime_months: change.purchased_lifetime_months ?? kept.lifetimeMonths,
       packs: change.packs === undefined ? kept.packs : checkedPacks(change.packs, kept.packs),
       routing: routing ?? kept.routing,
+      email_packs:
+        change.email_packs === undefined
+          ? storedEmailPacks(row)
+          : checkedPacks(change.email_packs, kept.emailPacks),
     }
   }, actor)
   return { before: settingsOf(before), after: settingsOf(after) }
@@ -182,6 +201,7 @@ export async function unrouteService(
       purchased_lifetime_months: current.lifetimeMonths,
       packs: current.packs,
       routing,
+      email_packs: storedEmailPacks(row),
     }
   }, actor)
   return removed

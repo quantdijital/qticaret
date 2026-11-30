@@ -1,9 +1,11 @@
+import { EMAIL_MARKETING_TEMPLATES } from "@qticaret/types/control-plane"
 import type {
   EmailRelayRefusal,
   EmailRelayRequest,
   EmailStream,
   TenantStatus,
 } from "@qticaret/types/control-plane"
+import type { EmailCharge } from "../../modules/ai-credits/service-email"
 import type { MessageClaim } from "../../modules/email-sending/service"
 import { addressOnDomain } from "./dns-records"
 import type { SesAccount, SesApi } from "./ses-api"
@@ -14,10 +16,15 @@ import { mailbox } from "./mailbox"
  * In order: the shop is one we serve (`RELAY_SERVES`); it has a verified
  * sender (not paused by SES); the From address is on its domain (or a
  * subdomain, `news.`); the recipient is not suppressed at this shop; the key is claimed once (a repeat answers the
- * first send's id, never a second e-mail); the day's cap holds (M2's
- * credits hook in here); then SES `SendEmail` under the shop's tenant, the
- * stream's configuration set and the `shop_id` tag. A send that fails
- * gives its claim back, so the shop's outbox may try the key again.
+ * first send's id, never a second e-mail); the day's cap holds; a
+ * marketing message takes one credit (docs/27 M2: once per key, none
+ * left is the final `credits_exhausted`; transactional never takes one);
+ * then SES `SendEmail` under the shop's tenant, the stream's
+ * configuration set and the `shop_id` tag. A send SES refuses gives its
+ * claim and its credit back, so the shop's outbox may try the key again; a
+ * send SES took whose record then fails keeps both (the claim stays in
+ * flight, never a second e-mail) and is logged. A known commercial template
+ * on the transactional stream is `invalid` (it would skip its credit).
  */
 
 export interface RelaySender {
@@ -48,6 +55,10 @@ export interface RelayStore {
   countDay: (tenantId: string, day: string) => Promise<number>
   settle: (id: string, messageId: string) => Promise<void>
   release: (id: string) => Promise<void>
+  /** docs/27 M2: one marketing message's credit, once per key. */
+  charge: (tenantId: string, key: string, now: Date) => Promise<EmailCharge>
+  /** The credit given back after a failed send. */
+  refund: (tenantId: string, key: string, now: Date) => Promise<void>
 }
 
 export interface RelayDeps {
@@ -57,6 +68,8 @@ export interface RelayDeps {
   dailyCap: number
   hashAddress: (address: string) => string
   now: Date
+  /** A masked event for the operators: the shop and a code, never an address or content. */
+  warn?: (event: string, fields: Record<string, string>) => void
 }
 
 export type RelayResult =
@@ -69,6 +82,9 @@ export async function relayEmail(
   tenantId: string,
   email: EmailRelayRequest
 ): Promise<RelayResult> {
+  if (email.stream === "transactional" && EMAIL_MARKETING_TEMPLATES.includes(email.template)) {
+    return refused("invalid")
+  }
   const status = await deps.store.tenantStatusOf(tenantId)
   if (!status || !RELAY_SERVES.includes(status)) {
     return refused("unavailable_tenant")
@@ -104,8 +120,23 @@ export async function relayEmail(
     await deps.store.release(claim.id)
     return refused("daily_cap")
   }
+  const marketing = email.stream === "marketing"
+  if (marketing) {
+    let charge: EmailCharge
+    try {
+      charge = await deps.store.charge(tenantId, email.idempotency_key, deps.now)
+    } catch {
+      await deps.store.release(claim.id)
+      return refused("unavailable")
+    }
+    if (charge.kind === "exhausted") {
+      await deps.store.release(claim.id)
+      return refused("credits_exhausted")
+    }
+  }
+  let messageId: string
   try {
-    const { messageId } = await deps.ses.send({
+    ;({ messageId } = await deps.ses.send({
       tenantName: sender.sesTenantName,
       configurationSet: deps.account.configurationSets[email.stream],
       from: mailbox(email.from),
@@ -118,12 +149,22 @@ export async function relayEmail(
         ? Object.entries(email.list_unsubscribe).map(([name, value]) => ({ name, value }))
         : [],
       tags: { shop_id: tenantId, stream: email.stream, template: email.template },
-    })
-    await deps.store.settle(claim.id, messageId)
-    return { kind: "sent", messageId }
+    }))
   } catch {
-    // SES's error may quote the message: it is not kept, the claim goes back
+    // SES's error may quote the message: it is not kept, the claim and the credit go back
+    if (marketing) {
+      await deps.store.refund(tenantId, email.idempotency_key, deps.now).catch(() => {
+        deps.warn?.("cp.email_relay_refund_failed", { tenant_id: tenantId })
+      })
+    }
     await deps.store.release(claim.id)
     return refused("unavailable")
   }
+  try {
+    await deps.store.settle(claim.id, messageId)
+  } catch {
+    // SES took it: no refund and no release, or the shop's retry would send it twice
+    deps.warn?.("cp.email_relay_sent_unrecorded", { tenant_id: tenantId })
+  }
+  return { kind: "sent", messageId }
 }

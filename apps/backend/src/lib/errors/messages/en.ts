@@ -892,6 +892,12 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.credits_order_open":
     "You already have a credit top-up request waiting. You can open a new one once it is settled.",
   "ai.credits_pack_unknown": "This credit pack is no longer offered. Pick another from the list.",
+  "email_credits.order_open":
+    "You already have an e-mail pack request waiting. You can open a new one once it is settled.",
+  "email_credits.pack_unknown":
+    "This e-mail pack is no longer offered. Pick another from the list.",
+  "email_credits.unavailable":
+    "E-mail credits cannot be read right now. Try again in a little while.",
   "ai.unknown_entity": "The record the suggestion was asked for was not found.",
   "ai.unknown_task": "There is no such AI task.",
   "ai.suggestion_not_open": "This suggestion is no longer waiting for a decision.",
