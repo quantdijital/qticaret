@@ -57,7 +57,10 @@ jobs:
           docker image ls "$IMAGE"
           docker image inspect "$IMAGE" --format '{{json .Config.Labels}}'
           docker run --rm "$IMAGE" sh -c 'cat release.json; ffmpeg -hide_banner -version | head -1'
-      # Lists every HIGH and CRITICAL; only CRITICAL fails (docs/04)
+      # Lists every HIGH and CRITICAL, unfixed included; only a CRITICAL the
+      # distribution or the package has a fix for fails (docs/04): an unfixed
+      # one (ffmpeg, libxml2 in Debian 13 on 2026-11-30) has no version to
+      # move to, and the image takes the distribution's fixes at every build
       - name: Report HIGH and CRITICAL
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
@@ -65,4 +68,4 @@ jobs:
       - name: Fail on CRITICAL
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
-          "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL --exit-code 1 --quiet "$IMAGE"
+          "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet "$IMAGE"

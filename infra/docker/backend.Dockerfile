@@ -92,10 +92,16 @@ RUN --mount=type=cache,id=qt-pnpm-store,target=/pnpm/store \
 # ---------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
 # ffmpeg/ffprobe for product videos (adr/0069), tini as PID 1 (signals,
-# zombie reaping; SIGTERM reaches Medusa for its graceful shutdown)
+# zombie reaping; SIGTERM reaches Medusa for its graceful shutdown). The
+# distribution's security fixes since the pinned base are taken at build.
+# npm, npx, corepack and yarn of the Node image are no part of what runs:
+# removed (fewer packages to patch; Trivy listed npm's own undici)
 RUN apt-get update \
+ && apt-get upgrade -y \
  && apt-get install -y --no-install-recommends ffmpeg tini \
- && rm -rf /var/lib/apt/lists/*
+ && rm -rf /var/lib/apt/lists/* \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+ && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 
 WORKDIR /app
 COPY --from=prod-deps /app/ ./
