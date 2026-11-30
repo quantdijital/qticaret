@@ -264,8 +264,8 @@ export function productImageRatioOf(value: unknown): ProductImageRatio {
 /**
  * Where the product page gallery's thumbnails stand
  * (`product_main.thumbs_place`): `below` the main picture (the default, as
- * drawn before the setting) or in a column to its `left` (from 640 px; a
- * phone keeps them below). Mirrored by the backend's `PRODUCT_THUMBS_PLACES`.
+ * drawn before the setting) or in a column to its `left` (from 1440 px;
+ * narrower, they stay below). Mirrored by the backend's `PRODUCT_THUMBS_PLACES`.
  */
 export const PRODUCT_THUMBS_PLACES = ["below", "left"] as const
 

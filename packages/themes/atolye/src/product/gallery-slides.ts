@@ -31,6 +31,19 @@ export function gallerySlides(
   return slides
 }
 
+/**
+ * Whether the thumbnails stand left of the square (`product_main.thumbs_place`):
+ * only with thumbnails to stand there (more than one square). The product
+ * page widens its gallery column by the same test, so the square keeps its size.
+ */
+export function thumbsBeside(
+  place: "below" | "left" | undefined,
+  images: readonly ImageView[],
+  videos: readonly ProductVideoView[] = []
+): boolean {
+  return place === "left" && images.length + videos.length > 1
+}
+
 /** The square a picture's place is shown in (the zoom closed on it); 0 when it is not there. */
 export function slideOfPlace(slides: readonly GallerySlide[], place: number): number {
   const found = slides.findIndex((slide) => slide.kind === "image" && slide.place === place)

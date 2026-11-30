@@ -13592,7 +13592,7 @@
         "thumbs_place": {
           "label": "Küçük görseller",
           "term": "thumbnails",
-          "hint": "Küçük görseller büyük görselin altında mı, solunda dikey bir sütunda mı durur. Telefonda her zaman altta kalır.",
+          "hint": "Küçük görseller büyük görselin altında mı, solunda dikey bir sütunda mı durur. Sol sütun 1440 px ve üstü geniş ekranlarda görünür; daha dar ekranlarda küçük görseller altta kalır.",
           "below": "Altta",
           "left": "Solda"
         }

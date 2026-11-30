@@ -13592,7 +13592,7 @@
         "thumbs_place": {
           "label": "Thumbnails",
           "term": "thumbnails",
-          "hint": "Whether the thumbnails stand under the large picture or in a column to its left. On a phone they always stay below.",
+          "hint": "Whether the thumbnails stand under the large picture or in a column to its left. The left column shows on screens 1440 px and wider; on narrower screens the thumbnails stay below.",
           "below": "Below",
           "left": "Left"
         }

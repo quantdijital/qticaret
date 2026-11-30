@@ -15,7 +15,7 @@ const P = "storefront.editor.productMain"
  * The product's own block: the gallery's picture shape (square, the
  * default and the page as before; landscape 4:3; portrait 3:4) and where
  * its thumbnails stand (below, the default and the page as before; in a
- * column to the left from 640 px). A default leaves no field behind, so a
+ * column to the left from 1440 px). A default leaves no field behind, so a
  * block left alone saves as before.
  */
 export function ProductMainForm({ section, onChange }: SectionFormProps<ProductMainSection>) {

@@ -154,6 +154,19 @@ describe("the theme's product page", () => {
     expect(page()).not.toContain('role="status" class="rounded-media bg-highlight-soft')
   })
 
+  it("from 1440 px widens the gallery's column by the thumbnails beside the square, and only then", () => {
+    // `product_main.thumbs_place`: the column and its gap (5.5rem + 0.75rem) come out of the
+    // buy column, so the square keeps the size it has with the thumbnails below
+    const row = (html: string) => /class="([^"]*gf-product-top[^"]*)"/.exec(html)?.[1] ?? ""
+    const beside =
+      "min-[90rem]:grid-cols-[calc(min(calc((100%_-_var(--gap-columns))_*_7_/_12),42.5rem)_+_6.25rem)_minmax(0,1fr)]"
+    const main = { id: "mainproduct", variant: "standard", thumbsPlace: "left" } as const
+    expect(row(page())).toContain("gf-product-top mt-4 grid gap-8 md:gap-(--gap-columns) lg:mt-6")
+    expect(row(page())).not.toContain("min-[90rem]")
+    expect(row(page({ main })).split(" ")).toContain(beside)
+    expect(row(page({ main, images: [picture("one")] }))).not.toContain("min-[90rem]")
+  })
+
   it("on a phone the trail is the one step back", () => {
     const html = page()
     expect(html).toMatch(/<a href="\/kategori\/cakilar" class="[^"]*sm:hidden"/)

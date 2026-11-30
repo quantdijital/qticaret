@@ -6,7 +6,7 @@ import { ResponsiveImage } from "@qticaret/ui"
 import type { ImageView, ProductVideoView } from "@qticaret/ui"
 import { useHydrated } from "@qticaret/ui/hooks/use-hydrated"
 import { cn } from "@qticaret/ui/lib/utils"
-import { gallerySlides, slideOfPlace } from "./gallery-slides"
+import { gallerySlides, slideOfPlace, thumbsBeside } from "./gallery-slides"
 import { GalleryVideo } from "./GalleryVideo"
 import { GalleryYoutube } from "./GalleryYoutube"
 import { Thumbs, ThumbsPlace } from "./Thumbs"
@@ -38,9 +38,11 @@ const smooth = () =>
  * mark on their thumbnails; the zoom
  * shows the photographs alone. Without videos the gallery is as it was.
  * The shop may stand the thumbnails in a column left of the square
- * (`product_main.thumbs_place`): from 640 px, as tall as the square and
- * sliding inside itself, its width set before any picture loads; a phone
- * keeps them below. Their order after the square, for a keyboard and a
+ * (`product_main.thumbs_place`): from 1440 px, as tall as the square and
+ * sliding inside itself, its width set before any picture loads; the
+ * product page widens the gallery's column by the thumbnails' (ProductPage
+ * `BESIDE_GRID`), so the square keeps the size it has with them below.
+ * Narrower, they stand below as before. Their order after the square, for a keyboard and a
  * screen reader, stays as it was.
  */
 /** The slide's shape: the square unless the shop chose another (`product_main.image_ratio`). */
@@ -154,8 +156,8 @@ export function Gallery({
     )
   }
 
-  // Left only with thumbnails to stand there; a phone keeps them below (`sm:`)
-  const left = thumbsPlace === "left" && count > 1
+  // Left only with thumbnails to stand there, from 1440 px (`min-[90rem]:`)
+  const left = thumbsBeside(thumbsPlace, all, videos)
   const position = words.position
     .replace("{n}", String(index + 1))
     .replace("{count}", String(count))
@@ -165,13 +167,13 @@ export function Gallery({
       data-thumbs={left ? "left" : undefined}
       className={cn(
         "gf-pictures flex flex-col gap-3",
-        left && "sm:grid sm:grid-cols-[4.5rem_minmax(0,1fr)] xl:grid-cols-[5.5rem_minmax(0,1fr)]"
+        left && "min-[90rem]:grid min-[90rem]:grid-cols-[5.5rem_minmax(0,1fr)]"
       )}
     >
       <div
         className={cn(
           "relative overflow-hidden rounded-tile bg-media",
-          left && "sm:col-start-2 sm:row-start-1"
+          left && "min-[90rem]:col-start-2 min-[90rem]:row-start-1"
         )}
       >
         <ul

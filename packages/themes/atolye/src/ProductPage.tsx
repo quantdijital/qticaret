@@ -1,5 +1,6 @@
 import { Info } from "lucide-react"
 import type { ProductPageView, ThemeActions, Translate } from "@qticaret/ui"
+import { cn } from "@qticaret/ui/lib/utils"
 import { Container } from "./parts/Container"
 import { ProductGrid } from "./parts/ProductCard"
 import { Trail } from "./parts/Trail"
@@ -14,6 +15,7 @@ import { Community } from "./product/Community"
 import { Details } from "./product/Details"
 import { Favorite } from "./product/Favorite"
 import { Gallery } from "./product/Gallery"
+import { thumbsBeside } from "./product/gallery-slides"
 import { Headline } from "./product/Headline"
 import { Summary } from "./product/Summary"
 import {
@@ -43,6 +45,15 @@ import { SectionHead } from "./sections/SectionHead"
  * sections the shop put under every product (adr/0049). On a phone a buy
  * bar takes the bottom once the button has scrolled away.
  */
+/**
+ * The top row with the thumbnails left of the square (`product_main.thumbs_place`,
+ * from 1440 px): the gallery's column of `.gf-product-top` (seven twelfths,
+ * 680 px at most) plus the thumbnails' column and its gap (5.5rem + 0.75rem,
+ * Gallery), taken from the buy column, so the square keeps its size.
+ */
+const BESIDE_GRID =
+  "min-[90rem]:grid-cols-[calc(min(calc((100%_-_var(--gap-columns))_*_7_/_12),42.5rem)_+_6.25rem)_minmax(0,1fr)]"
+
 export function ProductPage({
   view,
   t,
@@ -113,7 +124,10 @@ export function ProductPage({
         </Container>
         <Container
           data-gf-clear=""
-          className="gf-product-top mt-4 grid gap-8 md:gap-(--gap-columns) lg:mt-6"
+          className={cn(
+            "gf-product-top mt-4 grid gap-8 md:gap-(--gap-columns) lg:mt-6",
+            thumbsBeside(view.main?.thumbsPlace, view.images, view.videos) && BESIDE_GRID
+          )}
         >
           <div className="min-w-0">
             <div className="md:sticky md:top-(--gf-stick-top)">

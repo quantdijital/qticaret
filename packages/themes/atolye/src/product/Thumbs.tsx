@@ -9,13 +9,13 @@ import { cn } from "@qticaret/ui/lib/utils"
 import type { GalleryWords } from "./words"
 
 /**
- * The column's list from 640 px: out of the flow, so the column is as tall
+ * The column's list from 1440 px: out of the flow, so the column is as tall
  * as the main photograph and never sizes the row; one under another,
  * sliding up and down inside itself. Utilities over `.gf-thumbs`, so the
  * theme's locked stylesheets stay as they are (adr/0066).
  */
 const SIDE =
-  "sm:absolute sm:inset-0 sm:grid-flow-row sm:grid-cols-1 sm:auto-rows-max sm:content-start sm:overflow-x-hidden sm:overflow-y-auto sm:snap-y sm:snap-mandatory sm:scroll-py-1 sm:overscroll-contain"
+  "min-[90rem]:absolute min-[90rem]:inset-0 min-[90rem]:grid-flow-row min-[90rem]:grid-cols-1 min-[90rem]:auto-rows-max min-[90rem]:content-start min-[90rem]:overflow-x-hidden min-[90rem]:overflow-y-auto min-[90rem]:snap-y min-[90rem]:snap-mandatory min-[90rem]:scroll-py-1 min-[90rem]:overscroll-contain"
 
 const smooth = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
@@ -45,7 +45,7 @@ export function Thumbs({
   slideId: (n: number) => string
   onChoose: (n: number) => void
   words: GalleryWords
-  /** In the column left of the main photograph (`ThumbsPlace`): one under another from 640 px. */
+  /** In the column left of the main photograph (`ThumbsPlace`): one under another from 1440 px. */
   side?: boolean
 }) {
   const row = useRef<HTMLUListElement>(null)
@@ -124,7 +124,9 @@ export function Thumbs({
  */
 export function ThumbsPlace({ left, children }: { left: boolean; children: ReactNode }) {
   return left ? (
-    <div className="gf-thumbs-side sm:relative sm:col-start-1 sm:row-start-1">{children}</div>
+    <div className="gf-thumbs-side min-[90rem]:relative min-[90rem]:col-start-1 min-[90rem]:row-start-1">
+      {children}
+    </div>
   ) : (
     children
   )
