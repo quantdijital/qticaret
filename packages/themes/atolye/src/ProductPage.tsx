@@ -131,6 +131,7 @@ export function ProductPage({
                 initial={view.title.trim().charAt(0).toLocaleUpperCase("tr")}
                 words={galleryWords(t)}
                 {...(view.main?.imageRatio ? { ratio: view.main.imageRatio } : {})}
+                {...(view.main?.thumbsPlace ? { thumbsPlace: view.main.thumbsPlace } : {})}
               />
             </div>
           </div>

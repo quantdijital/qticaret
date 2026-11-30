@@ -170,6 +170,8 @@ export function mainSectionsOf<L>(
       ...(product.image_ratio && product.image_ratio !== "square"
         ? { image_ratio: product.image_ratio }
         : {}),
+      // Only when the shop moved the thumbnails: a block left alone prints as before
+      ...(product.thumbs_place === "left" ? { thumbs_place: product.thumbs_place } : {}),
       ...lookOf(product),
     },
     category_main: {

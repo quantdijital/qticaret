@@ -191,6 +191,11 @@ export interface ProductMainView {
    * `portrait` 3:4; absent: the square (the page as drawn before it).
    */
   imageRatio?: "landscape" | "portrait"
+  /**
+   * The gallery's thumbnails in a column left of the main picture (from
+   * 640 px); absent: below it (the page as drawn before it).
+   */
+  thumbsPlace?: "left"
   /** The steps the shop set (adr/0049 Ek 2026-11-14 §6); absent: the theme's own drawing. */
   look?: SectionLookView
 }

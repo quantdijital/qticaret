@@ -13588,6 +13588,13 @@
           "square": "Square",
           "landscape": "Landscape 4:3",
           "portrait": "Portrait 3:4"
+        },
+        "thumbs_place": {
+          "label": "Thumbnails",
+          "term": "thumbnails",
+          "hint": "Whether the thumbnails stand under the large picture or in a column to its left. On a phone they always stay below.",
+          "below": "Below",
+          "left": "Left"
         }
       }
     },

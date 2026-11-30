@@ -2,10 +2,20 @@
 
 import { Play } from "lucide-react"
 import { useEffect, useRef } from "react"
+import type { ReactNode } from "react"
 import { ResponsiveImage } from "@qticaret/ui"
 import type { ImageView } from "@qticaret/ui"
 import { cn } from "@qticaret/ui/lib/utils"
 import type { GalleryWords } from "./words"
+
+/**
+ * The column's list from 640 px: out of the flow, so the column is as tall
+ * as the main photograph and never sizes the row; one under another,
+ * sliding up and down inside itself. Utilities over `.gf-thumbs`, so the
+ * theme's locked stylesheets stay as they are (adr/0066).
+ */
+const SIDE =
+  "sm:absolute sm:inset-0 sm:grid-flow-row sm:grid-cols-1 sm:auto-rows-max sm:content-start sm:overflow-x-hidden sm:overflow-y-auto sm:snap-y sm:snap-mandatory sm:scroll-py-1 sm:overscroll-contain"
 
 const smooth = () =>
   window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth"
@@ -26,6 +36,7 @@ export function Thumbs({
   slideId,
   onChoose,
   words,
+  side = false,
 }: {
   images: ImageView[]
   /** The squares that are videos, by their place in `images` (their posters): each one's title. */
@@ -34,6 +45,8 @@ export function Thumbs({
   slideId: (n: number) => string
   onChoose: (n: number) => void
   words: GalleryWords
+  /** In the column left of the main photograph (`ThumbsPlace`): one under another from 640 px. */
+  side?: boolean
 }) {
   const row = useRef<HTMLUListElement>(null)
 
@@ -44,18 +57,23 @@ export function Thumbs({
     if (!list || !item) {
       return
     }
-    // Measured from the row's own edges, its 4 px padding kept
+    // Measured from the row's own edges, its 4 px padding kept; a column
+    // left of the main photograph (`thumbs_place`) slides up and down the same way
     const box = list.getBoundingClientRect()
     const own = item.getBoundingClientRect()
     if (own.left < box.left + 4) {
       list.scrollBy({ left: own.left - box.left - 4, behavior: smooth() })
     } else if (own.right > box.right - 4) {
       list.scrollBy({ left: own.right - box.right + 4, behavior: smooth() })
+    } else if (own.top < box.top + 4) {
+      list.scrollBy({ top: own.top - box.top - 4, behavior: smooth() })
+    } else if (own.bottom > box.bottom - 4) {
+      list.scrollBy({ top: own.bottom - box.bottom + 4, behavior: smooth() })
     }
   }, [index])
 
   return (
-    <ul ref={row} id="gorsel-kucukleri" className="gf-thumbs">
+    <ul ref={row} id="gorsel-kucukleri" className={cn("gf-thumbs", side && SIDE)}>
       {images.map((image, n) => (
         <li key={image.src}>
           <a
@@ -96,5 +114,18 @@ export function Thumbs({
         </li>
       ))}
     </ul>
+  )
+}
+
+/**
+ * The thumbnails' column left of the square: as tall as the square (the
+ * list inside stands out of the flow, `side`). Below: the list alone, as
+ * before.
+ */
+export function ThumbsPlace({ left, children }: { left: boolean; children: ReactNode }) {
+  return left ? (
+    <div className="gf-thumbs-side sm:relative sm:col-start-1 sm:row-start-1">{children}</div>
+  ) : (
+    children
   )
 }

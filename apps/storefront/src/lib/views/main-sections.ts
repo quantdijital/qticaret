@@ -13,6 +13,7 @@ import {
   headerToolLabelsOf,
   headerToolsStyleOf,
   productImageRatioOf,
+  productThumbsPlaceOf,
   variantOf,
 } from "@qticaret/types/section-variants"
 import {
@@ -195,6 +196,10 @@ export const productMainOf = (main: Main): ProductMainView => {
     variant: variantOf("product_main", main?.product_main.variant),
     // The square is the page as before: no field
     ...(ratio === "square" ? {} : { imageRatio: ratio }),
+    // Below is the page as before: no field
+    ...(productThumbsPlaceOf(main?.product_main.thumbs_place) === "left"
+      ? { thumbsPlace: "left" as const }
+      : {}),
     ...withLook(main?.product_main.look),
   }
 }

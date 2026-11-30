@@ -317,6 +317,13 @@ export const headerBar = z.discriminatedUnion(
  */
 export const PRODUCT_IMAGE_RATIOS = ["square", "landscape", "portrait"] as const
 
+/**
+ * Where the gallery's thumbnails stand (`@qticaret/types`'
+ * `PRODUCT_THUMBS_PLACES`): `below` the main picture (today's, the default)
+ * or in a column to its `left`.
+ */
+export const PRODUCT_THUMBS_PLACES = ["below", "left"] as const
+
 /** The product's own block: its gallery and buying column, above the group's other sections. */
 export const productMain = z
   .object({
@@ -326,6 +333,8 @@ export const productMain = z
     variant: defaultVariant("product_main"),
     // Left out: square, as every block saved before it
     image_ratio: z.enum(PRODUCT_IMAGE_RATIOS, MAIN_ERROR).optional(),
+    // Left out: below, as every block saved before it
+    thumbs_place: z.enum(PRODUCT_THUMBS_PLACES, MAIN_ERROR).optional(),
   })
   .strict()
 

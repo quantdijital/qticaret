@@ -5,10 +5,11 @@ import { useEffect, useRef, useState } from "react"
 import { ResponsiveImage } from "@qticaret/ui"
 import type { ImageView, ProductVideoView } from "@qticaret/ui"
 import { useHydrated } from "@qticaret/ui/hooks/use-hydrated"
+import { cn } from "@qticaret/ui/lib/utils"
 import { gallerySlides, slideOfPlace } from "./gallery-slides"
 import { GalleryVideo } from "./GalleryVideo"
 import { GalleryYoutube } from "./GalleryYoutube"
-import { Thumbs } from "./Thumbs"
+import { Thumbs, ThumbsPlace } from "./Thumbs"
 import { VARIANT_CHOSEN_EVENT, chosenVariant, pictureOrder } from "./variant-pictures"
 import type { GalleryWords } from "./words"
 import { Zoom } from "./Zoom"
@@ -36,6 +37,11 @@ const smooth = () =>
  * each says (`GalleryVideo`; a YouTube video `GalleryYoutube`), a play
  * mark on their thumbnails; the zoom
  * shows the photographs alone. Without videos the gallery is as it was.
+ * The shop may stand the thumbnails in a column left of the square
+ * (`product_main.thumbs_place`): from 640 px, as tall as the square and
+ * sliding inside itself, its width set before any picture loads; a phone
+ * keeps them below. Their order after the square, for a keyboard and a
+ * screen reader, stays as it was.
  */
 /** The slide's shape: the square unless the shop chose another (`product_main.image_ratio`). */
 const SHAPES = { square: "aspect-square", landscape: "aspect-[4/3]", portrait: "aspect-[3/4]" }
@@ -48,6 +54,7 @@ export function Gallery({
   initial,
   words,
   ratio = "square",
+  thumbsPlace = "below",
 }: {
   images: ImageView[]
   /** The product's videos (adr/0069); none: the photographs alone. */
@@ -61,6 +68,8 @@ export function Gallery({
   words: GalleryWords
   /** The pictures' shape (the product block's setting); the thumbnails stay square. */
   ratio?: "square" | "landscape" | "portrait"
+  /** Where the thumbnails stand (the product block's setting): below the square, or left of it. */
+  thumbsPlace?: "below" | "left"
 }) {
   const shape = SHAPES[ratio]
   const rail = useRef<HTMLUListElement>(null)
@@ -145,12 +154,26 @@ export function Gallery({
     )
   }
 
+  // Left only with thumbnails to stand there; a phone keeps them below (`sm:`)
+  const left = thumbsPlace === "left" && count > 1
   const position = words.position
     .replace("{n}", String(index + 1))
     .replace("{count}", String(count))
   return (
-    <section aria-label={words.label} className="gf-pictures flex flex-col gap-3">
-      <div className="relative overflow-hidden rounded-tile bg-media">
+    <section
+      aria-label={words.label}
+      data-thumbs={left ? "left" : undefined}
+      className={cn(
+        "gf-pictures flex flex-col gap-3",
+        left && "sm:grid sm:grid-cols-[4.5rem_minmax(0,1fr)] xl:grid-cols-[5.5rem_minmax(0,1fr)]"
+      )}
+    >
+      <div
+        className={cn(
+          "relative overflow-hidden rounded-tile bg-media",
+          left && "sm:col-start-2 sm:row-start-1"
+        )}
+      >
         <ul
           ref={rail}
           className="gf-gallery flex overflow-x-auto"
@@ -252,20 +275,23 @@ export function Gallery({
         )}
       </div>
       {count > 1 && (
-        // A new set starts its row at its first (the browser's scroll anchoring would keep an old one)
-        <Thumbs
-          key={shown}
-          images={slides.map((slide) =>
-            slide.kind === "image" ? slide.image : slide.video.poster
-          )}
-          videos={Object.fromEntries(
-            slides.flatMap((slide, n) => (slide.kind === "video" ? [[n, slide.video.title]] : []))
-          )}
-          index={index}
-          slideId={slideId}
-          onChoose={go}
-          words={words}
-        />
+        <ThumbsPlace left={left}>
+          {/* A new set starts its row at its first (the browser's scroll anchoring would keep an old one) */}
+          <Thumbs
+            key={shown}
+            images={slides.map((slide) =>
+              slide.kind === "image" ? slide.image : slide.video.poster
+            )}
+            videos={Object.fromEntries(
+              slides.flatMap((slide, n) => (slide.kind === "video" ? [[n, slide.video.title]] : []))
+            )}
+            index={index}
+            slideId={slideId}
+            onChoose={go}
+            words={words}
+            side={left}
+          />
+        </ThumbsPlace>
       )}
       {zoom !== null && (
         <Zoom

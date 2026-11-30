@@ -14,6 +14,7 @@ import type {
   HeaderTopLinksPlace,
   ProductImageRatio,
   ProductMainVariant,
+  ProductThumbsPlace,
   SectionLook,
 } from "@qticaret/types"
 import type { FooterBarFields } from "@/features/storefront/api/layout-cards"
@@ -139,6 +140,8 @@ export interface ProductMainSection extends MainBase {
   variant: ProductMainVariant
   /** The gallery's picture shape; left out: the square. */
   image_ratio?: ProductImageRatio
+  /** Where the gallery's thumbnails stand; left out: below. */
+  thumbs_place?: ProductThumbsPlace
   look?: SectionLook
 }
 

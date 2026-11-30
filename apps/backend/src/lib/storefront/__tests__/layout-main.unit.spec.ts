@@ -212,6 +212,24 @@ describe("the main sections (adr/0049 Ek 2026-11-14 §5, §7)", () => {
       }).success
     ).toBe(false)
   })
+  it("prints the gallery's thumbnails' place only when moved to the left, and refuses one off its list", () => {
+    const placed = (thumbs_place: string) =>
+      mainSectionsOf(
+        withMainSections(
+          layoutDocument.parse({
+            product: [{ id: "mainproduct", type: "product_main", thumbs_place }],
+          }),
+          LEFT
+        )
+      ).product_main
+    expect(placed("left")).toMatchObject({ thumbs_place: "left" })
+    expect(placed("below")).not.toHaveProperty("thumbs_place")
+    expect(
+      layoutDocument.safeParse({
+        product: [{ id: "mainproduct", type: "product_main", thumbs_place: "right" }],
+      }).success
+    ).toBe(false)
+  })
   it("prints the one-row header over the opening only once switched on, and refuses a non-boolean", () => {
     const header = (extra: Record<string, unknown>) =>
       mainSectionsOf(

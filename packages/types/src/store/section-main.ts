@@ -17,6 +17,7 @@ import type {
   HeaderTopLinksPlace,
   ProductImageRatio,
   ProductMainVariant,
+  ProductThumbsPlace,
 } from "./section-variants.js"
 
 /**
@@ -134,6 +135,8 @@ export interface StoreMainSections {
     variant: ProductMainVariant
     /** The gallery's picture shape; left out: the square (an older backend, or the shop left it). */
     image_ratio?: ProductImageRatio
+    /** Where the gallery's thumbnails stand; left out: below (an older backend, or the shop left it). */
+    thumbs_place?: ProductThumbsPlace
     look?: SectionLook
   }
   category_main: {

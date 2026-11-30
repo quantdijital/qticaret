@@ -30,4 +30,14 @@ describe("the product block's form", () => {
     fireEvent.click(screen.getByText("Kare"))
     expect(shaped).toHaveBeenLastCalledWith(SECTION)
   })
+
+  it("moves the thumbnails to the left, and below as no field", () => {
+    const onChange = draw(SECTION)
+    fireEvent.click(screen.getByText("Solda"))
+    expect(onChange).toHaveBeenLastCalledWith({ ...SECTION, thumbs_place: "left" })
+    cleanup()
+    const placed = draw({ ...SECTION, thumbs_place: "left" })
+    fireEvent.click(screen.getByText("Altta"))
+    expect(placed).toHaveBeenLastCalledWith(SECTION)
+  })
 })
