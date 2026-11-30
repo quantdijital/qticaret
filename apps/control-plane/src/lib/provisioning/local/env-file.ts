@@ -1,6 +1,7 @@
 import type { RuntimeSecrets } from "../../vault/tenant-secrets"
 import { ProvisioningError } from "../provisioner"
 import type { ProvisionTarget } from "../provisioner"
+import { managedShopEnv } from "../shop-env"
 import { databaseUrl } from "./database-urls"
 import { databaseNameOf } from "./layout"
 import { readPrivateFile, writePrivateFile } from "./private-files"
@@ -47,18 +48,7 @@ export function composeEnv(
     STOREFRONT_ORIGIN: localStorefrontOrigin(t.port),
     ADMIN_CORS: own,
     AUTH_CORS: own,
-    JWT_SECRET: secrets.JWT_SECRET,
-    COOKIE_SECRET: secrets.COOKIE_SECRET,
-    PII_ENCRYPTION_KEY: secrets.PII_ENCRYPTION_KEY,
-    PII_HASH_KEY: secrets.PII_HASH_KEY,
-    CREDENTIALS_ENCRYPTION_KEYS: secrets.CREDENTIALS_ENCRYPTION_KEYS,
-    AUTH_MFA_ENCRYPTION_KEY: secrets.AUTH_MFA_ENCRYPTION_KEY,
-    STOREFRONT_IP_SECRET: secrets.STOREFRONT_IP_SECRET,
-    // adr/0061 §3.2, Ek C9: managed by this control plane
-    CONTROL_PLANE_URL: settings.control_plane_url,
-    CONTROL_PLANE_PUBLIC_KEYS: t.public_keys,
-    TENANT_ID: t.tenant_id,
-    TENANT_SIGNING_KEY: secrets.TENANT_SIGNING_KEY,
+    ...managedShopEnv(t, secrets, settings.control_plane_url),
     // A developer's sign-ups never reach the outside breach list (backend env.example)
     PASSWORD_BREACH_CHECK: "off",
     MEDUSA_DISABLE_TELEMETRY: "true",

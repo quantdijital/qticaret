@@ -15,12 +15,15 @@ type Container = MedusaContainer
 interface Where {
   tenant_id: string
   slug: string
+  /** Absent in an undo recorded before it was carried (the Docker provisioner refuses one). */
+  shop_no?: string
   port: number
 }
 
 const whereOf = (target: ProvisionTarget): Where => ({
   tenant_id: target.tenant_id,
   slug: target.slug,
+  ...(target.shop_no === undefined ? {} : { shop_no: target.shop_no }),
   port: target.port,
 })
 

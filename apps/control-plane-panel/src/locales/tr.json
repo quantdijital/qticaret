@@ -983,7 +983,17 @@
       "step_failed": "Adım tamamlanamadı.",
       "store_name_invalid": "Mağaza adı mağaza ayarlarına yazılamadı.",
       "tenant_status": "Mağazanın durumu bu işleme uygun değil.",
-      "order_count_unknown": "Sipariş sayısı okunamadı; veriler yasal süre boyunca saklanacak."
+      "order_count_unknown": "Sipariş sayısı okunamadı; veriler yasal süre boyunca saklanacak.",
+      "docker_argument_invalid": "Docker'a verilecek bir değer geçerli değil; kapsayıcı oluşturulmadı.",
+      "docker_failed": "Docker işlemi tamamlanamadı.",
+      "docker_name_invalid": "Kapsayıcı adı geçerli değil.",
+      "docker_not_implemented": "Bu işlem Docker kurulumcusunda henüz yok.",
+      "docker_settings_invalid": "Docker kurulumcusunun ayarları geçerli değil.",
+      "docker_shared_env_invalid": "Mağazaların ortak ayar dosyası, kurulumcunun kendi yazdığı bir değeri değiştirmeye çalışıyor; kullanılmadı.",
+      "docker_shared_env_missing": "Mağazaların ortak ayar dosyası bulunamadı.",
+      "shop_no_invalid": "Mağaza No geçerli değil.",
+      "tenant_id_invalid": "Mağaza kimliği geçerli değil.",
+      "docker_daemon_debug": "Docker hata ayıklama kipinde çalışıyor; mağazanın gizli değerleri günlüğe düşeceği için kapsayıcı açılmadı."
     },
     "support": {
       "thread_full": "Bu talepte mesaj sınırına ulaşıldı; mağaza yeni bir talep açmalı.",

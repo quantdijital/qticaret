@@ -2,7 +2,7 @@ import { spawn } from "node:child_process"
 import { readTenantResult } from "@qticaret/types/control-plane"
 import { ProvisioningError } from "../provisioner"
 import type { CommandResult, TenantCommand } from "../provisioner"
-import { openLog } from "./private-files"
+import { LOG_MAX_BYTES, openLog } from "./private-files"
 
 /**
  * The closed list of shop commands (adr/0061 §3.4, Ek C10) as Medusa CLI
@@ -148,10 +148,18 @@ export async function runCommand(options: RunOptions): Promise<CommandResult> {
   const log = options.logFile ? await openLog(options.logFile) : null
   // Writes in order, one after the other; a failed write loses that chunk, not the run
   let writing: Promise<unknown> = Promise.resolve()
+  // One run writes at most the log's cap (rotation happens only when a log opens): a
+  // runaway command never fills the disk (F16.4 review L9)
+  let room = LOG_MAX_BYTES
   const sink = log
     ? {
         write: (chunk: Buffer) => {
-          writing = writing.then(() => log.write(chunk)).catch(() => undefined)
+          if (room <= 0) {
+            return
+          }
+          const part = chunk.length > room ? chunk.subarray(0, room) : chunk
+          room -= part.length
+          writing = writing.then(() => log.write(part)).catch(() => undefined)
         },
       }
     : null
