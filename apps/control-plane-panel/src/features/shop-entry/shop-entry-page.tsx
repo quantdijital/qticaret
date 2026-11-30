@@ -39,14 +39,24 @@ export function ShopEntryPage({
     event.preventDefault()
     const shopNo = value.trim()
     setPending(true)
-    const outcome = await resolveEntry(shopNo, { template: TEMPLATE })
-    if (outcome.kind === "go") {
-      rememberShopNo(shopNo)
-      go(outcome.url)
-      return
+    // Whatever happens, the button comes back (only leaving the page keeps it pressed)
+    let leaving = false
+    try {
+      const outcome = await resolveEntry(shopNo, { template: TEMPLATE })
+      if (outcome.kind === "go") {
+        rememberShopNo(shopNo)
+        go(outcome.url)
+        leaving = true
+        return
+      }
+      setProblem(outcome.kind)
+    } catch {
+      setProblem("failed")
+    } finally {
+      if (!leaving) {
+        setPending(false)
+      }
     }
-    setPending(false)
-    setProblem(outcome.kind)
   }
 
   return (

@@ -19,6 +19,7 @@ describe("the panel entry (adr/0091)", () => {
     expect(fetcher).not.toHaveBeenCalled()
     expect(templateUrl("https://panel.example.com", "482913")).toBeNull()
     expect(templateUrl("javascript:{shop_no}", "482913")).toBeNull()
+    expect(templateUrl("not a url {shop_no}", "482913")).toBeNull()
   })
 
   it.each(["", "012345", "48291", "48291370", "48291a"])(
@@ -44,6 +45,7 @@ describe("the panel entry (adr/0091)", () => {
     expect(await outcome(answer(500))).toBe("failed")
     // Only an http(s) address is followed
     expect(await outcome(answer(200, { url: "javascript:alert(1)" }))).toBe("failed")
+    expect(await outcome(answer(200, { url: "not a url" }))).toBe("failed")
     expect(await outcome(vi.fn(async () => Promise.reject(new Error("down"))))).toBe("failed")
   })
 

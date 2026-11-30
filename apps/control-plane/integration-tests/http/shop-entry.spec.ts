@@ -1,3 +1,4 @@
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { SHOP_NO_PATTERN } from "@qticaret/types/control-plane"
 import { provisioningIn, tenantsIn } from "../../src/workflows/modules"
@@ -6,6 +7,10 @@ import type { HttpClient, Member } from "../helpers/staff"
 import { client, makeTenant } from "../helpers/tenants"
 
 jest.setTimeout(240 * 1000)
+
+interface Knex {
+  raw: (sql: string, bindings: unknown[]) => Promise<unknown>
+}
 
 // This file counts the entry's real per-address limit (20 in 15 minutes), not the relaxed one
 process.env["RATE_LIMIT_RELAXED"] = ""
@@ -69,6 +74,22 @@ medusaIntegrationTestRunner({
       const rows = (list.data as { tenants: { id: string; shop_no: string }[] }).tenants
       expect(rows.map((row) => row.id)).toEqual([first.id])
       expect(rows[0]?.shop_no).toBe(a.shop_no)
+    })
+
+    it("never gives a soft-deleted shop's number again, in the database itself", async () => {
+      const made = await makeTenant(http, operator)
+      const tenants = tenantsIn(getContainer())
+      const { shop_no } = await tenants.tenantOf(made.id)
+      await tenants.softDeleteTenants([made.id])
+      const pg = getContainer().resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+      // The index over every row (IDX_tenant_shop_no_ever), not only the live ones
+      await expect(
+        pg.raw(
+          `INSERT INTO tenant (id, slug, shop_no, name, status, status_changed_at, created_at, updated_at)
+           VALUES ('ten_shopnoclash', 'shopno-clash', ?, 'x', 'provisioning', now(), now(), now())`,
+          [shop_no]
+        )
+      ).rejects.toThrow(/IDX_tenant_shop_no_ever/)
     })
 
     it("opens an open local shop's panel and answers everything else the same", async () => {

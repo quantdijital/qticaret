@@ -69,4 +69,21 @@ describe("ShopEntryPage (owner decision 2026-11-29)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("6 ya da 7 haneli")
     expect(fetcher).not.toHaveBeenCalled()
   })
+
+  it("never stays pending when the way on fails", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(JSON.stringify({ url: "http://localhost:10201/" }))))
+    )
+    const go = vi.fn(() => {
+      throw new Error("navigation refused")
+    })
+    render(<ShopEntryPage go={go} />)
+
+    await userEvent.type(screen.getByLabelText("Mağaza No"), "482913")
+    await userEvent.click(screen.getByRole("button", { name: "Devam et" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Şu an bağlanılamıyor.")
+    expect(screen.getByRole("button", { name: "Devam et" })).toBeEnabled()
+  })
 })

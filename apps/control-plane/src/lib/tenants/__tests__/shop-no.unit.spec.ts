@@ -95,6 +95,15 @@ describe("two shops drawing the same number at once", () => {
 
   it("knows the shop number's unique index refusing an insert, nothing else", () => {
     expect(isShopNoClash(clash())).toBe(true)
+    // The index over every row, a soft-deleted shop's number too
+    expect(
+      isShopNoClash(
+        Object.assign(
+          new Error('duplicate key value violates unique constraint "IDX_tenant_shop_no_ever"'),
+          { code: "23505" }
+        )
+      )
+    ).toBe(true)
     expect(
       isShopNoClash(
         new MedusaError(

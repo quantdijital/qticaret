@@ -27,19 +27,31 @@ export const REMEMBERED_KEY = "qt.shop-entry.no"
 export type EntryOutcome =
   { kind: "go"; url: string } | { kind: "invalid" | "not_found" | "busy" | "failed" }
 
+/** An http(s) URL, or null (not a URL, another scheme). `new URL`: older browsers lack `URL.parse`. */
+function httpUrl(value: unknown): URL | null {
+  if (typeof value !== "string") {
+    return null
+  }
+  try {
+    const url = new URL(value)
+    return url.protocol === "https:" || url.protocol === "http:" ? url : null
+  } catch {
+    return null
+  }
+}
+
 /** The template filled in, as an http(s) origin; null when it is not one. */
 export function templateUrl(template: string, shopNo: string): string | null {
   if (!template.includes(PLACEHOLDER)) {
     return null
   }
-  const url = URL.parse(template.replaceAll(PLACEHOLDER, shopNo))
-  return url && (url.protocol === "https:" || url.protocol === "http:") ? `${url.origin}/` : null
+  const url = httpUrl(template.replaceAll(PLACEHOLDER, shopNo))
+  return url ? `${url.origin}/` : null
 }
 
 /** A URL the control plane answered, held to http(s); null otherwise. */
 function safeUrl(value: unknown): string | null {
-  const url = typeof value === "string" ? URL.parse(value) : null
-  return url && (url.protocol === "https:" || url.protocol === "http:") ? url.href : null
+  return httpUrl(value)?.href ?? null
 }
 
 export async function resolveEntry(

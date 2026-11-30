@@ -35,9 +35,10 @@ describe("the panel shortcut (/yonetim, /admin)", () => {
   it("reads the number from the backend's public sign-in settings", async () => {
     const fetcher = answer({ turnstile: {}, shop_no: "482913" })
     expect(await shopNoOf("http://localhost:9000", fetcher)).toBe("482913")
+    // Kept five minutes (Next's data cache): a bot on /admin does not reach the backend each time
     expect(fetcher).toHaveBeenCalledWith(
       "http://localhost:9000/admin/public-config",
-      expect.anything()
+      expect.objectContaining({ next: { revalidate: 300 } })
     )
     expect(await shopNoOf("http://x", answer({ shop_no: null }))).toBeNull()
     expect(await shopNoOf("http://x", answer({ shop_no: "0123" }))).toBeNull()

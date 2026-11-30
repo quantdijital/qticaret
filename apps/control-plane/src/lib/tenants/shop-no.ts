@@ -36,11 +36,15 @@ export async function issueShopNo(
   throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "cp.shop_no_exhausted")
 }
 
+/** The shop number's unique indexes (live rows; every row, Migration20261130223000). */
+export const SHOP_NO_INDEXES = ["IDX_tenant_shop_no_unique", "IDX_tenant_shop_no_ever"] as const
+
 /** Times a new record is tried again after its number was taken meanwhile. */
 export const SHOP_NO_CLASH_RETRIES = 3
 
 /**
- * Whether `error` is the shop number's unique index refusing an insert:
+ * Whether `error` is one of the shop number's unique indexes
+ * (`IDX_tenant_shop_no_unique`, `IDX_tenant_shop_no_ever`) refusing an insert:
  * two shops made at the same moment drew the same number (each checked it
  * free before either was written). Postgres's `23505`, or Medusa's
  * duplicate error, naming `shop_no`.
@@ -54,7 +58,11 @@ export function isShopNoClash(error: unknown): boolean {
     code === "23505" ||
     type === MedusaError.Types.DUPLICATE_ERROR ||
     /unique|duplicate|already exists/i.test(error.message)
-  return duplicate && error.message.includes("shop_no")
+  return (
+    duplicate &&
+    (error.message.includes("shop_no") ||
+      SHOP_NO_INDEXES.some((index) => error.message.includes(index)))
+  )
 }
 
 /**

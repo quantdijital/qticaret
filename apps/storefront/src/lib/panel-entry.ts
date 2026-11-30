@@ -24,6 +24,12 @@ export function panelEntryTarget(entry: string | undefined, shopNo: string | nul
   return url.toString()
 }
 
+/**
+ * How long the shop's number is kept (seconds): it never changes, and a bot
+ * walking `/admin` must not call the backend on every hit.
+ */
+export const SHOP_NO_REVALIDATE = 300
+
 /** The shop's Mağaza No from its backend's public sign-in settings; null when it has none. */
 export async function shopNoOf(
   backend: string,
@@ -32,7 +38,7 @@ export async function shopNoOf(
   try {
     const response = await fetcher(`${backend}/admin/public-config`, {
       headers: { accept: "application/json" },
-      cache: "no-store",
+      next: { revalidate: SHOP_NO_REVALIDATE },
       signal: AbortSignal.timeout(3000),
     })
     if (!response.ok) {
