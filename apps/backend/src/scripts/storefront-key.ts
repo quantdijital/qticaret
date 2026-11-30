@@ -4,16 +4,17 @@ import type { StorefrontKeyResult } from "@qticaret/types/control-plane"
 import {
   LOCAL_STOREFRONT_KEY_TITLE,
   defaultSalesChannelIdOf,
-  ensurePublishableKey,
+  ensureChannelOnlyKey,
 } from "../lib/storefront/publishable-key"
 
 /**
  * Usage: pnpm --filter @qticaret/backend tenant:storefront-key
  *
  * The publishable key of the shop's own storefront (F16, docs/08 "Vitrin
- * imajı"): titled "Vitrin" on the store's default sales channel, made on
- * the first run and the same one after (the same key a developer's local
- * shop gets from `/dev/storefront-key`). The control plane's provisioner
+ * imajı"): titled "Vitrin", linked to the store's default sales channel
+ * only, made on the first run and the same one after. A "Vitrin" key on
+ * other channels (one the staff made) is never reused nor widened
+ * (`ensureChannelOnlyKey`, security review M1). The control plane's provisioner
  * runs it after bootstrap-tenant and writes the key to the storefront's
  * env as `STOREFRONT_PUBLISHABLE_KEY`. Prints one result line
  * (`QT_TENANT_RESULT {"status":"ready","publishable_key":"pk_…"}`); a
@@ -26,7 +27,7 @@ export default async function storefrontKey({ container }: ExecArgs): Promise<vo
   if (!channel) {
     result = { status: "no_sales_channel" }
   } else {
-    const key = await ensurePublishableKey(container, LOCAL_STOREFRONT_KEY_TITLE, channel)
+    const key = await ensureChannelOnlyKey(container, LOCAL_STOREFRONT_KEY_TITLE, channel)
     if (!key.token) {
       throw new Error("the storefront's publishable key has no token")
     }

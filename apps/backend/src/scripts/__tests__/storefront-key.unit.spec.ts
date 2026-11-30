@@ -1,15 +1,15 @@
 import { readTenantResult, storefrontKeyResultSchema } from "@qticaret/types/control-plane"
 import storefrontKey from "../storefront-key"
-import { defaultSalesChannelIdOf, ensurePublishableKey } from "../../lib/storefront/publishable-key"
+import { defaultSalesChannelIdOf, ensureChannelOnlyKey } from "../../lib/storefront/publishable-key"
 
 jest.mock("../../lib/storefront/publishable-key", () => ({
   LOCAL_STOREFRONT_KEY_TITLE: "Vitrin",
   defaultSalesChannelIdOf: jest.fn(),
-  ensurePublishableKey: jest.fn(),
+  ensureChannelOnlyKey: jest.fn(),
 }))
 
 const channelOf = defaultSalesChannelIdOf as jest.MockedFunction<typeof defaultSalesChannelIdOf>
-const ensure = ensurePublishableKey as jest.MockedFunction<typeof ensurePublishableKey>
+const ensure = ensureChannelOnlyKey as jest.MockedFunction<typeof ensureChannelOnlyKey>
 
 async function printedBy(): Promise<unknown> {
   const write = jest.spyOn(process.stdout, "write").mockImplementation(() => true)

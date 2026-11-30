@@ -100,7 +100,7 @@ jobs:
           docker image ls "$IMAGE"
           docker image inspect "$IMAGE" --format '{{json .Config.Labels}}'
           set +e
-          out=$(timeout 60 docker run --rm --read-only --tmpfs /tmp "$IMAGE" 2>&1)
+          out=$(timeout 60 docker run --rm --read-only --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m --cap-drop ALL "$IMAGE" 2>&1)
           code=$?
           set -e
           echo "$out"

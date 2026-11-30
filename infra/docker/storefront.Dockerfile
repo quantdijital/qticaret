@@ -6,7 +6,9 @@
 #
 #   build:  docker build -f infra/docker/storefront.Dockerfile \
 #             --build-arg QT_VERSION=0.1.0 --build-arg QT_COMMIT=$(git rev-parse HEAD) .
-#   run:    docker run --read-only --tmpfs /tmp --env-file <storefront env> <image>
+#   run:    docker run --read-only --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m \
+#             --cap-drop ALL --env-file <storefront env> <image>
+#           (/tmp is the one writable path: Next's data cache, below)
 #
 # The only build-time choice is the theme (adr/0057, `STOREFRONT_THEME`):
 # one image per theme, Atölye by default (the only one today).
@@ -59,13 +61,16 @@ RUN cd apps/storefront \
  && NODE_OPTIONS=--max-old-space-size=4096 STOREFRONT_THEME="${STOREFRONT_THEME}" pnpm run build
 # Beside the standalone server: the client build and the faces/marks
 # (`public/`), which `next build` does not copy (next.config.ts). The data
-# cache is the only folder Next writes at run time: a link to the tmpfs, so
-# the root stays read-only
+# cache (`.next/cache`, its `fetch-cache/`: a `next.revalidate` fetch such
+# as the panel shortcut's) is the only folder Next writes at run time: a
+# link to the /tmp tmpfs itself, so the root stays read-only. Not a folder
+# under /tmp: Next makes the cache folder with `mkdir`, which fails on a
+# link whose target is missing (ENOTDIR, seen 2026-12-01)
 RUN cd apps/storefront \
  && cp -r .next/static .next/standalone/apps/storefront/.next/static \
  && cp -r public .next/standalone/apps/storefront/public \
  && rm -rf .next/standalone/apps/storefront/.next/cache \
- && ln -s /tmp/next-cache .next/standalone/apps/storefront/.next/cache
+ && ln -s /tmp .next/standalone/apps/storefront/.next/cache
 
 # ---------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS runtime
