@@ -6,6 +6,7 @@ import { MESSAGING_MODULE } from "../../src/modules/messaging"
 import type MessagingModuleService from "../../src/modules/messaging/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../src/modules/platform-settings"
 import type PlatformSettingsModuleService from "../../src/modules/platform-settings/service"
+import { eraseEngagements } from "../../src/workflows/email-metrics/customer-data"
 import type { HttpClient, RequestConfig } from "../helpers/http"
 import { settle } from "../helpers/http"
 
@@ -19,7 +20,8 @@ const TARGET = "https://magaza.example.com/urun/bicak?utm_campaign=kis"
  * docs/27 M5: the pixel and the redirect count on the counter a message
  * names; distinct opens by slot; a person-level row only with the
  * setting and the recipient's `email_tracking` consent; erasure and
- * pruning remove the rows, the counts stay.
+ * pruning remove the rows, the counts stay. A message's repeated mark
+ * counts once a minute; an expired one counts nothing.
  */
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
@@ -32,18 +34,20 @@ medusaIntegrationTestRunner({
     const target = { key, source: "campaign" as const, ref: "camp_01M5TEST", period: null }
     const hash = () => messaging().recipientOf("email", ADDRESS)?.hash ?? ""
 
-    const open = (nonce: string, person: string | null = null) =>
+    const live = () => Math.floor(Date.now() / 1000) + 3600
+    const PAST = Math.floor(Date.now() / 1000) - 60
+    const open = (nonce: string, person: string | null = null, exp = live()) =>
       settle(
         http.get(
-          `${OPEN_PATH}?${new URLSearchParams({ t: signMark("open", { key, nonce, person }) }).toString()}`,
+          `${OPEN_PATH}?${new URLSearchParams({ t: signMark("open", { key, nonce, person, exp }) }).toString()}`,
           NO_FOLLOW
         )
       )
-    const click = (nonce: string, url: string, signedFor = url, person: string | null = null) =>
+    const click = (nonce: string, url: string, signedFor = url, exp = live()) =>
       settle(
         http.get(
           `${CLICK_PATH}?${new URLSearchParams({
-            t: signMark("click", { key, nonce, person }, signedFor),
+            t: signMark("click", { key, nonce, person: null, exp }, signedFor),
             u: url,
           }).toString()}`,
           NO_FOLLOW
@@ -58,13 +62,16 @@ medusaIntegrationTestRunner({
       expect(pixel.status).toBe(200)
       expect(String(pixel.headers["content-type"])).toContain("image/gif")
       expect(String(pixel.headers["cache-control"])).toContain("no-store")
+      // The same message again within the minute: not counted again
       await open("aaaaaaaaaaaaaaaa")
       await open("bbbbbbbbbbbbbbbb")
-      expect(await counter()).toMatchObject({ sent: 2, opens: 3, open_marks: 2 })
-      // A forged mark: the same pixel, nothing counted
+      expect(await counter()).toMatchObject({ sent: 2, opens: 2, open_marks: 2 })
+      // A forged mark and an expired one: the same pixel, nothing counted
       const forged = await settle(http.get(`${OPEN_PATH}?t=forged`, NO_FOLLOW))
       expect(forged.status).toBe(200)
-      expect(await counter()).toMatchObject({ opens: 3 })
+      const expired = await open("gggggggggggggggg", null, PAST)
+      expect(expired.status).toBe(200)
+      expect(await counter()).toMatchObject({ opens: 2, open_marks: 2 })
     })
 
     it("leads a click only where it was signed for, and counts it", async () => {
@@ -74,16 +81,20 @@ medusaIntegrationTestRunner({
       const elsewhere = await click("cccccccccccccccc", "https://evil.example/", TARGET)
       expect(elsewhere.status).toBe(400)
       expect(elsewhere.headers["location"]).toBeUndefined()
+      // An expired mark still leads on, uncounted
+      const old = await click("hhhhhhhhhhhhhhhh", TARGET, TARGET, PAST)
+      expect(old.status).toBe(302)
+      expect(old.headers["location"]).toBe(TARGET)
       expect(await counter()).toMatchObject({ clicks: 1, click_marks: 1 })
     })
 
     it("writes a person-level row only with the setting on and the consent given", async () => {
       const person = hash()
-      await open("dddddddddddddddd", person)
+      await open("dddddddddddddd01", person)
       expect(await metrics().listEmailEngagements({ recipient_hash: person })).toHaveLength(0)
 
       await settings().saveSection("marketing", { email_person_tracking: true }, null)
-      await open("dddddddddddddddd", person)
+      await open("dddddddddddddd02", person)
       expect(await metrics().listEmailEngagements({ recipient_hash: person })).toHaveLength(0)
 
       await messaging().recordConsent({
@@ -99,15 +110,24 @@ medusaIntegrationTestRunner({
       })
       // İYS never hears of measurement consent
       expect(consent?.iys_status).toBe("not_required")
-      await open("dddddddddddddddd", person)
-      await open("dddddddddddddddd", person)
+      await open("dddddddddddddd03", person)
+      await open("dddddddddddddd04", person)
       const [row] = await metrics().listEmailEngagements({ recipient_hash: person })
       expect(row).toMatchObject({ metric_key: key, kind: "open", count: 2 })
 
-      // Erasure removes the row; the counter keeps its numbers
-      expect(await metrics().eraseRecipients([person])).toBe(1)
+      // Erasure removes the row and withdraws the consent; the counter keeps its numbers
+      expect(await eraseEngagements(getContainer(), [ADDRESS])).toBe(1)
       expect(await metrics().listEmailEngagements({ recipient_hash: person })).toHaveLength(0)
-      expect((await counter())?.opens).toBeGreaterThan(3)
+      const [withdrawn] = await messaging().listMessageConsents({
+        channel: "email_tracking",
+        recipient_hash: person,
+      })
+      expect(withdrawn?.status).toBe("revoked")
+      // A mark naming them in a message already sent counts only on the counter
+      const before = (await counter())?.opens ?? 0
+      await open("dddddddddddddd05", person)
+      expect((await counter())?.opens).toBe(before + 1)
+      expect(await metrics().listEmailEngagements({ recipient_hash: person })).toHaveLength(0)
       await settings().saveSection("marketing", { email_person_tracking: false }, null)
     })
 
@@ -121,8 +141,8 @@ medusaIntegrationTestRunner({
       const removed = await metrics().prune(future, future)
       expect(removed.engagements).toBeGreaterThanOrEqual(1)
       expect(removed.marks).toBeGreaterThanOrEqual(3)
-      // Two plain messages and the named one opened; one clicked
-      expect(await counter()).toMatchObject({ sent: 2, open_marks: 3, click_marks: 1 })
+      // Two plain messages and the five named ones opened; one clicked
+      expect(await counter()).toMatchObject({ sent: 2, open_marks: 7, click_marks: 1 })
     })
 
     it("stops counting when the shop turns measurement off", async () => {

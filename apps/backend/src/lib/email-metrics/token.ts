@@ -11,7 +11,9 @@ import { parseEnv } from "../env"
  * and the recipient consented at send time, the recipient's keyed hash.
  * Signed, so no one can count for a message that was never sent, and a
  * click's signature covers its target: the redirect leads only where the
- * message itself linked (no open redirect).
+ * message itself linked (no open redirect). A mark carries its expiry
+ * (signed in), so an old message counts no more and a mark seen once
+ * cannot feed the counters forever.
  */
 
 export type MarkKind = "open" | "click"
@@ -22,7 +24,24 @@ export interface MetricToken {
   nonce: string
   /** The recipient's keyed hash, for a person-level row; null for counts alone. */
   person: string | null
+  /** Unix seconds after which the mark counts nothing (a click still leads on). */
+  exp: number
 }
+
+/**
+ * How long a sent message's marks count: about 13 months, past any report
+ * (the counters' estimate slots go after a year, MARK_KEEP_DAYS). An old
+ * message opened later is not counted; its links still lead on.
+ */
+export const MARK_LIFETIME_DAYS = 396
+
+/** The expiry a mark signed `now` carries. */
+export const expiryOf = (now = new Date()): number =>
+  Math.floor(now.getTime() / 1000) + MARK_LIFETIME_DAYS * 24 * 60 * 60
+
+/** Whether a mark still counts at `now`. */
+export const counts = (token: MetricToken, now = new Date()): boolean =>
+  token.exp * 1000 > now.getTime()
 
 /** Where the backend answers the marks (api/email-track). */
 export const OPEN_PATH = "/email-track/open"
@@ -33,6 +52,7 @@ export const METRIC_KEY =
 const NONCE = /^[\w-]{16}$/
 const PERSON = /^[0-9a-f]{64}$/
 const MAC = /^[\w-]{43}$/
+const EXP = /^[1-9]\d{0,11}$/
 /** A link longer than this is left as it is: no mail client needs more, the redirect refuses more. */
 export const MAX_LINK = 2000
 
@@ -44,7 +64,7 @@ const unb64 = (text: string) => Buffer.from(text, "base64url").toString("utf8")
 function macOf(secret: Buffer, kind: MarkKind, token: MetricToken, url: string): string {
   return createHmac("sha256", secret)
     .update(
-      `email-metric:v1:${kind}:${token.key}:${token.nonce}:${token.person ?? "-"}:${url}`,
+      `email-metric:v2:${kind}:${token.key}:${token.nonce}:${token.person ?? "-"}:${String(token.exp)}:${url}`,
       "utf8"
     )
     .digest("base64url")
@@ -53,11 +73,15 @@ function macOf(secret: Buffer, kind: MarkKind, token: MetricToken, url: string):
 /** A fresh nonce: 96 random bits, base64url. */
 export const newNonce = (): string => randomBytes(12).toString("base64url")
 
-/** `<key, base64url>.<nonce>.<person or ->.<mac>`; the click's mac covers `url`. */
+/** `<key, base64url>.<nonce>.<person or ->.<exp>.<mac>`; the click's mac covers `url`. */
 export function signMark(kind: MarkKind, token: MetricToken, url = "", secret = keyOf()): string {
-  return [b64(token.key), token.nonce, token.person ?? "-", macOf(secret, kind, token, url)].join(
-    "."
-  )
+  return [
+    b64(token.key),
+    token.nonce,
+    token.person ?? "-",
+    String(token.exp),
+    macOf(secret, kind, token, url),
+  ].join(".")
 }
 
 /** What a mark names, or null when it is not one we signed (for this target). */
@@ -70,8 +94,8 @@ export function readMark(
   if (typeof raw !== "string" || raw.length > 400) {
     return null
   }
-  const [rawKey, nonce, rawPerson, mac, ...rest] = raw.split(".")
-  if (rest.length > 0 || !rawKey || !nonce || !rawPerson || !mac) {
+  const [rawKey, nonce, rawPerson, rawExp, mac, ...rest] = raw.split(".")
+  if (rest.length > 0 || !rawKey || !nonce || !rawPerson || !rawExp || !mac) {
     return null
   }
   const key = unb64(rawKey)
@@ -80,11 +104,12 @@ export function readMark(
     !METRIC_KEY.test(key) ||
     !NONCE.test(nonce) ||
     (person !== null && !PERSON.test(person)) ||
+    !EXP.test(rawExp) ||
     !MAC.test(mac)
   ) {
     return null
   }
-  const token = { key, nonce, person }
+  const token = { key, nonce, person, exp: Number(rawExp) }
   return safeEqual(mac, macOf(secret, kind, token, url)) ? token : null
 }
 

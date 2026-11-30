@@ -1,9 +1,12 @@
 import { randomBytes } from "node:crypto"
 import {
   CLICK_PATH,
+  MARK_LIFETIME_DAYS,
   MARK_SLOTS,
   OPEN_PATH,
   clickUrl,
+  counts,
+  expiryOf,
   linkable,
   newNonce,
   openUrl,
@@ -15,10 +18,12 @@ import {
 const SECRET = randomBytes(32)
 const OTHER = randomBytes(32)
 const PERSON = "a".repeat(64)
+const EXP = 1_900_000_000
 const token = (person: string | null = null) => ({
   key: "campaign:camp_01ABC",
   nonce: "abcdefghijklmnop",
   person,
+  exp: EXP,
 })
 
 describe("the signed open and click marks (docs/27 M5)", () => {
@@ -32,11 +37,17 @@ describe("the signed open and click marks (docs/27 M5)", () => {
   it("refuses another key's signature, a changed field and an open's mark used as a click", () => {
     const signed = signMark("open", token(), "", SECRET)
     expect(readMark("open", signed, "", OTHER)).toBeNull()
-    const [key, nonce, person, mac] = signed.split(".")
-    const forged = [key, "bbbbbbbbbbbbbbbb", person, mac].join(".")
+    const [key, nonce, person, exp, mac] = signed.split(".")
+    const forged = [key, "bbbbbbbbbbbbbbbb", person, exp, mac].join(".")
     expect(readMark("open", forged, "", SECRET)).toBeNull()
     // A person slipped into a mark signed without one
-    expect(readMark("open", [key, nonce, PERSON, mac].join("."), "", SECRET)).toBeNull()
+    expect(readMark("open", [key, nonce, PERSON, exp, mac].join("."), "", SECRET)).toBeNull()
+    // A later expiry slipped in
+    expect(
+      readMark("open", [key, nonce, person, String(EXP + 1), mac].join("."), "", SECRET)
+    ).toBeNull()
+    expect(readMark("open", [key, nonce, person, "0", mac].join("."), "", SECRET)).toBeNull()
+    expect(readMark("open", [key, nonce, person, mac].join("."), "", SECRET)).toBeNull()
     expect(readMark("click", signed, "", SECRET)).toBeNull()
   })
 
@@ -53,10 +64,25 @@ describe("the signed open and click marks (docs/27 M5)", () => {
     expect(readMark("open", ["x", "y"], "", SECRET)).toBeNull()
     expect(readMark("open", "a.b.c", "", SECRET)).toBeNull()
     expect(readMark("open", "x".repeat(500), "", SECRET)).toBeNull()
-    const bad = { key: "orders:everything", nonce: "abcdefghijklmnop", person: null }
+    const bad = { key: "orders:everything", nonce: "abcdefghijklmnop", person: null, exp: EXP }
     expect(readMark("open", signMark("open", bad, "", SECRET), "", SECRET)).toBeNull()
-    const month = { key: "template:cart.reminder:2026-11", nonce: "abcdefghijklmnop", person: null }
+    const month = {
+      key: "template:cart.reminder:2026-11",
+      nonce: "abcdefghijklmnop",
+      person: null,
+      exp: EXP,
+    }
     expect(readMark("open", signMark("open", month, "", SECRET), "", SECRET)).toEqual(month)
+  })
+
+  it("dates a mark about 13 months ahead, after which it counts nothing", () => {
+    const sent = new Date("2026-12-01T00:00:00Z")
+    const exp = expiryOf(sent)
+    expect(exp).toBe(sent.getTime() / 1000 + MARK_LIFETIME_DAYS * 86_400)
+    const mark = { ...token(), exp }
+    expect(counts(mark, sent)).toBe(true)
+    expect(counts(mark, new Date("2027-12-31T00:00:00Z"))).toBe(true)
+    expect(counts(mark, new Date((exp + 1) * 1000))).toBe(false)
   })
 
   it("lets only absolute http(s) links through the redirect", () => {

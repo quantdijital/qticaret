@@ -1,8 +1,10 @@
+import { createMemoryStore } from "@qticaret/server-kit"
 import { unescapeAttribute } from "../../../lib/email-metrics/rewrite"
-import { readMark } from "../../../lib/email-metrics/token"
+import { readMark, signMark } from "../../../lib/email-metrics/token"
 import { EMAIL_METRICS_MODULE } from "../../../modules/email-metrics"
 import { MESSAGING_MODULE } from "../../../modules/messaging"
 import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
+import { eraseEngagements } from "../customer-data"
 import { measureEmail } from "../measure"
 import { recordClick, recordOpen } from "../record"
 
@@ -11,6 +13,12 @@ const env: { BACKEND_URL?: string | undefined; PII_HASH_KEY: string } = {
   PII_HASH_KEY: "ab".repeat(32),
 }
 jest.mock("../../../lib/env", () => ({ parseEnv: () => env }))
+// The repeat lock's store, forgotten where a test replays one mark on purpose
+const mockLock = { store: createMemoryStore() }
+jest.mock("../../../api/http/rate-limit", () => ({ sharedRateLimitStore: () => mockLock.store }))
+const forget = () => {
+  mockLock.store = createMemoryStore()
+}
 
 const PERSON = "c".repeat(64)
 const CONTENT = {
@@ -52,6 +60,7 @@ function openMarkOf(html: string): string {
 describe("person-level rows only with the setting and the consent (docs/27 M5)", () => {
   beforeEach(() => {
     env.BACKEND_URL = "https://api.shop.example"
+    forget()
   })
 
   it("adds nothing when the shop does not measure, or has no public address", async () => {
@@ -112,16 +121,19 @@ describe("person-level rows only with the setting and the consent (docs/27 M5)",
     })
 
     const settingOff = world({ measure: true, person: false }, true)
+    forget()
     await recordOpen(settingOff.container, mark)
     expect(settingOff.metrics.countMark).toHaveBeenCalled()
     expect(settingOff.metrics.noteEngagement).not.toHaveBeenCalled()
 
     const withdrawn = world({ measure: true, person: true }, false)
+    forget()
     await recordOpen(withdrawn.container, mark)
     expect(withdrawn.metrics.countMark).toHaveBeenCalled()
     expect(withdrawn.metrics.noteEngagement).not.toHaveBeenCalled()
 
     const stopped = world({ measure: false, person: true }, true)
+    forget()
     await recordOpen(stopped.container, mark)
     expect(stopped.metrics.countMark).not.toHaveBeenCalled()
   })
@@ -146,5 +158,51 @@ describe("person-level rows only with the setting and the consent (docs/27 M5)",
       "click",
       expect.any(Number)
     )
+  })
+
+  it("counts a message's mark once a minute, and an expired mark not at all", async () => {
+    const { container, metrics } = world({ measure: true, person: false }, false)
+    const measured = await measureEmail(container, CONTENT, input)
+    const mark = openMarkOf(measured?.content.html ?? "")
+    await recordOpen(container, mark)
+    await recordOpen(container, mark)
+    await recordOpen(container, mark)
+    expect(metrics.countMark).toHaveBeenCalledTimes(1)
+
+    const now = Math.floor(Date.now() / 1000)
+    const old = {
+      key: "campaign:camp_01ABC",
+      nonce: "oldoldoldoldoldo",
+      person: null,
+      exp: now - 1,
+    }
+    await recordOpen(container, signMark("open", old))
+    expect(metrics.countMark).toHaveBeenCalledTimes(1)
+    const url = "https://shop.example/urun"
+    // An expired click still leads where the message linked, uncounted
+    expect(await recordClick(container, signMark("click", old, url), url)).toBe(url)
+    expect(metrics.countMark).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe("a KVKK erasure withdraws measurement consent (docs/27 M5)", () => {
+  it("revokes each address's email_tracking consent and removes their rows", async () => {
+    const revokeByHash = jest.fn(() => Promise.resolve({ changed: true }))
+    const eraseRecipients = jest.fn(() => Promise.resolve(2))
+    const services: Record<string, unknown> = {
+      [MESSAGING_MODULE]: {
+        recipientOf: (_channel: string, address: string) =>
+          address.includes("@") ? { hash: address === "a@x.com" ? "h1" : "h2" } : null,
+        revokeByHash,
+      },
+      [EMAIL_METRICS_MODULE]: { eraseRecipients },
+    }
+    const container = { resolve: (name: string) => services[name] }
+    expect(await eraseEngagements(container, ["a@x.com", "b@x.com", "bozuk"])).toBe(2)
+    expect(revokeByHash.mock.calls).toEqual([
+      ["email_tracking", "h1", "panel", { reason: "kvkk_erasure" }],
+      ["email_tracking", "h2", "panel", { reason: "kvkk_erasure" }],
+    ])
+    expect(eraseRecipients).toHaveBeenCalledWith(["h1", "h2"])
   })
 })

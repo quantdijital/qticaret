@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { linkable, readMark, slotOf } from "../../lib/email-metrics/token"
+import { sharedRateLimitStore } from "../../api/http/rate-limit"
+import { counts, linkable, readMark, slotOf } from "../../lib/email-metrics/token"
 import type { MarkKind, MetricToken } from "../../lib/email-metrics/token"
 import { errorSummary, logger } from "../../lib/logging"
 import { EMAIL_METRICS_MODULE } from "../../modules/email-metrics"
@@ -14,12 +15,17 @@ type Container = Pick<MedusaContainer, "resolve">
  * its recipient (consent at send time) and both the shop's setting and the
  * recipient's consent still stand. Nothing about the request (address,
  * browser) is kept or logged. Counting never fails the answer: the pixel
- * is still a pixel and the link still leads on.
+ * is still a pixel and the link still leads on. A mark past its expiry
+ * counts nothing, and the same message's open (or click) counts once a
+ * minute at most: a mark replayed in a loop cannot pump the counters.
  */
 async function count(container: Container, kind: MarkKind, token: MetricToken): Promise<void> {
   try {
+    if (!counts(token)) {
+      return
+    }
     const settings = await marketingSettingsOf(container)
-    if (!settings.email_measure_enabled) {
+    if (!settings.email_measure_enabled || !(await firstWithin(kind, token))) {
       return
     }
     const metrics = container.resolve<EmailMetricsModuleService>(EMAIL_METRICS_MODULE)
@@ -38,6 +44,18 @@ async function count(container: Container, kind: MarkKind, token: MetricToken): 
   } catch (error) {
     logger.warn({ event: "email_metrics.not_counted", kind, err: errorSummary(error) })
   }
+}
+
+/** Repeats of a message's mark are not counted again for this long. */
+export const REPEAT_WINDOW_MS = 60_000
+
+/** True for the first sighting of this message's open (or click) in the window. */
+async function firstWithin(kind: MarkKind, token: MetricToken): Promise<boolean> {
+  const { count: seen } = await sharedRateLimitStore().hit(
+    `email-metric:seen:${kind}:${token.nonce}`,
+    REPEAT_WINDOW_MS
+  )
+  return seen === 1
 }
 
 /** The pixel was loaded: counted when the mark is ours. */

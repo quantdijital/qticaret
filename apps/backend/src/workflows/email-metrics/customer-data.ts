@@ -39,11 +39,19 @@ export async function engagementsFor(container: Container, addresses: string[]) 
   }))
 }
 
-/** For a KVKK erasure: their person-level rows go; the counters keep their numbers. */
+/**
+ * For a KVKK erasure: their person-level rows go; the counters keep their
+ * numbers. Their measurement consent is withdrawn too, so a mark naming
+ * them in a message already sent counts only on the counter and never
+ * writes their row again (İYS never hears of this consent).
+ */
 export async function eraseEngagements(container: Container, addresses: string[]) {
-  return container
-    .resolve<EmailMetricsModuleService>(EMAIL_METRICS_MODULE)
-    .eraseRecipients(hashesOf(container, addresses))
+  const hashes = hashesOf(container, addresses)
+  const messaging = container.resolve<MessagingModuleService>(MESSAGING_MODULE)
+  for (const hash of hashes) {
+    await messaging.revokeByHash("email_tracking", hash, "panel", { reason: "kvkk_erasure" })
+  }
+  return container.resolve<EmailMetricsModuleService>(EMAIL_METRICS_MODULE).eraseRecipients(hashes)
 }
 
 /** The daily pruning: person-level rows and old estimate slots past their keep. */

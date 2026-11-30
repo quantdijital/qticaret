@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { parseEnv } from "../../lib/env"
 import { metricKeyOf } from "../../lib/email-metrics/estimate"
 import { measureHtml } from "../../lib/email-metrics/rewrite"
-import { clickUrl, newNonce, openUrl } from "../../lib/email-metrics/token"
+import { clickUrl, expiryOf, newNonce, openUrl } from "../../lib/email-metrics/token"
 import { errorSummary, logger } from "../../lib/logging"
 import type { EmailContent } from "../../lib/messaging/templates"
 import { EMAIL_METRICS_MODULE } from "../../modules/email-metrics"
@@ -90,7 +90,7 @@ export async function measureEmail(
       settings.email_person_tracking && (await trackingConsented(container, input.recipientHash))
         ? input.recipientHash
         : null
-    const token = { key, nonce: newNonce(), person }
+    const token = { key, nonce: newNonce(), person, exp: expiryOf() }
     const html = measureHtml(content.html, {
       open: openUrl(backend, token),
       click: (url) => clickUrl(backend, token, url),

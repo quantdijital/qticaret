@@ -51,4 +51,18 @@ describe("a marketing e-mail made measurable (docs/27 M5)", () => {
       `a&b"c'd'e<f>&nbsp;`
     )
   })
+
+  it("undoes numeric references, decimal and hex, and leaves invalid ones", () => {
+    expect(unescapeAttribute("https:&#47;&#x2F;shop.example&#X2f;a&#63;b=1&#x26;c")).toBe(
+      "https://shop.example/a?b=1&c"
+    )
+    expect(unescapeAttribute("&#0;&#xD800;&#x110000;&#x;")).toBe("&#0;&#xD800;&#x110000;&#x;")
+  })
+
+  it("reads a link written with numeric references as the client follows it", () => {
+    const html = `<a href="https:&#47;&#47;shop.example&#x2F;urun">x</a>`
+    expect(measureHtml(html, { open: "o", click: (url) => `c:${url}`, keep: [] })).toContain(
+      `href="c:https://shop.example/urun"`
+    )
+  })
 })
