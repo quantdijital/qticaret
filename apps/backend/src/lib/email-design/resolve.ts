@@ -128,7 +128,8 @@ export function socialLinks(urls: readonly string[]): { label: string; url: stri
   return urls.flatMap((url) => {
     try {
       const parsed = new URL(url)
-      if (parsed.protocol !== "https:") {
+      // https only, and never a `{belirteç}` the recipient's name could fill
+      if (parsed.protocol !== "https:" || /[{}]/.test(parsed.toString())) {
         return []
       }
       const host = parsed.host.toLowerCase().replace(/^www\./, "")

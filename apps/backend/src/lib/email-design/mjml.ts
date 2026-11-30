@@ -125,9 +125,12 @@ function blockMjml(block: ResolvedBlock, brand: EmailBrand, footer: DesignFooter
         `<mj-text font-size="15px" line-height="23px" padding="4px 0">${block.parts.map((part) => partHtml(part, brand.color)).join("")}</mj-text>`
       )
     case "image":
-      return section(
-        `<mj-image src="${e(block.src)}" alt="${e(block.alt)}"${linkable(block.href) ? ` href="${e(block.href)}"` : ""} padding="8px 0" border-radius="6px" />`
-      )
+      // The schema let only https through; a stored one checked again where it is drawn
+      return linkable(block.src)
+        ? section(
+            `<mj-image src="${e(block.src)}" alt="${e(block.alt)}"${linkable(block.href) ? ` href="${e(block.href)}"` : ""} padding="8px 0" border-radius="6px" />`
+          )
+        : ""
     case "button":
       return linkable(block.href)
         ? section(

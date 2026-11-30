@@ -14,13 +14,20 @@ const hostOf = (value: string): string | null => {
   }
 }
 
-/** The link as the message carries it; null for a shop path while the shop has no domain. */
+/**
+ * The link as the message carries it; null for a shop path while the shop
+ * has no domain, and for one holding a `{belirteç}`: the recipient's name
+ * (`{ad}`) is filled after this, and must not reach another site.
+ */
 export function campaignLink(
   href: string,
   storefrontUrl: string | null,
   medium: "email" | "sms",
   code: string
 ): string | null {
+  if (/[{}]/.test(href)) {
+    return null
+  }
   const absolute = href.startsWith("/")
     ? storefrontUrl
       ? `${storefrontUrl.replace(/\/+$/, "")}${href}`

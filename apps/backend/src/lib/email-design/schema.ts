@@ -28,9 +28,31 @@ export const EMAIL_DESIGN_LIMITS = {
   couponText: 160,
 } as const
 
-/** The address mail clients get: https, or a path on the shop (made absolute with the utm at send time). */
+/**
+ * The address mail clients get: https, or a path on the shop (made
+ * absolute with the utm at send time). No `{belirteç}` in it: the
+ * recipient's name (`{ad}`) would go to whoever the link leads to.
+ */
 export const isEmailHref = (href: string): boolean =>
-  isSafeHref(href) && (href.startsWith("/") || /^https:\/\//i.test(href))
+  isSafeHref(href) && !/[{}]/.test(href) && (href.startsWith("/") || /^https:\/\//i.test(href))
+
+/** A picture's address: https only, and no `{belirteç}`. */
+export const isEmailImage = (src: string): boolean =>
+  isSafeHref(src) && !/[{}]/.test(src) && /^https:\/\//i.test(src)
+
+/** Every link a content document holds (its link marks), however deep. */
+export function docHrefs(node: unknown): string[] {
+  if (typeof node !== "object" || node === null) {
+    return []
+  }
+  const { content, marks } = node as { content?: unknown; marks?: unknown }
+  const own = Array.isArray(marks)
+    ? marks.flatMap((mark: { type?: unknown; attrs?: { href?: unknown } }) =>
+        mark.type === "link" && typeof mark.attrs?.href === "string" ? [mark.attrs.href] : []
+      )
+    : []
+  return [...own, ...(Array.isArray(content) ? content.flatMap(docHrefs) : [])]
+}
 
 const href = z
   .string()
@@ -56,7 +78,11 @@ export const TEXT_BLOCK_LIMITS = { nodes: 400, textLength: 5000, depth: 4 } as c
 
 const bareDoc = z.unknown().transform((value, ctx): ContentDoc => {
   const parsed = contentDoc.safeParse(value)
-  if (!parsed.success || !fitsBare(parsed.data, TEXT_BLOCK_LIMITS)) {
+  if (
+    !parsed.success ||
+    !fitsBare(parsed.data, TEXT_BLOCK_LIMITS) ||
+    !docHrefs(parsed.data).every(isEmailHref)
+  ) {
     ctx.addIssue({ code: "custom", message: "email_design.text_invalid" })
     return z.NEVER
   }
@@ -82,9 +108,7 @@ export const emailBlock = z.discriminatedUnion("kind", [
       .trim()
       .min(1)
       .max(2048)
-      .refine((value) => isSafeHref(value) && /^https?:\/\//i.test(value), {
-        message: "email_design.image_invalid",
-      }),
+      .refine(isEmailImage, { message: "email_design.image_invalid" }),
     alt: text(EMAIL_DESIGN_LIMITS.alt, 1),
     href: href.nullable().default(null),
   }),
