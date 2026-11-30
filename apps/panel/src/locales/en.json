@@ -1619,9 +1619,7 @@
         "sizeInvalid": "Width 70–210 mm and height 70–297 mm, whole numbers.",
         "printerHint": "When printing, pick the same paper size in the printer settings and set scaling to 100% (actual size).",
         "preview_one": "{{width}} × {{height}} mm, {{count}} label a page",
-        "preview_other": "{{width}} × {{height}} mm, {{count}} labels a page",
-        "slipPrices": "Show prices on the packing slip",
-        "slipPricesHint": "Off: the slip shows products, quantities and add-ons only; a gift's box shows no price."
+        "preview_other": "{{width}} × {{height}} mm, {{count}} labels a page"
       },
       "aras": {
         "keys": {
@@ -1802,7 +1800,8 @@
         "rates_other": "{{count}} rows, up to {{desi}} desi",
         "ratesNeeded": "An option is priced by the price table, but the table is empty.",
         "platformParcel": "The platform's parcel: 1 kg, 30 × 20 × 10 cm (2 desi)",
-        "noClasses": "No classes"
+        "noClasses": "No classes",
+        "slipAsIs": "Default slip"
       },
       "invoiceIdentity": {
         "title": "Carrier details on invoices",
@@ -1901,6 +1900,53 @@
           "account": "Your customer number and web service password.",
           "range": "A barcode range for e-commerce parcels (first and last number, 12 digits). Do not share it with another program.",
           "cod": "If you take cash on delivery, the \"ödeme şartlı gönderi\" (OS) service in your contract."
+        }
+      },
+      "slip": {
+        "title": "Packing slip",
+        "description": "What the packing slip in the box says. Settings left off keep the slip as it is today.",
+        "contents": "On the slip",
+        "prices": "Prices",
+        "pricesHint": "When off, the slip lists only products, quantities and add-ons; gift parcels show no prices.",
+        "sku": "SKU",
+        "skuHint": "The products' SKU column.",
+        "images": "Product picture",
+        "imagesHint": "A small picture beside each product, to recognise it while packing.",
+        "customerNote": "Customer's order note",
+        "customerNoteHint": "The note the customer wrote at checkout. You can turn it off for gifts.",
+        "barcode": "Order number barcode",
+        "barcodeHint": "The order number is also printed as a Code 128 barcode for a hand scanner.",
+        "message": "Message in the box",
+        "thanksTr": "Thank-you note (Turkish)",
+        "thanksTrPlaceholder": "E.g. Bizi tercih ettiğiniz için teşekkür ederiz.",
+        "thanksTrHint": "Printed at the foot of the slip. Plain text, at most 280 characters.",
+        "thanksEn": "Thank-you note (English)",
+        "thanksEnPlaceholder": "E.g. Thank you for shopping with us.",
+        "thanksEnHint": "Printed on orders placed in English; when empty, the Turkish note is printed.",
+        "coupon": "Coupon or campaign line",
+        "couponPlaceholder": "E.g. 10% off your next order: THANKYOU10",
+        "couponHint": "Printed on the paper slip only; no e-mail or SMS is sent. Plain text, at most 120 characters.",
+        "returns": "Return details",
+        "returnsHint": "The slip's foot shows your returns page's address and a QR code to scan with a phone.",
+        "returnPath": "Returns page path",
+        "returnPathPlaceholder": "E.g. /sayfa/iade",
+        "returnPathHint": "The part after your shop's address; it can only be one of your shop's pages.",
+        "returnPathInvalid": "Enter a path starting with / and without spaces (e.g. /sayfa/iade).",
+        "returnPathRequired": "Enter the page's path to print the return details.",
+        "tooLong": "At most {{max}} characters.",
+        "textInvalid": "Line breaks and invisible characters cannot be used.",
+        "preview": "Preview: the slip of a sample order",
+        "sample": {
+          "shop": "Your shop",
+          "customer": "Ayşe Yılmaz",
+          "street": "Bağdat Cad. No: 1",
+          "district": "Kadıköy",
+          "city": "Istanbul",
+          "product": "Sample product",
+          "variant": "Medium",
+          "note": "Please do not ring, leave it at the door.",
+          "delivery": "Carrier",
+          "host": "yourshop.com"
         }
       }
     },
@@ -6646,7 +6692,11 @@
       "withNotes": "Add the team's notes",
       "close": "Close",
       "print": "Print",
-      "noOrders": "No orders were picked to print."
+      "noOrders": "No orders were picked to print.",
+      "barcodeOf": "Order #{{number}} barcode",
+      "returnQr": "QR code of the returns page",
+      "returnTitle": "Returns and exchanges",
+      "returnHint": "To return or exchange an item, open a request on this page or scan the QR code."
     },
     "queueDialog": {
       "openOrder": "Go to order"

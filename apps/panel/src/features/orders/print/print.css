@@ -221,9 +221,76 @@
   color: #525252;
 }
 
-@page {
-  size: A4;
-  margin: 0;
+/* The shop's own lines (Settings > Shipping > Paket fişi): off, the slip prints as before */
+.print-barcode {
+  display: block;
+  margin: 6px 0 0 auto;
+  color: #111111;
+}
+
+.print-table img.print-thumb {
+  float: left;
+  width: 40px;
+  height: 40px;
+  margin: 0 8px 2px 0;
+  border: 1px solid #e5e5e5;
+  object-fit: cover;
+}
+
+.print-foot {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 16px;
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid #d4d4d4;
+}
+
+.print-foot p {
+  margin: 0 0 4px;
+  overflow-wrap: anywhere;
+}
+
+.print-thanks {
+  font-size: 13px;
+}
+
+.print-coupon {
+  display: inline-block;
+  padding: 4px 8px;
+  border: 1px dashed #737373;
+  font-weight: 600;
+}
+
+.print-return {
+  margin-top: 6px;
+}
+
+.print-return h2 {
+  margin: 0 0 2px;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #525252;
+}
+
+.print-url {
+  font-weight: 600;
+}
+
+.print-qr {
+  flex: none;
+  width: 24mm;
+  height: 24mm;
+}
+
+/* Settings > Shipping > Paket fişi: the slip drawn small beside its settings */
+.print-preview .print-sheet {
+  margin: 0 auto;
+  min-height: 0;
+  zoom: 0.5;
 }
 
 @media print {

@@ -67,24 +67,7 @@ describe("LabelSizeCard", () => {
         body: {
           label_format: "custom",
           label_custom: { width_mm: 76, height_mm: 102 },
-          packing_slip_prices: false,
         },
-      })
-    })
-  })
-
-  it("prints prices on the packing slip only when the shop turns them on", async () => {
-    renderCard()
-    const prices = screen.getByRole("switch", { name: "Paketleme fişinde fiyatları göster" })
-    expect(prices).not.toBeChecked()
-
-    await userEvent.click(prices)
-    await userEvent.click(screen.getByRole("button", { name: "Kaydet" }))
-
-    await waitFor(() => {
-      expect(fetchMock).toHaveBeenCalledWith("/admin/platform-settings/shipping", {
-        method: "POST",
-        body: expect.objectContaining({ packing_slip_prices: true }) as unknown,
       })
     })
   })

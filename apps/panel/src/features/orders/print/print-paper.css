@@ -1,0 +1,10 @@
+/*
+ * The printed page itself, for the print page alone: kept out of
+ * print.css, which the settings' slip preview loads too, so printing
+ * any other panel page keeps the browser's own margins.
+ */
+
+@page {
+  size: A4;
+  margin: 0;
+}

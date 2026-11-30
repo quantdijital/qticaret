@@ -1619,9 +1619,7 @@
         "sizeInvalid": "En 70–210 mm, boy 70–297 mm arasında tam sayı olmalı.",
         "printerHint": "Yazdırırken yazıcı ayarlarında aynı kâğıt boyutunu seçin ve ölçeklemeyi %100 (gerçek boyut) yapın.",
         "preview_one": "{{width}} × {{height}} mm, sayfada {{count}} etiket",
-        "preview_other": "{{width}} × {{height}} mm, sayfada {{count}} etiket",
-        "slipPrices": "Paketleme fişinde fiyatları göster",
-        "slipPricesHint": "Kapalıyken fişte yalnızca ürün, adet ve ek seçenekler yazar; hediye gönderilerinde fiyat görünmez."
+        "preview_other": "{{width}} × {{height}} mm, sayfada {{count}} etiket"
       },
       "aras": {
         "keys": {
@@ -1802,7 +1800,8 @@
         "rates_other": "{{count}} satır, {{desi}} desiye kadar",
         "ratesNeeded": "Ücret tablosuyla fiyatlanan bir seçenek var ama tablo boş.",
         "platformParcel": "Platform paketi: 1 kg, 30 × 20 × 10 cm (2 desi)",
-        "noClasses": "Sınıf yok"
+        "noClasses": "Sınıf yok",
+        "slipAsIs": "Varsayılan fiş"
       },
       "invoiceIdentity": {
         "title": "Faturadaki firma bilgisi",
@@ -1901,6 +1900,53 @@
           "account": "Müşteri numarası ve web servis şifresi.",
           "range": "E-ticaret gönderileri için barkod aralığı (başlangıç ve bitiş, 12 hane). Bu aralığı başka bir programla paylaşmayın.",
           "cod": "Kapıda ödeme alacaksanız sözleşmede ödeme şartlı gönderi (OS) ek hizmeti."
+        }
+      },
+      "slip": {
+        "title": "Paket fişi",
+        "description": "Kutuya konan paketleme fişinde ne yazacağı. Kapalı ayarlar fişi bugünkü haliyle bırakır.",
+        "contents": "Fişte görünenler",
+        "prices": "Fiyatlar",
+        "pricesHint": "Kapalıyken fişte yalnızca ürün, adet ve ek seçenekler yazar; hediye gönderilerinde fiyat görünmez.",
+        "sku": "Stok kodu (SKU)",
+        "skuHint": "Ürünlerin stok kodu sütunu.",
+        "images": "Ürün görseli",
+        "imagesHint": "Her ürünün yanında küçük görseli; paketlerken ürünü tanımak kolaylaşır.",
+        "customerNote": "Müşterinin sipariş notu",
+        "customerNoteHint": "Müşterinin ödeme sırasında yazdığı not. Hediye gönderilerinde kapatabilirsiniz.",
+        "barcode": "Sipariş numarası barkodu",
+        "barcodeHint": "Sipariş numarası Code 128 barkod olarak da basılır; el okuyucusuyla siparişi bulursunuz.",
+        "message": "Kutudaki mesaj",
+        "thanksTr": "Teşekkür notu (Türkçe)",
+        "thanksTrPlaceholder": "Örn. Bizi tercih ettiğiniz için teşekkür ederiz.",
+        "thanksTrHint": "Fişin altına basılır. Düz metin, en çok 280 karakter.",
+        "thanksEn": "Teşekkür notu (İngilizce)",
+        "thanksEnPlaceholder": "Örn. Thank you for shopping with us.",
+        "thanksEnHint": "İngilizce verilen siparişlerde basılır; boşsa Türkçe not basılır.",
+        "coupon": "Kupon ya da kampanya satırı",
+        "couponPlaceholder": "Örn. Bir sonraki siparişinize %10 indirim: TESEKKUR10",
+        "couponHint": "Yalnız kâğıt fişte yazar; e-posta ya da SMS gönderilmez. Düz metin, en çok 120 karakter.",
+        "returns": "İade bilgisi",
+        "returnsHint": "Fişin altına iade sayfanızın adresi ve telefonla okutulacak QR kodu basılır.",
+        "returnPath": "İade sayfasının yolu",
+        "returnPathPlaceholder": "Örn. /sayfa/iade",
+        "returnPathHint": "Mağaza adresinizden sonra gelen kısım; yalnız kendi mağazanızın bir sayfası olabilir.",
+        "returnPathInvalid": "/ ile başlayan, boşluksuz bir yol yazın (ör. /sayfa/iade).",
+        "returnPathRequired": "İade bilgisini basmak için sayfanın yolunu yazın.",
+        "tooLong": "En çok {{max}} karakter yazabilirsiniz.",
+        "textInvalid": "Satır sonu ve görünmeyen karakter kullanılamaz.",
+        "preview": "Önizleme: örnek siparişle fiş",
+        "sample": {
+          "shop": "Mağazanız",
+          "customer": "Ayşe Yılmaz",
+          "street": "Bağdat Cad. No: 1",
+          "district": "Kadıköy",
+          "city": "İstanbul",
+          "product": "Örnek ürün",
+          "variant": "Orta boy",
+          "note": "Zile basmayın, kapıya bırakın.",
+          "delivery": "Kargo",
+          "host": "magazaniz.com"
         }
       }
     },
@@ -6646,7 +6692,11 @@
       "withNotes": "Ekip notlarını ekle",
       "close": "Kapat",
       "print": "Yazdır",
-      "noOrders": "Yazdırılacak sipariş seçilmedi."
+      "noOrders": "Yazdırılacak sipariş seçilmedi.",
+      "barcodeOf": "#{{number}} sipariş barkodu",
+      "returnQr": "İade sayfasının QR kodu",
+      "returnTitle": "İade ve değişim",
+      "returnHint": "İade ya da değişim için bu sayfadan talep oluşturun veya QR kodu okutun."
     },
     "queueDialog": {
       "openOrder": "Siparişe git"

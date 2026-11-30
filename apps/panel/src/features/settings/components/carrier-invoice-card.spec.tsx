@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { i18next as i18n } from "@/lib/i18n"
 import type { ShippingSettings } from "@/features/settings/api/sections"
 import { advancedSummaries } from "@/features/settings/shipping-summaries"
+import { PACKING_SLIP_DEFAULTS } from "@/features/settings/api/sections"
 import { CarrierInvoiceCard } from "./carrier-invoice-card"
 
 const fetchMock = vi.hoisted(() => vi.fn())
@@ -121,6 +122,22 @@ describe("the folded shipping settings' one-line summaries", () => {
     expect(lines.rates).toBe("2 satır, 30,5 desiye kadar")
     expect(lines.parcel).toBe("500 g · 20 × 15 × 5 cm")
     expect(lines.label).toBe("90 × 120 mm")
+  })
+
+  it("name what the packing slip prints beyond the slip it always was", () => {
+    const units = { weight: "g", dimension: "cm" }
+
+    expect(advancedSummaries(i18n.t, saved, units).slip).toBe("Varsayılan fiş")
+    const slip = {
+      ...PACKING_SLIP_DEFAULTS,
+      barcode: true,
+      return_info: true,
+      return_path: "/iade",
+    }
+    expect(
+      advancedSummaries(i18n.t, { ...saved, packing_slip_prices: true, packing_slip: slip }, units)
+        .slip
+    ).toBe("Fiyatlar, Sipariş numarası barkodu, İade bilgisi")
   })
 
   it("name the platform's defaults while the shop keeps them", () => {
