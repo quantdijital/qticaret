@@ -43,6 +43,7 @@ export const STEP_NAMES = [
   "remove_database",
   "remove_files",
   "remove_email",
+  "remove_mailboxes",
   "remove_records",
 ] as const
 

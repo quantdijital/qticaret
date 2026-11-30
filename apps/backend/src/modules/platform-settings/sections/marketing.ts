@@ -36,6 +36,17 @@ export interface MarketingSettings {
    * (`lib/google/merchant-gate.ts`).
    */
   merchant_en_enabled: boolean
+  /**
+   * docs/27 M5: marketing e-mails carry an open pixel and lead their links
+   * through the backend, counted per campaign and automation, never per
+   * person. On by default; off, nothing is added and nothing counted.
+   */
+  email_measure_enabled: boolean
+  /**
+   * docs/27 M5: person-level opens and clicks, kept only for recipients who
+   * consented to it (consent channel `email_tracking`). Off by default.
+   */
+  email_person_tracking: boolean
 }
 
 const categoryIds = z.array(z.string().regex(/^[\w-]{1,64}$/)).max(500)
@@ -63,6 +74,8 @@ export const marketingSection = defineSection<MarketingSettings>(
     campaign_sms_end_hour: z.number().int().min(1).max(24),
     sms_opt_out_text: optOutText,
     merchant_en_enabled: z.boolean(),
+    email_measure_enabled: z.boolean(),
+    email_person_tracking: z.boolean(),
   },
   {
     abandoned_cart_enabled: false,
@@ -74,6 +87,8 @@ export const marketingSection = defineSection<MarketingSettings>(
     campaign_sms_end_hour: 20,
     sms_opt_out_text: null,
     merchant_en_enabled: false,
+    email_measure_enabled: true,
+    email_person_tracking: false,
   },
   (values, ctx) => {
     if (values.campaign_sms_end_hour <= values.campaign_sms_start_hour) {

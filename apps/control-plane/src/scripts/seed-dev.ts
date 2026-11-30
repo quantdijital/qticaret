@@ -41,6 +41,7 @@ const PACKAGES: CreatePackageInput[] = [
       llm_credits_per_month: 200,
       custom_domains: 1,
       email_marketing_monthly: 5_000,
+      mailboxes_included: 3,
     },
   },
   {
@@ -58,6 +59,7 @@ const PACKAGES: CreatePackageInput[] = [
       llm_credits_per_month: 2_000,
       custom_domains: 3,
       email_marketing_monthly: 20_000,
+      mailboxes_included: 3,
     },
   },
 ]

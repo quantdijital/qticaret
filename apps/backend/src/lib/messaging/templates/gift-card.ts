@@ -1,8 +1,6 @@
-import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
-import type { EmailBlock } from "./layout"
+import { editedBody, withBody } from "./edited-body"
 import type { MessageTemplate } from "./types"
 
 /** A sold gift card's e-mail to its recipient (adr/0025 Ek 2026-11-03). */
@@ -47,37 +45,24 @@ export const giftCardIssued: MessageTemplate<GiftCardVars> = {
   // The loader reads the codes again from the cards: a retry carries nothing of the event's
   retry: true,
   editable: EDIT,
-  email: (vars, brand, context) => {
-    const shop = brand.shopName
-    const text = textsFor(EDIT, vars, brand, context?.own)
-    const blocks: EmailBlock[] = [
-      { kind: "paragraph", text: text("intro") },
-      ...(vars.message
-        ? [
-            {
-              kind: "details" as const,
-              title: messageText("gift_card.message"),
-              lines: [vars.message],
-            },
-          ]
-        : []),
-      ...vars.cards.map((card) => ({
+  // Its parts (docs/27 M3): the words, the sender's note, the codes, how to spend them
+  ...withBody(
+    editedBody(EDIT, ["gift_message", "gift_cards", "gift_how_to"], "footer.gift_card", (vars) => ({
+      gift_message: vars.message
+        ? [{ kind: "details", title: messageText("gift_card.message"), lines: [vars.message] }]
+        : [],
+      gift_cards: vars.cards.map((card) => ({
         kind: "details" as const,
         title: messageText("gift_card.card", { value: card.value }),
         lines: [card.code],
       })),
-      { kind: "paragraph", text: messageText("gift_card.how_to") },
-      { kind: "button", label: messageText("gift_card.shop"), url: vars.shopUrl },
-      { kind: "note", text: messageText("gift_card.keep_safe") },
-    ]
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks,
-      footer: messageText("footer.gift_card", { shop }),
-    })
-  },
+      gift_how_to: [
+        { kind: "paragraph", text: messageText("gift_card.how_to") },
+        { kind: "button", label: messageText("gift_card.shop"), url: vars.shopUrl },
+        { kind: "note", text: messageText("gift_card.keep_safe") },
+      ],
+    }))
+  ),
   sample: {
     recipientName: "Zeynep",
     senderName: "Ayşe",

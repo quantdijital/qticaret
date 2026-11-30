@@ -7,10 +7,11 @@ import {
   DeleteTenantResourceAssociationCommand,
   GetEmailIdentityCommand,
   PutEmailIdentityMailFromAttributesCommand,
+  PutTenantSuppressionAttributesCommand,
   SESv2Client,
   SendEmailCommand,
 } from "@aws-sdk/client-sesv2"
-import { ignoreMissing } from "./retire"
+import { ignoreExisting, ignoreMissing } from "./retire"
 import type { SesApi } from "./ses-api"
 
 /**
@@ -117,6 +118,38 @@ export function createSesClient(options: SesClientOptions): SesApi {
         )
       )
     },
+    ensureTenant: async (tenantName) => {
+      // Review O-1: no reason SES suppresses for; the stops are ours, per shop and target
+      const existed = await ignoreExisting(() =>
+        client.send(
+          new CreateTenantCommand({
+            TenantName: tenantName,
+            SuppressionAttributes: { SuppressionScope: "TENANT", SuppressedReasons: [] },
+          }),
+          bounded()
+        )
+      )
+      if (existed) {
+        await client.send(
+          new PutTenantSuppressionAttributesCommand({
+            TenantName: tenantName,
+            SuppressionScope: "TENANT",
+            SuppressedReasons: [],
+          }),
+          bounded()
+        )
+      }
+    },
+    ensureAssociated: async (tenantName, resourceArn) =>
+      !(await ignoreExisting(() =>
+        client.send(
+          new CreateTenantResourceAssociationCommand({
+            TenantName: tenantName,
+            ResourceArn: resourceArn,
+          }),
+          bounded()
+        )
+      )),
     identityVerified: async (domain) => {
       const answer = await client.send(
         new GetEmailIdentityCommand({ EmailIdentity: domain }),
@@ -146,6 +179,26 @@ export function createSesClient(options: SesClientOptions): SesApi {
                 : {}),
             },
           },
+          EmailTags: Object.entries(input.tags).map(([Name, Value]) => ({ Name, Value })),
+        }),
+        bounded()
+      )
+      if (!answer.MessageId) {
+        throw new Error("ses: no message id")
+      }
+      return { messageId: answer.MessageId }
+    },
+    // docs/27 M6: a forward, its MIME as rewritten (`lib/email-forwarding/rewrite.ts`)
+    sendRaw: async (input) => {
+      const answer = await client.send(
+        new SendEmailCommand({
+          TenantName: input.tenantName,
+          ConfigurationSetName: input.configurationSet,
+          // Review D-1: SES checks the tenant may use this address's identity
+          FromEmailAddress: input.from,
+          Destination: { ToAddresses: [input.to] },
+          // A Buffer is a Uint8Array: no third copy of a forward (review D1)
+          Content: { Raw: { Data: input.raw } },
           EmailTags: Object.entries(input.tags).map(([Name, Value]) => ({ Name, Value })),
         }),
         bounded()

@@ -2341,7 +2341,23 @@
         "smsUcs2Risk": "Müşterinin yazdığı bir bilgi (ad gibi) Türkçe alfabe dışı harf (â, î, û) içerirse SMS 70 karakterlik parçalara bölünür.",
         "automationOn": "Bu otomasyon açık. Açıp kapatmak Pazarlama > Otomasyonlar sekmesindedir.",
         "automationOff": "Bu otomasyon kapalı. Açıp kapatmak Pazarlama > Otomasyonlar sekmesindedir.",
-        "automationLink": "Otomasyonlara git"
+        "automationLink": "Otomasyonlara git",
+        "layout": {
+          "title": "E-posta düzeni",
+          "description": "Sipariş bölümlerinin sırasını değiştirin, kendi metin, görsel ve düğmelerinizi ekleyin. Ürün ve kupon blokları işlem e-postasında yoktur.",
+          "saved": "E-posta düzeni kaydedildi",
+          "reset": "Varsayılana dön",
+          "classic": "Bu e-posta şu an klasik düzeniyle gidiyor. Bloklarla düzenlemeye başlarsanız kaydedene kadar hiçbir şey değişmez.",
+          "start": "Bloklarla düzenlemeye başla",
+          "resetPending": "Kaydettiğinizde e-posta klasik düzenine döner.",
+          "open": "E-posta düzeni",
+          "openHint": "Blokların sırası, logo, kendi metin ve düğmeleriniz.",
+          "saveFirst": "Önce metindeki değişiklikleri kaydedin.",
+          "noAds": "Bu e-postaya kampanya, indirim ya da ürün tanıtımı eklemeyin; böyle içerik ticari ileti sayılır ve alıcının İYS onayını gerektirir. Kampanyalar için Toplu mesaj ekranını kullanın.",
+          "commercialWords": "Düzen kaydedildi, ancak metinde indirim, kupon ya da kampanya gibi ifadeler var. Sipariş e-postası tanıtım içeremez; bu ifadeler reklam amaçlıysa kaldırın.",
+          "externalLink": "Düzen kaydedildi, ancak bir bağlantı mağazanızın dışındaki bir siteye gidiyor. Bu e-posta mağazanızın adıyla imzalı gider; bağlantının doğru adrese gittiğinden emin olun.",
+          "locked": "Güvenlik e-postası; düzeni sabittir. Tek kullanımlık bağlantı ya da kod taşıdığı için bloklarla düzenlenemez, metinlerini yine değiştirebilirsiniz."
+        }
       },
       "smtp": {
         "name": "E-posta sunucusu",
@@ -2664,7 +2680,8 @@
         "conversions": "Dönüşüm ölçümü",
         "automations": "Otomasyonlar",
         "carts": "Terk edilen sepet",
-        "bulk": "Toplu mesaj"
+        "bulk": "Toplu mesaj",
+        "measure": "E-posta ölçümü"
       },
       "bulk": {
         "title": "Toplu mesaj kuralları",
@@ -6757,7 +6774,8 @@
       "description": "Kampanya e-postası ve SMS'i yalnızca izin veren müşteriye gider. Müşterinin size telefonla ya da mağazada söylediğini buraya kaydedin; her değişiklik kimin yaptığıyla saklanır.",
       "channels": {
         "email": "E-posta",
-        "sms": "SMS"
+        "sms": "SMS",
+        "email_tracking": "Kişi bazlı e-posta ölçümü"
       },
       "granted": "İzin var · {{source}} · {{date}}",
       "revoked": "İzin geri alındı · {{source}} · {{date}}",
@@ -14107,6 +14125,21 @@
       "campaign_sms": {
         "title": "SMS metni öner",
         "description": "Yapay zekâ iletinin adından ve bugünkü metninden üç kısa metin yazar; her biri mağaza adı ve ret satırıyla tek SMS'e sığar. Alıcı listesi gönderilmez; Kaydet'e basana kadar hiçbir şey değişmez."
+      },
+      "block": {
+        "button": "Yapay zekâ ile yaz",
+        "heading": {
+          "title": "Başlık öner",
+          "description": "Yapay zekâ iletinin adından, kayıtlı metinlerinden ve ürün bloklarındaki ürünlerden üç başlık yazar. Birini seçip kullanın; Kaydet'e basana kadar hiçbir şey değişmez."
+        },
+        "text": {
+          "title": "Metin öner",
+          "description": "Yapay zekâ iletinin adından, kayıtlı metinlerinden ve ürün bloklarındaki ürünlerden bu blok için kısa bir metin yazar. Alıcı listesi gönderilmez; Kaydet'e basana kadar hiçbir şey değişmez."
+        },
+        "headings": "Başlık",
+        "replaceHeading": "Bu blokta başlık var. Seçtiğiniz başlık bugünkünün yerine geçer.",
+        "replaceText": "Bu blokta yazı var. Önerilen metin bugünkü yazının yerine geçer. Kaydetmeden çıkarsanız eski metin geri gelir.",
+        "replaceAction": "Değiştir"
       }
     },
     "placeholders": {
@@ -14140,7 +14173,8 @@
         "divider": "Ayırıcı çizgi",
         "spacer": "Boşluk",
         "social": "Sosyal bağlantılar",
-        "footer": "Alt bilgi"
+        "footer": "Alt bilgi",
+        "system": "Mesaj bölümü"
       },
       "fields": {
         "align": "Hizalama",
@@ -14189,7 +14223,9 @@
         "products": "Seçilmemiş ya da yayından kalkmış ürün e-postada görünmez.",
         "social": "Mağaza ayarlarındaki sosyal medya adresleri gösterilir; adres yoksa blok görünmez.",
         "divider": "İnce bir çizgi; ayarı yok.",
-        "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz."
+        "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz.",
+        "footerTransactional": "Mağaza bilgileri ve e-postanın neden gönderildiği (siparişiniz ya da hesabınızla ilgili bilgilendirme). İşlem e-postası olduğu için listeden çıkma bağlantısı yoktur; silinemez, taşınamaz.",
+        "system": "Bu bölüm mesajın kendi bilgilerini (sipariş, iade, bağlantı, kod gibi) gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir."
       },
       "problems": {
         "heading": "Başlık metnini yazın.",
@@ -14274,7 +14310,38 @@
         "link": "ör. https://magaza.com/indirim ya da /indirim",
         "couponTitle": "ör. Tüm ürünlerde %20 indirim",
         "couponNote": "ör. Pazar gece yarısına kadar geçerli"
-      }
+      },
+      "system": {
+        "message": "Başlık ve giriş metni",
+        "payment": "Ödeme bilgisi",
+        "order_summary": "Sipariş özeti",
+        "order_link": "Sipariş bağlantısı",
+        "tracking": "Kargo takibi",
+        "parcel_contents": "Koli içeriği",
+        "returns_info": "İade bilgisi",
+        "invoice_link": "Fatura bağlantısı",
+        "return_lines": "Talep edilen ürünler",
+        "return_code": "İade kodu ve gönderim",
+        "refund": "Geri ödeme",
+        "refused_lines": "Kabul edilmeyen ürünler",
+        "return_again": "Yeni talep bilgisi",
+        "pay_items": "Ödenecek ürünler",
+        "pay_link": "Ödeme bağlantısı",
+        "departures": "Kalkış bilgileri",
+        "cancel_terms": "İptal koşulları",
+        "voucher": "Rezervasyon belgesi",
+        "gift_message": "Gönderenin notu",
+        "gift_cards": "Hediye kartı kodları",
+        "gift_how_to": "Kullanım bilgisi",
+        "staff_note": "Mağazanın notu",
+        "cart_link": "Sepete dönüş bağlantısı",
+        "reset_link": "Şifre yenileme bağlantısı",
+        "verify_code": "Doğrulama bağlantısı ve kodu",
+        "account_invite": "Hesap açma bağlantısı",
+        "confirm_link": "Onay bağlantısı",
+        "product_link": "Ürün bağlantısı"
+      },
+      "systemFixed": "Mesajın kendisinden gelir; taşınabilir, silinemez"
     }
   },
   "emailCredits": {
@@ -14301,6 +14368,160 @@
       "packEmails_one": "{{emails}} e-posta",
       "packEmails_other": "{{emails}} e-posta",
       "submit": "Talep gönder"
+    }
+  },
+  "mailboxes": {
+    "title": "Kurumsal e-posta",
+    "description": "Alan adınızda gerçek posta kutuları (ör. ahmet@magazaniz.com): web postasından ve telefondan okunur.",
+    "webmail": "Web postasını aç",
+    "offer": "Paketiniz {{included}} posta kutusu içeriyor, her biri {{quota}} GB. Açınca alan adınızın e-postası posta sunucumuza gelir.",
+    "needsSender": "Önce Gönderen adres kartında alan adınızın DNS kayıtları doğrulanmalı; sonra kurumsal e-postayı açabilirsiniz.",
+    "forwardingOn": "E-posta yönlendirme açıkken posta kutuları açılamaz: ikisi aynı alan adının postasını almak ister. Önce yönlendirmeyi kapatın.",
+    "enable": "Kurumsal e-postayı aç",
+    "check": "Doğrula",
+    "dns": "DNS kayıtları",
+    "copy": "{{name}} değerini kopyala",
+    "copied": "Kopyalandı",
+    "mx": {
+      "ours": "MX doğru",
+      "missing": "MX kaydı yok",
+      "other": "MX başka sağlayıcıda",
+      "forwarding": "MX yönlendirmede",
+      "unknown": "MX okunamadı"
+    },
+    "mxHint": {
+      "missing": "Alan adınızda MX kaydı yok. Aşağıdaki kayıtları alan adı sağlayıcınızın DNS ayarlarına ekleyin, sonra Doğrula'ya basın.",
+      "other": "Alan adınızın MX kaydı başka bir sağlayıcıyı gösteriyor (ör. Google, Zoho). Kayıtları değiştirirseniz oradaki posta kutularınıza e-posta gelmez; taşımaya hazırsanız aşağıdaki kayıtları girin.",
+      "forwarding": "Alan adınızın MX kaydı hâlâ yönlendirme sunucusunu gösteriyor. Aşağıdaki MX kaydını girin, sonra Doğrula'ya basın.",
+      "unknown": "DNS şu an yanıt vermedi. Biraz sonra Doğrula'ya basın."
+    },
+    "purpose": {
+      "mx": "gelen posta",
+      "spf": "SPF",
+      "dkim": "DKIM",
+      "dmarc": "DMARC",
+      "autoconfig": "otomatik ayar",
+      "autodiscover": "otomatik bulma"
+    },
+    "used": "{{used}} / {{rights}} posta kutusu kullanılıyor, {{left}} hak kaldı",
+    "orderMore": "Ek posta kutusu iste",
+    "pending": "{{n}} ek posta kutusu isteğiniz onay bekliyor (kutu başına aylık {{price}}). Ödeme alınınca hakkınıza eklenir.",
+    "none": "Henüz posta kutusu yok.",
+    "status": {
+      "active": "Etkin",
+      "creating": "Kuruluyor",
+      "suspended": "Askıda",
+      "overQuota": "Hak aşıldı, askıda"
+    },
+    "overQuotaHint": "Hakkınız azaldığı için en yeni posta kutuları askıya alındı: posta gelmeye devam eder ama oturum açılamaz, gönderilemez. Ek kutu isteyin ya da bir kutuyu silin, yeniden çalışırlar.",
+    "usage": "{{address}} doluluk",
+    "usageOf": "{{used}} / {{size}}",
+    "usageUnknown": "Boyut {{size}}; doluluk şu an okunamadı",
+    "password": "Şifre (isteğe bağlı)",
+    "passwordHint": "Boş bırakırsanız güçlü bir şifre üretilir ve bir kez gösterilir. Yazarsanız en az 12 karakter, harf ve rakam içersin; yaygın, sızdırılmış ya da kutunun adını içeren şifreler kabul edilmez.",
+    "add": {
+      "open": "Posta kutusu ekle",
+      "title": "Posta kutusu ekle",
+      "description": "{{left}} posta kutusu hakkınız kaldı.",
+      "address": "Adres",
+      "addressPlaceholder": "ahmet",
+      "addressInvalid": "Yalnız küçük harf, rakam, nokta, alt çizgi ve tire kullanın.",
+      "name": "Ad soyad (isteğe bağlı)",
+      "namePlaceholder": "Ahmet Yılmaz",
+      "submit": "Oluştur"
+    },
+    "reset": {
+      "open": "Şifre sıfırla",
+      "title": "Şifre sıfırla",
+      "description": "{{address}} için yeni şifre. Eski şifre hemen geçersiz olur; telefondaki hesapta da yeni şifreyi girmek gerekir.",
+      "submit": "Şifreyi değiştir"
+    },
+    "once": {
+      "title": "Yeni şifre",
+      "description": "{{address}} şifresi. Kopyalayıp kutunun sahibine güvenli bir yoldan iletin.",
+      "copy": "Şifreyi kopyala",
+      "copied": "Şifre kopyalandı",
+      "never": "Bu şifre bir daha gösterilmez; kaybolursa yeniden sıfırlayın.",
+      "done": "Kopyaladım"
+    },
+    "delete": {
+      "open": "Sil",
+      "title": "Posta kutusu silinsin mi?",
+      "description": "{{address}} ve içindeki bütün e-postalar kalıcı olarak silinir. Bu işlem geri alınamaz.",
+      "confirm": "Posta kutusunu sil"
+    },
+    "disable": {
+      "open": "Kurumsal e-postayı kapat",
+      "title": "Kurumsal e-posta kapatılsın mı?",
+      "description": "Alan adınız posta sunucusundan çıkarılır. Sonra MX kaydınızı başka bir sağlayıcıya ya da yönlendirmeye çevirebilirsiniz.",
+      "confirm": "Kapat"
+    },
+    "order": {
+      "title": "Ek posta kutusu iste",
+      "description": "Her ek kutu aylık {{price}}. İsteğiniz platform ekibine gider; ödeme alınınca kutular hakkınıza eklenir.",
+      "count": "Kaç kutu",
+      "total": "Aylık toplam {{total}}",
+      "submit": "İstek gönder",
+      "sent": "İsteğiniz gönderildi"
+    }
+  },
+  "emailForwarding": {
+    "title": "Yönlendirmeler",
+    "description": "{{domain}} adreslerine gelen e-postaları kendi adresinize ücretsiz yönlendirin. Alan adınızda posta kutusu yoksa kullanın.",
+    "senderNotReady": "Yönlendirme için önce gönderen alan adınızın DNS kayıtları doğrulanmalı. Yukarıdaki kartta kayıtları ekleyip doğrulayın.",
+    "enabled": "Yönlendirme açık",
+    "enabledHint": "Kapalıyken gelen e-postalar hiçbir yere iletilmez.",
+    "autoOff": {
+      "complaints": "Bugün yönlendirdiğimiz e-postalar için çok sayıda istenmeyen e-posta şikâyeti geldi; ortak gönderim itibarını korumak için yönlendirmeyi kapattık. Hedef adreslerinizi gözden geçirip yeniden açabilirsiniz.",
+      "bounces": "Bugün yönlendirdiğimiz e-postalardan çoğu kalıcı olarak geri döndü; ortak gönderim itibarını korumak için yönlendirmeyi kapattık. Hedef adreslerinizi gözden geçirip yeniden açabilirsiniz."
+    },
+    "today": "Bugün {{count}} e-posta yönlendirildi (günlük sınır {{cap}}).",
+    "mx": {
+      "label": "MX kaydı",
+      "ours": "Hazır",
+      "missing": "Eklenmedi",
+      "other": "Başka sağlayıcıda",
+      "unknown": "Okunamadı",
+      "missingHint": "Yönlendirmeyi açmak için alan adınıza aşağıdaki MX kaydını ekleyin. Kaydın yayılması birkaç saat sürebilir.",
+      "otherHint": "Alan adınızın e-postası başka bir sağlayıcıda (ör. Google Workspace, Zoho). Yönlendirme açılırsa oradaki posta kutularınız e-posta alamaz; bu yüzden açılamaz.",
+      "unknownHint": "MX kaydı şu an okunamadı. Kayıt aşağıdaki gibi olmalı; biraz sonra yeniden bakın.",
+      "copy": "MX kaydının değerini kopyala",
+      "copied": "Kopyalandı"
+    },
+    "targets": {
+      "title": "Hedef adresler",
+      "hint": "E-postalar bu adreslere gider. Her adrese bir onay kodu gönderilir; kod girilmeden o adrese hiçbir e-posta yönlendirilmez.",
+      "empty": "Henüz hedef adres yok.",
+      "address": "Hedef adres",
+      "addressPlaceholder": "ornek@gmail.com",
+      "add": "Ekle ve kod gönder",
+      "remove": "Sil",
+      "code": "Onay kodu",
+      "codePlaceholder": "123456",
+      "confirm": "Onayla",
+      "resend": "Kodu yeniden gönder",
+      "status": {
+        "pending": "Onay bekliyor",
+        "verified": "Onaylandı",
+        "stopped": "Durduruldu"
+      },
+      "stopped": {
+        "bounce": "Bu adrese giden e-posta kalıcı olarak geri döndü; yönlendirme durduruldu. Adres doğruysa yeni kodla yeniden onaylayın.",
+        "complaint": "Bu adresin sahibi bir e-postamızı istenmeyen olarak işaretledi; yönlendirme durduruldu. Adres sizinse yeni kodla yeniden onaylayın."
+      }
+    },
+    "routes": {
+      "title": "Yönlendirilen adresler",
+      "hint": "Hangi adresin hangi hedefe gideceğini seçin.",
+      "empty": "Henüz yönlendirme yok.",
+      "localPart": "Adres",
+      "localPartPlaceholder": "info",
+      "target": "Hedef",
+      "add": "Yönlendirme ekle",
+      "remove": "Sil",
+      "catchAll": "Diğer tüm adresler",
+      "catchAllOff": "Yönlendirme (kapalı)",
+      "catchAllHint": "Listede olmayan adreslere gelen e-postalar seçtiğiniz onaylı adrese gider. Spam alma olasılığı artar; gerekmiyorsa kapalı bırakın."
     }
   },
   "popups": {
@@ -16160,5 +16381,36 @@
     "copied": "Mağaza No kopyalandı.",
     "copyFailed": "Kopyalanamadı; numarayı seçip kopyalayın.",
     "line": "Mağaza No: {{no}}"
+  },
+  "emailMetrics": {
+    "rate": "Oran: {{rate}}",
+    "tiles": {
+      "sent": "Ölçülen gönderim",
+      "delivered": "Teslim edilen (tahmini)",
+      "opened": "Açan (tahmini)",
+      "clicked": "Tıklayan (tahmini)",
+      "clickToOpen": "Açanlardan tıklayan"
+    },
+    "estimateNote": "Sayılar tahminidir: bazı e-posta uygulamaları (ör. Apple Mail) görselleri kendiliğinden yükler, bazı güvenlik tarayıcıları bağlantıları dener. Kimin açtığı değil, toplam sayı tutulur.",
+    "off": "E-posta ölçümü kapalı. Ayarlar > Pazarlama > E-posta ölçümü sekmesinden açabilirsiniz.",
+    "campaign": {
+      "title": "Açılma ve tıklama",
+      "description": "Bu kampanyanın e-postalarını açan ve bağlantılarına tıklayan kişi sayısı. Kimin açtığı tutulmaz.",
+      "none": "Bu kampanya için ölçüm yok. Ölçüm kapalıyken ya da ölçüm başlamadan gönderilen e-postalar sayılmaz."
+    },
+    "automations": {
+      "title": "Otomatik e-postaların açılma ve tıklaması",
+      "description": "Son üç ayda kendiliğinden giden pazarlama e-postaları (ör. terk edilmiş sepet hatırlatması). Geri dönen ve şikâyet sayıları otomasyon başına bilinmez.",
+      "none": "Son üç ayda ölçülen otomatik pazarlama e-postası yok."
+    },
+    "settings": {
+      "title": "E-posta ölçümü",
+      "description": "Kampanya ve otomatik pazarlama e-postalarının açılma ve tıklama oranları.",
+      "measure": "Açılma ve tıklamaları say",
+      "measureHint": "E-postaya görünmez küçük bir görsel eklenir, bağlantılar mağaza sunucusu üzerinden açılır. Yalnız toplam sayılar tutulur, kimin açtığı tutulmaz.",
+      "person": "Kişi bazlı izleme",
+      "personHint": "Yalnız bu izni vermiş müşterilerin hangi e-postayı açıp tıkladığı 90 gün saklanır. İzin, müşteri sayfasındaki İletişim izinleri kartından kaydedilir. Varsayılan: kapalı.",
+      "saved": "E-posta ölçümü ayarları kaydedildi."
+    }
   }
 }

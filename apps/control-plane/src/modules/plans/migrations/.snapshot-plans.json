@@ -438,7 +438,8 @@
             "llm_credits_per_month",
             "custom_domains",
             "ai_free_credits_per_month",
-            "email_marketing_monthly"
+            "email_marketing_monthly",
+            "mailboxes_included"
           ],
           "mappedType": "enum"
         },
@@ -828,7 +829,8 @@
             "llm_credits_per_month",
             "custom_domains",
             "ai_free_credits_per_month",
-            "email_marketing_monthly"
+            "email_marketing_monthly",
+            "mailboxes_included"
           ],
           "mappedType": "enum"
         },

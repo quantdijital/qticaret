@@ -3,14 +3,19 @@ import {
   AI_CREDITS_PATHS,
   AI_CREDIT_ORDER_MAX_BYTES,
   EMAIL_CREDITS_PATHS,
+  EMAIL_FORWARDING_MAX_BYTES,
+  EMAIL_FORWARDING_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
+  MAILBOX_MAX_BYTES,
+  MAILBOX_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
-import { SES_EVENTS_PATH, SHOP_ENTRY_PATH } from "../lib/route-allowlist"
+import { SES_EVENTS_PATH, SES_INBOUND_PATH, SHOP_ENTRY_PATH } from "../lib/route-allowlist"
 import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
 import { AI_ROUTE_MIDDLEWARES } from "./http/ai-routes"
+import { MAILBOX_ROUTE_MIDDLEWARES } from "./http/mailbox-routes"
 import { auditAuth, auditCpRequests } from "./http/audit"
 import { CP_ROUTE_MIDDLEWARES } from "./http/cp-routes"
 import { csrfProtection } from "./http/csrf"
@@ -143,6 +148,18 @@ export default defineMiddlewares({
       methods: ["POST"],
       bodyParser: { sizeLimit: AI_CREDIT_ORDER_MAX_BYTES, preserveRawBody: true },
     },
+    // docs/27 M7: a mailbox change (a local part, a name, a password), its exact bytes signed
+    {
+      matcher: MAILBOX_PATHS.mailboxes,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: MAILBOX_MAX_BYTES, preserveRawBody: true },
+    },
+    // docs/27 M6: a forwarding change (an address and an id), held to 2 KB
+    {
+      matcher: EMAIL_FORWARDING_PATHS.forwarding,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: EMAIL_FORWARDING_MAX_BYTES, preserveRawBody: true },
+    },
     // docs/27 M1: SES's events through SNS (text/plain JSON), signature checked in the route
     {
       matcher: SES_EVENTS_PATH,
@@ -156,10 +173,18 @@ export default defineMiddlewares({
       methods: ["GET"],
       middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.shop_entry)],
     },
+    // docs/27 M6: SES's receipt notifications (the message itself lies in S3), checked in the route
+    {
+      matcher: SES_INBOUND_PATH,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: 300 * 1024 },
+      middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
+    },
     ...CP_ROUTE_MIDDLEWARES,
     ...TENANT_ROUTE_MIDDLEWARES,
     ...VAULT_ROUTE_MIDDLEWARES,
     ...FLEET_ROUTE_MIDDLEWARES,
     ...AI_ROUTE_MIDDLEWARES,
+    ...MAILBOX_ROUTE_MIDDLEWARES,
   ],
 })

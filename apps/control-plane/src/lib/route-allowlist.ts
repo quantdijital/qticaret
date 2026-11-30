@@ -1,5 +1,7 @@
 /** SES's bounce, complaint and tenant status events (SNS), docs/27 M1. */
 export const SES_EVENTS_PATH = "/hooks/ses"
+/** SES's receipt notifications for forwarding (SNS), docs/27 M6. */
+export const SES_INBOUND_PATH = "/hooks/ses-inbound"
 
 /** The local panel entry's one public question (owner decision 2026-11-29; development and test only). */
 export const SHOP_ENTRY_PATH = "/public/shop-entry"
@@ -27,7 +29,9 @@ export const SHOP_ENTRY_PATH = "/public/shop-entry"
  *   every `/admin` route)
  * - `/tenant-api/*`: the shops' signed calls (adr/0061 §3.2)
  * - `/hooks/ses` (exact): SES's events through SNS, each message's AWS
- *   signature checked by its route (docs/27 M1); nothing else under `/hooks`
+ *   signature checked by its route (docs/27 M1)
+ * - `/hooks/ses-inbound` (exact): SES's receipt notifications for
+ *   forwarding, checked the same way (docs/27 M6); nothing else under `/hooks`
  * - `/public/shop-entry/*`: a Mağaza No's local panel address, for the
  *   panel entry on a developer's machine (owner decision 2026-11-29,
  *   adr/0091); its route answers 404 to everything once deployed. Nothing
@@ -39,6 +43,7 @@ export const ALLOWED_EXACT: readonly string[] = [
   "/auth/user/emailpass/register",
   "/auth/session",
   SES_EVENTS_PATH,
+  SES_INBOUND_PATH,
 ]
 
 export const ALLOWED_PREFIXES: readonly string[] = [

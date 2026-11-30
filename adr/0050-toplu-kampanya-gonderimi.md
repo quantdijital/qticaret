@@ -91,6 +91,7 @@ Rakiplerin hepsinde var, bizde yok: mağaza bir segmente kampanya e-postası ya 
    - Medusa'nın `notification` satırları (alıcı adresiyle) bugünkü 3 yıllık `sent_messages` kuralına girer.
    - KVKK silmesi (L9) kişinin alıcı satırlarını da siler.
    - **Kişi bazlı izleme yok:** açılma pikseli ve tıklama yönlendirmesi kapalı (Resend izleme kapalı). Ölçüm utm ile toplu yapılır.
+     - *Ek 2026-11-30 (adr/0090 §9, docs/27 M5):* toplu açılma/tıklama ölçümü eklendi (mağazanın kendi pikseli ve imzalı yönlendirmesi, kişiye bağlanmayan sayaç; ayarla kapatılabilir). Kişi bazlı satır yalnız mağaza ayarı ve alıcının `email_tracking` izniyle yazılır; Resend izlemesi kapalı kalır.
 
 9. **Rapor.** Kampanya sayfasında şunlar gösterilir:
    - hedef, gönderilen, nedenleriyle atlananlar, başarısızlar;

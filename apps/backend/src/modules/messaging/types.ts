@@ -8,7 +8,8 @@ export interface MessagingModuleOptions {
   encryptionKey: string
 }
 
-export type ConsentChannel = MessageChannel | "call"
+/** `email_tracking`: consent to person-level e-mail measurement (docs/27 M5); never sent to İYS. */
+export type ConsentChannel = MessageChannel | "call" | "email_tracking"
 export type ConsentStatus = "granted" | "revoked"
 export type ConsentSource =
   "checkout" | "account" | "panel" | "import" | "iys" | "unsubscribe" | "newsletter"
@@ -64,6 +65,8 @@ export interface TemplateTextValues {
 
 export interface TemplateTextRow extends TemplateTextValues {
   template: string
+  /** The e-mail's layout in blocks (docs/27 M3), as saved; null: the classic layout. */
+  body?: Record<string, unknown> | null
   /** The row's language (docs/24 E3): `tr` for the source row, which holds the switch. */
   locale: string
   /** A language row's review state; only `approved` is sent (adr/0089 §4). */

@@ -4,6 +4,7 @@ import { CAMPAIGNS_MODULE } from "../../src/modules/campaigns"
 import type CampaignsModuleService from "../../src/modules/campaigns/service"
 import type { Campaign } from "../helpers/campaigns"
 import { campaignFixture } from "../helpers/campaigns"
+import { trackedTargets } from "../helpers/email-track"
 import type { HttpClient } from "../helpers/http"
 
 jest.setTimeout(180 * 1000)
@@ -74,7 +75,12 @@ medusaIntegrationTestRunner({
       const [toAyse] = f.mailsTo(f.people.ayse)
       expect(toAyse?.subject).toBe("Ayşe, kış indirimi başladı")
       expect(toAyse?.html).toContain("Merhaba Ayşe")
-      expect(toAyse?.html).toContain("utm_campaign=")
+      // The link goes through the click redirect (docs/27 M5) and leads on with its UTM tags
+      expect(await trackedTargets(http, toAyse?.html ?? "")).toEqual([
+        expect.stringMatching(
+          /^https:\/\/magaza\.example\/indirim\?utm_source=magaza&utm_medium=email&utm_campaign=/
+        ),
+      ])
       expect(toAyse?.headers["List-Unsubscribe"]).toContain(
         "https://api.magaza.example/unsubscribe"
       )

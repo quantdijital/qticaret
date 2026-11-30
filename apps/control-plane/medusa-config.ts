@@ -72,5 +72,7 @@ module.exports = defineConfig({
     { resolve: "./src/modules/ai-credits" },
     // adr/0090, docs/27 M1: the e-mail relay: SES senders, suppressions, messages
     { resolve: "./src/modules/email-sending" },
+    // docs/27 M7: mailboxes on the shops' domains (Mailcow), and requests for more
+    { resolve: "./src/modules/mailbox" },
   ],
 })

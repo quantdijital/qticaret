@@ -20,6 +20,7 @@ import { marketingSwitchOn } from "../../lib/marketing-automations/switches"
 import { previewVars } from "../../lib/messaging/preview"
 import type { MessageChannel } from "../../lib/messaging/recipients"
 import type { MessageKind } from "../../lib/messaging/templates"
+import type { BodyPart } from "../../lib/messaging/templates/parts"
 import { MESSAGING_MODULE } from "../../modules/messaging"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type {
@@ -30,7 +31,8 @@ import type PlatformSettingsModuleService from "../../modules/platform-settings/
 import type MessagingModuleService from "../../modules/messaging/service"
 import type { TemplateTextRow } from "../../modules/messaging/types"
 import { previewFactsOf } from "./preview"
-import { checkedOf, sendTextsFrom } from "./template-language"
+import { bodyTemplate } from "./template-body"
+import { checkedOf, sendDesignFrom, sendTextsFrom } from "./template-language"
 import type { SendTexts } from "./template-language"
 
 export type { SendTexts } from "./template-language"
@@ -71,6 +73,17 @@ export interface CustomerMessageView {
     text: string | null
     required_tokens: readonly string[]
   }[]
+  /**
+   * The e-mail's layout in blocks (docs/27 M3): its parts (system blocks)
+   * and the layout saved in this language (null: the classic one); null
+   * for a message whose layout is fixed.
+   */
+  body: { parts: readonly BodyPart[]; design: unknown } | null
+}
+
+const bodyView = (name: string, row: TemplateTextRow | null): CustomerMessageView["body"] => {
+  const template = bodyTemplate(name)
+  return template ? { parts: template.body.names, design: row?.body ?? null } : null
 }
 
 /**
@@ -132,6 +145,7 @@ export async function customerMessageViews(
           text: row?.[field] ?? null,
           required_tokens: spec.mustContain?.[field] ?? [],
         })),
+        body: bodyView(template.name, row),
       }
     })
   )
@@ -170,7 +184,10 @@ export async function sendTextsOf(
       messaging.templateTextOf(name),
       locale === DEFAULT_MESSAGE_LOCALE ? null : messaging.templateTextOf(name, locale),
     ])
-    return sendTextsFrom(template.editable, locale, source, language)
+    return {
+      ...sendTextsFrom(template.editable, locale, source, language),
+      design: sendDesignFrom(locale, source, language),
+    }
   } catch (error) {
     logger.warn({ event: "messaging.texts_unread", template: name, err: errorSummary(error) })
     return { off: false, own: {} }

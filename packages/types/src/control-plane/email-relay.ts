@@ -140,8 +140,12 @@ export const emailDnsRecordSchema = z.object({
   type: z.enum(EMAIL_DNS_RECORD_TYPES),
   name: z.string().min(1).max(253),
   value: z.string().min(1).max(500),
-  /** What the record is for: DKIM, the MAIL FROM domain's MX and SPF, DMARC. */
-  purpose: z.enum(["dkim", "mail_from_mx", "mail_from_spf", "dmarc"]),
+  /**
+   * What the record is for: DKIM, the MAIL FROM domain's MX and SPF, DMARC;
+   * `inbound_mx` the domain's own MX to SES's inbound endpoint, shown by
+   * the forwarding card only (docs/27 M6: never on a domain with mailboxes elsewhere).
+   */
+  purpose: z.enum(["dkim", "mail_from_mx", "mail_from_spf", "dmarc", "inbound_mx"]),
 })
 
 export type EmailDnsRecord = z.infer<typeof emailDnsRecordSchema>

@@ -38,6 +38,8 @@ export interface CampaignAiProps {
   acceptIndex?: ((suggestion: AiSuggestion) => number | undefined) | undefined
   /** The confirmation: its sentence, the replacing button and, when there is one, keeping the field. */
   confirm: { text: string; replace: string; keep?: string | undefined }
+  /** The dialog's title and description, and the button's words, where they are not the task's own (a block). */
+  copy?: { button: string; title: string; description: string } | undefined
 }
 
 /**
@@ -47,7 +49,7 @@ export interface CampaignAiProps {
  * typed and nothing is saved. Drawn only for a role the task allows.
  */
 export function CampaignAi(props: CampaignAiProps) {
-  const { task, campaignId, dirty, filled, preview, onUse, acceptIndex, confirm } = props
+  const { task, campaignId, dirty, filled, preview, onUse, acceptIndex, confirm, copy } = props
   const { t } = useTranslation()
   const services = useQuery(aiServicesQuery())
   const view = services.data?.tasks.find((each) => each.id === task)
@@ -112,7 +114,7 @@ export function CampaignAi(props: CampaignAiProps) {
         }}
       >
         <Sparkles />
-        {t(`${A}.button`)}
+        {copy?.button ?? t(`${A}.button`)}
       </Button>
       <Dialog
         open={open}
@@ -124,8 +126,10 @@ export function CampaignAi(props: CampaignAiProps) {
       >
         <DialogContent size="lg">
           <DialogHeader>
-            <DialogTitle>{t(`${A}.${task}.title`)}</DialogTitle>
-            <DialogDescription>{t(`${A}.${task}.description`)}</DialogDescription>
+            <DialogTitle>{copy?.title ?? t(`${A}.${task}.title`)}</DialogTitle>
+            <DialogDescription>
+              {copy?.description ?? t(`${A}.${task}.description`)}
+            </DialogDescription>
           </DialogHeader>
           <DialogBody className="flex flex-col gap-3">
             {dirty ? <p className="text-xs text-warning-text">{t(`${A}.dirty`)}</p> : null}

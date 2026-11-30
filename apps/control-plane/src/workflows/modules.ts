@@ -5,6 +5,8 @@ import { BILLING_MODULE } from "../modules/billing"
 import type BillingModuleService from "../modules/billing/service"
 import { EMAIL_SENDING_MODULE } from "../modules/email-sending"
 import type EmailSendingModuleService from "../modules/email-sending/service"
+import { MAILBOX_MODULE } from "../modules/mailbox"
+import type MailboxModuleService from "../modules/mailbox/service"
 import { FLEET_MODULE } from "../modules/fleet"
 import type FleetModuleService from "../modules/fleet/service"
 import { PLANS_MODULE } from "../modules/plans"
@@ -38,3 +40,6 @@ export const emailSendingIn = (container: Container) =>
 
 export const aiCreditsIn = (container: Container) =>
   container.resolve<AiCreditsModuleService>(AI_CREDITS_MODULE)
+
+export const mailboxIn = (container: Container) =>
+  container.resolve<MailboxModuleService>(MAILBOX_MODULE)

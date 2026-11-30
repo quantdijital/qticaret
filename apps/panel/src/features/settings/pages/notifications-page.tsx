@@ -4,8 +4,10 @@ import { SmsPanel } from "@/features/settings/pages/sms-page"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { CustomerMessagesCard } from "@/features/settings/components/customer-messages-card"
 import { EmailLimitCard } from "@/features/settings/components/email-limit-card"
+import { EmailForwardingCard } from "@/features/email-forwarding/components/email-forwarding-card"
 import { SenderDomainCard } from "@/features/settings/components/sender-domain-card"
 import { SmtpCard } from "@/features/settings/components/smtp-card"
+import { MailboxesCard } from "@/features/mailboxes/components/mailboxes-card"
 import { StaffAlertsCard } from "@/features/settings/components/staff-alerts-card"
 import { SuppressionsCard } from "@/features/settings/components/suppressions-card"
 import { TemplatePreviewCard } from "@/features/settings/components/template-preview-card"
@@ -34,8 +36,10 @@ export function NotificationsPage() {
               <>
                 <SmtpCard />
                 <SenderDomainCard />
+                <EmailForwardingCard />
                 <EmailLimitCard />
                 <SuppressionsCard />
+                <MailboxesCard />
               </>
             ),
           },

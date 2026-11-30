@@ -21,6 +21,28 @@ describe("sesEventActions (docs/27 M1)", () => {
     ])
   })
 
+  it("never suppresses for a forward's bounce or complaint: it stops the shop's target (review O5, O-1)", () => {
+    const forwarded = { tags: { shop_id: ["ten_01shop"], stream: ["forwarding"] } }
+    const bounce = {
+      eventType: "Bounce",
+      mail: forwarded,
+      bounce: { bounceType: "Permanent", bouncedRecipients: [{ emailAddress: "a@x.com" }] },
+    }
+    const complaint = {
+      eventType: "Complaint",
+      mail: forwarded,
+      complaint: { complainedRecipients: [{ emailAddress: "b@y.com" }] },
+    }
+    expect(sesEventActions(json(bounce))).toEqual([
+      { kind: "forward_stop", tenantId: "ten_01shop", address: "a@x.com", reason: "bounce" },
+    ])
+    expect(sesEventActions(json(complaint))).toEqual([
+      { kind: "forward_stop", tenantId: "ten_01shop", address: "b@y.com", reason: "complaint" },
+    ])
+    const transient = { ...bounce, bounce: { ...bounce.bounce, bounceType: "Transient" } }
+    expect(sesEventActions(json(transient))).toEqual([])
+  })
+
   it("leaves a transient bounce alone", () => {
     const transient = {
       eventType: "Bounce",
@@ -131,14 +153,34 @@ describe("checkSnsMessage (docs/27 M1)", () => {
   })
 
   it.each([
-    ["https://sns.eu-central-1.amazonaws.com/x.pem", true],
-    ["http://sns.eu-central-1.amazonaws.com/x.pem", false],
-    ["https://sns.eu-central-1.amazonaws.com.evil.com/x.pem", false],
-    ["https://sns.eu-central-1.amazonaws.com:8443/x.pem", false],
-    ["https://evil@sns.eu-central-1.amazonaws.com/x.pem", false],
-    ["https://sns.eu-central-1.amazonaws.com/x.txt", false],
-  ])("reads %s as AWS's certificate: %s", (url, ok) => {
-    expect(isSnsUrl(url, true)).toBe(ok)
+    ["https://sns.eu-central-1.amazonaws.com/SimpleNotificationService-x.pem", true],
+    ["http://sns.eu-central-1.amazonaws.com/SimpleNotificationService-x.pem", false],
+    ["https://sns.eu-central-1.amazonaws.com.evil.com/SimpleNotificationService-x.pem", false],
+    ["https://sns.eu-central-1.amazonaws.com:8443/SimpleNotificationService-x.pem", false],
+    ["https://evil@sns.eu-central-1.amazonaws.com/SimpleNotificationService-x.pem", false],
+    ["https://a:b@sns.eu-central-1.amazonaws.com/SimpleNotificationService-x.pem", false],
+    ["https://sns.eu-central-1.amazonaws.com/SimpleNotificationService-x.txt", false],
+    ["https://sns.eu-central-1.amazonaws.com/x.pem", false],
+    // review O3: an S3 bucket's host has the same shape as a region's
+    ["https://sns.s3.amazonaws.com/SimpleNotificationService-x.pem", false],
+    // another region than the topic's
+    ["https://sns.us-east-1.amazonaws.com/SimpleNotificationService-x.pem", false],
+  ])("reads %s as the topic's certificate: %s", (url, ok) => {
+    expect(isSnsUrl(url, { pem: true, topicArn: TOPIC })).toBe(ok)
+  })
+
+  it("refuses a certificate on an S3 bucket's host, even signed right (review O3)", async () => {
+    const message = signed({
+      SigningCertURL: "https://sns.s3.amazonaws.com/SimpleNotificationService-x.pem",
+    })
+    expect(await checkSnsMessage(message, options)).toEqual({ ok: false, reason: "certificate" })
+  })
+
+  it("takes a subscribe link only on the topic's region", () => {
+    const link = "https://sns.eu-central-1.amazonaws.com/?Action=ConfirmSubscription&Token=t"
+    expect(isSnsUrl(link, { topicArn: TOPIC })).toBe(true)
+    expect(isSnsUrl(link.replace("eu-central-1", "s3"), { topicArn: TOPIC })).toBe(false)
+    expect(isSnsUrl(link, { topicArn: "arn:aws:sns:us-east-1:1:t" })).toBe(false)
   })
 })
 

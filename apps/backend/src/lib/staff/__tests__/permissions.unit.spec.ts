@@ -665,6 +665,10 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   // adr/0085 K11: a request to buy the platform's credits is the owner's
   "POST /admin/ai/credits/orders": false,
   "POST /admin/messaging/email-credits/orders": false,
+  // docs/27 M7: mailboxes on the shop's domain, the owner's alone
+  "POST /admin/messaging/mailboxes": false,
+  // docs/27 M6: where the shop's addresses' mail goes, the owner's alone
+  "POST /admin/messaging/email-forwarding": false,
   // adr/0079 §8: the panel assistant, every role; its tools are narrowed by role
   "POST /admin/ai/assistant/turns": true,
   "DELETE /admin/ai/assistant/conversations/:id": true,
@@ -759,6 +763,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/messaging/customer-messages/:name": false,
   // docs/24 E3: their words in another language, as the Turkish ones
   "POST /admin/messaging/customer-messages/:name/translations/:locale": false,
+  // docs/27 M3: the order e-mails' layout and its live preview, as the words
+  "POST /admin/messaging/customer-messages/:name/body": false,
+  "POST /admin/messaging/customer-messages/:name/render": false,
   "POST /admin/messaging/templates/:name/preview": false,
   "POST /admin/order-board/ship": true,
   "POST /admin/order-board/deliver": true,

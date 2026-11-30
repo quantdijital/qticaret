@@ -1,5 +1,6 @@
 import { escapeXml } from "../clients/xml"
-import type { EmailProductCard, EmailRun } from "../messaging/templates/layout"
+import { blockHtml as classicBlockHtml, headingHtml } from "../messaging/templates/layout"
+import type { EmailBlock, EmailProductCard, EmailRun } from "../messaging/templates/layout"
 import { textOn } from "./brand"
 import type { EmailBrand } from "./brand"
 
@@ -29,6 +30,8 @@ export type ResolvedBlock =
   | { kind: "spacer"; size: "s" | "m" | "l" }
   | { kind: "social"; links: { label: string; url: string }[]; align: Align }
   | { kind: "footer" }
+  // A transactional e-mail's own part (docs/27 M3): drawn by the classic layout, escaped there
+  | { kind: "classic"; heading: string; blocks: EmailBlock[] }
 
 /** The footer every marketing e-mail carries: who sends it, and the way out. */
 export interface DesignFooter {
@@ -158,6 +161,11 @@ function blockMjml(block: ResolvedBlock, brand: EmailBrand, footer: DesignFooter
     }
     case "footer":
       return footerMjml(brand, footer)
+    case "classic": {
+      // An ending tag: MJML passes its HTML through as it is, already escaped by the layout
+      const inner = `${headingHtml(block.heading)}${block.blocks.map((each) => classicBlockHtml(each, brand.color)).join("")}`
+      return inner ? section(`<mj-text padding="16px 0 0">${inner}</mj-text>`) : ""
+    }
   }
 }
 

@@ -22,3 +22,24 @@ export type AdminPostTemplateTextsType = z.infer<typeof AdminPostTemplateTexts>
 export const AdminPostTemplateTranslation = z.object(fields).strict()
 
 export type AdminPostTemplateTranslationType = z.infer<typeof AdminPostTemplateTranslation>
+
+/**
+ * A customer message's e-mail layout (docs/27 M3): the block document, or
+ * null for the classic layout; its language (none: Turkish). The checks
+ * (parts, blocks, tokens, pictures) are the workflow's.
+ */
+export const AdminPostTemplateBody = z
+  .object({
+    body: z.record(z.string(), z.unknown()).nullable(),
+    locale: z.string().max(10).optional(),
+  })
+  .strict()
+
+export type AdminPostTemplateBodyType = z.infer<typeof AdminPostTemplateBody>
+
+/** The editor's live preview: a layout, never null (the classic one has its own preview). */
+export const AdminRenderTemplateBody = z
+  .object({ body: z.record(z.string(), z.unknown()), locale: z.string().max(10).optional() })
+  .strict()
+
+export type AdminRenderTemplateBodyType = z.infer<typeof AdminRenderTemplateBody>

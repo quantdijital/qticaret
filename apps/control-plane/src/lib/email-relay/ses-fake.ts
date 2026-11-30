@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto"
-import type { SesApi, SesSendInput } from "./ses-api"
+import type { SesApi, SesRawSendInput, SesSendInput } from "./ses-api"
 
 /**
  * SES in memory, for the tests and a developer's machine (`CP_EMAIL_SES=fake`):
@@ -10,27 +10,39 @@ export interface FakeSes extends SesApi {
   tenants: Set<string>
   identities: Map<string, { mailFrom: string | null; verified: boolean }>
   associations: Set<string>
+  /** The reasons SES adds an address to each tenant's own list for (`ensureTenant`: none). */
+  tenantSuppression: Map<string, string[]>
   sent: SesSendInput[]
-  /** The next call of this name throws. */
-  failNext: (call: keyof SesApi) => void
+  /** docs/27 M6: forwards sent as raw MIME. */
+  sentRaw: SesRawSendInput[]
+  /** The next call of this name throws (an AWS error's name, when given: `MessageRejected`). */
+  failNext: (call: keyof SesApi, errorName?: string) => void
   verify: (domain: string) => void
 }
 
 export function createFakeSes(): FakeSes {
-  const failing = new Set<keyof SesApi>()
+  const failing = new Map<keyof SesApi, string | undefined>()
   const check = async (call: keyof SesApi): Promise<void> => {
     await Promise.resolve()
-    if (failing.delete(call)) {
-      throw new Error(`fake ses: ${call} failed`)
+    if (failing.has(call)) {
+      const name = failing.get(call)
+      failing.delete(call)
+      const error = new Error(`fake ses: ${call} failed`)
+      if (name) {
+        error.name = name
+      }
+      throw error
     }
   }
   const fake: FakeSes = {
     tenants: new Set(),
     identities: new Map(),
     associations: new Set(),
+    tenantSuppression: new Map(),
     sent: [],
-    failNext: (call) => {
-      failing.add(call)
+    sentRaw: [],
+    failNext: (call, errorName) => {
+      failing.set(call, errorName)
     },
     verify: (domain) => {
       const identity = fake.identities.get(domain)
@@ -44,6 +56,7 @@ export function createFakeSes(): FakeSes {
         throw new Error("fake ses: tenant exists")
       }
       fake.tenants.add(name)
+      fake.tenantSuppression.set(name, ["BOUNCE", "COMPLAINT"])
     },
     deleteTenant: async (name) => {
       await check("deleteTenant")
@@ -56,6 +69,10 @@ export function createFakeSes(): FakeSes {
     },
     deleteIdentity: async (domain) => {
       await check("deleteIdentity")
+      // Strict on purpose: a teardown must take every association off first (docs/27 M6 O5)
+      if ([...fake.associations].some((key) => key.endsWith(`:identity/${domain}`))) {
+        throw new Error("fake ses: identity still associated")
+      }
       fake.identities.delete(domain)
     },
     setMailFrom: async (domain, mailFrom) => {
@@ -74,6 +91,20 @@ export function createFakeSes(): FakeSes {
       await check("disassociate")
       fake.associations.delete(`${tenant}|${arn}`)
     },
+    ensureTenant: async (name) => {
+      await check("ensureTenant")
+      fake.tenants.add(name)
+      fake.tenantSuppression.set(name, [])
+    },
+    ensureAssociated: async (tenant, arn) => {
+      await check("ensureAssociated")
+      const key = `${tenant}|${arn}`
+      if (fake.associations.has(key)) {
+        return false
+      }
+      fake.associations.add(key)
+      return true
+    },
     identityVerified: async (domain) => {
       await check("identityVerified")
       return fake.identities.get(domain)?.verified === true
@@ -81,6 +112,11 @@ export function createFakeSes(): FakeSes {
     send: async (input) => {
       await check("send")
       fake.sent.push(input)
+      return { messageId: `fake-${randomUUID()}` }
+    },
+    sendRaw: async (input) => {
+      await check("sendRaw")
+      fake.sentRaw.push(input)
       return { messageId: `fake-${randomUUID()}` }
     },
   }

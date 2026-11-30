@@ -100,7 +100,7 @@ export function EmailContent({
       title={t("bulkMessages.content.emailTitle")}
       description={t("bulkMessages.content.emailHint")}
       action={
-        // The words are asked for a written body; the block editor's own help comes later (docs/27)
+        // A written body asks for the whole e-mail; a block e-mail asks per heading or text block
         ai && !design ? (
           <EmailAi form={form} campaignId={ai.campaignId} dirty={ai.dirty} />
         ) : undefined
@@ -135,7 +135,7 @@ export function EmailContent({
               name="body"
               render={({ field }) =>
                 isDesign(field.value) ? (
-                  <DesignEditor value={field.value} onChange={field.onChange} />
+                  <DesignEditor value={field.value} onChange={field.onChange} ai={ai ?? null} />
                 ) : (
                   <RichEditor
                     value={field.value}

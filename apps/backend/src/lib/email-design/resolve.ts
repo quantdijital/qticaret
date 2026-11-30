@@ -51,7 +51,10 @@ function textParts(
   })
 }
 
-function resolveBlock(block: EmailDesignBlock, lookups: DesignLookups): ResolvedBlock | null {
+export function resolveBlock(
+  block: EmailDesignBlock,
+  lookups: DesignLookups
+): ResolvedBlock | null {
   switch (block.kind) {
     case "header":
     case "divider":

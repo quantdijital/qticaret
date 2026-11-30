@@ -129,7 +129,8 @@ export function useRevealTaxId(customerId: string) {
   })
 }
 
-export type ConsentChannel = "email" | "sms"
+/** `email_tracking`: consent to person-level e-mail measurement (docs/27 M5), against the e-mail. */
+export type ConsentChannel = "email" | "sms" | "email_tracking"
 
 export interface ConsentState {
   /** Whether the customer has an address for the channel at all. */

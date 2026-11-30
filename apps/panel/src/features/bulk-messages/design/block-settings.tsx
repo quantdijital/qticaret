@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { MediaField } from "@/components/patterns/media-field"
 import { RichEditor } from "@/features/content/editor/rich-editor"
 import { useNameToken } from "@/features/bulk-messages/editor/name-token"
+import type { ExtraToken } from "@/features/settings/components/shop-token-menu"
 import { DESIGN_LIMITS, blockProblem } from "./model"
 import type { DesignBlock } from "./model"
 import { Choice, Note, TextField } from "./fields"
@@ -17,12 +18,22 @@ const D = "bulkMessages.design"
 export function BlockSettings({
   block,
   onChange,
+  tokens,
+  shopDetails = true,
+  transactional = false,
 }: {
   block: DesignBlock
   onChange: (next: DesignBlock) => void
+  /** The `{belirteç}`s the text offers besides the shop's; none: a campaign's `{ad}`. */
+  tokens?: ExtraToken[] | undefined
+  /** Whether the shop's details are offered (an order e-mail offers its own tokens only). */
+  shopDetails?: boolean
+  /** An order e-mail: its footer says why the message came, with no unsubscribe link. */
+  transactional?: boolean
 }) {
   const { t } = useTranslation()
-  const extra = useNameToken()
+  const name = useNameToken()
+  const extra = tokens ?? name
   const problem = blockProblem(block)
   const error = (key: string) => (problem === key ? t(`${D}.problems.${key}`) : undefined)
   const align = (value: "left" | "center", set: (next: "left" | "center") => void) => (
@@ -88,6 +99,7 @@ export function BlockSettings({
           bare
           short
           shopTokens
+          shopDetails={shopDetails}
           extraTokens={extra}
         />
       )
@@ -238,6 +250,10 @@ export function BlockSettings({
     case "divider":
       return <Note>{t(`${D}.notes.divider`)}</Note>
     case "footer":
-      return <Note>{t(`${D}.notes.footer`)}</Note>
+      return (
+        <Note>{t(transactional ? `${D}.notes.footerTransactional` : `${D}.notes.footer`)}</Note>
+      )
+    case "system":
+      return <Note>{t(`${D}.notes.system`)}</Note>
   }
 }

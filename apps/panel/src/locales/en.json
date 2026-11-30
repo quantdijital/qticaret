@@ -2341,7 +2341,23 @@
         "smsUcs2Risk": "If a detail a customer typed (a name) has letters outside the Turkish alphabet (â, î, û), the SMS splits into 70-character parts.",
         "automationOn": "This automation is on. It is turned on and off in Marketing > Automations.",
         "automationOff": "This automation is off. It is turned on and off in Marketing > Automations.",
-        "automationLink": "Go to automations"
+        "automationLink": "Go to automations",
+        "layout": {
+          "title": "E-mail layout",
+          "description": "Reorder the order's parts and add your own text, images and buttons. Product and coupon blocks are not offered in an order e-mail.",
+          "saved": "E-mail layout saved",
+          "reset": "Back to default",
+          "classic": "This e-mail goes with its classic layout. If you start with blocks, nothing changes until you save.",
+          "start": "Start laying it out in blocks",
+          "resetPending": "When you save, the e-mail goes back to its classic layout.",
+          "open": "E-mail layout",
+          "openHint": "The blocks' order, the logo, your own text and buttons.",
+          "saveFirst": "Save the changes to the words first.",
+          "noAds": "Do not add campaigns, discounts or product promotions to this e-mail; such content counts as a commercial message and needs the recipient's İYS consent. Use Bulk messages for campaigns.",
+          "commercialWords": "The layout was saved, but its text has words like discount, coupon or campaign. An order e-mail cannot advertise; remove them if they promote.",
+          "externalLink": "The layout was saved, but a link leads to a site outside your shop. This e-mail goes signed with your shop's name; make sure the link goes where you mean.",
+          "locked": "A security e-mail; its layout is fixed. It carries a one-time link or code, so it cannot be laid out in blocks; you can still change its words."
+        }
       },
       "smtp": {
         "name": "Mail server",
@@ -2664,7 +2680,8 @@
         "conversions": "Conversion tracking",
         "automations": "Automations",
         "carts": "Abandoned carts",
-        "bulk": "Bulk messages"
+        "bulk": "Bulk messages",
+        "measure": "E-mail measurement"
       },
       "bulk": {
         "title": "Bulk message rules",
@@ -6757,7 +6774,8 @@
       "description": "Campaign e-mails and texts go only to customers who agreed. Record what the customer told you by phone or in the shop; each change is kept with who made it.",
       "channels": {
         "email": "E-mail",
-        "sms": "SMS"
+        "sms": "SMS",
+        "email_tracking": "Person-level e-mail measurement"
       },
       "granted": "Agreed · {{source}} · {{date}}",
       "revoked": "Withdrawn · {{source}} · {{date}}",
@@ -14107,6 +14125,21 @@
       "campaign_sms": {
         "title": "Suggest SMS text",
         "description": "AI writes three short texts from the message's name and its current text; each fits one SMS with the shop's name and the opt-out line. No recipient list is sent; nothing changes until you save."
+      },
+      "block": {
+        "button": "Write with AI",
+        "heading": {
+          "title": "Suggest a heading",
+          "description": "AI writes three headings from the message's name, its saved words and the products in its product blocks. Pick one and use it; nothing changes until you press Save."
+        },
+        "text": {
+          "title": "Suggest text",
+          "description": "AI writes a short text for this block from the message's name, its saved words and the products in its product blocks. The recipient list is not sent; nothing changes until you press Save."
+        },
+        "headings": "Heading",
+        "replaceHeading": "This block has a heading. The one you pick replaces it.",
+        "replaceText": "This block has text. The suggested text replaces it. If you leave without saving, the old text comes back.",
+        "replaceAction": "Replace"
       }
     },
     "placeholders": {
@@ -14140,7 +14173,8 @@
         "divider": "Divider",
         "spacer": "Spacer",
         "social": "Social links",
-        "footer": "Footer"
+        "footer": "Footer",
+        "system": "Message part"
       },
       "fields": {
         "align": "Alignment",
@@ -14189,7 +14223,9 @@
         "products": "A product not picked or no longer published is left out of the e-mail.",
         "social": "Shows the social media addresses from the shop settings; with none, the block is left out.",
         "divider": "A thin line; it has no settings.",
-        "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved."
+        "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved.",
+        "footerTransactional": "The shop's details and why the e-mail was sent (an update about the order or account). As a transactional e-mail it has no unsubscribe link; it cannot be deleted or moved.",
+        "system": "This part shows the message's own details (order, return, link, code) and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog."
       },
       "problems": {
         "heading": "Write the heading text.",
@@ -14274,7 +14310,38 @@
         "link": "e.g. https://shop.com/sale or /sale",
         "couponTitle": "e.g. 20% off everything",
         "couponNote": "e.g. Valid until Sunday midnight"
-      }
+      },
+      "system": {
+        "message": "Heading and intro",
+        "payment": "Payment details",
+        "order_summary": "Order summary",
+        "order_link": "Order link",
+        "tracking": "Shipment tracking",
+        "parcel_contents": "Parcel contents",
+        "returns_info": "Returns information",
+        "invoice_link": "Invoice link",
+        "return_lines": "Requested items",
+        "return_code": "Return code and shipping",
+        "refund": "Refund",
+        "refused_lines": "Refused items",
+        "return_again": "New request info",
+        "pay_items": "Items to pay",
+        "pay_link": "Payment link",
+        "departures": "Departure details",
+        "cancel_terms": "Cancellation terms",
+        "voucher": "Booking voucher",
+        "gift_message": "Sender's note",
+        "gift_cards": "Gift card codes",
+        "gift_how_to": "How to use",
+        "staff_note": "Shop's note",
+        "cart_link": "Back to cart link",
+        "reset_link": "Password reset link",
+        "verify_code": "Verification link and code",
+        "account_invite": "Account sign-up link",
+        "confirm_link": "Confirmation link",
+        "product_link": "Product link"
+      },
+      "systemFixed": "Comes from the message itself; can be moved, not deleted"
     }
   },
   "emailCredits": {
@@ -14301,6 +14368,160 @@
       "packEmails_one": "{{emails}} e-mail",
       "packEmails_other": "{{emails}} e-mails",
       "submit": "Send request"
+    }
+  },
+  "mailboxes": {
+    "title": "Business e-mail",
+    "description": "Real mailboxes on your domain (e.g. ahmet@yourshop.com), read in web mail and on phones.",
+    "webmail": "Open web mail",
+    "offer": "Your package includes {{included}} mailboxes of {{quota}} GB each. Once on, your domain's mail comes to our mail server.",
+    "needsSender": "Your domain's DNS records must first be verified on the Sender address card; then you can turn on business e-mail.",
+    "forwardingOn": "Mailboxes cannot be turned on while e-mail forwarding is on: both want your domain's mail. Turn forwarding off first.",
+    "enable": "Turn on business e-mail",
+    "check": "Verify",
+    "dns": "DNS records",
+    "copy": "Copy the value of {{name}}",
+    "copied": "Copied",
+    "mx": {
+      "ours": "MX correct",
+      "missing": "No MX record",
+      "other": "MX at another provider",
+      "forwarding": "MX on forwarding",
+      "unknown": "MX could not be read"
+    },
+    "mxHint": {
+      "missing": "Your domain has no MX record. Add the records below in your domain provider's DNS settings, then press Verify.",
+      "other": "Your domain's MX record points to another provider (e.g. Google, Zoho). If you change the records, mailboxes there stop receiving mail; when you are ready to move, enter the records below.",
+      "forwarding": "Your domain's MX record still points to the forwarding server. Enter the MX record below, then press Verify.",
+      "unknown": "DNS did not answer just now. Press Verify in a little while."
+    },
+    "purpose": {
+      "mx": "incoming mail",
+      "spf": "SPF",
+      "dkim": "DKIM",
+      "dmarc": "DMARC",
+      "autoconfig": "auto setup",
+      "autodiscover": "auto discovery"
+    },
+    "used": "{{used}} / {{rights}} mailboxes in use, {{left}} left",
+    "orderMore": "Ask for more mailboxes",
+    "pending": "Your request for {{n}} more mailboxes is waiting for approval ({{price}} a month each). They are added once it is paid.",
+    "none": "No mailboxes yet.",
+    "status": {
+      "active": "Active",
+      "creating": "Setting up",
+      "suspended": "Suspended",
+      "overQuota": "Over your allowance, suspended"
+    },
+    "overQuotaHint": "Your allowance went down, so the newest mailboxes were suspended: mail still arrives, but they cannot sign in or send. Ask for more mailboxes or delete one, and they work again.",
+    "usage": "{{address}} usage",
+    "usageOf": "{{used}} / {{size}}",
+    "usageUnknown": "Size {{size}}; usage could not be read just now",
+    "password": "Password (optional)",
+    "passwordHint": "Leave it empty and a strong password is made and shown once. If you type one, use at least 12 characters with a letter and a digit; common or breached passwords and ones holding the mailbox name are refused.",
+    "add": {
+      "open": "Add mailbox",
+      "title": "Add mailbox",
+      "description": "You have {{left}} mailboxes left.",
+      "address": "Address",
+      "addressPlaceholder": "ahmet",
+      "addressInvalid": "Use lower-case letters, digits, dots, underscores and hyphens only.",
+      "name": "Full name (optional)",
+      "namePlaceholder": "Ahmet Yılmaz",
+      "submit": "Create"
+    },
+    "reset": {
+      "open": "Reset password",
+      "title": "Reset password",
+      "description": "A new password for {{address}}. The old one stops working at once; the account on phones needs the new one too.",
+      "submit": "Change password"
+    },
+    "once": {
+      "title": "New password",
+      "description": "The password of {{address}}. Copy it and pass it to the mailbox's owner safely.",
+      "copy": "Copy password",
+      "copied": "Password copied",
+      "never": "This password is not shown again; if it is lost, reset it.",
+      "done": "I copied it"
+    },
+    "delete": {
+      "open": "Delete",
+      "title": "Delete this mailbox?",
+      "description": "{{address}} and all the mail in it are deleted for good. This cannot be undone.",
+      "confirm": "Delete mailbox"
+    },
+    "disable": {
+      "open": "Turn off business e-mail",
+      "title": "Turn off business e-mail?",
+      "description": "Your domain is taken off the mail server. You can then point your MX record to another provider or to forwarding.",
+      "confirm": "Turn off"
+    },
+    "order": {
+      "title": "Ask for more mailboxes",
+      "description": "Each extra mailbox is {{price}} a month. Your request goes to the platform team; the mailboxes are added once it is paid.",
+      "count": "How many",
+      "total": "{{total}} a month in all",
+      "submit": "Send request",
+      "sent": "Your request was sent"
+    }
+  },
+  "emailForwarding": {
+    "title": "Forwarding",
+    "description": "Forward e-mail sent to {{domain}} addresses to your own address, free. Use it if your domain has no mailbox.",
+    "senderNotReady": "Your sending domain's DNS records must be verified first. Add and verify them in the card above.",
+    "enabled": "Forwarding on",
+    "enabledHint": "While off, incoming e-mail is not passed on anywhere.",
+    "autoOff": {
+      "complaints": "Many of today's forwards were marked as spam, so we turned forwarding off to protect the shared sending reputation. Review your target addresses and turn it on again.",
+      "bounces": "Many of today's forwards bounced for good, so we turned forwarding off to protect the shared sending reputation. Review your target addresses and turn it on again."
+    },
+    "today": "{{count}} e-mails forwarded today (daily limit {{cap}}).",
+    "mx": {
+      "label": "MX record",
+      "ours": "Ready",
+      "missing": "Not added",
+      "other": "With another provider",
+      "unknown": "Could not be read",
+      "missingHint": "To turn forwarding on, add the MX record below to your domain. It may take a few hours to spread.",
+      "otherHint": "Your domain's e-mail is with another provider (e.g. Google Workspace, Zoho). Forwarding would stop those mailboxes receiving, so it cannot be turned on.",
+      "unknownHint": "The MX record could not be read just now. It should be as below; check again shortly.",
+      "copy": "Copy the MX record's value",
+      "copied": "Copied"
+    },
+    "targets": {
+      "title": "Target addresses",
+      "hint": "E-mail goes to these addresses. Each gets a confirmation code; nothing is forwarded to an address until its code is entered.",
+      "empty": "No target address yet.",
+      "address": "Target address",
+      "addressPlaceholder": "example@gmail.com",
+      "add": "Add and send code",
+      "remove": "Remove",
+      "code": "Confirmation code",
+      "codePlaceholder": "123456",
+      "confirm": "Confirm",
+      "resend": "Send the code again",
+      "status": {
+        "pending": "Awaiting confirmation",
+        "verified": "Confirmed",
+        "stopped": "Stopped"
+      },
+      "stopped": {
+        "bounce": "E-mail to this address bounced for good, so forwarding to it stopped. If the address is right, confirm it again with a new code.",
+        "complaint": "This address's owner marked one of our e-mails as spam, so forwarding to it stopped. If the address is yours, confirm it again with a new code."
+      }
+    },
+    "routes": {
+      "title": "Forwarded addresses",
+      "hint": "Choose which address goes to which target.",
+      "empty": "No forwards yet.",
+      "localPart": "Address",
+      "localPartPlaceholder": "info",
+      "target": "Target",
+      "add": "Add forward",
+      "remove": "Remove",
+      "catchAll": "All other addresses",
+      "catchAllOff": "Not forwarded (off)",
+      "catchAllHint": "E-mail to addresses not listed goes to the confirmed address you choose. It brings more spam; leave it off unless you need it."
     }
   },
   "popups": {
@@ -16160,5 +16381,36 @@
     "copied": "Shop No copied.",
     "copyFailed": "Could not copy; select the number and copy it.",
     "line": "Shop No: {{no}}"
+  },
+  "emailMetrics": {
+    "rate": "Rate: {{rate}}",
+    "tiles": {
+      "sent": "Measured sends",
+      "delivered": "Delivered (estimated)",
+      "opened": "Opened (estimated)",
+      "clicked": "Clicked (estimated)",
+      "clickToOpen": "Clicked among opened"
+    },
+    "estimateNote": "These numbers are estimates: some mail apps (such as Apple Mail) load images by themselves and some security scanners follow links. Totals are kept, not who opened.",
+    "off": "E-mail measurement is off. Turn it on under Settings > Marketing > E-mail measurement.",
+    "campaign": {
+      "title": "Opens and clicks",
+      "description": "How many people opened this campaign's e-mails and clicked their links. Who opened is not kept.",
+      "none": "No measurement for this campaign. E-mails sent while measurement was off, or before it started, are not counted."
+    },
+    "automations": {
+      "title": "Automated e-mails: opens and clicks",
+      "description": "Marketing e-mails sent by themselves in the last three months (such as the abandoned cart reminder). Bounces and complaints are not known per automation.",
+      "none": "No measured automated marketing e-mail in the last three months."
+    },
+    "settings": {
+      "title": "E-mail measurement",
+      "description": "Open and click rates of campaigns and automated marketing e-mails.",
+      "measure": "Count opens and clicks",
+      "measureHint": "A small invisible image is added to the e-mail and links open through the shop's server. Only totals are kept, not who opened.",
+      "person": "Person-level tracking",
+      "personHint": "Only for customers who gave this consent, which e-mails they opened and clicked is kept for 90 days. The consent is recorded on the customer's page, in the communication consents card. Default: off.",
+      "saved": "E-mail measurement settings saved."
+    }
   }
 }

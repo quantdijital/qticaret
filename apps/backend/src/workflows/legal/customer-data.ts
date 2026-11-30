@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { BACK_IN_STOCK_MODULE } from "../../modules/back-in-stock"
 import { customerBookingTravelers } from "../booking/traveler-requests"
 import { campaignMessagesFor } from "../campaigns/customer-data"
+import { engagementsFor } from "../email-metrics/customer-data"
 import { contactMessagesFor } from "../contact/customer-data"
 import { exportedItems } from "../gift-cards/kvkk"
 import { paymentLinksFor } from "../payment-links/retention"
@@ -214,6 +215,8 @@ export async function customerData(container: Container, customerId: string) {
     gönderilen_iletiler: sent,
     // adr/0050 §8: the bulk messages that went to them
     toplu_iletiler: campaigns,
+    // docs/27 M5: their opens and clicks, kept only with their consent to it
+    e_posta_etkileşimleri: await engagementsFor(container, email ? [email] : []),
     // adr/0051: the payment links staff made for them
     ödeme_bağlantıları: paymentLinks,
     // ADR-0068 §10: their wholesale account, if they are or were a wholesaler

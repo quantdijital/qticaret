@@ -294,6 +294,8 @@ module.exports = defineConfig({
     },
     // adr/0050: bulk e-mail and SMS, recipients by keyed hash only
     { resolve: "./src/modules/campaigns" },
+    // docs/27 M5: marketing e-mail opens and clicks, counted; person-level only by consent
+    { resolve: "./src/modules/email-metrics" },
     // adr/0080: storefront pop-ups and their daily counters (no personal data)
     { resolve: "./src/modules/popups" },
     // F10.10 (adr/0037 §4): product questions and answers, moderated
