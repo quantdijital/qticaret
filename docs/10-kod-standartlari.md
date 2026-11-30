@@ -42,6 +42,17 @@ const createShipmentStep = createStep(
 - Ayar bölümüne alan eklemek: `sections/<bölüm>.ts`'te alan ve varsayılan. Strict şema serbest alanı reddeder; secret alanı tanımlanmaz; sağlayıcı hesaplarının gizli alanları `integration-credentials/providers.ts`'e girer (adr/0027). Metin alanları `isCleanText` ile kontrol karakteri ve yalnız surrogate reddeder. Bir alanı kaldırmak, saklanan değeri okumada düşürür; geçmeyen alan tek başına varsayılana döner.
 - Platform bayraklarında tenant override'ı okunmaz; bayrak tenant'tan platforma geçerse eski seçim etkisizdir.
 
+## Veritabanı migration'ları (geri uyumlu, expand/contract)
+
+Filo kademeli güncellenir ve geri alma önceki imaja dönmektir (adr/0091 §5). Bu yüzden her migration, **önceki sürümün kodu** aynı veritabanında çalışmaya devam edecek biçimde yazılır:
+
+- **Genişlet (expand):** yeni tablo, yeni sütun (boş bırakılabilir ya da varsayılanlı), yeni indeks eklenir. Eski kod bunları görmezden gelir.
+- **Geçir:** yeni kod hem eskiyi hem yeniyi okur, yeniye yazar; veri taşıması gerekiyorsa idempotent bir iş ya da migration adımıdır.
+- **Daralt (contract):** sütun/tablo silme, yeniden adlandırma, `NOT NULL` ya da kısıt sıkılaştırma ancak eski kodun hiçbir mağazada çalışmadığı **sonraki** sürümde yapılır.
+- Aynı sürümde yasak: sütun ya da tablo silmek veya yeniden adlandırmak, sütun türünü daraltmak, varsayılansız `NOT NULL` eklemek, eski kodun yazdığı değeri reddeden kısıt eklemek.
+- Yeniden adlandırma = yeni sütun ekle → iki yere yaz/oku → sonraki sürümde eskisini sil.
+- Migration PgBouncer'ı atlayıp doğrudan bağlantıyla koşar; uzun kilit tutan işlem (büyük tabloda tablo yeniden yazımı) yayma penceresine göre planlanır.
+
 ## Hata yönetimi
 
 - Sağlayıcı hataları `ProviderError` ile sarılır: `{ provider, providerCode, retryable, safeMessage }`. Alanın adı `code` değildir, çünkü Medusa'nın error handler'ı `error.code`'u yanıt gövdesine kopyalar.
