@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
+import { setReauthAsker } from "@/lib/reauth"
 import type { EmailForwarding } from "@/features/email-forwarding/api/email-forwarding"
 import { EmailForwardingCard } from "./email-forwarding-card"
 
@@ -53,6 +54,10 @@ const beat = () => new Promise((resolve) => setTimeout(resolve, 20))
 beforeEach(() => {
   sdkFetch.mockReset()
   staff.role = "owner"
+})
+
+afterEach(() => {
+  setReauthAsker(null)
 })
 
 describe("EmailForwardingCard (docs/27 M6)", () => {
@@ -111,6 +116,29 @@ describe("EmailForwardingCard (docs/27 M6)", () => {
         body: { action: "add_target", address: "yeni@gmail.com" },
       })
     })
+  })
+
+  it("proves the owner again when the backend asks (review O6)", async () => {
+    renderCard({ available: true, forwarding: forwarding() })
+    await card()
+    const asked = vi.fn()
+    setReauthAsker((ask) => {
+      asked()
+      ask.answer({ method: "totp", secret: "654321" })
+    })
+    sdkFetch.mockImplementationOnce(() =>
+      Promise.reject(Object.assign(new Error("staff.reauth_required"), { status: 428 }))
+    )
+    await userEvent.type(screen.getByLabelText("Hedef adres"), "yeni@gmail.com")
+    await userEvent.click(screen.getByRole("button", { name: "Ekle ve kod gönder" }))
+    await waitFor(() => {
+      expect(sdkFetch).toHaveBeenCalledWith(PATH, {
+        method: "POST",
+        body: { action: "add_target", address: "yeni@gmail.com" },
+        headers: { "x-reauth-method": "totp", "x-reauth-secret": "654321" },
+      })
+    })
+    expect(asked).toHaveBeenCalledTimes(1)
   })
 
   it("lets an admin read but not change", async () => {

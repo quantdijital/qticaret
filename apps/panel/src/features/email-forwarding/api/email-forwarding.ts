@@ -3,6 +3,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 import { errorText } from "@/lib/errors"
 import { i18next } from "@/lib/i18n"
+import { isReauthCancelled, withReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 
 /**
@@ -70,22 +71,32 @@ export const emailForwardingQuery = () =>
     staleTime: 30_000,
   })
 
-/** One change; the answer is the new view, put in place of the old one. */
+/**
+ * One change; the answer is the new view, put in place of the old one.
+ * Turning it on or off, a new target or its code, a new route: the owner
+ * proves themselves again when the backend asks (428, adr/0040 §3).
+ */
 export function useForwardingChange(done?: (change: ForwardingChange) => void) {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (change: ForwardingChange) =>
       emailForwardingSchema.parse(
-        await sdk.client.fetch("/admin/messaging/email-forwarding", {
-          method: "POST",
-          body: change,
-        })
+        await withReauth((extra) =>
+          sdk.client.fetch("/admin/messaging/email-forwarding", {
+            method: "POST",
+            body: change,
+            ...extra,
+          })
+        )
       ),
     onSuccess: (view, change) => {
       client.setQueryData(EMAIL_FORWARDING_KEY, view)
       done?.(change)
     },
     onError: (error) => {
+      if (isReauthCancelled(error)) {
+        return
+      }
       toast.error(errorText(i18next.t, error))
       void client.invalidateQueries({ queryKey: EMAIL_FORWARDING_KEY })
     },

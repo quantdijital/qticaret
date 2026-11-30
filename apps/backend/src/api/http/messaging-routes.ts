@@ -15,6 +15,25 @@ import {
 } from "../admin/messaging/suppressions/validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
+import { requireReauth } from "./reauth"
+
+/**
+ * docs/27 M6 (review O6): what sends the shop's mail somewhere new asks the
+ * owner to prove it again: forwarding on/off or the catch-all, a new
+ * target (its code mail) or its verification, a new route. Removing one
+ * and asking for a code again do not.
+ */
+export const FORWARDING_REAUTH_ACTIONS: ReadonlySet<string> = new Set([
+  "set",
+  "add_target",
+  "verify_target",
+  "add_route",
+])
+
+export const forwardingNeedsReauth = (body: unknown): boolean => {
+  const action = (body as { action?: unknown } | null | undefined)?.action
+  return typeof action === "string" && FORWARDING_REAUTH_ACTIONS.has(action)
+}
 
 const perStaff = () =>
   rateLimit(() => RATE_LIMIT_PROFILES.provider_check, {
@@ -56,7 +75,12 @@ export const MESSAGING_ROUTES = [
   {
     matcher: "/admin/messaging/email-forwarding",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, perStaff(), validateAndTransformBody(AdminPostEmailForwarding)],
+    middlewares: [
+      requireUserActor,
+      perStaff(),
+      validateAndTransformBody(AdminPostEmailForwarding),
+      requireReauth((req) => forwardingNeedsReauth(req.validatedBody)),
+    ],
   },
   // F10 M11: how the consents are reaching İYS
   { matcher: "/admin/messaging/iys", methods: ["GET" as const], middlewares: [requireUserActor] },
