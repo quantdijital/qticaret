@@ -1,0 +1,201 @@
+import { ProvisioningError } from "../provisioner"
+
+/**
+ * The Docker CLI's argument lists (F16.4), built here only and from
+ * checked values (names.ts): an argv array, never a shell string. Values
+ * of the shop's environment never appear here: `-e NAME` carries a name,
+ * the CLI takes its value from its own environment (docker-cli.ts).
+ *
+ * Every container the provisioner makes runs hardened: no capability, no
+ * privilege gain, a read-only root (a small tmpfs for `/tmp`), memory
+ * without swap, CPU and process limits, the image's non-root user, no
+ * host path mounted, no published port, never `--privileged`, and no
+ * implicit pull (the image must already be on the host).
+ */
+
+export interface ContainerLimits {
+  /** Docker's memory size (`768m`, `1g`): the limit, swap included (none). */
+  memory: string
+  /** CPUs (`1.5`). */
+  cpus: string
+  pids: number
+  /** The `/tmp` tmpfs's size (`256m`): counted in the memory limit. */
+  tmp: string
+}
+
+/** A one-off command: the slowest (bootstrap, samples) within these. */
+export const COMMAND_LIMITS: Readonly<ContainerLimits> = {
+  memory: "1536m",
+  cpus: "1.5",
+  pids: 256,
+  tmp: "256m",
+}
+
+const SIZE = /^[1-9][0-9]{0,5}[mg]$/
+const CPUS = /^(?:[1-9][0-9]?|0)(?:\.[0-9]{1,2})?$/
+const ENV_NAME = /^[A-Z][A-Z0-9_]*$/
+const LABEL_KEY = /^[a-z0-9](?:[a-z0-9.-]*[a-z0-9])?$/
+const LABEL_VALUE = /^[A-Za-z0-9_.-]{1,128}$/
+const DOCKER_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$/
+/** The image's own user (infra/docker/backend.Dockerfile `USER node`, uid 1000). */
+export const IMAGE_USER = "node"
+/**
+ * Its home on a small tmpfs of its own: Medusa's CLI keeps its settings
+ * there (`~/.config/medusa`), and the root is read-only.
+ */
+export const IMAGE_HOME_TMPFS =
+  "/home/node:rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700"
+
+const invalid = (): never => {
+  throw new ProvisioningError("provisioning.docker_argument_invalid")
+}
+
+export function hardeningArgs(limits: ContainerLimits, user: string): string[] {
+  if (
+    !SIZE.test(limits.memory) ||
+    !SIZE.test(limits.tmp) ||
+    !CPUS.test(limits.cpus) ||
+    Number(limits.cpus) <= 0 ||
+    !Number.isInteger(limits.pids) ||
+    limits.pids < 16 ||
+    limits.pids > 4096 ||
+    !/^[a-z_][a-z0-9_-]{0,31}$|^[1-9][0-9]{0,9}(?::[1-9][0-9]{0,9})?$/.test(user)
+  ) {
+    invalid()
+  }
+  return [
+    "--user",
+    user,
+    "--cap-drop",
+    "ALL",
+    "--security-opt",
+    "no-new-privileges=true",
+    "--read-only",
+    "--tmpfs",
+    `/tmp:rw,nosuid,nodev,noexec,size=${limits.tmp}`,
+    "--memory",
+    limits.memory,
+    "--memory-swap",
+    limits.memory,
+    "--cpus",
+    limits.cpus,
+    "--pids-limit",
+    String(limits.pids),
+  ]
+}
+
+export function labelArgs(labels: Record<string, string>): string[] {
+  return Object.entries(labels).flatMap(([key, value]) => {
+    if (!LABEL_KEY.test(key) || !LABEL_VALUE.test(value)) {
+      invalid()
+    }
+    return ["--label", `${key}=${value}`]
+  })
+}
+
+/** `-e NAME` per variable: the name only, its value from the CLI's environment. */
+export function envNameArgs(names: readonly string[]): string[] {
+  return names.flatMap((name) => {
+    if (!ENV_NAME.test(name)) {
+      invalid()
+    }
+    return ["-e", name]
+  })
+}
+
+export interface CommandRun {
+  name: string
+  image: string
+  network: string
+  labels: Record<string, string>
+  envNames: readonly string[]
+  /** The document goes in on stdin (`plan-import`, `apply-profile`). */
+  stdin: boolean
+  /** Medusa CLI's arguments (local/commands.ts `argvOf`). */
+  medusa: readonly string[]
+  limits: ContainerLimits
+}
+
+/**
+ * A one-off command: removed when it exits (`--rm`), its output only to
+ * the caller and never kept by Docker (`--log-driver none`: the owner's
+ * invitation link is in one), on the platform network to reach Postgres.
+ */
+export function commandRunArgs(run: CommandRun): string[] {
+  if (!DOCKER_NAME.test(run.name) || !DOCKER_NAME.test(run.network)) {
+    invalid()
+  }
+  for (const arg of run.medusa) {
+    // argvOf's own, after the image (Docker never reads them); no NUL or line break
+    if (arg.length === 0 || /[\0\n\r]/.test(arg)) {
+      invalid()
+    }
+  }
+  return [
+    "run",
+    "--rm",
+    ...(run.stdin ? ["-i"] : []),
+    "--name",
+    run.name,
+    "--pull",
+    "never",
+    "--log-driver",
+    "none",
+    "--network",
+    run.network,
+    "--stop-timeout",
+    "10",
+    ...hardeningArgs(run.limits, IMAGE_USER),
+    "--tmpfs",
+    IMAGE_HOME_TMPFS,
+    ...labelArgs(run.labels),
+    ...envNameArgs(run.envNames),
+    run.image,
+    "medusa",
+    ...run.medusa,
+  ]
+}
+
+/** The image's labels (its release: `org.opencontainers.image.version`, `.revision`). */
+export function imageLabelsArgs(image: string): string[] {
+  return ["image", "inspect", "--format", "{{json .Config.Labels}}", image]
+}
+
+/** A container removed whatever its state (a command past its time limit). */
+export function forceRemoveArgs(name: string): string[] {
+  if (!DOCKER_NAME.test(name)) {
+    invalid()
+  }
+  return ["rm", "--force", "--volumes", name]
+}
+
+/**
+ * The containers carrying every one of `labels`, running or not, as
+ * `name<TAB>label value…` lines (`listedContainers`).
+ */
+export function listByLabelsArgs(labels: Record<string, string>): string[] {
+  const filters = Object.entries(labels).flatMap(([key, value]) => {
+    if (!LABEL_KEY.test(key) || !LABEL_VALUE.test(value)) {
+      invalid()
+    }
+    return ["--filter", `label=${key}=${value}`]
+  })
+  return ["ps", "--all", "--no-trunc", ...filters, "--format", "{{.Names}}\t{{.State}}"]
+}
+
+export interface Listed {
+  name: string
+  state: string
+}
+
+/** `listByLabelsArgs`'s output read back; anything not shaped so is left out. */
+export function listedContainers(stdout: string): Listed[] {
+  return stdout
+    .split("\n")
+    .map((line) => line.trim().split("\t"))
+    .filter(
+      (parts): parts is [string, string] =>
+        parts.length === 2 && DOCKER_NAME.test(parts[0] ?? "") && /^[a-z]+$/.test(parts[1] ?? "")
+    )
+    .map(([name, state]) => ({ name, state }))
+}

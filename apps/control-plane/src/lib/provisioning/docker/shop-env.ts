@@ -1,0 +1,134 @@
+import type { RuntimeSecrets } from "../../vault/tenant-secrets"
+import { ProvisioningError } from "../provisioner"
+import type { ProvisionTarget } from "../provisioner"
+import { databaseUrl, withoutLibpqEnv } from "../local/database-urls"
+import { managedShopEnv } from "../shop-env"
+import type { DockerShop } from "./names"
+
+/**
+ * A Docker shop's environment (F16.4). Three parts, put together each
+ * time a container is made, never written down together:
+ *
+ * 1. its store (`writeRuntimeSecrets`): its secrets, its database URL
+ *    (direct, without a query), its origins and its id; a 0600 file
+ *    under the control plane's state folder (docker-provisioner.ts);
+ * 2. the platform's shared settings for every shop (`CP_DOCKER_SHOP_ENV_FILE`,
+ *    0600: the object store's keys, Turnstile, mail, the shared Redis):
+ *    read at each start, so a rotated key reaches every shop at its next
+ *    start. It may not set what the store or the provisioner sets;
+ * 3. what the provisioner derives: the running shop's or a command's
+ *    database URL (database-urls.ts's rules), the worker mode.
+ *
+ * The values reach Docker through the CLI's own environment and `-e NAME`
+ * (names only on its command line, docker-cli.ts): never argv, a label or
+ * a log.
+ */
+
+export interface DockerShopSettings {
+  /** The shared Postgres's `host:port`, from the admin URL. */
+  pg_host: string
+  /** false: the internal Postgres speaks no TLS (`sslmode=disable` on every URL). */
+  pg_tls: boolean
+  control_plane_url: string
+  /** The platform's domain: the shop's panel is `https://<no>.panel.<domain>` (adr/0091 §3). */
+  public_domain: string
+}
+
+const DOMAIN = /^(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+[a-z]{2,63}$/
+
+/** Why `domain` cannot be the platform's domain, or null. */
+export function publicDomainProblem(domain: string): string | null {
+  return DOMAIN.test(domain) && domain.length <= 200 ? null : "must be a domain name"
+}
+
+/** The shop's panel origin (adr/0091 §3.1): backend and panel on one origin. */
+export function panelOrigin(shop: DockerShop, domain: string): string {
+  return `https://${shop.shop_no}.panel.${domain}`
+}
+
+/**
+ * The shop's storefront origin until its own domain is bound (nginx, DNS
+ * and custom domains are later F16 work): a name under the platform's.
+ */
+export function storefrontOrigin(shop: DockerShop, domain: string): string {
+  return `https://${shop.shop_no}.shop.${domain}`
+}
+
+/** The store's contents: written once, at the setup's secrets step. */
+export function composeDockerStore(
+  t: ProvisionTarget,
+  shop: DockerShop,
+  secrets: RuntimeSecrets["values"],
+  settings: DockerShopSettings
+): Record<string, string> {
+  if (publicDomainProblem(settings.public_domain)) {
+    throw new ProvisioningError("provisioning.docker_settings_invalid")
+  }
+  const panel = panelOrigin(shop, settings.public_domain)
+  const storefront = storefrontOrigin(shop, settings.public_domain)
+  return {
+    NODE_ENV: "production",
+    // The direct URL; the running shop's and a command's are derived from it (below)
+    DATABASE_URL: databaseUrl(shop.database, secrets.DATABASE_PASSWORD, settings.pg_host),
+    BACKEND_URL: panel,
+    ADMIN_CORS: panel,
+    AUTH_CORS: panel,
+    STORE_CORS: storefront,
+    STOREFRONT_ORIGIN: storefront,
+    ...managedShopEnv(t, secrets, settings.control_plane_url),
+    MEDUSA_DISABLE_TELEMETRY: "true",
+  }
+}
+
+// Never from the shared settings file: what the docker CLI itself reads (where the
+// daemon is, its proxies), what bends the image (its Node flags, path, home), libpq's
+// variables, and the provisioner's own derived values
+const CLI_RESERVED =
+  /^(?:DOCKER_.*|BUILDKIT_.*|COMPOSE_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR|SSL_CERT_.*|NODE_OPTIONS|NODE_PATH|PG[A-Z]+|PORT|MEDUSA_WORKER_MODE)$/
+const NAME = /^[A-Z][A-Z0-9_]*$/
+
+/**
+ * The store and the shared settings as one env: refused when the settings
+ * name a variable the store has or one reserved above (the name only in
+ * the code, never the value).
+ */
+export function mergeShopEnv(
+  store: Record<string, string>,
+  shared: Record<string, string>
+): Record<string, string> {
+  for (const name of Object.keys(shared)) {
+    if (!NAME.test(name) || CLI_RESERVED.test(name) || name in store) {
+      throw new ProvisioningError("provisioning.docker_shared_env_invalid")
+    }
+  }
+  for (const name of Object.keys(store)) {
+    if (!NAME.test(name) || (CLI_RESERVED.test(name) && !name.startsWith("PG"))) {
+      throw new ProvisioningError("provisioning.env_value_invalid")
+    }
+  }
+  return { ...shared, ...withoutLibpqEnv(store) }
+}
+
+/**
+ * A URL on the shared Postgres as the shop's processes use it: the
+ * stored one without its query, on the pooler's `host:port` when one is
+ * given, with `sslmode=disable` when the internal server speaks no TLS
+ * (Medusa opens TLS to any host but localhost, docs/08).
+ */
+export function dockerDatabaseUrl(stored: string, pooler: string | null, tls: boolean): string {
+  let url: URL
+  try {
+    url = new URL(stored)
+  } catch {
+    throw new ProvisioningError("provisioning.secrets_missing")
+  }
+  url.search = ""
+  url.hash = ""
+  if (pooler) {
+    url.host = pooler
+  }
+  if (!tls) {
+    url.searchParams.set("sslmode", "disable")
+  }
+  return url.toString()
+}

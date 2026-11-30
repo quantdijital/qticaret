@@ -104,7 +104,13 @@ async function panelOriginOf(container: Container, tenant: TenantRecord): Promis
   try {
     return shopPanelOrigin(
       kind,
-      { tenant_id: tenant.id, slug: tenant.slug, port: port ?? 0, public_keys: "" },
+      {
+        tenant_id: tenant.id,
+        slug: tenant.slug,
+        shop_no: tenant.shop_no,
+        port: port ?? 0,
+        public_keys: "",
+      },
       await tenantsIn(container).domainsOf(tenant.id)
     )
   } catch (error) {

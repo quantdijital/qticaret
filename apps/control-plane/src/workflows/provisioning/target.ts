@@ -29,6 +29,12 @@ export async function contextOf(container: Container, tenantId: string): Promise
   }
   return {
     tenant,
-    target: { tenant_id: tenant.id, slug: tenant.slug, port, public_keys: keys.env_value },
+    target: {
+      tenant_id: tenant.id,
+      slug: tenant.slug,
+      shop_no: tenant.shop_no,
+      port,
+      public_keys: keys.env_value,
+    },
   }
 }

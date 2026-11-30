@@ -983,7 +983,16 @@
       "step_failed": "The step could not finish.",
       "store_name_invalid": "The shop's name could not be written into its settings.",
       "tenant_status": "The shop's status does not allow this.",
-      "order_count_unknown": "The order count could not be read; the data is kept for the legal period."
+      "order_count_unknown": "The order count could not be read; the data is kept for the legal period.",
+      "docker_argument_invalid": "A value for Docker is not valid; no container was made.",
+      "docker_failed": "The Docker operation did not complete.",
+      "docker_name_invalid": "The container name is not valid.",
+      "docker_not_implemented": "The Docker provisioner does not do this yet.",
+      "docker_settings_invalid": "The Docker provisioner's settings are not valid.",
+      "docker_shared_env_invalid": "The shops' shared settings file sets a value the provisioner owns; it was not used.",
+      "docker_shared_env_missing": "The shops' shared settings file is missing.",
+      "shop_no_invalid": "The shop number is not valid.",
+      "tenant_id_invalid": "The shop id is not valid."
     },
     "support": {
       "thread_full": "This request has reached its message limit; the shop should open a new one.",

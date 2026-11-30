@@ -1,0 +1,441 @@
+import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { COMMAND_LIMITS, commandRunArgs, hardeningArgs, listedContainers } from "../docker/args"
+import { cliBaseEnv, cliRunEnv } from "../docker/docker-cli"
+import { DockerProvisioner, releaseOfLabels } from "../docker/docker-provisioner"
+import {
+  aliasOf,
+  commandContainerName,
+  dockerShopOf,
+  imageRefProblem,
+  labelsOf,
+  networkNameProblem,
+  zoneProblem,
+} from "../docker/names"
+import { composeDockerStore, dockerDatabaseUrl, mergeShopEnv } from "../docker/shop-env"
+import { ProvisioningError } from "../provisioner"
+import { generateRuntimeSecrets } from "../../vault/tenant-secrets"
+
+jest.setTimeout(30_000)
+
+const TENANT = "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V"
+const target = {
+  tenant_id: TENANT,
+  slug: "atolye-bicak",
+  shop_no: "482913",
+  port: 9231,
+  public_keys: "k1,k2",
+}
+const settings = {
+  pg_host: "postgres:5432",
+  pg_tls: false,
+  control_plane_url: "http://control-plane:9100",
+  public_domain: "quantticaret.com",
+}
+
+const codeOf = (run: () => unknown): string => {
+  try {
+    run()
+  } catch (error) {
+    return error instanceof ProvisioningError ? error.code : "other"
+  }
+  return "none"
+}
+
+describe("the Docker provisioner's names (F16.4)", () => {
+  it("names everything by the shop's number, never its slug", () => {
+    const shop = dockerShopOf(target)
+    expect(shop).toEqual({
+      tenant_id: TENANT,
+      shop_no: "482913",
+      database: "qt_tenant_s482913",
+      network: "qt-s482913",
+      host: "s482913",
+    })
+    expect(aliasOf(shop, "tenants.internal")).toBe("s482913.tenants.internal")
+    expect(JSON.stringify(shop)).not.toContain("atolye")
+    expect(commandContainerName(shop, "0a1b2c3d4e5f")).toBe("qt-s482913-cmd-0a1b2c3d4e5f")
+    expect(labelsOf(shop, "command")).toEqual({
+      "com.quantticaret.managed-by": "qt-control-plane",
+      "com.quantticaret.tenant": TENANT,
+      "com.quantticaret.shop-no": "482913",
+      "com.quantticaret.role": "command",
+    })
+  })
+
+  it.each([
+    [{ tenant_id: TENANT }, "provisioning.shop_no_invalid"],
+    [{ ...target, shop_no: "012345" }, "provisioning.shop_no_invalid"],
+    [{ ...target, shop_no: "48291" }, "provisioning.shop_no_invalid"],
+    [{ ...target, shop_no: "482913;rm" }, "provisioning.shop_no_invalid"],
+    [{ ...target, shop_no: "482913\n" }, "provisioning.shop_no_invalid"],
+    [{ ...target, tenant_id: "ten_01abc" }, "provisioning.tenant_id_invalid"],
+    [{ ...target, tenant_id: `${TENANT}x` }, "provisioning.tenant_id_invalid"],
+    [{ ...target, tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0v" }, "provisioning.tenant_id_invalid"],
+  ])("refuses %j", (bad, code) => {
+    expect(codeOf(() => dockerShopOf(bad))).toBe(code)
+  })
+
+  it("checks the zone, the network, the image and a command's random part", () => {
+    expect(zoneProblem("tenants.internal")).toBeNull()
+    expect(zoneProblem("shops.platform.local")).toBeNull()
+    for (const zone of [
+      "internal",
+      ".tenants.internal",
+      "tenants.example.com",
+      "docker.internal",
+    ]) {
+      expect(zoneProblem(zone)).not.toBeNull()
+    }
+    expect(networkNameProblem("qt-platform")).toBeNull()
+    expect(networkNameProblem("--network=host")).not.toBeNull()
+    for (const image of [
+      "qticaret-backend:0.1.0",
+      "ghcr.io/quantdijital/qticaret-backend:0.1.0",
+      `registry.internal:5000/qt/backend@sha256:${"a".repeat(64)}`,
+    ]) {
+      expect(imageRefProblem(image)).toBeNull()
+    }
+    for (const image of ["--privileged", "Qt:1", "a b", "http://x/y", "img:tag;ls"]) {
+      expect(imageRefProblem(image)).not.toBeNull()
+    }
+    expect(codeOf(() => commandContainerName(dockerShopOf(target), "../x"))).toBe(
+      "provisioning.docker_name_invalid"
+    )
+  })
+})
+
+describe("the Docker shop's env (F16.4)", () => {
+  const secrets = generateRuntimeSecrets()
+  const store = composeDockerStore(target, dockerShopOf(target), secrets.values, settings)
+
+  it("holds the shop's secrets, its direct database URL and its origins", () => {
+    expect(store).toMatchObject({
+      NODE_ENV: "production",
+      DATABASE_URL: `postgres://qt_tenant_s482913:${secrets.values.DATABASE_PASSWORD}@postgres:5432/qt_tenant_s482913`,
+      BACKEND_URL: "https://482913.panel.quantticaret.com",
+      ADMIN_CORS: "https://482913.panel.quantticaret.com",
+      STORE_CORS: "https://482913.shop.quantticaret.com",
+      TENANT_ID: TENANT,
+      TENANT_SIGNING_KEY: secrets.values.TENANT_SIGNING_KEY,
+      CONTROL_PLANE_URL: "http://control-plane:9100",
+    })
+  })
+
+  it("takes the platform's shared settings, never over what the store or the CLI owns", () => {
+    expect(mergeShopEnv(store, { S3_BUCKET: "shops", REDIS_URL: "redis://redis:6379" })).toEqual({
+      S3_BUCKET: "shops",
+      REDIS_URL: "redis://redis:6379",
+      ...store,
+    })
+    for (const name of [
+      "DATABASE_URL",
+      "TENANT_ID",
+      "JWT_SECRET",
+      "DOCKER_HOST",
+      "HTTPS_PROXY",
+      "NODE_OPTIONS",
+      "PATH",
+      "PGHOST",
+      "PGOPTIONS",
+      "MEDUSA_WORKER_MODE",
+    ]) {
+      expect(codeOf(() => mergeShopEnv(store, { [name]: "x" }))).toBe(
+        "provisioning.docker_shared_env_invalid"
+      )
+    }
+  })
+
+  it("derives the database URL: no query from the store, the pooler's host, TLS off when asked", () => {
+    const stored = "postgres://qt_tenant_s482913:pw@postgres:5432/qt_tenant_s482913?host=evil"
+    expect(dockerDatabaseUrl(stored, null, true)).toBe(
+      "postgres://qt_tenant_s482913:pw@postgres:5432/qt_tenant_s482913"
+    )
+    expect(dockerDatabaseUrl(stored, "pgbouncer:6432", false)).toBe(
+      "postgres://qt_tenant_s482913:pw@pgbouncer:6432/qt_tenant_s482913?sslmode=disable"
+    )
+  })
+
+  it("gives the CLI its own variables and the shop's, never a variable that bends it", () => {
+    const base = cliBaseEnv({
+      PATH: "/usr/bin",
+      HOME: "/home/cp",
+      DOCKER_HOST: "unix:///run/docker.sock",
+      DATABASE_URL: "postgres://control-plane",
+      CP_ESCROW_RECIPIENTS: "age1…",
+    })
+    expect(base).toEqual({
+      PATH: "/usr/bin",
+      HOME: "/home/cp",
+      DOCKER_HOST: "unix:///run/docker.sock",
+    })
+    const run = cliRunEnv({ TENANT_ID: TENANT, JWT_SECRET: "s" }, { PATH: "/usr/bin" })
+    expect(run.names).toEqual(["JWT_SECRET", "TENANT_ID"])
+    expect(run.env).toMatchObject({ JWT_SECRET: "s", PATH: "/usr/bin" })
+    for (const name of ["DOCKER_HOST", "PATH", "HTTP_PROXY", "GODEBUG"]) {
+      expect(codeOf(() => cliRunEnv({ [name]: "x" }))).toBe("provisioning.env_value_invalid")
+    }
+  })
+})
+
+describe("the Docker CLI's arguments (F16.4)", () => {
+  const shop = dockerShopOf(target)
+  const secrets = generateRuntimeSecrets()
+  const env = composeDockerStore(target, shop, secrets.values, settings)
+  const args = commandRunArgs({
+    name: commandContainerName(shop, "0a1b2c3d4e5f"),
+    image: "qticaret-backend:0.1.0",
+    network: "qt-platform",
+    labels: labelsOf(shop, "command"),
+    envNames: Object.keys(env),
+    stdin: true,
+    medusa: ["exec", "./src/scripts/plan-import.js"],
+    limits: COMMAND_LIMITS,
+  })
+
+  it("runs hardened: no capability, no privilege gain, read-only, limited, the image's user", () => {
+    const pairs = (flag: string) =>
+      args.flatMap((arg, i) => (arg === flag ? [args[i + 1]] : [])).filter(Boolean)
+    expect(pairs("--cap-drop")).toEqual(["ALL"])
+    expect(pairs("--security-opt")).toEqual(["no-new-privileges=true"])
+    expect(args).toContain("--read-only")
+    expect(pairs("--tmpfs")).toEqual([
+      "/tmp:rw,nosuid,nodev,noexec,size=256m",
+      "/home/node:rw,nosuid,nodev,noexec,size=16m,uid=1000,gid=1000,mode=0700",
+    ])
+    expect(pairs("--memory")).toEqual(["1536m"])
+    expect(pairs("--memory-swap")).toEqual(["1536m"])
+    expect(pairs("--cpus")).toEqual(["1.5"])
+    expect(pairs("--pids-limit")).toEqual(["256"])
+    expect(pairs("--user")).toEqual(["node"])
+    expect(pairs("--pull")).toEqual(["never"])
+    expect(pairs("--log-driver")).toEqual(["none"])
+    expect(pairs("--network")).toEqual(["qt-platform"])
+    expect(args.slice(0, 3)).toEqual(["run", "--rm", "-i"])
+    for (const flag of [
+      "--privileged",
+      "-v",
+      "--volume",
+      "--mount",
+      "-p",
+      "--publish",
+      "--cap-add",
+    ]) {
+      expect(args).not.toContain(flag)
+    }
+    expect(args.some((arg) => arg.startsWith("--network=host") || arg === "host")).toBe(false)
+    expect(args.slice(-4)).toEqual([
+      "qticaret-backend:0.1.0",
+      "medusa",
+      "exec",
+      "./src/scripts/plan-import.js",
+    ])
+  })
+
+  it("carries variable names only: no secret in the argv or a label", () => {
+    const text = args.join(" ")
+    for (const value of Object.values(secrets.values)) {
+      expect(text).not.toContain(value)
+    }
+    expect(text).not.toContain(env["DATABASE_URL"])
+    expect(args).toContain("JWT_SECRET")
+    expect(args.filter((arg) => arg.includes("=") && arg.startsWith("com.quantticaret"))).toEqual(
+      Object.entries(labelsOf(shop, "command")).map(([key, value]) => `${key}=${value}`)
+    )
+  })
+
+  it("refuses limits, labels and names it cannot vouch for", () => {
+    expect(
+      codeOf(() => hardeningArgs({ ...COMMAND_LIMITS, memory: "1g --privileged" }, "node"))
+    ).toBe("provisioning.docker_argument_invalid")
+    expect(codeOf(() => hardeningArgs({ ...COMMAND_LIMITS, cpus: "0" }, "node"))).toBe(
+      "provisioning.docker_argument_invalid"
+    )
+    expect(codeOf(() => hardeningArgs(COMMAND_LIMITS, "root:0 -v"))).toBe(
+      "provisioning.docker_argument_invalid"
+    )
+    const run = {
+      name: "qt-s482913-cmd-0a1b2c3d",
+      image: "qticaret-backend:0.1.0",
+      network: "qt-platform",
+      labels: {},
+      envNames: [],
+      stdin: false,
+      medusa: ["db:migrate"],
+      limits: COMMAND_LIMITS,
+    }
+    expect(codeOf(() => commandRunArgs({ ...run, envNames: ["A=b"] }))).toBe(
+      "provisioning.docker_argument_invalid"
+    )
+    expect(codeOf(() => commandRunArgs({ ...run, labels: { "com.x": "a=b c" } }))).toBe(
+      "provisioning.docker_argument_invalid"
+    )
+    expect(codeOf(() => commandRunArgs({ ...run, network: "--privileged" }))).toBe(
+      "provisioning.docker_argument_invalid"
+    )
+  })
+
+  it("reads the listing and the image's release back", () => {
+    expect(
+      listedContainers("qt-s482913-shared\trunning\nbad line\n\nqt-s482913-redis\texited\n")
+    ).toEqual([
+      { name: "qt-s482913-shared", state: "running" },
+      { name: "qt-s482913-redis", state: "exited" },
+    ])
+    const labels = {
+      "org.opencontainers.image.version": "0.1.0",
+      "org.opencontainers.image.revision": "fea546900e950cc49e93cc76e524f2bec72e1013",
+    }
+    expect(releaseOfLabels(JSON.stringify(labels))).toEqual({
+      version: "0.1.0",
+      commit: "fea546900e950cc49e93cc76e524f2bec72e1013",
+    })
+    expect(
+      releaseOfLabels(JSON.stringify({ ...labels, "org.opencontainers.image.revision": "" }))
+    ).toBeNull()
+    expect(releaseOfLabels("null")).toBeNull()
+    expect(releaseOfLabels("not json")).toBeNull()
+  })
+})
+
+describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
+  let dir: string
+  let fake: string
+  const options = (stateDir: string, dockerBin: string) => ({
+    adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
+    image: "qticaret-backend:0.1.0",
+    network: "qt-platform",
+    stateDir,
+    zone: "tenants.internal",
+    publicDomain: "quantticaret.com",
+    controlPlaneUrl: "http://control-plane:9100",
+    sharedEnvFile: null,
+    pgTls: false,
+    dockerBin,
+  })
+
+  beforeEach(async () => {
+    dir = await mkdtemp(join(tmpdir(), "qt-f16dk-"))
+    fake = join(dir, "docker")
+    // Records its argv and what of the shop's env it was given, prints a result line
+    await writeFile(
+      fake,
+      [
+        "#!/bin/sh",
+        `printf '%s\\n' "$@" >> "${dir}/argv"`,
+        'if [ "$1" = "run" ]; then',
+        `  printf '%s\\n' "$JWT_SECRET" > "${dir}/env-jwt"`,
+        `  printf '%s\\n' "$DATABASE_URL" > "${dir}/env-db"`,
+        `  printf '%s\\n' "$PGOPTIONS" > "${dir}/env-pgoptions"`,
+        `  cat > "${dir}/stdin"`,
+        '  echo "migrating"',
+        "  echo 'QT_TENANT_RESULT {\"orders\":3}'",
+        "fi",
+        "exit 0",
+        "",
+      ].join("\n")
+    )
+    await chmod(fake, 0o755)
+  })
+  afterEach(async () => {
+    await rm(dir, { recursive: true, force: true })
+  })
+
+  it("is refused with settings it cannot vouch for", () => {
+    const state = join(tmpdir(), "x")
+    expect(
+      codeOf(() => new DockerProvisioner({ ...options(state, fake), image: "--privileged" }))
+    ).toBe("provisioning.docker_settings_invalid")
+    expect(
+      codeOf(
+        () =>
+          new DockerProvisioner({
+            ...options(state, fake),
+            adminUrl: "postgres://u:pw@localhost/postgres",
+          })
+      )
+    ).toBe("provisioning.docker_settings_invalid")
+    expect(codeOf(() => new DockerProvisioner({ ...options("relative", fake) }))).toBe(
+      "provisioning.docker_settings_invalid"
+    )
+  })
+
+  it("writes a private store, runs a command with its values outside the argv, and removes it", async () => {
+    const state = join(dir, "state")
+    const provisioner = new DockerProvisioner(options(state, fake))
+    const secrets = generateRuntimeSecrets()
+    await provisioner.writeRuntimeSecrets(target, secrets)
+    const envFile = join(state, "shops", "482913", ".env")
+    expect((await stat(envFile)).mode & 0o777).toBe(0o600)
+    expect((await stat(join(state, "shops", "482913"))).mode & 0o777).toBe(0o700)
+    // A second write never lands on a store already there
+    await expect(provisioner.writeRuntimeSecrets(target, secrets)).rejects.toMatchObject({
+      code: "provisioning.foreign_shop",
+    })
+
+    const result = await provisioner.runTenantCommand(target, {
+      name: "plan-import",
+      document: '{"signed":"doc"}',
+    })
+    expect(result).toMatchObject({
+      ok: true,
+      exit_code: 0,
+      timed_out: false,
+      result: { orders: 3 },
+    })
+
+    const argv = await readFile(join(dir, "argv"), "utf8")
+    expect(argv).not.toContain(secrets.values.JWT_SECRET)
+    expect(argv).not.toContain(secrets.values.DATABASE_PASSWORD)
+    expect(argv).toContain("JWT_SECRET\n")
+    expect(argv).toContain("--log-driver\nnone\n")
+    // The container removed after the run whatever happened
+    expect(argv).toMatch(/rm\n--force\n--volumes\nqt-s482913-cmd-[0-9a-f]{12}\n$/)
+    // The values reached the CLI's own environment, the direct URL with TLS off
+    expect((await readFile(join(dir, "env-jwt"), "utf8")).trim()).toBe(secrets.values.JWT_SECRET)
+    expect((await readFile(join(dir, "env-db"), "utf8")).trim()).toMatch(
+      /^postgres:\/\/qt_tenant_s482913:[0-9a-f]{64}@postgres:5432\/qt_tenant_s482913\?sslmode=disable$/
+    )
+    expect((await readFile(join(dir, "env-pgoptions"), "utf8")).trim()).toContain(
+      "statement_timeout=0"
+    )
+    expect(await readFile(join(dir, "stdin"), "utf8")).toBe('{"signed":"doc"}')
+
+    expect(provisioner.apiBaseUrl(target)).toBe("http://s482913.tenants.internal:9000")
+    await expect(provisioner.portUsable(9231)).resolves.toBe(true)
+
+    await provisioner.removeRuntimeSecrets(target)
+    await expect(stat(join(state, "shops", "482913"))).rejects.toThrow()
+  })
+
+  it("refuses another shop's store and keeps a store while one of the shop's containers exists", async () => {
+    const state = join(dir, "state")
+    const provisioner = new DockerProvisioner(options(state, fake))
+    await provisioner.writeRuntimeSecrets(target, generateRuntimeSecrets())
+    await expect(
+      provisioner.runTenantCommand(
+        { ...target, tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0W" },
+        {
+          name: "order-count",
+        }
+      )
+    ).rejects.toMatchObject({ code: "provisioning.foreign_shop" })
+
+    await writeFile(
+      fake,
+      [
+        "#!/bin/sh",
+        'if [ "$1" = "ps" ]; then printf "qt-s482913-shared\\trunning\\n"; fi',
+        "exit 0",
+        "",
+      ].join("\n")
+    )
+    await expect(provisioner.removeRuntimeSecrets(target)).rejects.toMatchObject({
+      code: "provisioning.shop_running",
+    })
+    await expect(provisioner.start(target)).rejects.toMatchObject({
+      code: "provisioning.docker_not_implemented",
+    })
+  })
+})

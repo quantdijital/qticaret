@@ -11,6 +11,12 @@ import type { RuntimeSecrets } from "../vault/tenant-secrets"
 export interface ProvisionTarget {
   tenant_id: string
   slug: string
+  /**
+   * Its Mağaza No (`SHOP_NO_PATTERN`): never changed or reused, so the
+   * Docker provisioner names everything of the shop by it (docker/names.ts).
+   * Absent only in an undo recorded before it was carried.
+   */
+  shop_no?: string
   /** The shop backend's port (local: 9200–9299). */
   port: number
   /** `CONTROL_PLANE_PUBLIC_KEYS`: the control plane's published keys, comma-separated. */
