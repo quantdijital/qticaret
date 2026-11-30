@@ -1,3 +1,4 @@
+import type { Logger } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import {
   StepResponse,
@@ -63,7 +64,7 @@ const sesStep = createStep(
   "cp-email-sender-ses",
   async (setup: SenderSetup, { container }) => {
     const relay = relayOrFail()
-    const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+    const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER)
     const sender = await provisionSender(relay.ses, relay.account, setup, (step) => {
       logger.error(`cp.email_sender_undo_failed ${JSON.stringify({ step })}`)
     })
@@ -74,7 +75,7 @@ const sesStep = createStep(
     if (!setup || !relay) {
       return
     }
-    const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+    const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER)
     await teardownSender(relay.ses, relay.account, setup, (step) => {
       logger.error(`cp.email_sender_undo_failed ${JSON.stringify({ step })}`)
     })

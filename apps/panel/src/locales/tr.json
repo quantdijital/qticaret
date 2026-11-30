@@ -14154,7 +14154,11 @@
         "showLogo": "Üstte logoyu göster",
         "footer": "Alt bilgi satırı",
         "footerHint": "İsteğe bağlı; alt bilgide mağaza bilgilerinin üstünde görünür.",
-        "saved": "Marka ayarları kaydedildi."
+        "saved": "Marka ayarları kaydedildi.",
+        "examples": {
+          "color": "ör. #111827",
+          "footer": "ör. Kasım indirimleri stoklarla sınırlıdır."
+        }
       },
       "starters": {
         "title": "Hazır düzenler",
@@ -14192,6 +14196,15 @@
           "sectionText": "Bu ay en çok ilgi gören ürün ve kullanım önerileri.",
           "button": "Devamını okuyun"
         }
+      },
+      "examples": {
+        "heading": "ör. Kasım indirimi başladı, {ad}",
+        "alt": "ör. Şef bıçağı seti ahşap tezgâhta",
+        "imageLink": "ör. /koleksiyon/kasim",
+        "label": "ör. Alışverişe başla",
+        "link": "ör. https://magaza.com/indirim ya da /indirim",
+        "couponTitle": "ör. Tüm ürünlerde %20 indirim",
+        "couponNote": "ör. Pazar gece yarısına kadar geçerli"
       }
     }
   },

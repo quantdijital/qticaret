@@ -17,7 +17,7 @@ import { Switch } from "@qticaret/admin-ui/ui/switch"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { sectionQuery, useSaveSection } from "@/features/settings/api/sections"
 import { errorText } from "@/lib/errors"
-import { EMAIL_FONTS, HEX_COLOR, brandToSave } from "./brand"
+import { DEFAULT_EMAIL_COLOR, EMAIL_FONTS, HEX_COLOR, brandToSave } from "./brand"
 import type { EmailDesignSettings, EmailFont } from "./brand"
 
 const D = "bulkMessages.design.brand"
@@ -52,7 +52,7 @@ function BrandForm({ stored, onDone }: { stored: EmailDesignSettings; onDone: ()
               checked={values.color !== null}
               aria-label={t(`${D}.ownColor`)}
               onCheckedChange={(on) => {
-                set({ color: on ? "#111827" : null })
+                set({ color: on ? DEFAULT_EMAIL_COLOR : null })
               }}
             />
             {values.color !== null ? (
@@ -60,6 +60,7 @@ function BrandForm({ stored, onDone }: { stored: EmailDesignSettings; onDone: ()
                 id="email-brand-color"
                 value={values.color}
                 maxLength={7}
+                placeholder={t(`${D}.examples.color`)}
                 className="w-32 font-mono"
                 aria-invalid={colorBad ? true : undefined}
                 onChange={(event) => {
@@ -105,6 +106,7 @@ function BrandForm({ stored, onDone }: { stored: EmailDesignSettings; onDone: ()
           id="email-brand-footer"
           value={values.footer_text ?? ""}
           maxLength={300}
+          placeholder={t(`${D}.examples.footer`)}
           onChange={(event) => {
             set({ footer_text: event.target.value === "" ? null : event.target.value })
           }}

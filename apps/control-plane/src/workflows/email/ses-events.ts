@@ -1,3 +1,4 @@
+import type { Logger } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import {
   StepResponse,
@@ -27,7 +28,7 @@ const applyStep = createStep(
   "cp-email-ses-events",
   async (input: SesEventsInput, { container }) => {
     const sending = emailSendingIn(container)
-    const logger = container.resolve(ContainerRegistrationKeys.LOGGER)
+    const logger = container.resolve<Logger>(ContainerRegistrationKeys.LOGGER)
     let applied = 0
     for (const action of input.actions) {
       if (action.kind === "suppress") {

@@ -47,6 +47,7 @@ export function TextField({
   label,
   value,
   max,
+  placeholder,
   hint,
   error,
   onChange,
@@ -55,6 +56,8 @@ export function TextField({
   label: string
   value: string
   max: number
+  /** An example value (docs/18 §9): every text field shows one. */
+  placeholder: string
   hint?: string | undefined
   error?: string | undefined
   onChange: (next: string) => void
@@ -65,6 +68,7 @@ export function TextField({
         id={id}
         value={value}
         maxLength={max}
+        placeholder={placeholder}
         aria-invalid={error ? true : undefined}
         onChange={(event) => {
           onChange(event.target.value)

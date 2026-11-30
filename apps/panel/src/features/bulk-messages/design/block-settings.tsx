@@ -51,6 +51,7 @@ export function BlockSettings({
         <div className="flex flex-col gap-4">
           <TextField
             id="design-heading"
+            placeholder={t(`${D}.examples.heading`)}
             label={t(`${D}.fields.heading`)}
             hint={t(`${D}.fields.tokensHint`)}
             value={block.text}
@@ -106,6 +107,7 @@ export function BlockSettings({
         >
           <TextField
             id="design-image-alt"
+            placeholder={t(`${D}.examples.alt`)}
             label={t(`${D}.fields.alt`)}
             hint={t(`${D}.fields.altHint`)}
             value={block.alt}
@@ -117,6 +119,7 @@ export function BlockSettings({
           />
           <TextField
             id="design-image-link"
+            placeholder={t(`${D}.examples.imageLink`)}
             label={t(`${D}.fields.imageLink`)}
             hint={t(`${D}.fields.linkHint`)}
             value={block.href ?? ""}
@@ -132,6 +135,7 @@ export function BlockSettings({
         <div className="flex flex-col gap-4">
           <TextField
             id="design-button-label"
+            placeholder={t(`${D}.examples.label`)}
             label={t(`${D}.fields.label`)}
             value={block.label}
             max={DESIGN_LIMITS.label}
@@ -142,6 +146,7 @@ export function BlockSettings({
           />
           <TextField
             id="design-button-link"
+            placeholder={t(`${D}.examples.link`)}
             label={t(`${D}.fields.link`)}
             hint={t(`${D}.fields.linkHint`)}
             value={block.href}
@@ -187,6 +192,7 @@ export function BlockSettings({
           />
           <TextField
             id="design-coupon-title"
+            placeholder={t(`${D}.examples.couponTitle`)}
             label={t(`${D}.fields.couponTitle`)}
             value={block.title ?? ""}
             max={DESIGN_LIMITS.couponText}
@@ -196,6 +202,7 @@ export function BlockSettings({
           />
           <TextField
             id="design-coupon-note"
+            placeholder={t(`${D}.examples.couponNote`)}
             label={t(`${D}.fields.couponNote`)}
             value={block.note ?? ""}
             max={DESIGN_LIMITS.couponText}

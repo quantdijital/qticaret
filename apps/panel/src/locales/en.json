@@ -14154,7 +14154,11 @@
         "showLogo": "Show the logo at the top",
         "footer": "Footer line",
         "footerHint": "Optional; shown in the footer above the shop's details.",
-        "saved": "Brand settings saved."
+        "saved": "Brand settings saved.",
+        "examples": {
+          "color": "e.g. #111827",
+          "footer": "e.g. November offers while stocks last."
+        }
       },
       "starters": {
         "title": "Layouts",
@@ -14192,6 +14196,15 @@
           "sectionText": "This month's most loved product and how to use it.",
           "button": "Read more"
         }
+      },
+      "examples": {
+        "heading": "e.g. Our November sale has started, {ad}",
+        "alt": "e.g. Chef's knife set on a wooden counter",
+        "imageLink": "e.g. /collection/november",
+        "label": "e.g. Start shopping",
+        "link": "e.g. https://shop.com/sale or /sale",
+        "couponTitle": "e.g. 20% off everything",
+        "couponNote": "e.g. Valid until Sunday midnight"
       }
     }
   },
