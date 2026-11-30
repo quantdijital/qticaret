@@ -144,6 +144,7 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 **Hukuk:**
 - **İYS:** ticari ileti gönderen kayıtlı, onay İYS'de. Bilgilendirme iletileri (sipariş, kargo, fatura) kapsam dışı; içine reklam girerse ticari olur (blok editörde işlem e-postasına kupon bloğu uyarı verir).
 - **KVKK:** pazarlama onayı ayrı; SES (Frankfurt), Titan/OpenSRS **yurt dışı aktarım** → avukata sorulur; `docs/kvkk-envanter.md` güncellenir.
+- **Açılma ölçümü (M5):** toplu ölçüm varsayılan açık; piksel isteğinde IP saklanmaz ama anlık işlenir. AB (CNIL vb.) bunu onay gerektiren izleme sayabilir → varsayılanın açık kalması ve aydınlatma metni avukata sorulur.
 - **RFC 8058** tek tıkla çıkış (var), çıkış hızla işlenir.
 - **Gmail/Yahoo:** günde 5.000+ gönderende SPF, DKIM, hizalı DMARC; şikâyet < %0,3 (hedef %0,1).
 
@@ -249,7 +250,15 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 1. M4 birleşince otomasyon oranları kartı (`AutomationMetricsCard`) "Otomasyonlar" sekmesine de konabilir (bugün "E-posta ölçümü" sekmesinde; M4 ile dosya çakışmasın diye ayrı sekme).
 2. Vitrinde `email_tracking` iznini müşterinin kendisinin vermesi/geri çekmesi (hesabım > iletişim izinleri) ve izin metni (avukat): ayrı vitrin işi. Kişi bazlı satırlar bugün panelde gösterilmez (yalnız KVKK kopyasında); müşteri iletişim geçmişinde gösterimi sonra.
 3. Apple Mail gizlilik koruması açılmaları, güvenlik tarayıcıları tıklamaları şişirir: "tahmini" diye yazılıyor; bot/ön yükleme süzgeci yok.
-4. Birleşmeden önce `security-reviewer` (yönlendirme, izin, göç).
+4. ~~Birleşmeden önce `security-reviewer`~~ çalıştırıldı (aşağıda "Güvenlik incelemesi").
+
+**Güvenlik incelemesi (security-reviewer, 2026-11-30): KRİTİK/YÜKSEK yok; bulgular commit a16a308c8 ile kapatıldı**
+- ORTA, KVKK silmesinden sonra `email_tracking` izni kalıyordu, gönderilmiş bir işaret kişi satırını yeniden yazabiliyordu: `eraseEngagements` artık adreslerin `email_tracking` iznini geri çeker (`revokeByHash`, kaynak `panel`, kanıt `kvkk_erasure`; İYS'ye gitmez); silmeden sonra kişi belirteçli açılış yalnız sayacı artırır (birim + entegrasyon testi).
+- DÜŞÜK, aynı işaret sınırsız tekrarla sayaçları şişirebiliyordu: iletinin açılması/tıklaması (`nonce+tür`) dakikada bir sayılır; kilit hız sınırının ortak deposunda (`sharedRateLimitStore`, Redis ya da bellek). Aynı iletideki iki ayrı bağlantıya bir dakika içinde tıklanırsa tek tıklama sayılır (bilinçli).
+- DÜŞÜK, işaretlerin bitişi yoktu: imzaya dahil bitiş (`exp`, gönderimden 396 gün ≈ 13 ay; biçim `<anahtar>.<nonce>.<kişi>.<exp>.<mac>`, imza `v2`). Süresi geçmiş açılış sayılmaz, tıklama yönlenir ama sayılmaz. Eski (bitişsiz) işaretlere geriye uyum yok: özellik yayımlanmadı, hiç gönderilmiş işaret yok.
+- Not, `unescapeAttribute` sayısal karakter başvurularını (`&#47;`, `&#x2F;`) çözmüyordu: artık çözer (geçersiz kod noktası olduğu gibi kalır) ve bağlantı yalnız çözüldükten sonra http(s) mi diye yargılanır.
+- BİLGİ, avukat listesine (§8): toplu ölçüm varsayılan **açık**; piksel isteğinde IP adresi saklanmasa da istek anında işlenir. AB'de CNIL ve benzeri görüşler açılma pikselini (toplu olsa bile) çerez benzeri izleme sayıp onay arayabilir; Türkiye'de KVKK/ETK açısından toplu ölçümün aydınlatma metninde anılması ve varsayılanın açık kalıp kalamayacağı avukata sorulacak. AB'ye satış başlarsa varsayılan kapalı ya da onaylı yapılabilir (ayar zaten var).
+- BİLGİ: Apple Mail Privacy Protection iletileri sunucuda önceden yükler; açılma oranı gerçeğin üstünde görünür (tıklama etkilenmez). Panel oranları "tahmini" diye yazar; tıklama oranı daha güvenilir ölçüttür.
 
 **Güvenlik notları:** M1, M2, M6 ve M7 güvenlik dokunur (anahtar, kredi, gelen posta, kutu şifresi): birleşmeden önce `security-reviewer`. Hiçbir dilim vitrine dokunmaz; **vitrin çıktısı, SEO ve Türkçe adresler etkilenmez.** E-posta içindeki ürün bağlantıları bugünkü kanonik adresleri kullanır (utm toplu, adr/0050).
 
