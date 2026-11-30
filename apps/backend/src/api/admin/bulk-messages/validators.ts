@@ -22,7 +22,7 @@ const fields = {
   // The older content document, or a block e-mail (docs/27 M3), its footer always last
   body: z.union([contentDoc, emailDesign.transform(ensureFooter)]).nullable(),
   sms_text: z.string().trim().max(800).nullable(),
-  // docs/27 M3: the e-mail in each storefront language besides Turkish
+  // docs/27 M3: the e-mail or text in each storefront language besides Turkish
   translations: z
     .object({
       en: z
@@ -30,6 +30,8 @@ const fields = {
           subject: line(120),
           preheader: line(150),
           body: z.union([contentDoc, emailDesign.transform(ensureFooter)]).nullable(),
+          // An SMS campaign's text in the language (its opt-out line added on send)
+          sms: z.string().trim().max(800).nullable().optional(),
         })
         .strict()
         .optional(),
@@ -78,6 +80,10 @@ export type AdminScheduleCampaignType = z.infer<typeof AdminScheduleCampaign>
 /** "Kopyala": the new draft's name; the source's by default. */
 export const AdminCopyCampaign = z.object({ name: name.optional() }).strict()
 export type AdminCopyCampaignType = z.infer<typeof AdminCopyCampaign>
+
+/** "Bana gönder": in the language the editor shows (docs/27 M3); Turkish by default. */
+export const AdminTestSendCampaign = z.object({ locale: z.enum(["tr", "en"]).optional() }).strict()
+export type AdminTestSendCampaignType = z.infer<typeof AdminTestSendCampaign>
 
 /** The actions that take nothing but the campaign's id. */
 export const AdminCampaignAction = z.object({}).strict()

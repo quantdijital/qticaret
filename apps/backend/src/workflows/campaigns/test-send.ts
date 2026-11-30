@@ -6,7 +6,10 @@ import {
   createStep,
   createWorkflow,
 } from "@medusajs/framework/workflows-sdk"
+import { contentIn, translationReady, translationsOf } from "../../lib/campaigns/languages"
 import { ValidationError } from "../../lib/errors"
+import type { MessageLocale } from "../../lib/errors/messages"
+import { DEFAULT_MESSAGE_LOCALE, withMessageLocale } from "../../lib/messaging/locale"
 import { normalizeRecipient } from "../../lib/messaging/recipients"
 import { MESSAGE_TEMPLATES } from "../../lib/messaging/templates"
 import { unsubscribePageUrl, unsubscribeUrl } from "../../lib/messaging/unsubscribe"
@@ -33,11 +36,27 @@ const template = MESSAGE_TEMPLATES["marketing.campaign"]
  * shop's own number (Ayarlar > Mağaza bilgileri), staff having no phone of
  * record. Marked `[Deneme]`; no consent asked, the day's quota counted.
  * Sent outside deliver(), which asks for consent: nothing to undo.
+ * In the language the editor shows (docs/27 M3): its content, footer and
+ * way out; one the campaign is not whole in is refused, never the Turkish.
  */
+export interface TestSendInput {
+  id: string
+  user_id: string
+  locale?: MessageLocale | undefined
+}
+
 const testSendStep = createStep(
   "campaigns-test-send",
-  async (input: { id: string; user_id: string }, { container }) => {
-    const campaign = await campaignOf(container.resolve(CAMPAIGNS_MODULE), input.id)
+  async (input: TestSendInput, { container }) => {
+    const stored = await campaignOf(container.resolve(CAMPAIGNS_MODULE), input.id)
+    const locale = input.locale ?? DEFAULT_MESSAGE_LOCALE
+    if (
+      locale !== DEFAULT_MESSAGE_LOCALE &&
+      !translationReady(translationsOf(stored.translations)[locale], stored.channel)
+    ) {
+      throw new ValidationError("campaigns.content_missing", { field: `translations.${locale}` })
+    }
+    const campaign = contentIn(stored, locale)
     assertComplete(campaign)
     const blocker = await channelBlocker(container, campaign.channel)
     if (blocker) {
@@ -63,14 +82,16 @@ const testSendStep = createStep(
     }
     const [brand, prepared] = await Promise.all([
       brandOf(container),
-      prepareCampaign(container, campaign),
+      withMessageLocale(locale, () => prepareCampaign(container, campaign)),
     ])
     const vars = personalise(prepared, user?.first_name ?? null, true)
-    const rendered = renderCampaign(
-      channel,
-      vars,
-      brand,
-      unsubscribePageUrl(recipient.hash, brand.storefrontUrl)
+    const rendered = withMessageLocale(locale, () =>
+      renderCampaign(
+        channel,
+        vars,
+        brand,
+        unsubscribePageUrl(recipient.hash, brand.storefrontUrl, locale)
+      )
     )
     const content = rendered.channel === "email" ? rendered.email : { text: rendered.text }
     const leave = channel === "email" ? unsubscribeUrl(recipient.hash) : null
@@ -105,5 +126,5 @@ const testSendStep = createStep(
 
 export const testSendCampaignWorkflow = createWorkflow(
   "campaigns-test-send",
-  (input: { id: string; user_id: string }) => new WorkflowResponse(testSendStep(input))
+  (input: TestSendInput) => new WorkflowResponse(testSendStep(input))
 )

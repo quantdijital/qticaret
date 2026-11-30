@@ -29,6 +29,12 @@ export interface MarketingSettings {
    */
   sms_opt_out_text: string | null
   /**
+   * docs/27 M3: the same line in each storefront language besides Turkish,
+   * for a text sent in that language; null: that text carries the Turkish
+   * line (never none, 6563).
+   */
+  sms_opt_out_translations: { en: string | null }
+  /**
    * The English market's Merchant Center data source (docs/24 §3 C9): off
    * by default; turning it on is refused while the shop does not sell
    * abroad (`assertMerchantEnglishStep`, D1-7), since its prices must be
@@ -73,6 +79,7 @@ export const marketingSection = defineSection<MarketingSettings>(
     campaign_sms_start_hour: z.number().int().min(0).max(23),
     campaign_sms_end_hour: z.number().int().min(1).max(24),
     sms_opt_out_text: optOutText,
+    sms_opt_out_translations: z.object({ en: optOutText }).strict(),
     merchant_en_enabled: z.boolean(),
     email_measure_enabled: z.boolean(),
     email_person_tracking: z.boolean(),
@@ -86,6 +93,7 @@ export const marketingSection = defineSection<MarketingSettings>(
     campaign_sms_start_hour: 9,
     campaign_sms_end_hour: 20,
     sms_opt_out_text: null,
+    sms_opt_out_translations: { en: null },
     merchant_en_enabled: false,
     email_measure_enabled: true,
     email_person_tracking: false,

@@ -2,6 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { LONGEST_NAME, SMS_MAX_PARTS, smsLength } from "../../lib/campaigns/sms"
 import type { SmsLength } from "../../lib/campaigns/sms"
 import { ValidationError } from "../../lib/errors"
+import type { MessageLocale } from "../../lib/errors/messages"
+import { DEFAULT_MESSAGE_LOCALE, withMessageLocale } from "../../lib/messaging/locale"
 import type { Brand } from "../../lib/messaging/templates"
 import { brandOf } from "../messaging/brand"
 import { personalise, prepareCampaign, renderCampaign } from "./prepare"
@@ -26,25 +28,39 @@ export function longestSms(prepared: PreparedCampaign, brand: Brand): SmsLength 
   return smsLength(rendered.channel === "sms" ? rendered.text : "")
 }
 
-/** The parts of a campaign's text at its longest, the shop read now. */
-export async function smsPartsOf(container: MedusaContainer, source: SmsSource): Promise<number> {
+/**
+ * The parts of a campaign's text at its longest, the shop read now; in
+ * `locale` its opt-out line is that language's (docs/27 M3).
+ */
+export async function smsPartsOf(
+  container: MedusaContainer,
+  source: SmsSource,
+  locale: MessageLocale = DEFAULT_MESSAGE_LOCALE
+): Promise<number> {
   const [brand, prepared] = await Promise.all([
     brandOf(container),
-    prepareCampaign(container, {
-      channel: "sms",
-      subject: null,
-      preheader: null,
-      body: null,
-      sms_text: source.sms_text,
-      utm_campaign: source.utm_campaign,
-    }),
+    withMessageLocale(locale, () =>
+      prepareCampaign(container, {
+        channel: "sms",
+        subject: null,
+        preheader: null,
+        body: null,
+        sms_text: source.sms_text,
+        utm_campaign: source.utm_campaign,
+      })
+    ),
   ])
   return longestSms(prepared, brand).parts
 }
 
-/** Refuses a text longer than three parts at its longest (adr/0050 §4). */
-export async function assertSmsFits(container: MedusaContainer, source: SmsSource): Promise<void> {
-  if (source.sms_text && (await smsPartsOf(container, source)) > SMS_MAX_PARTS) {
-    throw new ValidationError("campaigns.sms_too_long", { field: "sms_text" })
+/** Refuses a text longer than three parts at its longest (adr/0050 §4), in its language. */
+export async function assertSmsFits(
+  container: MedusaContainer,
+  source: SmsSource,
+  locale: MessageLocale = DEFAULT_MESSAGE_LOCALE,
+  field = "sms_text"
+): Promise<void> {
+  if (source.sms_text && (await smsPartsOf(container, source, locale)) > SMS_MAX_PARTS) {
+    throw new ValidationError("campaigns.sms_too_long", { field })
   }
 }

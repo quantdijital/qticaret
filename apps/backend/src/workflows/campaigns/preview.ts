@@ -28,7 +28,10 @@ export interface PreviewInput {
   user_id: string
   /** The campaign's own channel unless another is asked. */
   channel?: CampaignChannel | undefined
-  /** The language shown (docs/27 M3): its content, footer and way out; Turkish by default. */
+  /**
+   * The language shown (docs/27 M3): its content, footer and way out (a
+   * text's opt-out line); Turkish by default.
+   */
   locale?: MessageLocale | undefined
 }
 
@@ -45,8 +48,7 @@ export async function campaignPreview(
 ): Promise<CampaignPreview> {
   const campaign = await campaignOf(container.resolve(CAMPAIGNS_MODULE), input.id)
   const channel = input.channel ?? campaign.channel
-  const locale =
-    channel === "sms" ? DEFAULT_MESSAGE_LOCALE : (input.locale ?? DEFAULT_MESSAGE_LOCALE)
+  const locale = input.locale ?? DEFAULT_MESSAGE_LOCALE
   return withMessageLocale(locale, () => previewIn(container, input, campaign, channel, locale))
 }
 

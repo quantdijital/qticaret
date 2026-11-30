@@ -14,13 +14,12 @@ type Campaign = CampaignContent & LanguagedCampaign
 
 /**
  * The language a recipient's message is written to (docs/27 M3): their
- * row's, fixed when the campaign first sent; a text goes in Turkish.
+ * row's, fixed when the campaign first sent; an e-mail and a text alike.
  */
 export const sendLocaleOf = (
-  campaign: { channel: "email" | "sms" },
+  _campaign: { channel: "email" | "sms" },
   row: { locale?: string | null }
-): MessageLocale =>
-  campaign.channel === "sms" || !isMessageLocale(row.locale) ? DEFAULT_MESSAGE_LOCALE : row.locale
+): MessageLocale => (isMessageLocale(row.locale) ? row.locale : DEFAULT_MESSAGE_LOCALE)
 
 /**
  * The campaign prepared once per recipient language within a turn: its

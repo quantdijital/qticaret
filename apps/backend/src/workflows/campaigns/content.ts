@@ -14,6 +14,7 @@ import type { EmailDesign } from "../../lib/email-design/schema"
 import { assertDesignRecords } from "../email-design/records"
 import { translationsOf } from "../../lib/campaigns/languages"
 import type { CampaignTranslations, CampaignUntranslated } from "../../lib/campaigns/languages"
+import type { MessageLocale } from "../../lib/errors/messages"
 
 /** An e-mail's body: the older content document (adr/0019) or a block e-mail (docs/27 M3). */
 export type CampaignBody = ContentDoc | EmailDesign
@@ -62,7 +63,15 @@ export async function checkContent(
     const at = `translations.${locale}`
     refuseTokens(translation.subject, `${at}.subject`)
     refuseTokens(translation.preheader, `${at}.preheader`)
+    refuseTokens(translation.sms ?? null, `${at}.sms`)
     await checkBody(container, translation.body as CampaignBody | null, `${at}.body`)
+    // A text in its language: its own opt-out line counted in (docs/27 M3)
+    await assertSmsFits(
+      container,
+      { sms_text: translation.sms ?? null, utm_campaign: utmCampaign },
+      locale as MessageLocale,
+      `${at}.sms`
+    )
   }
   await assertSmsFits(container, { sms_text: draft.sms_text, utm_campaign: utmCampaign })
 }
