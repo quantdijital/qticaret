@@ -15021,7 +15021,8 @@
       "llm_credits_per_month": "İçerik taslakları",
       "custom_domains": "Özel alan adları",
       "ai_free_credits_per_month": "Ücretsiz yapay zekâ kredisi",
-      "email_marketing_monthly": "Aylık pazarlama e-postası"
+      "email_marketing_monthly": "Aylık pazarlama e-postası",
+      "mailboxes_included": "Pakete dahil posta kutusu"
     },
     "notice": {
       "products": {

@@ -3,6 +3,7 @@ import {
   Globe,
   HardDrive,
   InfinityIcon,
+  Inbox,
   Mail,
   ShoppingBag,
   Sparkles,
@@ -39,6 +40,7 @@ const ICONS: Record<LimitKey, LucideIcon> = {
   // Never a tile (`shownLimits` leaves grants out); listed as the record needs every key
   ai_free_credits_per_month: Sparkles,
   email_marketing_monthly: Mail,
+  mailboxes_included: Inbox,
 }
 
 const TONES: Record<UseTone, StatusTone> = {

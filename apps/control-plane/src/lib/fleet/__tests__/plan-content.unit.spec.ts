@@ -49,10 +49,12 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
     const {
       ai_free_credits_per_month: grant,
       email_marketing_monthly: emailGrant,
+      mailboxes_included: mailboxGrant,
       ...counted
     } = fullLimits({ products: 500, staff: 3 })
     expect(grant).toBe(0)
     expect(emailGrant).toBe(0)
+    expect(mailboxGrant).toBe(0)
     expect(content.limits).toEqual(counted)
     expect("ai_free_credits_per_month" in content.limits).toBe(false)
     expect(content.platform_flags).toEqual({
