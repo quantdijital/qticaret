@@ -43,9 +43,15 @@ export const SUPPORT_DESK_ROUTES = [
     methods: ["POST" as const],
     middlewares: [requireUserActor, writeBudget, validateAndTransformBody(AdminPostSupportMessage)],
   },
-  ...["read", "close", "reopen"].map((action) => ({
-    matcher: `${S}/:id/${action}`,
+  {
+    matcher: `${S}/:id/read`,
     methods: ["POST" as const],
     middlewares: [requireUserActor, validateAndTransformBody(AdminSupportNoBody)],
+  },
+  // Security review L2: closing and reopening spend the write budget too
+  ...["close", "reopen"].map((action) => ({
+    matcher: `${S}/:id/${action}`,
+    methods: ["POST" as const],
+    middlewares: [requireUserActor, writeBudget, validateAndTransformBody(AdminSupportNoBody)],
   })),
 ]

@@ -158,8 +158,11 @@ class SupportDeskModuleService extends SupportDeskReads {
   /**
    * A message on a request: the shop's answer, a staff reply or a staff
    * note. A closed request takes notes only (409 `support.closed`); a full
-   * thread nothing (409 `support.thread_full`). A public message says who
-   * owes the next word; its writer's side has read everything up to it.
+   * thread nothing (409 `support.thread_full`: public messages counted for
+   * a public one, so staff notes never fill the shop's thread; notes have
+   * their own bound). A public message says who owes the next word; its
+   * writer's side has read everything up to it. A note touches nothing the
+   * shop sees (its last message time least of all: review M1).
    */
   @InjectTransactionManager()
   async addMessage(
@@ -171,10 +174,16 @@ class SupportDeskModuleService extends SupportDeskReads {
     if (before.status === "closed" && !internal) {
       throw conflict("support.closed")
     }
-    if (before.message_count >= SUPPORT_THREAD_MAX) {
+    const db = manager(sharedContext)
+    const [counted] = await rowsOf<{ count: number }>(
+      db,
+      `SELECT count(*)::int AS count FROM support_message
+        WHERE request_id = ? AND internal = ? AND deleted_at IS NULL`,
+      [before.id, internal]
+    )
+    if ((counted?.count ?? 0) >= SUPPORT_THREAD_MAX) {
       throw conflict("support.thread_full")
     }
-    const db = manager(sharedContext)
     const messageId = generateEntityId(undefined, "supmsg")
     const now = input.now
     await db.execute(
@@ -193,17 +202,27 @@ class SupportDeskModuleService extends SupportDeskReads {
         now,
       ]
     )
-    const sets = ["message_count = message_count + 1", "last_message_at = ?", "updated_at = ?"]
-    const params: unknown[] = [now, now]
+    const sets = ["message_count = message_count + 1", "updated_at = ?"]
+    const params: unknown[] = [now]
     if (input.side === "shop") {
-      sets.push("last_public_from = 'shop'", "last_shop_at = ?", "shop_read_at = ?")
-      params.push(now, now)
+      sets.push(
+        "last_message_at = ?",
+        "last_public_from = 'shop'",
+        "last_shop_at = ?",
+        "shop_read_at = ?"
+      )
+      params.push(now, now, now)
     } else if (internal) {
       sets.push("staff_read_at = ?")
       params.push(now)
     } else {
-      sets.push("last_public_from = 'staff'", "last_staff_at = ?", "staff_read_at = ?")
-      params.push(now, now)
+      sets.push(
+        "last_message_at = ?",
+        "last_public_from = 'staff'",
+        "last_staff_at = ?",
+        "staff_read_at = ?"
+      )
+      params.push(now, now, now)
     }
     const [request] = await rowsOf<SupportRequestRow>(
       db,

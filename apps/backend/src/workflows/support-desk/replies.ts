@@ -79,15 +79,20 @@ async function notice(container: Container, request: SupportSummary): Promise<bo
     const owners = await container
       .resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE)
       .listStaffRoles({ role: "owner" }, { select: ["user_id"], take: 50 })
+    // Security review L3: one owner's failed mail never keeps it from the others
     for (const owner of owners) {
-      await sendMessageWorkflow(container).run({
-        input: {
-          template: "staff.support_reply",
-          resource_id: owner.user_id,
-          key: `${request.id}:${request.last_message_at}`,
-          extra: { number: String(request.number), subject: request.subject },
-        },
-      })
+      try {
+        await sendMessageWorkflow(container).run({
+          input: {
+            template: "staff.support_reply",
+            resource_id: owner.user_id,
+            key: `${request.id}:${request.last_message_at}`,
+            extra: { number: String(request.number), subject: request.subject },
+          },
+        })
+      } catch (error) {
+        logger.warn({ event: "support_desk.mail_failed", err: errorSummary(error) })
+      }
     }
   } catch (error) {
     logger.warn({ event: "support_desk.mail_failed", err: errorSummary(error) })

@@ -155,6 +155,16 @@ medusaIntegrationTestRunner({
       const read = await post(as, SUPPORT_DESK_PATHS.read, { request_id: request.id })
       expect(supportOneResponseSchema.parse(read.data).request.unread).toBe(0)
 
+      // Review M1: a note after the answer changes nothing the shop sees
+      const seen = supportOneResponseSchema.parse(read.data).request
+      const later = await call.post(
+        `${S}/${request.id}/messages`,
+        { body: "Sonra bakılacak", internal: true },
+        operator
+      )
+      expect(later.status).toBe(200)
+      expect((await threadOf(as, request.id)).request).toEqual(seen)
+
       const staffView = await call.get(`${S}/${request.id}`, readonly)
       expect(staffView.status).toBe(200)
       const messages = (staffView.data as { messages: { internal: boolean }[] }).messages

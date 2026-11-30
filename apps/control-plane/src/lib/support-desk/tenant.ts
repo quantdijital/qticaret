@@ -122,9 +122,14 @@ export async function setShopStatus(
   tenantId: string,
   input: SupportStatus
 ): Promise<SupportOneResponse> {
+  const before = await oneFor(container, tenantId, input.request_id)
   await setSupportStatusWorkflow(container).run({
     input: { requestId: input.request_id, tenantId, action: input.action, now: new Date() },
   })
+  // Security review L2: a status already so changes nothing and writes no row
+  if ((before.request.state === "closed") === (input.action === "close")) {
+    return before
+  }
   await auditShopAction(container, {
     tenantId,
     action: input.action === "close" ? "support.shop_closed" : "support.shop_reopened",
