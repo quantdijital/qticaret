@@ -14396,6 +14396,56 @@
       "sent": "İsteğiniz gönderildi"
     }
   },
+  "emailForwarding": {
+    "title": "Yönlendirmeler",
+    "description": "{{domain}} adreslerine gelen e-postaları kendi adresinize ücretsiz yönlendirin. Alan adınızda posta kutusu yoksa kullanın.",
+    "senderNotReady": "Yönlendirme için önce gönderen alan adınızın DNS kayıtları doğrulanmalı. Yukarıdaki kartta kayıtları ekleyip doğrulayın.",
+    "enabled": "Yönlendirme açık",
+    "enabledHint": "Kapalıyken gelen e-postalar hiçbir yere iletilmez.",
+    "today": "Bugün {{count}} e-posta yönlendirildi (günlük sınır {{cap}}).",
+    "mx": {
+      "label": "MX kaydı",
+      "ours": "Hazır",
+      "missing": "Eklenmedi",
+      "other": "Başka sağlayıcıda",
+      "unknown": "Okunamadı",
+      "missingHint": "Yönlendirmeyi açmak için alan adınıza aşağıdaki MX kaydını ekleyin. Kaydın yayılması birkaç saat sürebilir.",
+      "otherHint": "Alan adınızın e-postası başka bir sağlayıcıda (ör. Google Workspace, Zoho). Yönlendirme açılırsa oradaki posta kutularınız e-posta alamaz; bu yüzden açılamaz.",
+      "unknownHint": "MX kaydı şu an okunamadı. Kayıt aşağıdaki gibi olmalı; biraz sonra yeniden bakın.",
+      "copy": "MX kaydının değerini kopyala",
+      "copied": "Kopyalandı"
+    },
+    "targets": {
+      "title": "Hedef adresler",
+      "hint": "E-postalar bu adreslere gider. Her adrese bir onay kodu gönderilir; kod girilmeden o adrese hiçbir e-posta yönlendirilmez.",
+      "empty": "Henüz hedef adres yok.",
+      "address": "Hedef adres",
+      "addressPlaceholder": "ornek@gmail.com",
+      "add": "Ekle ve kod gönder",
+      "remove": "Sil",
+      "code": "Onay kodu",
+      "codePlaceholder": "123456",
+      "confirm": "Onayla",
+      "resend": "Kodu yeniden gönder",
+      "status": {
+        "pending": "Onay bekliyor",
+        "verified": "Onaylandı"
+      }
+    },
+    "routes": {
+      "title": "Yönlendirilen adresler",
+      "hint": "Hangi adresin hangi hedefe gideceğini seçin.",
+      "empty": "Henüz yönlendirme yok.",
+      "localPart": "Adres",
+      "localPartPlaceholder": "info",
+      "target": "Hedef",
+      "add": "Yönlendirme ekle",
+      "remove": "Sil",
+      "catchAll": "Diğer tüm adresler",
+      "catchAllOff": "Yönlendirme (kapalı)",
+      "catchAllHint": "Listede olmayan adreslere gelen e-postalar seçtiğiniz onaylı adrese gider. Spam alma olasılığı artar; gerekmiyorsa kapalı bırakın."
+    }
+  },
   "popups": {
     "title": "Pop-up'lar",
     "description": "Vitrinde bilgi, kampanya kodu ya da bülten kaydı gösteren pencereler.",
@@ -15114,8 +15164,7 @@
       "llm_credits_per_month": "İçerik taslakları",
       "custom_domains": "Özel alan adları",
       "ai_free_credits_per_month": "Ücretsiz yapay zekâ kredisi",
-      "email_marketing_monthly": "Aylık pazarlama e-postası",
-      "mailboxes_included": "Pakete dahil posta kutusu"
+      "email_marketing_monthly": "Aylık pazarlama e-postası"
     },
     "notice": {
       "products": {

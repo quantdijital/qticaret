@@ -16,6 +16,8 @@ import {
   AI_CREDITS_PATHS,
   AI_CREDIT_ORDER_MAX_BYTES,
   EMAIL_CREDITS_PATHS,
+  EMAIL_FORWARDING_MAX_BYTES,
+  EMAIL_FORWARDING_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
   MAILBOX_MAX_BYTES,
@@ -64,6 +66,13 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
   // docs/27 M7: mailboxes on the shop's domain, the view and one change at a time (the e-mail rate profile)
   { method: "GET", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: 0 },
   { method: "POST", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: MAILBOX_MAX_BYTES },
+  // docs/27 M6: free forwarding, its view and one change at a time (the e-mail rate profile)
+  { method: "GET", path: EMAIL_FORWARDING_PATHS.forwarding, maxBodyBytes: 0 },
+  {
+    method: "POST",
+    path: EMAIL_FORWARDING_PATHS.forwarding,
+    maxBodyBytes: EMAIL_FORWARDING_MAX_BYTES,
+  },
 ]
 
 /** The table's row for a request (HEAD as GET), or null. */

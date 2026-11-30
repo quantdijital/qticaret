@@ -2,6 +2,7 @@ import { z } from "@medusajs/framework/zod"
 import { parseTenantApiHosts } from "./fleet/push-target"
 import { parseRoutingTarget } from "./domains/verification"
 import { publicDomainProblem } from "./tenants/hostname"
+import { EMAIL_FORWARDING_ENV } from "./email-forwarding/env"
 import { EMAIL_RELAY_ENV, checkEmailRelayEnv } from "./email-relay/env"
 import { MAILBOX_ENV, checkMailboxEnv } from "./mailbox/env"
 import { localAdminUrlProblem } from "./provisioning/local/admin-url"
@@ -152,6 +153,7 @@ const envSchema = z.object({
   ...EMAIL_RELAY_ENV,
   // docs/27 M7: the mailboxes' provider (Mailcow), its key here only
   ...MAILBOX_ENV,
+  ...EMAIL_FORWARDING_ENV,
 })
 
 export type Env = z.infer<typeof envSchema>

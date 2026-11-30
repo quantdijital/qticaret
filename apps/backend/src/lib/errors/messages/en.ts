@@ -918,6 +918,36 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "mailbox.weak_password":
     "The password must be at least 12 characters, with a letter and a digit, and no spaces.",
   "mailbox.provider_failed": "The mail server could not complete the request. Try again later.",
+  "email_forwarding.invalid":
+    "The forwarding request is not valid. Check the fields and try again.",
+  "email_forwarding.not_found": "This forwarding record was not found. Reload the page.",
+  "email_forwarding.sender_not_ready":
+    "Your sending domain's DNS records must be verified first; then forwarding can be turned on.",
+  "email_forwarding.mx_other":
+    "Your domain's e-mail is with another provider (e.g. Google, Zoho). Forwarding would stop those mailboxes receiving, so it cannot be turned on.",
+  "email_forwarding.mx_missing":
+    "Your domain has no MX record. Add the MX record shown, then try again.",
+  "email_forwarding.target_unverified":
+    "This address is not confirmed yet. Enter the code sent to it.",
+  "email_forwarding.target_on_domain":
+    "Mail cannot be forwarded to an address on the shop's own domain; enter your personal address.",
+  "email_forwarding.target_limit": "At most 5 target addresses. Remove one you no longer use.",
+  "email_forwarding.target_exists": "This address is already added.",
+  "email_forwarding.route_limit": "At most 20 forwards.",
+  "email_forwarding.route_exists": "This address already has a forward.",
+  "email_forwarding.route_reserved":
+    "This address is reserved for forwarding; choose another name.",
+  "email_forwarding.code_invalid":
+    "Wrong code. Enter the 6-digit code from the e-mail sent to the address.",
+  "email_forwarding.code_expired": "The code has expired. Send a new one.",
+  "email_forwarding.code_attempts": "Too many wrong attempts. Send a new code.",
+  "email_forwarding.resend_wait": "Wait a minute before asking for a new code.",
+  "email_forwarding.code_limit":
+    "Today's code limit for this address is reached. Try again tomorrow.",
+  "email_forwarding.mailboxes_on":
+    "Forwarding cannot be turned on while business e-mail (mailboxes) is on: both want your domain's mail. Delete the mailboxes and turn business e-mail off first.",
+  "email_forwarding.unavailable":
+    "Forwarding settings cannot be read right now. Try again in a little while.",
   "ai.unknown_entity": "The record the suggestion was asked for was not found.",
   "ai.unknown_task": "There is no such AI task.",
   "ai.suggestion_not_open": "This suggestion is no longer waiting for a decision.",

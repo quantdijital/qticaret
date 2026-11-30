@@ -667,6 +667,8 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/messaging/email-credits/orders": false,
   // docs/27 M7: mailboxes on the shop's domain, the owner's alone
   "POST /admin/messaging/mailboxes": false,
+  // docs/27 M6: where the shop's addresses' mail goes, the owner's alone
+  "POST /admin/messaging/email-forwarding": false,
   // adr/0079 §8: the panel assistant, every role; its tools are narrowed by role
   "POST /admin/ai/assistant/turns": true,
   "DELETE /admin/ai/assistant/conversations/:id": true,

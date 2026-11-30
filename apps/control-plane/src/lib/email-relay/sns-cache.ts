@@ -79,7 +79,7 @@ export function createCertificateCache(
     if (pem) {
       return pem
     }
-    if (!isSnsUrl(url, true)) {
+    if (!isSnsUrl(url, { pem: true })) {
       throw new Error("sns: certificate address refused")
     }
     const retryAt = failed.get(url)

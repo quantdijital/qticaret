@@ -113,6 +113,8 @@ export const OWNER_ONLY: readonly Rule[] = [
   { methods: WRITES, path: "/admin/messaging/email-credits/orders" },
   // Mailboxes on the shop's domain and their passwords (docs/27 M7): the owner's alone
   { methods: WRITES, path: "/admin/messaging/mailboxes" },
+  // Where the shop's own addresses' mail goes (docs/27 M6): the owner's alone
+  { methods: WRITES, path: "/admin/messaging/email-forwarding" },
   { methods: ["POST"], path: "/admin/google/connect" },
   { methods: ["DELETE"], path: "/admin/google" },
   // Where shoppers' transfers go
@@ -190,6 +192,8 @@ export const PRIVATE: readonly Rule[] = [
   { methods: "*", path: "/admin/messaging/email-credits*" },
   // Mailboxes on the shop's domain (docs/27 M7): owner and admin read, the owner changes
   { methods: "*", path: "/admin/messaging/mailboxes*" },
+  // Forwarding of the shop's addresses (docs/27 M6): owner and admin read, the owner changes
+  { methods: "*", path: "/admin/messaging/email-forwarding*" },
   // "Dene" with the writing guidance not yet saved (adr/0074 §2): those who write the setting
   { methods: "*", path: "/admin/ai/guidance*" },
   // The open suggestions to review (docs/22 "Aşama 5"): the task's roles; the route checks them too

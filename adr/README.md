@@ -96,4 +96,4 @@ Yeni ADR açmadan önce numarasını burada **ayır**: `dev`'i çek, tablonun so
 | 0088 | [İllere göre kargo ücreti ve gönderim yapılmayan iller](0088-il-bazli-kargo-ucreti.md) | Deniz (önerildi, 2026-11-26) |
 | 0089 | [Mağaza içeriğinin çevirisi: dil başına kardeş satır](0089-magaza-iceriginin-cevirisi-kardes-satir.md) | Oğuzhan (önerildi, 2026-11-29) |
 | 0090 | [E-posta: üç katman, SES tenant ve üst panel rölesi, kontör, posta kutusu sağlayıcı soyutlaması](0090-e-posta-uc-katman-ses-tenant.md) | Oğuzhan (önerildi, 2026-11-30) |
-| 0091 | Ayrıldı: canlı mimari ve panel girişi (Mağaza No) | Deniz (2026-11-30) |
+| 0091 | [Canlı mimari, Mağaza No ve panel girişi](0091-canli-mimari-ve-panel-girisi.md) | Deniz (kabul, 2026-11-29) |

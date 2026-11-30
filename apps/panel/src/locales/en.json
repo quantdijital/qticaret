@@ -14396,6 +14396,56 @@
       "sent": "Your request was sent"
     }
   },
+  "emailForwarding": {
+    "title": "Forwarding",
+    "description": "Forward e-mail sent to {{domain}} addresses to your own address, free. Use it if your domain has no mailbox.",
+    "senderNotReady": "Your sending domain's DNS records must be verified first. Add and verify them in the card above.",
+    "enabled": "Forwarding on",
+    "enabledHint": "While off, incoming e-mail is not passed on anywhere.",
+    "today": "{{count}} e-mails forwarded today (daily limit {{cap}}).",
+    "mx": {
+      "label": "MX record",
+      "ours": "Ready",
+      "missing": "Not added",
+      "other": "With another provider",
+      "unknown": "Could not be read",
+      "missingHint": "To turn forwarding on, add the MX record below to your domain. It may take a few hours to spread.",
+      "otherHint": "Your domain's e-mail is with another provider (e.g. Google Workspace, Zoho). Forwarding would stop those mailboxes receiving, so it cannot be turned on.",
+      "unknownHint": "The MX record could not be read just now. It should be as below; check again shortly.",
+      "copy": "Copy the MX record's value",
+      "copied": "Copied"
+    },
+    "targets": {
+      "title": "Target addresses",
+      "hint": "E-mail goes to these addresses. Each gets a confirmation code; nothing is forwarded to an address until its code is entered.",
+      "empty": "No target address yet.",
+      "address": "Target address",
+      "addressPlaceholder": "example@gmail.com",
+      "add": "Add and send code",
+      "remove": "Remove",
+      "code": "Confirmation code",
+      "codePlaceholder": "123456",
+      "confirm": "Confirm",
+      "resend": "Send the code again",
+      "status": {
+        "pending": "Awaiting confirmation",
+        "verified": "Confirmed"
+      }
+    },
+    "routes": {
+      "title": "Forwarded addresses",
+      "hint": "Choose which address goes to which target.",
+      "empty": "No forwards yet.",
+      "localPart": "Address",
+      "localPartPlaceholder": "info",
+      "target": "Target",
+      "add": "Add forward",
+      "remove": "Remove",
+      "catchAll": "All other addresses",
+      "catchAllOff": "Not forwarded (off)",
+      "catchAllHint": "E-mail to addresses not listed goes to the confirmed address you choose. It brings more spam; leave it off unless you need it."
+    }
+  },
   "popups": {
     "title": "Pop-ups",
     "description": "Windows on the storefront with news, a discount code or a newsletter sign-up.",
@@ -15114,8 +15164,7 @@
       "llm_credits_per_month": "Content drafts",
       "custom_domains": "Custom domains",
       "ai_free_credits_per_month": "Free AI credits",
-      "email_marketing_monthly": "Marketing e-mails a month",
-      "mailboxes_included": "Mailboxes included"
+      "email_marketing_monthly": "Marketing e-mails a month"
     },
     "notice": {
       "products": {

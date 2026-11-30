@@ -1,4 +1,7 @@
 import { mailboxActionOf } from "../../admin/messaging/mailboxes/route"
+import { EMAIL_FORWARDING_REFUSALS, MAILBOX_REFUSALS } from "@qticaret/types/control-plane"
+import { SERVER_ERROR_MESSAGES_EN } from "../../../lib/errors/messages/en"
+import { SERVER_ERROR_MESSAGES_TR } from "../../../lib/errors/messages/tr"
 import { MAILBOX_ROUTES, mailboxNeedsReauth } from "../mailbox-routes"
 
 describe("mailboxes' step-up (docs/27 M7)", () => {
@@ -56,4 +59,14 @@ describe("a panel body as the contract's action", () => {
       mailbox_id: "mbx_1",
     })
   })
+})
+
+describe("every mailbox refusal in Turkish and English", () => {
+  it.each([...Object.values(MAILBOX_REFUSALS), EMAIL_FORWARDING_REFUSALS.mailboxes_on])(
+    "says $message",
+    ({ message }) => {
+      expect(SERVER_ERROR_MESSAGES_TR[message]).toEqual(expect.any(String))
+      expect(SERVER_ERROR_MESSAGES_EN[message]).toEqual(expect.any(String))
+    }
+  )
 })
