@@ -1,9 +1,10 @@
 import { Link } from "@tanstack/react-router"
-import { Info, LayoutTemplate, RotateCcw } from "lucide-react"
+import { Info, LayoutTemplate, Lock, RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { FormDialog } from "@qticaret/admin-ui/patterns/form-dialog"
+import { isLockedBodyTemplate } from "@qticaret/types/email-layout"
 import { Alert, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
@@ -241,6 +242,13 @@ export function CustomerMessageDialog({
               {t(dirty ? `${C}.layout.saveFirst` : `${C}.layout.openHint`)}
             </p>
           </div>
+        ) : null}
+        {!message.body && onLayout && isLockedBodyTemplate(message.name) ? (
+          // PR #584 (O1): a one-time link or code anyone can have sent; no blocks of the shop's
+          <p className="flex items-start gap-2 text-xs text-muted-foreground">
+            <Lock className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+            {t(`${C}.layout.locked`)}
+          </p>
         ) : null}
         {save.isError ? (
           <Alert variant="destructive">

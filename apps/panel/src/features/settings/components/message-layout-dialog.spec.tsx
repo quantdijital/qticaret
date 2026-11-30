@@ -178,6 +178,37 @@ describe("MessageLayoutDialog", () => {
     })
   })
 
+  // PR #584 security review (D1): a link away from the shop is shown, the layout kept
+  it("passes on the server's hint when a link leads away from the shop", async () => {
+    const plain = fetchMock.getMockImplementation()
+    fetchMock.mockImplementation((path: string, init?: { method?: string }) =>
+      path === `${BASE}/body` && init?.method === "POST"
+        ? Promise.resolve({ customer_message: withBody(null), warnings: ["external_link"] })
+        : (plain?.(path, init) as Promise<unknown>)
+    )
+    renderDialog(withBody(starterLayout(PARTS)))
+
+    await userEvent.click(await screen.findByRole("button", { name: "Varsayılana dön" }))
+    await userEvent.click(screen.getByRole("button", { name: "Kaydet" }))
+    await waitFor(() => {
+      expect(toast.warning).toHaveBeenCalledWith(expect.stringMatching(/mağazanızın dışındaki/))
+    })
+    expect(toast.warning).toHaveBeenCalledTimes(1)
+  })
+
+  // PR #584 security review (O1): a one-time link or code anyone can have sent
+  it("offers no layout for a security e-mail, and says why", async () => {
+    render(
+      <QueryClientProvider client={clientWith({ role: "owner" })}>
+        <CustomerMessagesCard />
+      </QueryClientProvider>
+    )
+    await userEvent.click(await screen.findByRole("button", { name: /Ödeme bağlantısı/ }))
+    const words = await screen.findByRole("dialog")
+    expect(within(words).getByText(/Güvenlik e-postası; düzeni sabittir/)).toBeInTheDocument()
+    expect(within(words).queryByRole("button", { name: "E-posta düzeni" })).not.toBeInTheDocument()
+  })
+
   it("lets a role without the settings right look, not change", async () => {
     renderDialog(withBody(null), "readonly")
 

@@ -99,6 +99,10 @@ export function MessageLayoutDialog({
             if (warnings?.includes("commercial_words")) {
               toast.warning(t(`${C}.commercialWords`))
             }
+            // PR #584 (D1): a link away from the shop in an e-mail its domain signs
+            if (warnings?.includes("external_link")) {
+              toast.warning(t(`${C}.externalLink`))
+            }
             onClose()
           },
         })

@@ -109,8 +109,10 @@ medusaIntegrationTestRunner({
         ],
         {}
       )
-      const report = await get<{ locales: { locale: string; skipped: number }[] }>(`/${id}/report`)
-      expect(report.data.locales).toEqual([
+      const report = await get<{ report: { locales: { locale: string; skipped: number }[] } }>(
+        `/${id}/report`
+      )
+      expect(report.data.report.locales).toEqual([
         expect.objectContaining({ locale: "tr", targeted: 1, pending: 1 }),
         expect.objectContaining({ locale: "en", targeted: 1, skipped: 1 }),
       ])

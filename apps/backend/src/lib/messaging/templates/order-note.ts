@@ -1,7 +1,6 @@
-import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
+import { editedBody, withBody } from "./edited-body"
 import type { MessageTemplate } from "./types"
 
 /** A note staff wrote on an order for its customer (Batch 9 / O3). */
@@ -46,24 +45,18 @@ export const orderNote: MessageTemplate<OrderNoteVars> = {
   channels: ["email"],
   retry: true,
   editable: EDIT,
-  email: (vars, brand, context) => {
-    const text = textsFor(EDIT, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
-        { kind: "paragraph", text: vars.note },
+  ...withBody(
+    editedBody(EDIT, ["staff_note", "order_link"], "footer.order", (vars) => ({
+      staff_note: [{ kind: "paragraph", text: vars.note }],
+      order_link: [
         {
           kind: "button",
           label: messageText("order_note.button"),
           url: vars.orderUrl,
         },
       ],
-      footer: messageText("footer.order", { shop: brand.shopName }),
-    })
-  },
+    }))
+  ),
   sample: {
     number: "1042",
     customerName: "Ayşe",

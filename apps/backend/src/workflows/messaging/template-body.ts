@@ -16,6 +16,7 @@ import { editableTemplate } from "../../lib/messaging/editable/registry"
 import { fillTemplateText, tokenValues } from "../../lib/messaging/editable/texts"
 import type { OwnTexts } from "../../lib/messaging/editable/types"
 import { withMessageLocale } from "../../lib/messaging/locale"
+import { isLockedBodyTemplate } from "../../lib/messaging/locked-bodies"
 import type { Brand, EmailContent, MessageTemplate } from "../../lib/messaging/templates"
 import type { BodyParts } from "../../lib/messaging/templates/parts"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
@@ -38,10 +39,18 @@ type WithBody = MessageTemplate<unknown> & {
   editable: NonNullable<MessageTemplate<unknown>["editable"]>
 }
 
-/** The customer message whose e-mail may be laid out: transactional, editable, in parts. */
+/**
+ * The customer message whose e-mail may be laid out: transactional,
+ * editable, in parts, and not a security e-mail (`LOCKED_BODY_TEMPLATES`:
+ * a one-time link or code anyone can have sent). Null also makes a send
+ * ignore a layout stored for a locked one: its classic e-mail goes.
+ */
 export function bodyTemplate(name: string): WithBody | null {
   const template = editableTemplate(name)
-  return template?.body && template.kind === "transactional" && template.email
+  return template?.body &&
+    template.kind === "transactional" &&
+    template.email &&
+    !isLockedBodyTemplate(name)
     ? (template as WithBody)
     : null
 }

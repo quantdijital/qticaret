@@ -2354,7 +2354,9 @@
           "openHint": "The blocks' order, the logo, your own text and buttons.",
           "saveFirst": "Save the changes to the words first.",
           "noAds": "Do not add campaigns, discounts or product promotions to this e-mail; such content counts as a commercial message and needs the recipient's İYS consent. Use Bulk messages for campaigns.",
-          "commercialWords": "The layout was saved, but its text has words like discount, coupon or campaign. An order e-mail cannot advertise; remove them if they promote."
+          "commercialWords": "The layout was saved, but its text has words like discount, coupon or campaign. An order e-mail cannot advertise; remove them if they promote.",
+          "externalLink": "The layout was saved, but a link leads to a site outside your shop. This e-mail goes signed with your shop's name; make sure the link goes where you mean.",
+          "locked": "A security e-mail; its layout is fixed. It carries a one-time link or code, so it cannot be laid out in blocks; you can still change its words."
         }
       },
       "smtp": {
@@ -14131,6 +14133,21 @@
       "campaign_sms": {
         "title": "Suggest SMS text",
         "description": "AI writes three short texts from the message's name and its current text; each fits one SMS with the shop's name and the opt-out line. No recipient list is sent; nothing changes until you save."
+      },
+      "block": {
+        "button": "Write with AI",
+        "heading": {
+          "title": "Suggest a heading",
+          "description": "AI writes three headings from the message's name, its saved words and the products in its product blocks. Pick one and use it; nothing changes until you press Save."
+        },
+        "text": {
+          "title": "Suggest text",
+          "description": "AI writes a short text for this block from the message's name, its saved words and the products in its product blocks. The recipient list is not sent; nothing changes until you press Save."
+        },
+        "headings": "Heading",
+        "replaceHeading": "This block has a heading. The one you pick replaces it.",
+        "replaceText": "This block has text. The suggested text replaces it. If you leave without saving, the old text comes back.",
+        "replaceAction": "Replace"
       }
     },
     "placeholders": {
@@ -14165,7 +14182,7 @@
         "spacer": "Spacer",
         "social": "Social links",
         "footer": "Footer",
-        "system": "Order part"
+        "system": "Message part"
       },
       "fields": {
         "align": "Alignment",
@@ -14215,8 +14232,8 @@
         "social": "Shows the social media addresses from the shop settings; with none, the block is left out.",
         "divider": "A thin line; it has no settings.",
         "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved.",
-        "footerTransactional": "The shop's details and why the e-mail was sent (an update about the order). As a transactional e-mail it has no unsubscribe link; it cannot be deleted or moved.",
-        "system": "This part shows the order's own details and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog."
+        "footerTransactional": "The shop's details and why the e-mail was sent (an update about the order or account). As a transactional e-mail it has no unsubscribe link; it cannot be deleted or moved.",
+        "system": "This part shows the message's own details (order, return, link, code) and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog."
       },
       "problems": {
         "heading": "Write the heading text.",
@@ -14310,9 +14327,29 @@
         "tracking": "Shipment tracking",
         "parcel_contents": "Parcel contents",
         "returns_info": "Returns information",
-        "invoice_link": "Invoice link"
+        "invoice_link": "Invoice link",
+        "return_lines": "Requested items",
+        "return_code": "Return code and shipping",
+        "refund": "Refund",
+        "refused_lines": "Refused items",
+        "return_again": "New request info",
+        "pay_items": "Items to pay",
+        "pay_link": "Payment link",
+        "departures": "Departure details",
+        "cancel_terms": "Cancellation terms",
+        "voucher": "Booking voucher",
+        "gift_message": "Sender's note",
+        "gift_cards": "Gift card codes",
+        "gift_how_to": "How to use",
+        "staff_note": "Shop's note",
+        "cart_link": "Back to cart link",
+        "reset_link": "Password reset link",
+        "verify_code": "Verification link and code",
+        "account_invite": "Account sign-up link",
+        "confirm_link": "Confirmation link",
+        "product_link": "Product link"
       },
-      "systemFixed": "Comes from the order; can be moved, not deleted"
+      "systemFixed": "Comes from the message itself; can be moved, not deleted"
     },
     "language": {
       "translate": "Translate with AI",

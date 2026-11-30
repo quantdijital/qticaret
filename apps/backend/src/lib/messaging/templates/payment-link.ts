@@ -1,7 +1,7 @@
 import { textsFor } from "../editable/texts"
 import type { EditSpec } from "../editable/types"
 import { messageText } from "../texts"
-import { renderEmail } from "./layout"
+import { editedBody, withBody } from "./edited-body"
 import type { MessageTemplate } from "./types"
 
 /** A payment link staff made, as the customer receives it (adr/0051 §7). */
@@ -61,14 +61,10 @@ export const paymentLinkSent: MessageTemplate<PaymentLinkVars> = {
   channels: ["email", "sms"],
   retry: true,
   editable: EDIT,
-  email: (vars, brand, context) => {
-    const text = textsFor(EDIT, vars, brand, context?.own)
-    return renderEmail(brand, {
-      subject: text("subject"),
-      preheader: text("preheader"),
-      heading: text("heading"),
-      blocks: [
-        { kind: "paragraph", text: text("intro") },
+  // Its parts (docs/27 M3): the words, what is to be paid, the link and how long it lasts
+  ...withBody(
+    editedBody(EDIT, ["pay_items", "pay_link"], "footer.order", (vars) => ({
+      pay_items: [
         { kind: "items", rows: vars.items },
         {
           kind: "summary",
@@ -79,12 +75,13 @@ export const paymentLinkSent: MessageTemplate<PaymentLinkVars> = {
             { label: messageText("payment_link.total"), value: vars.total, strong: true },
           ],
         },
+      ],
+      pay_link: [
         { kind: "button", label: messageText("payment_link.button"), url: vars.url },
         { kind: "note", text: messageText("payment_link.note", { validity: vars.validity }) },
       ],
-      footer: messageText("footer.order", { shop: brand.shopName }),
-    })
-  },
+    }))
+  ),
   sms: (vars, brand, own) => textsFor(EDIT, vars, brand, own)("sms"),
   sample: {
     customerName: "Ayşe",
