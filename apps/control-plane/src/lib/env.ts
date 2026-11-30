@@ -2,6 +2,7 @@ import { z } from "@medusajs/framework/zod"
 import { parseTenantApiHosts } from "./fleet/push-target"
 import { parseRoutingTarget } from "./domains/verification"
 import { publicDomainProblem } from "./tenants/hostname"
+import { EMAIL_FORWARDING_ENV } from "./email-forwarding/env"
 import { EMAIL_RELAY_ENV, checkEmailRelayEnv } from "./email-relay/env"
 import { localAdminUrlProblem } from "./provisioning/local/admin-url"
 import { localControlPlaneUrlProblem } from "./provisioning/local/control-plane-url"
@@ -149,6 +150,7 @@ const envSchema = z.object({
     .optional(),
   // adr/0090, docs/27 M1: the e-mail relay (SES), its keys here only
   ...EMAIL_RELAY_ENV,
+  ...EMAIL_FORWARDING_ENV,
 })
 
 export type Env = z.infer<typeof envSchema>

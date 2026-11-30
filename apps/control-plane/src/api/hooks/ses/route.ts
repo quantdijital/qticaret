@@ -46,7 +46,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
   }
   const message = check.message
   if (message.Type === "SubscriptionConfirmation") {
-    if (!message.SubscribeURL || !isSnsUrl(message.SubscribeURL)) {
+    if (!message.SubscribeURL || !isSnsUrl(message.SubscribeURL, { topicArn: message.TopicArn })) {
       res.status(403).json({ type: "not_allowed", message: "errors.refused" })
       return
     }

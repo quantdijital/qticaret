@@ -3,13 +3,15 @@ import {
   AI_CREDITS_PATHS,
   AI_CREDIT_ORDER_MAX_BYTES,
   EMAIL_CREDITS_PATHS,
+  EMAIL_FORWARDING_MAX_BYTES,
+  EMAIL_FORWARDING_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
   SUPPORT_DESK_MAX_BYTES,
   SUPPORT_DESK_PATHS,
   USAGE_REPORT_MAX_BYTES,
 } from "@qticaret/types/control-plane"
-import { SES_EVENTS_PATH } from "../lib/route-allowlist"
+import { SES_EVENTS_PATH, SES_INBOUND_PATH } from "../lib/route-allowlist"
 import { routePath } from "./http/request"
 import { CP_RATE_LIMIT_PROFILES } from "../lib/rate-limit-profiles"
 import { AI_ROUTE_MIDDLEWARES } from "./http/ai-routes"
@@ -159,9 +161,22 @@ export default defineMiddlewares({
       methods: ["POST" as const],
       bodyParser: { sizeLimit: SUPPORT_DESK_MAX_BYTES, preserveRawBody: true },
     })),
+    // docs/27 M6: a forwarding change (an address and an id), held to 2 KB
+    {
+      matcher: EMAIL_FORWARDING_PATHS.forwarding,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: EMAIL_FORWARDING_MAX_BYTES, preserveRawBody: true },
+    },
     // docs/27 M1: SES's events through SNS (text/plain JSON), signature checked in the route
     {
       matcher: SES_EVENTS_PATH,
+      methods: ["POST"],
+      bodyParser: { sizeLimit: 300 * 1024 },
+      middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
+    },
+    // docs/27 M6: SES's receipt notifications (the message itself lies in S3), checked in the route
+    {
+      matcher: SES_INBOUND_PATH,
       methods: ["POST"],
       bodyParser: { sizeLimit: 300 * 1024 },
       middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],

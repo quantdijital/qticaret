@@ -50,3 +50,10 @@
 - KVKK: SES ve B sağlayıcıları yurt dışı aktarım; avukat görüşü ve `docs/kvkk-envanter.md` güncellemesi canlıdan önce.
 - Vitrin, SEO ve Türkçe adresler etkilenmez.
 - Kod dışı: şirket, AWS canlı erişim başvurusu (metni biz hazırlarız), bayi teklifleri sahibindir.
+
+## Ek (2026-11-30): yönlendirmenin SES tenant'ı (docs/27 M6, güvenlik incelemesi O5)
+
+- Sorun: ücretsiz yönlendirme (M6) mağazanın kendi SES tenant'ından gider. Dışarıdan gelen spam'i sahip "spam" işaretlerse şikâyet mağazanın tenant'ına yazılır; SES tenant'ı duraklatırsa sipariş e-postaları da durur.
+- Tercih edilen yol: yönlendirmeler platformun ayrı "forwarding" tenant'ından gider; mağazanın alan adı kimliği bu tenant'a da ilişkilendirilir. Bunun için bir kimliğin birden çok tenant'a bağlanabildiği (`CreateTenantResourceAssociation`) AWS SES v2 belgesinden doğrulanmalı; 2026-11-30 oturumunda doğrulanamadı.
+- Uygulanan yol (doğrulanana kadar): `stream=forwarding` etiketli olaylar (yönlendirme ve hedef kod e-postası; `forwarding` configuration set) mağazanın bastırma listesine ve bizim duraklatma kararımıza katılmaz (`lib/email-relay/events.ts`).
+- Kalan risk: SES'in kendi tenant itibar ölçümü ve otomatik duraklatması yönlendirme şikâyetlerini mağaza tenant'ında sayabilir; buna karşı yalnız günlük sınır (`CP_EMAIL_FORWARD_DAILY_CAP`), spam/virüs kararı zorunluluğu (fail-closed) ve DMARC reject reddi vardır. Canlıya almadan önce (docs/25) belge doğrulanır; çoklu ilişkilendirme mümkünse ayrı tenant'a geçilir.

@@ -16,6 +16,8 @@ import {
   AI_CREDITS_PATHS,
   AI_CREDIT_ORDER_MAX_BYTES,
   EMAIL_CREDITS_PATHS,
+  EMAIL_FORWARDING_MAX_BYTES,
+  EMAIL_FORWARDING_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
   SUPPORT_DESK_MAX_BYTES,
@@ -68,6 +70,13 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
   { method: "POST", path: SUPPORT_DESK_PATHS.messages, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
   { method: "POST", path: SUPPORT_DESK_PATHS.read, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
   { method: "POST", path: SUPPORT_DESK_PATHS.status, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  // docs/27 M6: free forwarding, its view and one change at a time (the e-mail rate profile)
+  { method: "GET", path: EMAIL_FORWARDING_PATHS.forwarding, maxBodyBytes: 0 },
+  {
+    method: "POST",
+    path: EMAIL_FORWARDING_PATHS.forwarding,
+    maxBodyBytes: EMAIL_FORWARDING_MAX_BYTES,
+  },
 ]
 
 /** The table's row for a request (HEAD as GET), or null. */
