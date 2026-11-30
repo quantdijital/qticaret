@@ -86,10 +86,11 @@ export async function viewOf(
       targets,
       routes: loaded.routes,
       daily_cap: setup.dailyCap,
-      forwarded_today: await emailSendingIn(container).countForwardDay(
-        loaded.tenantId,
-        now.toISOString().slice(0, 10)
-      ),
+      forwarded_today: await emailSendingIn(container).readForwardCount({
+        tenantId: loaded.tenantId,
+        scope: "forwards",
+        day: now.toISOString().slice(0, 10),
+      }),
     },
   }
 }

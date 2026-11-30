@@ -158,6 +158,9 @@ export function forwardStoreIn(container: Container): ForwardStore {
     },
     claim: (input) => module.claimForward(input),
     settle: (id, messageId) => module.settleForward(id, messageId),
-    countDay: (tenantId, day) => module.countForwardDay(tenantId, day),
+    takeDay: async (tenantId, day, cap) =>
+      (await module.takeForwardCount({ tenantId, scope: "forwards", day }, cap)) !== null,
+    giveBackDay: (tenantId, day) =>
+      module.giveBackForwardCount({ tenantId, scope: "forwards", day }),
   }
 }

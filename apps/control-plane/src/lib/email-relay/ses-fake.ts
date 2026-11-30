@@ -13,17 +13,23 @@ export interface FakeSes extends SesApi {
   sent: SesSendInput[]
   /** docs/27 M6: forwards sent as raw MIME. */
   sentRaw: SesRawSendInput[]
-  /** The next call of this name throws. */
-  failNext: (call: keyof SesApi) => void
+  /** The next call of this name throws (an AWS error's name, when given: `MessageRejected`). */
+  failNext: (call: keyof SesApi, errorName?: string) => void
   verify: (domain: string) => void
 }
 
 export function createFakeSes(): FakeSes {
-  const failing = new Set<keyof SesApi>()
+  const failing = new Map<keyof SesApi, string | undefined>()
   const check = async (call: keyof SesApi): Promise<void> => {
     await Promise.resolve()
-    if (failing.delete(call)) {
-      throw new Error(`fake ses: ${call} failed`)
+    if (failing.has(call)) {
+      const name = failing.get(call)
+      failing.delete(call)
+      const error = new Error(`fake ses: ${call} failed`)
+      if (name) {
+        error.name = name
+      }
+      throw error
     }
   }
   const fake: FakeSes = {
@@ -32,8 +38,8 @@ export function createFakeSes(): FakeSes {
     associations: new Set(),
     sent: [],
     sentRaw: [],
-    failNext: (call) => {
-      failing.add(call)
+    failNext: (call, errorName) => {
+      failing.set(call, errorName)
     },
     verify: (domain) => {
       const identity = fake.identities.get(domain)

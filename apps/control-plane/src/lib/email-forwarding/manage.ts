@@ -16,7 +16,9 @@ import { CODE_MAX_ATTEMPTS, CODE_RESEND_MS } from "./codes"
  * (the workflow applies the plan). A target is used only once verified; a
  * route may point at a pending one (it forwards once verified). Turning
  * forwarding on needs a verified sender (DKIM) and an MX that is ours.
- * A target on the shop's own domain is refused (it would loop).
+ * A target on the shop's own domain is refused (it would loop). The
+ * day's code e-mails and attempts are counted when the plan is applied
+ * (`code-limits.ts`): the plan reads a moment's state, the counts must not.
  */
 
 export interface TargetState {
@@ -42,9 +44,9 @@ export type ForwardingPlan =
   | { kind: "refused"; reason: EmailForwardingRefusal }
   | { kind: "set"; enabled: boolean; catchAllTargetId: string | null }
   | { kind: "add_target"; address: string; addressHash: string }
-  | { kind: "send_code"; targetId: string }
-  | { kind: "wrong_code"; targetId: string }
-  | { kind: "verify"; targetId: string }
+  | { kind: "send_code"; targetId: string; addressHash: string }
+  /** The typed code, compared once its attempt is taken (review O2: in one statement). */
+  | { kind: "check_code"; targetId: string; addressHash: string; code: string }
   | { kind: "nothing" }
   | { kind: "remove_target"; targetId: string; routeIds: string[]; clearCatchAll: boolean }
   | { kind: "add_route"; localPart: string; targetId: string }
@@ -55,8 +57,6 @@ export interface PlanContext {
   /** The domain's MX now (read for `set` with `enabled` only). */
   mx: EmailForwardMxState | null
   hashAddress: (address: string) => string
-  /** Whether the typed code is the target's (its keyed hash compared). */
-  codeIs: (target: TargetState, code: string) => boolean
 }
 
 const refused = (reason: EmailForwardingRefusal): ForwardingPlan => ({ kind: "refused", reason })
@@ -102,9 +102,7 @@ function planVerify(target: TargetState, code: string, context: PlanContext): Fo
   if (!target.codeHash || !target.codeExpiresAt || target.codeExpiresAt <= context.now) {
     return refused("code_expired")
   }
-  return context.codeIs(target, code)
-    ? { kind: "verify", targetId: target.id }
-    : { kind: "wrong_code", targetId: target.id }
+  return { kind: "check_code", targetId: target.id, addressHash: target.addressHash, code }
 }
 
 export function planForwarding(
@@ -144,7 +142,7 @@ export function planForwarding(
       ) {
         return refused("resend_wait")
       }
-      return { kind: "send_code", targetId: target.id }
+      return { kind: "send_code", targetId: target.id, addressHash: target.addressHash }
     }
     case "verify_target": {
       const target = targetOf(action.target_id)

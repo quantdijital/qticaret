@@ -924,6 +924,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_forwarding.code_expired": "Kodun süresi doldu. Yeni kod gönderin.",
   "email_forwarding.code_attempts": "Çok fazla yanlış deneme. Yeni kod gönderin.",
   "email_forwarding.resend_wait": "Yeni kod için bir dakika bekleyin.",
+  "email_forwarding.code_limit":
+    "Bu adres için bugünkü kod sınırına ulaşıldı. Yarın yeniden deneyin.",
   "email_forwarding.unavailable":
     "Yönlendirme ayarları şu an okunamıyor. Biraz sonra yeniden deneyin.",
   "ai.unknown_entity": "Öneri istenen kayıt bulunamadı.",

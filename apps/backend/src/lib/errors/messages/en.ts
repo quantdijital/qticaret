@@ -922,6 +922,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "email_forwarding.code_expired": "The code has expired. Send a new one.",
   "email_forwarding.code_attempts": "Too many wrong attempts. Send a new code.",
   "email_forwarding.resend_wait": "Wait a minute before asking for a new code.",
+  "email_forwarding.code_limit":
+    "Today's code limit for this address is reached. Try again tomorrow.",
   "email_forwarding.unavailable":
     "Forwarding settings cannot be read right now. Try again in a little while.",
   "ai.unknown_entity": "The record the suggestion was asked for was not found.",

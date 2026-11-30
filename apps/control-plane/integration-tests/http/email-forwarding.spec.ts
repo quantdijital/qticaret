@@ -188,6 +188,47 @@ medusaIntegrationTestRunner({
       expect(right.data.forwarding?.targets[0]?.status).toBe("verified")
     })
 
+    it("counts wrong codes tried at once one by one (review O2)", async () => {
+      const shop = await mailShop(http, getContainer(), owner)
+      const address = `yaris-${shop.id.toLowerCase()}@gmail.example`
+      const added = await change(shop, { action: "add_target", address })
+      const targetId = added.data.forwarding?.targets[0]?.id ?? ""
+      const answers = await Promise.all(
+        Array.from({ length: 8 }, () =>
+          change(shop, { action: "verify_target", target_id: targetId, code: "000000" })
+        )
+      )
+      const messages = answers.map((answer) => answer.data.message)
+      expect(
+        messages.filter((message) => message === "email_forwarding.code_invalid")
+      ).toHaveLength(5)
+      expect(
+        messages.filter((message) => message === "email_forwarding.code_attempts")
+      ).toHaveLength(3)
+      const right = await change(shop, {
+        action: "verify_target",
+        target_id: targetId,
+        code: lastCodeTo(address),
+      })
+      expect(right.data.message).toBe("email_forwarding.code_attempts")
+    })
+
+    it("sends an address five codes a day, removed and added again or not (review O1)", async () => {
+      const shop = await mailShop(http, getContainer(), owner)
+      const address = `tekrar-${shop.id.toLowerCase()}@gmail.example`
+      for (let round = 0; round < 5; round += 1) {
+        const added = await change(shop, { action: "add_target", address })
+        expect(added.status).toBe(200)
+        const targetId = added.data.forwarding?.targets[0]?.id ?? ""
+        expect((await change(shop, { action: "remove_target", target_id: targetId })).status).toBe(
+          200
+        )
+      }
+      const sixth = await change(shop, { action: "add_target", address })
+      expect([sixth.status, sixth.data.message]).toEqual([429, "email_forwarding.code_limit"])
+      expect(fakeSes().sent.filter((mail) => mail.to === address)).toHaveLength(5)
+    })
+
     it("forwards as the shop with the sender in Reply-To, then deletes the message", async () => {
       const { shop, target } = await forwardingShop()
       const before = fakeSes().sentRaw.length

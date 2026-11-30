@@ -32,7 +32,6 @@ const context = (mx: EmailForwardMxState | null = null): PlanContext => ({
   now: NOW,
   mx,
   hashAddress: (address) => `hash:${address}`,
-  codeIs: (_target, code) => code === "123456",
 })
 
 const plan = (
@@ -130,11 +129,15 @@ describe("targets", () => {
       ],
     })
 
-  it("verifies with the right code; a wrong one counts an attempt", () => {
-    const verify = (code: string) =>
-      plan(pending(), { action: "verify_target", target_id: "emfwt_1", code })
-    expect(verify("123456")).toEqual({ kind: "verify", targetId: "emfwt_1" })
-    expect(verify("000000")).toEqual({ kind: "wrong_code", targetId: "emfwt_1" })
+  it("leaves the code to be compared once its attempt is taken (review O2)", () => {
+    expect(
+      plan(pending(), { action: "verify_target", target_id: "emfwt_1", code: "123456" })
+    ).toEqual({
+      kind: "check_code",
+      targetId: "emfwt_1",
+      addressHash: "hash:owner@gmail.example",
+      code: "123456",
+    })
   })
 
   it("refuses an expired code and a sixth attempt", () => {
@@ -152,7 +155,11 @@ describe("targets", () => {
 
   it("sends the code again no sooner than a minute", () => {
     const resend = (s: ForwardingState) => plan(s, { action: "resend_code", target_id: "emfwt_1" })
-    expect(resend(pending())).toEqual({ kind: "send_code", targetId: "emfwt_1" })
+    expect(resend(pending())).toEqual({
+      kind: "send_code",
+      targetId: "emfwt_1",
+      addressHash: "hash:owner@gmail.example",
+    })
     expect(resend(pending({ codeSentAt: new Date(NOW.getTime() - 10_000) }))).toEqual({
       kind: "refused",
       reason: "resend_wait",

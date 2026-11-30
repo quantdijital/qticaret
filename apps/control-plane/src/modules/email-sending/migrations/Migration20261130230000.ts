@@ -2,7 +2,7 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations"
 
 const TIMES = `"created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null`
 
-/** docs/27 M6: free forwarding (settings, sealed targets, routes, forwarded ids). */
+/** docs/27 M6: free forwarding (settings, sealed targets, routes, forwarded ids, day counters). */
 export class Migration20261130230000 extends Migration {
   override async up(): Promise<void> {
     this.addSql(
@@ -44,9 +44,19 @@ export class Migration20261130230000 extends Migration {
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_email_forward_message_tenant_id_day" ON "email_forward_message" ("tenant_id", "day") WHERE deleted_at IS NULL;`
     )
+    this.addSql(
+      `create table if not exists "email_forward_counter" ("id" text not null, "tenant_id" text not null, "scope" text not null, "day" text not null, "count" integer not null default 0, ${TIMES}, constraint "email_forward_counter_pkey" primary key ("id"));`
+    )
+    this.addSql(
+      `CREATE INDEX IF NOT EXISTS "IDX_email_forward_counter_deleted_at" ON "email_forward_counter" ("deleted_at") WHERE deleted_at IS NULL;`
+    )
+    this.addSql(
+      `CREATE UNIQUE INDEX IF NOT EXISTS "IDX_email_forward_counter_tenant_id_scope_day_unique" ON "email_forward_counter" ("tenant_id", "scope", "day") WHERE deleted_at IS NULL;`
+    )
   }
 
   override async down(): Promise<void> {
+    this.addSql(`drop table if exists "email_forward_counter" cascade;`)
     this.addSql(`drop table if exists "email_forward_message" cascade;`)
     this.addSql(`drop table if exists "email_forward_route" cascade;`)
     this.addSql(`drop table if exists "email_forward_target" cascade;`)

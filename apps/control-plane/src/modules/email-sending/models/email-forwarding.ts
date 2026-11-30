@@ -70,3 +70,21 @@ export const EmailForwardMessage = model
     { on: ["inbound_id", "target_id"], unique: true, where: "deleted_at IS NULL" },
     { on: ["tenant_id", "day"], where: "deleted_at IS NULL" },
   ])
+
+/**
+ * A day's count under a cap, taken in one statement (review O1, D5): the
+ * shop's forwards (`forwards`), its code e-mails (`codes`) and, by the
+ * target address's keyed hash, that address's code e-mails
+ * (`codes:<hash>`) and code attempts (`attempts:<hash>`). Kept after the
+ * target is removed, so removing and adding it again goes on counting.
+ * Ids and hashes only; pruned with the forwarded ids.
+ */
+export const EmailForwardCounter = model
+  .define("email_forward_counter", {
+    id: model.id({ prefix: "emfwc" }).primaryKey(),
+    tenant_id: model.text(),
+    scope: model.text(),
+    day: model.text(),
+    count: model.number().default(0),
+  })
+  .indexes([{ on: ["tenant_id", "scope", "day"], unique: true, where: "deleted_at IS NULL" }])

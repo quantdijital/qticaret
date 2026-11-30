@@ -11,7 +11,8 @@ import { forwardingSetup } from "../../lib/email-forwarding/env"
 import { planForwarding } from "../../lib/email-forwarding/manage"
 import type { ForwardingPlan } from "../../lib/email-forwarding/manage"
 import { loadForwarding, stateOf } from "../../lib/email-forwarding/store"
-import { CODE_TTL_MS, codeMatches, newCode } from "../../lib/email-forwarding/codes"
+import { checkCode, takeCodeSend } from "../../lib/email-forwarding/code-limits"
+import { CODE_TTL_MS, newCode } from "../../lib/email-forwarding/codes"
 import { addressHash, codeHash, openAddress, sealAddress } from "../../lib/email-forwarding/targets"
 import { mxStateOf } from "../../lib/email-forwarding/view"
 import { emailSendingIn } from "../modules"
@@ -20,8 +21,9 @@ import { undoableStep } from "../undoable"
 /**
  * One change to a shop's forwarding (docs/27 M6), from its panel through
  * `POST /tenant-api/v1/email/forwarding`: plan (`manage.ts`, the MX read
- * fresh when turning on) → apply → the code e-mail when a target is added
- * or asks again. The code is made, kept (as its hash) and sent within its
+ * fresh when turning on) → apply (the day's code e-mails and attempts
+ * counted in one statement each, `code-limits.ts`) → the code e-mail when
+ * a target is added or asks again. The code is made, kept (as its hash) and sent within its
  * own step, so it never travels between steps; a send SES refuses puts the
  * old code back, and a target added by this run is removed (compensation).
  */
@@ -72,8 +74,6 @@ const planStep = createStep(
       now,
       mx,
       hashAddress: addressHash,
-      codeIs: (target, code) =>
-        target.codeHash !== null && codeMatches(target.codeHash, codeHash(target.id, code)),
     })
     if (mx !== null) {
       await saveSetting(container, input.tenant_id, { mx_state: mx, mx_checked_at: now })
@@ -131,6 +131,14 @@ const applyStep = undoableStep(
         })
         return done({ refusal: null, codeFor: null })
       case "add_target": {
+        const limit = await takeCodeSend(module, {
+          tenantId,
+          addressHash: plan.addressHash,
+          now: new Date(),
+        })
+        if (limit) {
+          return done({ refusal: limit, codeFor: null })
+        }
         const row = await module.createEmailForwardTargets({
           tenant_id: tenantId,
           address_sealed: await sealAddress(tenantId, plan.address),
@@ -139,17 +147,25 @@ const applyStep = undoableStep(
         })
         return done({ refusal: null, codeFor: row.id }, row.id)
       }
-      case "send_code":
-        return done({ refusal: null, codeFor: plan.targetId })
-      case "wrong_code": {
-        const [target] = await module.listEmailForwardTargets({ id: plan.targetId }, { take: 1 })
-        await module.updateEmailForwardTargets({
-          id: plan.targetId,
-          code_attempts: (target?.code_attempts ?? 0) + 1,
+      case "send_code": {
+        const limit = await takeCodeSend(module, {
+          tenantId,
+          addressHash: plan.addressHash,
+          now: new Date(),
         })
-        return done({ refusal: "code_invalid", codeFor: null })
+        return done({ refusal: limit, codeFor: limit ? null : plan.targetId })
       }
-      case "verify":
+      case "check_code": {
+        const check = await checkCode(module, {
+          tenantId,
+          targetId: plan.targetId,
+          addressHash: plan.addressHash,
+          typedHash: codeHash(plan.targetId, plan.code),
+          now: new Date(),
+        })
+        if (check.kind === "refused") {
+          return done({ refusal: check.reason, codeFor: null })
+        }
         await module.updateEmailForwardTargets({
           id: plan.targetId,
           status: "verified",
@@ -158,6 +174,7 @@ const applyStep = undoableStep(
           code_expires_at: null,
         })
         return done({ refusal: null, codeFor: null })
+      }
       case "remove_target":
         if (plan.clearCatchAll) {
           await saveSetting(container, tenantId, { catch_all_target_id: null })

@@ -17,14 +17,17 @@ import { isLooping, originalSender, parseMessage, rewriteForForward } from "./re
  * with a verified sender, forwarding on and its MX not elsewhere; its
  * local part has a route (or the catch-all) to a **verified** target;
  * the message is not one of our own forwards (loop) and has a sender;
- * the target is not on the shop's own domain (loop); the shop's day is
- * not used up; the receipt id and target are claimed once (a repeated
- * notification sends nothing twice). Then SES sends the rewritten MIME
- * under the shop's tenant and the forwarding configuration set. The
- * message is deleted from the bucket once nothing is left to retry; a
- * failed send keeps it (the hook answers 500, SNS tries again; the
- * bucket's lifecycle ends it within a day). Forwards take no credit and
- * count against no relay quota: only their own daily cap.
+ * the target is not on the shop's own domain (loop); the receipt id and
+ * target are claimed once (a repeated notification sends nothing twice),
+ * then a slot of the shop's day (one statement under the cap). Then SES sends the rewritten MIME under the
+ * shop's tenant and the forwarding configuration set. The message is
+ * deleted from the bucket once nothing is left to retry; a failed send
+ * keeps it (the hook answers 500, SNS tries again; the bucket's lifecycle
+ * ends it within a day), but one SES rejects as it is (`MessageRejected`,
+ * `BadRequestException`) is dropped: a retry would be rejected again.
+ * Forwards take no credit and count against no relay quota: only their
+ * own daily cap. SES's verdicts must be there (review D3): the receipt
+ * rule scans (`ScanEnabled: true`); a notification without them is dropped.
  */
 
 export interface ForwardShop extends ShopRoutes {
@@ -50,7 +53,10 @@ export interface ForwardStore {
     now: Date
   }) => Promise<string | null>
   settle: (id: string, messageId: string | null) => Promise<void>
-  countDay: (tenantId: string, day: string) => Promise<number>
+  /** One of the shop's forwards today under the cap, in one statement (review D5); false at the cap. */
+  takeDay: (tenantId: string, day: string, cap: number) => Promise<boolean>
+  /** A taken forward that did not go is given back. */
+  giveBackDay: (tenantId: string, day: string) => Promise<void>
 }
 
 export interface ForwardDeps {
@@ -71,6 +77,7 @@ export type SkipReason =
   | "spam"
   | "virus"
   | "dmarc_reject"
+  | "unscanned"
   | "no_shop"
   | "not_served"
   | "sender_not_ready"
@@ -84,6 +91,7 @@ export type SkipReason =
   | "no_sender"
   | "daily_cap"
   | "duplicate"
+  | "rejected"
 
 export interface ForwardOutcome {
   forwarded: number
@@ -94,6 +102,14 @@ export interface ForwardOutcome {
 interface Delivery {
   shop: ForwardShop
   targetId: string
+}
+
+/** SES's answers that a retry would get again (SESv2 SendEmail): this message, as it is, never goes. */
+const PERMANENT_SEND_ERRORS = new Set(["MessageRejected", "BadRequestException"])
+
+export function isRejected(error: unknown): boolean {
+  const name = (error as { name?: unknown } | null)?.name
+  return typeof name === "string" && PERMANENT_SEND_ERRORS.has(name)
 }
 
 const forwardFrom = (domain: string) => `${EMAIL_FORWARD_FROM_LOCAL}@${domain}`
@@ -205,11 +221,6 @@ export async function forwardReceived(
       skip("loop")
       continue
     }
-    if ((await deps.store.countDay(shop.tenantId, day)) >= deps.dailyCap) {
-      skip("daily_cap")
-      deps.warn?.("cp.email_forward_daily_cap", { tenant_id: shop.tenantId })
-      continue
-    }
     const to = await deps.store.targetAddress(shop.tenantId, targetId)
     if (!to) {
       skip("target_unverified")
@@ -238,6 +249,12 @@ export async function forwardReceived(
       skip("duplicate")
       continue
     }
+    if (!(await deps.store.takeDay(shop.tenantId, day, deps.dailyCap))) {
+      await deps.store.settle(claim, null).catch(() => undefined)
+      skip("daily_cap")
+      deps.warn?.("cp.email_forward_daily_cap", { tenant_id: shop.tenantId })
+      continue
+    }
     try {
       const { messageId } = await deps.ses.sendRaw({
         tenantName: shop.sesTenantName,
@@ -250,10 +267,17 @@ export async function forwardReceived(
         deps.warn?.("cp.email_forward_sent_unrecorded", { tenant_id: shop.tenantId })
       })
       outcome.forwarded += 1
-    } catch {
-      // SES's error may quote the message: not kept; the claim goes, SNS's retry takes it again
+    } catch (error) {
+      // SES's error may quote the message: not kept; the claim and the day's slot go back
       await deps.store.settle(claim, null).catch(() => undefined)
-      outcome.failed += 1
+      await deps.store.giveBackDay(shop.tenantId, day).catch(() => undefined)
+      if (isRejected(error)) {
+        // SES will refuse it again (review D4): no retry, the message goes
+        skip("rejected")
+        deps.warn?.("cp.email_forward_rejected", { tenant_id: shop.tenantId })
+      } else {
+        outcome.failed += 1
+      }
     }
   }
   if (outcome.failed === 0) {

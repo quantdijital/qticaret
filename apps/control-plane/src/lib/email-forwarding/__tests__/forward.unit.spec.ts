@@ -32,6 +32,7 @@ const shop = (over: Partial<ForwardShop> = {}): ForwardShop => ({
 
 function memoryStore(shops: ForwardShop[], addresses: Record<string, string>) {
   const claims = new Map<string, { id: string; tenantId: string; messageId: string | null }>()
+  const days = new Map<string, number>()
   let next = 0
   const store: ForwardStore = {
     shopForDomain: (domain) =>
@@ -59,10 +60,22 @@ function memoryStore(shops: ForwardShop[], addresses: Record<string, string>) {
       }
       return Promise.resolve()
     },
-    countDay: (tenantId) =>
-      Promise.resolve([...claims.values()].filter((claim) => claim.tenantId === tenantId).length),
+    takeDay: (tenantId, day, cap) => {
+      const key = `${tenantId}|${day}`
+      const taken = days.get(key) ?? 0
+      if (taken >= cap) {
+        return Promise.resolve(false)
+      }
+      days.set(key, taken + 1)
+      return Promise.resolve(true)
+    },
+    giveBackDay: (tenantId, day) => {
+      const key = `${tenantId}|${day}`
+      days.set(key, Math.max((days.get(key) ?? 0) - 1, 0))
+      return Promise.resolve()
+    },
   }
-  return { store, claims }
+  return { store, claims, days }
 }
 
 const MESSAGE = Buffer.from(
@@ -121,7 +134,7 @@ function deps(
     now: NOW,
     ...over,
   }
-  return { deps: value, claims: memory.claims }
+  return { deps: value, claims: memory.claims, days: memory.days }
 }
 
 beforeEach(() => {
@@ -152,6 +165,9 @@ describe("forwardReceived", () => {
     ["spam", { spamVerdict: { status: "FAIL" } }],
     ["virus", { virusVerdict: { status: "FAIL" } }],
     ["dmarc_reject", { dmarcVerdict: { status: "FAIL" }, dmarcPolicy: "REJECT" }],
+    // review D3: a rule that does not scan sends no verdicts; nothing goes unchecked
+    ["unscanned", { spamVerdict: undefined }],
+    ["unscanned", { virusVerdict: undefined }],
   ])("drops a %s verdict without sending, and deletes it", async (reason, over) => {
     const { deps: d } = deps()
     const outcome = await forwardReceived(d, notification(over))
@@ -180,11 +196,13 @@ describe("forwardReceived", () => {
   })
 
   it("stops at the shop's daily cap", async () => {
-    const { deps: d, claims } = deps(undefined, undefined, { dailyCap: 1 })
-    claims.set("earlier|emfwt_owner", { id: "x", tenantId: "ten_shop", messageId: "m" })
+    const { deps: d, claims, days } = deps(undefined, undefined, { dailyCap: 1 })
+    days.set("ten_shop|2026-11-30", 1)
     const warn = jest.fn()
     const outcome = await forwardReceived({ ...d, warn }, notification())
     expect(outcome.skipped).toEqual({ daily_cap: 1 })
+    // The claim taken before the cap was reached goes back
+    expect(claims.size).toBe(0)
     expect(warn).toHaveBeenCalledWith("cp.email_forward_daily_cap", { tenant_id: "ten_shop" })
     expect(ses.sentRaw).toHaveLength(0)
   })
@@ -274,6 +292,36 @@ describe("forwardReceived", () => {
     expect(claims.size).toBe(0)
     expect(bucket.objects.size).toBe(1)
     expect((await forwardReceived(d, notification())).forwarded).toBe(1)
+  })
+
+  it.each(["MessageRejected", "BadRequestException"])(
+    "drops a message SES rejects as it is (%s): no retry, its slot given back (review D4)",
+    async (name) => {
+      const { deps: d, claims, days } = deps()
+      ses.failNext("sendRaw", name)
+      const outcome = await forwardReceived(d, notification())
+      expect(outcome).toEqual({ forwarded: 0, failed: 0, skipped: { rejected: 1 } })
+      expect(claims.size).toBe(0)
+      expect(days.get("ten_shop|2026-11-30")).toBe(0)
+      expect(bucket.objects.size).toBe(0)
+    }
+  )
+
+  it("takes the day's slots one by one: the cap's last slot goes once (review D5)", async () => {
+    const { deps: d } = deps(undefined, undefined, { dailyCap: 1 })
+    bucket.put(BUCKET, "inbound/def", MESSAGE)
+    const [first, second] = await Promise.all([
+      forwardReceived(d, notification({}, "ses-in-1")),
+      forwardReceived(
+        d,
+        notification(
+          { action: { type: "S3", bucketName: BUCKET, objectKey: "inbound/def" } },
+          "ses-in-2"
+        )
+      ),
+    ])
+    expect(first.forwarded + second.forwarded).toBe(1)
+    expect(ses.sentRaw).toHaveLength(1)
   })
 
   it("drops a message larger than the limit", async () => {
