@@ -1,6 +1,7 @@
 import { ProvisioningError } from "../provisioner"
 import { IMAGE_HOME_TMPFS, IMAGE_USER, envNameArgs, hardeningArgs, labelArgs } from "./args"
 import type { ContainerLimits } from "./args"
+import type { RedisLimits } from "./limits"
 
 /**
  * The argument lists that run a shop (F16.4 part 2, adr/0091 §2 and its
@@ -17,30 +18,6 @@ export type BackendRole = "shared" | "server" | "worker"
 export const rolesOf = (layout: ShopLayout): BackendRole[] =>
   layout === "split" ? ["server", "worker"] : ["shared"]
 
-/**
- * Measured idle (adr/0091 Ek 2026-11-30): shared ≈ 365 MB, server ≈ 360,
- * worker ≈ 320, startup peaks near 611 MB. Node's heap is kept under the
- * container's limit so V8 collects before the kernel kills.
- */
-export const BACKEND_LIMITS: Readonly<Record<BackendRole, ContainerLimits>> = {
-  shared: { memory: "1024m", cpus: "1.5", pids: 512, tmp: "256m" },
-  server: { memory: "896m", cpus: "1.5", pids: 512, tmp: "128m" },
-  worker: { memory: "896m", cpus: "1", pids: 512, tmp: "256m" },
-}
-export const HEAP_MB: Readonly<Record<BackendRole, number>> = {
-  shared: 640,
-  server: 576,
-  worker: 576,
-}
-
-/** The shop's events Redis: small, bounded, its own state on a volume (see `redisRunArgs`). */
-export const REDIS_LIMITS: Readonly<ContainerLimits> = {
-  memory: "128m",
-  cpus: "0.25",
-  pids: 64,
-  tmp: "8m",
-}
-export const REDIS_MAXMEMORY = "64mb"
 /** The redis image's own user (`redis`, uid 999 in the official image). */
 export const REDIS_USER = "999:999"
 
@@ -82,6 +59,7 @@ export function volumeCreateArgs(name: string, labels: Record<string, string>): 
 }
 
 export interface RedisRun {
+  limits: RedisLimits
   name: string
   image: string
   network: string
@@ -120,12 +98,12 @@ export function redisRunArgs(run: RedisRun): string[] {
     "max-file=2",
     "--mount",
     `type=volume,source=${run.volume},target=/data`,
-    ...hardeningArgs(REDIS_LIMITS, REDIS_USER),
+    ...hardeningArgs(run.limits, REDIS_USER),
     ...labelArgs(run.labels),
     run.image,
     "redis-server",
     "--maxmemory",
-    REDIS_MAXMEMORY,
+    `${String(run.limits.maxmemory_mb)}mb`,
     "--maxmemory-policy",
     "noeviction",
     "--appendonly",

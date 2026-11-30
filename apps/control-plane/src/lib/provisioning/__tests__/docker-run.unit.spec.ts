@@ -3,13 +3,8 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DockerProvisioner } from "../docker/docker-provisioner"
 import { dockerShopOf } from "../docker/names"
-import {
-  BACKEND_LIMITS,
-  REDIS_LIMITS,
-  backendRunArgs,
-  redisRunArgs,
-  rolesOf,
-} from "../docker/run-args"
+import { DEFAULT_LIMITS, limitsOf, parseLimits } from "../docker/limits"
+import { backendRunArgs, redisRunArgs, rolesOf } from "../docker/run-args"
 import { allRunning, backendEnv } from "../docker/runtime"
 import { ProvisioningError } from "../provisioner"
 import { generateRuntimeSecrets } from "../../vault/tenant-secrets"
@@ -30,11 +25,12 @@ describe("running a Docker shop: arguments (F16.4 part 2)", () => {
       network: "qt-s482913",
       volume: "qt-s482913-redis-data",
       labels: { "com.quantticaret.tenant": TENANT },
+      limits: DEFAULT_LIMITS.redis,
     })
     expect(pairs(args, "--network")).toEqual(["qt-s482913"])
     expect(pairs(args, "--user")).toEqual(["999:999"])
     expect(pairs(args, "--cap-drop")).toEqual(["ALL"])
-    expect(pairs(args, "--memory")).toEqual([REDIS_LIMITS.memory])
+    expect(pairs(args, "--memory")).toEqual([DEFAULT_LIMITS.redis.memory])
     expect(args).toContain("--read-only")
     expect(pairs(args, "--mount")).toEqual([
       "type=volume,source=qt-s482913-redis-data,target=/data",
@@ -67,7 +63,7 @@ describe("running a Docker shop: arguments (F16.4 part 2)", () => {
       shopNetwork: "qt-s482913",
       labels: { "com.quantticaret.role": "shared" },
       envNames: ["DATABASE_URL", "JWT_SECRET"],
-      limits: BACKEND_LIMITS.shared,
+      limits: DEFAULT_LIMITS.shared,
     })
     expect(pairs(args, "--network")).toEqual([
       "name=qt-platform,alias=s482913.tenants.internal",
@@ -90,7 +86,7 @@ describe("running a Docker shop: arguments (F16.4 part 2)", () => {
         shopNetwork: "qt-s482913",
         labels: {},
         envNames: [],
-        limits: BACKEND_LIMITS.shared,
+        limits: DEFAULT_LIMITS.shared,
       })
     ).toThrow(ProvisioningError)
   })
@@ -117,6 +113,7 @@ describe("running a Docker shop: arguments (F16.4 part 2)", () => {
         network: "n",
         pgTls: false,
         pooler: "pgbouncer:6432",
+        limits: DEFAULT_LIMITS,
       },
       shop,
       { DATABASE_URL: "postgres://qt_tenant_s482913:pw@postgres:5432/qt_tenant_s482913" },
@@ -128,6 +125,43 @@ describe("running a Docker shop: arguments (F16.4 part 2)", () => {
       EVENTS_REDIS_URL: "redis://qt-s482913-redis:6379",
       MEDUSA_WORKER_MODE: "worker",
       NODE_OPTIONS: "--conditions=qt-compiled --max-old-space-size=576",
+    })
+  })
+})
+
+describe("the containers' limits, in one place (F16.4)", () => {
+  it("defaults to one shared-process shop on a box with ~8 GB free", () => {
+    expect(limitsOf({})).toEqual(DEFAULT_LIMITS)
+    expect(DEFAULT_LIMITS.shared).toEqual({
+      memory: "1024m",
+      cpus: "1.5",
+      pids: 512,
+      tmp: "256m",
+      heap_mb: 640,
+    })
+    expect(DEFAULT_LIMITS.redis.maxmemory_mb).toBe(64)
+  })
+
+  it("takes each role's limits from one variable, over its defaults", () => {
+    const limits = limitsOf({
+      CP_DOCKER_LIMITS_SHARED: "memory=768m,heap=512",
+      CP_DOCKER_LIMITS_REDIS: "memory=64m,maxmemory=32",
+    })
+    expect(limits.shared).toEqual({ ...DEFAULT_LIMITS.shared, memory: "768m", heap_mb: 512 })
+    expect(limits.redis).toEqual({ ...DEFAULT_LIMITS.redis, memory: "64m", maxmemory_mb: 32 })
+    expect(limits.worker).toEqual(DEFAULT_LIMITS.worker)
+  })
+
+  it("refuses a heap or maxmemory too close to its memory, and anything else", () => {
+    expect(parseLimits("memory=512m,heap=500", DEFAULT_LIMITS.shared)).toBeNull()
+    expect(parseLimits("maxmemory=120", DEFAULT_LIMITS.redis)).toBeNull()
+    expect(parseLimits("heap=64", DEFAULT_LIMITS.redis)).toBeNull()
+    expect(parseLimits("memory=1g --privileged", DEFAULT_LIMITS.shared)).toBeNull()
+    expect(parseLimits("cpus=0", DEFAULT_LIMITS.shared)).toBeNull()
+    expect(parseLimits("pids=5", DEFAULT_LIMITS.shared)).toBeNull()
+    expect(parseLimits("memory=2g", DEFAULT_LIMITS.command)).toEqual({
+      ...DEFAULT_LIMITS.command,
+      memory: "2g",
     })
   })
 })

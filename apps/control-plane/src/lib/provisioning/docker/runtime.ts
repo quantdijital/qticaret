@@ -13,8 +13,6 @@ import { cliRunEnv, docker, dockerOk } from "./docker-cli"
 import { LABELS, MANAGED_BY, containerName, labelsOf } from "./names"
 import type { DockerShop } from "./names"
 import {
-  BACKEND_LIMITS,
-  HEAP_MB,
   backendRunArgs,
   networkCreateArgs,
   networkInspectLabelsArgs,
@@ -28,6 +26,8 @@ import {
   volumeRemoveArgs,
 } from "./run-args"
 import type { ShopLayout } from "./run-args"
+import { nodeOptions } from "./limits"
+import type { ShopLimits } from "./limits"
 import { dockerDatabaseUrl } from "./shop-env"
 
 /**
@@ -50,6 +50,7 @@ export interface Runtime {
   pgTls: boolean
   /** PgBouncer's `host:port` on the platform network; the running shop connects through it. */
   pooler: string | null
+  limits: ShopLimits
 }
 
 /** The shop's events Redis's name, and its URL on the shop's network. */
@@ -128,7 +129,14 @@ export async function ensureEventsRedis(rt: Runtime, shop: DockerShop): Promise<
   }
   await dockerOk(
     rt.bin,
-    redisRunArgs({ name, image: rt.redisImage, network: shop.network, volume, labels }),
+    redisRunArgs({
+      name,
+      image: rt.redisImage,
+      network: shop.network,
+      volume,
+      labels,
+      limits: rt.limits.redis,
+    }),
     "provisioning.docker_failed",
     RUN_MS
   )
@@ -151,7 +159,7 @@ export function backendEnv(
     EVENTS_REDIS_URL: eventsRedisUrl(shop),
     MEDUSA_WORKER_MODE: role,
     // The image's condition kept (docs/08), the heap under the container's limit
-    NODE_OPTIONS: `--conditions=qt-compiled --max-old-space-size=${String(HEAP_MB[role])}`,
+    NODE_OPTIONS: nodeOptions(rt.limits[role]),
   }
 }
 
@@ -183,7 +191,7 @@ export async function startShop(
         shopNetwork: shop.network,
         labels: labelsOf(shop, role),
         envNames: cli.names,
-        limits: BACKEND_LIMITS[role],
+        limits: rt.limits[role],
       })
       const answer = await docker(rt.bin, args, RUN_MS, cli.env)
       if (answer.code !== 0) {

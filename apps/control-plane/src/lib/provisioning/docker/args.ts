@@ -23,14 +23,6 @@ export interface ContainerLimits {
   tmp: string
 }
 
-/** A one-off command: the slowest (bootstrap, samples) within these. */
-export const COMMAND_LIMITS: Readonly<ContainerLimits> = {
-  memory: "1536m",
-  cpus: "1.5",
-  pids: 256,
-  tmp: "256m",
-}
-
 const SIZE = /^[1-9][0-9]{0,5}[mg]$/
 const CPUS = /^(?:[1-9][0-9]?|0)(?:\.[0-9]{1,2})?$/
 const ENV_NAME = /^[A-Z][A-Z0-9_]*$/

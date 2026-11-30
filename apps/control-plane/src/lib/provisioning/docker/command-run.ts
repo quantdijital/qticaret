@@ -3,15 +3,10 @@ import { ProvisioningError } from "../provisioner"
 import type { BuiltRelease, CommandResult, TenantCommand } from "../provisioner"
 import { DIRECT_SESSION_OPTIONS } from "../role-limits"
 import { COMMAND_TIMEOUT_MS, runCommand } from "../local/commands"
-import {
-  COMMAND_LIMITS,
-  commandRunArgs,
-  countedLines,
-  forceRemoveArgs,
-  idsByNameArgs,
-} from "./args"
-import type { ContainerLimits } from "./args"
+import { commandRunArgs, countedLines, forceRemoveArgs, idsByNameArgs } from "./args"
 import { cliRunEnv, docker } from "./docker-cli"
+import { nodeOptions } from "./limits"
+import type { ProcessLimits } from "./limits"
 import { commandContainerName, labelsOf } from "./names"
 import type { DockerShop } from "./names"
 import { dockerDatabaseUrl } from "./shop-env"
@@ -34,7 +29,7 @@ export interface ShopCommand {
   cmd: TenantCommand
   /** Medusa CLI's arguments (local/commands.ts `argvOf`). */
   medusa: readonly string[]
-  limits?: ContainerLimits
+  limits: ProcessLimits
   cwd: string
   /** The shop's command log; null keeps the output nowhere. */
   logFile: string | null
@@ -56,6 +51,7 @@ export async function runShopCommand(run: ShopCommand): Promise<CommandResult> {
     ...run.env,
     DATABASE_URL: dockerDatabaseUrl(stored, null, run.pgTls),
     PGOPTIONS: DIRECT_SESSION_OPTIONS,
+    NODE_OPTIONS: nodeOptions(run.limits),
     ...(run.events ? { EVENTS_REDIS_URL: run.events.redisUrl } : {}),
   })
   const name = commandContainerName(run.shop, randomBytes(6).toString("hex"))
@@ -71,7 +67,7 @@ export async function runShopCommand(run: ShopCommand): Promise<CommandResult> {
     envNames: cli.names,
     stdin: document !== null,
     medusa: run.medusa,
-    limits: run.limits ?? COMMAND_LIMITS,
+    limits: run.limits,
     // Inside, a little before the run's own limit: the container ends first
     timeoutSeconds: Math.floor(timeoutMs / 1000) - 15,
   })

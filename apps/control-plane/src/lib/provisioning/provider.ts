@@ -1,7 +1,9 @@
 import { parseAgeRecipients } from "@qticaret/server-kit/escrow"
 import { parseEnv } from "../env"
 import { join } from "node:path"
+import { accessSync, constants } from "node:fs"
 import { DockerProvisioner } from "./docker/docker-provisioner"
+import { limitsOf } from "./docker/limits"
 import { FakeProvisioner } from "./fake-provisioner"
 import { repoRoot } from "./local/layout"
 import { LocalProvisioner } from "./local/local-provisioner"
@@ -94,6 +96,20 @@ function dockerProvisioner(env: ReturnType<typeof parseEnv>): DockerProvisioner 
     backupRecipients: parseAgeRecipients(env.CP_ESCROW_RECIPIENTS, "CP_ESCROW_RECIPIENTS"),
     backupScript: env.CP_DOCKER_BACKUP_SCRIPT ?? join(repoRoot(), "infra", "backup", "backup.sh"),
     roleLimits: roleLimitsOf(env),
-    ...(env.CP_DOCKER_BIN ? { dockerBin: env.CP_DOCKER_BIN } : {}),
+    limits: limitsOf(env),
+    dockerBin: env.CP_DOCKER_BIN ?? dockerOnPath(),
   })
+}
+
+/** `docker` on PATH, as an absolute path (no host path is written in the code). */
+function dockerOnPath(): string {
+  for (const dir of (process.env["PATH"] ?? "").split(":").filter((each) => each.startsWith("/"))) {
+    try {
+      accessSync(join(dir, "docker"), constants.X_OK)
+      return join(dir, "docker")
+    } catch {
+      // Not here
+    }
+  }
+  throw new ProvisioningError("cp.provisioner_unavailable")
 }

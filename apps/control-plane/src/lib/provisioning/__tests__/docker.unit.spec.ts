@@ -1,14 +1,11 @@
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
-import {
-  COMMAND_LIMITS,
-  commandRunArgs,
-  countedLines,
-  hardeningArgs,
-  listedContainers,
-} from "../docker/args"
+import { commandRunArgs, countedLines, hardeningArgs, listedContainers } from "../docker/args"
 import { withShopLock } from "../docker/shop-lock"
+import { DEFAULT_LIMITS } from "../docker/limits"
+
+const COMMAND_LIMITS = DEFAULT_LIMITS.command
 import { runCommand } from "../local/commands"
 import { LOG_MAX_BYTES } from "../local/private-files"
 import { cliBaseEnv, cliRunEnv } from "../docker/docker-cli"

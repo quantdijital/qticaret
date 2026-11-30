@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { DOCKER_LIMITS_ENV } from "./docker/limits"
 import { imageRefProblem, networkNameProblem, zoneProblem } from "./docker/names"
 import { publicDomainProblem } from "./docker/shop-env"
 
@@ -58,8 +59,11 @@ export const DOCKER_PROVISIONER_ENV = {
   // for every shop; CP_DOCKER_SPLIT_SHOPS lists the shop numbers split whatever the default
   CP_DOCKER_SHOP_LAYOUT: z.enum(["shared", "split"]).optional(),
   CP_DOCKER_SPLIT_SHOPS: z.string().regex(SHOP_NO_LIST, "must list shop numbers").optional(),
+  // Unset: `docker` found on PATH at start
   CP_DOCKER_BIN: absolute("the docker CLI").optional(),
   CP_DOCKER_BACKUP_SCRIPT: absolute("infra/backup/backup.sh").optional(),
+  // Each role's container limits over the defaults (docker/limits.ts, docs/08)
+  ...DOCKER_LIMITS_ENV,
 }
 
 const REQUIRED = [

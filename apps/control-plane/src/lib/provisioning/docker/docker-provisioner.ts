@@ -18,7 +18,8 @@ import { argvOf } from "../local/commands"
 import * as database from "../local/database"
 import { databasePasswordOf } from "../local/env-file"
 import { countedLines, daemonDebugArgs, idsByLabelsArgs, imageLabelsArgs } from "./args"
-import type { ContainerLimits } from "./args"
+import { DEFAULT_LIMITS } from "./limits"
+import type { ShopLimits } from "./limits"
 import { releaseOfLabels, runShopCommand } from "./command-run"
 import { docker, dockerOk } from "./docker-cli"
 import {
@@ -81,9 +82,10 @@ export interface DockerProvisionerOptions {
   /** `infra/backup/backup.sh` where the control plane runs. */
   backupScript: string
   roleLimits?: RoleLimits
-  commandLimits?: ContainerLimits
-  /** The docker CLI, by absolute path (`/usr/bin/docker`). */
-  dockerBin?: string
+  /** Every container's limits (limits.ts; `DEFAULT_LIMITS` when omitted). */
+  limits?: ShopLimits
+  /** The docker CLI, by absolute path (configured or found on PATH, provider.ts). */
+  dockerBin: string
 }
 
 const SHOP_PORT = 9000
@@ -116,7 +118,7 @@ export class DockerProvisioner implements TenantProvisioner {
       options.sharedEnvFile === null || isAbsolute(options.sharedEnvFile) ? null : "shared env",
       options.pooler === null ? null : internalHostPortProblem(options.pooler),
     ]
-    this.bin = options.dockerBin ?? "/usr/bin/docker"
+    this.bin = options.dockerBin
     if (problems.some((problem) => problem !== null) || !isAbsolute(this.bin)) {
       throw new ProvisioningError("provisioning.docker_settings_invalid")
     }
@@ -128,6 +130,7 @@ export class DockerProvisioner implements TenantProvisioner {
       network: options.network,
       pgTls: options.pgTls,
       pooler: options.pooler,
+      limits: options.limits ?? DEFAULT_LIMITS,
     }
   }
 
@@ -235,7 +238,7 @@ export class DockerProvisioner implements TenantProvisioner {
         pgTls: this.options.pgTls,
         cmd,
         medusa,
-        ...(this.options.commandLimits ? { limits: this.options.commandLimits } : {}),
+        limits: this.rt.limits.command,
         cwd: this.options.stateDir,
         // The owner's invitation token is in that output, the profile's values may be in an
         // error's: kept nowhere
