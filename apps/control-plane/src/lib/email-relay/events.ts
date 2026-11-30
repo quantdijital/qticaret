@@ -13,7 +13,8 @@ import type { SesApi } from "./ses-api"
  *   ours); a resumed origin while the other is still off makes SES refuse
  *   the send, which the shop's outbox retries.
  *
- * Anything else is ignored. Addresses are passed on only to be hashed.
+ * Anything else is ignored, forwards' own events too (`stream` tag
+ * `forwarding`, docs/27 M6). Addresses are passed on only to be hashed.
  */
 
 export type SesEventAction =
@@ -47,10 +48,22 @@ function recipients(items: unknown[]): string[] {
     .filter((address): address is string => typeof address === "string" && address.includes("@"))
 }
 
+/**
+ * docs/27 M6 (review O5): a forward's bounce or complaint (its `stream`
+ * tag `forwarding`) is about mail the shop did not write: someone else's
+ * spam the owner marked, a target that stopped. It never suppresses an
+ * address in the shop's own list.
+ */
+const FORWARDING_STREAM = "forwarding"
+
+const streamOf = (mail: Record<string, unknown> | null): unknown =>
+  list(record(mail?.["tags"])?.["stream"])[0]
+
 function deliveryEvent(event: Record<string, unknown>): SesEventAction[] {
   const type = event["eventType"] ?? event["notificationType"]
-  const tenantId = shopOf(record(event["mail"]))
-  if (!tenantId) {
+  const mail = record(event["mail"])
+  const tenantId = shopOf(mail)
+  if (!tenantId || streamOf(mail) === FORWARDING_STREAM) {
     return []
   }
   if (type === "Bounce") {

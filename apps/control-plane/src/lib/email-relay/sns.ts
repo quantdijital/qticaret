@@ -5,7 +5,7 @@ import { z } from "@medusajs/framework/zod"
  * Amazon SNS's HTTPS delivery (SES's bounce and complaint events, and the
  * EventBridge tenant status rule's, docs/27 M1), verified as AWS documents
  * it (https://docs.aws.amazon.com/sns/latest/dg/sns-verify-signature-of-message.html):
- * the signing certificate only from `https://sns.<region>.amazonaws.com/…pem`,
+ * the signing certificate only from `https://sns.<topic region>.amazonaws.com/SimpleNotificationService-…pem`,
  * the canonical string of the message's own fields, RSA with SHA256 only
  * (`SignatureVersion` 2: SHA1 is refused); the topic on our list; the message
  * no older than an hour. Anything else is refused before it is read.
@@ -28,23 +28,41 @@ export const snsMessageSchema = z.object({
 
 export type SnsMessage = z.infer<typeof snsMessageSchema>
 
-const SNS_HOST = /^sns\.[a-z0-9-]+\.amazonaws\.com$/
+/** A region's shape (`eu-central-1`, `us-gov-west-1`): not `s3`, not a bucket's name. */
+const REGION = /^[a-z]{2}(?:-[a-z]+)+-\d{1,2}$/
 const MAX_AGE_MS = 60 * 60 * 1000
 
-/** Whether an SNS address (certificate, subscribe link) is AWS's own over https. */
-export function isSnsUrl(raw: string, pem = false): boolean {
+/** The region a topic lives in (`arn:aws:sns:<region>:<account>:<name>`), or null. */
+export function topicRegion(topicArn: string): string | null {
+  const region = topicArn.split(":")[3] ?? ""
+  return REGION.test(region) ? region : null
+}
+
+/**
+ * Whether an SNS address (certificate, subscribe link) is AWS's own over
+ * https: exactly `sns.<region>.amazonaws.com` (a region's shape; with a
+ * topic, that topic's own region), no port, no user or password; a
+ * certificate's path is `/SimpleNotificationService-….pem`.
+ */
+export function isSnsUrl(raw: string, options: { pem?: boolean; topicArn?: string } = {}): boolean {
   let url: URL
   try {
     url = new URL(raw)
   } catch {
     return false
   }
+  const host = /^sns\.([^.]+)\.amazonaws\.com$/.exec(url.hostname)
+  const region = host?.[1] ?? ""
+  const expected = options.topicArn === undefined ? region : topicRegion(options.topicArn)
   return (
     url.protocol === "https:" &&
     url.port === "" &&
     url.username === "" &&
-    SNS_HOST.test(url.hostname) &&
-    (!pem || url.pathname.endsWith(".pem"))
+    url.password === "" &&
+    REGION.test(region) &&
+    region === expected &&
+    (!options.pem ||
+      (url.pathname.startsWith("/SimpleNotificationService-") && url.pathname.endsWith(".pem")))
   )
 }
 
@@ -92,7 +110,7 @@ export async function checkSnsMessage(body: unknown, options: SnsCheckOptions): 
   if (!Number.isFinite(sent) || Math.abs(options.now.getTime() - sent) > MAX_AGE_MS) {
     return { ok: false, reason: "stale" }
   }
-  if (!isSnsUrl(message.SigningCertURL, true)) {
+  if (!isSnsUrl(message.SigningCertURL, { pem: true, topicArn: message.TopicArn })) {
     return { ok: false, reason: "certificate" }
   }
   let pem: string

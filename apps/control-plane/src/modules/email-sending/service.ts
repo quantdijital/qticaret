@@ -9,13 +9,24 @@ import type { EmailStream } from "@qticaret/types/control-plane"
 import { EmailRelayMessage } from "./models/email-relay-message"
 import { EmailSender } from "./models/email-sender"
 import { EmailSuppression } from "./models/email-suppression"
+import {
+  EmailForwardCounter,
+  EmailForwardMessage,
+  EmailForwardRoute,
+  EmailForwardTarget,
+  EmailForwarding,
+} from "./models/email-forwarding"
 
-interface Executor {
-  execute: (sql: string, params: unknown[]) => Promise<unknown>
-}
-
-const rowsOf = async <T>(context: Context, sql: string, params: unknown[]): Promise<T[]> =>
-  (await (context.manager as Executor).execute(sql, params)) as T[]
+import {
+  claimForward as claimForwardIn,
+  giveBackCounter,
+  readCounter,
+  rowsOf,
+  settleForward as settleForwardIn,
+  takeCodeAttempt as takeCodeAttemptIn,
+  takeCounter,
+} from "./forwarding-sql"
+import type { CounterKey } from "./forwarding-sql"
 
 /** A message's key, as the relay finds it. */
 export type MessageClaim =
@@ -34,6 +45,11 @@ class EmailSendingModuleService extends MedusaService({
   EmailSender,
   EmailSuppression,
   EmailRelayMessage,
+  EmailForwarding,
+  EmailForwardTarget,
+  EmailForwardRoute,
+  EmailForwardMessage,
+  EmailForwardCounter,
 }) {
   /** Takes the key for one send, or says it was sent (its id) or is being sent. */
   @InjectManager()
@@ -187,7 +203,71 @@ class EmailSendingModuleService extends MedusaService({
       `DELETE FROM email_relay_message WHERE created_at < ? RETURNING id`,
       [before]
     )
-    return rows.length
+    const forwarded = await rowsOf(
+      sharedContext,
+      `DELETE FROM email_forward_message WHERE created_at < ? RETURNING id`,
+      [before]
+    )
+    const counters = await rowsOf(
+      sharedContext,
+      `DELETE FROM email_forward_counter WHERE created_at < ? RETURNING id`,
+      [before]
+    )
+    return rows.length + forwarded.length + counters.length
+  }
+
+  /** docs/27 M6: one received message's forward to one target, taken once (a repeat: null). */
+  @InjectManager()
+  async claimForward(
+    input: { tenantId: string; inboundId: string; targetId: string; now: Date },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string | null> {
+    return claimForwardIn(sharedContext, input)
+  }
+
+  /** The forward went out (its SES id), or did not (null: the claim goes, a retry may take it). */
+  @InjectManager()
+  async settleForward(
+    id: string,
+    messageId: string | null,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await settleForwardIn(sharedContext, id, messageId)
+  }
+
+  /** One more of a day's count under its cap (review O1, D5): the new count, or null at the cap. */
+  @InjectManager()
+  async takeForwardCount(
+    key: CounterKey,
+    cap: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number | null> {
+    return takeCounter(sharedContext, key, cap)
+  }
+
+  @InjectManager()
+  async giveBackForwardCount(
+    key: CounterKey,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await giveBackCounter(sharedContext, key)
+  }
+
+  @InjectManager()
+  async readForwardCount(
+    key: CounterKey,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    return readCounter(sharedContext, key)
+  }
+
+  /** One attempt at a pending target's code, taken before it is compared (review O2). */
+  @InjectManager()
+  async takeCodeAttempt(
+    input: { tenantId: string; targetId: string; max: number },
+    @MedusaContext() sharedContext: Context = {}
+  ) {
+    return takeCodeAttemptIn(sharedContext, input)
   }
 }
 
