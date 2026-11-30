@@ -17,6 +17,12 @@ export const EmailSender = model
     status: model.enum([...EMAIL_SENDER_STATUSES]),
     dns_records: model.json(),
     paused_cause: model.text().nullable(),
+    /** docs/27 M1 warm-up: when SES took the shop's first relayed message. */
+    warmup_started_at: model.dateTime().nullable(),
+    /** Since when its bounce or complaint rate holds the ramp (`warmup.ts`). */
+    warmup_held_at: model.dateTime().nullable(),
+    /** The staff's own marketing day limit (null: the ramp's). */
+    warmup_override: model.number().nullable(),
   })
   .indexes([
     { on: ["tenant_id"], unique: true, where: "deleted_at IS NULL" },

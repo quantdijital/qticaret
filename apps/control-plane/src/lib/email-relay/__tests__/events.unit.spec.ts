@@ -63,6 +63,48 @@ describe("sesEventActions (docs/27 M1)", () => {
     ])
   })
 
+  it("settles a relayed send's claim from any event that proves SES took it", () => {
+    const relayed = {
+      messageId: "0107019abc-1234-000000",
+      tags: { ...mail.tags, relay_message: ["emmsg_01ABC"] },
+    }
+    const settle = {
+      kind: "settle",
+      tenantId: "ten_01shop",
+      claimId: "emmsg_01ABC",
+      messageId: "0107019abc-1234-000000",
+    }
+    expect(sesEventActions(json({ eventType: "Send", mail: relayed }))).toEqual([settle])
+    expect(sesEventActions(json({ eventType: "Delivery", mail: relayed }))).toEqual([settle])
+    // A bounce settles and suppresses
+    expect(
+      sesEventActions(
+        json({
+          eventType: "Bounce",
+          mail: relayed,
+          bounce: { bounceType: "Permanent", bouncedRecipients: [{ emailAddress: "a@x.com" }] },
+        })
+      )
+    ).toEqual([
+      settle,
+      { kind: "suppress", tenantId: "ten_01shop", address: "a@x.com", reason: "bounce" },
+    ])
+  })
+
+  it("settles nothing for a send SES never took, an open, a bad tag or no message id", () => {
+    const relayed = { messageId: "m-1", tags: { ...mail.tags, relay_message: ["emmsg_1"] } }
+    expect(sesEventActions(json({ eventType: "Reject", mail: relayed }))).toEqual([])
+    expect(sesEventActions(json({ eventType: "Rendering Failure", mail: relayed }))).toEqual([])
+    expect(sesEventActions(json({ eventType: "Open", mail: relayed }))).toEqual([])
+    const badTag = { ...relayed, tags: { ...mail.tags, relay_message: ["x'; drop"] } }
+    expect(sesEventActions(json({ eventType: "Send", mail: badTag }))).toEqual([])
+    const noId = { tags: relayed.tags }
+    expect(sesEventActions(json({ eventType: "Send", mail: noId }))).toEqual([])
+    // Without the shop tag, nothing at all
+    const noShop = { messageId: "m-1", tags: { relay_message: ["emmsg_1"] } }
+    expect(sesEventActions(json({ eventType: "Send", mail: noShop }))).toEqual([])
+  })
+
   it("ignores an event without our shop tag", () => {
     const untagged = {
       eventType: "Complaint",

@@ -105,6 +105,18 @@ describe("the relay transport (docs/27 M1)", () => {
     expect(error.message).not.toContain("ayse")
   })
 
+  it.each([
+    [409, "email_relay.uncertain", "uncertain", true],
+    [409, "email_relay.in_flight", "in_flight", false],
+    [429, "email_relay.warmup_cap", "warmup_cap", false],
+    [429, "email_relay.daily_cap", "daily_cap", false],
+  ])("reads %s %s as %s (final: %s)", async (status, message, code, final) => {
+    const transport = createRelayTransport(ENDPOINT, {
+      fetch: () => answer(status, { type: "refused", message }),
+    })
+    await expect(transport.send(EMAIL)).rejects.toMatchObject({ code, final })
+  })
+
   it("refuses a message the relay would refuse, without a request", async () => {
     let called = false
     const transport = createRelayTransport(ENDPOINT, {

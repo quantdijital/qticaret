@@ -17,7 +17,9 @@ type Container = Pick<MedusaContainer, "resolve">
  * (the outbox's id) and the job sends it later, once. Given up for good:
  * the send fails as any provider's would (the notification is FAILURE);
  * a suppressed recipient is suppressed here too (`source: relay`), so the
- * shop stops sending to it. A key already in the outbox is not sent twice.
+ * shop stops sending to it. A send the relay calls `uncertain` (it may
+ * have gone) is given up too and logged as an error: never a second e-mail.
+ * A key already in the outbox is not sent twice.
  */
 
 const outboxIn = (container: Container) =>
@@ -38,6 +40,11 @@ export async function settleOutcome(
     code: outcome.code,
     attempts: row.attempts + 1,
   })
+  if (outcome.kind === "failed" && outcome.code === "uncertain") {
+    // The relay never learnt whether SES took it: given up, never sent twice;
+    // the row keeps the code (`email_outbox`) and the operators hear it
+    logger.error({ event: "messaging.relay_uncertain", template: row.email.template })
+  }
   if (outcome.kind === "failed" && outcome.suppressed) {
     try {
       const messaging = container.resolve<MessagingModuleService>(MESSAGING_MODULE)

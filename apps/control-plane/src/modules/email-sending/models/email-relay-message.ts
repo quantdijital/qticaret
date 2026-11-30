@@ -18,6 +18,12 @@ export const EmailRelayMessage = model
     ses_message_id: model.text().nullable(),
     /** SES refused it and its credit could not go back (docs/27 M2: the reconcile gives it back). */
     failed_at: model.dateTime().nullable(),
+    /**
+     * SES's answer never came (a timeout, a 5xx, a retried call): the message
+     * may have gone. Never let go as stale; the shop hears the final
+     * `uncertain`; an SES event for it settles it (its id kept, this cleared).
+     */
+    uncertain_at: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["tenant_id", "idempotency_key"], unique: true, where: "deleted_at IS NULL" },

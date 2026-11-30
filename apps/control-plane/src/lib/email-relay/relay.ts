@@ -11,6 +11,8 @@ import { addressOnDomain } from "./dns-records"
 import type { SesAccount, SesApi } from "./ses-api"
 import { mailbox } from "./mailbox"
 import { sesRefusedForCertain } from "./ses-errors"
+import { warmupLimit } from "./warmup"
+import type { WarmupState } from "./warmup"
 
 /**
  * The relay's one send (adr/0090 §3, docs/27 M1): validate → cap → send.
@@ -25,10 +27,12 @@ import { sesRefusedForCertain } from "./ses-errors"
  * (a 4xx, `ses-errors.ts`) gives its claim and its credit back, so the
  * shop's outbox may try the key again (a credit that would not go back
  * keeps its claim marked failed, for the daily reconcile to give back); a
- * send whose fate is unknown (timeout, 5xx, network) keeps both, the claim
- * in flight; a
- * send SES took whose record then fails keeps both (the claim stays in
- * flight, never a second e-mail) and is logged. A known commercial template
+ * send whose fate is unknown (timeout, 5xx, network) keeps both, its
+ * claim marked uncertain: never retaken, the shop hears the final
+ * `uncertain` (now and on every retry) until an SES event for it (its
+ * `relay_message` tag) settles it; a send SES took whose record then fails
+ * keeps both, marked the same way, and is logged. A new shop's marketing
+ * waits for its warm-up's day limit (`warmup.ts`, `warmup_cap`). A known commercial template
  * on the transactional stream is `invalid` (it would skip its credit).
  */
 
@@ -36,6 +40,8 @@ export interface RelaySender {
   domain: string
   status: "pending_dns" | "verified" | "paused" | "failed"
   sesTenantName: string
+  /** docs/27 M1: the marketing warm-up. */
+  warmup: WarmupState
 }
 
 /**
@@ -58,10 +64,16 @@ export interface RelayStore {
     now: Date
   }) => Promise<MessageClaim>
   countDay: (tenantId: string, day: string) => Promise<number>
+  /** The shop's marketing messages taken on a UTC day (claims included). */
+  countMarketingDay: (tenantId: string, day: string) => Promise<number>
   settle: (id: string, messageId: string) => Promise<void>
   release: (id: string) => Promise<void>
   /** SES refused the send and its credit could not go back: the claim kept, marked failed. */
   fail: (id: string) => Promise<void>
+  /** SES's answer never came: the claim kept, marked, never retaken. */
+  markUncertain: (id: string) => Promise<void>
+  /** The shop's first relayed message went: its warm-up starts (once). */
+  startWarmup: (tenantId: string, now: Date) => Promise<void>
   /** docs/27 M2: one marketing message's credit, once per key. */
   charge: (tenantId: string, key: string, now: Date) => Promise<EmailCharge>
   /** The credit given back after a failed send. */
@@ -121,6 +133,10 @@ export async function relayEmail(
   if (claim.kind === "in_flight") {
     return refused("in_flight")
   }
+  if (claim.kind === "uncertain") {
+    // It may have gone: never a second e-mail; the shop gives it up
+    return refused("uncertain")
+  }
   const day = deps.now.toISOString().slice(0, 10)
   // The claim itself is counted: the cap'th message goes, the next does not
   if ((await deps.store.countDay(tenantId, day)) > deps.dailyCap) {
@@ -128,6 +144,10 @@ export async function relayEmail(
     return refused("daily_cap")
   }
   const marketing = email.stream === "marketing"
+  if (marketing && (await overWarmup(deps, tenantId, sender, day))) {
+    await deps.store.release(claim.id)
+    return refused("warmup_cap")
+  }
   if (marketing) {
     let charge: EmailCharge
     try {
@@ -155,18 +175,28 @@ export async function relayEmail(
       headers: email.list_unsubscribe
         ? Object.entries(email.list_unsubscribe).map(([name, value]) => ({ name, value }))
         : [],
-      tags: { shop_id: tenantId, stream: email.stream, template: email.template },
+      // `relay_message`: SES's events name the claim, so an unknown send is settled
+      tags: {
+        shop_id: tenantId,
+        stream: email.stream,
+        template: email.template,
+        relay_message: claim.id,
+      },
     }))
   } catch (error) {
     // SES's error may quote the message: only its kind is read, nothing of it is kept
     if (!sesRefusedForCertain(error)) {
       // A timeout, a 5xx or a dropped socket: SES may have taken it. The claim
-      // stays in flight (the shop's retry hears `in_flight` until the stale
-      // line, as after a crash mid-send) and the credit stays taken (charged
-      // once per key: a later retake pays nothing again); the daily
-      // reconcile counts it unsettled, never gives it back
+      // stays, marked uncertain (never retaken as stale: no second e-mail),
+      // and the credit stays taken; the shop gives the message up and the
+      // daily reconcile counts it unsettled. Unmarked (the store failing
+      // too), it stays in flight and the shop's retry hears `in_flight`
       deps.warn?.("cp.email_relay_send_uncertain", { tenant_id: tenantId })
-      return refused("unavailable")
+      const marked = await deps.store.markUncertain(claim.id).then(
+        () => true,
+        () => false
+      )
+      return refused(marked ? "uncertain" : "unavailable")
     }
     const refunded = marketing
       ? await deps.store.refund(tenantId, email.idempotency_key, deps.now).then(
@@ -189,8 +219,29 @@ export async function relayEmail(
   try {
     await deps.store.settle(claim.id, messageId)
   } catch {
-    // SES took it: no refund and no release, or the shop's retry would send it twice
+    // SES took it: no refund and no release, or the shop's retry would send it
+    // twice; marked uncertain if it can be, so it is never retaken as stale
     deps.warn?.("cp.email_relay_sent_unrecorded", { tenant_id: tenantId })
+    await deps.store.markUncertain(claim.id).catch(() => undefined)
+  }
+  if (!sender.warmup.startedAt) {
+    await deps.store.startWarmup(tenantId, deps.now).catch(() => {
+      deps.warn?.("cp.email_warmup_not_started", { tenant_id: tenantId })
+    })
   }
   return { kind: "sent", messageId }
+}
+
+/** Is the shop's marketing day under its warm-up used up? The claim in hand is counted. */
+async function overWarmup(
+  deps: RelayDeps,
+  tenantId: string,
+  sender: RelaySender,
+  day: string
+): Promise<boolean> {
+  const limit = warmupLimit(sender.warmup, deps.now, deps.dailyCap)
+  if (limit >= deps.dailyCap) {
+    return false
+  }
+  return (await deps.store.countMarketingDay(tenantId, day)) > limit
 }

@@ -17,20 +17,36 @@ function creditStore(credits: number) {
   const claims = new Map<string, string | null>()
   const released: string[] = []
   const failed: string[] = []
+  const uncertain = new Set<string>()
   const store: RelayStore = {
     tenantStatusOf: () => Promise.resolve("active"),
     senderOf: () =>
-      Promise.resolve({ domain: "shop.com.tr", status: "verified", sesTenantName: "qt-shop" }),
+      Promise.resolve({
+        domain: "shop.com.tr",
+        status: "verified",
+        sesTenantName: "qt-shop",
+        // Warmed up long ago: the warm-up is relay.unit.spec.ts's
+        warmup: { startedAt: new Date("2026-01-01T00:00:00Z"), heldAt: null, override: null },
+      }),
     isSuppressed: () => Promise.resolve(false),
     claim: ({ key }): Promise<MessageClaim> => {
       if (claims.has(key)) {
         const id = claims.get(key)
-        return Promise.resolve(id ? { kind: "sent", messageId: id } : { kind: "in_flight" })
+        if (id) {
+          return Promise.resolve({ kind: "sent", messageId: id })
+        }
+        return Promise.resolve(uncertain.has(key) ? { kind: "uncertain" } : { kind: "in_flight" })
       }
       claims.set(key, null)
       return Promise.resolve({ kind: "claimed", id: key })
     },
     countDay: () => Promise.resolve(claims.size),
+    countMarketingDay: () => Promise.resolve(claims.size),
+    markUncertain: (id) => {
+      uncertain.add(id)
+      return Promise.resolve()
+    },
+    startWarmup: () => Promise.resolve(),
     settle: (id, messageId) => {
       claims.set(id, messageId)
       return Promise.resolve()
@@ -63,7 +79,7 @@ function creditStore(credits: number) {
       return Promise.resolve()
     },
   }
-  return { store, charges, released, failed, left: () => left }
+  return { store, charges, released, failed, uncertain, left: () => left }
 }
 
 const deps = (store: RelayStore, ses: FakeSes): RelayDeps => ({
@@ -159,15 +175,16 @@ describe("relay credits (docs/27 M2)", () => {
       TENANT,
       message("c:1", "marketing")
     )
-    // Retryable for the shop's outbox, nothing given back or marked failed
-    expect(first).toEqual({ kind: "refused", reason: "unavailable" })
+    // Final for the shop's outbox: marked uncertain, nothing given back or marked failed
+    expect(first).toEqual({ kind: "refused", reason: "uncertain" })
     expect(credits.left()).toBe(1)
     expect(credits.released).toEqual([])
     expect(credits.failed).toEqual([])
+    expect([...credits.uncertain]).toEqual(["c:1"])
     expect(warned).toEqual(["cp.email_relay_send_uncertain"])
-    // The same key again: in flight, no second send and no second charge
+    // The same key again: uncertain, no second send and no second charge
     const again = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
-    expect(again).toEqual({ kind: "refused", reason: "in_flight" })
+    expect(again).toEqual({ kind: "refused", reason: "uncertain" })
     expect(ses.sent).toHaveLength(0)
     expect(credits.left()).toBe(1)
   })
@@ -182,6 +199,18 @@ describe("relay credits (docs/27 M2)", () => {
       TENANT,
       message("o:1", "transactional")
     )
+    expect(again).toEqual({ kind: "refused", reason: "uncertain" })
+    expect(credits.released).toEqual([])
+  })
+
+  it("answers unavailable, the claim in flight, when the uncertain mark cannot be kept", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(1)
+    credits.store.markUncertain = () => Promise.reject(new Error("db down"))
+    ses.failNext("send", "TimeoutError")
+    const first = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
+    expect(first).toEqual({ kind: "refused", reason: "unavailable" })
+    const again = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
     expect(again).toEqual({ kind: "refused", reason: "in_flight" })
     expect(credits.released).toEqual([])
   })
@@ -210,9 +239,9 @@ describe("relay credits (docs/27 M2)", () => {
     expect(credits.left()).toBe(0)
     expect(credits.released).toEqual([])
     expect(warned).toEqual([["cp.email_relay_sent_unrecorded", { tenant_id: TENANT }]])
-    // The shop's retry is in flight, never a second e-mail
+    // Marked uncertain: the shop's retry gives up, never a second e-mail
     const again = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
-    expect(again).toEqual({ kind: "refused", reason: "in_flight" })
+    expect(again).toEqual({ kind: "refused", reason: "uncertain" })
     expect(ses.sent).toHaveLength(1)
   })
 

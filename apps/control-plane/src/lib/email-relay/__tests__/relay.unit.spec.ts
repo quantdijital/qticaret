@@ -63,6 +63,10 @@ function memoryStore(
     charge: () => Promise.resolve({ kind: "charged", bucket: "plan" }),
     refund: () => Promise.resolve(),
     fail: () => Promise.resolve(),
+    // The warm-up and the uncertain mark are relay-warmup.unit.spec.ts's and relay-credits'
+    countMarketingDay: () => Promise.resolve(0),
+    markUncertain: () => Promise.resolve(),
+    startWarmup: () => Promise.resolve(),
   }
   return { store, rows }
 }
@@ -71,6 +75,7 @@ const VERIFIED: RelaySender = {
   domain: "shop.com.tr",
   status: "verified",
   sesTenantName: "qt-ten_01shop",
+  warmup: { startedAt: new Date("2026-01-01T00:00:00Z"), heldAt: null, override: null },
 }
 
 function deps(store: RelayStore, ses: FakeSes, dailyCap = 100): RelayDeps {
@@ -113,7 +118,13 @@ describe("relayEmail (docs/27 M1)", () => {
       tenantName: "qt-ten_01shop",
       configurationSet: "qt-tx",
       to: "ayse@example.com",
-      tags: { shop_id: TENANT, stream: "transactional", template: "order_placed" },
+      // relay_message: the claim, so SES's events can settle an unknown send
+      tags: {
+        shop_id: TENANT,
+        stream: "transactional",
+        template: "order_placed",
+        relay_message: "emmsg_1",
+      },
     })
     // A non-ASCII display name goes as an encoded word
     expect(ses.sent[0]?.from).toBe("=?UTF-8?B?RMO8a2thbg==?= <siparis@shop.com.tr>")

@@ -100,9 +100,12 @@ export const emailRelayResponseSchema = z.object({ message_id: z.string().min(1)
  * the same key is being sent right now; `unavailable_tenant`: the shop is
  * suspended, closing or closed (or unknown); `credits_exhausted`: a
  * marketing message and the shop's marketing credits are spent (docs/27
- * M2; transactional never hears it). The first two, `invalid`,
- * `unavailable_tenant` and `credits_exhausted` are final; the rest are
- * tried again later.
+ * M2; transactional never hears it); `warmup_cap`: a new shop's marketing
+ * day under its warm-up is used up (docs/27 M1; transactional never hears
+ * it); `uncertain`: SES's answer to this key's send never came, so it may
+ * have gone and is never sent again. The first two, `invalid`,
+ * `unavailable_tenant`, `credits_exhausted` and `uncertain` are final;
+ * the rest are tried again later (`daily_cap` and `warmup_cap` the next day).
  *
  * The stream (`transactional`/`marketing`) and `reply_to` are the shop's
  * own choice: the relay sends what the shop's backend says (its outbox
@@ -121,6 +124,8 @@ export const EMAIL_RELAY_REFUSALS = Object.freeze({
   unavailable: { status: 503, message: "email_relay.unavailable" },
   unavailable_tenant: { status: 403, message: "email_relay.unavailable_tenant" },
   credits_exhausted: { status: 402, message: "email_relay.credits_exhausted" },
+  warmup_cap: { status: 429, message: "email_relay.warmup_cap" },
+  uncertain: { status: 409, message: "email_relay.uncertain" },
 } as const)
 
 export type EmailRelayRefusal = keyof typeof EMAIL_RELAY_REFUSALS
@@ -132,7 +137,11 @@ export const EMAIL_RELAY_FINAL_REFUSALS: readonly EmailRelayRefusal[] = [
   "suppressed",
   "unavailable_tenant",
   "credits_exhausted",
+  "uncertain",
 ]
+
+/** Refusals of a used-up day: the shop's outbox tries again on the next UTC day. */
+export const EMAIL_RELAY_DAY_REFUSALS: readonly EmailRelayRefusal[] = ["daily_cap", "warmup_cap"]
 
 export const EMAIL_DNS_RECORD_TYPES = ["CNAME", "MX", "TXT"] as const
 
