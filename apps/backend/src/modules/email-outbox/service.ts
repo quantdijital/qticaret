@@ -5,11 +5,14 @@ import {
   MedusaService,
   generateEntityId,
 } from "@medusajs/framework/utils"
-import { decryptPii, encryptPii, parseKey } from "@qticaret/server-kit"
+import { parseKey } from "@qticaret/server-kit"
+import { logger } from "../../lib/logging"
 import { OUTBOX_LEASE_MS } from "../../lib/messaging/email/outbox"
 import type { OutboxRow, OutboxStore } from "../../lib/messaging/email/outbox"
 import type { OutgoingEmail } from "../../lib/messaging/email/transports"
 import { EmailOutbox } from "./models/email-outbox"
+import { DECRYPT_FAILED, openRows, sealPayload } from "./payload"
+import type { SealedRow } from "./payload"
 
 export interface EmailOutboxOptions {
   encryptionKey: string
@@ -21,8 +24,6 @@ interface Executor {
 
 const rowsOf = async <T>(context: Context, sql: string, params: unknown[]): Promise<T[]> =>
   (await (context.manager as Executor).execute(sql, params)) as T[]
-
-const CONTEXT = "email-outbox.payload"
 
 export type Enqueued =
   | { created: true; id: string }
@@ -58,7 +59,7 @@ class EmailOutboxModuleService extends MedusaService({ EmailOutbox }) implements
         generateEntityId(undefined, "emout"),
         input.key,
         input.email.stream ?? "transactional",
-        encryptPii(JSON.stringify(input.email), this.key, CONTEXT),
+        sealPayload(input.email, this.key),
         new Date(input.now.getTime() + OUTBOX_LEASE_MS),
         input.now,
         input.now,
@@ -89,7 +90,7 @@ class EmailOutboxModuleService extends MedusaService({ EmailOutbox }) implements
     limit: number,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<OutboxRow[]> {
-    const rows = await rowsOf<{ id: string; attempts: number; payload_encrypted: string | null }>(
+    const rows = await rowsOf<SealedRow>(
       sharedContext,
       `UPDATE email_outbox SET next_attempt_at = ?, updated_at = ?
         WHERE id IN (
@@ -99,36 +100,34 @@ class EmailOutboxModuleService extends MedusaService({ EmailOutbox }) implements
        RETURNING id, attempts, payload_encrypted`,
       [new Date(now.getTime() + OUTBOX_LEASE_MS), now, now, limit]
     )
-    return rows.flatMap((row) =>
-      row.payload_encrypted
-        ? [
-            {
-              id: row.id,
-              attempts: row.attempts,
-              email: JSON.parse(
-                decryptPii(row.payload_encrypted, this.key, CONTEXT)
-              ) as OutgoingEmail,
-            },
-          ]
-        : []
-    )
+    const { opened, broken } = openRows(rows, this.key)
+    await this.giveUpBroken(broken, now, sharedContext)
+    return opened
   }
 
-  /** The row's message, for the caller's first try; null once settled. */
+  /** The row's message, for the caller's first try; null once settled (or given up unopened). */
   @InjectManager()
   async rowOf(id: string, @MedusaContext() sharedContext: Context = {}): Promise<OutboxRow | null> {
-    const [row] = await rowsOf<{ attempts: number; payload_encrypted: string | null }>(
+    const rows = await rowsOf<SealedRow>(
       sharedContext,
-      `SELECT attempts, payload_encrypted FROM email_outbox WHERE id = ? AND status = 'pending'`,
+      `SELECT id, attempts, payload_encrypted FROM email_outbox WHERE id = ? AND status = 'pending'`,
       [id]
     )
-    return row?.payload_encrypted
-      ? {
-          id,
-          attempts: row.attempts,
-          email: JSON.parse(decryptPii(row.payload_encrypted, this.key, CONTEXT)) as OutgoingEmail,
-        }
-      : null
+    const { opened, broken } = openRows(rows, this.key)
+    await this.giveUpBroken(broken, new Date(), sharedContext)
+    return opened[0] ?? null
+  }
+
+  /** Review: a row whose message will not open is failed (`decrypt_failed`), never retried; its id alone is logged. */
+  private async giveUpBroken(
+    broken: readonly SealedRow[],
+    now: Date,
+    sharedContext: Context
+  ): Promise<void> {
+    for (const row of broken) {
+      await this.markFailed(row.id, row.attempts, DECRYPT_FAILED, now, sharedContext)
+      logger.error({ event: "email_outbox.decrypt_failed", outboxId: row.id })
+    }
   }
 
   @InjectManager()

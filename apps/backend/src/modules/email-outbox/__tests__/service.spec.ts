@@ -161,5 +161,28 @@ moduleIntegrationTestRunner<EmailOutboxModuleService>({
       const third = await service.claimDue(now, 50)
       expect(third.filter((row) => keys.includes(row.email.idempotencyKey))).toEqual([])
     })
+
+    it("fails a row whose message will not open, and claims the rest of the batch", async () => {
+      const now = new Date()
+      const before = new Date(now.getTime() - 2 * OUTBOX_LEASE_MS)
+      const broken = email()
+      const good = email()
+      await service.enqueue({ key: broken.idempotencyKey, email: broken, now: before })
+      await service.enqueue({ key: good.idempotencyKey, email: good, now: before })
+      const brokenRow = await rowOf(broken.idempotencyKey)
+      if (!brokenRow) {
+        throw new Error("row not written")
+      }
+      await service.updateEmailOutboxes({ id: brokenRow.id, payload_encrypted: "damaged" })
+      const claimed = await service.claimDue(now, 50)
+      const ids = claimed.map((row) => row.email.idempotencyKey)
+      expect(ids).toContain(good.idempotencyKey)
+      expect(ids).not.toContain(broken.idempotencyKey)
+      expect(await rowOf(broken.idempotencyKey)).toMatchObject({
+        status: "failed",
+        last_error: "decrypt_failed",
+        payload_encrypted: null,
+      })
+    })
   },
 })
