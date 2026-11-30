@@ -27,7 +27,12 @@ const brand = emailBrandOf(
 const blocks: ResolvedBlock[] = [
   { kind: "header", align: "left" },
   { kind: "image", src: NASTY_URL, alt: NASTY, href: `https://shop.example/?a="b'<c>&d` },
-  { kind: "button", label: NASTY, href: `https://shop.example/?x="onmouseover="alert(1)` },
+  {
+    kind: "button",
+    label: NASTY,
+    href: `https://shop.example/?x="onmouseover="alert(1)`,
+    align: "left",
+  },
   {
     kind: "products",
     columns: 1,
