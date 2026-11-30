@@ -208,7 +208,7 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 5. Plan §9 kabul ölçütü "editörü açmayan mağazanın çıktısı aynı": eski gövde `classicEmail` yolundan değişmeden çizilir (`workflows/campaigns/__tests__/render-design.unit.spec.ts`); tam HTML anlık görüntüsü yok, işlem e-postaları dilimine eklenir.
 
 
-### M3b durumu (2026-11-30, dal `oguzhan/e-posta-m3b-islem-govdesi`): arka uç bitti, panel yarım; DEVİR NOTU
+### M3b durumu (2026-11-30, dal `oguzhan/e-posta-m3b-islem-govdesi`): arka uç ve panel bitti, PR açıldı; kalanlar aşağıda
 
 **Yapılanlar (push edildi)**
 - b25cd0a4d: `lib/messaging/__tests__/classic-html.unit.spec.ts` + anlık görüntü: order.placed/shipped/delivered/invoiced tam HTML+metin, tr/en, dallar ve kendi metinler (26 görüntü). Parçalara bölmeden ÖNCE yazıldı; bölmeden sonra birebir aynı (kabul ölçütü "editörü açmayan mağazanın çıktısı aynı").
@@ -218,15 +218,18 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 - Dil düşüşü: Türkçe gönderim Türkçe satırın düzenini; başka dil yalnız kendi satırının düzenini kullanır, yoksa **klasik düzene** düşer (Türkçe bloklar İngilizce iletiye girmez; metinlerdeki adr/0089 kuralıyla aynı). Görev metni "Türkçe/varsayılana" diyordu; varsayılan seçildi.
 - Başlık ve giriş metni "message" sistem bloğudur; sözler mevcut metin alanlarından (Müşteri mesajları penceresi) gelir. Sistem bloklarının yazı tipi klasik (Arial) kalır; marka yazı tipi yalnız mağazanın kendi bloklarına uygulanır.
 
-**Panel: yarım, WIP commit'te (derlenmesi doğrulanmadı)**
-- Yapıldı (yerel): `bulk-messages/design/model.ts` (`system` türü, `isLocked`, `AddableKind`), `block-list.tsx` (sistem bloğu taşınır, kopyalanmaz/silinmez), `block-settings.tsx` (`tokens`, `shopDetails` props, sistem notu), `design-editor.tsx` (`addable`, `tokens`, `shopDetails`, `brand` props), `use-live-render.ts` (`useRestingContent`, `liveState`, `designReady`; kampanya davranışı aynı), `content/editor/{rich-editor,toolbar,token-menu}.tsx` (`shopDetails`), `settings/api/customer-messages.ts` (`body`, `useSaveMessageBody`, `bodyRenderQuery`), `settings/message-layout.ts`, `settings/components/message-layout-dialog.tsx`.
+**Panel (commit'ler f7074b921 + bc7b5b45e)**
+- `bulk-messages/design/model.ts` (`system` türü, `isLocked`, `AddableKind`), `block-list.tsx` (sistem bloğu taşınır, kopyalanmaz/silinmez, kilit simgesi), `block-settings.tsx` (`tokens`, `shopDetails`, sistem notu), `design-editor.tsx` (`addable`, `tokens`, `shopDetails`, `brand`), `use-live-render.ts` (`useRestingContent`, `liveState`, `designReady`; kampanya davranışı aynı), `content/editor/{rich-editor,toolbar,token-menu}.tsx` (`shopDetails`), `settings/api/customer-messages.ts` (`body`, `useSaveMessageBody`, `bodyRenderQuery`), `settings/message-layout.ts` (başlangıç düzeni arka uçla aynı kimliklerle; ürün/kupon eklenemez), `settings/components/message-layout-dialog.tsx`.
+- Bağlantı: Müşteri mesajları penceresinde, düzeni olan e-postada "E-posta düzeni" düğmesi (metinde kaydedilmemiş değişiklik varken kapalı, "önce kaydedin" notu); düğme mesaj penceresini kapatıp düzen penceresini aynı dilde açar (`customer-messages-card.tsx`). Düzen penceresi: klasik düzen önizlemesi + "Bloklarla düzenlemeye başla", blok editörü + canlı önizleme (`/render`), "Varsayılana dön" (kaydedince `body: null`), Vazgeç FormDialog'un kırmızı `cancel` düğmesi; yetkisiz rol yalnız görür.
+- Çeviri: `bulkMessages.design.kinds.system`, `bulkMessages.design.system.*`, `systemFixed`, `notes.system`, `settings.notifications.customer.layout.*` (tr, en).
+- Vitest: `settings/message-layout.spec.ts`, `settings/components/message-layout-dialog.spec.tsx` (karttan açılır; başla → sistem blokları, menüde ürün/kupon yok, canlı önizleme isteği; Varsayılana dön → `{ body: null }`; salt okur), `design/model.spec.ts`'e sistem bloğu; bulk-messages/design, müşteri mesajları kartı ve `house-rules.spec.ts` ile 11 dosya 52 test yeşil; panel `tsc --noEmit` temiz, değişen dosyalarda eslint temiz.
+- `workflows/messaging/deliver.ts` 344 satırdan 274'e: yardımcılar (`creditsSpent`, `channelReady`, `noteSkip`, `clearSkip`, `shownInHistory`, `NotificationRows`) `deliver-parts.ts`'e taşındı, davranış aynı (`classic-html` anlık görüntüleri, `template-body`, `render-locale`, kampanya kredisi ve otomasyon gönderim testleri yeşil).
 
-**Kalan adımlar (sırayla)**
-1. `customer-messages-card.tsx`: `layout` durumu; `CustomerMessageDialog`'a `onLayout` prop'u ve `message.body` varsa "E-posta düzeni" düğmesi; tıklanınca `MessageLayoutDialog` açılır (locale geçir).
-2. Çeviri anahtarları (panel `locales/tr.json`, `en.json`): `bulkMessages.design.kinds.system`, `bulkMessages.design.system.{message,payment,order_summary,order_link,tracking,parcel_contents,returns_info,invoice_link}`, `bulkMessages.design.systemFixed`, `bulkMessages.design.notes.system`, `settings.notifications.customer.layout.{title,description,saved,reset,classic,start,resetPending,open}`.
-3. Panel vitest: `message-layout.spec.ts` (starterLayout kimlikleri arka uçla aynı, TRANSACTIONAL_ADDABLE'da ürün/kupon yok), `model.spec.ts`'e sistem bloğu silinmez/kopyalanmaz/taşınır, `message-layout-dialog.spec.tsx` (başla → editör; Varsayılana dön → null kaydı); mevcut `design-editor.spec.tsx`, `use-live-render.spec.tsx`, `customer-messages-card.spec.tsx` yeşil kalmalı. Koş: `pnpm --filter panel exec vitest run <dosyalar> --maxWorkers=2`; değişen dosyalarda eslint.
-4. Commit + push, `gh pr create --base dev` (Türkçe gövde, `## Güvenlik incelemesi` "ana oturum dolduracak"), `gh pr checks --watch`.
-5. Sonraki dilim: kalan işlem şablonları (iade, ödeme bağlantısı, rezervasyon, hediye kartı…) aynı `body` alanıyla parçalara bölünür; otomasyonlar (ticari, ayrı kural) ayrı iş.
+**Kalanlar**
+1. Kalan işlem şablonları (iade, ödeme bağlantısı, rezervasyon, hediye kartı…) aynı `body` alanıyla parçalara bölünür (sonraki dilim); otomasyonlar (ticari, ayrı kural) ayrı iş.
+2. Alt bilgi bloğunun panel notu kampanyanınki ("listeden çıkma bağlantısı"); işlem e-postasında çıkış bağlantısı yok, not türe göre ayrılmalı (küçük metin işi).
+3. Birleşmeden önce `security-reviewer` (yeni yazma rotası, göç, HTML çizimi).
+
 ### M2 durumu (2026-11-30, dal `oguzhan/e-posta-m2-kontor`): uygulandı, PR açıldı; kalanlar aşağıda
 
 **Kararlar**
