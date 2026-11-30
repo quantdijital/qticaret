@@ -229,7 +229,7 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 
 **Göç geri alma notu:** `plans/Migration20261130200100` down, `email_marketing_monthly` anahtarlı tüm `package_limit` satırlarını **ve mağazaya özel `tenant_override` istisnalarını siler** (eski CHECK bunları kabul etmez). Geri alınıp yeniden uygulanırsa paket değerleri seed'den gelir, mağaza istisnaları elle yeniden girilmelidir; geri almadan önce `tenant_override` satırları dışa alınır.
 
-### M6 durumu (2026-11-30, dal `oguzhan/e-posta-m6-yonlendirme`): üst panel + mağaza arka ucu bitti, panel kartı yarım (DEVİR: bağlam sınırı)
+### M6 durumu (2026-11-30, dal `oguzhan/e-posta-m6-yonlendirme`): üst panel, mağaza arka ucu ve panel kartı bitti; PR açık, CI ve güvenlik incelemesi bekliyor
 
 **Kararlar**
 - Tek alım kuralı (alıcı süzgeci yok, doğrulanmış tüm alan adlarımız): S3 eylemi (`SES_INBOUND_BUCKET`, SSE-KMS, 1 gün yaşam) + SNS konusu (`SES_INBOUND_TOPIC_ARNS`, `SignatureVersion=2`) → `POST /hooks/ses-inbound`. Alan adı başına kural çağrısı yok (SES v1 API'si gerekmez); yönlendirmesi kapalı alan adına gelen ileti silinir. `@aws-sdk/client-s3@3.1169.0` eklendi (pnpm-lock değişti).
@@ -243,16 +243,16 @@ SES: 1000 e-posta 0,10 $; tenant ayda 0,005 $ + 1000 e-posta 0,005 $. 1M ≈ 105
 - `3ab857d12` üst panel: `lib/email-forwarding/` (rewrite: From "Ad via Mağaza <yonlendirme@alan>", Reply-To, DKIM/ARC/Return-Path/Message-ID/X-SES-* atılır, `X-QT-Forwarded` döngü işareti, 30 Received sınırı; forward: verdict FAIL (spam, virüs, DMARC reject) reddi, onaysız hedef reddi, hedef=mağaza alan adı ve `yonlendirme@` döngü reddi, günlük sınır, (SES messageId, hedef) başına tek gönderim, SES hatasında talep geri verilir ve ileti S3'te kalır (kanca 500, SNS yeniden dener); mx: DNS'ten okuma; manage: saf karar; bucket: S3 + sahte), göç `email-sending/Migration20261130230000` (4 tablo), iş akışları `workflows/email/forwarding.ts` (kod e-postası telafili) ve `forward-received.ts`, rotalar, izin listesi, ortam örneği, `SesApi.sendRaw`.
 - `f7c8cc753` üst panel entegrasyon testi `integration-tests/http/email-forwarding.spec.ts` (yerelde koşulmadı).
 - `6e9507ae2` mağaza arka ucu: `lib/control-plane/email-forwarding.ts`, `GET|POST /admin/messaging/email-forwarding`, izin kuralları + `permissions.unit.spec.ts`, destek kapalı listesi, tr/en hata cümleleri.
-- Panel (commit'lenmedi ya da WIP): `apps/panel/src/features/email-forwarding/` (api, kart, hedefler, kurallar, spec), `notifications-page.tsx`'e kart, tr/en `emailForwarding.*`.
+- `6539d3b12` panel: `apps/panel/src/features/email-forwarding/` (api, kart, hedefler, kurallar, spec), Ayarlar > E-posta sayfasına kart (`notifications-page.tsx`), tr/en `emailForwarding.*`.
+- `8a69715a9` panel spec düzeltmesi: kart yüklenirken de başlığı iskeletle çiziyor, spec başlığı bekleyince veri gelmeden denetliyordu; artık alan adını taşıyan açıklamayı bekliyor (kart kodu değişmedi).
+- KVKK envanteri §5: `email_forwarding`/`email_forward_route`, `email_forward_target` (mühürlü adres + özet, kod özeti), `email_forward_message` (35 gün) satırları ve S3'teki ham ileti (en çok 1 gün) maddesi.
 
-**Koşulan testler:** üst panel `lib/email-forwarding/__tests__` (47 yeşil), `route-allowlist`, `push-target`, `route-table`, `workflows store`, `email-relay/__tests__` yeşil; backend `email-forwarding.unit.spec.ts`, `permissions.unit.spec.ts`, `support-access routes`, `errors/messages` yeşil (`early-refusals` soket testi bu ortamda kırmızı, dokunulmadı).
+**Koşulan testler:** üst panel `lib/email-forwarding/__tests__` (47 yeşil), `route-allowlist`, `push-target`, `route-table`, `workflows store`, `email-relay/__tests__` yeşil; backend `email-forwarding.unit.spec.ts`, `permissions.unit.spec.ts`, `support-access routes`, `errors/messages` yeşil; panel `src/features/email-forwarding` + `house-rules.spec.ts` 14/14 yeşil, eslint temiz. `early-refusals.unit.spec.ts` yerelde 5/9 kırmızı (`status: 0`, soket düzeyinde yanıt yok); dal video yükleme yoluna dokunmuyor (`lib/errors/messages`'a yalnız anahtar eklendi) ve `dev` CI'da yeşil: ortam kaynaklı, dalla ilişkisiz.
 
-**Kalanlar (sırayla)**
-1. Panel spec'i 7/14 kırmızı: `email-forwarding-card.spec.tsx` metin bulamıyor (ör. `info@magaza.com` — kart çizilmiyor olabilir; `useStaff` sahte, sorgu cevabı ya da `SectionCard` başlık rolü denetlenmeli). Düzelt, `npx vitest run src/features/email-forwarding src/theme/house-rules.spec.ts`.
-2. Panel eslint, commit, push; PR (`gh pr create --base dev`, `## Güvenlik incelemesi` boş).
-3. CI'da tip denetimi: yerelde tam typecheck koşulmadı; üst panel `MedusaService` üretilen yöntem adları (`listEmailForwardings`, `createEmailForwardTargets`…) ve `stateOf` imzası ilk denetlenecek yerler.
-4. KVKK envanteri: `email_forward_target` (mühürlü adres + özet), `email_forward_message` (yalnız kimlik, 35 gün budama `pruneMessages`'ta), S3'te ham ileti en çok 1 gün; `docs/kvkk-envanter.md` §5'e yazılacak.
-5. Canlı önkoşulları: alım kural seti, KMS'li kova + yaşam kuralı, SNS konusu + abonelik, IAM `s3:GetObject/DeleteObject`, `forwarding` configuration set. `security-reviewer` birleşmeden önce.
+**Kalanlar**
+1. CI'da tip denetimi: yerelde tam typecheck koşulmadı; üst panel `MedusaService` üretilen yöntem adları (`listEmailForwardings`, `createEmailForwardTargets`…) ve `stateOf` imzası ilk denetlenecek yerler. Üst panel entegrasyon testi de ilk kez CI'da koşacak.
+2. `security-reviewer` birleşmeden önce (gelen posta, mühürlü adres, kanca imzası).
+3. Canlı önkoşulları: alım kural seti (tek kural, S3 eylemi + SNS), KMS'li kova + 1 günlük yaşam kuralı, SNS konusu + `POST /hooks/ses-inbound` aboneliği, IAM `s3:GetObject/DeleteObject`, `forwarding` configuration set; ortamda `SES_INBOUND_BUCKET`, `SES_INBOUND_TOPIC_ARNS`, `SES_CONFIGURATION_SET_FORWARDING`, `CP_EMAIL_FORWARD_DAILY_CAP` (varsayılan 200).
 
 **Güvenlik notları:** M1, M2, M6 ve M7 güvenlik dokunur (anahtar, kredi, gelen posta, kutu şifresi): birleşmeden önce `security-reviewer`. Hiçbir dilim vitrine dokunmaz; **vitrin çıktısı, SEO ve Türkçe adresler etkilenmez.** E-posta içindeki ürün bağlantıları bugünkü kanonik adresleri kullanır (utm toplu, adr/0050).
 
