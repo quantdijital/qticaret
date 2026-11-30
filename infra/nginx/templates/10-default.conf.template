@@ -1,0 +1,47 @@
+# Plain http: the platform's names and a bound own domain go to https; a
+# bound own domain also answers its certificate's HTTP-01 challenge. Any
+# other name gets no answer at all (444: the connection is closed).
+server {
+    listen 80 default_server;
+    server_name _;
+
+    location ^~ /.well-known/acme-challenge/ {
+        if ($qt_custom_shop = "") {
+            return 444;
+        }
+        root /var/www/acme;
+        default_type text/plain;
+    }
+    location / {
+        if ($qt_custom_shop != "") {
+            return 301 https://$host$request_uri;
+        }
+        return 444;
+    }
+}
+
+server {
+    listen 80;
+    server_name ${QT_DOMAIN} *.${QT_DOMAIN};
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# https for a name no other server claims: a bound own domain (storefront,
+# 50-storefront.conf) or nothing. The certificate is the asked-for name's
+# own file; a name without one fails the handshake, an unbound name with a
+# file still gets 444.
+server {
+    listen 443 ssl default_server;
+    http2 on;
+    server_name _;
+    ssl_certificate /etc/qticaret/nginx/tls/custom/$qt_custom_cert.crt;
+    ssl_certificate_key /etc/qticaret/nginx/tls/custom/$qt_custom_cert.key;
+
+    if ($qt_custom_shop = "") {
+        return 444;
+    }
+    set $qt_storefront "s${qt_custom_shop}-web.${QT_TENANT_ZONE}:8000";
+    include /etc/nginx/qt/storefront.conf;
+}
