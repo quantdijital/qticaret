@@ -136,13 +136,54 @@ describe("relay credits (docs/27 M2)", () => {
   it("gives the credit back when SES fails; the retry takes it once", async () => {
     const ses = createFakeSes()
     const credits = creditStore(1)
-    ses.failNext("send")
+    ses.failNext("send", "MessageRejected", 400)
     const failed = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
     expect(failed).toEqual({ kind: "refused", reason: "unavailable" })
     expect(credits.left()).toBe(1)
     const retried = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
     expect(retried.kind).toBe("sent")
     expect(credits.left()).toBe(0)
+  })
+
+  it.each([
+    ["a timeout (no answer)", "TimeoutError", undefined],
+    ["a 5xx", "InternalServiceErrorException", 500],
+    ["an answer with no message id", undefined, undefined],
+  ])("keeps the credit and the claim after %s: SES may have taken it", async (_, name, status) => {
+    const ses = createFakeSes()
+    const credits = creditStore(2)
+    const warned: string[] = []
+    ses.failNext("send", name, status)
+    const first = await relayEmail(
+      { ...deps(credits.store, ses), warn: (event) => warned.push(event) },
+      TENANT,
+      message("c:1", "marketing")
+    )
+    // Retryable for the shop's outbox, nothing given back or marked failed
+    expect(first).toEqual({ kind: "refused", reason: "unavailable" })
+    expect(credits.left()).toBe(1)
+    expect(credits.released).toEqual([])
+    expect(credits.failed).toEqual([])
+    expect(warned).toEqual(["cp.email_relay_send_uncertain"])
+    // The same key again: in flight, no second send and no second charge
+    const again = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
+    expect(again).toEqual({ kind: "refused", reason: "in_flight" })
+    expect(ses.sent).toHaveLength(0)
+    expect(credits.left()).toBe(1)
+  })
+
+  it("keeps the claim of a transactional send whose fate is unknown", async () => {
+    const ses = createFakeSes()
+    const credits = creditStore(0)
+    ses.failNext("send", "TimeoutError")
+    await relayEmail(deps(credits.store, ses), TENANT, message("o:1", "transactional"))
+    const again = await relayEmail(
+      deps(credits.store, ses),
+      TENANT,
+      message("o:1", "transactional")
+    )
+    expect(again).toEqual({ kind: "refused", reason: "in_flight" })
+    expect(credits.released).toEqual([])
   })
 
   it("answers unavailable and gives the claim back when the charge cannot be read", async () => {
@@ -180,7 +221,7 @@ describe("relay credits (docs/27 M2)", () => {
     const credits = creditStore(1)
     credits.store.refund = () => Promise.reject(new Error("db down: ayse@example.com"))
     const warned: [string, Record<string, string>][] = []
-    ses.failNext("send")
+    ses.failNext("send", "MessageRejected", 400)
     const result = await relayEmail(
       { ...deps(credits.store, ses), warn: (event, fields) => warned.push([event, fields]) },
       TENANT,
@@ -198,7 +239,7 @@ describe("relay credits (docs/27 M2)", () => {
     const credits = creditStore(1)
     credits.store.refund = () => Promise.reject(new Error("db down"))
     credits.store.fail = () => Promise.reject(new Error("db down"))
-    ses.failNext("send")
+    ses.failNext("send", "MessageRejected", 400)
     const result = await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
     expect(result).toEqual({ kind: "refused", reason: "unavailable" })
     expect(credits.released).toEqual(["c:1"])
@@ -207,7 +248,7 @@ describe("relay credits (docs/27 M2)", () => {
   it("lets the claim go after a refused send whose credit came back", async () => {
     const ses = createFakeSes()
     const credits = creditStore(1)
-    ses.failNext("send")
+    ses.failNext("send", "MessageRejected", 400)
     await relayEmail(deps(credits.store, ses), TENANT, message("c:1", "marketing"))
     expect(credits.released).toEqual(["c:1"])
     expect(credits.failed).toEqual([])

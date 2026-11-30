@@ -15,21 +15,28 @@ export interface FakeSes extends SesApi {
   sent: SesSendInput[]
   /** docs/27 M6: forwards sent as raw MIME. */
   sentRaw: SesRawSendInput[]
-  /** The next call of this name throws (an AWS error's name, when given: `MessageRejected`). */
-  failNext: (call: keyof SesApi, errorName?: string) => void
+  /**
+   * The next call of this name throws: an AWS error's name when given
+   * (`MessageRejected`: a refusal; `TimeoutError`: SES may have taken it),
+   * and its HTTP status when given (a 4xx refusal, a 5xx unknown).
+   */
+  failNext: (call: keyof SesApi, errorName?: string, httpStatusCode?: number) => void
   verify: (domain: string) => void
 }
 
 export function createFakeSes(): FakeSes {
-  const failing = new Map<keyof SesApi, string | undefined>()
+  const failing = new Map<keyof SesApi, { name?: string; status?: number }>()
   const check = async (call: keyof SesApi): Promise<void> => {
     await Promise.resolve()
-    if (failing.has(call)) {
-      const name = failing.get(call)
+    const failure = failing.get(call)
+    if (failure) {
       failing.delete(call)
       const error = new Error(`fake ses: ${call} failed`)
-      if (name) {
-        error.name = name
+      if (failure.name) {
+        error.name = failure.name
+      }
+      if (failure.status !== undefined) {
+        Object.assign(error, { $metadata: { httpStatusCode: failure.status, attempts: 1 } })
       }
       throw error
     }
@@ -41,8 +48,11 @@ export function createFakeSes(): FakeSes {
     tenantSuppression: new Map(),
     sent: [],
     sentRaw: [],
-    failNext: (call, errorName) => {
-      failing.set(call, errorName)
+    failNext: (call, errorName, httpStatusCode) => {
+      failing.set(call, {
+        ...(errorName ? { name: errorName } : {}),
+        ...(httpStatusCode === undefined ? {} : { status: httpStatusCode }),
+      })
     },
     verify: (domain) => {
       const identity = fake.identities.get(domain)

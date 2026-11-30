@@ -12,6 +12,7 @@ import type { TranslationAllowed } from "../../lib/ai/translation"
 import { segmentCode } from "../../lib/ai/translation"
 import { campaignTexts, withCampaignTexts } from "../../lib/campaigns/translate-texts"
 import type { CampaignTexts } from "../../lib/campaigns/translate-texts"
+import { assertTranslatable } from "../../lib/campaigns/translatable"
 import { ValidationError } from "../../lib/errors"
 import { CAMPAIGNS_MODULE } from "../../modules/campaigns"
 import { authorizeTaskStep } from "../ai/steps/authorize-task"
@@ -48,9 +49,7 @@ const planCampaignTranslationStep = createStep(
   async (input: TranslateCampaignInput, { container }) => {
     // The campaign must be the shop's and still a draft's to be worth translating
     const campaign = await campaignOf(container.resolve(CAMPAIGNS_MODULE), input.id)
-    if (campaign.channel !== "email") {
-      throw new ValidationError("campaigns.translation_email_only", { field: "id" })
-    }
+    assertTranslatable(campaign)
     const texts = campaignTexts(input)
     const built = translationPrompt(systemOf(TRANSLATION_TASK) ?? "", input.locale, texts)
     if ("refused" in built) {

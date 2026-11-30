@@ -92,7 +92,6 @@ export async function reconcileEmailCredits(
     }
     return one
   }
-  const uncertain = new Map<string, number>()
   const failedRow = (tenantId: string, error: unknown) => {
     result.failed += 1
     logger.error(
@@ -102,13 +101,8 @@ export async function reconcileEmailCredits(
 
   let after: string | null = null
   for (let page = 0; page < PAGES; page += 1) {
-    const found = await credits.emailChargeFindings(window, batch, after)
+    const found = await credits.emailFailedCharges(window.from, batch, after)
     for (const finding of found) {
-      if (finding.state !== "failed") {
-        result.uncertain += 1
-        uncertain.set(finding.tenant_id, (uncertain.get(finding.tenant_id) ?? 0) + 1)
-        continue
-      }
       try {
         const done = await credits.refundFailedEmail(finding.tenant_id, finding.message_key, now)
         if (done.released) {
@@ -147,8 +141,10 @@ export async function reconcileEmailCredits(
     after = found[found.length - 1]?.id ?? null
   }
 
-  for (const [tenantId, count] of uncertain) {
-    logger.warn(`cp.email_credit_unsettled ${JSON.stringify({ tenant_id: tenantId, count })}`)
+  // Counted only: their message may have gone, nothing of them is changed
+  for (const { tenant_id, count } of await credits.emailUnsettledCounts(window)) {
+    result.uncertain += count
+    logger.warn(`cp.email_credit_unsettled ${JSON.stringify({ tenant_id, count })}`)
   }
   const mismatches = await credits.emailWalletMismatches()
   result.mismatched_shops = mismatches.length

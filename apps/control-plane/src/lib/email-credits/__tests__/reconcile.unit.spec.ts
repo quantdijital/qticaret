@@ -1,7 +1,7 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { AI_CREDITS_MODULE } from "../../../modules/ai-credits"
 import type {
-  EmailChargeFinding,
+  EmailFailedCharge,
   EmailUnbilled,
   EmailWalletMismatch,
 } from "../../../modules/ai-credits/service-email-checks"
@@ -12,9 +12,12 @@ import { EMAIL_RECONCILE_DAYS, EMAIL_RECONCILE_STALE_MS, reconcileEmailCredits }
 
 const NOW = new Date("2026-12-01T00:40:00Z")
 
+/** A charge the fake module holds: failed (listed) or unsure (counted). */
+type Finding = EmailFailedCharge & { state: "failed" | "missing" | "in_flight" }
+
 /** A container whose ai-credits module answers the given rows; refunds and audits are kept. */
 function world(input: {
-  findings?: EmailChargeFinding[]
+  findings?: Finding[]
   unbilled?: EmailUnbilled[]
   mismatches?: EmailWalletMismatch[]
   refundFails?: string[]
@@ -26,14 +29,24 @@ function world(input: {
   const windows: { from: Date; staleBefore: Date }[] = []
   const log = (line: string) => logs.push(line)
   const credits = {
-    emailChargeFindings: (
-      window: { from: Date; staleBefore: Date },
-      take: number,
-      after: string | null
-    ) => {
+    // The module reads the failed claims (listed) and the unsure ones (counted) apart
+    emailFailedCharges: (_from: Date, take: number, after: string | null) => {
+      const rest = findings.filter(
+        (row) => row.state === "failed" && (after === null || row.id > after)
+      )
+      return Promise.resolve(
+        rest
+          .slice(0, take)
+          .map(({ id, tenant_id, message_key }) => ({ id, tenant_id, message_key }))
+      )
+    },
+    emailUnsettledCounts: (window: { from: Date; staleBefore: Date }) => {
       windows.push(window)
-      const rest = findings.filter((row) => after === null || row.id > after)
-      return Promise.resolve(rest.slice(0, take))
+      const counts = new Map<string, number>()
+      for (const row of findings.filter((one) => one.state !== "failed")) {
+        counts.set(row.tenant_id, (counts.get(row.tenant_id) ?? 0) + 1)
+      }
+      return Promise.resolve([...counts].map(([tenant_id, count]) => ({ tenant_id, count })))
     },
     refundFailedEmail: (tenantId: string, key: string) => {
       if (input.refundFails?.includes(key)) {
@@ -73,7 +86,7 @@ function world(input: {
   return { container: container as never, refunds, audits, logs, windows }
 }
 
-const finding = (id: string, tenant: string, state: EmailChargeFinding["state"]) => ({
+const finding = (id: string, tenant: string, state: Finding["state"]) => ({
   id,
   tenant_id: tenant,
   message_key: `campaign:cmp_1:${id}`,

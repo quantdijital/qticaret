@@ -5,18 +5,17 @@ import { rowsOf } from "./sql"
 import type { Executor } from "./sql"
 import { EmailCredits } from "./service-email"
 
-/**
- * What the reconcile found of a charge still taken: its relay claim marked
- * failed (SES refused it for certain), missing, or left in flight past its
- * time (SES may have taken it: never given back here).
- */
-export type EmailChargeState = "failed" | "missing" | "in_flight"
-
-export interface EmailChargeFinding {
+/** A charge still taken whose relay claim SES refused for certain (marked failed). */
+export interface EmailFailedCharge {
   id: string
   tenant_id: string
   message_key: string
-  state: EmailChargeState
+}
+
+/** A shop's charges still taken whose message may have gone (never given back here). */
+export interface EmailUnsettled {
+  tenant_id: string
+  count: number
 }
 
 /** A marketing message SES took whose credit is not taken. */
@@ -50,31 +49,56 @@ export interface EmailCheckWindow {
  * (and found its credit taken) is never paid twice.
  */
 export class EmailCreditChecks extends EmailCredits {
-  /** Charges still taken whose message did not go, or may not have gone. */
+  /**
+   * Charges still taken whose claim SES refused for certain (marked
+   * failed): the only ones given back. Read from the claims' partial
+   * `failed_at` index, page by page past the last charge id.
+   */
   @InjectManager()
-  async emailChargeFindings(
-    window: EmailCheckWindow,
+  async emailFailedCharges(
+    from: Date,
     take: number,
     after: string | null,
     @MedusaContext() sharedContext: Context = {}
-  ): Promise<EmailChargeFinding[]> {
-    return await rowsOf<EmailChargeFinding>(
+  ): Promise<EmailFailedCharge[]> {
+    return await rowsOf<EmailFailedCharge>(
       sharedContext.manager as Executor,
-      `SELECT c.id, c.tenant_id, c.message_key,
-              CASE WHEN m.id IS NULL THEN 'missing'
-                   WHEN m.failed_at IS NOT NULL THEN 'failed'
-                   ELSE 'in_flight' END AS state
+      `SELECT c.id, c.tenant_id, c.message_key
+         FROM email_relay_message m
+         JOIN email_credit_charge c
+           ON c.tenant_id = m.tenant_id AND c.message_key = m.idempotency_key
+          AND c.status = 'charged' AND c.deleted_at IS NULL
+        WHERE m.failed_at IS NOT NULL AND m.ses_message_id IS NULL AND m.deleted_at IS NULL
+          AND c.updated_at >= ? AND c.id > ?
+        ORDER BY c.id
+        LIMIT ?`,
+      [from, after ?? "", take]
+    )
+  }
+
+  /**
+   * Charges still taken whose message may have gone (claim missing, or in
+   * flight past its time: a timeout, a 5xx, a crash mid-send), counted per
+   * shop: never given back, so never listed.
+   */
+  @InjectManager()
+  async emailUnsettledCounts(
+    window: EmailCheckWindow,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<EmailUnsettled[]> {
+    return await rowsOf<EmailUnsettled>(
+      sharedContext.manager as Executor,
+      `SELECT c.tenant_id, count(*)::int AS count
          FROM email_credit_charge c
          LEFT JOIN email_relay_message m
            ON m.tenant_id = c.tenant_id AND m.idempotency_key = c.message_key
           AND m.deleted_at IS NULL
         WHERE c.status = 'charged' AND c.deleted_at IS NULL
-          AND c.updated_at >= ? AND c.id > ?
-          AND (m.failed_at IS NOT NULL
-               OR (c.updated_at < ? AND (m.id IS NULL OR m.ses_message_id IS NULL)))
-        ORDER BY c.id
-        LIMIT ?`,
-      [window.from, after ?? "", window.staleBefore, take]
+          AND c.updated_at >= ? AND c.updated_at < ?
+          AND (m.id IS NULL OR (m.ses_message_id IS NULL AND m.failed_at IS NULL))
+        GROUP BY c.tenant_id
+        ORDER BY c.tenant_id`,
+      [window.from, window.staleBefore]
     )
   }
 

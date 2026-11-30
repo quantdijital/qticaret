@@ -10,6 +10,7 @@ import type { MessageClaim } from "../../modules/email-sending/service"
 import { addressOnDomain } from "./dns-records"
 import type { SesAccount, SesApi } from "./ses-api"
 import { mailbox } from "./mailbox"
+import { sesRefusedForCertain } from "./ses-errors"
 
 /**
  * The relay's one send (adr/0090 §3, docs/27 M1): validate → cap → send.
@@ -20,10 +21,12 @@ import { mailbox } from "./mailbox"
  * marketing message takes one credit (docs/27 M2: once per key, none
  * left is the final `credits_exhausted`; transactional never takes one);
  * then SES `SendEmail` under the shop's tenant, the stream's
- * configuration set and the `shop_id` tag. A send SES refuses gives its
- * claim and its credit back, so the shop's outbox may try the key again (a
- * credit that would not go back keeps its claim marked failed, for the
- * daily reconcile to give back); a
+ * configuration set and the `shop_id` tag. A send SES refuses for certain
+ * (a 4xx, `ses-errors.ts`) gives its claim and its credit back, so the
+ * shop's outbox may try the key again (a credit that would not go back
+ * keeps its claim marked failed, for the daily reconcile to give back); a
+ * send whose fate is unknown (timeout, 5xx, network) keeps both, the claim
+ * in flight; a
  * send SES took whose record then fails keeps both (the claim stays in
  * flight, never a second e-mail) and is logged. A known commercial template
  * on the transactional stream is `invalid` (it would skip its credit).
@@ -154,8 +157,17 @@ export async function relayEmail(
         : [],
       tags: { shop_id: tenantId, stream: email.stream, template: email.template },
     }))
-  } catch {
-    // SES's error may quote the message: it is not kept, the claim and the credit go back
+  } catch (error) {
+    // SES's error may quote the message: only its kind is read, nothing of it is kept
+    if (!sesRefusedForCertain(error)) {
+      // A timeout, a 5xx or a dropped socket: SES may have taken it. The claim
+      // stays in flight (the shop's retry hears `in_flight` until the stale
+      // line, as after a crash mid-send) and the credit stays taken (charged
+      // once per key: a later retake pays nothing again); the daily
+      // reconcile counts it unsettled, never gives it back
+      deps.warn?.("cp.email_relay_send_uncertain", { tenant_id: tenantId })
+      return refused("unavailable")
+    }
     const refunded = marketing
       ? await deps.store.refund(tenantId, email.idempotency_key, deps.now).then(
           () => true,

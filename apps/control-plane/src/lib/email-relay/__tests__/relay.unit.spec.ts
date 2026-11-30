@@ -233,7 +233,7 @@ describe("relayEmail (docs/27 M1)", () => {
   it("gives the claim back when SES fails, so a retry may send", async () => {
     const ses = createFakeSes()
     const { store, rows } = memoryStore(VERIFIED)
-    ses.failNext("send")
+    ses.failNext("send", "MessageRejected", 400)
     expect(await relayEmail(deps(store, ses), TENANT, email())).toEqual({
       kind: "refused",
       reason: "unavailable",
