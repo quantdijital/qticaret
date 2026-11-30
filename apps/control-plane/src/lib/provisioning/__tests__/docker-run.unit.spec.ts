@@ -172,6 +172,12 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
   const provisionerIn = (layout: "shared" | "split", network = "") =>
     new DockerProvisioner({
       adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
+      redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
+      redisAdmin: () => ({
+        call: (command: string) =>
+          Promise.resolve(command === "INFO" ? "redis_version:7.4.11\r\n" : "OK"),
+        quit: () => Promise.resolve("OK"),
+      }),
       image: "qticaret-backend:0.1.0",
       redisImage: "redis:7.4.11-alpine",
       network: "qt-platform",

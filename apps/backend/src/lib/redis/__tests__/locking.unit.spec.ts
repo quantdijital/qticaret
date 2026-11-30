@@ -20,6 +20,8 @@ describe("the locking module's config (adr/0020)", () => {
               options: {
                 redisUrl: "redis://cache:6379",
                 namespace: "qt:lock:db.internal:5432/shop_a:",
+                // A shop's ACL user may not run INFO, ioredis's ready check
+                redisOptions: { enableReadyCheck: false },
               },
             },
           ],

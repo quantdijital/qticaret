@@ -12,6 +12,7 @@ import { assertTurnstileConfigured } from "./src/lib/security/turnstile/env"
 import { warnFakeProviders } from "./src/lib/fake-providers"
 import { DEFAULT_LOG_LEVEL, MedusaPinoLogger, baseLogger, logger } from "./src/lib/logging"
 import {
+  SHARED_REDIS_OPTIONS,
   lockingModules,
   redisModules,
   redisModulesOn,
@@ -79,7 +80,7 @@ module.exports = defineConfig({
     // the test database settings live in integration-tests/database.js
     // Session store for cookie auth (adr/0004); without it sessions live in
     // process memory, so the env schema requires it when deployed.
-    ...(env.REDIS_URL ? { redisUrl: env.REDIS_URL } : {}),
+    ...(env.REDIS_URL ? { redisUrl: env.REDIS_URL, redisOptions: SHARED_REDIS_OPTIONS } : {}),
     // Deployed, session keys under the shop's namespace on the shared Redis
     ...(sessionPrefix ? { redisPrefix: sessionPrefix } : {}),
     // Customer web sessions: never readable by scripts, sent on top-level

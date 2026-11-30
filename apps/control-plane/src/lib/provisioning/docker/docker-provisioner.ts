@@ -1,6 +1,10 @@
 import { isAbsolute, join } from "node:path"
 import type { RuntimeSecrets } from "../../vault/tenant-secrets"
-import { dockerAdminUrlProblem, internalHostPortProblem } from "../docker-env"
+import {
+  dockerAdminUrlProblem,
+  dockerRedisAdminUrlProblem,
+  internalHostPortProblem,
+} from "../docker-env"
 import { ProvisioningError } from "../provisioner"
 import type {
   BackupSummary,
@@ -32,6 +36,8 @@ import {
   zoneProblem,
 } from "./names"
 import type { DockerShop } from "./names"
+import { ShopRedisAcl, redisPasswordOf } from "./redis-acl"
+import type { AdminRedisFactory } from "./redis-acl"
 import type { ShopLayout } from "./run-args"
 import {
   allRunning,
@@ -51,6 +57,10 @@ import { DockerStore } from "./store"
 export interface DockerProvisionerOptions {
   /** `CP_DOCKER_PG_ADMIN_URL`: makes, drops and backs up the shops' databases only. */
   adminUrl: string
+  /** `CP_DOCKER_REDIS_ADMIN_URL`: makes, saves and removes each shop's user on the shared Redis. */
+  redisAdminUrl: string
+  /** Tests: the admin connection to the shared Redis (ioredis otherwise). */
+  redisAdmin?: AdminRedisFactory
   /** The shops' image, already on the host (`--pull never`). */
   image: string
   /** The shops' events Redis image, already on the host. */
@@ -103,11 +113,13 @@ export class DockerProvisioner implements TenantProvisioner {
   private readonly bin: string
   private readonly store: DockerStore
   private readonly rt: Runtime
+  private readonly redisAcl: ShopRedisAcl
   private daemonChecked = false
 
   constructor(private readonly options: DockerProvisionerOptions) {
     const problems = [
       dockerAdminUrlProblem(options.adminUrl),
+      dockerRedisAdminUrlProblem(options.redisAdminUrl),
       imageRefProblem(options.image),
       imageRefProblem(options.redisImage),
       networkNameProblem(options.network),
@@ -123,6 +135,7 @@ export class DockerProvisioner implements TenantProvisioner {
       throw new ProvisioningError("provisioning.docker_settings_invalid")
     }
     this.store = new DockerStore(options.stateDir, options.sharedEnvFile)
+    this.redisAcl = new ShopRedisAcl(options.redisAdminUrl, options.redisAdmin)
     this.rt = {
       bin: this.bin,
       image: options.image,
@@ -158,9 +171,14 @@ export class DockerProvisioner implements TenantProvisioner {
     return this.options.splitShops.has(shop.shop_no) ? "split" : this.options.layout
   }
 
+  /**
+   * The shop's logins on the shared services: its database and role, and
+   * its own user on the shared Redis (redis-acl.ts), both from its store.
+   */
   async ensureDatabase(t: ProvisionTarget): Promise<{ created: boolean }> {
     const shop = this.shop(t)
-    const password = databasePasswordOf(await this.store.read(shop))
+    const stored = await this.store.read(shop)
+    const password = databasePasswordOf(stored)
     if (!password) {
       throw new ProvisioningError("provisioning.secrets_missing")
     }
@@ -171,12 +189,28 @@ export class DockerProvisioner implements TenantProvisioner {
       shop.tenant_id,
       this.options.roleLimits ?? PRODUCTION_ROLE_LIMITS
     )
+    await this.ensureRedisUser(shop, stored)
     return { created: made.database }
   }
 
+  /** Its database and role, then its Redis user and its keys on the shared Redis. */
   async dropDatabase(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
     await database.dropDatabase(this.options.adminUrl, shop.database, shop.tenant_id)
+    // Under the shop's lock: a start or command running now cannot write the user back
+    await withShopLock(shop.shop_no, () => this.redisAcl.removeUser(shop))
+  }
+
+  /**
+   * The shop's Redis user as its rules say, applied again before anything
+   * of it runs (setup, start, command): a restored or stale ACL file converges.
+   */
+  private async ensureRedisUser(shop: DockerShop, env: Record<string, string>): Promise<void> {
+    const password = redisPasswordOf(env["REDIS_URL"], shop)
+    if (!password) {
+      throw new ProvisioningError("provisioning.secrets_missing")
+    }
+    await this.redisAcl.ensureUser(shop, password)
   }
 
   async writeRuntimeSecrets(t: ProvisionTarget, secrets: RuntimeSecrets): Promise<void> {
@@ -186,6 +220,7 @@ export class DockerProvisioner implements TenantProvisioner {
       pg_tls: this.options.pgTls,
       control_plane_url: this.options.controlPlaneUrl,
       public_domain: this.options.publicDomain,
+      redis_admin_url: this.options.redisAdminUrl,
     }
     await withShopLock(shop.shop_no, () =>
       this.store.write(shop, composeDockerStore(t, shop, secrets.values, settings))
@@ -227,6 +262,7 @@ export class DockerProvisioner implements TenantProvisioner {
     return await withShopLock(shop.shop_no, async () => {
       const env = await this.store.env(shop)
       await this.assertDaemonQuiet()
+      await this.ensureRedisUser(shop, env)
       await ensureEventsRedis(this.rt, shop)
       return await runShopCommand({
         bin: this.bin,
@@ -256,14 +292,23 @@ export class DockerProvisioner implements TenantProvisioner {
     await withShopLock(shop.shop_no, async () => {
       const env = await this.store.env(shop)
       await this.assertDaemonQuiet()
+      await this.ensureRedisUser(shop, env)
       await startShop(this.rt, shop, this.layoutOf(shop), env, aliasOf(shop, this.options.zone))
     })
   }
 
-  /** Every container of the shop, stopped and removed together. */
+  /**
+   * Every container of the shop, stopped and removed together; then its
+   * user on the shared Redis switched off and its connections closed, so
+   * a stopped (or suspended) shop's password opens nothing. The next
+   * start or command switches it on again.
+   */
   async stop(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
-    await withShopLock(shop.shop_no, () => stopShop(this.rt, shop))
+    await withShopLock(shop.shop_no, async () => {
+      await stopShop(this.rt, shop)
+      await this.redisAcl.disableUser(shop)
+    })
   }
 
   /** Its store, its containers (all of its layout running) and the server's `/health`. */
