@@ -18,6 +18,8 @@ export interface AiCreditSettingRow {
   purchased_lifetime_months: number
   packs: unknown
   routing: unknown
+  /** docs/27 M2: null while the owner saved none (the default pack). */
+  email_packs: unknown
   updated_by: string | null
   updated_at: Date | null
 }
@@ -28,10 +30,11 @@ export interface AiCreditSettingValues {
   purchased_lifetime_months: number
   packs: readonly unknown[]
   routing: Readonly<Record<string, unknown>>
+  email_packs: readonly unknown[] | null
 }
 
 const SETTING_COLUMNS =
-  "daily_cap, purchased_lifetime_months, packs, routing, updated_by, updated_at"
+  "daily_cap, purchased_lifetime_months, packs, routing, email_packs, updated_by, updated_at"
 
 /** The highest day's cap a wallet or the platform may set (the migration's check too). */
 export const DAILY_CAP_MAX = 1_000_000
@@ -41,6 +44,7 @@ const DEFAULT_ROW: AiCreditSettingRow = Object.freeze({
   purchased_lifetime_months: AI_PURCHASED_LIFETIME_MONTHS,
   packs: [],
   routing: {},
+  email_packs: null,
   updated_by: null,
   updated_at: null,
 })
@@ -107,7 +111,7 @@ export class AiCreditSettings extends AiCreditOrders {
       manager,
       `UPDATE ai_credit_setting
           SET daily_cap = ?, purchased_lifetime_months = ?, packs = ?::jsonb, routing = ?::jsonb,
-              updated_by = ?, updated_at = now()
+              email_packs = ?::jsonb, updated_by = ?, updated_at = now()
         WHERE key = 'platform' AND deleted_at IS NULL
         RETURNING ${SETTING_COLUMNS}`,
       [
@@ -115,6 +119,7 @@ export class AiCreditSettings extends AiCreditOrders {
         next.purchased_lifetime_months,
         JSON.stringify(next.packs),
         JSON.stringify(next.routing),
+        next.email_packs === null ? null : JSON.stringify(next.email_packs),
         by,
       ]
     )

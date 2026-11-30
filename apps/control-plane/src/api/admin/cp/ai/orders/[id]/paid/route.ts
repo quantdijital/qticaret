@@ -32,6 +32,7 @@ export async function POST(
   noteAuditChanges(req, {
     order: {
       tenant_id: done.order.tenant_id,
+      product: done.order.product,
       to: "paid",
       applied: done.applied,
       credits: done.order.credits,

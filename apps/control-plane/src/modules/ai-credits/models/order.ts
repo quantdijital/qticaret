@@ -11,6 +11,8 @@ export const AiCreditOrder = model
   .define("ai_credit_order", {
     id: model.id({ prefix: "aiord" }).primaryKey(),
     tenant_id: model.text(),
+    /** What the pack buys: AI credits or marketing e-mail credits (docs/27 M2). */
+    product: model.enum(["ai", "email_marketing"]).default("ai"),
     pack_id: model.text(),
     pack_name: model.text(),
     credits: model.number(),
@@ -28,7 +30,11 @@ export const AiCreditOrder = model
     decided_at: model.dateTime().nullable(),
   })
   .indexes([
-    { on: ["tenant_id"], unique: true, where: "status = 'pending' AND deleted_at IS NULL" },
+    {
+      on: ["tenant_id", "product"],
+      unique: true,
+      where: "status = 'pending' AND deleted_at IS NULL",
+    },
     { on: ["status", "requested_at"], where: "deleted_at IS NULL" },
     { on: ["tenant_id", "requested_at"], where: "deleted_at IS NULL" },
   ])

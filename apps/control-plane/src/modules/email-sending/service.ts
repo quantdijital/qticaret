@@ -116,6 +116,23 @@ class EmailSendingModuleService extends MedusaService({
     return Number(row?.count ?? 0)
   }
 
+  /** The shop's messages of one stream from a UTC day on (docs/27 M2: the month's fair use). */
+  @InjectManager()
+  async countStreamSince(
+    tenantId: string,
+    stream: EmailStream,
+    fromDay: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    const [row] = await rowsOf<{ count: string | number }>(
+      sharedContext,
+      `SELECT count(*) AS count FROM email_relay_message
+        WHERE tenant_id = ? AND stream = ? AND day >= ? AND deleted_at IS NULL`,
+      [tenantId, stream, fromDay]
+    )
+    return Number(row?.count ?? 0)
+  }
+
   /** Suppresses an address (its hash) for one shop; once is enough. */
   @InjectManager()
   async suppress(

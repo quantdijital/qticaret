@@ -5,7 +5,7 @@ import type { AiCreditBucket, AiCreditEntryKind } from "./models/entry"
 import { rowsOf } from "./sql"
 import type { Executor } from "./sql"
 import { ORDER_COLUMNS } from "./service-orders"
-import type { AiCreditOrderRow } from "./service-orders"
+import type { AiCreditOrderRow, CreditProduct } from "./service-orders"
 import { AiCreditSettings } from "./service-settings"
 import { WALLET_COLUMNS } from "./service-wallet"
 import type { WalletRow } from "./service-wallet"
@@ -125,17 +125,18 @@ export class AiCreditReads extends AiCreditSettings {
     return row ?? null
   }
 
-  /** A shop's pending request, or null (a shop has at most one). */
+  /** A shop's pending request for a product, or null (at most one per product). */
   @InjectManager()
   async pendingOrderOf(
     tenantId: string,
+    product: CreditProduct = "ai",
     @MedusaContext() sharedContext: Context = {}
   ): Promise<AiCreditOrderRow | null> {
     const [row] = await rowsOf<AiCreditOrderRow>(
       sharedContext.manager as Executor,
       `SELECT ${ORDER_COLUMNS} FROM ai_credit_order
-        WHERE tenant_id = ? AND status = 'pending' AND deleted_at IS NULL`,
-      [tenantId]
+        WHERE tenant_id = ? AND product = ? AND status = 'pending' AND deleted_at IS NULL`,
+      [tenantId, product]
     )
     return row ?? null
   }

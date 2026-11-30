@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { GRANT_LIMIT_MAX } from "@qticaret/types/control-plane"
+import type { GrantLimitKey } from "@qticaret/types/control-plane"
 import { STALE, isStale } from "../../modules/ai-credits/sql"
 import type { Stale, WalletClock } from "../../modules/ai-credits/sql"
 import { StaleWallet } from "../../modules/ai-credits/service"
@@ -14,7 +15,8 @@ const STALE_MESSAGE = new StaleWallet().message
 
 /**
  * The credits a shop's month gives (adr/0085 K5): its own exception to
- * `ai_free_credits_per_month` while it holds, else its package's; a shop
+ * the grant's key (`ai_free_credits_per_month`, or docs/27 M2's
+ * `email_marketing_monthly`) while it holds, else its package's; a shop
  * without a package gets none. The same reckoning as the shop's limits
  * screen and its plan document (`effectiveLimits`), held to
  * `GRANT_LIMIT_MAX` whatever a stored value says (one written before the
@@ -23,12 +25,13 @@ const STALE_MESSAGE = new StaleWallet().message
 export async function monthlyGrantOf(
   container: Container,
   tenantId: string,
-  now: Date
+  now: Date,
+  key: GrantLimitKey = "ai_free_credits_per_month"
 ): Promise<number> {
   const plans = plansIn(container)
   const [plan, overrides] = await Promise.all([plans.planOf(tenantId), plans.overridesOf(tenantId)])
   const grant = effectiveLimits(plan?.limits ?? null, overrides, now).find(
-    (each) => each.key === "ai_free_credits_per_month"
+    (each) => each.key === key
   )?.value
   return typeof grant === "number" && Number.isSafeInteger(grant) && grant > 0
     ? Math.min(grant, GRANT_LIMIT_MAX)

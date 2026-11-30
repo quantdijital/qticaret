@@ -7,6 +7,7 @@ import type CpAuditModuleService from "../../modules/cp-audit/service"
 import type { AiCreditBucket } from "../../modules/ai-credits/models/entry"
 import type { AiCreditOrderRow } from "../../modules/ai-credits/service"
 import type { PurchaseResult } from "../../modules/ai-credits/service-grants"
+import type { CreditProduct } from "../../modules/ai-credits/service-orders"
 import { aiCreditsIn } from "../../workflows/modules"
 import { withCurrentMonth } from "./rollover"
 
@@ -95,13 +96,21 @@ export async function adjust(
 /** A top-up asked for with a pack (K11); a second while one is pending is `cp.ai_credit_order_pending`. */
 export async function requestOrder(
   container: Container,
-  input: { tenantId: string; pack: AiCreditPack; requestedBy: string | null; now: Date }
+  input: {
+    tenantId: string
+    pack: AiCreditPack
+    requestedBy: string | null
+    now: Date
+    /** docs/27 M2: marketing e-mail credits; AI credits otherwise. */
+    product?: CreditProduct | undefined
+  }
 ): Promise<AiCreditOrderRow> {
   return await aiCreditsIn(container).requestOrder(
     input.tenantId,
     input.pack,
     input.requestedBy,
-    input.now
+    input.now,
+    input.product ?? "ai"
   )
 }
 

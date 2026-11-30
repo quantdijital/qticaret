@@ -5,7 +5,7 @@ import type { Executor } from "./sql"
 import { AiCreditReads } from "./service-reads"
 
 export { StaleWallet } from "./sql"
-export type { AiCreditOrderRow, OrderPayment } from "./service-orders"
+export type { AiCreditOrderRow, CreditProduct, OrderPayment } from "./service-orders"
 export type { AiCreditSettingRow, AiCreditSettingValues } from "./service-settings"
 export type { AiCreditEntryView, Page } from "./service-reads"
 
@@ -102,6 +102,21 @@ class AiCreditsModuleService extends AiCreditReads {
   override deleteAiCreditSettings = refuseWrite
   override softDeleteAiCreditSettings = refuseWrite
   override restoreAiCreditSettings = refuseWrite
+  override createEmailCreditWallets = refuseWrite
+  override updateEmailCreditWallets = refuseWrite
+  override deleteEmailCreditWallets = refuseWrite
+  override softDeleteEmailCreditWallets = refuseWrite
+  override restoreEmailCreditWallets = refuseWrite
+  override createEmailCreditEntries = refuseWrite
+  override updateEmailCreditEntries = refuseWrite
+  override deleteEmailCreditEntries = refuseWrite
+  override softDeleteEmailCreditEntries = refuseWrite
+  override restoreEmailCreditEntries = refuseWrite
+  override createEmailCreditCharges = refuseWrite
+  override updateEmailCreditCharges = refuseWrite
+  override deleteEmailCreditCharges = refuseWrite
+  override softDeleteEmailCreditCharges = refuseWrite
+  override restoreEmailCreditCharges = refuseWrite
 }
 
 export default AiCreditsModuleService

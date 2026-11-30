@@ -44,6 +44,8 @@ export const PostAiSettings = z
     purchased_lifetime_months: whole(1, 120).optional(),
     packs: z.array(pack).max(AI_PACKS_MAX, "cp.ai_packs_too_many").optional(),
     routing: z.partialRecord(z.enum(AI_TARGET_CAPABILITIES), route.nullable()).optional(),
+    /** docs/27 M2: the marketing e-mail packs, the same shape as the AI ones. */
+    email_packs: z.array(pack).max(AI_PACKS_MAX, "cp.ai_packs_too_many").optional(),
   })
   .strict()
   .refine((body) => Object.keys(body).length > 0, "cp.nothing_to_save")

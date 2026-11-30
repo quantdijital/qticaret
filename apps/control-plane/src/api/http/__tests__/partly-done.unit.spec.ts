@@ -39,6 +39,7 @@ const snapshot = () => ({
   lifetimeMonths: 12,
   packs: [],
   routing: { ...state.routing },
+  emailPacks: [],
 })
 
 jest.mock("../../../lib/ai-credits/platform-settings", () => ({
