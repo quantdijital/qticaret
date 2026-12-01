@@ -18,6 +18,7 @@ export type RunKind =
   | "apply_pack"
   | "backup"
   | "upgrade"
+  | "rollback"
   | "close"
   | "remove"
   | "purge"
@@ -53,11 +54,34 @@ export interface Run {
   steps?: RunStep[]
 }
 
+/** An image as asked for (`ref`) and as the server holds it (`id`, `sha256:`). */
+export interface ImageRef {
+  ref: string
+  id: string
+}
+
+export interface ImageRelease {
+  backend: ImageRef
+  storefront: ImageRef
+  version: string | null
+  commit: string | null
+}
+
+/** F16: what the shop runs, and what it ran before its last upgrade (the rollback's target). */
+export interface ShopImages {
+  current: ImageRelease
+  previous: ImageRelease | null
+  started_at: string
+  run_id: string | null
+}
+
 export interface ProvisioningState {
   /** This control plane's provisioner; null: nothing can be started here. */
   provisioner: "local" | "docker" | "fake" | (string & {}) | null
   latest: Run | null
   runs: Run[]
+  /** Null: not recorded (a local shop, or not started since F16). */
+  images?: ShopImages | null
 }
 
 /** While a run goes, its steps are read every two seconds (and not while the tab is hidden). */
@@ -86,7 +110,8 @@ export const runQuery = (id: string, runId: string) =>
       api<{ run: Run }>(tenantPath(id, `/provisioning/runs/${encodeURIComponent(runId)}`)),
   })
 
-export type RunAction = "create" | "stop" | "start" | "invite" | "apply_pack" | "backup" | "upgrade"
+export type RunAction =
+  "create" | "stop" | "start" | "invite" | "apply_pack" | "backup" | "upgrade" | "rollback"
 
 const ACTION_PATHS: Record<RunAction, string> = {
   create: "/provisioning",
@@ -98,6 +123,8 @@ const ACTION_PATHS: Record<RunAction, string> = {
   // Audit 3.2: "Şimdi yedekle"; 3.1: "Sürümü yükselt"
   backup: "/provisioning/backup",
   upgrade: "/provisioning/upgrade",
+  // F16: "Önceki imaja dön" (images only)
+  rollback: "/provisioning/rollback",
 }
 
 /** Starts a run (owner, operator); each acts outside the control plane, so each asks a step-up. */
