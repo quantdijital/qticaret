@@ -23,6 +23,7 @@ import { updatePlatformSettingsWorkflow } from "../../workflows/platform-setting
 import { ensureStoreName } from "../bootstrap/store-name"
 import { pageBody, profileFile } from "./profile"
 import type { LoadedProfile } from "./profile"
+import { applyProfileLayout } from "./layout"
 import { carryProfileTheme } from "./theme"
 
 /** Each section through its own schema and workflow (adr/0012), as the panel saves it. */
@@ -42,11 +43,6 @@ async function applySections(container: MedusaContainer, loaded: LoadedProfile):
 async function applyPages(container: MedusaContainer, loaded: LoadedProfile): Promise<void> {
   const content = container.resolve<ContentModuleService>(CONTENT_MODULE)
   for (const page of loaded.profile.pages) {
-    const markdown = pageBody(await profileFile(loaded, page.file))
-    const body = markdownToDoc(markdown, {
-      siteHost: loaded.profile.site_host ?? null,
-      title: page.title,
-    })
     const [existing] = await content.listContentEntries(
       { kind: "page", handle: page.handle },
       { select: ["id"], take: 1 }
@@ -57,7 +53,15 @@ async function applyPages(container: MedusaContainer, loaded: LoadedProfile): Pr
         values: { title: page.title, handle: page.handle, status: page.status },
       },
     })
-    await replacePageTextWorkflow(container).run({ input: { page_id: result.id, doc: body } })
+    // A page without a file has its text in the profile's layout, as sections
+    if (page.file) {
+      const markdown = pageBody(await profileFile(loaded, page.file))
+      const body = markdownToDoc(markdown, {
+        siteHost: loaded.profile.site_host ?? null,
+        title: page.title,
+      })
+      await replacePageTextWorkflow(container).run({ input: { page_id: result.id, doc: body } })
+    }
     logger.info(
       { event: "shop_profile.page_saved", handle: page.handle, made: !existing },
       "content page saved"
@@ -191,7 +195,9 @@ async function queueBundle(container: MedusaContainer, loaded: LoadedProfile): P
 
 /**
  * The whole profile: name, settings (a theme into the design's draft too),
- * retired then current pages, the migration run, menus. Safe to run again.
+ * retired then current pages, the migration run, menus, then the design
+ * (`layout`) into its draft, after the pages and records it links to.
+ * Safe to run again.
  */
 export async function applyProfile(
   container: MedusaContainer,
@@ -208,4 +214,5 @@ export async function applyProfile(
   await queueBundle(container, loaded)
   // After the bundle: its categories are what the menus link to
   await applyMenus(container, loaded)
+  await applyProfileLayout(container, loaded)
 }
