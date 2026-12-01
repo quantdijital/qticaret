@@ -52,3 +52,13 @@
 - Güvenlik incelemesi S1, T-P5, T-P6, T-P7c, T-P8 ve N11'de zorunlu.
 - Vitrin ve SEO etkilenmez; pazaryeri sales channel'ının arama ve feed sorgularına girmediği T-P3'te denetlenir.
 - Hepsiburada, Amazon, Etsy şirket kurulunca aynı sözleşmeye yeni adaptör olarak eklenir.
+
+## Ek (2026-12-01, PR #644 güvenlik incelemesi)
+
+- **Sipariş tekilliği içe almada da korunur.** `marketplace_order` hiç silinmez. Başarısız içe alma satırı `failed` bırakır, sonraki okuma yeniden dener. İş akışı Medusa siparişini aynı işlemde satıra yazar (`bindOrderRowStep`, telafisi siler); sonraki deneme bu siparişi yeniden bağlar, ikincisini açmaz. Bağlandıktan sonraki hata (sorun kaydı dahil) siparişi geri almaz.
+- **Bir siparişi tek koşu içe alır.** Bekleyen satır koşullu `UPDATE … WHERE state IN (…)` ile `importing` olarak sahiplenilir; 15 dakikadan eski sahiplenme ölü koşu sayılır. Koşunun 7 dakikalık bütçesi var (kanal kilidi 10 dakika); bütçe biterse okunmayan aralık sonraki koşuya kalır.
+- **Tanınmayan paket durumu hiçbir şeyi değiştirmez**, yalnız sorun kaydı açar. İptal sayılmış sipariş yeniden canlı görünürse kendiliğinden açılmaz, `state_conflict` düşer.
+- **Geçersiz tutar sipariş açmaz:** negatif fiyat ya da indirim ve satır tutarını aşan indirim `state_conflict` olur (§2 tutar istisnası yalnız tutarlı veri için geçerlidir).
+- **Pazaryeri siparişinde paneldeki iade, iptal, talep, değişim, iade kaydı ve sipariş düzenleme 409 `marketplaces.order_managed` alır.** Ödeme yalnız "pazaryeri tahsil etti" kaydıdır; burada iade yazmak para hareketi olmadan muhasebeye "iade edildi" düşürürdü. İptal ve iade pazaryerinden gelir (T-P6, T-P8).
+- Satıra ürün ve varyant adı, SKU ve görsel yazılır (paketleme ve fatura için). Kargo yöntemi siparişe T-P7c'de eklenir. Para birimine uyan bölge yoksa sipariş bölgesiz açılır.
+- Ertelenenler: kısmi iptalde sipariş ve tahsilat düzeltmesi (O6) ve KVKK silme aramasındaki sınır (D6) T-P7b'de kapanır (`docs/entegrasyonlar/pazaryeri-standardi.md` §6). Trendyol indirim alanının birimi (D2) F16'da doğrulanır.

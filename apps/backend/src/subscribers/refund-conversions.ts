@@ -1,6 +1,7 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { RETURN_REFUNDED } from "../workflows/returns/receive-return"
 import { sendRefundConversionWorkflow } from "../workflows/conversions/send"
+import { skipsMarketplaceOrder } from "../workflows/marketplace/orders-channel"
 
 interface RefundData {
   id: string
@@ -18,6 +19,11 @@ export default async function refundConversions({
   container,
 }: SubscriberArgs<RefundData>) {
   const cancelled = name === "order.canceled"
+  const orderId = cancelled ? data.id : (data.order_id ?? "")
+  // A marketplace order never reaches the conversion APIs (adr/0092 §5)
+  if (orderId && (await skipsMarketplaceOrder(container, "refund-conversions", orderId))) {
+    return
+  }
   await sendRefundConversionWorkflow(container).run({
     input: cancelled
       ? { order_id: data.id, refund_id: `cancel-${data.id}`, amount: null }

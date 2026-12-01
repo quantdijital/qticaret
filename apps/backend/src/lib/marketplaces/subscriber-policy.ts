@@ -38,6 +38,11 @@ export const SUBSCRIBER_POLICY = {
   "payment-link-paid": "skip",
   // Our storefront's "popular" is our shoppers' (entegrator-ozellikleri.md §7.4)
   "search-popularity": "skip",
+  // Order, payment and parcel events besides `order.placed` (PR #644 review D1): our own invoice
+  // only (none unless the channel's invoices are ours); no refund reaches the conversion APIs
+  "einvoice-cancel": "run",
+  "einvoice-return": "run",
+  "refund-conversions": "skip",
 } as const satisfies Record<string, SubscriberPolicy>
 
 export type PolicySubscriber = keyof typeof SUBSCRIBER_POLICY

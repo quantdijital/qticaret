@@ -1,0 +1,76 @@
+import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { ConflictError } from "../../../lib/errors"
+import { MARKETPLACE_ORDER_ROUTES, refuseMarketplaceOrder } from "../marketplace-order-guard"
+import { ORDER_REFUND_ROUTES } from "../order-refund-routes"
+
+/** A marketplace order takes no refund, cancel, claim, exchange or return here (PR #644 review O7). */
+
+const isMarketplaceOrder = jest.fn<Promise<boolean>, [unknown, string]>()
+jest.mock("../../../workflows/marketplace/orders-channel", () => ({
+  isMarketplaceOrder: (container: unknown, id: string) => isMarketplaceOrder(container, id),
+}))
+const orderOfPayment = jest.fn<Promise<string | null>, [unknown, string]>()
+jest.mock("../../../workflows/gift-cards/issue-and-send", () => ({
+  orderOfPayment: (container: unknown, id: string) => orderOfPayment(container, id),
+}))
+
+const req = (over: Partial<MedusaRequest>) =>
+  ({ method: "POST", params: {}, body: {}, scope: {}, ...over }) as unknown as MedusaRequest
+
+async function verdict(guard: ReturnType<typeof refuseMarketplaceOrder>, request: MedusaRequest) {
+  const next = jest.fn<undefined, [unknown?]>()
+  await guard(request, {} as MedusaResponse, next)
+  return next.mock.calls[0]?.[0]
+}
+
+beforeEach(() => {
+  jest.clearAllMocks()
+  isMarketplaceOrder.mockImplementation((_c, id) => Promise.resolve(id === "order_mp"))
+})
+
+it("refuses a cancel or refund on a marketplace order, 409", async () => {
+  const refused = await verdict(
+    refuseMarketplaceOrder("order_param"),
+    req({ params: { id: "order_mp" } })
+  )
+  expect(refused).toBeInstanceOf(ConflictError)
+  expect((refused as ConflictError).safeMessage).toBe("marketplaces.order_managed")
+  expect(
+    await verdict(refuseMarketplaceOrder("order_param"), req({ params: { id: "order_own" } }))
+  ).toBeUndefined()
+})
+
+it("finds the order of a payment refunded", async () => {
+  orderOfPayment.mockResolvedValue("order_mp")
+  const refused = await verdict(
+    refuseMarketplaceOrder("payment_param"),
+    req({ params: { id: "pay_1" } })
+  )
+  expect(orderOfPayment).toHaveBeenCalledWith({}, "pay_1")
+  expect(refused).toBeInstanceOf(ConflictError)
+})
+
+it("reads a claim's, an exchange's or a return's order from the body, POST only", async () => {
+  const guard = refuseMarketplaceOrder("body_order")
+  expect(await verdict(guard, req({ body: { order_id: "order_mp" } }))).toBeInstanceOf(
+    ConflictError
+  )
+  expect(
+    await verdict(guard, req({ method: "GET", body: { order_id: "order_mp" } }))
+  ).toBeUndefined()
+  expect(await verdict(guard, req({ body: {} }))).toBeUndefined()
+})
+
+it("guards Medusa's routes and ours before anything is locked or refunded", () => {
+  expect(MARKETPLACE_ORDER_ROUTES.map((route) => route.matcher)).toEqual([
+    "/admin/claims",
+    "/admin/exchanges",
+    "/admin/returns",
+    "/admin/order-edits",
+  ])
+  const firstOf = (matcher: string) =>
+    ORDER_REFUND_ROUTES.find((route) => route.matcher === matcher)?.middlewares
+  expect(firstOf("/admin/orders/:id/cancel")?.[0]?.name).toBe("refuseMarketplaceOrderGuard")
+  expect(firstOf("/admin/orders/:id/cancel")).toHaveLength(3)
+  expect(firstOf("/admin/payments/:id/refund")).toHaveLength(2)
+})

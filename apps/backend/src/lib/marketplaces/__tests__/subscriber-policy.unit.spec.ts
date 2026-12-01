@@ -60,6 +60,34 @@ describe("order.placed subscriber policy", () => {
   )
 })
 
+/** Subscribers of an order's other events: its cancel, payment, parcel, return (review D1). */
+const ORDER_EVENT = /["'](?:order|payment|shipment|delivery)\.[a-z_]+["']|\bRETURN_[A-Z_]+\b/
+const orderEventSubscribers = readdirSync(SUBSCRIBERS)
+  .filter((file) => file.endsWith(".ts"))
+  .filter((file) => {
+    const config = /export const config[\s\S]*$/.exec(read(SUBSCRIBERS, file))?.[0] ?? ""
+    return ORDER_EVENT.test(config)
+  })
+  .map((file) => file.replace(/\.ts$/, ""))
+
+describe("order, payment and parcel event subscriber policy", () => {
+  it("finds them beyond order.placed", () => {
+    expect(orderEventSubscribers).toEqual(
+      expect.arrayContaining(["einvoice-cancel", "refund-conversions", "accounting-queue"])
+    )
+  })
+
+  it.each(orderEventSubscribers)("lists %s in the policy table", (name) => {
+    expect(Object.keys(SUBSCRIBER_POLICY)).toContain(name)
+  })
+
+  it("lets no refund of a marketplace order reach the conversion APIs", () => {
+    expect(read(SUBSCRIBERS, "refund-conversions.ts")).toContain(
+      'skipsMarketplaceOrder(container, "refund-conversions"'
+    )
+  })
+})
+
 describe("marketplaceMarkOf", () => {
   it("reads the import's mark, nothing else", () => {
     const mark = { channel: "trendyol", market: "default", remote_order_number: "1" }

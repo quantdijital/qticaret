@@ -252,6 +252,7 @@ Pazaryerinin metni **çevrilmez, kısaltılmaz**; panelde ayrı satırda "Trendy
 | T-P5 + T-P4 | Sipariş içe alma (tablolar, `createOrderWorkflow` yolu, abone izin tablosu, fazla satış), **hemen ardından ya da aynı PR'da** stok-fiyat: "önce sipariş çek, sonra stok gönder" | 5–6 |
 | T-P6 | Webhook ucu + kayıt + pasif kontrolü | 1–2 |
 | T-P7a/b/c | Paket durumu (çeviri tablosu, Picking) · fatura (link/numara) · kargo (anlaşmalı etiket / kendi taşıyıcı) | 4–5 |
+| T-P7b ek | PR #644 incelemesinden ertelenen iki madde, T-P6/T-P7b birleşmeden önce kapanır. **O6:** kısmi iptalde Medusa siparişi ve tahsilat düzeltilir (iptal edilen adet sipariş düzenlemesiyle düşer, sistem sağlayıcısında kısmi iade kaydı); o zamana dek gönderim ve fatura kuyruğu iptal edilen adedi `marketplace_order_line.cancelled_quantity`'den süzer. **D6:** KVKK silme talebi pazaryeri siparişini müşteri kaydıyla bulamaz (müşteri açılmaz); silme akışına telefon ya da ad + sipariş no ile arama eklenir (`docs/kvkk-envanter.md` "pazaryeri alıcısı"). | 1–2 |
 | T-P8 | İptal, tedarik edilemedi, iadeler | 2–3 |
 | N | N11 kalan: ilan, stok-fiyat, paket durumu, kargo, SOAP (fatura, iade, soru) | 8–10 |
 

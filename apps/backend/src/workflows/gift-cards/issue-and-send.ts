@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../lib/logging"
 import { sendMessageWorkflow } from "../messaging/send-message"
+import { skipsMarketplaceOrder } from "../marketplace/orders-channel"
 import { allGiftProducts, giftProductsAmong } from "./gift-products"
 import { issueGiftCardsWorkflow } from "./issue-gift-cards"
 
@@ -120,7 +121,11 @@ export async function sweepGiftCards(container: Container, now: Date) {
   const withGifts: string[] = []
   for (let start = 0; start < ids.length; start += PAGE) {
     for (const order of await productIdsOf(container, ids.slice(start, start + PAGE))) {
-      if ((order.items ?? []).some((item) => item?.product_id && gifts.has(item.product_id))) {
+      const hasGift = (order.items ?? []).some(
+        (item) => item?.product_id && gifts.has(item.product_id)
+      )
+      // A marketplace sold it: no card of ours, as the subscriber decides (PR #644 review O8)
+      if (hasGift && !(await skipsMarketplaceOrder(container, "gift-card-issue", order.id))) {
         withGifts.push(order.id)
       }
     }

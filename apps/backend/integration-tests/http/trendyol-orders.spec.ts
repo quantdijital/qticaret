@@ -191,14 +191,16 @@ medusaIntegrationTestRunner({
         { barcode: second.barcode, amount: 50 },
       ])
       await poll()
-      const moved = fake.orders.split(pkg.id, [Number(pkg.lines[1]?.id)])
+      // Read before the split: it leaves the old package only its remaining lines
+      const movedLineId = String(pkg.lines[1]?.id)
+      const moved = fake.orders.split(pkg.id, [Number(movedLineId)])
       await poll()
 
       expect(
         await marketplace().listMarketplaceOrders({ remote_order_number: pkg.orderNumber })
       ).toHaveLength(1)
       const [line] = await marketplace().listMarketplaceOrderLines({
-        remote_line_id: String(pkg.lines[1]?.id),
+        remote_line_id: movedLineId,
       })
       const [newPackage] = await marketplace().listMarketplacePackages({
         remote_package_id: String(moved.id),
