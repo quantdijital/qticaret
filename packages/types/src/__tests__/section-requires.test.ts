@@ -24,7 +24,14 @@ describe("sections that need a feature flag (adr/0077 §8)", () => {
   })
 
   it("needs no flag for a type off the list; departures and a program need dated products'", () => {
-    expect(SECTION_REQUIRES).toEqual({ departures: "catalog.booking", program: "catalog.booking" })
+    expect(SECTION_REQUIRES).toEqual({
+      departures: "catalog.booking",
+      program: "catalog.booking",
+      pricing_plans: "storefront.marketing_sections",
+      compare_table: "storefront.marketing_sections",
+      logo_grid: "storefront.marketing_sections",
+      quotes: "storefront.marketing_sections",
+    })
     expect(requiredFlag("departures")).toBe("catalog.booking")
     expect(capabilityOf("departures")).toBe("dated")
     expect(capabilityOf("program")).toBe("dated")
