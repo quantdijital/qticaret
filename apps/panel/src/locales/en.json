@@ -14231,7 +14231,7 @@
       "blocks": "Blocks",
       "add": "Add block",
       "settings": "Block settings",
-      "pick": "Select a block to see its settings.",
+      "pick": "Click a block in the e-mail to edit it.",
       "footerFixed": "Ends every e-mail; cannot be deleted",
       "moveUp": "Move the {{name}} block up",
       "moveDown": "Move the {{name}} block down",
@@ -14427,7 +14427,28 @@
         "confirm_link": "Confirmation link",
         "product_link": "Product link"
       },
-      "systemFixed": "Comes from the message itself; can be moved, not deleted"
+      "systemFixed": "Comes from the message itself; can be moved, not deleted",
+      "canvas": {
+        "label": "E-mail canvas",
+        "frame": "E-mail preview",
+        "keys": "Use the arrows to move between blocks; with Alt they move the selected block, Delete removes it, Escape clears the selection.",
+        "block": "{{name}} block",
+        "tools": "{{name}} block tools",
+        "drag": "Drag to move",
+        "emptyBlock": "Not shown yet; fill in its settings.",
+        "moved": "{{name}} block moved to position {{position}}.",
+        "palette": "Blocks to add",
+        "addKind": "Add {{name}}",
+        "full": "An e-mail can have at most {{max}} blocks.",
+        "removed": "{{name}} block removed.",
+        "undo": "Undo",
+        "updating": "Updating…",
+        "fullScreen": "Full screen",
+        "fullTitle": "E-mail editor",
+        "save": "Save",
+        "close": "Close",
+        "emptyHint": "Drag one of the blocks on the left into the e-mail, or click it to add."
+      }
     },
     "language": {
       "translate": "Translate with AI",
