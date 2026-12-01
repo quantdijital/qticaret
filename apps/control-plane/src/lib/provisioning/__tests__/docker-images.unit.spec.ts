@@ -2,7 +2,7 @@ import { appendFile, chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/pro
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DockerProvisioner } from "../docker/docker-provisioner"
-import { imageInspectArgs, pullArgs } from "../docker/images"
+import { imageInspectArgs, pullArgs, registryOf } from "../docker/images"
 import { ProvisioningError } from "../provisioner"
 import type { ShopImages } from "../provisioner"
 import { generateRuntimeSecrets } from "../../vault/tenant-secrets"
@@ -51,6 +51,11 @@ describe("a Docker shop's images: the arguments (F16)", () => {
     ])
     // A tag can move: never pulled
     expect(codeOf(() => pullArgs("ghcr.io/q/backend:1.2.0"))).toBe("provisioning.image_invalid")
+    expect(registryOf("ghcr.io/q/backend:1.2.0")).toBe("ghcr.io")
+    expect(registryOf("registry.internal:5000/q/web")).toBe("registry.internal:5000")
+    expect(registryOf("localhost/web")).toBe("localhost")
+    expect(registryOf("qticaret-backend:1.2.0")).toBe("docker.io")
+    expect(registryOf("library/redis")).toBe("docker.io")
   })
 })
 
@@ -168,6 +173,19 @@ describe("a Docker shop's images with a stand-in docker CLI (F16)", () => {
     await expect(
       provisioner().images.resolve({ ...recorded, backend: { ...recorded.backend, id: id("f") } })
     ).rejects.toMatchObject({ code: "provisioning.image_missing" })
+
+    // A recorded image gone is pulled again by its digest, only from the configured registry
+    await writeFile(join(dir, "pullable"), id("f"))
+    const foreign = { ref: `elsewhere.example/q/backend@sha256:${DIGEST}`, id: id("f") }
+    await expect(
+      provisioner().images.resolve({ ...recorded, backend: foreign })
+    ).rejects.toMatchObject({ code: "provisioning.image_missing" })
+    expect(await calls()).not.toContain("pull")
+    const ours = { ref: `qticaret-backend@sha256:${DIGEST}`, id: id("f") }
+    await expect(
+      provisioner().images.resolve({ ...recorded, backend: ours })
+    ).resolves.toMatchObject({ backend: ours })
+    expect(await calls()).toContain(`pull --quiet ${ours.ref}`)
   })
 
   it("reads what the shop runs from its own containers, null unless all of them run", async () => {

@@ -335,6 +335,15 @@ medusaIntegrationTestRunner({
       ).toHaveLength(1)
     })
 
+    it("never brings up by a rollback a shop stopped on purpose", async () => {
+      const shop = await liveShop()
+      expect((await start(shop.id, "/upgrade")).status).toBe("succeeded")
+      expect((await start(shop.id, "/stop")).status).toBe("succeeded")
+      const run = await start(shop.id, "/rollback")
+      expect(run).toMatchObject({ status: "failed", error_code: "provisioning.shop_not_running" })
+      expect(shopOf(shop.id)).toMatchObject({ running: false })
+    })
+
     it("runs one operation of a shop at a time", async () => {
       const shop = await liveShop()
       const held = await runs().openRun({

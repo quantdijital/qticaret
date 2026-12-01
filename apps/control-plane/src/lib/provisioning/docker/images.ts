@@ -86,10 +86,25 @@ async function present(
   throw new ProvisioningError("provisioning.image_missing")
 }
 
-/** The recorded image still here by its id (or pulled again by its pinned reference). */
+/**
+ * An image reference's registry host (`docker.io` when it names none), as
+ * Docker reads it: the first part when it has a dot or a port or is `localhost`.
+ */
+export function registryOf(ref: string): string {
+  const first = ref.split("/")[0] ?? ""
+  return ref.includes("/") && (/[.:]/.test(first) || first === "localhost") ? first : "docker.io"
+}
+
+/**
+ * The recorded image still here by its id, or pulled again by its pinned
+ * reference: only from a registry the control plane's configured images
+ * come from (`registries`; review L3: a row of the table never sends the
+ * daemon to another host).
+ */
 export async function heldImage(
   bin: string,
-  image: ImageRef
+  image: ImageRef,
+  registries: ReadonlySet<string>
 ): Promise<{ id: string; release: BuiltRelease | null }> {
   if (!IMAGE_ID.test(image.id)) {
     invalid()
@@ -98,7 +113,7 @@ export async function heldImage(
   if (found?.id === image.id) {
     return found
   }
-  if (isPinned(image.ref)) {
+  if (isPinned(image.ref) && registries.has(registryOf(image.ref))) {
     const pulled = await present(bin, image.ref).catch(() => null)
     if (pulled?.id === image.id) {
       return pulled
@@ -164,6 +179,7 @@ export interface DockerImageDeps {
 
 /** The Docker provisioner's `images` (provisioner.ts `ImageControl`). */
 export function dockerImageControl(deps: DockerImageDeps): ImageControl {
+  const registries = new Set([deps.configured.backend, deps.configured.storefront].map(registryOf))
   return {
     configured: async () => {
       const backend = await present(deps.bin, deps.configured.backend)
@@ -175,8 +191,8 @@ export function dockerImageControl(deps: DockerImageDeps): ImageControl {
       }
     },
     resolve: async (images) => {
-      const backend = await heldImage(deps.bin, images.backend)
-      await heldImage(deps.bin, images.storefront)
+      const backend = await heldImage(deps.bin, images.backend, registries)
+      await heldImage(deps.bin, images.storefront, registries)
       return { ...images, release: backend.release }
     },
     running: deps.running,

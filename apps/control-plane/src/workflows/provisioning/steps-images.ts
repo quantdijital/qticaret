@@ -40,7 +40,45 @@ export function controlOf(): ImageControl | null {
   return provisioner().images ?? null
 }
 
-function warn(container: Pick<MedusaContainer, "resolve">, event: string, fields: object) {
+const HEARTBEAT_MS = 60_000
+
+/**
+ * A long act (a pull, a migration, a switch and its way back) keeps its
+ * run alive (review L4), so no second run of the shop opens beside it.
+ */
+export async function beating<T>(
+  container: Pick<MedusaContainer, "resolve">,
+  runId: string,
+  work: () => Promise<T>
+): Promise<T> {
+  const beat = setInterval(() => {
+    void provisioningIn(container)
+      .heartbeat(runId)
+      .catch(() => undefined)
+  }, HEARTBEAT_MS)
+  try {
+    return await work()
+  } finally {
+    clearInterval(beat)
+  }
+}
+
+/** A compensation's switch back, its failure logged before it is thrown (review I2). */
+export async function switchBack(
+  container: Pick<MedusaContainer, "resolve">,
+  runId: string,
+  target: ProvisionTarget,
+  back: ShopImages
+): Promise<void> {
+  try {
+    await controlOf()?.switchTo(target, back)
+  } catch (error) {
+    warn(container, "cp.images_switch_back_failed", { run_id: runId, cause: codeOf(error) })
+    throw error
+  }
+}
+
+export function warn(container: Pick<MedusaContainer, "resolve">, event: string, fields: object) {
   container.resolve(ContainerRegistrationKeys.LOGGER).warn(`${event} ${JSON.stringify(fields)}`)
 }
 
@@ -62,7 +100,7 @@ export async function switchOrRevert(
     throw new ProvisioningError("provisioning.images_unsupported")
   }
   try {
-    return await control.switchTo(target, to)
+    return await beating(container, runId, () => control.switchTo(target, to))
   } catch (error) {
     const cause = codeOf(error)
     if (!back) {
@@ -70,7 +108,7 @@ export async function switchOrRevert(
       throw new ProvisioningError(codes.failed)
     }
     try {
-      await control.switchTo(target, back)
+      await beating(container, runId, () => control.switchTo(target, back))
     } catch (again) {
       warn(container, "cp.images_switch_failed", {
         run_id: runId,
@@ -175,6 +213,14 @@ async function recordImages(
       commit: resolved.release?.commit ?? null,
     },
   })
+  if (change === "rolled_back") {
+    // Review L2: a shop on an older release than its target is said, not left silent
+    warn(container, "cp.shop_rolled_back", {
+      tenant_id: tenantId,
+      run_id: runId,
+      version: images.current.version,
+    })
+  }
   return {
     status: "succeeded" as const,
     created: false,

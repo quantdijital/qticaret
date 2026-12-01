@@ -1,7 +1,8 @@
 import { ProvisioningError } from "../../lib/provisioning/provisioner"
 import type { ProvisionTarget, ShopImages } from "../../lib/provisioning/provisioner"
+import { provisioner } from "../../lib/provisioning/provider"
 import { provisioningIn } from "../modules"
-import { controlOf, sameImages, shortId, switchOrRevert } from "./steps-images"
+import { beating, controlOf, sameImages, shortId, switchBack, switchOrRevert } from "./steps-images"
 import { provisionStep } from "./step"
 import { contextOf } from "./target"
 
@@ -25,14 +26,30 @@ async function previousOf(tenantId: string, container: Parameters<typeof provisi
   }
 }
 
-/** 1. There is a previous release, and its images are on this host (or pulled by digest). */
+const LIFE = ["create", "start", "stop", "upgrade", "rollback", "close"]
+
+/**
+ * 1. There is a previous release, its images are on this host (or pulled
+ * by digest), and the shop was not stopped on purpose (review L1: as an
+ * upgrade, an image action never brings up a shop someone stopped; a shop
+ * a failed upgrade or a crash left down may be rolled back).
+ */
 export const rollbackCheckStep = provisionStep("rollback_check", async (input, container) => {
   const control = controlOf()
   if (!control) {
     throw new ProvisioningError("provisioning.images_unsupported")
   }
   const previous = await previousOf(input.tenant_id, container)
-  await control.resolve(previous)
+  const { target } = await contextOf(container, input.tenant_id)
+  if (!(await provisioner().probe(target)).running) {
+    const last = (await provisioningIn(container).runsOf(input.tenant_id)).find(
+      (run) => run.status === "succeeded" && LIFE.includes(run.kind)
+    )
+    if (last && (last.kind === "stop" || last.kind === "close")) {
+      throw new ProvisioningError("provisioning.shop_not_running")
+    }
+  }
+  await beating(container, input.run_id, () => control.resolve(previous))
   return {
     status: "succeeded",
     created: false,
@@ -71,7 +88,7 @@ export const rollbackSwitchStep = provisionStep<{ target: ProvisionTarget; back:
       ...(running ? { undo: { target, back: running } } : {}),
     }
   },
-  async (undo) => {
-    await controlOf()?.switchTo(undo.target, undo.back)
+  async (undo, back, container) => {
+    await switchBack(container, back.run_id, undo.target, undo.back)
   }
 )

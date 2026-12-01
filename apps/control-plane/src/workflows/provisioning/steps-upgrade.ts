@@ -4,7 +4,14 @@ import { ProvisioningError } from "../../lib/provisioning/provisioner"
 import type { ProvisionTarget, ShopImages } from "../../lib/provisioning/provisioner"
 import { provisioner } from "../../lib/provisioning/provider"
 import { fleetIn, provisioningIn } from "../modules"
-import { controlOf, imagesOnly, sameImages, shortId, switchOrRevert } from "./steps-images"
+import {
+  controlOf,
+  imagesOnly,
+  sameImages,
+  shortId,
+  switchBack,
+  switchOrRevert,
+} from "./steps-images"
 import { provisionStep } from "./step"
 import { contextOf } from "./target"
 
@@ -189,7 +196,7 @@ export const upgradeStartStep = provisionStep<{ target: ProvisionTarget; back: S
       ...(back ? { undo: { target, back } } : {}),
     }
   },
-  async (undo) => {
-    await controlOf()?.switchTo(undo.target, undo.back)
+  async (undo, back, container) => {
+    await switchBack(container, back.run_id, undo.target, undo.back)
   }
 )

@@ -28,7 +28,7 @@ import { DEFAULT_LIMITS } from "./limits"
 import type { ShopLimits } from "./limits"
 import { releaseOfLabels, runShopCommand } from "./command-run"
 import { docker, dockerOk } from "./docker-cli"
-import { dockerImageControl, heldImage, runningImages } from "./images"
+import { dockerImageControl, heldImage, registryOf, runningImages } from "./images"
 import {
   LABELS,
   MANAGED_BY,
@@ -138,6 +138,8 @@ export class DockerProvisioner implements TenantProvisioner {
   private daemonChecked = false
   /** What each shop runs, by image, and its switch (images.ts; the upgrade's and rollback's). */
   readonly images: ImageControl
+  /** Where a recorded image may be pulled from again: the configured images' registries. */
+  private readonly registries: ReadonlySet<string>
 
   constructor(private readonly options: DockerProvisionerOptions) {
     const problems = [
@@ -170,6 +172,7 @@ export class DockerProvisioner implements TenantProvisioner {
       pooler: options.pooler,
       limits: options.limits ?? DEFAULT_LIMITS,
     }
+    this.registries = new Set([options.image, options.storefrontImage].map(registryOf))
     this.images = dockerImageControl({
       bin: this.bin,
       configured: { backend: options.image, storefront: options.storefrontImage },
@@ -324,7 +327,9 @@ export class DockerProvisioner implements TenantProvisioner {
       await this.ensureRedisUser(shop, env)
       await this.ensureObjectStore(shop, env, false)
       await ensureEventsRedis(this.rt, shop)
-      const image = t.images ? (await heldImage(this.bin, t.images.backend)).id : this.options.image
+      const image = t.images
+        ? (await heldImage(this.bin, t.images.backend, this.registries)).id
+        : this.options.image
       return await runShopCommand({
         bin: this.bin,
         image,
@@ -395,8 +400,8 @@ export class DockerProvisioner implements TenantProvisioner {
     if (!images) {
       return { backend: this.options.image, storefront: this.options.storefrontImage }
     }
-    const backend = await heldImage(this.bin, images.backend)
-    const storefront = await heldImage(this.bin, images.storefront)
+    const backend = await heldImage(this.bin, images.backend, this.registries)
+    const storefront = await heldImage(this.bin, images.storefront, this.registries)
     return { backend: backend.id, storefront: storefront.id }
   }
 
