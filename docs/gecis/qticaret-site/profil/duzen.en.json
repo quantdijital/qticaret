@@ -1289,7 +1289,7 @@
           "content": [
             {
               "type": "text",
-              "text": "Write to ask about pricing, see a demo or talk about migration. We get back to you soon."
+              "text": "Tell us about your store and products; we tour the panel together. The demo takes 30 minutes and is free."
             }
           ]
         }
@@ -1450,5 +1450,25 @@
         }
       ]
     }
+  },
+  "teklifform": {
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Pick the plan and service you want and tell us your product count. We send a written quote within one working day."
+            }
+          ]
+        }
+      ]
+    },
+    "services.0": "Store plan",
+    "services.1": "Growth plan",
+    "services.2": "Enterprise plan",
+    "services.3": "Migration from another platform"
   }
 }
