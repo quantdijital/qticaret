@@ -2,11 +2,12 @@ import { useTranslation } from "react-i18next"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import type { SupportMessage } from "./api"
+import { MessageImages } from "./message-images"
 
 const S = "supportDesk"
 
 /** One message: the platform's on the left in a tinted box, the shop's on the right. */
-function Message({ message }: { message: SupportMessage }) {
+function Message({ requestId, message }: { requestId: string; message: SupportMessage }) {
   const { t } = useTranslation()
   const staff = message.from === "staff"
   return (
@@ -26,17 +27,24 @@ function Message({ message }: { message: SupportMessage }) {
       >
         {message.body}
       </p>
+      <MessageImages requestId={requestId} attachments={message.attachments} />
     </li>
   )
 }
 
-/** A request's messages, oldest first. */
-export function ThreadMessages({ messages }: { messages: SupportMessage[] }) {
+/** A request's messages, oldest first, each with its images. */
+export function ThreadMessages({
+  requestId,
+  messages,
+}: {
+  requestId: string
+  messages: SupportMessage[]
+}) {
   const { t } = useTranslation()
   return (
     <ol className="flex flex-col gap-4" aria-label={t(`${S}.thread.messages`)}>
       {messages.map((message) => (
-        <Message key={message.id} message={message} />
+        <Message key={message.id} requestId={requestId} message={message} />
       ))}
     </ol>
   )

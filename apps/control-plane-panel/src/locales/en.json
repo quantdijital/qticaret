@@ -897,7 +897,8 @@
       "tenant_went_live": "The shop opened or took an order once; its setup cannot be removed, close it instead.",
       "order_count_unknown": "The shop's order count could not be read; stopped to keep its data.",
       "tenant_has_orders": "The shop took orders; its setup cannot be removed, close it instead.",
-      "support_unknown": "Request not found."
+      "support_unknown": "Request not found.",
+      "support_attachment_unknown": "Image not found."
     },
     "ai_credits": {
       "pack_unknown": "Pack not found or not on sale.",
@@ -1003,7 +1004,13 @@
     "support": {
       "thread_full": "This request has reached its message limit; the shop should open a new one.",
       "closed": "The request is closed; reopen it first.",
-      "invalid": "The message is not valid: write plain text only."
+      "invalid": "The message is not valid: write plain text only.",
+      "attachment_type": "Only JPEG, PNG or WebP images can be attached. SVG, GIF and HEIC are not accepted.",
+      "attachment_too_large": "The image is too large; each image may be at most 5 MB.",
+      "attachments_too_many": "A message may carry at most 5 images.",
+      "attachments_full": "This request has reached its image limit (30 images).",
+      "attachment_unknown": "The image was not found or has expired; add it again.",
+      "attachments_pending_full": "Too many images are waiting to be sent; send the message or remove some images first."
     }
   },
   "keys": {
@@ -2218,6 +2225,15 @@
       "saveNote": "Add note",
       "sent": "Reply sent.",
       "noted": "Internal note added."
+    },
+    "images": {
+      "hint": "JPEG, PNG or WebP; up to 5 images per message, each at most 5 MB. You can paste or drag and drop.",
+      "label": "Image {{number}}",
+      "problems": {
+        "type": "{{name}} was not added: only JPEG, PNG or WebP images can be attached.",
+        "size": "{{name}} was not added: an image may be at most 5 MB.",
+        "count": "{{name}} was not added: a message may carry at most {{count}} images."
+      }
     }
   },
   "shopNo": {

@@ -138,6 +138,7 @@ export const CP_ERROR_CODES = [
   "support_unavailable",
   // The support desk (adr/0061 Ek "Destek talepleri"): a request that is not there
   "support_unknown",
+  "support_attachment_unknown",
   "tckn_company",
   "tckn_invalid",
   "tckn_none",
@@ -269,7 +270,17 @@ export const API_ERROR_CODES = [
 export const AI_CREDITS_CODES = ["pack_unknown", "unavailable"] as const
 
 // The support desk's refusals (adr/0061 Ek "Destek talepleri"): `errors.support.<name>`
-export const SUPPORT_DESK_CODES = ["thread_full", "closed", "invalid"] as const
+export const SUPPORT_DESK_CODES = [
+  "thread_full",
+  "closed",
+  "invalid",
+  "attachment_type",
+  "attachment_too_large",
+  "attachments_too_many",
+  "attachments_full",
+  "attachment_unknown",
+  "attachments_pending_full",
+] as const
 
 // The password rule shared with the shop (server-kit, adr/0043): `errors.password.<problem>`
 export const PASSWORD_PROBLEMS = ["too_short", "too_long", "common", "contains_email"] as const

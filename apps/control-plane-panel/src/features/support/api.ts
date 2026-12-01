@@ -1,7 +1,11 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
-import type { SupportCategory, SupportState } from "@qticaret/types/control-plane"
+import type {
+  SupportAttachment,
+  SupportCategory,
+  SupportState,
+} from "@qticaret/types/control-plane"
 import type { StaffRole } from "@/features/auth/api"
-import { api } from "@/lib/api"
+import { ApiError, api } from "@/lib/api"
 
 /**
  * The support desk as staff work it (adr/0061 Ek "Destek talepleri"): the
@@ -54,6 +58,8 @@ export interface SupportThreadMessage {
   author_name: string
   body: string
   created_at: string
+  /** Its images (a note's too); an older control plane sends none. */
+  attachments?: SupportAttachment[]
 }
 
 export interface SupportThread {
@@ -149,9 +155,43 @@ const post = (path: string, body: unknown) =>
   api<{ request: SupportRow }>(path, { method: "POST", body })
 
 export const useReply = (id: string) =>
-  useRequestChange(id, (input: { body: string; internal: boolean }) =>
-    post(requestPath(id, "/messages"), input)
+  useRequestChange(
+    id,
+    (input: { body: string; internal: boolean; attachment_ids?: string[] | undefined }) =>
+      post(requestPath(id, "/messages"), {
+        body: input.body,
+        internal: input.internal,
+        ...(input.attachment_ids?.length ? { attachment_ids: input.attachment_ids } : {}),
+      })
   )
+
+/**
+ * One image for the member's next reply or note on the request, its bytes
+ * as the body (the control plane tells its type by them): the pending
+ * attachment. Not through `api`: it would send the body as JSON.
+ */
+export async function uploadSupportImage(id: string, file: File): Promise<SupportAttachment> {
+  const response = await fetch(requestPath(id, "/attachments"), {
+    method: "POST",
+    credentials: "same-origin",
+    headers: {
+      accept: "application/json",
+      "content-type": file.type || "application/octet-stream",
+    },
+    body: file,
+  })
+  const body = (await response.json().catch(() => null)) as Record<string, unknown> | null
+  if (!response.ok || !body?.["attachment"]) {
+    const message = typeof body?.["message"] === "string" ? body["message"] : ""
+    const type = typeof body?.["type"] === "string" ? body["type"] : null
+    throw new ApiError(response.status, message, type)
+  }
+  return body["attachment"] as SupportAttachment
+}
+
+/** Where an image of a request is read, behind the member's session. */
+export const supportImageUrl = (requestId: string, id: string) =>
+  requestPath(requestId, `/attachments/${encodeURIComponent(id)}`)
 
 export const useAssign = (id: string) =>
   useRequestChange(id, (assigneeId: string | null) =>

@@ -16794,7 +16794,7 @@
     "newRequest": "Yeni talep",
     "empty": "Henüz destek talebiniz yok. Bir sorunuz olduğunda yeni talep açın; platform ekibi burada yanıtlar.",
     "unavailable": "Destek talepleri şu an alınamadı. Birazdan yeniden deneyin.",
-    "footnote": "Yanıt geldiğinde bildirimlerde ve e-postanızda haber verilir. Ekran görüntüsü eklenemez; sorunu adımlarıyla yazın.",
+    "footnote": "Yanıt geldiğinde bildirimlerde ve e-postanızda haber verilir. Sorunu adımlarıyla yazın; ekran görüntüsü eklemek çözümü hızlandırır.",
     "unread_one": "{{count}} okunmamış yanıt",
     "unread_other": "{{count}} okunmamış yanıt",
     "created": "Talep #{{number}} açıldı",
@@ -16854,6 +16854,15 @@
       "closedNote": "Bu talep kapalı. Yeniden yazmak için talebi yeniden açın.",
       "line": "{{number}} · {{category}} · Açıldı: {{date}}",
       "conversation": "Yazışma"
+    },
+    "images": {
+      "hint": "JPEG, PNG ya da WebP; mesaj başına en fazla 5 görsel, her biri en fazla 5 MB. Görseli yapıştırabilir ya da sürükleyip bırakabilirsiniz.",
+      "label": "Görsel {{number}}",
+      "problems": {
+        "type": "{{name}} eklenmedi: yalnızca JPEG, PNG ya da WebP görsel eklenebilir.",
+        "size": "{{name}} eklenmedi: görsel en fazla 5 MB olabilir.",
+        "count": "{{name}} eklenmedi: bir mesaja en fazla {{count}} görsel eklenebilir."
+      }
     },
     "alert": {
       "title": "Destek talebinize yanıt geldi (#{{number}})",

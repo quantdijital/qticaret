@@ -79,5 +79,16 @@
   },
   "wizard": {
     "stepOf": "Adım {{step}} / {{total}}"
+  },
+  "attachments": {
+    "add": "Görsel ekle",
+    "drafts": "Eklenecek görseller",
+    "remove": "Görseli kaldır: {{name}}",
+    "uploading": "Yükleniyor",
+    "failed": "Yüklenemedi",
+    "images": "Görseller",
+    "image": "Görsel",
+    "open": "Görseli büyüt: {{name}}",
+    "dropHere": "Görselleri buraya bırakın"
   }
 }

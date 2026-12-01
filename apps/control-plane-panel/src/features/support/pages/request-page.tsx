@@ -144,7 +144,7 @@ export function RequestPage() {
             className="max-h-[max(18rem,calc(100dvh-24rem))] min-h-48 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5"
           >
             {thread.data ? (
-              <ThreadMessages messages={thread.data.messages} />
+              <ThreadMessages requestId={id} messages={thread.data.messages} />
             ) : (
               <div className="flex flex-col gap-3">
                 <Skeleton className="h-24 rounded-lg" />
