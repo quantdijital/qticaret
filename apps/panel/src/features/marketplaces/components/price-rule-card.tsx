@@ -100,6 +100,7 @@ function RuleForm({
           <Input
             id={`${id}-percent`}
             inputMode="decimal"
+            placeholder="12,5"
             aria-invalid={errors.price_percent ? true : undefined}
             {...form.register("price_percent")}
           />
@@ -110,6 +111,7 @@ function RuleForm({
           <Input
             id={`${id}-fixed`}
             inputMode="decimal"
+            placeholder="9,90"
             aria-invalid={errors.price_fixed ? true : undefined}
             {...form.register("price_fixed")}
           />
@@ -142,6 +144,7 @@ function RuleForm({
           <Input
             id={`${id}-buffer`}
             inputMode="numeric"
+            placeholder="2"
             aria-invalid={errors.stock_buffer ? true : undefined}
             {...form.register("stock_buffer")}
           />
