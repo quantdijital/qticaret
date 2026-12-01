@@ -51,9 +51,10 @@ GRANT CONNECT ON DATABASE postgres TO qt_provisioner, qt_pgbouncer_auth;
 CREATE EXTENSION IF NOT EXISTS pg_stat_statements;
 
 -- PgBouncer's lookup (auth_dbname = postgres). SECURITY DEFINER runs as
--- postgres; it answers only a login role named qt_tenant_* that is no
--- superuser and has no special attribute, so the platform's roles and the
--- superuser can never sign in through PgBouncer.
+-- postgres; it answers only a shop's runtime role (qt_tenant_s<no>, login,
+-- no superuser, no special attribute, member of nothing), so the platform's
+-- roles, the superuser and a shop's owner role (qt_tenant_s<no>_owner, a
+-- member of its runtime role) can never sign in through PgBouncer.
 REVOKE ALL ON SCHEMA public FROM PUBLIC;
 CREATE SCHEMA IF NOT EXISTS pgbouncer AUTHORIZATION postgres;
 REVOKE ALL ON SCHEMA pgbouncer FROM PUBLIC;
@@ -65,7 +66,7 @@ AS $$
   SELECT a.rolname, a.rolpassword
   FROM pg_catalog.pg_authid AS a
   WHERE a.rolname = p_usename
-    AND a.rolname LIKE 'qt\_tenant\_%'
+    AND a.rolname ~ '^qt_tenant_s[0-9]+$'
     AND a.rolcanlogin
     AND NOT a.rolsuper AND NOT a.rolreplication AND NOT a.rolbypassrls
     AND NOT a.rolcreaterole AND NOT a.rolcreatedb

@@ -26,6 +26,12 @@ export interface ShopCommand {
   /** The shop's env (store and shared settings, shop-env.ts `mergeShopEnv`). */
   env: Record<string, string>
   pgTls: boolean
+  /**
+   * Who the command signs in as (shop-roles.ts): the owner role with the
+   * password `openOwner` gave it, directly and without timeouts (`owner`);
+   * else the runtime role of the store, through `pooler` when one is named.
+   */
+  login: { owner: { user: string; password: string } } | { pooler: string | null }
   cmd: TenantCommand
   /** Medusa CLI's arguments (local/commands.ts `argvOf`). */
   medusa: readonly string[]
@@ -37,8 +43,9 @@ export interface ShopCommand {
 
 /**
  * A command of the closed list in a one-off container of the shops'
- * image: the direct database URL with the role's timeouts off for its
- * session (database-urls.ts), its document on stdin, a time limit inside
+ * image: as the owner, the direct database URL with the timeouts off for
+ * its session (database-urls.ts); as the runtime role, the running shop's
+ * URL and nothing to lift them (PgBouncer refuses `options`); its document on stdin, a time limit inside
  * the container and outside it, after which the container is removed
  * whatever it does. The result line is read as the local provisioner reads it.
  */
@@ -47,10 +54,16 @@ export async function runShopCommand(run: ShopCommand): Promise<CommandResult> {
   if (!stored) {
     throw new ProvisioningError("provisioning.secrets_missing")
   }
+  const database =
+    "owner" in run.login
+      ? {
+          DATABASE_URL: ownerDatabaseUrl(stored, run.login.owner, run.pgTls),
+          PGOPTIONS: DIRECT_SESSION_OPTIONS,
+        }
+      : { DATABASE_URL: dockerDatabaseUrl(stored, run.login.pooler, run.pgTls) }
   const cli = cliRunEnv({
     ...run.env,
-    DATABASE_URL: dockerDatabaseUrl(stored, null, run.pgTls),
-    PGOPTIONS: DIRECT_SESSION_OPTIONS,
+    ...database,
     NODE_OPTIONS: nodeOptions(run.limits),
     ...(run.events ? { EVENTS_REDIS_URL: run.events.redisUrl } : {}),
   })
@@ -86,6 +99,18 @@ export async function runShopCommand(run: ShopCommand): Promise<CommandResult> {
     // killed, it may still run: removed, so no command outlives its step (review L7)
     await removeContainer(run.bin, name)
   }
+}
+
+/** The stored (direct) URL with the owner's login in place of the runtime role's. */
+export function ownerDatabaseUrl(
+  stored: string,
+  owner: { user: string; password: string },
+  tls: boolean
+): string {
+  const url = new URL(dockerDatabaseUrl(stored, null, tls))
+  url.username = owner.user
+  url.password = encodeURIComponent(owner.password)
+  return url.toString()
 }
 
 /** Removed, or confirmed gone; tried three times, else the step fails loudly. */

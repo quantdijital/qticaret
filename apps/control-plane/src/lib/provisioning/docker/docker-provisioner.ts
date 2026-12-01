@@ -54,6 +54,8 @@ import {
 } from "./runtime"
 import type { Runtime } from "./runtime"
 import { withShopLock } from "./shop-lock"
+import { POSTGRES_SHOP_ROLES } from "./shop-roles"
+import type { ShopRoles } from "./shop-roles"
 import { composeDockerStore, publicDomainProblem } from "./shop-env"
 import { DockerStore } from "./store"
 import { BACKEND_WAIT_MS, WEB_WAIT_MS, askStorefrontKey, httpStatus, startWeb } from "./web"
@@ -62,6 +64,8 @@ import type { StatusOf } from "./web"
 export interface DockerProvisionerOptions {
   /** `CP_DOCKER_PG_ADMIN_URL`: makes, drops and backs up the shops' databases only. */
   adminUrl: string
+  /** Tests: the shop's owner and runtime roles' operations (shop-roles.ts; Postgres otherwise). */
+  shopRoles?: ShopRoles
   /** `CP_DOCKER_REDIS_ADMIN_URL`: makes, saves and removes each shop's user on the shared Redis. */
   redisAdminUrl: string
   /** Tests: the admin connection to the shared Redis (ioredis otherwise). */
@@ -132,6 +136,7 @@ export class DockerProvisioner implements TenantProvisioner {
   private readonly rt: Runtime
   private readonly redisAcl: ShopRedisAcl
   private readonly objectStore: ShopObjectStore
+  private readonly roles: ShopRoles
   private daemonChecked = false
 
   constructor(private readonly options: DockerProvisionerOptions) {
@@ -156,6 +161,7 @@ export class DockerProvisioner implements TenantProvisioner {
     this.store = new DockerStore(options.stateDir, options.sharedEnvFile)
     this.redisAcl = new ShopRedisAcl(options.redisAdminUrl, options.redisAdmin)
     this.objectStore = new ShopObjectStore(options.s3AdminUrl, options.objectStoreHttp)
+    this.roles = options.shopRoles ?? POSTGRES_SHOP_ROLES
     this.rt = {
       bin: this.bin,
       image: options.image,
@@ -208,11 +214,22 @@ export class DockerProvisioner implements TenantProvisioner {
       shop.database,
       password,
       shop.tenant_id,
-      this.options.roleLimits ?? PRODUCTION_ROLE_LIMITS
+      this.roleLimits()
     )
+    await this.ensureShopRoles(shop)
     await this.ensureRedisUser(shop, stored)
     await this.ensureObjectStore(shop, stored, true)
     return { created: made.database }
+  }
+
+  private roleLimits(): RoleLimits {
+    return this.options.roleLimits ?? PRODUCTION_ROLE_LIMITS
+  }
+
+  /** Its owner role beside the runtime role (shop-roles.ts), before anything of it runs. */
+  private async ensureShopRoles(shop: DockerShop): Promise<void> {
+    const limit = this.roleLimits().connection_limit
+    await this.roles.ensure(this.options.adminUrl, shop.database, shop.tenant_id, limit)
   }
 
   /**
@@ -222,6 +239,7 @@ export class DockerProvisioner implements TenantProvisioner {
   async dropDatabase(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
     await database.dropDatabase(this.options.adminUrl, shop.database, shop.tenant_id)
+    await this.roles.drop(this.options.adminUrl, shop.database, shop.tenant_id)
     // Under the shop's lock: a start or command running now cannot write the user back
     // Both revoked even when one fails; the first failure is thrown after
     await withShopLock(shop.shop_no, () =>
@@ -310,27 +328,36 @@ export class DockerProvisioner implements TenantProvisioner {
       await this.ensureRedisUser(shop, env)
       await this.ensureObjectStore(shop, env, false)
       await ensureEventsRedis(this.rt, shop)
-      return await runShopCommand({
-        bin: this.bin,
-        image: this.options.image,
-        network: this.options.network,
-        events: { network: shop.network, redisUrl: eventsRedisUrl(shop) },
-        shop,
-        env,
-        pgTls: this.options.pgTls,
-        cmd,
-        medusa,
-        limits: this.rt.limits.command,
-        cwd: this.options.stateDir,
-        // The owner's invitation token is in that output, the profile's values may be in an
-        // error's: kept nowhere
-        logFile:
-          cmd.name === "invite-owner" ||
-          cmd.name === "apply-profile" ||
-          cmd.name === "storefront-key"
-            ? null
-            : join(this.store.paths(shop).logDir, "commands.log"),
-      })
+      await this.ensureShopRoles(shop)
+      // The owner's login lives for this command only (shop-roles.ts)
+      return await this.roles.withOwner(
+        this.options.adminUrl,
+        shop.database,
+        shop.tenant_id,
+        (owner) =>
+          runShopCommand({
+            bin: this.bin,
+            image: this.options.image,
+            network: this.options.network,
+            events: { network: shop.network, redisUrl: eventsRedisUrl(shop) },
+            shop,
+            env,
+            pgTls: this.options.pgTls,
+            login: { owner },
+            cmd,
+            medusa,
+            limits: this.rt.limits.command,
+            cwd: this.options.stateDir,
+            // The owner's invitation token is in that output, the profile's values may be in an
+            // error's: kept nowhere
+            logFile:
+              cmd.name === "invite-owner" ||
+              cmd.name === "apply-profile" ||
+              cmd.name === "storefront-key"
+                ? null
+                : join(this.store.paths(shop).logDir, "commands.log"),
+          })
+      )
     })
   }
 
@@ -347,6 +374,7 @@ export class DockerProvisioner implements TenantProvisioner {
       await this.assertDaemonQuiet()
       await this.ensureRedisUser(shop, env)
       await this.ensureObjectStore(shop, env, false)
+      await this.ensureShopRoles(shop)
       const key = await askStorefrontKey(this.rt, shop, env, this.options.stateDir)
       const layout = this.layoutOf(shop)
       await startShop(this.rt, shop, layout, env, aliasOf(shop, this.options.zone))

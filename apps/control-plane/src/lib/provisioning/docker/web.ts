@@ -93,6 +93,8 @@ export async function askStorefrontKey(
     shop,
     env,
     pgTls: rt.pgTls,
+    // It reads (and makes once) a key: the runtime role through the pooler is enough
+    login: { pooler: rt.pooler },
     cmd,
     medusa: argvOf(cmd),
     limits: rt.limits.command,

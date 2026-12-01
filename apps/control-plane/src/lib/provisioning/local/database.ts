@@ -23,7 +23,7 @@ import { SCRAM_VERIFIER, scramVerifier } from "./scram"
  *   are set on every call, so an existing role converges to them.
  */
 
-interface Sql {
+export interface Sql {
   raw: (sql: string, bindings?: readonly unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
   destroy: () => Promise<void>
 }
@@ -31,21 +31,21 @@ interface Sql {
 const NAME = /^qt_tenant_[a-z][a-z0-9_]{2,40}$/
 const PASSWORD = /^[0-9a-f]{64}$/
 
-function quoted(name: string): string {
+export function quoted(name: string): string {
   if (!NAME.test(name)) {
     throw new ProvisioningError("provisioning.database_name_invalid")
   }
   return `"${name}"`
 }
 
-function mark(tenantId: string): string {
+export function mark(tenantId: string): string {
   if (!tenantIdSchema.safeParse(tenantId).success) {
     throw new ProvisioningError("provisioning.database_name_invalid")
   }
   return `'${tenantId}'`
 }
 
-async function withAdmin<T>(adminUrl: string, work: (sql: Sql) => Promise<T>): Promise<T> {
+export async function withAdmin<T>(adminUrl: string, work: (sql: Sql) => Promise<T>): Promise<T> {
   const sql = ModulesSdkUtils.createPgConnection({
     clientUrl: adminUrl,
     schema: "public",
@@ -64,9 +64,9 @@ async function withAdmin<T>(adminUrl: string, work: (sql: Sql) => Promise<T>): P
 }
 
 /** What exists under the name: absent, or present with its mark (null: unmarked). */
-type Found = { exists: false } | { exists: true; mark: string | null }
+export type Found = { exists: false } | { exists: true; mark: string | null }
 
-async function found(sql: Sql, kind: "database" | "role", name: string): Promise<Found> {
+export async function found(sql: Sql, kind: "database" | "role", name: string): Promise<Found> {
   const query =
     kind === "database"
       ? "SELECT shobj_description(oid, 'pg_database') AS mark FROM pg_database WHERE datname = ?"
@@ -75,7 +75,7 @@ async function found(sql: Sql, kind: "database" | "role", name: string): Promise
   return row ? { exists: true, mark: (row["mark"] as string | null) ?? null } : { exists: false }
 }
 
-const ours = (thing: Found, tenantId: string) => !thing.exists || thing.mark === tenantId
+export const ours = (thing: Found, tenantId: string) => !thing.exists || thing.mark === tenantId
 
 /**
  * The role (made, or its password set to the store's again) and the

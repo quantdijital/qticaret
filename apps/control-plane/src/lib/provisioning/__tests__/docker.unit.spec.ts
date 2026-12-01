@@ -1,5 +1,6 @@
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
 import { fakeObjectStoreHttp } from "./object-store-fake"
+import { FAKE_OWNER, fakeShopRoles } from "./shop-roles-fake"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { commandRunArgs, countedLines, hardeningArgs, listedContainers } from "../docker/args"
@@ -349,7 +350,9 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
   let fake: string
   let redisCalls: string[][]
   let s3Calls: string[]
+  let roleCalls: string[]
   const options = (stateDir: string, dockerBin: string) => ({
+    shopRoles: fakeShopRoles(roleCalls),
     s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
     objectStoreHttp: fakeObjectStoreHttp(s3Calls),
     adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
@@ -385,6 +388,7 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
   beforeEach(async () => {
     redisCalls = []
     s3Calls = []
+    roleCalls = []
     dir = await mkdtemp(join(tmpdir(), "qt-f16dk-"))
     fake = join(dir, "docker")
     // Records its argv and what of the shop's env it was given, prints a result line
@@ -475,11 +479,18 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
     expect(argv).toContain("--log-driver\nnone\n")
     // The container removed after the run whatever happened
     expect(argv).toMatch(/rm\n--force\n--volumes\nqt-s482913-cmd-[0-9a-f]{12}\n$/)
-    // The values reached the CLI's own environment, the direct URL with TLS off
+    // The values reached the CLI's own environment: the direct URL with TLS off, as the
+    // owner role opened for this command alone, never the running shop's login
     expect((await readFile(join(dir, "env-jwt"), "utf8")).trim()).toBe(secrets.values.JWT_SECRET)
-    expect((await readFile(join(dir, "env-db"), "utf8")).trim()).toMatch(
-      /^postgres:\/\/qt_tenant_s482913:[0-9a-f]{64}@postgres:5432\/qt_tenant_s482913\?sslmode=disable$/
+    expect((await readFile(join(dir, "env-db"), "utf8")).trim()).toBe(
+      `postgres://${FAKE_OWNER.user}:${FAKE_OWNER.password}@postgres:5432/qt_tenant_s482913?sslmode=disable`
     )
+    expect(argv).not.toContain(FAKE_OWNER.password)
+    expect(roleCalls).toEqual([
+      "ensure qt_tenant_s482913 12",
+      "open qt_tenant_s482913",
+      "close qt_tenant_s482913",
+    ])
     expect((await readFile(join(dir, "env-pgoptions"), "utf8")).trim()).toContain(
       "statement_timeout=0"
     )
