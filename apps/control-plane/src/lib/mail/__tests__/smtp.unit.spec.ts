@@ -160,6 +160,17 @@ describe("the control plane's SMTP transport", () => {
     }
   })
 
+  it("refuses the test seams outside the tests", () => {
+    const was = process.env["NODE_ENV"]
+    process.env["NODE_ENV"] = "production"
+    try {
+      expect(() => smtpOptions(settings(), { port: 2525 })).toThrow("mail.smtp_seam")
+      expect(() => smtpOptions(settings(), { ca: cert })).toThrow("mail.smtp_seam")
+    } finally {
+      process.env["NODE_ENV"] = was
+    }
+  })
+
   it("refuses a recipient list or a header in the address", async () => {
     await expect(
       createSmtpTransport(settings()).send({ ...email, to: "a@x.test, b@y.test" })
@@ -170,9 +181,18 @@ describe("the control plane's SMTP transport", () => {
     const failure = smtpFailure(
       Object.assign(new Error("550 5.1.1 <sahip@magaza.test>: Recipient address rejected"), {
         code: "EENVELOPE",
+        command: "RCPT TO",
       })
     )
     expect(failure.message).toBe("mail.smtp_recipient")
+    expect(
+      smtpFailure(
+        Object.assign(new Error("553 sender not allowed"), {
+          code: "EENVELOPE",
+          command: "MAIL FROM",
+        })
+      ).message
+    ).toBe("mail.smtp_sender")
     expect(JSON.stringify(failure)).not.toContain("sahip@")
     expect(smtpFailure(Object.assign(new Error("Invalid login"), { code: "EAUTH" })).message).toBe(
       "mail.smtp_auth"

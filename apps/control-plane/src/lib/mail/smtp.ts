@@ -37,6 +37,10 @@ const ADDRESS = /^[^\s@<>,;:"()[\]\\]{1,64}@[^\s@<>,;:"()[\]\\]{1,253}$/
 
 /** What nodemailer is given; the EHLO name is the sender's domain, never this machine's name. */
 export function smtpOptions(settings: SmtpSettings, seams: SmtpTestSeams = {}) {
+  // Security review L2: a seam outside the tests is a mistake; refuse it
+  if ((seams.port !== undefined || seams.ca !== undefined) && process.env["NODE_ENV"] !== "test") {
+    throw Object.assign(new Error("mail.smtp_seam"), { code: "mail.smtp_seam" })
+  }
   return {
     host: settings.host,
     port: seams.port ?? settings.port,
@@ -67,7 +71,6 @@ const KINDS: Record<string, string> = {
   ETIMEDOUT: "connection",
   ESOCKET: "connection",
   EDNS: "connection",
-  EENVELOPE: "recipient",
   EMESSAGE: "message",
 }
 
@@ -82,7 +85,17 @@ export function smtpFailure(error: unknown): Error {
     typeof text === "string" && /certificate|self[- ]signed|SSL|TLS|altnames/i.test(text)
       ? "tls"
       : undefined
-  const kind = tls ?? (typeof code === "string" ? KINDS[code] : undefined) ?? "failed"
+  // Security review L1: an envelope refusal is the recipient's only at RCPT TO;
+  // at MAIL FROM it is our sender's (the control plane's settings)
+  const command =
+    error !== null && typeof error === "object" ? (error as { command?: unknown }).command : ""
+  const envelope =
+    code === "EENVELOPE"
+      ? typeof command === "string" && /^RCPT TO/i.test(command)
+        ? "recipient"
+        : "sender"
+      : undefined
+  const kind = tls ?? envelope ?? (typeof code === "string" ? KINDS[code] : undefined) ?? "failed"
   return Object.assign(new Error(`mail.smtp_${kind}`), { code: `mail.smtp_${kind}` })
 }
 
