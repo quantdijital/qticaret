@@ -17045,6 +17045,104 @@
           "custom": "Tüm ürünlere aynı metin"
         }
       }
+    },
+    "channels": "Pazaryerleri",
+    "n11": {
+      "title": "N11",
+      "description": "N11 hesabınızı bağlayın, N11'in kategori listesini alın ve kendi kategorilerinizi onunkilerle eşleyin. Ürün gönderimi sonraki adımda gelecek.",
+      "off": "N11 pazaryeri entegrasyonu paketinizde yok. Paketinizi Abonelik sayfasından görebilirsiniz.",
+      "seePlan": "Paketimi gör",
+      "rejected": "N11 kayıtlı bilgileri kabul etmedi. API Hesapları sayfasından uygulama anahtarını ve gizli anahtarı yeniden girin.",
+      "checks": {
+        "merchant_invalid": "N11 bu uygulama anahtarını kabul etmedi. Anahtarı yeniden kopyalayın.",
+        "secret_invalid": "N11 uygulama anahtarını ya da gizli anahtarı kabul etmedi. İkisini de yeniden kopyalayın."
+      },
+      "account": {
+        "title": "Hesap bilgileri",
+        "description": "n11 Satıcı Paneli > Hesabım > API Hesapları'nda yazan uygulama anahtarı (app key) ve gizli anahtar (app secret). Kaydetmeden önce N11'e sorulur. N11'in deneme ortamı yok; sınama canlı hesapta yalnız okuma yapar.",
+        "appKey": "Uygulama anahtarı (app key)",
+        "appSecret": "Gizli anahtar (app secret)"
+      },
+      "catalog": {
+        "title": "N11 kategorileri",
+        "description": "N11'in kategori listesi burada saklanır ve her hafta kendiliğinden yenilenir. Eşlediğiniz kategorilerin özellikleri de onunla yenilenir.",
+        "state": "Son alındı: {{date}}. Ürün eklenebilen {{count}} kategori var.",
+        "never": "Kategori listesi henüz alınmadı.",
+        "refresh": "Listeyi şimdi al",
+        "refreshStarted": "N11 kategori listesi arka planda alınıyor; bitince bu sayfa güncellenir.",
+        "running": "Liste şu anda alınıyor…",
+        "connectFirst": "Önce yukarıda hesabınızı bağlayın.",
+        "errors": {
+          "suspicious_shrink": "Son denemede N11 listenin yarısından azını gönderdi; hiçbir kategori silinmedi, kayıtlı liste korunuyor. Bir sonraki yenilemede aynı liste yine gelirse N11'in gerçek listesi sayılır ve uygulanır.",
+          "auth": "Son deneme başarısız: N11 anahtarları kabul etmedi. Hesap bilgilerini kontrol edin.",
+          "forbidden": "Son deneme başarısız: N11 bu anahtarlara izin vermedi. Hesap bilgilerini kontrol edin.",
+          "rate_limited": "Son deneme başarısız: N11 çok sık istek nedeniyle bekletti. Biraz sonra yeniden deneyin.",
+          "unavailable": "Son deneme başarısız: N11'e ulaşılamadı. Biraz sonra yeniden deneyin.",
+          "empty": "Son deneme başarısız: N11 boş liste gönderdi; kayıtlı liste korunuyor.",
+          "unknown": "Son deneme başarısız oldu; kayıtlı liste korunuyor. Biraz sonra yeniden deneyin."
+        }
+      },
+      "mappings": {
+        "title": "Kategori eşleme",
+        "description": "Ürünleriniz N11'e kategorisinin eşlendiği N11 kategorisiyle gider. Zorunlu özelliklerin hepsi bağlanınca eşleme tamamlanır.",
+        "add": "Kategori eşle",
+        "empty": "Henüz eşlenmiş kategori yok.",
+        "refreshFirst": "Eşlemeden önce N11 kategori listesini alın.",
+        "gone": "N11 bu kategoriyi kaldırdı; yeniden eşleyin.",
+        "edit": "{{name}} eşlemesini düzenle",
+        "remove": "{{name}} eşlemesini kaldır",
+        "removeTitle": "{{name}} eşlemesi kaldırılsın mı?",
+        "removeDescription": "Bu kategorideki ürünler eşlenene kadar N11'e gönderilmez.",
+        "removeConfirm": "Eşlemeyi kaldır",
+        "removed": "Eşleme kaldırıldı.",
+        "states": {
+          "complete": "Tamam",
+          "incomplete": "{{count}} zorunlu özellik eksik",
+          "attributes_unknown": "Özellikler alınmadı",
+          "category_gone": "Kategori kalktı"
+        }
+      },
+      "mapping": {
+        "addTitle": "Kategori eşle",
+        "editTitle": "Eşlemeyi düzenle",
+        "description": "Kategorinizi seçin, N11'de karşılığını arayın, sonra N11'in istediği özelliklerin değerinin nereden geleceğini belirleyin.",
+        "ours": "Sizin kategoriniz",
+        "oursPick": "Kategori seçin",
+        "oursNone": "Eşlenmemiş kategori bulunamadı.",
+        "remote": "N11 kategorisi",
+        "remoteHint": "Yalnız en alt kategoriler listelenir.",
+        "remotePick": "N11'de arayın",
+        "remoteNone": "Bu sözcüklerle kategori bulunamadı.",
+        "categoryRequired": "Bir kategori seçin.",
+        "remoteRequired": "Bir N11 kategorisi seçin.",
+        "customTooLong": "En çok 500 karakter yazın.",
+        "pickFirst": "Özellikleri görmek için bir N11 kategorisi seçin.",
+        "noAttributes": "Bu kategori için N11 özellik istemiyor.",
+        "attributes": "N11 özellikleri",
+        "missing": "{{count}} zorunlu özellik bağlanmadı",
+        "allRequired": "Zorunlu özelliklerin hepsi bağlı",
+        "saved": "Eşleme kaydedildi."
+      },
+      "binding": {
+        "required": "Zorunlu",
+        "varianter": "Varyant",
+        "noValue": "Değer yok",
+        "pickOurs": "Özellik seçin",
+        "ourAttribute": "Sizin özelliğiniz",
+        "fixedValue": "Sabit değer",
+        "customValue": "Serbest metin",
+        "customPlaceholder": "Tüm ürünler için aynı metin",
+        "pairHint": "Seçeneklerinizi N11'in değerleriyle eşleyin:",
+        "pairFor": "{{name}} için N11 değeri",
+        "optionTitle": "Varyant seçeneği: {{title}}",
+        "sources": {
+          "none": "Bağlanmadı",
+          "attribute": "Ürün özelliğimden",
+          "option": "Varyant seçeneğimden",
+          "fixed": "Tüm ürünlere aynı değer",
+          "custom": "Tüm ürünlere aynı metin"
+        }
+      }
     }
   }
 }

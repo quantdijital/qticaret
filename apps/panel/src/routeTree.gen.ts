@@ -114,6 +114,7 @@ import { Route as AuthSettingsLegalIndexRouteImport } from "./routes/_auth/setti
 import { Route as AuthSettingsLegalKindRouteImport } from "./routes/_auth/settings/legal/$kind"
 import { Route as AuthSettingsMarketingIndexRouteImport } from "./routes/_auth/settings/marketing/index"
 import { Route as AuthSettingsMarketingProviderRouteImport } from "./routes/_auth/settings/marketing/$provider"
+import { Route as AuthSettingsMarketplacesN11RouteImport } from "./routes/_auth/settings/marketplaces/n11"
 import { Route as AuthSettingsMarketplacesTrendyolRouteImport } from "./routes/_auth/settings/marketplaces/trendyol"
 import { Route as AuthSettingsMigrationIndexRouteImport } from "./routes/_auth/settings/migration/index"
 import { Route as AuthSettingsMigrationAddressesRouteImport } from "./routes/_auth/settings/migration/addresses"
@@ -656,6 +657,11 @@ const AuthSettingsMarketingProviderRoute = AuthSettingsMarketingProviderRouteImp
   path: "/marketing/$provider",
   getParentRoute: () => AuthSettingsRoute,
 } as any)
+const AuthSettingsMarketplacesN11Route = AuthSettingsMarketplacesN11RouteImport.update({
+  id: "/marketplaces/n11",
+  path: "/marketplaces/n11",
+  getParentRoute: () => AuthSettingsRoute,
+} as any)
 const AuthSettingsMarketplacesTrendyolRoute = AuthSettingsMarketplacesTrendyolRouteImport.update({
   id: "/marketplaces/trendyol",
   path: "/marketplaces/trendyol",
@@ -847,6 +853,7 @@ export interface FileRoutesByFullPath {
   "/promotions/price-lists/new": typeof AuthPromotionsPriceListsNewRoute
   "/settings/legal/$kind": typeof AuthSettingsLegalKindRoute
   "/settings/marketing/$provider": typeof AuthSettingsMarketingProviderRoute
+  "/settings/marketplaces/n11": typeof AuthSettingsMarketplacesN11Route
   "/settings/marketplaces/trendyol": typeof AuthSettingsMarketplacesTrendyolRoute
   "/settings/migration/addresses": typeof AuthSettingsMigrationAddressesRoute
   "/settings/migration/new": typeof AuthSettingsMigrationNewRoute
@@ -968,6 +975,7 @@ export interface FileRoutesByTo {
   "/promotions/price-lists/new": typeof AuthPromotionsPriceListsNewRoute
   "/settings/legal/$kind": typeof AuthSettingsLegalKindRoute
   "/settings/marketing/$provider": typeof AuthSettingsMarketingProviderRoute
+  "/settings/marketplaces/n11": typeof AuthSettingsMarketplacesN11Route
   "/settings/marketplaces/trendyol": typeof AuthSettingsMarketplacesTrendyolRoute
   "/settings/migration/addresses": typeof AuthSettingsMigrationAddressesRoute
   "/settings/migration/new": typeof AuthSettingsMigrationNewRoute
@@ -1094,6 +1102,7 @@ export interface FileRoutesById {
   "/_auth/promotions/price-lists/new": typeof AuthPromotionsPriceListsNewRoute
   "/_auth/settings/legal/$kind": typeof AuthSettingsLegalKindRoute
   "/_auth/settings/marketing/$provider": typeof AuthSettingsMarketingProviderRoute
+  "/_auth/settings/marketplaces/n11": typeof AuthSettingsMarketplacesN11Route
   "/_auth/settings/marketplaces/trendyol": typeof AuthSettingsMarketplacesTrendyolRoute
   "/_auth/settings/migration/addresses": typeof AuthSettingsMigrationAddressesRoute
   "/_auth/settings/migration/new": typeof AuthSettingsMigrationNewRoute
@@ -1219,6 +1228,7 @@ export interface FileRouteTypes {
     | "/promotions/price-lists/new"
     | "/settings/legal/$kind"
     | "/settings/marketing/$provider"
+    | "/settings/marketplaces/n11"
     | "/settings/marketplaces/trendyol"
     | "/settings/migration/addresses"
     | "/settings/migration/new"
@@ -1340,6 +1350,7 @@ export interface FileRouteTypes {
     | "/promotions/price-lists/new"
     | "/settings/legal/$kind"
     | "/settings/marketing/$provider"
+    | "/settings/marketplaces/n11"
     | "/settings/marketplaces/trendyol"
     | "/settings/migration/addresses"
     | "/settings/migration/new"
@@ -1465,6 +1476,7 @@ export interface FileRouteTypes {
     | "/_auth/promotions/price-lists/new"
     | "/_auth/settings/legal/$kind"
     | "/_auth/settings/marketing/$provider"
+    | "/_auth/settings/marketplaces/n11"
     | "/_auth/settings/marketplaces/trendyol"
     | "/_auth/settings/migration/addresses"
     | "/_auth/settings/migration/new"
@@ -2238,6 +2250,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthSettingsMarketingProviderRouteImport
       parentRoute: typeof AuthSettingsRoute
     }
+    "/_auth/settings/marketplaces/n11": {
+      id: "/_auth/settings/marketplaces/n11"
+      path: "/marketplaces/n11"
+      fullPath: "/settings/marketplaces/n11"
+      preLoaderRoute: typeof AuthSettingsMarketplacesN11RouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
     "/_auth/settings/marketplaces/trendyol": {
       id: "/_auth/settings/marketplaces/trendyol"
       path: "/marketplaces/trendyol"
@@ -2417,6 +2436,7 @@ interface AuthSettingsRouteChildren {
   AuthSettingsIndexRoute: typeof AuthSettingsIndexRoute
   AuthSettingsLegalKindRoute: typeof AuthSettingsLegalKindRoute
   AuthSettingsMarketingProviderRoute: typeof AuthSettingsMarketingProviderRoute
+  AuthSettingsMarketplacesN11Route: typeof AuthSettingsMarketplacesN11Route
   AuthSettingsMarketplacesTrendyolRoute: typeof AuthSettingsMarketplacesTrendyolRoute
   AuthSettingsMigrationAddressesRoute: typeof AuthSettingsMigrationAddressesRoute
   AuthSettingsMigrationNewRoute: typeof AuthSettingsMigrationNewRoute
@@ -2458,6 +2478,7 @@ const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
   AuthSettingsIndexRoute: AuthSettingsIndexRoute,
   AuthSettingsLegalKindRoute: AuthSettingsLegalKindRoute,
   AuthSettingsMarketingProviderRoute: AuthSettingsMarketingProviderRoute,
+  AuthSettingsMarketplacesN11Route: AuthSettingsMarketplacesN11Route,
   AuthSettingsMarketplacesTrendyolRoute: AuthSettingsMarketplacesTrendyolRoute,
   AuthSettingsMigrationAddressesRoute: AuthSettingsMigrationAddressesRoute,
   AuthSettingsMigrationNewRoute: AuthSettingsMigrationNewRoute,

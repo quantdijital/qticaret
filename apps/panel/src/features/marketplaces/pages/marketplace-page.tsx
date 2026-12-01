@@ -12,7 +12,10 @@ import { CHANNEL_FLAGS, overviewQuery } from "@/features/marketplaces/api"
 import type { MarketplaceChannel } from "@/features/marketplaces/api"
 import { CatalogCard } from "@/features/marketplaces/components/catalog-card"
 import { MappingsCard } from "@/features/marketplaces/components/mappings-card"
+import { ChannelSwitch } from "@/features/marketplaces/components/channel-switch"
+import { N11AccountForm } from "@/features/marketplaces/components/n11-account-form"
 import { TrendyolAccountForm } from "@/features/marketplaces/components/trendyol-account-form"
+import type { N11Account } from "@/features/marketplaces/account-n11"
 import { useFeatureState } from "@/features/settings/api/features"
 import { providerAccountsQuery } from "@/features/settings/api/payments"
 import type { ProviderAccount } from "@/features/settings/api/payments"
@@ -27,10 +30,7 @@ interface ChannelPage {
   accountForm: (account: ProviderAccount | undefined, keyConfigured: boolean) => ReactNode
 }
 
-/**
- * Each channel's own parts of the page; the rest is shared. n11 joins with
- * its account form and its `marketplaces.n11` texts when its catalogue does.
- */
+/** Each channel's own parts of the page; the rest is shared, its texts under `marketplaces.<channel>`. */
 const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
   trendyol: {
     name: "Trendyol",
@@ -38,6 +38,16 @@ const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
       <TrendyolAccountForm
         key={accountKey(account)}
         account={account as TrendyolAccount | undefined}
+        keyConfigured={keyConfigured}
+      />
+    ),
+  },
+  n11: {
+    name: "N11",
+    accountForm: (account, keyConfigured) => (
+      <N11AccountForm
+        key={accountKey(account)}
+        account={account as N11Account | undefined}
         keyConfigured={keyConfigured}
       />
     ),
@@ -63,15 +73,18 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
   const connected = account?.state === "connected" || account?.state === "unverified"
 
   const header = (
-    <PageHeader
-      title={t(`${P}.title`)}
-      description={t(`${P}.description`)}
-      badge={
-        on && accounts.data ? (
-          <AccountBadges account={account} name={page?.name ?? channel} />
-        ) : null
-      }
-    />
+    <>
+      <ChannelSwitch channel={channel} />
+      <PageHeader
+        title={t(`${P}.title`)}
+        description={t(`${P}.description`)}
+        badge={
+          on && accounts.data ? (
+            <AccountBadges account={account} name={page?.name ?? channel} />
+          ) : null
+        }
+      />
+    </>
   )
   if (on === undefined) {
     return <LoadingRows rows={6} />
