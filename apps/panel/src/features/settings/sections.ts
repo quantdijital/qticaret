@@ -16,6 +16,7 @@ import {
   Search,
   Sparkles,
   ShieldCheck,
+  ShoppingBag,
   Store,
   ToggleRight,
   Truck,
@@ -68,6 +69,14 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       { key: "einvoice", to: "/settings/einvoice", icon: FileText, needs: "settings" },
       // Carriers, options, returns and warehouses, in tabs
       { key: "shipping", to: "/settings/shipping", icon: Truck, needs: "settings" },
+      // adr/0092: the marketplaces the shop sells on, Trendyol first
+      {
+        key: "marketplaces",
+        to: "/settings/marketplaces/trendyol",
+        icon: ShoppingBag,
+        needs: "settings",
+        also: ["/settings/marketplaces"],
+      },
     ],
   },
   {

@@ -368,7 +368,8 @@
       "migration": "Taşıma",
       "subscription": "Abonelik",
       "support": "Destek",
-      "maintenance": "Bakım modu"
+      "maintenance": "Bakım modu",
+      "marketplaces": "Pazaryerleri"
     },
     "appearance": {
       "title": "Görünüm",
@@ -2569,6 +2570,7 @@
       "attributes": "Özellik grupları ve ek seçenek grupları",
       "payments": "Kartla ödeme, taksit, havale ve kapıda ödeme",
       "shipping": "Kargo firmaları, seçenekler ve ücretler, iade, depolar ve stok",
+      "marketplaces": "Trendyol hesabı, kategori listesi ve kategori eşleme",
       "locations": "Stoğun tutulduğu depolar ve adresleri",
       "notifications": "E-posta gönderici ve sınırı, SMS ve İYS, şablonlar, personel uyarıları",
       "sms": "SMS hizmeti ve günlük gönderim sınırı",
@@ -16922,6 +16924,107 @@
       "person": "Kişi bazlı izleme",
       "personHint": "Yalnız bu izni vermiş müşterilerin hangi e-postayı açıp tıkladığı 90 gün saklanır. İzin, müşteri sayfasındaki İletişim izinleri kartından kaydedilir. Varsayılan: kapalı.",
       "saved": "E-posta ölçümü ayarları kaydedildi."
+    }
+  },
+  "marketplaces": {
+    "trendyol": {
+      "title": "Trendyol",
+      "description": "Trendyol hesabınızı bağlayın, Trendyol'un kategori listesini alın ve kendi kategorilerinizi onunkilerle eşleyin. Ürün gönderimi sonraki adımda gelecek.",
+      "off": "Trendyol pazaryeri entegrasyonu paketinizde yok. Büyüme paketinde gelir; paketinizi Abonelik sayfasından görebilirsiniz.",
+      "seePlan": "Paketimi gör",
+      "rejected": "Trendyol kayıtlı bilgileri kabul etmedi. Entegrasyon Bilgileri sayfasından API anahtarını ve gizli anahtarı yeniden girin.",
+      "checks": {
+        "merchant_invalid": "Trendyol bu satıcı numarasını bu API anahtarıyla kabul etmedi. Satıcı numarasını yeniden kopyalayın.",
+        "secret_invalid": "Trendyol API anahtarını ya da gizli anahtarı kabul etmedi. İkisini de yeniden kopyalayın."
+      },
+      "account": {
+        "title": "Hesap bilgileri",
+        "description": "Trendyol Satıcı Paneli > Hesap Bilgilerim > Entegrasyon Bilgileri'nde yazan satıcı numarası, API anahtarı ve gizli anahtar. Kaydetmeden önce Trendyol'a sorulur.",
+        "sellerId": "Satıcı numarası",
+        "sellerIdPlaceholder": "Örn. 123456",
+        "sellerIdHint": "Yalnız rakam.",
+        "sellerIdInvalid": "Satıcı numarasını yalnız rakamla girin.",
+        "apiKey": "API anahtarı",
+        "apiSecret": "Gizli anahtar (API secret)",
+        "testMode": "Test ortamı",
+        "testModeHint": "Trendyol'un deneme ortamı (stage). Ayrı anahtar ve sabit IP izni ister; canlı satış için kapalı tutun."
+      },
+      "catalog": {
+        "title": "Trendyol kategorileri",
+        "description": "Trendyol'un kategori listesi burada saklanır ve her hafta kendiliğinden yenilenir. Eşlediğiniz kategorilerin özellikleri de onunla yenilenir.",
+        "state": "Son alındı: {{date}}. Ürün eklenebilen {{count}} kategori var.",
+        "never": "Kategori listesi henüz alınmadı.",
+        "refresh": "Listeyi şimdi al",
+        "refreshed": "Trendyol kategori listesi alındı.",
+        "connectFirst": "Önce yukarıda hesabınızı bağlayın.",
+        "errors": {
+          "auth": "Son deneme başarısız: Trendyol anahtarları kabul etmedi. Hesap bilgilerini kontrol edin.",
+          "forbidden": "Son deneme başarısız: Trendyol bu satıcı numarasına izin vermedi. Hesap bilgilerini kontrol edin.",
+          "rate_limited": "Son deneme başarısız: Trendyol çok sık istek nedeniyle bekletti. Biraz sonra yeniden deneyin.",
+          "unavailable": "Son deneme başarısız: Trendyol'a ulaşılamadı. Biraz sonra yeniden deneyin.",
+          "empty": "Son deneme başarısız: Trendyol boş liste gönderdi; kayıtlı liste korunuyor.",
+          "unknown": "Son deneme başarısız oldu; kayıtlı liste korunuyor. Biraz sonra yeniden deneyin."
+        }
+      },
+      "mappings": {
+        "title": "Kategori eşleme",
+        "description": "Ürünleriniz Trendyol'a kategorisinin eşlendiği Trendyol kategorisiyle gider. Zorunlu özelliklerin hepsi bağlanınca eşleme tamamlanır.",
+        "add": "Kategori eşle",
+        "empty": "Henüz eşlenmiş kategori yok.",
+        "refreshFirst": "Eşlemeden önce Trendyol kategori listesini alın.",
+        "gone": "Trendyol bu kategoriyi kaldırdı; yeniden eşleyin.",
+        "edit": "{{name}} eşlemesini düzenle",
+        "remove": "{{name}} eşlemesini kaldır",
+        "removeTitle": "{{name}} eşlemesi kaldırılsın mı?",
+        "removeDescription": "Bu kategorideki ürünler eşlenene kadar Trendyol'a gönderilmez.",
+        "removeConfirm": "Eşlemeyi kaldır",
+        "removed": "Eşleme kaldırıldı.",
+        "states": {
+          "complete": "Tamam",
+          "incomplete": "{{count}} zorunlu özellik eksik",
+          "attributes_unknown": "Özellikler alınmadı",
+          "category_gone": "Kategori kalktı"
+        }
+      },
+      "mapping": {
+        "addTitle": "Kategori eşle",
+        "editTitle": "Eşlemeyi düzenle",
+        "description": "Kategorinizi seçin, Trendyol'da karşılığını arayın, sonra Trendyol'un istediği özelliklerin değerinin nereden geleceğini belirleyin.",
+        "ours": "Sizin kategoriniz",
+        "oursPick": "Kategori seçin",
+        "oursNone": "Eşlenmemiş kategori bulunamadı.",
+        "remote": "Trendyol kategorisi",
+        "remoteHint": "Yalnız en alt kategoriler listelenir.",
+        "remotePick": "Trendyol'da arayın",
+        "remoteNone": "Bu sözcüklerle kategori bulunamadı.",
+        "categoryRequired": "Bir kategori seçin.",
+        "remoteRequired": "Bir Trendyol kategorisi seçin.",
+        "customTooLong": "En çok 500 karakter yazın.",
+        "pickFirst": "Özellikleri görmek için bir Trendyol kategorisi seçin.",
+        "noAttributes": "Bu kategori için Trendyol özellik istemiyor.",
+        "attributes": "Trendyol özellikleri",
+        "missing": "{{count}} zorunlu özellik bağlanmadı",
+        "allRequired": "Zorunlu özelliklerin hepsi bağlı",
+        "saved": "Eşleme kaydedildi."
+      },
+      "binding": {
+        "required": "Zorunlu",
+        "varianter": "Varyant",
+        "noValue": "Değer yok",
+        "pickOurs": "Özellik seçin",
+        "ourAttribute": "Sizin özelliğiniz",
+        "fixedValue": "Sabit değer",
+        "customValue": "Serbest metin",
+        "customPlaceholder": "Tüm ürünler için aynı metin",
+        "pairHint": "Seçeneklerinizi Trendyol'un değerleriyle eşleyin:",
+        "pairFor": "{{name}} için Trendyol değeri",
+        "sources": {
+          "none": "Bağlanmadı",
+          "attribute": "Ürün özelliğimden",
+          "fixed": "Tüm ürünlere aynı değer",
+          "custom": "Tüm ürünlere aynı metin"
+        }
+      }
     }
   }
 }
