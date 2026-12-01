@@ -302,10 +302,10 @@ export const CREDENTIAL_PROVIDERS = {
     identity: [],
     optional: [],
   },
-  // adr/0071 §3: the AI services, one key each (providers-ai.ts)
-  ...AI_CREDENTIAL_PROVIDERS,
   // adr/0092 §6: the marketplaces, the shop's own account (providers-marketplace.ts)
   ...MARKETPLACE_CREDENTIAL_PROVIDERS,
+  // adr/0071 §3: the AI services, one key each (providers-ai.ts)
+  ...AI_CREDENTIAL_PROVIDERS,
 } as const satisfies Record<string, CredentialProvider>
 
 export type CredentialProviderName = keyof typeof CREDENTIAL_PROVIDERS
