@@ -131,6 +131,26 @@ export const orderCountResultSchema = z
   .strict()
 export type OrderCountResult = z.infer<typeof orderCountResultSchema>
 
+/**
+ * `tenant:storefront-key` (F16, docs/08 "Vitrin imajı"): the publishable
+ * key of the shop's own storefront, titled "Vitrin" on the store's default
+ * sales channel, made on the first run and the same on every later one.
+ * The provisioner writes it to the storefront's env
+ * (`STOREFRONT_PUBLISHABLE_KEY`). A publishable key is public by design (it
+ * is in every Store API request). `no_sales_channel`: the store has no
+ * default sales channel yet (run it after bootstrap-tenant); exits 0.
+ */
+export const storefrontKeyResultSchema = z.discriminatedUnion("status", [
+  z
+    .object({
+      status: z.literal("ready"),
+      publishable_key: z.string().regex(/^pk_[A-Za-z0-9]{8,200}$/),
+    })
+    .strict(),
+  z.object({ status: z.literal("no_sales_channel") }).strict(),
+])
+export type StorefrontKeyResult = z.infer<typeof storefrontKeyResultSchema>
+
 /** The line a command prints for `result`. */
 export const tenantResultLine = (result: object): string =>
   `${TENANT_RESULT_PREFIX}${JSON.stringify(result)}`
