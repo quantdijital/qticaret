@@ -1,3 +1,4 @@
+import { useQuery } from "@tanstack/react-query"
 import { Plus } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -13,7 +14,9 @@ import type { BlockAiTarget } from "./block-ai"
 import { BlockList } from "./block-list"
 import { BlockSettings } from "./block-settings"
 import { BrandSettings } from "./brand-settings"
-import { ADDABLE, DESIGN_LIMITS, insertBlock, updateBlock } from "./model"
+import { sectionQuery } from "@/features/settings/api/sections"
+import type { EmailDesignSettings } from "./brand"
+import { DESIGN_LIMITS, addableKinds, insertBlock, updateBlock } from "./model"
 import type { AddableKind, EmailDesign } from "./model"
 import type { ExtraToken } from "@/features/settings/components/shop-token-menu"
 
@@ -28,7 +31,7 @@ const D = "bulkMessages.design"
 export function DesignEditor({
   value,
   onChange,
-  addable = ADDABLE,
+  addable,
   tokens,
   shopDetails = true,
   transactional = false,
@@ -37,7 +40,10 @@ export function DesignEditor({
 }: {
   value: EmailDesign
   onChange: (next: EmailDesign) => void
-  /** What "Blok ekle" offers; an order e-mail offers nothing commercial (docs/27 M3). */
+  /**
+   * What "Blok ekle" offers; an order e-mail offers nothing commercial (docs/27 M3).
+   * None: every block, the HTML block only while the shop's setting has it on.
+   */
   addable?: readonly AddableKind[]
   /** The texts' `{belirteç}`s besides the shop's; none: a campaign's `{ad}`. */
   tokens?: ExtraToken[]
@@ -51,6 +57,14 @@ export function DesignEditor({
   ai?: BlockAiTarget | null
 }) {
   const { t } = useTranslation()
+  // The shop-wide setting (Marka ayarları > Gelişmiş) opens the HTML block
+  const settings = useQuery({
+    ...sectionQuery<EmailDesignSettings>("email_design"),
+    enabled: addable === undefined,
+  })
+  // Read defensively: an answer without its values (a test double) keeps the block out
+  const stored = settings.data?.values as Partial<EmailDesignSettings> | undefined
+  const kinds = addable ?? addableKinds(stored?.allow_html_block === true)
   const [selected, setSelected] = useState<string | null>(
     value.blocks.find((block) => block.kind !== "header")?.id ?? null
   )
@@ -79,7 +93,7 @@ export function DesignEditor({
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                {addable.map((kind) => (
+                {kinds.map((kind) => (
                   <DropdownMenuItem
                     key={kind}
                     onSelect={() => {

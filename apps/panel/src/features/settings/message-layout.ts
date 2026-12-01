@@ -11,10 +11,11 @@ import type { CustomerMessage } from "./api/customer-messages"
 
 /**
  * What "Blok ekle" offers in an order e-mail: no product grid or coupon,
- * which would make it an advertisement (consent, İYS).
+ * which would make it an advertisement (consent, İYS); no HTML block
+ * (marketing e-mails only).
  */
 export const TRANSACTIONAL_ADDABLE: readonly AddableKind[] = ADDABLE.filter(
-  (kind) => kind !== "products" && kind !== "coupon"
+  (kind) => kind !== "products" && kind !== "coupon" && kind !== "html"
 )
 
 /** A system block's id in the starter layout: the backend's `systemBlockId`. */

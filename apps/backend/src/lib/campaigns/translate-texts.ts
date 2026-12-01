@@ -47,6 +47,7 @@ function bodyTexts(body: unknown): string[] {
         out.push(...[block.title, block.note].filter(filled))
         break
       case "header":
+      case "html":
       case "products":
       case "divider":
       case "spacer":
@@ -95,6 +96,7 @@ export function withCampaignTexts(content: CampaignTexts, texts: readonly string
             case "coupon":
               return { ...block, title: line(block.title), note: line(block.note) }
             case "header":
+            case "html":
             case "products":
             case "divider":
             case "spacer":

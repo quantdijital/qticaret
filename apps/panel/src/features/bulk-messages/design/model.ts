@@ -24,6 +24,8 @@ export type DesignBlock =
       title: string | null
       note: string | null
     }
+  // The shop's own HTML (docs/27): the server cleans it by an allow list, at save and send
+  | { kind: "html"; id: string; code: string }
   | { kind: "divider"; id: string }
   | { kind: "spacer"; id: string; size: "s" | "m" | "l" }
   | { kind: "social"; id: string; align: Align }
@@ -47,6 +49,8 @@ export const DESIGN_LIMITS = {
   label: 60,
   alt: 200,
   couponText: 160,
+  /** An HTML block's code, in UTF-8 bytes (the server's `EMAIL_HTML_MAX_BYTES`). */
+  htmlBytes: 20 * 1024,
 } as const
 
 /** A block "Blok ekle" may add: never the footer or a system block, which the e-mail brings. */
@@ -64,7 +68,12 @@ export const ADDABLE: readonly AddableKind[] = [
   "spacer",
   "social",
   "header",
+  "html",
 ]
+
+/** "Blok ekle"'s list for the shop: the HTML block only while its setting is on. */
+export const addableKinds = (allowHtml: boolean): readonly AddableKind[] =>
+  allowHtml ? ADDABLE : ADDABLE.filter((kind) => kind !== "html")
 
 export const isDesign = (value: unknown): value is EmailDesign =>
   typeof value === "object" && value !== null && (value as { type?: unknown }).type === "email"
@@ -103,6 +112,8 @@ export function newBlock(kind: AddableKind | "footer", id: string): DesignBlock 
       return { kind, id, product_ids: [], columns: 2 }
     case "coupon":
       return { kind, id, promotion_id: null, title: null, note: null }
+    case "html":
+      return { kind, id, code: "" }
     case "divider":
     case "footer":
       return { kind, id }
@@ -190,7 +201,9 @@ const SAYING: ReadonlySet<BlockKind> = new Set([
 
 /** Something to say besides the header, lines and footer: what a send needs. */
 export const designHasContent = (design: EmailDesign): boolean =>
-  design.blocks.some((block) => SAYING.has(block.kind))
+  design.blocks.some(
+    (block) => SAYING.has(block.kind) || (block.kind === "html" && block.code.trim() !== "")
+  )
 
 /** The different products the e-mail shows. */
 export const designProductCount = (design: EmailDesign): number =>
@@ -231,6 +244,11 @@ export function blockProblem(block: DesignBlock): string | null {
   }
   if (block.kind === "button") {
     return block.label.trim() === "" ? "label" : !isEmailHref(block.href) ? "link" : null
+  }
+  if (block.kind === "html") {
+    return new TextEncoder().encode(block.code).length > DESIGN_LIMITS.htmlBytes
+      ? "htmlTooLarge"
+      : null
   }
   return null
 }

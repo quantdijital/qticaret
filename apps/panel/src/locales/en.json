@@ -14251,7 +14251,8 @@
         "spacer": "Spacer",
         "social": "Social links",
         "footer": "Footer",
-        "system": "Message part"
+        "system": "Message part",
+        "html": "HTML (advanced)"
       },
       "fields": {
         "align": "Alignment",
@@ -14280,7 +14281,9 @@
         "couponLoading": "Loading…",
         "couponTitle": "Coupon title",
         "couponNote": "Coupon note",
-        "size": "Height"
+        "size": "Height",
+        "html": "HTML code",
+        "htmlHint": "Tables, text, images and links; inline style. At most 20 KB."
       },
       "align": {
         "left": "Left",
@@ -14302,14 +14305,16 @@
         "divider": "A thin line; it has no settings.",
         "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved.",
         "footerTransactional": "The shop's details and why the e-mail was sent (an update about the order or account). As a transactional e-mail it has no unsubscribe link; it cannot be deleted or moved.",
-        "system": "This part shows the message's own details (order, return, link, code) and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog."
+        "system": "This part shows the message's own details (order, return, link, code) and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog.",
+        "html": "Some e-mail apps can break custom HTML; check the preview. Scripts, forms and external style sheets are removed before sending."
       },
       "problems": {
         "heading": "Write the heading text.",
         "imageMissing": "Pick an image.",
         "altMissing": "Write the image description.",
         "label": "Write the button text.",
-        "link": "The link must start with https:// or /."
+        "link": "The link must start with https:// or /.",
+        "htmlTooLarge": "HTML code can be at most 20 KB."
       },
       "preview": {
         "hint": "The e-mail as it will go; refreshed once you stop typing.",
@@ -14340,7 +14345,10 @@
         "examples": {
           "color": "e.g. #111827",
           "footer": "e.g. November offers while stocks last."
-        }
+        },
+        "advanced": "Advanced",
+        "allowHtml": "Allow the HTML block (custom HTML)",
+        "allowHtmlHint": "The HTML block shows in the Add block list; marketing e-mails only. The code is cleaned before sending."
       },
       "starters": {
         "title": "Layouts",
@@ -14386,7 +14394,8 @@
         "label": "e.g. Start shopping",
         "link": "e.g. https://shop.com/sale or /sale",
         "couponTitle": "e.g. 20% off everything",
-        "couponNote": "e.g. Valid until Sunday midnight"
+        "couponNote": "e.g. Valid until Sunday midnight",
+        "html": "<table width=\"100%\"><tr><td align=\"center\">Hello</td></tr></table>"
       },
       "system": {
         "message": "Heading and intro",
