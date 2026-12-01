@@ -165,7 +165,10 @@ describe("N11 reads: catalogue and orders (developer.n11.com)", () => {
     const window = { since: new Date(now - DAY), until: new Date(now) }
     const first = await fetchN11Orders(api(), credentials, window)
     expect([first.items.length, first.cursor, first.truncated]).toEqual([100, "1", false])
-    const second = await fetchN11Orders(api(), credentials, { ...window, cursor: first.cursor })
+    const second = await fetchN11Orders(api(), credentials, {
+      ...window,
+      cursor: first.cursor ?? "",
+    })
     expect([second.items.length, second.cursor]).toEqual([5, undefined])
     await expect(fetchN11Orders(api(), credentials, { ...window, cursor: "x" })).rejects.toThrow(
       "unknown order cursor"
