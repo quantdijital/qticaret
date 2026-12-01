@@ -13,7 +13,6 @@ import type {
 } from "../../lib/marketplaces/types"
 import { INTEGRATION_CREDENTIALS_MODULE } from "../../modules/integration-credentials"
 import type IntegrationCredentialsModuleService from "../../modules/integration-credentials/service"
-import type { CredentialProviderName } from "../../modules/integration-credentials/providers"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -25,7 +24,7 @@ export async function resolvedAccount(
 ): Promise<ResolvedAccount | null> {
   const stored = await container
     .resolve<IntegrationCredentialsModuleService>(INTEGRATION_CREDENTIALS_MODULE)
-    .read(channel as CredentialProviderName)
+    .read(channel)
   return stored ? { channel, market, settings: stored.settings, secrets: stored.secrets } : null
 }
 
