@@ -16,6 +16,7 @@ import type {
 } from "../../lib/marketplaces/types"
 import { INTEGRATION_CREDENTIALS_MODULE } from "../../modules/integration-credentials"
 import type IntegrationCredentialsModuleService from "../../modules/integration-credentials/service"
+import type { CredentialProviderName } from "../../modules/integration-credentials/providers"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -40,7 +41,7 @@ export interface CatalogAdapter {
   failureOf: (error: unknown) => string
 }
 
-const storedAccount = (container: Container, provider: string) =>
+const storedAccount = (container: Container, provider: CredentialProviderName) =>
   container
     .resolve<IntegrationCredentialsModuleService>(INTEGRATION_CREDENTIALS_MODULE)
     .read(provider)
