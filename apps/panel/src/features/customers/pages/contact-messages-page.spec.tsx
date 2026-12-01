@@ -223,6 +223,36 @@ describe("ContactMessagesPage", () => {
     })
   })
 
+  it("marks a demo or quote request with a chip and opens its company, size and platform (2026-12-01)", async () => {
+    serve([
+      message("cm_5", {
+        subject: "quote",
+        order_number: null,
+        company: "Örnek Bıçak",
+        website: "https://ornek.com/",
+        body: "",
+        details: {
+          monthly_orders: "100-1000",
+          current_platform: "ikas",
+          service: "Kurulum",
+          consent: true,
+        },
+      }),
+    ])
+    renderPage("owner")
+
+    expect(await screen.findByText("Teklif talebi")).toBeInTheDocument()
+    expect(screen.getByText("Örnek Bıçak")).toBeInTheDocument()
+    const sheet = await openFirst()
+    expect(within(sheet).getByRole("link", { name: "https://ornek.com/" })).toHaveAttribute(
+      "href",
+      "https://ornek.com/"
+    )
+    expect(within(sheet).getByText("100–1.000")).toBeInTheDocument()
+    expect(within(sheet).getByText("ikas")).toBeInTheDocument()
+    expect(within(sheet).getByText("Kurulum")).toBeInTheDocument()
+  })
+
   it("finds requests by a phone number, typed or in the address (adr/0076 Ek 2026-11-23)", async () => {
     search.value = { phone: "0532 123 45 67" }
     renderPage("owner")

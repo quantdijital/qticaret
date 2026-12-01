@@ -7,6 +7,7 @@ import type {
   RichTextSection,
 } from "@/features/storefront/api/layout"
 import { SwitchRow } from "../theme-fields"
+import { ContactLeadFields } from "./contact-lead-fields"
 import { DocField } from "./doc-field"
 import { FIELD_IDS } from "./field-registry"
 import type { SectionFormProps } from "./form-props"
@@ -80,6 +81,9 @@ export function ContactForm({ section, onChange }: SectionFormProps<ContactSecti
           onChange({ ...section, form: on ? "on" : "off" }, "form")
         }}
       />
+      {contactSwitchOf(section.form) === "on" ? (
+        <ContactLeadFields section={section} onChange={onChange} />
+      ) : null}
       <SwitchRow
         id={FIELD_IDS.content(section.id, "imprint")}
         label={t(`${P}.imprint`)}

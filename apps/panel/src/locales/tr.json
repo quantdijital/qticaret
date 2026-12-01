@@ -6887,6 +6887,8 @@
         "return": "İade ve değişim",
         "payment": "Ödeme",
         "booking": "Rezervasyon talebi",
+        "demo": "Demo talebi",
+        "quote": "Teklif talebi",
         "other": "Diğer",
         "kvkk": "KVKK başvurusu"
       },
@@ -6906,12 +6908,33 @@
         "flexible": "Tarih esnek",
         "adults": "{{count}} yetişkin",
         "children": "{{count}} çocuk",
+        "company": "Şirket",
+        "website": "Web sitesi",
+        "monthlyOrders": "Aylık sipariş",
+        "platform": "Altyapı",
+        "service": "Hizmet",
         "customer": "Müşteri",
         "openCustomer": "Müşteri kaydını aç",
         "status": "Durum",
         "message": "Mesaj",
         "previous": "Önceki mesaj",
         "next": "Sonraki mesaj"
+      },
+      "orders": {
+        "0-100": "0–100",
+        "100-1000": "100–1.000",
+        "1000-10000": "1.000–10.000",
+        "10000+": "10.000 üstü"
+      },
+      "platforms": {
+        "none": "Henüz satış yok",
+        "ikas": "ikas",
+        "ticimax": "Ticimax",
+        "ideasoft": "IdeaSoft",
+        "tsoft": "T-Soft",
+        "shopify": "Shopify",
+        "woocommerce": "WooCommerce",
+        "other": "Diğer"
       },
       "reply": "Mesajınız hakkında: {{subject}}",
       "replyOrder": "Mesajınız hakkında: {{subject}} (sipariş #{{order}})",
@@ -13129,6 +13152,17 @@
         "imprint": "Künye",
         "imprintTerm": "imprint",
         "imprintHint": "Altta mağazanın unvanı, adresi ve iletişim bilgileri.",
+        "purpose": "Form türü",
+        "purposeTerm": "purpose",
+        "purposeHint": "Demo ve teklif formları şirket adı, web sitesi, aylık sipariş sayısı, kullanılan altyapı ve KVKK onayı da sorar. Gelenler İletişim mesajlarında kendi konusuyla görünür.",
+        "purposes": {
+          "contact": "Mesaj (iletişim formu)",
+          "demo": "Demo talebi",
+          "quote": "Teklif talebi"
+        },
+        "services": "Hizmet seçenekleri",
+        "servicesHint": "Her satıra bir hizmet (en çok 12). Boş bırakırsanız ziyaretçi istediği hizmeti kendisi yazar.",
+        "servicesPlaceholder": "Mağaza kurulumu\nTema tasarımı\nVeri taşıma",
         "storeProfile": "İletişim bilgileri ve künye Mağaza profilinde değişir.",
         "facts": {
           "payment_facts": "Mağazanın ödeme yöntemleri ve taksit seçenekleri buraya kendiliğinden gelir; ödeme ayarlarında değişir. Sayfa metninin hemen ardından konunca metnin yanında görünür.",
