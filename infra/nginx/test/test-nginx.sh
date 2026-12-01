@@ -212,6 +212,9 @@ check "write from outside: refused" "$(req visitor files.$D /qticaret/x.png -X P
 check "IAM from a shop's address: refused" "$(req writer files.$D / -X POST --data Action=CreateAccessKey)" "403 0"
 check "IAM (doubled slash) from a shop's address: refused" "$(req writer files.$D // -X POST --data Action=CreateAccessKey)" "403 0"
 check "IAM (query string) from a shop's address: refused" "$(req writer files.$D '/?Action=CreateAccessKey' -X POST)" "403 0"
+for path in '/%2F' '/./' '/%2e/' '/x/..'; do
+  check "IAM ($path) from a shop's address: refused" "$(req writer files.$D "$path" --path-as-is -X POST --data Action=CreateAccessKey)" "403 0"
+done
 check "IAM from outside: refused" "$(req visitor files.$D / -X POST --data Action=CreateAccessKey)" "403 0"
 check "IAM from the control plane: passes" "$(req other files.$D / -X POST --data Action=CreateUser)" "200 0"
 check "listing from outside: refused" "$(req visitor files.$D /qticaret/)" "403 0"

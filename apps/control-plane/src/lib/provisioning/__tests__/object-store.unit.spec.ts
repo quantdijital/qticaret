@@ -293,6 +293,65 @@ describe("a Docker shop's identity and buckets on the object store (F16)", () =>
     expect(missing.steps()).toContain("CreateAccessKey")
   })
 
+  it("takes its own key id back from another shop identity that made a key with it", async () => {
+    const warned: string[] = []
+    let creates = 0
+    const store = fakeStore((call) => {
+      if (call.action === "CreateAccessKey" && creates++ === 0) {
+        return xmlError(409, "EntityAlreadyExists")
+      }
+      if (call.action === "ListUsers") {
+        return {
+          status: 200,
+          body: "<UserName>qt-iam-admin</UserName><UserName>qt-s551204</UserName><UserName>qt-s482913</UserName>",
+        }
+      }
+      if (call.action === "ListAccessKeys" && call.form.get("UserName") === "qt-s551204") {
+        return {
+          status: 200,
+          body: "<AccessKeyId>QTS551204</AccessKeyId><AccessKeyId>QTS482913</AccessKeyId>",
+        }
+      }
+      return undefined
+    })
+    await new ShopObjectStore(ADMIN, store.http, undefined, (line) => warned.push(line)).ensure(
+      A,
+      SECRET,
+      true
+    )
+    const taken = store.calls.find(
+      (c) => c.action === "DeleteAccessKey" && c.form.get("UserName") === "qt-s551204"
+    )
+    expect(taken?.form.get("AccessKeyId")).toBe("QTS482913")
+    // Only the claimed id: the other shop's own key is never touched
+    expect(
+      store.calls.filter(
+        (c) => c.form.get("AccessKeyId") === "QTS551204" && c.action === "DeleteAccessKey"
+      )
+    ).toHaveLength(0)
+    expect(creates).toBe(2)
+    expect(warned).toEqual([
+      'cp.object_store_key_claimed {"shop_no":"482913","holder":"qt-s551204"}',
+    ])
+  })
+
+  it("fails closed on a key list it cannot read whole", async () => {
+    for (const body of [
+      "<AccessKeyId>QTS482913</AccessKeyId><IsTruncated>true</IsTruncated>",
+      "<AccessKeyId>A&amp;B</AccessKeyId>",
+      "<AccessKeyId>QTS482913</AccessKeyId><AccessKeyId><![CDATA[X]]></AccessKeyId>",
+    ]) {
+      const odd = fakeStore((call) =>
+        call.action === "ListAccessKeys" ? { status: 200, body } : undefined
+      )
+      expect(
+        await codeOf(() =>
+          new ShopObjectStore(ADMIN, odd.http, undefined, () => undefined).ensure(A, SECRET, false)
+        )
+      ).toBe("provisioning.object_store_failed")
+    }
+  })
+
   it("refuses a key or bucket another identity holds, a failed call, a bad secret", async () => {
     const taken = fakeStore((call) =>
       call.action === "CreateAccessKey" ? xmlError(409, "EntityAlreadyExists") : undefined

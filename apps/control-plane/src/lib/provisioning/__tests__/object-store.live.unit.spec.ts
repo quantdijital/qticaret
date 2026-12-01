@@ -24,6 +24,7 @@ const SECRET_A = process.env["QT_LIVE_SHOP_SECRET"] ?? ""
 const SECRET_B = "0b".repeat(32)
 
 const A = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TAA", shop_no: "900001" })
+const C = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TCC", shop_no: "900003" })
 const B = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TBB", shop_no: "900002" })
 const OBJECT = "proof.txt"
 
@@ -208,6 +209,23 @@ live("setup")("live: two shops on a real SeaweedFS 4.48 (setup, isolation, IAM)"
     const kept = (await call(keyOf(B, SECRET_B), "GET", `/${shopBuckets(B).private}/${OBJECT}`))
       .status
     check("B's private object untouched", "2xx", String(kept), okStatus(kept))
+    // Sub-resources of the other shop's public object: nothing beyond a plain GET
+    const pub = `/${shopBuckets(B).public}/${OBJECT}`
+    for (const [method, query] of [
+      ["GET", "acl"],
+      ["GET", "tagging"],
+      ["GET", "attributes"],
+      ["PUT", "tagging"],
+      ["PUT", "acl"],
+    ] as const) {
+      const status = (await call(keyOf(A, SECRET_A), method, `${pub}?${query}`)).status
+      check(
+        `A on B's public object: ${method} ?${query}`,
+        "refused (not 2xx)",
+        String(status),
+        !okStatus(status)
+      )
+    }
   })
 
   it("lets a shop's key mint itself a key (SeaweedFS self-service), never widen its policy, and the next ensure removes the minted key", async () => {
@@ -287,6 +305,31 @@ live("setup")("live: two shops on a real SeaweedFS 4.48 (setup, isolation, IAM)"
       (await keysOfA()).join(","),
       (await keysOfA()).join(",") === "QTS900001"
     )
+    // Key ids are unique: A cannot take an existing shop's id
+    const taken = await mint("QTS900002")
+    check("A mints B's key id QTS900002", "refused (not 2xx)", String(taken), !okStatus(taken))
+    // A future shop's id A made for itself is taken back when that shop is set up
+    const claimed = await mint("QTS900003")
+    check("A mints a future shop's key id QTS900003", "2xx", String(claimed), okStatus(claimed))
+    let setupC = "ok"
+    try {
+      await new ShopObjectStore(ADMIN).ensure(C, "0d".repeat(32), true)
+    } catch (error) {
+      setupC = (error as { code?: string }).code ?? "error"
+    }
+    check("setup of shop C despite A's claim on its key id", "ok", setupC, setupC === "ok")
+    const cPut = (
+      await call(
+        { id: "QTS900003", secret: "0d".repeat(32) },
+        "PUT",
+        `/${shopBuckets(C).private}/${OBJECT}`,
+        "c"
+      )
+    ).status
+    check("C's own key works", "2xx", String(cPut), okStatus(cPut))
+    const keysAfterC = (await keysOfA()).join(",")
+    check("A's keys after C's setup", "QTS900001", keysAfterC, keysAfterC === "QTS900001")
+    await new ShopObjectStore(ADMIN).remove(C)
   })
 })
 

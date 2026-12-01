@@ -1,3 +1,4 @@
+import { ProvisioningError } from "../provisioner"
 import type { DockerShop } from "./names"
 
 /**
@@ -105,4 +106,26 @@ export function s3AdminUrlProblem(value: string): string | null {
     return "must not be a shop's key (QTS<no>)"
   }
   return null
+}
+
+const KEY_ID_PLAIN = /^[A-Za-z0-9]{1,128}$/
+const USER_NAME = /^[A-Za-z0-9+=,.@_-]{1,128}$/
+
+/**
+ * Every `<tag>` value of an IAM answer; fails closed on a paged answer, on a
+ * value that is not plain, or when a tag was not read whole.
+ */
+export function idsIn(body: string, tag: string, kind: "key" | "user" = "key"): string[] {
+  const plain = kind === "key" ? KEY_ID_PLAIN : USER_NAME
+  if (/<IsTruncated>\s*true\s*<\/IsTruncated>/i.test(body)) {
+    throw new ProvisioningError("provisioning.object_store_failed")
+  }
+  const opened = body.split(`<${tag}>`).length - 1
+  const ids = [...body.matchAll(new RegExp(`<${tag}>([^<]*)</${tag}>`, "g"))].map(
+    (match) => match[1] ?? ""
+  )
+  if (ids.length !== opened || ids.some((id) => !plain.test(id))) {
+    throw new ProvisioningError("provisioning.object_store_failed")
+  }
+  return ids
 }

@@ -9,6 +9,7 @@ import {
   shopBuckets,
   shopS3User,
   shopUserPolicy,
+  idsIn,
 } from "./object-store-policy"
 import { sha256Hex, signRequest } from "./sigv4"
 
@@ -162,11 +163,47 @@ export class ShopObjectStore {
     }
   }
 
+  /**
+   * The identity's key ids. Fails closed when the answer is paged or holds
+   * an id that is not a plain one (SeaweedFS takes only 4-128 alphanumerics):
+   * a key the sweep cannot see or name is never passed over silently.
+   */
   private async accessKeysOf(user: string): Promise<string[]> {
     const answer = await this.iam("ListAccessKeys", { UserName: user })
-    return [...answer.body.matchAll(/<AccessKeyId>([^<]{1,128})<\/AccessKeyId>/g)].map(
-      (match) => match[1] ?? ""
-    )
+    return idsIn(answer.body, "AccessKeyId")
+  }
+
+  /**
+   * The shop's own key, made with its stored secret. When another identity
+   * holds that id (a shop could make itself a key named like another
+   * shop's, live proof 2026-12-01), a shop identity's claim is removed and
+   * reported, then the key is made again; anything else stays a conflict.
+   */
+  private async createOwnKey(shop: DockerShop, secret: string): Promise<void> {
+    const params = {
+      UserName: shopS3User(shop),
+      AccessKeyId: shopAccessKeyId(shop),
+      SecretAccessKey: secret,
+    }
+    const first = await this.iam("CreateAccessKey", params, ["EntityAlreadyExists"])
+    if (first.code === "") {
+      return
+    }
+    const users = await this.iam("ListUsers", {})
+    for (const holder of idsIn(users.body, "UserName", "user")) {
+      if (holder === shopS3User(shop) || !/^qt-s\d+$/.test(holder)) {
+        continue
+      }
+      if ((await this.accessKeysOf(holder)).includes(params.AccessKeyId)) {
+        await this.iam("DeleteAccessKey", { UserName: holder, AccessKeyId: params.AccessKeyId }, [
+          "NoSuchEntity",
+        ])
+        this.warn(
+          `cp.object_store_key_claimed ${JSON.stringify({ shop_no: shop.shop_no, holder })}`
+        )
+      }
+    }
+    await this.iam("CreateAccessKey", params)
   }
 
   /**
@@ -179,7 +216,9 @@ export class ShopObjectStore {
    */
   private async dropForeignKeys(shop: DockerShop, keys: string[], own: string): Promise<void> {
     for (const key of keys.filter((each) => each !== own)) {
-      await this.iam("DeleteAccessKey", { UserName: shopS3User(shop), AccessKeyId: key })
+      await this.iam("DeleteAccessKey", { UserName: shopS3User(shop), AccessKeyId: key }, [
+        "NoSuchEntity",
+      ])
       this.warn(
         `cp.object_store_foreign_key ${JSON.stringify({ shop_no: shop.shop_no, key_id: key })}`
       )
@@ -208,11 +247,7 @@ export class ShopObjectStore {
       await this.iam("DeleteAccessKey", { UserName: user, AccessKeyId: own })
     }
     if (renew || !keys.includes(own)) {
-      await this.iam("CreateAccessKey", {
-        UserName: user,
-        AccessKeyId: own,
-        SecretAccessKey: secret,
-      })
+      await this.createOwnKey(shop, secret)
     }
     await this.iam("SetUserStatus", { UserName: user, Status: "Active" })
     await this.iam("PutUserPolicy", {
