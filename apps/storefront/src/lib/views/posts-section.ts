@@ -21,7 +21,9 @@ export async function postsView(
 ): Promise<PostsSectionView | null> {
   // One blog category's posts when the section names one (satış sitesi planı e)
   const category = section.post_category ?? null
-  const { entries } = await blogPosts(0, section.limit, category ? "category" : null, category)
+  const { entries } = await (category
+    ? blogPosts(0, section.limit, "category", category)
+    : blogPosts(0, section.limit))
   if (entries.length === 0) {
     return null
   }
