@@ -131,10 +131,11 @@ export async function writePackages(
           })
           lineById.set(line.remoteLineId, { ...known, marketplace_package_id: target.id })
         }
-        if (!known.line_item_id && lineItems[line.remoteLineId]) {
+        const placedItem = lineItems[line.remoteLineId]
+        if (!known.line_item_id && placedItem) {
           await marketplace.updateMarketplaceOrderLines({
             id: known.id,
-            line_item_id: lineItems[line.remoteLineId],
+            line_item_id: placedItem,
             reservation_id: null,
           })
         }

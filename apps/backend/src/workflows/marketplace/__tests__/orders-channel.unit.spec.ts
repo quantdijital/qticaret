@@ -90,7 +90,7 @@ describe("the subscribers that skip", () => {
   })
 
   it("sends no 'siparişiniz alındı' and no conversion for a marketplace order", async () => {
-    const args = { event: { name: "order.placed", data: { id: "order_1" } } }
+    const args = { event: { name: "order.placed", data: { id: "order_1" } }, pluginOptions: {} }
     await placed({ ...args, container: containerOf({ metadata: MARK }) })
     await conversions({ ...args, container: containerOf({ metadata: MARK }) })
     expect(sendMessage).not.toHaveBeenCalled()
