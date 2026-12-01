@@ -1,0 +1,262 @@
+import { dockerShopOf } from "../docker/names"
+import {
+  ShopObjectStore,
+  errorCodeOf,
+  publicReadPolicy,
+  s3AdminUrlProblem,
+  shopAccessKeyId,
+  shopBuckets,
+  shopS3User,
+  shopUserPolicy,
+} from "../docker/object-store"
+import type { ObjectStoreHttp } from "../docker/object-store"
+import { shopObjectStoreEnv } from "../docker/shop-env"
+import { signRequest, signingKey } from "../docker/sigv4"
+
+const A = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V", shop_no: "482913" })
+const SECRET = "b".repeat(64)
+// Obviously fake: the control plane's admin key and secret as the URL's user and password
+const ADMIN = "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com"
+
+interface Call {
+  method: string
+  path: string
+  action: string | null
+  form: URLSearchParams
+  body: string
+  authorization: string
+}
+
+/** A stand-in object store: records each call, answers from `answer` (200 empty otherwise). */
+function fakeStore(
+  answer: (call: Call) => { status: number; body: string } | undefined = () => undefined
+) {
+  const calls: Call[] = []
+  const http: ObjectStoreHttp = ({ method, url, headers, body }) => {
+    const form = new URLSearchParams(body)
+    const call = {
+      method,
+      path: `${url.pathname}${url.search}`,
+      action: url.pathname === "/" ? form.get("Action") : null,
+      form,
+      body,
+      authorization: headers["authorization"] ?? "",
+    }
+    calls.push(call)
+    return Promise.resolve(answer(call) ?? { status: 200, body: "" })
+  }
+  return { calls, http, steps: () => calls.map((c) => c.action ?? `${c.method} ${c.path}`) }
+}
+
+const xmlError = (status: number, code: string) => ({
+  status,
+  body: `<ErrorResponse><Error><Code>${code}</Code><Message>x</Message></Error></ErrorResponse>`,
+})
+
+const codeOf = async (work: () => Promise<unknown>) =>
+  work().then(
+    () => null,
+    (error: unknown) => (error as { code?: string }).code
+  )
+
+describe("SigV4 for the object store's admin calls", () => {
+  // AWS's documented IAM example (Signature Version 4, "GET ?Action=ListUsers"): its
+  // published example credentials, which open nothing
+  const example = {
+    keyId: "AKIDEXAMPLE",
+    secret: ["wJalrXUtnFEMI", "K7MDENG+bPxRfiCYEXAMPLEKEY"].join("/"),
+  }
+
+  it("derives the documented signing key and signature", () => {
+    expect(signingKey(example.secret, "20150830", "us-east-1", "iam").toString("hex")).toBe(
+      "c4afb1cc5771d871763a393e44b703571b55cc28424d1a5e86da6ed3c154a4b9"
+    )
+    const headers = signRequest({
+      method: "GET",
+      url: new URL("https://iam.amazonaws.com/?Action=ListUsers&Version=2010-05-08"),
+      headers: { "content-type": "application/x-www-form-urlencoded; charset=utf-8" },
+      body: "",
+      service: "iam",
+      region: "us-east-1",
+      accessKeyId: example.keyId,
+      secretAccessKey: example.secret,
+      now: new Date("2015-08-30T12:36:00Z"),
+    })
+    expect(headers["authorization"]).toBe(
+      "AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE/20150830/us-east-1/iam/aws4_request, " +
+        "SignedHeaders=content-type;host;x-amz-date, " +
+        "Signature=5d672d79c15b13162d9279b0855cfba6789a8edb4c82c400e06b5924a6f2b5d7"
+    )
+    expect(headers["x-amz-date"]).toBe("20150830T123600Z")
+  })
+})
+
+describe("a Docker shop's identity and buckets on the object store (F16)", () => {
+  it("names everything by the shop's number", () => {
+    expect(shopS3User(A)).toBe("qt-s482913")
+    expect(shopAccessKeyId(A)).toBe("QTS482913")
+    expect(shopBuckets(A)).toEqual({ public: "qt-s482913-public", private: "qt-s482913-private" })
+    expect(shopObjectStoreEnv(A, "quantticaret.com", SECRET)).toEqual({
+      S3_ACCESS_KEY_ID: "QTS482913",
+      S3_SECRET_ACCESS_KEY: SECRET,
+      S3_BUCKET: "qt-s482913-public",
+      S3_FILE_URL: "https://files.quantticaret.com/qt-s482913-public",
+      S3_PRIVATE_BUCKET: "qt-s482913-private",
+    })
+  })
+
+  it("lets the shop's policy name its two buckets only, and the public one only GET by anyone", () => {
+    const policy = JSON.parse(shopUserPolicy(A)) as {
+      Statement: { Resource: string[]; Action: string[] }[]
+    }
+    expect(policy.Statement).toHaveLength(1)
+    expect(policy.Statement[0]?.Resource).toEqual([
+      "arn:aws:s3:::qt-s482913-public",
+      "arn:aws:s3:::qt-s482913-public/*",
+      "arn:aws:s3:::qt-s482913-private",
+      "arn:aws:s3:::qt-s482913-private/*",
+    ])
+    expect(policy.Statement[0]?.Action.some((action) => action.includes("*"))).toBe(false)
+    expect(JSON.parse(publicReadPolicy("qt-s482913-public"))).toMatchObject({
+      Statement: [
+        {
+          Effect: "Allow",
+          Principal: "*",
+          Action: "s3:GetObject",
+          Resource: "arn:aws:s3:::qt-s482913-public/*",
+        },
+      ],
+    })
+  })
+
+  it("takes only an http(s) admin URL with a key and secret and nothing after the host", () => {
+    expect(s3AdminUrlProblem(ADMIN)).toBeNull()
+    for (const bad of [
+      "https://files.quantticaret.com",
+      "https://FAKEADMINKEY@files.quantticaret.com",
+      "https://FAKEADMINKEY:short@files.quantticaret.com",
+      "https://FAKE-ADMIN:fake-admin-secret@files.quantticaret.com",
+      `${ADMIN}/bucket`,
+      `${ADMIN}/?x=1`,
+      "ftp://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
+      // A shop's key is never the admin's
+      "https://QTS482913:fake-admin-secret@files.quantticaret.com",
+      "not a url",
+    ]) {
+      expect(s3AdminUrlProblem(bad)).not.toBeNull()
+    }
+    expect(() => new ShopObjectStore("https://files.quantticaret.com")).toThrow()
+  })
+
+  it("makes the identity, its key, policy and both buckets at the setup, signed by the admin", async () => {
+    const store = fakeStore()
+    await new ShopObjectStore(ADMIN, store.http).ensure(A, SECRET, true)
+    expect(store.steps()).toEqual([
+      "CreateUser",
+      "ListAccessKeys",
+      "CreateAccessKey",
+      "SetUserStatus",
+      "PutUserPolicy",
+      "PUT /qt-s482913-public",
+      "PUT /qt-s482913-private",
+      "PUT /qt-s482913-public?policy",
+    ])
+    const key = store.calls[2]?.form
+    expect(key?.get("UserName")).toBe("qt-s482913")
+    expect(key?.get("AccessKeyId")).toBe("QTS482913")
+    expect(key?.get("SecretAccessKey")).toBe(SECRET)
+    expect(store.calls[3]?.form.get("Status")).toBe("Active")
+    expect(store.calls[4]?.form.get("PolicyDocument")).toBe(shopUserPolicy(A))
+    expect(store.calls[7]?.body).toBe(publicReadPolicy("qt-s482913-public"))
+    // The private bucket never gets a policy
+    expect(store.calls.some((c) => c.path === "/qt-s482913-private?policy")).toBe(false)
+    for (const call of store.calls) {
+      expect(call.authorization).toMatch(/^AWS4-HMAC-SHA256 Credential=FAKEADMINKEY\//)
+      expect(call.authorization).not.toContain("fake-admin-secret")
+    }
+  })
+
+  it("converges on a retry: what is there counts as done, its own key renewed, foreign keys gone", async () => {
+    const store = fakeStore((call) => {
+      if (call.action === "CreateUser") {
+        return xmlError(409, "EntityAlreadyExists")
+      }
+      if (call.action === "ListAccessKeys") {
+        return {
+          status: 200,
+          body: "<AccessKeyMetadata><member><AccessKeyId>QTS482913</AccessKeyId></member><member><AccessKeyId>OTHERKEY1</AccessKeyId></member></AccessKeyMetadata>",
+        }
+      }
+      if (call.method === "PUT" && !call.path.includes("?")) {
+        return xmlError(409, "BucketAlreadyOwnedByYou")
+      }
+      return undefined
+    })
+    await new ShopObjectStore(ADMIN, store.http).ensure(A, SECRET, true)
+    const deleted = store.calls.filter((c) => c.action === "DeleteAccessKey")
+    expect(deleted.map((c) => c.form.get("AccessKeyId"))).toEqual(["QTS482913", "OTHERKEY1"])
+    expect(store.steps().filter((s) => s === "CreateAccessKey")).toHaveLength(1)
+  })
+
+  it("at a start or command adds the key only when missing, never cutting a running shop's", async () => {
+    const present = fakeStore((call) =>
+      call.action === "ListAccessKeys"
+        ? { status: 200, body: "<AccessKeyId>QTS482913</AccessKeyId>" }
+        : undefined
+    )
+    await new ShopObjectStore(ADMIN, present.http).ensure(A, SECRET, false)
+    expect(present.steps()).not.toContain("DeleteAccessKey")
+    expect(present.steps()).not.toContain("CreateAccessKey")
+    const missing = fakeStore()
+    await new ShopObjectStore(ADMIN, missing.http).ensure(A, SECRET, false)
+    expect(missing.steps()).toContain("CreateAccessKey")
+  })
+
+  it("refuses a key or bucket another identity holds, a failed call, a bad secret", async () => {
+    const taken = fakeStore((call) =>
+      call.action === "CreateAccessKey" ? xmlError(409, "EntityAlreadyExists") : undefined
+    )
+    expect(await codeOf(() => new ShopObjectStore(ADMIN, taken.http).ensure(A, SECRET, true))).toBe(
+      "provisioning.object_store_key_conflict"
+    )
+    const foreign = fakeStore((call) =>
+      call.path === "/qt-s482913-public" ? xmlError(409, "BucketAlreadyExists") : undefined
+    )
+    expect(
+      await codeOf(() => new ShopObjectStore(ADMIN, foreign.http).ensure(A, SECRET, true))
+    ).toBe("provisioning.object_store_key_conflict")
+    const denied = fakeStore((call) =>
+      call.action === "PutUserPolicy" ? xmlError(403, "AccessDenied") : undefined
+    )
+    expect(
+      await codeOf(() => new ShopObjectStore(ADMIN, denied.http).ensure(A, SECRET, true))
+    ).toBe("provisioning.object_store_failed")
+    const down: ObjectStoreHttp = () => Promise.reject(new Error(`connect ${ADMIN}`))
+    expect(await codeOf(() => new ShopObjectStore(ADMIN, down).ensure(A, SECRET, true))).toBe(
+      "provisioning.object_store_failed"
+    )
+    expect(
+      await codeOf(() => new ShopObjectStore(ADMIN, fakeStore().http).ensure(A, "x", true))
+    ).toBe("provisioning.secrets_missing")
+  })
+
+  it("switches the identity off on stop, and removes it and both buckets on removal", async () => {
+    const stop = fakeStore((call) =>
+      call.action === "SetUserStatus" ? xmlError(404, "NoSuchEntity") : undefined
+    )
+    await new ShopObjectStore(ADMIN, stop.http).disable(A)
+    expect(stop.calls[0]?.form.get("Status")).toBe("Inactive")
+    const gone = fakeStore((call) =>
+      call.action === null ? xmlError(404, "NoSuchBucket") : xmlError(404, "NoSuchEntity")
+    )
+    await new ShopObjectStore(ADMIN, gone.http).remove(A)
+    expect(gone.steps()).toEqual([
+      "DeleteUserPolicy",
+      "DeleteUser",
+      "DELETE /qt-s482913-public",
+      "DELETE /qt-s482913-private",
+    ])
+    expect(errorCodeOf("<Error><Code>NoSuchKey</Code></Error>")).toBe("NoSuchKey")
+    expect(errorCodeOf("not xml")).toBe("")
+  })
+})

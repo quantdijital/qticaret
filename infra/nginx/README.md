@@ -64,8 +64,8 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 - Kodlanmış eğik çizgi ya da nokta (`%2F`, `%5C`, `%2E`) taşıyan yol panelde ve üst panelde 400: nginx'in yol eşleşmesiyle uygulamanın gördüğü yol ayrışmasın (üst panelin SES kancasının `allow all`'ı başka yola taşınamaz; kancaya giden yol sabit yazılır).
 - Bellek: yanıtlar diske ya da belleğe biriktirilmez (`proxy_max_temp_file_size 0`, depoda `proxy_buffering off`); büyük gövdeler akışla geçer, kalanlar diskteki `nginx-temp` biriminde.
 - Depo: yazma/liste kararı bağlantının gerçek adresine bakar (`$realip_remote_addr`; köprü ağ geçidi ve `CF-Connecting-IP` sayılmaz); dışarıdan `response-*` parametreli istek 403.
-- Özel önek: `snippets/files-private.conf`'a yazılan yol dışarıdan yalnız imzalı bağlantıyla açılır (bugün boş; testte denendi).
-- Kalan risk: anonim kullanıcı bucket'ın tamamını okuyabilir; özel dosyalar yalnız tahmin edilemez adlarıyla korunur, sızan bir imzalı bağlantının sorgusu silinince de açılır (`infra/docker/README.md` "Kalan risk: nesne deposu").
+- Özel bucket'lar: `snippets/files-private.conf` her mağazanın `qt-s<no>-private` bucket'ını listeler; dışarıdan yalnız imzalı bağlantıyla açılır (SeaweedFS de imzasız okumayı reddeder; ikinci duvar). Herkese açık `qt-s<no>-public` imzasız açılır (testte denendi).
+- Kalan risk: `infra/docker/README.md` "Kalan risk: nesne deposu".
 
 ## Vitrin (eksik)
 

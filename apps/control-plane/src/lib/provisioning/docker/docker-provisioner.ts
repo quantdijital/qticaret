@@ -36,6 +36,8 @@ import {
   zoneProblem,
 } from "./names"
 import type { DockerShop } from "./names"
+import { ShopObjectStore } from "./object-store"
+import type { ObjectStoreHttp } from "./object-store"
 import { ShopRedisAcl, redisPasswordOf } from "./redis-acl"
 import type { AdminRedisFactory } from "./redis-acl"
 import type { ShopLayout } from "./run-args"
@@ -61,6 +63,10 @@ export interface DockerProvisionerOptions {
   redisAdminUrl: string
   /** Tests: the admin connection to the shared Redis (ioredis otherwise). */
   redisAdmin?: AdminRedisFactory
+  /** `CP_DOCKER_S3_ADMIN_URL`: makes, switches and removes each shop's key and buckets on the object store. */
+  s3AdminUrl: string
+  /** Tests: the object store's HTTP exchange (fetch otherwise). */
+  objectStoreHttp?: ObjectStoreHttp
   /** The shops' image, already on the host (`--pull never`). */
   image: string
   /** The shops' events Redis image, already on the host. */
@@ -114,6 +120,7 @@ export class DockerProvisioner implements TenantProvisioner {
   private readonly store: DockerStore
   private readonly rt: Runtime
   private readonly redisAcl: ShopRedisAcl
+  private readonly objectStore: ShopObjectStore
   private daemonChecked = false
 
   constructor(private readonly options: DockerProvisionerOptions) {
@@ -136,6 +143,7 @@ export class DockerProvisioner implements TenantProvisioner {
     }
     this.store = new DockerStore(options.stateDir, options.sharedEnvFile)
     this.redisAcl = new ShopRedisAcl(options.redisAdminUrl, options.redisAdmin)
+    this.objectStore = new ShopObjectStore(options.s3AdminUrl, options.objectStoreHttp)
     this.rt = {
       bin: this.bin,
       image: options.image,
@@ -172,8 +180,9 @@ export class DockerProvisioner implements TenantProvisioner {
   }
 
   /**
-   * The shop's logins on the shared services: its database and role, and
-   * its own user on the shared Redis (redis-acl.ts), both from its store.
+   * The shop's logins on the shared services: its database and role, its
+   * own user on the shared Redis (redis-acl.ts) and its own key and buckets
+   * on the object store (object-store.ts), all from its store.
    */
   async ensureDatabase(t: ProvisionTarget): Promise<{ created: boolean }> {
     const shop = this.shop(t)
@@ -190,15 +199,22 @@ export class DockerProvisioner implements TenantProvisioner {
       this.options.roleLimits ?? PRODUCTION_ROLE_LIMITS
     )
     await this.ensureRedisUser(shop, stored)
+    await this.ensureObjectStore(shop, stored, true)
     return { created: made.database }
   }
 
-  /** Its database and role, then its Redis user and its keys on the shared Redis. */
+  /**
+   * Its database and role, then its Redis user and its keys on the shared
+   * Redis, then its object-store identity and both buckets with their files.
+   */
   async dropDatabase(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
     await database.dropDatabase(this.options.adminUrl, shop.database, shop.tenant_id)
     // Under the shop's lock: a start or command running now cannot write the user back
-    await withShopLock(shop.shop_no, () => this.redisAcl.removeUser(shop))
+    await withShopLock(shop.shop_no, async () => {
+      await this.redisAcl.removeUser(shop)
+      await this.objectStore.remove(shop)
+    })
   }
 
   /**
@@ -211,6 +227,23 @@ export class DockerProvisioner implements TenantProvisioner {
       throw new ProvisioningError("provisioning.secrets_missing")
     }
     await this.redisAcl.ensureUser(shop, password)
+  }
+
+  /**
+   * The shop's object-store identity, key, policy and buckets (object-store.ts);
+   * `renew` at the setup writes the stored key again, a start or command only
+   * adds what is missing.
+   */
+  private async ensureObjectStore(
+    shop: DockerShop,
+    env: Record<string, string>,
+    renew: boolean
+  ): Promise<void> {
+    const secret = env["S3_SECRET_ACCESS_KEY"]
+    if (!secret) {
+      throw new ProvisioningError("provisioning.secrets_missing")
+    }
+    await this.objectStore.ensure(shop, secret, renew)
   }
 
   async writeRuntimeSecrets(t: ProvisionTarget, secrets: RuntimeSecrets): Promise<void> {
@@ -263,6 +296,7 @@ export class DockerProvisioner implements TenantProvisioner {
       const env = await this.store.env(shop)
       await this.assertDaemonQuiet()
       await this.ensureRedisUser(shop, env)
+      await this.ensureObjectStore(shop, env, false)
       await ensureEventsRedis(this.rt, shop)
       return await runShopCommand({
         bin: this.bin,
@@ -293,21 +327,24 @@ export class DockerProvisioner implements TenantProvisioner {
       const env = await this.store.env(shop)
       await this.assertDaemonQuiet()
       await this.ensureRedisUser(shop, env)
+      await this.ensureObjectStore(shop, env, false)
       await startShop(this.rt, shop, this.layoutOf(shop), env, aliasOf(shop, this.options.zone))
     })
   }
 
   /**
    * Every container of the shop, stopped and removed together; then its
-   * user on the shared Redis switched off and its connections closed, so
-   * a stopped (or suspended) shop's password opens nothing. The next
-   * start or command switches it on again.
+   * user on the shared Redis switched off and its connections closed, and
+   * its object-store identity switched off, so a stopped (or suspended)
+   * shop's password and key open nothing. The next start or command
+   * switches them on again.
    */
   async stop(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
     await withShopLock(shop.shop_no, async () => {
       await stopShop(this.rt, shop)
       await this.redisAcl.disableUser(shop)
+      await this.objectStore.disable(shop)
     })
   }
 

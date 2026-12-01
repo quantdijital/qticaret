@@ -995,6 +995,8 @@
       "tenant_id_invalid": "The shop id is not valid.",
       "docker_daemon_debug": "Docker runs in debug mode; no container was made, as the shop's secrets would reach its log.",
       "redis_acl_failed": "The shop's user on the shared Redis could not be written or removed.",
+      "object_store_failed": "The shop's key or buckets on the object store could not be written or removed.",
+      "object_store_key_conflict": "The shop's key name or bucket on the object store belongs to another identity; left alone. Check the server.",
       "redis_cleanup_incomplete": "Not every key of the shop on the shared Redis could be removed; try again.",
       "redis_version_unsupported": "The shared Redis is too old; the shop's user was not made. Update Redis (docs/08).",
       "start_rollback_incomplete": "The shop did not start and the rollback did not complete; one of its containers may be left. Check the server."

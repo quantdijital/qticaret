@@ -129,18 +129,29 @@ describe("the Docker shop's env (F16.4)", () => {
       CONTROL_PLANE_URL: "http://control-plane:9100",
       // Its own user on the shared Redis, never the provisioner's login
       REDIS_URL: `redis://qt-s482913:${secrets.values.REDIS_PASSWORD}@redis:6379`,
+      // Its own key and buckets on the object store, never the admin's
+      S3_ACCESS_KEY_ID: "QTS482913",
+      S3_SECRET_ACCESS_KEY: secrets.values.OBJECT_STORE_SECRET,
+      S3_BUCKET: "qt-s482913-public",
+      S3_PRIVATE_BUCKET: "qt-s482913-private",
     })
     expect(Object.values(store).join("\n")).not.toContain("adminpw")
   })
 
   it("takes the platform's shared settings, never over what the store or the CLI owns", () => {
-    expect(mergeShopEnv(store, { S3_BUCKET: "shops" })).toEqual({
-      S3_BUCKET: "shops",
+    expect(mergeShopEnv(store, { S3_ENDPOINT: "https://files.quantticaret.com" })).toEqual({
+      S3_ENDPOINT: "https://files.quantticaret.com",
       ...store,
     })
     for (const name of [
       // Each shop's own user's URL is in its store (redis-acl.ts): never one for every shop
       "REDIS_URL",
+      // Each shop's own object-store key and buckets too (object-store.ts)
+      "S3_ACCESS_KEY_ID",
+      "S3_SECRET_ACCESS_KEY",
+      "S3_BUCKET",
+      "S3_PRIVATE_BUCKET",
+      "S3_FILE_URL",
       "DATABASE_URL",
       "TENANT_ID",
       "JWT_SECRET",
@@ -336,7 +347,13 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
   let dir: string
   let fake: string
   let redisCalls: string[][]
+  let s3Calls: string[]
   const options = (stateDir: string, dockerBin: string) => ({
+    s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
+    objectStoreHttp: ({ url, body }: { url: URL; body: string }) => {
+      s3Calls.push(new URLSearchParams(body).get("Action") ?? url.pathname)
+      return Promise.resolve({ status: 200, body: "" })
+    },
     adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
     redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
     redisAdmin: () => ({
@@ -368,6 +385,7 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
 
   beforeEach(async () => {
     redisCalls = []
+    s3Calls = []
     dir = await mkdtemp(join(tmpdir(), "qt-f16dk-"))
     fake = join(dir, "docker")
     // Records its argv and what of the shop's env it was given, prints a result line
@@ -479,6 +497,10 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
       ["ACL", "SAVE"],
     ])
     expect(redisCalls.flat()).not.toContain(secrets.values.REDIS_PASSWORD)
+    // Its own object-store identity made sure of before the command, its key only added
+    expect(s3Calls).toContain("PutUserPolicy")
+    expect(s3Calls).toContain("CreateAccessKey")
+    expect(argv).not.toContain(secrets.values.OBJECT_STORE_SECRET)
 
     expect(provisioner.apiBaseUrl(target)).toBe("http://s482913.tenants.internal:9000")
     await expect(provisioner.portUsable(9231)).resolves.toBe(true)

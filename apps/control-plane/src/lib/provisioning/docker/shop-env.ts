@@ -4,6 +4,7 @@ import type { ProvisionTarget } from "../provisioner"
 import { databaseUrl, withoutLibpqEnv } from "../local/database-urls"
 import { managedShopEnv } from "../shop-env"
 import type { DockerShop } from "./names"
+import { shopAccessKeyId, shopBuckets } from "./object-store"
 import { shopRedisUrl } from "./redis-acl"
 
 /**
@@ -15,8 +16,9 @@ import { shopRedisUrl } from "./redis-acl"
  *    its origins and its id; a 0600 file
  *    under the control plane's state folder (docker-provisioner.ts);
  * 2. the platform's shared settings for every shop (`CP_DOCKER_SHOP_ENV_FILE`,
- *    0600: the object store's keys, Turnstile, mail; never the shared Redis's
- *    URL, each shop has its own user there, redis-acl.ts):
+ *    0600: the object store's endpoint, Turnstile, mail; never the shared
+ *    Redis's URL nor an object-store key, each shop has its own user and key
+ *    there, redis-acl.ts, object-store.ts):
  *    read at each start, so a rotated key reaches every shop at its next
  *    start. It may not set what the store or the provisioner sets;
  * 3. what the provisioner derives: the running shop's or a command's
@@ -62,6 +64,26 @@ export function storefrontOrigin(shop: DockerShop, domain: string): string {
   return `https://${shop.shop_no}.shop.${domain}`
 }
 
+/**
+ * The shop's own object-store settings (object-store.ts): its key, its
+ * public bucket (files at `https://files.<domain>/<bucket>`) and its private
+ * one. The endpoint and region stay the platform's (the shared settings).
+ */
+export function shopObjectStoreEnv(
+  shop: DockerShop,
+  domain: string,
+  secret: string
+): Record<string, string> {
+  const buckets = shopBuckets(shop)
+  return {
+    S3_ACCESS_KEY_ID: shopAccessKeyId(shop),
+    S3_SECRET_ACCESS_KEY: secret,
+    S3_BUCKET: buckets.public,
+    S3_FILE_URL: `https://files.${domain}/${buckets.public}`,
+    S3_PRIVATE_BUCKET: buckets.private,
+  }
+}
+
 /** The store's contents: written once, at the setup's secrets step. */
 export function composeDockerStore(
   t: ProvisionTarget,
@@ -80,6 +102,8 @@ export function composeDockerStore(
     DATABASE_URL: databaseUrl(shop.database, secrets.DATABASE_PASSWORD, settings.pg_host),
     // Its own ACL user on the shared Redis (redis-acl.ts), never the platform's login
     REDIS_URL: shopRedisUrl(settings.redis_admin_url, shop, secrets.REDIS_PASSWORD),
+    // Its own key and buckets on the object store (object-store.ts), never a shared key
+    ...shopObjectStoreEnv(shop, settings.public_domain, secrets.OBJECT_STORE_SECRET),
     BACKEND_URL: panel,
     ADMIN_CORS: panel,
     AUTH_CORS: panel,
@@ -91,10 +115,11 @@ export function composeDockerStore(
 }
 
 // The shared settings file names only these (review M2, L4: an allowlist, not a
-// blocklist): the object store, Turnstile, mail, the pool sizes, traces. Not
-// REDIS_URL: each shop's is its own user's, in its store (redis-acl.ts)
+// blocklist): the object store's endpoint and region, Turnstile, mail, the pool
+// sizes, traces. Not REDIS_URL nor the object store's key and buckets: each
+// shop's are its own, in its store (redis-acl.ts, object-store.ts)
 const SHARED_NAMES =
-  /^(?:S3_[A-Z0-9_]+|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL)$/
+  /^(?:S3_ENDPOINT|S3_REGION|TURNSTILE_[A-Z0-9_]+|TRUST_CF_CONNECTING_IP|EMAIL_[A-Z0-9_]+|RESEND_[A-Z0-9_]+|DATABASE_POOL_[A-Z_]+|OTEL_[A-Z0-9_]+|LOG_LEVEL)$/
 // Never in a store either: what bends the docker CLI, the loader or Node and libpq
 const STORE_RESERVED =
   /^(?:DOCKER_.*|BUILDKIT_.*|GO[A-Z0-9_]*|(?:HTTPS?|NO|ALL)_PROXY|PATH|HOME|TMPDIR|LD_.*|GCONV_PATH|SSL_CERT_.*|UV_.*|NODE_(?!ENV$).*|PORT|MEDUSA_WORKER_MODE)$/

@@ -18,6 +18,9 @@ const HEX_SECRETS = [
   // A Docker shop's own user on the shared Redis (docker/redis-acl.ts); the local
   // provisioner's shops share the developer's Redis and do not use it
   "REDIS_PASSWORD",
+  // A Docker shop's own key secret on the object store (docker/object-store.ts); the
+  // local provisioner's shops use the developer's store and do not use it
+  "OBJECT_STORE_SECRET",
   "JWT_SECRET",
   "COOKIE_SECRET",
   "PII_ENCRYPTION_KEY",
