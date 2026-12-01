@@ -13,7 +13,7 @@
     },
     "radius": "gentle",
     "buttons": "rounded",
-    "section_spacing": "roomy",
+    "section_spacing": "normal",
     "motion": "lively",
     "density": "airy",
     "title_accent": "none",

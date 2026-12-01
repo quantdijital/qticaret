@@ -50,7 +50,7 @@ Düzenin `theme` alanı taslaktaki temanın üstüne alan alan yazılır (yalnı
 
 - **Renk:** mürekkep indigo `#1f2a6b` (düğmeler, taşıma bandı), mercan vurgu `#ff6b3d` (küçük vurgular), serin açık zemin (`cool`). Bıçak mağazasının kırmızısından ve "krem + serif + kiremit" kalıbından ayrı; Stripe/Linear çizgisinde koyu mürekkep + tek sıcak vurgu.
 - **Yazı:** başlık Plus Jakarta Sans, gövde Inter; vurgulu başlık kelimesi yok (`title_accent: none`).
-- **Hareket:** `lively` (kaydırınca belirme, düğme basma, görsel yumuşak giriş; "hareketi azalt" tercihine uyar). Kendi kendine oynayan tek şey entegrasyon şeridi (yavaş, üzerine gelince durur).
+- **Hareket:** `lively`, bölüm aralığı `normal` (kaydırınca belirme, düğme basma, görsel yumuşak giriş; "hareketi azalt" tercihine uyar). Kendi kendine oynayan tek şey entegrasyon şeridi (yavaş, üzerine gelince durur).
 - **Ritim:** görselli metinler sol/sağ dönüşümlü, ikisi `well` zeminde; "Mağazan yalnız senin" koyu (`stage`) dar bant; taşıma adımları marka renginde (`primary`); fiyat kartlarında cam (`glass: on`); kapanış koyu zemin.
 
 ## İletişim formları
