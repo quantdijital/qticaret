@@ -32,6 +32,7 @@ const PROVIDER_NAMES: Readonly<Record<CredentialProviderName, string>> = {
   photoroom: "Photoroom",
   bria: "Bria",
   fake: "Fake AI",
+  trendyol: "Trendyol",
 }
 
 /**

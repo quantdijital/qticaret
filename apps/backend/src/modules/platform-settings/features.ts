@@ -135,6 +135,13 @@ export const INTERNATIONAL_SALES_READY = "sales.international_ready"
 export const EXCHANGE_RATES_ACCEPT_JUMP = "exchange_rates.accept_rate_jump"
 
 /**
+ * Selling on Trendyol (adr/0092 §7): a package's feature, off by default.
+ * Off, the account can be neither connected nor checked, the jobs do not
+ * run and the webhook answers 404; a stored account stays, unused.
+ */
+export const MARKETPLACES_TRENDYOL = "marketplaces.trendyol"
+
+/**
  * Flags taken out of the registry. A shop may still hold a stored value for
  * one (an override row, a plan document's key); reads skip it as an unknown
  * key and nothing writes it again. `content.ai_drafts`: the drafts of
@@ -293,6 +300,13 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     owner: "platform",
     labelKey: "qticaret.features.ai_platform_credits.label",
     descriptionKey: "qticaret.features.ai_platform_credits.description",
+  },
+  // adr/0092 §7: the Büyüme package's; off by default
+  [MARKETPLACES_TRENDYOL]: {
+    default: false,
+    owner: "platform",
+    labelKey: "qticaret.features.marketplaces_trendyol.label",
+    descriptionKey: "qticaret.features.marketplaces_trendyol.description",
   },
   // adr/0071 §6, §10: customers' words go to the service, so the shop turns it on itself;
   // off, the review and question tasks are refused and their buttons are not drawn
