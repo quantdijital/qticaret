@@ -51,6 +51,7 @@ Filo kademeli güncellenir ve geri alma önceki imaja dönmektir (adr/0091 §5).
 - **Daralt (contract):** sütun/tablo silme, yeniden adlandırma, `NOT NULL` ya da kısıt sıkılaştırma ancak eski kodun hiçbir mağazada çalışmadığı **sonraki** sürümde yapılır.
 - Aynı sürümde yasak: sütun ya da tablo silmek veya yeniden adlandırmak, sütun türünü daraltmak, varsayılansız `NOT NULL` eklemek, eski kodun yazdığı değeri reddeden kısıt eklemek.
 - Yeniden adlandırma = yeni sütun ekle → iki yere yaz/oku → sonraki sürümde eskisini sil.
+- Üst panelin yükseltmesi migration'ı yeni imajla, eski sürüm **çalışırken** koşar; yeni imaj açılmazsa eskisine döner, veritabanını geri yüklemez (docs/08 "Kendiliğinden geri dönüş"). Bu kurala uymayan bir migration o anda eski kodu bozar ve geri dönüşü işe yaramaz kılar.
 - Migration PgBouncer'ı atlayıp doğrudan bağlantıyla koşar; uzun kilit tutan işlem (büyük tabloda tablo yeniden yazımı) yayma penceresine göre planlanır.
 
 ## Hata yönetimi
