@@ -51,6 +51,20 @@ const kurus = (value: unknown): number | null => {
   }
 }
 
+/**
+ * A column of ours already in kuruş (`last_sent_price`, the history's
+ * prices; numeric, read back as a number or text): never through
+ * `fromMedusaAmount`, which takes lira (review C1: a sent price read as
+ * lira grew a hundredfold on every run).
+ */
+export const storedKurus = (value: unknown): number | null => {
+  if (value === null || value === undefined) {
+    return null
+  }
+  const number = Math.round(Number(value))
+  return Number.isFinite(number) ? number : null
+}
+
 /** A page of the channel's listings that take stock and price, by id after `after`. */
 export async function stockListingsPage(
   container: Container,
@@ -87,7 +101,7 @@ export async function stockListingsPage(
     remote_key: row.remote_key ?? "",
     status: row.status,
     stock_price_hash: row.stock_price_hash ?? null,
-    last_sent_price: kurus(row.last_sent_price),
+    last_sent_price: storedKurus(row.last_sent_price),
     price_override: row.price_override,
   }))
 }
@@ -166,9 +180,9 @@ export async function historyOf(
     const list = out.get(row.listing_id) ?? []
     list.push({
       day: row.day,
-      min_price: row.min_price,
-      last_price: row.last_price,
-      prev_price: row.prev_price ?? null,
+      min_price: storedKurus(row.min_price) ?? 0,
+      last_price: storedKurus(row.last_price) ?? 0,
+      prev_price: storedKurus(row.prev_price),
     })
     out.set(row.listing_id, list)
   }

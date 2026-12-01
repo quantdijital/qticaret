@@ -1,4 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { logger } from "../../lib/logging"
 import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
@@ -31,6 +32,8 @@ export const STOCK_DEBOUNCE_MS = 60 * 1000
 /** The order read before a send gets this long (the stock key outlives the run). */
 export const STOCK_ORDERS_BUDGET_MS = 3 * 60 * 1000
 const STOCK_LOCK_SECONDS = 15 * 60
+/** No batch starts past this from the run's start, well inside the stock key (review D3). */
+export const STOCK_SEND_BUDGET_MS = 10 * 60 * 1000
 /** How long a send waits for the orders key held by the order job. */
 const ORDERS_WAIT_SECONDS = 30
 
@@ -65,7 +68,7 @@ export async function dueStockChannels(
   )
 }
 
-export type StockRunOutcome = "sent" | "paused" | "zeroed" | "skipped"
+export type StockRunOutcome = "sent" | "paused" | "zeroed" | "held" | "skipped"
 
 export async function runStockPrice(
   container: Container,
@@ -93,6 +96,7 @@ async function stockRun(
   adapter: MarketplaceAdapter,
   at: Date
 ): Promise<{ outcome: StockRunOutcome; result?: StockSyncResult }> {
+  const runStart = Date.now()
   const marketplace = marketplaceOf(container)
   const [row] = await marketplace.listMarketplaceChannels(
     { channel, market: DEFAULT_MARKET },
@@ -117,10 +121,15 @@ async function stockRun(
       await marketplace.updateMarketplaceChannels({ id: row.id, stock_synced_at: at })
       return { outcome: "zeroed" }
     }
-    const result = await syncStockPrice(container, channel, adapter, { zero: true, at })
+    const result = await syncStockPrice(container, channel, adapter, {
+      zero: true,
+      at,
+      deadline: runStart + STOCK_SEND_BUDGET_MS,
+    })
+    // Zeroed once all went; lines left past the budget go on the next run
     await marketplace.updateMarketplaceChannels({
       id: row.id,
-      stock_halt: "zeroed",
+      ...(result.deferred === 0 ? { stock_halt: "zeroed" as const } : {}),
       stock_synced_at: at,
     })
     return { outcome: "zeroed", result }
@@ -129,13 +138,20 @@ async function stockRun(
     return { outcome: "skipped" }
   }
   // Sold on the marketplace since the last read: reserved here before any stock goes
-  await underChannelLock(
+  const poll = await underChannelLock(
     container,
     channel,
     "orders",
     () => pollOrders(container, channel, adapter, at, STOCK_ORDERS_BUDGET_MS),
     ORDERS_WAIT_SECONDS
   )
+  if (!poll.complete) {
+    // An order unread or not applied is not reserved yet: the stock sent would sell it again
+    // (review O1). Tried again in a minute; the poll's own issue tells a lasting failure.
+    logger.warn({ event: "marketplaces.stock_held", channel, failed: poll.failed })
+    await marketplace.updateMarketplaceChannels({ id: row.id, stock_dirty_at: at })
+    return { outcome: "held" }
+  }
   if (row.stock_halt) {
     // Back from a pause: everything is sent again, whatever its hash
     await marketplace.updateMarketplaceListings({
@@ -143,7 +159,16 @@ async function stockRun(
       data: { stock_price_hash: null },
     })
   }
-  const result = await syncStockPrice(container, channel, adapter, { at })
-  await marketplace.updateMarketplaceChannels({ id: row.id, stock_halt: null, stock_synced_at: at })
+  const result = await syncStockPrice(container, channel, adapter, {
+    at,
+    deadline: runStart + STOCK_SEND_BUDGET_MS,
+  })
+  await marketplace.updateMarketplaceChannels({
+    id: row.id,
+    stock_halt: null,
+    stock_synced_at: at,
+    // Lines left past the budget come a minute later, not five
+    ...(result.deferred > 0 ? { stock_dirty_at: at } : {}),
+  })
   return { outcome: "sent", result }
 }

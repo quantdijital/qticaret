@@ -30,9 +30,12 @@ describe("referencePrice", () => {
     expect(referencePrice(rows, today, 9_500)).toBe(9_000)
   })
 
-  it("leaves out today's own sends but counts what stood before them", () => {
+  it("counts today's lower send, not the sale going now (O4)", () => {
     const rows = [row(today, 7_000, 7_000, 10_000)]
-    expect(referencePrice(rows, today, 7_000)).toBe(10_000)
+    // The discount itself is no earlier price: what stood before it counts
+    expect(referencePrice(rows, today, 7_000, 7_000)).toBe(10_000)
+    // 70 ₺ stood this morning: an evening "sale" at 90 ₺ cannot show 100 ₺ struck
+    expect(referencePrice(rows, today, 7_000, 9_000)).toBe(7_000)
   })
 
   it("leaves out days before the window", () => {
@@ -127,13 +130,43 @@ describe("planListing", () => {
     expect(never).toEqual({ ok: false, issue: null })
   })
 
-  it("stops at a missing lira price or untracked stock; zeroes when asked", () => {
+  it("sends 0 at the last price to a listing a problem now stops, and tells it (O2)", () => {
     const noPrice = planListing({ ...base, variant: { ...variant, own: null, selling: null } })
-    expect(!noPrice.ok && noPrice.issue?.code).toBe("no_try_price")
+    expect(noPrice.ok && noPrice.values).toEqual({
+      quantity: 0,
+      salePrice: 13_890,
+      listPrice: 13_890,
+      currency: "TRY",
+    })
+    expect(noPrice.ok && noPrice.issue?.code).toBe("no_try_price")
     const untracked = planListing({ ...base, variant: { ...variant, tracked: false } })
-    expect(!untracked.ok && untracked.issue?.code).toBe("inventory_untracked")
+    expect(untracked.ok && untracked.values.quantity).toBe(0)
+    expect(untracked.ok && untracked.issue?.code).toBe("inventory_untracked")
+    const outOfRange = planListing({
+      ...base,
+      listing: { ...base.listing, price_override: { price_fixed: -1_000_000 } },
+      variant,
+    })
+    expect(outOfRange.ok && outOfRange.issue?.code).toBe("price_out_of_range")
+    expect(outOfRange.ok && outOfRange.values.quantity).toBe(0)
+  })
+
+  it("only tells a problem on a listing never sent (no price to send its 0 at)", () => {
+    const never = { ...base.listing, last_sent_price: null }
+    const plan = planListing({ ...base, listing: never, variant: { ...variant, tracked: false } })
+    expect(!plan.ok && plan.issue?.code).toBe("inventory_untracked")
+  })
+
+  it("zeroes every line when asked, a problem one too (O2)", () => {
     const zero = planListing({ ...base, variant, zero: true })
     expect(zero.ok && zero.values.quantity).toBe(0)
+    expect(zero.ok && zero.issue).toBeUndefined()
+    const troubled = planListing({
+      ...base,
+      variant: { ...variant, own: null, selling: null },
+      zero: true,
+    })
+    expect(troubled.ok && troubled.values).toMatchObject({ quantity: 0, salePrice: 13_890 })
   })
 
   it("takes the listing's fixed sale price over any rule", () => {

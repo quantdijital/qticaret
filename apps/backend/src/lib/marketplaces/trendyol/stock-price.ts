@@ -24,7 +24,16 @@ const submitSchema = z.object({ batchRequestId: z.string().min(1).max(100) })
 
 const lira = (kurus: number) => Math.round(kurus) / 100
 
-const REPEAT = /duplicate|already|tekrar|15 ?(dk|dakika|min)/i
+/**
+ * The repeat named narrowly (review O3): a refusal read as already sent
+ * writes the line's hash, so a wider match ("tekrar deneyin", "try again")
+ * would leave values that never arrived marked as sent. Trendyol's key
+ * (`…duplicate.request`) or its words for the same request; the exact key
+ * and text are to be confirmed on a real account (F16, pazaryeri.md §6).
+ */
+const REPEAT_KEY = /^error_.*duplicate/i
+const REPEAT_TEXT = /\b(aynı|same|duplicate)\s+(istek|talep|request)/i
+const RETRY_TEXT = /deneyin|try again|retry/i
 
 /** Whether a refusal is Trendyol's "the same request within fifteen minutes". */
 export function isRepeatRefusal(error: unknown): boolean {
@@ -32,10 +41,25 @@ export function isRepeatRefusal(error: unknown): boolean {
     return false
   }
   const code = error.providerCode
-  if (!(code.startsWith("error_") || code === "http_400" || code === "http_409")) {
+  if (REPEAT_KEY.test(code)) {
+    return true
+  }
+  if (code !== "http_400" && code !== "http_409" && !code.startsWith("error_")) {
     return false
   }
-  return REPEAT.test(code) || REPEAT.test(error.providerMessage ?? "")
+  const text = error.providerMessage ?? ""
+  return REPEAT_TEXT.test(text) && !RETRY_TEXT.test(text)
+}
+
+/** The last guard before money leaves (review D2): whole kuruş, a price above 0, stock 0 or more. */
+function assertLine(item: StockPriceItem): void {
+  const whole = (value: number) => Number.isSafeInteger(value)
+  if (!whole(item.quantity) || item.quantity < 0) {
+    throw new Error("trendyol: stock-price quantity must be a whole number, 0 or more")
+  }
+  if (!whole(item.salePrice) || item.salePrice <= 0 || !whole(item.listPrice)) {
+    throw new Error("trendyol: stock-price prices must be whole kuruş above 0")
+  }
 }
 
 /** One line as Trendyol takes it. */
@@ -56,6 +80,7 @@ export function trendyolStockPrice(api: TrendyolApi, credentials: TrendyolCreden
     if (items.some((item) => item.currency.toUpperCase() !== "TRY")) {
       throw new Error("trendyol: stock-price in TRY only")
     }
+    items.forEach(assertLine)
     try {
       const body = await api.request(credentials, "stock_price", {
         method: "POST",

@@ -41,11 +41,15 @@ export interface PriceHistoryDay {
  * The lowest price in force on the channel over the ten days before
  * today; null when nothing was ever sent (no discount may be shown then).
  * `lastSent` stands for every day when nothing was sent in the window.
+ * Today counts too (review O4): what stood before its first send, and its
+ * lowest send unless that is the very sale price going now (the discount
+ * itself is no earlier price; a lower one sent earlier today is).
  */
 export function referencePrice(
   rows: readonly PriceHistoryDay[],
   today: string,
-  lastSent: number | null
+  lastSent: number | null,
+  sale: number | null = null
 ): number | null {
   const from = dayBefore(today, REFERENCE_DAYS)
   const prices: number[] = []
@@ -53,6 +57,9 @@ export function referencePrice(
     if (row.day === today) {
       if (row.prev_price !== null) {
         prices.push(row.prev_price)
+      }
+      if (row.min_price !== sale) {
+        prices.push(row.min_price)
       }
     } else if (row.day >= from && row.day < today) {
       prices.push(row.min_price)

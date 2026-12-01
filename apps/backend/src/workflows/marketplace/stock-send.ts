@@ -33,6 +33,8 @@ export interface Outgoing {
   values: StockPriceValues
   hash: string
   capped: { desired: number; reference: number | null } | null
+  /** A problem stops the listing: this is its 0, and its issue stays open (review O2). */
+  problem?: boolean
 }
 
 export interface SendContext {
@@ -43,6 +45,8 @@ export interface SendContext {
   today: string
   /** The listings' history rows read for the run (today's row is updated in place). */
   history: Map<string, PriceHistoryDay[]>
+  /** Epoch ms: no batch is started after it (review D3: the stock key is held fifteen minutes). */
+  deadline?: number
 }
 
 /**
@@ -57,14 +61,20 @@ export interface SendContext {
 export async function sendLines(
   ctx: SendContext,
   lines: readonly Outgoing[]
-): Promise<{ sent: number; failed: number }> {
+): Promise<{ sent: number; failed: number; deferred: number }> {
   const push = ctx.adapter.pushStockPrice?.bind(ctx.adapter)
   if (!push || lines.length === 0) {
-    return { sent: 0, failed: 0 }
+    return { sent: 0, failed: 0, deferred: 0 }
   }
   let sent = 0
   let failed = 0
+  let deferred = 0
   for (let start = 0; start < lines.length; start += STOCK_BATCH_SIZE) {
+    if (ctx.deadline !== undefined && Date.now() > ctx.deadline) {
+      // Unsent lines keep their old hash: the next run sends them
+      deferred = lines.length - start
+      break
+    }
     const chunk = lines.slice(start, start + STOCK_BATCH_SIZE)
     let result
     try {
@@ -124,7 +134,7 @@ export async function sendLines(
     }
     await recordSent(ctx, accepted, result.alreadySent ? null : result.ref)
   }
-  return { sent, failed }
+  return { sent, failed, deferred }
 }
 
 /** The accepted lines' hashes, last values and awaited batch; today's price history. */
@@ -188,7 +198,9 @@ async function recordSent(
   }
   // What went through clears what kept it from going, and a cap no longer there
   const ids = (capped: boolean) =>
-    lines.filter((line) => (line.capped !== null) === capped).map((line) => line.listing.variant_id)
+    lines
+      .filter((line) => !line.problem && (line.capped !== null) === capped)
+      .map((line) => line.listing.variant_id)
   await marketplace.resolveIssues(
     ctx.channel,
     { subject_type: "listing", subject_ids: ids(false), codes: [...STOCK_ISSUE_CODES] },

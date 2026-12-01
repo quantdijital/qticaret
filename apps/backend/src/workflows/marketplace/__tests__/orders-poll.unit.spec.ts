@@ -80,8 +80,9 @@ it("applies a page before it reads the next (D4)", async () => {
       ? { items: [pkg("2", AT - 1000)], truncated: false }
       : { items: [pkg("1", AT - 2000)], cursor: "1", truncated: false }
   })
-  await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT))
+  const whole = await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT))
   expect(seen).toEqual(["read 0", "apply 1", "read 1", "apply 2"])
+  expect(whole.complete).toBe(true)
   expect(windowEnd()).toBe(AT)
 })
 
@@ -91,8 +92,10 @@ it("reads again what a window still cut after the last pass left (O4)", async ()
     changed += 1
     return { items: [pkg(String(changed), changed)], truncated: true }
   })
-  await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT))
+  const cut = await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT))
   expect(windowEnd()).toBe(changed)
+  // A stock send waits for a whole read (PR #645 O1)
+  expect(cut.complete).toBe(false)
   expect(windowEnd()).toBeLessThan(AT)
 })
 
@@ -106,10 +109,17 @@ it("starts no order past its budget and reads on from the last applied next time
   let calls = 0
   // The first page and its order in time, the second page past the deadline
   now.mockImplementation(() => (calls++ < 3 ? 0 : 10 * 60_000))
-  await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT), 60_000)
+  const stopped = await pollOrders(
+    { resolve: jest.fn() },
+    "trendyol",
+    adapter,
+    new Date(AT),
+    60_000
+  )
   now.mockRestore()
   expect(applyOrder).toHaveBeenCalledTimes(1)
   expect(windowEnd()).toBe(AT - 2000)
+  expect(stopped.complete).toBe(false)
 })
 
 it("reads a pending order again with every package of it (O1)", async () => {

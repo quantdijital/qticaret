@@ -15,10 +15,10 @@ export const MarketplacePriceHistory = model
     listing_id: model.text(),
     /** `YYYY-MM-DD`, Turkey's day. */
     day: model.text(),
-    min_price: model.number(),
-    last_price: model.number(),
+    min_price: model.bigNumber(),
+    last_price: model.bigNumber(),
     /** The price in force before the day's first send; null before any. */
-    prev_price: model.number().nullable(),
+    prev_price: model.bigNumber().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "listing_id", "day"], unique: true, where: "deleted_at IS NULL" },

@@ -7,6 +7,7 @@ import {
   applyPriceRule,
   channelQuantity,
   listingOverrideOf,
+  PRICE_MAX_KURUS,
   refusedHash,
   roundPrice,
   stockPriceHash,
@@ -41,6 +42,12 @@ describe("applyPriceRule", () => {
   it("comes to nothing at zero or below", () => {
     expect(applyPriceRule(1_000, { percent: -50, fixed: -600, rounding: "none" })).toBeNull()
   })
+
+  it("comes to nothing past the highest price a line may carry (C2)", () => {
+    const rule = { percent: 0, fixed: 0, rounding: "none" as const }
+    expect(applyPriceRule(PRICE_MAX_KURUS, rule)).toBe(PRICE_MAX_KURUS)
+    expect(applyPriceRule(PRICE_MAX_KURUS + 1, rule)).toBeNull()
+  })
 })
 
 describe("channelQuantity", () => {
@@ -67,6 +74,10 @@ describe("the listing's override", () => {
   it("is read leniently: anything unknown is no override", () => {
     expect(listingOverrideOf({ price_percent: "x" })).toEqual({})
     expect(listingOverrideOf(null)).toEqual({})
+    // The channel's limits hold on a listing's own values too (C2, D1)
+    expect(listingOverrideOf({ sale_price: PRICE_MAX_KURUS + 1 })).toEqual({})
+    expect(listingOverrideOf({ price_percent: 12.345 })).toEqual({})
+    expect(listingOverrideOf({ price_percent: 12.34 })).toEqual({ price_percent: 12.34 })
     expect(termsOf(settings, listingOverrideOf({ sale_price: 9_990 })).fixedSale).toBe(9_990)
   })
 })

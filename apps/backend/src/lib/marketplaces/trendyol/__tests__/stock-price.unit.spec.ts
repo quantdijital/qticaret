@@ -117,5 +117,23 @@ describe("Trendyol stock and price", () => {
     expect(isRepeatRefusal(refusal("error_invalid.barcode", "Hatalı barkod"))).toBe(false)
     expect(isRepeatRefusal(refusal("http_503", "duplicate"))).toBe(false)
     expect(isRepeatRefusal(new Error("duplicate"))).toBe(false)
+    // A busy or failed call is no repeat: its values may never have arrived (O3)
+    expect(isRepeatRefusal(refusal("http_400", "Lütfen daha sonra tekrar deneyin"))).toBe(false)
+    expect(isRepeatRefusal(refusal("http_409", "Aynı istek işleniyor, tekrar deneyin"))).toBe(false)
+    expect(isRepeatRefusal(refusal("error_already.processing", "Bekleyin"))).toBe(false)
+    expect(isRepeatRefusal(refusal("http_429", "15 dakika sonra"))).toBe(false)
+  })
+
+  it("refuses a line that is no whole kuruş, a price of 0 or a negative stock (D2)", async () => {
+    const sends = fake.stock.sent.length
+    for (const bad of [
+      { ...item("B-6"), quantity: -1 },
+      { ...item("B-6"), quantity: 1.5 },
+      { ...item("B-6"), salePrice: 0 },
+      { ...item("B-6"), salePrice: 100.5 },
+    ]) {
+      await expect(adapter().pushStockPrice?.(market, [bad])).rejects.toThrow(/trendyol/)
+    }
+    expect(fake.stock.sent.length).toBe(sends)
   })
 })

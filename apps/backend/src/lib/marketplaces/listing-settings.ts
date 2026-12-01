@@ -17,6 +17,15 @@ export const VAT_RATES = [0, 1, 10, 20] as const
 export const PRICE_ROUNDINGS = ["none", "whole", "x90", "x99"] as const
 export type PriceRounding = (typeof PRICE_ROUNDINGS)[number]
 
+/** A price rule's percent, −50 to 300, two decimals (the channel's and a listing's own alike). */
+export const pricePercentSchema = z
+  .number()
+  .min(-50)
+  .max(300)
+  .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, {
+    message: "marketplaces.price_percent_invalid",
+  })
+
 const fields = {
   vat_rate: z
     .number()
@@ -26,13 +35,7 @@ const fields = {
     }),
   cargo_company_id: remoteIdSchema.nullable(),
   /** Added to the price, −50 to 300, two decimals. */
-  price_percent: z
-    .number()
-    .min(-50)
-    .max(300)
-    .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, {
-      message: "marketplaces.price_percent_invalid",
-    }),
+  price_percent: pricePercentSchema,
   /** Kuruş added after the percent (−10,000 ₺ to 100,000 ₺). */
   price_fixed: z.number().int().min(-1_000_000).max(10_000_000),
   price_rounding: z.enum(PRICE_ROUNDINGS),

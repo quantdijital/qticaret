@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto"
 import { z } from "@medusajs/framework/zod"
-import { PRICE_ROUNDINGS } from "./listing-settings"
+import { pricePercentSchema, PRICE_ROUNDINGS } from "./listing-settings"
 import type { ListingSettings, PriceRounding } from "./listing-settings"
 
 /**
@@ -19,17 +19,24 @@ export interface PriceRule {
 }
 
 /**
+ * The highest sale price sent, kuruş (10,000,000 ₺): a listing's own price
+ * and the rule's outcome alike; above it the line is `price_out_of_range`
+ * (review C2: the history's columns are numeric, never the limit).
+ */
+export const PRICE_MAX_KURUS = 1_000_000_000
+
+/**
  * A listing's own values over its channel's (`marketplace_listing.
  * price_override`): any of the rule's parts, its buffer, or a fixed sale
  * price in kuruş that replaces the rule altogether.
  */
 export const listingOverrideSchema = z
   .object({
-    price_percent: z.number().min(-50).max(300).optional(),
+    price_percent: pricePercentSchema.optional(),
     price_fixed: z.number().int().min(-1_000_000).max(10_000_000).optional(),
     price_rounding: z.enum(PRICE_ROUNDINGS).optional(),
     stock_buffer: z.number().int().min(0).max(100_000).optional(),
-    sale_price: z.number().int().min(1).max(1_000_000_000).optional(),
+    sale_price: z.number().int().min(1).max(PRICE_MAX_KURUS).optional(),
   })
   .strict()
 
@@ -74,10 +81,13 @@ export function roundPrice(kurus: number, rounding: PriceRounding): number {
   return candidate >= exact ? candidate : candidate + 100
 }
 
-/** The rule on a kuruş price; null when it comes to nothing (a price of zero or less is never sent). */
+/**
+ * The rule on a kuruş price; null when it comes to nothing (a price of
+ * zero or less is never sent) or past `PRICE_MAX_KURUS`.
+ */
 export function applyPriceRule(base: number, rule: PriceRule): number | null {
   const ruled = roundPrice(base * (1 + rule.percent / 100) + rule.fixed, rule.rounding)
-  return ruled > 0 ? ruled : null
+  return ruled > 0 && ruled <= PRICE_MAX_KURUS ? ruled : null
 }
 
 /** What the channel is told it has: the buffer held back, the marketplace's ceiling (a warning, not an error). */

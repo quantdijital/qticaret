@@ -19,7 +19,7 @@ export class Migration20261203110000 extends Migration {
     )
 
     this.addSql(
-      `create table if not exists "marketplace_price_history" ("id" text not null, "channel" text not null, "market" text not null default 'default', "listing_id" text not null, "day" text not null, "min_price" integer not null, "last_price" integer not null, "prev_price" integer null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "marketplace_price_history_pkey" primary key ("id"));`
+      `create table if not exists "marketplace_price_history" ("id" text not null, "channel" text not null, "market" text not null default 'default', "listing_id" text not null, "day" text not null, "min_price" numeric not null, "raw_min_price" jsonb not null, "last_price" numeric not null, "raw_last_price" jsonb not null, "prev_price" numeric null, "raw_prev_price" jsonb null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "marketplace_price_history_pkey" primary key ("id"));`
     )
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_marketplace_price_history_deleted_at" ON "marketplace_price_history" ("deleted_at") WHERE deleted_at IS NULL;`

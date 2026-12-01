@@ -16,7 +16,9 @@ import type { StockPriceValues } from "./stock-price"
  * read: the price through the listing's override or the channel's rule,
  * the struck-through price capped by the channel's ten-day lowest, the
  * stock less the buffer under the marketplace's ceiling. A listing whose
- * product is gone or paused gets 0 at its last price. Pure.
+ * product is gone or paused gets 0 at its last price; so does one sent
+ * before that a problem now stops (review O2: its old stock must not stay
+ * on sale). Pure.
  */
 
 export interface PlanInput {
@@ -47,13 +49,18 @@ export type PlanOutcome =
       capped: { desired: number; reference: number | null } | null
       /** The quantity was cut to the marketplace's ceiling. */
       clipped: boolean
+      /** A problem stops the listing: the line is its 0 at the last price, the issue is told. */
+      issue?: MarketplaceIssue
     }
   /** `issue` null: nothing to send and nothing wrong (a listing gone before it was ever sent). */
   | { ok: false; issue: MarketplaceIssue | null }
 
-const problem = (code: MarketplaceIssue["code"], field: string): PlanOutcome => ({
-  ok: false,
-  issue: { code, transient: false, text: "", field, severity: "error" },
+const issueOf = (code: MarketplaceIssue["code"], field: string): MarketplaceIssue => ({
+  code,
+  transient: false,
+  text: "",
+  field,
+  severity: "error",
 })
 
 const done = (
@@ -62,19 +69,27 @@ const done = (
   clipped: boolean
 ): PlanOutcome => ({ ok: true, values, hash: stockPriceHash(values), capped, clipped })
 
+/** 0 at the price it last had (a price is part of the call); nothing if never sent. */
+function offSale(input: PlanInput, issue: MarketplaceIssue | null): PlanOutcome {
+  const price = input.listing.last_sent_price
+  if (price === null) {
+    return { ok: false, issue }
+  }
+  const line = done(
+    { quantity: 0, salePrice: price, listPrice: price, currency: input.currency },
+    null,
+    false
+  )
+  return issue && line.ok ? { ...line, issue } : line
+}
+
 export function planListing(input: PlanInput): PlanOutcome {
   const { listing, variant, currency } = input
-  const gone = variant === undefined || listing.status === "paused"
-  if (gone) {
-    // Off sale: 0 at the price it last had (a price is part of the call)
-    if (listing.last_sent_price === null) {
-      return { ok: false, issue: null }
-    }
-    const price = listing.last_sent_price
-    return done({ quantity: 0, salePrice: price, listPrice: price, currency }, null, false)
+  if (variant === undefined || listing.status === "paused") {
+    return offSale(input, null)
   }
   if (!variant.tracked) {
-    return problem("inventory_untracked", "manage_inventory")
+    return offSale(input, issueOf("inventory_untracked", "manage_inventory"))
   }
   const terms = termsOf(input.settings, listingOverrideOf(listing.price_override))
   let sale: number | null
@@ -85,15 +100,15 @@ export function planListing(input: PlanInput): PlanOutcome {
   } else {
     const current = variant.selling ?? variant.own
     if (current === null) {
-      return problem("no_try_price", "prices")
+      return offSale(input, issueOf("no_try_price", "prices"))
     }
     sale = applyPriceRule(current, terms.rule)
     desiredList = applyPriceRule(variant.own ?? current, terms.rule)
   }
   if (sale === null || desiredList === null) {
-    return problem("price_out_of_range", "price_rule")
+    return offSale(input, issueOf("price_out_of_range", "price_rule"))
   }
-  const reference = referencePrice(input.history, input.today, listing.last_sent_price)
+  const reference = referencePrice(input.history, input.today, listing.last_sent_price, sale)
   const list = listPriceOf({ sale, desiredList, reference, today: input.today })
   const stock = input.zero
     ? { quantity: 0, clipped: false }

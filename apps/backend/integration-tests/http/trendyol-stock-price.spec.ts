@@ -1,3 +1,5 @@
+import type { IProductModuleService } from "@medusajs/framework/types"
+import { Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { startFakeTrendyol } from "@qticaret/testing"
 import type { FakeTrendyol, FakeTrendyolStockLine } from "@qticaret/testing"
@@ -135,7 +137,7 @@ medusaIntegrationTestRunner({
       const history = await marketplace().listMarketplacePriceHistories({
         listing_id: listing?.id,
       })
-      expect(history).toEqual([expect.objectContaining({ min_price: 10_000, last_price: 10_000 })])
+      expect(history.map((row) => [row.min_price, row.last_price])).toEqual([[10_000, 10_000]])
     })
 
     it("applies the channel's rule and buffer, and a listing's own price", async () => {
@@ -202,6 +204,56 @@ medusaIntegrationTestRunner({
       expect((await run()).outcome).toBe("sent")
       expect(lineOf(barcode)?.quantity).toBe(5)
       expect((await channelRow()).stock_halt).toBeNull()
+    })
+
+    it("keeps the sent price in kuruş: a paused listing's 0 goes once, at the same price (C1)", async () => {
+      const { barcode } = await listed(4)
+      await run()
+      const [listing] = await marketplace().listMarketplaceListings({ remote_key: barcode })
+      expect(Number(listing?.last_sent_price)).toBe(10_000)
+      await marketplace().updateMarketplaceListings({ id: listing?.id ?? "", status: "paused" })
+      fake.stock.now = () => Date.now() + 16 * 60 * 1000
+      await run()
+      expect(lineOf(barcode)).toEqual({ barcode, quantity: 0, salePrice: 100, listPrice: 100 })
+      const sends = sendsOf(barcode)
+      await run()
+      await run()
+      expect(sendsOf(barcode)).toBe(sends)
+      const [after] = await marketplace().listMarketplaceListings({ remote_key: barcode })
+      expect(Number(after?.last_sent_price)).toBe(10_000)
+      const history = await marketplace().listMarketplacePriceHistories({
+        listing_id: listing?.id,
+      })
+      expect(history.map((row) => [row.min_price, row.last_price])).toEqual([[10_000, 10_000]])
+    })
+
+    it("sends 0 to a sent listing a problem now stops, zeroing mode too (O2)", async () => {
+      const { barcode, variantId } = await listed(6)
+      await run()
+      expect(lineOf(barcode)?.quantity).toBe(6)
+      await container()
+        .resolve<IProductModuleService>(Modules.PRODUCT)
+        .updateProductVariants(variantId, { manage_inventory: false })
+      fake.stock.now = () => Date.now() + 16 * 60 * 1000
+      await run()
+      expect(lineOf(barcode)).toMatchObject({ quantity: 0, salePrice: 100 })
+      const issues = await marketplace().listMarketplaceIssues({
+        subject_id: variantId,
+        code: "inventory_untracked",
+        resolved_at: null,
+      })
+      expect(issues).toHaveLength(1)
+
+      const second = await listed(7)
+      await run()
+      await container()
+        .resolve<IProductModuleService>(Modules.PRODUCT)
+        .updateProductVariants(second.variantId, { manage_inventory: false })
+      const channel = await channelRow()
+      await marketplace().updateMarketplaceChannels({ id: channel.id, state: "paused_zero" })
+      fake.stock.now = () => Date.now() + 32 * 60 * 1000
+      expect((await run()).outcome).toBe("zeroed")
+      expect(lineOf(second.barcode)).toMatchObject({ quantity: 0, salePrice: 100 })
     })
 
     it("sends nothing while paused", async () => {

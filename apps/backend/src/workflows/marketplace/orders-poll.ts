@@ -37,6 +37,11 @@ export interface PollResult {
   packages: number
   orders: number
   failed: number
+  /**
+   * The window read whole: no page left, no order failed, the budget not run
+   * out (each lowers `windowEnd`). A stock send waits for it (review O1).
+   */
+  complete: boolean
 }
 
 /** Packages grouped by their order: a split's siblings applied together. */
@@ -177,7 +182,7 @@ export async function pollOrders(
   at: Date = new Date(),
   budgetMs: number = RUN_BUDGET_MS
 ): Promise<PollResult> {
-  const result: PollResult = { packages: 0, orders: 0, failed: 0 }
+  const result: PollResult = { packages: 0, orders: 0, failed: 0, complete: true }
   if (!adapter.fetchOrders) {
     return result
   }
@@ -253,6 +258,7 @@ export async function pollOrders(
     throw error
   }
   await noteCallWorked(container, channel, at)
+  result.complete = run.windowEnd === at.getTime()
   await retryPending(run)
   await marketplace.updateMarketplaceChannels({
     id: row.id,
