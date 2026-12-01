@@ -974,6 +974,13 @@
             "summary": "Vitrin düzenleyicide paketler, karşılaştırma tablosu, logo duvarı ve müşteri sözleri bölümleri açılır.",
             "description": "Tema düzenleyicide paketler ve fiyatlar, karşılaştırma tablosu, logo duvarı ve müşteri sözleri bölümleri eklenebilir. Kapatılınca bu bölümler vitrinde çizilmez, ayarları silinmez."
           }
+        },
+        "marketplaces": {
+          "trendyol": {
+            "label": "Trendyol pazaryeri",
+            "summary": "Ürünler Trendyol'a gönderilir, stok ve fiyat eşitlenir, siparişler panele gelir.",
+            "description": "Paketinize bağlıdır. Açıkken Ayarlar'dan Trendyol hesabınızı (satıcı no, API anahtarı ve gizli anahtar) bağlayabilirsiniz. Kapatılırsa senkron durur; kayıtlı hesap silinmez."
+          }
         }
       },
       "collectionsOff": {

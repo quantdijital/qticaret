@@ -148,6 +148,12 @@ medusaIntegrationTestRunner({
           state: "not_configured",
           secrets: { client_secret: false },
         }),
+        // adr/0092 §6: the shop's own Trendyol account
+        expect.objectContaining({
+          provider: "trendyol",
+          state: "not_configured",
+          secrets: { api_key: false, api_secret: false },
+        }),
         // adr/0071 §3: the AI services, a key each; the fake one under NODE_ENV=test only
         ...["deepseek", "minimax", "gemini", "photoroom", "qwen", "bria", "fake"].map(
           (provider) =>

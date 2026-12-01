@@ -19,6 +19,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   paytr: "PayTR",
   shopify: "Shopify",
   turkiyeapi: "TürkiyeAPI",
+  trendyol: "Trendyol",
   yurtici: "Yurtiçi Kargo",
 }
 

@@ -31,6 +31,8 @@ export const PLATFORM_FLAGS: readonly PlatformFlagDefinition[] = Object.freeze([
   // A daily exchange rate rejected for moving more than 20% accepted by the platform
   // admin (docs/24 D1-2, security review M2); turned off again once the rate is in
   { key: "exchange_rates.accept_rate_jump", default: false },
+  // Selling on Trendyol (adr/0092 §7): the Büyüme package's; off until a package turns it on
+  { key: "marketplaces.trendyol", default: false },
   // The shop's test-only platform flag (`test.platform_sample`): the path proven end to end
   { key: "test.platform_sample", default: true, testOnly: true },
 ])

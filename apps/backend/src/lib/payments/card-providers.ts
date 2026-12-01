@@ -5,7 +5,7 @@ import type IntegrationCredentialsModuleService from "../../modules/integration-
 import { IYZICO_PAYMENT_PROVIDER_ID, PAYTR_PAYMENT_PROVIDER_ID } from "./checkout"
 import { iyzicoCredentialsOf } from "./iyzico"
 import { paytrCredentialsOf } from "./paytr"
-import { integrationHealth } from "../integrations/health"
+import { healthSourceOf, integrationHealth } from "../integrations/health"
 import { paymentSettings } from "./settings"
 
 export type CardProvider = "paytr" | "iyzico"
@@ -97,10 +97,7 @@ export async function routedCardProviders(
   if (providers.length < 2) {
     return providers.map((provider) => ({ provider, healthy: true }))
   }
-  const accounts = container.resolve<IntegrationCredentialsModuleService>(
-    INTEGRATION_CREDENTIALS_MODULE
-  )
-  const report = await integrationHealth(accounts).report()
+  const report = await integrationHealth(healthSourceOf(container)).report()
   const down = new Set(
     report.checks.filter((check) => check.status === "down").map((check) => check.id)
   )

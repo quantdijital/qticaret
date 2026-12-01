@@ -74,6 +74,13 @@ export type {
   FakeNetgsmAccount,
   FakeNetgsmMessage,
 } from "./netgsm/fake-server"
+export { fakeTrendyolAccount, startFakeTrendyol } from "./trendyol/fake-server"
+export type {
+  FakeTrendyol,
+  FakeTrendyolAccount,
+  FakeTrendyolReply,
+  FakeTrendyolRequest,
+} from "./trendyol/fake-server"
 export { fakeAppleAccount, startFakeApple } from "./apple/fake-server"
 export type { FakeApple, FakeAppleAccount, FakeAppleSignIn } from "./apple/fake-server"
 export { startFakeGoogle } from "./google/fake-server"

@@ -1079,6 +1079,14 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ptt.barcode_range_invalid":
     "Enter both ends of the range as 12 digits, without the check digit.",
   "ptt.barcode_range_reversed": "The range's last number must not be below its first.",
+  "trendyol.seller_id_invalid":
+    "Enter your Trendyol seller number in digits only. It is under Account Information > Integration Information in the Seller Panel.",
+  "trendyol.merchant_invalid":
+    "Trendyol did not accept this seller number with this API key. Copy the seller number again from the Integration Information page.",
+  "trendyol.secret_invalid":
+    "Trendyol did not accept the API key or the secret. Copy both again from the Integration Information page.",
+  "marketplaces.trendyol_not_in_plan":
+    "Your plan does not include the Trendyol marketplace integration.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":
