@@ -40,6 +40,9 @@ export interface PollResult {
   /**
    * The window read whole: no page left, no order failed, the budget not run
    * out (each lowers `windowEnd`). A stock send waits for it (review O1).
+   * Set before the pending orders are retried, on purpose: a retry is an
+   * order already known whose import keeps failing (its own issue rings);
+   * counting it would hold the channel's stock for as long as it fails.
    */
   complete: boolean
 }

@@ -256,6 +256,25 @@ medusaIntegrationTestRunner({
       expect(lineOf(second.barcode)).toMatchObject({ quantity: 0, salePrice: 100 })
     })
 
+    it("puts the price back when the batch refuses it; it never enters the history (verification)", async () => {
+      const { barcode } = await listed(5)
+      await run()
+      const [listing] = await marketplace().listMarketplaceListings({ remote_key: barcode })
+      const id = listing?.id ?? ""
+      await marketplace().updateMarketplaceListings({ id, price_override: { sale_price: 12_000 } })
+      fake.stock.refuse.set(barcode, ["Fiyat aralık dışında."])
+      await run()
+      expect(lineOf(barcode)).toMatchObject({ salePrice: 120 })
+      // The next run reads the batch: refused, so what stood before is back
+      await run()
+      const [after] = await marketplace().listMarketplaceListings({ id })
+      expect(Number(after?.last_sent_price)).toBe(10_000)
+      expect(after?.last_sent_stock).toBe(5)
+      const history = await marketplace().listMarketplacePriceHistories({ listing_id: id })
+      expect(history.map((row) => [row.min_price, row.last_price])).toEqual([[10_000, 10_000]])
+      fake.stock.refuse.delete(barcode)
+    })
+
     it("sends nothing while paused", async () => {
       const { barcode } = await listed(3)
       const channel = await channelRow()

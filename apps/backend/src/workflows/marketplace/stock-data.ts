@@ -26,6 +26,8 @@ export interface StockListing {
   stock_price_hash: string | null
   /** Kuruş, the sale price last sent. */
   last_sent_price: number | null
+  /** Units, the stock last sent. */
+  last_sent_stock: number | null
   price_override: unknown
 }
 
@@ -89,6 +91,7 @@ export async function stockListingsPage(
         "status",
         "stock_price_hash",
         "last_sent_price",
+        "last_sent_stock",
         "price_override",
       ],
       order: { id: "ASC" },
@@ -102,6 +105,7 @@ export async function stockListingsPage(
     status: row.status,
     stock_price_hash: row.stock_price_hash ?? null,
     last_sent_price: storedKurus(row.last_sent_price),
+    last_sent_stock: row.last_sent_stock ?? null,
     price_override: row.price_override,
   }))
 }

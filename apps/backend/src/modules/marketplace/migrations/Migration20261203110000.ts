@@ -12,7 +12,7 @@ export class Migration20261203110000 extends Migration {
       `alter table if exists "marketplace_channel" add column if not exists "stock_halt" text check ("stock_halt" in ('paused', 'zeroed')) null, add column if not exists "stock_dirty_at" timestamptz null, add column if not exists "stock_synced_at" timestamptz null;`
     )
     this.addSql(
-      `alter table if exists "marketplace_listing" add column if not exists "stock_batch_ref" text null, add column if not exists "stock_sent_at" timestamptz null;`
+      `alter table if exists "marketplace_listing" add column if not exists "stock_batch_ref" text null, add column if not exists "stock_sent_at" timestamptz null, add column if not exists "stock_prev_stock" integer null, add column if not exists "stock_prev_price" numeric null, add column if not exists "raw_stock_prev_price" jsonb null;`
     )
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_marketplace_listing_channel_market_stock_batch_ref" ON "marketplace_listing" ("channel", "market", "stock_batch_ref") WHERE stock_batch_ref IS NOT NULL AND deleted_at IS NULL;`
@@ -36,7 +36,7 @@ export class Migration20261203110000 extends Migration {
     this.addSql(`drop table if exists "marketplace_price_history" cascade;`)
     this.addSql(`drop index if exists "IDX_marketplace_listing_channel_market_stock_batch_ref";`)
     this.addSql(
-      `alter table if exists "marketplace_listing" drop column if exists "stock_batch_ref", drop column if exists "stock_sent_at";`
+      `alter table if exists "marketplace_listing" drop column if exists "stock_batch_ref", drop column if exists "stock_sent_at", drop column if exists "stock_prev_stock", drop column if exists "stock_prev_price", drop column if exists "raw_stock_prev_price";`
     )
     this.addSql(
       `alter table if exists "marketplace_channel" drop column if exists "stock_halt", drop column if exists "stock_dirty_at", drop column if exists "stock_synced_at";`

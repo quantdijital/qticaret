@@ -1,8 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
 import { issueOf } from "../../lib/marketplaces/issues"
-import type { PriceHistoryDay } from "../../lib/marketplaces/price-reference"
-import { historyAfterSend } from "../../lib/marketplaces/price-reference"
 import { refusedHash } from "../../lib/marketplaces/stock-price"
 import type { StockPriceValues } from "../../lib/marketplaces/stock-price"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
@@ -12,6 +10,7 @@ import { noteCallFailed, noteCallWorked } from "./core"
 import { reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
 import type { StockListing } from "./stock-data"
+import { recordPricesInForce } from "./stock-history"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -43,8 +42,6 @@ export interface SendContext {
   adapter: MarketplaceAdapter
   at: Date
   today: string
-  /** The listings' history rows read for the run (today's row is updated in place). */
-  history: Map<string, PriceHistoryDay[]>
   /** Epoch ms: no batch is started after it (review D3: the stock key is held fifteen minutes). */
   deadline?: number
 }
@@ -137,7 +134,13 @@ export async function sendLines(
   return { sent, failed, deferred }
 }
 
-/** The accepted lines' hashes, last values and awaited batch; today's price history. */
+/**
+ * The accepted lines' hashes, last values and awaited batch. What stood
+ * before is kept beside the batch (`stock_prev_*`): a line the batch
+ * refuses later gets it back (`stock-batches.ts`). The price history is
+ * written only for a price in force: here for a repeat already there
+ * (`ref` null), else once the batch accepts the line.
+ */
 async function recordSent(
   ctx: SendContext,
   lines: readonly Outgoing[],
@@ -156,45 +159,21 @@ async function recordSent(
       currency: line.values.currency,
       stock_batch_ref: ref,
       stock_sent_at: ctx.at,
+      stock_prev_stock: ref ? line.listing.last_sent_stock : null,
+      stock_prev_price: ref ? line.listing.last_sent_price : null,
     }))
   )
-  const creates: Record<string, unknown>[] = []
-  const updates: Record<string, unknown>[] = []
-  for (const line of lines) {
-    const rows = ctx.history.get(line.listing.id) ?? []
-    const index = rows.findIndex((row) => row.day === ctx.today)
-    const before = index >= 0 ? rows[index] : undefined
-    const next = historyAfterSend(
-      before,
-      ctx.today,
-      line.values.salePrice,
-      line.listing.last_sent_price
-    )
-    if (before && (before.min_price !== next.min_price || before.last_price !== next.last_price)) {
-      updates.push({ listing_id: line.listing.id, ...next })
-    } else if (!before) {
-      creates.push({ channel: ctx.channel, ...MARKET, listing_id: line.listing.id, ...next })
-    }
-    if (index >= 0) {
-      rows[index] = next
-    } else {
-      rows.push(next)
-    }
-    ctx.history.set(line.listing.id, rows)
-  }
-  if (creates.length > 0) {
-    await marketplace.createMarketplacePriceHistories(creates as never)
-  }
-  for (const update of updates) {
-    await marketplace.updateMarketplacePriceHistories({
-      selector: {
-        channel: ctx.channel,
-        market: DEFAULT_MARKET,
-        listing_id: update["listing_id"],
+  if (ref === null) {
+    await recordPricesInForce(
+      ctx.container,
+      ctx.channel,
+      lines.map((line) => ({
+        listing_id: line.listing.id,
         day: ctx.today,
-      },
-      data: { min_price: update["min_price"], last_price: update["last_price"] },
-    } as never)
+        price: line.values.salePrice,
+        before: line.listing.last_sent_price,
+      }))
+    )
   }
   // What went through clears what kept it from going, and a cap no longer there
   const ids = (capped: boolean) =>

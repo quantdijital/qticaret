@@ -10,7 +10,6 @@ import { reportIssues } from "./issues"
 import { listingSettings, marketplaceOf } from "./listings-context"
 import { ensureSalesChannel } from "./orders-channel"
 import { historyOf, stockListingsPage, variantFacts } from "./stock-data"
-import type { PriceHistoryDay } from "../../lib/marketplaces/price-reference"
 import { sendLines } from "./stock-send"
 import type { Outgoing } from "./stock-send"
 
@@ -63,7 +62,6 @@ export async function syncStockPrice(
   const sales = await ensureSalesChannel(container, channel)
   const marketplace = marketplaceOf(container)
   const outgoing: Outgoing[] = []
-  const history = new Map<string, PriceHistoryDay[]>()
   const issues: IssueInput[] = []
   const marks: { id: string; stock_price_hash: string }[] = []
   let after: string | null = null
@@ -86,7 +84,6 @@ export async function syncStockPrice(
     )
     for (const listing of page) {
       const rows = pageHistory.get(listing.id) ?? []
-      history.set(listing.id, rows)
       const plan = planListing({
         listing,
         variant: facts.get(listing.variant_id),
@@ -119,7 +116,8 @@ export async function syncStockPrice(
       }
       if (
         plan.hash === listing.stock_price_hash ||
-        refusedHash(plan.hash) === listing.stock_price_hash
+        // A refused 0 is tried again while zeroing: the stock must come off (PR #645 verification)
+        (options.zero !== true && refusedHash(plan.hash) === listing.stock_price_hash)
       ) {
         result.unchanged++
         continue
@@ -159,7 +157,6 @@ export async function syncStockPrice(
       adapter,
       at,
       today,
-      history,
       ...(options.deadline === undefined ? {} : { deadline: options.deadline }),
     },
     outgoing

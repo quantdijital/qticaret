@@ -13,7 +13,8 @@ jest.mock("../locks", () => ({
   underChannelLock: (_c: unknown, _ch: unknown, _k: unknown, work: () => Promise<unknown>) =>
     work(),
 }))
-jest.mock("../stock-batches", () => ({ readStockBatches: jest.fn() }))
+const batches = jest.fn(() => Promise.resolve({ refused: 0 }))
+jest.mock("../stock-batches", () => ({ readStockBatches: () => batches() }))
 const sync = jest.fn<Promise<unknown>, unknown[]>()
 jest.mock("../stock-sync", () => ({
   syncStockPrice: (...args: unknown[]) => sync(...args),
@@ -70,4 +71,21 @@ it("marks a channel zeroed only once every line went (D3)", async () => {
   await run()
   expect(channelUpdates().at(-1)).toMatchObject({ stock_halt: "zeroed" })
   expect(poll).not.toHaveBeenCalled()
+})
+
+it("zeroes again when a zero line was refused since, the halt lifted first (verification)", async () => {
+  channelIs("paused_zero", "zeroed")
+  expect((await run()).outcome).toBe("zeroed")
+  expect(sync).not.toHaveBeenCalled()
+
+  batches.mockResolvedValueOnce({ refused: 2 })
+  expect((await run()).outcome).toBe("zeroed")
+  expect(channelUpdates()).toContainEqual({ id: "mpch_1", stock_halt: null })
+  expect(sync).toHaveBeenCalledWith(
+    expect.anything(),
+    "trendyol",
+    adapter,
+    expect.objectContaining({ zero: true })
+  )
+  expect(channelUpdates().at(-1)).toMatchObject({ stock_halt: "zeroed" })
 })

@@ -46,6 +46,9 @@ export const MarketplaceListing = model
     /** The stock-price batch whose line result is still awaited (T-P4); null once read. */
     stock_batch_ref: model.text().nullable(),
     stock_sent_at: model.dateTime().nullable(),
+    /** What stood before the awaited batch (kuruş, units): put back if the batch refuses the line. */
+    stock_prev_stock: model.number().nullable(),
+    stock_prev_price: model.bigNumber().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "variant_id"], unique: true, where: "deleted_at IS NULL" },

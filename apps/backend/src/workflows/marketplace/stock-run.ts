@@ -107,7 +107,7 @@ async function stockRun(
   }
   // Changes from here on bring the next run early again
   await marketplace.updateMarketplaceChannels({ id: row.id, stock_dirty_at: null })
-  await readStockBatches(container, channel, adapter, at)
+  const batches = await readStockBatches(container, channel, adapter, at)
   if (row.state === "paused") {
     await marketplace.updateMarketplaceChannels({
       id: row.id,
@@ -118,8 +118,13 @@ async function stockRun(
   }
   if (row.state === "paused_zero" || row.state === "suspended_plan") {
     if (row.stock_halt === "zeroed") {
-      await marketplace.updateMarketplaceChannels({ id: row.id, stock_synced_at: at })
-      return { outcome: "zeroed" }
+      if (batches.refused === 0) {
+        await marketplace.updateMarketplaceChannels({ id: row.id, stock_synced_at: at })
+        return { outcome: "zeroed" }
+      }
+      // A line refused since is not zeroed: the halt is lifted until it goes (PR #645
+      // verification), kept so even if this run fails; a lasting refusal is tried each run
+      await marketplace.updateMarketplaceChannels({ id: row.id, stock_halt: null })
     }
     const result = await syncStockPrice(container, channel, adapter, {
       zero: true,
