@@ -16,6 +16,7 @@ import type { AnySection } from "@/features/storefront/api/layout"
 import type { FieldGroupName, RegistryField } from "./field-registry"
 import { heroFullFields } from "./hero-full-registry"
 import { iconFields } from "./icon-registry"
+import { type MarketingField, marketingFields } from "./marketing-registry"
 import { scrollerFields, sliderFields } from "./shelf-registry"
 import { kitDefaultsOf, turnsAsSlider } from "./slider-kit"
 
@@ -98,6 +99,7 @@ export type ContentField =
   | "note_place"
   | "title_mix"
   | "words_place"
+  | MarketingField
 
 /** The content fields' elements' ids (spread into `FIELD_IDS`). */
 export const CONTENT_IDS = {
@@ -365,6 +367,16 @@ export function contentFields(section: AnySection): RegistryField[] {
     case "steps":
       return [...pointsFields(section), ...iconFields(section, CONTENT_IDS.content)]
     // The count in the content; the list or cards in "Diziliş" (adr/0077 §10)
+    // The marketing sections' settings (satış sitesi planı a–d); the quotes' carousel its kit's
+    case "pricing_plans":
+    case "compare_table":
+    case "logo_grid":
+      return marketingFields(section, CONTENT_IDS.content)
+    case "quotes":
+      return [
+        ...marketingFields(section, CONTENT_IDS.content),
+        ...(section.variant === "carousel" ? scrollerFields(section.id, section.scroller) : []),
+      ]
     case "departures":
       return [
         { ...limit(section), term: `${E}.departures.limitTerm` },

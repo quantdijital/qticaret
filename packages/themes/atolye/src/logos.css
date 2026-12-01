@@ -1,0 +1,203 @@
+/*
+ * The logo wall (`logo_grid`, `marketing/LogoGrid.tsx`, satış sitesi
+ * planı c). Every value a token, every choice an attribute; no inline
+ * style (CSP).
+ *
+ * - A mark stands at the section's height (`data-size`), its width its
+ *   own up to a cap, so a wide wordmark and a square badge read alike.
+ * - `data-grayscale="on"`: grey and a little faded until the pointer or
+ *   the keyboard reaches it (or, sliding, the row is held); only filter
+ *   and opacity change, nothing moves.
+ * - `data-tiles="boxed"`: each mark on the well's tint; `plain`: on the
+ *   ground, the grid's rows wide apart.
+ * - The sliding row: two copies in a track moving left by one copy's
+ *   width (`translate3d(-50%)`), each copy at least the row's width so a
+ *   few marks never leave a gap; held under the pointer, on focus and by
+ *   the pause button (`data-paused`). Under `prefers-reduced-motion` the
+ *   second copy goes and the marks wrap, centred and still.
+ */
+@layer components {
+  .gf-logos,
+  .gf-logos-marquee {
+    --lg-h: 2.5rem;
+    --lg-w: 9rem;
+  }
+  :is(.gf-logos, .gf-logos-marquee)[data-size="small"] {
+    --lg-h: 1.75rem;
+    --lg-w: 7rem;
+  }
+  :is(.gf-logos, .gf-logos-marquee)[data-size="large"] {
+    --lg-h: 3.5rem;
+    --lg-w: 11rem;
+  }
+
+  .gf-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: 100%;
+    border-radius: var(--radius-inner);
+  }
+  .gf-logo-img {
+    display: block;
+    inline-size: auto;
+    max-inline-size: var(--lg-w);
+    block-size: var(--lg-h);
+    object-fit: contain;
+    transition:
+      filter var(--dur-long) var(--ease-gentle),
+      opacity var(--dur-long) var(--ease-gentle);
+  }
+  a.gf-logo:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 4px;
+  }
+  [data-grayscale="on"] .gf-logo-img {
+    filter: grayscale(1);
+    opacity: 0.66;
+  }
+  [data-grayscale="on"] .gf-logo:is(:hover, :focus-visible) .gf-logo-img {
+    filter: none;
+    opacity: 1;
+  }
+
+  /* The grid */
+  .gf-logos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.5rem var(--gap-columns);
+    align-items: center;
+  }
+  .gf-logos[data-columns-mobile="3"] {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  @media (min-width: 48rem) {
+    .gf-logos,
+    .gf-logos[data-columns-mobile] {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+  }
+  @media (min-width: 64rem) {
+    .gf-logos[data-columns="5"] {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+    }
+    .gf-logos[data-columns="6"] {
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+  }
+  .gf-logos[data-tiles="boxed"] {
+    gap: var(--gap-rows, 0.75rem) var(--gap-rows, 0.75rem);
+  }
+  .gf-logos[data-tiles="boxed"] .gf-logo {
+    padding: 1.5rem 1rem;
+    background: var(--color-paper-2);
+    border-radius: var(--radius-tile);
+    transition: background-color var(--dur-long) var(--ease-gentle);
+  }
+  .gf-logos[data-tiles="boxed"] a.gf-logo:hover {
+    background: var(--color-paper-3);
+  }
+
+  /* The sliding row */
+  .gf-logos-marquee {
+    --lg-gap: 3.5rem;
+    --lg-time: 48s;
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .gf-logos-marquee[data-speed="slow"] {
+    --lg-time: 72s;
+  }
+  .gf-logos-marquee[data-speed="fast"] {
+    --lg-time: 30s;
+  }
+  .gf-logos-view {
+    flex: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 var(--lg-gap),
+      #000 calc(100% - var(--lg-gap)),
+      transparent
+    );
+  }
+  .gf-logos-track {
+    display: flex;
+    inline-size: max-content;
+    min-inline-size: 200%;
+    animation: gf-logos var(--lg-time) linear infinite;
+  }
+  .gf-logos-copy {
+    display: flex;
+    flex: 1 0 0;
+    align-items: center;
+    justify-content: space-around;
+    gap: var(--lg-gap);
+    padding-inline-end: var(--lg-gap);
+  }
+  .gf-logos-copy > li {
+    flex: none;
+  }
+  .gf-logos-marquee[data-tiles="boxed"] .gf-logo {
+    padding: 1rem 1.5rem;
+    background: var(--color-paper-2);
+    border-radius: var(--radius-tile);
+  }
+  .gf-logos-view:hover .gf-logos-track,
+  .gf-logos-view:focus-within .gf-logos-track,
+  .gf-logos-marquee[data-paused] .gf-logos-track {
+    animation-play-state: paused;
+  }
+  .gf-logos-toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    border-radius: var(--radius-pill);
+    color: var(--color-text-3);
+    transition: color var(--dur-short) var(--ease-gentle);
+  }
+  .gf-logos-toggle:hover {
+    color: var(--color-text);
+  }
+  .gf-logos-toggle:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  .gf-logos-toggle > svg {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gf-logos-view {
+      mask-image: none;
+    }
+    .gf-logos-track {
+      inline-size: auto;
+      min-inline-size: 0;
+      animation: none;
+    }
+    .gf-logos-copy {
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 2rem var(--lg-gap);
+      padding-inline-end: 0;
+    }
+    .gf-logos-marquee [data-loop],
+    .gf-logos-toggle {
+      display: none;
+    }
+  }
+}
+
+@keyframes gf-logos {
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}

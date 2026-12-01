@@ -153,6 +153,23 @@ export const SECTION_VARIANTS = {
    * variant: `section-banner`.
    */
   banner: ["standard", "split"],
+  /**
+   * The plans (satış sitesi planı a, `section-pricing`): `cards`, each
+   * plan its own card, the highlighted one on the stage; `columns`, the
+   * plans side by side in one frame split by hairlines.
+   */
+  pricing_plans: ["cards", "columns"],
+  /**
+   * The logo wall (`section-logos`): `grid`, rows of even tiles;
+   * `marquee`, one row sliding by itself, stopped on demand.
+   */
+  logo_grid: ["grid", "marquee"],
+  /**
+   * Quotes (`section-quotes`): `grid`, the quotes in columns, the first
+   * large while `lead` is on; `carousel`, one row that slides (the
+   * scroller kit).
+   */
+  quotes: ["grid", "carousel"],
   product_main: ["standard"],
   category_main: ["standard"],
 } as const satisfies Record<string, readonly [string, ...string[]]>
@@ -375,6 +392,9 @@ export type RichTextVariant = SectionVariant<"rich_text">
 export type FaqVariant = SectionVariant<"faq">
 export type PostsVariant = SectionVariant<"posts">
 export type BannerVariant = SectionVariant<"banner">
+export type PricingPlansVariant = SectionVariant<"pricing_plans">
+export type LogoGridVariant = SectionVariant<"logo_grid">
+export type QuotesVariant = SectionVariant<"quotes">
 export type ProductMainVariant = SectionVariant<"product_main">
 export type CategoryMainVariant = SectionVariant<"category_main">
 

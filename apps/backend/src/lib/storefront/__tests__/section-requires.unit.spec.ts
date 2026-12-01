@@ -32,7 +32,14 @@ describe("sections that need a feature flag (adr/0077 §8)", () => {
     )
     expect(SECTION_REQUIRES).toEqual(contract.SECTION_REQUIRES)
     expect(CAPABILITY_GROUPS).toEqual(contract.CAPABILITY_GROUPS)
-    expect(SECTION_REQUIRES).toEqual({ departures: "catalog.booking", program: "catalog.booking" })
+    expect(SECTION_REQUIRES).toEqual({
+      departures: "catalog.booking",
+      program: "catalog.booking",
+      pricing_plans: "storefront.marketing_sections",
+      compare_table: "storefront.marketing_sections",
+      logo_grid: "storefront.marketing_sections",
+      quotes: "storefront.marketing_sections",
+    })
   })
 
   it("names a type's flag, none for a type off the list", () => {

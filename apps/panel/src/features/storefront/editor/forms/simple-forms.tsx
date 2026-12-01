@@ -10,6 +10,7 @@ import type {
 import { LAYOUT_LIMITS as L } from "@/features/storefront/api/layout"
 import type { Problem } from "@/features/storefront/layout/problems"
 import { NamedGroup } from "../named-group"
+import { PostCategoryField } from "./post-category-field"
 import { CategoryCardsFields } from "./category-cards-fields"
 import { CategoryCollageFields } from "./category-collage-fields"
 import { FIELD_IDS } from "./field-registry"
@@ -208,6 +209,15 @@ export function CountedForm({ section, problems, onChange }: SectionFormProps<Co
           }}
         />
       </div>
+      {section.type === "posts" && (
+        <PostCategoryField
+          id={`${section.id}-post-category`}
+          value={section.post_category_id ?? null}
+          onChange={(post_category_id) => {
+            onChange({ ...section, post_category_id })
+          }}
+        />
+      )}
       {/* The posts' intro panel's own words and button (adr/0077 Ek) */}
       {section.type === "posts" && section.variant === "intro_panel" ? (
         <PostsIntroFields section={section} problems={problems} onChange={onChange} />

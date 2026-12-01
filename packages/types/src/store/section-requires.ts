@@ -26,6 +26,16 @@ export const CAPABILITY_GROUPS = {
     feature: "booking",
     label: "storefront.editor.capabilities.dated",
   },
+  /**
+   * Sections that sell a service rather than a product (satış sitesi
+   * planı): plans and prices, a comparison table, a logo wall, quotes;
+   * "Tanıtım bölümleri".
+   */
+  marketing: {
+    flag: "storefront.marketing_sections",
+    feature: "marketing_sections",
+    label: "storefront.editor.capabilities.marketing",
+  },
 } as const
 
 export type Capability = keyof typeof CAPABILITY_GROUPS
@@ -39,11 +49,16 @@ export type CapabilityFeature = (typeof CAPABILITY_GROUPS)[Capability]["feature"
 /**
  * Section type → the flag it needs; a type not here needs none. Upcoming
  * departures (adr/0077 §10) and a dated product's program (adr/0078) draw
- * only while dated products are on.
+ * only while dated products are on; the plans, the comparison table, the
+ * logo wall and the quotes only while the marketing sections are.
  */
 export const SECTION_REQUIRES: Readonly<Record<string, CapabilityFlag>> = {
   departures: "catalog.booking",
   program: "catalog.booking",
+  pricing_plans: "storefront.marketing_sections",
+  compare_table: "storefront.marketing_sections",
+  logo_grid: "storefront.marketing_sections",
+  quotes: "storefront.marketing_sections",
 }
 
 /** The flag a section type needs, else null. */

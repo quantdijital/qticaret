@@ -58,6 +58,16 @@ export function listField(
   if (section.type === "photo_collage") {
     return row(parts, "items", section.items.length, ["caption", "image", "link"])
   }
+  // The marketing sections' rows (satış sitesi planı a–d)
+  if (section.type === "pricing_plans") {
+    return row(parts, "plans", section.plans.length, ["name", "badge", "description", "link"])
+  }
+  if (section.type === "compare_table") {
+    return row(parts, "columns", section.columns.length, ["name"])
+  }
+  if (section.type === "logo_grid" || section.type === "quotes") {
+    return row(parts, "items", section.items.length, ["name", "text"])
+  }
   if (section.type === "steps") {
     return row(parts, "items", section.items.length, ["title", "text"])
   }

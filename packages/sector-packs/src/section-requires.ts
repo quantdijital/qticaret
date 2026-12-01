@@ -6,11 +6,16 @@ import { SectorPackError } from "./read-json"
  * Section type → the feature flag it needs (adr/0077 §8). Mirrors
  * `@qticaret/types`' `SECTION_REQUIRES` (the loader runs compiled, reading
  * no runtime value from that package); a test keeps them equal.
- * Upcoming departures (adr/0077 §10) and a dated product's program (adr/0078).
+ * Upcoming departures (adr/0077 §10) and a dated product's program (adr/0078);
+ * the marketing sections (satış sitesi planı).
  */
 export const SECTION_REQUIRES: Readonly<Record<string, string>> = {
   departures: "catalog.booking",
   program: "catalog.booking",
+  pricing_plans: "storefront.marketing_sections",
+  compare_table: "storefront.marketing_sections",
+  logo_grid: "storefront.marketing_sections",
+  quotes: "storefront.marketing_sections",
 }
 
 /** Every section type a preset lays out: its groups' and its content pages'. */

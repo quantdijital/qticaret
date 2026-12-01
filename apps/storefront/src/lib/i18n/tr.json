@@ -1427,5 +1427,20 @@
   "language.band_label": "Dil önerisi",
   "language.band_text": "Bu sayfa Türkçe olarak da var",
   "language.band_link": "Türkçe görüntüle",
-  "language.band_close": "Kapat"
+  "language.band_close": "Kapat",
+  "marketing.pricing_label": "Paketler ve fiyatlar",
+  "marketing.period_label": "Ödeme dönemi",
+  "marketing.monthly": "Aylık",
+  "marketing.yearly": "Yıllık",
+  "marketing.soon": "Yakında",
+  "marketing.highlighted": "Öne çıkan paket",
+  "marketing.compare_label": "Karşılaştırma tablosu",
+  "marketing.cell_yes": "Var",
+  "marketing.cell_no": "Yok",
+  "marketing.feature": "Özellik",
+  "marketing.compare_scroll": "Tabloyu yana kaydırın",
+  "marketing.logos_label": "Markalar",
+  "marketing.logos_pause": "Logoları durdur",
+  "marketing.logos_play": "Logoları oynat",
+  "marketing.quotes_label": "Ne diyorlar"
 }

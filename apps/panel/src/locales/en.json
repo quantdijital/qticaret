@@ -967,6 +967,13 @@
             "summary": "A TCMB rate that moved more than 20% in a day is applied to prices once the platform admin approves it.",
             "description": "When the rate changes more than 20% in a day, prices are not updated and the bell shows a warning; the platform admin applies the rate with this permission after checking it."
           }
+        },
+        "storefront": {
+          "marketing_sections": {
+            "label": "Marketing sections",
+            "summary": "Adds plans, a comparison table, a logo wall and customer quotes to the theme editor.",
+            "description": "The theme editor can add plans and prices, a comparison table, a logo wall and customer quotes. Turned off, these sections are not drawn on the storefront; their settings are kept."
+          }
         }
       },
       "collectionsOff": {
@@ -10671,6 +10678,22 @@
         "program": {
           "name": "Program",
           "description": "A dated product’s day-by-day or step-by-step plan; the steps are written in the product’s Program card."
+        },
+        "pricing_plans": {
+          "name": "Plans and prices",
+          "description": "One to four plans side by side: name, price, button and what is included; optionally a monthly/yearly switch."
+        },
+        "compare_table": {
+          "name": "Comparison table",
+          "description": "A table of two to four columns: rows in groups, each cell yes, no, soon or a short text."
+        },
+        "logo_grid": {
+          "name": "Logo wall",
+          "description": "Logos of shops, brands or partners; a grid or one sliding row."
+        },
+        "quotes": {
+          "name": "Customer quotes",
+          "description": "Customers' own words with name, role and company; a grid or a carousel."
         }
       },
       "variants": {
@@ -10760,6 +10783,18 @@
         "program": {
           "timeline": "Timeline",
           "accordion": "Accordion"
+        },
+        "pricing_plans": {
+          "cards": "Cards",
+          "columns": "One frame"
+        },
+        "logo_grid": {
+          "grid": "Grid",
+          "marquee": "Sliding row"
+        },
+        "quotes": {
+          "grid": "Grid",
+          "carousel": "Carousel"
         }
       },
       "look": {
@@ -13136,7 +13171,8 @@
         }
       },
       "capabilities": {
-        "dated": "Dated products"
+        "dated": "Dated products",
+        "marketing": "Marketing sections"
       },
       "stats": {
         "titleHint": "Left empty, the figures show without a heading.",
@@ -13589,6 +13625,209 @@
           "landscape": "Landscape 4:3",
           "portrait": "Portrait 3:4"
         }
+      },
+      "marketing": {
+        "eyebrow": "Upper line",
+        "eyebrowHint": "A small line above the heading. Left out when empty."
+      },
+      "pricingPlans": {
+        "titleHint": "Leave empty to show the plans without a heading.",
+        "intro": "Intro",
+        "plans": "Plans",
+        "plan": "Plan {{number}}",
+        "add": "Add plan",
+        "hint": "At least {{min}}, at most {{max}} plans.",
+        "name": "Plan name",
+        "price": "Price",
+        "priceHint": "Shown as you write it (e.g. $49 or Get a quote).",
+        "period": "Period",
+        "price_yearly": "Yearly price",
+        "period_yearly": "Yearly period",
+        "badge": "Badge",
+        "description": "Short description",
+        "link": "Button",
+        "highlighted": "Highlight",
+        "features": "What is included",
+        "feature": "Line {{number}}",
+        "soon": "Coming soon",
+        "addFeature": "Add line",
+        "featuresHint": "At most {{max}} lines. Mark what is not there yet as coming soon.",
+        "toggleNote": "Yearly note",
+        "toggleNoteHint": "A short note beside the yearly option (e.g. 2 months free).",
+        "footnote": "Footnote",
+        "footnoteHint": "A small line under the plans (e.g. Prices exclude VAT.).",
+        "period_toggle": {
+          "label": "Monthly/yearly switch",
+          "term": "toggle",
+          "hint": "Shows a switch when a plan has a yearly price.",
+          "off": "Off",
+          "on": "On"
+        },
+        "period_start": {
+          "label": "Shown first",
+          "term": "default",
+          "hint": "Which price shows when the page opens.",
+          "monthly": "Monthly",
+          "yearly": "Yearly"
+        },
+        "glass": {
+          "label": "Frosted glass card",
+          "term": "glass",
+          "hint": "The highlighted plan as see-through frosted glass.",
+          "off": "Off",
+          "on": "On"
+        },
+        "feature_style": {
+          "label": "Line style",
+          "term": "style",
+          "hint": "Whether the lines carry a tick or are split by hairlines.",
+          "check": "Tick",
+          "lines": "Hairlines"
+        }
+      },
+      "compareTable": {
+        "titleHint": "Leave empty to show the table without a heading.",
+        "intro": "Intro",
+        "columns": "Columns",
+        "column": "Column {{number}}",
+        "addColumn": "Add column",
+        "columnsHint": "At least {{min}}, at most {{max}} columns.",
+        "highlighted": "Highlight",
+        "groups": "Groups",
+        "group": "Group {{number}}",
+        "groupTitle": "Group name",
+        "groupTitleHint": "When empty, the rows follow without a name row.",
+        "addGroup": "Add group",
+        "groupsHint": "At most {{max}} groups.",
+        "rows": "Rows",
+        "row": "Row {{number}}",
+        "label": "Row name",
+        "rowHint": "Short description",
+        "addRow": "Add row",
+        "rowsHint": "At most {{max}} rows in a group, {{total}} in the table.",
+        "cells": {
+          "yes": "Yes",
+          "no": "No",
+          "soon": "Soon",
+          "text": "Text"
+        },
+        "cellText": "{{column}} text",
+        "sticky_head": {
+          "label": "Sticky head",
+          "term": "sticky",
+          "hint": "On wide screens the column names stay at the top while the page scrolls.",
+          "on": "On",
+          "off": "Off"
+        },
+        "rows_style": {
+          "label": "Row separation",
+          "term": "rows",
+          "hint": "Rows split by hairlines or by alternating tint.",
+          "lines": "Hairlines",
+          "stripes": "Stripes"
+        }
+      },
+      "logoGrid": {
+        "titleHint": "Leave empty to show the logos without a heading.",
+        "intro": "Intro",
+        "items": "Logos",
+        "item": "Logo {{number}}",
+        "image": "Logo {{number}}",
+        "imageHint": "PNG, WebP or JPG from the media library (no SVG).",
+        "name": "Name",
+        "nameHint": "Screen readers read the logo by this name.",
+        "link": "Link",
+        "add": "Add logo",
+        "hint": "At least {{min}}, at most {{max}} logos.",
+        "columns": {
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "label": "Columns",
+          "term": "columns",
+          "hint": "Logos in a row on wide screens."
+        },
+        "columns_mobile": {
+          "2": "2",
+          "3": "3",
+          "label": "Columns on phones",
+          "term": "mobile",
+          "hint": "Logos in a row on narrow screens."
+        },
+        "size": {
+          "label": "Logo height",
+          "term": "size",
+          "hint": "How tall the logos stand.",
+          "small": "Small",
+          "medium": "Medium",
+          "large": "Large"
+        },
+        "grayscale": {
+          "label": "Greyscale",
+          "term": "grayscale",
+          "hint": "Logos stay grey until pointed at.",
+          "on": "On",
+          "off": "Off"
+        },
+        "tiles": {
+          "label": "Tile",
+          "term": "tile",
+          "hint": "Each logo on its own tinted tile, or on the ground.",
+          "plain": "No tile",
+          "boxed": "Tiled"
+        },
+        "speed": {
+          "label": "Speed",
+          "term": "speed",
+          "hint": "How fast the row slides.",
+          "slow": "Slow",
+          "medium": "Medium",
+          "fast": "Fast"
+        }
+      },
+      "quotes": {
+        "titleHint": "Leave empty to show the quotes without a heading.",
+        "intro": "Intro",
+        "items": "Quotes",
+        "item": "Quote {{number}}",
+        "text": "Quote",
+        "name": "Full name",
+        "role": "Role",
+        "company": "Company",
+        "photo": "Photo",
+        "photoHint": "Without one, the name's initials are shown.",
+        "logo": "Company logo",
+        "logoHint": "Shown small beside the name.",
+        "add": "Add quote",
+        "hint": "At least {{min}}, at most {{max}} quotes.",
+        "columns": {
+          "2": "2",
+          "3": "3",
+          "label": "Columns",
+          "term": "columns",
+          "hint": "Quotes in a row on wide screens."
+        },
+        "lead": {
+          "label": "First one large",
+          "term": "lead",
+          "hint": "The first quote spans the row in large type.",
+          "on": "On",
+          "off": "Off"
+        },
+        "frame": {
+          "label": "Frame",
+          "term": "frame",
+          "hint": "Each quote on a tinted card or under a hairline.",
+          "card": "Card",
+          "plain": "Hairline"
+        }
+      },
+      "postsCategory": {
+        "label": "Which posts",
+        "term": "category",
+        "hint": "Every post, or one blog category's posts (e.g. Case studies).",
+        "all": "Every post",
+        "gone": "Deleted category"
       }
     },
     "maintenance": {

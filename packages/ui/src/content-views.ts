@@ -41,6 +41,12 @@ import type { CategoryIconsView } from "./icon-views"
 import type { PhotoCollageSectionView } from "./collage-views"
 import type { ProgramSectionView } from "./program-views"
 import type { DeparturesSectionView } from "./departures-views"
+import type {
+  CompareTableSectionView,
+  LogoGridSectionView,
+  PricingPlansSectionView,
+  QuotesSectionView,
+} from "./marketing-views"
 import type { StripGallerySectionView } from "./strip-views"
 import type { ContactView, ImageView, LinkView, SocialLinkView, TrustBadgeView } from "./views"
 
@@ -120,6 +126,10 @@ export type HomeSectionView = {
   | SearchBoxSectionView
   | PhotoCollageSectionView
   | DeparturesSectionView
+  | PricingPlansSectionView
+  | CompareTableSectionView
+  | LogoGridSectionView
+  | QuotesSectionView
   | (HeadLinesView & {
       id: string
       type: "categories"

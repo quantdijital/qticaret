@@ -9,6 +9,11 @@ const HEAD_LINED: ReadonlySet<string> = new Set([
   "departures",
   "reviews",
   "posts",
+  // The marketing sections (satış sitesi planı): the upper line only, no hand note in their forms
+  "pricing_plans",
+  "compare_table",
+  "logo_grid",
+  "quotes",
 ])
 
 /**

@@ -1,5 +1,5 @@
 import { z } from "@medusajs/framework/zod"
-import { optional, shopText, title } from "../layout-fields"
+import { optional, recordId, shopText, title } from "../layout-fields"
 import { storefrontLink } from "../menus"
 import { headNote } from "./head-lines"
 import { bodyFields } from "./look"
@@ -25,6 +25,12 @@ const common = {
   limit: z.number().int().min(1).max(6).default(3),
   /** The hand note beside the heading (`head-lines.ts`); absent: none. */
   note: headNote,
+  /**
+   * One blog category's posts only (satış sitesi planı e: a "Referanslar"
+   * category's case studies), by its id (`cterm_…`); absent or null: every
+   * post, as a section saved before it reads.
+   */
+  post_category_id: recordId.nullable().optional(),
 }
 
 const grid = z

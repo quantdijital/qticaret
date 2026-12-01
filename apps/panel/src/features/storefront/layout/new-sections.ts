@@ -15,6 +15,7 @@ import type {
 import type { JSONContent } from "@tiptap/react"
 import type { PageTextSwitch } from "@qticaret/types"
 import { newQuestion } from "./faq-rows"
+import { newMarketingSection } from "./new-marketing"
 import {
   ANNOUNCEMENT_DEFAULTS,
   BANNER_DEFAULTS,
@@ -167,6 +168,12 @@ export function newHomeSection(type: HomeSectionType, id: string): HomeSection {
         limit: DEPARTURES_LIMITS.limit.default,
         ...DEPARTURES_DEFAULTS,
       }
+    // The marketing sections (satış sitesi planı a–d)
+    case "pricing_plans":
+    case "compare_table":
+    case "logo_grid":
+    case "quotes":
+      return newMarketingSection(type, base)
   }
 }
 

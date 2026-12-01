@@ -56,6 +56,7 @@ import type {
   StepsSection,
 } from "@/features/storefront/api/layout-points"
 import type { DeparturesSection } from "@/features/storefront/api/layout-departures"
+import type { MarketingSection } from "@/features/storefront/api/layout-marketing"
 import type { SearchBoxSection } from "@/features/storefront/api/layout-search-box"
 import type { MenuInput } from "@/features/storefront/api/menus"
 import type { ThemeSettings } from "@/features/storefront/api/theme"
@@ -244,6 +245,8 @@ export interface PostsSection extends BodySectionBase {
   title: string | null
   limit: number
   variant: PostsVariant
+  /** One blog category's posts (`cterm_…`, satış sitesi planı e); absent or null: every post. */
+  post_category_id?: string | null
   /** The line above the heading (every variant's since 2026-11-28). */
   eyebrow?: string | null
   /** A short hand note beside the heading (`HAND_NOTE_MAX`); none: no note. */
@@ -445,6 +448,7 @@ export type HomeSection =
   | SearchBoxSection
   | PhotoCollageSection
   | DeparturesSection
+  | MarketingSection
   | CategoriesSection
   | ProductsSection
   | FeaturedProductSection
