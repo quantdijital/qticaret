@@ -4,7 +4,7 @@ import { toast } from "sonner"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Alert, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { Button } from "@qticaret/admin-ui/ui/button"
-import { useRefreshCatalog } from "@/features/marketplaces/api"
+import { useAfterRefresh, useRefreshCatalog } from "@/features/marketplaces/api"
 import type { TrendyolOverview } from "@/features/marketplaces/api"
 import { errorText } from "@/lib/errors"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
@@ -25,6 +25,8 @@ export function CatalogCard({
 }) {
   const { t } = useTranslation()
   const refresh = useRefreshCatalog()
+  const running = overview.refresh_running
+  useAfterRefresh(running)
   const refreshed = overview.catalog_refreshed_at
   return (
     <SectionCard title={t(`${C}.title`)} description={t(`${C}.description`)}>
@@ -50,16 +52,16 @@ export function CatalogCard({
           <Button
             type="button"
             variant="outline"
-            disabled={!connected || refresh.isPending}
+            disabled={!connected || refresh.isPending || running}
             onClick={() => {
               refresh.mutate(undefined, {
-                onSuccess: () => toast.success(t(`${C}.refreshed`)),
+                onSuccess: () => toast.success(t(`${C}.refreshStarted`)),
                 onError: (error) => toast.error(errorText(t, error)),
               })
             }}
           >
-            {refresh.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
-            {t(`${C}.refresh`)}
+            {refresh.isPending || running ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+            {running ? t(`${C}.running`) : t(`${C}.refresh`)}
           </Button>
           {!connected ? (
             <p className="mt-2 text-[13px] text-muted-foreground">{t(`${C}.connectFirst`)}</p>

@@ -24,13 +24,13 @@ export interface BindingForm {
 
 export interface MappingForm {
   category_id: string
-  remote_id: number | null
+  remote_id: string | null
   remote_path: string
-  /** By `bindingKey(attribute id)`: a numeric key would read as an array index to the form. */
+  /** By `bindingKey(attribute id)`: a key of digits would read as an array index to the form. */
   bindings: Record<string, BindingForm>
 }
 
-export const bindingKey = (attributeId: number | string): string => `a${String(attributeId)}`
+export const bindingKey = (attributeId: string): string => `a${attributeId}`
 
 export const emptyBinding = (): BindingForm => ({
   source: "none",
@@ -49,14 +49,12 @@ export function bindingForm(binding: AttributeBinding | undefined): BindingForm 
       ...emptyBinding(),
       source: "attribute",
       attribute_key: binding.attribute_key,
-      values: Object.fromEntries(
-        Object.entries(binding.values).map(([ours, id]) => [ours, String(id)])
-      ),
+      values: { ...binding.values },
     }
   }
   return binding.custom_value !== undefined
     ? { ...emptyBinding(), source: "custom", custom_value: binding.custom_value }
-    : { ...emptyBinding(), source: "fixed", value_id: String(binding.value_id ?? "") }
+    : { ...emptyBinding(), source: "fixed", value_id: binding.value_id ?? "" }
 }
 
 /** The form's bindings as the API takes them; unset ones and empty pairs left out. */
@@ -66,13 +64,11 @@ export function attributeMapOf(bindings: Record<string, BindingForm>): Attribute
     const id = key.replace(/^a/, "")
     if (form.source === "attribute" && form.attribute_key.trim() !== "") {
       const values = Object.fromEntries(
-        Object.entries(form.values)
-          .filter(([, value]) => value !== "")
-          .map(([ours, value]) => [ours, Number(value)])
+        Object.entries(form.values).filter(([, value]) => value !== "")
       )
       map[id] = { kind: "attribute", attribute_key: form.attribute_key.trim(), values }
     } else if (form.source === "fixed" && form.value_id !== "") {
-      map[id] = { kind: "fixed", value_id: Number(form.value_id) }
+      map[id] = { kind: "fixed", value_id: form.value_id }
     } else if (form.source === "custom" && form.custom_value.trim() !== "") {
       map[id] = { kind: "fixed", custom_value: form.custom_value.trim() }
     }
@@ -90,10 +86,10 @@ export const bindingsOf = (map: AttributeMap): Record<string, BindingForm> =>
 export function missingRequired(
   attributes: readonly TrendyolAttribute[],
   bindings: Record<string, BindingForm>
-): number[] {
+): string[] {
   const map = attributeMapOf(bindings)
   return attributes
-    .filter((attribute) => attribute.required && !Object.hasOwn(map, String(attribute.id)))
+    .filter((attribute) => attribute.required && !Object.hasOwn(map, attribute.id))
     .map((attribute) => attribute.id)
 }
 
@@ -132,7 +128,7 @@ export function ourAttributesOf(templates: readonly AttributeTemplate[]): OurAtt
 export const mappingFormSchema = z
   .object({
     category_id: z.string().min(1, "marketplaces.trendyol.mapping.categoryRequired"),
-    remote_id: z.number().int().positive().nullable(),
+    remote_id: z.string().min(1).nullable(),
     remote_path: z.string(),
     bindings: z.record(
       z.string(),

@@ -1028,7 +1028,8 @@
         "ai.seo_fill": "Toplu SEO metni önerisi",
         "content.link_rewrite": "Metinlerdeki bağlantıları düzeltme",
         "order.export": "Sipariş dışa aktarımı",
-        "sample_catalog.load": "Örnek içerik yükleme"
+        "sample_catalog.load": "Örnek içerik yükleme",
+        "marketplaces.trendyol_catalog": "Trendyol kategori listesi"
       }
     },
     "audit": {
@@ -16955,9 +16956,11 @@
         "state": "Son alındı: {{date}}. Ürün eklenebilen {{count}} kategori var.",
         "never": "Kategori listesi henüz alınmadı.",
         "refresh": "Listeyi şimdi al",
-        "refreshed": "Trendyol kategori listesi alındı.",
+        "refreshStarted": "Trendyol kategori listesi arka planda alınıyor; bitince bu sayfa güncellenir.",
+        "running": "Liste şu anda alınıyor…",
         "connectFirst": "Önce yukarıda hesabınızı bağlayın.",
         "errors": {
+          "suspicious_shrink": "Son denemede Trendyol listenin yarısından azını gönderdi; hiçbir kategori silinmedi, kayıtlı liste korunuyor. Biraz sonra yeniden deneyin.",
           "auth": "Son deneme başarısız: Trendyol anahtarları kabul etmedi. Hesap bilgilerini kontrol edin.",
           "forbidden": "Son deneme başarısız: Trendyol bu satıcı numarasına izin vermedi. Hesap bilgilerini kontrol edin.",
           "rate_limited": "Son deneme başarısız: Trendyol çok sık istek nedeniyle bekletti. Biraz sonra yeniden deneyin.",

@@ -148,16 +148,16 @@ export function MappingDialog({
           >
             <SearchPicker
               id="mapping-remote"
-              value={remoteId !== null ? { id: String(remoteId), label: remotePath } : null}
+              value={remoteId !== null ? { id: remoteId, label: remotePath } : null}
               onChange={(choice) => {
-                form.setValue("remote_id", choice ? Number(choice.id) : null, { shouldDirty: true })
+                form.setValue("remote_id", choice ? choice.id : null, { shouldDirty: true })
                 form.setValue("remote_path", choice?.label ?? "")
                 // Another category has other attributes: the bindings start over
                 form.setValue("bindings", {}, { shouldDirty: true })
               }}
               search={async (q) =>
                 (await searchTrendyolCategories(q)).map((category) => ({
-                  id: String(category.remote_id),
+                  id: category.remote_id,
                   label: category.path,
                 }))
               }

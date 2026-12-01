@@ -14,7 +14,8 @@ import {
   trendyolCredentialsOf,
   trendyolFailureOf,
 } from "../../lib/marketplaces/trendyol"
-import type { CategoryAttribute, TrendyolCredentials } from "../../lib/marketplaces/trendyol"
+import type { TrendyolCredentials } from "../../lib/marketplaces/trendyol"
+import type { RemoteAttribute } from "../../lib/marketplaces/types"
 import { INTEGRATION_CREDENTIALS_MODULE } from "../../modules/integration-credentials"
 import type IntegrationCredentialsModuleService from "../../modules/integration-credentials/service"
 import { MARKETPLACE_MODULE } from "../../modules/marketplace"
@@ -66,18 +67,37 @@ const refreshTreeStep = createStep(
 )
 
 /**
+ * Mapped categories read again in one run at most, and the time they may
+ * take together (security review O3): a run stays well inside the
+ * background job's ten silent minutes; what is left waits for the next.
+ */
+export const MAX_MAPPED_PER_RUN = 300
+export const MAPPED_BUDGET_MS = 4 * 60 * 1000
+
+/**
  * The mapped categories' attributes read again with the tree (best effort:
  * one that fails keeps its cached list and is counted, the next run tries
- * again).
+ * again; the least recently read go first, so a capped run moves on).
  */
 const refreshMappedAttributesStep = createStep(
   "marketplace-refresh-trendyol-mapped-attributes",
   async (_input: undefined, { container }) => {
     const marketplace = marketplaceOf(container)
     const credentials = await trendyolAccountOf(container)
+    const deadline = Date.now() + MAPPED_BUDGET_MS
+    const ids = await marketplace.mappedRemoteIds("trendyol")
+    const cached = await marketplace.categoriesByRemoteId("trendyol", ids)
+    const readAt = (id: string) => new Date(cached.get(id)?.attributes_fetched_at ?? 0).getTime()
+    // A category Trendyol dropped is not asked about; the oldest list first
+    const mapped = ids.filter((id) => cached.has(id)).sort((a, b) => readAt(a) - readAt(b))
     let refreshed = 0
     let failed = 0
-    for (const remoteId of await marketplace.mappedRemoteIds("trendyol")) {
+    let skipped = 0
+    for (const remoteId of mapped) {
+      if (refreshed + failed >= MAX_MAPPED_PER_RUN || Date.now() >= deadline) {
+        skipped = mapped.length - refreshed - failed
+        break
+      }
       try {
         const attributes = await fetchCategoryAttributes(trendyolApi(), credentials, remoteId)
         await marketplace.storeAttributes("trendyol", remoteId, attributes, new Date())
@@ -92,7 +112,7 @@ const refreshMappedAttributesStep = createStep(
         })
       }
     }
-    return new StepResponse({ refreshed, failed })
+    return new StepResponse({ refreshed, failed, skipped })
   }
 )
 
@@ -112,7 +132,7 @@ export const refreshTrendyolCatalogWorkflow = createWorkflow(
  */
 const cacheAttributesStep = createStep(
   "marketplace-cache-trendyol-attributes",
-  async (input: { remote_id: number }, { container }) => {
+  async (input: { remote_id: string }, { container }) => {
     const marketplace = marketplaceOf(container)
     const category = (await marketplace.categoriesByRemoteId("trendyol", [input.remote_id])).get(
       input.remote_id
@@ -123,7 +143,7 @@ const cacheAttributesStep = createStep(
     if (!category.leaf) {
       throw new ValidationError("marketplaces.category_not_leaf", { field: "remote_category_id" })
     }
-    const attributes: CategoryAttribute[] = await fetchCategoryAttributes(
+    const attributes: RemoteAttribute[] = await fetchCategoryAttributes(
       trendyolApi(),
       await trendyolAccountOf(container),
       input.remote_id
@@ -135,5 +155,5 @@ const cacheAttributesStep = createStep(
 
 export const cacheTrendyolAttributesWorkflow = createWorkflow(
   "marketplace-cache-trendyol-attributes",
-  (input: { remote_id: number }) => new WorkflowResponse(cacheAttributesStep(input))
+  (input: { remote_id: string }) => new WorkflowResponse(cacheAttributesStep(input))
 )

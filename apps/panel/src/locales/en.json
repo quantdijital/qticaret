@@ -1028,7 +1028,8 @@
         "ai.seo_fill": "Bulk SEO text suggestions",
         "content.link_rewrite": "Fixing links in texts",
         "order.export": "Order export",
-        "sample_catalog.load": "Sample content load"
+        "sample_catalog.load": "Sample content load",
+        "marketplaces.trendyol_catalog": "Trendyol category list"
       }
     },
     "audit": {
@@ -16955,9 +16956,11 @@
         "state": "Last read: {{date}}. {{count}} categories take products.",
         "never": "The category list has not been read yet.",
         "refresh": "Read the list now",
-        "refreshed": "Trendyol's category list was read.",
+        "refreshStarted": "Trendyol's category list is being read in the background; this page updates when it is done.",
+        "running": "The list is being read now…",
         "connectFirst": "Connect your account above first.",
         "errors": {
+          "suspicious_shrink": "On the last try Trendyol sent less than half the list; no category was removed and the stored list is kept. Try again a little later.",
           "auth": "The last try failed: Trendyol did not accept the keys. Check the account details.",
           "forbidden": "The last try failed: Trendyol did not allow this seller number. Check the account details.",
           "rate_limited": "The last try failed: Trendyol held back too many requests. Try again a little later.",

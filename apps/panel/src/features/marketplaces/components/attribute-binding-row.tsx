@@ -35,7 +35,7 @@ export function AttributeBindingRow({
   onChange: (next: BindingForm) => void
 }) {
   const { t } = useTranslation()
-  const id = `binding-${String(attribute.id)}`
+  const id = `binding-${attribute.id}`
   const set = (changes: Partial<BindingForm>) => {
     onChange({ ...binding, ...changes })
   }
@@ -53,7 +53,7 @@ export function AttributeBindingRow({
       <SelectContent>
         <SelectItem value={NONE}>{t(`${B}.noValue`)}</SelectItem>
         {attribute.values.map((value) => (
-          <SelectItem key={value.id} value={String(value.id)}>
+          <SelectItem key={value.id} value={value.id}>
             {value.name}
           </SelectItem>
         ))}

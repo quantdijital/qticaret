@@ -17,9 +17,10 @@ import { requireFeature } from "./require-feature"
 
 /**
  * A refresh the panel asks for reads the whole tree and the mapped
- * categories' attributes: a small budget per staff member, as the providers'
- * checks have. A leaf's attributes are read once, then cached; the client's own
- * bucket keeps Trendyol's limits for both.
+ * categories' attributes, and a leaf's attributes are read once on a
+ * write (`POST .../attributes`): a small budget per staff member for both,
+ * as the providers' checks have. The client's own bucket keeps Trendyol's
+ * limits.
  */
 const trendyolCalls = rateLimit(() => RATE_LIMIT_PROFILES.provider_check, {
   identity: (req) => (req as Partial<AuthenticatedMedusaRequest>).auth_context?.actor_id,
@@ -55,6 +56,12 @@ export const MARKETPLACE_ROUTES = [
     matcher: "/admin/marketplaces/trendyol/categories/:remote_id/attributes",
     methods: ["GET" as const],
     middlewares: gated(),
+  },
+  // Security review O1: the read asks only the cache; Trendyol is asked here
+  {
+    matcher: "/admin/marketplaces/trendyol/categories/:remote_id/attributes",
+    methods: ["POST" as const],
+    middlewares: gated(trendyolCalls),
   },
   {
     matcher: "/admin/marketplaces/trendyol/mappings",

@@ -24,9 +24,4 @@ export {
   fetchCategoryTree,
   flattenCategoryTree,
 } from "./catalog"
-export type {
-  AttributeValue,
-  CategoryAttribute,
-  CategoryRow,
-  TrendyolCategoryNode,
-} from "./catalog"
+export type { CategoryRow, TrendyolCategoryNode } from "./catalog"

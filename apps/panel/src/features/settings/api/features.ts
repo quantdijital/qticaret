@@ -38,6 +38,12 @@ export function useFeature(key: string): boolean {
   return data?.find((feature) => feature.key === key)?.enabled ?? false
 }
 
+/** Whether a flag is on, for many keys at once; false while loading or unknown. */
+export function useFeatureLookup(): (key: string) => boolean {
+  const { data } = useQuery(featuresQuery())
+  return (key) => data?.find((feature) => feature.key === key)?.enabled ?? false
+}
+
 /** A tenant flag's state; undefined while it loads (a badge waits rather than says "off"). */
 export function useFeatureState(key: string): boolean | undefined {
   const { data } = useQuery(featuresQuery())

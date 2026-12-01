@@ -36,9 +36,25 @@
           "enumItems": ["trendyol"],
           "mappedType": "enum"
         },
+        "market": {
+          "name": "market",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'default'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "remote_id": {
           "name": "remote_id",
-          "type": "integer",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -50,11 +66,11 @@
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "text"
         },
         "parent_remote_id": {
           "name": "parent_remote_id",
-          "type": "integer",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -66,7 +82,7 @@
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "text"
         },
         "name": {
           "name": "name",
@@ -210,22 +226,22 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_marketplace_category_deleted_at\" ON \"marketplace_category\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "IDX_marketplace_category_channel_remote_id_unique",
+          "keyName": "IDX_marketplace_category_channel_market_remote_id_unique",
           "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_marketplace_category_channel_remote_id_unique\" ON \"marketplace_category\" (\"channel\", \"remote_id\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_marketplace_category_channel_market_remote_id_unique\" ON \"marketplace_category\" (\"channel\", \"market\", \"remote_id\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "IDX_marketplace_category_channel_leaf",
+          "keyName": "IDX_marketplace_category_channel_market_leaf",
           "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_marketplace_category_channel_leaf\" ON \"marketplace_category\" (\"channel\", \"leaf\") WHERE deleted_at IS NULL"
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_marketplace_category_channel_market_leaf\" ON \"marketplace_category\" (\"channel\", \"market\", \"leaf\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "marketplace_category_pkey",
@@ -274,6 +290,22 @@
           "enumItems": ["trendyol"],
           "mappedType": "enum"
         },
+        "market": {
+          "name": "market",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'default'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
+        },
         "category_id": {
           "name": "category_id",
           "type": "text",
@@ -292,7 +324,7 @@
         },
         "remote_category_id": {
           "name": "remote_category_id",
-          "type": "integer",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -304,7 +336,7 @@
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "text"
         },
         "attribute_map": {
           "name": "attribute_map",
@@ -324,7 +356,7 @@
         },
         "brand_remote_id": {
           "name": "brand_remote_id",
-          "type": "integer",
+          "type": "text",
           "unsigned": false,
           "autoincrement": false,
           "primary": false,
@@ -336,7 +368,7 @@
           "default": null,
           "comment": null,
           "enumItems": [],
-          "mappedType": "integer"
+          "mappedType": "text"
         },
         "created_at": {
           "name": "created_at",
@@ -400,13 +432,13 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_marketplace_category_map_deleted_at\" ON \"marketplace_category_map\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "IDX_marketplace_category_map_channel_category_id_unique",
+          "keyName": "IDX_marketplace_category_map_channel_market_category_id_unique",
           "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_marketplace_category_map_channel_category_id_unique\" ON \"marketplace_category_map\" (\"channel\", \"category_id\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_marketplace_category_map_channel_market_category_id_unique\" ON \"marketplace_category_map\" (\"channel\", \"market\", \"category_id\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "marketplace_category_map_pkey",
@@ -454,6 +486,22 @@
           "comment": null,
           "enumItems": ["trendyol"],
           "mappedType": "enum"
+        },
+        "market": {
+          "name": "market",
+          "type": "text",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "'default'",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "text"
         },
         "enabled": {
           "name": "enabled",
@@ -565,13 +613,13 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_marketplace_channel_deleted_at\" ON \"marketplace_channel\" (\"deleted_at\") WHERE deleted_at IS NULL"
         },
         {
-          "keyName": "IDX_marketplace_channel_channel_unique",
+          "keyName": "IDX_marketplace_channel_channel_market_unique",
           "columnNames": [],
           "composite": false,
           "constraint": false,
           "primary": false,
           "unique": false,
-          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_marketplace_channel_channel_unique\" ON \"marketplace_channel\" (\"channel\") WHERE deleted_at IS NULL"
+          "expression": "CREATE UNIQUE INDEX IF NOT EXISTS \"IDX_marketplace_channel_channel_market_unique\" ON \"marketplace_channel\" (\"channel\", \"market\") WHERE deleted_at IS NULL"
         },
         {
           "keyName": "marketplace_channel_pkey",

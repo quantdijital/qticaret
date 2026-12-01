@@ -738,6 +738,8 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/google/connect": false,
   // adr/0092 (P2): the Trendyol catalogue and category mappings, owner and admin
   "POST /admin/marketplaces/trendyol/catalog/refresh": false,
+  // Security review O1: reads Trendyol for a leaf not cached yet
+  "POST /admin/marketplaces/trendyol/categories/:remote_id/attributes": false,
   "POST /admin/marketplaces/trendyol/mappings/:category_id": false,
   "DELETE /admin/marketplaces/trendyol/mappings/:category_id": false,
   "POST /admin/google/merchant": false,

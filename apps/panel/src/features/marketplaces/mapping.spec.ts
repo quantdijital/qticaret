@@ -13,9 +13,9 @@ import {
   sourcesFor,
 } from "./mapping"
 
-const attribute = (id: number, changes: Partial<TrendyolAttribute> = {}): TrendyolAttribute => ({
+const attribute = (id: string, changes: Partial<TrendyolAttribute> = {}): TrendyolAttribute => ({
   id,
-  name: `A${String(id)}`,
+  name: `A${id}`,
   required: false,
   allow_custom: false,
   varianter: false,
@@ -24,43 +24,48 @@ const attribute = (id: number, changes: Partial<TrendyolAttribute> = {}): Trendy
   ...changes,
 })
 
-const COLOR = attribute(47, { required: true, values: [{ id: 1001, name: "Siyah" }] })
-const ORIGIN = attribute(1192, { required: true, values: [{ id: 2001, name: "TR" }] })
-const MATERIAL = attribute(14, { allow_custom: true })
+const COLOR = attribute("47", { required: true, values: [{ id: "1001", name: "Siyah" }] })
+const ORIGIN = attribute("1192", { required: true, values: [{ id: "2001", name: "TR" }] })
+const MATERIAL = attribute("14", { allow_custom: true })
 
 describe("the mapping form", () => {
   it("turns bindings into the API's map, leaving unset ones and empty pairs out", () => {
     const map = attributeMapOf({
-      [bindingKey(47)]: {
+      [bindingKey("47")]: {
         ...emptyBinding(),
         source: "attribute",
         attribute_key: " renk ",
         values: { siyah: "1001", beyaz: "" },
       },
-      [bindingKey(1192)]: { ...emptyBinding(), source: "fixed", value_id: "2001" },
-      [bindingKey(14)]: { ...emptyBinding(), source: "custom", custom_value: "  " },
-      [bindingKey(5)]: emptyBinding(),
+      [bindingKey("1192")]: { ...emptyBinding(), source: "fixed", value_id: "2001" },
+      [bindingKey("14")]: { ...emptyBinding(), source: "custom", custom_value: "  " },
+      [bindingKey("5")]: emptyBinding(),
     })
     expect(map).toEqual({
-      "47": { kind: "attribute", attribute_key: "renk", values: { siyah: 1001 } },
-      "1192": { kind: "fixed", value_id: 2001 },
+      "47": { kind: "attribute", attribute_key: "renk", values: { siyah: "1001" } },
+      "1192": { kind: "fixed", value_id: "2001" },
     })
   })
 
   it("reads a saved map back as the same bindings", () => {
     const saved = {
-      "47": { kind: "attribute" as const, attribute_key: "renk", values: { siyah: 1001 } },
-      "1192": { kind: "fixed" as const, value_id: 2001 },
+      "47": { kind: "attribute" as const, attribute_key: "renk", values: { siyah: "1001" } },
+      "1192": { kind: "fixed" as const, value_id: "2001" },
       "14": { kind: "fixed" as const, custom_value: "Pamuk" },
     }
     expect(attributeMapOf(bindingsOf(saved))).toEqual(saved)
   })
 
+  it("keeps a marketplace's text ids as they are (an Amazon attribute, a word value)", () => {
+    const saved = { BLADE_TYPE: { kind: "fixed" as const, value_id: "KNIFE_FIXED" } }
+    expect(attributeMapOf(bindingsOf(saved))).toEqual(saved)
+  })
+
   it("names the required attributes left unbound", () => {
     const bindings = {
-      [bindingKey(47)]: { ...emptyBinding(), source: "fixed" as const, value_id: "1001" },
+      [bindingKey("47")]: { ...emptyBinding(), source: "fixed" as const, value_id: "1001" },
     }
-    expect(missingRequired([COLOR, ORIGIN, MATERIAL], bindings)).toEqual([1192])
+    expect(missingRequired([COLOR, ORIGIN, MATERIAL], bindings)).toEqual(["1192"])
   })
 
   it("offers free text only where Trendyol takes it, a fixed value only with a list", () => {

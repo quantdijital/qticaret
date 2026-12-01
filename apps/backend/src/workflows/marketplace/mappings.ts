@@ -13,9 +13,9 @@ import { marketplaceOf } from "./catalog"
 
 export interface SaveMappingInput {
   category_id: string
-  remote_category_id: number
+  remote_category_id: string
   attribute_map: AttributeMap
-  brand_remote_id: number | null
+  brand_remote_id: string | null
 }
 
 /**
@@ -50,7 +50,7 @@ const checkMappingStep = createStep(
       if (issue) {
         throw new ValidationError(`marketplaces.binding_${issue.problem}`, {
           field: "attribute_map",
-          values: { attribute: String(issue.attribute_id) },
+          values: { attribute: issue.attribute_id },
         })
       }
     }

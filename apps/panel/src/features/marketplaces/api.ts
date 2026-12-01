@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react"
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import { sdk } from "@/lib/sdk"
 
@@ -17,28 +18,30 @@ export interface TrendyolOverview {
   catalog_error: string | null
   leaf_categories: number
   mappings: number
+  /** A refresh is queued or running (a background job): read again until it ends. */
+  refresh_running: boolean
 }
 
 export interface TrendyolCategory {
-  remote_id: number
+  remote_id: string
   name: string
   path: string
   leaf: boolean
 }
 
 export interface TrendyolAttribute {
-  id: number
+  id: string
   name: string
   required: boolean
   allow_custom: boolean
   varianter: boolean
   slicer: boolean
-  values: { id: number; name: string }[]
+  values: { id: string; name: string }[]
 }
 
 export type AttributeBinding =
-  | { kind: "attribute"; attribute_key: string; values: Record<string, number> }
-  | { kind: "fixed"; value_id?: number; custom_value?: string }
+  | { kind: "attribute"; attribute_key: string; values: Record<string, string> }
+  | { kind: "fixed"; value_id?: string; custom_value?: string }
 
 export type AttributeMap = Record<string, AttributeBinding>
 
@@ -47,16 +50,16 @@ export type MappingState = "complete" | "incomplete" | "attributes_unknown" | "c
 export interface TrendyolMapping {
   category_id: string
   category_name: string | null
-  remote_category_id: number
+  remote_category_id: string
   remote_category: TrendyolCategory | null
   attribute_map: AttributeMap
-  brand_remote_id: number | null
+  brand_remote_id: string | null
   state: MappingState
-  missing: number[]
+  missing: string[]
 }
 
 export interface MappingSave {
-  remote_category_id: number
+  remote_category_id: string
   attribute_map: AttributeMap
 }
 
@@ -64,6 +67,8 @@ export const trendyolOverviewQuery = () =>
   queryOptions({
     queryKey: [...KEY, "overview"],
     queryFn: async () => (await sdk.client.fetch<{ trendyol: TrendyolOverview }>(ROOT)).trendyol,
+    // A refresh runs in the background: read again until it ends
+    refetchInterval: (query) => (query.state.data?.refresh_running ? 3000 : false),
   })
 
 export const trendyolMappingsQuery = () =>
@@ -73,18 +78,30 @@ export const trendyolMappingsQuery = () =>
       (await sdk.client.fetch<{ mappings: TrendyolMapping[] }>(`${ROOT}/mappings`)).mappings,
   })
 
-/** A leaf's attributes; the server reads them from Trendyol the first time. */
-export const trendyolAttributesQuery = (remoteId: number | null) =>
+interface AttributesAnswer {
+  category: TrendyolCategory
+  attributes: TrendyolAttribute[] | null
+}
+
+/**
+ * A leaf's attributes: the cached list, or, never read yet, asked of
+ * Trendyol with a write (`POST`, the owner's and admin's, rate limited);
+ * the read itself asks only the cache.
+ */
+export const trendyolAttributesQuery = (remoteId: string | null) =>
   queryOptions({
     queryKey: [...KEY, "attributes", remoteId],
     enabled: remoteId !== null,
     staleTime: 5 * 60 * 1000,
-    queryFn: async () =>
-      (
-        await sdk.client.fetch<{ category: TrendyolCategory; attributes: TrendyolAttribute[] }>(
-          `${ROOT}/categories/${String(remoteId)}/attributes`
-        )
-      ).attributes,
+    queryFn: async (): Promise<TrendyolAttribute[]> => {
+      const path = `${ROOT}/categories/${encodeURIComponent(remoteId ?? "")}/attributes`
+      const cached = await sdk.client.fetch<AttributesAnswer>(path)
+      if (cached.attributes) {
+        return cached.attributes
+      }
+      const read = await sdk.client.fetch<AttributesAnswer>(path, { method: "POST", body: {} })
+      return read.attributes ?? []
+    },
   })
 
 /** Leaf categories whose path holds every word typed. */
@@ -105,6 +122,18 @@ export function useRefreshCatalog() {
       }),
     onSettled: () => client.invalidateQueries({ queryKey: KEY }),
   })
+}
+
+/** When a background refresh ends, the mappings and attributes are read again too. */
+export function useAfterRefresh(running: boolean) {
+  const client = useQueryClient()
+  const was = useRef(running)
+  useEffect(() => {
+    if (was.current && !running) {
+      void client.invalidateQueries({ queryKey: KEY })
+    }
+    was.current = running
+  }, [client, running])
 }
 
 export function useSaveMapping() {

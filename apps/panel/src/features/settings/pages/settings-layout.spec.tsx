@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import type { ReactNode } from "react"
 import { describe, expect, it, vi } from "vitest"
@@ -12,6 +12,13 @@ const staff = vi.hoisted(() => ({ allowed: (capability: string) => capability !=
 
 vi.mock("@/features/auth/api/staff", () => ({
   useCapabilities: () => staff.allowed,
+}))
+
+// The package's flags: Trendyol on unless a test says otherwise
+const flags = vi.hoisted(() => ({ on: new Set(["marketplaces.trendyol"]) }))
+
+vi.mock("@/features/settings/api/features", () => ({
+  useFeatureLookup: () => (key: string) => flags.on.has(key),
 }))
 
 // Links as plain anchors and the address from the test: rendered without a router
@@ -118,5 +125,17 @@ describe("Settings home", () => {
     ])
     expect(screen.queryByRole("heading", { name: "Satış ve teslimat" })).toBeNull()
     staff.allowed = () => true
+  })
+
+  it("offers Pazaryerleri only while the package has Trendyol", () => {
+    expect(
+      render(<SettingsHomePage />).getByRole("link", { name: /^Pazaryerleri/ })
+    ).toHaveAttribute("href", "/settings/marketplaces/trendyol")
+    cleanup()
+    flags.on = new Set()
+    render(<SettingsHomePage />)
+    expect(screen.queryByRole("link", { name: /^Pazaryerleri/ })).toBeNull()
+    expect(screen.getAllByRole("link")).toHaveLength(20)
+    flags.on = new Set(["marketplaces.trendyol"])
   })
 })

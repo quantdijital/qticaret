@@ -32,6 +32,8 @@ export interface SettingsSection {
   needs?: Capability
   /** Pages of the section that live under another path (an SMS provider's page). */
   also?: readonly string[]
+  /** Offered only while this feature flag is on (adr/0012); hidden while unknown. */
+  flag?: string
 }
 
 export interface SettingsGroup {
@@ -76,6 +78,8 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
         icon: ShoppingBag,
         needs: "settings",
         also: ["/settings/marketplaces"],
+        // Only with the package's Trendyol (the plan): an empty page helps no one
+        flag: "marketplaces.trendyol",
       },
     ],
   },
@@ -117,11 +121,20 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   },
 ]
 
-/** The groups with the sections a role is offered; a group left empty goes. */
-export function visibleGroups(can: (capability: Capability) => boolean): readonly SettingsGroup[] {
+/**
+ * The groups with the sections a role is offered and the package has
+ * (a section behind a flag shows once the flag reads on); a group left
+ * empty goes.
+ */
+export function visibleGroups(
+  can: (capability: Capability) => boolean,
+  flagOn: (key: string) => boolean = () => true
+): readonly SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
-    sections: group.sections.filter((section) => !section.needs || can(section.needs)),
+    sections: group.sections.filter(
+      (section) => (!section.needs || can(section.needs)) && (!section.flag || flagOn(section.flag))
+    ),
   })).filter((group) => group.sections.length > 0)
 }
 

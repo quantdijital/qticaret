@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 
 export const MARKETPLACE_CHANNELS = ["trendyol"] as const
 export type MarketplaceChannelName = (typeof MARKETPLACE_CHANNELS)[number]
@@ -14,6 +15,8 @@ export const MarketplaceChannel = model
   .define("marketplace_channel", {
     id: model.id({ prefix: "mpch" }).primaryKey(),
     channel: model.enum([...MARKETPLACE_CHANNELS]),
+    /** The marketplace within the channel (Amazon DE, FR…); the Turkish channels use `default`. */
+    market: model.text().default(DEFAULT_MARKET),
     /** The shop's switch (docs/entegrasyonlar/pazaryeri.md §9); the package flag decides first. */
     enabled: model.boolean().default(false),
     /** When the category tree was last read in full. */
@@ -21,4 +24,4 @@ export const MarketplaceChannel = model
     /** The client's failure word of the last refresh (`auth`, `rate_limited`); null when it worked. */
     catalog_error: model.text().nullable(),
   })
-  .indexes([{ on: ["channel"], unique: true, where: "deleted_at IS NULL" }])
+  .indexes([{ on: ["channel", "market"], unique: true, where: "deleted_at IS NULL" }])

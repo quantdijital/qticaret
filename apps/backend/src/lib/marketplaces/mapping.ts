@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
-import type { CategoryAttribute } from "./trendyol/catalog"
+import { REMOTE_ID_PATTERN, remoteIdSchema } from "./types"
+import type { RemoteAttribute, RemoteId } from "./types"
 
 /**
  * A category mapping's attribute bindings (docs/entegrasyonlar/pazaryeri.md
@@ -14,19 +15,28 @@ import type { CategoryAttribute } from "./trendyol/catalog"
 /** Our attribute's key, as `attribute_definition.key` or a variant option's title. */
 const attributeKey = z.string().trim().min(1).max(120)
 
+/** Our option values one binding maps at most. */
+export const MAX_BOUND_VALUES = 1000
+
 const fromAttribute = z
   .object({
     kind: z.literal("attribute"),
     attribute_key: attributeKey,
     /** Our option value → the marketplace's value id. */
-    values: z.record(z.string().trim().min(1).max(200), z.number().int().positive()).default({}),
+    values: z
+      .record(z.string().trim().min(1).max(200), remoteIdSchema)
+      // Security review D2: an attribute's options, not a dictionary of any size
+      .refine((values) => Object.keys(values).length <= MAX_BOUND_VALUES, {
+        message: "marketplaces.binding_values_too_many",
+      })
+      .default({}),
   })
   .strict()
 
 const fixed = z
   .object({
     kind: z.literal("fixed"),
-    value_id: z.number().int().positive().optional(),
+    value_id: remoteIdSchema.optional(),
     custom_value: z.string().trim().min(1).max(500).optional(),
   })
   .strict()
@@ -37,7 +47,7 @@ const fixed = z
 export const attributeBindingSchema = z.union([fromAttribute, fixed])
 
 export const attributeMapSchema = z
-  .record(z.string().regex(/^\d{1,10}$/), attributeBindingSchema)
+  .record(z.string().regex(REMOTE_ID_PATTERN), attributeBindingSchema)
   .refine((map) => Object.keys(map).length <= 300, {
     message: "marketplaces.attribute_map_too_big",
   })
@@ -49,20 +59,20 @@ export type BindingProblem = "unknown_attribute" | "unknown_value" | "custom_not
 
 export interface MappingIssues {
   /** Required attributes with no binding: the panel shows them red. */
-  missing: number[]
+  missing: RemoteId[]
   /** Bindings the category's attributes refuse. */
-  invalid: { attribute_id: number; problem: BindingProblem }[]
+  invalid: { attribute_id: RemoteId; problem: BindingProblem }[]
 }
 
 /** What is wrong with a map against the category's attributes as cached. */
 export function mappingIssues(
-  attributes: readonly CategoryAttribute[],
+  attributes: readonly RemoteAttribute[],
   map: AttributeMap
 ): MappingIssues {
   const byId = new Map(attributes.map((attribute) => [attribute.id, attribute]))
   const invalid: MappingIssues["invalid"] = []
   for (const [key, binding] of Object.entries(map)) {
-    const attributeId = Number(key)
+    const attributeId = key
     const attribute = byId.get(attributeId)
     const problem = attribute ? bindingProblem(attribute, binding) : "unknown_attribute"
     if (problem) {
@@ -70,18 +80,18 @@ export function mappingIssues(
     }
   }
   const missing = attributes
-    .filter((attribute) => attribute.required && !Object.hasOwn(map, String(attribute.id)))
+    .filter((attribute) => attribute.required && !Object.hasOwn(map, attribute.id))
     .map((attribute) => attribute.id)
   return { missing, invalid }
 }
 
 function bindingProblem(
-  attribute: CategoryAttribute,
+  attribute: RemoteAttribute,
   binding: AttributeBinding
 ): BindingProblem | null {
   const known = new Set(attribute.values.map((value) => value.id))
   // An attribute with no list takes any value Trendyol checks itself
-  const listed = (id: number) => known.size === 0 || known.has(id)
+  const listed = (id: RemoteId) => known.size === 0 || known.has(id)
   if (binding.kind === "fixed") {
     if (binding.custom_value !== undefined) {
       return attribute.allow_custom ? null : "custom_not_allowed"
@@ -95,7 +105,7 @@ export type MappingState = "complete" | "incomplete" | "attributes_unknown"
 
 /** The mapping's one word for the list: attributes not read yet, something missing, or ready. */
 export function mappingState(
-  attributes: readonly CategoryAttribute[] | null,
+  attributes: readonly RemoteAttribute[] | null,
   map: AttributeMap
 ): MappingState {
   if (!attributes) {

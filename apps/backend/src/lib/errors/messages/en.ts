@@ -1105,6 +1105,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.fixed_value_one":
     "For a fixed value, pick one from the list or type a text, not both.",
   "marketplaces.attribute_map_too_big": "A category can map at most 300 attributes.",
+  "marketplaces.binding_values_too_many": "An attribute can map at most 1000 values.",
+  "marketplaces.refresh_running":
+    "Trendyol's category list is being refreshed now. The page updates itself when it is done.",
+  "marketplaces.attributes_busy":
+    "This category's attributes are being read from Trendyol now. Try again in a few seconds.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":

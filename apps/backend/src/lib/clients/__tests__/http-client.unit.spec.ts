@@ -237,6 +237,26 @@ describe("createHttpClient", () => {
       expect(provider.requests).toHaveLength(1)
     })
 
+    it("takes a call's smaller size limit, never a larger one", async () => {
+      provider.setHandler((_req, res) => res.end("x".repeat(1600)))
+
+      const smaller = await errorOf(
+        client().http.request({ path: "/big", schema: Item, maxResponseBytes: 1000 })
+      )
+      const larger = await errorOf(
+        client({ maxResponseBytes: 1000 }).http.request({
+          path: "/big",
+          schema: Item,
+          maxResponseBytes: 10_000,
+        })
+      )
+
+      expect([smaller, larger]).toEqual([
+        expect.objectContaining({ providerCode: "response_too_large" }),
+        expect.objectContaining({ providerCode: "response_too_large" }),
+      ])
+    })
+
     it("reports a URL the transport refused, without retrying", async () => {
       let calls = 0
       const transport = () => {

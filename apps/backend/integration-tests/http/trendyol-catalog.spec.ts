@@ -1,4 +1,5 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { Modules } from "@medusajs/framework/utils"
 import {
   FAKE_COLOR,
   FAKE_MATERIAL,
@@ -10,6 +11,7 @@ import {
 import type { FakeTrendyol } from "@qticaret/testing"
 import { NO_LIMITS } from "../../src/modules/control-plane/types"
 import { MARKETPLACES_TRENDYOL } from "../../src/modules/platform-settings/features"
+import { CATALOG_LOCK } from "../../src/workflows/marketplace/refresh"
 import { createAdminUser } from "../helpers/admin"
 import { doc, managedForThisFile, signed } from "../helpers/control-plane"
 import type { HttpClient } from "../helpers/http"
@@ -28,7 +30,8 @@ interface Answer {
 /**
  * adr/0092 P2: the Trendyol category tree and attributes cached from the
  * fake Trendyol, and our categories mapped to its leaves, only while the
- * package has `marketplaces.trendyol`.
+ * package has `marketplaces.trendyol`. Ids are text (pazaryeri-standardi
+ * §4); the refresh runs as a background job (security review O3).
  */
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
@@ -58,6 +61,20 @@ medusaIntegrationTestRunner({
       settle(http.post<Answer>(`${ROOT}${path}`, body, { headers: owner.headers }))
     const remove = (path: string) =>
       settle(http.delete<Answer>(`${ROOT}${path}`, { headers: owner.headers }))
+
+    /** The refresh queued (202), then the overview read until its job ended. */
+    const refresh = async (): Promise<Record<string, unknown>> => {
+      const queued = await post("/catalog/refresh", {})
+      expect(queued.status).toBe(202)
+      for (let attempt = 0; attempt < 200; attempt++) {
+        const overview = (await get("")).data["trendyol"] as Record<string, unknown>
+        if (overview["refresh_running"] === false) {
+          return overview
+        }
+        await new Promise((resolve) => setTimeout(resolve, 250))
+      }
+      throw new Error("the catalogue refresh did not finish")
+    }
 
     const connect = async () => {
       const saved = await settle(
@@ -107,9 +124,10 @@ medusaIntegrationTestRunner({
         await get(""),
         await get("/categories"),
         await post("/catalog/refresh", {}),
-        await post("/mappings/pcat_x", { remote_category_id: 100 }),
+        await post("/categories/100/attributes", {}),
+        await post("/mappings/pcat_x", { remote_category_id: "100" }),
       ]
-      expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404])
+      expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404, 404])
       expect(fake.requests).toEqual([])
     })
 
@@ -122,23 +140,29 @@ medusaIntegrationTestRunner({
       ])
     })
 
-    it("caches the tree, reads a leaf's attributes once, and keeps mappings", async () => {
+    it("caches the tree, reads a leaf's attributes once on a write, and keeps mappings", async () => {
       await pushFlag(true)
       await connect()
 
-      const refreshed = await post("/catalog/refresh", {})
-      expect(refreshed.status).toBe(200)
-      expect(refreshed.data["trendyol"]).toMatchObject({ leaf_categories: 4, catalog_error: null })
+      expect(await refresh()).toMatchObject({ leaf_categories: 4, catalog_error: null })
 
       const found = await get("/categories?q=kadın%20elb")
       expect(found.data["categories"]).toEqual([
-        { remote_id: 100, name: "Elbise", path: "Giyim > Kadın > Elbise", leaf: true },
+        { remote_id: "100", name: "Elbise", path: "Giyim > Kadın > Elbise", leaf: true },
       ])
 
+      // Security review O1: the read asks only the cache; the write asks Trendyol, once
       fake.requests.length = 0
-      const first = await get("/categories/100/attributes")
+      const unread = await get("/categories/100/attributes")
+      expect([unread.status, unread.data["attributes"]]).toEqual([200, null])
+      expect(fake.requests).toEqual([])
+      const [first, together] = await Promise.all([
+        post("/categories/100/attributes", {}),
+        post("/categories/100/attributes", {}),
+      ])
       const again = await get("/categories/100/attributes")
-      expect(first.status).toBe(200)
+      expect([first.status, together.status]).toEqual([200, 200])
+      expect(together.data).toEqual(first.data)
       expect(again.data).toEqual(first.data)
       // The size's values were read on their own, and only the first time
       expect(fake.requests.map((request) => request.path)).toEqual([
@@ -147,29 +171,35 @@ medusaIntegrationTestRunner({
       ])
 
       const dress = await ourCategory("Elbiseler")
-      const saved = await post(`/mappings/${dress}`, {
-        remote_category_id: 100,
-        attribute_map: {
-          [FAKE_COLOR]: { kind: "attribute", attribute_key: "renk", values: { siyah: 1001 } },
-          [FAKE_MATERIAL]: { kind: "fixed", custom_value: "Pamuk" },
-        },
+      const save = (attribute_map: Record<string, unknown>) =>
+        post(`/mappings/${dress}`, { remote_category_id: "100", attribute_map })
+      const saved = await save({
+        [FAKE_COLOR]: { kind: "attribute", attribute_key: "renk", values: { siyah: "1001" } },
+        [FAKE_MATERIAL]: { kind: "fixed", custom_value: "Pamuk" },
       })
       expect(saved.status).toBe(200)
       expect(saved.data["mapping"]).toMatchObject({
         category_id: dress,
         category_name: "Elbiseler",
+        remote_category_id: "100",
         state: "incomplete",
-        missing: [FAKE_SIZE, FAKE_ORIGIN],
+        missing: [String(FAKE_SIZE), String(FAKE_ORIGIN)],
       })
+      // Review D3: saved again in place, never a second row
+      const resaved = await save({ [FAKE_MATERIAL]: { kind: "fixed", custom_value: "Keten" } })
+      expect(resaved.status).toBe(200)
+      expect((await get("/mappings")).data["mappings"]).toEqual([
+        expect.objectContaining({
+          category_id: dress,
+          attribute_map: { [FAKE_MATERIAL]: { kind: "fixed", custom_value: "Keten" } },
+        }),
+      ])
 
       const refused = await Promise.all([
-        post(`/mappings/${dress}`, { remote_category_id: 10 }),
-        post(`/mappings/${dress}`, { remote_category_id: 999_999 }),
-        post(`/mappings/${dress}`, {
-          remote_category_id: 100,
-          attribute_map: { [FAKE_ORIGIN]: { kind: "fixed", custom_value: "Türkiye" } },
-        }),
-        post("/mappings/pcat_doesnotexist", { remote_category_id: 100 }),
+        post(`/mappings/${dress}`, { remote_category_id: "10" }),
+        post(`/mappings/${dress}`, { remote_category_id: "999999" }),
+        save({ [FAKE_ORIGIN]: { kind: "fixed", custom_value: "Türkiye" } }),
+        post("/mappings/pcat_doesnotexist", { remote_category_id: "100" }),
       ])
       expect(refused.map((answer) => [answer.status, answer.data.message])).toEqual([
         [400, "marketplaces.category_not_leaf"],
@@ -182,7 +212,7 @@ medusaIntegrationTestRunner({
       const women = fake.catalog.categories[0]?.subCategories[0]
       women?.subCategories.shift()
       expect(women?.name).toBe("Kadın")
-      expect((await post("/catalog/refresh", {})).status).toBe(200)
+      expect(await refresh()).toMatchObject({ catalog_error: null })
       const listed = await get("/mappings")
       expect(listed.data["mappings"]).toEqual([
         expect.objectContaining({ category_id: dress, state: "category_gone" }),
@@ -196,13 +226,35 @@ medusaIntegrationTestRunner({
     it("keeps the cache and records why when Trendyol refuses the refresh", async () => {
       await pushFlag(true)
       await connect()
-      expect((await post("/catalog/refresh", {})).status).toBe(200)
+      await refresh()
 
       fake.queue({ status: 401, body: {} })
-      const failed = await post("/catalog/refresh", {})
-      expect(failed.status).toBeGreaterThanOrEqual(400)
-      const overview = await get("")
-      expect(overview.data["trendyol"]).toMatchObject({ leaf_categories: 4, catalog_error: "auth" })
+      expect(await refresh()).toMatchObject({ leaf_categories: 4, catalog_error: "auth" })
+    })
+
+    it("removes nothing when the tree comes back under half (review D1)", async () => {
+      await pushFlag(true)
+      await connect()
+      await refresh()
+
+      // Three of the ten categories: a partial answer, not Giyim closing
+      fake.catalog.categories = fake.catalog.categories.slice(1)
+      expect(await refresh()).toMatchObject({
+        leaf_categories: 4,
+        catalog_error: "suspicious_shrink",
+      })
+    })
+
+    it("refuses a refresh while another holds the shop's catalogue (review O3)", async () => {
+      await pushFlag(true)
+      await connect()
+      const locking = getContainer().resolve(Modules.LOCKING)
+      await locking.acquire(CATALOG_LOCK, { expire: 60 })
+      const busy = await post("/catalog/refresh", {})
+      await locking.release(CATALOG_LOCK)
+
+      expect([busy.status, busy.data.message]).toEqual([409, "marketplaces.refresh_running"])
+      expect((await get("")).data["trendyol"]).toMatchObject({ refresh_running: false })
     })
   },
 })

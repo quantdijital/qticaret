@@ -1105,6 +1105,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.fixed_value_one":
     "Sabit değer için ya listeden bir değer seçin ya da metin yazın; ikisi birden olmaz.",
   "marketplaces.attribute_map_too_big": "Bir kategoride en çok 300 özellik eşlenebilir.",
+  "marketplaces.binding_values_too_many": "Bir özellikte en çok 1000 değer eşlenebilir.",
+  "marketplaces.refresh_running":
+    "Trendyol kategori listesi şu anda yenileniyor. Bitince sayfa kendiliğinden güncellenir.",
+  "marketplaces.attributes_busy":
+    "Bu kategorinin özellikleri şu anda Trendyol'dan okunuyor. Birkaç saniye sonra yeniden deneyin.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":

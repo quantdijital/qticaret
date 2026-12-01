@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
 import { attributeMapSchema } from "../../../../lib/marketplaces/mapping"
+import { REMOTE_ID_PATTERN, remoteIdSchema } from "../../../../lib/marketplaces/types"
 
 /** `GET /admin/marketplaces/trendyol/categories`: a search in the cached tree. */
 export const AdminGetTrendyolCategories = z
@@ -17,13 +18,13 @@ export type AdminGetTrendyolCategoriesType = z.infer<typeof AdminGetTrendyolCate
 /** `POST /admin/marketplaces/trendyol/mappings/:category_id`: the whole mapping, replaced. */
 export const AdminPostTrendyolMapping = z
   .object({
-    remote_category_id: z.number().int().positive(),
+    remote_category_id: remoteIdSchema,
     attribute_map: attributeMapSchema.default({}),
-    brand_remote_id: z.number().int().positive().nullable().default(null),
+    brand_remote_id: remoteIdSchema.nullable().default(null),
   })
   .strict()
 export type AdminPostTrendyolMappingType = z.infer<typeof AdminPostTrendyolMapping>
 
-/** A Trendyol category id in a path; our category id is Medusa's (`pcat_…`). */
-export const REMOTE_ID = /^\d{1,10}$/
+/** A marketplace category id in a path (text, types.ts); our category id is Medusa's (`pcat_…`). */
+export const REMOTE_ID = REMOTE_ID_PATTERN
 export const CATEGORY_ID = /^pcat_[0-9A-Za-z]{1,40}$/

@@ -7,7 +7,8 @@ import type IntegrationCredentialsModuleService from "../modules/integration-cre
 import { PLATFORM_SETTINGS_MODULE } from "../modules/platform-settings"
 import { MARKETPLACES_TRENDYOL } from "../modules/platform-settings/features"
 import type PlatformSettingsModuleService from "../modules/platform-settings/service"
-import { refreshTrendyolCatalogWorkflow } from "../workflows/marketplace/catalog"
+import { isConflictError } from "../lib/errors"
+import { runTrendyolCatalogRefresh } from "../workflows/marketplace/refresh"
 
 /**
  * Trendyol's category tree and the mapped categories' attributes, read
@@ -31,8 +32,12 @@ export default async function marketplaceCatalogRefresh(container: MedusaContain
     return
   }
   try {
-    await refreshTrendyolCatalogWorkflow(container).run({ input: undefined })
+    await runTrendyolCatalogRefresh(container)
   } catch (error) {
+    if (isConflictError(error)) {
+      // The panel's refresh is running now: this week is read already
+      return
+    }
     logger.warn({ event: "marketplaces.catalog_refresh_failed", err: errorSummary(error) })
   }
 }

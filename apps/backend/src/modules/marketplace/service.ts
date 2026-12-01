@@ -4,34 +4,34 @@ import {
   InjectTransactionManager,
   MedusaContext,
   MedusaService,
-  generateEntityId,
 } from "@medusajs/framework/utils"
-import type { AttributeMap } from "../../lib/marketplaces/mapping"
-import type { CategoryAttribute, CategoryRow } from "../../lib/marketplaces/trendyol/catalog"
+import type { CategoryRow, RemoteAttribute } from "../../lib/marketplaces/types"
 import { MarketplaceCategory } from "./models/marketplace-category"
 import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
 import type { MarketplaceChannelName } from "./models/marketplace-channel"
+import {
+  MAP_FIELDS,
+  MARKET,
+  countCategories,
+  isSuspiciousShrink,
+  removeCategoriesBefore,
+  upsertCategories,
+  writeChannel,
+  writeMap,
+} from "./sql"
+import type { CategoryMapRow, Executor } from "./sql"
 
-interface Executor {
-  execute: (sql: string, params: unknown[]) => Promise<unknown>
-}
+export type { CategoryMapRow }
 
 export interface CachedCategory {
-  remote_id: number
-  parent_remote_id: number | null
+  remote_id: string
+  parent_remote_id: string | null
   name: string
   path: string
   leaf: boolean
-  attributes: CategoryAttribute[] | null
+  attributes: RemoteAttribute[] | null
   attributes_fetched_at: Date | null
-}
-
-export interface CategoryMapRow {
-  category_id: string
-  remote_category_id: number
-  attribute_map: AttributeMap
-  brand_remote_id: number | null
 }
 
 export interface ChannelState {
@@ -39,7 +39,6 @@ export interface ChannelState {
   catalog_error: string | null
 }
 
-const CHUNK = 500
 const CATEGORY_FIELDS = [
   "remote_id",
   "parent_remote_id",
@@ -48,12 +47,6 @@ const CATEGORY_FIELDS = [
   "leaf",
   "attributes",
   "attributes_fetched_at",
-] as const
-const MAP_FIELDS = [
-  "category_id",
-  "remote_category_id",
-  "attribute_map",
-  "brand_remote_id",
 ] as const
 
 // `%`, `_` and `\` typed in a search are letters, not patterns
@@ -74,7 +67,11 @@ class MarketplaceModuleService extends MedusaService({
     channel: MarketplaceChannelName,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<ChannelState> {
-    const [row] = await this.listMarketplaceChannels({ channel }, { take: 1 }, sharedContext)
+    const [row] = await this.listMarketplaceChannels(
+      { channel, market: MARKET },
+      { take: 1 },
+      sharedContext
+    )
     return {
       catalog_refreshed_at: row?.catalog_refreshed_at ?? null,
       catalog_error: row?.catalog_error ?? null,
@@ -85,7 +82,8 @@ class MarketplaceModuleService extends MedusaService({
    * The whole tree as read now, in one transaction: new categories added,
    * renamed or moved ones changed (their cached attributes kept), ones
    * Trendyol no longer has removed. Their mappings stay; the panel shows
-   * a mapping whose category is gone.
+   * a mapping whose category is gone. A tree under half the cached one
+   * removes nothing and is kept as `suspicious_shrink` (review D1).
    */
   @InjectTransactionManager()
   async replaceCategories(
@@ -93,36 +91,17 @@ class MarketplaceModuleService extends MedusaService({
     rows: readonly CategoryRow[],
     at: Date,
     @MedusaContext() sharedContext: Context = {}
-  ): Promise<{ count: number; removed: number }> {
+  ): Promise<{ count: number; removed: number; suspicious: boolean }> {
     const manager = sharedContext.transactionManager as Executor
-    for (let start = 0; start < rows.length; start += CHUNK) {
-      const chunk = rows.slice(start, start + CHUNK)
-      await manager.execute(
-        `INSERT INTO marketplace_category
-           (id, channel, remote_id, parent_remote_id, name, path, leaf, created_at, updated_at)
-         VALUES ${chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")}
-         ON CONFLICT (channel, remote_id) WHERE deleted_at IS NULL DO UPDATE SET
-           parent_remote_id = EXCLUDED.parent_remote_id, name = EXCLUDED.name,
-           path = EXCLUDED.path, leaf = EXCLUDED.leaf, updated_at = EXCLUDED.updated_at`,
-        chunk.flatMap((row) => [
-          generateEntityId(undefined, "mpcat"),
-          channel,
-          row.remote_id,
-          row.parent_remote_id,
-          row.name,
-          row.path,
-          row.leaf,
-          at,
-          at,
-        ])
-      )
+    const previous = await countCategories(manager, channel)
+    await upsertCategories(manager, channel, rows, at)
+    if (isSuspiciousShrink(previous, rows.length)) {
+      await writeChannel(manager, channel, null, "suspicious_shrink")
+      return { count: rows.length, removed: 0, suspicious: true }
     }
-    const removed = (await manager.execute(
-      `DELETE FROM marketplace_category WHERE channel = ? AND updated_at < ? RETURNING id`,
-      [channel, at]
-    )) as unknown[]
-    await this.writeChannel(manager, channel, at, null)
-    return { count: rows.length, removed: removed.length }
+    const removed = await removeCategoriesBefore(manager, channel, at)
+    await writeChannel(manager, channel, at, null)
+    return { count: rows.length, removed, suspicious: false }
   }
 
   /** A refresh that failed: the cache stays as it was, the panel shows why. */
@@ -132,25 +111,7 @@ class MarketplaceModuleService extends MedusaService({
     error: string,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
-    await this.writeChannel(sharedContext.transactionManager as Executor, channel, null, error)
-  }
-
-  private async writeChannel(
-    manager: Executor,
-    channel: MarketplaceChannelName,
-    at: Date | null,
-    error: string | null
-  ): Promise<void> {
-    await manager.execute(
-      `INSERT INTO marketplace_channel
-         (id, channel, enabled, catalog_refreshed_at, catalog_error, created_at, updated_at)
-       VALUES (?, ?, false, ?, ?, now(), now())
-       ON CONFLICT (channel) WHERE deleted_at IS NULL DO UPDATE SET
-         catalog_refreshed_at = COALESCE(EXCLUDED.catalog_refreshed_at,
-                                         marketplace_channel.catalog_refreshed_at),
-         catalog_error = EXCLUDED.catalog_error, updated_at = now()`,
-      [generateEntityId(undefined, "mpch"), channel, at, error]
-    )
+    await writeChannel(sharedContext.transactionManager as Executor, channel, null, error)
   }
 
   /** Categories whose path holds every word, leaves first and by path; at most `limit`. */
@@ -165,9 +126,9 @@ class MarketplaceModuleService extends MedusaService({
     const where = words.map(() => "AND path ILIKE ?").join(" ")
     return (await manager.execute(
       `SELECT ${CATEGORY_FIELDS.join(", ")} FROM marketplace_category
-        WHERE channel = ? AND deleted_at IS NULL ${options.leafOnly ? "AND leaf" : ""} ${where}
+        WHERE channel = ? AND market = ? AND deleted_at IS NULL ${options.leafOnly ? "AND leaf" : ""} ${where}
         ORDER BY leaf DESC, path LIMIT ?`,
-      [channel, ...words.map(likeWord), options.limit]
+      [channel, MARKET, ...words.map(likeWord), options.limit]
     )) as CachedCategory[]
   }
 
@@ -175,14 +136,14 @@ class MarketplaceModuleService extends MedusaService({
   @InjectManager()
   async categoriesByRemoteId(
     channel: MarketplaceChannelName,
-    remoteIds: readonly number[],
+    remoteIds: readonly string[],
     @MedusaContext() sharedContext: Context = {}
-  ): Promise<Map<number, CachedCategory>> {
+  ): Promise<Map<string, CachedCategory>> {
     if (remoteIds.length === 0) {
       return new Map()
     }
     const rows = await this.listMarketplaceCategories(
-      { channel, remote_id: [...new Set(remoteIds)] },
+      { channel, market: MARKET, remote_id: [...new Set(remoteIds)] },
       { select: [...CATEGORY_FIELDS] },
       sharedContext
     )
@@ -193,8 +154,8 @@ class MarketplaceModuleService extends MedusaService({
   @InjectTransactionManager()
   async storeAttributes(
     channel: MarketplaceChannelName,
-    remoteId: number,
-    attributes: CategoryAttribute[],
+    remoteId: string,
+    attributes: RemoteAttribute[],
     at: Date,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<boolean> {
@@ -202,8 +163,8 @@ class MarketplaceModuleService extends MedusaService({
     const rows = (await manager.execute(
       `UPDATE marketplace_category SET attributes = ?::jsonb, attributes_fetched_at = ?,
               updated_at = now()
-        WHERE channel = ? AND remote_id = ? AND deleted_at IS NULL RETURNING id`,
-      [JSON.stringify(attributes), at, channel, remoteId]
+        WHERE channel = ? AND market = ? AND remote_id = ? AND deleted_at IS NULL RETURNING id`,
+      [JSON.stringify(attributes), at, channel, MARKET, remoteId]
     )) as unknown[]
     return rows.length > 0
   }
@@ -213,9 +174,9 @@ class MarketplaceModuleService extends MedusaService({
   async mappedRemoteIds(
     channel: MarketplaceChannelName,
     @MedusaContext() sharedContext: Context = {}
-  ): Promise<number[]> {
+  ): Promise<string[]> {
     const rows = await this.listMarketplaceCategoryMaps(
-      { channel },
+      { channel, market: MARKET },
       { select: ["remote_category_id"] },
       sharedContext
     )
@@ -228,7 +189,7 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<CategoryMapRow[]> {
     const rows = await this.listMarketplaceCategoryMaps(
-      { channel },
+      { channel, market: MARKET },
       { select: [...MAP_FIELDS], order: { created_at: "ASC" } },
       sharedContext
     )
@@ -242,7 +203,7 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<CategoryMapRow | null> {
     const [row] = await this.listMarketplaceCategoryMaps(
-      { channel, category_id: categoryId },
+      { channel, market: MARKET, category_id: categoryId },
       { select: [...MAP_FIELDS], take: 1 },
       sharedContext
     )
@@ -257,30 +218,7 @@ class MarketplaceModuleService extends MedusaService({
     next: Omit<CategoryMapRow, "category_id"> | null,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<CategoryMapRow | null> {
-    const manager = sharedContext.transactionManager as Executor
-    const [previous] = (await manager.execute(
-      `DELETE FROM marketplace_category_map
-        WHERE channel = ? AND category_id = ? AND deleted_at IS NULL
-        RETURNING ${MAP_FIELDS.join(", ")}`,
-      [channel, categoryId]
-    )) as CategoryMapRow[]
-    if (next) {
-      await manager.execute(
-        `INSERT INTO marketplace_category_map
-           (id, channel, category_id, remote_category_id, attribute_map, brand_remote_id,
-            created_at, updated_at)
-         VALUES (?, ?, ?, ?, ?::jsonb, ?, now(), now())`,
-        [
-          generateEntityId(undefined, "mpmap"),
-          channel,
-          categoryId,
-          next.remote_category_id,
-          JSON.stringify(next.attribute_map),
-          next.brand_remote_id,
-        ]
-      )
-    }
-    return previous ?? null
+    return writeMap(sharedContext.transactionManager as Executor, channel, categoryId, next)
   }
 }
 
