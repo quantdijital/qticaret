@@ -202,5 +202,60 @@ medusaIntegrationTestRunner({
       await noteCallWorked(getContainer(), "trendyol")
       expect(await status()).toMatchObject({ state: "active", open_issues: open })
     })
+
+    it("does not end the 401 streak on a catalogue read (review D1)", async () => {
+      await connect()
+      const refused = new ProviderError({
+        provider: "trendyol",
+        providerCode: "http_403",
+        retryable: false,
+      })
+      const start = Date.now()
+      for (const minute of [0, 1, 2, 3]) {
+        await noteCallFailed(getContainer(), "trendyol", refused, new Date(start + minute * 60_000))
+      }
+      await refreshed()
+      await noteCallFailed(getContainer(), "trendyol", refused, new Date(start + 15 * 60_000))
+      expect(await status()).toMatchObject({ state: "suspended_auth" })
+      await noteCallWorked(getContainer(), "trendyol")
+    })
+
+    it("asks nothing for a leaf's attributes on a copy bound elsewhere (review D2)", async () => {
+      await connect()
+      await refreshed()
+      await marketplace().bindInstance("trendyol", "another-instance")
+      fake.requests.length = 0
+      const refused = await settle(
+        http.post<Answer>(`${ROOT}/categories/100/attributes`, {}, { headers: owner.headers })
+      )
+      expect([refused.status, refused.data.message]).toEqual([409, "marketplaces.instance_unbound"])
+      expect(fake.requests).toEqual([])
+      await connect()
+    })
+
+    it("gives a read-only member the issue's code and counts, not the marketplace's text (D4)", async () => {
+      const subject = `variant_ro_${String(Date.now())}`
+      await reportIssues(getContainer(), "trendyol", [
+        {
+          subject_type: "listing",
+          subject_id: subject,
+          trigger: "listing_rejected",
+          issue: rejected("Gizli ayrıntı"),
+        },
+      ])
+      const reader = await createAdminUser(http, getContainer(), "readonly")
+      const listed = await settle(
+        http.get<Answer>(`${ROOT}/issues?limit=100`, { headers: reader.headers })
+      )
+      expect(listed.status).toBe(200)
+      const ours = (listed.data["issues"] as Record<string, unknown>[]).find(
+        (issue) => issue["subject_id"] === subject
+      )
+      expect(ours).toMatchObject({ code: "rejected", text: null, attempts: 1 })
+      const full = (await get("/issues?limit=100")).data["issues"] as Record<string, unknown>[]
+      expect(full.find((issue) => issue["subject_id"] === subject)).toMatchObject({
+        text: "Gizli ayrıntı",
+      })
+    })
   },
 })

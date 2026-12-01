@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import { parseEnv } from "../env"
+import type { Env } from "../env"
 import { shopNamespace } from "../redis"
 
 /**
@@ -10,11 +11,13 @@ import { shopNamespace } from "../redis"
  * machine) holds the sealed key and `enabled` too, and would write stock to
  * the real marketplace and take its orders twice. The account binds the
  * channel to the instance that connected it; elsewhere nothing runs until
- * it is connected again there. The instance's identity is the shop's Redis
- * namespace hashed (`shopNamespace`: the TENANT_ID where deployed, the
- * database's server and name on a developer's machine), chosen in S1: no
- * instance id exists in the environment, and a copy is another tenant or
- * another database.
+ * it is connected again there. The instance's identity is the
+ * installation's own INSTANCE_ID when set (the control plane makes one per
+ * installation; a copy restored from a backup into the same tenant does
+ * not carry it: security review O1), else the shop's Redis namespace
+ * hashed (`shopNamespace`: the TENANT_ID where deployed, the database's
+ * server and name on a developer's machine). Setting INSTANCE_ID later
+ * changes the identity: the channels are connected again once.
  */
 
 export type ChannelWork = "catalog" | "listings" | "stock" | "orders" | "fulfillment" | "webhook"
@@ -61,6 +64,7 @@ export function gateRefusal(
 }
 
 /** This instance's identity, as `bound_instance` keeps it. */
-export function currentInstance(): string {
-  return createHash("sha256").update(shopNamespace(parseEnv())).digest("hex").slice(0, 32)
+export function currentInstance(env: Env = parseEnv()): string {
+  const source = env.INSTANCE_ID ? `instance:${env.INSTANCE_ID}` : shopNamespace(env)
+  return createHash("sha256").update(source).digest("hex").slice(0, 32)
 }

@@ -5,7 +5,9 @@ import type { MessageTemplateName } from "../../lib/messaging/templates"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import type { NotificationSettings } from "../../modules/platform-settings/sections"
+import type { StaffRole } from "../../lib/staff/permissions"
 import { deliver } from "./deliver"
+import { staffAudience } from "./staff-audience"
 import { MESSAGE_LOADERS } from "./loaders"
 
 /** Which setting turns each staff alert on. */
@@ -35,7 +37,17 @@ export type StaffTemplate = keyof typeof SWITCHES
  */
 export async function alertStaff(
   container: Pick<MedusaContainer, "resolve">,
-  input: { template: StaffTemplate; resource_id: string; extra?: Record<string, string> }
+  input: {
+    template: StaffTemplate
+    resource_id: string
+    extra?: Record<string, string>
+    /**
+     * A closed alert kind (lib/notifications/access.ts): only the addresses
+     * of staff whose role sees it on the bell get it (`staffAudience`);
+     * `readonly_extra` is what a read-only member gets instead of `extra`.
+     */
+    audience?: { trigger: string; readonly_extra?: Record<string, string> }
+  }
 ): Promise<number> {
   try {
     const settings = (await container
@@ -45,13 +57,26 @@ export async function alertStaff(
     if (!on || on === "off" || settings.staff_emails.length === 0) {
       return 0
     }
+    const recipients = input.audience
+      ? await staffAudience(container, settings.staff_emails, input.audience.trigger)
+      : settings.staff_emails.map((email) => ({ email, role: null }))
     const load = MESSAGE_LOADERS[input.template] as (typeof MESSAGE_LOADERS)["staff.new_order"]
-    const loaded = await load(container, input.resource_id, input.extra ?? {})
-    if (!loaded) {
-      return 0
+    const variants = new Map<string, Awaited<ReturnType<typeof load>>>()
+    const loadFor = async (role: StaffRole | null) => {
+      const plain = role === "readonly" && input.audience?.readonly_extra !== undefined
+      const key = plain ? "readonly" : "full"
+      if (!variants.has(key)) {
+        const extra = plain ? input.audience?.readonly_extra : input.extra
+        variants.set(key, await load(container, input.resource_id, extra ?? {}))
+      }
+      return variants.get(key)
     }
     let sent = 0
-    for (const email of settings.staff_emails) {
+    for (const { email, role } of recipients) {
+      const loaded = await loadFor(role)
+      if (!loaded) {
+        continue
+      }
       const outcomes = await deliver(container, {
         template: input.template,
         resource: { type: loaded.resourceType, id: input.resource_id },

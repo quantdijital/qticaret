@@ -31,7 +31,7 @@ describe("marketplace adapter contract", () => {
     } catch (error) {
       caught = error
     }
-    expect(isValidationError(caught) && caught.message).toContain(
+    expect(isValidationError(caught) && caught.safeMessage).toContain(
       "marketplaces.trendyol_not_connected"
     )
   })
