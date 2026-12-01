@@ -6,7 +6,7 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations"
  * rest, the size and platform asked in `details`. Only the subject's check
  * changes. Down removes such messages first (they would break the check).
  */
-export class Migration20261201090000 extends Migration {
+export class Migration20261201183000 extends Migration {
   override async up(): Promise<void> {
     this.addSql(
       `alter table if exists "contact_message" drop constraint if exists "contact_message_subject_check";`
