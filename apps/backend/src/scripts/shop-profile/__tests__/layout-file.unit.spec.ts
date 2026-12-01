@@ -1,5 +1,13 @@
 import { layoutDocument } from "../../../lib/storefront/layout"
-import { composeLayout, layoutFileFlags, parseLayoutFile, resolveHrefs } from "../layout-file"
+import { themeSection } from "../../../modules/platform-settings/sections/theme"
+import {
+  composeLayout,
+  layTheme,
+  layoutFileFlags,
+  parseLayoutFile,
+  resolveHrefs,
+  resolveImages,
+} from "../layout-file"
 import { parseProfile } from "../profile"
 
 const head = { format: "quant-shop-layout", version: 1 }
@@ -51,6 +59,43 @@ describe("resolveHrefs", () => {
   })
 })
 
+describe("resolveImages", () => {
+  it("makes every written picture an image with its alt text, one after another", async () => {
+    const seen: string[] = []
+    const out = await resolveImages(
+      {
+        image: { $image: "gorseller/tema.webp", alt: "Tema düzenleyici" },
+        slides: [{ image: { $image: "gorseller/seo.webp" } }],
+        title: "x",
+      },
+      ({ file, alt }) => {
+        seen.push(file)
+        return Promise.resolve({ url: `https://cdn.example.com/${file}`, alt })
+      }
+    )
+    expect(seen).toEqual(["gorseller/tema.webp", "gorseller/seo.webp"])
+    expect(out).toEqual({
+      image: { url: "https://cdn.example.com/gorseller/tema.webp", alt: "Tema düzenleyici" },
+      slides: [{ image: { url: "https://cdn.example.com/gorseller/seo.webp", alt: null } }],
+      title: "x",
+    })
+  })
+})
+
+describe("layTheme", () => {
+  it("merges a group field by field and takes a step whole", () => {
+    expect(
+      layTheme(
+        { colors: { primary: null, background: "warm" }, radius: "soft" },
+        {
+          colors: { primary: "#112233" },
+          radius: "sharp",
+        }
+      )
+    ).toEqual({ colors: { primary: "#112233", background: "warm" }, radius: "sharp" })
+  })
+})
+
 describe("layoutFileFlags", () => {
   it("names the marketing sections' flag once, and nothing for plain sections", () => {
     const plans = { type: "pricing_plans" }
@@ -88,6 +133,32 @@ describe("composeLayout", () => {
     const draft = layoutDocument.parse({ home: [richText("eskisi1")] })
     const doc = composeLayout(draft, parseLayoutFile(head), ids)
     expect(doc.home.map((each) => each.id)).toEqual(["eskisi1"])
+  })
+
+  it("lays the file's theme over the shop's, group by group, and refuses a step off the list", () => {
+    const shop = themeSection.defaults as unknown as Record<string, unknown>
+    const file = parseLayoutFile({
+      ...head,
+      theme: {
+        colors: { primary: "#1f3a5f" },
+        typography: { heading: "fraunces" },
+        radius: "crisp",
+      },
+    })
+    const doc = composeLayout(empty, file, ids, shop)
+    expect(doc.settings.theme?.colors).toEqual({
+      ...themeSection.defaults.colors,
+      primary: "#1f3a5f",
+    })
+    expect(doc.settings.theme?.typography.heading).toBe("fraunces")
+    expect(doc.settings.theme?.typography.body).toBe(themeSection.defaults.typography.body)
+    expect(doc.settings.theme?.radius).toBe("crisp")
+    // Again over the result: the draft's theme is the base now, nothing else moves
+    expect(composeLayout(doc, file, ids).settings.theme).toEqual(doc.settings.theme)
+    // No theme in the file: the draft's stays (none here)
+    expect(composeLayout(empty, parseLayoutFile(head), ids, shop).settings.theme).toBeNull()
+    const wrong = parseLayoutFile({ ...head, theme: { radius: "bubbly" } })
+    expect(() => composeLayout(empty, wrong, ids, shop)).toThrow(/settings\.theme/)
   })
 
   it("refuses a page the shop lacks and a section the design's schema refuses", () => {

@@ -25,6 +25,11 @@ const section = z.record(z.string(), z.unknown())
 export const layoutFileSchema = z.strictObject({
   format: z.literal(LAYOUT_FILE_FORMAT),
   version: z.literal(1),
+  /**
+   * The theme's settings the design sets (colours, fonts, the style kit),
+   * laid over the draft's theme field by field; none: the draft's theme is kept.
+   */
+  theme: z.record(z.string(), z.unknown()).optional(),
   /** The home page's sections in order; none: the draft's home page is kept. */
   home: z.array(section).optional(),
   /** Content pages' sections by the page's handle; a page not named keeps its own. */
@@ -56,22 +61,69 @@ export type HrefResolver = (link: { label: string | null; href: string }) => Pro
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 
-/** `value` with every `{ "$href", "label" }` made a link by `resolve`. */
-export async function resolveHrefs(value: unknown, resolve: HrefResolver): Promise<unknown> {
+/**
+ * A picture written as a file of the profile's folder, made an image of
+ * the shop's media library (`uploadProfileImage` when loading): its
+ * address and the alt text written beside it.
+ */
+export type ImageResolver = (picture: {
+  file: string
+  alt: string | null
+}) => Promise<{ url: string; alt: string | null }>
+
+/** `value` with each object `marked` (one holding `key`) replaced by what `resolve` makes of it. */
+async function resolveMarked(
+  value: unknown,
+  key: string,
+  resolve: (marked: Record<string, unknown>) => Promise<unknown>
+): Promise<unknown> {
   if (Array.isArray(value)) {
-    return Promise.all(value.map((each) => resolveHrefs(each, resolve)))
+    // One after another: an upload's lookup must see the one before it
+    const out: unknown[] = []
+    for (const each of value) {
+      out.push(await resolveMarked(each, key, resolve))
+    }
+    return out
   }
   if (!isObject(value)) {
     return value
   }
-  const href = value["$href"]
-  if (typeof href === "string") {
-    const label = value["label"]
-    return resolve({ href, label: typeof label === "string" ? label : null })
+  if (typeof value[key] === "string") {
+    return resolve(value)
   }
   const out: Record<string, unknown> = {}
-  for (const [key, each] of Object.entries(value)) {
-    out[key] = await resolveHrefs(each, resolve)
+  for (const [name, each] of Object.entries(value)) {
+    out[name] = await resolveMarked(each, key, resolve)
+  }
+  return out
+}
+
+const textOrNull = (value: unknown): string | null => (typeof value === "string" ? value : null)
+
+/** `value` with every `{ "$href", "label" }` made a link by `resolve`. */
+export const resolveHrefs = (value: unknown, resolve: HrefResolver): Promise<unknown> =>
+  resolveMarked(value, "$href", (link) =>
+    resolve({ href: String(link["$href"]), label: textOrNull(link["label"]) })
+  )
+
+/** `value` with every `{ "$image": "gorseller/x.webp", "alt" }` made a library image by `resolve`. */
+export const resolveImages = (value: unknown, resolve: ImageResolver): Promise<unknown> =>
+  resolveMarked(value, "$image", (picture) =>
+    resolve({ file: String(picture["$image"]), alt: textOrNull(picture["alt"]) })
+  )
+
+/**
+ * The theme the design sets laid over `base` (the draft's theme or the
+ * shop's): a group (colours, typography) field by field, a step whole.
+ */
+export function layTheme(
+  base: Record<string, unknown>,
+  theme: Record<string, unknown>
+): Record<string, unknown> {
+  const out: Record<string, unknown> = { ...base }
+  for (const [key, value] of Object.entries(theme)) {
+    const under = base[key]
+    out[key] = isObject(under) && isObject(value) ? { ...under, ...value } : value
   }
   return out
 }
@@ -98,11 +150,14 @@ export const layoutFileFlags = (file: LayoutFile): string[] => [
  * The draft with the file's home page and pages in place, checked whole
  * by the design's schema. `file` has its links resolved already; `pageIds`
  * finds each page's id by its handle (a page the shop lacks throws).
+ * The file's theme is laid over the draft's, or over `shopTheme` (the
+ * shop's theme settings) while the draft holds none.
  */
 export function composeLayout(
   draft: LayoutDocument,
   file: LayoutFile,
-  pageIds: ReadonlyMap<string, string>
+  pageIds: ReadonlyMap<string, string>,
+  shopTheme: Record<string, unknown> | null = null
 ): LayoutDocument {
   const pages = draft.pages.map((page) => ({ ...page })) as {
     page_id: string
@@ -121,8 +176,15 @@ export function composeLayout(
       pages[at] = entry
     }
   }
+  const theme = file.theme
+    ? layTheme(
+        (draft.settings.theme as Record<string, unknown> | null) ?? shopTheme ?? {},
+        file.theme
+      )
+    : draft.settings.theme
   const parsed = layoutDocument.safeParse({
     ...draft,
+    settings: { ...draft.settings, theme },
     ...(file.home ? { home: file.home } : {}),
     pages,
   })

@@ -11,9 +11,17 @@ import { saveLayoutDraftWorkflow } from "../../workflows/storefront/layout"
 import { defaultLayout } from "../../workflows/storefront/layout-default"
 import { layoutRow } from "../../workflows/storefront/layout-row"
 import { saveLayoutTextsWorkflow } from "../../workflows/storefront/layout-texts"
+import { legacySettings } from "../../workflows/storefront/layout-shared"
 import { linkFromHref } from "../../workflows/storefront/menu-hrefs"
-import { composeLayout, layoutFileFlags, parseLayoutFile, resolveHrefs } from "./layout-file"
+import {
+  composeLayout,
+  layoutFileFlags,
+  parseLayoutFile,
+  resolveHrefs,
+  resolveImages,
+} from "./layout-file"
 import type { LayoutFile } from "./layout-file"
+import { profileImageResolver } from "./layout-images"
 import { profileFile } from "./profile"
 import type { LoadedProfile } from "./profile"
 
@@ -78,6 +86,8 @@ async function enableFlags(container: MedusaContainer, file: LayoutFile): Promis
  * the theme editor's own save (`saveLayoutDraftWorkflow`), then its texts
  * in other languages (`layout_texts`) as the editor saves them. Nothing is
  * published: what shoppers see changes when staff publish in the panel.
+ * The design's pictures (`$image`) go into the media library first, its
+ * theme (`theme`) over the draft's, both as the panel would save them.
  * Safe to run again: the home page and the named pages are replaced.
  */
 export async function applyProfileLayout(
@@ -91,10 +101,20 @@ export async function applyProfileLayout(
   const file = parseLayoutFile(await readJson(loaded, loaded.profile.layout), loaded.profile.layout)
   // The pages first: a link to one is a link to its record once it has an address
   const ids = await pageIds(container, loaded, file, makeMissingPages)
-  const resolved = (await resolveHrefs(file, (link) => linkFromHref(container, link))) as LayoutFile
+  const linked = await resolveHrefs(file, (link) => linkFromHref(container, link))
+  const resolved = (await resolveImages(
+    linked,
+    profileImageResolver(container, loaded)
+  )) as LayoutFile
   const row = await layoutRow(container)
   const draft = row ? readStoredLayout(row.draft) : await defaultLayout(container)
-  const document = composeLayout(draft, resolved, ids)
+  const shopTheme = file.theme ? (await legacySettings(container)).theme : null
+  const document = composeLayout(
+    draft,
+    resolved,
+    ids,
+    shopTheme as unknown as Record<string, unknown> | null
+  )
   await saveLayoutDraftWorkflow(container).run({ input: { document } })
   // After the save (which keeps a section whose flag is off): a refused design turns nothing on
   await enableFlags(container, file)

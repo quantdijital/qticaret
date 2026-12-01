@@ -1,8 +1,15 @@
-import { readFileSync } from "node:fs"
+import { readFileSync, statSync } from "node:fs"
 import path from "node:path"
 import { layoutDocument } from "../../../lib/storefront/layout"
 import { checkedLayoutTexts } from "../../../lib/storefront/layout-texts-check"
-import { composeLayout, layoutFileFlags, parseLayoutFile, resolveHrefs } from "../layout-file"
+import { themeSection } from "../../../modules/platform-settings/sections/theme"
+import {
+  composeLayout,
+  layoutFileFlags,
+  parseLayoutFile,
+  resolveHrefs,
+  resolveImages,
+} from "../layout-file"
 import type { LayoutFile } from "../layout-file"
 import { parseProfile } from "../profile"
 
@@ -26,11 +33,21 @@ const SYSTEM = new Set(["/", "/blog", "/magaza"])
 
 async function composed() {
   const hrefs: string[] = []
-  const resolved = (await resolveHrefs(file, ({ href, label }) => {
+  const pictures: string[] = []
+  const linked = await resolveHrefs(file, ({ href, label }) => {
     hrefs.push(href)
     return Promise.resolve({ kind: "url", url: href, label })
+  })
+  const resolved = (await resolveImages(linked, ({ file: picture, alt }) => {
+    pictures.push(picture)
+    return Promise.resolve({ url: `https://cdn.example.com/${picture}`, alt })
   })) as LayoutFile
-  return { hrefs, doc: composeLayout(layoutDocument.parse({}), resolved, pageIds) }
+  const shopTheme = themeSection.defaults as unknown as Record<string, unknown>
+  return {
+    hrefs,
+    pictures,
+    doc: composeLayout(layoutDocument.parse({}), resolved, pageIds, shopTheme),
+  }
 }
 
 describe("the sales site's profile", () => {
@@ -47,6 +64,18 @@ describe("the sales site's profile", () => {
     for (const href of [...hrefs, ...menuHrefs]) {
       expect(own.has(href) || SYSTEM.has(href)).toBe(true)
     }
+  })
+
+  it("shows its own pictures, each a light file in its folder with an alt text, and sets its theme", async () => {
+    const { pictures, doc } = await composed()
+    expect(pictures.length).toBeGreaterThan(0)
+    for (const picture of pictures) {
+      expect(picture).toMatch(/^gorseller\/[a-z0-9-]+\.webp$/)
+      expect(statSync(path.join(DIR, picture)).size).toBeLessThanOrEqual(400 * 1024)
+    }
+    const images = JSON.stringify(doc.home).match(/"image":\{"url":"[^"]+","alt":[^}]+\}/g) ?? []
+    expect(images.every((each) => !each.includes('"alt":null'))).toBe(true)
+    expect(doc.settings.theme?.motion).toBe("lively")
   })
 
   it("keeps every English text it gives", async () => {

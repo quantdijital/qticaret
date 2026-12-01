@@ -140,14 +140,19 @@ export async function readProfile(dir: string): Promise<LoadedProfile> {
   return { profile: parseProfile(JSON.parse(await readFile(file, "utf8")), file), dir }
 }
 
-/** A profile's file, which must stay inside the profile's folder tree's parent. */
-export async function profileFile(loaded: LoadedProfile, name: string): Promise<string> {
+/** A profile's file's path, which must stay inside the profile's folder tree's parent. */
+export function profilePath(loaded: LoadedProfile, name: string): string {
   const root = path.resolve(loaded.dir, "..")
   const target = path.resolve(loaded.dir, name)
   if (!target.startsWith(`${root}${path.sep}`)) {
     throw new Error(`shop profile: ${name} is outside the profile's folder`)
   }
-  return readFile(target, "utf8")
+  return target
+}
+
+/** A profile's text file (`profilePath`'s rule). */
+export async function profileFile(loaded: LoadedProfile, name: string): Promise<string> {
+  return readFile(profilePath(loaded, name), "utf8")
 }
 
 /**
