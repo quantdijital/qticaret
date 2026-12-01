@@ -45,8 +45,8 @@ export function Composer({ id, onTyping }: { id: string; onTyping: (dirty: boole
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-lg border p-4",
-        internal && "border-dashed border-warning bg-warning-soft/40"
+        "flex flex-col gap-3 border-t px-4 py-3 sm:px-5",
+        internal && "border-dashed border-t-warning bg-warning-soft/40"
       )}
     >
       <Label htmlFor="support-reply" className="sr-only">
@@ -54,15 +54,22 @@ export function Composer({ id, onTyping }: { id: string; onTyping: (dirty: boole
       </Label>
       <Textarea
         id="support-reply"
-        rows={4}
+        rows={3}
         maxLength={SUPPORT_BODY_MAX}
         value={body}
         placeholder={t(
           internal ? "support.composer.notePlaceholder" : "support.composer.placeholder"
         )}
+        className="max-h-60 min-h-20 resize-y"
         onChange={(event) => {
           setBody(event.target.value)
           onTyping(event.target.value.trim() !== "")
+        }}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) {
+            event.preventDefault()
+            send()
+          }
         }}
       />
       {failure ? (
