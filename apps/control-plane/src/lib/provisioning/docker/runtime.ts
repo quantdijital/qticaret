@@ -212,10 +212,10 @@ export async function startShop(
  * its time limit may still be finishing in the daemon). Anything of the
  * shop left: `provisioning.start_rollback_incomplete`, never silence.
  */
-async function rollBack(rt: Runtime, shop: DockerShop): Promise<void> {
+export async function rollBack(rt: Runtime, shop: DockerShop): Promise<void> {
   try {
     await stopShop(rt, shop)
-    for (const role of ["shared", "server", "worker", "redis"] as const) {
+    for (const role of ["shared", "server", "worker", "redis", "web"] as const) {
       await removeContainer(rt.bin, containerName(shop, role))
     }
     if ((await ownedIds(rt, shop)).length > 0) {
@@ -294,10 +294,12 @@ export async function removeShopResources(rt: Runtime, shop: DockerShop): Promis
   }
 }
 
-/** Whether every process of the layout and the events Redis run. */
+/** Whether every process of the layout, the events Redis and the storefront (`web`) run. */
 export function allRunning(owned: readonly Listed[], layout: ShopLayout): boolean {
   const running = new Set(owned.filter((each) => each.state === "running").map((c) => c.role))
-  return running.has("redis") && rolesOf(layout).every((role) => running.has(role))
+  return (
+    running.has("redis") && running.has("web") && rolesOf(layout).every((role) => running.has(role))
+  )
 }
 
 /** The backend's `/health` over the platform network: status and time, never its body. */

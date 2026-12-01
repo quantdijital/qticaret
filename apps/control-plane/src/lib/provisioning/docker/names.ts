@@ -10,11 +10,13 @@ import type { ProvisionTarget } from "../provisioner"
  * shop's for good (never changed or reused), so a container, network,
  * database or store made for it never comes to mean another shop.
  *
- * - containers `qt-s<no>-<role>` (`shared`, `server`, `worker`, `redis`),
- *   one-off commands `qt-s<no>-cmd-<random>`
+ * - containers `qt-s<no>-<role>` (`shared`, `server`, `worker`, `redis`,
+ *   `web`: its storefront), one-off commands `qt-s<no>-cmd-<random>`
  * - the shop's own network `qt-s<no>` (part 2: its Redis and its processes)
  * - the backend's alias `s<no>.<zone>` on the platform network, the
  *   address the control plane reaches it at (`CP_TENANT_API_HOSTS`)
+ * - the storefront's alias `s<no>-web.<zone>` there, the address nginx
+ *   expects (infra/nginx/templates/50-storefront.conf.template)
  * - database and role `qt_tenant_s<no>` (the local provisioner's pattern;
  *   local and Docker shops never share a Postgres)
  *
@@ -33,7 +35,7 @@ export const LABELS = {
 /** The `managed-by` label's value: containers this control plane made. */
 export const MANAGED_BY = "qt-control-plane"
 
-export type ContainerRole = "shared" | "server" | "worker" | "redis" | "command"
+export type ContainerRole = "shared" | "server" | "worker" | "redis" | "web" | "command"
 
 export interface DockerShop {
   tenant_id: string
@@ -113,6 +115,14 @@ export function aliasOf(shop: DockerShop, zone: string): string {
     throw new ProvisioningError("provisioning.docker_name_invalid")
   }
   return `${shop.host}.${zone}`
+}
+
+/** The storefront's alias on the platform network: `s<no>-web.<zone>` (nginx's upstream). */
+export function webAliasOf(shop: DockerShop, zone: string): string {
+  if (zoneProblem(zone)) {
+    throw new ProvisioningError("provisioning.docker_name_invalid")
+  }
+  return `${shop.host}-web.${zone}`
 }
 
 // Docker's own rule for container and network names
