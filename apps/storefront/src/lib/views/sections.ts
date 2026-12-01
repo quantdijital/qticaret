@@ -35,6 +35,7 @@ import { shelfView } from "./shelf"
 import { collageView, statsView, stepsView } from "./points"
 import { searchBoxParts } from "./natural-search-on"
 import { departuresView } from "./departures"
+import { compareView, logosView, pricingView, quotesView } from "./marketing"
 import { stripGalleryView } from "./strip-gallery"
 import { contactOf } from "./shop"
 import { noteInHand } from "./theme-settings"
@@ -221,6 +222,15 @@ async function sectionView(
       return stepsView(section, t)
     case "departures":
       return departuresView(section, t)
+    // The marketing sections (satış sitesi planı a–d), only while their flag is on (`withFeatures`)
+    case "pricing_plans":
+      return pricingView(section, t)
+    case "compare_table":
+      return compareView(section, t)
+    case "logo_grid":
+      return logosView(section, t)
+    case "quotes":
+      return quotesView(section, t)
     case "search_box":
       // The shop's one search box, its fields the theme's (adr/0077 §1); its hint while sentences are read (§7)
       return {

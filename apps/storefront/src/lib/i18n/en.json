@@ -1427,5 +1427,20 @@
   "language.band_label": "Language suggestion",
   "language.band_text": "This page is available in English",
   "language.band_link": "View in English",
-  "language.band_close": "Close"
+  "language.band_close": "Close",
+  "marketing.pricing_label": "Plans and prices",
+  "marketing.period_label": "Billing period",
+  "marketing.monthly": "Monthly",
+  "marketing.yearly": "Yearly",
+  "marketing.soon": "Soon",
+  "marketing.highlighted": "Featured plan",
+  "marketing.compare_label": "Comparison table",
+  "marketing.cell_yes": "Yes",
+  "marketing.cell_no": "No",
+  "marketing.feature": "Feature",
+  "marketing.compare_scroll": "Scroll the table sideways",
+  "marketing.logos_label": "Brands",
+  "marketing.logos_pause": "Pause the logos",
+  "marketing.logos_play": "Play the logos",
+  "marketing.quotes_label": "What they say"
 }
