@@ -14231,7 +14231,7 @@
       "blocks": "Bloklar",
       "add": "Blok ekle",
       "settings": "Blok ayarları",
-      "pick": "Ayarlarını görmek için bir blok seçin.",
+      "pick": "Düzenlemek için e-postada bir bloğa tıklayın.",
       "footerFixed": "Her e-postanın sonunda; silinemez",
       "moveUp": "{{name}} bloğunu yukarı taşı",
       "moveDown": "{{name}} bloğunu aşağı taşı",
@@ -14427,7 +14427,28 @@
         "confirm_link": "Onay bağlantısı",
         "product_link": "Ürün bağlantısı"
       },
-      "systemFixed": "Mesajın kendisinden gelir; taşınabilir, silinemez"
+      "systemFixed": "Mesajın kendisinden gelir; taşınabilir, silinemez",
+      "canvas": {
+        "label": "E-posta tuvali",
+        "frame": "E-postanın önizlemesi",
+        "keys": "Oklarla bloklar arasında gezinin; Alt ile birlikte oklar seçili bloğu taşır, Delete siler, Escape seçimi kaldırır.",
+        "block": "{{name}} bloğu",
+        "tools": "{{name}} bloğunun araçları",
+        "emptyBlock": "Henüz görünmüyor; ayarlarını doldurun.",
+        "moved": "{{name}} bloğu {{position}}. sıraya taşındı.",
+        "palette": "Eklenebilecek bloklar",
+        "addKind": "{{name}} ekle",
+        "full": "Bir e-postada en çok {{max}} blok olabilir.",
+        "removed": "{{name}} bloğu silindi.",
+        "undo": "Geri al",
+        "updating": "Güncelleniyor…",
+        "fullScreen": "Tam ekran",
+        "fullTitle": "E-posta düzenleyici",
+        "save": "Kaydet",
+        "close": "Kapat",
+        "emptyHint": "Soldaki bloklardan birini e-postaya sürükleyin ya da tıklayarak ekleyin.",
+        "dragBlock": "{{name}} bloğunu sürükle"
+      }
     },
     "language": {
       "translate": "Yapay zekâyla çevir",

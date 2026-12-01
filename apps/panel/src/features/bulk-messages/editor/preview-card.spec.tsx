@@ -90,7 +90,7 @@ describe("PreviewCard (adr/0050 §10)", () => {
     const doc = frame.getAttribute("srcdoc") ?? ""
     expect(doc).toContain("<p>Merhaba Selin</p>")
     expect(doc).toMatch(
-      /^<!doctype html><html lang="tr"><head><base target="_blank"><style>a,a \*\{pointer-events:none/
+      /^<!doctype html><html lang="tr"><head><meta name="referrer" content="no-referrer"><base target="_blank"><style>a,a \*\{pointer-events:none/
     )
     const inbox = within(screen.getByLabelText("Gelen kutusu satırı"))
     expect(inbox.getByText("Bıçakçı")).toBeInTheDocument()
@@ -171,12 +171,14 @@ describe("PreviewCard (adr/0050 §10)", () => {
 describe("frameDocument", () => {
   it("locks the links inside the head, the doctype kept first", () => {
     expect(frameDocument("<!doctype html><html><head><title>x</title></head></html>")).toBe(
-      '<!doctype html><html><head><base target="_blank"><style>a,a *{pointer-events:none!important;cursor:default!important}</style><title>x</title></head></html>'
+      '<!doctype html><html><head><meta name="referrer" content="no-referrer"><base target="_blank"><style>a,a *{pointer-events:none!important;cursor:default!important}</style><title>x</title></head></html>'
     )
     expect(frameDocument("<p>bare</p>")).toMatch(
-      /^<base target="_blank"><style>.*<\/style><p>bare<\/p>$/
+      /^<meta name="referrer" content="no-referrer"><base target="_blank"><style>.*<\/style><p>bare<\/p>$/
     )
     // A <header> is no head
-    expect(frameDocument("<header>h</header>")).toMatch(/^<base /)
+    expect(frameDocument("<header>h</header>")).toMatch(
+      /^<meta name="referrer" content="no-referrer"><base /
+    )
   })
 })

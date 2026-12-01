@@ -8,7 +8,6 @@ import "@/lib/i18n"
 import { campaign, clientWith } from "@/features/bulk-messages/bulk-messages.fixtures"
 import { valuesOf } from "@/features/bulk-messages/form"
 import type { EditorValues } from "@/features/bulk-messages/form"
-import { LivePreviewCard } from "./live-preview-card"
 import type { EmailDesign } from "./model"
 import { LIVE_RENDER_DELAY_MS, useLiveRender } from "./use-live-render"
 
@@ -36,7 +35,7 @@ function Harness() {
     held.form = own
   }, [own])
   const live = useLiveRender(stored.id, own)
-  return <LivePreviewCard live={live} sender="Bıçakçı" />
+  return <p>{live.query.data?.clipped ? "kırpılır" : "bekleniyor"}</p>
 }
 
 const renderCalls = () => fetchMock.mock.calls.filter(([url]) => url === RENDER_URL)
@@ -76,7 +75,7 @@ describe("useLiveRender (docs/27 M3)", () => {
     const [, first] = renderCalls()[0] as [string, { method: string; body: { body: EmailDesign } }]
     expect(first.method).toBe("POST")
     expect(first.body.body.blocks[0]).toMatchObject({ text: "Merhaba" })
-    expect(await screen.findByText(/Gmail 102 KB/)).toBeInTheDocument()
+    expect(await screen.findByText("kırpılır")).toBeInTheDocument()
 
     heading("Y")
     heading("Ya")
@@ -93,7 +92,7 @@ describe("useLiveRender (docs/27 M3)", () => {
     expect(second.body.body.blocks[0]).toMatchObject({ text: "Yaz" })
   })
 
-  it("does not ask while a block is unfinished", async () => {
+  it("draws an unfinished block as a gap under its own id", async () => {
     render(
       <QueryClientProvider client={clientWith()}>
         <Harness />
@@ -103,7 +102,13 @@ describe("useLiveRender (docs/27 M3)", () => {
       expect(renderCalls()).toHaveLength(1)
     })
     heading(" ")
-    await new Promise((resolve) => setTimeout(resolve, LIVE_RENDER_DELAY_MS + 200))
-    expect(renderCalls()).toHaveLength(1)
+    await waitFor(
+      () => {
+        expect(renderCalls()).toHaveLength(2)
+      },
+      { timeout: LIVE_RENDER_DELAY_MS * 3 }
+    )
+    const [, gap] = renderCalls()[1] as [string, { body: { body: EmailDesign } }]
+    expect(gap.body.body.blocks[0]).toEqual({ kind: "spacer", id: "ttl1", size: "l" })
   })
 })

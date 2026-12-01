@@ -37,7 +37,6 @@ import { TestSendCard } from "./test-send-card"
 import { useAudiencePreview } from "./use-audience-preview"
 import { storedSmsParts, useRenderedPreview } from "./use-rendered-preview"
 import { useSmsRules } from "./use-sms-rules"
-import { LivePreviewCard } from "@/features/bulk-messages/design/live-preview-card"
 import { useLiveRender } from "@/features/bulk-messages/design/use-live-render"
 
 const E = "bulkMessages.editor"
@@ -87,6 +86,8 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
     name: ["channel", "subject", "preheader", "body", "sms_text", "translations"],
   })
   const dirty = form.formState.isDirty
+  // A block e-mail is written on its own canvas (docs/27 M3): the content tab takes the page's width
+  const canvas = tab === "content" && channel === "email" && live.active
   // The words are asked for the saved campaign: only while the editor shows its own channel
   const ai = channel === campaign.channel ? { campaignId: campaign.id, dirty } : null
   const fields = { channel, subject, preheader, body, sms_text: smsText, translations }
@@ -171,7 +172,7 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
         }
       />
       <PageGrid>
-        <PageColumn span={8}>
+        <PageColumn span={canvas ? 12 : 8}>
           <GeneralCard form={form} utmCampaign={campaign.utm_campaign} />
           <LineTabs
             label={t(`${E}.parts`)}
@@ -206,6 +207,7 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
                       form={form}
                       ai={ai}
                       language={{ locales, locale, onLocale: setLocale }}
+                      canvas={{ live, onSave: () => void save(), saving: update.isPending }}
                     />
                   ),
               },
@@ -233,20 +235,20 @@ export function BulkEditor({ campaign }: { campaign: BulkMessage }) {
             ]}
           />
         </PageColumn>
-        <PageColumn span={4} sticky>
-          <AudienceSummary state={preview} />
-          {live.active && channel === "email" ? (
-            <LivePreviewCard live={live} sender={rules.shopName} />
-          ) : (
-            <PreviewCard
-              campaign={campaign}
-              form={form}
-              locale={locale}
-              sender={rules.shopName}
-              rendered={rendered}
-            />
-          )}
-        </PageColumn>
+        {canvas ? null : (
+          <PageColumn span={4} sticky>
+            <AudienceSummary state={preview} />
+            {live.active && channel === "email" ? null : (
+              <PreviewCard
+                campaign={campaign}
+                form={form}
+                locale={locale}
+                sender={rules.shopName}
+                rendered={rendered}
+              />
+            )}
+          </PageColumn>
+        )}
       </PageGrid>
     </div>
   )

@@ -2,6 +2,7 @@ import { escapeXml } from "../clients/xml"
 import { blockHtml as classicBlockHtml, headingHtml } from "../messaging/templates/layout"
 import type { EmailBlock, EmailProductCard, EmailRun } from "../messaging/templates/layout"
 import { textOn } from "./brand"
+import { emptyStrip, markAttr, marksOn } from "./marks"
 import type { EmailBrand } from "./brand"
 
 /**
@@ -19,7 +20,7 @@ export type TextPart =
 type Align = "left" | "center"
 
 /** A block with what it shows read from the records: what the renderer draws. */
-export type ResolvedBlock =
+type DrawnBlock =
   | { kind: "header"; align: Align }
   | { kind: "heading"; text: string; level: 1 | 2; align: Align }
   | { kind: "text"; parts: TextPart[] }
@@ -35,6 +36,11 @@ export type ResolvedBlock =
   | { kind: "footer" }
   // A transactional e-mail's own part (docs/27 M3): drawn by the classic layout, escaped there
   | { kind: "classic"; heading: string; blocks: EmailBlock[] }
+  // A block that draws nothing (an empty text), kept only for the canvas's marks (`marks.ts`)
+  | { kind: "empty" }
+
+/** A block to draw; `mark` its editor id, which only the canvas's preview carries. */
+export type ResolvedBlock = DrawnBlock & { mark?: string }
 
 /** The footer every marketing e-mail carries: who sends it, and the way out. */
 export interface DesignFooter {
@@ -79,15 +85,15 @@ function partHtml(part: TextPart, color: string): string {
   return `<${tag} style="margin:0 0 12px;padding-left:22px">${items}</${tag}>`
 }
 
-const section = (inner: string, padding = "0 24px") =>
-  `<mj-section background-color="#ffffff" padding="${padding}"><mj-column>${inner}</mj-column></mj-section>`
+const section = (mark: string, inner: string, padding = "0 24px") =>
+  `<mj-section${mark} background-color="#ffffff" padding="${padding}"><mj-column>${inner}</mj-column></mj-section>`
 
-function headerMjml(brand: EmailBrand, align: Align): string {
+function headerMjml(mark: string, brand: EmailBrand, align: Align): string {
   const fg = textOn(brand.color)
   const inner = linkable(brand.logoUrl)
     ? `<mj-image src="${e(brand.logoUrl)}" alt="${e(brand.shopName)}" height="40px" width="160px" align="${align}" padding="0" />`
     : `<mj-text align="${align}" color="${fg}" font-size="20px" font-weight="bold" padding="0">${e(brand.shopName)}</mj-text>`
-  return `<mj-section background-color="${brand.color}" padding="16px 24px"><mj-column>${inner}</mj-column></mj-section>`
+  return `<mj-section${mark} background-color="${brand.color}" padding="16px 24px"><mj-column>${inner}</mj-column></mj-section>`
 }
 
 function cardMjml(card: EmailProductCard, brand: EmailBrand): string {
@@ -103,7 +109,11 @@ function cardMjml(card: EmailProductCard, brand: EmailBrand): string {
   return `${image}<mj-text padding="0 0 16px" font-size="14px" line-height="20px">${title}${price}</mj-text>`
 }
 
-function productsMjml(block: Extract<ResolvedBlock, { kind: "products" }>, brand: EmailBrand) {
+function productsMjml(
+  mark: string,
+  block: Extract<ResolvedBlock, { kind: "products" }>,
+  brand: EmailBrand
+) {
   const rows: string[] = []
   for (let at = 0; at < block.cards.length; at += block.columns) {
     const row = block.cards.slice(at, at + block.columns)
@@ -113,40 +123,52 @@ function productsMjml(block: Extract<ResolvedBlock, { kind: "products" }>, brand
         (card) => `<mj-column width="${width}" padding="0 6px">${cardMjml(card, brand)}</mj-column>`
       )
       .join("")
-    rows.push(`<mj-section background-color="#ffffff" padding="0 18px">${columns}</mj-section>`)
+    rows.push(
+      `<mj-section${mark} background-color="#ffffff" padding="0 18px">${columns}</mj-section>`
+    )
   }
   return rows.join("")
 }
 
-function blockMjml(block: ResolvedBlock, brand: EmailBrand, footer: DesignFooter): string {
+function blockMjml(
+  block: ResolvedBlock,
+  brand: EmailBrand,
+  footer: DesignFooter,
+  mark: string
+): string {
   switch (block.kind) {
     case "header":
-      return headerMjml(brand, block.align)
+      return headerMjml(mark, brand, block.align)
     case "heading":
       return section(
+        mark,
         `<mj-text align="${block.align}" font-size="${block.level === 1 ? "24px" : "19px"}" line-height="1.3" font-weight="bold" padding="16px 0 8px">${lines(block.text)}</mj-text>`
       )
     case "text":
       return section(
+        mark,
         `<mj-text font-size="15px" line-height="23px" padding="4px 0">${block.parts.map((part) => partHtml(part, brand.color)).join("")}</mj-text>`
       )
     case "image":
       // The schema let only https through; a stored one checked again where it is drawn
       return linkable(block.src)
         ? section(
+            mark,
             `<mj-image src="${e(block.src)}" alt="${e(block.alt)}"${linkable(block.href) ? ` href="${e(block.href)}"` : ""} padding="8px 0" border-radius="6px" />`
           )
         : ""
     case "button":
       return linkable(block.href)
         ? section(
+            mark,
             `<mj-button href="${e(block.href)}" align="${block.align}" background-color="${brand.color}" color="${textOn(brand.color)}" font-size="15px" font-weight="bold" border-radius="6px" inner-padding="12px 22px" padding="12px 0">${e(block.label)}</mj-button>`
           )
         : ""
     case "products":
-      return block.cards.length > 0 ? productsMjml(block, brand) : ""
+      return block.cards.length > 0 ? productsMjml(mark, block, brand) : ""
     case "coupon":
       return section(
+        mark,
         `<mj-text align="center" padding="12px 0" container-background-color="#f9fafb" css-class="qt-coupon"><div style="border:2px dashed ${brand.color};border-radius:8px;padding:16px">${block.title ? `<div style="font-weight:bold;font-size:16px;margin-bottom:6px">${lines(block.title)}</div>` : ""}<div style="font-size:12px;color:${MUTED};text-transform:uppercase;letter-spacing:1px">${e(block.label)}</div><div style="font-family:'Courier New',Courier,monospace;font-size:24px;font-weight:bold;letter-spacing:2px;color:${INK};margin:4px 0">${e(block.code)}</div>${block.note ? `<div style="font-size:13px;color:${MUTED}">${lines(block.note)}</div>` : ""}</div></mj-text>`,
         "8px 24px"
       )
@@ -154,32 +176,39 @@ function blockMjml(block: ResolvedBlock, brand: EmailBrand, footer: DesignFooter
       // An ending tag: MJML passes the cleaned HTML through as it is
       return block.html
         ? section(
+            mark,
             `<mj-text font-size="15px" line-height="23px" padding="8px 0">${block.html}</mj-text>`
           )
         : ""
     case "divider":
-      return section(`<mj-divider border-width="1px" border-color="#e5e7eb" padding="12px 0" />`)
+      return section(
+        mark,
+        `<mj-divider border-width="1px" border-color="#e5e7eb" padding="12px 0" />`
+      )
     case "spacer":
-      return section(`<mj-spacer height="${SPACE[block.size]}" />`)
+      return section(mark, `<mj-spacer height="${SPACE[block.size]}" />`)
     case "social": {
       const links = block.links.filter((link) => linkable(link.url))
       return links.length > 0
         ? section(
+            mark,
             `<mj-text align="${block.align}" font-size="14px" padding="8px 0">${links.map((link) => `<a href="${e(link.url)}" style="color:${brand.color};text-decoration:none;font-weight:bold">${e(link.label)}</a>`).join(" &nbsp;·&nbsp; ")}</mj-text>`
           )
         : ""
     }
     case "footer":
-      return footerMjml(brand, footer)
+      return footerMjml(mark, brand, footer)
+    case "empty":
+      return ""
     case "classic": {
       // An ending tag: MJML passes its HTML through as it is, already escaped by the layout
       const inner = `${headingHtml(block.heading)}${block.blocks.map((each) => classicBlockHtml(each, brand.color)).join("")}`
-      return inner ? section(`<mj-text padding="16px 0 0">${inner}</mj-text>`) : ""
+      return inner ? section(mark, `<mj-text padding="16px 0 0">${inner}</mj-text>`) : ""
     }
   }
 }
 
-function footerMjml(brand: EmailBrand, footer: DesignFooter): string {
+function footerMjml(mark: string, brand: EmailBrand, footer: DesignFooter): string {
   const contact = [brand.contactEmail, brand.contactPhone].filter(Boolean).join(" · ")
   const parts = [
     ...(brand.footerText ? [lines(brand.footerText)] : []),
@@ -191,7 +220,7 @@ function footerMjml(brand: EmailBrand, footer: DesignFooter): string {
         ]
       : []),
   ]
-  return `<mj-section padding="16px 24px" border-top="1px solid #e5e7eb" background-color="#ffffff"><mj-column><mj-text font-size="12px" line-height="18px" color="${MUTED}" padding="0">${parts.join("<br /><br />")}</mj-text></mj-column></mj-section>`
+  return `<mj-section${mark} padding="16px 24px" border-top="1px solid #e5e7eb" background-color="#ffffff"><mj-column><mj-text font-size="12px" line-height="18px" color="${MUTED}" padding="0">${parts.join("<br /><br />")}</mj-text></mj-column></mj-section>`
 }
 
 export interface DesignInput {
@@ -206,7 +235,14 @@ export interface DesignInput {
 /** The whole e-mail as MJML: the brand's font and colour, the blocks in order. */
 export function designMjml(input: DesignInput): string {
   const { brand } = input
-  const body = input.blocks.map((block) => blockMjml(block, brand, input.footer)).join("")
+  const marked = marksOn()
+  const body = input.blocks
+    .map((block) => {
+      const id = marked ? block.mark : undefined
+      const mjml = blockMjml(block, brand, input.footer, markAttr(id))
+      return id && mjml === "" ? emptyStrip(id) : mjml
+    })
+    .join("")
   return [
     `<mjml lang="${e(input.lang)}"><mj-head>`,
     `<mj-title>${e(input.subject)}</mj-title>`,
