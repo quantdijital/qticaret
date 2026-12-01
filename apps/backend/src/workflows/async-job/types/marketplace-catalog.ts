@@ -5,6 +5,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
 import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 import { channelFlag } from "../../../lib/marketplaces/channels"
 import { CATALOG_ADAPTERS } from "../../marketplace/adapters"
+import { assertRunnable } from "../../marketplace/core"
 import { JOB_LOCK_WAIT_SECONDS, runCatalogRefresh } from "../../marketplace/refresh"
 import type { JobType } from "./types"
 
@@ -19,7 +20,8 @@ export type MarketplaceCatalogInput = z.infer<typeof MarketplaceCatalogInput>
  * kept on the channel for the panel too (`catalog_error`). Its mapped
  * attributes' budget (four minutes) keeps it inside the sweeper's ten.
  * The flag is the channel's: checked as the job is queued (`prepare`), a
- * channel off or without a catalogue adapter is an unknown kind.
+ * channel off or without a catalogue adapter is an unknown kind; checked
+ * again as it runs, with the channel's instance and state (`assertRunnable`).
  */
 export const marketplaceCatalog: JobType<MarketplaceCatalogInput> = {
   input: MarketplaceCatalogInput,
@@ -37,6 +39,13 @@ export const marketplaceCatalog: JobType<MarketplaceCatalogInput> = {
     return input
   },
   execute: async ({ container, progress }, input) => {
+    // Queued while on; the plan may have dropped the channel since (adr/0092 §7)
+    const settings = container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+    if (!(await settings.isFeatureEnabled(channelFlag(input.channel)))) {
+      throw new ValidationError(`marketplaces.${input.channel}_not_in_plan`)
+    }
+    // A copy of the shop, or a channel suspended for its account, reads nothing (adr/0092 §10)
+    await assertRunnable(container, input.channel, "catalog")
     await progress(1)
     const { tree, attributes } = await runCatalogRefresh(container, input.channel, {
       waitSeconds: JOB_LOCK_WAIT_SECONDS,

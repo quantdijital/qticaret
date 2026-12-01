@@ -1087,6 +1087,16 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "trendyol.secret_invalid":
     "Trendyol API anahtarını ya da gizli anahtarı kabul etmedi. İkisini de Entegrasyon Bilgileri sayfasından yeniden kopyalayın.",
   "marketplaces.trendyol_not_in_plan": "Paketiniz Trendyol pazaryeri entegrasyonunu kapsamıyor.",
+  "marketplaces.n11_not_in_plan": "Paketiniz N11 pazaryeri entegrasyonunu kapsamıyor.",
+  "marketplaces.n11_not_connected":
+    "N11 hesabı bağlı değil. Ayarlar > Entegrasyonlar'dan API anahtarlarını girin.",
+  "marketplaces.instance_unbound":
+    "Bu pazaryeri hesabı başka bir kurulumda bağlandı. Bu kopyada çalışması için hesabı Ayarlar > Entegrasyonlar'dan yeniden kaydedin.",
+  "marketplaces.not_connected":
+    "Pazaryeri hesabı bu kurulumda henüz bağlanmadı. Ayarlar > Entegrasyonlar'dan hesabı kaydedin.",
+  "marketplaces.paused": "Kanal duraklatıldı; ürün ve stok gönderimi yapılmıyor.",
+  "marketplaces.suspended_auth":
+    "Pazaryeri anahtarları reddediyor; kanal durduruldu. Hesap 30 dakikada bir yeniden denenir, anahtarı yenileyebilirsiniz.",
   "marketplaces.not_supported": "Bu pazaryeri için kategori eşleme henüz yok.",
   "marketplaces.trendyol_not_connected":
     "Önce Trendyol hesabınızı bağlayın: satıcı numarası, API anahtarı ve gizli anahtar.",

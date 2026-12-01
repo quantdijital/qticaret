@@ -20,6 +20,8 @@ const SWITCHES = {
   "staff.low_stock": "alert_low_stock",
   "staff.seo_digest": "alert_seo_digest",
   "staff.contact_message": "alert_contact_message",
+  // "instant", "daily" or "off": the alert's sender decides when; "off" sends nothing
+  "staff.marketplace_issues": "alert_marketplace_issues",
 } as const satisfies Partial<Record<MessageTemplateName, keyof NotificationSettings>>
 
 export type StaffTemplate = keyof typeof SWITCHES
@@ -39,7 +41,8 @@ export async function alertStaff(
     const settings = (await container
       .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
       .getSection("notifications")) as unknown as NotificationSettings
-    if (!settings[SWITCHES[input.template]] || settings.staff_emails.length === 0) {
+    const on = settings[SWITCHES[input.template]]
+    if (!on || on === "off" || settings.staff_emails.length === 0) {
       return 0
     }
     const load = MESSAGE_LOADERS[input.template] as (typeof MESSAGE_LOADERS)["staff.new_order"]

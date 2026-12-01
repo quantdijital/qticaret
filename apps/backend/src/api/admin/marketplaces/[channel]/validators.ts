@@ -22,6 +22,16 @@ export const AdminGetMarketplaceCategories = z
   .strict()
 export type AdminGetMarketplaceCategoriesType = z.infer<typeof AdminGetMarketplaceCategories>
 
+/** `GET /admin/marketplaces/:channel/issues`: open ones by default, a page at a time. */
+export const AdminGetMarketplaceIssues = z
+  .object({
+    status: z.enum(["open", "all"]).default("open"),
+    limit: z.coerce.number().int().min(1).max(100).default(50),
+    offset: z.coerce.number().int().min(0).max(100_000).default(0),
+  })
+  .strict()
+export type AdminGetMarketplaceIssuesType = z.infer<typeof AdminGetMarketplaceIssues>
+
 /** `POST /admin/marketplaces/:channel/mappings/:category_id`: the whole mapping, replaced. */
 export const AdminPostMarketplaceMapping = z
   .object({

@@ -1,4 +1,6 @@
 import { z } from "@medusajs/framework/zod"
+import { ISSUE_EMAIL_MODES } from "../../../lib/marketplaces/issues"
+import type { IssueEmailMode } from "../../../lib/marketplaces/issues"
 import { defineSection } from "./define"
 
 export interface NotificationSettings {
@@ -12,6 +14,8 @@ export interface NotificationSettings {
   alert_seo_digest: boolean
   /** A message from the storefront's contact form (adr/0047). */
   alert_contact_message: boolean
+  /** Marketplace trouble by e-mail (docs/entegrasyonlar/pazaryeri-standardi.md §3): grouped at once, a daily summary, or none. */
+  alert_marketplace_issues: IssueEmailMode
   /** Texts the shop sends a day at most (F9.8): a guard on cost and abuse; staff hear at 80%. */
   sms_daily_limit: number
   /** E-mails the shop sends a day at most (F10 M9): a guard on the sender's reputation; staff hear at 80%. */
@@ -36,6 +40,7 @@ export const notificationsSection = defineSection<NotificationSettings>(
     alert_low_stock: z.boolean(),
     alert_seo_digest: z.boolean(),
     alert_contact_message: z.boolean(),
+    alert_marketplace_issues: z.enum(ISSUE_EMAIL_MODES),
     sms_daily_limit: z.number().int().min(1).max(100_000),
     email_daily_limit: z.number().int().min(100).max(200_000),
   },
@@ -46,6 +51,7 @@ export const notificationsSection = defineSection<NotificationSettings>(
     alert_low_stock: true,
     alert_seo_digest: true,
     alert_contact_message: true,
+    alert_marketplace_issues: "instant",
     sms_daily_limit: 500,
     email_daily_limit: 5000,
   }

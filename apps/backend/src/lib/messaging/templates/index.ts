@@ -43,6 +43,7 @@ import {
 } from "./staff"
 import { staffAccountChanged, staffEmailConfirm } from "./staff-account"
 import { staffPaymentIssue } from "./staff-payment-issue"
+import { staffMarketplaceIssues } from "./staff-marketplace-issues"
 import { staffSmtpRejections } from "./staff-smtp-rejections"
 import { staffSupportAccess } from "./staff-support-access"
 import { staffSupportReply } from "./staff-support-reply"
@@ -91,6 +92,7 @@ export type {
 } from "./staff"
 export type { StaffAccountVars, StaffEmailConfirmVars } from "./staff-account"
 export type { StaffPaymentIssueVars } from "./staff-payment-issue"
+export type { StaffMarketplaceIssuesVars } from "./staff-marketplace-issues"
 export type { StaffStockShortVars } from "./staff-stock-short"
 export type { StaffSupportAccessVars } from "./staff-support-access"
 export type { Brand, EmailContent, EmailContext, MessageKind, MessageTemplate } from "./types"
@@ -141,6 +143,8 @@ export const MESSAGE_TEMPLATES = {
   "staff.stock_short": staffStockShort,
   // Security review 2026-11-09: a paid cart stuck, refunded before its order, a raise lowered back
   "staff.payment_issue": staffPaymentIssue,
+  // docs/entegrasyonlar/pazaryeri-standardi.md §3: a channel's trouble, grouped by the hour or a day
+  "staff.marketplace_issues": staffMarketplaceIssues,
   // adr/0036 Ek 2026-11-10: the shop's mail server refusing too many recipients
   "staff.smtp_rejections": staffSmtpRejections,
   "staff.seo_digest": staffSeoDigest,

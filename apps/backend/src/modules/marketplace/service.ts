@@ -9,6 +9,10 @@ import type { CategoryRow, RemoteAttribute } from "../../lib/marketplaces/types"
 import { MarketplaceCategory } from "./models/marketplace-category"
 import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
+import { MarketplaceIssue } from "./models/marketplace-issue"
+import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
+import * as core from "./sql-core"
+import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import {
   MAP_FIELDS,
@@ -61,6 +65,8 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceChannel,
   MarketplaceCategory,
   MarketplaceCategoryMap,
+  MarketplaceIssue,
+  MarketplaceSyncRun,
 }) {
   /** The channel's catalogue state; nothing read yet reads as never refreshed. */
   @InjectManager()
@@ -227,6 +233,71 @@ class MarketplaceModuleService extends MedusaService({
   ): Promise<CategoryMapRow | null> {
     return writeMap(sharedContext.transactionManager as Executor, channel, categoryId, next)
   }
+
+  // The shared core (standard §3, §4): SQL in sql-core.ts, each in one transaction
+
+  @InjectManager()
+  async gate(channel: string, market: string = MARKET, @MedusaContext() ctx: Context = {}) {
+    return core.readGate(ctx.manager as Executor, channel, market)
+  }
+
+  /** Binds the channel to `instance`; the one before (a compensation puts it back). */
+  @InjectTransactionManager()
+  async bindInstance(
+    channel: string,
+    instance: string | null,
+    market: string = MARKET,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<string | null> {
+    return core.bindInstance(ctx.transactionManager as Executor, channel, market, instance)
+  }
+
+  @InjectTransactionManager()
+  async noteAuthFailure(channel: string, at: Date, @MedusaContext() ctx: Context = {}) {
+    return core.noteAuthFailure(ctx.transactionManager as Executor, channel, MARKET, at)
+  }
+
+  @InjectTransactionManager()
+  async noteAuthSuccess(channel: string, @MedusaContext() ctx: Context = {}): Promise<boolean> {
+    return core.noteAuthSuccess(ctx.transactionManager as Executor, channel, MARKET)
+  }
+
+  @InjectTransactionManager()
+  async noteAuthCheck(channel: string, at: Date, @MedusaContext() ctx: Context = {}) {
+    await core.noteAuthCheck(ctx.transactionManager as Executor, channel, MARKET, at)
+  }
+
+  @InjectTransactionManager()
+  async recordIssues(
+    channel: string,
+    items: readonly IssueInput[],
+    at: Date,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<RecordedIssue[]> {
+    return core.upsertIssues(ctx.transactionManager as Executor, channel, MARKET, items, at)
+  }
+
+  @InjectTransactionManager()
+  async resolveIssues(
+    channel: string,
+    subject: Parameters<typeof core.resolveIssues>[3],
+    at: Date,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<number> {
+    return core.resolveIssues(ctx.transactionManager as Executor, channel, MARKET, subject, at)
+  }
+
+  @InjectTransactionManager()
+  async noteSync(
+    run: { channel: string; kind: string; interval_minutes: number },
+    outcome: Parameters<typeof core.noteSync>[2],
+    at: Date,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<void> {
+    await core.noteSync(ctx.transactionManager as Executor, { ...run, market: MARKET }, outcome, at)
+  }
 }
+
+export type { ChannelGate }
 
 export default MarketplaceModuleService

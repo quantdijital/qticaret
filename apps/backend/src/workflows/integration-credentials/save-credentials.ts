@@ -2,6 +2,7 @@ import { WorkflowResponse, createWorkflow, transform } from "@medusajs/framework
 import { trackingScopes } from "../../lib/conversions/tracking"
 import type { CredentialDraft } from "../../modules/integration-credentials/service"
 import { refreshStorefrontStep } from "../storefront/steps/refresh-storefront"
+import { bindMarketplaceStep } from "./steps/bind-marketplace"
 import { checkDraftStep } from "./steps/check-draft"
 import { guardAiOwnKeysStep } from "./steps/guard-ai-own-keys"
 import { guardMarketplaceStep } from "./steps/guard-marketplace"
@@ -39,6 +40,8 @@ export const saveIntegrationCredentialsWorkflow = createWorkflow(
       actor_id: input.actor_id,
     }))
     const { changes } = storeCredentialsStep(stored)
+    // adr/0092 §10: a marketplace channel runs on the instance its account was saved on
+    bindMarketplaceStep(provider)
     const notice = transform({ input, changes }, ({ input, changes }) => ({
       provider: input.draft.provider,
       changes,

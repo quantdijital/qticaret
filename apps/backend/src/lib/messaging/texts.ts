@@ -5,6 +5,7 @@ import { currentMessageLocale } from "./locale"
 import { RETURN_TEXTS, RETURN_TEXTS_EN } from "./return-texts"
 import { STAFF_ACCOUNT_TEXTS } from "./staff-account-texts"
 import { PAYMENT_ISSUE_TEXTS } from "./payment-issue-texts"
+import { MARKETPLACE_ISSUE_TEXTS } from "./marketplace-issue-texts"
 import { STOCK_SHORT_TEXTS } from "./stock-short-texts"
 import { SMTP_TEST_TEXTS } from "./smtp-test-texts"
 import { MESSAGE_TEXTS_EN } from "./texts-en"
@@ -23,6 +24,7 @@ const TR: Readonly<Record<string, string>> = {
   ...STAFF_ACCOUNT_TEXTS,
   ...STOCK_SHORT_TEXTS,
   ...PAYMENT_ISSUE_TEXTS,
+  ...MARKETPLACE_ISSUE_TEXTS,
   ...SMTP_TEST_TEXTS,
   ...AUTOMATION_TEXTS,
   "footer.unsubscribe": "Bu iletileri almak istemiyorum",

@@ -11,6 +11,7 @@ import type { MarketplaceChannelName, RemoteAttribute } from "../../lib/marketpl
 import { MARKETPLACE_MODULE } from "../../modules/marketplace"
 import type MarketplaceModuleService from "../../modules/marketplace/service"
 import { catalogAdapter } from "./adapters"
+import { noteCallFailed, noteCallWorked, noteSync } from "./core"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -34,17 +35,22 @@ const refreshTreeStep = createStep(
     const adapter = catalogAdapter(input.channel)
     const marketplace = marketplaceOf(container)
     const session = await adapter.open(container)
+    await noteSync(container, input.channel, "catalog", { started: true })
     try {
       const rows = await session.fetchTree()
+      await noteCallWorked(container, input.channel)
       if (rows.length === 0) {
         // An empty tree is the marketplace's fault, not a reason to drop every category
         throw new ValidationError("marketplaces.catalog_empty")
       }
       const result = await marketplace.replaceCategories(input.channel, rows, new Date())
+      await noteSync(container, input.channel, "catalog", { ok: true })
       return new StepResponse(result)
     } catch (error) {
       const word = error instanceof ValidationError ? "empty" : adapter.failureOf(error)
       await marketplace.recordCatalogFailure(input.channel, word)
+      await noteCallFailed(container, input.channel, error)
+      await noteSync(container, input.channel, "catalog", { error: word })
       throw error
     }
   }

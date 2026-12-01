@@ -12,6 +12,7 @@ import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { CATALOG_ADAPTERS } from "../../workflows/marketplace/adapters"
 import {
   AdminGetMarketplaceCategories,
+  AdminGetMarketplaceIssues,
   AdminPostMarketplaceMapping,
 } from "../admin/marketplaces/[channel]/validators"
 import { requireUserActor } from "./actor"
@@ -83,6 +84,13 @@ const ROOT = "/admin/marketplaces/:channel"
  */
 export const MARKETPLACE_ROUTES = [
   { matcher: ROOT, methods: ["GET" as const], middlewares: gated() },
+  // Standard §3: the state and sync line, the Issues tab
+  { matcher: `${ROOT}/status`, methods: ["GET" as const], middlewares: gated() },
+  {
+    matcher: `${ROOT}/issues`,
+    methods: ["GET" as const],
+    middlewares: gated(validateAndTransformQuery(AdminGetMarketplaceIssues, {})),
+  },
   {
     matcher: `${ROOT}/catalog/refresh`,
     methods: ["POST" as const],

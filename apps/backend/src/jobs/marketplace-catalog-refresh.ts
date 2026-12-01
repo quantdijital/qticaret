@@ -8,6 +8,7 @@ import type PlatformSettingsModuleService from "../modules/platform-settings/ser
 import { channelFlag } from "../lib/marketplaces/channels"
 import { CATALOG_ADAPTERS } from "../workflows/marketplace/adapters"
 import { runCatalogRefresh } from "../workflows/marketplace/refresh"
+import { assertRunnable } from "../workflows/marketplace/core"
 
 /**
  * Each channel's category tree and its mapped categories' attributes, read
@@ -34,10 +35,12 @@ export default async function marketplaceCatalogRefresh(container: MedusaContain
       if (!(await adapter.connected(container))) {
         continue
       }
+      // A copy of the shop, or a suspended account, reads nothing (adr/0092 §10)
+      await assertRunnable(container, channel, "catalog")
       await runCatalogRefresh(container, channel)
     } catch (error) {
       if (isConflictError(error)) {
-        // The panel's refresh is running now: this week is read already
+        // The panel's refresh is running now (this week is read), or the channel may not run here
         continue
       }
       logger.warn({
