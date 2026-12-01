@@ -2060,6 +2060,45 @@ Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönd
 }
 `;
 
+exports[`Turkish staff.marketplace_issues renders as it did before English came in 1`] = `
+{
+  "digest=true": {
+    "html_sha256": "1f0c7689ce1c3fe5118e9d60f929674d0bb0e42030fe72a72886ca5acdf929b9",
+    "subject": "Pazaryeri sorunları: günlük özet",
+    "text": "Dünkü pazaryeri sorunları
+
+Son 24 saatte görülen sorunlar kanal ve türe göre sayıldı. Ayrıntılar Sorunlar sekmesinde.
+
+Trendyol: Ürün reddedildi: 3 kayıt
+
+Pazaryerinin açıklaması: Ürün görseli en az 1200x1800 piksel olmalıdır.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample": {
+    "html_sha256": "d19f57c20dc25719e8dac36ef8e6e1a9f0c0130d0f62a962db59fc8c868c537a",
+    "subject": "Trendyol: Ürün reddedildi",
+    "text": "Pazaryerinde ilgi bekleyen bir sorun var
+
+Son bir saatte aynı türden sorunlar tek e-postada toplanır. Satırları ve pazaryerinin açıklamasını Sorunlar sekmesinde görebilir, düzelttikten sonra yeniden deneyebilirsiniz.
+
+Trendyol: Ürün reddedildi: 3 kayıt
+
+Pazaryerinin açıklaması: Ürün görseli en az 1200x1800 piksel olmalıdır.
+
+—
+
+Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
 exports[`Turkish staff.mfa_changed renders as it did before English came in 1`] = `
 {
   "sample": {

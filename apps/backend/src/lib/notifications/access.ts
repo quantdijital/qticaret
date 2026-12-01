@@ -1,6 +1,7 @@
 import { decide } from "../staff/permissions"
 import type { StaffRole } from "../staff/permissions"
 import type { Method } from "../staff/permission-rules"
+import { ISSUE_TRIGGERS } from "../marketplaces/issues"
 import { WHOLESALE_ORDER_TRIGGER } from "./feed"
 
 /**
@@ -91,6 +92,13 @@ export const ALERT_ACCESS: Readonly<Record<string, readonly [Method, string]>> =
   "payments.statement_mismatch": ["POST", "/admin/orders/:id/refunds"],
   // Today's exchange rate not taken (docs/24 D1-2): the international settings (the owner's)
   "exchange_rates.refresh_failed": ["POST", "/admin/platform-settings/international"],
+  // A marketplace channel's trouble (pazaryeri-standardi §3): whoever sees the channel's page
+  ...Object.fromEntries(
+    ISSUE_TRIGGERS.map((trigger) => [
+      `marketplaces.${trigger}`,
+      ["GET", "/admin/marketplaces/:channel"] as const,
+    ])
+  ),
 }
 
 /**

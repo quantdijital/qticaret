@@ -2191,6 +2191,15 @@
           "alert_contact_message": {
             "title": "İletişim mesajı",
             "hint": "Vitrindeki iletişim formundan bir mesaj geldiğinde. E-postada yalnızca gönderenin adı ve konu yer alır; mesaj panelde okunur."
+          },
+          "alert_marketplace_issues": {
+            "title": "Pazaryeri sorunları",
+            "hint": "Reddedilen ürün, gönderilemeyen stok, alınamayan sipariş. Zil her zaman anında gösterir; \"Sipariş alınamadı\" e-postası kapalı değilse hep anında gider.",
+            "modes": {
+              "instant": "Anında (saatlik gruplu)",
+              "daily": "Günlük özet",
+              "off": "Kapalı"
+            }
           }
         }
       },
@@ -9339,7 +9348,8 @@
         "stock": "Stok",
         "invoices": "Fatura ve muhasebe",
         "messages": "Mesajlar ve e-posta",
-        "system": "Bağlantılar ve taşıma"
+        "system": "Bağlantılar ve taşıma",
+        "marketplaces": "Pazaryerleri"
       },
       "bulk": "Seçili bildirimler",
       "selected_one": "{{formatted}} bildirim seçildi",
