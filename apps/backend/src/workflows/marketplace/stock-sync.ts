@@ -153,7 +153,15 @@ export async function syncStockPrice(
   }
   await reportIssues(container, channel, issues, at)
   const sent = await sendLines(
-    { container, channel, adapter, at, today, history, deadline: options.deadline },
+    {
+      container,
+      channel,
+      adapter,
+      at,
+      today,
+      history,
+      ...(options.deadline === undefined ? {} : { deadline: options.deadline }),
+    },
     outgoing
   )
   result.sent = sent.sent
