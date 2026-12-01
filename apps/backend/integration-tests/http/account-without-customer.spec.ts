@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto"
 import { Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { createAdminUser } from "../helpers/admin"
+import { setUpTotp } from "../helpers/mfa"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
 import { createStorefront } from "../helpers/storefront"
@@ -191,6 +192,32 @@ medusaIntegrationTestRunner({
       const { refreshed } = await openAccount(attempt.token, store.headers)
       // The refresh stays behind the confirmation: no customer in the key
       expect(refreshed.data.verification_required).toBe(true)
+      expect(claimsOf(refreshed.data.token).actor_id ?? "").toBe("")
+      const me = await settle(
+        http.get("/store/customers/me", {
+          headers: { ...store.headers, ...bearer(refreshed.data.token) },
+        })
+      )
+      expect(me.status).toBe(401)
+    })
+
+    it("a staff member with 2FA: the shop sign-in never names a customer past the second step", async () => {
+      const store = await createStorefront(getContainer())
+      const staff = await createAdminUser(http, getContainer())
+      await setUpTotp(http, staff)
+      await confirmAddress(staff.email, staff.password)
+
+      const pending = (
+        await http.post<SignIn & { mfa_required?: boolean }>("/auth/customer/emailpass", {
+          email: staff.email,
+          password: staff.password,
+        })
+      ).data
+      expect(pending.mfa_required).toBe(true)
+      expect(claimsOf(pending.token).actor_id ?? "").toBe("")
+
+      // Called around the storefront: whatever the account opening does, the refresh stays behind 2FA
+      const { refreshed } = await openAccount(pending.token, store.headers)
       expect(claimsOf(refreshed.data.token).actor_id ?? "").toBe("")
       const me = await settle(
         http.get("/store/customers/me", {

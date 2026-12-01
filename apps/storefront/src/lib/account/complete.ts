@@ -31,11 +31,11 @@ export async function accountToken(
   token: string
 ): Promise<{ token: string } | { refused: string }> {
   const claims = claimsOf(token)
-  if (claims.actor_id) {
-    return { token }
-  }
   if (claims.mfa_enabled && !claims.mfa_challenge_completed_at) {
     return { refused: ACCOUNT_MFA }
+  }
+  if (claims.actor_id) {
+    return { token }
   }
   try {
     await createCustomer(token, {})
