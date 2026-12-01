@@ -37,14 +37,18 @@ export interface BookingRequestDetails {
 
 /**
  * What a lead form asks beside the message (subjects `demo`, `quote`): the
- * business's size and platform, the service priced, the privacy notice
- * acknowledged. No person's data: the company and website are sealed.
+ * business's size and platform, the privacy notice acknowledged (its
+ * published version then, and when; security review 2026-12-01, B1). No
+ * person's data: the company, website and service are sealed.
  */
 export interface LeadDetails {
   monthly_orders: (typeof LEAD_MONTHLY_ORDERS)[number]
   current_platform?: (typeof LEAD_PLATFORMS)[number]
-  service?: string
   consent: true
+  /** Null: the shop had published no privacy notice. */
+  privacy_version?: number | null
+  /** ISO. */
+  consented_at?: string
 }
 
 /** What the person wrote: sealed at rest, opened for the panel. */
@@ -54,9 +58,10 @@ export interface ContactContent {
   email: string
   phone: string | null
   body: string
-  /** A lead's company and website (subjects `demo`, `quote`). */
+  /** A lead's company and website (subjects `demo`, `quote`), a quote's service. */
   company?: string
   website?: string | null
+  service?: string
 }
 
 export interface ReceiveInput extends ContactContent {
@@ -108,9 +113,10 @@ class ContactMessagesModuleService extends MedusaService({ ContactMessage }) {
       email,
       phone: input.phone,
       body: input.body,
-      // A lead's company and website stay sealed with the rest (PII)
+      // A lead's company, website and service stay sealed with the rest (PII)
       ...(input.company === undefined ? {} : { company: input.company }),
       ...(input.website === undefined ? {} : { website: input.website }),
+      ...(input.service === undefined ? {} : { service: input.service }),
     }
     const created = await this.createContactMessages({
       customer_id: input.customer_id,

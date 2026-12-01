@@ -47,7 +47,8 @@ export const isLeadSubject = (subject: ContactSubject): subject is "demo" | "quo
 export interface LeadDetails {
   monthly_orders: "0-100" | "100-1000" | "1000-10000" | "10000+"
   current_platform?: string
-  service?: string
+  privacy_version?: number | null
+  consented_at?: string
   consent?: boolean
 }
 
@@ -74,9 +75,10 @@ export interface ContactMessage {
   /** E.164 (+90…). */
   phone: string | null
   body: string
-  /** A lead's company and website (subjects `demo`, `quote`). */
+  /** A lead's company and website (subjects `demo`, `quote`), a quote's service. */
   company?: string
   website?: string | null
+  service?: string
 }
 
 /** A lead's company under its subject in the list; none for another message. */

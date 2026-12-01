@@ -230,12 +230,14 @@ describe("ContactMessagesPage", () => {
         order_number: null,
         company: "Örnek Bıçak",
         website: "https://ornek.com/",
+        service: "Kurulum",
         body: "",
         details: {
           monthly_orders: "100-1000",
           current_platform: "ikas",
-          service: "Kurulum",
           consent: true,
+          privacy_version: 2,
+          consented_at: "2026-12-01T09:00:00.000Z",
         },
       }),
     ])

@@ -67,11 +67,11 @@ export const ContactMessage = model
     product_id: model.text().nullable(),
     /**
      * A booking request's `{ slot_id?, date?, month?, adults, children? }`;
-     * a lead's `{ monthly_orders, current_platform?, service?, consent }`.
+     * a lead's `{ monthly_orders, current_platform?, consent, privacy_version?, consented_at? }`.
      * No person's data.
      */
     details: model.json().nullable(),
-    /** `{ name, email, phone, body, company?, website? }`, sealed. */
+    /** `{ name, email, phone, body, company?, website?, service? }`, sealed. */
     sealed: model.text(),
     status: model.enum([...CONTACT_STATUSES]).default("new"),
     handled_by: model.text().nullable(),

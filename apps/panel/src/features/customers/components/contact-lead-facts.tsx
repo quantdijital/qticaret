@@ -45,7 +45,7 @@ export function ContactLeadFacts({ message }: { message: ContactMessage }) {
         {details?.current_platform ? t(`${M}.platforms.${details.current_platform}`) : "—"}
       </Fact>
       {message.subject === "quote" ? (
-        <Fact label={t(`${M}.detail.service`)}>{details?.service ?? "—"}</Fact>
+        <Fact label={t(`${M}.detail.service`)}>{message.service ?? "—"}</Fact>
       ) : null}
     </>
   )
