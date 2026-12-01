@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ConflictError } from "../../../lib/errors"
 import { MARKETPLACE_ORDER_ROUTES, refuseMarketplaceOrder } from "../marketplace-order-guard"
 import { ORDER_REFUND_ROUTES } from "../order-refund-routes"
+import { RETURN_ROUTES } from "../return-routes"
 
 /** A marketplace order takes no refund, cancel, claim, exchange or return here (PR #644 review O7). */
 
@@ -59,6 +60,31 @@ it("reads a claim's, an exchange's or a return's order from the body, POST only"
     await verdict(guard, req({ method: "GET", body: { order_id: "order_mp" } }))
   ).toBeUndefined()
   expect(await verdict(guard, req({ body: {} }))).toBeUndefined()
+})
+
+it("finds the order of a return request approved, received or refunded", async () => {
+  const listReturnRequests = jest.fn(() => Promise.resolve([{ order_id: "order_mp" }]))
+  const refused = await verdict(
+    refuseMarketplaceOrder("return_request_param"),
+    req({ params: { id: "retreq_1" }, scope: { resolve: () => ({ listReturnRequests }) } } as never)
+  )
+  expect(listReturnRequests).toHaveBeenCalledWith({ id: "retreq_1" }, expect.anything())
+  expect(refused).toBeInstanceOf(ConflictError)
+})
+
+it("guards our return request routes on a marketplace order (O7)", () => {
+  const guarded = (matcher: string) =>
+    RETURN_ROUTES.find(
+      (route) => route.matcher === matcher && route.methods[0] === "POST"
+    )?.middlewares.map((middleware) => middleware.name)
+  for (const matcher of [
+    "/admin/orders/:id/return-requests",
+    "/admin/return-requests/:id/approve",
+    "/admin/return-requests/:id/receive",
+    "/admin/return-requests/:id/refund",
+  ]) {
+    expect(guarded(matcher)).toContain("refuseMarketplaceOrderGuard")
+  }
 })
 
 it("guards Medusa's routes and ours before anything is locked or refunded", () => {

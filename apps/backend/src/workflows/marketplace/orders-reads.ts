@@ -1,5 +1,8 @@
+import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { RemoteAddress } from "../../lib/marketplaces/adapter"
+import { MARKETPLACE_ORDER_KEY } from "../../lib/marketplaces/order-plan"
 import type { LineSummary } from "../../lib/marketplaces/order-plan"
 import { shopVatRates } from "./listings-vat"
 
@@ -98,4 +101,26 @@ export async function boundLineItems(container: Container, orderId: string) {
     }
   }
   return lineItems
+}
+
+/**
+ * The Medusa order already placed for a marketplace order (review C1-1): a
+ * run that died between placing it and writing it on the row left it with
+ * the marketplace's mark only. Found, it is bound instead of a second.
+ */
+export async function placedOrderOf(
+  container: Container,
+  channel: string,
+  remoteOrderNumber: string
+): Promise<string | null> {
+  const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+  const found = await knex.raw<{ rows: { id: string }[] }>(
+    `SELECT id FROM "order"
+      WHERE deleted_at IS NULL
+        AND metadata -> '${MARKETPLACE_ORDER_KEY}' ->> 'remote_order_number' = ?
+        AND metadata -> '${MARKETPLACE_ORDER_KEY}' ->> 'channel' = ?
+      ORDER BY created_at ASC LIMIT 1`,
+    [remoteOrderNumber, channel]
+  )
+  return found.rows[0]?.id ?? null
 }

@@ -18,11 +18,18 @@ jest.mock("../orders-import", () => ({
 const reportIssues = jest.fn<Promise<unknown>, unknown[]>(() => Promise.resolve([]))
 jest.mock("../issues", () => ({ reportIssues: (...args: unknown[]) => reportIssues(...args) }))
 const writePackages = jest.fn<Promise<unknown>, unknown[]>(() => Promise.resolve(new Map()))
+const lineRowsOf = jest.fn<Promise<unknown[]>, unknown[]>(() => Promise.resolve([]))
+const releaseLine = jest.fn<Promise<void>, unknown[]>()
+const cancelRun = jest.fn<Promise<unknown>, unknown[]>(() => Promise.resolve({}))
+jest.mock("@medusajs/medusa/core-flows", () => ({
+  ...jest.requireActual<object>("@medusajs/medusa/core-flows"),
+  cancelOrderWorkflow: () => ({ run: (...args: unknown[]) => cancelRun(...args) }),
+}))
 jest.mock("../orders-rows", () => ({
   writePackages: (...args: unknown[]) => writePackages(...args),
   packageRowsOf: () => Promise.resolve([]),
-  lineRowsOf: () => Promise.resolve([]),
-  releaseLine: jest.fn(),
+  lineRowsOf: (...args: unknown[]) => lineRowsOf(...args),
+  releaseLine: (...args: unknown[]) => releaseLine(...args),
 }))
 jest.mock("../orders-channel", () => ({
   ensureSalesChannel: () => Promise.resolve({ sales_channel_id: "sc_1", location_ids: ["loc_1"] }),
@@ -45,6 +52,8 @@ const service = {
   updateMarketplaceOrders: jest.fn(),
   deleteMarketplaceOrders: jest.fn(),
   claimOrderImport: jest.fn(),
+  noteOrderAttempt: jest.fn(() => Promise.resolve(1)),
+  updateMarketplaceOrderLines: jest.fn(),
 }
 jest.mock("../listings-context", () => ({ marketplaceOf: () => service }))
 
@@ -93,12 +102,34 @@ describe("a failed import (C1)", () => {
       expect.objectContaining({ state: "importing", remote_total: 20_000 })
     )
     expect(service.deleteMarketplaceOrders).not.toHaveBeenCalled()
-    expect(statesWritten()).toEqual(["failed"])
+    expect(service.noteOrderAttempt).toHaveBeenCalledWith("mpord_1", true)
+  })
+
+  it("tells the shop once the last attempt allowed is spent", async () => {
+    rowIs(null)
+    importOrder.mockRejectedValue(new Error("unique"))
+    service.noteOrderAttempt.mockResolvedValueOnce(10)
+    await expect(applyOrder(context, [pkg("created")])).rejects.toThrow("unique")
+    expect(reportIssues).toHaveBeenCalledWith(context.container, "trendyol", [
+      expect.objectContaining({ issue: like({ text: containing("10 denemede") }) }),
+    ])
+  })
+
+  it("imports with the order the claim hands back, not the one read before it (C1-3)", async () => {
+    rowIs({ id: "mpord_1", remote_order_number: "900", order_id: null, state: "failed" })
+    service.claimOrderImport.mockResolvedValue({ id: "mpord_1", order_id: "order_fresh" })
+    importOrder.mockResolvedValue(undefined)
+    await applyOrder(context, [pkg("created")])
+    expect(importOrder).toHaveBeenCalledWith(
+      context,
+      expect.objectContaining({ order_id: "order_fresh" }),
+      expect.any(Array)
+    )
   })
 
   it("takes a failed row again and imports it, the order it bound reused", async () => {
     rowIs({ id: "mpord_1", remote_order_number: "900", order_id: "order_1", state: "failed" })
-    service.claimOrderImport.mockResolvedValue(true)
+    service.claimOrderImport.mockResolvedValue({ id: "mpord_1", order_id: "order_1" })
     importOrder.mockResolvedValue(undefined)
     await applyOrder(context, [pkg("created")])
     expect(importOrder).toHaveBeenCalledWith(
@@ -112,10 +143,10 @@ describe("a failed import (C1)", () => {
 describe("two runs on one awaiting order (C2)", () => {
   it("imports only where the claim took", async () => {
     rowIs({ id: "mpord_1", remote_order_number: "900", order_id: null, state: "awaiting" })
-    service.claimOrderImport.mockResolvedValue(false)
+    service.claimOrderImport.mockResolvedValue(null)
     await applyOrder(context, [pkg("created")])
     expect(importOrder).not.toHaveBeenCalled()
-    service.claimOrderImport.mockResolvedValue(true)
+    service.claimOrderImport.mockResolvedValue({ id: "mpord_1", order_id: null })
     await applyOrder(context, [pkg("created")])
     expect(importOrder).toHaveBeenCalledTimes(1)
     expect(service.claimOrderImport).toHaveBeenLastCalledWith("mpord_1", expect.any(Date))
@@ -190,5 +221,28 @@ describe("a status word we do not know (O3)", () => {
     expect(reportIssues).toHaveBeenCalledWith(context.container, "trendyol", [
       expect.objectContaining({ issue: like({ code: "state_conflict" }) }),
     ])
+  })
+})
+
+describe("a bound order whose packages all close", () => {
+  it("cancels the Medusa order too, not only the row", async () => {
+    rowIs({ id: "mpord_1", remote_order_number: "900", order_id: "order_1", state: "failed" })
+    writePackages.mockResolvedValueOnce(new Map([["p1", { id: "mppkg_1" }]]))
+    lineRowsOf.mockResolvedValue([
+      {
+        id: "mpln_1",
+        marketplace_package_id: "mppkg_1",
+        remote_line_id: "1",
+        line_item_id: "item_1",
+        reservation_ids: null,
+        quantity: 1,
+        cancelled_quantity: 0,
+      },
+    ])
+    await applyOrder(context, [pkg("cancelled", "Cancelled")])
+    expect(releaseLine).toHaveBeenCalled()
+    expect(cancelRun).toHaveBeenCalledWith({ input: { order_id: "order_1" } })
+    expect(statesWritten()).toEqual(["cancelled"])
+    lineRowsOf.mockResolvedValue([])
   })
 })

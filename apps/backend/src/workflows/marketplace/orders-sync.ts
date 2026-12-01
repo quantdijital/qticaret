@@ -8,6 +8,7 @@ import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { IssueInput } from "../../modules/marketplace/sql-core"
 import { reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
+import { noteAttempt, staleClaimBefore } from "./orders-attempts"
 import { ensureSalesChannel } from "./orders-channel"
 import { importOrder, listingsFor, orderIssue } from "./orders-import"
 import type { OrderContext } from "./orders-import"
@@ -28,8 +29,6 @@ const isLive = (pkg: RemoteOrder) =>
 
 /** Rows an import may still take (`importing` only once its claim went stale). */
 const PENDING_STATES = new Set<OrderRow["state"]>(["awaiting", "unmatched", "failed", "importing"])
-/** Longer than a run may take (its budget, the lock): a claim older is a run that died. */
-const IMPORT_CLAIM_STALE_MS = 15 * 60 * 1000
 
 async function orderRowOf(context: OrderContext, number: string): Promise<OrderRow | null> {
   const [row] = await marketplaceOf(context.container).listMarketplaceOrders(
@@ -107,12 +106,15 @@ async function hold(context: OrderContext, row: OrderRow, packages: readonly Rem
   }
 }
 
-/** One run imports the row: the claim it holds, `failed` when it throws (review C1). */
+/**
+ * One run imports the row: the claim it holds, `failed` when it throws
+ * (review C1), counted and waiting longer each time (review, low).
+ */
 async function runImport(context: OrderContext, row: OrderRow, packages: readonly RemoteOrder[]) {
   try {
     await importOrder(context, { ...row, state: "importing" }, packages)
   } catch (error) {
-    await marketplaceOf(context.container).updateMarketplaceOrders({ id: row.id, state: "failed" })
+    await noteAttempt(context, row, true)
     throw error
   }
 }
@@ -244,15 +246,22 @@ export async function applyOrder(
   }
   if (PENDING_STATES.has(row.state)) {
     if (live) {
-      // Of two runs reading the same order only the one whose claim took imports it (review C2)
-      const staleBefore = new Date(Date.now() - IMPORT_CLAIM_STALE_MS)
-      if (!(await marketplaceOf(context.container).claimOrderImport(row.id, staleBefore))) {
+      // Of two runs reading the same order only the one whose claim took imports it (review C2);
+      // the order it binds is the row's as claimed, never as read before (review C1-3)
+      const claimed = await marketplaceOf(context.container).claimOrderImport(
+        row.id,
+        staleClaimBefore()
+      )
+      if (!claimed) {
         return
       }
       await releaseHolds(context, row)
-      await runImport(context, row, packages)
+      await runImport(context, { ...row, order_id: claimed.order_id }, packages)
     } else if (row.state === "importing") {
       return
+    } else if (allClosed && row.order_id) {
+      // An order bound before its import failed is ours: cancelled in Medusa too, not only here
+      await syncOpen(context, row, packages)
     } else if (allClosed) {
       await releaseHolds(context, row)
       await writePackages(context, row.id, packages, new Map(), {})

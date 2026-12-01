@@ -16,7 +16,7 @@ import type { IssueInput } from "../../modules/marketplace/sql-core"
 import { reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
 import { ensureSalesChannel, regionFor } from "./orders-channel"
-import { addressOf, boundLineItems, failureCode, variantsOf } from "./orders-reads"
+import { addressOf, boundLineItems, failureCode, placedOrderOf, variantsOf } from "./orders-reads"
 import { writePackages } from "./orders-rows"
 import type { OrderRow } from "./orders-rows"
 import { importMarketplaceOrderWorkflow } from "./orders-workflow"
@@ -123,8 +123,10 @@ export async function importOrder(
     ...variants,
   })
   const number = row.remote_order_number
+  // An order placed by a run that died before writing it on the row is bound, not placed again (C1-1)
+  const boundId = row.order_id ?? (await placedOrderOf(container, channel, number))
   if (
-    !row.order_id &&
+    !boundId &&
     (plan.invalid.length > 0 || plan.unmatched.length > 0 || plan.lines.length === 0)
   ) {
     await marketplace.updateMarketplaceOrders({
@@ -150,10 +152,10 @@ export async function importOrder(
     return
   }
   let imported: ImportedOrder
-  if (row.order_id) {
+  if (boundId) {
     imported = {
-      order_id: row.order_id,
-      line_items: await boundLineItems(container, row.order_id),
+      order_id: boundId,
+      line_items: await boundLineItems(container, boundId),
       reservations: {},
       short: [],
     }
@@ -211,6 +213,17 @@ export async function importOrder(
     imported_at: at,
   })
   const issues: IssueInput[] = []
+  if (boundId && !row.order_id) {
+    // Found by its mark only: the run that placed it may not have reserved or paid it
+    issues.push(
+      orderIssue(
+        number,
+        "order_import_failed",
+        "state_conflict",
+        "Yarım kalan içe aktarmanın siparişi bağlandı; stok ayırmasını ve ödeme kaydını denetleyin"
+      )
+    )
+  }
   const remoteTotal = remoteTotalOf(live)
   if (remoteTotal !== plan.computedTotal) {
     issues.push(

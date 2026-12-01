@@ -136,11 +136,18 @@ export async function writePackages(
           lineById.set(line.remoteLineId, { ...known, marketplace_package_id: target.id })
         }
         const placedItem = lineItems[line.remoteLineId]
+        const held = holds[line.remoteLineId]
         if (!known.line_item_id && placedItem) {
           await marketplace.updateMarketplaceOrderLines({
             id: known.id,
             line_item_id: placedItem,
             reservation_ids: null,
+          })
+        } else if (!known.line_item_id && held?.length) {
+          // A line kept from a hold that failed is held again: its new reservations are its own (review O2)
+          await marketplace.updateMarketplaceOrderLines({
+            id: known.id,
+            reservation_ids: idsJson(held),
           })
         }
         continue

@@ -26,6 +26,10 @@ export const MarketplaceOrder = model
     remote_status: model.text(),
     buyer_kind: model.enum(["individual", "corporate"]).default("individual"),
     imported_at: model.dateTime().nullable(),
+    /** Imports (or reads) that came to nothing; past 10 the runs stop trying by themselves. */
+    import_attempts: model.number().default(0),
+    /** A failed row is not taken again before this (5 min doubling to 6 h). */
+    retry_after: model.dateTime().nullable(),
   })
   .indexes([
     {

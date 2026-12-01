@@ -26,6 +26,7 @@ jest.mock("../orders-channel", () => ({
 const boundLineItems = jest.fn<Promise<unknown>, unknown[]>(() =>
   Promise.resolve({ "1": "item_1" })
 )
+const placedOrderOf = jest.fn<Promise<string | null>, unknown[]>(() => Promise.resolve(null))
 jest.mock("../orders-reads", () => ({
   ...jest.requireActual<object>("../orders-reads"),
   variantsOf: () =>
@@ -39,6 +40,7 @@ jest.mock("../orders-reads", () => ({
       }),
     }),
   boundLineItems: (...args: unknown[]) => boundLineItems(...args),
+  placedOrderOf: (...args: unknown[]) => placedOrderOf(...args),
 }))
 const service = {
   listMarketplaceListings: jest.fn(() =>
@@ -158,4 +160,26 @@ it("writes a failure's code, not its message, on the issue (D5)", async () => {
   expect(reportIssues).toHaveBeenCalledWith(context.container, "trendyol", [
     expect.objectContaining({ issue: like({ text: "23505" }) }),
   ])
+})
+
+it("binds the order a dead run placed, found by its mark, instead of a second (C1-1)", async () => {
+  placedOrderOf.mockResolvedValueOnce("order_orphan")
+  await importOrder(context, row(null), [pkg()])
+  expect(placedOrderOf).toHaveBeenCalledWith(context.container, "trendyol", "900")
+  expect(run).not.toHaveBeenCalled()
+  expect(boundLineItems).toHaveBeenCalledWith(context.container, "order_orphan")
+  expect(service.updateMarketplaceOrders).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "mpord_1", order_id: "order_orphan", state: "open" })
+  )
+  expect(reportIssues).toHaveBeenCalledWith(
+    context.container,
+    "trendyol",
+    [expect.objectContaining({ issue: like({ code: "state_conflict" }) })],
+    context.at
+  )
+})
+
+it("does not look for a placed order when the row already names one", async () => {
+  await importOrder(context, row("order_1"), [pkg()])
+  expect(placedOrderOf).not.toHaveBeenCalled()
 })

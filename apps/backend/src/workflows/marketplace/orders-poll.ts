@@ -7,6 +7,7 @@ import { noteCallFailed, noteCallWorked } from "./core"
 import { reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
 import { underChannelLock } from "./locks"
+import { MAX_IMPORT_ATTEMPTS, noteAttempt, staleClaimBefore } from "./orders-attempts"
 import type { OrderContext } from "./orders-import"
 import { applyOrder } from "./orders-sync"
 
@@ -90,7 +91,14 @@ async function runPass(
       { since, until, ...(cursor ? { cursor } : {}) }
     )
     run.result.packages += answer.items.length
-    for (const group of byOrder(answer.items)) {
+    const groups = byOrder(answer.items)
+    for (const [index, group] of groups.entries()) {
+      // The budget is checked before each order, not each page: a page of 200 never outlives the lock (C2)
+      if (Date.now() > run.deadline) {
+        // What this page did not apply is read again next time
+        run.windowEnd = Math.min(run.windowEnd, ...groups.slice(index).flat().map(changedAt))
+        return { truncated: true, latest, stopped: true }
+      }
       try {
         await applyOrder(run.context, group)
         run.result.orders++
@@ -103,8 +111,8 @@ async function runPass(
           err: errorSummary(error),
         })
       }
+      latest = Math.max(latest, ...group.map((item) => item.updatedAt?.getTime() ?? 0))
     }
-    latest = Math.max(latest, ...answer.items.map((item) => item.updatedAt?.getTime() ?? 0))
     truncated = answer.truncated
     cursor = answer.cursor
     if (!cursor) {
@@ -132,18 +140,12 @@ async function retryPending(run: Run): Promise<void> {
   if (!read) {
     return
   }
-  const rows = await marketplaceOf(context.container).listMarketplaceOrders(
-    {
-      channel: context.channel,
-      market: DEFAULT_MARKET,
-      state: ["unmatched", "failed"],
-    },
-    {
-      take: UNMATCHED_RETRIES,
-      select: ["remote_order_number"],
-      order: { updated_at: "ASC" },
-    }
-  )
+  // A dead run's `importing` row too (C1-2); a failed one only once its wait is over
+  const rows = await marketplaceOf(context.container).ordersToRetry(context.channel, {
+    staleBefore: staleClaimBefore(),
+    maxAttempts: MAX_IMPORT_ATTEMPTS,
+    take: UNMATCHED_RETRIES,
+  })
   for (const row of rows) {
     if (Date.now() > run.deadline) {
       return
@@ -152,6 +154,9 @@ async function retryPending(run: Run): Promise<void> {
       const packages = await read({ market: DEFAULT_MARKET }, row.remote_order_number)
       if (packages.length > 0) {
         await applyOrder(context, packages)
+      } else {
+        // Out of the marketplace's reach (its default range): counted, so the list moves on
+        await noteAttempt(context, row, false)
       }
     } catch (error) {
       result.failed++

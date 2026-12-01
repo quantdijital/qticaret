@@ -2,6 +2,8 @@ import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusaj
 import { ConflictError } from "../../lib/errors"
 import { orderOfPayment } from "../../workflows/gift-cards/issue-and-send"
 import { isMarketplaceOrder } from "../../workflows/marketplace/orders-channel"
+import { RETURN_REQUESTS_MODULE } from "../../modules/return-requests"
+import type ReturnRequestsModuleService from "../../modules/return-requests/service"
 
 /**
  * A marketplace order's money is the marketplace's (adr/0092 §2): its
@@ -12,7 +14,7 @@ import { isMarketplaceOrder } from "../../workflows/marketplace/orders-channel"
  * cancels and returns come from the marketplace (T-P6, T-P7b).
  */
 
-type Where = "order_param" | "payment_param" | "body_order"
+type Where = "order_param" | "payment_param" | "body_order" | "return_request_param"
 
 async function orderIdOf(req: MedusaRequest, where: Where): Promise<string | null> {
   if (where === "order_param") {
@@ -21,6 +23,16 @@ async function orderIdOf(req: MedusaRequest, where: Where): Promise<string | nul
   if (where === "payment_param") {
     const id = req.params["id"]
     return id ? orderOfPayment(req.scope, id) : null
+  }
+  if (where === "return_request_param") {
+    const id = req.params["id"]
+    if (!id) {
+      return null
+    }
+    const [request] = await req.scope
+      .resolve<ReturnRequestsModuleService>(RETURN_REQUESTS_MODULE)
+      .listReturnRequests({ id }, { select: ["order_id"], take: 1 })
+    return request?.order_id ?? null
   }
   if (req.method !== "POST") {
     return null

@@ -20,10 +20,11 @@ const service = {
   listMarketplaceChannels: jest.fn(() =>
     Promise.resolve([{ id: "mpch_1", last_order_window_end: new Date(AT - 60_000) }])
   ),
-  listMarketplaceOrders: jest.fn((): Promise<{ remote_order_number: string }[]> =>
+  ordersToRetry: jest.fn((): Promise<{ id: string; remote_order_number: string }[]> =>
     Promise.resolve([])
   ),
   updateMarketplaceChannels: jest.fn(),
+  noteOrderAttempt: jest.fn(() => Promise.resolve(1)),
 }
 jest.mock("../listings-context", () => ({ marketplaceOf: () => service }))
 
@@ -103,8 +104,8 @@ it("starts no order past its budget and reads on from the last applied next time
   )
   const now = jest.spyOn(Date, "now")
   let calls = 0
-  // The first page in time, the second past the deadline
-  now.mockImplementation(() => (calls++ < 2 ? 0 : 10 * 60_000))
+  // The first page and its order in time, the second page past the deadline
+  now.mockImplementation(() => (calls++ < 3 ? 0 : 10 * 60_000))
   await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT), 60_000)
   now.mockRestore()
   expect(applyOrder).toHaveBeenCalledTimes(1)
@@ -112,14 +113,51 @@ it("starts no order past its budget and reads on from the last applied next time
 })
 
 it("reads a pending order again with every package of it (O1)", async () => {
-  service.listMarketplaceOrders.mockResolvedValueOnce([{ remote_order_number: "900" }])
+  service.ordersToRetry.mockResolvedValueOnce([{ id: "mpord_1", remote_order_number: "900" }])
   const split = [pkg("900", AT - 3000, "p2"), pkg("900", AT - 4000, "p1")]
   const getOrderPackages = jest.fn(() => Promise.resolve(split))
   const adapter = adapterOf(() => ({ items: [], truncated: false }), { getOrderPackages })
   await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT))
-  expect(service.listMarketplaceOrders).toHaveBeenCalledWith(
-    expect.objectContaining({ state: ["unmatched", "failed"] }),
-    expect.anything()
-  )
   expect(applyOrder).toHaveBeenCalledWith(expect.anything(), split)
+  expect(service.noteOrderAttempt).not.toHaveBeenCalled()
+})
+
+it("asks for a dead run's import too, and failed ones with attempts left (C1-2)", async () => {
+  const before = Date.now()
+  const adapter = adapterOf(() => ({ items: [], truncated: false }), {
+    getOrderPackages: jest.fn(() => Promise.resolve([])),
+  })
+  await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT))
+  const [channel, options] = service.ordersToRetry.mock.calls[0] as unknown as [
+    string,
+    { staleBefore: Date; maxAttempts: number; take: number },
+  ]
+  expect(channel).toBe("trendyol")
+  expect(options.maxAttempts).toBe(10)
+  expect(before - options.staleBefore.getTime()).toBeGreaterThanOrEqual(15 * 60_000)
+})
+
+it("counts an empty read so the list moves on past it (low)", async () => {
+  service.ordersToRetry.mockResolvedValueOnce([{ id: "mpord_1", remote_order_number: "900" }])
+  const adapter = adapterOf(() => ({ items: [], truncated: false }), {
+    getOrderPackages: jest.fn(() => Promise.resolve([])),
+  })
+  await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT))
+  expect(applyOrder).not.toHaveBeenCalled()
+  expect(service.noteOrderAttempt).toHaveBeenCalledWith("mpord_1", false)
+})
+
+it("checks its budget before each order of a page, not only each page (C2)", async () => {
+  const adapter = adapterOf(() => ({
+    items: [pkg("1", AT - 3000), pkg("2", AT - 2000)],
+    truncated: false,
+  }))
+  const now = jest.spyOn(Date, "now")
+  let calls = 0
+  // The deadline, the page and its first order in time; the second order past it
+  now.mockImplementation(() => (calls++ < 3 ? 0 : 10 * 60_000))
+  await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT), 60_000)
+  now.mockRestore()
+  expect(applyOrder).toHaveBeenCalledTimes(1)
+  expect(windowEnd()).toBe(AT - 3000)
 })
