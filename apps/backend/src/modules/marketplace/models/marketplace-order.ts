@@ -59,10 +59,28 @@ export const MarketplacePackage = model
     invoice_link_sent_at: model.dateTime().nullable(),
     superseded_by: model.text().nullable(),
     remote_updated_at: model.dateTime().nullable(),
+    /** The marketplace's carrier, as it names it (read). */
+    carrier_name: model.text().nullable(),
+    /**
+     * T-P7a's queue on the row: the furthest step wanted (`PushStep`),
+     * what it needs (the invoice's number, the own carrier's tracking
+     * number), the attempts and when the next is due. The job sends one
+     * step at a time and clears `push_target` when nothing is left.
+     */
+    push_target: model.text().nullable(),
+    invoice_number: model.text().nullable(),
+    own_tracking_number: model.text().nullable(),
+    push_attempts: model.number().default(0),
+    push_retry_after: model.dateTime().nullable(),
+    /** The last failure's `IssueCode`; null after a success. */
+    push_error: model.text().nullable(),
+    /** The agreed carrier's label kept on the parcel (its fulfillment's data). */
+    label_stored_at: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "remote_package_id"], unique: true, where: "deleted_at IS NULL" },
     { on: ["marketplace_order_id"], where: "deleted_at IS NULL" },
+    { on: ["channel", "push_target"], where: "push_target IS NOT NULL AND deleted_at IS NULL" },
   ])
 
 /**

@@ -185,6 +185,8 @@ export interface RemoteOrder {
   /** When the package must be with the carrier. */
   shipBy?: Date | null
   trackingNumber?: string | null
+  /** The marketplace's carrier for the package, as it names it (Trendyol `cargoProviderName`). */
+  carrierName?: string | null
 }
 
 /** One listing's stock and price as sent (T-P4); money in kuruş, the channel's currency. */
@@ -195,6 +197,19 @@ export interface StockPriceItem {
   /** The struck-through price; equal to `salePrice` when there is no discount to show. */
   listPrice: number
   currency: string
+}
+
+/** A package in a status call: its id and what still ships of each line. */
+export interface PackageRef {
+  remotePackageId: RemoteId
+  lines: { remoteLineId: RemoteId; quantity: number }[]
+}
+
+/** A marketplace's label as it gave it; a thermal printer's text (ZPL) or a PDF. */
+export interface LabelResult {
+  format: "zpl" | "pdf"
+  /** ZPL as text; a PDF as base64. */
+  content: string
 }
 
 /** A send's outcome: the marketplace's reference, and the lines it refused at once. */
@@ -261,9 +276,23 @@ export interface MarketplaceWriter {
   pushStockPrice?(market: MarketRef, items: StockPriceItem[]): Promise<StockPriceResult>
   /** A stock-price batch's per-line result (Trendyol: the batch request, four hours). */
   pollStockPrice?(market: MarketRef, ref: string): Promise<BatchPoll>
-  acknowledge?(market: MarketRef, pkg: RemoteId): Promise<void>
-  markInvoiced?(market: MarketRef, pkg: RemoteId, invoiceNumber: string): Promise<void>
-  setTracking?(market: MarketRef, pkg: RemoteId, carrier: string, trackingNo: string): Promise<void>
+  /** Picking: the package is being prepared (T-P7a). */
+  acknowledge?(market: MarketRef, pkg: PackageRef): Promise<void>
+  /** Invoiced, with the invoice's number (T-P7a; the link is T-P7b's `sendInvoice`). */
+  markInvoiced?(market: MarketRef, pkg: PackageRef, invoiceNumber: string): Promise<void>
+  /** The shop's own carrier's tracking number; `carrier` is ours, for the record (T-P7a). */
+  setTracking?(
+    market: MarketRef,
+    pkg: PackageRef,
+    carrier: string,
+    trackingNo: string
+  ): Promise<void>
+  /** The marketplace's agreed carrier's label for the package, when it gives one (Trendyol ZPL). */
+  marketplaceLabel?(
+    market: MarketRef,
+    pkg: PackageRef,
+    trackingNo: string
+  ): Promise<LabelResult | null>
   cancelLines?(
     market: MarketRef,
     pkg: RemoteId,

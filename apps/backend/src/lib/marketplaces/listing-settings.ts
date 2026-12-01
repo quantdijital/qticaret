@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { FULFILLMENT_MODES } from "./fulfillment"
 import { remoteIdSchema } from "./types"
 
 /**
@@ -41,6 +42,13 @@ const fields = {
   price_rounding: z.enum(PRICE_ROUNDINGS),
   /** Units kept back: the channel gets what is sellable less this. */
   stock_buffer: z.number().int().min(0).max(100_000),
+  /**
+   * How the channel's parcels travel (T-P7a): the marketplace's agreed
+   * carrier (its tracking number and label) or the shop's own (its number
+   * sent to the marketplace). New packages take it; one already prepared
+   * keeps its own.
+   */
+  fulfillment_mode: z.enum(FULFILLMENT_MODES),
 }
 
 const DEFAULTS = {
@@ -50,6 +58,7 @@ const DEFAULTS = {
   price_fixed: 0,
   price_rounding: "none",
   stock_buffer: 0,
+  fulfillment_mode: "marketplace_label",
 } as const
 
 /** The whole settings, as read and as answered. */
@@ -60,6 +69,7 @@ export const listingSettingsSchema = z.object({
   price_fixed: fields.price_fixed.default(DEFAULTS.price_fixed),
   price_rounding: fields.price_rounding.default(DEFAULTS.price_rounding),
   stock_buffer: fields.stock_buffer.default(DEFAULTS.stock_buffer),
+  fulfillment_mode: fields.fulfillment_mode.default(DEFAULTS.fulfillment_mode),
 })
 
 export type ListingSettings = z.infer<typeof listingSettingsSchema>
@@ -76,6 +86,7 @@ export const listingSettingsInputSchema = z
     price_fixed: fields.price_fixed.optional(),
     price_rounding: fields.price_rounding.optional(),
     stock_buffer: fields.stock_buffer.optional(),
+    fulfillment_mode: fields.fulfillment_mode.optional(),
   })
   .strict()
 

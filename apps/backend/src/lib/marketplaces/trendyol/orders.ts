@@ -76,6 +76,7 @@ const packageSchema = z.object({
   lastModifiedDate: epochMs.nullish(),
   agreedDeliveryDate: epochMs.nullish(),
   cargoTrackingNumber: z.union([z.string().max(100), z.number()]).nullish(),
+  cargoProviderName: text(100),
   commercial: z.boolean().nullish(),
   shipmentAddress: addressSchema.nullish(),
   invoiceAddress: addressSchema.nullish(),
@@ -155,6 +156,7 @@ export function remoteOrderOfTrendyol(pkg: TrendyolPackage): RemoteOrder {
     buyerKind: pkg.commercial ? "corporate" : "individual",
     shipBy: pkg.agreedDeliveryDate ? new Date(pkg.agreedDeliveryDate) : null,
     trackingNumber: tracking === null || tracking === undefined ? null : String(tracking),
+    carrierName: filled(pkg.cargoProviderName),
   }
 }
 

@@ -14,6 +14,7 @@ export type TrendyolGroup =
   | "product_read"
   | "stock_price"
   | "orders"
+  | "package_write"
   | "claims_action"
   | "catalog"
   | "account"
@@ -25,6 +26,8 @@ export const DEFAULT_TRENDYOL_LIMITS: Readonly<Record<TrendyolGroup, number>> = 
   product_read: 100,
   stock_price: 350,
   orders: 30,
+  // Package status, tracking number and label (T-P7a): no published group; the reads' pace (F16)
+  package_write: 30,
   claims_action: 5,
   // Category trees, attributes, brands: no published group; kept low, read weekly
   catalog: 30,
