@@ -22,6 +22,8 @@ export const PROVISIONING_KINDS = [
   "backup",
   "remove",
   "purge",
+  // F16: the shop back on the images it ran before its last upgrade (images only, no data)
+  "rollback",
 ] as const
 export type ProvisioningKind = (typeof PROVISIONING_KINDS)[number]
 

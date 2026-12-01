@@ -7,7 +7,7 @@ import {
 } from "@medusajs/framework/utils"
 import type { RunStatus } from "./models/provisioning-run"
 import type { StepStatus } from "./models/provisioning-step"
-import { ProvisioningReads } from "./service-reads"
+import { ProvisioningImages } from "./service-images"
 import { PORT_RANGE, STALE_AFTER_MS } from "./types"
 import type { OpenRunInput, RunView, StepView } from "./types"
 
@@ -17,6 +17,7 @@ interface Executor {
 
 export type { OpenRunInput, RunView, StepView } from "./types"
 export type { BackupSeen } from "./service-reads"
+export type { ImagesChange, RecordedRelease, ShopImagesView } from "./service-images"
 export { PORT_RANGE, STALE_AFTER_MS } from "./types"
 
 const RUN_FIELDS = [
@@ -48,7 +49,7 @@ const busy = () => new MedusaError(MedusaError.Types.NOT_ALLOWED, "cp.provisioni
  * at a time per shop; a run silent for `STALE_AFTER_MS` is taken as dead
  * (its process stopped) and closed `failed` when the next one opens.
  */
-class ProvisioningModuleService extends ProvisioningReads {
+class ProvisioningModuleService extends ProvisioningImages {
   /** A new run with its steps `pending`; refused while another of the shop's runs. */
   @InjectTransactionManager()
   async openRun(

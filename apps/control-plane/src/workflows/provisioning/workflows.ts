@@ -18,6 +18,8 @@ import { sampleCatalogStep } from "./steps-samples"
 import { presetStep, profileStep } from "./steps-shop"
 import { contextOf } from "./target"
 import { backupStep, releaseStep, upgradeStartStep, upgradeStopStep } from "./steps-upgrade"
+import { recordImagesStep, upgradeMigrateStep } from "./steps-images"
+import { rollbackCheckStep, rollbackSwitchStep } from "./steps-rollback"
 import {
   closeFinishStep,
   closeStopStep,
@@ -63,19 +65,32 @@ export const RUN_STEPS = {
     "plan_document",
     "start",
     "health",
+    // F16: what the shop's containers run, recorded (skipped where shops are no images)
+    "record_images",
     "api_url",
     "owner_invite",
     "activate",
   ],
-  start: ["start", "health", "api_url"],
+  start: ["start", "health", "record_images", "api_url"],
   stop: ["stop"],
   invite: ["resend_invite"],
   // C12: "Paketi yeniden uygula": the setup's own step, alone
   apply_pack: ["sector_pack"],
   // Audit 3.2: "Şimdi yedekle"
   backup: ["backup"],
-  // Audit 3.1: "Sürümü yükselt": checked, backed up, stopped, migrated, started, healthy
-  upgrade: ["release", "backup", "upgrade_stop", "migrate", "upgrade_start", "health"],
+  // Audit 3.1: "Sürümü yükselt": checked, backed up, (local: stopped,) migrated with the
+  // new image, switched to it (F16: back on the old one when it does not come up), healthy
+  upgrade: [
+    "release",
+    "backup",
+    "upgrade_stop",
+    "upgrade_migrate",
+    "upgrade_start",
+    "health",
+    "record_images",
+  ],
+  // F16: "Önceki imaja dön": images only, no data restored (adr/0091 §5)
+  rollback: ["rollback_check", "rollback_switch", "health", "record_images"],
   // F16.11: "Mağazayı kapat": the final backup, its orders counted, stopped, closed with its retention window
   close: ["backup", "order_count", "close_stop", "close_finish"],
   // F16.11: "Kurulumu kaldır" (never live) and "Kalıcı sil" (closed, past its window)
@@ -101,6 +116,7 @@ export const provisionShopWorkflow = createWorkflow(
     planDocumentStep(input)
     startStep(input)
     healthStep(input)
+    recordImagesStep(input)
     apiUrlStep(input)
     ownerInviteStep(input)
     activateStep(input)
@@ -114,6 +130,7 @@ export const startShopWorkflow = createWorkflow(
   (input: WorkflowData<RunInput>) => {
     startStep(input)
     healthStep(input)
+    recordImagesStep(input)
     apiUrlStep(input)
     return new WorkflowResponse({ run_id: input.run_id })
   }
@@ -168,9 +185,11 @@ export const backupShopWorkflow = createWorkflow(
 )
 
 /**
- * Audit 3.1: the shop moved to its target release. Backup first; a
- * failure stops the run at its step with its code, nothing undone (the
- * backup is the way back; see steps-upgrade.ts).
+ * Audit 3.1: the shop moved to its target release. Backup first (fail
+ * closed). Local: stopped, migrated, started; a failure stops the run at
+ * its step, nothing undone (the backup is the way back). F16, images:
+ * migrated with the new image while the old runs, then switched; back on
+ * the old images when the new do not come up (steps-upgrade.ts).
  */
 export const upgradeShopWorkflow = createWorkflow(
   { name: "cp-provisioning-upgrade", store: false },
@@ -178,9 +197,22 @@ export const upgradeShopWorkflow = createWorkflow(
     releaseStep(input)
     backupStep(input)
     upgradeStopStep(input)
-    migrateStep(input)
+    upgradeMigrateStep(input)
     upgradeStartStep(input)
     healthStep(input)
+    recordImagesStep(input)
+    return new WorkflowResponse({ run_id: input.run_id })
+  }
+)
+
+/** F16: the shop back on the images it ran before its last upgrade (steps-rollback.ts). */
+export const rollbackShopWorkflow = createWorkflow(
+  { name: "cp-provisioning-rollback", store: false },
+  (input: WorkflowData<RunInput>) => {
+    rollbackCheckStep(input)
+    rollbackSwitchStep(input)
+    healthStep(input)
+    recordImagesStep(input)
     return new WorkflowResponse({ run_id: input.run_id })
   }
 )
@@ -225,6 +257,7 @@ export const WORKFLOW_OF = {
   apply_pack: applyPackWorkflow,
   backup: backupShopWorkflow,
   upgrade: upgradeShopWorkflow,
+  rollback: rollbackShopWorkflow,
   close: closeShopWorkflow,
   remove: removeShopWorkflow,
   purge: removeShopWorkflow,
