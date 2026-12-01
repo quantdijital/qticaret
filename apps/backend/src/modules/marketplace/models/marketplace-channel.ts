@@ -53,5 +53,7 @@ export const MarketplaceChannel = model
     auth_checked_at: model.dateTime().nullable(),
     /** What every listing takes (T-P3, `ListingSettings`): the VAT rate, the carrier's id. */
     listing_settings: model.json().nullable(),
+    /** The Medusa sales channel its orders are placed in (adr/0092 §1); made on first need. */
+    sales_channel_id: model.text().nullable(),
   })
   .indexes([{ on: ["channel", "market"], unique: true, where: "deleted_at IS NULL" }])

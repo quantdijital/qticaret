@@ -12,6 +12,11 @@ import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
 import { MarketplaceIssue } from "./models/marketplace-issue"
 import { MarketplaceListing } from "./models/marketplace-listing"
+import {
+  MarketplaceOrder,
+  MarketplaceOrderLine,
+  MarketplacePackage,
+} from "./models/marketplace-order"
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
@@ -71,6 +76,9 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceListing,
   MarketplaceBrandMap,
   MarketplaceSyncRun,
+  MarketplaceOrder,
+  MarketplacePackage,
+  MarketplaceOrderLine,
 }) {
   /** The channel's catalogue state; nothing read yet reads as never refreshed. */
   @InjectManager()

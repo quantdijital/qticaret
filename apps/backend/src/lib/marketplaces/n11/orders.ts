@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
 import type { RemoteOrder } from "../adapter"
+import { stageOf } from "../stages"
 import type { RemoteId } from "../types"
 import type { N11Api } from "./client"
 import type { N11Credentials } from "./credentials"
@@ -86,6 +87,7 @@ export function remoteOrderOf(pkg: N11Package): RemoteOrder {
     remoteOrderNumber: String(pkg.orderNumber),
     remotePackageId: pkg.id === null || pkg.id === undefined ? null : String(pkg.id),
     remoteStatus: pkg.shipmentPackageStatus ?? pkg.status ?? "unknown",
+    stage: stageOf(pkg.shipmentPackageStatus ?? pkg.status),
     currency: currencyOf(pkg.currencyType),
     total:
       pkg.totalAmount === null || pkg.totalAmount === undefined
