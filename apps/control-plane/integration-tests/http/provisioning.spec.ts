@@ -315,6 +315,7 @@ medusaIntegrationTestRunner({
       expect(statusOf(started)).toEqual({
         start: "succeeded",
         health: "succeeded",
+        record_images: "skipped",
         api_url: "skipped",
       })
 
