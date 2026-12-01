@@ -14,6 +14,7 @@ export function BandPicture({
   sizes,
   eager,
   mark = {},
+  whole = false,
 }: {
   image: ImageView
   phone: ImageView | null
@@ -21,6 +22,8 @@ export function BandPicture({
   eager: boolean
   /** The editor's field mark for the picture (adr/0065 Faz 2b); none elsewhere. */
   mark?: { "data-qf"?: string }
+  /** The whole picture in the flow at its own ratio (its width and height hold its box), not cropped to the box. */
+  whole?: boolean
 }) {
   return (
     <picture>
@@ -43,7 +46,9 @@ export function BandPicture({
         loading={eager ? "eager" : "lazy"}
         fetchPriority={eager ? "high" : "auto"}
         decoding={eager ? "sync" : "async"}
-        className="absolute inset-0 -z-10 h-full w-full object-cover"
+        className={
+          whole ? "block h-auto w-full" : "absolute inset-0 -z-10 h-full w-full object-cover"
+        }
         {...mark}
       />
     </picture>

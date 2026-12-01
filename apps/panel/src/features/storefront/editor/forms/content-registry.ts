@@ -3,7 +3,9 @@ import {
   FEATURED_PRODUCT_SETTINGS,
   PHOTO_COLLAGE_SETTINGS,
   REVIEWS_PRODUCT_IMAGES,
+  RICH_TEXT_IMAGE_FITS,
   RICH_TEXT_IMAGE_SIDES,
+  RICH_TEXT_IMAGE_WIDTHS,
   STATS_SETTINGS,
   STEPS_SETTINGS,
   DEPARTURES_SETTINGS,
@@ -59,6 +61,8 @@ export type ContentField =
   | "news_tone"
   | "news_consent"
   | "image_side"
+  | "image_width"
+  | "image_fit"
   | "outline"
   | "questions"
   | "form"
@@ -421,6 +425,21 @@ export function contentFields(section: AnySection): RegistryField[] {
               "image_side",
               `${E}.richText.imageSide`,
               RICH_TEXT_IMAGE_SIDES.map((side) => `${E}.richText.imageSides.${side}`)
+            ),
+            // Its column and fit, in "Stil › Diziliş" (adr/0066)
+            entry(
+              section,
+              "image_width",
+              `${E}.richText.imageWidth`,
+              RICH_TEXT_IMAGE_WIDTHS.map((step) => `${E}.richText.imageWidths.${step}`),
+              "layout"
+            ),
+            entry(
+              section,
+              "image_fit",
+              `${E}.richText.imageFit`,
+              RICH_TEXT_IMAGE_FITS.map((step) => `${E}.richText.imageFits.${step}`),
+              "layout"
             ),
           ]
         : section.variant === "article"

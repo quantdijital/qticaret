@@ -11181,6 +11181,21 @@
         "imageSides": {
           "start": "Solda",
           "end": "Sağda"
+        },
+        "imageWidth": "Görselin genişliği",
+        "imageWidthTerm": "image width",
+        "imageWidthHint": "Geniş ekranda görselin kapladığı pay; metin kalanını alır. Telefonda görsel her zaman tam genişlikte.",
+        "imageWidths": {
+          "narrow": "Dar (5/12)",
+          "half": "Yarı (6/12)",
+          "wide": "Geniş (7/12)"
+        },
+        "imageFit": "Görselin sığması",
+        "imageFitTerm": "image fit",
+        "imageFitHint": "Kırp: görsel metnin yüksekliğine göre kırpılır. Tamamını göster: görsel kendi oranıyla, kırpılmadan, metnin ortasına hizalı durur (ekran görüntüleri için).",
+        "imageFits": {
+          "cover": "Kırp (doldur)",
+          "contain": "Tamamını göster"
         }
       },
       "help": {

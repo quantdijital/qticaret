@@ -16,7 +16,9 @@ import {
   SHELF_RANKED_LAYOUT_DEFAULT,
   SHELF_STAGE_DEFAULTS,
   SHELF_STRIPS_DEFAULTS,
+  RICH_TEXT_IMAGE_FIT_DEFAULT,
   RICH_TEXT_IMAGE_SIDE_DEFAULT,
+  RICH_TEXT_IMAGE_WIDTH_DEFAULT,
   SECTION_VARIANTS,
   faqOffPages,
   hasVariants,
@@ -145,7 +147,12 @@ export const VARIANT_FIELDS: {
   // adr/0073 §3: no picture yet (the draft waits for one), on the left; title and text stay
   rich_text: {
     pane: {},
-    with_image: { image: null, image_side: RICH_TEXT_IMAGE_SIDE_DEFAULT },
+    with_image: {
+      image: null,
+      image_side: RICH_TEXT_IMAGE_SIDE_DEFAULT,
+      image_width: RICH_TEXT_IMAGE_WIDTH_DEFAULT,
+      image_fit: RICH_TEXT_IMAGE_FIT_DEFAULT,
+    },
     // A content page's own text (adr/0073 Ek 2026-11-19 (2) K2): its outline as today; never read as
     // questions once switched (Ek 2026-11-24 (2): the shop's questions are an FAQ's rows)
     article: { outline: "auto", questions: "off" },

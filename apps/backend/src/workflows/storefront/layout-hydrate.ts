@@ -219,6 +219,9 @@ async function hydrateBody(section: BodySection, at: HydrateContext): Promise<Hy
         variant: section.variant,
         image: { ...known, alt: section.image.alt ?? known.alt },
         image_side: section.image_side,
+        // The column and the fit only off today's drawing (adr/0066)
+        ...(section.image_width !== "narrow" ? { image_width: section.image_width } : {}),
+        ...(section.image_fit !== "cover" ? { image_fit: section.image_fit } : {}),
       }
     }
     case "faq":
