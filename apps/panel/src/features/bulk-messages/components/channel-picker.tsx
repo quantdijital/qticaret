@@ -29,15 +29,19 @@ export function ChannelPicker({
       }}
       className="grid grid-cols-2 gap-2"
     >
+      {/* A narrow column drops the icon so the label never truncates */}
       {BULK_CHANNELS.map((channel) => {
         const Icon = ICONS[channel]
         return (
           <label
             key={channel}
-            className="flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm whitespace-nowrap has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
+            className="@container flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm whitespace-nowrap has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
           >
             <RadioGroupItem value={channel} className="shrink-0" />
-            <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <Icon
+              className="hidden size-4 shrink-0 text-muted-foreground @min-[6.5rem]:block"
+              aria-hidden="true"
+            />
             <span className="min-w-0 truncate">{t(`bulkMessages.channels.${channel}`)}</span>
           </label>
         )
