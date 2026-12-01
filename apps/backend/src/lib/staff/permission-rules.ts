@@ -257,6 +257,8 @@ export const OPERATIONS_WRITES: readonly Rule[] = [
   // An order's email and addresses (Medusa's update), and shipping it
   { methods: ["POST"], path: "/admin/orders/:id" },
   { methods: ["POST"], path: "/admin/orders/:id/ship" },
+  // A marketplace package started and its invoice number (T-P7a): part of shipping it
+  { methods: ["POST"], path: "/admin/orders/:id/marketplace-packages*" },
   { methods: ["POST"], path: "/admin/order-board/ship" },
   { methods: ["POST"], path: "/admin/order-board/deliver" },
   { methods: ["POST"], path: "/admin/orders/:id/return-requests" },

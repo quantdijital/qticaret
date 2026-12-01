@@ -1135,6 +1135,15 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "This issue cannot be tried again; it closes itself once its cause is fixed.",
   "marketplaces.issue_unknown": "This issue was not found or is closed.",
   "marketplaces.brand_unknown": "This brand was not found in your shop.",
+  "marketplaces.ship_whole_package":
+    'A marketplace order ships as a whole package. Report a product you cannot send as "not supplied" on the marketplace.',
+  "marketplaces.package_not_open":
+    "This order's package no longer takes this step (shipped, cancelled, or the step was already sent).",
+  "marketplaces.order_not_found": "This order is not a marketplace order.",
+  "marketplaces.invoice_number_invalid":
+    "The invoice number takes letters, digits and - _ / (at most 50 characters).",
+  "marketplaces.fulfillment_mode_unsupported":
+    "This marketplace does not support this shipping way; choose the marketplace's agreed carrier.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":

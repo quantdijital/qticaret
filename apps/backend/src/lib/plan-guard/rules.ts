@@ -38,6 +38,9 @@ export const PLAN_OPEN: readonly Rule[] = [
     "/admin/orders/:id/cancel",
     "/admin/orders/:id/complete",
     "/admin/orders/:id/ship",
+    // A sold marketplace package is still prepared and invoiced (adr/0092 §7, T-P7a)
+    "/admin/orders/:id/marketplace-packages/picking",
+    "/admin/orders/:id/marketplace-packages/invoice",
     "/admin/orders/:id/fulfillments",
     "/admin/orders/:id/fulfillments/:fulfillment_id/cancel",
     "/admin/orders/:id/fulfillments/:fulfillment_id/mark-as-delivered",
