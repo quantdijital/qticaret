@@ -482,6 +482,8 @@
   "account.login_failed": "Incorrect email or password.",
   "account.register_failed": "We couldn't create your account. Check your details and try again.",
   "account.email_taken": "An account with this email already exists. Sign in or reset your password.",
+  "account.account_unavailable": "Your password is correct, but no customer account could be opened for this email. If you signed in another way before (e.g. Google), use that; otherwise contact us.",
+  "account.mfa_unsupported": "This email uses two-step verification for staff sign-in; open a shop account with another email.",
   "account.terms_required": "Accept the membership agreement to continue.",
   "account.code_invalid": "The code is invalid or has expired. Sign in to request a new one.",
   "account.reset_failed": "We couldn't send the link. Please try again shortly.",
