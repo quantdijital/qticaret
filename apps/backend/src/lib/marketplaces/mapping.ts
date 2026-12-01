@@ -11,9 +11,10 @@ import type { RemoteAttribute, RemoteId } from "./types"
  *   (`attribute_definition.key`);
  * - `option`: one of the product's variant options, by `option_title`
  *   (Medusa's option title, `Beden`);
+ * - `field`: a product field (`BINDING_FIELDS`: brand, origin country…);
  * - `fixed`: one value for every product (one of the marketplace's values,
  *   or free text where the attribute allows it).
- * The first two map our values to the marketplace's value ids.
+ * The first three map our values to the marketplace's value ids.
  * Data only: nothing here is sector-specific (adr/0092 §1).
  */
 
@@ -48,6 +49,23 @@ const fromOption = z
   })
   .strict()
 
+/**
+ * A product field Medusa keeps itself (T-P3): the brand, the origin country
+ * (mandatory on Trendyol from 2026-12-16), the material, the weight, the
+ * customs code. Its value maps to the marketplace's ids as an attribute's
+ * does; unmapped, it goes as free text where the attribute allows it.
+ */
+export const BINDING_FIELDS = ["brand", "origin_country", "material", "weight", "hs_code"] as const
+export type BindingField = (typeof BINDING_FIELDS)[number]
+
+const fromField = z
+  .object({
+    kind: z.literal("field"),
+    field: z.enum(BINDING_FIELDS),
+    values: boundValues,
+  })
+  .strict()
+
 const fixed = z
   .object({
     kind: z.literal("fixed"),
@@ -59,7 +77,7 @@ const fixed = z
     message: "marketplaces.fixed_value_one",
   })
 
-export const attributeBindingSchema = z.union([fromAttribute, fromOption, fixed])
+export const attributeBindingSchema = z.union([fromAttribute, fromOption, fromField, fixed])
 
 export const attributeMapSchema = z
   .record(z.string().regex(REMOTE_ID_PATTERN), attributeBindingSchema)

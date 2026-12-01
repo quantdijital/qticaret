@@ -51,5 +51,7 @@ export const MarketplaceChannel = model
     auth_failing_since: model.dateTime().nullable(),
     /** The last try of a suspended account, every thirty minutes. */
     auth_checked_at: model.dateTime().nullable(),
+    /** What every listing takes (T-P3, `ListingSettings`): the VAT rate, the carrier's id. */
+    listing_settings: model.json().nullable(),
   })
   .indexes([{ on: ["channel", "market"], unique: true, where: "deleted_at IS NULL" }])

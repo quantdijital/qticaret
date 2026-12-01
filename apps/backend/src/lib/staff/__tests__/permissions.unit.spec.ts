@@ -742,6 +742,13 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/marketplaces/:channel/categories/:remote_id/attributes": false,
   "POST /admin/marketplaces/:channel/mappings/:category_id": false,
   "DELETE /admin/marketplaces/:channel/mappings/:category_id": false,
+  // T-P3: listings, their settings, brands and retries, owner and admin
+  "POST /admin/marketplaces/:channel/listings": false,
+  "POST /admin/marketplaces/:channel/listings/match": false,
+  "POST /admin/marketplaces/:channel/listing-settings": false,
+  "POST /admin/marketplaces/:channel/products/:product_id/category": false,
+  "POST /admin/marketplaces/:channel/brands/:brand_id": false,
+  "POST /admin/marketplaces/:channel/issues/retry": false,
   "POST /admin/google/merchant": false,
   "POST /admin/google/merchant/sync": false,
   "DELETE /admin/google": false,

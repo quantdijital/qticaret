@@ -112,6 +112,8 @@ describe("every admin write route has a plan decision", () => {
       "content.link_rewrite",
       // Writes the marketplace category cache: a new sale is closed
       "marketplaces.catalog",
+      // Writes listings on the marketplace: a new sale is closed
+      "marketplaces.listings",
       "migration.addresses",
       "migration.invites",
       "migration.run",

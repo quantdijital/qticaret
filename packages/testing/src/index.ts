@@ -87,6 +87,12 @@ export type {
   FakeTrendyolCatalog,
   FakeTrendyolCategory,
 } from "./trendyol/catalog"
+export { fakeTrendyolListings } from "./trendyol/listings"
+export type {
+  FakeTrendyolBatchItem,
+  FakeTrendyolListing,
+  FakeTrendyolListings,
+} from "./trendyol/listings"
 export type {
   FakeTrendyol,
   FakeTrendyolAccount,
