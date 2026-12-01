@@ -11,6 +11,7 @@ import {
 } from "../admin/return-requests/validators"
 import { requireUserActor } from "./actor"
 import { optionalCustomer, orderAccess, orderActor } from "./order-access"
+import { refuseMarketplaceOrder } from "./marketplace-order-guard"
 import { rateLimit } from "./rate-limit"
 
 /**
@@ -54,7 +55,11 @@ export const RETURN_ROUTES = [
   {
     matcher: "/admin/return-requests/:id/approve",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, validateAndTransformBody(AdminPostReturnApprove)],
+    middlewares: [
+      requireUserActor,
+      refuseMarketplaceOrder("return_request_param"),
+      validateAndTransformBody(AdminPostReturnApprove),
+    ],
   },
   {
     matcher: "/admin/return-requests/:id/reject",
@@ -70,18 +75,30 @@ export const RETURN_ROUTES = [
   {
     matcher: "/admin/return-requests/:id/receive",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, validateAndTransformBody(AdminPostReturnReceive)],
+    middlewares: [
+      requireUserActor,
+      refuseMarketplaceOrder("return_request_param"),
+      validateAndTransformBody(AdminPostReturnReceive),
+    ],
   },
   {
     matcher: "/admin/return-requests/:id/refund",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, validateAndTransformBody(AdminPostReturnRefund)],
+    middlewares: [
+      requireUserActor,
+      refuseMarketplaceOrder("return_request_param"),
+      validateAndTransformBody(AdminPostReturnRefund),
+    ],
   },
   // F12.3: staff open one for the shopper who called, by the shopper's rules
   {
     matcher: "/admin/orders/:id/return-requests",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, validateAndTransformBody(StorePostReturnRequest)],
+    middlewares: [
+      requireUserActor,
+      refuseMarketplaceOrder("order_param"),
+      validateAndTransformBody(StorePostReturnRequest),
+    ],
   },
   {
     matcher: "/admin/orders/:id/returnable",

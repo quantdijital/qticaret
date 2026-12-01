@@ -137,7 +137,11 @@ export type IssueTrigger = (typeof ISSUE_TRIGGERS)[number]
  * off (standard §7 decision 4): an order that did not come in waits for
  * nobody.
  */
-export const ALWAYS_INSTANT: ReadonlySet<IssueTrigger> = new Set(["order_import_failed"])
+export const ALWAYS_INSTANT: ReadonlySet<IssueTrigger> = new Set([
+  "order_import_failed",
+  // Sold past the shelf: the shop must supply or cancel now (adr/0092 §11)
+  "oversold",
+])
 
 export const ISSUE_SUBJECTS = ["listing", "order", "package", "account", "job"] as const
 export type IssueSubject = (typeof ISSUE_SUBJECTS)[number]

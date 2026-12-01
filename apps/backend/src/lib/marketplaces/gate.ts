@@ -29,6 +29,9 @@ export interface GateInput {
   bound_instance: string | null
 }
 
+/** Paused by the shop, or by the plan (its flag off, the package suspended: adr/0092 §7). */
+const PAUSED_STATES: ReadonlySet<string> = new Set(["paused", "paused_zero", "suspended_plan"])
+
 /** The work a paused channel still does: a sold order is fetched and its package told. */
 const RUNS_WHEN_PAUSED: ReadonlySet<ChannelWork> = new Set([
   "orders",
@@ -57,7 +60,7 @@ export function gateRefusal(
     // The thirty-minute account check (and its order fetch) is the way back, not the jobs
     return "suspended_auth"
   }
-  if ((gate.state === "paused" || gate.state === "paused_zero") && !RUNS_WHEN_PAUSED.has(work)) {
+  if (PAUSED_STATES.has(gate.state) && !RUNS_WHEN_PAUSED.has(work)) {
     return "paused"
   }
   return null

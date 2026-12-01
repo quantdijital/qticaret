@@ -12,8 +12,15 @@ import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
 import { MarketplaceIssue } from "./models/marketplace-issue"
 import { MarketplaceListing } from "./models/marketplace-listing"
+import {
+  MarketplaceOrder,
+  MarketplaceOrderLine,
+  MarketplacePackage,
+} from "./models/marketplace-order"
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
+import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
+import type { ClaimedOrder, RetryRow } from "./sql-orders"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import {
@@ -71,6 +78,9 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceListing,
   MarketplaceBrandMap,
   MarketplaceSyncRun,
+  MarketplaceOrder,
+  MarketplacePackage,
+  MarketplaceOrderLine,
 }) {
   /** The channel's catalogue state; nothing read yet reads as never refreshed. */
   @InjectManager()
@@ -299,6 +309,36 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() ctx: Context = {}
   ): Promise<void> {
     await core.noteSync(ctx.transactionManager as Executor, { ...run, market: MARKET }, outcome, at)
+  }
+
+  /** One run's claim on an order row's import (`importing`): the row now, null when not ours. */
+  @InjectTransactionManager()
+  async claimOrderImport(
+    id: string,
+    staleBefore: Date,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<ClaimedOrder | null> {
+    return claimOrderImport(ctx.transactionManager as Executor, id, staleBefore)
+  }
+
+  /** An attempt that came to nothing, counted with its wait; the count after it. */
+  @InjectTransactionManager()
+  async noteOrderAttempt(
+    id: string,
+    failed: boolean,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<number> {
+    return noteOrderAttempt(ctx.transactionManager as Executor, id, failed)
+  }
+
+  /** The orders a run reads again (unmatched, failed with attempts left, a dead import). */
+  @InjectManager()
+  async ordersToRetry(
+    channel: MarketplaceChannelName,
+    options: { staleBefore: Date; maxAttempts: number; take: number },
+    @MedusaContext() ctx: Context = {}
+  ): Promise<RetryRow[]> {
+    return ordersToRetry(ctx.manager as Executor, channel, options)
   }
 }
 

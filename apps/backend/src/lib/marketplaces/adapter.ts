@@ -1,3 +1,4 @@
+import type { MarketplaceIssue } from "./issues"
 import type { BatchPoll, ListingPayload, SubmitResult } from "./listing"
 import type { ListingRules } from "./listing-build"
 import type { RateGroup } from "./rate-limit"
@@ -48,6 +49,8 @@ export interface Capabilities {
   orderWebhook: "hmac" | "shared_key" | "queue" | "none"
   /** Whether the API lists orders by their last change (else the adapter scans the statuses). */
   orderQueryByUpdate: boolean
+  /** How far back the marketplace lists orders (Trendyol a month, N11 15 days): a longer gap is `import_gap`. */
+  orderHistoryDays: number
   marketplaceLabel: boolean
   ownCarrier: "with_tracking" | "status_only" | "none"
   invoice: "link" | "file" | "none"
@@ -109,21 +112,95 @@ export interface RemoteOrderLine {
   barcode: string | null
   stockCode: string | null
   quantity: number
-  /** Kuruş, in the order's currency. */
+  /** Kuruş, in the order's currency: one unit before any discount. */
   unitPrice: number
+  /** The line's name as the marketplace sold it. */
+  title?: string | null
+  /** Kuruş for the whole line: the seller's discount and the marketplace's, kept apart (adr/0092 §2). */
+  sellerDiscount?: number
+  marketplaceDiscount?: number
+  /** Percent, as the marketplace gave it; the amount in kuruş for the whole line. */
+  commissionRate?: number | null
+  commissionAmount?: number | null
+  /** The line's KDV rate where the marketplace gives it. */
+  vatRate?: number | null
+  /** Cancelled or not supplied: the line no longer ships. */
+  cancelled?: boolean
 }
 
-/** An order as the marketplace has it; a webhook's body is only a hint, this is the record. */
+/**
+ * A package's status in the shared words (pazaryeri.md §5's table); the
+ * marketplace's own word stays in `remoteStatus`.
+ */
+export const PACKAGE_STAGES = [
+  "awaiting",
+  "created",
+  "picking",
+  "invoiced",
+  "shipped",
+  "delivered",
+  "undelivered",
+  "returned",
+  "cancelled",
+  "unsupplied",
+  "unpacked",
+  "unknown",
+] as const
+export type PackageStage = (typeof PACKAGE_STAGES)[number]
+
+/** A buyer's address, only to deliver and invoice the order (adr/0092 §5); never logged. */
+export interface RemoteAddress {
+  firstName: string
+  lastName: string
+  company?: string | null
+  line1: string
+  line2?: string | null
+  city: string
+  district?: string | null
+  postalCode?: string | null
+  /** ISO 3166-1 alpha-2, lower case. */
+  countryCode: string
+  phone?: string | null
+}
+
+/**
+ * One package of an order as the marketplace has it (Trendyol and N11 list
+ * packages); a webhook's body is only a hint, this is the record. Several
+ * packages may share `remoteOrderNumber`: the order is one (adr/0092 §4).
+ */
 export interface RemoteOrder {
   remoteOrderNumber: RemoteId
   remotePackageId: RemoteId | null
   remoteStatus: string
+  stage: PackageStage
   currency: string
-  /** Kuruş, the marketplace's total. */
+  /** Kuruş, the marketplace's total for the package. */
   total: number
   createdAt: Date
   updatedAt: Date | null
   lines: RemoteOrderLine[]
+  shippingAddress?: RemoteAddress | null
+  billingAddress?: RemoteAddress | null
+  buyerKind?: "individual" | "corporate"
+  /** When the package must be with the carrier. */
+  shipBy?: Date | null
+  trackingNumber?: string | null
+}
+
+/** One listing's stock and price as sent (T-P4); money in kuruş, the channel's currency. */
+export interface StockPriceItem {
+  key: ListingKey
+  quantity: number
+  salePrice: number
+  /** The struck-through price; equal to `salePrice` when there is no discount to show. */
+  listPrice: number
+  currency: string
+}
+
+/** A send's outcome: the marketplace's reference, and the lines it refused at once. */
+export interface StockPriceResult {
+  ref: string | null
+  failed: { key: ListingKey; issue: MarketplaceIssue }[]
 }
 
 /** Reads: what S1 freezes for every channel. */
@@ -161,6 +238,8 @@ export interface MarketplaceReader {
     window: { since: Date; until: Date; cursor?: string }
   ): Promise<{ items: RemoteOrder[]; cursor?: string; truncated: boolean }>
   getOrder?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder | null>
+  /** Every package of the order, latest changed first (a split read whole; review O1). */
+  getOrderPackages?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder[]>
   /** Groups and their calls a minute; the shared Redis bucket spends them. */
   rateLimits: RateGroup[]
 }
@@ -177,7 +256,7 @@ export interface MarketplaceWriter {
   /** A batch's result while the marketplace keeps it (Trendyol four hours); `done` false while working. */
   pollListings?(market: MarketRef, ref: string): Promise<BatchPoll>
   /** Stock 0 takes a listing off sale; there is no separate pause. */
-  pushStockPrice?(market: MarketRef, items: unknown[]): Promise<{ ref: string }>
+  pushStockPrice?(market: MarketRef, items: StockPriceItem[]): Promise<StockPriceResult>
   acknowledge?(market: MarketRef, pkg: RemoteId): Promise<void>
   markInvoiced?(market: MarketRef, pkg: RemoteId, invoiceNumber: string): Promise<void>
   setTracking?(market: MarketRef, pkg: RemoteId, carrier: string, trackingNo: string): Promise<void>

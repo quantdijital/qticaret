@@ -124,6 +124,7 @@ describe("N11 reads: catalogue and orders (developer.n11.com)", () => {
           remoteOrderNumber: "5001",
           remotePackageId: "5001",
           remoteStatus: "Picking",
+          stage: "picking",
           currency: "TRY",
           total: 25_050,
           createdAt: new Date(now - 1000 - DAY),

@@ -36,6 +36,7 @@ export const N11_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   orderWebhook: "none",
   // Sorted by the last change, but whether the date window filters on it is unconfirmed (F16)
   orderQueryByUpdate: false,
+  orderHistoryDays: 15,
   marketplaceLabel: false,
   ownCarrier: "none",
   invoice: "none",

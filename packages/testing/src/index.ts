@@ -93,6 +93,13 @@ export type {
   FakeTrendyolListing,
   FakeTrendyolListings,
 } from "./trendyol/listings"
+export { fakeTrendyolOrders, ordersAnswer } from "./trendyol/orders"
+export type {
+  FakeOrderLineInput,
+  FakeTrendyolLine,
+  FakeTrendyolOrders,
+  FakeTrendyolPackage,
+} from "./trendyol/orders"
 export type {
   FakeTrendyol,
   FakeTrendyolAccount,

@@ -1,3 +1,4 @@
+import { skipsMarketplaceOrder } from "../workflows/marketplace/orders-channel"
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { errorSummary, logger } from "../lib/logging"
 import { alertPlacedOrder } from "../workflows/orders/placed-alert"
@@ -24,6 +25,10 @@ export default async function wholesaleOrderStamp({
   event: { data },
   container,
 }: SubscriberArgs<{ id: string }>) {
+  // A marketplace's buyer is the marketplace's (adr/0092 §9)
+  if (await skipsMarketplaceOrder(container, "wholesale-order-stamp", data.id)) {
+    return
+  }
   let accountId: string | null = null
   try {
     const stamp = await stampWholesaleOrder(container, data.id)

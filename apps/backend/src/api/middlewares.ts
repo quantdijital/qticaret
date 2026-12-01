@@ -119,6 +119,7 @@ import { storeProductLanguage } from "./http/store-product-language"
 import { GIFT_CARD_ROUTES } from "./http/gift-card-routes"
 import { GIFT_CARD_SALE_ROUTES, STORE_GIFT_PRODUCT_FIELDS } from "./http/gift-card-sale-routes"
 import { ORDER_REFUND_ROUTES } from "./http/order-refund-routes"
+import { MARKETPLACE_ORDER_ROUTES } from "./http/marketplace-order-guard"
 import { PAYMENT_ROUTES } from "./http/payment-routes"
 import { FRAUD_ROUTES } from "./http/fraud-routes"
 import { TURNSTILE_ROUTES } from "./http/turnstile-routes"
@@ -382,6 +383,7 @@ export default defineMiddlewares({
     // adr/0028: the payment test page, development only
     ...DEV_ROUTES,
     ...ORDER_REFUND_ROUTES,
+    ...MARKETPLACE_ORDER_ROUTES,
     ...BANK_TRANSFER_ROUTES,
     ...CHARGEBACK_ROUTES,
     ...COMMUNICATION_ROUTES,
