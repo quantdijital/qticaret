@@ -911,6 +911,15 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Today's limit of new requests is reached. Try tomorrow or write on an open request.",
   "support.closed": "This request is closed. Reopen it to write.",
   "support.invalid": "The request text is not valid. Write plain text within the limits.",
+  "support.attachment_type":
+    "Only JPEG, PNG or WebP images can be attached. SVG, GIF and HEIC are not accepted.",
+  "support.attachment_too_large": "The image is too large. Each image may be at most 5 MB.",
+  "support.attachments_too_many": "A message may carry at most 5 images.",
+  "support.attachments_full":
+    "This request has reached its image limit (30 images). Open a new request for more.",
+  "support.attachment_unknown": "The image was not found or has expired. Add it again.",
+  "support.attachments_pending_full":
+    "Too many images are waiting to be sent. Send the pending message or remove some images first.",
   "email_credits.unavailable":
     "E-mail credits cannot be read right now. Try again in a little while.",
   "mailbox.invalid": "The mailbox request is not valid. Check the fields and try again.",

@@ -897,7 +897,8 @@
       "tenant_went_live": "Mağaza bir kez açıldı ya da sipariş aldı; kurulumu kaldırılamaz, kapatılabilir.",
       "order_count_unknown": "Mağazanın sipariş sayısı okunamadı; veri korunarak işlem durduruldu.",
       "tenant_has_orders": "Mağaza sipariş almış; kurulumu kaldırılamaz, kapatılabilir.",
-      "support_unknown": "Talep bulunamadı."
+      "support_unknown": "Talep bulunamadı.",
+      "support_attachment_unknown": "Görsel bulunamadı."
     },
     "ai_credits": {
       "pack_unknown": "Paket bulunamadı ya da satışta değil.",
@@ -1003,7 +1004,14 @@
     "support": {
       "thread_full": "Bu talepte mesaj sınırına ulaşıldı; mağaza yeni bir talep açmalı.",
       "closed": "Talep kapalı; önce yeniden açın.",
-      "invalid": "Mesaj geçersiz: yalnızca düz metin yazın."
+      "invalid": "Mesaj geçersiz: yalnızca düz metin yazın.",
+      "attachment_type": "Yalnızca JPEG, PNG ya da WebP görsel eklenebilir. SVG, GIF ve HEIC kabul edilmez.",
+      "attachment_too_large": "Görsel çok büyük; her görsel en fazla 5 MB olabilir.",
+      "attachments_too_many": "Bir mesaja en fazla 5 görsel eklenebilir.",
+      "attachments_full": "Bu talepte görsel sınırına ulaşıldı (30 görsel).",
+      "attachment_unknown": "Görsel bulunamadı ya da süresi doldu; yeniden ekleyin.",
+      "attachments_pending_full": "Gönderilmemiş çok fazla görsel var; önce mesajı gönderin ya da görselleri kaldırın.",
+      "busy": "Görseller şu an işleniyor; birkaç saniye sonra yeniden deneyin."
     }
   },
   "keys": {
@@ -2218,6 +2226,15 @@
       "saveNote": "Notu ekle",
       "sent": "Yanıt gönderildi.",
       "noted": "İç not eklendi."
+    },
+    "images": {
+      "hint": "JPEG, PNG ya da WebP; mesaj başına en fazla 5 görsel, her biri en fazla 5 MB. Yapıştırabilir ya da sürükleyip bırakabilirsiniz.",
+      "label": "Görsel {{number}}",
+      "problems": {
+        "type": "{{name}} eklenmedi: yalnızca JPEG, PNG ya da WebP görsel eklenebilir.",
+        "size": "{{name}} eklenmedi: görsel en fazla 5 MB olabilir.",
+        "count": "{{name}} eklenmedi: bir mesaja en fazla {{count}} görsel eklenebilir."
+      }
     }
   },
   "shopNo": {

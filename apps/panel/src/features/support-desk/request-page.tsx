@@ -19,6 +19,7 @@ import {
 } from "./api"
 import type { ThreadAction } from "./api"
 import { ReplyComposer } from "./reply-composer"
+import { useSupportImages } from "./use-support-images"
 import { ThreadMessages } from "./thread-messages"
 
 const S = "supportDesk"
@@ -41,7 +42,7 @@ function useFollowNewest(count: number | undefined) {
  * Talep; adr/0061 Ek "Destek talepleri"): its subject, number, category,
  * state and opening date in the header, closing or reopening it beside
  * them; the messages oldest first in a box of their own that scrolls, and
- * the answer box under it. Opening it marks the platform's answers read
+ * the answer box (text and up to five images) under it. Opening it marks the platform's answers read
  * (the list's count and the bell follow). A closed request takes no
  * answer until it is reopened.
  */
@@ -52,6 +53,7 @@ export function SupportRequestPage() {
   const action = useThreadAction(id)
   const read = useMarkSupportRead(id)
   const [reply, setReply] = useState("")
+  const images = useSupportImages()
   const marked = useRef<string | null>(null)
   const request = thread.data?.request
   const messages = thread.data?.messages
@@ -72,6 +74,7 @@ export function SupportRequestPage() {
         toast.success(t(done))
         if (next.kind === "reply") {
           setReply("")
+          images.clear()
         }
       },
       onError: (failure) => {
@@ -133,7 +136,11 @@ export function SupportRequestPage() {
             data-scroll-area="y"
             className="max-h-[max(18rem,calc(100dvh-22rem))] min-h-48 overflow-y-auto overscroll-contain px-4 py-5 sm:px-5"
           >
-            {messages ? <ThreadMessages messages={messages} /> : <LoadingRows rows={4} />}
+            {messages ? (
+              <ThreadMessages requestId={id} messages={messages} />
+            ) : (
+              <LoadingRows rows={4} />
+            )}
           </div>
           {!request ? null : closed ? (
             <p className="border-t bg-muted/40 px-4 py-3 text-sm text-muted-foreground sm:px-5">
@@ -145,15 +152,19 @@ export function SupportRequestPage() {
                 value={reply}
                 onChange={setReply}
                 sending={action.isPending}
+                images={images}
                 onSend={() => {
-                  run({ kind: "reply", body: reply.trim() }, `${S}.thread.sent`)
+                  run(
+                    { kind: "reply", body: reply.trim(), attachment_ids: images.ids },
+                    `${S}.thread.sent`
+                  )
                 }}
               />
             </div>
           )}
         </section>
       )}
-      <LeaveGuard when={reply.trim() !== ""} />
+      <LeaveGuard when={reply.trim() !== "" || images.drafts.length > 0} />
     </div>
   )
 }

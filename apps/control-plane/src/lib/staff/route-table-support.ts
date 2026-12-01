@@ -20,10 +20,19 @@ export const SUPPORT_ROUTES: RouteRule[] = [
   // Review L1: the staff list is for who assigns
   { method: "GET", path: `${S}/assignees`, access: ANSWER },
   { method: "GET", path: `${S}/:id`, access: ALL, resource: REQUEST, auditRead: true },
-  ...["/messages", "/assign", "/close", "/reopen", "/read"].map((action): RouteRule => ({
-    method: "POST",
-    path: `${S}/:id${action}`,
-    access: ANSWER,
+  // 2026-12-01: an image of the request, read as its thread is (that read is the recorded one)
+  {
+    method: "GET",
+    path: `${S}/:id/attachments/:attachment_id`,
+    access: ALL,
     resource: REQUEST,
-  })),
+  },
+  ...["/messages", "/attachments", "/assign", "/close", "/reopen", "/read"].map(
+    (action): RouteRule => ({
+      method: "POST",
+      path: `${S}/:id${action}`,
+      access: ANSWER,
+      resource: REQUEST,
+    })
+  ),
 ]

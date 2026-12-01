@@ -174,6 +174,7 @@ export const PLAN_OPEN: readonly Rule[] = [
     "/admin/support-requests/:id/read",
     "/admin/support-requests/:id/close",
     "/admin/support-requests/:id/reopen",
+    "/admin/support-requests/attachments",
   ]),
   // Taking access away is never closed: a member who left, an invitation, a key, a
   // webhook, the feed's link; a member locked out of their 2FA let back in

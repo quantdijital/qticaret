@@ -6,6 +6,7 @@ import {
   supportStatusStep,
 } from "./steps/support-desk"
 import type { OpenSupportInput, PostSupportInput, SupportStatusInput } from "./steps/support-desk"
+import { uploadSupportAttachmentStep } from "./steps/support-attachments"
 
 /**
  * "Yeni talep": a support request opened on the control plane (adr/0061 Ek
@@ -33,4 +34,10 @@ export const setSupportStatusWorkflow = createWorkflow(
 export const markSupportReadWorkflow = createWorkflow(
   { name: "support-desk-read", store: false },
   (input: { request_id: string }) => new WorkflowResponse(supportReadStep(input))
+)
+
+/** An image for the shop's next message, kept pending by the control plane (its bytes, base64). */
+export const uploadSupportAttachmentWorkflow = createWorkflow(
+  { name: "support-desk-upload", store: false },
+  (input: { content: string }) => new WorkflowResponse(uploadSupportAttachmentStep(input))
 )

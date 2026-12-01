@@ -48,6 +48,9 @@ const THREAD: SupportThread = {
       author_name: "Deniz Kaya",
       body: "Eşik ayarına bakılacak.",
       created_at: "2026-11-29T10:00:00.000Z",
+      attachments: [
+        { id: "supatt_01NOTE", mime_type: "image/png", width: 800, height: 600, size: 900 },
+      ],
     },
     {
       id: "supmsg_3",
@@ -73,10 +76,27 @@ function controlPlane(call: Sent): Answer {
   if (call.path.startsWith("/admin/cp/tenants?")) {
     return { status: 200, body: { tenants: [{ id: "ten_kahve", name: "Kahve Durağı" }] } }
   }
+  if (call.path === "/admin/cp/support-requests/supreq_1/attachments") {
+    return {
+      status: 201,
+      body: {
+        attachment: { id: "supatt_01NEW", mime_type: "image/png", width: 4, height: 4, size: 4 },
+      },
+    }
+  }
   if (call.method === "POST") {
     return { status: 200, body: { request: { ...ROW, unread: false } } }
   }
   return { status: 404, body: { message: "errors.not_found" } }
+}
+
+/** The composer's file picker (hidden: its button opens it). */
+function fileInput(container: HTMLElement): HTMLInputElement {
+  const input = container.querySelector<HTMLInputElement>('input[type="file"]')
+  if (!input) {
+    throw new Error("no file input")
+  }
+  return input
 }
 
 /** The request's own page, as its route gives it. */
@@ -218,6 +238,44 @@ describe('the support requests (adr/0061 Ek "Destek talepleri")', () => {
     expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
     expect(screen.getByText("Atanmadı")).toBeInTheDocument()
     expect(posts(sent)).toEqual([])
+  })
+
+  it("shows a note's image as a thumbnail that opens large", async () => {
+    openPage()
+    renderAs(<RequestPage />, "readonly")
+    const open = await screen.findByRole("button", { name: "Görseli büyüt: Görsel 1" })
+    expect(within(open).getByRole("img")).toHaveAttribute(
+      "src",
+      "/admin/cp/support-requests/supreq_1/attachments/supatt_01NOTE"
+    )
+    await userEvent.click(open)
+    expect(await screen.findByRole("dialog")).toBeInTheDocument()
+  })
+
+  it("uploads a picked image at once and sends its id with the reply", async () => {
+    openPage()
+    const { container } = renderAs(<RequestPage />, "operator")
+    const box = await screen.findByPlaceholderText(/Örn\. Merhaba/)
+    await userEvent.upload(
+      fileInput(container),
+      new File([new Uint8Array([0x89, 0x50])], "panel.png", { type: "image/png" })
+    )
+    expect(
+      await screen.findByRole("button", { name: "Görseli kaldır: panel.png" })
+    ).toBeInTheDocument()
+    const upload = sent.find((call) => call.path.endsWith("/attachments"))
+    expect(upload?.headers).toMatchObject({ "content-type": "image/png" })
+    await userEvent.type(box, "Ayarın görüntüsü ekte.")
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Gönder" })).toBeEnabled()
+    })
+    await userEvent.click(screen.getByRole("button", { name: "Gönder" }))
+    await waitFor(() => {
+      expect(posts(sent)).toContainEqual([
+        "/admin/cp/support-requests/supreq_1/messages",
+        { body: "Ayarın görüntüsü ekte.", internal: false, attachment_ids: ["supatt_01NEW"] },
+      ])
+    })
   })
 
   it("shows one shop's requests in its tab, every state, without the shop column or filter", async () => {

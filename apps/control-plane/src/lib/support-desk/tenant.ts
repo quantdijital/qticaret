@@ -7,6 +7,7 @@ import type {
   SupportPostMessage,
   SupportStatus,
   SupportThreadResponse,
+  SupportUploadResponse,
 } from "@qticaret/types/control-plane"
 import { supportDeskIn } from "../../workflows/modules"
 import {
@@ -15,7 +16,15 @@ import {
   postSupportMessageWorkflow,
   setSupportStatusWorkflow,
 } from "../../workflows/support-desk/support-desk"
-import { auditShopAction, shopMessage, shopSummary } from "./views"
+import { uploadSupportAttachmentWorkflow } from "../../workflows/support-desk/attachments"
+import type { AttachmentData } from "../../modules/support-desk/attachments"
+import {
+  attachmentView,
+  attachmentsByMessage,
+  auditShopAction,
+  shopMessage,
+  shopSummary,
+} from "./views"
 
 type Container = MedusaContainer
 
@@ -53,7 +62,11 @@ export async function shopThread(
 ): Promise<SupportThreadResponse> {
   const { request } = await oneFor(container, tenantId, requestId)
   const messages = await supportDeskIn(container).messagesForShop(tenantId, requestId)
-  return { request, messages: messages.map(shopMessage) }
+  const images = await attachmentsByMessage(container, messages)
+  return {
+    request,
+    messages: messages.map((message) => shopMessage(message, images.get(message.id))),
+  }
 }
 
 export async function openShopRequest(
@@ -68,6 +81,7 @@ export async function openShopRequest(
       category: input.category,
       body: input.body,
       author: input.author,
+      attachmentIds: input.attachment_ids,
       now: new Date(),
     },
   })
@@ -76,7 +90,7 @@ export async function openShopRequest(
     action: "support.request_opened",
     requestId: result.id,
     userId: input.author.id,
-    extra: { category: input.category },
+    extra: { category: input.category, images: input.attachment_ids?.length ?? 0 },
   })
   return await oneFor(container, tenantId, result.id)
 }
@@ -94,6 +108,7 @@ export async function postShopMessage(
       internal: false,
       author: input.author,
       body: input.body,
+      attachmentIds: input.attachment_ids,
       now: new Date(),
     },
   })
@@ -102,6 +117,7 @@ export async function postShopMessage(
     action: "support.shop_message",
     requestId: input.request_id,
     userId: input.author.id,
+    extra: { images: input.attachment_ids?.length ?? 0 },
   })
   return await oneFor(container, tenantId, input.request_id)
 }
@@ -137,4 +153,40 @@ export async function setShopStatus(
     userId: input.author.id,
   })
   return await oneFor(container, tenantId, input.request_id)
+}
+
+/**
+ * One image the shop uploads for its next message (its bytes as signed),
+ * kept pending under the shop's own id until that message names it.
+ */
+export async function uploadShopAttachment(
+  container: Container,
+  tenantId: string,
+  bytes: Buffer
+): Promise<SupportUploadResponse> {
+  const { result } = await uploadSupportAttachmentWorkflow(container).run({
+    input: {
+      tenantId,
+      requestId: null,
+      side: "shop",
+      uploaderId: tenantId,
+      content: bytes.toString("base64"),
+      now: new Date(),
+    },
+  })
+  return { attachment: attachmentView(result) }
+}
+
+/** One image of a public message on one of the shop's own requests; 404 for any other. */
+export async function shopAttachment(
+  container: Container,
+  tenantId: string,
+  requestId: string,
+  id: string
+): Promise<AttachmentData> {
+  const row = await supportDeskIn(container).attachmentForShop({ tenantId, requestId, id })
+  if (!row) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "support.attachment_unknown")
+  }
+  return row
 }

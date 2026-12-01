@@ -16795,7 +16795,7 @@
     "newRequest": "New request",
     "empty": "You have no support requests yet. Open one when you have a question; the platform team answers here.",
     "unavailable": "Support requests could not be loaded right now. Try again shortly.",
-    "footnote": "You are told in notifications and by e-mail when a reply comes. Screenshots cannot be attached; describe the problem step by step.",
+    "footnote": "You are told in notifications and by e-mail when a reply comes. Describe the problem step by step; a screenshot helps it get solved faster.",
     "unread_one": "{{count}} unread reply",
     "unread_other": "{{count}} unread replies",
     "created": "Request #{{number}} opened",
@@ -16855,6 +16855,15 @@
       "closedNote": "This request is closed. Reopen it to write again.",
       "line": "{{number}} · {{category}} · Opened {{date}}",
       "conversation": "Conversation"
+    },
+    "images": {
+      "hint": "JPEG, PNG or WebP; up to 5 images per message, each at most 5 MB. You can paste an image or drag and drop it.",
+      "label": "Image {{number}}",
+      "problems": {
+        "type": "{{name}} was not added: only JPEG, PNG or WebP images can be attached.",
+        "size": "{{name}} was not added: an image may be at most 5 MB.",
+        "count": "{{name}} was not added: a message may carry at most {{count}} images."
+      }
     },
     "alert": {
       "title": "Your support request has a reply (#{{number}})",

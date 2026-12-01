@@ -4,7 +4,10 @@ import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { SUPPORT_BODY_MAX, SUPPORT_SUBJECT_MAX } from "@qticaret/types/control-plane"
+import { useFileDrop } from "@qticaret/admin-ui/hooks/use-file-drop"
+import { cn } from "@qticaret/admin-ui/lib/utils"
 import { Field } from "@qticaret/admin-ui/patterns/form-section"
+import { AttachImagesButton, ImageDraftList } from "@qticaret/admin-ui/patterns/image-attachments"
 import { LeaveGuard } from "@qticaret/admin-ui/patterns/leave-guard"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -21,12 +24,14 @@ import { errorText } from "@/lib/errors"
 import { SUPPORT_CATEGORIES, useCreateSupportRequest } from "./api"
 import type { SupportCategory } from "./api"
 import { newRequestIssues } from "./issues"
+import { SUPPORT_IMAGE_ACCEPT, useSupportImages } from "./use-support-images"
 
 const S = "supportDesk"
 
 /**
  * "Yeni talep" as a page of its own (owner, Settings › Destek › Yeni
- * talep): a subject, what it is about and the message, plain text. Sent,
+ * talep): a subject, what it is about and the message, plain text, and up
+ * to five images (picked, pasted into the message or dropped on the form). Sent,
  * the new request's own page opens in its place (the back button returns
  * to the list, not to an empty form).
  */
@@ -39,9 +44,12 @@ export function NewRequestPage() {
   const [body, setBody] = useState("")
   const [touched, setTouched] = useState(false)
   const [created, setCreated] = useState<string | null>(null)
+  const images = useSupportImages()
+  const drop = useFileDrop(images.add, create.isPending)
   const issues = newRequestIssues({ subject, category, body })
   const shown = touched ? issues : null
-  const dirty = subject !== "" || category !== "" || body !== ""
+  const dirty = subject !== "" || category !== "" || body !== "" || images.drafts.length > 0
+  const imagesBusy = images.uploading || images.failed
 
   // Once the guard has let go of the sent form
   useEffect(() => {
@@ -52,11 +60,16 @@ export function NewRequestPage() {
 
   const submit = () => {
     setTouched(true)
-    if (issues || category === "" || create.isPending) {
+    if (issues || category === "" || create.isPending || imagesBusy) {
       return
     }
     create.mutate(
-      { subject: subject.trim(), category, body: body.trim() },
+      {
+        subject: subject.trim(),
+        category,
+        body: body.trim(),
+        ...(images.ids.length > 0 ? { attachment_ids: images.ids } : {}),
+      },
       {
         onSuccess: ({ request }) => {
           toast.success(t(`${S}.created`, { number: request.number }))
@@ -78,7 +91,11 @@ export function NewRequestPage() {
       <form
         noValidate
         aria-label={t(`${S}.new.title`)}
-        className="flex flex-col gap-5 rounded-lg border bg-card p-5 shadow-card"
+        {...drop.dropProps}
+        className={cn(
+          "flex flex-col gap-5 rounded-lg border bg-card p-5 shadow-card",
+          drop.dragging && "outline-2 outline-offset-2 outline-primary outline-dashed"
+        )}
         onSubmit={(event) => {
           event.preventDefault()
           submit()
@@ -142,13 +159,29 @@ export function NewRequestPage() {
             maxLength={SUPPORT_BODY_MAX}
             placeholder={t(`${S}.new.bodyPlaceholder`)}
             aria-invalid={Boolean(shown?.body)}
+            onPaste={drop.onPaste}
             onChange={(event) => {
               setBody(event.target.value)
             }}
           />
         </Field>
+        <div className="flex flex-col gap-3">
+          <ImageDraftList drafts={images.drafts} onRemove={images.remove} />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <AttachImagesButton
+              accept={SUPPORT_IMAGE_ACCEPT}
+              onFiles={images.add}
+              disabled={create.isPending}
+            />
+            <p className="text-xs text-muted-foreground">{t(`${S}.images.hint`)}</p>
+          </div>
+        </div>
         <div className="flex justify-end border-t pt-4">
-          <Button type="submit" disabled={create.isPending} className="w-full sm:w-auto">
+          <Button
+            type="submit"
+            disabled={create.isPending || imagesBusy}
+            className="w-full sm:w-auto"
+          >
             {create.isPending ? <Loader2 className="animate-spin" /> : <SendHorizontal />}
             {t(`${S}.new.submit`)}
           </Button>

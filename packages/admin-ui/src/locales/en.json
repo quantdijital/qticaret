@@ -79,5 +79,16 @@
   },
   "wizard": {
     "stepOf": "Step {{step}} of {{total}}"
+  },
+  "attachments": {
+    "add": "Add image",
+    "drafts": "Images to send",
+    "remove": "Remove image: {{name}}",
+    "uploading": "Uploading",
+    "failed": "Upload failed",
+    "images": "Images",
+    "image": "Image",
+    "open": "Enlarge image: {{name}}",
+    "dropHere": "Drop images here"
   }
 }

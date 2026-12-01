@@ -68,11 +68,22 @@ function refusalOf(text: string): SupportDeskRefusal | null {
   }
 }
 
-async function call<T>(
-  request: { method: "GET" | "POST"; path: string; body: string; maxBytes: number },
-  schema: z.ZodType<T>,
+/** A signed request as sent: its body as signed (text or bytes), and how it is typed. */
+export interface SignedCall {
+  method: "GET" | "POST"
+  path: string
+  body: string | Buffer
+  contentType?: string | undefined
+}
+
+/**
+ * The call signed and sent: the control plane's response, or why there is
+ * none (`unmanaged`: no control plane; `unavailable`: out of reach).
+ */
+export async function signedFetch(
+  request: SignedCall,
   options: SupportDeskOptions
-): Promise<SupportDeskResult<T>> {
+): Promise<Response | { kind: "unmanaged" } | { kind: "unavailable"; code: string }> {
   const endpoint = options.endpoint === undefined ? aiGatewayEndpoint() : options.endpoint
   if (endpoint === null) {
     return { kind: "unmanaged" }
@@ -85,16 +96,19 @@ async function call<T>(
     signer: endpoint.signer,
     now: (options.now ?? Date.now)(),
   })
-  let response: Response
+  const post = request.method === "POST"
   try {
-    response = await (options.fetch ?? fetch)(`${endpoint.url}${request.path}`, {
+    return await (options.fetch ?? fetch)(`${endpoint.url}${request.path}`, {
       method: request.method,
       headers: {
         ...signed,
         accept: "application/json",
-        ...(request.method === "POST" ? { "content-type": "application/json" } : {}),
+        ...(post ? { "content-type": request.contentType ?? "application/json" } : {}),
       },
-      ...(request.method === "POST" ? { body: request.body } : {}),
+      // Bytes as their own copy: fetch's types take no Node Buffer
+      ...(post
+        ? { body: typeof request.body === "string" ? request.body : Uint8Array.from(request.body) }
+        : {}),
       redirect: "error",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     })
@@ -102,16 +116,30 @@ async function call<T>(
     logger.warn({ event: "support_desk.unreachable", err: errorSummary(error) })
     return { kind: "unavailable", code: "unreachable" }
   }
+}
+
+/** A refusal's key from the control plane's 4xx answer, when it is one the panel words. */
+export function refusalIn(status: number, text: string): SupportDeskRefusal | null {
+  return status >= 400 && status < 500 ? refusalOf(text) : null
+}
+
+export async function call<T>(
+  request: SignedCall & { maxBytes: number },
+  schema: z.ZodType<T>,
+  options: SupportDeskOptions
+): Promise<SupportDeskResult<T>> {
+  const response = await signedFetch(request, options)
+  if ("kind" in response) {
+    return response
+  }
   const text = await readCapped(response, request.maxBytes).catch(() => null)
   if (text === null) {
     logger.warn({ event: "support_desk.refused", status: response.status, reason: "size" })
     return { kind: "unavailable", code: "answer_too_large" }
   }
-  if (response.status >= 400 && response.status < 500) {
-    const key = refusalOf(text)
-    if (key !== null) {
-      return { kind: "refused", key }
-    }
+  const key = refusalIn(response.status, text)
+  if (key !== null) {
+    return { kind: "refused", key }
   }
   if (response.status !== 200 && response.status !== 201) {
     logger.warn({ event: "support_desk.refused", status: response.status })
