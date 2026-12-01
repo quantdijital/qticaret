@@ -1,7 +1,11 @@
 import { z } from "@medusajs/framework/zod"
-import { contentDoc, fitsBare, isSafeHref } from "../content"
+import { contentDoc, fitsBare } from "../content"
 import type { ContentDoc } from "../content"
 import { isCleanText } from "../security/text"
+import { isEmailHref, isEmailImage } from "./hrefs"
+import { EMAIL_HTML_LIMITS, EMAIL_HTML_MAX_BYTES, htmlDepth, sanitizeEmailHtml } from "./html"
+
+export { isEmailHref, isEmailImage } from "./hrefs"
 
 /**
  * An e-mail built of blocks (docs/27 §5.2, M3): the block editor's
@@ -27,18 +31,6 @@ export const EMAIL_DESIGN_LIMITS = {
   alt: 200,
   couponText: 160,
 } as const
-
-/**
- * The address mail clients get: https, or a path on the shop (made
- * absolute with the utm at send time). No `{belirteç}` in it: the
- * recipient's name (`{ad}`) would go to whoever the link leads to.
- */
-export const isEmailHref = (href: string): boolean =>
-  isSafeHref(href) && !/[{}]/.test(href) && (href.startsWith("/") || /^https:\/\//i.test(href))
-
-/** A picture's address: https only, and no `{belirteç}`. */
-export const isEmailImage = (src: string): boolean =>
-  isSafeHref(src) && !/[{}]/.test(src) && /^https:\/\//i.test(src)
 
 /** Every link a content document holds (its link marks), however deep. */
 export function docHrefs(node: unknown): string[] {
@@ -89,6 +81,22 @@ const bareDoc = z.unknown().transform((value, ctx): ContentDoc => {
   return parsed.data
 })
 
+/**
+ * An HTML block's code (docs/27, HTML bloğu; the shop's `allow_html_block`
+ * setting opens it): held here to its size and depth; cleaned by the
+ * document (`emailDesign`) once every limit holds, so what is stored is
+ * already clean, and again where it is drawn (`resolve.ts`).
+ */
+const htmlCode = z
+  .string()
+  .refine((value) => Buffer.byteLength(value, "utf8") <= EMAIL_HTML_MAX_BYTES, {
+    message: "email_design.html_too_large",
+    abort: true,
+  })
+  .refine((value) => htmlDepth(value) <= EMAIL_HTML_LIMITS.depth, {
+    message: "email_design.html_too_deep",
+  })
+
 export const designBlock = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
   z.object({ kind: z.literal(kind), id: blockId, ...shape }).strict()
 
@@ -134,6 +142,8 @@ export const DESIGN_BLOCKS = {
     title: text(EMAIL_DESIGN_LIMITS.couponText).nullable().default(null),
     note: text(EMAIL_DESIGN_LIMITS.couponText).nullable().default(null),
   }),
+  // The shop's own HTML, cleaned (allow list); marketing e-mails only, behind a setting
+  html: designBlock("html", { code: htmlCode }),
   divider: designBlock("divider", {}),
   spacer: designBlock("spacer", { size: z.enum(["s", "m", "l"]).default("m") }),
   // The shop's social profiles (Ayarlar > Yasal bilgiler)
@@ -152,6 +162,7 @@ export const emailBlock = z.discriminatedUnion("kind", [
   B.button,
   B.products,
   B.coupon,
+  B.html,
   B.divider,
   B.spacer,
   B.social,
@@ -178,7 +189,22 @@ export const emailDesign = z
     if (products.size > EMAIL_DESIGN_LIMITS.products) {
       ctx.addIssue({ code: "custom", message: "email_design.too_many_products" })
     }
+    const codes = doc.blocks.flatMap((each) => (each.kind === "html" ? [each.code] : []))
+    if (codes.length > EMAIL_HTML_LIMITS.blocks) {
+      ctx.addIssue({ code: "custom", message: "email_design.too_many_html_blocks" })
+    }
+    const bytes = codes.reduce((sum, code) => sum + Buffer.byteLength(code, "utf8"), 0)
+    if (bytes > EMAIL_HTML_LIMITS.totalBytes) {
+      ctx.addIssue({ code: "custom", message: "email_design.html_total_too_large" })
+    }
   })
+  // Reached only when every check above held: no code past a limit is parsed
+  .transform((doc) => ({
+    ...doc,
+    blocks: doc.blocks.map((each) =>
+      each.kind === "html" ? { ...each, code: sanitizeEmailHtml(each.code).html } : each
+    ),
+  }))
 export type EmailDesign = z.infer<typeof emailDesign>
 
 /** Whether a stored body is a block e-mail (the older one is a content document, `type: "doc"`). */
@@ -202,8 +228,10 @@ export function ensureFooter<D extends { blocks: { kind: string; id: string }[] 
 
 /** Blocks that say something: a document of structure alone (header, footer, lines) is empty. */
 export const hasContent = (doc: EmailDesign): boolean =>
-  doc.blocks.some((each) =>
-    ["heading", "text", "image", "button", "products", "coupon"].includes(each.kind)
+  doc.blocks.some(
+    (each) =>
+      ["heading", "text", "image", "button", "products", "coupon"].includes(each.kind) ||
+      (each.kind === "html" && each.code !== "")
   )
 
 /** The texts a shop wrote, for its `{belirteç}`s check. */
@@ -228,6 +256,7 @@ export function designTexts(doc: EmailDesign): { lines: string[]; docs: ContentD
         lines.push(...[each.title, each.note].filter((line): line is string => line !== null))
         break
       case "header":
+      case "html":
       case "products":
       case "divider":
       case "spacer":

@@ -5,6 +5,8 @@ export interface EmailDesignSettings {
   font: EmailFont
   show_logo: boolean
   footer_text: string | null
+  /** The HTML block in the block editor (Gelişmiş); off unless the shop opens it. */
+  allow_html_block: boolean
 }
 
 /** The fonts every mail client has (the backend's `EMAIL_FONTS`). */

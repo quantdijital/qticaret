@@ -39,6 +39,12 @@ function summaryOf(block: DesignBlock): string {
       return block.alt
     case "coupon":
       return block.title ?? ""
+    case "html":
+      return block.code
+        .replace(/<[^>]*>/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 80)
     case "products":
     case "header":
     case "divider":

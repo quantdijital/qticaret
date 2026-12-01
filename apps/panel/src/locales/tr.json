@@ -14251,7 +14251,8 @@
         "spacer": "Boşluk",
         "social": "Sosyal bağlantılar",
         "footer": "Alt bilgi",
-        "system": "Mesaj bölümü"
+        "system": "Mesaj bölümü",
+        "html": "HTML (gelişmiş)"
       },
       "fields": {
         "align": "Hizalama",
@@ -14280,7 +14281,9 @@
         "couponLoading": "Yükleniyor…",
         "couponTitle": "Kupon başlığı",
         "couponNote": "Kupon notu",
-        "size": "Yükseklik"
+        "size": "Yükseklik",
+        "html": "HTML kodu",
+        "htmlHint": "Tablo, metin, görsel ve bağlantılar; satır içi style. En çok 20 KB."
       },
       "align": {
         "left": "Sola",
@@ -14302,14 +14305,16 @@
         "divider": "İnce bir çizgi; ayarı yok.",
         "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz.",
         "footerTransactional": "Mağaza bilgileri ve e-postanın neden gönderildiği (siparişiniz ya da hesabınızla ilgili bilgilendirme). İşlem e-postası olduğu için listeden çıkma bağlantısı yoktur; silinemez, taşınamaz.",
-        "system": "Bu bölüm mesajın kendi bilgilerini (sipariş, iade, bağlantı, kod gibi) gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir."
+        "system": "Bu bölüm mesajın kendi bilgilerini (sipariş, iade, bağlantı, kod gibi) gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir.",
+        "html": "Bazı e-posta uygulamaları özel HTML'i bozabilir; önizlemeyi kontrol edin. Betik, form ve dış stil dosyaları gönderilmeden silinir."
       },
       "problems": {
         "heading": "Başlık metnini yazın.",
         "imageMissing": "Bir görsel seçin.",
         "altMissing": "Görsel açıklamasını yazın.",
         "label": "Düğme yazısını yazın.",
-        "link": "Bağlantı https:// ya da / ile başlamalı."
+        "link": "Bağlantı https:// ya da / ile başlamalı.",
+        "htmlTooLarge": "HTML kodu en çok 20 KB olabilir."
       },
       "preview": {
         "hint": "E-posta gönderimde olacağı gibi; yazmayı bırakınca yenilenir.",
@@ -14340,7 +14345,10 @@
         "examples": {
           "color": "ör. #111827",
           "footer": "ör. Kasım indirimleri stoklarla sınırlıdır."
-        }
+        },
+        "advanced": "Gelişmiş",
+        "allowHtml": "HTML bloğuna izin ver (custom HTML)",
+        "allowHtmlHint": "Blok ekle listesinde HTML bloğu görünür; yalnız pazarlama e-postalarında. Kod gönderilmeden temizlenir."
       },
       "starters": {
         "title": "Hazır düzenler",
@@ -14386,7 +14394,8 @@
         "label": "ör. Alışverişe başla",
         "link": "ör. https://magaza.com/indirim ya da /indirim",
         "couponTitle": "ör. Tüm ürünlerde %20 indirim",
-        "couponNote": "ör. Pazar gece yarısına kadar geçerli"
+        "couponNote": "ör. Pazar gece yarısına kadar geçerli",
+        "html": "<table width=\"100%\"><tr><td align=\"center\">Merhaba</td></tr></table>"
       },
       "system": {
         "message": "Başlık ve giriş metni",

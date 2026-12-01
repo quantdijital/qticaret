@@ -1,5 +1,6 @@
 import { itemRuns, runsOf } from "../campaigns/email-doc"
 import type { EmailProductCard } from "../messaging/templates/layout"
+import { sanitizeEmailHtml } from "./html"
 import type { ResolvedBlock, TextPart } from "./mjml"
 import type { EmailDesign, EmailDesignBlock } from "./schema"
 
@@ -102,6 +103,11 @@ export function resolveBlock(
             note: block.note ? lookups.fill(block.note) : null,
           }
         : null
+    }
+    case "html": {
+      // Cleaned again as it is drawn; each link made what the message carries (absolute, utm)
+      const clean = sanitizeEmailHtml(block.code, lookups.link)
+      return clean.html ? { kind: "html", html: clean.html, text: clean.text } : null
     }
     case "social":
       return lookups.social.length > 0

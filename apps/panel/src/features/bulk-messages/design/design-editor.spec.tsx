@@ -92,6 +92,41 @@ describe("DesignEditor (docs/27 M3)", () => {
     expect(screen.queryByRole("button", { name: "Alt bilgi bloğunu aşağı taşı" })).toBeNull()
   })
 
+  it.each([
+    [true, true],
+    [false, false],
+  ])("offers the HTML block only with the setting on (%s)", async (on, shown) => {
+    fetchMock.mockImplementation((url: string) =>
+      Promise.resolve(
+        url === "/admin/platform-settings/email_design"
+          ? {
+              values: {
+                color: null,
+                font: "arial",
+                show_logo: true,
+                footer_text: null,
+                allow_html_block: on,
+              },
+            }
+          : {}
+      )
+    )
+    const user = userEvent.setup()
+    const list = renderEditor()
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/admin/platform-settings/email_design")
+    })
+    await user.click(screen.getByRole("button", { name: "Blok ekle" }))
+    await screen.findByRole("menuitem", { name: "Ayırıcı çizgi" })
+    const item = screen.queryByRole("menuitem", { name: "HTML (gelişmiş)" })
+    expect(item !== null).toBe(shown)
+    if (item) {
+      await user.click(item)
+      expect(rows(list)).toEqual(["heading", "html", "button", "footer"])
+      expect(screen.getByLabelText(/HTML kodu/)).toHaveClass("font-mono")
+    }
+  })
+
   it("edits the selected block's words", async () => {
     const user = userEvent.setup()
     renderEditor()
