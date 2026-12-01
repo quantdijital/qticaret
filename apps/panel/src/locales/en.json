@@ -368,7 +368,8 @@
       "migration": "Migration",
       "subscription": "Subscription",
       "support": "Support",
-      "maintenance": "Maintenance mode"
+      "maintenance": "Maintenance mode",
+      "marketplaces": "Marketplaces"
     },
     "appearance": {
       "title": "Appearance",
@@ -980,6 +981,11 @@
             "label": "Trendyol marketplace",
             "summary": "Products are sent to Trendyol, stock and prices kept in sync, orders come to the panel.",
             "description": "Part of your package. While on, you can connect your Trendyol account (seller number, API key and secret) in Settings. Turned off, syncing stops; the stored account is kept."
+          },
+          "n11": {
+            "label": "n11 marketplace",
+            "summary": "Products are sent to n11; category mapping opens once n11 support arrives.",
+            "description": "Part of your package. The n11 integration is on its way; even while on, there is no category mapping for n11 yet."
           }
         }
       },
@@ -1027,7 +1033,8 @@
         "ai.seo_fill": "Bulk SEO text suggestions",
         "content.link_rewrite": "Fixing links in texts",
         "order.export": "Order export",
-        "sample_catalog.load": "Sample content load"
+        "sample_catalog.load": "Sample content load",
+        "marketplaces.catalog": "Marketplace category list"
       }
     },
     "audit": {
@@ -2569,6 +2576,7 @@
       "attributes": "Attribute groups and add-on groups",
       "payments": "Card payments, installments, bank transfer and cash on delivery",
       "shipping": "Carriers, options and rates, returns, warehouses and stock",
+      "marketplaces": "The Trendyol account, the category list and category mapping",
       "locations": "Warehouses that hold stock, and their addresses",
       "notifications": "E-mail sender and limit, SMS and İYS, templates, staff alerts",
       "sms": "SMS service and daily sending limit",
@@ -16922,6 +16930,111 @@
       "person": "Person-level tracking",
       "personHint": "Only for customers who gave this consent, which e-mails they opened and clicked is kept for 90 days. The consent is recorded on the customer's page, in the communication consents card. Default: off.",
       "saved": "E-mail measurement settings saved."
+    }
+  },
+  "marketplaces": {
+    "trendyol": {
+      "title": "Trendyol",
+      "description": "Connect your Trendyol account, get Trendyol's category list and map your own categories to its. Sending products comes in the next step.",
+      "off": "The Trendyol marketplace integration is not in your plan. It comes with the Growth plan; see your plan on the Subscription page.",
+      "seePlan": "See my plan",
+      "rejected": "Trendyol did not accept the stored details. Enter the API key and the secret again from the Integration Information page.",
+      "checks": {
+        "merchant_invalid": "Trendyol did not accept this seller number with this API key. Copy the seller number again.",
+        "secret_invalid": "Trendyol did not accept the API key or the secret. Copy both again."
+      },
+      "account": {
+        "title": "Account details",
+        "description": "The seller number, API key and secret shown in Trendyol Seller Panel > My Account > Integration Information. Trendyol is asked before saving.",
+        "sellerId": "Seller number",
+        "sellerIdPlaceholder": "E.g. 123456",
+        "sellerIdHint": "Digits only.",
+        "sellerIdInvalid": "Enter the seller number with digits only.",
+        "apiKey": "API key",
+        "apiSecret": "Secret (API secret)",
+        "testMode": "Test environment",
+        "testModeHint": "Trendyol's stage environment. It needs its own keys and an allow-listed IP; keep it off for live selling."
+      },
+      "catalog": {
+        "title": "Trendyol categories",
+        "description": "Trendyol's category list is kept here and refreshed every week on its own. The attributes of the categories you mapped are refreshed with it.",
+        "state": "Last read: {{date}}. {{count}} categories take products.",
+        "never": "The category list has not been read yet.",
+        "refresh": "Read the list now",
+        "refreshStarted": "Trendyol's category list is being read in the background; this page updates when it is done.",
+        "running": "The list is being read now…",
+        "connectFirst": "Connect your account above first.",
+        "errors": {
+          "suspicious_shrink": "On the last try Trendyol sent less than half the list; no category was removed and the stored list is kept. If the same list comes again on the next refresh, it is taken as Trendyol's real list and applied.",
+          "auth": "The last try failed: Trendyol did not accept the keys. Check the account details.",
+          "forbidden": "The last try failed: Trendyol did not allow this seller number. Check the account details.",
+          "rate_limited": "The last try failed: Trendyol held back too many requests. Try again a little later.",
+          "unavailable": "The last try failed: Trendyol could not be reached. Try again a little later.",
+          "empty": "The last try failed: Trendyol sent an empty list; the stored list is kept.",
+          "unknown": "The last try failed; the stored list is kept. Try again a little later."
+        }
+      },
+      "mappings": {
+        "title": "Category mapping",
+        "description": "Your products go to Trendyol in the Trendyol category their category is mapped to. A mapping is complete once every required attribute is bound.",
+        "add": "Map a category",
+        "empty": "No category is mapped yet.",
+        "refreshFirst": "Read Trendyol's category list before mapping.",
+        "gone": "Trendyol removed this category; map it again.",
+        "edit": "Edit the {{name}} mapping",
+        "remove": "Remove the {{name}} mapping",
+        "removeTitle": "Remove the {{name}} mapping?",
+        "removeDescription": "Products in this category are not sent to Trendyol until it is mapped.",
+        "removeConfirm": "Remove mapping",
+        "removed": "Mapping removed.",
+        "states": {
+          "complete": "Complete",
+          "incomplete": "{{count}} required attributes missing",
+          "attributes_unknown": "Attributes not read",
+          "category_gone": "Category removed"
+        }
+      },
+      "mapping": {
+        "addTitle": "Map a category",
+        "editTitle": "Edit mapping",
+        "description": "Pick your category, search for its match on Trendyol, then choose where the values of the attributes Trendyol asks for come from.",
+        "ours": "Your category",
+        "oursPick": "Pick a category",
+        "oursNone": "No unmapped category found.",
+        "remote": "Trendyol category",
+        "remoteHint": "Only lowest-level categories are listed.",
+        "remotePick": "Search on Trendyol",
+        "remoteNone": "No category found with these words.",
+        "categoryRequired": "Pick a category.",
+        "remoteRequired": "Pick a Trendyol category.",
+        "customTooLong": "Write at most 500 characters.",
+        "pickFirst": "Pick a Trendyol category to see its attributes.",
+        "noAttributes": "Trendyol asks for no attributes in this category.",
+        "attributes": "Trendyol attributes",
+        "missing": "{{count}} required attributes not bound",
+        "allRequired": "Every required attribute is bound",
+        "saved": "Mapping saved."
+      },
+      "binding": {
+        "required": "Required",
+        "varianter": "Variant",
+        "noValue": "No value",
+        "pickOurs": "Pick an attribute",
+        "ourAttribute": "Your attribute",
+        "fixedValue": "Fixed value",
+        "customValue": "Free text",
+        "customPlaceholder": "The same text for every product",
+        "pairHint": "Pair your options with Trendyol's values:",
+        "pairFor": "Trendyol value for {{name}}",
+        "optionTitle": "Variant option: {{title}}",
+        "sources": {
+          "none": "Not bound",
+          "attribute": "From my product attribute",
+          "option": "From my variant option",
+          "fixed": "The same value for every product",
+          "custom": "The same text for every product"
+        }
+      }
     }
   }
 }

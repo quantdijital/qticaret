@@ -74,6 +74,7 @@ import { MAINTENANCE_ROUTES } from "./http/maintenance-routes"
 import { refuseWritesInMaintenance } from "./http/maintenance-guard"
 import { CORE_RETURN_ROUTES } from "./http/core-return-routes"
 import { GOOGLE_ROUTES } from "./http/google-routes"
+import { MARKETPLACE_ROUTES } from "./http/marketplace-routes"
 import { EINVOICE_ROUTES } from "./http/einvoice-routes"
 import { INVOICE_ROUTES } from "./http/invoice-routes"
 import { MIGRATION_ROUTES } from "./http/migration-routes"
@@ -439,6 +440,8 @@ export default defineMiddlewares({
     ...MAINTENANCE_ROUTES,
     ...MARKETING_ROUTES,
     ...GOOGLE_ROUTES,
+    // adr/0092 (P2): the Trendyol category cache and mappings, behind their flag
+    ...MARKETPLACE_ROUTES,
     ...EINVOICE_ROUTES,
     ...INVOICE_ROUTES,
     ...RETURN_ROUTES,

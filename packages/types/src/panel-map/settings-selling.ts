@@ -241,4 +241,20 @@ export const SETTINGS_SELLING_ENTRIES = [
       en: "The warehouses products are kept in and shipped from.",
     },
   },
+  {
+    // adr/0092: Trendyol first; Hepsiburada and N11 join under the same section
+    key: "settings.marketplaces",
+    parent: "settings",
+    path: "/settings/marketplaces/trendyol",
+    needs: "settings",
+    label: "settings.sections.marketplaces",
+    keywords: {
+      tr: ["pazaryeri", "trendyol", "kategori eşleme", "satış kanalı"],
+      en: ["marketplace", "trendyol", "category mapping", "sales channel"],
+    },
+    help: {
+      tr: "Trendyol hesabı, Trendyol kategori listesi ve kategorilerinizin eşlenmesi.",
+      en: "The Trendyol account, Trendyol's category list and your categories' mapping.",
+    },
+  },
 ] satisfies readonly PanelMapEntry[]

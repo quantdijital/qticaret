@@ -1087,6 +1087,30 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Trendyol did not accept the API key or the secret. Copy both again from the Integration Information page.",
   "marketplaces.trendyol_not_in_plan":
     "Your plan does not include the Trendyol marketplace integration.",
+  "marketplaces.not_supported": "Category mapping is not available for this marketplace yet.",
+  "marketplaces.trendyol_not_connected":
+    "Connect your Trendyol account first: the seller number, the API key and the secret.",
+  "marketplaces.catalog_empty":
+    "Trendyol sent an empty category list; the stored list is kept. Try again a little later.",
+  "marketplaces.category_unknown":
+    "This Trendyol category is not in the stored list. Refresh the category list and pick it again.",
+  "marketplaces.category_not_leaf":
+    "Products go only in a lowest-level Trendyol category. Pick one of its subcategories.",
+  "marketplaces.our_category_unknown": "This category was not found in your shop.",
+  "marketplaces.binding_unknown_attribute":
+    "Attribute {{attribute}} is not in this Trendyol category. Refresh the attribute list.",
+  "marketplaces.binding_unknown_value":
+    "Attribute {{attribute}} has a value that is not in Trendyol's list.",
+  "marketplaces.binding_custom_not_allowed":
+    "Attribute {{attribute}} takes no free text; pick a value from Trendyol's list.",
+  "marketplaces.fixed_value_one":
+    "For a fixed value, pick one from the list or type a text, not both.",
+  "marketplaces.attribute_map_too_big": "A category can map at most 300 attributes.",
+  "marketplaces.binding_values_too_many": "An attribute can map at most 1000 values.",
+  "marketplaces.refresh_running":
+    "Trendyol's category list is being refreshed now. The page updates itself when it is done.",
+  "marketplaces.attributes_busy":
+    "This category's attributes are being read from Trendyol now. Try again in a few seconds.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":

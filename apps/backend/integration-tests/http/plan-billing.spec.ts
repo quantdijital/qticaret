@@ -97,6 +97,7 @@ medusaIntegrationTestRunner({
         { key: "exchange_rates.accept_rate_jump", enabled: false },
         // adr/0092: off by default
         { key: "marketplaces.trendyol", enabled: false },
+        { key: "marketplaces.n11", enabled: false }, // gitleaks:allow (a flag name)
       ])
     })
 

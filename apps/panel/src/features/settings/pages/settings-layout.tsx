@@ -13,13 +13,14 @@ import {
 } from "@qticaret/admin-ui/ui/select"
 import { useCapabilities } from "@/features/auth/api/staff"
 import { revealIn } from "@/features/settings/reveal-in"
+import { useFeatureLookup } from "@/features/settings/api/features"
 import { inSection, visibleGroups } from "@/features/settings/sections"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 
 /** The groups as a list on wide screens: all open at first, each can be closed. */
 function GroupedMenu({ pathname }: { pathname: string }) {
   const { t } = useTranslation()
-  const groups = visibleGroups(useCapabilities())
+  const groups = visibleGroups(useCapabilities(), useFeatureLookup())
   // Every group starts open (the shop sees all its settings); one closed by hand stays closed
   const [toggled, setToggled] = useState<ReadonlyMap<string, boolean>>(() => new Map())
   return (
@@ -87,7 +88,7 @@ function GroupedMenu({ pathname }: { pathname: string }) {
 /** The groups as one picker on a phone: a long row of tabs does not fit. */
 function GroupedPicker({ pathname }: { pathname: string }) {
   const { t } = useTranslation()
-  const groups = visibleGroups(useCapabilities())
+  const groups = visibleGroups(useCapabilities(), useFeatureLookup())
   const navigate = useNavigate()
   const current = groups
     .flatMap((group) => group.sections)

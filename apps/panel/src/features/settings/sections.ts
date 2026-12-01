@@ -16,12 +16,19 @@ import {
   Search,
   Sparkles,
   ShieldCheck,
+  ShoppingBag,
   Store,
   ToggleRight,
   Truck,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import type { Capability } from "@/features/auth/api/staff"
+import { CHANNEL_FLAGS } from "@/features/marketplaces/channels"
+
+const MARKETPLACE_FLAGS = Object.values(CHANNEL_FLAGS)
+
+const anyOn = (flag: string | readonly string[], flagOn: (key: string) => boolean): boolean =>
+  typeof flag === "string" ? flagOn(flag) : flag.some(flagOn)
 
 export interface SettingsSection {
   key: string
@@ -31,6 +38,11 @@ export interface SettingsSection {
   needs?: Capability
   /** Pages of the section that live under another path (an SMS provider's page). */
   also?: readonly string[]
+  /**
+   * Offered only while this feature flag is on (adr/0012), or any of these
+   * (the marketplaces: one flag per channel); hidden while unknown.
+   */
+  flag?: string | readonly string[]
 }
 
 export interface SettingsGroup {
@@ -68,6 +80,16 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
       { key: "einvoice", to: "/settings/einvoice", icon: FileText, needs: "settings" },
       // Carriers, options, returns and warehouses, in tabs
       { key: "shipping", to: "/settings/shipping", icon: Truck, needs: "settings" },
+      // adr/0092: the marketplaces the shop sells on, Trendyol first
+      {
+        key: "marketplaces",
+        to: "/settings/marketplaces/trendyol",
+        icon: ShoppingBag,
+        needs: "settings",
+        also: ["/settings/marketplaces"],
+        // Only with a channel the package sells (one flag each): an empty page helps no one
+        flag: MARKETPLACE_FLAGS,
+      },
     ],
   },
   {
@@ -108,11 +130,21 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
   },
 ]
 
-/** The groups with the sections a role is offered; a group left empty goes. */
-export function visibleGroups(can: (capability: Capability) => boolean): readonly SettingsGroup[] {
+/**
+ * The groups with the sections a role is offered and the package has
+ * (a section behind a flag shows once the flag reads on); a group left
+ * empty goes.
+ */
+export function visibleGroups(
+  can: (capability: Capability) => boolean,
+  flagOn: (key: string) => boolean = () => true
+): readonly SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
-    sections: group.sections.filter((section) => !section.needs || can(section.needs)),
+    sections: group.sections.filter(
+      (section) =>
+        (!section.needs || can(section.needs)) && (!section.flag || anyOn(section.flag, flagOn))
+    ),
   })).filter((group) => group.sections.length > 0)
 }
 

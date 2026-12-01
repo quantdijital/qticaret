@@ -1,6 +1,8 @@
 import { randomBytes } from "node:crypto"
 import { createServer } from "node:http"
 import type { AddressInfo, Socket } from "node:net"
+import { catalogAnswer, fakeTrendyolCatalog } from "./catalog"
+import type { FakeTrendyolCatalog } from "./catalog"
 
 /**
  * A stand-in for Trendyol's seller API (adr/0092, docs/entegrasyonlar/
@@ -42,6 +44,8 @@ export interface FakeTrendyol {
   url: string
   account: FakeTrendyolAccount
   requests: FakeTrendyolRequest[]
+  /** The category tree and attributes it answers; a test may change it in place. */
+  catalog: FakeTrendyolCatalog
   /** The next requests answer these instead, in order. */
   queue: (...replies: FakeTrendyolReply[]) => void
   close: () => Promise<void>
@@ -69,6 +73,7 @@ export async function startFakeTrendyol(
 ): Promise<FakeTrendyol> {
   const requests: FakeTrendyolRequest[] = []
   const queued: FakeTrendyolReply[] = []
+  const catalog = fakeTrendyolCatalog()
   const sockets = new Set<Socket>()
   const expectedAuth = `Basic ${Buffer.from(`${account.apiKey}:${account.apiSecret}`).toString("base64")}`
 
@@ -123,6 +128,11 @@ export async function startFakeTrendyol(
         })
         return
       }
+      const fromCatalog = req.method === "GET" ? catalogAnswer(catalog, path) : undefined
+      if (fromCatalog !== undefined) {
+        reply(200, fromCatalog)
+        return
+      }
       reply(404, refusal("not.found", "Not found"))
     })
   })
@@ -137,6 +147,7 @@ export async function startFakeTrendyol(
     url: `http://127.0.0.1:${String(port)}${ROOT}`,
     account,
     requests,
+    catalog,
     queue: (...replies) => {
       queued.push(...replies)
     },

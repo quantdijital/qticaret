@@ -69,6 +69,8 @@ export interface HttpRequest<T> {
    * keeps for staff (`providerText`), never stored.
    */
   secrets?: readonly (string | null | undefined)[]
+  /** A smaller answer size than the client's for this call (never a larger one). */
+  maxResponseBytes?: number
   signal?: AbortSignal
   schema: z.ZodType<T>
 }

@@ -736,6 +736,12 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/abandoned-carts/:id/remind": true,
   "POST /admin/features/:key": false,
   "POST /admin/google/connect": false,
+  // adr/0092 (P2): a channel's catalogue and category mappings, owner and admin
+  "POST /admin/marketplaces/:channel/catalog/refresh": false,
+  // Security review O1: reads the marketplace for a leaf not cached yet
+  "POST /admin/marketplaces/:channel/categories/:remote_id/attributes": false,
+  "POST /admin/marketplaces/:channel/mappings/:category_id": false,
+  "DELETE /admin/marketplaces/:channel/mappings/:category_id": false,
   "POST /admin/google/merchant": false,
   "POST /admin/google/merchant/sync": false,
   "DELETE /admin/google": false,

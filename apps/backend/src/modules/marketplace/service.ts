@@ -1,0 +1,232 @@
+import type { Context } from "@medusajs/framework/types"
+import {
+  InjectManager,
+  InjectTransactionManager,
+  MedusaContext,
+  MedusaService,
+} from "@medusajs/framework/utils"
+import type { CategoryRow, RemoteAttribute } from "../../lib/marketplaces/types"
+import { MarketplaceCategory } from "./models/marketplace-category"
+import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
+import { MarketplaceChannel } from "./models/marketplace-channel"
+import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
+import {
+  MAP_FIELDS,
+  MARKET,
+  countCategories,
+  isSuspiciousShrink,
+  pendingCount,
+  removeCategoriesBefore,
+  upsertCategories,
+  writeChannel,
+  writeMap,
+} from "./sql"
+import type { CategoryMapRow, Executor } from "./sql"
+
+export type { CategoryMapRow }
+
+export interface CachedCategory {
+  remote_id: string
+  parent_remote_id: string | null
+  name: string
+  path: string
+  leaf: boolean
+  attributes: RemoteAttribute[] | null
+  attributes_fetched_at: Date | null
+}
+
+export interface ChannelState {
+  catalog_refreshed_at: Date | null
+  catalog_error: string | null
+}
+
+const CATEGORY_FIELDS = [
+  "remote_id",
+  "parent_remote_id",
+  "name",
+  "path",
+  "leaf",
+  "attributes",
+  "attributes_fetched_at",
+] as const
+
+// `%`, `_` and `\` typed in a search are letters, not patterns
+const likeWord = (word: string) => `%${word.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
+
+/**
+ * The shop's marketplace channels, their category cache and our
+ * categories' mappings (adr/0092, docs/entegrasyonlar/pazaryeri.md §4, P2).
+ */
+class MarketplaceModuleService extends MedusaService({
+  MarketplaceChannel,
+  MarketplaceCategory,
+  MarketplaceCategoryMap,
+}) {
+  /** The channel's catalogue state; nothing read yet reads as never refreshed. */
+  @InjectManager()
+  async channelState(
+    channel: MarketplaceChannelName,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<ChannelState> {
+    const [row] = await this.listMarketplaceChannels(
+      { channel, market: MARKET },
+      { take: 1 },
+      sharedContext
+    )
+    return {
+      catalog_refreshed_at: row?.catalog_refreshed_at ?? null,
+      catalog_error: row?.catalog_error ?? null,
+    }
+  }
+
+  /**
+   * The whole tree as read now, in one transaction: new categories added,
+   * renamed or moved ones changed (their cached attributes kept), ones
+   * the marketplace no longer has removed. Their mappings stay; the panel shows
+   * a mapping whose category is gone. A tree under half the cached one
+   * removes nothing and is kept as `suspicious_shrink` (review D1), its size
+   * held; the same size read again next time is the real tree, applied.
+   */
+  @InjectTransactionManager()
+  async replaceCategories(
+    channel: MarketplaceChannelName,
+    rows: readonly CategoryRow[],
+    at: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ count: number; removed: number; suspicious: boolean }> {
+    const manager = sharedContext.transactionManager as Executor
+    const held = await pendingCount(manager, channel)
+    const previous = await countCategories(manager, channel)
+    await upsertCategories(manager, channel, rows, at)
+    if (isSuspiciousShrink(previous, rows.length) && held !== rows.length) {
+      await writeChannel(manager, channel, {
+        at: null,
+        error: "suspicious_shrink",
+        pending: rows.length,
+      })
+      return { count: rows.length, removed: 0, suspicious: true }
+    }
+    const removed = await removeCategoriesBefore(manager, channel, at)
+    await writeChannel(manager, channel, { at, error: null, pending: null })
+    return { count: rows.length, removed, suspicious: false }
+  }
+
+  /** A refresh that failed: the cache stays as it was, the panel shows why. */
+  @InjectTransactionManager()
+  async recordCatalogFailure(
+    channel: MarketplaceChannelName,
+    error: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await writeChannel(sharedContext.transactionManager as Executor, channel, { at: null, error })
+  }
+
+  /** Categories whose path holds every word, leaves first and by path; at most `limit`. */
+  @InjectManager()
+  async searchCategories(
+    channel: MarketplaceChannelName,
+    words: readonly string[],
+    options: { leafOnly: boolean; limit: number },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<CachedCategory[]> {
+    const manager = sharedContext.manager as Executor
+    const where = words.map(() => "AND path ILIKE ?").join(" ")
+    return (await manager.execute(
+      `SELECT ${CATEGORY_FIELDS.join(", ")} FROM marketplace_category
+        WHERE channel = ? AND market = ? AND deleted_at IS NULL ${options.leafOnly ? "AND leaf" : ""} ${where}
+        ORDER BY leaf DESC, path LIMIT ?`,
+      [channel, MARKET, ...words.map(likeWord), options.limit]
+    )) as CachedCategory[]
+  }
+
+  /** Cached categories by their marketplace ids. */
+  @InjectManager()
+  async categoriesByRemoteId(
+    channel: MarketplaceChannelName,
+    remoteIds: readonly string[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<Map<string, CachedCategory>> {
+    if (remoteIds.length === 0) {
+      return new Map()
+    }
+    const rows = await this.listMarketplaceCategories(
+      { channel, market: MARKET, remote_id: [...new Set(remoteIds)] },
+      { select: [...CATEGORY_FIELDS] },
+      sharedContext
+    )
+    return new Map(rows.map((row) => [row.remote_id, row as unknown as CachedCategory]))
+  }
+
+  /** A leaf's attributes as just read; false when the category is not cached. */
+  @InjectTransactionManager()
+  async storeAttributes(
+    channel: MarketplaceChannelName,
+    remoteId: string,
+    attributes: RemoteAttribute[],
+    at: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<boolean> {
+    const manager = sharedContext.transactionManager as Executor
+    const rows = (await manager.execute(
+      `UPDATE marketplace_category SET attributes = ?::jsonb, attributes_fetched_at = ?,
+              updated_at = now()
+        WHERE channel = ? AND market = ? AND remote_id = ? AND deleted_at IS NULL RETURNING id`,
+      [JSON.stringify(attributes), at, channel, MARKET, remoteId]
+    )) as unknown[]
+    return rows.length > 0
+  }
+
+  /** The leaf categories mapped, so the weekly refresh reads their attributes again. */
+  @InjectManager()
+  async mappedRemoteIds(
+    channel: MarketplaceChannelName,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string[]> {
+    const rows = await this.listMarketplaceCategoryMaps(
+      { channel, market: MARKET },
+      { select: ["remote_category_id"] },
+      sharedContext
+    )
+    return [...new Set(rows.map((row) => row.remote_category_id))]
+  }
+
+  @InjectManager()
+  async listMaps(
+    channel: MarketplaceChannelName,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<CategoryMapRow[]> {
+    const rows = await this.listMarketplaceCategoryMaps(
+      { channel, market: MARKET },
+      { select: [...MAP_FIELDS], order: { created_at: "ASC" } },
+      sharedContext
+    )
+    return rows as unknown as CategoryMapRow[]
+  }
+
+  @InjectManager()
+  async mapOf(
+    channel: MarketplaceChannelName,
+    categoryId: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<CategoryMapRow | null> {
+    const [row] = await this.listMarketplaceCategoryMaps(
+      { channel, market: MARKET, category_id: categoryId },
+      { select: [...MAP_FIELDS], take: 1 },
+      sharedContext
+    )
+    return (row as unknown as CategoryMapRow | undefined) ?? null
+  }
+
+  /** Writes our category's mapping, or removes it (`null`); the one before, to put back. */
+  @InjectTransactionManager()
+  async putMap(
+    channel: MarketplaceChannelName,
+    categoryId: string,
+    next: Omit<CategoryMapRow, "category_id"> | null,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<CategoryMapRow | null> {
+    return writeMap(sharedContext.transactionManager as Executor, channel, categoryId, next)
+  }
+}
+
+export default MarketplaceModuleService

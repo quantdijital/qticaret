@@ -256,6 +256,8 @@ export const PLAN_CLOSED: readonly Rule[] = closed([
   "/admin/draft-orders*",
   "/admin/marketing-feeds*",
   "/admin/google*",
+  // adr/0092: the marketplaces sell anew (their catalogue and mappings too)
+  "/admin/marketplaces*",
   "/admin/bulk-messages*",
   // adr/0080: storefront pop-ups
   "/admin/popups*",

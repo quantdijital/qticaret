@@ -247,7 +247,10 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
           headers: prepared.headers,
           ...(prepared.body === undefined ? {} : { body: prepared.body }),
           timeoutMs,
-          maxResponseBytes,
+          maxResponseBytes: Math.min(
+            request.maxResponseBytes ?? maxResponseBytes,
+            maxResponseBytes
+          ),
         },
         timeoutMs + CLIENT_TIMEOUT_GRACE_MS,
         request.signal
