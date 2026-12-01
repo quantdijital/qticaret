@@ -134,7 +134,10 @@ it("asks for a dead run's import too, and failed ones with attempts left (C1-2)"
   ]
   expect(channel).toBe("trendyol")
   expect(options.maxAttempts).toBe(10)
-  expect(before - options.staleBefore.getTime()).toBeGreaterThanOrEqual(15 * 60_000)
+  // Fifteen minutes before the moment it was asked, between the two readings of the clock
+  const stale = options.staleBefore.getTime()
+  expect(stale).toBeGreaterThanOrEqual(before - 15 * 60_000)
+  expect(stale).toBeLessThanOrEqual(Date.now() - 15 * 60_000)
 })
 
 it("counts an empty read so the list moves on past it (low)", async () => {
