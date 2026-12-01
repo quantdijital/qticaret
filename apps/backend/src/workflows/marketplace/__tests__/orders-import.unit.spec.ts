@@ -13,17 +13,19 @@ const run = jest.fn<Promise<unknown>, unknown[]>()
 jest.mock("../orders-workflow", () => ({
   importMarketplaceOrderWorkflow: () => ({ run }),
 }))
-const writePackages = jest.fn(() => Promise.resolve(new Map()))
+const writePackages = jest.fn<Promise<unknown>, unknown[]>(() => Promise.resolve(new Map()))
 jest.mock("../orders-rows", () => ({
   writePackages: (...args: unknown[]) => writePackages(...args),
 }))
-const reportIssues = jest.fn(() => Promise.resolve([]))
+const reportIssues = jest.fn<Promise<unknown>, unknown[]>(() => Promise.resolve([]))
 jest.mock("../issues", () => ({ reportIssues: (...args: unknown[]) => reportIssues(...args) }))
 jest.mock("../orders-channel", () => ({
   ensureSalesChannel: () => Promise.resolve({ sales_channel_id: "sc_1", location_ids: ["loc_1"] }),
   regionFor: () => Promise.resolve("reg_1"),
 }))
-const boundLineItems = jest.fn(() => Promise.resolve({ "1": "item_1" }))
+const boundLineItems = jest.fn<Promise<unknown>, unknown[]>(() =>
+  Promise.resolve({ "1": "item_1" })
+)
 jest.mock("../orders-reads", () => ({
   ...jest.requireActual<object>("../orders-reads"),
   variantsOf: () =>
@@ -56,7 +58,7 @@ const context = {
   at: new Date(5000),
 } as unknown as OrderContext
 
-const pkg = (over: Partial<RemoteOrder["lines"][number]> = {}): RemoteOrder => ({
+const pkg = (marketplaceDiscount = 0): RemoteOrder => ({
   remoteOrderNumber: "900",
   remotePackageId: "p1",
   remoteStatus: "Created",
@@ -65,7 +67,16 @@ const pkg = (over: Partial<RemoteOrder["lines"][number]> = {}): RemoteOrder => (
   total: 20_000,
   createdAt: new Date(1000),
   updatedAt: new Date(2000),
-  lines: [{ remoteLineId: "1", barcode: "B-1", quantity: 1, unitPrice: 20_000, ...over }],
+  lines: [
+    {
+      remoteLineId: "1",
+      barcode: "B-1",
+      stockCode: null,
+      quantity: 1,
+      unitPrice: 20_000,
+      marketplaceDiscount,
+    },
+  ],
 })
 
 const row = (order_id: string | null): OrderRow => ({
@@ -130,7 +141,7 @@ it("keeps a bound order when its issues cannot be noted (C1)", async () => {
 })
 
 it("places nothing for money that cannot be, and says so (O5)", async () => {
-  await importOrder(context, row(null), [pkg({ marketplaceDiscount: -100 })])
+  await importOrder(context, row(null), [pkg(-100)])
   expect(run).not.toHaveBeenCalled()
   expect(service.updateMarketplaceOrders).toHaveBeenCalledWith({
     id: "mpord_1",

@@ -124,7 +124,7 @@ async function releaseHolds(context: OrderContext, row: OrderRow) {
     context,
     packages.map((pkg) => pkg.id)
   )) {
-    if (!line.line_item_id && line.reservation_id) {
+    if (!line.line_item_id && line.reservation_ids?.length) {
       await releaseLine(context, line)
     }
   }

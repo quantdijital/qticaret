@@ -15,9 +15,9 @@ jest.mock("../orders-import", () => ({
   importOrder: (...args: unknown[]) => importOrder(...args),
   listingsFor: () => Promise.resolve(new Map([["B-1", { id: "l1", variant_id: "v1" }]])),
 }))
-const reportIssues = jest.fn(() => Promise.resolve([]))
+const reportIssues = jest.fn<Promise<unknown>, unknown[]>(() => Promise.resolve([]))
 jest.mock("../issues", () => ({ reportIssues: (...args: unknown[]) => reportIssues(...args) }))
-const writePackages = jest.fn(() => Promise.resolve(new Map()))
+const writePackages = jest.fn<Promise<unknown>, unknown[]>(() => Promise.resolve(new Map()))
 jest.mock("../orders-rows", () => ({
   writePackages: (...args: unknown[]) => writePackages(...args),
   packageRowsOf: () => Promise.resolve([]),
@@ -27,11 +27,15 @@ jest.mock("../orders-rows", () => ({
 jest.mock("../orders-channel", () => ({
   ensureSalesChannel: () => Promise.resolve({ sales_channel_id: "sc_1", location_ids: ["loc_1"] }),
 }))
-const reserveLines = jest.fn<Promise<unknown>, unknown[]>()
+interface Made {
+  reservations: string[]
+}
+const reserveLines = jest.fn<Promise<unknown>, [unknown, unknown, Made]>()
 const undoReserve = jest.fn<Promise<void>, unknown[]>()
 jest.mock("../steps/reserve-lines", () => ({
   ...jest.requireActual<object>("../steps/reserve-lines"),
-  reserveLines: (...args: unknown[]) => reserveLines(...args),
+  reserveLines: (container: unknown, input: unknown, made: Made) =>
+    reserveLines(container, input, made),
   undoReserve: (...args: unknown[]) => undoReserve(...args),
 }))
 
@@ -64,7 +68,7 @@ const pkg = (stage: RemoteOrder["stage"], remoteStatus = "Created"): RemoteOrder
   total: 20_000,
   createdAt: new Date(1000),
   updatedAt: new Date(2000),
-  lines: [{ remoteLineId: "1", barcode: "B-1", quantity: 1, unitPrice: 20_000 }],
+  lines: [{ remoteLineId: "1", barcode: "B-1", stockCode: null, quantity: 1, unitPrice: 20_000 }],
 })
 
 const rowIs = (row: Record<string, unknown> | null) =>
@@ -128,12 +132,10 @@ describe("two runs on one awaiting order (C2)", () => {
 describe("a hold that fails (O2)", () => {
   it("lets what it reserved go and marks the row to be held again", async () => {
     rowIs(null)
-    reserveLines.mockImplementation(
-      (_c: unknown, _i: unknown, made: { reservations: string[] }) => {
-        made.reservations.push("res_1", "res_2")
-        return Promise.reject(new Error("db"))
-      }
-    )
+    reserveLines.mockImplementation((_c: unknown, _i: unknown, made: Made) => {
+      made.reservations.push("res_1", "res_2")
+      return Promise.reject(new Error("db"))
+    })
     await expect(applyOrder(context, [pkg("awaiting", "Awaiting")])).rejects.toThrow("db")
     expect(undoReserve).toHaveBeenCalledWith(context.container, {
       reservations: ["res_1", "res_2"],
