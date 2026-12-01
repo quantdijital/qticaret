@@ -68,6 +68,10 @@ export function serverStatements(db: string, owner: string, tenantId: string): s
     // samerole only (see above): no privilege of the runtime role flows to it
     `GRANT ${d} TO ${o} WITH INHERIT FALSE, SET FALSE`,
     `ALTER DATABASE ${d} OWNER TO ${o}`,
+    // Defaults a command (as the owner) may have set on the database or for the runtime role
+    // there are cleared on every start and command (review L6)
+    `ALTER DATABASE ${d} RESET ALL`,
+    `ALTER ROLE ${d} IN DATABASE ${d} RESET ALL`,
     `REVOKE ALL ON DATABASE ${d} FROM PUBLIC`,
     // Temporary tables (ON COMMIT DROP) are the search index's, within one transaction
     `GRANT CONNECT, TEMPORARY ON DATABASE ${d} TO ${d}`,
@@ -81,8 +85,6 @@ export function databaseStatements(db: string, owner: string): string[] {
   const rows = "SELECT, INSERT, UPDATE, DELETE"
   const sequences = "USAGE, SELECT, UPDATE"
   return [
-    // A shop made before the owner: its objects (tables, extensions, functions) change hands
-    `REASSIGN OWNED BY ${d} TO ${o}`,
     `REVOKE CREATE ON SCHEMA public FROM PUBLIC, ${d}`,
     `GRANT USAGE ON SCHEMA public TO ${d}`,
     `GRANT ${rows} ON ALL TABLES IN SCHEMA public TO ${d}`,
@@ -92,6 +94,24 @@ export function databaseStatements(db: string, owner: string): string[] {
     `ALTER DEFAULT PRIVILEGES FOR ROLE ${o} IN SCHEMA public GRANT ${sequences} ON SEQUENCES TO ${d}`,
   ]
 }
+
+/** A shop made before the owner: its objects (tables, extensions, functions) change hands. */
+export function reassignStatement(db: string, owner: string): string {
+  return `REASSIGN OWNED BY ${quoted(db)} TO ${quoted(owner)}`
+}
+
+// Whether the runtime role owns anything lasting in this database: its temporary tables
+// (a pooled connection's) are left alone, so a start or command never waits on them (review L5)
+const OWNS_LASTING = `SELECT EXISTS (
+  SELECT 1 FROM pg_catalog.pg_shdepend AS d
+  WHERE d.deptype = 'o' AND d.refobjid = (SELECT oid FROM pg_catalog.pg_roles WHERE rolname = ?)
+    AND d.dbid = (SELECT oid FROM pg_catalog.pg_database WHERE datname = current_database())
+    AND NOT (d.classid = 'pg_catalog.pg_class'::regclass AND EXISTS (
+      SELECT 1 FROM pg_catalog.pg_class AS c WHERE c.oid = d.objid AND c.relpersistence = 't'))
+) AS owns`
+
+// A lock the shop holds (its own tables) fails the step instead of holding it up
+const PROVISIONER_SESSION = "SET lock_timeout = '10s'"
 
 /**
  * The owner role (made `NOLOGIN` when missing, another shop's refused), the
@@ -109,15 +129,18 @@ export async function ensureShopRoles(
     throw new ProvisioningError("provisioning.role_limits_invalid")
   }
   const made = await withAdmin(adminUrl, async (sql) => {
+    await sql.raw(PROVISIONER_SESSION)
     const role = await found(sql, "role", owner)
     const db = await found(sql, "database", database)
     if (!ours(role, tenantId) || !db.exists || db.mark !== tenantId) {
       throw new ProvisioningError("provisioning.foreign_shop")
     }
     if (!role.exists) {
-      // Marked at once: a later failure leaves a role a retry recognises as this shop's
-      await sql.raw(`CREATE ROLE ${quoted(owner)} NOLOGIN ${PLAIN}`)
-      await sql.raw(`COMMENT ON ROLE ${quoted(owner)} IS ${mark(tenantId)}`)
+      // Made and marked in one transaction: never an unmarked role a retry would refuse
+      await sql.raw(
+        `BEGIN; CREATE ROLE ${quoted(owner)} NOLOGIN ${PLAIN}; ` +
+          `COMMENT ON ROLE ${quoted(owner)} IS ${mark(tenantId)}; COMMIT`
+      )
     }
     await assertPlainRole(sql, owner)
     await sql.raw(`ALTER ROLE ${quoted(owner)} CONNECTION LIMIT ${String(connectionLimit)}`)
@@ -127,6 +150,11 @@ export async function ensureShopRoles(
     return !role.exists
   })
   await withAdmin(shopDatabaseUrl(adminUrl, database), async (sql) => {
+    await sql.raw(PROVISIONER_SESSION)
+    const [lasting] = (await sql.raw(OWNS_LASTING, [database])).rows
+    if (lasting?.["owns"] === true) {
+      await sql.raw(reassignStatement(database, owner))
+    }
     for (const statement of databaseStatements(database, owner)) {
       await sql.raw(statement)
     }
@@ -190,11 +218,29 @@ export async function withOwner<T>(
   work: (owner: { user: string; password: string }) => Promise<T>
 ): Promise<T> {
   const owner = await openOwner(adminUrl, database, tenantId)
+  let outcome: { ok: true; value: T } | { ok: false; error: unknown }
   try {
-    return await work(owner)
-  } finally {
-    await closeOwner(adminUrl, database, tenantId)
+    outcome = { ok: true, value: await work(owner) }
+  } catch (error) {
+    outcome = { ok: false, error }
   }
+  // Tried twice (review L7); a failed close never hides the command's own failure, and a
+  // close that failed after a good command fails the step (the next ensure closes it too)
+  const closed = await closeOwner(adminUrl, database, tenantId)
+    .then(() => true)
+    .catch(() =>
+      closeOwner(adminUrl, database, tenantId).then(
+        () => true,
+        () => false
+      )
+    )
+  if (!outcome.ok) {
+    throw outcome.error
+  }
+  if (!closed) {
+    throw new ProvisioningError("provisioning.database_failed")
+  }
+  return outcome.value
 }
 
 /** The owner role, after the database (it owned) is gone; only this shop's. */

@@ -92,11 +92,13 @@ GRANT EXECUTE ON FUNCTION pgbouncer.get_auth(text) TO qt_pgbouncer_auth;
 -- DEFINER runs as postgres, which may end any non-superuser session; the
 -- caller sees the ended session's pid, role and reason only, never a
 -- statement's text. Only a shop's runtime role (qt_tenant_s<no>): its owner
--- role's sessions are the migrations and commands, long on purpose. A limit
--- below 10 s is taken as 10 s.
+-- role's sessions are the migrations and commands, long on purpose. A
+-- statement or idle limit below 10 s is taken as 10 s, a transaction limit
+-- below 60 s as 60 s.
 CREATE SCHEMA IF NOT EXISTS watchdog AUTHORIZATION postgres;
 REVOKE ALL ON SCHEMA watchdog FROM PUBLIC;
-CREATE OR REPLACE FUNCTION watchdog.end_overruns(statement_seconds integer, idle_seconds integer)
+CREATE OR REPLACE FUNCTION watchdog.end_overruns(
+  statement_seconds integer, idle_seconds integer, transaction_seconds integer)
 RETURNS TABLE (ended_pid integer, shop_role name, reason text)
 LANGUAGE plpgsql VOLATILE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
@@ -106,15 +108,25 @@ DECLARE
 BEGIN
   FOR s IN
     SELECT a.pid, a.usename,
-           CASE WHEN a.state = 'active' THEN 'statement' ELSE 'idle_in_transaction' END AS why
+           CASE
+             WHEN a.xact_start < now() - make_interval(secs => greatest(transaction_seconds, 60))
+               THEN 'transaction'
+             WHEN a.state LIKE 'idle in transaction%' THEN 'idle_in_transaction'
+             ELSE 'statement'
+           END AS why
     FROM pg_catalog.pg_stat_activity AS a
     WHERE a.backend_type = 'client backend'
       AND a.usename ~ '^qt_tenant_s[0-9]+$'
+      AND a.state IS DISTINCT FROM 'idle'
       AND (
-        (a.state = 'active'
+        -- A statement (also a protocol-level fastpath call) running too long
+        (a.state NOT LIKE 'idle in transaction%'
           AND a.query_start < now() - make_interval(secs => greatest(statement_seconds, 10)))
-        OR (a.state IN ('idle in transaction', 'idle in transaction (aborted)')
+        -- A transaction sitting idle too long
+        OR (a.state LIKE 'idle in transaction%'
           AND a.state_change < now() - make_interval(secs => greatest(idle_seconds, 10)))
+        -- A transaction kept open too long, however busy (one statement a minute)
+        OR a.xact_start < now() - make_interval(secs => greatest(transaction_seconds, 60))
       )
   LOOP
     IF pg_catalog.pg_terminate_backend(s.pid) THEN
@@ -126,7 +138,7 @@ BEGIN
   END LOOP;
 END
 $$;
-REVOKE ALL ON FUNCTION watchdog.end_overruns(integer, integer) FROM PUBLIC;
+REVOKE ALL ON FUNCTION watchdog.end_overruns(integer, integer, integer) FROM PUBLIC;
 GRANT USAGE ON SCHEMA watchdog TO qt_watchdog;
-GRANT EXECUTE ON FUNCTION watchdog.end_overruns(integer, integer) TO qt_watchdog;
+GRANT EXECUTE ON FUNCTION watchdog.end_overruns(integer, integer, integer) TO qt_watchdog;
 SQL

@@ -188,6 +188,7 @@ services:
     environment:
       PG_WATCHDOG_STATEMENT_SECONDS: ${PG_WATCHDOG_STATEMENT_SECONDS:-60}
       PG_WATCHDOG_IDLE_TX_SECONDS: ${PG_WATCHDOG_IDLE_TX_SECONDS:-90}
+      PG_WATCHDOG_TRANSACTION_SECONDS: ${PG_WATCHDOG_TRANSACTION_SECONDS:-300}
       PG_WATCHDOG_INTERVAL_SECONDS: ${PG_WATCHDOG_INTERVAL_SECONDS:-5}
     user: "70:70"
     entrypoint: ["/bin/sh", "/etc/qticaret/watchdog.sh"]
@@ -204,6 +205,13 @@ services:
     networks:
       data:
         ipv4_address: 172.30.4.15
+    # Unhealthy when no check has gone through for three minutes (watchdog.sh writes /tmp/ok)
+    healthcheck:
+      test: ["CMD-SHELL", "find /tmp/ok -mmin -3 | grep -q ."]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
 
   # Locks, sessions, rate limits and the shared caches of every shop and of
   # the control plane, each under its own namespace (docs/08). Events and

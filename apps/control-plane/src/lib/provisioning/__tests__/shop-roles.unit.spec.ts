@@ -2,6 +2,7 @@ import { ownerDatabaseUrl } from "../docker/command-run"
 import {
   databaseStatements,
   ownerRoleOf,
+  reassignStatement,
   serverStatements,
   shopDatabaseUrl,
 } from "../docker/shop-roles"
@@ -30,7 +31,9 @@ describe("a Docker shop's owner and runtime roles (docs/08 Rol sınırları)", (
     expect(server).toContain(`GRANT CONNECT, TEMPORARY ON DATABASE "${DB}" TO "${DB}"`)
 
     const inside = databaseStatements(DB, OWNER)
-    expect(inside[0]).toBe(`REASSIGN OWNED BY "${DB}" TO "${OWNER}"`)
+    expect(reassignStatement(DB, OWNER)).toBe(`REASSIGN OWNED BY "${DB}" TO "${OWNER}"`)
+    // Every start and command clears what a command may have set on the database
+    expect(server).toContain(`ALTER DATABASE "${DB}" RESET ALL`)
     expect(inside).toContain(`REVOKE CREATE ON SCHEMA public FROM PUBLIC, "${DB}"`)
     expect(inside).toContain(
       `GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO "${DB}"`
