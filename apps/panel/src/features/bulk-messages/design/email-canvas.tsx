@@ -52,6 +52,7 @@ export function EmailCanvas({
   html,
   width,
   selected,
+  focus,
   drag,
   onSelect,
   onChange,
@@ -64,6 +65,8 @@ export function EmailCanvas({
   html: string | null
   width: number
   selected: string | null
+  /** A block to take the keyboard's focus (just added, or put back): shortcuts apply to it. */
+  focus: { id: string } | null
   drag: CanvasDrag
   onSelect: (id: string | null) => void
   onChange: (next: EmailDesign) => void
@@ -83,6 +86,13 @@ export function EmailCanvas({
   const drawn = html !== null && layout !== null && layout.boxes.size > 0
   const full = design.blocks.length >= DESIGN_LIMITS.blocks
   const movable = design.blocks.filter((block) => !isFixed(block)).length
+  useEffect(() => {
+    if (focus) {
+      box.current
+        ?.querySelector<HTMLElement>(`[data-block-id="${focus.id}"] [data-canvas-hit]`)
+        ?.focus()
+    }
+  }, [focus])
   // A block moved or removed with the keyboard keeps the focus on the canvas
   useEffect(() => {
     const id = focusNext.current
@@ -211,6 +221,7 @@ export function EmailCanvas({
               box={place ? { top: place.top, height: place.height } : null}
               empty={place?.empty ?? false}
               selected={selected === block.id}
+              anySelected={selected !== null}
               dragging={drag !== null && "block" in drag && drag.block === block.id}
               moves={{ up: index > 0, down: index < movable - 1, copy: !full }}
               onSelect={() => {

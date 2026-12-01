@@ -34,11 +34,11 @@ export function ChannelPicker({
         return (
           <label
             key={channel}
-            className="flex h-9 min-w-max cursor-pointer items-center gap-2.5 rounded-md border px-3 text-sm whitespace-nowrap has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
+            className="flex h-9 min-w-0 cursor-pointer items-center gap-2 rounded-md border px-2.5 text-sm whitespace-nowrap has-[[data-state=checked]]:border-primary has-[[data-state=checked]]:bg-accent"
           >
-            <RadioGroupItem value={channel} />
+            <RadioGroupItem value={channel} className="shrink-0" />
             <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            {t(`bulkMessages.channels.${channel}`)}
+            <span className="min-w-0 truncate">{t(`bulkMessages.channels.${channel}`)}</span>
           </label>
         )
       })}

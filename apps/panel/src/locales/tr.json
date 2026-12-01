@@ -14434,7 +14434,6 @@
         "keys": "Oklarla bloklar arasında gezinin; Alt ile birlikte oklar seçili bloğu taşır, Delete siler, Escape seçimi kaldırır.",
         "block": "{{name}} bloğu",
         "tools": "{{name}} bloğunun araçları",
-        "drag": "Sürükleyerek taşıyın",
         "emptyBlock": "Henüz görünmüyor; ayarlarını doldurun.",
         "moved": "{{name}} bloğu {{position}}. sıraya taşındı.",
         "palette": "Eklenebilecek bloklar",
@@ -14447,7 +14446,8 @@
         "fullTitle": "E-posta düzenleyici",
         "save": "Kaydet",
         "close": "Kapat",
-        "emptyHint": "Soldaki bloklardan birini e-postaya sürükleyin ya da tıklayarak ekleyin."
+        "emptyHint": "Soldaki bloklardan birini e-postaya sürükleyin ya da tıklayarak ekleyin.",
+        "dragBlock": "{{name}} bloğunu sürükle"
       }
     },
     "language": {

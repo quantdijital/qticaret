@@ -81,6 +81,27 @@ describe("DesignEditor as a canvas (docs/27 M3)", () => {
     await user.click(screen.getByRole("button", { name: "Ayırıcı çizgi ekle" }))
     expect(order()).toEqual(["heading", "divider", "button", "footer"])
     expect(screen.getByText("İnce bir çizgi; ayarı yok.")).toBeInTheDocument()
+    // The keyboard follows the new block: its shortcuts work at once
+    expect(hit("Ayırıcı çizgi")).toHaveFocus()
+    await user.keyboard("{Alt>}{ArrowUp}{/Alt}")
+    expect(order()).toEqual(["divider", "heading", "button", "footer"])
+    await user.keyboard("{Delete}")
+    expect(order()).toEqual(["heading", "button", "footer"])
+  })
+
+  it("names the drag handle and the phone view, and shows only the selected block's toolbar", async () => {
+    const user = userEvent.setup()
+    renderEditor()
+    expect(screen.getByRole("button", { name: "Başlık bloğunu sürükle" })).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: "Telefon" })).toBeInTheDocument()
+    const tools = (name: string) =>
+      screen.getByRole("toolbar", { name: `${name} bloğunun araçları` })
+    // Nothing selected: a pointed block shows its toolbar
+    expect(tools("Düğme")).toHaveClass("group-hover/block:visible")
+    await user.click(hit("Başlık"))
+    expect(tools("Başlık")).toHaveClass("visible")
+    expect(tools("Düğme")).toHaveClass("invisible")
+    expect(tools("Düğme")).not.toHaveClass("group-hover/block:visible")
   })
 
   it("drops a palette block on the canvas, never under the footer", () => {

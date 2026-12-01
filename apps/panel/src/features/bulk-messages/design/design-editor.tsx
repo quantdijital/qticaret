@@ -76,6 +76,8 @@ export function DesignEditor({
   const [device, setDevice] = useState<PreviewDevice>("desktop")
   const [drag, setDrag] = useState<CanvasDrag>(null)
   const [full, setFull] = useState(false)
+  // A new object each time: the same block asked twice is focused twice
+  const [focus, setFocus] = useState<{ id: string } | null>(null)
   // "Geri al" puts a block back into the e-mail as it is then, not as it was
   const current = useRef(value)
   useEffect(() => {
@@ -89,6 +91,7 @@ export function DesignEditor({
     onChange(next)
     if (added) {
       setSelected(added.id)
+      setFocus({ id: added.id })
     }
   }
   const remove = (index: number) => {
@@ -111,6 +114,7 @@ export function DesignEditor({
             blocks.splice(Math.min(index, blocks.length), 0, gone)
             onChange({ ...now, blocks })
             setSelected(gone.id)
+            setFocus({ id: gone.id })
           }
         },
       },
@@ -125,6 +129,7 @@ export function DesignEditor({
       device={device}
       onDevice={setDevice}
       selected={block}
+      focus={focus}
       drag={drag}
       onDrag={setDrag}
       onSelect={setSelected}

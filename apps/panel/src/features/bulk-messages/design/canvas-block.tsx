@@ -28,6 +28,7 @@ export function CanvasBlock({
   block,
   box,
   selected,
+  anySelected,
   dragging,
   moves,
   empty,
@@ -41,6 +42,8 @@ export function CanvasBlock({
   block: DesignBlock
   box: CSSProperties | null
   selected: boolean
+  /** Some block is selected: only its toolbar shows, a pointed one only its outline. */
+  anySelected: boolean
   dragging: boolean
   moves: BlockMoves
   /** Drawn as an empty strip: its settings are not finished, or what it shows is gone. */
@@ -110,9 +113,12 @@ export function CanvasBlock({
         role="toolbar"
         aria-label={t(`${D}.canvas.tools`, { name })}
         className={cn(
-          "absolute top-1 right-1 z-[3] flex items-center gap-0.5 rounded-md border bg-popover p-0.5 shadow-sm transition-opacity",
-          "opacity-0 group-hover/block:opacity-100 group-focus-within/block:opacity-100",
-          selected && "opacity-100"
+          "absolute top-1 right-1 z-[3] flex items-center gap-0.5 rounded-md border bg-popover p-0.5 shadow-sm",
+          selected
+            ? "visible"
+            : anySelected
+              ? "invisible"
+              : "invisible group-focus-within/block:visible group-hover/block:visible"
         )}
       >
         {fixed ? (
@@ -126,16 +132,20 @@ export function CanvasBlock({
           </span>
         ) : (
           <>
-            <span
+            {/* Dragged with a pointer; the arrows beside it are the keyboard's way */}
+            <button
+              type="button"
               draggable
-              title={t(`${D}.canvas.drag`)}
-              aria-hidden="true"
-              className="flex size-7 cursor-grab items-center justify-center text-muted-foreground active:cursor-grabbing"
+              title={t(`${D}.canvas.dragBlock`, { name })}
+              aria-label={t(`${D}.canvas.dragBlock`, { name })}
+              aria-describedby="email-canvas-keys"
+              className="flex size-7 cursor-grab items-center justify-center rounded-md text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:cursor-grabbing"
+              onClick={onSelect}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
             >
               <GripVertical className="size-4" />
-            </span>
+            </button>
             <Button
               type="button"
               variant="ghost"

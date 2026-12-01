@@ -14434,7 +14434,6 @@
         "keys": "Use the arrows to move between blocks; with Alt they move the selected block, Delete removes it, Escape clears the selection.",
         "block": "{{name}} block",
         "tools": "{{name}} block tools",
-        "drag": "Drag to move",
         "emptyBlock": "Not shown yet; fill in its settings.",
         "moved": "{{name}} block moved to position {{position}}.",
         "palette": "Blocks to add",
@@ -14447,7 +14446,8 @@
         "fullTitle": "E-mail editor",
         "save": "Save",
         "close": "Close",
-        "emptyHint": "Drag one of the blocks on the left into the e-mail, or click it to add."
+        "emptyHint": "Drag one of the blocks on the left into the e-mail, or click it to add.",
+        "dragBlock": "Drag the {{name}} block"
       }
     },
     "language": {

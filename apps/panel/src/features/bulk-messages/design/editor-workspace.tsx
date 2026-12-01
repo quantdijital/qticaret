@@ -35,6 +35,7 @@ export function EditorWorkspace({
   device,
   onDevice,
   selected,
+  focus,
   drag,
   onDrag,
   onSelect,
@@ -51,6 +52,7 @@ export function EditorWorkspace({
   device: PreviewDevice
   onDevice: (device: PreviewDevice) => void
   selected: DesignBlock | null
+  focus: { id: string } | null
   drag: CanvasDrag
   onDrag: (drag: CanvasDrag) => void
   onSelect: (id: string | null) => void
@@ -144,6 +146,7 @@ export function EditorWorkspace({
             html={data?.html ?? null}
             width={CANVAS_WIDTH[device]}
             selected={selected?.id ?? null}
+            focus={focus}
             drag={drag}
             onSelect={onSelect}
             onChange={onChange}
