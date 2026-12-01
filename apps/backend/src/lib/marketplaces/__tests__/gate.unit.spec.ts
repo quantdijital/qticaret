@@ -1,5 +1,6 @@
-import { gateRefusal } from "../gate"
+import { currentInstance, gateRefusal } from "../gate"
 import type { ChannelWork } from "../gate"
+import type { Env } from "../../env"
 
 /** adr/0092 §7, §10: what a channel's work may do here and now. */
 describe("channel gate", () => {
@@ -41,5 +42,30 @@ describe("channel gate", () => {
     for (const work of ["catalog", "listings", "stock", "orders"] as ChannelWork[]) {
       expect(gateRefusal(bound("active"), here, work)).toBeNull()
     }
+  })
+})
+
+describe("currentInstance (security review O1)", () => {
+  const deployed = {
+    DATABASE_URL: "postgres://db.test/shop",
+    NODE_ENV: "production",
+    TENANT_ID: "tenant-one",
+  } as unknown as Env
+
+  it("prefers the installation's own id, so a restored copy in the same tenant differs", () => {
+    const original = currentInstance({ ...deployed, INSTANCE_ID: "install-aaaaaaaaaaaa" })
+    const copy = currentInstance({ ...deployed, INSTANCE_ID: "install-bbbbbbbbbbbb" })
+    expect(original).not.toBe(copy)
+    expect(original).toMatch(/^[0-9a-f]{32}$/)
+  })
+
+  it("falls back to the tenant when no installation id is set", () => {
+    expect(currentInstance(deployed)).toBe(currentInstance({ ...deployed }))
+    expect(currentInstance(deployed)).not.toBe(
+      currentInstance({ ...deployed, TENANT_ID: "tenant-two" })
+    )
+    expect(currentInstance(deployed)).not.toBe(
+      currentInstance({ ...deployed, INSTANCE_ID: "tenant-one-aaaaaaaa" })
+    )
   })
 })

@@ -1,12 +1,15 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { listIssues } from "../../../../../workflows/marketplace/status"
+import { staffRoleOf } from "../../../../http/staff-guard"
 import { channelOf } from "../validators"
 import type { AdminGetMarketplaceIssuesType } from "../validators"
 
 /**
  * `GET /admin/marketplaces/:channel/issues` (standard §3, the Issues tab):
  * our code beside the marketplace's sentence as it came, first and last
- * seen, attempts; open ones unless `status=all`.
+ * seen, attempts; open ones unless `status=all`. A read-only member gets
+ * the code and the counts, not the marketplace's sentence (security review
+ * D4: it may name a product's or an order's details).
  */
 export async function GET(
   req: MedusaRequest<unknown, AdminGetMarketplaceIssuesType>,
@@ -18,5 +21,11 @@ export async function GET(
     limit,
     offset,
   })
-  res.json({ issues, count, limit, offset })
+  const plain = (await staffRoleOf(req)) === "readonly"
+  res.json({
+    issues: plain ? issues.map((issue) => ({ ...issue, text: null })) : issues,
+    count,
+    limit,
+    offset,
+  })
 }

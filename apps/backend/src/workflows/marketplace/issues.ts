@@ -70,14 +70,19 @@ export async function reportIssues(
     const groupKey = issueGroupKey(channel, DEFAULT_MARKET, trigger, at)
     await tell(container, { channel, trigger, groupKey, count: group.ids.length })
     if (issueEmailTiming(mode, trigger) === "now") {
+      const counts = {
+        digest: "0",
+        channel: CHANNEL_NAMES[channel],
+        lines: `${CHANNEL_NAMES[channel]}|${trigger}|${String(group.ids.length)}`,
+      }
+      // The bell's readers only; a read-only member gets the code and counts (review D4)
       await alertStaff(container, {
         template: "staff.marketplace_issues",
         resource_id: groupKey,
-        extra: {
-          digest: "0",
-          channel: CHANNEL_NAMES[channel],
-          lines: `${CHANNEL_NAMES[channel]}|${trigger}|${String(group.ids.length)}`,
-          remote_text: group.text ?? "",
+        extra: { ...counts, remote_text: group.text ?? "" },
+        audience: {
+          trigger: `marketplaces.${trigger}`,
+          readonly_extra: { ...counts, remote_text: "" },
         },
       })
     }

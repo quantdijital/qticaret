@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { errorSummary, logger } from "../lib/logging"
+import { currentInstance } from "../lib/marketplaces/gate"
 import { ALWAYS_INSTANT, ISSUE_TRIGGERS } from "../lib/marketplaces/issues"
 import type { IssueTrigger } from "../lib/marketplaces/issues"
 import { MARKETPLACE_CHANNELS } from "../lib/marketplaces/types"
@@ -30,6 +31,10 @@ export default async function marketplaceIssueDigest(container: MedusaContainer)
     }
     const now = new Date()
     const marketplace = marketplaceOf(container)
+    if (!(await boundHere(marketplace))) {
+      // A copy restored from a backup sends the shop no summary of the original's issues (review D3)
+      return
+    }
     const rows = await marketplace.listMarketplaceIssues(
       {
         digested_at: null,
@@ -58,6 +63,8 @@ export default async function marketplaceIssueDigest(container: MedusaContainer)
       template: "staff.marketplace_issues",
       resource_id: `digest:${now.toISOString().slice(0, 10)}`,
       extra: { digest: "1", channel: "", lines: lines.join(";"), remote_text: "" },
+      // Every marketplace kind has one reader rule (lib/notifications/access.ts): the bell's
+      audience: { trigger: `marketplaces.${rows[0]?.trigger_type ?? "credentials_invalid"}` },
     })
     await marketplace.updateMarketplaceIssues({
       selector: { id: rows.map((row) => row.id) },
@@ -66,6 +73,19 @@ export default async function marketplaceIssueDigest(container: MedusaContainer)
   } catch (error) {
     logger.warn({ event: "marketplaces.issue_digest_failed", err: errorSummary(error) })
   }
+}
+
+/** Whether any channel is bound to this instance: elsewhere the issues are not ours to tell. */
+export async function boundHere(
+  marketplace: Pick<ReturnType<typeof marketplaceOf>, "gate">,
+  instance: string = currentInstance()
+): Promise<boolean> {
+  for (const channel of MARKETPLACE_CHANNELS) {
+    if ((await marketplace.gate(channel))?.bound_instance === instance) {
+      return true
+    }
+  }
+  return false
 }
 
 export const config = {

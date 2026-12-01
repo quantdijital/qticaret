@@ -71,6 +71,13 @@ const envSchema = z.object({
   OTEL_SERVICE_NAME: z.string().max(100).optional(),
   // The deployed version, on each error event (CI sets it to the commit)
   RELEASE: z.string().max(100).optional(),
+  // adr/0092 §10: this installation's identity (a marketplace channel's binding). The
+  // control plane makes one per installation; a copy restored from a backup does not
+  // carry it. Without it the identity comes from TENANT_ID (`currentInstance`)
+  INSTANCE_ID: z
+    .string()
+    .regex(/^[A-Za-z0-9_-]{16,128}$/, "must be 16-128 letters, digits, _ or -")
+    .optional(),
   // F15.3: per-IP limits a thousand times larger, for load tests sent from
   // one machine (`perIpScale`). Development, test and staging only
   LOAD_TEST: z.enum(["on", "off"]).optional(),
