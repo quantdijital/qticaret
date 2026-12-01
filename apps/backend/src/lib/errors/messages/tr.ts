@@ -1862,6 +1862,13 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_design.html_block_disabled":
     "HTML bloğu kapalı: önce Ayarlar > E-posta tasarımı > Gelişmiş bölümünden açın.",
   "email_design.html_too_large": "HTML bloğu en çok 20 KB olabilir.",
+  "email_design.html_too_deep":
+    "HTML bloğu çok derin iç içe (en çok 64 öğe birbirinin içinde olabilir).",
+  "email_design.too_many_html_blocks": "Bir e-postada en çok 2 HTML bloğu olabilir.",
+  "email_design.html_total_too_large":
+    "Bir e-postanın HTML blokları toplamda en çok 40 KB olabilir.",
+  "email_design.html_image_unknown":
+    "HTML bloğundaki bir görsel medya kütüphanesinden değil: görseli oraya yükleyip adresini kullanın.",
   "email_design.commercial_block":
     "Sipariş e-postalarına ürün ya da kupon bloğu eklenemez: bunlar ticari ileti sayılır.",
   "email_design.system_block_unknown": "Düzende bu e-postaya ait olmayan bir sistem bloğu var.",

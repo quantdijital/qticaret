@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import createDOMPurify from "dompurify"
 import type { Config, UponSanitizeAttributeHookEvent } from "dompurify"
 // jsdom 26, as the SVG cleaner (`media/svg-clean.ts`): it parses only, no script ever runs in it
@@ -12,11 +13,15 @@ import { isEmailHref, isEmailImage } from "./hrefs"
  * them where they hold content: scripts, style sheets, frames, objects,
  * embeds, forms and their fields, `meta`, `base`, `link`, SVG and MathML;
  * every `on*` handler; every link but https and the shop's own paths;
- * every picture but https or an inline raster (`data:image/png|jpeg|gif|webp`);
- * inline CSS rebuilt from its own allow list (`html-css.ts`). Run at save
- * (what is stored is already clean) and again where it is drawn, where
- * each link also goes through the campaign's `link` (absolute, utm),
- * then through the click redirect with every other link at send time.
+ * every picture but https or an inline raster (`data:image/png|jpeg|gif|webp`),
+ * and a save takes an https one only from the shop's media library
+ * (`workflows/email-design/records.ts`, adr/0050 §4: no outside pixel);
+ * every address rewritten as the URL parser writes it; inline CSS rebuilt
+ * from its own allow list (`html-css.ts`). Run at save (what is stored is
+ * already clean) and again where it is drawn, where each link also goes
+ * through the campaign's `link` (absolute, utm), then, where the shop
+ * measures its e-mails (docs/27 M5, `email-metrics/rewrite.ts`), through
+ * the signed click redirect with every other link of the message.
  *
  * Loaded only when a block needs it (`html.ts`): jsdom stays out of a
  * process that draws no HTML block.
@@ -108,6 +113,28 @@ const CONFIG: Config & { RETURN_DOM: true } = {
   RETURN_DOM: true,
 }
 
+/**
+ * An address as the WHATWG parser writes it: `<`, `>`, `"`, spaces and
+ * the like percent-encoded, so no link can close the markup around it
+ * (`</mj-text>`) once it is drawn. A shop path keeps its path only.
+ */
+function normalAddress(value: string, takes: (value: string) => boolean): string | null {
+  if (!takes(value)) {
+    return null
+  }
+  try {
+    const url = value.startsWith("/") ? new URL(value, "https://shop.invalid") : new URL(value)
+    const written = value.startsWith("/")
+      ? url.origin === "https://shop.invalid"
+        ? `${url.pathname}${url.search}${url.hash}`
+        : null
+      : url.href
+    return written !== null && takes(written) ? written : null
+  } catch {
+    return null
+  }
+}
+
 function keepAttribute(name: string, value: string): string | null {
   const trimmed = value.trim()
   if (name.startsWith("on")) {
@@ -115,9 +142,9 @@ function keepAttribute(name: string, value: string): string | null {
   }
   switch (name) {
     case "href":
-      return isEmailHref(trimmed) ? trimmed : null
+      return normalAddress(trimmed, isEmailHref)
     case "src":
-      return isEmailImage(trimmed) || INLINE_RASTER.test(trimmed) ? trimmed : null
+      return INLINE_RASTER.test(trimmed) ? trimmed : normalAddress(trimmed, isEmailImage)
     case "style":
       return cleanInlineStyle(value)
     case "target":
@@ -142,31 +169,39 @@ function purifier(): ReturnType<typeof createDOMPurify> {
   return purify
 }
 
-export interface CleanHtml {
-  html: string
+/**
+ * The cleaned block, its links left open: `parts` is the HTML cut where
+ * each link's ` href="…"` goes (one more part than `hrefs`), so a message
+ * fills its own links (`html.ts`) without parsing the code again.
+ */
+export interface CleanTemplate {
+  parts: string[]
+  hrefs: string[]
+  /** Every picture's address kept (https or an inline raster), for the save's media check. */
+  images: string[]
   /** Its words, for the plain-text twin. */
   text: string
 }
 
-/**
- * The block's HTML as it may be stored or drawn. `link` gives each link
- * as the message carries it; null drops the link and keeps its words.
- */
-export function cleanEmailHtml(
-  code: string,
-  link: (href: string) => string | null = (href) => href
-): CleanHtml {
+export function cleanEmailHtml(code: string): CleanTemplate {
   // RETURN_DOM: the cleaned `<body>`, an element of jsdom's window
   const body = purifier().sanitize(code, CONFIG) as unknown as HTMLElement
+  // A mark no code can hold: drawn in place of each link, then cut on
+  const mark = `qthref${randomBytes(12).toString("hex")}n`
+  const hrefs: string[] = []
   for (const anchor of Array.from(body.querySelectorAll("a"))) {
     const href = anchor.getAttribute("href")
-    const to = href === null ? null : link(href)
-    if (to === null) {
-      anchor.removeAttribute("href")
-    } else {
-      anchor.setAttribute("href", to)
+    if (href !== null) {
+      anchor.setAttribute("href", `${mark}${String(hrefs.length)}`)
+      hrefs.push(href)
     }
   }
+  const images = Array.from(body.querySelectorAll("img")).flatMap((image) => {
+    const src = image.getAttribute("src")
+    return src === null ? [] : [src]
+  })
   const text = body.textContent.replace(/\s+/g, " ").trim()
-  return { html: body.innerHTML.trim(), text }
+  // Cut at each link, in document order: `hrefs[i]` goes between parts i and i+1
+  const pieces = body.innerHTML.trim().split(new RegExp(` href="${mark}\\d+"`))
+  return { parts: pieces, hrefs, images, text }
 }

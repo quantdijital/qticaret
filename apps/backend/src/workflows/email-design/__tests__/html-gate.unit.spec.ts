@@ -1,6 +1,7 @@
 import { EMAIL_DESIGN_DEFAULTS } from "../../../lib/email-design/brand"
 import type { EmailDesign } from "../../../lib/email-design/schema"
-import { assertHtmlAllowed } from "../records"
+import type { MedusaContainer } from "@medusajs/framework/types"
+import { assertHtmlAllowed, assertHtmlImages } from "../records"
 
 /** The HTML block (docs/27): a campaign save takes it only while the shop has it on. */
 
@@ -38,5 +39,48 @@ describe("assertHtmlAllowed", () => {
     await expect(
       assertHtmlAllowed(containerWith(false), design(["divider"]), "body")
     ).resolves.toBeUndefined()
+  })
+})
+
+describe("assertHtmlImages", () => {
+  const LIBRARY = "https://cdn.magaza.example/media/kis.jpg"
+  // The media library holds LIBRARY only, no SVG
+  const media = {
+    listMediaAssets: jest.fn((filter: { url: string[]; mime_type?: string }) =>
+      Promise.resolve(
+        filter.mime_type
+          ? []
+          : filter.url.filter((url) => url === LIBRARY).map((url) => ({ id: "med_1", url }))
+      )
+    ),
+  }
+  const container = { resolve: () => media } as unknown as MedusaContainer
+  const withCode = (code: string): EmailDesign => ({
+    type: "email",
+    version: 1,
+    blocks: [{ kind: "html", id: "raw1", code }],
+  })
+
+  it("takes pictures from the media library and inline rasters", async () => {
+    await expect(
+      assertHtmlImages(
+        container,
+        withCode(`<img src="${LIBRARY}"><img src="data:image/png;base64,iVBO">`),
+        "body"
+      )
+    ).resolves.toBeUndefined()
+  })
+
+  it("refuses an outside picture (a tracking pixel) with its own code", async () => {
+    await expect(
+      assertHtmlImages(
+        container,
+        withCode(`<img src="${LIBRARY}"><img src="https://tracker.example/p.gif" width="1">`),
+        "translations.en.body"
+      )
+    ).rejects.toMatchObject({
+      safeMessage: "email_design.html_image_unknown",
+      field: "translations.en.body",
+    })
   })
 })
