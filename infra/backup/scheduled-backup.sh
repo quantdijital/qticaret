@@ -17,6 +17,8 @@
 #   QT_STATE_VOLUME   the control plane's volume (qt-control-plane-state)
 #   QT_OFFSITE_CMD    run with the backups folder as its one argument, after
 #                     pruning (e.g. an rclone/rsync wrapper); unset: none
+#   BACKUP_LOCK_WAIT_SECONDS  how long each backup waits for a locked table
+#                     (backup.sh checks it; unset: backup.sh's default, 60)
 # The recipients file (public keys only) is
 # /var/lib/qt-control-plane/recipients.txt in the control plane's volume.
 set -euo pipefail
@@ -34,7 +36,17 @@ C=(docker compose -f "$COMPOSE" --env-file "$ENV_FILE")
 # Passwords go to the container by name (-e NAME), never on a command line
 PGPASSWORD=$(tr -d '\n' < "$SECRETS/pg_provisioner_password")
 export PGPASSWORD
-in_cp() { "${C[@]}" exec -T -e PGHOST=postgres -e PGUSER="$1" -e PGPASSWORD control-plane "${@:2}"; }
+# The lock wait goes on only when set, by name as the password; backup.sh
+# validates it and falls back to its own default when it is absent
+lock_wait=()
+if [ -n "${BACKUP_LOCK_WAIT_SECONDS:-}" ]; then
+  export BACKUP_LOCK_WAIT_SECONDS
+  lock_wait=(-e BACKUP_LOCK_WAIT_SECONDS)
+fi
+in_cp() {
+  "${C[@]}" exec -T -e PGHOST=postgres -e PGUSER="$1" -e PGPASSWORD \
+    ${lock_wait[@]+"${lock_wait[@]}"} control-plane "${@:2}"
+}
 
 failed=0
 shops=$(in_cp qt_provisioner psql -X -At -d postgres -c \
