@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
 import { contentDoc } from "../../content"
+import { shopText } from "../layout-fields"
 import { bodyFields } from "./look"
 import { VARIANT_ERROR } from "./variants"
 
@@ -13,8 +14,8 @@ import { VARIANT_ERROR } from "./variants"
  * own. A page's text sections are the rich texts (every variant) and
  * `contact`: their documents are the page's text (its `body` mirror).
  *
- * Mirrors `@qticaret/types`' `PAGE_ONLY_TYPES` and `CONTACT_SWITCHES`; a
- * unit test keeps them equal.
+ * Mirrors `@qticaret/types`' `PAGE_ONLY_TYPES`, `CONTACT_SWITCHES`,
+ * `CONTACT_PURPOSES` and `CONTACT_SERVICES_MAX`; a unit test keeps them equal.
  */
 export const PAGE_ONLY_TYPES = ["contact", "payment_facts", "shipping_facts"] as const
 
@@ -28,6 +29,10 @@ const contactSwitch = z
   )
   .default("on")
 
+export const CONTACT_PURPOSES = ["contact", "demo", "quote"] as const
+
+export const CONTACT_SERVICES_MAX = 12
+
 export const contact = z
   .object({
     ...bodyFields,
@@ -36,6 +41,18 @@ export const contact = z
     body: contentDoc,
     form: contactSwitch,
     imprint: contactSwitch,
+    /**
+     * What the form asks for (lead forms, 2026-12-01); absent until set,
+     * so a section saved before it reads as it did (`contact`).
+     */
+    purpose: z
+      .custom<(typeof CONTACT_PURPOSES)[number]>(
+        (value) => (CONTACT_PURPOSES as readonly unknown[]).includes(value),
+        VARIANT_ERROR
+      )
+      .optional(),
+    /** A quote form's services to pick from; absent or empty: typed freely. */
+    services: z.array(shopText(80)).max(CONTACT_SERVICES_MAX).optional(),
   })
   .strict()
 

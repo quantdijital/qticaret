@@ -6,6 +6,8 @@ import type { ContactFormView, PlaceOrderResult } from "@qticaret/ui"
 import { FieldError, SelectField, TextField } from "../checkout/fields"
 import type { PlaceholderWords } from "../parts/placeholders"
 import { useChallengeForm } from "../frame/useChallengeForm"
+import { LeadConsent, LeadFields } from "./LeadFields"
+import type { LeadWords } from "./LeadFields"
 
 export interface ContactWords {
   title: string
@@ -24,6 +26,8 @@ export interface ContactWords {
   errors: Record<string, string>
   fallback: string
   placeholders: PlaceholderWords
+  /** A lead form's words (2026-12-01). */
+  lead: LeadWords
 }
 
 /**
@@ -58,18 +62,21 @@ export function ContactForm({
   )
   const optional = (label: string) => `${label} (${words.optional})`
   const ph = words.placeholders
+  // A lead form (2026-12-01) asks its own fields; without one the form is as it always was
+  const lead = view.lead
+  const purpose = lead?.purpose
   return (
     <section
       aria-labelledby={`iletisim-formu${suffix}`}
       className="flex flex-col gap-6 rounded-tile gf-pane p-6 sm:p-8 lg:p-10"
     >
       <h2 id={`iletisim-formu${suffix}`} className="text-section">
-        {words.title}
+        {purpose ? words.lead.title[purpose] : words.title}
       </h2>
       {sent ? (
         <p role="status" className="flex items-start gap-3 text-md font-semibold">
           <CircleCheck className="mt-0.5 size-5 shrink-0 text-ok" aria-hidden="true" />
-          {words.sent}
+          {purpose ? words.lead.sent[purpose] : words.sent}
         </p>
       ) : (
         <form onSubmit={onSubmit} className="grid gap-5 sm:grid-cols-2">
@@ -105,55 +112,69 @@ export function ContactForm({
             autoComplete="tel"
             inputMode="tel"
           />
-          <SelectField
-            id={`iletisim-konu${suffix}`}
-            name="subject"
-            label={words.subject}
-            required
-            defaultValue=""
-          >
-            <option value="" disabled>
-              {ph.subject}
-            </option>
-            {view.subjects.map((subject) => (
-              <option key={subject.value} value={subject.value}>
-                {subject.label}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            id={`iletisim-siparis${suffix}`}
-            name="order_number"
-            label={optional(words.orderNumber)}
-            placeholder={ph.orderNumber}
-            maxLength={13}
-            inputMode="numeric"
-            pattern="#?[0-9]{1,12}"
-            className="sm:col-span-2 sm:max-w-xs"
-          />
+          {lead ? (
+            <LeadFields lead={lead} words={words.lead} optional={optional} suffix={suffix} />
+          ) : (
+            <>
+              <SelectField
+                id={`iletisim-konu${suffix}`}
+                name="subject"
+                label={words.subject}
+                required
+                defaultValue=""
+              >
+                <option value="" disabled>
+                  {ph.subject}
+                </option>
+                {view.subjects.map((subject) => (
+                  <option key={subject.value} value={subject.value}>
+                    {subject.label}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                id={`iletisim-siparis${suffix}`}
+                name="order_number"
+                label={optional(words.orderNumber)}
+                placeholder={ph.orderNumber}
+                maxLength={13}
+                inputMode="numeric"
+                pattern="#?[0-9]{1,12}"
+                className="sm:col-span-2 sm:max-w-xs"
+              />
+            </>
+          )}
           <div className="flex min-w-0 flex-col gap-1.5 sm:col-span-2">
             <label htmlFor={`iletisim-mesaj${suffix}`} className="text-sm font-semibold">
-              {words.body}
+              {lead ? optional(words.lead.body) : words.body}
             </label>
             <textarea
               id={`iletisim-mesaj${suffix}`}
               name="body"
-              required
-              minLength={10}
+              required={!lead}
+              minLength={lead ? undefined : 10}
               maxLength={3000}
               rows={6}
-              placeholder={ph.message}
+              placeholder={lead ? words.lead.examples.body : ph.message}
               className="gf-field min-h-40 rounded-[min(var(--button-radius),var(--radius-media))] py-3"
             />
           </div>
-          <p className="text-sm text-text-2 sm:col-span-2">
-            {words.privacy}{" "}
-            {view.privacyPath && (
-              <a href={view.privacyPath} className="font-semibold underline underline-offset-4">
-                {words.privacyLink}
-              </a>
-            )}
-          </p>
+          {lead ? (
+            <LeadConsent
+              words={words.lead}
+              privacyLink={words.privacyLink}
+              privacyPath={view.privacyPath}
+            />
+          ) : (
+            <p className="text-sm text-text-2 sm:col-span-2">
+              {words.privacy}{" "}
+              {view.privacyPath && (
+                <a href={view.privacyPath} className="font-semibold underline underline-offset-4">
+                  {words.privacyLink}
+                </a>
+              )}
+            </p>
+          )}
           {slot}
           <div role="alert" className="empty:hidden sm:col-span-2">
             {error && (
@@ -170,7 +191,7 @@ export function ContactForm({
               aria-busy={pending || undefined}
               className="gf-btn w-full sm:w-auto"
             >
-              {checking ? words.checking : words.submit}
+              {checking ? words.checking : purpose ? words.lead.submit[purpose] : words.submit}
             </button>
           </div>
         </form>

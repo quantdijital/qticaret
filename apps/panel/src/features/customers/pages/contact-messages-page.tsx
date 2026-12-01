@@ -16,10 +16,13 @@ import {
   SelectValue,
 } from "@qticaret/admin-ui/ui/select"
 import { useRecordWalk } from "@qticaret/admin-ui/hooks/use-record-walk"
+import { Badge } from "@qticaret/admin-ui/ui/badge"
 import {
   CONTACT_PAGE_SIZE,
   CONTACT_SUBJECTS,
   contactMessagesQuery,
+  isLeadSubject,
+  leadCompanyOf,
 } from "@/features/customers/api/contact-messages"
 import type {
   ContactMessage,
@@ -27,6 +30,7 @@ import type {
   ContactSubject,
 } from "@/features/customers/api/contact-messages"
 import { ContactMessageDialog } from "@/features/customers/components/contact-message-dialog"
+
 import { CustomersNav } from "@/features/customers/components/customers-nav"
 import { errorText } from "@/lib/errors"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
@@ -73,11 +77,16 @@ function useColumns(onOpen: (message: ContactMessage) => void): Column<ContactMe
       header: t(`${M}.columns.subject`),
       cell: (message) => (
         <div className="flex max-w-56 min-w-0 flex-col items-start">
-          <span>{t(`${M}.subjects.${message.subject}`)}</span>
+          {/* A demo or quote request stands out as a chip, its company under it (2026-12-01) */}
+          {isLeadSubject(message.subject) ? (
+            <Badge variant="secondary">{t(`${M}.subjects.${message.subject}`)}</Badge>
+          ) : (
+            <span>{t(`${M}.subjects.${message.subject}`)}</span>
+          )}
           {/* A booking request names its product (adr/0076 Ek 2026-11-23) */}
-          {message.product_title ? (
+          {(message.product_title ?? leadCompanyOf(message)) ? (
             <span className="max-w-full truncate text-xs text-muted-foreground">
-              {message.product_title}
+              {message.product_title ?? leadCompanyOf(message)}
             </span>
           ) : null}
         </div>

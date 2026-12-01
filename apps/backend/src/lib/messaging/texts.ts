@@ -77,6 +77,8 @@ const TR: Readonly<Record<string, string>> = {
   "staff_contact.subjects.payment": "Ödeme",
   "staff_contact.subjects.kvkk": "KVKK başvurusu",
   "staff_contact.subjects.booking": "Rezervasyon talebi",
+  "staff_contact.subjects.demo": "Demo talebi",
+  "staff_contact.subjects.quote": "Teklif talebi",
   "staff_contact.subjects.other": "Diğer",
   // adr/0076 Ek 2026-11-23: a dated product's call-me request, what it asks for
   "staff_contact.booking_request": "Rezervasyon talebi: {{product}}, {{when}}, {{people}}.",

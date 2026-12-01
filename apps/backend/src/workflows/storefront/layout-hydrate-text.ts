@@ -85,5 +85,10 @@ export async function hydrateContact(section: ContactSection, at: HydrateContext
     ...(await printedText(section.body, at)),
     form: section.form,
     imprint: section.imprint,
+    // Lead forms (2026-12-01): absent for a plain contact form, so it reads as before
+    ...(section.purpose && section.purpose !== "contact" ? { purpose: section.purpose } : {}),
+    ...(section.purpose === "quote" && section.services?.length
+      ? { services: section.services.map((service) => fillShopText(service, at.values)) }
+      : {}),
   }
 }

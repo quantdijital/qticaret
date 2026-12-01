@@ -4,7 +4,9 @@ import { model } from "@medusajs/framework/utils"
  * What a message is about; `kvkk` is a guest's data request (KVKK md. 11,
  * adr/0047 Ek 2026-11-02), answered within the law's 30 days; `booking` a
  * dated product's call-me request (adr/0076 Ek 2026-11-23), sent from the
- * product's page, not the contact form.
+ * product's page, not the contact form. `demo` and `quote`: a business
+ * asking for a demo or a price, from a contact section set to that purpose
+ * (lead forms, 2026-12-01).
  */
 export const CONTACT_SUBJECTS = [
   "order",
@@ -13,6 +15,23 @@ export const CONTACT_SUBJECTS = [
   "payment",
   "kvkk",
   "booking",
+  "demo",
+  "quote",
+  "other",
+] as const
+/** A lead form's subjects: who asks, their company and size, beside the message. */
+export const CONTACT_LEAD_SUBJECTS = ["demo", "quote"] as const
+/** A lead's orders a month, in bands. */
+export const LEAD_MONTHLY_ORDERS = ["0-100", "100-1000", "1000-10000", "10000+"] as const
+/** The platform a lead sells on now. */
+export const LEAD_PLATFORMS = [
+  "none",
+  "ikas",
+  "ticimax",
+  "ideasoft",
+  "tsoft",
+  "shopify",
+  "woocommerce",
   "other",
 ] as const
 /** The contact form's subjects: a booking request has its own route. */
@@ -46,9 +65,13 @@ export const ContactMessage = model
     phone_hash: model.text().nullable(),
     /** A booking request's product (adr/0076 Ek 2026-11-23). */
     product_id: model.text().nullable(),
-    /** A booking request's `{ slot_id?, date?, month?, adults, children? }`; no person's data. */
+    /**
+     * A booking request's `{ slot_id?, date?, month?, adults, children? }`;
+     * a lead's `{ monthly_orders, current_platform?, consent, privacy_version?, consented_at? }`.
+     * No person's data.
+     */
     details: model.json().nullable(),
-    /** `{ name, email, phone, body }`, sealed. */
+    /** `{ name, email, phone, body, company?, website?, service? }`, sealed. */
     sealed: model.text(),
     status: model.enum([...CONTACT_STATUSES]).default("new"),
     handled_by: model.text().nullable(),

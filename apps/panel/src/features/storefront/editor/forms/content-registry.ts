@@ -1,4 +1,5 @@
 import {
+  CONTACT_PURPOSES,
   FEATURED_PRODUCT_SETTINGS,
   PHOTO_COLLAGE_SETTINGS,
   REVIEWS_PRODUCT_IMAGES,
@@ -62,6 +63,8 @@ export type ContentField =
   | "questions"
   | "form"
   | "imprint"
+  | "purpose"
+  | "services"
   | "dividers"
   | "stats_arrangement"
   | "stats_social"
@@ -431,6 +434,13 @@ export function contentFields(section: AnySection): RegistryField[] {
       return [
         entry(section, "form", `${E}.pageText.form`),
         entry(section, "imprint", `${E}.pageText.imprint`),
+        // Lead forms (2026-12-01): what the form asks for
+        entry(
+          section,
+          "purpose",
+          `${E}.pageText.purpose`,
+          CONTACT_PURPOSES.map((purpose) => `${E}.pageText.purposes.${purpose}`)
+        ),
       ]
     // The card's lift (adr/0077 §10 Ek); the strip and the lined boxes have none
     case "trust_badges":
