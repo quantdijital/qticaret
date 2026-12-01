@@ -27,6 +27,13 @@ export const ISSUE_CODES = [
   "duplicate",
   "price_out_of_range",
   "image_invalid",
+  // Found before sending (T-P3): never reach the marketplace
+  "barcode_missing",
+  "inventory_untracked",
+  "key_changed",
+  "mapping_missing",
+  "duplicate_barcode",
+  "product_not_published",
   // An order, a package, a price
   "state_conflict",
   "already_sent",
@@ -106,6 +113,8 @@ export const ISSUE_TRIGGERS = [
   "listing_rejected",
   "listing_needs_document",
   "listing_delisted",
+  /** Our own pre-send check stopped a listing (T-P3): nothing reached the marketplace. */
+  "listing_invalid",
   "mapping_incomplete",
   "stock_price_failed",
   "order_import_failed",

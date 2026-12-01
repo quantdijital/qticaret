@@ -4,12 +4,13 @@ import { fetchCategoryAttributes, fetchCategoryTree } from "./catalog"
 import { trendyolApi } from "./client"
 import type { TrendyolApi } from "./client"
 import { trendyolCredentialsOf } from "./credentials"
+import { TRENDYOL_LISTING_RULES, trendyolListings } from "./listings"
 
 /**
  * Trendyol on the shared contract (docs/entegrasyonlar/pazaryeri-
  * standardi.md §2): its own listings with approval, batches, the barcode as
  * the key, Trendyol's carrier label or the shop's own with its tracking
- * number. The reads of S1 are here; listings (T-P3) and orders (T-P5) add
+ * number. The reads of S1 and the listings of T-P3 (`listings.ts`) are here; orders (T-P5) add
  * their methods.
  */
 export const TRENDYOL_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
@@ -43,8 +44,14 @@ export function createTrendyolAdapter(
   if (!credentials) {
     throw new ValidationError("marketplaces.trendyol_not_connected")
   }
+  const listings = trendyolListings(api, credentials)
   return {
     key: "trendyol",
+    listingRules: TRENDYOL_LISTING_RULES,
+    pushListings: (_market, items) => listings.push(items),
+    pollListings: (_market, ref) => listings.poll(ref),
+    readListings: (_market, query) => listings.read(query),
+    searchBrands: (_market, query) => listings.brands(query),
     capabilities: () => ({ ...TRENDYOL_CAPABILITIES }),
     checkAccount: async () => ({ status: await api.checkCredentials(credentials) }),
     listCategories: () => fetchCategoryTree(api, credentials),

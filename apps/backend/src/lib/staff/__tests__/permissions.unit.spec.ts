@@ -136,6 +136,7 @@ describe("staff roles", () => {
     ["GET", "/admin/einvoice/parasut"],
     ["GET", "/admin/integrations/credentials"],
     ["GET", "/admin/integrations/overview"],
+    ["GET", "/admin/marketplaces/trendyol/remote-brands"],
     ["GET", "/admin/webhooks"],
     ["GET", "/admin/audit-log"],
     ["GET", "/admin/users"],
@@ -294,6 +295,7 @@ describe("staff roles", () => {
     ["GET", "/admin/staff/%6d%65mbers"],
     ["GET", "/admin/notifications"],
     ["GET", "/admin/notifications/noti_1"],
+    ["GET", "/admin/marketplaces/trendyol/remote-brands"],
   ] as const)("keeps %s %s from operations and read-only staff", (method, path) => {
     expect(decide("operations", method, path)).toEqual({ allowed: false, reason: "private" })
     expect(decide("readonly", method, path)).toEqual({ allowed: false, reason: "private" })
@@ -742,6 +744,13 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/marketplaces/:channel/categories/:remote_id/attributes": false,
   "POST /admin/marketplaces/:channel/mappings/:category_id": false,
   "DELETE /admin/marketplaces/:channel/mappings/:category_id": false,
+  // T-P3: listings, their settings, brands and retries, owner and admin
+  "POST /admin/marketplaces/:channel/listings": false,
+  "POST /admin/marketplaces/:channel/listings/match": false,
+  "POST /admin/marketplaces/:channel/listing-settings": false,
+  "POST /admin/marketplaces/:channel/products/:product_id/category": false,
+  "POST /admin/marketplaces/:channel/brands/:brand_id": false,
+  "POST /admin/marketplaces/:channel/issues/retry": false,
   "POST /admin/google/merchant": false,
   "POST /admin/google/merchant/sync": false,
   "DELETE /admin/google": false,

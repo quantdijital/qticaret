@@ -10,11 +10,19 @@ import type { RateLimiterOptions as ChannelLimiterOptions } from "../rate-limit"
  */
 
 export type TrendyolGroup =
-  "product_write" | "stock_price" | "orders" | "claims_action" | "catalog" | "account"
+  | "product_write"
+  | "product_read"
+  | "stock_price"
+  | "orders"
+  | "claims_action"
+  | "catalog"
+  | "account"
 
 /** Calls a minute, per seller. */
 export const DEFAULT_TRENDYOL_LIMITS: Readonly<Record<TrendyolGroup, number>> = Object.freeze({
   product_write: 200,
+  // The listings' reads (filterProducts, batch results): no published group; reconcile's pace
+  product_read: 100,
   stock_price: 350,
   orders: 30,
   claims_action: 5,

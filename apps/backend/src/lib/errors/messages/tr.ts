@@ -1121,6 +1121,16 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Trendyol kategori listesi şu anda yenileniyor. Bitince sayfa kendiliğinden güncellenir.",
   "marketplaces.attributes_busy":
     "Bu kategorinin özellikleri şu anda Trendyol'dan okunuyor. Birkaç saniye sonra yeniden deneyin.",
+  "marketplaces.listings_busy":
+    "Bu kanalın ürünleri şu anda gönderiliyor ya da okunuyor. Birkaç dakika sonra yeniden deneyin.",
+  "marketplaces.listings_running":
+    "Bu kanala ürün gönderimi sürüyor. Bitince durum sekmede kendiliğinden güncellenir.",
+  "marketplaces.listings_none": "Göndermek için en az bir ürün seçin.",
+  "marketplaces.vat_rate_unknown": "KDV oranı 0, 1, 10 ya da 20 olmalı.",
+  "marketplaces.retry_not_supported":
+    "Bu sorun yeniden denenemez; kaynağını düzeltince kendiliğinden kapanır.",
+  "marketplaces.issue_unknown": "Bu sorun bulunamadı ya da kapanmış.",
+  "marketplaces.brand_unknown": "Bu marka mağazanızda bulunamadı.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":

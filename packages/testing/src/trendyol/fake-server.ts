@@ -3,6 +3,8 @@ import { createServer } from "node:http"
 import type { AddressInfo, Socket } from "node:net"
 import { catalogAnswer, fakeTrendyolCatalog } from "./catalog"
 import type { FakeTrendyolCatalog } from "./catalog"
+import { fakeTrendyolListings, listingsAnswer } from "./listings"
+import type { FakeTrendyolListings } from "./listings"
 
 /**
  * A stand-in for Trendyol's seller API (adr/0092, docs/entegrasyonlar/
@@ -46,6 +48,8 @@ export interface FakeTrendyol {
   requests: FakeTrendyolRequest[]
   /** The category tree and attributes it answers; a test may change it in place. */
   catalog: FakeTrendyolCatalog
+  /** The listings, their batches and the scenario knobs (T-P3). */
+  listings: FakeTrendyolListings
   /** The next requests answer these instead, in order. */
   queue: (...replies: FakeTrendyolReply[]) => void
   close: () => Promise<void>
@@ -74,12 +78,20 @@ export async function startFakeTrendyol(
   const requests: FakeTrendyolRequest[] = []
   const queued: FakeTrendyolReply[] = []
   const catalog = fakeTrendyolCatalog()
+  const listings = fakeTrendyolListings()
   const sockets = new Set<Socket>()
   const expectedAuth = `Basic ${Buffer.from(`${account.apiKey}:${account.apiSecret}`).toString("base64")}`
 
   const server = createServer((req, res) => {
-    req.resume()
+    const chunks: Buffer[] = []
+    req.on("data", (chunk: Buffer) => chunks.push(chunk))
     req.on("end", () => {
+      let body: unknown
+      try {
+        body = chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null
+      } catch {
+        body = null
+      }
       const reply = (status: number, body: unknown, headers: Record<string, string> = {}) => {
         res
           .writeHead(status, { "content-type": "application/json", ...headers })
@@ -128,6 +140,17 @@ export async function startFakeTrendyol(
         })
         return
       }
+      const fromListings = listingsAnswer(
+        listings,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        body,
+        account.sellerId
+      )
+      if (fromListings !== undefined) {
+        reply(fromListings.status, fromListings.body)
+        return
+      }
       const fromCatalog = req.method === "GET" ? catalogAnswer(catalog, path) : undefined
       if (fromCatalog !== undefined) {
         reply(200, fromCatalog)
@@ -148,6 +171,7 @@ export async function startFakeTrendyol(
     account,
     requests,
     catalog,
+    listings,
     queue: (...replies) => {
       queued.push(...replies)
     },

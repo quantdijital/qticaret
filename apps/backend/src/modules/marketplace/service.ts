@@ -7,9 +7,11 @@ import {
 } from "@medusajs/framework/utils"
 import type { CategoryRow, RemoteAttribute } from "../../lib/marketplaces/types"
 import { MarketplaceCategory } from "./models/marketplace-category"
+import { MarketplaceBrandMap } from "./models/marketplace-brand-map"
 import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
 import { MarketplaceIssue } from "./models/marketplace-issue"
+import { MarketplaceListing } from "./models/marketplace-listing"
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
@@ -66,6 +68,8 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceCategory,
   MarketplaceCategoryMap,
   MarketplaceIssue,
+  MarketplaceListing,
+  MarketplaceBrandMap,
   MarketplaceSyncRun,
 }) {
   /** The channel's catalogue state; nothing read yet reads as never refreshed. */

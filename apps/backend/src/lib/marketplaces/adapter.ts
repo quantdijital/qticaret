@@ -1,3 +1,5 @@
+import type { BatchPoll, ListingPayload, SubmitResult } from "./listing"
+import type { ListingRules } from "./listing-build"
 import type { RateGroup } from "./rate-limit"
 import type {
   CategoryRow,
@@ -98,6 +100,8 @@ export interface RemoteListingState {
   currency: string
   /** The marketplace's reasons, as it gave them. */
   reasons: string[]
+  /** Its title as the marketplace shows it: a hand edit there reads as "pazaryerinde farklı" (T-P3). */
+  title?: string | null
 }
 
 export interface RemoteOrderLine {
@@ -132,10 +136,20 @@ export interface MarketplaceReader {
   listCategories(market: MarketRef): Promise<CategoryRow[]>
   categoryAttributes(market: MarketRef, categoryId: RemoteId): Promise<RemoteAttribute[]>
   searchBrands?(market: MarketRef, query: string): Promise<RemoteValue[]>
-  /** Approval, rejection and reasons, on sale, stock, price; `keys` is "match the existing listing". */
+  /**
+   * Approval, rejection and reasons, on sale, stock, price; `keys` is
+   * "match the existing listing" (many keys: a paged scan matched here,
+   * never a call per key). `beat` is called as it goes: a long read keeps
+   * its job alive.
+   */
   readListings?(
     market: MarketRef,
-    query: { keys?: ListingKey[]; status?: RemoteListingStatus; cursor?: string }
+    query: {
+      keys?: ListingKey[]
+      status?: RemoteListingStatus
+      cursor?: string
+      beat?: () => Promise<void>
+    }
   ): Promise<Page<RemoteListingState>>
   /**
    * The orders CHANGED in the window (not only those created in it: an old
@@ -156,8 +170,12 @@ export interface MarketplaceReader {
  * their payload types land with their PRs. Optional until then.
  */
 export interface MarketplaceWriter {
-  pushListings?(market: MarketRef, items: unknown[]): Promise<{ ref: string }>
-  pollListings?(market: MarketRef, ref: string): Promise<unknown[]>
+  /** What the channel accepts, checked before any call (T-P3 pre-send). */
+  listingRules?: ListingRules
+  /** One `op` a call (Trendyol's create and update are two endpoints); at most `LISTING_BATCH_SIZE`. */
+  pushListings?(market: MarketRef, items: ListingPayload[]): Promise<SubmitResult>
+  /** A batch's result while the marketplace keeps it (Trendyol four hours); `done` false while working. */
+  pollListings?(market: MarketRef, ref: string): Promise<BatchPoll>
   /** Stock 0 takes a listing off sale; there is no separate pause. */
   pushStockPrice?(market: MarketRef, items: unknown[]): Promise<{ ref: string }>
   acknowledge?(market: MarketRef, pkg: RemoteId): Promise<void>

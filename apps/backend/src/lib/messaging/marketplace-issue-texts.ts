@@ -10,6 +10,7 @@ export const MARKETPLACE_TRIGGER_LABELS: Readonly<Record<IssueTrigger, string>> 
   listing_rejected: "Ürün reddedildi",
   listing_needs_document: "Ürün için belge isteniyor",
   listing_delisted: "Ürün pazaryerinde satıştan kaldırıldı",
+  listing_invalid: "Ürün gönderilmedi: önce düzeltilmesi gerekiyor",
   mapping_incomplete: "Kategori eşlemesi eksik",
   stock_price_failed: "Stok ya da fiyat gönderilemedi",
   order_import_failed: "Sipariş alınamadı",

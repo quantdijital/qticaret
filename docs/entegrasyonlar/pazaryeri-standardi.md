@@ -133,6 +133,8 @@ type IssueCode =
   | "rejected" | "needs_document" | "missing_attribute" | "invalid_value" | "brand_unknown"
   | "category_closed" | "duplicate" | "price_out_of_range" | "image_invalid"                  // ilan kalemi
   | "state_conflict" | "already_sent" | "unmatched_sku" | "oversold" | "no_try_price"          // sipariş/paket/fiyat
+  | "barcode_missing" | "inventory_untracked" | "key_changed" | "mapping_missing"
+  | "duplicate_barcode" | "product_not_published"                                          // gönderim öncesi denetim (T-P3)
   | "unknown"
 interface MarketplaceIssue {
   code: IssueCode; transient: boolean
@@ -170,6 +172,7 @@ Pazaryerinin metni **çevrilmez, kısaltılmaz**; panelde ayrı satırda "Trendy
 | Olay | `trigger_type` (`marketplaces.` önekli) | Ne zaman |
 |---|---|---|
 | İlan reddedildi / moderasyon reddi | `listing_rejected` | Kalem sonucu ya da uzlaştırma okuması |
+| Gönderim öncesi denetim geçmedi (barkod eksik ya da başka varyantta, ürün yayında değil, stok izleme, eşleme, marka, kargo firması, görsel) | `listing_invalid` | Gönderim öncesi; pazaryerine hiç gitmez (T-P3) |
 | Ek belge isteniyor | `listing_needs_document` | Sorun kodu `needs_document` |
 | İlan pazaryerinde satıştan kaldırıldı | `listing_delisted` | Uzlaştırma işi bizim bilmediğimiz kapanışı görünce |
 | Eşleme eksik (zorunlu özellik yeni eklendi ya da değer düştü) | `mapping_incomplete` | Haftalık katalog yenilemesi (bugün yalnız `logger.warn`) |

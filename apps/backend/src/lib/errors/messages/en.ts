@@ -1121,6 +1121,16 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Trendyol's category list is being refreshed now. The page updates itself when it is done.",
   "marketplaces.attributes_busy":
     "This category's attributes are being read from Trendyol now. Try again in a few seconds.",
+  "marketplaces.listings_busy":
+    "This channel's products are being sent or read now. Try again in a few minutes.",
+  "marketplaces.listings_running":
+    "Products are being sent to this channel. The tab updates itself when it is done.",
+  "marketplaces.listings_none": "Choose at least one product to send.",
+  "marketplaces.vat_rate_unknown": "The VAT rate must be 0, 1, 10 or 20.",
+  "marketplaces.retry_not_supported":
+    "This issue cannot be tried again; it closes itself once its cause is fixed.",
+  "marketplaces.issue_unknown": "This issue was not found or is closed.",
+  "marketplaces.brand_unknown": "This brand was not found in your shop.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":

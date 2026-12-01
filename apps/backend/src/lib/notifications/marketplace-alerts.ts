@@ -8,6 +8,7 @@ const EN_LABELS: Readonly<Record<IssueTrigger, string>> = {
   listing_rejected: "Product rejected",
   listing_needs_document: "A document is asked for a product",
   listing_delisted: "Product taken off sale on the marketplace",
+  listing_invalid: "Product not sent: fix it first",
   mapping_incomplete: "Category mapping incomplete",
   stock_price_failed: "Stock or price not sent",
   order_import_failed: "Order not imported",
