@@ -1,7 +1,8 @@
-# Uygulama planı: Pazaryeri entegrasyonu (Trendyol → Hepsiburada → N11 → Amazon TR)
+# Uygulama planı: Pazaryeri entegrasyonu (Trendyol + N11, ortak çekirdek)
 
-> Durum: **öneri, kod yok** (2026-12-01). Yol haritasında F19'un ilk maddesi (docs/03), eksik analizinde "ikas'ın ana argümanı" (docs/20 §2, docs/15). Başlamadan önce ADR yazılır (aşağıda).
-> Dış API bilgileri 2026-12-01'de okundu. Trendyol bilgileri resmi belgeden alındı (developers.trendyol.com). Hepsiburada ve N11 belgeleri oturum açmadan okunamadı (403), o bölümler **doğrulanmadı**. Medusa v2 API'si hakkındaki her iddia ilgili PR'da Context7 ile doğrulanır.
+> Durum: **bağlayıcı plan** (2026-12-01; bağımsız plan incelemesi işlendi). Yol haritasında F19'un ilk maddesi (docs/03), eksik analizinde "ikas'ın ana argümanı" (docs/20 §2, docs/15). Kararlar adr/0092'de.
+> **Bölünme:** adaptör sözleşmesi, ortak veri modeli, bildirimler ve yol haritası `pazaryeri-standardi.md`'dedir (bağlayıcı); bu belge Trendyol API özetini, eşitleme kurallarını, workflow'ları, işleri ve PR sırasını tutar.
+> Dış API bilgileri 2026-12-01'de okundu (Trendyol resmi belge). Medusa v2 iddiaları ilgili PR'da Context7 ile doğrulanır; **(D)** = doğrulanacak, yanında PR'ı yazılıdır.
 
 ## 1. Rakipler ne yapıyor, biz neyi yapıyoruz
 
@@ -18,30 +19,23 @@
 | Pazaryerine özel ürün adı, daha düşük stok gönderme | — | ✅ | — | sonra (ayar) |
 | Ödeme vadesi/cari raporu | — | ✅ | — | sonra |
 
-Ortak çekirdek ilk beş satırdır; MVP bu çekirdeği kapsar. ikas'ın "satış kanalı" modelini (tek stok, kanal bazında rapor) Medusa'nın sales channel kavramıyla karşılarız.
+Ortak çekirdek ilk beş satırdır; MVP bu çekirdeği kapsar. ikas'ın "satış kanalı" modelini Medusa'nın sales channel kavramıyla karşılarız.
 
 ## 2. Kapsam
 
-**MVP: Trendyol.**
-1. **Bağlantı.** Panelden API key, secret ve satıcı numarası girilir. Bağlantı doğrulanır ve sağlık sayfasında görünür.
-2. **Kategori ve özellik eşleme.** Trendyol'un kategori ağacı ve özellikleri önbelleğe alınır. Bizim kategori yaprağı Trendyol yaprağına eşlenir. Bizim attribute ve option'lar Trendyol özellik ve değerlerine eşlenir. Marka eşlemesi de bu adımdadır.
-3. **Mevcut ilanları barkodla eşleme.** Satıcının Trendyol'da zaten ilanı varsa ilk iş budur; ilan yeniden yaratılmaz.
-4. **Ürün gönderme.** Ürün V2 kullanılır (V1 2026'da kapandı). Gönderim toplu yapılır (en çok 1000 ürün), sonuç `batchRequestId` ile izlenir. Kalem bazındaki hata panelde görünür.
-5. **Stok ve fiyat senkronu.** Yalnız değişenler gönderilir. Kanal fiyat kuralı uygulanır.
-6. **Sipariş alma.** Webhook kullanılır, güvenlik ağı olarak periyodik çekme de vardır. Siparişler Medusa'da "Trendyol" satış kanalıyla açılır ve stok rezerve edilir.
-7. **Sipariş yaşam döngüsü.** Picking ve Invoiced (fatura no) bildirilir. Fatura linki e-fatura modülümüzden gönderilir. Kargo iki yoldan yürür: Trendyol anlaşmalı kargo (etiket Trendyol'dan) ya da kendi taşıyıcımız (Aras/Yurtiçi, takip no). İptal ve tedarik edilemedi (UnSupplied) durumunda rezervasyon bırakılır.
-8. **İadeler.** Talepler çekilir ve panelde listelenir. Panelden onaylanır. Onaylanan talep bizim iade kaydımıza (`return-requests`) bağlanır.
+**MVP: Trendyol, ardından N11** (sahip kararı, standart §7). Trendyol için:
+1. **Bağlantı.** API key, secret, satıcı no; sağlık çağrısıyla doğrulanır. TRY fiyatı ve TR bölgesi olmayan mağaza bağlayamaz; kanal başına tek hesap (bilinçli sınır).
+2. **Kategori, özellik ve marka eşleme** (P2, PR #635).
+3. **Mevcut ilanları eşleme** (`readListings` ile barkoddan); ilan yeniden yaratılmaz.
+4. **Ürün gönderme.** Ürün V2, toplu (≤1000), `batchRequestId`; sonuç ve onay/ret uzlaştırma işiyle okunur.
+5. **Stok ve fiyat.** Yalnız değişenler; kanal fiyat kuralı; sipariş çekmeden sonra.
+6. **Sipariş alma.** Poll + webhook; Medusa'da kanalın sales channel'ıyla açılır, rezervasyon açıkça yapılır.
+7. **Sipariş yaşam döngüsü.** Picking, Invoiced, fatura linki, kargo (anlaşmalı etiket ya da kendi taşıyıcı), iptal ve tedarik edilemedi.
+8. **İadeler.** Talepler çekilir, panelden onaylanır, `return-requests`'e bağlanır.
 
-**Sonra:**
-- İade reddi (dosya yükleme zorunlu)
-- Soru-cevap
-- Cari/hakediş raporu
-- Pazaryerine özel ad/açıklama
-- Kanala daha az stok gönderme
-- Trendyol Luxe/Go
-- Hepsiburada, N11, Amazon TR. Her biri aynı adaptör arayüzüne yeni bir sağlayıcı olarak eklenir.
+**Sonra:** iade reddi (dosya zorunlu), soru-cevap, cari/hakediş, pazaryerine özel ad/açıklama, kanala daha az stok, Trendyol Luxe/Go, kısmi gönderim, set ürün. Hepsiburada, Amazon, Etsy şirket kurulunca (standart §7).
 
-**Kapsam dışı:** pazaryerinden bizim kataloğa ürün aktarmak (ürünün kaynağı bizim katalog), XML ile senkron, pazaryeri reklam ve kampanya yönetimi.
+**Kapsam dışı:** pazaryerinden bizim kataloğa ürün aktarmak, XML ile senkron, pazaryeri reklam ve kampanya yönetimi.
 
 ## 3. Trendyol API özeti (resmi belge, 2026-12-01)
 
@@ -49,164 +43,164 @@ Ortak çekirdek ilk beş satırdır; MVP bu çekirdeği kapsar. ikas'ın "satı�
 |---|---|
 | Taban adres | `https://apigw.trendyol.com/integration/...`; deneme ortamı `stageapigw.trendyol.com`. Deneme ortamı IP izin listesi ister; sabit IP olmadan 503 döner. |
 | Kimlik | Basic auth (API key + secret) ve satıcı numarası. `User-Agent: <sellerId> - <Entegratör adı>` ya da `- SelfIntegration` zorunlu, yoksa 403. |
-| Ürün V2 | `POST /product/sellers/{id}/v2/products` (≤1000 kalem), `GET .../batch-requests/{batchId}`. Batch sonucu yalnız 4 saat görülebilir. Ürün onaya düşer. Varyantlar ortak `productMainId` taşır. Özellik bayrakları: `slicer`, `varianter`, `required`, `allowCustom`. |
+| Ürün V2 | `POST /product/sellers/{id}/v2/products` (≤1000 kalem), `GET .../batch-requests/{batchId}`. Batch sonucu yalnız 4 saat görülebilir. Ürün onaya düşer. Varyantlar ortak `productMainId` taşır. Özellik bayrakları: `slicer`, `varianter`, `required`, `allowCustom`. Oluşturma ve güncelleme ayrı uçtur (`ListingPayload.op`). |
 | Katalog | `/product/product-categories`, `/product/categories/{id}/attributes`, `.../values`, `/product/brands/by-name`. Belge haftalık yenilemeyi öneriyor. |
 | Stok ve fiyat | `POST /inventory/sellers/{id}/products/price-and-inventory`: istek başına ≤1000 SKU, ≤20.000 adet stok. Aynı gövde 15 dk içinde tekrarlanırsa hata döner. |
-| Sipariş | `GET /order/sellers/{id}/v2/orders`: tarih aralığı ≤2 hafta, geriye ≤1 ay, sayfa ≤200, toplam ≤10.000 kayıt. Toplu tarama için `orders/stream` (cursor). Awaiting/Verified paket henüz işlenmez. |
-| Paket | `PUT .../shipment-packages/{id}` yalnız Picking → Invoiced (`invoiceNumber`) kabul eder. Fatura linki `POST /sellers/{id}/seller-invoice-links` ile gider; tekrarında 409 döner. Anlaşmalı kargoda etiket `createCommonLabel`/`getCommonLabel` ile alınır. Bölünen pakette yeni packageId oluşur. |
-| İade | `GET /order/sellers/{id}/claims`. Onay `PUT /claims/{id}/items/approve`. Ret `POST /claims/{id}/issue` (sebep kodu + dosya); ret sebepleri belgeden çekilir, sabit kodlanmaz. |
-| Webhook | Yalnız sipariş paketleri için vardır. Kimlik `API_KEY` (`x-api-key`) ya da Basic; HMAC imza yok. Teslim en az bir kez yapılır, başarısızlıkta 5 dk'da bir yeniden denenir, sürerse webhook pasife düşer. Satıcı başına ≤15 webhook. Belge yanında polling'i de öneriyor. |
-| Oran sınırı | Grup bazındadır ve satıcının ilan sayısı katmanına göre değişir (dakikada). Ürün yazma 200–600, stok-fiyat 350–2000; fiyat için ayrıca barkod başına 30/dk. Paket çekme 30–100. İade onay/ret 5/dk. |
+| Sipariş | `GET /order/sellers/{id}/v2/orders`: tarih aralığı ≤2 hafta, geriye ≤1 ay, sayfa ≤200, toplam ≤10.000 kayıt. Toplu tarama için `orders/stream` (cursor). Awaiting/Verified paket henüz işlenmez. Son değişime göre sorgu **(D, T-P5)**. |
+| Paket | `PUT .../shipment-packages/{id}` yalnız Picking → Invoiced (`invoiceNumber`) kabul eder. Fatura linki `POST /sellers/{id}/seller-invoice-links`; tekrarında 409. Anlaşmalı kargoda etiket `createCommonLabel`/`getCommonLabel`. Bölünen pakette yeni packageId oluşur. |
+| İade | `GET /order/sellers/{id}/claims`. Onay `PUT /claims/{id}/items/approve`. Ret `POST /claims/{id}/issue` (sebep kodu + dosya); ret sebepleri belgeden çekilir. |
+| Webhook | Yalnız sipariş paketleri. Kimlik `API_KEY` (`x-api-key`) ya da Basic; HMAC yok. En az bir kez teslim, başarısızlıkta 5 dk'da bir yeniden dener, sürerse webhook **pasife düşer**. Satıcı başına ≤15 webhook. |
+| Oran sınırı | Grup bazında, satıcının ilan katmanına göre (dakikada). Ürün yazma 200–600, stok-fiyat 350–2000; fiyat için barkod başına 30/dk. Paket çekme 30–100. İade onay/ret 5/dk. |
 
-**Not:** Trendyol changelog'unda 2026 içinde birden çok servis kesintisi ve alan değişikliği kayıtlı (menşei alanı 16.12.2026'dan itibaren zorunlu; `deliveryOption`). Her PR'da changelog yeniden okunur.
+**Not:** Trendyol changelog'unda 2026'da birden çok kesinti ve alan değişikliği var (menşei 16.12.2026'dan itibaren zorunlu; `deliveryOption`). Her PR'da changelog yeniden okunur. Menşei, marka ve ağırlık binding'i PR #635'te (`kind: "field"`).
 
-## 4. Mimari ve veri modeli
+## 4. Mimari
 
-Mevcut kalıplar örnek alınır:
-- `google-merchant` (ürün senkronu, gönderilenin hash'i, son çalışma kaydı)
-- `integration-credentials` (zarflı sır saklama, adr/0027, adr/0061 §4.4)
-- `lib/clients` (zaman aşımı, yeniden deneme, `Retry-After`, devre kesici, redaksiyon)
-- `webhook-events` (tekrar eden bildirimi tanıma)
-- `async-job` (uzun iş, ilerleme)
-- `packages/testing/src/*` sahte sunucular
+Mevcut kalıplar: `google-merchant` (ürün senkronu, hash, son çalışma), `integration-credentials` (adr/0027, adr/0061 §4.4), `lib/clients` (zaman aşımı, yeniden deneme, `Retry-After`, devre kesici, redaksiyon, `xml.ts`/`soap-fault.ts`), `webhook-events`, `async-job`, `packages/testing/src/*`.
 
 **Katmanlar:**
-- `lib/marketplaces/<kanal>/`: istemci, eşleme ve durum çevirisi. Saf koddur ve birim testlidir.
-- `lib/marketplaces/adapter.ts`: kanaldan bağımsız `MarketplaceAdapter` arayüzü (`listCategories`, `pushListings`, `pollBatch`, `pushStockPrice`, `fetchOrders`, `updatePackage`, `sendInvoiceLink`, `fetchClaims`, `approveClaim`). İlk sürümü yalnız Trendyol'dan çıkar, Hepsiburada gelince genelleştirilir. Peşin soyutlama yapılmaz.
-- `modules/marketplace`: aşağıdaki tablolar.
-- `workflows/marketplace/*`: iş mantığı.
-- `jobs/marketplace-*`: zamanlanmış işler.
-- `api/admin/marketplaces/*`: ince route'lar.
-- `api/hooks/trendyol`: webhook ucu.
+- `lib/marketplaces/adapter.ts` + `types.ts`: kanaldan bağımsız sözleşme, **S1'de Trendyol ve N11'in okuma yarısıyla birlikte** dondurulur (standart §2). "Peşin soyutlama yok" ilkesi bırakıldı (adr/0092 §1).
+- `lib/marketplaces/<kanal>/`: istemci, eşleme, durum çevirisi; saf, birim testli.
+- `modules/marketplace`: tablolar standart §4'te (tek kaynak; burada tekrar edilmez).
+- `workflows/marketplace/*`, `jobs/marketplace-*`, `api/admin/marketplaces/:channel/*` (ince), `api/hooks/marketplaces/:channel/:token`.
 
-**Tablolar** (`modules/marketplace`, adlar taslak):
+**Sipariş kaynağı.** Her pazaryeri bir Medusa sales channel'dır. Siparişin açılma yolu ve tutar kuralı adr/0092 §2'de: `createOrderWorkflow` + açık rezervasyon; sepet yolu (`workflows/payment-links/open-cart.ts`) **kullanılmaz** (katalog fiyatı, promosyon ve sepet denetimleriyle çalışır, pazaryeri tutarını yazamaz).
 
-| Model | Alanlar (özet) | Not |
-|---|---|---|
-| `marketplace_channel` | `channel` (`trendyol`…), `sales_channel_id`, `enabled`, `price_rule` (json: `markup_percent`, `markup_fixed`, `rounding`, `price_source`), `stock_buffer`, `cargo_mode` (`marketplace`/`own`), `last_order_poll_at`, `webhook_id` | Kanal başına tek satır. Sırlar burada tutulmaz. |
-| `marketplace_category_cache` | `channel`, `remote_id`, `parent_remote_id`, `name`, `leaf`, `attributes` (json), `fetched_at` | Haftalık yenilenir. Kişisel veri yoktur. |
-| `marketplace_category_map` | `channel`, `category_id` (bizim), `remote_category_id`, `attribute_map` (json: bizim attribute/option → remote attr id, değer eşlemesi, sabit değer), `brand_remote_id` | Panelde eşlenir. |
-| `marketplace_listing` | `channel`, `variant_id`, `barcode`, `remote_product_main_id`, `status` (`draft`/`pending_batch`/`pending_approval`/`active`/`rejected`/`error`/`paused`), `content_hash`, `stock_price_hash`, `last_sent_stock`, `last_sent_price`, `last_error` (json: kod + mesaj), `batch_request_id`, `price_override` (nullable) | Ürün-ilan bağı. Unique (`channel`, `variant_id`) ve (`channel`, `barcode`). |
-| `marketplace_order` | `channel`, `remote_order_number`, `remote_package_id`, `order_id`, `remote_status`, `last_pushed_status`, `cargo_tracking_number`, `invoice_link_sent_at` | Unique (`channel`, `remote_package_id`). Tekrar eden bildirim ve poll'a karşı tek kayıt garanti eder. |
-| `marketplace_claim` | `channel`, `remote_claim_id`, `order_id`, `return_request_id`, `status`, `items` (json, kişisel veri yok) | |
-| `marketplace_sync_run` | `channel`, `kind` (`listings`/`stock_price`/`orders`/`claims`), `sent`, `failed`, `error`, `started_at`, `finished_at` | Panelin "son çalışma" bilgisi. |
+**KVKK.** Alıcı verisi kuralı adr/0092 §5 ve `docs/kvkk-envanter.md` "pazaryeri alıcısı" satırında. Ham API yanıtı loglanmaz.
 
-**Sipariş kaynağı.** Her pazaryeri için bir Medusa sales channel açılır. İçe alınan sipariş bu kanalla oluşur; raporlar ve filtreler kanal üzerinden çalışır. Siparişin Medusa'da açılma yolu P5'te Context7 ile seçilir. Adaylar: mevcut panel siparişi yolu (`workflows/payment-links/open-cart.ts`, sepet + tamamlama) ya da draft order akışı. Ödeme için "pazaryeri tahsil etti" anlamında manuel ve yakalanmış bir ödeme kaydı tutulur. **Tutar istemciden alınmaz kuralının istisnası:** satış fiyatı pazaryerinin belirlediği tutardır. Bu tutar API'den sunucuya gelir ve olduğu gibi yazılır; kanal kuralıyla yeniden hesaplanmaz. ADR'de açıkça yazılır.
+**SEO ve arama.** Vitrin SEO'su etkilenmez; pazaryerine giden açıklama vitrinle aynıysa advisor notu (docs/14). Ürünü pazaryeri sales channel'ına eklemenin vitrin araması, SEO ve feed sorgularına etkisi T-P3'te denetlenir (`workflows/search/source.ts`, Google Merchant feed'i): pazaryeri kanalı vitrin kanalı sayılmamalı.
 
-**KVKK.** Alıcının adı, adresi ve telefonu sipariş için gereklidir; sipariş kaydının saklama süresine tabidir. Müşteri hesabı açılmaz (misafir sipariş), pazarlama izni yoktur, İYS'ye girmez. `docs/kvkk-envanter.md`'ye "pazaryeri alıcısı" satırı eklenir. Ham API yanıtı loglanmaz; `lib/clients` redaksiyonu kullanılır.
-
-**SEO.** Vitrin SEO'su etkilenmez. Pazaryerine giden açıklama, vitrinle aynı metin olduğu için kopya içerik riski taşır. "Pazaryerine özel açıklama" sonraki ayardır; advisor bu durumda uyarı verebilir (docs/14'e not).
-
-## 5. Senkron yönleri ve çakışma kuralları
+## 5. Eşitleme yönleri ve çakışma kuralları
 
 | Veri | Yön | Kural |
 |---|---|---|
-| Ürün içeriği (ad, açıklama, görsel, özellik) | Biz → pazaryeri | Kaynak bizim katalog. `content_hash` değişince yeniden gönderilir. Pazaryerinde elle yapılan değişiklik bir sonraki gönderimde ezilir; panelde bu açıkça yazılır. |
-| Stok | Biz → pazaryeri | **Tek doğruluk kaynağı bizim envanter** (Medusa inventory + `stock-ledger`). Gönderilen değer `max(0, satılabilir − stock_buffer)` (satılabilir = stoktaki − rezerve). Pazaryerindeki satış sipariş olarak içeri gelir, rezervasyon açılır, düşen stok tüm kanallara yayılır. |
-| Fiyat | Biz → pazaryeri | `satış = yuvarla(temel × (1 + markup_percent/100) + markup_fixed)`. Temel fiyat varyantın TRY fiyatıdır. Liste fiyatı varsa ve indirimli fiyat (adr/0086) aktifse `listPrice`/`salePrice` olarak gider. Varyant bazında `price_override` kuralı ezer. |
-| Sipariş | Pazaryeri → biz | Pazaryeri kaynaktır. Bizdeki durum geri bildirilir: Picking, Invoiced, takip no, fatura linki. |
-| İptal | Pazaryeri → biz | Pazaryerinde iptal edilen paket bizde iptal edilir ve rezervasyon bırakılır. Bizde iptal edilecekse pazaryerine "tedarik edilemedi" yolu kullanılır (P8'de belgeden doğrulanır). |
-| İade | Pazaryeri → biz, karar biz → pazaryeri | Talep pazaryerinden gelir. Onay bizden gider ve stok iadesi bizim iade akışımızla yapılır. |
+| Ürün içeriği (ad, açıklama, görsel, özellik) | Biz → pazaryeri | **Kendiliğinden gitmez.** İçerik değişince `content_dirty_at` dolar, rozet "değişiklik var" olur; mağaza "gönder" der (toplu da). Onaylı ilan içerik güncellemesiyle yeniden onaya düşebilir **(D, T-P3)**; görsel URL'si değişti diye (CDN, yeniden boyut) gönderim tetiklenmez, hash dosya kimliğinden. |
+| Stok | Biz → pazaryeri | Otomatik. Tek kaynak bizim envanter. Gönderilen `min(maxStock, max(0, satılabilir − stock_buffer))`; satılabilir = kanala bağlı lokasyonlar − rezerve. |
+| Fiyat | Biz → pazaryeri | Otomatik. `satış = yuvarla(temel × (1 + %/100) + sabit)`; temel TRY fiyatı; indirimli fiyat (adr/0086) varsa `listPrice`/`salePrice`. Varyant `price_override` kuralı ezer. TRY fiyatı yoksa `no_try_price`. |
+| Sipariş | Pazaryeri → biz | Pazaryeri kaynaktır; bizden durum geri bildirilir. |
+| İptal | Pazaryeri → biz | İptal edilen satır/paket bizde iptal edilir, rezervasyon bırakılır. Toplama başladıysa `order_cancelled_after_pick`. |
+| İade | Pazaryeri → biz, karar biz → pazaryeri | Onay bizden gider; stok iadesi bizim iade akışımızla. |
 
-**Yarış durumları:**
-- Stok ve fiyat gönderimi kanal başına sıraya alınır (Redis kilidi ya da `async-job` tekilliği; mevcut `workflows/locking` incelenir).
-- Son yazan kazanır, ama gönderilen değer her seferinde envanterden **yeniden okunur**; olay yükü taşınmaz.
-- Aynı gövdeyi 15 dk içinde tekrarlama hatasına karşı `stock_price_hash` tutulur.
-- Fazla satış riski (aynı anda iki kanalda son ürünün satılması) `stock_buffer` ile azaltılır; varsayılanı sahip kararıdır.
+**Önce sipariş çek, sonra stok gönder** (inceleme #2). Poll aralığında (5–10 dk; N11'de yalnız poll) pazaryerinin kendi düşümünü envanterimiz bilmez; arada giden stok, satılmış adedi geri yükler. Kural: stok-fiyat işi kanal kilidi (`marketplace:<channel>:<market>:stock`) altında **önce o kanalın sipariş çekmesini** (kısa pencere) koşar, sonra gönderir; sipariş çekme başarısızsa o tur stok gönderilmez. Trendyol'un `Awaiting` paketleri okunabiliyorsa **siparişsiz rezervasyon** olarak tutulur (paket `Created` olunca siparişe bağlanır, iptal olunca bırakılır) **(D, T-P5)**. Bu yüzden T-P5 (sipariş) T-P4'ten (stok) önce ya da aynı PR'da birleşir.
+
+**Yerine getirme kuralları (MVP)** (inceleme #8):
+- **Kısmi gönderim yok.** Pazaryeri siparişinde paketin bir kısmını kargoya veren fulfillment workflow'da reddedilir; ya tam paket gider ya satır "tedarik edilemedi" olur.
+- **Tedarik edilemedi** satır ve adet bazlıdır (`cancelLines`); panel onaydan önce "pazaryeri bu iptal için satıcı puanı/ceza uygulayabilir" uyarısını gösterir.
+- **Picking** sipariş panelde "hazırlanıyor"a alınınca ya da etiket/fatura adımı başlayınca (hangisi önceyse) bir kez gönderilir; kendiliğinden içe alırken gönderilmez.
+- **Etiket/fatura sonrası iptal:** pazaryeri iptali gelirse bizde sipariş iptal edilir, rezervasyon bırakılır; bizim e-faturamız kesildiyse iptal/iade belgesi mevcut einvoice akışıyla (`einvoice-cancel`), anlaşmalı etiket pazaryerinde kendiliğinden düşer, kendi taşıyıcı gönderisi kargo modülünde iptal edilir; hepsi `order_cancelled_after_pick` bildirimiyle.
+
+**Durum çeviri tablosu** (Trendyol; N11'inki N'de aynı biçimde eklenir):
+
+| Trendyol paket durumu | Bizde | Not |
+|---|---|---|
+| Awaiting | siparişsiz rezervasyon | (D, T-P5) |
+| Created | sipariş açık | içe alma burada |
+| Picking | hazırlanıyor | bizden gider |
+| Invoiced | faturalandı | bizden gider (fatura no) |
+| Shipped | kargoda | takip no ile |
+| AtCollectionPoint | kargoda (teslim noktasında) | bilgi |
+| Delivered | teslim edildi | |
+| UnDelivered | teslim edilemedi | iade beklenir, bildirim |
+| Returned | iade döndü | iade akışına bağlanır |
+| Cancelled | iptal | rezervasyon bırakılır |
+| UnSupplied | tedarik edilemedi (bizden) | satır/adet bazlı |
+| UnPacked | paket bölündü | `superseded_by`, aynı sipariş |
+
+**Yarış durumları:** her iş kanal × tür kilidi alır (§7); gönderilen stok her seferinde envanterden yeniden okunur; 15 dk tekrar hatası `already_sent` sayılır; aynı anda iki kanalda son ürünün satılması fazla satış yoluna düşer (§6).
 
 ## 6. Workflow'lar ve telafi
 
 | Workflow | Adımlar | Telafi |
 |---|---|---|
-| `connectMarketplaceWorkflow` | Sırrı kaydet → sağlık çağrısı → sales channel'ı yoksa aç → webhook kaydı | Webhook kaydı başarısızsa sales channel ve sırlar geri alınır; webhook yaratıldıysa silinir. |
-| `pushListingsWorkflow` | Seçili varyantları doğrula (eşleme tam mı) → payload kur → gönder → `pending_batch` + `batchRequestId` | Gönderim reddedilirse durum `error`'a döner. Batch başarısız kalemler bir sonraki işte ayrıştırılır. Uzaktaki "geri alma" yoktur, ilan pasife çekilir. |
-| `syncStockPriceWorkflow` | Değişenleri hash ile seç → 1000'lik paketler → gönder → hash'leri yaz | Telafi gerekmez (idempotent, bir sonraki çalışma yeniden dener). Hash yalnız kalem `SUCCESS` olunca yazılır. |
-| `importMarketplaceOrderWorkflow` | `marketplace_order` kaydını kilitle (unique) → varyantları barkodla bul → sipariş + rezervasyon → bağla | Sipariş oluşup bağlama başarısız olursa sipariş iptal edilir ve rezervasyon bırakılır. Eşleşmeyen barkodda sipariş "elle eşle" durumunda bekletilir, yarım sipariş açılmaz. |
-| `pushPackageStatusWorkflow` | Bizdeki durum → Picking/Invoiced/takip no/fatura linki | Pazaryeri çağrısı en son adımdır, geri alınmaz. Başarısızsa durum kuyrukta kalır ve yeniden denenir. |
-| `syncClaimsWorkflow` / `approveClaimWorkflow` | Çek → `return-requests` kaydı; onay → pazaryeri çağrısı → bizde iade kabul | Pazaryeri onayı reddederse bizdeki iade kabulü geri alınır. |
+| `connectMarketplaceWorkflow` | TRY fiyatı/TR bölgesi kontrolü → sırrı kaydet → sağlık → `bound_instance` yaz → sales channel'ı yoksa aç **ve stok lokasyonlarına bağla** → webhook kaydı | Webhook kaydı başarısızsa sales channel, lokasyon bağı ve sırlar geri alınır; webhook yaratıldıysa silinir. |
+| `pushListingsWorkflow` | Eşleme tam mı → payload (`op`) → gönder → `gönderiliyor` + `submit_ref` | Gönderim reddedilirse `hata`. Uzaktaki geri alma yok; ilan stok 0'la kapatılır. |
+| `reconcileListingsWorkflow` | `readListings` → onay/ret/satıştan kalkma/stok-fiyat sapması → durum, sorun, bildirim | Yalnız bizde yazar; telafi gerekmez. |
+| `syncStockPriceWorkflow` | Kilit → kanalın sipariş çekmesi → değişenleri hash ile seç → 1000'lik paketler → gönder → hash | İdempotent; hash yalnız kalem başarılıysa yazılır. |
+| `importMarketplaceOrderWorkflow` | `marketplace_order` satırını kilitle (uzak sipariş no) → satırları `marketplace_listing.remote_key` ile eşle → `createOrderWorkflow` (pazaryeri tutarı, satır düzeltmeleri) → **açık rezervasyon adımı** (stok yetmezse sipariş yine açılır, eksik `ORDER_STOCK_SHORT` ile işaretlenir, `oversold`) → yakalanmış manuel ödeme kaydı → paket/satır tablolarını bağla → toplam kontrolü | Bağlama başarısızsa sipariş iptal, rezervasyon bırakılır. Eşleşmeyen SKU'da sipariş açılmaz, "elle eşle"de bekler (`unmatched_sku`). Toplam kuruşu kuruşuna tutmazsa sipariş açılır, `state_conflict` sorunu düşer. |
+| `applyPackageChangeWorkflow` | Bölünme/kısmi iptal/durum değişimi → paket satırı (`superseded_by`), satır adetleri, rezervasyon | Yeni sipariş açmaz; sipariş başına kilit. |
+| `pushPackageStatusWorkflow` | `acknowledge` / `markInvoiced` / `sendInvoice` / `setTracking` | Pazaryeri çağrısı son adımdır; başarısızsa kuyrukta kalır. `state_conflict`'te paket yeniden okunur. |
+| `syncClaimsWorkflow` / `approveClaimWorkflow` | Çek → `return-requests` + `claim_new`; onay → pazaryeri → bizde iade kabul | Pazaryeri onayı reddederse bizdeki kabul geri alınır. |
 
-## 7. İşler, oran sınırı, yeniden deneme
+**Fazla satış** (inceleme #3). Satış pazaryerinde olmuştur; reddetmek siparişi kaybettirir. Rezervasyon stok yetmediği için reddedilirse **(D, T-P5: Medusa'nın `allow_backorder` davranışı)** sipariş yine açılır, eksik adet mevcut `ORDER_STOCK_SHORT` işaretiyle (`workflows/payments/stock-short-mark.ts`) yazılır, `marketplaces.oversold` anında gider; mağaza tedarik eder ya da "tedarik edilemedi" der.
 
-**Zamanlanmış işler (yalnız kanal açıksa, `planModeFor` askıda değilse):**
-- `marketplace-stock-price`: 2–5 dk; ayrıca stok ve fiyat değişiminde abonelikle (`stock-ledger`, fiyat olayı) erkene çekilir.
-- `marketplace-orders-poll`: 5–10 dk, güvenlik ağı.
-- `marketplace-batches`: 2 dk; batch sonucu 4 saat görüldüğünden kaçırılmamalı.
-- `marketplace-claims`: 30 dk.
-- `marketplace-catalog-refresh`: haftalık.
+## 7. İşler, kilit, oran sınırı, yeniden deneme
 
-**Oran sınırı.** Kanal ve grup başına token bucket kurulur (`lib/security/rate-limit` ya da Redis). Sınırlar ayarlanabilir; varsayılan en düşük katmandır.
+**Zamanlanmış işler** (her biri `marketplace:<channel>:<market>:<kind>` Redis kilidi alır, `CATALOG_LOCK` kalıbı; Medusa'nın aynı işi üst üste çalıştırmayacağına güvenilmez **(D, S1)**):
+- `marketplace-orders-poll`: 5–10 dk. Kanal `paused`/`paused_zero`/`suspended_plan` iken de **sürer** (§9); yalnız `suspended_auth`'ta 30 dk'lık sağlık denemesine bağlanır.
+- `marketplace-stock-price`: 2–5 dk + stok/fiyat olayıyla erkene çekilir; önce sipariş çekmesi (§5).
+- `marketplace-batches`: 2 dk; batch sonucu 4 saat görülür.
+- `marketplace-listings-reconcile` (inceleme #5): `onayda` olanlar 15–30 dk, tümü gecelik. 4 saati kaçan batch, pazaryerinde reddedilen ya da satıştan kaldırılan ilan, elle değiştirilmiş stok/fiyat buradan çözülür. Stok/fiyat sapması bir sonraki gönderimde düzeltilir (hash sıfırlanır); içerik sapması yalnız rozet.
+- `marketplace-claims`: 30 dk. `marketplace-catalog-refresh`: haftalık (+ `mapping_incomplete`).
+- `marketplace-health`: 30 dk; sağlık, webhook durumu (pasifse yeniden kayıt + `webhook_inactive`), eşitleme yaşı.
 
-**Yeniden deneme.** `lib/clients/retry.ts` kullanılır (429/5xx, `Retry-After`) ve devre kesici açılır. Kalıcı hata (4xx doğrulama) yeniden denenmez; kalemin `last_error`'ına yazılır.
+**Oran sınırı ve devre kesici:** Redis kovası ve grup başına kesici (standart §2). Pazaryeri çağrısı worker'da; panel düğmesi `async-job` açar.
 
-**Webhook ucu.** `POST /hooks/trendyol/:token`, `x-api-key` ile sunucunun ürettiği ve zarfla saklanan anahtarı doğrular. `webhook` hız profili ve `webhook-events` ile tekrar tanıma kullanılır. Gövde yalnız ipucudur: paket API'den yeniden okunur (imza olmadığı için gövdeye güvenilmez).
+**Yeniden deneme:** `lib/clients/retry.ts` (429/5xx, `Retry-After`). Kalıcı 4xx yeniden denenmez, `marketplace_issue`'ya yazılır. 401/403 eşiği standart §3'te.
+
+**Webhook ucu.** `POST /hooks/marketplaces/:channel/:token`; `x-api-key` sunucunun ürettiği, zarfla saklanan anahtarla sabit zamanlı karşılaştırılır; `webhook` hız profili ve `webhook-events` tekrar tanıma. Gövde yalnız ipucudur. Doğru anahtarla gelen istek kanal durumundan bağımsız **200** alır (aksi hâlde Trendyol webhook'u pasife alır); işlenip işlenmeyeceğine §9 karar verir.
 
 ## 8. Sırlar
 
-- `integration-credentials`'a `trendyol` sağlayıcısı eklenir. Sırlar `api_key`, `api_secret` ve webhook anahtarıdır; ayar `seller_id`. Zarfla mühürlenir; log ve hata metnine girmez (`safe-log.ts`).
-- Panelde bir kez girilir, maskeli gösterilir. Yanlış anahtar alan bazında reddedilir (`account-check.ts` kalıbı).
-- `TRENDYOL_BASE_URL` yalnız geliştirmede değiştirilebilir, canlıda reddedilir (BasitKargo K1 kalıbı). Giden istekler `safeFetch`/`lib/clients` üzerinden yapılır.
+- `integration-credentials`'a kanal başına sağlayıcı (`trendyol`, `n11`). Sırlar zarfla mühürlenir; log ve hata metnine girmez (`safe-log.ts`). Panelde bir kez girilir, maskeli; yanlış anahtar alan bazında reddedilir (`account-check.ts`).
+- `TRENDYOL_BASE_URL` / `N11_BASE_URL` yalnız geliştirmede değiştirilebilir. Giden istekler `lib/clients` üzerinden.
+- **Kopya instance koruması:** `bound_instance` (adr/0092 §10).
 
-## 9. Özellik bayrağı
+## 9. Bayrak, duraklatma, askı
 
-- `marketplaces`: owner `platform`, plana bağlı (F17). Kapalıyken panel menüsü gizlenir, işler çalışmaz, webhook 404 döner.
-- Kanal bazında `marketplace_channel.enabled` (mağaza sahibi) ayrıca vardır. Sektöre özel kod yazılmaz; kategori ve özellik eşlemesi veridir.
+- **Bayrak adları kanal başınadır:** `marketplaces.trendyol` (kodda var), `marketplaces.n11` (S1). `owner: platform`, plana bağlı (Büyüme). Ortak çekirdeğin ayrı bayrağı yoktur; kanallardan biri açıksa menü görünür.
+- **Kanal durumları** (`marketplace_channel.state`):
+
+| Durum | Kim | İlan/stok gönderimi | Sipariş çekme, paket bildirimi | Webhook |
+|---|---|---|---|---|
+| `active` | — | ✅ | ✅ | işlenir |
+| `paused` | mağaza "duraklat" | ❌ | ✅ | işlenir |
+| `paused_zero` | mağaza "duraklat ve 0'la" | bir kez stok 0, sonra ❌ | ✅ | işlenir |
+| `suspended_plan` | bayrak kapandı / paket askısı | bir kez stok 0, sonra ❌ | ✅ **30 gün** (açık siparişler teslim edilsin), sonra durur | 200, 30 gün işlenir |
+| `suspended_auth` | 401/403 eşiği | ❌ | 30 dk'da bir sağlık denemesi | 200, kuyrukta |
+
+- **Geri açılış:** kanal `active`'e dönünce sipariş çekme son başarılı pencere sonundan geri doldurur; aradaki süre pazaryeri sınırını (Trendyol 1 ay, N11 15 gün) aşıyorsa `import_gap` sorunu ve bildirimi; sağlık çağrısı webhook'u okur, pasifse yeniden kaydeder; stok 0'lanmışsa ilk turda gerçek stok gider.
+- Kaldırma her durumda açıktır; saklı hesap silinmeden kullanılmaz. Sektöre özel kod yazılmaz.
 
 ## 10. Panel (sade)
 
-**Ayarlar > Satış kanalları > Trendyol:**
-1. **Bağla:** anahtar, secret, satıcı no; durum ve son senkron.
-2. **Kategori eşle:** soldaki bizim kategoriler, sağda aranabilir Trendyol ağacı. Seçince zorunlu özellikler listelenir; her biri bizim alana ya da sabit değere bağlanır. Eksik zorunlu özellik kırmızı gösterilir.
-3. **Ürünler:** ürün listesinde kanal sütunu ve toplu işlemler ("Trendyol'a gönder", "durdur"). Durum rozetleri: gönderiliyor, onayda, yayında, hata.
-4. **Hatalar:** pazaryerinin mesajı Türkçe ve tek satır; "düzelt" bağlantısı ürüne ya da eşlemeye gider.
-5. **Fiyat kuralı:** % ve sabit ekleme, yuvarlama, stok tamponu. Varsayılanlar: %0, 0, yuvarlama yok, tampon sahip kararı.
-
-**Siparişler:** kanal rozeti ve filtresi. Pazaryeri siparişinde kargo kartı `cargo_mode`'a göre "Trendyol etiketi" ya da bizim taşıyıcı olarak çıkar.
-
-**İadeler:** pazaryeri talepleri mevcut iade ekranında kanal rozetiyle görünür.
-
-Bütün metinler i18n anahtarıyla yazılır; Vazgeç düğmesi kırmızıdır.
+Kalıp standart §3'te (beş sekme, rozetler, Sorunlar). Trendyol'a özgü: bağlantı formu (anahtar, secret, satıcı no), kargo kartında `fulfillment_mode`'a göre "Trendyol etiketi" ya da bizim taşıyıcı. Siparişler ve iadeler mevcut ekranlarda kanal rozetiyle; pazaryeri siparişinde "kısmi gönder" düğmesi gizlenir, "tedarik edilemedi" ceza uyarılıdır. Bütün metinler i18n; Vazgeç kırmızı.
 
 ## 11. Testler
 
-- **Sahte Trendyol** (`packages/testing/src/trendyol`, `pnpm dev:trendyol`): kategori/özellik, ürün V2 + batch (gecikmeli `COMPLETED`, kalem `FAILED`), stok-fiyat (15 dk tekrar hatası, 429), v2 orders (sayfalama, 2 hafta sınırı), paket güncelleme sırası, fatura linki 409, claims, webhook gönderici.
-- **Birim:** eşleme (ürün→payload, sipariş→Medusa girdi), fiyat kuralı ve yuvarlama, stok tamponu, hash, durum çevirisi.
-- **HTTP entegrasyon:**
-  - bağlan/yanlış anahtar
-  - ilan gönder → batch sonucu
-  - stok değişince gönderim
-  - webhook + poll aynı paketi getirince tek sipariş
-  - iptal → rezervasyon bırakılır
-  - iade onayı
-  - bayrak kapalı → 404
-- **Sözleşme testi:** belgedeki örnek yanıtlarla. `MarketplaceAdapter` için ortak sözleşme paketi kurulur (`carrier-contract.spec.ts` kalıbı); HB ve N11 aynı paketi geçer.
-- **Güvenlik:** sipariş, ödeme kaydı, sırlar ve webhook dokunduğu için P1, P5, P6 ve P8'de `security-reviewer` zorunludur.
+- **Sahte Trendyol** (`pnpm dev:trendyol`): kategori/özellik, ürün V2 + batch, ilan okuma (onay/ret/satıştan kalkma), stok-fiyat (15 dk tekrar, 429), v2 orders (sayfalama, 2 hafta, `truncated`), paket bölme ve kısmi iptal, paket güncelleme sırası, fatura linki 409, claims, webhook gönderici + pasife düşme. **Sahte N11** iskeleti S1'de.
+- **Birim:** ürün → payload, sipariş → Medusa girdisi (toplam, satır düzeltmeleri, komisyon), fiyat kuralı, tampon, hash, durum çeviri tablosu, 401 eşiği.
+- **HTTP entegrasyon:** bağlan/yanlış anahtar/TRY yok; ilan gönder → uzlaştırma; "önce sipariş sonra stok"; webhook + poll + bölünen paket = tek sipariş; fazla satış → sipariş açık + `ORDER_STOCK_SHORT`; pazaryeri siparişinde alıcıya e-posta/SMS/dönüşüm gitmez, müşteri kaydı açılmaz; iptal → rezervasyon bırakılır; iade onayı; askıda sipariş çekme sürer; kopya instance'ta iş durur.
+- **Sözleşme testi:** standart §5.
+- **Güvenlik:** S1, T-P5, T-P6, T-P7c, T-P8 ve N'de `security-reviewer` zorunlu.
 
-## 12. PR sırası (küçük, bağımsız)
+## 12. PR sırası
+
+Biten: P0 (adr/0092), P1 (Trendyol istemcisi, PR #633), P2 (kategori ve eşleme, PR #635; #9–#11, #23–#25 orada kapanır).
 
 | PR | İçerik | Güvenlik incelemesi |
 |---|---|---|
-| P0 | ADR: kanal modeli, sipariş tutarı istisnası, stok tek kaynak, webhook güvenliği, KVKK. Numara `adr/README.md`'de ayrılır. | — |
-| P1 | `lib/marketplaces/trendyol` istemci (auth, User-Agent, oran sınırı, yeniden deneme), credentials sağlayıcısı, sağlık, sahte sunucu iskeleti, bayrak | Evet |
-| P2 | `modules/marketplace` + migration; kategori/özellik önbelleği; eşleme API'si ve panel ekranı | Hayır |
-| P3 | Mevcut ilanları barkodla eşleme + ilan gönderme + batch işi + hata listesi | Hayır |
-| P4 | Stok-fiyat senkronu, fiyat kuralı, tampon, abonelikler | Hayır (para hesabı testli) |
-| P5 | Sipariş içe alma (poll), sales channel, rezervasyon, KVKK satırı | Evet |
-| P6 | Webhook ucu ve kaydı | Evet |
-| P7 | Paket durumu, fatura linki (e-fatura write-back'ten), kargo (anlaşmalı etiket / kendi taşıyıcı) | Evet (kargo) |
-| P8 | İptal ve iadeler (çek, onayla, `return-requests` bağı) | Evet |
-| P9 | Hepsiburada, adaptörün genelleşmesi (önce resmi belge oturumla okunur) | Evet |
-| P10 | N11 (REST), sonra Amazon TR (SP-API, LWA OAuth, EU uç noktası) | Evet |
+| S0 | Bu belge, standart, adr/0092 güncellemesi, KVKK satırı (PR #636) | — |
+| S1 | N11 ön incelemesi (yarım gün) + ortak çekirdek (standart §6) + N11 salt-okuma yarısı | Evet |
+| T-P3 | İlanlar + `marketplace-listings-reconcile` + marka eşleme + kategori ezmesi + ortak panel sekmeleri + arama/SEO/feed denetimi | Hayır |
+| T-P5 | Sipariş içe alma: tablolar, `createOrderWorkflow` yolu, açık rezervasyon, fazla satış, abone izin tablosu, KVKK kodu | Evet |
+| T-P4 | Stok-fiyat, fiyat kuralı, tampon; **T-P5 ile aynı PR ya da hemen ardından** ("önce sipariş çek, sonra stok gönder") | Hayır (para hesabı testli) |
+| T-P6 | Webhook ucu, kayıt, pasif kontrolü | Evet |
+| T-P7a | Paket durumu: çeviri tablosu, Picking, kısmi gönderim reddi | Hayır |
+| T-P7b | Fatura: numara + link (kalıcı, oturumsuz link doğrulaması), kurumsal alıcı | Hayır |
+| T-P7c | Kargo: anlaşmalı etiket / kendi taşıyıcı + taşıyıcı kod tablosu | Evet |
+| T-P8 | İptal, tedarik edilemedi (satır/adet), iadeler | Evet |
+| N | N11 kalan: ilan, stok-fiyat, paket, kargo, SOAP (fatura, iade, soru) | Evet |
 
-Kaba süre: Trendyol MVP (P0–P8) ~12–16 iş günü; Hepsiburada ~6–8; N11 ~5–7. Gerçek hesapla deneme F16 düzeninde yapılır.
+Süre: Trendyol T-P3–T-P8 ~18–22, N11 kalan ~8–10 iş günü (standart §6). Gerçek hesapla deneme F16 düzeninde.
 
 ## 13. Kararlar (2026-12-01)
 
-1. **Bağlantı:** önce her mağaza kendi anahtarıyla ("<sellerId> - SelfIntegration"). Resmi entegratör kaydı sonra; istemci User-Agent'ı ayardan okunur, geçiş kod değişikliği istemez.
-2. **Paket:** Büyüme paketi (satış sitesinde orada "Yakında").
-3. **Kargo:** ikisi de desteklenir: Trendyol anlaşmalı kargo (etiket Trendyol'dan) ve mağazanın kendi taşıyıcısı (bizim kargo modülü, takip no Trendyol'a). Mağaza başına ayar; varsayılan Trendyol anlaşmalı.
-4. **Fatura:** ikisi de desteklenir: bizim e-fatura modülünden kes ve linki gönder, ya da mağaza faturayı dışarıda keser (biz yalnız durum göndeririz). Ayar; varsayılan bizim modülümüz (bağlıysa).
+1. **Bağlantı:** önce her mağaza kendi anahtarıyla ("<sellerId> - SelfIntegration"). Resmi entegratör kaydı sonra; User-Agent ayardan okunur.
+2. **Paket:** Büyüme paketi (satış sitesinde "Yakında").
+3. **Kargo:** ikisi de: Trendyol anlaşmalı kargo (varsayılan) ve mağazanın kendi taşıyıcısı (takip no Trendyol'a). N11'de kendi taşıyıcı yolu S1 ön incelemesine bağlı.
+4. **Fatura:** ikisi de: bizim e-fatura modülünden kes + link gönder (varsayılan, bağlıysa) ya da dışarıda kes (yalnız durum).
 5. **Stok tamponu:** ayar, varsayılan 0.
-6. **Kategori kısıtı:** sektöre özel kod yok. Trendyol'un ilan reddi/ek belge hataları hata listesinde açık metinle gösterilir. Mevcut ilan varsa önce barkod eşleme.
-7. **Sıra:** hemen başlar (2026-12-01); ADR 0092.
+6. **Kategori kısıtı:** sektöre özel kod yok; pazaryerinin ret/ek belge metni aynen gösterilir; mevcut ilan varsa önce eşleme.
+7. **Sıra:** §12; ADR 0092.
 
 Hiçbir anahtar ya da secret belgeye, koda, loga ya da sohbete yazılmaz; yalnızca panelden girilir.
