@@ -33,6 +33,12 @@ export const TRENDYOL_LISTING_RULES: Readonly<ListingRules> = Object.freeze({
 })
 
 const PAGE_SIZE = 100
+
+/** Keys read one by one up to this many; past it the listings are paged through (review O1). */
+export const KEY_READS_MAX = 10
+
+/** Pages a key scan reads at most (20,000 listings); a key not found by then is treated as new. */
+const KEY_SCAN_PAGES = 200
 const lira = (kurus: number) => Math.round(kurus) / 100
 const numeric = (id: string) => Number(id)
 
@@ -207,18 +213,44 @@ export function trendyolListings(api: TrendyolApi, credentials: TrendyolCredenti
       schema: pageSchema,
     })
 
+  /** Few keys: one filtered read each. More: the listings paged through, matched here, until all are found. */
+  async function readKeys(
+    keys: readonly string[],
+    beat: () => Promise<void>
+  ): Promise<Page<RemoteListingState>> {
+    const wanted = new Set(keys)
+    const items: RemoteListingState[] = []
+    if (wanted.size <= KEY_READS_MAX) {
+      for (const key of wanted) {
+        const body = await readPage({ barcode: key, page: "0", size: "1" })
+        items.push(...body.content.filter((row) => row.barcode === key).map(remoteStateOf))
+      }
+      await beat()
+      return { items }
+    }
+    for (let page = 0; page < KEY_SCAN_PAGES && wanted.size > 0; page++) {
+      const body = await readPage({ page: String(page), size: String(PAGE_SIZE) })
+      for (const row of body.content) {
+        if (wanted.delete(row.barcode)) {
+          items.push(remoteStateOf(row))
+        }
+      }
+      await beat()
+      if (page + 1 >= body.totalPages) {
+        break
+      }
+    }
+    return { items }
+  }
+
   async function read(query: {
     keys?: string[]
     status?: RemoteListingStatus
     cursor?: string
+    beat?: () => Promise<void>
   }): Promise<Page<RemoteListingState>> {
     if (query.keys) {
-      const items: RemoteListingState[] = []
-      for (const key of query.keys) {
-        const body = await readPage({ barcode: key, page: "0", size: "1" })
-        items.push(...body.content.filter((row) => row.barcode === key).map(remoteStateOf))
-      }
-      return { items }
+      return readKeys(query.keys, query.beat ?? (() => Promise.resolve()))
     }
     const page = Number(query.cursor ?? "0")
     const filter: Record<string, string> =

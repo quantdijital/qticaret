@@ -32,6 +32,8 @@ export const ISSUE_CODES = [
   "inventory_untracked",
   "key_changed",
   "mapping_missing",
+  "duplicate_barcode",
+  "product_not_published",
   // An order, a package, a price
   "state_conflict",
   "already_sent",

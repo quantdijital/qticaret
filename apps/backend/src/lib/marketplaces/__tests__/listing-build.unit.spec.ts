@@ -196,6 +196,13 @@ describe("a variant built for a channel", () => {
     expect(second.hash).toBe(first.hash)
   })
 
+  it("sends only a published product (review D2)", () => {
+    expect(codes(buildListing(product({ published: false }), variant(), context()))).toEqual([
+      "product_not_published:status",
+    ])
+    expect(buildListing(product({ published: true }), variant(), context()).ok).toBe(true)
+  })
+
   it("sends the product's own VAT rate, else the channel's", () => {
     const own = buildListing(product({ vatRate: 10 }), variant(), context())
     const none = buildListing(product({ vatRate: null }), variant(), context())

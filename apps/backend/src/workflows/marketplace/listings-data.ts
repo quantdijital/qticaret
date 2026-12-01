@@ -29,6 +29,7 @@ const FIELDS = [
   "material",
   "hs_code",
   "type_id",
+  "status",
   "weight",
   "length",
   "width",
@@ -73,6 +74,7 @@ interface ProductRow {
   material?: Nullable<string>
   hs_code?: Nullable<string>
   type_id?: Nullable<string>
+  status?: Nullable<string>
   weight?: Nullable<number | string>
   length?: Nullable<number | string>
   width?: Nullable<number | string>
@@ -213,6 +215,7 @@ export function snapshotOf(
   return {
     id: row.id,
     title: row.title,
+    published: row.status === "published",
     description: row.description ?? "",
     brand: row.brand ? { id: row.brand.id, name: row.brand.name } : null,
     fields: {

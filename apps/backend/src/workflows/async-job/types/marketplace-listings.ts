@@ -8,6 +8,7 @@ import { CATALOG_ADAPTERS, openAdapter } from "../../marketplace/adapters"
 import { assertRunnable } from "../../marketplace/core"
 import { underListingsLock } from "../../marketplace/listings-context"
 import { pushListings } from "../../marketplace/listings-push"
+import { PUSH_LOCK_SECONDS } from "../../marketplace/listings-push-checks"
 import { reconcileAll } from "../../marketplace/listings-reconcile"
 import type { JobType } from "./types"
 
@@ -65,8 +66,12 @@ export const marketplaceListings: JobType<MarketplaceListingsInput> = {
     if (input.action === "match") {
       await assertRunnable(container, input.channel, "listings")
       const adapter = await openAdapter(container, input.channel)
-      const summary = await underListingsLock(container, input.channel, () =>
-        reconcileAll(container, input.channel, adapter)
+      const summary = await underListingsLock(
+        container,
+        input.channel,
+        () => reconcileAll(container, input.channel, adapter, new Date(), () => progress(50)),
+        30,
+        PUSH_LOCK_SECONDS
       )
       return { summary: { channel: input.channel, action: input.action, ...summary } }
     }
@@ -74,6 +79,7 @@ export const marketplaceListings: JobType<MarketplaceListingsInput> = {
       product_ids: input.product_ids,
       ...(input.variant_ids ? { variant_ids: input.variant_ids } : {}),
       force: input.force,
+      progress: (percent) => progress(percent),
     })
     return { summary: { channel: input.channel, action: input.action, ...summary } }
   },

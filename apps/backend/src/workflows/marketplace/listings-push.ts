@@ -17,6 +17,14 @@ import { loadSnapshots } from "./listings-data"
 import { buildContextOf, listingRows, marketplaceOf, underListingsLock } from "./listings-context"
 import type { ListingRow } from "./listings-context"
 import { remoteViewOf } from "./listings-reconcile"
+import {
+  assertStillOpen,
+  DUPLICATE_BARCODE,
+  duplicateKeys,
+  PUSH_BUDGET_MS,
+  PUSH_LOCK_SECONDS,
+  remoteByKey,
+} from "./listings-push-checks"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -28,6 +36,10 @@ export interface PushInput {
   variant_ids?: string[]
   /** Send even when the content's hash is what was sent (a retry after a rejection). */
   force?: boolean
+  /** The job's progress (0–100) and heartbeat: each batch and each page read calls it. */
+  progress?: (percent: number) => Promise<void>
+  /** Past it no further batch starts; the rest stay draft for the next push (PUSH_BUDGET_MS). */
+  budgetMs?: number
 }
 
 export interface PushSummary {
@@ -35,6 +47,8 @@ export interface PushSummary {
   matched: number
   invalid: number
   unchanged: number
+  /** Left for the next push: the budget ran out before their batch. */
+  deferred: number
 }
 
 interface Writer {
@@ -74,8 +88,12 @@ export async function pushListings(
   if (!push || !rules) {
     throw new MedusaError(MedusaError.Types.NOT_ALLOWED, "marketplaces.not_supported")
   }
-  return underListingsLock(container, channel, () =>
-    pushLocked(container, channel, { adapter, push, rules }, input, now)
+  return underListingsLock(
+    container,
+    channel,
+    () => pushLocked(container, channel, { adapter, push, rules }, input, now),
+    30,
+    PUSH_LOCK_SECONDS
   )
 }
 
@@ -130,13 +148,26 @@ async function pushLocked(
   const lines = await linesOf(container, channel, input)
   const overrides = lines.flatMap(({ row }) => row.remote_category_override ?? [])
   const shared = await buildContextOf(container, channel, overrides)
-  const summary: PushSummary = { sent: 0, matched: 0, invalid: 0, unchanged: 0 }
+  const summary: PushSummary = { sent: 0, matched: 0, invalid: 0, unchanged: 0, deferred: 0 }
   const invalid: IssueInput[] = []
   const ready: { line: Line; payload: ListingPayload; hash: string }[] = []
   const updates: Record<string, unknown>[] = []
+  const started = Date.now()
+  const budget = input.budgetMs ?? PUSH_BUDGET_MS
+  const progress = input.progress ?? (() => Promise.resolve())
+  const live = lines.filter((line) => line.row.status !== "paused")
+  const dupes = await duplicateKeys(
+    container,
+    channel,
+    live.map((line) => ({ variantId: line.variant.id, key: line.variant.barcode }))
+  )
 
-  for (const line of lines) {
-    if (line.row.status === "paused") {
+  for (const line of live) {
+    if (dupes.has(line.variant.id)) {
+      const issue = DUPLICATE_BARCODE
+      summary.invalid++
+      invalid.push(listingIssue(line, "listing_invalid", issue))
+      updates.push({ id: line.row.id, issues: [issue], barcode: line.variant.barcode })
       continue
     }
     const op = line.row.remote_key ? "update" : "create"
@@ -165,11 +196,12 @@ async function pushLocked(
   // The marketplace's own listing of the barcode first: matched, never created twice
   const creates = ready.filter((item) => item.payload.op === "create")
   const matched = new Set<string>()
-  if (creates.length > 0 && adapter.readListings) {
-    const found = await adapter.readListings(MARKET, {
-      keys: creates.map((item) => item.payload.key),
-    })
-    const byKey = new Map(found.items.map((item) => [item.key, item]))
+  if (creates.length > 0) {
+    const byKey = await remoteByKey(
+      adapter,
+      creates.map((item) => item.payload.key),
+      () => progress(5)
+    )
     for (const item of creates) {
       const remote = byKey.get(item.payload.key)
       if (!remote) {
@@ -190,48 +222,63 @@ async function pushLocked(
     }
   }
 
+  // What is known is written before any batch: a later failure loses none of it
+  await flush(container, updates)
+
   const sending = ready.filter((item) => !matched.has(item.line.row.id))
-  for (const op of ["create", "update"] as const) {
-    for (const chunk of batches(sending.filter((item) => item.payload.op === op))) {
-      try {
-        const { ref } = await push(
-          MARKET,
-          chunk.map((item) => item.payload)
-        )
-        await noteCallWorked(container, channel, now)
-        summary.sent += chunk.length
-        for (const item of chunk) {
-          updates.push({
-            id: item.line.row.id,
-            remote_key: item.payload.key,
-            barcode: item.payload.key,
-            status: "pending_batch",
-            submit_ref: ref,
-            submitted_at: now,
-            content_hash: item.hash,
-            content_dirty_at: null,
-            sent_title_digest: titleDigest(item.payload.title),
-            remote_differs: false,
-            issues: null,
-          })
-        }
-      } catch (error) {
-        await noteCallFailed(container, channel, error, now)
-        const issue = issueOf(error)
-        if (issue.transient) {
-          await flush(container, updates)
-          throw error
-        }
-        for (const item of chunk) {
-          invalid.push(listingIssue(item.line, "listing_rejected", issue))
-          updates.push({ id: item.line.row.id, status: "error", issues: [issue] })
-        }
+  const chunks = (["create", "update"] as const).flatMap((op) =>
+    batches(sending.filter((item) => item.payload.op === op))
+  )
+  for (const [index, chunk] of chunks.entries()) {
+    if (Date.now() - started >= budget) {
+      summary.deferred = chunks.slice(index).reduce((sum, rest) => sum + rest.length, 0)
+      break
+    }
+    await assertStillOpen(container, channel)
+    try {
+      const { ref } = await push(
+        MARKET,
+        chunk.map((item) => item.payload)
+      )
+      await noteCallWorked(container, channel, now)
+      summary.sent += chunk.length
+      for (const item of chunk) {
+        updates.push({
+          id: item.line.row.id,
+          remote_key: item.payload.key,
+          barcode: item.payload.key,
+          status: "pending_batch",
+          submit_ref: ref,
+          submitted_at: now,
+          content_hash: item.hash,
+          content_dirty_at: null,
+          sent_title_digest: titleDigest(item.payload.title),
+          remote_differs: false,
+          issues: null,
+        })
+      }
+    } catch (error) {
+      await noteCallFailed(container, channel, error, now)
+      const issue = issueOf(error)
+      if (issue.transient) {
+        await flush(container, updates)
+        throw error
+      }
+      for (const item of chunk) {
+        invalid.push(listingIssue(item.line, "listing_rejected", issue))
+        updates.push({ id: item.line.row.id, status: "error", issues: [issue] })
       }
     }
+    // Each batch's ref is written as it is had: a push cut short never sends it again
+    await flush(container, updates)
+    await progress(5 + Math.floor((90 * (index + 1)) / chunks.length))
   }
   await flush(container, updates)
   const cleared = lines.filter((line) => !invalid.some((i) => i.subject_id === line.variant.id))
-  for (const line of cleared) {
+  for (const [at, line] of cleared.entries()) {
+    if (at % 200 === 199) {
+      await progress(96)
+    }
     await marketplace.resolveIssues(
       channel,
       { subject_type: "listing", subject_id: line.variant.id },

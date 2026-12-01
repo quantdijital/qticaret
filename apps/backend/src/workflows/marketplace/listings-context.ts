@@ -124,12 +124,14 @@ export async function underListingsLock<T>(
   container: Container,
   channel: MarketplaceChannelName,
   work: () => Promise<T>,
-  waitSeconds = 30
+  waitSeconds = 30,
+  /** How long the key holds a run that died; a push sizes it past its budget. */
+  expireSeconds = 15 * 60
 ): Promise<T> {
   try {
     return await container
       .resolve<ILockingModule>(Modules.LOCKING)
-      .execute(listingsLock(channel), work, { timeout: waitSeconds, expire: 15 * 60 })
+      .execute(listingsLock(channel), work, { timeout: waitSeconds, expire: expireSeconds })
   } catch (error) {
     if (isLockBusy(error)) {
       throw new ConflictError("marketplaces.listings_busy", { cause: error })

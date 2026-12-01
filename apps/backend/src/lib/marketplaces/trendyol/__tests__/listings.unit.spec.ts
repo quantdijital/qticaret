@@ -3,7 +3,13 @@ import type { FakeTrendyolListings } from "@qticaret/testing"
 import type { ListingPayload } from "../../listing"
 import type { TrendyolApi, TrendyolCall } from "../client"
 import type { TrendyolCredentials } from "../credentials"
-import { reasonsIssue, remoteStateOf, trendyolItem, trendyolListings } from "../listings"
+import {
+  KEY_READS_MAX,
+  reasonsIssue,
+  remoteStateOf,
+  trendyolItem,
+  trendyolListings,
+} from "../listings"
 
 const credentials: TrendyolCredentials = {
   sellerId: "100000",
@@ -164,6 +170,22 @@ describe("Trendyol's listing calls on the fake", () => {
     const second = await listings.read({ cursor: "1" })
     expect(second.items).toHaveLength(50)
     expect(second.cursor).toBeUndefined()
+  })
+
+  it("matches many barcodes by paging through, never a read per barcode, beating each page", async () => {
+    const state = fakeTrendyolListings()
+    state.autoApprove = true
+    const { api, calls } = apiOver(state)
+    const listings = trendyolListings(api, credentials)
+    await listings.push(Array.from({ length: 150 }, (_, index) => line(String(1000 + index))))
+    calls.length = 0
+    const beat = jest.fn(() => Promise.resolve())
+    const keys = Array.from({ length: KEY_READS_MAX + 1 }, (_, index) => String(1140 + index))
+    const read = await listings.read({ keys, beat })
+    // 1140–1149 are on the second page; 1150 is not listed
+    expect(read.items.map((item) => item.key).sort()).toEqual(keys.slice(0, 10))
+    expect(calls).toHaveLength(2)
+    expect(beat).toHaveBeenCalledTimes(2)
   })
 
   it("finds brands by name", async () => {

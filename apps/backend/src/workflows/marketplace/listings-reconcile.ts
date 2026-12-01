@@ -153,7 +153,9 @@ export async function reconcileAll(
   container: Container,
   channel: MarketplaceChannelName,
   adapter: MarketplaceAdapter,
-  now: Date = new Date()
+  now: Date = new Date(),
+  /** The job's heartbeat, each page: a long scan is not taken for a dead job. */
+  beat: () => Promise<void> = () => Promise.resolve()
 ): Promise<ReconcileSummary> {
   const read = adapter.readListings?.bind(adapter)
   if (!read) {
@@ -166,6 +168,7 @@ export async function reconcileAll(
     const page = await call(container, channel, now, () =>
       read(MARKET, cursor === undefined ? {} : { cursor })
     )
+    await beat()
     for (const item of page.items) {
       remote.set(item.key, item)
     }

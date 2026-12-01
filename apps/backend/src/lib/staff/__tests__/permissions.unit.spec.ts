@@ -136,6 +136,7 @@ describe("staff roles", () => {
     ["GET", "/admin/einvoice/parasut"],
     ["GET", "/admin/integrations/credentials"],
     ["GET", "/admin/integrations/overview"],
+    ["GET", "/admin/marketplaces/trendyol/remote-brands"],
     ["GET", "/admin/webhooks"],
     ["GET", "/admin/audit-log"],
     ["GET", "/admin/users"],
@@ -294,6 +295,7 @@ describe("staff roles", () => {
     ["GET", "/admin/staff/%6d%65mbers"],
     ["GET", "/admin/notifications"],
     ["GET", "/admin/notifications/noti_1"],
+    ["GET", "/admin/marketplaces/trendyol/remote-brands"],
   ] as const)("keeps %s %s from operations and read-only staff", (method, path) => {
     expect(decide("operations", method, path)).toEqual({ allowed: false, reason: "private" })
     expect(decide("readonly", method, path)).toEqual({ allowed: false, reason: "private" })

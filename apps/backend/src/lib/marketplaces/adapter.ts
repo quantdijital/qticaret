@@ -136,10 +136,20 @@ export interface MarketplaceReader {
   listCategories(market: MarketRef): Promise<CategoryRow[]>
   categoryAttributes(market: MarketRef, categoryId: RemoteId): Promise<RemoteAttribute[]>
   searchBrands?(market: MarketRef, query: string): Promise<RemoteValue[]>
-  /** Approval, rejection and reasons, on sale, stock, price; `keys` is "match the existing listing". */
+  /**
+   * Approval, rejection and reasons, on sale, stock, price; `keys` is
+   * "match the existing listing" (many keys: a paged scan matched here,
+   * never a call per key). `beat` is called as it goes: a long read keeps
+   * its job alive.
+   */
   readListings?(
     market: MarketRef,
-    query: { keys?: ListingKey[]; status?: RemoteListingStatus; cursor?: string }
+    query: {
+      keys?: ListingKey[]
+      status?: RemoteListingStatus
+      cursor?: string
+      beat?: () => Promise<void>
+    }
   ): Promise<Page<RemoteListingState>>
   /**
    * The orders CHANGED in the window (not only those created in it: an old

@@ -207,6 +207,8 @@ export const PRIVATE: readonly Rule[] = [
   { methods: "*", path: "/admin/wholesale*" },
   // The sector pack's sample catalogue, loaded and removed (owner, 2026-11-28): owner and admin
   { methods: "*", path: "/admin/sample-catalog*" },
+  // The marketplace's brand search: a live call on the shop's account (T-P3 review D4), owner and admin
+  { methods: "*", path: "/admin/marketplaces/:channel/remote-brands" },
 ]
 
 /**

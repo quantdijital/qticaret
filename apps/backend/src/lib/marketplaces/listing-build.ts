@@ -62,6 +62,8 @@ export interface ProductSnapshot {
   attributes: Record<string, string[]>
   /** Desi from the product's measures, else the shop's default parcel. */
   desi: number
+  /** False for a draft, proposed or rejected product: only a published one is sent. */
+  published?: boolean
   /** The product's own KDV rate (`productVatRate`); absent or null, the channel's `vat_rate`. */
   vatRate?: number | null
   variants: VariantSnapshot[]
@@ -181,6 +183,9 @@ export function buildListing(
 ): BuildResult {
   const issues: MarketplaceIssue[] = []
   const warnings: MarketplaceIssue[] = []
+  if (product.published === false) {
+    issues.push(problem("product_not_published", "status"))
+  }
   const key = variant.barcode?.trim() ?? ""
   if (key === "") {
     issues.push(problem("barcode_missing", "barcode"))
