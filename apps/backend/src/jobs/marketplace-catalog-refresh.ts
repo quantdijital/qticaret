@@ -5,6 +5,7 @@ import type { MarketplaceChannelName } from "../lib/marketplaces/types"
 import { planModeFor } from "../lib/plan-guard"
 import { PLATFORM_SETTINGS_MODULE } from "../modules/platform-settings"
 import type PlatformSettingsModuleService from "../modules/platform-settings/service"
+import { channelFlag } from "../lib/marketplaces/channels"
 import { CATALOG_ADAPTERS } from "../workflows/marketplace/adapters"
 import { runCatalogRefresh } from "../workflows/marketplace/refresh"
 
@@ -27,7 +28,7 @@ export default async function marketplaceCatalogRefresh(container: MedusaContain
   ][]
   for (const [channel, adapter] of adapters) {
     try {
-      if (!(await flags.isFeatureEnabled(adapter.feature))) {
+      if (!(await flags.isFeatureEnabled(channelFlag(channel)))) {
         continue
       }
       if (!(await adapter.connected(container))) {

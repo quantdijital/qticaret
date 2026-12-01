@@ -16,7 +16,6 @@ import type {
 } from "../../lib/marketplaces/types"
 import { INTEGRATION_CREDENTIALS_MODULE } from "../../modules/integration-credentials"
 import type IntegrationCredentialsModuleService from "../../modules/integration-credentials/service"
-import { MARKETPLACES_TRENDYOL } from "../../modules/platform-settings/features"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -28,13 +27,11 @@ export interface CatalogSession {
 
 /**
  * What the catalogue workflows need from a channel (docs/entegrasyonlar/
- * pazaryeri-standardi.md): its package flag, its account and its two
- * reads. A channel listed in `MARKETPLACE_CHANNELS` without one here
+ * pazaryeri-standardi.md): its account and its two reads (its flag is
+ * `lib/marketplaces/channels.ts`). A channel without one here
  * answers `marketplaces.not_supported`.
  */
 export interface CatalogAdapter {
-  /** The package flag the channel's routes, jobs and background job need on. */
-  feature: string
   /** Whether a usable account is stored (the weekly job asks; never throws for none). */
   connected: (container: Container) => Promise<boolean>
   /** The calls with the shop's account; refused (400) when none is usable. */
@@ -49,7 +46,6 @@ const storedAccount = (container: Container, provider: string) =>
     .read(provider)
 
 const trendyol: CatalogAdapter = {
-  feature: MARKETPLACES_TRENDYOL,
   connected: async (container) =>
     trendyolCredentialsOf(await storedAccount(container, "trendyol")) !== null,
   open: async (container) => {

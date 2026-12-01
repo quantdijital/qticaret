@@ -22,6 +22,7 @@ const INTERNATIONAL = "sales.international_ready"
 const RATE_JUMP = "exchange_rates.accept_rate_jump"
 // adr/0092: selling on Trendyol, off by default
 const TRENDYOL = "marketplaces.trendyol"
+const N11 = "marketplaces.n11"
 const offByDefault = (key: string) => ({
   key,
   default: false,
@@ -66,6 +67,7 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
       [INTERNATIONAL]: false,
       [RATE_JUMP]: false,
       [TRENDYOL]: false,
+      [N11]: false,
       [FLAG]: true,
     })
     expect(content.billing).toEqual(NEUTRAL_BILLING)
@@ -126,6 +128,7 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
       offByDefault(INTERNATIONAL),
       offByDefault(RATE_JUMP),
       offByDefault(TRENDYOL),
+      offByDefault(N11),
     ])
     expect(effectiveFlags({ [VIDEOS]: false }, [], NOW, "test")).toEqual([
       { key: VIDEOS, default: true, package: false, override: undefined, value: false },
@@ -140,6 +143,7 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
       offByDefault(INTERNATIONAL),
       offByDefault(RATE_JUMP),
       offByDefault(TRENDYOL),
+      offByDefault(N11),
       { key: FLAG, default: true, package: undefined, override: undefined, value: true },
     ])
   })

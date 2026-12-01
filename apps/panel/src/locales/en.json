@@ -981,6 +981,11 @@
             "label": "Trendyol marketplace",
             "summary": "Products are sent to Trendyol, stock and prices kept in sync, orders come to the panel.",
             "description": "Part of your package. While on, you can connect your Trendyol account (seller number, API key and secret) in Settings. Turned off, syncing stops; the stored account is kept."
+          },
+          "n11": {
+            "label": "n11 marketplace",
+            "summary": "Products are sent to n11; category mapping opens once n11 support arrives.",
+            "description": "Part of your package. The n11 integration is on its way; even while on, there is no category mapping for n11 yet."
           }
         }
       },

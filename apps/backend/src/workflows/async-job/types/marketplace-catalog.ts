@@ -3,6 +3,7 @@ import { ValidationError } from "../../../lib/errors"
 import { marketplaceChannelSchema } from "../../../lib/marketplaces/types"
 import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
 import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
+import { channelFlag } from "../../../lib/marketplaces/channels"
 import { CATALOG_ADAPTERS } from "../../marketplace/adapters"
 import { JOB_LOCK_WAIT_SECONDS, runCatalogRefresh } from "../../marketplace/refresh"
 import type { JobType } from "./types"
@@ -30,7 +31,7 @@ export const marketplaceCatalog: JobType<MarketplaceCatalogInput> = {
   prepare: async (container, input) => {
     const adapter = CATALOG_ADAPTERS[input.channel]
     const settings = container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
-    if (!adapter || !(await settings.isFeatureEnabled(adapter.feature))) {
+    if (!adapter || !(await settings.isFeatureEnabled(channelFlag(input.channel)))) {
       throw new ValidationError("async_job.type_unknown", { field: "type" })
     }
     return input

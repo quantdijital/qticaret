@@ -981,6 +981,11 @@
             "label": "Trendyol pazaryeri",
             "summary": "Ürünler Trendyol'a gönderilir, stok ve fiyat eşitlenir, siparişler panele gelir.",
             "description": "Paketinize bağlıdır. Açıkken Ayarlar'dan Trendyol hesabınızı (satıcı no, API anahtarı ve gizli anahtar) bağlayabilirsiniz. Kapatılırsa senkron durur; kayıtlı hesap silinmez."
+          },
+          "n11": {
+            "label": "n11 pazaryeri",
+            "summary": "Ürünler n11'e gönderilir; kategori eşleme n11 desteği gelince açılır.",
+            "description": "Paketinize bağlıdır. n11 entegrasyonu hazırlanıyor; açık olsa da şimdilik n11 sayfasında kategori eşleme yok."
           }
         }
       },

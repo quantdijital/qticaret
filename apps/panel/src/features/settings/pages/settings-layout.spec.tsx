@@ -127,10 +127,16 @@ describe("Settings home", () => {
     staff.allowed = () => true
   })
 
-  it("offers Pazaryerleri only while the package has Trendyol", () => {
+  it("offers Pazaryerleri only while the package has a marketplace channel", () => {
     expect(
       render(<SettingsHomePage />).getByRole("link", { name: /^Pazaryerleri/ })
     ).toHaveAttribute("href", "/settings/marketplaces/trendyol")
+    cleanup()
+    // Each channel is sold on its own: any one of them brings the menu
+    flags.on = new Set(["marketplaces.n11"])
+    expect(
+      render(<SettingsHomePage />).queryByRole("link", { name: /^Pazaryerleri/ })
+    ).not.toBeNull()
     cleanup()
     flags.on = new Set()
     render(<SettingsHomePage />)

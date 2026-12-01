@@ -10,7 +10,10 @@ import {
 } from "@qticaret/testing"
 import type { FakeTrendyol } from "@qticaret/testing"
 import { NO_LIMITS } from "../../src/modules/control-plane/types"
-import { MARKETPLACES_TRENDYOL } from "../../src/modules/platform-settings/features"
+import {
+  MARKETPLACES_N11,
+  MARKETPLACES_TRENDYOL,
+} from "../../src/modules/platform-settings/features"
 import { catalogLock } from "../../src/workflows/marketplace/refresh"
 import { createAdminUser } from "../helpers/admin"
 import { doc, managedForThisFile, signed } from "../helpers/control-plane"
@@ -41,14 +44,14 @@ medusaIntegrationTestRunner({
 
     managedForThisFile()
 
-    const pushFlag = async (on: boolean) => {
+    const pushFlag = async (on: boolean, others: Record<string, boolean> = {}) => {
       const pushed = await settle(
         http.post(
           "/hooks/control-plane/plan",
           signed(
             doc(nextSerial(), {
               limits: { ...NO_LIMITS },
-              platform_flags: { [MARKETPLACES_TRENDYOL]: on },
+              platform_flags: { [MARKETPLACES_TRENDYOL]: on, ...others },
             })
           )
         )
@@ -256,15 +259,23 @@ medusaIntegrationTestRunner({
       expect((await get("/categories?q=elbise")).data["categories"]).toEqual([])
     })
 
-    it("answers a channel without a catalogue adapter, and an unknown one, 404", async () => {
+    it("gates each channel by its own flag; one without a catalogue adapter is 404", async () => {
+      const n11 = () =>
+        settle(http.get<Answer>("/admin/marketplaces/n11", { headers: owner.headers }))
+      // Trendyol sold, n11 not: n11 answers as missing
       await pushFlag(true)
-      const n11 = await settle(
-        http.get<Answer>("/admin/marketplaces/n11", { headers: owner.headers })
-      )
+      const unsold = await n11()
+      expect([unsold.status, unsold.data.message]).not.toEqual([404, "marketplaces.not_supported"])
+      expect(unsold.status).toBe(404)
+      // n11 sold: known, but no catalogue yet
+      await pushFlag(false, { [MARKETPLACES_N11]: true })
+      const sold = await n11()
+      expect([sold.status, sold.data.message]).toEqual([404, "marketplaces.not_supported"])
+      // Trendyol now unsold: its routes answer as missing whatever n11's flag says
+      expect((await get("")).status).toBe(404)
       const unknown = await settle(
         http.get<Answer>("/admin/marketplaces/amazon", { headers: owner.headers })
       )
-      expect([n11.status, n11.data.message]).toEqual([404, "marketplaces.not_supported"])
       expect(unknown.status).toBe(404)
     })
 

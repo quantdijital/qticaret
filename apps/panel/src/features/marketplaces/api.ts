@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react"
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import { sdk } from "@/lib/sdk"
+import type { MarketplaceChannel } from "./channels"
 
 /**
  * A marketplace page's reads and writes (adr/0092, P2), per channel: the
@@ -10,13 +11,8 @@ import { sdk } from "@/lib/sdk"
  * channel with no catalogue yet.
  */
 
-export type MarketplaceChannel = "trendyol" | "n11"
-
-/** Each channel's package flag. */
-export const CHANNEL_FLAGS: Record<MarketplaceChannel, string> = {
-  trendyol: "marketplaces.trendyol",
-  n11: "marketplaces.n11",
-}
+export { CHANNEL_FLAGS } from "./channels"
+export type { MarketplaceChannel } from "./channels"
 
 const rootOf = (channel: MarketplaceChannel) => `/admin/marketplaces/${channel}`
 const keyOf = (channel: MarketplaceChannel) => ["marketplaces", channel] as const

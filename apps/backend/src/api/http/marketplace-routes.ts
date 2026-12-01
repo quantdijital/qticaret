@@ -6,6 +6,7 @@ import type {
 } from "@medusajs/framework/http"
 import { validateAndTransformBody, validateAndTransformQuery } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
+import { CHANNELS } from "../../lib/marketplaces/channels"
 import { marketplaceChannelSchema } from "../../lib/marketplaces/types"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { CATALOG_ADAPTERS } from "../../workflows/marketplace/adapters"
@@ -30,19 +31,16 @@ const marketplaceCalls = rateLimit(() => RATE_LIMIT_PROFILES.provider_check, {
 
 type Middleware = (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => unknown
 
-/** Each channel's package flag gate, made once (`requireFeature` checks the key as it is made). */
+/** Each channel's platform flag gate, made once (`requireFeature` checks the key as it is made). */
 const FEATURE_GATES = new Map(
-  Object.entries(CATALOG_ADAPTERS).map(([channel, adapter]) => [
-    channel,
-    requireFeature(adapter.feature),
-  ])
+  Object.entries(CHANNELS).map(([channel, { flag }]) => [channel, requireFeature(flag)])
 )
 
 /**
  * The path's channel first: a name the platform does not know answers as
- * a missing route; one it knows without a catalogue adapter yet (n11) is
- * 404 `marketplaces.not_supported`; one with an adapter passes only with
- * its package flag on (a shop without it sees no route).
+ * a missing route, and so does a known one whose platform flag
+ * (`marketplaces.<channel>`, sold per shop) is off. On, a channel without
+ * a catalogue adapter yet (n11) is 404 `marketplaces.not_supported`.
  */
 export async function requireChannel(
   req: MedusaRequest,
@@ -50,16 +48,23 @@ export async function requireChannel(
   next: MedusaNextFunction
 ): Promise<void> {
   const parsed = marketplaceChannelSchema.safeParse(req.params["channel"])
-  if (!parsed.success) {
+  const gate = parsed.success ? FEATURE_GATES.get(parsed.data) : undefined
+  if (!parsed.success || !gate) {
     answerAsMissing(req, res, "marketplace_channel_unknown")
     return
   }
-  const gate = FEATURE_GATES.get(parsed.data)
-  if (!gate) {
-    next(new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.not_supported"))
-    return
-  }
-  await gate(req, res, next)
+  const channel = parsed.data
+  await gate(req, res, (error?: unknown) => {
+    if (error !== undefined) {
+      next(error)
+      return
+    }
+    if (!CATALOG_ADAPTERS[channel]) {
+      next(new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.not_supported"))
+      return
+    }
+    next()
+  })
 }
 
 const gated = (...middlewares: Middleware[]): Middleware[] => [

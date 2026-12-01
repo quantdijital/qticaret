@@ -40,6 +40,7 @@ export const FEATURE_GROUPS = [
       "exchange_rates.accept_rate_jump",
       // adr/0092: the package's, shown so the shop sees whether it may connect Trendyol
       "marketplaces.trendyol",
+      "marketplaces.n11",
     ],
   },
   { id: "restricted", keys: ["catalog.restricted", "compliance.age_verification"] },
