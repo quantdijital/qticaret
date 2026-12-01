@@ -357,6 +357,9 @@ services:
         condition: service_healthy
       docker-api:
         condition: service_started
+    # Its settings and logins, the SMTP password included (EMAIL_TRANSPORT=smtp,
+    # EMAIL_FROM, EMAIL_SMTP_*; required, or it does not start): this 0600
+    # root file only, never compose.env (docs/08 "Üst panelin e-postası")
     env_file:
       - ${QT_CONFIG_DIR:-/etc/qticaret}/control-plane.env
     environment:

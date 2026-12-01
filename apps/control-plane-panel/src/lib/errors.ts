@@ -214,6 +214,7 @@ export const PROVISIONING_CODES = [
   "local_development_only",
   "mail_failed",
   "mail_off",
+  "mail_rejected",
   "mailboxes_kept",
   "migrate_failed",
   "migrate_timeout",
