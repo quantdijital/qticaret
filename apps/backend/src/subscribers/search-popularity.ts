@@ -1,3 +1,4 @@
+import { skipsMarketplaceOrder } from "../workflows/marketplace/orders-channel"
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { errorSummary, logger } from "../lib/logging"
 import { recordOrderPopularityWorkflow } from "../workflows/search/popularity"
@@ -10,6 +11,10 @@ export default async function searchPopularity({
   event,
   container,
 }: SubscriberArgs<{ id: string }>) {
+  // A marketplace's buyer is the marketplace's (adr/0092 §9)
+  if (await skipsMarketplaceOrder(container, "search-popularity", event.data.id)) {
+    return
+  }
   try {
     await recordOrderPopularityWorkflow(container).run({ input: { order_id: event.data.id } })
   } catch (error) {

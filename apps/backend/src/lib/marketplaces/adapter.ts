@@ -49,6 +49,8 @@ export interface Capabilities {
   orderWebhook: "hmac" | "shared_key" | "queue" | "none"
   /** Whether the API lists orders by their last change (else the adapter scans the statuses). */
   orderQueryByUpdate: boolean
+  /** How far back the marketplace lists orders (Trendyol a month, N11 15 days): a longer gap is `import_gap`. */
+  orderHistoryDays: number
   marketplaceLabel: boolean
   ownCarrier: "with_tracking" | "status_only" | "none"
   invoice: "link" | "file" | "none"

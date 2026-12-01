@@ -1,0 +1,103 @@
+import { SUBSCRIBER_POLICY } from "../../../lib/marketplaces/subscriber-policy"
+import type { PolicySubscriber } from "../../../lib/marketplaces/subscriber-policy"
+import placed from "../../../subscribers/order-placed-message"
+import conversions from "../../../subscribers/conversions"
+import { isMarketplaceOrder, skipsMarketplaceOrder } from "../orders-channel"
+
+const sendMessage = jest.fn()
+jest.mock("../../messaging/send-message", () => ({
+  sendMessageWorkflow: () => ({ run: sendMessage }),
+}))
+const sendConversions = jest.fn()
+jest.mock("../../conversions/send", () => ({
+  sendPurchaseConversionsWorkflow: () => ({ run: sendConversions }),
+}))
+
+interface Shape {
+  metadata?: Record<string, unknown> | null
+  sales_channel_id?: string | null
+  invoice_by?: string
+  channelOf?: string[]
+}
+
+/** A container whose order and marketplace channels are `shape`. */
+function containerOf(shape: Shape) {
+  const graph = jest.fn(() =>
+    Promise.resolve({
+      data: [
+        {
+          id: "order_1",
+          metadata: shape.metadata ?? null,
+          sales_channel_id: shape.sales_channel_id ?? null,
+        },
+      ],
+    })
+  )
+  const listMarketplaceChannels = jest.fn((filters: Record<string, unknown>) =>
+    Promise.resolve(
+      filters["sales_channel_id"] &&
+        (shape.channelOf ?? []).includes(filters["sales_channel_id"] as string)
+        ? [{ id: "mpch_1" }]
+        : filters["channel"]
+          ? [{ listing_settings: shape.invoice_by ? { invoice_by: shape.invoice_by } : null }]
+          : []
+    )
+  )
+  return {
+    resolve: (key: string) => (key === "query" ? { graph } : { listMarketplaceChannels }),
+  } as never
+}
+
+const MARK = { marketplace: { channel: "trendyol", market: "default", remote_order_number: "9" } }
+
+describe("isMarketplaceOrder", () => {
+  it("reads the import's mark, or a marketplace channel's sales channel", async () => {
+    expect(await isMarketplaceOrder(containerOf({ metadata: MARK }), "order_1")).toBe(true)
+    expect(
+      await isMarketplaceOrder(
+        containerOf({ sales_channel_id: "sc_ty", channelOf: ["sc_ty"] }),
+        "order_1"
+      )
+    ).toBe(true)
+    expect(await isMarketplaceOrder(containerOf({ sales_channel_id: "sc_web" }), "order_1")).toBe(
+      false
+    )
+  })
+})
+
+describe("skipsMarketplaceOrder", () => {
+  const names = Object.keys(SUBSCRIBER_POLICY) as PolicySubscriber[]
+
+  it.each(names)("%s follows its policy for a marketplace order", async (name) => {
+    const skips = await skipsMarketplaceOrder(containerOf({ metadata: MARK }), name, "order_1")
+    expect(skips).toBe(SUBSCRIBER_POLICY[name] !== "run")
+  })
+
+  it.each(names)("%s acts on any other order", async (name) => {
+    expect(await skipsMarketplaceOrder(containerOf({}), name, "order_1")).toBe(false)
+  })
+
+  it("invoices a marketplace order only where the shop chose its invoices to be ours", async () => {
+    const ours = containerOf({ metadata: MARK, invoice_by: "ours" })
+    expect(await skipsMarketplaceOrder(ours, "einvoice-queue", "order_1")).toBe(false)
+  })
+})
+
+describe("the subscribers that skip", () => {
+  beforeEach(() => {
+    sendMessage.mockReset()
+    sendConversions.mockReset()
+  })
+
+  it("sends no 'siparişiniz alındı' and no conversion for a marketplace order", async () => {
+    const args = { event: { name: "order.placed", data: { id: "order_1" } } }
+    await placed({ ...args, container: containerOf({ metadata: MARK }) })
+    await conversions({ ...args, container: containerOf({ metadata: MARK }) })
+    expect(sendMessage).not.toHaveBeenCalled()
+    expect(sendConversions).not.toHaveBeenCalled()
+    await placed({ ...args, container: containerOf({}) })
+    await conversions({ ...args, container: containerOf({}) })
+    expect(sendMessage).toHaveBeenCalledTimes(1)
+    expect(sendConversions).toHaveBeenCalledTimes(1)
+  })
+})

@@ -1,3 +1,4 @@
+import { marketplaceMarkOf } from "../../../lib/marketplaces/subscriber-policy"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { ParcelVars } from "../../../lib/messaging/templates"
@@ -66,7 +67,13 @@ export async function loadParcelMessage(
     .graph({ entity: "fulfillment", fields: FIELDS, filters: { id: fulfillmentId } })
   const row = data[0] as FulfillmentRow | undefined
   const order = row?.order
-  if (!row || !order || row.metadata?.["qt_notify"] === false) {
+  // A marketplace order: its buyer hears from the marketplace only (adr/0092 §9)
+  if (
+    !row ||
+    !order ||
+    row.metadata?.["qt_notify"] === false ||
+    marketplaceMarkOf(order.metadata)
+  ) {
     return null
   }
   const lines = new Map(order.items.flatMap((item) => (item ? [[item.id, item]] : [])))

@@ -11,6 +11,7 @@ import {
 } from "../../lib/invoicing"
 import type { InvoiceMoment, InvoiceOrderRow } from "../../lib/invoicing"
 import { errorSummary, logger } from "../../lib/logging"
+import { skipsMarketplaceOrder } from "../marketplace/orders-channel"
 import { birfaturaShips } from "../../lib/shipping/manager"
 import { EINVOICE_MODULE } from "../../modules/einvoice"
 import type EinvoiceModuleService from "../../modules/einvoice/service"
@@ -76,6 +77,10 @@ export async function queueSaleInvoice(
   const settings = await invoicingOf(container)
   const fakeAllowed = fakeInvoicingAllowed()
   if (!invoicingOn(settings, fakeAllowed)) {
+    return "off"
+  }
+  // A marketplace order is ours to invoice only where the shop chose so (adr/0092 §9)
+  if (await skipsMarketplaceOrder(container, "einvoice-queue", orderId)) {
     return "off"
   }
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({

@@ -27,6 +27,7 @@ export const TRENDYOL_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   orderWebhook: "shared_key",
   // To be confirmed on the real API (T-P5)
   orderQueryByUpdate: true,
+  orderHistoryDays: 30,
   marketplaceLabel: true,
   ownCarrier: "with_tracking",
   invoice: "link",

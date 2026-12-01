@@ -55,5 +55,7 @@ export const MarketplaceChannel = model
     listing_settings: model.json().nullable(),
     /** The Medusa sales channel its orders are placed in (adr/0092 §1); made on first need. */
     sales_channel_id: model.text().nullable(),
+    /** When `state` last changed: a plan suspension keeps reading orders thirty days from it (§9). */
+    state_changed_at: model.dateTime().nullable(),
   })
   .indexes([{ on: ["channel", "market"], unique: true, where: "deleted_at IS NULL" }])

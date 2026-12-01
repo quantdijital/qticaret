@@ -8,7 +8,7 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations"
 export class Migration20261203100000 extends Migration {
   override async up(): Promise<void> {
     this.addSql(
-      `alter table if exists "marketplace_channel" add column if not exists "sales_channel_id" text null;`
+      `alter table if exists "marketplace_channel" add column if not exists "sales_channel_id" text null, add column if not exists "state_changed_at" timestamptz null;`
     )
 
     this.addSql(
@@ -59,7 +59,7 @@ export class Migration20261203100000 extends Migration {
     this.addSql(`drop table if exists "marketplace_package" cascade;`)
     this.addSql(`drop table if exists "marketplace_order" cascade;`)
     this.addSql(
-      `alter table if exists "marketplace_channel" drop column if exists "sales_channel_id";`
+      `alter table if exists "marketplace_channel" drop column if exists "sales_channel_id", drop column if exists "state_changed_at";`
     )
   }
 }

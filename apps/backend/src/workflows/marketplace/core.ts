@@ -37,7 +37,7 @@ export async function assertRunnable(
 }
 
 /** Every kind's sync interval in minutes: "stalled" is three of them without a success. */
-export const SYNC_INTERVALS = { catalog: 7 * 24 * 60, listings: 30 } as const
+export const SYNC_INTERVALS = { catalog: 7 * 24 * 60, listings: 30, orders: 5, stock: 5 } as const
 export type SyncKind = keyof typeof SYNC_INTERVALS
 
 /** Notes a kind's sync; never fails the work it describes. */

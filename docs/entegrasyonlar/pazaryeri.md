@@ -123,6 +123,8 @@ Mevcut kalıplar: `google-merchant` (ürün senkronu, hash, son çalışma), `in
 
 **Fazla satış** (inceleme #3). Satış pazaryerinde olmuştur; reddetmek siparişi kaybettirir. Rezervasyon stok yetmediği için reddedilirse **(D, T-P5: Medusa'nın `allow_backorder` davranışı)** sipariş yine açılır, eksik adet mevcut `ORDER_STOCK_SHORT` işaretiyle (`workflows/payments/stock-short-mark.ts`) yazılır, `marketplaces.oversold` anında gider; mağaza tedarik eder ya da "tedarik edilemedi" der.
 
+**T-P5 doğrulamaları (Medusa 2.22 kaynağı, 2026-12-03).** `createOrderWorkflow` (1) e-postayla misafir `customer` bulur ya da açar, (2) stok yetmezse siparişi reddeder (`confirmVariantInventoryWorkflow`), (3) vergi satırlarını ve promosyonları yeniden hesaplar, (4) rezervasyon yapmaz. Bu yüzden içe alma `createOrdersStep` (Medusa'nın kendi adımı) + açık rezervasyon adımıyla yapılır (`workflows/marketplace/orders-workflow.ts`): e-posta ve müşteri yazılmaz; tutar pazaryerinden olduğu gibi (KDV dahil, iki indirim ayrı satır düzeltmesi); rezervasyon `allow_backorder: true` ile açılır (envanter modülü bu bayrakta "stok yetmiyor" denetimini atlar), eksik adet `ORDER_STOCK_SHORT`; ödeme sistem sağlayıcısıyla yakalanmış kayıt; sonra `order.placed` (abone izin tablosu `lib/marketplaces/subscriber-policy.ts`). `Awaiting` paket siparişsiz rezervasyondur. Trendyol listesinde `Awaiting`'in görünmesi ve son değişime göre süzme F16'da gerçek hesapla doğrulanır.
+
 ## 7. İşler, kilit, oran sınırı, yeniden deneme
 
 **Zamanlanmış işler** (her biri `marketplace:<channel>:<market>:<kind>` Redis kilidi alır, `CATALOG_LOCK` kalıbı; Medusa'nın aynı işi üst üste çalıştırmayacağına güvenilmez **(D, S1)**):

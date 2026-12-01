@@ -1,3 +1,4 @@
+import { skipsMarketplaceOrder } from "../workflows/marketplace/orders-channel"
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../lib/logging"
@@ -12,6 +13,10 @@ export default async function fraudReview({
   event: { data },
   container,
 }: SubscriberArgs<{ id: string }>) {
+  // A marketplace's buyer is the marketplace's (adr/0092 §9)
+  if (await skipsMarketplaceOrder(container, "fraud-review", data.id)) {
+    return
+  }
   try {
     const { result } = await reviewOrderWorkflow(container).run({ input: { order_id: data.id } })
     if (!result.review_id) {
