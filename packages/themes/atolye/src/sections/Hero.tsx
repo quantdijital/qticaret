@@ -16,6 +16,7 @@ const SIZES = "(min-width: 1024px) 56vw, 100vw"
  * under it. The picture is the
  * hero's own, else the shop's newest pictured product (its card with
  * the name and price follows on the shelf). No slider; nothing moves.
+ * The second button, quiet beside the first, only with `second_button: quiet`.
  */
 export function Hero({
   hero,
@@ -28,7 +29,9 @@ export function Hero({
   first: boolean
 }) {
   const id = headingId(hero.id)
-  const [action] = hero.actions
+  const [action, other] = hero.actions
+  // The second button only once the shop shows it (`second_button: quiet`); today's look the first alone
+  const second = hero.secondButton === "quiet" ? other : undefined
   const image = hero.image ?? product?.image ?? null
   const Heading = first ? "h1" : "h2"
   // The editor's field marks (adr/0065 Faz 2b): in its live preview only
@@ -68,7 +71,7 @@ export function Hero({
               </p>
             )}
             {action && (
-              <div className="pt-1">
+              <div className={second ? "flex flex-wrap gap-3 pt-1" : "pt-1"}>
                 <a
                   href={action.path}
                   className="gf-btn"
@@ -76,6 +79,15 @@ export function Hero({
                 >
                   {action.label}
                 </a>
+                {second && (
+                  <a
+                    href={second.path}
+                    className="gf-btn gf-btn--quiet"
+                    {...fieldMark(on, fieldKey("links", hero.actionsAt?.[1] ?? 1))}
+                  >
+                    {second.label}
+                  </a>
+                )}
               </div>
             )}
           </div>

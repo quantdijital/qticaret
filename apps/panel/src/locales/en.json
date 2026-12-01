@@ -10572,7 +10572,7 @@
         },
         "hero": {
           "name": "Hero",
-          "description": "The page's opening: a heading, a short text, up to two buttons and an optional image."
+          "description": "The page's opening: a heading, a short text, up to two buttons and an optional image. The second button shows when \"Second button\" is set to Quiet."
         },
         "hero_slider": {
           "name": "Hero slider",
@@ -11010,7 +11010,14 @@
         "buttonsHint": "Up to {{max}} buttons; the first is the main one. With none, your first two categories show.",
         "button": "Button {{number}}",
         "addButton": "Add button",
-        "imageHint": "A wide, landscape image works best."
+        "imageHint": "A wide, landscape image works best.",
+        "secondButton": {
+          "label": "Second button",
+          "term": "button",
+          "hint": "Hidden: only the first button shows. Quiet: the second shows beside the first as a quiet, outlined button.",
+          "hidden": "Hidden",
+          "quiet": "Quiet"
+        }
       },
       "banner": {
         "empty": "No images yet. The section is saved once it has one.",

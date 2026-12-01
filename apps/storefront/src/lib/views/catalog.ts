@@ -21,6 +21,7 @@ import { picturedCategories } from "./category-tiles"
 import { productImages } from "./image"
 import { currentMenus, layoutImage, layoutLink, layoutLinks } from "./layout"
 import { heroFullView } from "./hero-full"
+import { heroSecondButtonOf } from "@qticaret/types/section-hero"
 import { heroCatalogSlides } from "./hero-slides"
 import { hrefOf } from "./listing"
 import { isVatExclusive, shownAmount } from "./price"
@@ -182,6 +183,11 @@ export async function heroView(section: StoreHeroSection, t: Translate): Promise
     intro: section.text,
     ...layoutLinks(section.links, t),
     image: section.image ? layoutImage(section.image, heading) : null,
+    // Today's opening's second button, only once the shop shows it (absent: the first alone)
+    ...((section.variant === undefined || section.variant === "standard") &&
+    heroSecondButtonOf(section.second_button) === "quiet"
+      ? { secondButton: "quiet" as const }
+      : {}),
     ...(section.variant === "category_list"
       ? { variant: section.variant, catalog: await heroCatalogView(section, t) }
       : {}),

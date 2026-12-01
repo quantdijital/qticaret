@@ -10572,7 +10572,7 @@
         },
         "hero": {
           "name": "Giriş",
-          "description": "Sayfanın başında başlık, kısa bir metin, en çok iki düğme ve isteğe bağlı bir görsel."
+          "description": "Sayfanın başında başlık, kısa bir metin, en çok iki düğme ve isteğe bağlı bir görsel. İkinci düğme, \"İkinci düğme\" ayarı Sade seçilince görünür."
         },
         "hero_slider": {
           "name": "Giriş slaytı",
@@ -11010,7 +11010,14 @@
         "buttonsHint": "En çok {{max}} düğme; ilki ana düğme olur.",
         "button": "{{number}}. düğme",
         "addButton": "Düğme ekle",
-        "imageHint": "Geniş, yatay bir görsel en iyi sonucu verir."
+        "imageHint": "Geniş, yatay bir görsel en iyi sonucu verir.",
+        "secondButton": {
+          "label": "İkinci düğme",
+          "term": "button",
+          "hint": "Gizli: yalnız ilk düğme görünür. Sade: ikinci düğme ilkinin yanında çerçeveli, sade bir düğme olarak görünür.",
+          "hidden": "Gizli",
+          "quiet": "Sade"
+        }
       },
       "banner": {
         "empty": "Henüz görsel yok. Bölüm en az bir görselle kaydedilir.",

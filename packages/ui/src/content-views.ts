@@ -111,6 +111,8 @@ export type HomeSectionView = {
       /** Each button's place among the design's links when a broken one was left out (the editor's field mark); absent: its drawn place. */
       actionsAt?: number[]
       image: ImageView | null
+      /** Today's opening's second button drawn quiet beside the first; absent: only the first (its look before the setting). */
+      secondButton?: "quiet"
       /** How the opening is drawn (adr/0049 Ek 2026-11-14 §2); none: today's (`standard`). */
       variant?: HeroVariant
       /** `category_list`'s own parts (H17); a theme without that drawing leaves them unread. */

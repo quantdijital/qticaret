@@ -40,6 +40,7 @@
     "./section-trust": "./src/store/section-trust.ts",
     "./section-steps": "./src/store/section-steps.ts",
     "./section-search-box": "./src/store/section-search-box.ts",
+    "./section-hero": "./src/store/section-hero.ts",
     "./section-hero-full": "./src/store/section-hero-full.ts",
     "./hero-video": "./src/store/hero-video.ts",
     "./hand-note": "./src/store/hand-note.ts",

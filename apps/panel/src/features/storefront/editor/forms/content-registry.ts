@@ -18,7 +18,7 @@ import {
 import type { TopSliderSetting } from "@qticaret/types"
 import type { AnySection } from "@/features/storefront/api/layout"
 import type { FieldGroupName, RegistryField } from "./field-registry"
-import { heroFullFields } from "./hero-full-registry"
+import { heroFullFields, heroStandardFields } from "./hero-full-registry"
 import { iconFields } from "./icon-registry"
 import { type MarketingField, marketingFields } from "./marketing-registry"
 import { scrollerFields, sliderFields } from "./shelf-registry"
@@ -327,7 +327,10 @@ export function contentFields(section: AnySection): RegistryField[] {
               ? sliderFields(section.id, section, kitDefaultsOf(section))
               : []),
           ]
-        : heroFullFields(section, CONTENT_IDS.content)
+        : [
+            ...heroStandardFields(section, CONTENT_IDS.content),
+            ...heroFullFields(section, CONTENT_IDS.content),
+          ]
     case "price_bands":
       return [
         entry(section, "thumbs", `${PB}.thumbs`, [], "thumbs"),

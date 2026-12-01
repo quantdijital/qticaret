@@ -14,6 +14,7 @@
 import type { StoreLayoutImage, StoreLayoutLink } from "./layout.js"
 import type { SliderSettings } from "./section-scroller.js"
 import type { StoreHeroFull } from "./section-hero-full.js"
+import type { HeroSecondButton } from "./section-hero.js"
 
 /**
  * H17's own parts: the category list's rows (shown at most), the tiles
@@ -148,7 +149,15 @@ export type StoreHeroSection = {
   text: string | null
   links: StoreLayoutLink[]
   image: StoreLayoutImage | null
-} & ({ variant?: "standard" } | StoreHeroCatalog | StoreHeroFull)
+} & (
+  | {
+      variant?: "standard"
+      /** While set: today's opening draws its second button too (`section-hero.ts`); absent: only the first. */
+      second_button?: HeroSecondButton
+    }
+  | StoreHeroCatalog
+  | StoreHeroFull
+)
 
 /** H17's own fields; the categories' names, pictures and counts are the storefront's to fetch. */
 export interface StoreHeroCatalog {

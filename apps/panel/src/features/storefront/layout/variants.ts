@@ -183,7 +183,8 @@ const OPTIONAL_FIELDS: {
     Partial<Record<SectionVariant<T>, readonly string[]>>
   >
 } = {
-  hero: { category_list: ["slides", "scroller"] },
+  // Today's second button is its own steps (the full image's are others), so it starts over
+  hero: { standard: ["second_button"], category_list: ["slides", "scroller"] },
   // A preset's handles and icons by handle (adr/0077 §10 Ek): the icon row's and the
   // sliding cards', dropped with them (the tiles and cards hold none)
   categories: {
