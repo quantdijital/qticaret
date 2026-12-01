@@ -1867,6 +1867,12 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "email_design.html_block_disabled":
     "The HTML block is off: turn it on under Settings > E-mail design > Advanced first.",
   "email_design.html_too_large": "An HTML block can be at most 20 KB.",
+  "email_design.html_too_deep":
+    "The HTML block nests too deep (at most 64 elements inside one another).",
+  "email_design.too_many_html_blocks": "An e-mail can hold at most 2 HTML blocks.",
+  "email_design.html_total_too_large": "An e-mail's HTML blocks can be at most 40 KB together.",
+  "email_design.html_image_unknown":
+    "An image in the HTML block is not from the media library: upload it there and use its address.",
   "email_design.commercial_block":
     "Order e-mails cannot hold a product or coupon block: those make it a commercial message.",
   "email_design.system_block_unknown": "The layout holds a system block that is not this e-mail's.",

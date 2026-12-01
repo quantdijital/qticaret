@@ -3,7 +3,7 @@ import { contentDoc, fitsBare } from "../content"
 import type { ContentDoc } from "../content"
 import { isCleanText } from "../security/text"
 import { isEmailHref, isEmailImage } from "./hrefs"
-import { EMAIL_HTML_MAX_BYTES, sanitizeEmailHtml } from "./html"
+import { EMAIL_HTML_LIMITS, EMAIL_HTML_MAX_BYTES, htmlDepth, sanitizeEmailHtml } from "./html"
 
 export { isEmailHref, isEmailImage } from "./hrefs"
 
@@ -83,15 +83,19 @@ const bareDoc = z.unknown().transform((value, ctx): ContentDoc => {
 
 /**
  * An HTML block's code (docs/27, HTML bloğu; the shop's `allow_html_block`
- * setting opens it): cleaned here, so what is stored is already clean,
- * and again where it is drawn (`resolve.ts`).
+ * setting opens it): held here to its size and depth; cleaned by the
+ * document (`emailDesign`) once every limit holds, so what is stored is
+ * already clean, and again where it is drawn (`resolve.ts`).
  */
 const htmlCode = z
   .string()
   .refine((value) => Buffer.byteLength(value, "utf8") <= EMAIL_HTML_MAX_BYTES, {
     message: "email_design.html_too_large",
+    abort: true,
   })
-  .transform((value) => sanitizeEmailHtml(value).html)
+  .refine((value) => htmlDepth(value) <= EMAIL_HTML_LIMITS.depth, {
+    message: "email_design.html_too_deep",
+  })
 
 export const designBlock = <K extends string, S extends z.ZodRawShape>(kind: K, shape: S) =>
   z.object({ kind: z.literal(kind), id: blockId, ...shape }).strict()
@@ -185,7 +189,22 @@ export const emailDesign = z
     if (products.size > EMAIL_DESIGN_LIMITS.products) {
       ctx.addIssue({ code: "custom", message: "email_design.too_many_products" })
     }
+    const codes = doc.blocks.flatMap((each) => (each.kind === "html" ? [each.code] : []))
+    if (codes.length > EMAIL_HTML_LIMITS.blocks) {
+      ctx.addIssue({ code: "custom", message: "email_design.too_many_html_blocks" })
+    }
+    const bytes = codes.reduce((sum, code) => sum + Buffer.byteLength(code, "utf8"), 0)
+    if (bytes > EMAIL_HTML_LIMITS.totalBytes) {
+      ctx.addIssue({ code: "custom", message: "email_design.html_total_too_large" })
+    }
   })
+  // Reached only when every check above held: no code past a limit is parsed
+  .transform((doc) => ({
+    ...doc,
+    blocks: doc.blocks.map((each) =>
+      each.kind === "html" ? { ...each, code: sanitizeEmailHtml(each.code).html } : each
+    ),
+  }))
 export type EmailDesign = z.infer<typeof emailDesign>
 
 /** Whether a stored body is a block e-mail (the older one is a content document, `type: "doc"`). */

@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { emailBrandOf } from "../../lib/email-design/brand"
 import type { EmailBrand, EmailDesignSettings } from "../../lib/email-design/brand"
+import { emailHtmlImages } from "../../lib/email-design/html"
 import { socialLinks } from "../../lib/email-design/resolve"
 import type { DesignLookups } from "../../lib/email-design/resolve"
 import { designRefs } from "../../lib/email-design/schema"
@@ -66,6 +67,30 @@ export async function assertHtmlAllowed(
     .getSection("email_design")) as unknown as EmailDesignSettings
   if (!settings.allow_html_block) {
     throw new ValidationError("email_design.html_block_disabled", { field })
+  }
+}
+
+/**
+ * A save's check of the HTML blocks' pictures (adr/0050 §4, as the image
+ * block): an https one is taken only from the shop's media library, so no
+ * outside address (a tracking pixel) is loaded when the mail is opened. An
+ * inline raster is fetched from nowhere and stays.
+ */
+export async function assertHtmlImages(
+  container: MedusaContainer,
+  doc: EmailDesign,
+  field: string
+): Promise<void> {
+  const urls = doc.blocks
+    .flatMap((each) => (each.kind === "html" ? emailHtmlImages(each.code) : []))
+    .filter((src) => !src.startsWith("data:"))
+  try {
+    await mediaOf(container, urls, field)
+  } catch (error) {
+    if (error instanceof ValidationError && error.safeMessage === "content.image_unknown") {
+      throw new ValidationError("email_design.html_image_unknown", { field })
+    }
+    throw error
   }
 }
 
