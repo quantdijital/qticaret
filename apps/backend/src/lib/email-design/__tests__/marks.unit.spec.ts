@@ -1,5 +1,7 @@
 import { emailBrandOf, EMAIL_DESIGN_DEFAULTS } from "../brand"
-import { markClass, markMjml, withBlockMarks } from "../marks"
+import { emptyStrip, markAttr, markClass, withBlockMarks } from "../marks"
+import { designMjml } from "../mjml"
+import type { ResolvedBlock } from "../mjml"
 import { renderDesign } from "../render"
 import { resolveDesign } from "../resolve"
 import type { DesignLookups } from "../resolve"
@@ -65,9 +67,63 @@ describe("the canvas's block marks (docs/27 M3)", () => {
 
   it("keeps a mark a class name, whatever the id", () => {
     expect(markClass('a"b<c1')).toBe("qtb-abc1")
-    expect(markMjml("", "x1")).toContain('css-class="qtb-x1 qte"')
-    expect(markMjml('<mj-section a="1"></mj-section><mj-section b="2">', "y2")).toBe(
-      '<mj-section css-class="qtb-y2" a="1"></mj-section><mj-section css-class="qtb-y2" b="2">'
+    expect(markAttr('x"1')).toBe(' css-class="qtb-x1"')
+    expect(markAttr("x1", true)).toBe(' css-class="qtb-x1 qte"')
+    expect(markAttr(undefined)).toBe("")
+    expect(emptyStrip("x1")).toMatch(/^<mj-section css-class="qtb-x1 qte" /)
+  })
+
+  it("leave an HTML block's code as it is and mark only the real sections", () => {
+    const withHtml = ensureFooter(
+      emailDesign.parse({
+        type: "email",
+        version: 1,
+        blocks: [
+          {
+            kind: "html",
+            id: "raw1",
+            code: '<p title="<mj-section x">a <mj-section b</p><p title="ok">c</p>',
+          },
+        ],
+      })
     )
+    const blocks = resolveDesign(withHtml, lookups)
+    const input = { subject: "S", preheader: "", lang: "tr", brand, blocks }
+    const footer = { lines: [], unsubscribe: null }
+    const plain = designMjml({ ...input, footer })
+    const marked = withBlockMarks(() =>
+      designMjml({ ...input, blocks: resolveDesign(withHtml, lookups), footer })
+    )
+    const html = blocks.find((block) => block.kind === "html")
+    if (html?.kind !== "html") throw new Error("the HTML block is drawn")
+    // Cleaned once: the stray text stays text, and passes through the marks verbatim
+    expect(html.html).not.toMatch(/<mj-section/)
+    expect(marked).toContain(html.html)
+    // One class per drawn section (HTML block, footer), none inside the code
+    expect(marked.match(/css-class="qtb-/g)).toHaveLength(2)
+    expect(marked.replace(/ css-class="qtb-[a-z0-9]+"/g, "")).toBe(plain)
+  })
+
+  it("never patch a section-like text inside the code", () => {
+    const blocks: ResolvedBlock[] = [
+      {
+        kind: "html",
+        html: '<p title="<mj-section x">&lt;mj-section y</p>',
+        text: "",
+        mark: "raw1",
+      },
+    ]
+    const marked = withBlockMarks(() =>
+      designMjml({
+        subject: "S",
+        preheader: "",
+        lang: "tr",
+        brand,
+        blocks,
+        footer: { lines: [], unsubscribe: null },
+      })
+    )
+    expect(marked).toContain('<p title="<mj-section x">&lt;mj-section y</p>')
+    expect(marked.match(/css-class=/g)).toHaveLength(1)
   })
 })

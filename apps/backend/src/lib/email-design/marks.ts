@@ -23,15 +23,15 @@ export const markClass = (id: string): string => `qtb-${id.replace(/[^a-z0-9]/g,
 /** The class the empty strip adds. */
 export const EMPTY_MARK = "qte"
 
-const EMPTY_STRIP =
-  '<mj-section background-color="#ffffff" padding="0 24px"><mj-column><mj-spacer height="48px" /></mj-column></mj-section>'
+/**
+ * The attribute `mjml.ts` writes into each `<mj-section>` it opens for a
+ * block (empty when the block has no mark). It is given where the section is
+ * generated, never patched into the finished MJML: an HTML block's code may
+ * hold the text `<mj-section ` and must pass through untouched.
+ */
+export const markAttr = (id: string | undefined, empty = false): string =>
+  id ? ` css-class="${markClass(id)}${empty ? ` ${EMPTY_MARK}` : ""}"` : ""
 
-/** A block's MJML with its id on every section; an empty block its strip. */
-export function markMjml(mjml: string, id: string): string {
-  const empty = mjml === ""
-  const classes = empty ? `${markClass(id)} ${EMPTY_MARK}` : markClass(id)
-  return (empty ? EMPTY_STRIP : mjml).replaceAll(
-    "<mj-section ",
-    `<mj-section css-class="${classes}" `
-  )
-}
+/** The empty strip a block that draws nothing gets on the canvas. */
+export const emptyStrip = (id: string): string =>
+  `<mj-section${markAttr(id, true)} background-color="#ffffff" padding="0 24px"><mj-column><mj-spacer height="48px" /></mj-column></mj-section>`

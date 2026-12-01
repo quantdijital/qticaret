@@ -87,6 +87,7 @@ export function CanvasFrame({
         key={slot}
         ref={active ? shown : undefined}
         title={title}
+        // allow-scripts is never added (allow-same-origin + merchant HTML)
         sandbox="allow-same-origin"
         srcDoc={frameDocument(doc)}
         tabIndex={-1}
