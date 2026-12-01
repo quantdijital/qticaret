@@ -8,6 +8,7 @@ import { marketplaceChannelSchema } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import type { PackageStage } from "../../lib/marketplaces/adapter"
 import { listingSettings, marketplaceOf } from "./listings-context"
+import { underChannelLock } from "./locks"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -92,6 +93,9 @@ export async function orderPackages(
   }
 }
 
+/** Long enough for a run's few marketplace calls; past it 409 `marketplaces.fulfillment_busy`. */
+const QUEUE_WAIT_SECONDS = 30
+
 export interface QueueExtra {
   invoice_number?: string
   own_tracking_number?: string
@@ -109,6 +113,28 @@ export async function queuePackagePush(
   orderId: string,
   step: PushStep,
   extra: QueueExtra = {}
+): Promise<number> {
+  const first = await orderPackages(container, orderId)
+  if (!first || first.packages.length === 0) {
+    return 0
+  }
+  // Under the channel's fulfillment key, read again: Medusa's packed and
+  // handed-over events come together, and the run clears what it told; a
+  // write from a stale read would lose the other's step (CI, T-P7a)
+  return underChannelLock(
+    container,
+    first.channel,
+    "fulfillment",
+    () => queueLocked(container, orderId, step, extra),
+    QUEUE_WAIT_SECONDS
+  )
+}
+
+async function queueLocked(
+  container: Container,
+  orderId: string,
+  step: PushStep,
+  extra: QueueExtra
 ): Promise<number> {
   const found = await orderPackages(container, orderId)
   if (!found || found.packages.length === 0) {
