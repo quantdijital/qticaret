@@ -185,7 +185,9 @@
         "$image": "gorseller/tema-duzenleyici.webp",
         "alt": "Tema düzenleyici: solda bölüm listesi, sağda mağazanın canlı önizlemesi"
       },
-      "image_side": "start"
+      "image_side": "start",
+      "image_width": "wide",
+      "image_fit": "contain"
     },
     {
       "id": "qtseoyonu",
@@ -230,7 +232,9 @@
         "ground": "well",
         "align": null,
         "width": null
-      }
+      },
+      "image_width": "wide",
+      "image_fit": "contain"
     },
     {
       "id": "qtyapayzeka",
@@ -298,7 +302,9 @@
         "$image": "gorseller/eposta-tuvali.webp",
         "alt": "E-posta kampanyası düzenleyicisi: blok listesi ve e-postanın önizlemesi"
       },
-      "image_side": "start"
+      "image_side": "start",
+      "image_width": "wide",
+      "image_fit": "contain"
     },
     {
       "id": "qtkargoodeme",
@@ -334,7 +340,9 @@
         "ground": "well",
         "align": null,
         "width": null
-      }
+      },
+      "image_width": "wide",
+      "image_fit": "contain"
     },
     {
       "id": "qtfarklar",
