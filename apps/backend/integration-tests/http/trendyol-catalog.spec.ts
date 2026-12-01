@@ -259,7 +259,7 @@ medusaIntegrationTestRunner({
       expect((await get("/categories?q=elbise")).data["categories"]).toEqual([])
     })
 
-    it("gates each channel by its own flag; one without a catalogue adapter is 404", async () => {
+    it("gates each channel by its own flag; an unknown channel is 404", async () => {
       const n11 = () =>
         settle(http.get<Answer>("/admin/marketplaces/n11", { headers: owner.headers }))
       // Trendyol sold, n11 not: n11 answers as missing
@@ -267,10 +267,10 @@ medusaIntegrationTestRunner({
       const unsold = await n11()
       expect([unsold.status, unsold.data.message]).not.toEqual([404, "marketplaces.not_supported"])
       expect(unsold.status).toBe(404)
-      // n11 sold: known, but no catalogue yet
+      // n11 sold: its adapter answers the overview (S1), not connected yet
       await pushFlag(false, { [MARKETPLACES_N11]: true })
       const sold = await n11()
-      expect([sold.status, sold.data.message]).toEqual([404, "marketplaces.not_supported"])
+      expect(sold.status).toBe(200)
       // Trendyol now unsold: its routes answer as missing whatever n11's flag says
       expect((await get("")).status).toBe(404)
       const unknown = await settle(

@@ -1087,6 +1087,10 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "trendyol.secret_invalid":
     "Trendyol API anahtarını ya da gizli anahtarı kabul etmedi. İkisini de Entegrasyon Bilgileri sayfasından yeniden kopyalayın.",
   "marketplaces.trendyol_not_in_plan": "Paketiniz Trendyol pazaryeri entegrasyonunu kapsamıyor.",
+  "n11.secret_invalid":
+    "N11 uygulama anahtarını ya da gizli anahtarı kabul etmedi. İkisini de n11 Satıcı Paneli > Hesabım > API Hesapları sayfasından yeniden kopyalayın.",
+  "n11.merchant_invalid":
+    "N11 bu uygulama anahtarını kabul etmedi. Anahtarı API Hesapları sayfasından yeniden kopyalayın.",
   "marketplaces.n11_not_in_plan": "Paketiniz N11 pazaryeri entegrasyonunu kapsamıyor.",
   "marketplaces.n11_not_connected":
     "N11 hesabı bağlı değil. Ayarlar > Entegrasyonlar'dan API anahtarlarını girin.",

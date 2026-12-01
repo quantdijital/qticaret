@@ -1,5 +1,5 @@
 import { z } from "@medusajs/framework/zod"
-import { MARKETPLACES_TRENDYOL } from "../platform-settings/features"
+import { MARKETPLACES_N11, MARKETPLACES_TRENDYOL } from "../platform-settings/features"
 
 /**
  * The marketplaces a shop connects with its own account (adr/0092 §6),
@@ -37,9 +37,25 @@ export const MARKETPLACE_CREDENTIAL_PROVIDERS = {
     identity: ["seller_id", "test_mode"],
     optional: [],
   },
+  // n11 Satıcı Paneli > Hesabım > API Hesapları: the app key and app secret, both sealed. No
+  // seller number on N11's calls (the key is the account) and no test environment
+  // (developer.n11.com), so no setting
+  n11: {
+    settings: z.object({}).strict(),
+    secrets: ["app_key", "app_secret"],
+    secret: z
+      .string()
+      .trim()
+      .regex(/^[\x21-\x7E]{8,128}$/, "integration_credentials.secret_invalid"),
+    identity: [],
+    optional: [],
+  },
 } as const
 
-const FLAGS: Readonly<Record<string, string>> = { trendyol: MARKETPLACES_TRENDYOL }
+const FLAGS: Readonly<Record<string, string>> = {
+  trendyol: MARKETPLACES_TRENDYOL,
+  n11: MARKETPLACES_N11,
+}
 
 /** The package flag a marketplace provider needs; undefined for any other provider. */
 export const marketplaceFlagOf = (provider: string): string | undefined =>

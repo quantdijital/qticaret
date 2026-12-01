@@ -154,6 +154,12 @@ medusaIntegrationTestRunner({
           state: "not_configured",
           secrets: { api_key: false, api_secret: false },
         }),
+        // The shop's own N11 account: an app key and secret, no setting
+        expect.objectContaining({
+          provider: "n11",
+          state: "not_configured",
+          secrets: { app_key: false, app_secret: false },
+        }),
         // adr/0071 §3: the AI services, a key each; the fake one under NODE_ENV=test only
         ...["deepseek", "minimax", "gemini", "photoroom", "qwen", "bria", "fake"].map(
           (provider) =>

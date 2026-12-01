@@ -12,12 +12,16 @@ import { dhlEcomHealthCheck } from "./dhlecommerce-check"
 import { suratHealthCheck } from "./surat-check"
 import { pttHealthCheck } from "./ptt-check"
 import { trendyolHealthCheck } from "./trendyol-check"
+import { n11HealthCheck } from "./n11-check"
 import { registerProcessCache } from "../../cache/process-caches"
 import { isSuspended } from "../suspended"
 import { INTEGRATION_CREDENTIALS_MODULE } from "../../../modules/integration-credentials"
 import type IntegrationCredentialsModuleService from "../../../modules/integration-credentials/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
-import { MARKETPLACES_TRENDYOL } from "../../../modules/platform-settings/features"
+import {
+  MARKETPLACES_N11,
+  MARKETPLACES_TRENDYOL,
+} from "../../../modules/platform-settings/features"
 import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 
 export { createHealthMonitor, runHealthChecks } from "./health"
@@ -38,6 +42,7 @@ export { dhlEcomHealthCheck } from "./dhlecommerce-check"
 export { suratHealthCheck } from "./surat-check"
 export { pttHealthCheck } from "./ptt-check"
 export { trendyolHealthCheck } from "./trendyol-check"
+export { n11HealthCheck } from "./n11-check"
 
 /** The shop's stored provider accounts (adr/0027), as the checks read them. */
 export interface AccountSource {
@@ -80,6 +85,10 @@ export function defaultHealthChecks(accounts: AccountSource): IntegrationHealthC
     trendyolHealthCheck(
       () => accounts.read("trendyol"),
       () => accounts.isFeatureEnabled?.(MARKETPLACES_TRENDYOL) ?? Promise.resolve(false)
+    ),
+    n11HealthCheck(
+      () => accounts.read("n11"),
+      () => accounts.isFeatureEnabled?.(MARKETPLACES_N11) ?? Promise.resolve(false)
     ),
   ].filter((check) => !isSuspended(check.id))
 }

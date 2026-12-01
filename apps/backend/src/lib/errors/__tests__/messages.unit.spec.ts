@@ -15,8 +15,8 @@ describe("server error messages", () => {
 
   it("keys are the API's message keys", () => {
     for (const key of Object.keys(SERVER_ERROR_MESSAGES_TR)) {
-      // A channel's name may carry digits (`marketplaces.n11_not_in_plan`), as I18N_KEY allows
-      expect(key).toMatch(/^[a-z_]+\.[a-z0-9_]+$/)
+      // A channel's name may carry digits (`n11.secret_invalid`, `marketplaces.n11_not_in_plan`), as I18N_KEY allows
+      expect(key).toMatch(/^[a-z][a-z0-9_]*\.[a-z0-9_]+$/)
     }
   })
 

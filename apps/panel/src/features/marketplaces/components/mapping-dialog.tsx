@@ -131,7 +131,7 @@ export function MappingDialog({
                     .map((category) => ({ id: category.id, label: category.name }))
                 )
               }
-              queryKey={["marketplaces", "trendyol", "our-categories", categories.length]}
+              queryKey={["marketplaces", channel, "our-categories", categories.length]}
               placeholder={t(`${M}.oursPick`)}
               empty={t(`${M}.oursNone`)}
               className="w-full sm:max-w-none"
@@ -141,7 +141,17 @@ export function MappingDialog({
             label={t(`${M}.remote`)}
             htmlFor="mapping-remote"
             hint={t(`${M}.remoteHint`)}
-            error={errors.remote_id?.message ? t(errors.remote_id.message) : undefined}
+            // The form schema names Trendyol's texts; every channel has the same keys
+            error={
+              errors.remote_id?.message
+                ? t(
+                    errors.remote_id.message.replace(
+                      "marketplaces.trendyol.",
+                      `marketplaces.${channel}.`
+                    )
+                  )
+                : undefined
+            }
           >
             <SearchPicker
               id="mapping-remote"
@@ -158,7 +168,7 @@ export function MappingDialog({
                   label: category.path,
                 }))
               }
-              queryKey={["marketplaces", "trendyol", "remote-categories"]}
+              queryKey={["marketplaces", channel, "remote-categories"]}
               placeholder={t(`${M}.remotePick`)}
               empty={t(`${M}.remoteNone`)}
               className="w-full sm:max-w-none"

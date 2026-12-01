@@ -17045,6 +17045,104 @@
           "custom": "The same text for every product"
         }
       }
+    },
+    "channels": "Marketplaces",
+    "n11": {
+      "title": "N11",
+      "description": "Connect your N11 account, fetch N11's category list and map your own categories to it. Sending products comes in the next step.",
+      "off": "Your plan does not include the N11 marketplace integration. You can see your plan on the Subscription page.",
+      "seePlan": "See my plan",
+      "rejected": "N11 did not accept the stored details. Enter the app key and app secret again from the API Accounts page.",
+      "checks": {
+        "merchant_invalid": "N11 did not accept this app key. Copy it again.",
+        "secret_invalid": "N11 did not accept the app key or the app secret. Copy both again."
+      },
+      "account": {
+        "title": "Account details",
+        "description": "The app key and app secret shown under n11 Seller Panel > My Account > API Accounts. N11 is asked before saving. N11 has no test environment; the check only reads from the live account.",
+        "appKey": "App key",
+        "appSecret": "App secret"
+      },
+      "catalog": {
+        "title": "N11 categories",
+        "description": "N11's category list is kept here and refreshed every week on its own. The attributes of the categories you mapped are refreshed with it.",
+        "state": "Last read: {{date}}. {{count}} categories take products.",
+        "never": "The category list has not been read yet.",
+        "refresh": "Read the list now",
+        "refreshStarted": "N11's category list is being read in the background; this page updates when it is done.",
+        "running": "The list is being read now…",
+        "connectFirst": "Connect your account above first.",
+        "errors": {
+          "suspicious_shrink": "On the last try N11 sent less than half the list; no category was removed and the stored list is kept. If the same list comes again on the next refresh, it is taken as N11's real list and applied.",
+          "auth": "The last try failed: N11 did not accept the keys. Check the account details.",
+          "forbidden": "The last attempt failed: N11 refused these keys. Check the account details.",
+          "rate_limited": "The last try failed: N11 held back too many requests. Try again a little later.",
+          "unavailable": "The last try failed: N11 could not be reached. Try again a little later.",
+          "empty": "The last try failed: N11 sent an empty list; the stored list is kept.",
+          "unknown": "The last try failed; the stored list is kept. Try again a little later."
+        }
+      },
+      "mappings": {
+        "title": "Category mapping",
+        "description": "Your products go to N11 in the N11 category their category is mapped to. A mapping is complete once every required attribute is bound.",
+        "add": "Map a category",
+        "empty": "No category is mapped yet.",
+        "refreshFirst": "Read N11's category list before mapping.",
+        "gone": "N11 removed this category; map it again.",
+        "edit": "Edit the {{name}} mapping",
+        "remove": "Remove the {{name}} mapping",
+        "removeTitle": "Remove the {{name}} mapping?",
+        "removeDescription": "Products in this category are not sent to N11 until it is mapped.",
+        "removeConfirm": "Remove mapping",
+        "removed": "Mapping removed.",
+        "states": {
+          "complete": "Complete",
+          "incomplete": "{{count}} required attributes missing",
+          "attributes_unknown": "Attributes not read",
+          "category_gone": "Category removed"
+        }
+      },
+      "mapping": {
+        "addTitle": "Map a category",
+        "editTitle": "Edit mapping",
+        "description": "Pick your category, search for its match on N11, then choose where the values of the attributes N11 asks for come from.",
+        "ours": "Your category",
+        "oursPick": "Pick a category",
+        "oursNone": "No unmapped category found.",
+        "remote": "N11 category",
+        "remoteHint": "Only lowest-level categories are listed.",
+        "remotePick": "Search on N11",
+        "remoteNone": "No category found with these words.",
+        "categoryRequired": "Pick a category.",
+        "remoteRequired": "Pick a N11 category.",
+        "customTooLong": "Write at most 500 characters.",
+        "pickFirst": "Pick a N11 category to see its attributes.",
+        "noAttributes": "N11 asks for no attributes in this category.",
+        "attributes": "N11 attributes",
+        "missing": "{{count}} required attributes not bound",
+        "allRequired": "Every required attribute is bound",
+        "saved": "Mapping saved."
+      },
+      "binding": {
+        "required": "Required",
+        "varianter": "Variant",
+        "noValue": "No value",
+        "pickOurs": "Pick an attribute",
+        "ourAttribute": "Your attribute",
+        "fixedValue": "Fixed value",
+        "customValue": "Free text",
+        "customPlaceholder": "The same text for every product",
+        "pairHint": "Pair your options with N11's values:",
+        "pairFor": "N11 value for {{name}}",
+        "optionTitle": "Variant option: {{title}}",
+        "sources": {
+          "none": "Not bound",
+          "attribute": "From my product attribute",
+          "option": "From my variant option",
+          "fixed": "The same value for every product",
+          "custom": "The same text for every product"
+        }
+      }
     }
   }
 }
