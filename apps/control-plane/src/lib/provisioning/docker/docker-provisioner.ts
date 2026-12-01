@@ -211,10 +211,10 @@ export class DockerProvisioner implements TenantProvisioner {
     const shop = this.shop(t)
     await database.dropDatabase(this.options.adminUrl, shop.database, shop.tenant_id)
     // Under the shop's lock: a start or command running now cannot write the user back
-    await withShopLock(shop.shop_no, async () => {
-      await this.redisAcl.removeUser(shop)
-      await this.objectStore.remove(shop)
-    })
+    // Both revoked even when one fails; the first failure is thrown after
+    await withShopLock(shop.shop_no, () =>
+      allThenThrow([() => this.redisAcl.removeUser(shop), () => this.objectStore.remove(shop)])
+    )
   }
 
   /**
@@ -341,11 +341,14 @@ export class DockerProvisioner implements TenantProvisioner {
    */
   async stop(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
-    await withShopLock(shop.shop_no, async () => {
-      await stopShop(this.rt, shop)
-      await this.redisAcl.disableUser(shop)
-      await this.objectStore.disable(shop)
-    })
+    // Every revocation runs even when a step before it fails; the first failure is thrown after
+    await withShopLock(shop.shop_no, () =>
+      allThenThrow([
+        () => stopShop(this.rt, shop),
+        () => this.redisAcl.disableUser(shop),
+        () => this.objectStore.disable(shop),
+      ])
+    )
   }
 
   /** Its store, its containers (all of its layout running) and the server's `/health`. */
@@ -409,6 +412,23 @@ export class DockerProvisioner implements TenantProvisioner {
   /** Its alias on the platform network (`s<no>.<zone>:9000`), never anything the shop said. */
   apiBaseUrl(t: ProvisionTarget): string {
     return `http://${aliasOf(this.shop(t), this.options.zone)}:${String(SHOP_PORT)}`
+  }
+}
+
+/** Each step in turn, whatever the ones before did; then the first failure, if any. */
+async function allThenThrow(steps: (() => Promise<unknown>)[]): Promise<void> {
+  const failures: Error[] = []
+  for (const step of steps) {
+    try {
+      await step()
+    } catch (error) {
+      failures.push(
+        error instanceof Error ? error : new ProvisioningError("provisioning.docker_failed")
+      )
+    }
+  }
+  if (failures[0]) {
+    throw failures[0]
   }
 }
 

@@ -129,7 +129,7 @@ describe("a Docker shop's identity and buckets on the object store (F16)", () =>
     })
   })
 
-  it("takes only an http(s) admin URL with a key and secret and nothing after the host", () => {
+  it("takes only an https admin URL with a key and secret and nothing after the host", () => {
     expect(s3AdminUrlProblem(ADMIN)).toBeNull()
     for (const bad of [
       "https://files.quantticaret.com",
@@ -139,6 +139,8 @@ describe("a Docker shop's identity and buckets on the object store (F16)", () =>
       `${ADMIN}/bucket`,
       `${ADMIN}/?x=1`,
       "ftp://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
+      // A shop's secret travels in a request body: never in clear text
+      "http://FAKEADMINKEY:fake-admin-secret@seaweedfs:8333",
       // A shop's key is never the admin's
       "https://QTS482913:fake-admin-secret@files.quantticaret.com",
       "not a url",
@@ -251,11 +253,30 @@ describe("a Docker shop's identity and buckets on the object store (F16)", () =>
     )
     await new ShopObjectStore(ADMIN, gone.http).remove(A)
     expect(gone.steps()).toEqual([
+      "GetUser",
       "DeleteUserPolicy",
       "DeleteUser",
       "DELETE /qt-s482913-public",
       "DELETE /qt-s482913-private",
     ])
+    // Every key goes first, one the shop may have made itself included
+    const keyed = fakeStore((call) =>
+      call.action === "ListAccessKeys"
+        ? {
+            status: 200,
+            body: "<AccessKeyId>QTS482913</AccessKeyId><AccessKeyId>SELFMADE1</AccessKeyId>",
+          }
+        : undefined
+    )
+    await new ShopObjectStore(ADMIN, keyed.http).remove(A)
+    expect(
+      keyed.calls
+        .filter((c) => c.action === "DeleteAccessKey")
+        .map((c) => c.form.get("AccessKeyId"))
+    ).toEqual(["QTS482913", "SELFMADE1"])
+    expect(keyed.steps().indexOf("DeleteAccessKey")).toBeLessThan(
+      keyed.steps().indexOf("DeleteUser")
+    )
     expect(errorCodeOf("<Error><Code>NoSuchKey</Code></Error>")).toBe("NoSuchKey")
     expect(errorCodeOf("not xml")).toBe("")
   })

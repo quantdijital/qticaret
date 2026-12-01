@@ -46,7 +46,7 @@ export const DOCKER_PROVISIONER_ENV = {
     .url({ protocol: /^rediss?$/, error: "must be a redis:// URL" })
     .optional(),
   CP_DOCKER_S3_ADMIN_URL: z
-    .url({ protocol: /^https?$/, error: "must be an https:// URL" })
+    .url({ protocol: /^https$/, error: "must be an https:// URL" })
     .optional(),
   // The shops' image and their events Redis's, already on the host (`--pull never`);
   // pinned by digest in production

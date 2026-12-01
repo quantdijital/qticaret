@@ -111,7 +111,8 @@ export function s3AdminUrlProblem(value: string): string | null {
   } catch {
     return "must be an https:// URL"
   }
-  if (url.protocol !== "https:" && url.protocol !== "http:") {
+  // A shop's secret travels in CreateAccessKey's body: never in clear text
+  if (url.protocol !== "https:") {
     return "must be an https:// URL"
   }
   if (url.pathname !== "/" || url.search !== "" || url.hash !== "" || /[?#]/.test(value)) {
@@ -290,9 +291,18 @@ export class ShopObjectStore {
     ])
   }
 
-  /** The identity, its policy and both buckets with their files; what is gone is fine. */
+  /**
+   * Every key of the identity (one it may have made itself included), its
+   * policy, the identity and both buckets with their files; what is gone is fine.
+   */
   async remove(shop: DockerShop): Promise<void> {
     const user = shopS3User(shop)
+    const exists = await this.iam("GetUser", { UserName: user }, ["NoSuchEntity"])
+    if (exists.code === "") {
+      for (const key of await this.accessKeysOf(user)) {
+        await this.iam("DeleteAccessKey", { UserName: user, AccessKeyId: key })
+      }
+    }
     await this.iam("DeleteUserPolicy", { UserName: user, PolicyName: POLICY_NAME }, [
       "NoSuchEntity",
     ])
