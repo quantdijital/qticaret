@@ -11181,6 +11181,21 @@
         "imageSides": {
           "start": "Left",
           "end": "Right"
+        },
+        "imageWidth": "Image width",
+        "imageWidthTerm": "image width",
+        "imageWidthHint": "The share the image takes on wide screens; the text takes the rest. On phones the image is always full width.",
+        "imageWidths": {
+          "narrow": "Narrow (5/12)",
+          "half": "Half (6/12)",
+          "wide": "Wide (7/12)"
+        },
+        "imageFit": "Image fit",
+        "imageFitTerm": "image fit",
+        "imageFitHint": "Crop: the image is cropped to the text's height. Show whole: the image keeps its own ratio, uncropped, centred beside the text (for screenshots).",
+        "imageFits": {
+          "cover": "Crop (fill)",
+          "contain": "Show whole"
         }
       },
       "help": {

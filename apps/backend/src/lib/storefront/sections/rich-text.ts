@@ -18,20 +18,27 @@ import type { SectionVariant, VariantBranch } from "./variants"
  * variant's and stay across a switch. The footer group takes `pane` only
  * (adr/0070 §4: no picture section there).
  *
- * Mirrors `@qticaret/types`' `RICH_TEXT_IMAGE_SIDES` and
+ * Mirrors `@qticaret/types`' `RICH_TEXT_IMAGE_SIDES`,
+ * `RICH_TEXT_IMAGE_WIDTHS`, `RICH_TEXT_IMAGE_FITS` and
  * `PAGE_TEXT_SWITCHES`; a unit test keeps them equal.
  */
 export const RICH_TEXT_IMAGE_SIDES = ["start", "end"] as const
 
 export const PAGE_TEXT_SWITCHES = ["auto", "off"] as const
 
-/** A side off the list is a stale or forged editor (a custom check: Medusa's answer drops an enum's key). */
-const imageSide = z
-  .custom<(typeof RICH_TEXT_IMAGE_SIDES)[number]>(
-    (value) => (RICH_TEXT_IMAGE_SIDES as readonly unknown[]).includes(value),
-    VARIANT_ERROR
-  )
-  .default("start")
+/** `with_image`'s picture column from 1024 px; `narrow` (5/12) is today's drawing. */
+export const RICH_TEXT_IMAGE_WIDTHS = ["narrow", "half", "wide"] as const
+
+/** `with_image`'s picture cropped (`cover`, today's) or whole (`contain`). */
+export const RICH_TEXT_IMAGE_FITS = ["cover", "contain"] as const
+
+/** A step off its list is a stale or forged editor (a custom check: Medusa's answer drops an enum's key). */
+const step = <T extends readonly string[]>(steps: T, fallback: T[number]) =>
+  z
+    .custom<T[number]>((value) => (steps as readonly unknown[]).includes(value), VARIANT_ERROR)
+    .default(fallback)
+
+const imageSide = step(RICH_TEXT_IMAGE_SIDES, "start")
 
 /** `auto`: the drawing from before the text was a section, the default. */
 const textSwitch = z
@@ -46,7 +53,14 @@ const common = { ...bodyFields, type: z.literal("rich_text"), title, body: conte
 const pane = z.object({ ...common, variant: defaultVariant("rich_text") }).strict()
 
 const withImage = z
-  .object({ ...common, variant: z.literal("with_image"), image, image_side: imageSide })
+  .object({
+    ...common,
+    variant: z.literal("with_image"),
+    image,
+    image_side: imageSide,
+    image_width: step(RICH_TEXT_IMAGE_WIDTHS, "narrow"),
+    image_fit: step(RICH_TEXT_IMAGE_FITS, "cover"),
+  })
   .strict()
 
 const article = z

@@ -14,6 +14,7 @@ import { CategoryCarouselGroups } from "./category-carousel-groups"
 import { CollageGroups, ReviewsGroups } from "./collage-groups"
 import { DeparturesGroups } from "./departures-groups"
 import { MarketingGroups } from "./marketing-groups"
+import { RichTextGroups } from "./rich-text-groups"
 import { StripGalleryGroups } from "./strip-gallery-groups"
 
 /**
@@ -55,6 +56,10 @@ export function SectionLayoutGroup({
   }
   if (section.type === "stats" || section.type === "steps") {
     return <PointsGroups section={section} reveal={reveal} onChange={onChange} />
+  }
+  // "Görselli metin"'s picture column and fit (adr/0066)
+  if (section.type === "rich_text") {
+    return <RichTextGroups section={section} reveal={reveal} onChange={onChange} />
   }
   if (section.type === "departures") {
     return <DeparturesGroups section={section} reveal={reveal} onChange={onChange} />

@@ -3,7 +3,9 @@ import type {
   FaqSettings,
   HeroVariant,
   StoreFaqItem,
+  RichTextImageFit,
   RichTextImageSide,
+  RichTextImageWidth,
   RichTextVariant,
   ReviewsProductImage,
   ReviewsVariant,
@@ -191,6 +193,10 @@ export type HomeSectionView = {
       variant?: Exclude<RichTextVariant, "article">
       image?: ImageView | null
       imageSide?: RichTextImageSide
+      /** The picture's column from 1024 px; absent: `narrow` (5/12). */
+      imageWidth?: RichTextImageWidth
+      /** The picture cropped to its box or whole; absent: `cover`. */
+      imageFit?: RichTextImageFit
     }
   | {
       id: string

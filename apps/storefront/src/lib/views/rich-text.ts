@@ -1,5 +1,11 @@
 import type { StoreRichTextSection } from "@qticaret/types"
-import { richTextImageSideOf } from "@qticaret/types/section-rich-text"
+import {
+  RICH_TEXT_IMAGE_FIT_DEFAULT,
+  RICH_TEXT_IMAGE_WIDTH_DEFAULT,
+  richTextImageFitOf,
+  richTextImageSideOf,
+  richTextImageWidthOf,
+} from "@qticaret/types/section-rich-text"
 import { variantOf } from "@qticaret/types/section-variants"
 import type { HomeSectionView } from "@qticaret/ui"
 import { layoutImage } from "./layout"
@@ -24,10 +30,15 @@ export function richTextView(section: StoreRichTextSection): RichTextView {
   if (variantOf("rich_text", section.variant) !== "with_image" || !section.image) {
     return pane
   }
+  const width = richTextImageWidthOf(section.image_width)
+  const fit = richTextImageFitOf(section.image_fit)
   return {
     ...pane,
     variant: "with_image",
     image: layoutImage(section.image, section.title ?? ""),
     imageSide: richTextImageSideOf(section.image_side),
+    // The column and the fit only off today's drawing (adr/0066)
+    ...(width !== RICH_TEXT_IMAGE_WIDTH_DEFAULT ? { imageWidth: width } : {}),
+    ...(fit !== RICH_TEXT_IMAGE_FIT_DEFAULT ? { imageFit: fit } : {}),
   }
 }

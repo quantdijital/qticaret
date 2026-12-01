@@ -31,7 +31,9 @@ import type {
   NewsletterVariant,
   PageTextSwitch,
   PostsVariant,
+  RichTextImageFit,
   RichTextImageSide,
+  RichTextImageWidth,
   RichTextVariant,
   TrustBadgesVariant,
   TrustCardStep,
@@ -293,6 +295,10 @@ export interface RichTextSection extends BodySectionBase {
   image?: LayoutImage | null
   /** `with_image`: the picture's side from 1024 px. */
   image_side?: RichTextImageSide
+  /** `with_image`: the picture's column from 1024 px (`narrow`, today's 5/12, the default). */
+  image_width?: RichTextImageWidth
+  /** `with_image`: the picture cropped to its box (`cover`, the default) or whole. */
+  image_fit?: RichTextImageFit
   /** `article`: the outline beside a long text (`auto`, the default) or none. */
   outline?: PageTextSwitch
   /** `article`: a questions-and-answers text read as grouped questions (`auto`) or not. */
