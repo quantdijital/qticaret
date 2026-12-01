@@ -1,5 +1,6 @@
 import { buildListing, categoryOf } from "../listing-build"
 import type { BuildContext, ProductSnapshot, VariantSnapshot } from "../listing-build"
+import { productVatRate } from "../listing-settings"
 import type { AttributeMap } from "../mapping"
 import { TRENDYOL_LISTING_RULES } from "../trendyol/listings"
 import type { RemoteAttribute } from "../types"
@@ -193,6 +194,34 @@ describe("a variant built for a channel", () => {
     if (!first.ok || !second.ok) return
     expect(first.payload).not.toHaveProperty("salePrice")
     expect(second.hash).toBe(first.hash)
+  })
+
+  it("sends the product's own VAT rate, else the channel's", () => {
+    const own = buildListing(product({ vatRate: 10 }), variant(), context())
+    const none = buildListing(product({ vatRate: null }), variant(), context())
+    expect(own.ok && own.payload.vatRate).toBe(10)
+    expect(none.ok && none.payload.vatRate).toBe(20)
+  })
+})
+
+describe("a product's own VAT rate", () => {
+  const rates = {
+    byType: new Map([
+      ["ptyp_book", 10],
+      ["ptyp_old", 8],
+    ]),
+    fallback: 20,
+  }
+
+  it("is its type's rate, else the shop's default", () => {
+    expect(productVatRate("ptyp_book", rates)).toBe(10)
+    expect(productVatRate("ptyp_other", rates)).toBe(20)
+    expect(productVatRate(null, rates)).toBe(20)
+  })
+
+  it("is null when the marketplace does not take it or the shop has none", () => {
+    expect(productVatRate("ptyp_old", rates)).toBeNull()
+    expect(productVatRate(null, { byType: new Map(), fallback: null })).toBeNull()
   })
 })
 

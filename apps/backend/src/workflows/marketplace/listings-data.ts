@@ -5,7 +5,12 @@ import type {
   ProductSnapshot,
   VariantSnapshot,
 } from "../../lib/marketplaces/listing-build"
+import { productVatRate } from "../../lib/marketplaces/listing-settings"
+import type { ShopVatRates } from "../../lib/marketplaces/listing-settings"
 import { fromMedusaAmount } from "../../lib/money/medusa"
+import { shopVatRates } from "./listings-vat"
+
+const NO_VAT_RATES: ShopVatRates = { byType: new Map(), fallback: null }
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -23,6 +28,7 @@ const FIELDS = [
   "origin_country",
   "material",
   "hs_code",
+  "type_id",
   "weight",
   "length",
   "width",
@@ -66,6 +72,7 @@ interface ProductRow {
   origin_country?: Nullable<string>
   material?: Nullable<string>
   hs_code?: Nullable<string>
+  type_id?: Nullable<string>
   weight?: Nullable<number | string>
   length?: Nullable<number | string>
   width?: Nullable<number | string>
@@ -173,7 +180,11 @@ function desiOf(row: ProductRow, fallback: number): number {
   return fallback
 }
 
-export function snapshotOf(row: ProductRow, fallbackDesi: number): ProductSnapshot {
+export function snapshotOf(
+  row: ProductRow,
+  fallbackDesi: number,
+  vat: ShopVatRates = NO_VAT_RATES
+): ProductSnapshot {
   const media = new Map(present(row.media_assets).map((asset) => [asset.url, asset]))
   const images: ImageSnapshot[] = present(row.images)
     .sort((a, b) => (a.rank ?? 0) - (b.rank ?? 0))
@@ -215,6 +226,7 @@ export function snapshotOf(row: ProductRow, fallbackDesi: number): ProductSnapsh
     images,
     attributes: attributeTexts(row),
     desi: desiOf(row, fallbackDesi),
+    vatRate: productVatRate(text(row.type_id), vat),
     variants,
   }
 }
@@ -234,7 +246,8 @@ export async function loadSnapshots(
     fields: FIELDS,
     filters: { id: [...new Set(productIds)] },
   })
-  return (data as unknown as ProductRow[]).map((row) => snapshotOf(row, fallbackDesi))
+  const vat = await shopVatRates(container)
+  return (data as unknown as ProductRow[]).map((row) => snapshotOf(row, fallbackDesi, vat))
 }
 
 /** Our variants by barcode, for matching the marketplace's existing listings. */

@@ -62,6 +62,8 @@ export interface ProductSnapshot {
   attributes: Record<string, string[]>
   /** Desi from the product's measures, else the shop's default parcel. */
   desi: number
+  /** The product's own KDV rate (`productVatRate`); absent or null, the channel's `vat_rate`. */
+  vatRate?: number | null
   variants: VariantSnapshot[]
 }
 
@@ -246,7 +248,7 @@ export function buildListing(
     brandName: brand?.remote_name ?? product.brand?.name ?? null,
     categoryId: category.remote,
     attributes,
-    vatRate: ctx.settings.vat_rate,
+    vatRate: product.vatRate ?? ctx.settings.vat_rate,
     dimensionalWeight: Math.max(1, Math.ceil(product.desi)),
     originCountry: origin === "" ? null : origin,
     cargoCompanyId: ctx.settings.cargo_company_id,
