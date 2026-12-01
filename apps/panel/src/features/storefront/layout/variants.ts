@@ -159,6 +159,11 @@ export const VARIANT_FIELDS: {
   banner: { standard: {}, split: { eyebrow: null, edge: BANNER_SPLIT_EDGES[0], note: null } },
   product_main: { standard: {} },
   category_main: { standard: {} },
+  // The marketing sections (satış sitesi planı a, c, d): the settings are every variant's and
+  // stay as written; the quotes' carousel starts the scroller kit
+  pricing_plans: { cards: {}, columns: {} },
+  logo_grid: { grid: {}, marquee: {} },
+  quotes: { grid: {}, carousel: { scroller: SCROLLER_DEFAULTS } },
 }
 
 /**

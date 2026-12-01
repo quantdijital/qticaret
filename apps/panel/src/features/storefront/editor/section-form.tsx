@@ -23,6 +23,10 @@ import { StepsForm } from "./forms/steps-form"
 import { SearchBoxForm } from "./forms/search-box-form"
 import { CollageForm } from "./forms/collage-form"
 import { DeparturesForm } from "./forms/departures-form"
+import { CompareForm } from "./forms/compare-form"
+import { LogosForm } from "./forms/logos-form"
+import { PricingForm } from "./forms/pricing-form"
+import { QuotesForm } from "./forms/quotes-form"
 import { BrandsForm, CategoriesForm, CountedForm, WordedForm } from "./forms/simple-forms"
 import { TrustBadgeList } from "./shared/trust-badge-list"
 import { NamedGroup } from "./named-group"
@@ -91,6 +95,14 @@ function FormBody({ section, problems, onChange, badges, onBadges }: FormOfProps
       return <CollageForm section={section} {...props} />
     case "departures":
       return <DeparturesForm section={section} {...props} />
+    case "pricing_plans":
+      return <PricingForm section={section} {...props} />
+    case "compare_table":
+      return <CompareForm section={section} {...props} />
+    case "logo_grid":
+      return <LogosForm section={section} {...props} />
+    case "quotes":
+      return <QuotesForm section={section} {...props} />
     case "categories":
       return <CategoriesForm section={section} {...props} />
     case "products":

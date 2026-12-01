@@ -7,6 +7,7 @@ import { heroCatalogProblems, heroFullProblems, priceBandsProblems } from "./cat
 import { listProblems } from "./shelf-problems"
 import { stripGalleryProblems } from "./strip-problems"
 import { collageProblems, statsProblems, stepsProblems } from "./points-problems"
+import { marketingProblems } from "./marketing-problems"
 import {
   headLinesProblems,
   postsProblems,
@@ -138,6 +139,11 @@ function fieldsOf(section: AnySection): Found[] {
       ]
     case "photo_collage":
       return collageProblems(section)
+    case "pricing_plans":
+    case "compare_table":
+    case "logo_grid":
+    case "quotes":
+      return marketingProblems(section)
     // Upcoming departures: their category or collection chosen, the intro's length (adr/0077 §10)
     case "departures": {
       const { source } = section

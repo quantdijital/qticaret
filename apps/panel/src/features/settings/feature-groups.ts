@@ -18,7 +18,15 @@ export const FEATURE_GROUPS = [
       "catalog.product_videos",
     ],
   },
-  { id: "customers", keys: ["customers.wholesale", "marketing.campaigns", "marketing.popups"] },
+  {
+    id: "customers",
+    keys: [
+      "customers.wholesale",
+      "marketing.campaigns",
+      "marketing.popups",
+      "storefront.marketing_sections",
+    ],
+  },
   { id: "seo", keys: ["seo.publish_gate", "seo.indexnow"] },
   {
     id: "sales",

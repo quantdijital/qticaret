@@ -967,6 +967,13 @@
             "summary": "Günde %20'den fazla oynayan TCMB kuru, platform yöneticisi onaylayınca fiyatlara uygulanır.",
             "description": "Kur bir günde %20'den fazla değişirse fiyatlar güncellenmez ve panel zilinde uyarı çıkar; platform yöneticisi kuru doğruladıktan sonra bu izinle uygulanır."
           }
+        },
+        "storefront": {
+          "marketing_sections": {
+            "label": "Tanıtım bölümleri",
+            "summary": "Vitrin düzenleyicide paketler, karşılaştırma tablosu, logo duvarı ve müşteri sözleri bölümleri açılır.",
+            "description": "Tema düzenleyicide paketler ve fiyatlar, karşılaştırma tablosu, logo duvarı ve müşteri sözleri bölümleri eklenebilir. Kapatılınca bu bölümler vitrinde çizilmez, ayarları silinmez."
+          }
         }
       },
       "collectionsOff": {
@@ -10671,6 +10678,22 @@
         "program": {
           "name": "Program",
           "description": "Tarihli ürünün gün gün ya da adım adım akışı; adımlar ürünün Program kartından yazılır."
+        },
+        "pricing_plans": {
+          "name": "Paketler ve fiyatlar",
+          "description": "Bir ile dört paket yan yana: ad, fiyat, düğme ve içerdikleri; isterseniz aylık/yıllık geçişi."
+        },
+        "compare_table": {
+          "name": "Karşılaştırma tablosu",
+          "description": "İki ile dört sütunlu tablo: satırlar gruplara ayrılır, her hücre var, yok, yakında ya da kısa bir yazı."
+        },
+        "logo_grid": {
+          "name": "Logo duvarı",
+          "description": "Mağazaların, markaların ya da iş ortaklarının logoları; ızgara ya da kayan tek sıra."
+        },
+        "quotes": {
+          "name": "Müşteri sözleri",
+          "description": "Müşterilerin kendi sözleri: ad, görev ve şirketle; ızgara ya da kaydırmalı."
         }
       },
       "variants": {
@@ -10760,6 +10783,18 @@
         "program": {
           "timeline": "Zaman çizelgesi",
           "accordion": "Açılır liste"
+        },
+        "pricing_plans": {
+          "cards": "Kartlar",
+          "columns": "Tek çerçeve"
+        },
+        "logo_grid": {
+          "grid": "Izgara",
+          "marquee": "Kayan sıra"
+        },
+        "quotes": {
+          "grid": "Izgara",
+          "carousel": "Kaydırmalı"
         }
       },
       "look": {
@@ -13136,7 +13171,8 @@
         }
       },
       "capabilities": {
-        "dated": "Tarihli ürünler"
+        "dated": "Tarihli ürünler",
+        "marketing": "Tanıtım bölümleri"
       },
       "stats": {
         "titleHint": "Boş bırakılırsa rakamlar başlıksız görünür.",
@@ -13589,6 +13625,209 @@
           "landscape": "Yatay 4:3",
           "portrait": "Dikey 3:4"
         }
+      },
+      "marketing": {
+        "eyebrow": "Üst satır",
+        "eyebrowHint": "Başlığın üstünde küçük satır. Boşsa çizilmez."
+      },
+      "pricingPlans": {
+        "titleHint": "Boş bırakılırsa paketler başlıksız görünür.",
+        "intro": "Giriş",
+        "plans": "Paketler",
+        "plan": "Paket {{number}}",
+        "add": "Paket ekle",
+        "hint": "En az {{min}}, en çok {{max}} paket.",
+        "name": "Paket adı",
+        "price": "Fiyat",
+        "priceHint": "Yazdığınız gibi görünür (ör. ₺990 ya da Teklif alın).",
+        "period": "Dönem",
+        "price_yearly": "Yıllık fiyat",
+        "period_yearly": "Yıllık dönem",
+        "badge": "Rozet",
+        "description": "Kısa açıklama",
+        "link": "Düğme",
+        "highlighted": "Öne çıkar",
+        "features": "İçerdikleri",
+        "feature": "Satır {{number}}",
+        "soon": "Yakında",
+        "addFeature": "Satır ekle",
+        "featuresHint": "En çok {{max}} satır. Henüz olmayanı Yakında olarak işaretleyin.",
+        "toggleNote": "Yıllık notu",
+        "toggleNoteHint": "Yıllık seçeneğin yanında kısa not (ör. 2 ay bizden).",
+        "footnote": "Alt not",
+        "footnoteHint": "Paketlerin altında küçük satır (ör. Fiyatlara KDV dahil değildir.).",
+        "period_toggle": {
+          "label": "Aylık/yıllık geçişi",
+          "term": "toggle",
+          "hint": "Yıllık fiyatı olan paketlerde geçiş düğmesi gösterilir.",
+          "off": "Kapalı",
+          "on": "Açık"
+        },
+        "period_start": {
+          "label": "İlk gösterilen",
+          "term": "default",
+          "hint": "Sayfa açıldığında hangi fiyat görünür.",
+          "monthly": "Aylık",
+          "yearly": "Yıllık"
+        },
+        "glass": {
+          "label": "Buzlu cam kart",
+          "term": "glass",
+          "hint": "Öne çıkan paket yarı saydam, buzlu cam görünümünde.",
+          "off": "Kapalı",
+          "on": "Açık"
+        },
+        "feature_style": {
+          "label": "Satır görünümü",
+          "term": "style",
+          "hint": "İçerdikleri onay işaretiyle mi, ince çizgilerle mi ayrılır.",
+          "check": "Onay işareti",
+          "lines": "Çizgiler"
+        }
+      },
+      "compareTable": {
+        "titleHint": "Boş bırakılırsa tablo başlıksız görünür.",
+        "intro": "Giriş",
+        "columns": "Sütunlar",
+        "column": "Sütun {{number}}",
+        "addColumn": "Sütun ekle",
+        "columnsHint": "En az {{min}}, en çok {{max}} sütun.",
+        "highlighted": "Öne çıkar",
+        "groups": "Gruplar",
+        "group": "Grup {{number}}",
+        "groupTitle": "Grup adı",
+        "groupTitleHint": "Boşsa satırlar ad satırı olmadan dizilir.",
+        "addGroup": "Grup ekle",
+        "groupsHint": "En çok {{max}} grup.",
+        "rows": "Satırlar",
+        "row": "Satır {{number}}",
+        "label": "Satır adı",
+        "rowHint": "Kısa açıklama",
+        "addRow": "Satır ekle",
+        "rowsHint": "Bir grupta en çok {{max}}, tabloda en çok {{total}} satır.",
+        "cells": {
+          "yes": "Var",
+          "no": "Yok",
+          "soon": "Yakında",
+          "text": "Yazı"
+        },
+        "cellText": "{{column}} yazısı",
+        "sticky_head": {
+          "label": "Sabit başlık",
+          "term": "sticky",
+          "hint": "Geniş ekranda sayfa kayarken sütun adları üstte kalır.",
+          "on": "Açık",
+          "off": "Kapalı"
+        },
+        "rows_style": {
+          "label": "Satır ayrımı",
+          "term": "rows",
+          "hint": "Satırlar ince çizgiyle mi, sıra sıra açık zeminle mi ayrılır.",
+          "lines": "Çizgi",
+          "stripes": "Zebra"
+        }
+      },
+      "logoGrid": {
+        "titleHint": "Boş bırakılırsa logolar başlıksız görünür.",
+        "intro": "Giriş",
+        "items": "Logolar",
+        "item": "Logo {{number}}",
+        "image": "Logo {{number}}",
+        "imageHint": "Medya kütüphanesinden PNG, WebP ya da JPG (SVG olmaz).",
+        "name": "Ad",
+        "nameHint": "Ekran okuyucular logoyu bu adla okur.",
+        "link": "Bağlantı",
+        "add": "Logo ekle",
+        "hint": "En az {{min}}, en çok {{max}} logo.",
+        "columns": {
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "label": "Sütun sayısı",
+          "term": "columns",
+          "hint": "Geniş ekranda bir sıradaki logo sayısı."
+        },
+        "columns_mobile": {
+          "2": "2",
+          "3": "3",
+          "label": "Telefonda sütun",
+          "term": "mobile",
+          "hint": "Dar ekranda bir sıradaki logo sayısı."
+        },
+        "size": {
+          "label": "Logo boyu",
+          "term": "size",
+          "hint": "Logoların yüksekliği.",
+          "small": "Küçük",
+          "medium": "Orta",
+          "large": "Büyük"
+        },
+        "grayscale": {
+          "label": "Gri tonlu",
+          "term": "grayscale",
+          "hint": "Logolar üzerine gelinene kadar gri durur.",
+          "on": "Açık",
+          "off": "Kapalı"
+        },
+        "tiles": {
+          "label": "Kutu",
+          "term": "tile",
+          "hint": "Her logo kendi açık zeminli kutusunda mı, doğrudan zeminde mi durur.",
+          "plain": "Kutusuz",
+          "boxed": "Kutulu"
+        },
+        "speed": {
+          "label": "Kayma hızı",
+          "term": "speed",
+          "hint": "Kayan sıranın hızı.",
+          "slow": "Yavaş",
+          "medium": "Orta",
+          "fast": "Hızlı"
+        }
+      },
+      "quotes": {
+        "titleHint": "Boş bırakılırsa sözler başlıksız görünür.",
+        "intro": "Giriş",
+        "items": "Sözler",
+        "item": "Söz {{number}}",
+        "text": "Söz",
+        "name": "Ad soyad",
+        "role": "Görev",
+        "company": "Şirket",
+        "photo": "Fotoğraf",
+        "photoHint": "Yoksa adın baş harfleri gösterilir.",
+        "logo": "Şirket logosu",
+        "logoHint": "Adın yanında küçük görünür.",
+        "add": "Söz ekle",
+        "hint": "En az {{min}}, en çok {{max}} söz.",
+        "columns": {
+          "2": "2",
+          "3": "3",
+          "label": "Sütun sayısı",
+          "term": "columns",
+          "hint": "Geniş ekranda bir sıradaki söz sayısı."
+        },
+        "lead": {
+          "label": "İlki büyük",
+          "term": "lead",
+          "hint": "İlk söz tüm sırayı kaplar ve büyük yazılır.",
+          "on": "Açık",
+          "off": "Kapalı"
+        },
+        "frame": {
+          "label": "Çerçeve",
+          "term": "frame",
+          "hint": "Her söz açık zeminli kartta mı, üstünde ince çizgiyle mi durur.",
+          "card": "Kart",
+          "plain": "Çizgi"
+        }
+      },
+      "postsCategory": {
+        "label": "Hangi yazılar",
+        "term": "category",
+        "hint": "Tüm yazılar ya da bir blog kategorisinin yazıları (ör. Referanslar).",
+        "all": "Tüm yazılar",
+        "gone": "Silinmiş kategori"
       }
     },
     "maintenance": {

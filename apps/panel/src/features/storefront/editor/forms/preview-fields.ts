@@ -71,6 +71,10 @@ const TITLED: ReadonlySet<AnySection["type"]> = new Set([
   "search_box",
   "photo_collage",
   "departures",
+  "pricing_plans",
+  "compare_table",
+  "logo_grid",
+  "quotes",
   "rich_text",
   "faq",
   "newsletter",
@@ -84,6 +88,14 @@ const HEAD_LINED: ReadonlySet<AnySection["type"]> = new Set([
   "departures",
   "reviews",
   "posts",
+])
+
+/** The marketing sections: their intro and upper line are marked (`MarketingHead`). */
+const MARKETING: ReadonlySet<AnySection["type"]> = new Set([
+  "pricing_plans",
+  "compare_table",
+  "logo_grid",
+  "quotes",
 ])
 
 /** The sections whose one line of text the theme marks (`text`). */
@@ -200,6 +212,9 @@ function wordField(section: AnySection, word: string): PreviewField | null {
     (section.type === "photo_collage" && word === "intro") ||
     // Upcoming departures' intro (adr/0077 §10)
     (section.type === "departures" && word === "intro") ||
+    // The marketing sections' head and the plans' line under them (satış sitesi planı a–d)
+    (MARKETING.has(section.type) && (word === "intro" || word === "eyebrow")) ||
+    (section.type === "pricing_plans" && word === "footnote") ||
     // The picture beside the text (adr/0073 §3), while the variant shows its field
     (word === "image" && section.type === "rich_text" && section.variant === "with_image") ||
     (word === "more" && ownMore(section)) ||

@@ -76,10 +76,12 @@ export function OtherGroup({ section, reveal, onChange }: Omit<GroupProps, "grou
   const { t } = useTranslation()
   const strip = section.type === "marquee" ? section : null
   // A product rail's, the related products', the reviews' (adr/0077 §10) or the categories' carousel
+  // (the quotes' carousel too, satış sitesi planı d)
   const rail =
     section.type === "products" ||
     section.type === "related_products" ||
     section.type === "reviews" ||
+    section.type === "quotes" ||
     section.type === "categories"
       ? section
       : null

@@ -10,6 +10,10 @@ import {
   Columns3,
   Contact,
   CreditCard,
+  Award,
+  Table2,
+  Quote,
+  BadgePercent,
   FileText,
   GalleryHorizontal,
   GalleryHorizontalEnd,
@@ -60,6 +64,10 @@ export const SECTION_ICONS: Readonly<Record<SectionKind, LucideIcon>> = {
   search_box: Search,
   photo_collage: Images,
   departures: CalendarClock,
+  pricing_plans: BadgePercent,
+  compare_table: Table2,
+  logo_grid: Award,
+  quotes: Quote,
   categories: LayoutGrid,
   products: ShoppingBag,
   featured_product: ScanSearch,
@@ -121,6 +129,10 @@ function ownTitle(section: AnySection): string | null {
     case "search_box":
     case "photo_collage":
     case "departures":
+    case "pricing_plans":
+    case "compare_table":
+    case "logo_grid":
+    case "quotes":
       return section.title
     case "announcement_bar":
       return section.lines.find((line) => line.trim() !== "") ?? null
