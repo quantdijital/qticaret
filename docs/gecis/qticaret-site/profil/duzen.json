@@ -31,6 +31,7 @@
       "starts_at": null,
       "ends_at": null,
       "variant": "standard",
+      "second_button": "quiet",
       "eyebrow": "E-ticaret altyapısı",
       "heading": "Kendi markanın mağazası. Komisyonsuz, sana ait.",
       "text": "Ödeme, kargo, e-fatura ve SEO hazır gelir. Sen sat, gerisini biz hallederiz.",

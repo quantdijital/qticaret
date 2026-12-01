@@ -11,6 +11,7 @@ import type {
   FaqSettings,
   FaqVariant,
   FeaturedProductSettings,
+  HeroSecondButton,
   MarqueeSettings,
   PostsPanelStep,
   ProductSource,
@@ -118,7 +119,8 @@ interface HeroBase extends BodySectionBase {
 }
 
 /** Today's graphite opening, H17's category list or the full image (adr/0077 §9), each with its own fields. */
-export type HeroSection = HeroBase & ({ variant: "standard" } | HeroCatalogFields | StoreHeroFull)
+export type HeroSection = HeroBase &
+  ({ variant: "standard"; second_button?: HeroSecondButton } | HeroCatalogFields | StoreHeroFull)
 
 /** The price bands strip: 2–4 rising bands, each band's products picked on the server. */
 export interface PriceBandsSection extends BodySectionBase {
