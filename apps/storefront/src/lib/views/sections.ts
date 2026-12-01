@@ -3,7 +3,7 @@ import type { StoreCategorySection, StoreLayoutSection, StoreProductSection } fr
 import { deviceOf } from "@qticaret/types/section-device"
 import { faqSettingsOf } from "@qticaret/types/section-faq"
 import { lookOf } from "@qticaret/types/section-look"
-import { reviewsProductImageOf } from "@qticaret/types/section-reviews"
+import { reviewsGridProductImageOf, reviewsProductImageOf } from "@qticaret/types/section-reviews"
 import { scrollerSettingsOf } from "@qticaret/types/section-scroller"
 import { trustCardSettingsOf } from "@qticaret/types/section-trust"
 import { variantOf } from "@qticaret/types/section-variants"
@@ -136,8 +136,11 @@ async function sectionView(
       return featuredView(section, t)
     case "reviews": {
       const carousel = variantOf("reviews", section.variant) === "carousel"
-      // The product's picture on each card (adr/0077 §10 Ek): a carousel's, once asked for
-      const productImage = carousel ? reviewsProductImageOf(section.product_image) : "none"
+      // The product's picture on each card (adr/0077 §10 Ek), once asked for; the grid's
+      // only at the card's foot (owner 2026-12-01)
+      const productImage = carousel
+        ? reviewsProductImageOf(section.product_image)
+        : reviewsGridProductImageOf(section.product_image)
       const [reviews, photos, rating] = await Promise.all([
         reviewViews(section.limit, t, productImage !== "none"),
         customerPhotoViews(t),

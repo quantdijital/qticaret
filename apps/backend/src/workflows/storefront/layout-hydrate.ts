@@ -321,6 +321,8 @@ async function hydrateBody(section: BodySection, at: HydrateContext): Promise<Hy
             type,
             title: section.title,
             limit: section.limit,
+            // The product at each card's foot, only once written (owner 2026-12-01)
+            ...(section.product_image ? { product_image: section.product_image } : {}),
             ...printedHeadLines(section, band.fill),
           }
     case "trust_badges":

@@ -4,37 +4,12 @@ import type { ReviewFilterView, ReviewsPageView, Translate } from "@qticaret/ui"
 import { Pager } from "../listing/Pager"
 import { Container } from "../parts/Container"
 import { ReviewReply } from "../parts/ReviewReply"
+import { ReviewedProduct } from "../parts/ReviewedProduct"
 import { Stars } from "../parts/Stars"
 import { Trail } from "../parts/Trail"
 import { Summary } from "../sections/Reviews"
 
 type Review = ReviewsPageView["reviews"][number]
-
-/** The product a review is about, at the card's foot: its picture and its name, one link. */
-function Product({ product, t }: { product: NonNullable<Review["product"]>; t: Translate }) {
-  return (
-    <a
-      href={product.path}
-      className="group flex min-h-14 items-center gap-3 border-t border-rule pt-3 no-underline"
-    >
-      <span className="relative size-12 shrink-0 overflow-hidden rounded-inner bg-media-deep">
-        {product.image && (
-          <ResponsiveImage
-            image={{ ...product.image, alt: "" }}
-            sizes="48px"
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        )}
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className="text-xs text-text-3">{t("reviews.about")}</span>
-        <span className="line-clamp-2 text-sm leading-snug font-semibold transition-colors duration-(--dur-micro) group-hover:text-text-2">
-          {product.label}
-        </span>
-      </span>
-    </a>
-  )
-}
 
 /**
  * One review whole: the stars, its title, the text, the customer's
@@ -87,7 +62,7 @@ function Card({ review, t }: { review: Review; t: Translate }) {
         <span className="text-text-3">{review.date}</span>
       </p>
       {review.reply && <ReviewReply reply={review.reply} label={t("reviews.shop_reply")} />}
-      {review.product && <Product product={review.product} t={t} />}
+      {review.product && <ReviewedProduct product={review.product} t={t} />}
     </li>
   )
 }

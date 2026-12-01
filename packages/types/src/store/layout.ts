@@ -191,7 +191,10 @@ export interface StoreReviewsSection extends StoreHeadLines {
   limit: number
   variant?: ReviewsVariant
   scroller?: ScrollerSettings
-  /** `carousel` only, while set: the reviewed product's picture on each card (`section-reviews.ts`). */
+  /**
+   * While set: the reviewed product's picture on each card (`section-reviews.ts`);
+   * a grid takes `none` or `thumb` only (`REVIEWS_GRID_PRODUCT_IMAGES`).
+   */
   product_image?: ReviewsProductImage
 }
 
