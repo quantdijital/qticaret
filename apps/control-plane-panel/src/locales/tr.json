@@ -1010,7 +1010,8 @@
       "attachments_too_many": "Bir mesaja en fazla 5 görsel eklenebilir.",
       "attachments_full": "Bu talepte görsel sınırına ulaşıldı (30 görsel).",
       "attachment_unknown": "Görsel bulunamadı ya da süresi doldu; yeniden ekleyin.",
-      "attachments_pending_full": "Gönderilmemiş çok fazla görsel var; önce mesajı gönderin ya da görselleri kaldırın."
+      "attachments_pending_full": "Gönderilmemiş çok fazla görsel var; önce mesajı gönderin ya da görselleri kaldırın.",
+      "busy": "Görseller şu an işleniyor; birkaç saniye sonra yeniden deneyin."
     }
   },
   "keys": {

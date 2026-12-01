@@ -1010,7 +1010,8 @@
       "attachments_too_many": "A message may carry at most 5 images.",
       "attachments_full": "This request has reached its image limit (30 images).",
       "attachment_unknown": "The image was not found or has expired; add it again.",
-      "attachments_pending_full": "Too many images are waiting to be sent; send the message or remove some images first."
+      "attachments_pending_full": "Too many images are waiting to be sent; send the message or remove some images first.",
+      "busy": "Images are being processed right now; try again in a few seconds."
     }
   },
   "keys": {

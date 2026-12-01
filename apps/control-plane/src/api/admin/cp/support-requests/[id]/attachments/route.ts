@@ -17,7 +17,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     staffUpload(req.scope, {
       requestId: paramOf(req, "id"),
       actor: actorOf(req),
-      bytes: await readSupportUpload(req),
+      bytes: await readSupportUpload(req, res),
     })
   )
   if (answer) {

@@ -19,32 +19,49 @@ export function sendSupportImage(res: MedusaResponse, image: AttachmentData): vo
   res.setHeader("Content-Disposition", `attachment; filename="${image.id}.${extension}"`)
   res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox")
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin")
-  res.setHeader("Cache-Control", "private, max-age=3600")
+  // Security review I5: revalidated every time (an image never changes: its id is its tag)
+  res.setHeader("Cache-Control", "private, no-cache")
+  res.setHeader("ETag", `"${image.id}"`)
   res.status(200).end(image.data)
 }
 
 const tooLarge = () =>
   new MedusaError(MedusaError.Types.INVALID_DATA, "support.attachment_too_large")
 
+// Security review L3: a staff upload's body within 30 seconds, or its connection goes
+const UPLOAD_TIMEOUT_MS = 30_000
+const LENGTH = /^\d{1,15}$/
+
 /**
- * A staff upload's bytes (the route has no body parser): refused by its
- * declared length before a byte is read, and again as it comes, past the
- * file limit.
+ * A staff upload's bytes (the route has no body parser): a declared length
+ * required and held to the file limit before a byte is read; read within
+ * 30 seconds; cut, its connection closed, past the limit as it comes.
  */
-export async function readSupportUpload(req: MedusaRequest): Promise<Buffer> {
-  const declared = req.headers["content-length"]
-  if (declared !== undefined && Number(declared) > SUPPORT_ATTACHMENT_MAX_BYTES) {
+export async function readSupportUpload(req: MedusaRequest, res: MedusaResponse): Promise<Buffer> {
+  const declared = req.headers["content-length"] ?? ""
+  if (!LENGTH.test(declared) || Number(declared) > SUPPORT_ATTACHMENT_MAX_BYTES) {
+    res.setHeader("Connection", "close")
     req.resume()
     throw tooLarge()
   }
+  const timer = setTimeout(() => {
+    req.destroy()
+  }, UPLOAD_TIMEOUT_MS)
+  timer.unref()
   const chunks: Buffer[] = []
   let size = 0
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length
-    if (size > SUPPORT_ATTACHMENT_MAX_BYTES) {
-      throw tooLarge()
+  try {
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      size += chunk.length
+      if (size > SUPPORT_ATTACHMENT_MAX_BYTES) {
+        res.setHeader("Connection", "close")
+        req.resume()
+        throw tooLarge()
+      }
+      chunks.push(chunk)
     }
-    chunks.push(chunk)
+  } finally {
+    clearTimeout(timer)
   }
   return Buffer.concat(chunks, size)
 }

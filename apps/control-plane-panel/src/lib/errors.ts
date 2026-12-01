@@ -280,6 +280,7 @@ export const SUPPORT_DESK_CODES = [
   "attachments_full",
   "attachment_unknown",
   "attachments_pending_full",
+  "busy",
 ] as const
 
 // The password rule shared with the shop (server-kit, adr/0043): `errors.password.<problem>`

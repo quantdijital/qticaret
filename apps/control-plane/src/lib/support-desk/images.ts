@@ -20,8 +20,16 @@ import type { Sharp } from "sharp"
  * the old encoding). Only the first frame of an animated WebP is kept.
  */
 
-// The shop's upload check's own bound: a second guard against decompression bombs
-const MAX_INPUT_PIXELS = 40_000_000
+// Security review M1: a 2560 px copy needs no more; a 5 MB PNG declaring more is a bomb
+const MAX_INPUT_PIXELS = 25_000_000
+// Security review M1: decoded pixels are the memory; two images at a time, the rest refused
+const MAX_AT_ONCE = 2
+
+// Only this module draws with sharp here: no cache kept, few threads per image
+sharp.cache(false)
+sharp.concurrency(2)
+
+let running = 0
 
 const FORMAT: Readonly<Record<string, SupportImageType>> = {
   jpeg: "image/jpeg",
@@ -42,14 +50,32 @@ export interface CleanSupportImage {
   height: number
 }
 
+const busy = () => new MedusaError(MedusaError.Types.NOT_ALLOWED, "support.busy")
+
 const refused = (key: "support.attachment_type" | "support.attachment_too_large") =>
   new MedusaError(MedusaError.Types.INVALID_DATA, key)
 
 const read = (bytes: Buffer): Sharp =>
   sharp(bytes, { limitInputPixels: MAX_INPUT_PIXELS, failOn: "error", animated: false })
 
-/** The image re-encoded as it is kept; 400 `support.attachment_type` / `…_too_large` otherwise. */
+/**
+ * The image re-encoded as it is kept; 400 `support.attachment_type` /
+ * `…_too_large` otherwise, and `support.busy` (503) while two others are
+ * being drawn.
+ */
 export async function cleanSupportImage(bytes: Buffer): Promise<CleanSupportImage> {
+  if (running >= MAX_AT_ONCE) {
+    throw busy()
+  }
+  running += 1
+  try {
+    return await clean(bytes)
+  } finally {
+    running -= 1
+  }
+}
+
+async function clean(bytes: Buffer): Promise<CleanSupportImage> {
   if (bytes.length === 0 || bytes.length > SUPPORT_ATTACHMENT_MAX_BYTES) {
     throw refused(bytes.length === 0 ? "support.attachment_type" : "support.attachment_too_large")
   }

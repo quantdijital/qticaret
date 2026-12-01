@@ -48,6 +48,8 @@ const SUPPORT_REFUSAL_STATUS: Readonly<Record<string, number>> = {
   "support.attachment_too_large": 400,
   "support.attachments_too_many": 400,
   "support.attachment_unknown": 400,
+  // Security review M1: two images drawn at a time; the next one tries again shortly
+  "support.busy": 503,
 }
 
 /**
@@ -65,7 +67,13 @@ export async function answeringSupportConflicts<T>(
     const message = (error as { message?: unknown } | null)?.message
     const status = typeof message === "string" ? SUPPORT_REFUSAL_STATUS[message] : undefined
     if (typeof message === "string" && status !== undefined) {
-      res.status(status).json({ type: status === 409 ? "conflict" : "invalid_data", message })
+      if (status === 503) {
+        res.setHeader("Retry-After", "2")
+      }
+      res.status(status).json({
+        type: status === 409 ? "conflict" : status === 503 ? "unavailable" : "invalid_data",
+        message,
+      })
       return undefined
     }
     throw error

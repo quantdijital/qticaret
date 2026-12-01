@@ -4,6 +4,7 @@ import {
   attachmentForShop,
   attachmentForStaff,
   attachmentsOfMessages,
+  dropExpired,
   insertPending,
 } from "./attachments"
 import type { AttachmentData, AttachmentRow, PendingInput } from "./attachments"
@@ -35,6 +36,12 @@ export class SupportDeskAttachments extends SupportDeskReads {
       `DELETE FROM support_attachment WHERE id = ? AND message_id IS NULL`,
       [id]
     )
+  }
+
+  /** Pending images past their day dropped (the hourly job); how many. */
+  @InjectTransactionManager()
+  async dropExpiredPending(now: Date, @MedusaContext() sharedContext: Context = {}) {
+    return await dropExpired(writer(sharedContext), now)
   }
 
   /** These messages' images, without their bytes. */

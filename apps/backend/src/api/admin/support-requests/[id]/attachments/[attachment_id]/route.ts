@@ -25,6 +25,8 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
   )
   res.setHeader("Content-Security-Policy", "default-src 'none'; sandbox")
   res.setHeader("Cross-Origin-Resource-Policy", "same-origin")
-  res.setHeader("Cache-Control", "private, max-age=3600")
+  // Revalidated every time (security review I5): the image's id is its tag
+  res.setHeader("Cache-Control", "private, no-cache")
+  res.setHeader("ETag", `"${req.params["attachment_id"] ?? ""}"`)
   res.status(200).end(image.data)
 }

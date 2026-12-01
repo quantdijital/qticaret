@@ -44,6 +44,16 @@ export interface Uploader {
   uploaderId: string
 }
 
+/** Pending images past their day, everyone's: how many went. */
+export async function dropExpired(db: Executor, now: Date | string): Promise<number> {
+  const rows = await rowsOf<{ id: string }>(
+    db,
+    `DELETE FROM support_attachment WHERE message_id IS NULL AND created_at < ? RETURNING id`,
+    [new Date(new Date(now).getTime() - SUPPORT_PENDING_ATTACHMENT_TTL_MS)]
+  )
+  return rows.length
+}
+
 export interface PendingInput extends Uploader {
   tenantId: string
   /** The request a staff member uploads on; null for a shop's (a new request has none yet). */
@@ -65,9 +75,7 @@ export async function insertPending(db: Executor, input: PendingInput): Promise<
   await db.execute("SELECT pg_advisory_xact_lock(hashtext(?))", [
     `support_upload:${input.side}:${input.uploaderId}`,
   ])
-  await db.execute(`DELETE FROM support_attachment WHERE message_id IS NULL AND created_at < ?`, [
-    new Date(new Date(input.now).getTime() - SUPPORT_PENDING_ATTACHMENT_TTL_MS),
-  ])
+  await dropExpired(db, input.now)
   const [pending] = await rowsOf<{ count: number }>(
     db,
     `SELECT count(*)::int AS count FROM support_attachment
