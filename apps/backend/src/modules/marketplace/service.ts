@@ -20,7 +20,7 @@ import {
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
-import type { ClaimedOrder } from "./sql-orders"
+import type { ClaimedOrder, RetryRow } from "./sql-orders"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import {
@@ -337,7 +337,7 @@ class MarketplaceModuleService extends MedusaService({
     channel: MarketplaceChannelName,
     options: { staleBefore: Date; maxAttempts: number; take: number },
     @MedusaContext() ctx: Context = {}
-  ): Promise<{ id: string; remote_order_number: string }[]> {
+  ): Promise<RetryRow[]> {
     return ordersToRetry(ctx.manager as Executor, channel, options)
   }
 }

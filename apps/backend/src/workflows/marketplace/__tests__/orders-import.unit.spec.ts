@@ -164,7 +164,7 @@ it("writes a failure's code, not its message, on the issue (D5)", async () => {
 
 it("binds the order a dead run placed, found by its mark, instead of a second (C1-1)", async () => {
   placedOrderOf.mockResolvedValueOnce("order_orphan")
-  await importOrder(context, row(null), [pkg()])
+  await importOrder(context, row(null), [pkg()], true)
   expect(placedOrderOf).toHaveBeenCalledWith(context.container, "trendyol", "900")
   expect(run).not.toHaveBeenCalled()
   expect(boundLineItems).toHaveBeenCalledWith(context.container, "order_orphan")
@@ -179,7 +179,8 @@ it("binds the order a dead run placed, found by its mark, instead of a second (C
   )
 })
 
-it("does not look for a placed order when the row already names one", async () => {
-  await importOrder(context, row("order_1"), [pkg()])
+it("looks for a placed order only after a failed or dead import (delta D6)", async () => {
+  await importOrder(context, row("order_1"), [pkg()], true)
+  await importOrder(context, row(null), [pkg()])
   expect(placedOrderOf).not.toHaveBeenCalled()
 })

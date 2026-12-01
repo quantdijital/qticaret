@@ -66,4 +66,9 @@ export const MARKETPLACE_ORDER_ROUTES = [
   { matcher: "/admin/exchanges", middlewares: [refuseMarketplaceOrder("body_order")] },
   { matcher: "/admin/returns", middlewares: [refuseMarketplaceOrder("body_order")] },
   { matcher: "/admin/order-edits", middlewares: [refuseMarketplaceOrder("body_order")] },
+  // Store credit given on the order: money the marketplace never moved (delta D9)
+  {
+    matcher: "/admin/orders/:id/credit-lines",
+    middlewares: [refuseMarketplaceOrder("order_param")],
+  },
 ]

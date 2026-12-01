@@ -1,6 +1,3 @@
-import type { MedusaContainer } from "@medusajs/framework/types"
-import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows"
-import { errorSummary, logger } from "../../lib/logging"
 import type { RemoteOrder } from "../../lib/marketplaces/adapter"
 import { remoteTotalOf } from "../../lib/marketplaces/order-plan"
 import { CLOSED_STAGES, PICKED_STAGES } from "../../lib/marketplaces/stages"
@@ -9,12 +6,13 @@ import type { IssueInput } from "../../modules/marketplace/sql-core"
 import { reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
 import { noteAttempt, staleClaimBefore } from "./orders-attempts"
-import { ensureSalesChannel } from "./orders-channel"
+import { cancelBoundOrder } from "./orders-cancel"
+import { hold, releaseHolds } from "./orders-holds"
+import { placedOrderOf } from "./orders-reads"
 import { importOrder, listingsFor, orderIssue } from "./orders-import"
 import type { OrderContext } from "./orders-import"
 import { lineRowsOf, packageRowsOf, releaseLine, writePackages } from "./orders-rows"
 import type { OrderRow } from "./orders-rows"
-import { reserveLines, undoReserve } from "./steps/reserve-lines"
 
 /**
  * One marketplace order's packages as read now, applied (pazaryeri.md §5,
@@ -33,7 +31,7 @@ const PENDING_STATES = new Set<OrderRow["state"]>(["awaiting", "unmatched", "fai
 async function orderRowOf(context: OrderContext, number: string): Promise<OrderRow | null> {
   const [row] = await marketplaceOf(context.container).listMarketplaceOrders(
     { channel: context.channel, market: DEFAULT_MARKET, remote_order_number: number },
-    { take: 1, select: ["id", "remote_order_number", "order_id", "state"] }
+    { take: 1, select: ["id", "remote_order_number", "order_id", "state", "import_attempts"] }
   )
   return (row as OrderRow | undefined) ?? null
 }
@@ -60,75 +58,21 @@ async function claimRow(
   return row
 }
 
-/** An awaiting package held: its matched lines reserved, no order (adr/0092 §3). */
-async function hold(context: OrderContext, row: OrderRow, packages: readonly RemoteOrder[]) {
-  const listings = await listingsFor(context, packages)
-  const sales = await ensureSalesChannel(context.container, context.channel)
-  const lines = packages.flatMap((pkg) =>
-    pkg.lines.flatMap((line) => {
-      const key = context.listingKey === "barcode" ? line.barcode : line.stockCode
-      const listing = key ? listings.get(key) : undefined
-      return listing && !line.cancelled ? [{ line, listing }] : []
-    })
-  )
-  const made = { reservations: [] as string[], levels: [] as string[] }
-  try {
-    const reserved = await reserveLines(
-      context.container,
-      {
-        location_ids: sales.location_ids,
-        lines: lines.map(({ line, listing }) => ({
-          line_item_id: null,
-          variant_id: listing.variant_id,
-          quantity: line.quantity,
-          title: line.title ?? listing.variant_id,
-          description: `marketplace hold ${context.channel} ${row.remote_order_number}`,
-        })),
-      },
-      made
-    )
-    const holds: Record<string, string[]> = {}
-    lines.forEach(({ line }, index) => {
-      holds[line.remoteLineId] = reserved.reservations[index] ?? []
-    })
-    await writePackages(context, row.id, packages, listings, {}, holds)
-  } catch (error) {
-    // Nothing held stays behind a hold that failed (review O2); the row is held again next read
-    await undoReserve(context.container, made)
-    await marketplaceOf(context.container).updateMarketplaceOrders({ id: row.id, state: "failed" })
-    throw error
-  }
-  if (row.state !== "awaiting") {
-    await marketplaceOf(context.container).updateMarketplaceOrders({
-      id: row.id,
-      state: "awaiting",
-    })
-  }
-}
-
 /**
  * One run imports the row: the claim it holds, `failed` when it throws
  * (review C1), counted and waiting longer each time (review, low).
  */
-async function runImport(context: OrderContext, row: OrderRow, packages: readonly RemoteOrder[]) {
+async function runImport(
+  context: OrderContext,
+  row: OrderRow,
+  packages: readonly RemoteOrder[],
+  lookUpPlaced = false
+) {
   try {
-    await importOrder(context, { ...row, state: "importing" }, packages)
+    await importOrder(context, { ...row, state: "importing" }, packages, lookUpPlaced)
   } catch (error) {
     await noteAttempt(context, row, true)
     throw error
-  }
-}
-
-/** Lets an awaiting or unmatched order's holds go. */
-async function releaseHolds(context: OrderContext, row: OrderRow) {
-  const packages = await packageRowsOf(context, row.id)
-  for (const line of await lineRowsOf(
-    context,
-    packages.map((pkg) => pkg.id)
-  )) {
-    if (!line.line_item_id && line.reservation_ids?.length) {
-      await releaseLine(context, line)
-    }
   }
 }
 
@@ -178,22 +122,17 @@ async function syncOpen(context: OrderContext, row: OrderRow, packages: readonly
       }
     }
   }
-  if (lines.length > 0 && lines.every((line) => line.cancelled_quantity >= line.quantity)) {
-    try {
+  try {
+    if (lines.length > 0 && lines.every((line) => line.cancelled_quantity >= line.quantity)) {
       if (row.order_id) {
-        await cancelOrderWorkflow(context.container as MedusaContainer).run({
-          input: { order_id: row.order_id },
-        })
+        await cancelBoundOrder(context, { ...row, order_id: row.order_id })
+      } else {
+        await marketplace.updateMarketplaceOrders({ id: row.id, state: "cancelled" })
       }
-      await marketplace.updateMarketplaceOrders({ id: row.id, state: "cancelled" })
-    } catch (error) {
-      logger.warn({ event: "marketplaces.order_cancel_failed", err: errorSummary(error) })
-      issues.push(
-        orderIssue(row.remote_order_number, "order_cancelled_after_pick", "state_conflict", "")
-      )
     }
+  } finally {
+    await reportIssues(context.container, context.channel, issues, context.at)
   }
-  await reportIssues(context.container, context.channel, issues, context.at)
 }
 
 /** A package in a status word we do not know: an issue, nothing else (review O3). */
@@ -214,6 +153,69 @@ async function noteUnknown(
       `Tanınmayan paket durumu: ${unknown.map((pkg) => pkg.remoteStatus).join(", ")}`
     ),
   ])
+}
+
+interface PendingRead {
+  live: boolean
+  allClosed: boolean
+  awaiting: RemoteOrder[]
+}
+
+/**
+ * A row not yet open (awaiting, unmatched, failed, a dead import) as its
+ * packages stand now. A live order is imported by the run whose claim
+ * took (review C2, C1-3); a dead run's `importing` row is claimed back
+ * whatever its packages do, so it never sticks (delta O1). A failed or
+ * dead import may have placed an order it never wrote down: when every
+ * package closed it is looked for and cancelled too (delta O1, O2, D6).
+ */
+async function applyPending(
+  context: OrderContext,
+  row: OrderRow,
+  read: PendingRead,
+  packages: readonly RemoteOrder[]
+) {
+  const marketplace = marketplaceOf(context.container)
+  const suspect =
+    row.state === "failed" || row.state === "importing" || (row.import_attempts ?? 0) > 0
+  let current = row
+  if (read.live || row.state === "importing") {
+    const claimed = await marketplace.claimOrderImport(row.id, staleClaimBefore())
+    if (!claimed) {
+      return
+    }
+    current = { ...row, order_id: claimed.order_id, state: "importing" }
+    if (read.live) {
+      await releaseHolds(context, current)
+      await runImport(context, current, packages, suspect)
+      return
+    }
+  }
+  const bound =
+    current.order_id ??
+    (read.allClosed && suspect
+      ? await placedOrderOf(context.container, context.channel, current.remote_order_number)
+      : null)
+  if (read.allClosed && bound) {
+    await syncOpen(context, { ...current, order_id: bound }, packages)
+  } else if (read.allClosed) {
+    await releaseHolds(context, current)
+    await writePackages(context, current.id, packages, new Map(), {})
+    await marketplace.updateMarketplaceOrders({ id: current.id, state: "cancelled" })
+  } else if (
+    (current.state === "failed" || current.state === "importing") &&
+    !bound &&
+    read.awaiting.length > 0
+  ) {
+    await releaseHolds(context, current)
+    await hold(context, current, read.awaiting)
+  } else {
+    await writePackages(context, current.id, packages, new Map(), {})
+    if (current.state === "importing") {
+      // Claimed back from a dead run with nothing to place now: counted, read again later
+      await noteAttempt(context, current, true)
+    }
+  }
 }
 
 /** Applies one order's packages read in a window (all the same remote order number). */
@@ -245,36 +247,7 @@ export async function applyOrder(
     return
   }
   if (PENDING_STATES.has(row.state)) {
-    if (live) {
-      // Of two runs reading the same order only the one whose claim took imports it (review C2);
-      // the order it binds is the row's as claimed, never as read before (review C1-3)
-      const claimed = await marketplaceOf(context.container).claimOrderImport(
-        row.id,
-        staleClaimBefore()
-      )
-      if (!claimed) {
-        return
-      }
-      await releaseHolds(context, row)
-      await runImport(context, { ...row, order_id: claimed.order_id }, packages)
-    } else if (row.state === "importing") {
-      return
-    } else if (allClosed && row.order_id) {
-      // An order bound before its import failed is ours: cancelled in Medusa too, not only here
-      await syncOpen(context, row, packages)
-    } else if (allClosed) {
-      await releaseHolds(context, row)
-      await writePackages(context, row.id, packages, new Map(), {})
-      await marketplaceOf(context.container).updateMarketplaceOrders({
-        id: row.id,
-        state: "cancelled",
-      })
-    } else if (row.state === "failed" && !row.order_id && awaiting.length > 0) {
-      await releaseHolds(context, row)
-      await hold(context, row, awaiting)
-    } else {
-      await writePackages(context, row.id, packages, new Map(), {})
-    }
+    await applyPending(context, row, { live, allClosed, awaiting }, packages)
     return
   }
   if (row.state === "open") {

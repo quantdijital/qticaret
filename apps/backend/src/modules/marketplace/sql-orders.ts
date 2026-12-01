@@ -2,6 +2,13 @@ import type { Executor } from "./sql"
 import { MARKET } from "./sql"
 
 /** What a claim hands back: the row as it stands now, never as read before it (review C1-3). */
+/** A row the retry list reads again. */
+export interface RetryRow {
+  id: string
+  remote_order_number: string
+  state: string
+}
+
 export interface ClaimedOrder {
   id: string
   order_id: string | null
@@ -40,7 +47,7 @@ export async function noteOrderAttempt(m: Executor, id: string, failed: boolean)
   const rows = (await m.execute(
     `UPDATE marketplace_order
         SET import_attempts = import_attempts + 1,
-            retry_after = now() + LEAST(power(2, import_attempts), 72) * interval '5 minutes',
+            retry_after = now() + LEAST(power(2, LEAST(import_attempts, 7)), 72) * interval '5 minutes',
             state = CASE WHEN CAST(? AS boolean) THEN 'failed' ELSE state END,
             updated_at = now()
       WHERE id = ? AND deleted_at IS NULL
@@ -59,14 +66,14 @@ export async function ordersToRetry(
   m: Executor,
   channel: string,
   options: { staleBefore: Date; maxAttempts: number; take: number }
-): Promise<{ id: string; remote_order_number: string }[]> {
+): Promise<RetryRow[]> {
   return (await m.execute(
-    `SELECT id, remote_order_number FROM marketplace_order
+    `SELECT id, remote_order_number, state FROM marketplace_order
       WHERE channel = ? AND market = ? AND deleted_at IS NULL
         AND ((state IN ('unmatched', 'failed') AND import_attempts < ?
               AND (retry_after IS NULL OR retry_after <= now()))
-             OR (state = 'importing' AND updated_at < ?))
+             OR (state = 'importing' AND updated_at < ? AND import_attempts < ?))
       ORDER BY updated_at ASC LIMIT ?`,
-    [channel, MARKET, options.maxAttempts, options.staleBefore, options.take]
-  )) as { id: string; remote_order_number: string }[]
+    [channel, MARKET, options.maxAttempts, options.staleBefore, options.maxAttempts, options.take]
+  )) as RetryRow[]
 }

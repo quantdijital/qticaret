@@ -105,7 +105,9 @@ async function reportAfterBind(context: OrderContext, issues: IssueInput[]) {
 export async function importOrder(
   context: OrderContext,
   row: OrderRow,
-  packages: readonly RemoteOrder[]
+  packages: readonly RemoteOrder[],
+  /** The row may hold an order placed unbound (a failed or dead import): look for it (delta D6). */
+  lookUpPlaced = false
 ): Promise<void> {
   const { container, channel, at } = context
   const marketplace = marketplaceOf(container)
@@ -124,7 +126,8 @@ export async function importOrder(
   })
   const number = row.remote_order_number
   // An order placed by a run that died before writing it on the row is bound, not placed again (C1-1)
-  const boundId = row.order_id ?? (await placedOrderOf(container, channel, number))
+  const boundId =
+    row.order_id ?? (lookUpPlaced ? await placedOrderOf(container, channel, number) : null)
   if (
     !boundId &&
     (plan.invalid.length > 0 || plan.unmatched.length > 0 || plan.lines.length === 0)

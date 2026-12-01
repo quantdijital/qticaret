@@ -155,8 +155,9 @@ async function retryPending(run: Run): Promise<void> {
       if (packages.length > 0) {
         await applyOrder(context, packages)
       } else {
-        // Out of the marketplace's reach (its default range): counted, so the list moves on
-        await noteAttempt(context, row, false)
+        // Out of the marketplace's reach (its default range): counted, so the list moves on;
+        // a dead import is no longer `importing` (delta D4)
+        await noteAttempt(context, row, row.state === "importing")
       }
     } catch (error) {
       result.failed++

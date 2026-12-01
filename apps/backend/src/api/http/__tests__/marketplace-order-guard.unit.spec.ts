@@ -93,6 +93,7 @@ it("guards Medusa's routes and ours before anything is locked or refunded", () =
     "/admin/exchanges",
     "/admin/returns",
     "/admin/order-edits",
+    "/admin/orders/:id/credit-lines",
   ])
   const firstOf = (matcher: string) =>
     ORDER_REFUND_ROUTES.find((route) => route.matcher === matcher)?.middlewares

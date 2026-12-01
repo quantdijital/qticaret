@@ -19,6 +19,8 @@ export interface OrderRow {
   remote_order_number: string
   order_id: string | null
   state: "awaiting" | "unmatched" | "importing" | "failed" | "open" | "cancelled"
+  /** Attempts that came to nothing; above 0 an order may have been placed unbound. */
+  import_attempts?: number
 }
 
 export interface LineRow {

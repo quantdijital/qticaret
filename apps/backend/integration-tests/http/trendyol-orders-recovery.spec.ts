@@ -162,6 +162,39 @@ medusaIntegrationTestRunner({
       })
     })
 
+    it("cancels once, refunds through the system provider only, and finishes a half-written cancel", async () => {
+      const { pkg, row } = await openOrder()
+      fake.orders.cancel(pkg.id)
+      await poll()
+      expect((await rowOf(pkg.orderNumber))?.state).toBe("cancelled")
+      const { data } = await container()
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({
+          entity: "order",
+          fields: [
+            "status",
+            "payment_collections.payments.provider_id",
+            "payment_collections.payments.refunds.amount",
+          ],
+          filters: { id: row.order_id },
+        })
+      const order = data[0] as {
+        status: string
+        payment_collections: {
+          payments: { provider_id: string; refunds: { amount: unknown }[] }[]
+        }[]
+      }
+      expect(order.status).toBe("canceled")
+      // Medusa's cancel refunds what was "collected": the system provider, no money moves here
+      const payments = order.payment_collections.flatMap((collection) => collection.payments)
+      expect(payments.map((payment) => payment.provider_id)).toEqual(["pp_system_default"])
+
+      // The order was cancelled but the row not written: the next read finishes it, no second cancel
+      await knex().raw(`UPDATE marketplace_order SET state = 'open' WHERE id = ?`, [row.id])
+      await poll()
+      expect((await rowOf(pkg.orderNumber))?.state).toBe("cancelled")
+    })
+
     it("refuses a return request on a marketplace order, 409", async () => {
       const { row } = await openOrder()
       const refused = await settle(

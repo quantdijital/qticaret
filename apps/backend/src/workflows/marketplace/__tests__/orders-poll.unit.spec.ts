@@ -20,8 +20,8 @@ const service = {
   listMarketplaceChannels: jest.fn(() =>
     Promise.resolve([{ id: "mpch_1", last_order_window_end: new Date(AT - 60_000) }])
   ),
-  ordersToRetry: jest.fn((): Promise<{ id: string; remote_order_number: string }[]> =>
-    Promise.resolve([])
+  ordersToRetry: jest.fn(
+    (): Promise<{ id: string; remote_order_number: string; state: string }[]> => Promise.resolve([])
   ),
   updateMarketplaceChannels: jest.fn(),
   noteOrderAttempt: jest.fn(() => Promise.resolve(1)),
@@ -113,7 +113,9 @@ it("starts no order past its budget and reads on from the last applied next time
 })
 
 it("reads a pending order again with every package of it (O1)", async () => {
-  service.ordersToRetry.mockResolvedValueOnce([{ id: "mpord_1", remote_order_number: "900" }])
+  service.ordersToRetry.mockResolvedValueOnce([
+    { id: "mpord_1", remote_order_number: "900", state: "unmatched" },
+  ])
   const split = [pkg("900", AT - 3000, "p2"), pkg("900", AT - 4000, "p1")]
   const getOrderPackages = jest.fn(() => Promise.resolve(split))
   const adapter = adapterOf(() => ({ items: [], truncated: false }), { getOrderPackages })
@@ -141,7 +143,9 @@ it("asks for a dead run's import too, and failed ones with attempts left (C1-2)"
 })
 
 it("counts an empty read so the list moves on past it (low)", async () => {
-  service.ordersToRetry.mockResolvedValueOnce([{ id: "mpord_1", remote_order_number: "900" }])
+  service.ordersToRetry.mockResolvedValueOnce([
+    { id: "mpord_1", remote_order_number: "900", state: "unmatched" },
+  ])
   const adapter = adapterOf(() => ({ items: [], truncated: false }), {
     getOrderPackages: jest.fn(() => Promise.resolve([])),
   })
@@ -163,4 +167,15 @@ it("checks its budget before each order of a page, not only each page (C2)", asy
   now.mockRestore()
   expect(applyOrder).toHaveBeenCalledTimes(1)
   expect(windowEnd()).toBe(AT - 3000)
+})
+
+it("marks a dead import failed when the marketplace no longer returns it (delta D4)", async () => {
+  service.ordersToRetry.mockResolvedValueOnce([
+    { id: "mpord_2", remote_order_number: "901", state: "importing" },
+  ])
+  const adapter = adapterOf(() => ({ items: [], truncated: false }), {
+    getOrderPackages: jest.fn(() => Promise.resolve([])),
+  })
+  await pollOrders({ resolve: jest.fn() }, "trendyol", adapter, new Date(AT))
+  expect(service.noteOrderAttempt).toHaveBeenCalledWith("mpord_2", true)
 })
