@@ -77,9 +77,7 @@ export const supportAttachmentOf = (object: typeof z.strictObject) =>
 export const supportAttachmentSchema = supportAttachmentOf(z.strictObject)
 export type SupportAttachment = z.infer<typeof supportAttachmentSchema>
 // The shop reads open: a field the platform adds later is dropped, not refused
-export const supportAttachmentReadSchema = supportAttachmentOf(
-  z.object as unknown as typeof z.strictObject
-)
+export const supportAttachmentReadSchema = supportAttachmentOf(z.object)
 
 /** An upload's answer: the pending attachment, to be named by the message that sends it. */
 export const supportUploadResponseSchema = z.strictObject({ attachment: supportAttachmentSchema })
