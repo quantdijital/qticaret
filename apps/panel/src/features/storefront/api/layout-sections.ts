@@ -272,7 +272,10 @@ export interface ReviewsSection extends BodySectionBase, StoreHeadLines {
   variant: ReviewsVariant
   /** `carousel`: the scroller kit's settings. */
   scroller?: ScrollerSettings
-  /** `carousel`: the reviewed product's picture on each card; absent: `none` (adr/0077 §10 Ek). */
+  /**
+   * The reviewed product's picture on each card; absent: `none` (adr/0077 §10 Ek).
+   * The grid's is `none` or `thumb` (`REVIEWS_GRID_PRODUCT_IMAGES`).
+   */
   product_image?: ReviewsProductImage
 }
 

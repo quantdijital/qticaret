@@ -246,4 +246,40 @@ describe("the reviews in Atölye (adr/0077 §10)", () => {
       expect(html).toContain('href="/urun/tur-2"')
     })
   })
+
+  describe("the grid's product at the card's foot (owner 2026-12-01)", () => {
+    const grid = (productImage?: string) =>
+      quotes({
+        ...(productImage ? { product_image: productImage } : {}),
+        reviews: [
+          review(1, {
+            product: {
+              label: "Şef bıçağı",
+              path: "/urun/sef",
+              image: { ...image(9), src: "/u9.jpg", sources: { avif: null, webp: null } },
+            },
+          }),
+          review(2, { product: { label: "Ekmek bıçağı", path: "/urun/ekmek" } }),
+          review(3),
+        ],
+      })
+
+    it("holds today's foot at the card's bottom, the name as a link", () => {
+      const html = home([grid()])
+      expect(count(html, '<blockquote class="flex-1')).toBe(3)
+      expect(html).toContain(">Şef bıçağı</a>")
+      expect(html).not.toContain('src="/u9.jpg"')
+    })
+
+    it("draws the reviews page's foot with thumb: who and when, the picture and the name", () => {
+      const html = home([grid("thumb")])
+      expect(count(html, '<blockquote class="flex-1')).toBe(3)
+      expect(html).toContain('src="/u9.jpg"')
+      expect(html).toContain('href="/urun/sef"')
+      // A product without a picture keeps the square, so the feet line up
+      expect(count(html, "size-12 shrink-0")).toBe(2)
+      expect(html).toContain(t("reviews.about"))
+      expect(html).toContain("1 Kasım 2026")
+    })
+  })
 })

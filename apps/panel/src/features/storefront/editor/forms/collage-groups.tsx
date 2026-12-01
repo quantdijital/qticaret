@@ -2,9 +2,11 @@ import { useTranslation } from "react-i18next"
 import {
   PHOTO_COLLAGE_DEFAULTS,
   PHOTO_COLLAGE_SETTINGS,
+  REVIEWS_GRID_PRODUCT_IMAGES,
   REVIEWS_PRODUCT_IMAGES,
   REVIEWS_PRODUCT_IMAGE_DEFAULT,
   photoCollageSettingsOf,
+  reviewsGridProductImageOf,
   reviewsProductImageOf,
   scrollerSettingsOf,
 } from "@qticaret/types"
@@ -66,7 +68,8 @@ const RP = "storefront.editor.reviewsCard.productImage"
  * The reviews' carousel's open "Diziliş" (adr/0077 §10 Ek: the reviewed
  * product's picture on each card, none by default) and "Kaydırma", as a
  * product rail's: the cards in view and the arrows; the kit's rarer
- * settings sit in "Diğer ayarlar". The grid has none (it is today's drawing).
+ * settings sit in "Diğer ayarlar". The grid's "Diziliş" offers none or the
+ * small square at the card's foot (owner 2026-12-01), no scroller.
  */
 export function ReviewsGroups({
   section,
@@ -78,30 +81,34 @@ export function ReviewsGroups({
   onChange: (section: ReviewsSection) => void
 }) {
   const { t } = useTranslation()
-  if (section.variant !== "carousel") {
-    return null
+  const carousel = section.variant === "carousel"
+  const layout = (
+    <PanelGroup name="layout" title={t("storefront.editor.panel.layout")} reveal={reveal("layout")}>
+      <StepChoice<ReviewsProductImage>
+        id={FIELD_IDS.content(section.id, "reviews_product_image")}
+        label={t(`${RP}.label`)}
+        term={t(`${RP}.term`)}
+        hint={t(carousel ? `${RP}.hint` : `${RP}.gridHint`)}
+        steps={carousel ? REVIEWS_PRODUCT_IMAGES : REVIEWS_GRID_PRODUCT_IMAGES}
+        value={
+          carousel
+            ? reviewsProductImageOf(section.product_image)
+            : reviewsGridProductImageOf(section.product_image)
+        }
+        fallback={REVIEWS_PRODUCT_IMAGE_DEFAULT}
+        nameOf={(step) => t(`${RP}.${step}`)}
+        onChange={(step) => {
+          onChange({ ...section, product_image: step })
+        }}
+      />
+    </PanelGroup>
+  )
+  if (!carousel) {
+    return layout
   }
   return (
     <>
-      <PanelGroup
-        name="layout"
-        title={t("storefront.editor.panel.layout")}
-        reveal={reveal("layout")}
-      >
-        <StepChoice<ReviewsProductImage>
-          id={FIELD_IDS.content(section.id, "reviews_product_image")}
-          label={t(`${RP}.label`)}
-          term={t(`${RP}.term`)}
-          hint={t(`${RP}.hint`)}
-          steps={REVIEWS_PRODUCT_IMAGES}
-          value={reviewsProductImageOf(section.product_image)}
-          fallback={REVIEWS_PRODUCT_IMAGE_DEFAULT}
-          nameOf={(step) => t(`${RP}.${step}`)}
-          onChange={(step) => {
-            onChange({ ...section, product_image: step })
-          }}
-        />
-      </PanelGroup>
+      {layout}
       <PanelGroup
         name="scroll"
         title={t("storefront.editor.panel.scroll")}

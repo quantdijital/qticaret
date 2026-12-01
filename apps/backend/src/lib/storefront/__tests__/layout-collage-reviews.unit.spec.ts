@@ -11,7 +11,7 @@ import {
   PHOTO_COLLAGE_SETTINGS,
   photoCollage,
 } from "../sections/photo-collage"
-import { REVIEWS_PRODUCT_IMAGES, reviews } from "../sections/reviews"
+import { REVIEWS_GRID_PRODUCT_IMAGES, REVIEWS_PRODUCT_IMAGES, reviews } from "../sections/reviews"
 import { storedSection } from "../sections/stored"
 
 // The contract's own files (`@qticaret/types`), through jest: the package is ESM for tsc here
@@ -166,9 +166,21 @@ describe("the reviews' variants (adr/0077 §10)", () => {
     expect(issues({ home: [quotes({ variant: "carousel", product_image: "poster" })] })).toEqual([
       "storefront_layout.section_invalid",
     ])
-    // The grid holds none
-    expect(issues({ home: [quotes({ product_image: "thumb" })] })).not.toEqual([])
     expect(REVIEWS_PRODUCT_IMAGES).toEqual(contract("section-reviews")["REVIEWS_PRODUCT_IMAGES"])
+  })
+
+  it("takes the grid's product at the card's foot, none or the small square only", () => {
+    const plain = layoutDocument.parse({ home: [quotes()] })
+    expect(plain.home[0]).not.toHaveProperty("product_image")
+    const thumb = layoutDocument.parse({ home: [quotes({ product_image: "thumb" })] })
+    expect(thumb.home[0]).toMatchObject({ variant: "grid", product_image: "thumb" })
+    // A carousel's picture on top is not the grid's
+    expect(issues({ home: [quotes({ product_image: "cover" })] })).toEqual([
+      "storefront_layout.section_invalid",
+    ])
+    expect(REVIEWS_GRID_PRODUCT_IMAGES).toEqual(
+      contract("section-reviews")["REVIEWS_GRID_PRODUCT_IMAGES"]
+    )
   })
 
   it("reads a variant off the list as the grid, keeping only the grid's fields", () => {
@@ -197,6 +209,17 @@ describe("the collage and the reviews on the storefront", () => {
   it("prints a grid of reviews as before the variants, a carousel with its scroller", async () => {
     const grid = await hydrateSection(reviews.parse(quotes()), context())
     expect(grid).toEqual({ id: "yorumlar01", type: "reviews", title: null, limit: 6 })
+    const footed = await hydrateSection(
+      reviews.parse(quotes({ product_image: "thumb" })),
+      context()
+    )
+    expect(footed).toEqual({
+      id: "yorumlar01",
+      type: "reviews",
+      title: null,
+      limit: 6,
+      product_image: "thumb",
+    })
 
     const carousel = await hydrateSection(
       reviews.parse(quotes({ variant: "carousel", scroller: { desktop: "three" } })),

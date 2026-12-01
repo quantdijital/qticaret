@@ -177,7 +177,10 @@ export type HomeSectionView = {
        */
       variant?: ReviewsVariant
       scroller?: ScrollerSettings
-      /** `carousel` only (adr/0077 §10 Ek): the product's picture on each card; absent: none. */
+      /**
+       * The product's picture on each card (adr/0077 §10 Ek); absent: none. A
+       * grid's is `thumb` at most: the picture and the name at the card's foot.
+       */
       product_image?: ReviewsProductImage
     })
   | {

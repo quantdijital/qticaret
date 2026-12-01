@@ -2,6 +2,7 @@ import {
   CONTACT_PURPOSES,
   FEATURED_PRODUCT_SETTINGS,
   PHOTO_COLLAGE_SETTINGS,
+  REVIEWS_GRID_PRODUCT_IMAGES,
   REVIEWS_PRODUCT_IMAGES,
   RICH_TEXT_IMAGE_FITS,
   RICH_TEXT_IMAGE_SIDES,
@@ -265,26 +266,27 @@ export function contentFields(section: AnySection): RegistryField[] {
     case "posts":
       return [limit(section)]
     // A carousel's scroller beside the count (adr/0077 §10)
-    case "reviews":
+    case "reviews": {
+      const carousel = section.variant === "carousel"
       return [
         limit(section),
-        ...(section.variant === "carousel"
-          ? [
-              // The product's picture on each card (adr/0077 §10 Ek), open in "Diziliş"
-              {
-                ...entry(
-                  section,
-                  "reviews_product_image",
-                  `${E}.reviewsCard.productImage.label`,
-                  REVIEWS_PRODUCT_IMAGES.map((step) => `${E}.reviewsCard.productImage.${step}`),
-                  "layout"
-                ),
-                term: `${E}.reviewsCard.productImage.term`,
-              },
-              ...scrollerFields(section.id, section.scroller),
-            ]
-          : []),
+        // The product's picture on each card (adr/0077 §10 Ek), open in "Diziliş"; the grid's
+        // at the card's foot only (owner 2026-12-01)
+        {
+          ...entry(
+            section,
+            "reviews_product_image",
+            `${E}.reviewsCard.productImage.label`,
+            (carousel ? REVIEWS_PRODUCT_IMAGES : REVIEWS_GRID_PRODUCT_IMAGES).map(
+              (step) => `${E}.reviewsCard.productImage.${step}`
+            ),
+            "layout"
+          ),
+          term: `${E}.reviewsCard.productImage.term`,
+        },
+        ...(carousel ? scrollerFields(section.id, section.scroller) : []),
       ]
+    }
     case "photo_collage":
       return collageFields(section)
     // adr/0078: the steps are the product's; the section has only its title and variant

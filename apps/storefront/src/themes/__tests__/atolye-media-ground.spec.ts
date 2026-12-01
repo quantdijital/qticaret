@@ -24,7 +24,7 @@ const WELLS: Readonly<Record<string, readonly [number, number]>> = {
   "account/Orders.tsx": [0, 1],
   "cart/CartLine.tsx": [0, 1],
   "content/PostCard.tsx": [1, 0],
-  "content/ReviewsPage.tsx": [1, 1],
+  "content/ReviewsPage.tsx": [1, 0],
   "frame/CartSheetLine.tsx": [0, 1],
   // S3: the drawer's suggestions, a row's thumbnail as its lines'
   "frame/CartSheetSuggestions.tsx": [0, 1],
@@ -38,6 +38,7 @@ const WELLS: Readonly<Record<string, readonly [number, number]>> = {
   "parts/CompactCard.tsx": [1, 0],
   "parts/FramedCard.tsx": [1, 0],
   "parts/ProductCard.tsx": [1, 0],
+  "parts/ReviewedProduct.tsx": [0, 1],
   // adr/0077 tour card: the photo-over card keeps its photograph's well
   "parts/card-glass.tsx": [1, 0],
   "parts/card-over.tsx": [1, 0],

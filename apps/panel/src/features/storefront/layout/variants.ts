@@ -196,8 +196,8 @@ const OPTIONAL_FIELDS: {
     image_card: ["joined", "tone"],
     strip: ["joined", "tone"],
   },
-  // The carousel cards' product picture (adr/0077 §10 Ek): the grid holds none
-  reviews: { carousel: ["product_image"] },
+  // The cards' product picture (adr/0077 §10 Ek): each variant's own steps, so it starts over
+  reviews: { grid: ["product_image"], carousel: ["product_image"] },
   // Each design's own part, dropped with it
   announcement_bar: { graphite: ["phone"], light: ["account"] },
 }

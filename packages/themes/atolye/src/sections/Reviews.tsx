@@ -3,6 +3,7 @@ import { cn } from "@qticaret/ui/lib/utils"
 import type { RatingBarView, ReviewFilterView, ShopRatingView, Translate } from "@qticaret/ui"
 import { Container } from "../parts/Container"
 import { fillOf } from "../parts/FreeShippingMeter"
+import { ReviewedProduct } from "../parts/ReviewedProduct"
 import { Stars } from "../parts/Stars"
 import { type Of, headingId } from "./plan"
 import { SectionHead } from "./SectionHead"
@@ -114,14 +115,77 @@ export function Summary({
   )
 }
 
+type GridReview = Of<"reviews">["reviews"][number]
+
+/**
+ * One review in the grid: the stars, the quote, and at the card's foot
+ * (held at its bottom, so the feet in a row line up) the name with its
+ * verified-purchase mark and the product it is about as a link (Tezgâh
+ * audit K-25). With `foot` (`product_image: thumb`, owner 2026-12-01) the
+ * foot is the reviews page's: who and when, then the product's picture and
+ * name under a rule.
+ */
+function GridCard({ review, foot, t }: { review: GridReview; foot: boolean; t: Translate }) {
+  const verified = review.verified && (
+    <BadgeCheck
+      className="size-4 shrink-0 text-ok"
+      role="img"
+      aria-label={t("product.verified")}
+      strokeWidth={2}
+    />
+  )
+  return (
+    <li className="flex flex-col gap-3 rounded-tile border border-rule p-5 lg:p-6">
+      <Stars rating={review.rating} label={t("reviews.stars", { rating: review.rating })} />
+      <blockquote className="flex-1 text-md leading-relaxed font-semibold">
+        <p>“{quoteOf(review.body)}”</p>
+      </blockquote>
+      {foot ? (
+        <footer className="flex flex-col gap-3 pt-2 text-sm">
+          <p className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="flex items-center gap-1.5 font-semibold text-text">
+              {review.author}
+              {verified}
+            </span>
+            <span className="text-text-3">{review.date}</span>
+          </p>
+          {review.product && <ReviewedProduct product={review.product} t={t} />}
+        </footer>
+      ) : (
+        <footer className="flex flex-col gap-1 pt-2 text-sm">
+          <span className="flex items-center gap-1.5 font-semibold text-text">
+            {review.author}
+            {review.verified && (
+              <BadgeCheck
+                className="size-4 text-ok"
+                role="img"
+                aria-label={t("product.verified")}
+                strokeWidth={2}
+              />
+            )}
+          </span>
+          {review.product && (
+            <a
+              href={review.product.path}
+              className="gf-link line-clamp-2 self-start text-text-2"
+              aria-label={`${t("reviews.about")}: ${review.product.label}`}
+            >
+              {review.product.label}
+            </a>
+          )}
+        </footer>
+      )}
+    </li>
+  )
+}
+
 /**
  * The shop's approved reviews: its average set large with the stars, the
  * count and the spread in a hairline box (only when the storefront has
  * the shop-wide summary), beside the three newest reviews as quotes in the
- * same boxes, each as tall as its words (the stars, the review up to about
- * 140 characters, cut at a word with "…", the name with its
- * verified-purchase mark, the product it is about as a link; Tezgâh audit
- * K-25). Nothing is written for the shop.
+ * same boxes, the row's cards one height (the stars, the review up to about
+ * 140 characters, cut at a word with "…", the foot at the bottom:
+ * `GridCard`). Nothing is written for the shop.
  */
 export function Reviews({ section, t }: { section: Of<"reviews">; t: Translate }) {
   const id = headingId(section.id)
@@ -156,41 +220,12 @@ export function Reviews({ section, t }: { section: Of<"reviews">; t: Translate }
               )}
             >
               {reviews.map((review, index) => (
-                <li
+                <GridCard
                   key={`${review.author}:${review.date}:${String(index)}`}
-                  className="flex flex-col gap-3 rounded-tile border border-rule p-5 lg:p-6"
-                >
-                  <Stars
-                    rating={review.rating}
-                    label={t("reviews.stars", { rating: review.rating })}
-                  />
-                  <blockquote className="text-md leading-relaxed font-semibold">
-                    <p>“{quoteOf(review.body)}”</p>
-                  </blockquote>
-                  <footer className="flex flex-col gap-1 pt-2 text-sm">
-                    <span className="flex items-center gap-1.5 font-semibold text-text">
-                      {review.author}
-                      {review.verified && (
-                        <BadgeCheck
-                          className="size-4 text-ok"
-                          role="img"
-                          aria-label={t("product.verified")}
-                          strokeWidth={2}
-                        />
-                      )}
-                    </span>
-                    {review.product && (
-                      // Which tool it is about (Tezgâh audit K-25: a catalogue labels its items)
-                      <a
-                        href={review.product.path}
-                        className="gf-link line-clamp-2 self-start text-text-2"
-                        aria-label={`${t("reviews.about")}: ${review.product.label}`}
-                      >
-                        {review.product.label}
-                      </a>
-                    )}
-                  </footer>
-                </li>
+                  review={review}
+                  foot={section.product_image === "thumb"}
+                  t={t}
+                />
               ))}
             </ul>
           )}
