@@ -15,6 +15,7 @@ import { BrandsCard } from "@/features/marketplaces/components/brands-card"
 import { CatalogCard } from "@/features/marketplaces/components/catalog-card"
 import { IssuesTab } from "@/features/marketplaces/components/issues-tab"
 import { ListingSettingsCard } from "@/features/marketplaces/components/listing-settings-card"
+import { PriceRuleCard } from "@/features/marketplaces/components/price-rule-card"
 import { MappingsCard } from "@/features/marketplaces/components/mappings-card"
 import { ChannelSwitch } from "@/features/marketplaces/components/channel-switch"
 import { N11AccountForm } from "@/features/marketplaces/components/n11-account-form"
@@ -176,6 +177,7 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
                   <>
                     <BrandsCard channel={channel} />
                     <ListingSettingsCard channel={channel} />
+                    <PriceRuleCard channel={channel} />
                   </>
                 ) : null}
               </div>

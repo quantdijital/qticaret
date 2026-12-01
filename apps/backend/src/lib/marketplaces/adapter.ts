@@ -201,6 +201,8 @@ export interface StockPriceItem {
 export interface StockPriceResult {
   ref: string | null
   failed: { key: ListingKey; issue: MarketplaceIssue }[]
+  /** The same body was sent moments ago (Trendyol: within 15 minutes): a success (`already_sent`). */
+  alreadySent?: boolean
 }
 
 /** Reads: what S1 freezes for every channel. */
@@ -257,6 +259,8 @@ export interface MarketplaceWriter {
   pollListings?(market: MarketRef, ref: string): Promise<BatchPoll>
   /** Stock 0 takes a listing off sale; there is no separate pause. */
   pushStockPrice?(market: MarketRef, items: StockPriceItem[]): Promise<StockPriceResult>
+  /** A stock-price batch's per-line result (Trendyol: the batch request, four hours). */
+  pollStockPrice?(market: MarketRef, ref: string): Promise<BatchPoll>
   acknowledge?(market: MarketRef, pkg: RemoteId): Promise<void>
   markInvoiced?(market: MarketRef, pkg: RemoteId, invoiceNumber: string): Promise<void>
   setTracking?(market: MarketRef, pkg: RemoteId, carrier: string, trackingNo: string): Promise<void>

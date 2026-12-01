@@ -94,6 +94,12 @@ export const VAT_RATES = [0, 1, 10, 20] as const
 export interface ListingSettings {
   vat_rate: number
   cargo_company_id: string | null
+  /** T-P4: the price rule and the stock buffer (absent from an older server). */
+  price_percent?: number
+  /** Kuruş. */
+  price_fixed?: number
+  price_rounding?: "none" | "whole" | "x90" | "x99"
+  stock_buffer?: number
 }
 
 export const statusQuery = (channel: MarketplaceChannel) =>
@@ -227,7 +233,7 @@ export function useSaveBrandMap(channel: MarketplaceChannel) {
 export function useSaveListingSettings(channel: MarketplaceChannel) {
   const client = useQueryClient()
   return useMutation({
-    mutationFn: (body: ListingSettings) =>
+    mutationFn: (body: Partial<ListingSettings>) =>
       sdk.client.fetch<{ settings: ListingSettings }>(`${rootOf(channel)}/listing-settings`, {
         method: "POST",
         body,

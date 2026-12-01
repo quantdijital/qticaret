@@ -57,5 +57,14 @@ export const MarketplaceChannel = model
     sales_channel_id: model.text().nullable(),
     /** When `state` last changed: a plan suspension keeps reading orders thirty days from it (§9). */
     state_changed_at: model.dateTime().nullable(),
+    /**
+     * Stock sending stopped by the state (T-P4): `paused` sent nothing,
+     * `zeroed` sent 0 once. Back to `active`, everything is sent again.
+     */
+    stock_halt: model.enum(["paused", "zeroed"]).nullable(),
+    /** A stock or price changed here since the last run: the next run comes early (debounced). */
+    stock_dirty_at: model.dateTime().nullable(),
+    /** The last stock-price run that went through. */
+    stock_synced_at: model.dateTime().nullable(),
   })
   .indexes([{ on: ["channel", "market"], unique: true, where: "deleted_at IS NULL" }])

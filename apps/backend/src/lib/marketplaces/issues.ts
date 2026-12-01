@@ -40,6 +40,8 @@ export const ISSUE_CODES = [
   "unmatched_sku",
   "oversold",
   "no_try_price",
+  // T-P4: the struck-through price cut to the channel's ten-day lowest
+  "price_reference_capped",
   "unknown",
 ] as const
 export type IssueCode = (typeof ISSUE_CODES)[number]
@@ -117,6 +119,8 @@ export const ISSUE_TRIGGERS = [
   "listing_invalid",
   "mapping_incomplete",
   "stock_price_failed",
+  /** The discount shown on the channel was cut to its ten-day lowest price (T-P4); recorded, not rung. */
+  "price_reference_capped",
   "order_import_failed",
   "oversold",
   "order_cancelled_after_pick",

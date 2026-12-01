@@ -78,13 +78,18 @@ export async function forEachOrderChannel(
     channel: MarketplaceChannelName,
     adapter: MarketplaceAdapter,
     standing: PlanStanding
-  ) => Promise<void>
+  ) => Promise<void>,
+  /** Only these channels (the stock job: the ones whose run is due). */
+  only?: ReadonlySet<MarketplaceChannelName>
 ): Promise<void> {
   for (const [channel, catalog] of Object.entries(CATALOG_ADAPTERS) as [
     MarketplaceChannelName,
     NonNullable<(typeof CATALOG_ADAPTERS)[MarketplaceChannelName]>,
   ][]) {
     try {
+      if (only && !only.has(channel)) {
+        continue
+      }
       if (!(await catalog.connected(container))) {
         continue
       }
@@ -96,7 +101,11 @@ export async function forEachOrderChannel(
       if (work === "orders" && !adapter.fetchOrders) {
         continue
       }
-      await assertRunnable(container, channel, work)
+      if (work === "stock" && !adapter.pushStockPrice) {
+        continue
+      }
+      // A paused channel still runs the stock job: it zeroes once, and leaves a mark to send all again (T-P4)
+      await assertRunnable(container, channel, work === "stock" ? "orders" : work)
       await noteSync(container, channel, work, { started: true })
       await run(channel, adapter, standing)
       await noteSync(container, channel, work, { ok: true })

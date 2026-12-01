@@ -13,6 +13,7 @@ export const MARKETPLACE_TRIGGER_LABELS: Readonly<Record<IssueTrigger, string>> 
   listing_invalid: "Ürün gönderilmedi: önce düzeltilmesi gerekiyor",
   mapping_incomplete: "Kategori eşlemesi eksik",
   stock_price_failed: "Stok ya da fiyat gönderilemedi",
+  price_reference_capped: "İndirim öncesi fiyat son 10 günün en düşüğüyle sınırlandı",
   order_import_failed: "Sipariş alınamadı",
   oversold: "Stokta olmayan ürün satıldı",
   order_cancelled_after_pick: "Hazırlanan sipariş iptal edildi",

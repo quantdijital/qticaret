@@ -17,6 +17,7 @@ import {
   MarketplaceOrderLine,
   MarketplacePackage,
 } from "./models/marketplace-order"
+import { MarketplacePriceHistory } from "./models/marketplace-price-history"
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
@@ -78,6 +79,7 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceListing,
   MarketplaceBrandMap,
   MarketplaceSyncRun,
+  MarketplacePriceHistory,
   MarketplaceOrder,
   MarketplacePackage,
   MarketplaceOrderLine,

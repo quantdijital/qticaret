@@ -216,7 +216,13 @@ export async function resolveIssues(
   m: Executor,
   channel: string,
   market: string,
-  subject: { subject_type: IssueSubject; subject_id?: string; codes?: readonly string[] },
+  subject: {
+    subject_type: IssueSubject
+    subject_id?: string
+    /** Many subjects at once (T-P4's sent listings). */
+    subject_ids?: readonly string[]
+    codes?: readonly string[]
+  },
   at: Date
 ): Promise<number> {
   const params: unknown[] = [at, channel, market, subject.subject_type]
@@ -224,6 +230,13 @@ export async function resolveIssues(
   if (subject.subject_id !== undefined) {
     where += " AND subject_id = ?"
     params.push(subject.subject_id)
+  }
+  if (subject.subject_ids !== undefined) {
+    if (subject.subject_ids.length === 0) {
+      return 0
+    }
+    where += ` AND subject_id IN (${subject.subject_ids.map(() => "?").join(", ")})`
+    params.push(...subject.subject_ids)
   }
   if (subject.codes && subject.codes.length > 0) {
     where += ` AND code IN (${subject.codes.map(() => "?").join(", ")})`

@@ -100,6 +100,8 @@ export type {
   FakeTrendyolOrders,
   FakeTrendyolPackage,
 } from "./trendyol/orders"
+export { STOCK_REPEAT_KEY, STOCK_REPEAT_MS, fakeTrendyolStock, stockAnswer } from "./trendyol/stock"
+export type { FakeTrendyolStock, FakeTrendyolStockLine } from "./trendyol/stock"
 export type {
   FakeTrendyol,
   FakeTrendyolAccount,

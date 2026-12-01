@@ -748,6 +748,8 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/marketplaces/:channel/listings": false,
   "POST /admin/marketplaces/:channel/listings/match": false,
   "POST /admin/marketplaces/:channel/listing-settings": false,
+  // T-P4: a listing's own price rule, owner and admin
+  "POST /admin/marketplaces/:channel/listings/:variant_id/price-override": false,
   "POST /admin/marketplaces/:channel/products/:product_id/category": false,
   "POST /admin/marketplaces/:channel/brands/:brand_id": false,
   "POST /admin/marketplaces/:channel/issues/retry": false,

@@ -9375,6 +9375,7 @@
       "listing_invalid": "{{channel}}: {{count}} ilan gönderilmeden durdu",
       "mapping_incomplete": "{{channel}} eşlemesi eksik",
       "stock_price_failed": "{{channel}}: stok/fiyat gönderilemedi",
+      "price_reference_capped": "{{channel}}: {{count}} ilanda indirim öncesi fiyat sınırlandı",
       "order_import_failed": "{{channel}} siparişi alınamadı",
       "oversold": "{{channel}} siparişinde stok yetmedi",
       "order_cancelled_after_pick": "{{channel}} siparişi toplamadan sonra iptal edildi",
@@ -17241,6 +17242,7 @@
       "unmatched_sku": "Eşleşmeyen stok kodu",
       "oversold": "Stoktan fazla satış",
       "no_try_price": "TL fiyatı yok",
+      "price_reference_capped": "İndirim öncesi fiyat sınırlandı",
       "unknown": "Bilinmeyen sorun"
     },
     "products": {
@@ -17294,6 +17296,7 @@
         "listing_invalid": "Gönderim öncesi denetim",
         "mapping_incomplete": "Eşleme eksik",
         "stock_price_failed": "Stok/fiyat gönderilemedi",
+        "price_reference_capped": "İndirim öncesi fiyat sınırlandı",
         "order_import_failed": "Sipariş alınamadı",
         "oversold": "Fazla satış",
         "order_cancelled_after_pick": "Toplamadan sonra iptal",
@@ -17343,6 +17346,31 @@
       "cargoPlaceholder": "Örn. 10",
       "cargoInvalid": "Kargo firması numarasını yalnız rakamla girin.",
       "saved": "İlan ayarları kaydedildi."
+    },
+    "priceRule": {
+      "title": "Fiyat kuralı ve stok tamponu",
+      "description": "Bu pazaryerine giden fiyat sitedeki fiyatınızdan hesaplanır; stok ortak stoğunuzdan gider. İlan bazında ayrı değer verilebilir.",
+      "percent": "Fiyata eklenecek yüzde",
+      "percentHint": "Örn. 15 ya da 12,5. Eksi değer indirim yapar (en az -50).",
+      "percentInvalid": "Yüzdeyi -50 ile 300 arasında, en çok iki ondalıkla girin.",
+      "fixed": "Eklenecek sabit tutar (₺)",
+      "fixedHint": "Yüzdeden sonra eklenir. Örn. 9,90.",
+      "fixedInvalid": "Tutarı rakamla girin (örn. 9,90).",
+      "rounding": "Yuvarlama",
+      "roundingHint": "Fiyat hiçbir zaman aşağı yuvarlanmaz.",
+      "roundings": {
+        "none": "Yuvarlama yok",
+        "whole": "Tam liraya (139,00)",
+        "x90": "…,90 ile bitsin (138,90)",
+        "x99": "…,99 ile bitsin (138,99)"
+      },
+      "buffer": "Stok tamponu (adet)",
+      "bufferHint": "Bu kadar adet pazaryerine gösterilmez. 0: tüm satılabilir stok gider.",
+      "bufferInvalid": "Tamponu 0 ile 100.000 arasında tam sayı olarak girin.",
+      "preview": "Örnek: {{from}} → {{to}}",
+      "previewNone": "Örnek fiyat hesaplanamadı; değerleri kontrol edin.",
+      "referenceHint": "Üstü çizili fiyat, bu pazaryerine son 10 günde gönderilen en düşük fiyatı aşamaz (yönetmelik). Aşacaksa sınırlanır ve Sorunlar sekmesinde gösterilir.",
+      "saved": "Fiyat kuralı kaydedildi; pazaryerine birkaç dakika içinde gider."
     }
   }
 }
