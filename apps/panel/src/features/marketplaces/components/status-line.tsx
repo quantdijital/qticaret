@@ -42,7 +42,8 @@ function SyncAge({ sync }: { sync: SyncStatus }) {
 /**
  * Every tab's head line (standard §3): the channel's state, "Son eşitleme:
  * ilan 1 saat önce · stok 2 dakika önce" (amber after a failure, red once
- * stalled), and a warning when the account is bound to another copy.
+ * stalled), and a warning when the account is bound to another copy; a
+ * channel the shop paused says what still runs.
  */
 export function StatusLine({ channel }: { channel: MarketplaceChannel }) {
   const { t } = useTranslation()
@@ -74,6 +75,11 @@ export function StatusLine({ channel }: { channel: MarketplaceChannel }) {
       {bound === "elsewhere" ? (
         <Alert variant="destructive">
           <AlertDescription>{t(`${S}.boundElsewhere`)}</AlertDescription>
+        </Alert>
+      ) : null}
+      {state === "paused" || state === "paused_zero" ? (
+        <Alert>
+          <AlertDescription>{t(`${S}.pausedNotes.${state}`)}</AlertDescription>
         </Alert>
       ) : null}
       {state === "suspended_auth" ? (

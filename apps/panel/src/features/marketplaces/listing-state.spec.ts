@@ -4,10 +4,8 @@ import {
   canSend,
   headlineStatus,
   isRetryable,
-  issuesOfTrigger,
   pushSummaryOf,
   syncTone,
-  triggersOf,
   waitingIds,
 } from "./listing-state"
 import type { MarketplaceIssue, ProductListingState, SyncStatus } from "./listings-api"
@@ -137,17 +135,6 @@ describe("the issues' filters", () => {
     expect(isRetryable(issue())).toBe(true)
     expect(isRetryable(issue({ subject_type: "order" }))).toBe(false)
     expect(isRetryable(issue({ resolved_at: "2026-12-01T12:00:00Z" }))).toBe(false)
-  })
-
-  it("lists the kinds present and filters by one", () => {
-    const issues = [
-      issue(),
-      issue({ id: "mpiss_2", trigger_type: "listing_invalid" }),
-      issue({ id: "mpiss_3" }),
-    ]
-    expect(triggersOf(issues)).toEqual(["listing_rejected", "listing_invalid"])
-    expect(issuesOfTrigger(issues, "listing_invalid").map((each) => each.id)).toEqual(["mpiss_2"])
-    expect(issuesOfTrigger(issues, null)).toHaveLength(3)
   })
 
   it("keeps the tab and a word-like kind from the address, nothing else", () => {

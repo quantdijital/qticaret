@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { Link2, Send } from "lucide-react"
+import { Link2, Send, Tag } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
@@ -11,8 +11,10 @@ import { ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Alert, AlertAction, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
+import { useCan } from "@/features/auth/api/staff"
 import type { MarketplaceChannel } from "@/features/marketplaces/channels"
 import { ListingBadge } from "@/features/marketplaces/components/listing-badge"
+import { PriceOverrideDialog } from "@/features/marketplaces/components/price-override-dialog"
 import { canSend, waitingIds } from "@/features/marketplaces/listing-state"
 import {
   PRODUCTS_PAGE_SIZE,
@@ -29,7 +31,7 @@ const P = "marketplaces.products"
 /**
  * The Products tab (standard §3): our products a page at a time with their
  * badge on the channel; pick some and "Gönder", or send a changed one from
- * its row. A channel without listing writes (`writable` false) shows the
+ * its row; a listed one's "Fiyat" opens its own price (T-P4). A channel without listing writes (`writable` false) shows the
  * list and its badges only. Content never leaves on its own.
  */
 export function ProductsTab({
@@ -45,6 +47,9 @@ export function ProductsTab({
   const products = useQuery(productsQuery(channel, filter))
   const status = useQuery(statusQuery(channel))
   const sending = useSendListings(channel)
+  // A listing's own price: those who change the shop's settings (the server refuses the rest)
+  const canPrice = useCan("settings")
+  const [pricing, setPricing] = useState<{ id: string; title: string } | null>(null)
   const ready = writable && canSend(status.data) && !sending.busy
   const rows = products.data?.products
   const waiting = waitingIds(rows ?? [])
@@ -85,21 +90,38 @@ export function ProductsTab({
             key: "action",
             header: <span className="sr-only">{t(`${P}.columns.action`)}</span>,
             align: "right" as const,
-            cell: (row: MarketplaceProductRow) =>
-              row.listing?.dirty ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={!ready}
-                  onClick={() => {
-                    sending.send([row.id])
-                  }}
-                >
-                  <Send />
-                  {t(`${P}.sendChanged`)}
-                </Button>
-              ) : null,
+            cell: (row: MarketplaceProductRow) => (
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {row.listing?.dirty ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    disabled={!ready}
+                    onClick={() => {
+                      sending.send([row.id])
+                    }}
+                  >
+                    <Send />
+                    {t(`${P}.sendChanged`)}
+                  </Button>
+                ) : null}
+                {canPrice && row.listing ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    aria-label={t(`${P}.priceFor`, { title: row.title })}
+                    onClick={() => {
+                      setPricing({ id: row.id, title: row.title })
+                    }}
+                  >
+                    <Tag />
+                    {t(`${P}.price`)}
+                  </Button>
+                ) : null}
+              </div>
+            ),
           },
         ]
       : []),
@@ -232,6 +254,15 @@ export function ProductsTab({
           />
         ) : null}
       </div>
+      {writable ? (
+        <PriceOverrideDialog
+          channel={channel}
+          product={pricing}
+          onClose={() => {
+            setPricing(null)
+          }}
+        />
+      ) : null}
     </div>
   )
 }

@@ -17,6 +17,7 @@ import { IssuesTab } from "@/features/marketplaces/components/issues-tab"
 import { ListingSettingsCard } from "@/features/marketplaces/components/listing-settings-card"
 import { PriceRuleCard } from "@/features/marketplaces/components/price-rule-card"
 import { MappingsCard } from "@/features/marketplaces/components/mappings-card"
+import { ChannelPauseCard } from "@/features/marketplaces/components/channel-pause-card"
 import { ChannelSwitch } from "@/features/marketplaces/components/channel-switch"
 import { N11AccountForm } from "@/features/marketplaces/components/n11-account-form"
 import { ProductsTab } from "@/features/marketplaces/components/products-tab"
@@ -152,6 +153,7 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
             content: (
               <div className="flex flex-col gap-6">
                 {page.accountForm(account, accounts.data.key_configured)}
+                <ChannelPauseCard channel={channel} />
                 <CatalogCard channel={channel} overview={overview.data} connected={connected} />
               </div>
             ),

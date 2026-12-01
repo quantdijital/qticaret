@@ -17197,7 +17197,11 @@
         "listings": "listings"
       },
       "boundElsewhere": "This marketplace account is bound to another copy of the shop; nothing is sent and no stock is written from here.",
-      "suspendedAuth": "Sending stopped because the marketplace refused the keys repeatedly. Check the account details on the General tab; it resumes on its own once the keys work."
+      "suspendedAuth": "Sending stopped because the marketplace refused the keys repeatedly. Check the account details on the General tab; it resumes on its own once the keys work.",
+      "pausedNotes": {
+        "paused": "The channel is paused: products, prices and stock are not sent. Orders keep coming in. Resume it on the General tab.",
+        "paused_zero": "The channel is paused and 0 stock was sent to the marketplace. Orders keep coming in. Resume it on the General tab."
+      }
     },
     "listing": {
       "statuses": {
@@ -17273,7 +17277,9 @@
       "empty": "No products match this filter.",
       "working": "Sending to the marketplace…",
       "failed": "Sending could not finish. See the Issues tab.",
-      "done": "Sent: {{sent}} · matched: {{matched}} · unchanged: {{unchanged}} · stopped by checks: {{invalid}}"
+      "done": "Sent: {{sent}} · matched: {{matched}} · unchanged: {{unchanged}} · stopped by checks: {{invalid}}",
+      "price": "Price",
+      "priceFor": "Price: {{title}}"
     },
     "issues": {
       "columns": {
@@ -17323,9 +17329,16 @@
       "stateLabel": "Issue state",
       "states": {
         "open": "Open",
+        "resolved": "Resolved",
         "all": "All"
       },
-      "empty": "No issues."
+      "empty": "No issues.",
+      "fix": "Fix",
+      "fixTabs": {
+        "mapping": "Open the Mapping tab",
+        "general": "Open the account on the General tab"
+      },
+      "subjectLabel": "Subject"
     },
     "brands": {
       "title": "Brand mapping",
@@ -17371,6 +17384,59 @@
       "previewNone": "The example price could not be worked out; check the values.",
       "referenceHint": "The struck-through price may not exceed the lowest price sent to this marketplace in the last 10 days (regulation). If it would, it is capped and shown on the Issues tab.",
       "saved": "Price rule saved; it reaches the marketplace within a few minutes."
+    },
+    "pause": {
+      "title": "Pause the channel",
+      "description": "Stop {{name}} for a while. Orders already sold keep coming in and their shipments are still reported.",
+      "pause": "Pause",
+      "resume": "Resume",
+      "now": {
+        "active": "The channel is running: products, prices and stock are sent.",
+        "paused": "The channel is paused; stock and prices on the marketplace stay as they are.",
+        "paused_zero": "The channel is paused; 0 stock was sent to the marketplace.",
+        "stopped": "The channel is stopped by your plan or account; it cannot be resumed here."
+      },
+      "pauseTitle": "Pause {{name}}?",
+      "pauseDescription": "Products, prices and stock stop being sent. Sold orders keep coming in; you can resume at any time.",
+      "pauseConfirm": "Pause the channel",
+      "modeLabel": "Stock on the marketplace",
+      "modes": {
+        "zero": "Set stock to 0 and stop",
+        "keep": "Stop as it is"
+      },
+      "modeHints": {
+        "zero": "0 stock is sent once, so nothing more sells. Recommended.",
+        "keep": "Stock and prices stay as last sent; sales may go on but stock is not synced."
+      },
+      "resumeTitle": "Resume {{name}}?",
+      "resumeDescription": "Every listing's stock and price is sent again within a few minutes.",
+      "paused": "{{name}} is paused.",
+      "resumed": "{{name}} is resuming; stock goes within a few minutes."
+    },
+    "priceOverride": {
+      "title": "Listing price",
+      "variant": "Variant",
+      "ourPrice": "Price on the site",
+      "sentPrice": "Price sent to the marketplace",
+      "modeLabel": "How the price is set",
+      "modes": {
+        "channel": "The channel's price rule",
+        "rule": "A rule for this listing",
+        "fixed": "Sale price by hand"
+      },
+      "modeHints": {
+        "channel": "The price rule on the Mapping tab applies.",
+        "rule": "Percent, fixed amount and rounding for this listing only.",
+        "fixed": "This price goes even when the site's price changes."
+      },
+      "sale": "Sale price (₺)",
+      "salePlaceholder": "E.g. 499.90",
+      "preview": "Price to be sent: {{price}}",
+      "ruleInvalid": "Enter the percent between -50 and 300 and the amount as a number.",
+      "saleInvalid": "Enter the sale price as a number (e.g. 499.90).",
+      "remove": "Back to the channel's rule",
+      "none": "This product has no listing on this marketplace.",
+      "saved": "Listing price saved; it goes to the marketplace within a few minutes."
     }
   }
 }

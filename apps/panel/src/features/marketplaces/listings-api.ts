@@ -80,6 +80,8 @@ export interface MarketplaceIssue {
   first_seen_at: string
   last_seen_at: string
   resolved_at: string | null
+  /** A listing's product, for "Düzelt" (absent from an older server). */
+  product_id?: string | null
 }
 
 export interface BrandMap {
@@ -136,12 +138,24 @@ export const productsQuery = (channel: MarketplaceChannel, filter: ProductsFilte
     placeholderData: keepPreviousData,
   })
 
-export const issuesQuery = (channel: MarketplaceChannel, status: "open" | "all") =>
+export interface IssuesFilter {
+  status: "open" | "resolved" | "all"
+  trigger: string | null
+  subject: MarketplaceIssue["subject_type"] | null
+}
+
+/** Narrowed on the server: the state, the kind (`trigger`) and the subject. */
+export const issuesQuery = (channel: MarketplaceChannel, filter: IssuesFilter) =>
   queryOptions({
-    queryKey: [...listingsKeyOf(channel), "issues", status],
+    queryKey: [...listingsKeyOf(channel), "issues", filter],
     queryFn: () =>
       sdk.client.fetch<{ issues: MarketplaceIssue[]; count: number }>(`${rootOf(channel)}/issues`, {
-        query: { status, limit: 100 },
+        query: {
+          status: filter.status,
+          ...(filter.trigger ? { trigger: filter.trigger } : {}),
+          ...(filter.subject ? { subject_type: filter.subject } : {}),
+          limit: 100,
+        },
       }),
     placeholderData: keepPreviousData,
   })
