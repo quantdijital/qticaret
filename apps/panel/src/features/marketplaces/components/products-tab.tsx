@@ -8,7 +8,7 @@ import { FilterTabs } from "@qticaret/admin-ui/patterns/filter-tabs"
 import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { SearchInput } from "@qticaret/admin-ui/patterns/search-input"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
-import { Alert, AlertDescription } from "@qticaret/admin-ui/ui/alert"
+import { Alert, AlertAction, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 import type { MarketplaceChannel } from "@/features/marketplaces/channels"
@@ -116,8 +116,10 @@ export function ProductsTab({
       )}
       {sending.deferred ? (
         <Alert>
-          <AlertDescription className="flex flex-wrap items-center justify-between gap-3">
-            <span>{t(`${P}.deferred`, { count: sending.deferred.count })}</span>
+          <AlertDescription>
+            {t(`${P}.deferred`, { count: sending.deferred.count })}
+          </AlertDescription>
+          <AlertAction>
             <Button
               type="button"
               size="sm"
@@ -131,7 +133,7 @@ export function ProductsTab({
             >
               {t(`${P}.sendDeferred`)}
             </Button>
-          </AlertDescription>
+          </AlertAction>
         </Alert>
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
