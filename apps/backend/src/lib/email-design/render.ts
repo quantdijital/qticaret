@@ -60,6 +60,7 @@ function blockText(block: ResolvedBlock, input: DesignInput): string {
     case "divider":
       return "—"
     case "spacer":
+    case "empty":
       return ""
     case "classic":
       return [block.heading, ...block.blocks.map(classicBlockText)]

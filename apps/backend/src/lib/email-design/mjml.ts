@@ -2,6 +2,7 @@ import { escapeXml } from "../clients/xml"
 import { blockHtml as classicBlockHtml, headingHtml } from "../messaging/templates/layout"
 import type { EmailBlock, EmailProductCard, EmailRun } from "../messaging/templates/layout"
 import { textOn } from "./brand"
+import { markMjml, marksOn } from "./marks"
 import type { EmailBrand } from "./brand"
 
 /**
@@ -19,7 +20,7 @@ export type TextPart =
 type Align = "left" | "center"
 
 /** A block with what it shows read from the records: what the renderer draws. */
-export type ResolvedBlock =
+type DrawnBlock =
   | { kind: "header"; align: Align }
   | { kind: "heading"; text: string; level: 1 | 2; align: Align }
   | { kind: "text"; parts: TextPart[] }
@@ -35,6 +36,11 @@ export type ResolvedBlock =
   | { kind: "footer" }
   // A transactional e-mail's own part (docs/27 M3): drawn by the classic layout, escaped there
   | { kind: "classic"; heading: string; blocks: EmailBlock[] }
+  // A block that draws nothing (an empty text), kept only for the canvas's marks (`marks.ts`)
+  | { kind: "empty" }
+
+/** A block to draw; `mark` its editor id, which only the canvas's preview carries. */
+export type ResolvedBlock = DrawnBlock & { mark?: string }
 
 /** The footer every marketing e-mail carries: who sends it, and the way out. */
 export interface DesignFooter {
@@ -171,6 +177,8 @@ function blockMjml(block: ResolvedBlock, brand: EmailBrand, footer: DesignFooter
     }
     case "footer":
       return footerMjml(brand, footer)
+    case "empty":
+      return ""
     case "classic": {
       // An ending tag: MJML passes its HTML through as it is, already escaped by the layout
       const inner = `${headingHtml(block.heading)}${block.blocks.map((each) => classicBlockHtml(each, brand.color)).join("")}`
@@ -206,7 +214,13 @@ export interface DesignInput {
 /** The whole e-mail as MJML: the brand's font and colour, the blocks in order. */
 export function designMjml(input: DesignInput): string {
   const { brand } = input
-  const body = input.blocks.map((block) => blockMjml(block, brand, input.footer)).join("")
+  const marked = marksOn()
+  const body = input.blocks
+    .map((block) => {
+      const mjml = blockMjml(block, brand, input.footer)
+      return marked && block.mark ? markMjml(mjml, block.mark) : mjml
+    })
+    .join("")
   return [
     `<mjml lang="${e(input.lang)}"><mj-head>`,
     `<mj-title>${e(input.subject)}</mj-title>`,
