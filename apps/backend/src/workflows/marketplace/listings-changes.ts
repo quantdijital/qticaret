@@ -1,10 +1,13 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
-import type { ListingSettings } from "../../lib/marketplaces/listing-settings"
+import { mergedListingSettings } from "../../lib/marketplaces/listing-settings"
+import type { ListingSettings, ListingSettingsInput } from "../../lib/marketplaces/listing-settings"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName, RemoteId } from "../../lib/marketplaces/types"
 import { listingSettings, marketplaceOf } from "./listings-context"
+import { markStockDirty } from "./stock-dirty"
+import type { ListingOverride } from "../../lib/marketplaces/stock-price"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -95,19 +98,29 @@ export async function setCategoryOverride(
   }
 }
 
-/** The channel's listing settings saved whole. */
+/**
+ * The channel's listing settings: the fields sent over the stored ones
+ * (T-P4: a panel sending T-P3's two fields keeps the price rule; other
+ * features' keys stay). A changed price rule or buffer brings the stock
+ * run early: every listing's line is planned again, the changed ones sent.
+ */
 export async function saveListingSettings(
   container: Container,
   channel: MarketplaceChannelName,
-  settings: ListingSettings
+  input: ListingSettingsInput
 ): Promise<ListingSettings> {
   const marketplace = marketplaceOf(container)
   const [row] = await marketplace.listMarketplaceChannels(
     { channel, market: DEFAULT_MARKET },
-    { select: ["id"], take: 1 }
+    { select: ["id", "listing_settings"], take: 1 }
   )
+  const settings = mergedListingSettings(row?.listing_settings, input)
   if (row) {
-    await marketplace.updateMarketplaceChannels({ id: row.id, listing_settings: settings })
+    await marketplace.updateMarketplaceChannels({
+      id: row.id,
+      listing_settings: settings,
+      stock_dirty_at: new Date(),
+    })
   } else {
     await marketplace.createMarketplaceChannels({
       channel,
@@ -185,4 +198,29 @@ export async function listBrandMaps(
     remote_id: byBrand.get(brand.id)?.remote_id ?? null,
     remote_name: byBrand.get(brand.id)?.remote_name ?? null,
   }))
+}
+
+/**
+ * A listing's own price rule, buffer or fixed price over its channel's
+ * (T-P4, `marketplace_listing.price_override`); null goes back to the
+ * channel's. The stock run comes early. 404 when the variant has no listing.
+ */
+export async function setPriceOverride(
+  container: Container,
+  channel: MarketplaceChannelName,
+  variantId: string,
+  override: ListingOverride | null
+): Promise<ListingOverride | null> {
+  const marketplace = marketplaceOf(container)
+  const [row] = await marketplace.listMarketplaceListings(
+    { channel, market: DEFAULT_MARKET, variant_id: variantId },
+    { select: ["id"], take: 1 }
+  )
+  if (!row) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.listings_none")
+  }
+  const stored = override && Object.keys(override).length > 0 ? override : null
+  await marketplace.updateMarketplaceListings({ id: row.id, price_override: stored })
+  await markStockDirty(container)
+  return stored
 }

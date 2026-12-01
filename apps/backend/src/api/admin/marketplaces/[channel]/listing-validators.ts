@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
-import { listingSettingsSchema } from "../../../../lib/marketplaces/listing-settings"
+import { listingSettingsInputSchema } from "../../../../lib/marketplaces/listing-settings"
+import { listingOverrideSchema } from "../../../../lib/marketplaces/stock-price"
 import { remoteIdSchema } from "../../../../lib/marketplaces/types"
 import { MAX_PUSH_PRODUCTS } from "../../../../workflows/async-job/types/marketplace-listings"
 
@@ -50,7 +51,8 @@ export const AdminPostCategoryOverride = z
   .strict()
 export type AdminPostCategoryOverrideType = z.infer<typeof AdminPostCategoryOverride>
 
-export const AdminPostListingSettings = listingSettingsSchema
+/** `POST .../listing-settings`: the fields sent change, the rest stay (T-P4). */
+export const AdminPostListingSettings = listingSettingsInputSchema
 export type AdminPostListingSettingsType = z.infer<typeof AdminPostListingSettings>
 
 /** `POST .../brands/:brand_id`: our brand as the channel knows it; both null removes it. */
@@ -76,3 +78,11 @@ export const AdminPostIssueRetry = z
   })
   .strict()
 export type AdminPostIssueRetryType = z.infer<typeof AdminPostIssueRetry>
+
+/** `POST .../listings/:variant_id/price-override`: the listing's own price rule, buffer or price; null removes it. */
+export const AdminPostPriceOverride = z
+  .object({ price_override: listingOverrideSchema.nullable() })
+  .strict()
+export type AdminPostPriceOverrideType = z.infer<typeof AdminPostPriceOverride>
+
+export const VARIANT_ID = /^variant_[0-9A-Za-z]{1,40}$/

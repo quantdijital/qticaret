@@ -11,6 +11,7 @@ const EN_LABELS: Readonly<Record<IssueTrigger, string>> = {
   listing_invalid: "Product not sent: fix it first",
   mapping_incomplete: "Category mapping incomplete",
   stock_price_failed: "Stock or price not sent",
+  price_reference_capped: "Price before discount capped to the 10-day lowest",
   order_import_failed: "Order not imported",
   oversold: "Sold out of stock",
   order_cancelled_after_pick: "Order cancelled while being prepared",

@@ -15,6 +15,7 @@ import {
   AdminPostIssueRetry,
   AdminPostListingSettings,
   AdminPostListings,
+  AdminPostPriceOverride,
 } from "../admin/marketplaces/[channel]/listing-validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
@@ -60,6 +61,11 @@ export function listingRoutes(requireChannel: Middleware) {
       matcher: `${ROOT}/listings/states`,
       methods: ["GET" as const],
       middlewares: gated(validateAndTransformQuery(AdminGetListingStates, {})),
+    },
+    {
+      matcher: `${ROOT}/listings/:variant_id/price-override`,
+      methods: ["POST" as const],
+      middlewares: gated(validateAndTransformBody(AdminPostPriceOverride)),
     },
     { matcher: `${ROOT}/listing-settings`, methods: ["GET" as const], middlewares: gated() },
     {

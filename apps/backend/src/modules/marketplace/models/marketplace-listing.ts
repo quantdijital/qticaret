@@ -43,6 +43,9 @@ export const MarketplaceListing = model
     remote_category_override: model.text().nullable(),
     price_override: model.json().nullable(),
     last_read_at: model.dateTime().nullable(),
+    /** The stock-price batch whose line result is still awaited (T-P4); null once read. */
+    stock_batch_ref: model.text().nullable(),
+    stock_sent_at: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "variant_id"], unique: true, where: "deleted_at IS NULL" },
@@ -53,4 +56,8 @@ export const MarketplaceListing = model
     },
     { on: ["channel", "market", "status"], where: "deleted_at IS NULL" },
     { on: ["product_id"], where: "deleted_at IS NULL" },
+    {
+      on: ["channel", "market", "stock_batch_ref"],
+      where: "stock_batch_ref IS NOT NULL AND deleted_at IS NULL",
+    },
   ])

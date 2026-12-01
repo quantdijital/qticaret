@@ -9375,6 +9375,7 @@
       "listing_invalid": "{{channel}}: {{count}} listings stopped before sending",
       "mapping_incomplete": "{{channel}} mapping incomplete",
       "stock_price_failed": "{{channel}}: stock/price not sent",
+      "price_reference_capped": "{{channel}}: price before discount capped on {{count}} listings",
       "order_import_failed": "{{channel}} order not imported",
       "oversold": "{{channel}} order oversold",
       "order_cancelled_after_pick": "{{channel}} order cancelled after picking",
@@ -17241,6 +17242,7 @@
       "unmatched_sku": "Unmatched SKU",
       "oversold": "Oversold",
       "no_try_price": "No TRY price",
+      "price_reference_capped": "Price before discount capped",
       "unknown": "Unknown issue"
     },
     "products": {
@@ -17294,6 +17296,7 @@
         "listing_invalid": "Pre-send check",
         "mapping_incomplete": "Mapping incomplete",
         "stock_price_failed": "Stock/price not sent",
+        "price_reference_capped": "Price before discount capped",
         "order_import_failed": "Order not imported",
         "oversold": "Oversold",
         "order_cancelled_after_pick": "Cancelled after picking",
@@ -17343,6 +17346,31 @@
       "cargoPlaceholder": "E.g. 10",
       "cargoInvalid": "Enter the carrier number with digits only.",
       "saved": "Listing settings saved."
+    },
+    "priceRule": {
+      "title": "Price rule and stock buffer",
+      "description": "The price on this marketplace is worked out from your site price; stock comes from your shared stock. A listing can have its own values.",
+      "percent": "Percent added to the price",
+      "percentHint": "E.g. 15 or 12.5. A negative value discounts (at least -50).",
+      "percentInvalid": "Enter a percent between -50 and 300 with at most two decimals.",
+      "fixed": "Fixed amount added (₺)",
+      "fixedHint": "Added after the percent. E.g. 9.90.",
+      "fixedInvalid": "Enter the amount as a number (e.g. 9.90).",
+      "rounding": "Rounding",
+      "roundingHint": "The price is never rounded down.",
+      "roundings": {
+        "none": "No rounding",
+        "whole": "To a whole lira (139.00)",
+        "x90": "End in .90 (138.90)",
+        "x99": "End in .99 (138.99)"
+      },
+      "buffer": "Stock buffer (units)",
+      "bufferHint": "This many units are not shown to the marketplace. 0: all sellable stock goes.",
+      "bufferInvalid": "Enter the buffer as a whole number from 0 to 100,000.",
+      "preview": "Example: {{from}} → {{to}}",
+      "previewNone": "The example price could not be worked out; check the values.",
+      "referenceHint": "The struck-through price may not exceed the lowest price sent to this marketplace in the last 10 days (regulation). If it would, it is capped and shown on the Issues tab.",
+      "saved": "Price rule saved; it reaches the marketplace within a few minutes."
     }
   }
 }

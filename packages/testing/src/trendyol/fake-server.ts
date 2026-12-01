@@ -7,6 +7,8 @@ import { fakeTrendyolListings, listingsAnswer } from "./listings"
 import type { FakeTrendyolListings } from "./listings"
 import { fakeTrendyolOrders, ordersAnswer } from "./orders"
 import type { FakeTrendyolOrders } from "./orders"
+import { fakeTrendyolStock, stockAnswer } from "./stock"
+import type { FakeTrendyolStock } from "./stock"
 
 /**
  * A stand-in for Trendyol's seller API (adr/0092, docs/entegrasyonlar/
@@ -54,6 +56,8 @@ export interface FakeTrendyol {
   listings: FakeTrendyolListings
   /** The shipment packages and their scenario knobs (T-P5). */
   orders: FakeTrendyolOrders
+  /** Stock and price lines sent and their knobs (T-P4). */
+  stock: FakeTrendyolStock
   /** The next requests answer these instead, in order. */
   queue: (...replies: FakeTrendyolReply[]) => void
   close: () => Promise<void>
@@ -84,6 +88,7 @@ export async function startFakeTrendyol(
   const catalog = fakeTrendyolCatalog()
   const listings = fakeTrendyolListings()
   const orders = fakeTrendyolOrders()
+  const stock = fakeTrendyolStock()
   const sockets = new Set<Socket>()
   const expectedAuth = `Basic ${Buffer.from(`${account.apiKey}:${account.apiSecret}`).toString("base64")}`
 
@@ -155,6 +160,11 @@ export async function startFakeTrendyol(
         reply(fromOrders.status, fromOrders.body)
         return
       }
+      const fromStock = stockAnswer(stock, listings, req.method ?? "", path, body, account.sellerId)
+      if (fromStock !== undefined) {
+        reply(fromStock.status, fromStock.body)
+        return
+      }
       const fromListings = listingsAnswer(
         listings,
         req.method ?? "",
@@ -188,6 +198,7 @@ export async function startFakeTrendyol(
     catalog,
     listings,
     orders,
+    stock,
     queue: (...replies) => {
       queued.push(...replies)
     },

@@ -49,6 +49,24 @@ export interface ReconcileSummary {
 }
 
 /**
+ * Stock or price changed on the marketplace by hand (T-P4): ours goes again
+ * on the next stock run. Not while a batch of ours is still being applied.
+ */
+export function stockDrifted(row: ListingRow, remote: RemoteListingState): boolean {
+  if (row.stock_batch_ref || row.last_sent_stock === null || row.last_sent_stock === undefined) {
+    return false
+  }
+  const price =
+    row.last_sent_price === null || row.last_sent_price === undefined
+      ? null
+      : Math.round(Number(row.last_sent_price))
+  return (
+    (remote.stock !== null && remote.stock !== row.last_sent_stock) ||
+    (remote.price !== null && price !== null && remote.price !== price)
+  )
+}
+
+/**
  * Our rows against the marketplace's view of them (pazaryeri.md §7
  * `marketplace-listings-reconcile`): an approval, a rejection with its
  * reasons, a document asked for, a listing taken off sale or gone, a hand
@@ -81,6 +99,7 @@ export async function applyRemote(
             remote_listing_id: remote.remoteListingId,
             remote_group_id: remote.remoteGroupId,
             remote_differs: differs,
+            ...(stockDrifted(row, remote) ? { stock_price_hash: null } : {}),
           }
         : { on_sale: false }),
       ...(event && event !== "approved" ? { issues: [eventIssue(event, remote)] } : {}),

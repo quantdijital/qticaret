@@ -2,34 +2,113 @@ import { z } from "@medusajs/framework/zod"
 import { remoteIdSchema } from "./types"
 
 /**
- * What every listing of a channel takes (T-P3; `marketplace_channel.
- * listing_settings`): the VAT rate sent when the product has none of its
- * own (`productVatRate`; Trendyol 0, 1, 10, 20)
- * and the carrier's id on the marketplace (Trendyol `cargoCompanyId`,
- * required for a new listing). Unsaved, the rate is 20 and no carrier:
- * the pre-send check names the missing carrier.
+ * What every listing of a channel takes (`marketplace_channel.
+ * listing_settings`). T-P3: the VAT rate sent when the product has none of
+ * its own (`productVatRate`; Trendyol 0, 1, 10, 20) and the carrier's id on
+ * the marketplace (Trendyol `cargoCompanyId`, required for a new listing).
+ * T-P4 (pazaryeri.md §5, standard §3): the channel's price rule (a percent
+ * and a fixed kuruş amount added to our lira price, then rounded up) and
+ * its stock buffer (units held back from the channel). Unsaved: rate 20,
+ * no carrier, no rule, no buffer.
  */
 export const VAT_RATES = [0, 1, 10, 20] as const
 
-export const listingSettingsSchema = z
-  .object({
-    vat_rate: z
-      .number()
-      .int()
-      .refine((rate) => (VAT_RATES as readonly number[]).includes(rate), {
-        message: "marketplaces.vat_rate_unknown",
-      })
-      .default(20),
-    cargo_company_id: remoteIdSchema.nullable().default(null),
-  })
-  .strict()
+/** How a ruled price is rounded: never down (the rule's margin stays). */
+export const PRICE_ROUNDINGS = ["none", "whole", "x90", "x99"] as const
+export type PriceRounding = (typeof PRICE_ROUNDINGS)[number]
+
+const fields = {
+  vat_rate: z
+    .number()
+    .int()
+    .refine((rate) => (VAT_RATES as readonly number[]).includes(rate), {
+      message: "marketplaces.vat_rate_unknown",
+    }),
+  cargo_company_id: remoteIdSchema.nullable(),
+  /** Added to the price, −50 to 300, two decimals. */
+  price_percent: z
+    .number()
+    .min(-50)
+    .max(300)
+    .refine((value) => Math.abs(value * 100 - Math.round(value * 100)) < 1e-6, {
+      message: "marketplaces.price_percent_invalid",
+    }),
+  /** Kuruş added after the percent (−10,000 ₺ to 100,000 ₺). */
+  price_fixed: z.number().int().min(-1_000_000).max(10_000_000),
+  price_rounding: z.enum(PRICE_ROUNDINGS),
+  /** Units kept back: the channel gets what is sellable less this. */
+  stock_buffer: z.number().int().min(0).max(100_000),
+}
+
+const DEFAULTS = {
+  vat_rate: 20,
+  cargo_company_id: null,
+  price_percent: 0,
+  price_fixed: 0,
+  price_rounding: "none",
+  stock_buffer: 0,
+} as const
+
+/** The whole settings, as read and as answered. */
+export const listingSettingsSchema = z.object({
+  vat_rate: fields.vat_rate.default(DEFAULTS.vat_rate),
+  cargo_company_id: fields.cargo_company_id.default(DEFAULTS.cargo_company_id),
+  price_percent: fields.price_percent.default(DEFAULTS.price_percent),
+  price_fixed: fields.price_fixed.default(DEFAULTS.price_fixed),
+  price_rounding: fields.price_rounding.default(DEFAULTS.price_rounding),
+  stock_buffer: fields.stock_buffer.default(DEFAULTS.stock_buffer),
+})
 
 export type ListingSettings = z.infer<typeof listingSettingsSchema>
 
-/** The stored settings, read leniently: anything unreadable is the default. */
+/**
+ * A save: only the fields sent change, the rest keep their stored value (a
+ * panel that knows T-P3's two fields does not reset the price rule).
+ */
+export const listingSettingsInputSchema = z
+  .object({
+    vat_rate: fields.vat_rate.optional(),
+    cargo_company_id: fields.cargo_company_id.optional(),
+    price_percent: fields.price_percent.optional(),
+    price_fixed: fields.price_fixed.optional(),
+    price_rounding: fields.price_rounding.optional(),
+    stock_buffer: fields.stock_buffer.optional(),
+  })
+  .strict()
+
+export type ListingSettingsInput = z.infer<typeof listingSettingsInputSchema>
+
+/**
+ * The stored settings, read leniently field by field: an unreadable field
+ * is its default, the others stand; keys of other features (T-P7b's
+ * `invoice_by`) are left out here and kept in the row.
+ */
 export function listingSettingsOf(stored: unknown): ListingSettings {
-  const parsed = listingSettingsSchema.safeParse(stored ?? {})
-  return parsed.success ? parsed.data : listingSettingsSchema.parse({})
+  const raw = (typeof stored === "object" && stored !== null ? stored : {}) as Record<
+    string,
+    unknown
+  >
+  const out: Record<string, unknown> = {}
+  for (const [key, schema] of Object.entries(fields)) {
+    const parsed = (schema as z.ZodType).safeParse(raw[key])
+    out[key] = parsed.success ? parsed.data : DEFAULTS[key as keyof typeof DEFAULTS]
+  }
+  return out as ListingSettings
+}
+
+/** The stored row after a save: other features' keys kept, the sent fields over the stored ones. */
+export function mergedListingSettings(
+  stored: unknown,
+  input: ListingSettingsInput
+): Record<string, unknown> {
+  const raw = (typeof stored === "object" && stored !== null ? stored : {}) as Record<
+    string,
+    unknown
+  >
+  const defined = Object.fromEntries(
+    Object.entries(input).filter(([, value]) => value !== undefined)
+  )
+  return { ...raw, ...listingSettingsOf(raw), ...defined }
 }
 
 /** The shop's KDV rates as a listing reads them: the rate bound to each product type, and the default. */

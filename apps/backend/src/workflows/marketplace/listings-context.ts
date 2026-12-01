@@ -31,6 +31,10 @@ export interface ListingRow {
   sent_title_digest: string | null
   remote_category_override: string | null
   last_read_at: Date | null
+  /** T-P4: what was last sent, and a batch still awaited (the remote is not read against it then). */
+  last_sent_stock?: number | null
+  last_sent_price?: unknown
+  stock_batch_ref?: string | null
 }
 
 export const LISTING_FIELDS = [
@@ -47,6 +51,9 @@ export const LISTING_FIELDS = [
   "sent_title_digest",
   "remote_category_override",
   "last_read_at",
+  "last_sent_stock",
+  "last_sent_price",
+  "stock_batch_ref",
 ] as const
 
 export async function listingRows(
