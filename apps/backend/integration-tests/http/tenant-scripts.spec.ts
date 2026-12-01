@@ -111,6 +111,10 @@ medusaIntegrationTestRunner({
         expect(() => emailArg([])).toThrow("email=<address> is required")
         expect(() => emailArg(["email=not-an-address"])).toThrow()
         expect(emailArg(["store-name=x", "email= Sahip@Example.com "])).toBe("sahip@example.com")
+        // The control plane's way: the first line of stdin, never the command line
+        expect(emailArg([], " Sahip@Example.com \n")).toBe("sahip@example.com")
+        expect(() => emailArg([], "not-an-address\n")).toThrow("email=<address> is required")
+        expect(() => emailArg([], null)).toThrow("email=<address> is required")
       })
     })
 

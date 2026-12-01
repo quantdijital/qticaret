@@ -109,6 +109,13 @@ export interface BuiltRelease {
 
 export interface TenantProvisioner {
   readonly kind: "local" | "docker" | "fake"
+  /**
+   * The port every shop of this provisioner listens on when it is the same
+   * for all (Docker: a shop is reached by its number on the platform
+   * network, nothing is published), or null when the `allocate` step gives
+   * each shop a port of its own on this machine (local, fake).
+   */
+  readonly fixedPort: number | null
   /** The shop's database and its least-privileged role; `created` when this call made the database. */
   ensureDatabase(t: ProvisionTarget): Promise<{ created: boolean }>
   /**

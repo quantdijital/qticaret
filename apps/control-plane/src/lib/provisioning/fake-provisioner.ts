@@ -71,6 +71,7 @@ const ok = (result: unknown = null): CommandResult => ({
 
 export class FakeProvisioner implements TenantProvisioner {
   readonly kind = "fake" as const
+  readonly fixedPort = null
 
   constructor(nodeEnv: string | undefined) {
     if (nodeEnv !== "test") {

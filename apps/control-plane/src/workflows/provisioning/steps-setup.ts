@@ -50,6 +50,10 @@ export const allocateStep = provisionStep("allocate", async (input, container) =
   if ((await publishedKeys(container)).env_value === "") {
     throw new ProvisioningError("provisioning.no_signing_key")
   }
+  // Docker: each shop on the image's port under its own alias; nothing to give out
+  if (provisioner().fixedPort !== null) {
+    return { status: "skipped", created: false, output: { port: null, reused: false } }
+  }
   const { port, reused } = await provisioningIn(container).allocatePort(
     input.run_id,
     tenant.id,

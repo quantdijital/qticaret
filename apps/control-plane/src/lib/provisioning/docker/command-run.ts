@@ -2,7 +2,7 @@ import { randomBytes } from "node:crypto"
 import { ProvisioningError } from "../provisioner"
 import type { BuiltRelease, CommandResult, TenantCommand } from "../provisioner"
 import { DIRECT_SESSION_OPTIONS } from "../role-limits"
-import { COMMAND_TIMEOUT_MS, runCommand } from "../local/commands"
+import { COMMAND_TIMEOUT_MS, runCommand, stdinOf } from "../local/commands"
 import { commandRunArgs, countedLines, forceRemoveArgs, idsByNameArgs } from "./args"
 import { cliRunEnv, docker } from "./docker-cli"
 import { nodeOptions } from "./limits"
@@ -55,8 +55,7 @@ export async function runShopCommand(run: ShopCommand): Promise<CommandResult> {
     ...(run.events ? { EVENTS_REDIS_URL: run.events.redisUrl } : {}),
   })
   const name = commandContainerName(run.shop, randomBytes(6).toString("hex"))
-  const document =
-    run.cmd.name === "plan-import" || run.cmd.name === "apply-profile" ? run.cmd.document : null
+  const document = stdinOf(run.cmd)
   const timeoutMs = COMMAND_TIMEOUT_MS[run.cmd.name]
   const args = commandRunArgs({
     name,

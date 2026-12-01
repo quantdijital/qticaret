@@ -110,6 +110,8 @@ const QUICK_MS = 30_000
  */
 export class DockerProvisioner implements TenantProvisioner {
   readonly kind = "docker" as const
+  // Each shop on its own alias (`apiBaseUrl`), the image's port: no port to give out
+  readonly fixedPort = SHOP_PORT
   private readonly bin: string
   private readonly store: DockerStore
   private readonly rt: Runtime
