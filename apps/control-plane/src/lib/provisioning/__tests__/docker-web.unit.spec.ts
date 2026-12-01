@@ -1,4 +1,5 @@
 import { chmod, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { fakeObjectStoreHttp } from "./object-store-fake"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DockerProvisioner } from "../docker/docker-provisioner"
@@ -119,6 +120,8 @@ describe("a Docker shop's storefront with a stand-in docker CLI (F16)", () => {
     new DockerProvisioner({
       adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
       redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
+      s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
+      objectStoreHttp: fakeObjectStoreHttp(),
       redisAdmin: () => ({
         call: (command: string) =>
           Promise.resolve(command === "INFO" ? "redis_version:7.4.11\r\n" : "OK"),

@@ -123,6 +123,13 @@ geo $realip_remote_addr $qt_files_writer {
     default 0;
     include /etc/nginx/qt/files-writers.conf;
 }
+# Who may call the object store's IAM API (POST /, same port as S3): the
+# control plane alone (snippets/files-admins.conf). A shop's key could
+# otherwise mint itself another key there (SeaweedFS's self-service actions)
+geo $realip_remote_addr $qt_files_admin {
+    default 0;
+    include /etc/nginx/qt/files-admins.conf;
+}
 map $request_method $qt_files_method_write {
     GET 0;
     HEAD 0;

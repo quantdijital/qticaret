@@ -226,6 +226,8 @@ export const PROVISIONING_CODES = [
   "no_port",
   "no_signing_key",
   "no_target_release",
+  "object_store_failed",
+  "object_store_key_conflict",
   "order_count_unknown",
   "owner_address_taken",
   "owner_email_invalid",

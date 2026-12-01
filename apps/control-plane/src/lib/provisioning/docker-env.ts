@@ -1,6 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { DOCKER_LIMITS_ENV } from "./docker/limits"
 import { imageRefProblem, networkNameProblem, zoneProblem } from "./docker/names"
+import { s3AdminUrlProblem } from "./docker/object-store"
 
 /**
  * The Docker provisioner's variables (F16.4, adr/0091 §2), part of the
@@ -26,6 +27,11 @@ import { imageRefProblem, networkNameProblem, zoneProblem } from "./docker/names
  * remove each shop's own user and, on removal, its keys (docker/redis-acl.ts).
  * The same host rules as the Postgres one; never the control plane's own
  * `REDIS_URL` login.
+ *
+ * `CP_DOCKER_S3_ADMIN_URL`: the object store's admin key (SeaweedFS's
+ * `qt-iam-admin`) on its S3/IAM endpoint, `https://<key>:<secret>@files.<domain>`,
+ * used to make, switch and remove each shop's own key and buckets
+ * (docker/object-store.ts); never handed to a shop.
  */
 const absolute = (what: string) =>
   z.string().regex(/^\/[A-Za-z0-9._/-]*$/, `must be an absolute path (${what})`)
@@ -37,6 +43,9 @@ export const DOCKER_PROVISIONER_ENV = {
     .optional(),
   CP_DOCKER_REDIS_ADMIN_URL: z
     .url({ protocol: /^rediss?$/, error: "must be a redis:// URL" })
+    .optional(),
+  CP_DOCKER_S3_ADMIN_URL: z
+    .url({ protocol: /^https$/, error: "must be an https:// URL" })
     .optional(),
   // The shops' image and their events Redis's, already on the host (`--pull never`);
   // pinned by digest in production
@@ -77,6 +86,7 @@ export const DOCKER_PROVISIONER_ENV = {
 const REQUIRED = [
   "CP_DOCKER_PG_ADMIN_URL",
   "CP_DOCKER_REDIS_ADMIN_URL",
+  "CP_DOCKER_S3_ADMIN_URL",
   "CP_DOCKER_IMAGE",
   "CP_DOCKER_REDIS_IMAGE",
   "CP_DOCKER_STOREFRONT_IMAGE",
@@ -236,6 +246,10 @@ export function checkDockerProvisionerEnv(
     }
   }
   checkDockerValues(env, issue)
+  const s3Problem = env.CP_DOCKER_S3_ADMIN_URL && s3AdminUrlProblem(env.CP_DOCKER_S3_ADMIN_URL)
+  if (s3Problem) {
+    issue("CP_DOCKER_S3_ADMIN_URL", s3Problem)
+  }
   const redisAdmin = env.CP_DOCKER_REDIS_ADMIN_URL
   if (redisAdmin !== undefined) {
     const problem = dockerRedisAdminUrlProblem(redisAdmin)

@@ -217,12 +217,8 @@ services:
     <<: *service
     image: chrislusf/seaweedfs:4.48@sha256:4e61d15fd35994cb1e43e1e553dff106794841fd9a99ade2fc8c8bfce4d7872d
     secrets:
-      - s3_access_key_id
-      - s3_secret_access_key
       - s3_admin_access_key_id
       - s3_admin_secret_access_key
-    environment:
-      S3_BUCKET: ${S3_BUCKET:-qticaret}
     entrypoint: ["/bin/sh", "/etc/qticaret/start.sh"]
     volumes:
       - seaweedfs-data:/data
@@ -455,10 +451,6 @@ secrets:
     file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/redis_admin_password
   redis_shared_password:
     file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/redis_shared_password
-  s3_access_key_id:
-    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_access_key_id
-  s3_secret_access_key:
-    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_secret_access_key
   s3_admin_access_key_id:
     file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/s3_admin_access_key_id
   s3_admin_secret_access_key:

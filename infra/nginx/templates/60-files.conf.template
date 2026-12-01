@@ -32,6 +32,13 @@ server {
         return 403;
     }
 
+    # The IAM API (and the bucket list): the control plane alone
+    location = / {
+        if ($qt_files_admin = 0) {
+            return 403;
+        }
+        include /etc/nginx/qt/files-pass.conf;
+    }
     # The bucket's root: a listing; never from outside
     location ~ ^/[^/]*/?$ {
         if ($qt_files_writer = 0) {

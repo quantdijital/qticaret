@@ -81,15 +81,17 @@ Sınırların toplamı (ortak servisler ~3,8 GB + nginx, bir mağaza ~1,2 GB + v
 
 ## Nesne deposu kimlikleri
 
-SeaweedFS'in dinamik (filer'da, birimde duran) kimlikleri kullanılır; sabit bir `-s3.config` dosyası **yoktur**, çünkü onu ezer ve üst panel her mağazanın anahtarını ve önek ilkesini gömülü IAM API'siyle yazar (`-s3.iam.readOnly=false`, S3 ile aynı port, `https://files.<domain>/`, yalnız platform ağından). `seaweedfs/start.sh` her açılışta yalnız şu üçünü yeniden yazar (anahtarlar `weed shell`'e standart girdiden gider), gerisine dokunmaz:
+SeaweedFS'in dinamik (filer'da, birimde duran) kimlikleri kullanılır; sabit bir `-s3.config` dosyası **yoktur**, çünkü onu ezer ve üst panel her mağazanın anahtarını ve bucket'larını gömülü IAM API'siyle ve S3 API'siyle yazar (`-s3.iam.readOnly=false`, S3 ile aynı port, `https://files.<domain>/`, yalnız platform ağından). `seaweedfs/start.sh` her açılışta yalnız platformun iki kimliğini yazar (anahtarlar `weed shell`'e standart girdiden gider) ve önceki sürümün ortak anahtarını (`qt-platform`) ve ortak bucket'ın anonim okumasını siler; mağazaların kimliklerine dokunmaz:
 
 | Kimlik | Ne | Anahtar |
 | --- | --- | --- |
-| `qt-iam-admin` | genel Admin: yalnız üst panelin IAM girişi | `s3_admin_access_key_id` / `s3_admin_secret_access_key`; üst panele `control-plane.env` ile (değişken adı provisioner'ın belgesinde) |
-| `qt-platform` | bucket'ta okuma/yazma/liste: mağazaların her birinin kendi anahtarı gelene dek ortak anahtar | `s3_access_key_id` / `s3_secret_access_key`; mağazalara ortak ayar dosyasıyla (`S3_*`) |
-| `anonymous` | bucket'ta okuma: herkese açık ürün görselleri | — |
+| `qt-iam-admin` | genel Admin: yalnız üst panelin IAM girişi | `s3_admin_access_key_id` / `s3_admin_secret_access_key`; üst panele `CP_DOCKER_S3_ADMIN_URL=https://<anahtar>:<sır>@files.<domain>` ile (`control-plane.env`) |
+| `anonymous` | kendi eylemi yok; var olmalı ki bucket ilkesi imzasız isteğe izin verebilsin | — |
+| `qt-s<no>` | mağazanın kendisi (üst panel yazar): yalnız `qt-s<no>-public` ve `qt-s<no>-private` içinde nesne okuma/yazma/silme ve liste | anahtar adı `QTS<no>`, sırrı mağazanın çalışma sırlarından (`OBJECT_STORE_SECRET`), yalnız mağazanın 0600 deposunda |
 
-2026-11-30 denemesi (nginx üzerinden, HTTPS): `qt-platform` ile PUT/GET/imzalı GET; `qt-iam-admin` ile `CreateUser`/`DeleteUser` 200; `qt-platform` ile `CreateUser` 403; anonim GET 200. Açılışta S3 kapısı kimlikler yazılmadan birkaç saniye önce dinlemeye başlar; o an yalnız veri ağından (nginx) ulaşılır.
+Her mağazanın iki bucket'ı vardır: `qt-s<no>-public` (ürün görselleri, vitrinin bağladığı her dosya; bucket ilkesi herkese yalnız `s3:GetObject` verir, liste yok) ve `qt-s<no>-private` (dışa aktarımlar, içe aktarılan dosyalar, faturalar, kargo etiketleri, iş sonuçları, video kaynakları; ilke yok, anonim eylem yok: yalnız mağazanın anahtarıyla, backend akıtır ya da 5 dakikalık imzalı bağlantı verir). Ayrıntı ve deneme: docs/08 "Nesne deposunda mağazanın kendi anahtarı".
+
+2026-11-30 denemesi (nginx üzerinden, HTTPS; o günkü ortak anahtarla): `qt-platform` ile PUT/GET/imzalı GET; `qt-iam-admin` ile `CreateUser`/`DeleteUser` 200; `qt-platform` ile `CreateUser` 403; anonim GET 200. Açılışta S3 kapısı kimlikler yazılmadan birkaç saniye önce dinlemeye başlar; o an yalnız veri ağından (nginx) ulaşılır.
 
 ## Redis bellek
 
@@ -105,7 +107,7 @@ Mağazanın migration'ları ve komutları Postgres'e doğrudan bağlanır (PgBou
 
 ## Kalan risk: nesne deposu
 
-Herkese açık ürün görselleri anonim okuma ister; bugün özel dosyalar (iş sonuçları, dışa aktarımlar, video kaynakları) aynı bucket'ta ve aynı önekte durur, yani **adresini bilen okuyabilir** (yalnız tahmin edilemez adlarıyla korunur; sızan bir imzalı bağlantının sorgusu silinince de açılır). Ayrı bir iş özel dosyaları ayrı bir bucket'a ya da öneke alacak (docs/04: "Prod'da private bucket ya da anonim okumasız politika F16 şartıdır"). Kenar buna hazır: `infra/nginx/snippets/files-private.conf`'a o önek yazılınca dışarıdan imzasız istek 403 olur (`infra/nginx/README.md`).
+Özel dosyalar mağazanın özel bucket'ındadır (yukarıda); orada anonim okuma yoktur ve nginx de dışarıdan imzasız isteği 403 ile keser (`infra/nginx/snippets/files-private.conf`, iki duvar). Kalan: herkese açık bucket'taki dosyalar adresini bilen herkese açıktır (bilerek: vitrin onları bağlar), ve bir mağazanın imzalı bağlantısı süresi (5 dakika) dolana dek kimin elindeyse onu açar. Nesne deposunun disk ve işlemcisi paylaşılır: içeri girilmiş bir mağaza başkasının dosyasını okuyamaz ama diski doldurabilir (mağaza başına kota yok; SeaweedFS 4.48'de bucket kotası `s3.bucket.quota` ile yönetici işidir, sonraki iş).
 
 ## Kalan risk: üst panelin ayarları
 

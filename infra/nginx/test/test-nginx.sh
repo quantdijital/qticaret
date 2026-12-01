@@ -46,8 +46,8 @@ echo CP-INDEX > "$work/web/cp-panel/index.html"
 echo 'console.log(2)' > "$work/web/cp-panel/assets/c.js"
 # "Cloudflare" is the test client at $CF; "the platform network" is $WRITER
 printf 'set_real_ip_from %s/32;\n' "$CF" > "$work/realip.conf"
-printf '%s 1;\n' "$WRITER" > "$work/writers.conf"
-printf '"~^/qticaret-private/" 1;\n' > "$work/private.conf"
+printf '%s 1;\n%s 1;\n' "$WRITER" "$OTHER" > "$work/writers.conf"
+printf '%s 1;\n' "$OTHER" > "$work/admins.conf"
 
 # --- fake upstreams: each answers its own name and echoes what nginx sent ---
 cat > "$work/up/echo.conf" << 'EOF'
@@ -81,7 +81,7 @@ docker run -d --name "$P-nginx" --network "$NET" --ip "$NGX" \
   -v "$here/templates:/etc/nginx/templates:ro" -v "$here/snippets:/etc/nginx/qt:ro" \
   -v "$work/realip.conf:/etc/nginx/qt/realip-cloudflare.conf:ro" \
   -v "$work/writers.conf:/etc/nginx/qt/files-writers.conf:ro" \
-  -v "$work/private.conf:/etc/nginx/qt/files-private.conf:ro" \
+  -v "$work/admins.conf:/etc/nginx/qt/files-admins.conf:ro" \
   -v "$here/errors:/etc/nginx/qt-errors:ro" -v "$work/cfg:/etc/qticaret/nginx:ro" \
   -v "$work/web:/srv/web:ro" -v "$work/acme:/var/www/acme:ro" \
   --read-only --tmpfs /etc/nginx/conf.d --tmpfs /var/cache/nginx --tmpfs /var/run --tmpfs /tmp \
@@ -203,10 +203,20 @@ check "SVG shows (inline, sandboxed)" "$(hdr visitor content-disposition)|$(hdr 
 req visitor files.$D "/qticaret/r.csv?X-Amz-Signature=abc&X-Amz-Expires=300" > /dev/null
 check "presigned link never cached" "$(hdr visitor cache-control)" "private, no-store"
 check "response-content-type from outside: refused" "$(req visitor files.$D '/qticaret/a.png?response-content-type=text/html')" "403 0"
-check "private path unsigned from outside: refused" "$(req visitor files.$D /qticaret-private/r.csv)" "403 0"
-check "private path with a presigned link: passes" "$(req visitor files.$D '/qticaret-private/r.csv?X-Amz-Signature=abc')" "200 0"
-check "private path from the platform network: passes" "$(req writer files.$D /qticaret-private/r.csv)" "200 0"
+check "private bucket unsigned from outside: refused" "$(req visitor files.$D /qt-s100001-private/r.csv)" "403 0"
+check "private bucket with a presigned link: passes" "$(req visitor files.$D '/qt-s100001-private/r.csv?X-Amz-Signature=abc')" "200 0"
+check "private bucket from the platform network: passes" "$(req writer files.$D /qt-s100001-private/r.csv)" "200 0"
+check "public bucket unsigned from outside: passes" "$(req visitor files.$D /qt-s100001-public/a.png)" "200 0"
+check "a name like the private bucket's is not it" "$(req visitor files.$D /qt-s100001-privates/a.png)" "200 0"
 check "write from outside: refused" "$(req visitor files.$D /qticaret/x.png -X PUT --data x)" "403 0"
+check "IAM from a shop's address: refused" "$(req writer files.$D / -X POST --data Action=CreateAccessKey)" "403 0"
+check "IAM (doubled slash) from a shop's address: refused" "$(req writer files.$D // -X POST --data Action=CreateAccessKey)" "403 0"
+check "IAM (query string) from a shop's address: refused" "$(req writer files.$D '/?Action=CreateAccessKey' -X POST)" "403 0"
+for path in '/%2F' '/./' '/%2e/' '/x/..'; do
+  check "IAM ($path) from a shop's address: refused" "$(req writer files.$D "$path" --path-as-is -X POST --data Action=CreateAccessKey)" "403 0"
+done
+check "IAM from outside: refused" "$(req visitor files.$D / -X POST --data Action=CreateAccessKey)" "403 0"
+check "IAM from the control plane: passes" "$(req other files.$D / -X POST --data Action=CreateUser)" "200 0"
 check "listing from outside: refused" "$(req visitor files.$D /qticaret/)" "403 0"
 check "write from the platform network" "$(req writer files.$D /qticaret/x.png -X PUT --data x) $(body writer)" "200 0 UPSTREAM s3 PUT *"
 check "S3 sees the public name (SigV4 host)" "$(hdr writer x-echo-host)" "files.$D"

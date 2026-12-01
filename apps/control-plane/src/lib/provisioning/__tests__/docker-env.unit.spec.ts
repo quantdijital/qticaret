@@ -11,6 +11,7 @@ const COMPLETE = {
   CP_PROVISIONER: "docker",
   CP_DOCKER_PG_ADMIN_URL: ADMIN,
   CP_DOCKER_REDIS_ADMIN_URL: REDIS_ADMIN,
+  CP_DOCKER_S3_ADMIN_URL: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
   CP_DOCKER_IMAGE: "qticaret-backend:0.1.0",
   CP_DOCKER_REDIS_IMAGE: "redis:7.4.11-alpine",
   CP_DOCKER_STOREFRONT_IMAGE: "qticaret-storefront:0.1.0",
@@ -67,6 +68,7 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
     expect(issuesOf({ CP_PROVISIONER: "docker", NODE_ENV: "staging" })).toEqual([
       "CP_DOCKER_PG_ADMIN_URL: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_REDIS_ADMIN_URL: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_S3_ADMIN_URL: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_IMAGE: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_REDIS_IMAGE: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_STOREFRONT_IMAGE: is required with CP_PROVISIONER=docker",
@@ -182,6 +184,26 @@ describe("the Docker provisioner's Redis login (F16, per-shop ACL users)", () =>
     expect(
       issuesOf({ ...COMPLETE, NODE_ENV: "staging", REDIS_URL: "redis://qt-s1:x@redis:6379" })
     ).toEqual(["CP_DOCKER_REDIS_ADMIN_URL: REDIS_URL must not log in as a shop's user (qt-s<no>)"])
+  })
+})
+
+describe("the Docker provisioner's object-store admin key (F16)", () => {
+  it("names the variable, never the value, when the URL is not an admin key's", () => {
+    expect(
+      issuesOf({
+        ...COMPLETE,
+        NODE_ENV: "staging",
+        CP_DOCKER_S3_ADMIN_URL: "https://QTS482913:fake-admin-secret@files.quantticaret.com",
+      })
+    ).toEqual(["CP_DOCKER_S3_ADMIN_URL: must not be a shop's key (QTS<no>)"])
+    const answer = issuesOf({
+      ...COMPLETE,
+      NODE_ENV: "staging",
+      CP_DOCKER_S3_ADMIN_URL: "https://files.quantticaret.com",
+    })
+    expect(answer).toEqual([
+      "CP_DOCKER_S3_ADMIN_URL: must carry the admin access key and secret as user and password",
+    ])
   })
 })
 
