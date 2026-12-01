@@ -17197,7 +17197,11 @@
         "listings": "ilan"
       },
       "boundElsewhere": "Bu pazaryeri hesabı mağazanın başka bir kopyasına bağlı; buradan ürün gönderilmez ve stok yazılmaz.",
-      "suspendedAuth": "Pazaryeri anahtarları üst üste reddedildiği için gönderim durdu. Genel sekmesinde hesap bilgilerini kontrol edin; anahtar yeniden çalışınca kendiliğinden açılır."
+      "suspendedAuth": "Pazaryeri anahtarları üst üste reddedildiği için gönderim durdu. Genel sekmesinde hesap bilgilerini kontrol edin; anahtar yeniden çalışınca kendiliğinden açılır.",
+      "pausedNotes": {
+        "paused": "Kanal duraklatıldı: birkaç dakika içinde ürün, fiyat ve stok gönderimi durur. Siparişler gelmeye devam eder. Genel sekmesinden sürdürebilirsiniz.",
+        "paused_zero": "Kanal duraklatıldı: pazaryerine birkaç dakika içinde 0 stok gönderilir. Siparişler gelmeye devam eder. Genel sekmesinden sürdürebilirsiniz."
+      }
     },
     "listing": {
       "statuses": {
@@ -17273,7 +17277,9 @@
       "empty": "Bu süzgece uyan ürün yok.",
       "working": "Pazaryerine gönderiliyor…",
       "failed": "Gönderim tamamlanamadı. Sorunlar sekmesine bakın.",
-      "done": "Gönderildi: {{sent}} · eşlendi: {{matched}} · değişmeyen: {{unchanged}} · denetimde kalan: {{invalid}}"
+      "done": "Gönderildi: {{sent}} · eşlendi: {{matched}} · değişmeyen: {{unchanged}} · denetimde kalan: {{invalid}}",
+      "price": "Fiyat",
+      "priceFor": "Fiyat: {{title}}"
     },
     "issues": {
       "columns": {
@@ -17323,9 +17329,16 @@
       "stateLabel": "Sorun durumu",
       "states": {
         "open": "Açık",
+        "resolved": "Çözülenler",
         "all": "Tümü"
       },
-      "empty": "Sorun yok."
+      "empty": "Sorun yok.",
+      "fix": "Düzelt",
+      "fixTabs": {
+        "mapping": "Eşleme sekmesini aç",
+        "general": "Genel sekmesinde hesabı aç"
+      },
+      "subjectLabel": "Konu"
     },
     "brands": {
       "title": "Marka eşleme",
@@ -17371,6 +17384,59 @@
       "previewNone": "Örnek fiyat hesaplanamadı; değerleri kontrol edin.",
       "referenceHint": "Üstü çizili fiyat, bu pazaryerine son 10 günde gönderilen en düşük fiyatı aşamaz (yönetmelik). Aşacaksa sınırlanır ve Sorunlar sekmesinde gösterilir.",
       "saved": "Fiyat kuralı kaydedildi; pazaryerine birkaç dakika içinde gider."
+    },
+    "pause": {
+      "title": "Kanalı duraklat",
+      "description": "{{name}} kanalını geçici olarak durdurun. Satılmış siparişler gelmeye ve kargoları bildirilmeye devam eder.",
+      "pause": "Duraklat",
+      "resume": "Sürdür",
+      "now": {
+        "active": "Kanal çalışıyor: ürün, fiyat ve stok gönderiliyor.",
+        "paused": "Kanal duraklatıldı; pazaryerindeki stok ve fiyat olduğu gibi duruyor.",
+        "paused_zero": "Kanal duraklatıldı; pazaryerine birkaç dakika içinde 0 stok gönderilir.",
+        "stopped": "Kanal paket ya da hesap nedeniyle durdu; buradan sürdürülemez."
+      },
+      "pauseTitle": "{{name}} kanalı duraklatılsın mı?",
+      "pauseDescription": "Ürün, fiyat ve stok gönderimi birkaç dakika içinde durur; o sırada süren bir gönderim önce tamamlanır. Satılmış siparişler gelmeye devam eder; istediğiniz zaman sürdürebilirsiniz.",
+      "pauseConfirm": "Kanalı duraklat",
+      "modeLabel": "Pazaryerindeki stok",
+      "modes": {
+        "zero": "Stoğu 0'la ve durdur",
+        "keep": "Olduğu gibi durdur"
+      },
+      "modeHints": {
+        "zero": "Birkaç dakika içinde pazaryerine bir kez 0 stok gider, sonra yeni satış olmaz. Önerilen.",
+        "keep": "Stok ve fiyat son gönderildiği gibi kalır; satış sürebilir ama stok eşitlenmez."
+      },
+      "resumeTitle": "{{name}} kanalı sürdürülsün mü?",
+      "resumeDescription": "Bütün ilanların stok ve fiyatı birkaç dakika içinde yeniden gönderilir.",
+      "paused": "{{name}} kanalı duraklatıldı; gönderim birkaç dakika içinde durur.",
+      "resumed": "{{name}} kanalı sürdürülüyor; stok birkaç dakika içinde gider."
+    },
+    "priceOverride": {
+      "title": "İlanın fiyatı",
+      "variant": "Varyant",
+      "ourPrice": "Sitedeki fiyat",
+      "sentPrice": "Pazaryerine giden fiyat",
+      "modeLabel": "Fiyat nasıl belirlensin",
+      "modes": {
+        "channel": "Kanalın fiyat kuralı",
+        "rule": "Bu ilana özel kural",
+        "fixed": "Elle satış fiyatı"
+      },
+      "modeHints": {
+        "channel": "Eşleme sekmesindeki fiyat kuralı uygulanır.",
+        "rule": "Yüzde, sabit tutar ve yuvarlama yalnız bu ilan için.",
+        "fixed": "Sitedeki fiyat değişse de bu fiyat gider."
+      },
+      "sale": "Satış fiyatı (₺)",
+      "salePlaceholder": "Örn. 499,90",
+      "preview": "Gidecek fiyat: {{price}}",
+      "ruleInvalid": "Yüzdeyi -50 ile 300 arasında, tutarı rakamla girin.",
+      "saleInvalid": "Satış fiyatını rakamla girin (örn. 499,90).",
+      "remove": "Kanal kuralına dön",
+      "none": "Bu ürünün bu pazaryerinde ilanı yok.",
+      "saved": "İlanın fiyatı kaydedildi; pazaryerine birkaç dakika içinde gider."
     }
   }
 }

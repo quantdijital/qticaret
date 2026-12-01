@@ -52,6 +52,11 @@ export function listingRoutes(requireChannel: Middleware) {
       middlewares: gated(validateAndTransformBody(AdminPostCategoryOverride)),
     },
     {
+      matcher: `${ROOT}/products/:product_id/listings`,
+      methods: ["GET" as const],
+      middlewares: gated(),
+    },
+    {
       matcher: `${ROOT}/listings`,
       methods: ["POST" as const],
       middlewares: gated(validateAndTransformBody(AdminPostListings)),

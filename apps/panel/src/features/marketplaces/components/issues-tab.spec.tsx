@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
+import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
 import { IssuesTab } from "./issues-tab"
@@ -9,7 +10,23 @@ const fetchMock = vi.hoisted(() => vi.fn())
 const navigateMock = vi.hoisted(() => vi.fn())
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
-vi.mock("@tanstack/react-router", () => ({ useNavigate: () => navigateMock }))
+vi.mock("@tanstack/react-router", () => ({
+  useNavigate: () => navigateMock,
+  Link: ({
+    children,
+    to,
+    params,
+    ...rest
+  }: {
+    children: ReactNode
+    to: string
+    params?: { id: string }
+  }) => (
+    <a href={to.replace("$id", params?.id ?? "")} {...rest}>
+      {children}
+    </a>
+  ),
+}))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 const issue = (id: string, changes: Record<string, unknown> = {}) => ({
@@ -26,6 +43,7 @@ const issue = (id: string, changes: Record<string, unknown> = {}) => ({
   first_seen_at: "2026-12-01T09:00:00Z",
   last_seen_at: "2026-12-01T10:00:00Z",
   resolved_at: null,
+  product_id: "prod_1",
   ...changes,
 })
 
@@ -97,9 +115,44 @@ describe("IssuesTab (standard §3)", () => {
     })
   })
 
-  it("keeps to the kind in the address (a bell alert's link)", async () => {
+  it("asks the server for the kind in the address (a bell alert's link)", async () => {
     renderTab("order_import_failed")
     expect(await screen.findByText("SKU-9 bulunamadı")).toBeVisible()
-    expect(screen.queryByText("Ürün görselinde filigran var, lütfen değiştirin.")).toBeNull()
+    expect(fetchMock).toHaveBeenCalledWith("/admin/marketplaces/trendyol/issues", {
+      query: { status: "open", trigger: "order_import_failed", limit: 50, offset: 0 },
+    })
+  })
+
+  it("asks the server for resolved issues from their tab", async () => {
+    renderTab()
+    await userEvent.click(await screen.findByRole("tab", { name: "Çözülenler" }))
+    expect(fetchMock).toHaveBeenLastCalledWith("/admin/marketplaces/trendyol/issues", {
+      query: { status: "resolved", limit: 50, offset: 0 },
+    })
+  })
+
+  it("pages through more issues than a page holds", async () => {
+    fetchMock.mockResolvedValue({ issues: [issue("mpiss_1")], count: 120 })
+    renderTab()
+    await userEvent.click(await screen.findByRole("button", { name: "Sonraki sayfa" }))
+    expect(fetchMock).toHaveBeenLastCalledWith("/admin/marketplaces/trendyol/issues", {
+      query: { status: "open", limit: 50, offset: 50 },
+    })
+  })
+
+  it("links a listing issue to its product, and an order's to nothing", async () => {
+    renderTab()
+    const row = (
+      await screen.findByText("Ürün görselinde filigran var, lütfen değiştirin.")
+    ).closest("tr")
+    const other = screen.getByText("SKU-9 bulunamadı").closest("tr")
+    if (!row || !other) {
+      throw new Error("no row")
+    }
+    expect(within(row).getByRole("link", { name: /Düzelt/ })).toHaveAttribute(
+      "href",
+      "/products/prod_1"
+    )
+    expect(within(other).queryByRole("link", { name: /Düzelt/ })).toBeNull()
   })
 })

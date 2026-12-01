@@ -82,18 +82,6 @@ export const canSend = (status: ChannelStatus | undefined): boolean =>
 export const isRetryable = (issue: MarketplaceIssue): boolean =>
   issue.subject_type === "listing" && issue.resolved_at === null
 
-/** The kinds the issues hold, in the order first seen: the type filter's options. */
-export const triggersOf = (issues: readonly MarketplaceIssue[]): string[] => [
-  ...new Set(issues.map((issue) => issue.trigger_type)),
-]
-
-/** The issues of one kind, or all of them. */
-export const issuesOfTrigger = (
-  issues: readonly MarketplaceIssue[],
-  trigger: string | null
-): MarketplaceIssue[] =>
-  trigger ? issues.filter((issue) => issue.trigger_type === trigger) : [...issues]
-
 /** A page's products whose content changed since it was sent, or never sent yet (deferred). */
 export const waitingIds = (
   rows: readonly { id: string; listing: ProductListingState | null }[]

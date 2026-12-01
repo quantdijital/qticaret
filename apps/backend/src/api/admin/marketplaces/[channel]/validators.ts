@@ -1,6 +1,7 @@
 import type { MedusaRequest } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { z } from "@medusajs/framework/zod"
+import { ISSUE_SUBJECTS, ISSUE_TRIGGERS } from "../../../../lib/marketplaces/issues"
 import { attributeMapSchema } from "../../../../lib/marketplaces/mapping"
 import {
   REMOTE_ID_PATTERN,
@@ -22,15 +23,29 @@ export const AdminGetMarketplaceCategories = z
   .strict()
 export type AdminGetMarketplaceCategoriesType = z.infer<typeof AdminGetMarketplaceCategories>
 
-/** `GET /admin/marketplaces/:channel/issues`: open ones by default, a page at a time. */
+/**
+ * `GET /admin/marketplaces/:channel/issues`: open ones by default, a page
+ * at a time; narrowed on the server by kind (`trigger`) and subject.
+ */
 export const AdminGetMarketplaceIssues = z
   .object({
-    status: z.enum(["open", "all"]).default("open"),
+    status: z.enum(["open", "resolved", "all"]).default("open"),
+    trigger: z.enum(ISSUE_TRIGGERS).optional(),
+    subject_type: z.enum(ISSUE_SUBJECTS).optional(),
     limit: z.coerce.number().int().min(1).max(100).default(50),
     offset: z.coerce.number().int().min(0).max(100_000).default(0),
   })
   .strict()
 export type AdminGetMarketplaceIssuesType = z.infer<typeof AdminGetMarketplaceIssues>
+
+/** `POST /admin/marketplaces/:channel/pause`: listings and stock stopped as they are, or stock sent as 0. */
+export const AdminPostChannelPause = z
+  .object({ mode: z.enum(["keep", "zero"]).default("keep") })
+  .strict()
+export type AdminPostChannelPauseType = z.infer<typeof AdminPostChannelPause>
+
+/** `POST /admin/marketplaces/:channel/resume`: nothing to send. */
+export const AdminPostChannelResume = z.object({}).strict()
 
 /** `POST /admin/marketplaces/:channel/mappings/:category_id`: the whole mapping, replaced. */
 export const AdminPostMarketplaceMapping = z
