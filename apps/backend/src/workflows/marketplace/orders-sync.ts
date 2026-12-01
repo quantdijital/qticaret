@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { cancelOrderWorkflow } from "@medusajs/medusa/core-flows"
 import { errorSummary, logger } from "../../lib/logging"
 import type { RemoteOrder } from "../../lib/marketplaces/adapter"
+import { remoteTotalOf } from "../../lib/marketplaces/order-plan"
 import { CLOSED_STAGES, PICKED_STAGES } from "../../lib/marketplaces/stages"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { IssueInput } from "../../modules/marketplace/sql-core"
@@ -12,7 +13,7 @@ import { importOrder, listingsFor, orderIssue } from "./orders-import"
 import type { OrderContext } from "./orders-import"
 import { lineRowsOf, packageRowsOf, releaseLine, writePackages } from "./orders-rows"
 import type { OrderRow } from "./orders-rows"
-import { reserveLines } from "./steps/reserve-lines"
+import { reserveLines, undoReserve } from "./steps/reserve-lines"
 
 /**
  * One marketplace order's packages as read now, applied (pazaryeri.md §5,
@@ -22,7 +23,13 @@ import { reserveLines } from "./steps/reserve-lines"
  * adr/0092 §3) until it is created. Runs under the channel's orders key.
  */
 
-const isLive = (pkg: RemoteOrder) => pkg.stage !== "awaiting" && !CLOSED_STAGES.has(pkg.stage)
+const isLive = (pkg: RemoteOrder) =>
+  pkg.stage !== "awaiting" && pkg.stage !== "unknown" && !CLOSED_STAGES.has(pkg.stage)
+
+/** Rows an import may still take (`importing` only once its claim went stale). */
+const PENDING_STATES = new Set<OrderRow["state"]>(["awaiting", "unmatched", "failed", "importing"])
+/** Longer than a run may take (its budget, the lock): a claim older is a run that died. */
+const IMPORT_CLAIM_STALE_MS = 15 * 60 * 1000
 
 async function orderRowOf(context: OrderContext, number: string): Promise<OrderRow | null> {
   const [row] = await marketplaceOf(context.container).listMarketplaceOrders(
@@ -47,7 +54,7 @@ async function claimRow(
     remote_order_number: first.remoteOrderNumber,
     state,
     currency: first.currency,
-    remote_total: packages.reduce((sum, pkg) => sum + pkg.total, 0),
+    remote_total: remoteTotalOf(packages),
     remote_status: first.remoteStatus,
     buyer_kind: first.buyerKind ?? "individual",
   })
@@ -66,25 +73,48 @@ async function hold(context: OrderContext, row: OrderRow, packages: readonly Rem
     })
   )
   const made = { reservations: [] as string[], levels: [] as string[] }
-  const reserved = await reserveLines(
-    context.container,
-    {
-      location_ids: sales.location_ids,
-      lines: lines.map(({ line, listing }) => ({
-        line_item_id: null,
-        variant_id: listing.variant_id,
-        quantity: line.quantity,
-        title: line.title ?? listing.variant_id,
-        description: `marketplace hold ${context.channel} ${row.remote_order_number}`,
-      })),
-    },
-    made
-  )
-  const holds: Record<string, string[]> = {}
-  lines.forEach(({ line }, index) => {
-    holds[line.remoteLineId] = reserved.reservations[index] ?? []
-  })
-  await writePackages(context, row.id, packages, listings, {}, holds)
+  try {
+    const reserved = await reserveLines(
+      context.container,
+      {
+        location_ids: sales.location_ids,
+        lines: lines.map(({ line, listing }) => ({
+          line_item_id: null,
+          variant_id: listing.variant_id,
+          quantity: line.quantity,
+          title: line.title ?? listing.variant_id,
+          description: `marketplace hold ${context.channel} ${row.remote_order_number}`,
+        })),
+      },
+      made
+    )
+    const holds: Record<string, string[]> = {}
+    lines.forEach(({ line }, index) => {
+      holds[line.remoteLineId] = reserved.reservations[index] ?? []
+    })
+    await writePackages(context, row.id, packages, listings, {}, holds)
+  } catch (error) {
+    // Nothing held stays behind a hold that failed (review O2); the row is held again next read
+    await undoReserve(context.container, made)
+    await marketplaceOf(context.container).updateMarketplaceOrders({ id: row.id, state: "failed" })
+    throw error
+  }
+  if (row.state !== "awaiting") {
+    await marketplaceOf(context.container).updateMarketplaceOrders({
+      id: row.id,
+      state: "awaiting",
+    })
+  }
+}
+
+/** One run imports the row: the claim it holds, `failed` when it throws (review C1). */
+async function runImport(context: OrderContext, row: OrderRow, packages: readonly RemoteOrder[]) {
+  try {
+    await importOrder(context, { ...row, state: "importing" }, packages)
+  } catch (error) {
+    await marketplaceOf(context.container).updateMarketplaceOrders({ id: row.id, state: "failed" })
+    throw error
+  }
 }
 
 /** Lets an awaiting or unmatched order's holds go. */
@@ -164,6 +194,26 @@ async function syncOpen(context: OrderContext, row: OrderRow, packages: readonly
   await reportIssues(context.container, context.channel, issues, context.at)
 }
 
+/** A package in a status word we do not know: an issue, nothing else (review O3). */
+async function noteUnknown(
+  context: OrderContext,
+  number: string,
+  packages: readonly RemoteOrder[]
+) {
+  const unknown = packages.filter((pkg) => pkg.stage === "unknown")
+  if (unknown.length === 0) {
+    return
+  }
+  await reportIssues(context.container, context.channel, [
+    orderIssue(
+      number,
+      "order_import_failed",
+      "state_conflict",
+      `Tanınmayan paket durumu: ${unknown.map((pkg) => pkg.remoteStatus).join(", ")}`
+    ),
+  ])
+}
+
 /** Applies one order's packages read in a window (all the same remote order number). */
 export async function applyOrder(
   context: OrderContext,
@@ -175,33 +225,34 @@ export async function applyOrder(
   }
   const row = await orderRowOf(context, number)
   const live = packages.some(isLive)
-  const allClosed = packages.every((pkg) => CLOSED_STAGES.has(pkg.stage) || pkg.stage === "unknown")
+  const awaiting = packages.filter((pkg) => pkg.stage === "awaiting")
+  // A status word we do not know is neither live nor closed: nothing moves, the shop is told (review O3)
+  const allClosed = packages.every((pkg) => CLOSED_STAGES.has(pkg.stage))
+  await noteUnknown(context, number, packages)
   if (!row) {
-    if (allClosed) {
+    if (allClosed || (!live && awaiting.length === 0)) {
       return
     }
-    const claimed = await claimRow(context, packages, live ? "open" : "awaiting")
+    // The unique order number is the claim of a new row: one run creates it
+    const claimed = await claimRow(context, packages, live ? "importing" : "awaiting")
     if (live) {
-      try {
-        await importOrder(context, claimed, packages)
-      } catch (error) {
-        // Nothing of it stays: the next read tries again from the start
-        await marketplaceOf(context.container).deleteMarketplaceOrders([claimed.id])
-        throw error
-      }
+      await runImport(context, claimed, packages)
     } else {
-      await hold(
-        context,
-        claimed,
-        packages.filter((pkg) => pkg.stage === "awaiting")
-      )
+      await hold(context, claimed, awaiting)
     }
     return
   }
-  if (row.state === "awaiting" || row.state === "unmatched") {
+  if (PENDING_STATES.has(row.state)) {
     if (live) {
+      // Of two runs reading the same order only the one whose claim took imports it (review C2)
+      const staleBefore = new Date(Date.now() - IMPORT_CLAIM_STALE_MS)
+      if (!(await marketplaceOf(context.container).claimOrderImport(row.id, staleBefore))) {
+        return
+      }
       await releaseHolds(context, row)
-      await importOrder(context, row, packages)
+      await runImport(context, row, packages)
+    } else if (row.state === "importing") {
+      return
     } else if (allClosed) {
       await releaseHolds(context, row)
       await writePackages(context, row.id, packages, new Map(), {})
@@ -209,6 +260,9 @@ export async function applyOrder(
         id: row.id,
         state: "cancelled",
       })
+    } else if (row.state === "failed" && !row.order_id && awaiting.length > 0) {
+      await releaseHolds(context, row)
+      await hold(context, row, awaiting)
     } else {
       await writePackages(context, row.id, packages, new Map(), {})
     }
@@ -217,6 +271,17 @@ export async function applyOrder(
   if (row.state === "open") {
     await syncOpen(context, row, packages)
     return
+  }
+  if (live) {
+    // A cancelled order live again: not placed by itself, the shop decides (review O3)
+    await reportIssues(context.container, context.channel, [
+      orderIssue(
+        number,
+        "order_import_failed",
+        "state_conflict",
+        "İptal sayılan sipariş yeniden açık"
+      ),
+    ])
   }
   await writePackages(context, row.id, packages, new Map(), {})
 }

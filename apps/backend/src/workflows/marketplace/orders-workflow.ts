@@ -16,6 +16,7 @@ import {
 import { ORDER_STOCK_SHORT } from "../../lib/stock"
 import type { StockShortLine } from "../../lib/stock"
 import { markStockShortStep } from "../payments/steps/backorder"
+import { bindOrderRowStep } from "./steps/bind-order-row"
 import { reserveMarketplaceLinesStep } from "./steps/reserve-lines"
 import type { ReserveInput } from "./steps/reserve-lines"
 
@@ -37,6 +38,8 @@ import type { ReserveInput } from "./steps/reserve-lines"
  */
 
 export interface ImportOrderInput {
+  /** The marketplace_order row the order is bound to inside the workflow. */
+  row_id: string
   order: CreateOrderDTO
   location_ids: string[]
   /** Major units: what the marketplace collected for the lines we placed. */
@@ -70,6 +73,12 @@ export const importMarketplaceOrderWorkflow = createWorkflow(
   (input: WorkflowData<ImportOrderInput>) => {
     const orders = createOrdersStep(transform({ input }, ({ input }) => [input.order]))
     const orderId = transform({ orders }, ({ orders }) => (orders[0] as { id: string }).id)
+    bindOrderRowStep(
+      transform({ orderId, input }, ({ orderId, input }) => ({
+        row_id: input.row_id,
+        order_id: orderId,
+      }))
+    )
     const query = useQueryGraphStep({
       entity: "order",
       fields: [

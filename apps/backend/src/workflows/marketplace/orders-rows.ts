@@ -18,7 +18,7 @@ export interface OrderRow {
   id: string
   remote_order_number: string
   order_id: string | null
-  state: "awaiting" | "unmatched" | "open" | "cancelled"
+  state: "awaiting" | "unmatched" | "importing" | "failed" | "open" | "cancelled"
 }
 
 export interface LineRow {
@@ -26,7 +26,7 @@ export interface LineRow {
   marketplace_package_id: string
   remote_line_id: string
   line_item_id: string | null
-  reservation_id: string | null
+  reservation_ids: string[] | null
   quantity: number
   cancelled_quantity: number
 }
@@ -38,6 +38,10 @@ export interface PackageRow {
 }
 
 const scope = (context: OrderContext) => ({ channel: context.channel, market: DEFAULT_MARKET })
+
+/** A hold's reservations as the json column takes them; none, null. */
+const idsJson = (ids: readonly string[] | undefined) =>
+  ids && ids.length > 0 ? (ids as unknown as Record<string, unknown>) : null
 
 export async function packageRowsOf(context: OrderContext, orderRowId: string) {
   return (await marketplaceOf(context.container).listMarketplacePackages(
@@ -58,12 +62,12 @@ export async function lineRowsOf(context: OrderContext, packageIds: string[]) {
         "marketplace_package_id",
         "remote_line_id",
         "line_item_id",
-        "reservation_id",
+        "reservation_ids",
         "quantity",
         "cancelled_quantity",
       ],
     }
-  )) as LineRow[]
+  )) as unknown as LineRow[]
 }
 
 /** Writes the packages and their lines; returns the package rows by remote id. */
@@ -136,7 +140,7 @@ export async function writePackages(
           await marketplace.updateMarketplaceOrderLines({
             id: known.id,
             line_item_id: placedItem,
-            reservation_id: null,
+            reservation_ids: null,
           })
         }
         continue
@@ -149,7 +153,7 @@ export async function writePackages(
         listing_id: listing?.id ?? null,
         variant_id: listing?.variant_id ?? null,
         line_item_id: lineItems[line.remoteLineId] ?? null,
-        reservation_id: holds[line.remoteLineId]?.[0] ?? null,
+        reservation_ids: idsJson(holds[line.remoteLineId]),
         quantity: line.quantity,
         cancelled_quantity: line.cancelled ? line.quantity : 0,
         unit_price: line.unitPrice,
@@ -163,7 +167,7 @@ export async function writePackages(
         marketplace_package_id: target.id,
         remote_line_id: line.remoteLineId,
         line_item_id: lineItems[line.remoteLineId] ?? null,
-        reservation_id: null,
+        reservation_ids: null,
         quantity: line.quantity,
         cancelled_quantity: 0,
       })
@@ -175,15 +179,17 @@ export async function writePackages(
 /** Lets a line's units go: its order line's reservations, or an awaiting hold. */
 export async function releaseLine(context: OrderContext, line: LineRow): Promise<void> {
   const inventory = context.container.resolve<IInventoryService>(Modules.INVENTORY)
+  const held = line.reservation_ids ?? []
   if (line.line_item_id) {
     await inventory.deleteReservationItemsByLineItem([line.line_item_id])
-  } else if (line.reservation_id) {
-    await inventory.deleteReservationItems([line.reservation_id])
+  } else if (held.length > 0) {
+    // Every item of a multi-item variant held its own (review O2)
+    await inventory.deleteReservationItems(held)
   }
-  if (line.reservation_id) {
+  if (held.length > 0) {
     await marketplaceOf(context.container).updateMarketplaceOrderLines({
       id: line.id,
-      reservation_id: null,
+      reservation_ids: null,
     })
   }
 }

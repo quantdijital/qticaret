@@ -57,6 +57,7 @@ export function createTrendyolAdapter(
     searchBrands: (_market, query) => listings.brands(query),
     fetchOrders: (_market, window) => orders.fetchOrders(window),
     getOrder: (_market, orderNumber) => orders.getOrder(orderNumber),
+    getOrderPackages: (_market, orderNumber) => orders.getOrderPackages(orderNumber),
     capabilities: () => ({ ...TRENDYOL_CAPABILITIES }),
     checkAccount: async () => ({ status: await api.checkCredentials(credentials) }),
     listCategories: () => fetchCategoryTree(api, credentials),

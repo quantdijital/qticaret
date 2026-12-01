@@ -238,6 +238,8 @@ export interface MarketplaceReader {
     window: { since: Date; until: Date; cursor?: string }
   ): Promise<{ items: RemoteOrder[]; cursor?: string; truncated: boolean }>
   getOrder?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder | null>
+  /** Every package of the order, latest changed first (a split read whole; review O1). */
+  getOrderPackages?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder[]>
   /** Groups and their calls a minute; the shared Redis bucket spends them. */
   rateLimits: RateGroup[]
 }

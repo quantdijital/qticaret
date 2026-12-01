@@ -29,6 +29,14 @@ export interface ListingRef {
   product_id: string
 }
 
+/** What a line shows of its variant (packing slip, invoice; review). */
+export interface LineSummary {
+  product_title: string | null
+  variant_title: string | null
+  variant_sku: string | null
+  thumbnail: string | null
+}
+
 export interface PlannedLine {
   remote: RemoteOrderLine
   listing: ListingRef
@@ -43,7 +51,7 @@ export interface PlannedLine {
     tax_lines: { code: string; rate: number; description: string }[]
     adjustments: { code: string; amount: number; description: string; is_tax_inclusive: true }[]
     metadata: { marketplace_line_id: string }
-  }
+  } & Partial<LineSummary>
 }
 
 export interface OrderPlan {
@@ -52,9 +60,17 @@ export interface OrderPlan {
   unmatched: string[]
   /** Kuruş: what our lines add up to, against the marketplace's total. */
   computedTotal: number
+  /** Lines whose money cannot be (negative, discounts past the line): no order, `state_conflict` (review O5). */
+  invalid: string[]
 }
 
 const lira = (kurus: number) => kurus / 100
+
+/** Only the summary fields that hold a value (Medusa keeps a missing one null). */
+const summaryOf = (summary: LineSummary | undefined): Partial<LineSummary> =>
+  Object.fromEntries(
+    Object.entries(summary ?? {}).filter(([, value]) => typeof value === "string" && value !== "")
+  )
 
 /** The key an order line is matched by: the listing's frozen remote key (standard §2). */
 export function lineKeyOf(
@@ -95,11 +111,18 @@ export function planOrder(input: {
   listings: ReadonlyMap<string, ListingRef>
   /** The variant's KDV rate (adr/0007), where the marketplace gives none. */
   vatOf: (variantId: string) => number
+  /** The variant's titles, SKU and image for the line; none read, none written. */
+  summaryOf?: (variantId: string) => LineSummary
 }): OrderPlan {
   const lines: PlannedLine[] = []
   const unmatched: string[] = []
+  const invalid: string[] = []
   let computedTotal = 0
   for (const remote of input.lines) {
+    if (!moneyHolds(remote)) {
+      invalid.push(`#${remote.remoteLineId}`)
+      continue
+    }
     const key = lineKeyOf(remote, input.listingKey)
     const listing = key ? input.listings.get(key) : undefined
     if (!listing) {
@@ -138,10 +161,23 @@ export function planOrder(input: {
         tax_lines: [{ code: `KDV${String(rate)}`, rate, description: `KDV %${String(rate)}` }],
         adjustments,
         metadata: { marketplace_line_id: remote.remoteLineId },
+        ...summaryOf(input.summaryOf?.(listing.variant_id)),
       },
     })
   }
-  return { lines, unmatched, computedTotal }
+  return { lines, unmatched, invalid, computedTotal }
+}
+
+/** No negative money, and the discounts not past what the line costs (review O5). */
+export const moneyHolds = (line: RemoteOrderLine): boolean => {
+  const seller = line.sellerDiscount ?? 0
+  const marketplace = line.marketplaceDiscount ?? 0
+  return (
+    line.unitPrice >= 0 &&
+    seller >= 0 &&
+    marketplace >= 0 &&
+    seller + marketplace <= line.unitPrice * line.quantity
+  )
 }
 
 /** The marketplace's total for the order: its live packages added up (kuruş). */

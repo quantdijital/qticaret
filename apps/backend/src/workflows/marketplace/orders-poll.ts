@@ -49,51 +49,109 @@ export function byOrder(packages: readonly RemoteOrder[]): RemoteOrder[][] {
   return [...groups.values()]
 }
 
-async function readPass(
-  adapter: MarketplaceAdapter,
+/** A run starts no order past this: the orders lock (10 min) outlives it (review C2). */
+export const RUN_BUDGET_MS = 7 * 60 * 1000
+
+interface Run {
+  context: OrderContext
+  adapter: MarketplaceAdapter
+  result: PollResult
+  /** Epoch ms: no order is started after it. */
+  deadline: number
+  /** Epoch ms: where the next read starts again (a failed order, an unread range). */
+  windowEnd: number
+}
+
+const changedAt = (pkg: RemoteOrder) => (pkg.updatedAt ?? pkg.createdAt).getTime()
+
+/**
+ * One pass over a window, page by page: each page applied before the next
+ * is read (review D4: a pass never holds fifty pages at once). `stopped`
+ * when the budget ran out; `latest` the last change applied.
+ */
+async function runPass(
+  run: Run,
   since: Date,
   until: Date
-): Promise<{ items: RemoteOrder[]; truncated: boolean }> {
-  const fetch = adapter.fetchOrders?.bind(adapter)
+): Promise<{ truncated: boolean; latest: number; stopped: boolean }> {
+  const fetch = run.adapter.fetchOrders?.bind(run.adapter)
+  let latest = 0
   if (!fetch) {
-    return { items: [], truncated: false }
+    return { truncated: false, latest, stopped: false }
   }
-  const items: RemoteOrder[] = []
   let cursor: string | undefined
   let truncated = false
   for (let page = 0; page < MAX_PAGES; page++) {
+    if (Date.now() > run.deadline) {
+      return { truncated: true, latest, stopped: true }
+    }
     const answer = await fetch(
       { market: DEFAULT_MARKET },
       { since, until, ...(cursor ? { cursor } : {}) }
     )
-    items.push(...answer.items)
+    run.result.packages += answer.items.length
+    for (const group of byOrder(answer.items)) {
+      try {
+        await applyOrder(run.context, group)
+        run.result.orders++
+      } catch (error) {
+        run.result.failed++
+        run.windowEnd = Math.min(run.windowEnd, ...group.map(changedAt))
+        logger.warn({
+          event: "marketplaces.order_apply_failed",
+          channel: run.context.channel,
+          err: errorSummary(error),
+        })
+      }
+    }
+    latest = Math.max(latest, ...answer.items.map((item) => item.updatedAt?.getTime() ?? 0))
     truncated = answer.truncated
     cursor = answer.cursor
     if (!cursor) {
       break
     }
   }
-  return { items, truncated: truncated || cursor !== undefined }
+  return {
+    truncated: truncated || cursor !== undefined,
+    latest,
+    stopped: false,
+  }
 }
 
-/** Orders waiting for "elle eşle" read again: a listing matched since lets them in. */
-async function retryUnmatched(
-  context: OrderContext,
-  adapter: MarketplaceAdapter,
-  result: PollResult
-): Promise<void> {
-  if (!adapter.getOrder) {
+/** Orders waiting for "elle eşle" or a failed import read again, every package of them (review O1). */
+async function retryPending(run: Run): Promise<void> {
+  const { context, adapter, result } = run
+  const read = adapter.getOrderPackages
+    ? adapter.getOrderPackages.bind(adapter)
+    : adapter.getOrder
+      ? async (market: { market: string }, number: string) => {
+          const one = await adapter.getOrder?.(market, number)
+          return one ? [one] : []
+        }
+      : null
+  if (!read) {
     return
   }
   const rows = await marketplaceOf(context.container).listMarketplaceOrders(
-    { channel: context.channel, market: DEFAULT_MARKET, state: "unmatched" },
-    { take: UNMATCHED_RETRIES, select: ["remote_order_number"], order: { updated_at: "ASC" } }
+    {
+      channel: context.channel,
+      market: DEFAULT_MARKET,
+      state: ["unmatched", "failed"],
+    },
+    {
+      take: UNMATCHED_RETRIES,
+      select: ["remote_order_number"],
+      order: { updated_at: "ASC" },
+    }
   )
   for (const row of rows) {
+    if (Date.now() > run.deadline) {
+      return
+    }
     try {
-      const remote = await adapter.getOrder({ market: DEFAULT_MARKET }, row.remote_order_number)
-      if (remote) {
-        await applyOrder(context, [remote])
+      const packages = await read({ market: DEFAULT_MARKET }, row.remote_order_number)
+      if (packages.length > 0) {
+        await applyOrder(context, packages)
       }
     } catch (error) {
       result.failed++
@@ -110,7 +168,8 @@ export async function pollOrders(
   container: Container,
   channel: MarketplaceChannelName,
   adapter: MarketplaceAdapter,
-  at: Date = new Date()
+  at: Date = new Date(),
+  budgetMs: number = RUN_BUDGET_MS
 ): Promise<PollResult> {
   const result: PollResult = { packages: 0, orders: 0, failed: 0 }
   if (!adapter.fetchOrders) {
@@ -150,49 +209,48 @@ export async function pollOrders(
     )
     since = oldest
   }
-  const context = { container, channel, listingKey: capabilities.listingKey, at }
-  // A failed order is read again next time: the window ends before its change
-  let windowEnd = at
+  const run: Run = {
+    context: { container, channel, listingKey: capabilities.listingKey, at },
+    adapter,
+    result,
+    deadline: Date.now() + budgetMs,
+    // A failed order is read again next time: the window ends before its change
+    windowEnd: at.getTime(),
+  }
   try {
+    let read = false
     for (let pass = 0; pass < MAX_PASSES; pass++) {
-      const { items, truncated } = await readPass(adapter, since, at)
-      result.packages += items.length
-      for (const group of byOrder(items)) {
-        try {
-          await applyOrder(context, group)
-          result.orders++
-        } catch (error) {
-          result.failed++
-          const changed = Math.min(
-            ...group.map((pkg) => (pkg.updatedAt ?? pkg.createdAt).getTime())
-          )
-          windowEnd = new Date(Math.min(windowEnd.getTime(), changed))
-          logger.warn({
-            event: "marketplaces.order_apply_failed",
-            channel,
-            err: errorSummary(error),
-          })
-        }
-      }
-      if (!truncated) {
+      const { truncated, latest, stopped } = await runPass(run, since, at)
+      if (stopped) {
+        // Out of time: the next run reads on from the last change applied
+        run.windowEnd = Math.min(run.windowEnd, Math.max(latest, since.getTime()))
+        read = true
         break
       }
-      const latest = Math.max(...items.map((item) => item.updatedAt?.getTime() ?? 0), 0)
+      if (!truncated) {
+        read = true
+        break
+      }
       // Past the last change read; a cut window with nothing in it moves on by a day
       since = new Date(latest > since.getTime() ? latest : since.getTime() + DAY_MS)
       if (since >= at) {
+        read = true
         break
       }
+    }
+    if (!read) {
+      // Still cut after the last pass: what is unread is read next time (review O4)
+      run.windowEnd = Math.min(run.windowEnd, since.getTime())
     }
   } catch (error) {
     await noteCallFailed(container, channel, error, at)
     throw error
   }
   await noteCallWorked(container, channel, at)
-  await retryUnmatched(context, adapter, result)
+  await retryPending(run)
   await marketplace.updateMarketplaceChannels({
     id: row.id,
-    last_order_window_end: windowEnd,
+    last_order_window_end: new Date(run.windowEnd),
     last_order_poll_at: at,
   })
   return result

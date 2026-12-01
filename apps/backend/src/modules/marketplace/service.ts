@@ -19,6 +19,7 @@ import {
 } from "./models/marketplace-order"
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
+import { claimOrderImport } from "./sql-orders"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import {
@@ -307,6 +308,16 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() ctx: Context = {}
   ): Promise<void> {
     await core.noteSync(ctx.transactionManager as Executor, { ...run, market: MARKET }, outcome, at)
+  }
+
+  /** One run's claim on an order row's import (`importing`); false when another holds it. */
+  @InjectTransactionManager()
+  async claimOrderImport(
+    id: string,
+    staleBefore: Date,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<boolean> {
+    return claimOrderImport(ctx.transactionManager as Executor, id, staleBefore)
   }
 }
 

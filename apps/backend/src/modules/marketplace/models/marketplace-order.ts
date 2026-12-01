@@ -7,7 +7,8 @@ import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
  * never by a package id (a split package is the same order). No personal
  * data here: numbers, money, statuses. `order_id` is null while the order
  * only waits (`awaiting`: Trendyol's package not yet processable, held as a
- * reservation alone) or while its lines match no listing (`unmatched`).
+ * reservation alone) or while its lines match no listing (`unmatched`). `importing` is claimed by one run (C2); `failed`
+ * is read again (its row stays, an order bound in `order_id` is reused).
  */
 export const MarketplaceOrder = model
   .define("marketplace_order", {
@@ -16,10 +17,12 @@ export const MarketplaceOrder = model
     market: model.text().default(DEFAULT_MARKET),
     remote_order_number: model.text(),
     order_id: model.text().nullable(),
-    state: model.enum(["awaiting", "unmatched", "open", "cancelled"]).default("open"),
+    state: model
+      .enum(["awaiting", "unmatched", "importing", "failed", "open", "cancelled"])
+      .default("open"),
     currency: model.text(),
     /** Kuruş, the marketplace's total for the order. */
-    remote_total: model.number(),
+    remote_total: model.bigNumber(),
     remote_status: model.text(),
     buyer_kind: model.enum(["individual", "corporate"]).default("individual"),
     imported_at: model.dateTime().nullable(),
@@ -61,8 +64,8 @@ export const MarketplacePackage = model
 /**
  * One line, unique by the marketplace's line id: a split moves it to the new
  * package, its Medusa line stays. The commission is kept per line (the
- * marketplace shows it about a month back only). `reservation_id` holds an
- * awaiting package's reservation (no order yet); money in kuruş.
+ * marketplace shows it about a month back only). `reservation_ids` holds an
+ * awaiting package's reservations (no order yet; a variant of several inventory items has one per item); money in kuruş.
  */
 export const MarketplaceOrderLine = model
   .define("marketplace_order_line", {
@@ -75,7 +78,7 @@ export const MarketplaceOrderLine = model
     listing_id: model.text().nullable(),
     variant_id: model.text().nullable(),
     line_item_id: model.text().nullable(),
-    reservation_id: model.text().nullable(),
+    reservation_ids: model.json().nullable(),
     quantity: model.number(),
     cancelled_quantity: model.number().default(0),
     unit_price: model.number(),

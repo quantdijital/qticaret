@@ -31,7 +31,7 @@ const valuesOf = (address: RemoteAddress | null | undefined): string[] =>
 export function buyerValuesOf(order: Pick<RemoteOrder, "shippingAddress" | "billingAddress">) {
   return [...valuesOf(order.shippingAddress), ...valuesOf(order.billingAddress)]
     .map((value) => value.trim())
-    .filter((value) => value.length >= 3)
+    .filter((value) => value.length > 0)
     .sort((a, b) => b.length - a.length)
 }
 
@@ -40,7 +40,10 @@ const escaped = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 export function stripBuyerData(text: string, buyerValues: readonly string[] = []): string {
   let out = text.replace(EMAIL, MASK).replace(LONG_NUMBER, MASK)
   for (const value of buyerValues) {
-    out = out.replace(new RegExp(escaped(value), "gi"), MASK)
+    // A short name (Ay, Su) only as a word of its own: inside other words it is not the buyer (review D5)
+    const pattern =
+      value.length >= 3 ? escaped(value) : `(?<![\\p{L}\\p{N}])${escaped(value)}(?![\\p{L}\\p{N}])`
+    out = out.replace(new RegExp(pattern, "giu"), MASK)
   }
   return out
 }

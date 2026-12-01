@@ -209,20 +209,24 @@ export function trendyolOrders(api: TrendyolApi, credentials: TrendyolCredential
     }
   }
 
-  /** An order's packages by its number; the latest changed stands for it, null when none. */
-  async function getOrder(orderNumber: RemoteId): Promise<RemoteOrder | null> {
+  /** An order's packages by its number, latest changed first (a split read whole). */
+  async function getOrderPackages(orderNumber: RemoteId): Promise<RemoteOrder[]> {
     const body = await api.request(credentials, "orders", {
       method: "GET",
       path,
       query: { orderNumber, page: 0, size: TRENDYOL_ORDER_PAGE },
       schema: trendyolPackagesSchema,
     })
-    const packages = body.content
+    return body.content
       .filter((pkg) => String(pkg.orderNumber) === orderNumber)
       .map(remoteOrderOfTrendyol)
       .sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0))
-    return packages[0] ?? null
   }
 
-  return { fetchOrders, getOrder }
+  /** The latest changed package stands for the order; null when none. */
+  async function getOrder(orderNumber: RemoteId): Promise<RemoteOrder | null> {
+    return (await getOrderPackages(orderNumber))[0] ?? null
+  }
+
+  return { fetchOrders, getOrder, getOrderPackages }
 }
