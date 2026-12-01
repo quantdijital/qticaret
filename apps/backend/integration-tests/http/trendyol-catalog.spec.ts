@@ -4,6 +4,7 @@ import {
   FAKE_MATERIAL,
   FAKE_ORIGIN,
   FAKE_SIZE,
+  fakeTrendyolCatalog,
   startFakeTrendyol,
 } from "@qticaret/testing"
 import type { FakeTrendyol } from "@qticaret/testing"
@@ -95,6 +96,8 @@ medusaIntegrationTestRunner({
 
     beforeEach(async () => {
       owner = await createAdminUser(http, getContainer())
+      // A test may change the fake's tree; each starts from the whole one
+      Object.assign(fake.catalog, fakeTrendyolCatalog())
     })
 
     it("answers as missing while the package has no Trendyol; asks nobody", async () => {
