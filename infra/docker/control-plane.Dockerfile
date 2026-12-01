@@ -48,7 +48,12 @@ RUN --mount=type=cache,id=qt-pnpm-store,target=/pnpm/store \
 # build). The recipient is the example public key of age's own README.
 FROM deps AS build
 COPY --from=prune /repo/out/full/ ./
-RUN NODE_OPTIONS=--max-old-space-size=4096 \
+# turbo called directly and each package's `pnpm run build` without pnpm 11's
+# dependency check: it re-verifies the lockfile against the registry (one
+# request per package, ~1450), which stalled the build for over half an
+# hour on a slow registry; `deps` above installed everything already
+RUN pnpm_config_verify_deps_before_run=false \
+    NODE_OPTIONS=--max-old-space-size=4096 \
     NODE_ENV=development \
     DATABASE_URL=postgres://build@localhost:5432/build \
     ADMIN_CORS=http://localhost:5174 \
@@ -61,7 +66,7 @@ RUN NODE_OPTIONS=--max-old-space-size=4096 \
     CP_ESCROW_RECIPIENTS=age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p \
     PLATFORM_DOMAIN=localhost \
     CP_PANEL_URL=http://localhost:5174 \
-    pnpm turbo run build --filter=@qticaret/control-plane \
+    ./node_modules/.bin/turbo run build --filter=@qticaret/control-plane \
  && rm -rf apps/control-plane/.medusa/server/integration-tests
 
 # ---------------------------------------------------------------------------

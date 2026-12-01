@@ -68,14 +68,9 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 - IAM API'si (`POST /`, S3 ile aynı port): yalnız üst panelin adresinden (`snippets/files-admins.conf`); mağazanın anahtarı kendine yeni anahtar yazamasın (SeaweedFS'in kendi kendine anahtar eylemleri).
 - Kalan risk: `infra/docker/README.md` "Kalan risk: nesne deposu".
 
-## Vitrin (eksik)
+## Vitrin
 
-Mağaza başına vitrin süreci canlıda henüz kurulmuyor. Var olan: `next.config.ts`'de `output: "standalone"`. Eksik olan:
-
-1. Vitrin imajı (Dockerfile): `STOREFRONT_THEME` ile `next build`, `.next/standalone` + `.next/static` + `public/` kopyası, root olmayan kullanıcı, sağlık denetimi.
-2. Provisioner'da vitrin rolü: kapsayıcı `qt-s<no>-web`, platform ağında `s<no>-web.<bölge>` takma adı (nginx bu adı bekler), sınırlar.
-3. Vitrinin backend'e erişimi: platform ağında mağazadan mağazaya trafik kapalı (vitrin ve backend ikisi de mağaza aralığında). Vitrin mağazanın kendi ağına (`qt-s<no>`) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`).
-4. Vitrinin canlı ortamı: `MEDUSA_BACKEND_URL`, `STOREFRONT_ORIGIN`, `STOREFRONT_PUBLISHABLE_KEY` (geliştirmedeki `/dev/storefront-key` canlıda yok), `STOREFRONT_IP_SECRET`, `STOREFRONT_TRUSTED_PROXY_HOPS=1`, `PAYMENT_FRAME_ORIGINS`, `PAYMENT_REDIRECT_ORIGINS`, `PANEL_ENTRY_URL`.
+Provisioner her mağazanın vitrinini `qt-s<no>-web` kapsayıcısı olarak açar (docs/08 "DockerProvisioner", rol `web`): platform ağında `s<no>-web.<bölge>` takma adı (bu şablonun beklediği ad), port 8000. Platform ağında mağazadan mağazaya trafik kapalı olduğu için (vitrin ve backend ikisi de mağaza aralığında) vitrin kendi iç ağına (`qt-s<no>-web`: yalnız vitrin ve backend'in HTTP süreci; mağazanın olay Redis'inin ağı değil) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`, ayrık düzende `-server`). `STOREFRONT_TRUSTED_PROXY_HOPS=1`. Ödeme origin'leri varsayılanda (PayTR, iyzico).
 
 ## Deneme
 

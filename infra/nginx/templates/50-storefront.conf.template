@@ -3,9 +3,9 @@
 # answers 301 to the primary own domain, docs/08 "Alan adı"). The own
 # domains are the default server's (10-default.conf).
 #
-# The storefront's process per shop is not built yet (README "Vitrin"):
-# its address here, s<no>-web.${QT_TENANT_ZONE}:8000, is the name the
-# provisioner is to give it.
+# The shop's storefront container (the provisioner's `web` role, README
+# "Vitrin") answers at s<no>-web.${QT_TENANT_ZONE}:8000, the alias the
+# provisioner gives it on the platform network.
 server {
     listen 443 ssl;
     http2 on;

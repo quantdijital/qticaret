@@ -33,6 +33,8 @@ export interface ProvisionTarget {
  * (F16.11) counts every order the shop took, before its closing or its
  * setup's removal. `load-samples`
  * loads its pack's sample catalogue, every record marked as a sample.
+ * `storefront-key` answers the publishable key of the shop's storefront
+ * (made on its first run, the same after; F16, docs/08 "Vitrin imajı").
  */
 export type TenantCommand =
   | { name: "migrate" }
@@ -44,6 +46,7 @@ export type TenantCommand =
   | { name: "apply-profile"; document: string }
   | { name: "load-samples"; pack: string }
   | { name: "order-count" }
+  | { name: "storefront-key" }
 
 export const TENANT_COMMANDS = [
   "migrate",
@@ -55,6 +58,7 @@ export const TENANT_COMMANDS = [
   "apply-profile",
   "load-samples",
   "order-count",
+  "storefront-key",
 ] as const satisfies readonly TenantCommand["name"][]
 
 /**
@@ -109,6 +113,13 @@ export interface BuiltRelease {
 
 export interface TenantProvisioner {
   readonly kind: "local" | "docker" | "fake"
+  /**
+   * The port every shop of this provisioner listens on when it is the same
+   * for all (Docker: a shop is reached by its number on the platform
+   * network, nothing is published), or null when the `allocate` step gives
+   * each shop a port of its own on this machine (local, fake).
+   */
+  readonly fixedPort: number | null
   /** The shop's database and its least-privileged role; `created` when this call made the database. */
   ensureDatabase(t: ProvisionTarget): Promise<{ created: boolean }>
   /**

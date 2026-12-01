@@ -1,6 +1,8 @@
-# The shop backend's production image (F16, infra/docker/backend.Dockerfile):
-# built and scanned with Trivy when what goes into it changes, and weekly
+# The shop backend's and storefront's production images (F16,
+# infra/docker/backend.Dockerfile, infra/docker/storefront.Dockerfile):
+# built and scanned with Trivy when what goes into them changes, and weekly
 # for new advisories against an unchanged image (base OS packages, ffmpeg).
+# Both jobs run on any listed change (one workflow, its paths the union).
 # A workflow of its own, not a job of ci.yml: it is not part of the "CI"
 # result a merge waits for (adr/0081) while its findings settle; a red run
 # here is read, not ignored. Pinned as security.yml (docs/04).
@@ -10,6 +12,7 @@ on:
   push:
     paths:
       - infra/docker/backend.Dockerfile
+      - infra/docker/storefront.Dockerfile
       - .dockerignore
       - .github/workflows/image.yml
       - pnpm-lock.yaml
@@ -22,6 +25,9 @@ on:
       - packages/types/**
       - packages/sector-packs/**
       - packages/config/**
+      - apps/storefront/**
+      - packages/ui/**
+      - packages/themes/**
   schedule:
     - cron: "30 5 * * 1" # Mondays 08:30 Europe/Istanbul, after security.yml
   workflow_dispatch:
@@ -35,7 +41,6 @@ concurrency:
 
 env:
   TRIVY_IMAGE: aquasec/trivy:0.75.0@sha256:af6acf9a6b85dfe389a1941505c0ce9efef52a4719635e1a962f022a3d855daa
-  IMAGE: qticaret-backend:ci
 
 jobs:
   backend:
@@ -43,6 +48,8 @@ jobs:
     runs-on: ubuntu-24.04
     # Build ~10 minutes on a hosted runner, the scan ~2
     timeout-minutes: 40
+    env:
+      IMAGE: qticaret-backend:ci
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -61,6 +68,44 @@ jobs:
       # distribution or the package has a fix for fails (docs/04): an unfixed
       # one (ffmpeg, libxml2 in Debian 13 on 2026-11-30) has no version to
       # move to, and the image takes the distribution's fixes at every build
+      - name: Report HIGH and CRITICAL
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
+          "$TRIVY_IMAGE" image --scanners vuln --severity HIGH,CRITICAL "$IMAGE"
+      - name: Fail on CRITICAL
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
+          "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet "$IMAGE"
+
+  storefront:
+    name: Storefront image (build, Trivy)
+    runs-on: ubuntu-24.04
+    # Build ~5 minutes on a hosted runner, the scan ~1
+    timeout-minutes: 30
+    env:
+      IMAGE: qticaret-storefront:ci
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build
+        run: >-
+          docker build -f infra/docker/storefront.Dockerfile
+          --build-arg QT_VERSION=0.0.0 --build-arg "QT_COMMIT=$GITHUB_SHA"
+          -t "$IMAGE" .
+      # The image starts only with a shop's settings: without them it must stop
+      # at once with the problems named (src/instrumentation.ts), never serve
+      - name: Size, labels, start check
+        run: |
+          docker image ls "$IMAGE"
+          docker image inspect "$IMAGE" --format '{{json .Config.Labels}}'
+          set +e
+          out=$(timeout 60 docker run --rm --read-only --tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m --cap-drop ALL "$IMAGE" 2>&1)
+          code=$?
+          set -e
+          echo "$out"
+          test "$code" -eq 1
+          grep -q "Invalid storefront configuration" <<<"$out"
       - name: Report HIGH and CRITICAL
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache

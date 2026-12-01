@@ -5,6 +5,7 @@ import {
   applyPackResultSchema,
   inviteOwnerResultSchema,
   planImportResultSchema,
+  storefrontKeyResultSchema,
   readTenantResult,
   tenantResultLine,
 } from "../../control-plane/tenant-commands.js"
@@ -79,5 +80,21 @@ describe("tenant command results (adr/0061 Ek C10)", () => {
     expect(
       planImportResultSchema.safeParse({ status: "refused", code: "signature.invalid" }).success
     ).toBe(true)
+  })
+
+  it("takes the storefront-key result strictly (F16): a publishable key only", () => {
+    const key = `pk_${"a1".repeat(16)}`
+    expect(
+      storefrontKeyResultSchema.safeParse({ status: "ready", publishable_key: key }).success
+    ).toBe(true)
+    expect(
+      storefrontKeyResultSchema.safeParse({ status: "ready", publishable_key: "sk_secret12345" })
+        .success
+    ).toBe(false)
+    expect(
+      storefrontKeyResultSchema.safeParse({ status: "ready", publishable_key: key, extra: 1 })
+        .success
+    ).toBe(false)
+    expect(storefrontKeyResultSchema.safeParse({ status: "no_sales_channel" }).success).toBe(true)
   })
 })

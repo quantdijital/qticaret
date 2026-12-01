@@ -1,4 +1,5 @@
-# Build context of infra/docker/backend.Dockerfile (docs/08 "Üretim imajı").
+# Build context of infra/docker/backend.Dockerfile and storefront.Dockerfile
+# (docs/08 "Üretim imajı", "Vitrin imajı").
 # Never secrets, never local installs or builds: the image builds from the
 # sources and the lockfile alone.
 

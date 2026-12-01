@@ -17,7 +17,8 @@ import type {
 } from "@qticaret/types/control-plane"
 import type { DocumentSignature } from "@qticaret/server-kit"
 import type { TenantRecord } from "../../modules/tenants/types"
-import { fleetIn, provisioningIn, tenantsIn } from "../../workflows/modules"
+import { fleetIn, provisioningIn } from "../../workflows/modules"
+import { parseEnv } from "../env"
 import { shopPanelOrigin } from "../provisioning/invite-link"
 import { provisioner } from "../provisioning/provider"
 import { ProvisioningError } from "../provisioning/provisioner"
@@ -111,7 +112,7 @@ async function panelOriginOf(container: Container, tenant: TenantRecord): Promis
         port: port ?? 0,
         public_keys: "",
       },
-      await tenantsIn(container).domainsOf(tenant.id)
+      () => parseEnv().PLATFORM_DOMAIN
     )
   } catch (error) {
     if (error instanceof ProvisioningError) {

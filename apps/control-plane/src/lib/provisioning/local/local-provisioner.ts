@@ -16,7 +16,7 @@ import type {
 import { localAdminUrlProblem } from "./admin-url"
 import { removeBackupDir, runBackup, sweepStalePassDirs } from "./backup"
 import { assertFreshBuilds } from "./build-check"
-import { COMMAND_TIMEOUT_MS, argvOf, runCommand } from "./commands"
+import { COMMAND_TIMEOUT_MS, argvOf, runCommand, stdinOf } from "./commands"
 import * as database from "./database"
 import { directDatabaseEnv, runtimeDatabaseEnv } from "./database-urls"
 import { composeEnv, databasePasswordOf, ownEnvFile, shopRedisUrl, writeEnvFile } from "./env-file"
@@ -62,6 +62,7 @@ const OWN_ENTRIES = new Set(["static", "node_modules"])
  */
 export class LocalProvisioner implements TenantProvisioner {
   readonly kind = "local" as const
+  readonly fixedPort = null
   private readonly root: string
   private readonly settings: LocalSettings
 
@@ -201,6 +202,7 @@ export class LocalProvisioner implements TenantProvisioner {
   async runTenantCommand(t: ProvisionTarget, cmd: TenantCommand): Promise<CommandResult> {
     const layout = this.layout(t)
     const args = argvOf(cmd)
+    const stdin = stdinOf(cmd)
     const env = await this.processEnv(layout, t, "direct")
     await this.prepareServer(layout)
     return await runCommand({
@@ -208,9 +210,7 @@ export class LocalProvisioner implements TenantProvisioner {
       cwd: layout.serverDir,
       env,
       args,
-      ...(cmd.name === "plan-import" || cmd.name === "apply-profile"
-        ? { stdin: cmd.document }
-        : {}),
+      ...(stdin === null ? {} : { stdin }),
       timeoutMs: COMMAND_TIMEOUT_MS[cmd.name],
       // The owner's invitation token is in that output, the profile's values may be in an
       // error's: kept nowhere

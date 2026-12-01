@@ -53,6 +53,10 @@ export function publicDomainProblem(domain: string): string | null {
 
 /** The shop's panel origin (adr/0091 §3.1): backend and panel on one origin. */
 export function panelOrigin(shop: DockerShop, domain: string): string {
+  // Checked here too: the support grant reaches this without a provisioner (review L2)
+  if (publicDomainProblem(domain)) {
+    throw new ProvisioningError("provisioning.docker_settings_invalid")
+  }
   return `https://${shop.shop_no}.panel.${domain}`
 }
 

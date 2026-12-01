@@ -2,7 +2,6 @@ import { z } from "@medusajs/framework/zod"
 import { DOCKER_LIMITS_ENV } from "./docker/limits"
 import { imageRefProblem, networkNameProblem, zoneProblem } from "./docker/names"
 import { s3AdminUrlProblem } from "./docker/object-store"
-import { publicDomainProblem } from "./docker/shop-env"
 
 /**
  * The Docker provisioner's variables (F16.4, adr/0091 §2), part of the
@@ -52,14 +51,14 @@ export const DOCKER_PROVISIONER_ENV = {
   // pinned by digest in production
   CP_DOCKER_IMAGE: z.string().max(255).optional(),
   CP_DOCKER_REDIS_IMAGE: z.string().max(255).optional(),
+  // The shops' storefront image (one for every shop, docs/08 "Vitrin imajı")
+  CP_DOCKER_STOREFRONT_IMAGE: z.string().max(255).optional(),
   // The platform network: Postgres, PgBouncer, the shared Redis, this control plane
   CP_DOCKER_NETWORK: z.string().max(63).optional(),
   // This control plane's folder for the shops' stores, logs and backups
   CP_DOCKER_STATE_DIR: absolute("the state folder").optional(),
   // The shops' aliases' zone, listed in CP_TENANT_API_HOSTS as `.tenants.internal`
   CP_DOCKER_TENANT_ZONE: z.string().max(200).optional(),
-  // The platform's domain: a shop's panel at https://<no>.panel.<domain> (adr/0091 §3)
-  CP_DOCKER_PUBLIC_DOMAIN: z.string().max(200).optional(),
   // Where a shop reaches this control plane on the platform network (its pull, its report)
   CP_DOCKER_CONTROL_PLANE_URL: z
     .url({ protocol: /^https?$/, error: "must be an http(s):// URL" })
@@ -90,9 +89,9 @@ const REQUIRED = [
   "CP_DOCKER_S3_ADMIN_URL",
   "CP_DOCKER_IMAGE",
   "CP_DOCKER_REDIS_IMAGE",
+  "CP_DOCKER_STOREFRONT_IMAGE",
   "CP_DOCKER_NETWORK",
   "CP_DOCKER_STATE_DIR",
-  "CP_DOCKER_PUBLIC_DOMAIN",
   "CP_DOCKER_CONTROL_PLANE_URL",
 ] as const
 
@@ -282,7 +281,11 @@ function checkDockerValues(
   env: DockerEnv,
   issue: (path: DockerVariable, message: string) => void
 ): void {
-  for (const name of ["CP_DOCKER_IMAGE", "CP_DOCKER_REDIS_IMAGE"] as const) {
+  for (const name of [
+    "CP_DOCKER_IMAGE",
+    "CP_DOCKER_REDIS_IMAGE",
+    "CP_DOCKER_STOREFRONT_IMAGE",
+  ] as const) {
     const image = env[name]
     if (image !== undefined && imageRefProblem(image)) {
       issue(name, "must be an image reference")
@@ -300,9 +303,5 @@ function checkDockerValues(
   const zone = env.CP_DOCKER_TENANT_ZONE
   if (zone !== undefined && zoneProblem(zone)) {
     issue("CP_DOCKER_TENANT_ZONE", "must be a zone of its own under .internal or .local")
-  }
-  const domain = env.CP_DOCKER_PUBLIC_DOMAIN
-  if (domain !== undefined && publicDomainProblem(domain)) {
-    issue("CP_DOCKER_PUBLIC_DOMAIN", "must be a domain name")
   }
 }

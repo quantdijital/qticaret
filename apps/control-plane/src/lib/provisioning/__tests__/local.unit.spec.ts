@@ -2,7 +2,7 @@ import { chmod, lstat, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { FakeProvisioner } from "../fake-provisioner"
-import { COMMAND_TIMEOUT_MS, argvOf, runCommand } from "../local/commands"
+import { COMMAND_TIMEOUT_MS, argvOf, runCommand, stdinOf } from "../local/commands"
 import {
   composeEnv,
   envText,
@@ -154,11 +154,17 @@ describe("the closed command list (adr/0061 §3.4)", () => {
       "./src/scripts/bootstrap-tenant.js",
       "store-name=Atölye Bıçak; rm -rf /",
     ])
+    // The owner's address on stdin, never on the command line (F16 security review)
     expect(argvOf({ name: "invite-owner", email: "sahip@example.com" })).toEqual([
       "exec",
       "./src/scripts/invite-owner.js",
-      "email=sahip@example.com",
     ])
+    expect(stdinOf({ name: "invite-owner", email: "sahip@example.com" })).toBe(
+      "sahip@example.com\n"
+    )
+    expect(() => stdinOf({ name: "invite-owner", email: "a b@example.com" })).toThrow()
+    expect(stdinOf({ name: "plan-import", document: "{}" })).toBe("{}")
+    expect(stdinOf({ name: "migrate" })).toBeNull()
     expect(argvOf({ name: "plan-import", document: "{}" })).toEqual([
       "exec",
       "./src/scripts/plan-import.js",
@@ -208,6 +214,7 @@ describe("the closed command list (adr/0061 §3.4)", () => {
     }
     // F16.11: a count only, no argument
     expect(argvOf({ name: "order-count" })).toEqual(["exec", "./src/scripts/order-count.js"])
+    expect(argvOf({ name: "storefront-key" })).toEqual(["exec", "./src/scripts/storefront-key.js"])
     expect(codeOf(() => argvOf({ name: "bootstrap", store_name: "a\u202eb" }))).toBe(
       "provisioning.store_name_invalid"
     )
@@ -225,6 +232,7 @@ describe("the closed command list (adr/0061 §3.4)", () => {
         "migrate",
         "order-count",
         "plan-import",
+        "storefront-key",
       ].sort()
     )
   })

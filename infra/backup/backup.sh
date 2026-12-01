@@ -2,6 +2,13 @@
 # A tenant's encrypted backup (F15.5, docs/runbooks/yedek-ve-geri-yukleme.md).
 #
 #   backup.sh --db <database> --recipients <file> --out <dir> [--files <dir>]
+#             [--lock-wait <seconds>]
+#
+# --lock-wait (or BACKUP_LOCK_WAIT_SECONDS; default 60): how long the backup
+# waits for a table another session holds locked (a migration, a long
+# transaction). Past it the backup fails, says why and keeps nothing,
+# instead of waiting for as long as the lock lasts (a shop's closing waits
+# on its final backup).
 #
 # Writes into <dir>, named <database>-<UTC time>:
 #   .dump.age        the database (pg_dump custom format), encrypted to the
@@ -21,17 +28,18 @@
 set -euo pipefail
 
 usage() {
-  echo "usage: $0 --db <database> --recipients <file> --out <dir> [--files <dir>]" >&2
+  echo "usage: $0 --db <database> --recipients <file> --out <dir> [--files <dir>] [--lock-wait <seconds>]" >&2
   exit 2
 }
 
-db="" recipients="" out="" files=""
+db="" recipients="" out="" files="" lock_wait="${BACKUP_LOCK_WAIT_SECONDS:-60}"
 while [ $# -gt 0 ]; do
   case "$1" in
     --db) db="${2:-}"; shift 2 ;;
     --recipients) recipients="${2:-}"; shift 2 ;;
     --out) out="${2:-}"; shift 2 ;;
     --files) files="${2:-}"; shift 2 ;;
+    --lock-wait) lock_wait="${2:-}"; shift 2 ;;
     *) usage ;;
   esac
 done
@@ -46,6 +54,7 @@ if grep -q 'AGE-SECRET-KEY' "$recipients"; then
   exit 2
 fi
 [ -z "$files" ] || [ -d "$files" ] || { echo "not a directory: $files" >&2; exit 2; }
+[[ "$lock_wait" =~ ^[1-9][0-9]{0,4}$ ]] || { echo "--lock-wait must be whole seconds (1-99999): $lock_wait" >&2; exit 2; }
 command -v age > /dev/null || { echo "age is not installed" >&2; exit 2; }
 
 # PG_EXEC is split into words on purpose: a command and its arguments
@@ -69,7 +78,16 @@ trap 'discard; exit 1' ERR INT TERM
 
 # Row counts first: a quiet database's counts match the dump exactly; a
 # busy one's may differ by what was written meanwhile (restore.sh warns)
-counts=$(pg psql -X -At -v ON_ERROR_STOP=1 -d "$db" -c "
+# The step's own error line comes first (psql's or pg_dump's); this says what it most
+# likely means and that nothing was kept
+failed() {
+  echo "backup of $db failed at $1: a table locked longer than ${lock_wait}s (a migration or a long transaction), or the error above; nothing was kept, try again later" >&2
+  discard
+  exit 1
+}
+
+# Each count waits for a table's lock no longer than the dump would
+counts=$(pg psql -X -q -At -v ON_ERROR_STOP=1 -d "$db" -c "SET lock_timeout = '${lock_wait}s'" -c "
   select coalesce(json_object_agg(table_name, rows order by table_name), '{}')
   from (
     select table_name,
@@ -78,11 +96,12 @@ counts=$(pg psql -X -At -v ON_ERROR_STOP=1 -d "$db" -c "
         false, true, '')))[1]::text::bigint as rows
     from information_schema.tables
     where table_schema = 'public' and table_type = 'BASE TABLE'
-  ) t")
+  ) t") || failed "the row counts"
 server=$(pg psql -X -At -d "$db" -c "show server_version")
 
-pg pg_dump --format=custom --no-owner --no-acl --dbname="$db" \
-  | age --encrypt --recipients-file "$recipients" --output "$out/$name.dump.age.part"
+pg pg_dump --format=custom --no-owner --no-acl --lock-wait-timeout="${lock_wait}s" --dbname="$db" \
+  | age --encrypt --recipients-file "$recipients" --output "$out/$name.dump.age.part" \
+  || failed "the dump"
 mv "$out/$name.dump.age.part" "$out/$name.dump.age"
 
 if [ -n "$files" ]; then

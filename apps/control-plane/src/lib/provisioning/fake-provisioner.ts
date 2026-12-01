@@ -71,6 +71,7 @@ const ok = (result: unknown = null): CommandResult => ({
 
 export class FakeProvisioner implements TenantProvisioner {
   readonly kind = "fake" as const
+  readonly fixedPort = null
 
   constructor(nodeEnv: string | undefined) {
     if (nodeEnv !== "test") {
@@ -230,6 +231,10 @@ export class FakeProvisioner implements TenantProvisioner {
         return await Promise.resolve(loadFakeSamples(t.tenant_id, cmd.pack, shop.packs))
       case "order-count":
         return await Promise.resolve(ok({ status: "counted", orders: shop.orders }))
+      case "storefront-key":
+        return await Promise.resolve(
+          ok({ status: "ready", publishable_key: "pk_fakeshopstorefront" })
+        )
       case "migrate":
       case "bootstrap":
         return await Promise.resolve(ok())
