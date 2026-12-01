@@ -119,7 +119,7 @@ describe("IssuesTab (standard §3)", () => {
     renderTab("order_import_failed")
     expect(await screen.findByText("SKU-9 bulunamadı")).toBeVisible()
     expect(fetchMock).toHaveBeenCalledWith("/admin/marketplaces/trendyol/issues", {
-      query: { status: "open", trigger: "order_import_failed", limit: 100 },
+      query: { status: "open", trigger: "order_import_failed", limit: 50, offset: 0 },
     })
   })
 
@@ -127,7 +127,16 @@ describe("IssuesTab (standard §3)", () => {
     renderTab()
     await userEvent.click(await screen.findByRole("tab", { name: "Çözülenler" }))
     expect(fetchMock).toHaveBeenLastCalledWith("/admin/marketplaces/trendyol/issues", {
-      query: { status: "resolved", limit: 100 },
+      query: { status: "resolved", limit: 50, offset: 0 },
+    })
+  })
+
+  it("pages through more issues than a page holds", async () => {
+    fetchMock.mockResolvedValue({ issues: [issue("mpiss_1")], count: 120 })
+    renderTab()
+    await userEvent.click(await screen.findByRole("button", { name: "Sonraki sayfa" }))
+    expect(fetchMock).toHaveBeenLastCalledWith("/admin/marketplaces/trendyol/issues", {
+      query: { status: "open", limit: 50, offset: 50 },
     })
   })
 

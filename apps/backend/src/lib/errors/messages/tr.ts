@@ -1099,6 +1099,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.not_connected":
     "Pazaryeri hesabı bu kurulumda henüz bağlanmadı. Ayarlar > Entegrasyonlar'dan hesabı kaydedin.",
   "marketplaces.paused": "Kanal duraklatıldı; ürün ve stok gönderimi yapılmıyor.",
+  "marketplaces.channel_state_changed":
+    "Kanalın durumu bu arada değişti. Sayfayı yenileyip yeniden deneyin.",
   "marketplaces.pause_not_allowed":
     "Kanal paketiniz ya da reddedilen anahtarlar yüzünden durdu; buradan duraklatılamaz ya da sürdürülemez. Sorun kalkınca kendiliğinden açılır.",
   "marketplaces.suspended_auth":

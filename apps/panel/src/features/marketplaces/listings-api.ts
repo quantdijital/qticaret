@@ -142,7 +142,11 @@ export interface IssuesFilter {
   status: "open" | "resolved" | "all"
   trigger: string | null
   subject: MarketplaceIssue["subject_type"] | null
+  /** From 0. */
+  page: number
 }
+
+export const ISSUES_PAGE_SIZE = 50
 
 /** Narrowed on the server: the state, the kind (`trigger`) and the subject. */
 export const issuesQuery = (channel: MarketplaceChannel, filter: IssuesFilter) =>
@@ -154,7 +158,8 @@ export const issuesQuery = (channel: MarketplaceChannel, filter: IssuesFilter) =
           status: filter.status,
           ...(filter.trigger ? { trigger: filter.trigger } : {}),
           ...(filter.subject ? { subject_type: filter.subject } : {}),
-          limit: 100,
+          limit: ISSUES_PAGE_SIZE,
+          offset: filter.page * ISSUES_PAGE_SIZE,
         },
       }),
     placeholderData: keepPreviousData,

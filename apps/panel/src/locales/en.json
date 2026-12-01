@@ -17199,8 +17199,8 @@
       "boundElsewhere": "This marketplace account is bound to another copy of the shop; nothing is sent and no stock is written from here.",
       "suspendedAuth": "Sending stopped because the marketplace refused the keys repeatedly. Check the account details on the General tab; it resumes on its own once the keys work.",
       "pausedNotes": {
-        "paused": "The channel is paused: products, prices and stock are not sent. Orders keep coming in. Resume it on the General tab.",
-        "paused_zero": "The channel is paused and 0 stock was sent to the marketplace. Orders keep coming in. Resume it on the General tab."
+        "paused": "The channel is paused: products, prices and stock stop being sent within a few minutes. Orders keep coming in. Resume it on the General tab.",
+        "paused_zero": "The channel is paused: 0 stock goes to the marketplace within a few minutes. Orders keep coming in. Resume it on the General tab."
       }
     },
     "listing": {
@@ -17393,11 +17393,11 @@
       "now": {
         "active": "The channel is running: products, prices and stock are sent.",
         "paused": "The channel is paused; stock and prices on the marketplace stay as they are.",
-        "paused_zero": "The channel is paused; 0 stock was sent to the marketplace.",
+        "paused_zero": "The channel is paused; 0 stock goes to the marketplace within a few minutes.",
         "stopped": "The channel is stopped by your plan or account; it cannot be resumed here."
       },
       "pauseTitle": "Pause {{name}}?",
-      "pauseDescription": "Products, prices and stock stop being sent. Sold orders keep coming in; you can resume at any time.",
+      "pauseDescription": "Products, prices and stock stop being sent within a few minutes; a send already running finishes first. Sold orders keep coming in; you can resume at any time.",
       "pauseConfirm": "Pause the channel",
       "modeLabel": "Stock on the marketplace",
       "modes": {
@@ -17405,12 +17405,12 @@
         "keep": "Stop as it is"
       },
       "modeHints": {
-        "zero": "0 stock is sent once, so nothing more sells. Recommended.",
+        "zero": "0 stock is sent once within a few minutes, then nothing more sells. Recommended.",
         "keep": "Stock and prices stay as last sent; sales may go on but stock is not synced."
       },
       "resumeTitle": "Resume {{name}}?",
       "resumeDescription": "Every listing's stock and price is sent again within a few minutes.",
-      "paused": "{{name}} is paused.",
+      "paused": "{{name}} is paused; sending stops within a few minutes.",
       "resumed": "{{name}} is resuming; stock goes within a few minutes."
     },
     "priceOverride": {

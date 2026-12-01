@@ -17199,8 +17199,8 @@
       "boundElsewhere": "Bu pazaryeri hesabı mağazanın başka bir kopyasına bağlı; buradan ürün gönderilmez ve stok yazılmaz.",
       "suspendedAuth": "Pazaryeri anahtarları üst üste reddedildiği için gönderim durdu. Genel sekmesinde hesap bilgilerini kontrol edin; anahtar yeniden çalışınca kendiliğinden açılır.",
       "pausedNotes": {
-        "paused": "Kanal duraklatıldı: ürün, fiyat ve stok gönderilmiyor. Siparişler gelmeye devam eder. Genel sekmesinden sürdürebilirsiniz.",
-        "paused_zero": "Kanal duraklatıldı ve pazaryerine 0 stok gönderildi. Siparişler gelmeye devam eder. Genel sekmesinden sürdürebilirsiniz."
+        "paused": "Kanal duraklatıldı: birkaç dakika içinde ürün, fiyat ve stok gönderimi durur. Siparişler gelmeye devam eder. Genel sekmesinden sürdürebilirsiniz.",
+        "paused_zero": "Kanal duraklatıldı: pazaryerine birkaç dakika içinde 0 stok gönderilir. Siparişler gelmeye devam eder. Genel sekmesinden sürdürebilirsiniz."
       }
     },
     "listing": {
@@ -17393,11 +17393,11 @@
       "now": {
         "active": "Kanal çalışıyor: ürün, fiyat ve stok gönderiliyor.",
         "paused": "Kanal duraklatıldı; pazaryerindeki stok ve fiyat olduğu gibi duruyor.",
-        "paused_zero": "Kanal duraklatıldı; pazaryerine 0 stok gönderildi.",
+        "paused_zero": "Kanal duraklatıldı; pazaryerine birkaç dakika içinde 0 stok gönderilir.",
         "stopped": "Kanal paket ya da hesap nedeniyle durdu; buradan sürdürülemez."
       },
       "pauseTitle": "{{name}} kanalı duraklatılsın mı?",
-      "pauseDescription": "Ürün, fiyat ve stok gönderimi durur. Satılmış siparişler gelmeye devam eder; istediğiniz zaman sürdürebilirsiniz.",
+      "pauseDescription": "Ürün, fiyat ve stok gönderimi birkaç dakika içinde durur; o sırada süren bir gönderim önce tamamlanır. Satılmış siparişler gelmeye devam eder; istediğiniz zaman sürdürebilirsiniz.",
       "pauseConfirm": "Kanalı duraklat",
       "modeLabel": "Pazaryerindeki stok",
       "modes": {
@@ -17405,12 +17405,12 @@
         "keep": "Olduğu gibi durdur"
       },
       "modeHints": {
-        "zero": "Pazaryerine bir kez 0 stok gider, yeni satış olmaz. Önerilen.",
+        "zero": "Birkaç dakika içinde pazaryerine bir kez 0 stok gider, sonra yeni satış olmaz. Önerilen.",
         "keep": "Stok ve fiyat son gönderildiği gibi kalır; satış sürebilir ama stok eşitlenmez."
       },
       "resumeTitle": "{{name}} kanalı sürdürülsün mü?",
       "resumeDescription": "Bütün ilanların stok ve fiyatı birkaç dakika içinde yeniden gönderilir.",
-      "paused": "{{name}} kanalı duraklatıldı.",
+      "paused": "{{name}} kanalı duraklatıldı; gönderim birkaç dakika içinde durur.",
       "resumed": "{{name}} kanalı sürdürülüyor; stok birkaç dakika içinde gider."
     },
     "priceOverride": {

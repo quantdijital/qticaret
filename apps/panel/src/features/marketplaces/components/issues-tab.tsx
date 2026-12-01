@@ -9,6 +9,7 @@ import type { Column } from "@qticaret/admin-ui/patterns/data-table"
 import { FilterBar } from "@qticaret/admin-ui/patterns/filter-bar"
 import type { FilterDef, FilterValue } from "@qticaret/admin-ui/patterns/filter-bar"
 import { FilterTabs } from "@qticaret/admin-ui/patterns/filter-tabs"
+import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { formatDateTime, formatRelative } from "@qticaret/admin-ui/lib/format"
@@ -20,7 +21,7 @@ import {
   issueFixOf,
 } from "@/features/marketplaces/issue-fix"
 import { isRetryable } from "@/features/marketplaces/listing-state"
-import { issuesQuery, useRetryIssues } from "@/features/marketplaces/listings-api"
+import { ISSUES_PAGE_SIZE, issuesQuery, useRetryIssues } from "@/features/marketplaces/listings-api"
 import type { IssuesFilter, MarketplaceIssue } from "@/features/marketplaces/listings-api"
 import { errorText } from "@/lib/errors"
 
@@ -86,7 +87,11 @@ export function IssuesTab({
   const [status, setStatus] = useState<IssuesFilter["status"]>("open")
   const [subject, setSubject] = useState<Subject | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
-  const issues = useQuery(issuesQuery(channel, { status, trigger, subject }))
+  // A page belongs to its filters: another state, kind or subject starts from the first
+  const filterKey = `${status}|${trigger ?? ""}|${subject ?? ""}`
+  const [paging, setPaging] = useState({ key: filterKey, page: 0 })
+  const page = paging.key === filterKey ? paging.page : 0
+  const issues = useQuery(issuesQuery(channel, { status, trigger, subject, page }))
   const retry = useRetryIssues(channel)
   const rows = issues.data?.issues
 
@@ -275,6 +280,17 @@ export function IssuesTab({
             }}
           />
         )}
+        {issues.data && issues.data.count > ISSUES_PAGE_SIZE ? (
+          <Pagination
+            page={page}
+            pageSize={ISSUES_PAGE_SIZE}
+            count={issues.data.count}
+            onPageChange={(next) => {
+              setSelected(new Set())
+              setPaging({ key: filterKey, page: next })
+            }}
+          />
+        ) : null}
       </div>
     </div>
   )

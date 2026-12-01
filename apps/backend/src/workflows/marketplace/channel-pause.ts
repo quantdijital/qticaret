@@ -3,6 +3,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { logger } from "../../lib/logging"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
+import type { ChannelStateName } from "../../modules/marketplace/sql-core"
 import { marketplaceOf } from "./listings-context"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -19,7 +20,7 @@ type Container = Pick<MedusaContainer, "resolve">
 
 export type PauseMode = "keep" | "zero"
 
-const SHOP_STATES: ReadonlySet<string> = new Set(["active", "paused", "paused_zero"])
+const SHOP_STATES: ReadonlySet<ChannelStateName> = new Set(["active", "paused", "paused_zero"])
 
 const STATE_OF: Readonly<Record<PauseMode, "paused" | "paused_zero">> = {
   keep: "paused",
@@ -44,20 +45,23 @@ async function setState(
   container: Container,
   channel: MarketplaceChannelName,
   id: string,
-  from: string,
+  from: ChannelStateName,
   state: "active" | "paused" | "paused_zero",
   at: Date
 ): Promise<{ state: string }> {
   if (from === state) {
     return { state }
   }
+  // Only from the state read (security review D1): a pause and a resume at once, or the
+  // plan's job suspending it meanwhile, leaves the later one refused, never overwritten.
   // The stock run comes a minute later: the zero (or the lines sent again) goes soon
-  await marketplaceOf(container).updateMarketplaceChannels({
-    id,
-    state,
-    state_changed_at: at,
-    stock_dirty_at: at,
+  const updated = await marketplaceOf(container).updateMarketplaceChannels({
+    selector: { id, state: from },
+    data: { state, state_changed_at: at, stock_dirty_at: at },
   })
+  if (updated.length === 0) {
+    throw new MedusaError(MedusaError.Types.CONFLICT, "marketplaces.channel_state_changed")
+  }
   logger.info({ event: "marketplaces.channel_state_set", channel, from, to: state })
   return { state }
 }
