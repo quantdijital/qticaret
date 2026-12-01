@@ -1,0 +1,116 @@
+import { z } from "@medusajs/framework/zod"
+import type { CategoryAttribute } from "./trendyol/catalog"
+
+/**
+ * A category mapping's attribute bindings (docs/entegrasyonlar/pazaryeri.md
+ * §4 `marketplace_category_map.attribute_map`, §10 step 2): for each of the
+ * marketplace category's attributes, keyed by its id, where its value comes
+ * from. Either one of our product attributes (by its key; a select one's
+ * options mapped to the marketplace's value ids) or a fixed value (one of
+ * the marketplace's values, or free text where the attribute allows it).
+ * Data only: nothing here is sector-specific (adr/0092 §1).
+ */
+
+/** Our attribute's key, as `attribute_definition.key` or a variant option's title. */
+const attributeKey = z.string().trim().min(1).max(120)
+
+const fromAttribute = z
+  .object({
+    kind: z.literal("attribute"),
+    attribute_key: attributeKey,
+    /** Our option value → the marketplace's value id. */
+    values: z.record(z.string().trim().min(1).max(200), z.number().int().positive()).default({}),
+  })
+  .strict()
+
+const fixed = z
+  .object({
+    kind: z.literal("fixed"),
+    value_id: z.number().int().positive().optional(),
+    custom_value: z.string().trim().min(1).max(500).optional(),
+  })
+  .strict()
+  .refine((binding) => (binding.value_id === undefined) !== (binding.custom_value === undefined), {
+    message: "marketplaces.fixed_value_one",
+  })
+
+export const attributeBindingSchema = z.union([fromAttribute, fixed])
+
+export const attributeMapSchema = z
+  .record(z.string().regex(/^\d{1,10}$/), attributeBindingSchema)
+  .refine((map) => Object.keys(map).length <= 300, {
+    message: "marketplaces.attribute_map_too_big",
+  })
+
+export type AttributeBinding = z.infer<typeof attributeBindingSchema>
+export type AttributeMap = z.infer<typeof attributeMapSchema>
+
+export type BindingProblem = "unknown_attribute" | "unknown_value" | "custom_not_allowed"
+
+export interface MappingIssues {
+  /** Required attributes with no binding: the panel shows them red. */
+  missing: number[]
+  /** Bindings the category's attributes refuse. */
+  invalid: { attribute_id: number; problem: BindingProblem }[]
+}
+
+/** What is wrong with a map against the category's attributes as cached. */
+export function mappingIssues(
+  attributes: readonly CategoryAttribute[],
+  map: AttributeMap
+): MappingIssues {
+  const byId = new Map(attributes.map((attribute) => [attribute.id, attribute]))
+  const invalid: MappingIssues["invalid"] = []
+  for (const [key, binding] of Object.entries(map)) {
+    const attributeId = Number(key)
+    const attribute = byId.get(attributeId)
+    const problem = attribute ? bindingProblem(attribute, binding) : "unknown_attribute"
+    if (problem) {
+      invalid.push({ attribute_id: attributeId, problem })
+    }
+  }
+  const missing = attributes
+    .filter((attribute) => attribute.required && !Object.hasOwn(map, String(attribute.id)))
+    .map((attribute) => attribute.id)
+  return { missing, invalid }
+}
+
+function bindingProblem(
+  attribute: CategoryAttribute,
+  binding: AttributeBinding
+): BindingProblem | null {
+  const known = new Set(attribute.values.map((value) => value.id))
+  // An attribute with no list takes any value Trendyol checks itself
+  const listed = (id: number) => known.size === 0 || known.has(id)
+  if (binding.kind === "fixed") {
+    if (binding.custom_value !== undefined) {
+      return attribute.allow_custom ? null : "custom_not_allowed"
+    }
+    return binding.value_id !== undefined && listed(binding.value_id) ? null : "unknown_value"
+  }
+  return Object.values(binding.values).every(listed) ? null : "unknown_value"
+}
+
+export type MappingState = "complete" | "incomplete" | "attributes_unknown"
+
+/** The mapping's one word for the list: attributes not read yet, something missing, or ready. */
+export function mappingState(
+  attributes: readonly CategoryAttribute[] | null,
+  map: AttributeMap
+): MappingState {
+  if (!attributes) {
+    return "attributes_unknown"
+  }
+  const issues = mappingIssues(attributes, map)
+  return issues.missing.length === 0 && issues.invalid.length === 0 ? "complete" : "incomplete"
+}
+
+/** Categories whose name or path holds every word of the query, Turkish-aware. */
+export function searchWords(query: string): string[] {
+  return query
+    .toLocaleLowerCase("tr")
+    .split(/\s+/)
+    .map((word) => word.trim())
+    .filter((word) => word.length > 0)
+    .slice(0, 6)
+}
