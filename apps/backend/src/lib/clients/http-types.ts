@@ -71,6 +71,11 @@ export interface HttpRequest<T> {
   secrets?: readonly (string | null | undefined)[]
   /** A smaller answer size than the client's for this call (never a larger one). */
   maxResponseBytes?: number
+  /**
+   * The group whose circuit breaker the call counts in (a marketplace's
+   * rate-limit group: `orders`, `product_write`); the client's own without one.
+   */
+  breakerGroup?: string
   signal?: AbortSignal
   schema: z.ZodType<T>
 }

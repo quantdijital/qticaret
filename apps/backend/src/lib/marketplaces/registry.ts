@@ -1,0 +1,30 @@
+import type { MarketplaceAdapter, ResolvedAccount } from "./adapter"
+import { createTrendyolAdapter } from "./trendyol/adapter"
+import type { MarketplaceChannelName } from "./types"
+
+type AdapterFactory = (account: ResolvedAccount) => MarketplaceAdapter
+
+/**
+ * The channels with an adapter (docs/entegrasyonlar/pazaryeri-standardi.md
+ * §2). A channel in `MARKETPLACE_CHANNELS` without one here answers
+ * `marketplaces.not_supported`.
+ */
+export const ADAPTER_FACTORIES: Readonly<Partial<Record<MarketplaceChannelName, AdapterFactory>>> =
+  { trendyol: (account) => createTrendyolAdapter(account) }
+
+export const hasAdapter = (channel: MarketplaceChannelName): boolean =>
+  Object.hasOwn(ADAPTER_FACTORIES, channel)
+
+/**
+ * The channel's adapter bound to the shop's account: the unsealed secrets
+ * live in the instance alone, for its life, never handed to a method.
+ * Refused (400 `marketplaces.<channel>_not_connected`) when the account is
+ * incomplete; throws for a channel without an adapter.
+ */
+export function createAdapter(account: ResolvedAccount): MarketplaceAdapter {
+  const factory = ADAPTER_FACTORIES[account.channel]
+  if (!factory) {
+    throw new Error(`marketplaces: no adapter for ${account.channel}`)
+  }
+  return factory(account)
+}

@@ -18,6 +18,7 @@ export const ALERT_GROUPS = [
   "invoices",
   "messages",
   "system",
+  "marketplaces",
 ] as const
 export type AlertGroup = (typeof ALERT_GROUPS)[number]
 

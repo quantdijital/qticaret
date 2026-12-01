@@ -29,5 +29,27 @@ export const MarketplaceChannel = model
      * size read again next time is the marketplace's real tree and is applied.
      */
     catalog_pending_count: model.number().nullable(),
+    /**
+     * What runs (pazaryeri.md §9): `paused` stops listings and stock, never
+     * order import; `suspended_auth` after the 401/403 threshold, lifted on
+     * its own when the account works again (standard §3).
+     */
+    state: model
+      .enum(["active", "paused", "paused_zero", "suspended_auth", "suspended_plan"])
+      .default("active"),
+    /**
+     * The instance that connected the account (adr/0092 §10): a copy
+     * restored elsewhere runs no job and takes no webhook until connected
+     * again there. Null: not connected yet.
+     */
+    bound_instance: model.text().nullable(),
+    webhook_id: model.text().nullable(),
+    last_order_poll_at: model.dateTime().nullable(),
+    last_order_window_end: model.dateTime().nullable(),
+    /** The 401/403 streak (`nextAuthStreak`); zero after any success. */
+    auth_failures: model.number().default(0),
+    auth_failing_since: model.dateTime().nullable(),
+    /** The last try of a suspended account, every thirty minutes. */
+    auth_checked_at: model.dateTime().nullable(),
   })
   .indexes([{ on: ["channel", "market"], unique: true, where: "deleted_at IS NULL" }])

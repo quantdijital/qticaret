@@ -3,7 +3,8 @@ import { ProviderError } from "../errors"
 import type { ProviderErrorInit } from "../errors"
 import { currentRequestId, logger as platformLogger } from "../logging"
 import type { LogFields } from "../logging"
-import { CircuitBreaker, DEFAULT_CIRCUIT_BREAKER } from "./circuit-breaker"
+import { DEFAULT_CIRCUIT_BREAKER, breakerPerGroup } from "./circuit-breaker"
+import type { CircuitBreaker } from "./circuit-breaker"
 import { noteGivenUp } from "./failure-log"
 import {
   HttpClientMisuse,
@@ -24,7 +25,7 @@ import type { TransportResponse } from "./transport"
 
 /**
  * The HTTP client every provider integration uses (docs/03 F2.1): timeout,
- * retries with backoff, a circuit breaker per provider, request ID
+ * retries with backoff, a circuit breaker per provider (or per group of its calls), request ID
  * correlation, Zod-checked responses, and one log line per attempt with
  * fixed fields only (no headers, query, body or error text).
  *
@@ -65,6 +66,8 @@ interface Prepared {
   repeatable: boolean
   fields: LogFields
   secrets: readonly (string | null | undefined)[]
+  /** The breaker of the call's group (`breakerGroup`), the client's own without one. */
+  breaker: CircuitBreaker
 }
 
 // What to do after one try: return a value, wait and try again, or throw (with
@@ -84,7 +87,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     DEFAULT_MAX_RESPONSE_BYTES,
     1
   )
-  const breaker = new CircuitBreaker(
+  const breakerFor = breakerPerGroup(
     { ...DEFAULT_CIRCUIT_BREAKER, ...options.circuitBreaker },
     options.now
   )
@@ -122,15 +125,16 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       repeatable: request.idempotent ?? IDEMPOTENT_METHODS.has(method),
       fields: { event: "http_client.request", provider, method, path },
       secrets: request.secrets ?? [],
+      breaker: breakerFor(request.breakerGroup),
     }
   }
 
   function afterNetworkError<T>(error: unknown, prepared: Prepared, attempt: number): Next<T> {
     if (error instanceof ResponseTooLarge) {
-      breaker.recordSuccess()
+      prepared.breaker.recordSuccess()
       return { error: failure("response_too_large", false) }
     }
-    breaker.recordFailure()
+    prepared.breaker.recordFailure()
     const cause = describeNetworkError(error)
     const safeToRepeat = prepared.repeatable || wasNotSent(error)
     if (!safeToRepeat) {
@@ -193,9 +197,9 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
   ): Next<T> {
     const { status } = response
     if (status >= 500) {
-      breaker.recordFailure()
+      prepared.breaker.recordFailure()
     } else {
-      breaker.recordSuccess()
+      prepared.breaker.recordSuccess()
     }
     if (status >= 200 && status < 300) {
       return { value: parse(response, schema, prepared.text) }
@@ -232,7 +236,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     request: HttpRequest<T>,
     attempt: number
   ): Promise<Next<T>> {
-    const permit = breaker.acquire()
+    const permit = prepared.breaker.acquire()
     if (!permit) {
       return { error: failure("circuit_open", true) }
     }
@@ -278,7 +282,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       return afterResponse(outcome.response, prepared, request.schema, attempt)
     } finally {
       if (!recorded) {
-        breaker.release(permit)
+        prepared.breaker.release(permit)
       }
     }
   }

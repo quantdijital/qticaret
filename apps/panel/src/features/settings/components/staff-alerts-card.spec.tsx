@@ -17,6 +17,7 @@ const values = {
   alert_low_stock: true,
   alert_seo_digest: true,
   alert_contact_message: true,
+  alert_marketplace_issues: "instant" as const,
 }
 
 function renderCard() {

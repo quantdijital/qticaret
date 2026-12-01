@@ -15,7 +15,7 @@ export {
 export type { TrendyolAccountSource, TrendyolCredentials } from "./credentials"
 export { isTransientTrendyolFailure, trendyolFailureOf } from "./errors"
 export type { TrendyolFailure } from "./errors"
-export { DEFAULT_TRENDYOL_LIMITS, createRateLimiter } from "./rate-limit"
+export { DEFAULT_TRENDYOL_LIMITS, abortableWait, createRateLimiter } from "./rate-limit"
 export type { RateLimiterOptions, TrendyolGroup, TrendyolRateLimiter } from "./rate-limit"
 export {
   PATH_SEPARATOR,

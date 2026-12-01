@@ -6,6 +6,7 @@ import { registerProcessCache } from "../../cache/process-caches"
 import { SELF_INTEGRATION, basicAuth, trendyolUserAgent } from "./credentials"
 import type { TrendyolCredentials } from "./credentials"
 import { trendyolFailureOf, trendyolFault } from "./errors"
+import { sharedBucketStore } from "../rate-limit"
 import { createRateLimiter } from "./rate-limit"
 import type { RateLimiterOptions, TrendyolGroup } from "./rate-limit"
 
@@ -93,6 +94,8 @@ export function createTrendyolApi(options: TrendyolApiOptions = {}) {
         accept: "application/json",
       },
       secrets: [credentials.apiKey, credentials.apiSecret],
+      // A group's 5xx opens its breaker alone: failing product writes never stop order reads
+      breakerGroup: group,
     })
   }
 
@@ -145,7 +148,12 @@ export function trendyolApi(): TrendyolApi {
   if (shared?.key !== key) {
     shared = {
       key,
-      api: createTrendyolApi({ integratorName, ...(fake ? { baseUrl: fake } : {}) }),
+      api: createTrendyolApi({
+        integratorName,
+        // One bucket for the server and the worker (adr/0092 §8)
+        rateLimit: { store: sharedBucketStore() },
+        ...(fake ? { baseUrl: fake } : {}),
+      }),
     }
   }
   return shared.api

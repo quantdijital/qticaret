@@ -2191,6 +2191,15 @@
           "alert_contact_message": {
             "title": "Contact message",
             "hint": "When a message comes from the storefront's contact form. The e-mail holds only the sender's name and the subject; the message is read in the panel."
+          },
+          "alert_marketplace_issues": {
+            "title": "Marketplace issues",
+            "hint": "A rejected product, stock not sent, an order not imported. The bell always shows them at once; the \"Order not imported\" e-mail always goes at once unless off.",
+            "modes": {
+              "instant": "At once (grouped by the hour)",
+              "daily": "Daily summary",
+              "off": "Off"
+            }
           }
         }
       },
@@ -9339,7 +9348,8 @@
         "stock": "Stock",
         "invoices": "Invoices and accounting",
         "messages": "Messages and e-mail",
-        "system": "Connections and migration"
+        "system": "Connections and migration",
+        "marketplaces": "Marketplaces"
       },
       "bulk": "Selected notifications",
       "selected_one": "{{formatted}} notification selected",

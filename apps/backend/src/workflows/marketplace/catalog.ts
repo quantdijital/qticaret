@@ -11,6 +11,7 @@ import type { MarketplaceChannelName, RemoteAttribute } from "../../lib/marketpl
 import { MARKETPLACE_MODULE } from "../../modules/marketplace"
 import type MarketplaceModuleService from "../../modules/marketplace/service"
 import { catalogAdapter } from "./adapters"
+import { assertRunnable, noteSync } from "./core"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -27,6 +28,9 @@ export interface ChannelInput {
  * read: nothing there to undo; the cache is written in one transaction as
  * the step's last act, so a failure leaves it as it was. A failure is kept
  * on the channel (its word, not the marketplace's text) for the panel.
+ * A catalogue read is not an account check: its 401/403 or its success
+ * leaves the account's streak alone (security review D1); only calls that
+ * prove the key (`checkAccount`, the seller's own endpoints) move it.
  */
 const refreshTreeStep = createStep(
   "marketplace-refresh-tree",
@@ -34,6 +38,7 @@ const refreshTreeStep = createStep(
     const adapter = catalogAdapter(input.channel)
     const marketplace = marketplaceOf(container)
     const session = await adapter.open(container)
+    await noteSync(container, input.channel, "catalog", { started: true })
     try {
       const rows = await session.fetchTree()
       if (rows.length === 0) {
@@ -41,10 +46,12 @@ const refreshTreeStep = createStep(
         throw new ValidationError("marketplaces.catalog_empty")
       }
       const result = await marketplace.replaceCategories(input.channel, rows, new Date())
+      await noteSync(container, input.channel, "catalog", { ok: true })
       return new StepResponse(result)
     } catch (error) {
       const word = error instanceof ValidationError ? "empty" : adapter.failureOf(error)
       await marketplace.recordCatalogFailure(input.channel, word)
+      await noteSync(container, input.channel, "catalog", { error: word })
       throw error
     }
   }
@@ -113,11 +120,13 @@ export const refreshCatalogWorkflow = createWorkflow(
 /**
  * One leaf category's attributes read and cached, when it is first picked
  * in the panel. Only a cached leaf is asked about: an id the panel never
- * saw does not become a call to the marketplace.
+ * saw does not become a call to the marketplace. The channel's gate first,
+ * as every other run (security review D2).
  */
 const cacheAttributesStep = createStep(
   "marketplace-cache-attributes",
   async (input: ChannelInput & { remote_id: string }, { container }) => {
+    await assertRunnable(container, input.channel, "catalog")
     const marketplace = marketplaceOf(container)
     const category = (await marketplace.categoriesByRemoteId(input.channel, [input.remote_id])).get(
       input.remote_id

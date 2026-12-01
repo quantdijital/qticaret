@@ -1087,6 +1087,16 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Trendyol did not accept the API key or the secret. Copy both again from the Integration Information page.",
   "marketplaces.trendyol_not_in_plan":
     "Your plan does not include the Trendyol marketplace integration.",
+  "marketplaces.n11_not_in_plan": "Your plan does not include the N11 marketplace integration.",
+  "marketplaces.n11_not_connected":
+    "No N11 account is connected. Enter the API keys under Settings > Integrations.",
+  "marketplaces.instance_unbound":
+    "This marketplace account was connected on another installation. Save the account again under Settings > Integrations to use it here.",
+  "marketplaces.not_connected":
+    "The marketplace account is not connected on this installation yet. Save it under Settings > Integrations.",
+  "marketplaces.paused": "The channel is paused; products and stock are not sent.",
+  "marketplaces.suspended_auth":
+    "The marketplace refuses the keys; the channel is stopped. The account is tried again every 30 minutes; you can renew the key.",
   "marketplaces.not_supported": "Category mapping is not available for this marketplace yet.",
   "marketplaces.trendyol_not_connected":
     "Connect your Trendyol account first: the seller number, the API key and the secret.",

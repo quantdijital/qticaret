@@ -79,3 +79,28 @@ export class CircuitBreaker {
     }
   }
 }
+
+// A group name is a short word; the map stays as small as the client's groups
+const GROUP = /^[a-z][a-z0-9_]{0,31}$/
+
+/**
+ * One breaker per group of a client's calls (docs/entegrasyonlar/pazaryeri-
+ * standardi.md §2): a marketplace's 5xx on product writes opens that group
+ * alone, its order reads go on. A call without a group, or with a name that
+ * is not one, uses the client's own breaker.
+ */
+export function breakerPerGroup(
+  options: CircuitBreakerOptions,
+  now?: () => number
+): (group?: string) => CircuitBreaker {
+  const breakers = new Map<string, CircuitBreaker>()
+  return (group) => {
+    const key = group !== undefined && GROUP.test(group) ? group : ""
+    let breaker = breakers.get(key)
+    if (!breaker) {
+      breaker = new CircuitBreaker(options, now)
+      breakers.set(key, breaker)
+    }
+    return breaker
+  }
+}

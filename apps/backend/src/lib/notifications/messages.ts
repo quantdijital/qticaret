@@ -1,4 +1,5 @@
 import type { MessageLocale } from "../errors/messages"
+import { MARKETPLACE_ALERTS } from "./marketplace-alerts"
 
 /**
  * The shop's alerts as plain text (adr/0020): Medusa's notification feed
@@ -19,6 +20,7 @@ export const NOTIFICATION_MESSAGES: Readonly<
   Record<MessageLocale, Readonly<Record<string, AlertText>>>
 > = {
   tr: {
+    ...MARKETPLACE_ALERTS.tr,
     "contact.message_received": {
       title: "Yeni iletişim mesajı: {{subject}}",
       description: "Müşteriler > İletişim mesajları'nda okuyun.",
@@ -259,6 +261,7 @@ export const NOTIFICATION_MESSAGES: Readonly<
     },
   },
   en: {
+    ...MARKETPLACE_ALERTS.en,
     "contact.message_received": {
       title: "New contact message: {{subject}}",
       description: "Read it under Customers > Contact messages.",

@@ -1,3 +1,4 @@
+import { ISSUE_TRIGGERS } from "../../marketplaces/issues"
 import { readFileSync, readdirSync, statSync } from "node:fs"
 import { join } from "node:path"
 import { STAFF_ROLES } from "../../staff/permissions"
@@ -81,6 +82,8 @@ const TEMPLATED: Record<string, string[]> = {
   "`einvoice.${document}_due`": unionOf("workflows/einvoice/queue-return.ts", "ReturnDocument").map(
     (document) => `einvoice.${document}_due`
   ),
+  // workflows/marketplace/issues.ts: every kind of the standard's table
+  "`marketplaces.${input.trigger}`": ISSUE_TRIGGERS.map((trigger) => `marketplaces.${trigger}`),
   "`booking.${alert}`": unionOf("workflows/booking/confirm-alert.ts", "BookingAlert").map(
     (alert) => `booking.${alert}`
   ),
@@ -141,8 +144,9 @@ describe("which roles get which alerts (adr/0040)", () => {
   const closedTo: Record<string, readonly string[]> = {
     owner: [],
     admin: ["migration.not_found_seen", "support_access.started", "support.reply"],
-    operations: Object.keys(ALERT_ACCESS),
-    readonly: Object.keys(ALERT_ACCESS),
+    // A marketplace's trouble reaches whoever may open the channel's page: every role reads it
+    operations: Object.keys(ALERT_ACCESS).filter((kind) => !kind.startsWith("marketplaces.")),
+    readonly: Object.keys(ALERT_ACCESS).filter((kind) => !kind.startsWith("marketplaces.")),
   }
 
   it.each(
