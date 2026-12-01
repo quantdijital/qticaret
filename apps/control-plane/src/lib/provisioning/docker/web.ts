@@ -1,13 +1,15 @@
 import { storefrontKeyResultSchema } from "@qticaret/types/control-plane"
 import { ProvisioningError } from "../provisioner"
 import type { CommandResult } from "../provisioner"
+import { argvOf } from "../local/commands"
+import { runShopCommand } from "./command-run"
 import { cliRunEnv, docker } from "./docker-cli"
 import { webNodeOptions } from "./limits"
 import { containerName, labelsOf } from "./names"
 import type { DockerShop } from "./names"
 import { backendRunArgs, rolesOf } from "./run-args"
 import type { ShopLayout } from "./run-args"
-import { rollBack } from "./runtime"
+import { ensureEventsRedis, eventsRedisUrl, rollBack } from "./runtime"
 import type { Runtime } from "./runtime"
 import { panelOrigin, storefrontOrigin } from "./shop-env"
 
@@ -66,6 +68,36 @@ export function storefrontKeyOf(result: CommandResult): string {
     throw new ProvisioningError("provisioning.storefront_no_sales_channel")
   }
   return parsed.data.publishable_key
+}
+
+/**
+ * `storefront-key` in a one-off container of the shops' image (its events
+ * Redis up first, as any command), under the caller's shop lock; its
+ * output kept nowhere.
+ */
+export async function askStorefrontKey(
+  rt: Runtime,
+  shop: DockerShop,
+  env: Record<string, string>,
+  cwd: string
+): Promise<string> {
+  await ensureEventsRedis(rt, shop)
+  const cmd = { name: "storefront-key" } as const
+  const result = await runShopCommand({
+    bin: rt.bin,
+    image: rt.image,
+    network: rt.network,
+    events: { network: shop.network, redisUrl: eventsRedisUrl(shop) },
+    shop,
+    env,
+    pgTls: rt.pgTls,
+    cmd,
+    medusa: argvOf(cmd),
+    limits: rt.limits.command,
+    cwd,
+    logFile: null,
+  })
+  return storefrontKeyOf(result)
 }
 
 export interface WebSettings {

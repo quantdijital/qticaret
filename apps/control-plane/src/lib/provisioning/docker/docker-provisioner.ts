@@ -54,7 +54,7 @@ import type { Runtime } from "./runtime"
 import { withShopLock } from "./shop-lock"
 import { composeDockerStore, publicDomainProblem } from "./shop-env"
 import { DockerStore } from "./store"
-import { BACKEND_WAIT_MS, WEB_WAIT_MS, httpStatus, startWeb, storefrontKeyOf } from "./web"
+import { BACKEND_WAIT_MS, WEB_WAIT_MS, askStorefrontKey, httpStatus, startWeb } from "./web"
 import type { StatusOf } from "./web"
 
 export interface DockerProvisionerOptions {
@@ -275,36 +275,26 @@ export class DockerProvisioner implements TenantProvisioner {
       const env = await this.store.env(shop)
       await this.assertDaemonQuiet()
       await this.ensureRedisUser(shop, env)
-      return await this.command(shop, env, cmd, medusa)
-    })
-  }
-
-  /** Under the shop's lock, its Redis user ensured: its events Redis, then the command. */
-  private async command(
-    shop: DockerShop,
-    env: Record<string, string>,
-    cmd: TenantCommand,
-    medusa: readonly string[]
-  ): Promise<CommandResult> {
-    await ensureEventsRedis(this.rt, shop)
-    return await runShopCommand({
-      bin: this.bin,
-      image: this.options.image,
-      network: this.options.network,
-      events: { network: shop.network, redisUrl: eventsRedisUrl(shop) },
-      shop,
-      env,
-      pgTls: this.options.pgTls,
-      cmd,
-      medusa,
-      limits: this.rt.limits.command,
-      cwd: this.options.stateDir,
-      // The owner's invitation token is in that output, the profile's values may be in an
-      // error's, the storefront's key is its result: kept nowhere
-      logFile:
-        cmd.name === "invite-owner" || cmd.name === "apply-profile" || cmd.name === "storefront-key"
-          ? null
-          : join(this.store.paths(shop).logDir, "commands.log"),
+      await ensureEventsRedis(this.rt, shop)
+      return await runShopCommand({
+        bin: this.bin,
+        image: this.options.image,
+        network: this.options.network,
+        events: { network: shop.network, redisUrl: eventsRedisUrl(shop) },
+        shop,
+        env,
+        pgTls: this.options.pgTls,
+        cmd,
+        medusa,
+        limits: this.rt.limits.command,
+        cwd: this.options.stateDir,
+        // The owner's invitation token is in that output, the profile's values may be in an
+        // error's: kept nowhere
+        logFile:
+          cmd.name === "invite-owner" || cmd.name === "apply-profile"
+            ? null
+            : join(this.store.paths(shop).logDir, "commands.log"),
+      })
     })
   }
 
@@ -320,8 +310,7 @@ export class DockerProvisioner implements TenantProvisioner {
       const env = await this.store.env(shop)
       await this.assertDaemonQuiet()
       await this.ensureRedisUser(shop, env)
-      const keyCmd = { name: "storefront-key" } as const
-      const key = storefrontKeyOf(await this.command(shop, env, keyCmd, argvOf(keyCmd)))
+      const key = await askStorefrontKey(this.rt, shop, env, this.options.stateDir)
       const layout = this.layoutOf(shop)
       await startShop(this.rt, shop, layout, env, aliasOf(shop, this.options.zone))
       await startWeb(this.rt, shop, layout, env, {
@@ -350,7 +339,7 @@ export class DockerProvisioner implements TenantProvisioner {
     })
   }
 
-  /** Its store, its containers (all of its layout and its storefront running) and the server's `/health`. */
+  /** Its store, its containers (all of its layout running) and the server's `/health`. */
   async probe(t: ProvisionTarget): Promise<HealthResult> {
     const shop = this.shop(t)
     const secrets = await this.store.exists(shop)
