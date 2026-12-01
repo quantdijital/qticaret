@@ -16,6 +16,7 @@ import {
   requestVerification,
   resetPassword,
 } from "@/lib/account/auth"
+import { accountToken } from "@/lib/account/complete"
 import { accountError, safeNext } from "@/lib/account/errors"
 import {
   claimsOf,
@@ -50,6 +51,12 @@ const Challenge = z
 /** What the bot checks want of the form (a proof of work, Turnstile), or the refusal in words' key. */
 function answered(error: unknown, fallback: string): ChallengeResult {
   return gateAsk(error) ?? failed(accountError(error, fallback))
+}
+
+/** The key that names the account (`complete.ts`), or the refusal in words' key. */
+async function withAccount(token: string): Promise<string | ChallengeResult> {
+  const answer = await accountToken(token)
+  return "token" in answer ? answer.token : failed(answer.refused)
 }
 
 /** Signed in: the session, the open cart made the customer's, the page the shopper came for. */
@@ -104,7 +111,12 @@ export async function loginAction(
   if (answer.kind === "verify") {
     redirect(`${routeTo("accountVerify", locale)}?gonderildi=1`)
   }
-  return signedIn(answer.token, next ?? null)
+  // A login with no customer behind it gets one here; never a silent way back to the form
+  const account = await withAccount(answer.token)
+  if (typeof account !== "string") {
+    return account
+  }
+  return signedIn(account, next ?? null)
 }
 
 const Register = z.object({
@@ -246,11 +258,13 @@ export async function verifyAction(
   } catch (error) {
     return answered(error, "account.code_invalid")
   }
-  if (!claimsOf(fresh).actor_id) {
+  // Confirmed: a login with no customer behind it gets one now (`complete.ts`)
+  const account = await withAccount(fresh)
+  if (typeof account !== "string") {
     await forgetPending()
-    redirect(`${routeTo("accountLogin", locale)}?dogrulandi=1`)
+    return account
   }
-  return signedIn(fresh, `${routeTo("account", locale)}?hosgeldin=1`)
+  return signedIn(account, `${routeTo("account", locale)}?hosgeldin=1`)
 }
 
 export async function forgotAction(

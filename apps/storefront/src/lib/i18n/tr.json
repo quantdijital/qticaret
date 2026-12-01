@@ -482,6 +482,8 @@
   "account.login_failed": "E-posta ya da şifre hatalı.",
   "account.register_failed": "Hesap oluşturulamadı. Bilgileri kontrol edip tekrar deneyin.",
   "account.email_taken": "Bu e-posta ile bir hesap zaten var. Giriş yapın ya da şifrenizi yenileyin.",
+  "account.account_unavailable": "Şifreniz doğru ama bu e-postaya bağlı bir müşteri hesabı açılamadı. Daha önce başka bir yolla (ör. Google) giriş yaptıysanız onu kullanın; olmazsa bizimle iletişime geçin.",
+  "account.mfa_unsupported": "Bu e-posta yönetici girişinde iki adımlı doğrulama kullanıyor; mağaza alışverişi için başka bir e-posta ile hesap açın.",
   "account.terms_required": "Devam etmek için üyelik sözleşmesini onaylayın.",
   "account.code_invalid": "Kod geçersiz ya da süresi dolmuş. Giriş yapıp yeni kod isteyin.",
   "account.reset_failed": "Bağlantı gönderilemedi. Biraz sonra tekrar deneyin.",
