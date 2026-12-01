@@ -1,0 +1,1474 @@
+{
+  "qtacilis": {
+    "eyebrow": "E-commerce platform",
+    "heading": "Your own brand's store. No commission, all yours.",
+    "text": "Payments, shipping, e-invoicing and SEO come ready. You sell, we handle the rest.",
+    "links.0.label": "Request a call",
+    "links.1.label": "See pricing"
+  },
+  "qtkanit": {
+    "items.0.label": "Commission on sales",
+    "items.0.text": "Your payment account, no middleman.",
+    "items.1.label": "Carriers",
+    "items.1.text": "Shipments and labels from the panel.",
+    "items.2.label": "Payment providers",
+    "items.2.text": "Your own account, your own rate.",
+    "items.3.value": "Free",
+    "items.3.label": "Migration",
+    "items.3.text": "Old addresses redirect to the new ones with 301s."
+  },
+  "qtfarklar": {
+    "title": "Your store is yours alone",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Its own server, its own database. Take your data whenever you like."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "E-invoicing, privacy texts and the distance sales contract come in the package."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "qtadimlar": {
+    "title": "Move from another platform in three steps",
+    "intro": "We move your products, categories and Google rankings together. For free.",
+    "items.0.title": "Tell us your old site",
+    "items.0.text": "Send its address and platform; we count your products together.",
+    "items.1.title": "We move it",
+    "items.1.text": "Products, categories and posts come over; old addresses redirect with 301s.",
+    "items.2.title": "Check and go live",
+    "items.2.text": "You review the draft; when it is ready we connect your domain.",
+    "link.label": "How migration works"
+  },
+  "qttema": {
+    "title": "No code. Drag, pick colours, publish.",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "In the theme editor you drag sections into place. You preview every change and publish when it is ready."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Start from a ready-made look; set its colours, type and corners to your brand."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "qtyapayzeka": {
+    "title": "AI shortens the work",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Product descriptions, SEO titles, English translations: a draft in one click. Nothing goes live until you approve it."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "qtpazarlama": {
+    "title": "Sales tools in the package",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Start an e-mail campaign from a ready layout and change it by dragging blocks."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Coupons, pop-ups, abandoned cart reminders, reviews and Q&A are in too. No extra apps needed."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "qtkargoodeme": {
+    "title": "Shipping and payments, direct",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Your PayTR or iyzico account at your own rate; we never stand in between. Shipments to Aras, Yurtiçi, DHL eCommerce, Sürat and PTT go out from the panel."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "qtfiyatozet": {
+    "title": "Real prices, no gimmicks",
+    "intro": "Two plans, clear prices. We take no cut of your sales.",
+    "plans.0.name": "Store",
+    "plans.0.price": "₺2,490",
+    "plans.0.period": "/month",
+    "plans.0.price_yearly": "₺1,990",
+    "plans.0.period_yearly": "/month, billed yearly",
+    "plans.0.description": "Everything a single-brand store needs.",
+    "plans.0.features.0.text": "Unlimited products and categories",
+    "plans.0.features.1.text": "Theme editor and ready-made looks",
+    "plans.0.features.2.text": "PayTR or iyzico, on your own account",
+    "plans.0.features.3.text": "5 carriers, cash on delivery, bank transfer",
+    "plans.0.features.4.text": "E-invoicing: Paraşüt and BirFatura",
+    "plans.0.features.5.text": "SEO score, suggestions and 301 redirects",
+    "plans.0.features.6.text": "AI with your own key",
+    "plans.0.features.7.text": "3 staff accounts",
+    "plans.0.features.8.text": "Free migration",
+    "plans.0.link.label": "Request a call",
+    "plans.1.name": "Growth",
+    "plans.1.price": "₺4,990",
+    "plans.1.period": "/month",
+    "plans.1.price_yearly": "₺3,990",
+    "plans.1.period_yearly": "/month, billed yearly",
+    "plans.1.badge": "Recommended",
+    "plans.1.description": "For brands whose team and sales are growing.",
+    "plans.1.features.0.text": "Everything in Store",
+    "plans.1.features.1.text": "10 staff accounts",
+    "plans.1.features.2.text": "Wholesale prices",
+    "plans.1.features.3.text": "English storefront",
+    "plans.1.features.4.text": "Monthly AI credits",
+    "plans.1.features.5.text": "Setup help",
+    "plans.1.features.6.text": "Priority support",
+    "plans.1.features.7.text": "Marketplace integration",
+    "plans.1.features.8.text": "Mobile app",
+    "plans.1.link.label": "Request a call",
+    "plans.2.name": "Enterprise",
+    "plans.2.price": "Get a quote",
+    "plans.2.description": "For special needs and high volume.",
+    "plans.2.features.0.text": "Everything in Growth",
+    "plans.2.features.1.text": "A theme made for you",
+    "plans.2.features.2.text": "Custom integrations",
+    "plans.2.features.3.text": "Service level agreement (SLA)",
+    "plans.2.features.4.text": "Multiple currencies",
+    "plans.2.link.label": "Get a quote",
+    "toggle_note": "20% off yearly",
+    "footnote": "Prices exclude VAT. Your payment provider's own fee applies separately."
+  },
+  "qtsorular": {
+    "title": "Frequently asked",
+    "items.0.question": "Do you take a cut of my sales?",
+    "items.0.answer": "No. Beyond the monthly fee we take nothing from your sales. You take payments on your own PayTR or iyzico account; only their fee applies.",
+    "items.1.question": "Can I move from another platform?",
+    "items.1.answer": "Yes, and we move you for free. Your products, categories and old addresses come along; old addresses redirect with 301s, so you keep your Google rankings.",
+    "items.2.question": "How long does a migration take?",
+    "items.2.answer": "It depends on your product count and your old site. We give you a clear schedule before we start.",
+    "items.3.question": "What happens to my domain?",
+    "items.3.answer": "You use your own domain, and it stays in your name. We connect it for you.",
+    "items.4.question": "Who owns my store's data?",
+    "items.4.answer": "You do. Your store runs on its own server with its own database. You can export your products, customers and orders at any time.",
+    "items.5.question": "Is there a minimum term?",
+    "items.5.answer": "Paying monthly, you can stop any month. Paying yearly, the lower price holds for the year.",
+    "items.6.question": "Do prices include VAT?",
+    "items.6.answer": "No, VAT is added to the prices. There are no surprise fees."
+  },
+  "qtkapanis": {
+    "title": "Open your store this week",
+    "text": "Write or call us; we listen and suggest the plan that fits."
+  },
+  "ozmagaza": {
+    "title": "Store and theme",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Start from a ready-made look and change it in the theme editor. No code needed."
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Drag, reorder and hide sections"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Colour, type and corner settings"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Preview, then publish"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Looks right on phones too"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ozsatis": {
+    "title": "Selling and payments",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "You take payments on your own account. We take no cut of your sales."
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "PayTR and iyzico, with instalments"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Cash on delivery and bank transfer"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Coupons, campaigns and gift cards"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Payment links and wholesale prices"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ozkargo": {
+    "title": "Shipping and invoicing",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Shipments and invoices go out from the panel; you never type the same thing twice."
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Aras, Yurtiçi, DHL eCommerce, Sürat and PTT"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Shipment tracking and return requests"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "E-invoice and e-archive: Paraşüt, BirFatura"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Turkish provinces and districts built in"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ozpazarlama": {
+    "title": "Marketing",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "The tools that grow sales come in the package. No extra apps."
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "E-mail campaigns and newsletter"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Abandoned cart reminders"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Pop-ups and announcement bar"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Product reviews and Q&A"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Google and Meta product feeds"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ozseoayar": {
+    "title": "SEO",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "SEO is at the core. The panel tells you what is missing; you fix it."
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "An SEO score for every product and page"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Warnings for missing titles and descriptions"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Automatic 301s when an address changes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Sitemap and structured data"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Google Search Console connection"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ozyapayzeka": {
+    "title": "AI",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "AI writes drafts; you approve them. Nothing goes live without you."
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Product descriptions and SEO titles"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "English translations"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "FAQ drafts"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "With your own key or monthly credits"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "ozyardim": {
+    "title": "Questions? Let's talk.",
+    "text": "Let's plan your store together and find the plan that fits."
+  },
+  "fiyatpaket": {
+    "title": "Clear prices, *two plans*",
+    "eyebrow": "Pricing",
+    "intro": "Two plans, clear prices. We take no cut of your sales.",
+    "plans.0.name": "Store",
+    "plans.0.price": "₺2,490",
+    "plans.0.period": "/month",
+    "plans.0.price_yearly": "₺1,990",
+    "plans.0.period_yearly": "/month, billed yearly",
+    "plans.0.description": "Everything a single-brand store needs.",
+    "plans.0.features.0.text": "Unlimited products and categories",
+    "plans.0.features.1.text": "Theme editor and ready-made looks",
+    "plans.0.features.2.text": "PayTR or iyzico, on your own account",
+    "plans.0.features.3.text": "5 carriers, cash on delivery, bank transfer",
+    "plans.0.features.4.text": "E-invoicing: Paraşüt and BirFatura",
+    "plans.0.features.5.text": "SEO score, suggestions and 301 redirects",
+    "plans.0.features.6.text": "AI with your own key",
+    "plans.0.features.7.text": "3 staff accounts",
+    "plans.0.features.8.text": "Free migration",
+    "plans.0.link.label": "Request a call",
+    "plans.1.name": "Growth",
+    "plans.1.price": "₺4,990",
+    "plans.1.period": "/month",
+    "plans.1.price_yearly": "₺3,990",
+    "plans.1.period_yearly": "/month, billed yearly",
+    "plans.1.badge": "Recommended",
+    "plans.1.description": "For brands whose team and sales are growing.",
+    "plans.1.features.0.text": "Everything in Store",
+    "plans.1.features.1.text": "10 staff accounts",
+    "plans.1.features.2.text": "Wholesale prices",
+    "plans.1.features.3.text": "English storefront",
+    "plans.1.features.4.text": "Monthly AI credits",
+    "plans.1.features.5.text": "Setup help",
+    "plans.1.features.6.text": "Priority support",
+    "plans.1.features.7.text": "Marketplace integration",
+    "plans.1.features.8.text": "Mobile app",
+    "plans.1.link.label": "Request a call",
+    "plans.2.name": "Enterprise",
+    "plans.2.price": "Get a quote",
+    "plans.2.description": "For special needs and high volume.",
+    "plans.2.features.0.text": "Everything in Growth",
+    "plans.2.features.1.text": "A theme made for you",
+    "plans.2.features.2.text": "Custom integrations",
+    "plans.2.features.3.text": "Service level agreement (SLA)",
+    "plans.2.features.4.text": "Multiple currencies",
+    "plans.2.link.label": "Get a quote",
+    "toggle_note": "20% off yearly",
+    "footnote": "Prices exclude VAT. Your payment provider's own fee applies separately."
+  },
+  "fiyattablo": {
+    "title": "Compare plans",
+    "intro": "Items marked soon are not here yet; they join the plan when ready.",
+    "columns.0.name": "Store",
+    "columns.1.name": "Growth",
+    "columns.2.name": "Enterprise",
+    "groups.0.title": "Store and design",
+    "groups.0.rows.0.label": "Products",
+    "groups.0.rows.0.cells.0.text": "Unlimited",
+    "groups.0.rows.0.cells.1.text": "Unlimited",
+    "groups.0.rows.0.cells.2.text": "Unlimited",
+    "groups.0.rows.1.label": "Theme editor",
+    "groups.0.rows.2.label": "Ready-made looks",
+    "groups.0.rows.3.label": "A theme made for you",
+    "groups.0.rows.4.label": "Staff accounts",
+    "groups.0.rows.4.cells.2.text": "As needed",
+    "groups.1.title": "Selling and payments",
+    "groups.1.rows.0.label": "Commission on sales",
+    "groups.1.rows.0.cells.0.text": "None",
+    "groups.1.rows.0.cells.1.text": "None",
+    "groups.1.rows.0.cells.2.text": "None",
+    "groups.1.rows.1.label": "PayTR and iyzico, your own account",
+    "groups.1.rows.2.label": "Cash on delivery and bank transfer",
+    "groups.1.rows.3.label": "Coupons and campaigns",
+    "groups.1.rows.4.label": "Gift cards",
+    "groups.1.rows.5.label": "Payment links",
+    "groups.1.rows.6.label": "Wholesale prices",
+    "groups.2.title": "Shipping and invoicing",
+    "groups.2.rows.0.label": "Aras, Yurtiçi, DHL eCommerce, Sürat, PTT",
+    "groups.2.rows.1.label": "E-invoice and e-archive (Paraşüt, BirFatura)",
+    "groups.2.rows.2.label": "Return requests",
+    "groups.3.title": "Marketing",
+    "groups.3.rows.0.label": "E-mail campaigns",
+    "groups.3.rows.1.label": "Abandoned cart reminders",
+    "groups.3.rows.2.label": "Pop-ups",
+    "groups.3.rows.3.label": "Product reviews and Q&A",
+    "groups.3.rows.4.label": "Google and Meta product feeds",
+    "groups.4.title": "SEO and AI",
+    "groups.4.rows.0.label": "SEO score and suggestions",
+    "groups.4.rows.1.label": "301 redirects and sitemap",
+    "groups.4.rows.2.label": "AI with your own key",
+    "groups.4.rows.3.label": "Monthly AI credits",
+    "groups.4.rows.4.label": "English storefront",
+    "groups.5.title": "Support",
+    "groups.5.rows.0.label": "Migration",
+    "groups.5.rows.0.cells.0.text": "Free",
+    "groups.5.rows.0.cells.1.text": "Free",
+    "groups.5.rows.0.cells.2.text": "Free",
+    "groups.5.rows.1.label": "Setup help",
+    "groups.5.rows.2.label": "Priority support",
+    "groups.5.rows.3.label": "Service level agreement (SLA)",
+    "groups.6.title": "On the way",
+    "groups.6.rows.0.label": "Marketplace integration (Trendyol, Hepsiburada)",
+    "groups.6.rows.1.label": "Mobile app",
+    "groups.6.rows.2.label": "Multiple currencies"
+  },
+  "fiyatsss": {
+    "title": "Pricing questions",
+    "items.0.question": "Do prices include VAT?",
+    "items.0.answer": "No, VAT is added to the prices.",
+    "items.1.question": "Does the payment provider charge too?",
+    "items.1.answer": "Yes. Your own agreement with PayTR or iyzico applies; we add nothing to their fee.",
+    "items.2.question": "Can I change my plan later?",
+    "items.2.answer": "Yes, at any time. We plan the switch with you.",
+    "items.3.question": "Is migration really free?",
+    "items.3.answer": "Yes, migration is free on both plans."
+  },
+  "fiyatyardim": {
+    "title": "Questions? Let's talk.",
+    "text": "Let's plan your store together and find the plan that fits."
+  },
+  "tasimagiris": {
+    "title": "Move without losing your rankings",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "We move your products, categories and addresses together. Old addresses redirect to the new ones with 301s, so Google keeps finding you."
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Shopify"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "WordPress and WooCommerce"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Any platform with a Google product feed (XML)"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Customer lists, from a spreadsheet"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "tasimaadim": {
+    "title": "Migration *in four steps*",
+    "items.0.title": "We talk",
+    "items.0.text": "We go over your old site and product count and set the schedule together.",
+    "items.1.title": "We move it",
+    "items.1.text": "Products, images, categories, brands and old addresses come across.",
+    "items.2.title": "You check",
+    "items.2.text": "You walk through the new store before it goes live.",
+    "items.3.title": "Go live",
+    "items.3.text": "We connect your domain and old addresses redirect to the new ones.",
+    "link.label": "Talk about migration"
+  },
+  "tasimasss": {
+    "title": "Migration questions",
+    "items.0.question": "Does my old site go down during the move?",
+    "items.0.answer": "No. Your old site stays open until the new store goes live.",
+    "items.1.question": "Do my orders come too?",
+    "items.1.answer": "Past orders are not moved; products, categories, brands, customer lists and addresses are.",
+    "items.2.question": "How long does it take?",
+    "items.2.answer": "It depends on your product count. We give you a clear schedule before we start."
+  },
+  "tasimayardim": {
+    "title": "Questions? Let's talk.",
+    "text": "Let's plan your store together and find the plan that fits."
+  },
+  "entodeme": {
+    "title": "Payments",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "PayTR",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " and "
+            },
+            {
+              "type": "text",
+              "text": "iyzico",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " on your own account; plus "
+            },
+            {
+              "type": "text",
+              "text": "bank transfer",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " and "
+            },
+            {
+              "type": "text",
+              "text": "cash on delivery",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "entkargo": {
+    "title": "Shipping",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Shipping and tracking with "
+            },
+            {
+              "type": "text",
+              "text": "Aras",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "text",
+              "text": "Yurtiçi",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "text",
+              "text": "DHL eCommerce",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ", "
+            },
+            {
+              "type": "text",
+              "text": "Sürat",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " and "
+            },
+            {
+              "type": "text",
+              "text": "PTT",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ". You can also ship with your own courier."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "entfatura": {
+    "title": "Invoicing and accounting",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "E-invoice and e-archive with "
+            },
+            {
+              "type": "text",
+              "text": "Paraşüt",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " and "
+            },
+            {
+              "type": "text",
+              "text": "BirFatura",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": "."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "entpazarlama": {
+    "title": "Marketing and analytics",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Product feeds for "
+            },
+            {
+              "type": "text",
+              "text": "Google Merchant Center",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " and "
+            },
+            {
+              "type": "text",
+              "text": "Meta",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": ", a "
+            },
+            {
+              "type": "text",
+              "text": "Google Search Console",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " connection, e-mail and "
+            },
+            {
+              "type": "text",
+              "text": "SMS",
+              "marks": [
+                {
+                  "type": "bold"
+                }
+              ]
+            },
+            {
+              "type": "text",
+              "text": " notifications."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "entyolda": {
+    "title": "On the way",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "These are not here yet; we will announce them here when ready."
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Marketplaces: Trendyol, Hepsiburada, N11"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Mobile app"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Multiple currencies"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "entyardim": {
+    "title": "Questions? Let's talk.",
+    "text": "Let's plan your store together and find the plan that fits."
+  },
+  "refgiris": {
+    "title": "Brands selling with us",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "We will share our customers' stories here soon, with their permission."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "refyardim": {
+    "title": "Questions? Let's talk.",
+    "text": "Let's plan your store together and find the plan that fits."
+  },
+  "iletisimform": {
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Tell us about your store and products; we tour the panel together. The demo takes 30 minutes and is free."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "hakkimizdametin": {
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "{mağaza_adı} is an e-commerce platform built for those who want to sell under their own brand."
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "attrs": {
+            "level": 2
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "What we care about"
+            }
+          ]
+        },
+        {
+          "type": "bulletList",
+          "content": [
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Your store is yours:",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": " Its own server and database; your data is yours at any time."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "No commission:",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": " We take no cut of your sales; our prices are plain, without gimmicks."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "An honest list:",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": " We never claim a feature we lack; what is coming is marked \"soon\"."
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "listItem",
+              "content": [
+                {
+                  "type": "paragraph",
+                  "content": [
+                    {
+                      "type": "text",
+                      "text": "Made for Türkiye:",
+                      "marks": [
+                        {
+                          "type": "bold"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "text": " E-invoicing, shipping, instalments and legal texts ready from day one."
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "hakkimizdayardim": {
+    "title": "Questions? Let's talk.",
+    "text": "Let's plan your store together and find the plan that fits."
+  },
+  "qtseoyonu": {
+    "title": "You get found on Google",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "You see every product's SEO score. The panel names what is missing; most of it you fix in one click."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "When an address changes, the old link moves to the new one with a 301; your rankings stay."
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "teklifform": {
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Pick the plan and service you want and tell us your product count. We send a written quote within one working day."
+            }
+          ]
+        }
+      ]
+    },
+    "services.0": "Store plan",
+    "services.1": "Growth plan",
+    "services.2": "Enterprise plan",
+    "services.3": "Migration from another platform"
+  }
+}

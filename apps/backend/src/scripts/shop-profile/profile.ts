@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises"
 import path from "node:path"
 import { z } from "@medusajs/framework/zod"
+import { isTranslationLocale } from "../../lib/translations/locales"
 import { isSectionName } from "../../modules/platform-settings/sections"
 import type { SectionName } from "../../modules/platform-settings/sections"
 
@@ -43,7 +44,8 @@ const profileSchema = z.strictObject({
       z.strictObject({
         handle,
         title: z.string().trim().min(1).max(255),
-        file: relativeFile,
+        /** Its text as Markdown; none: the page's text is its sections in `layout`. */
+        file: relativeFile.optional(),
         status: z.enum(["published", "draft"]).default("published"),
       })
     )
@@ -87,6 +89,19 @@ const profileSchema = z.strictObject({
     .default([]),
   /** A migration bundle (`quant-migration`) queued as a run that applies. */
   bundle: relativeFile.optional(),
+  /**
+   * The shop's own design (`quant-shop-layout`, `layout-file.ts`): the home
+   * page's sections and content pages' sections by handle, written into
+   * the design's draft; publishing stays the panel's. Never a preset.
+   */
+  layout: relativeFile.optional(),
+  /** The design's texts in another language, by language (`{ "en": "duzen.en.json" }`). */
+  layout_texts: z
+    .record(z.string(), relativeFile)
+    .refine((texts) => Object.keys(texts).every(isTranslationLocale), {
+      message: "a layout text's language is not one the storefront translates into",
+    })
+    .default({}),
 })
 
 export type ShopProfile = z.infer<typeof profileSchema> & {
@@ -114,6 +129,9 @@ export function parseProfile(value: unknown, file = "profil.json"): ShopProfile 
   if (both) {
     throw new Error(`shop profile: ${file} retired_pages: ${both} is also a page`)
   }
+  if (!data.layout && Object.keys(data.layout_texts).length > 0) {
+    throw new Error(`shop profile: ${file} layout_texts: there is no layout to translate`)
+  }
   return data
 }
 
@@ -122,14 +140,19 @@ export async function readProfile(dir: string): Promise<LoadedProfile> {
   return { profile: parseProfile(JSON.parse(await readFile(file, "utf8")), file), dir }
 }
 
-/** A profile's file, which must stay inside the profile's folder tree's parent. */
-export async function profileFile(loaded: LoadedProfile, name: string): Promise<string> {
+/** A profile's file's path, which must stay inside the profile's folder tree's parent. */
+export function profilePath(loaded: LoadedProfile, name: string): string {
   const root = path.resolve(loaded.dir, "..")
   const target = path.resolve(loaded.dir, name)
   if (!target.startsWith(`${root}${path.sep}`)) {
     throw new Error(`shop profile: ${name} is outside the profile's folder`)
   }
-  return readFile(target, "utf8")
+  return target
+}
+
+/** A profile's text file (`profilePath`'s rule). */
+export async function profileFile(loaded: LoadedProfile, name: string): Promise<string> {
+  return readFile(profilePath(loaded, name), "utf8")
 }
 
 /**
