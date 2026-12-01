@@ -27,20 +27,26 @@ export const N11_PAGE_SIZE = 100
 /** Pages followed at most for one window: 100 × 100 packages; more marks it truncated. */
 export const N11_MAX_PAGES = 100
 
-const money = z.union([
-  z.number(),
-  z
-    .string()
-    .regex(/^-?\d+(\.\d+)?$/)
-    .transform(Number),
-])
+const money = z
+  .union([
+    z.number(),
+    z
+      .string()
+      .regex(/^-?\d+(\.\d+)?$/)
+      .max(32)
+      .transform(Number),
+  ])
+  // A sane ceiling: an absurd or infinite amount from upstream is refused, never stored
+  .pipe(z.number().min(-1e10).max(1e10))
+// Epoch milliseconds between 1970 and 2100
+const epochMs = z.number().int().min(0).max(4_102_444_800_000)
 const toKurus = (value: number): number => Math.round(value * 100)
 
 const lineSchema = z.object({
   orderLineId: z.union([z.number().int(), z.string().min(1).max(64)]),
   stockCode: z.string().max(255).nullish(),
   barcode: z.string().max(255).nullish(),
-  quantity: z.number().int().nonnegative().default(1),
+  quantity: z.number().int().nonnegative().max(100_000).default(1),
   price: money.nullish(),
 })
 
@@ -52,8 +58,8 @@ const packageSchema = z.object({
   status: z.string().max(40).nullish(),
   currencyType: z.string().max(8).nullish(),
   totalAmount: money.nullish(),
-  orderDate: z.number().int().nullish(),
-  lastModifiedDate: z.number().int().nullish(),
+  orderDate: epochMs.nullish(),
+  lastModifiedDate: epochMs.nullish(),
   lines: z.array(lineSchema).max(1000).default([]),
 })
 
