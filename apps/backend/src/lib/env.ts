@@ -221,6 +221,10 @@ const envSchema = z.object({
     .optional(),
   S3_ACCESS_KEY_ID: z.string().min(1).optional(),
   S3_SECRET_ACCESS_KEY: z.string().min(1).optional(),
+  // F16: the bucket for private files (exports, imports, invoices, labels, job
+  // results), never anonymously readable; S3_BUCKET then holds the public ones.
+  // Unset (a developer's machine): one bucket, as before. Required once deployed
+  S3_PRIVATE_BUCKET: z.string().min(1).optional(),
   // adr/0069 §4: the distribution's ffmpeg and ffprobe for product videos; unset, PATH's.
   // Missing, video uploads are closed (lib/media/video/tools.ts)
   FFMPEG_PATH: programPath.optional(),
@@ -287,6 +291,21 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
         message: "must be https in production and staging, unless on this machine",
       })
     }
+  }
+  // docs/04: private files never sit in the anonymously readable bucket once deployed
+  if (deployed && !env.S3_PRIVATE_BUCKET) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["S3_PRIVATE_BUCKET"],
+      message: "is required in production and staging",
+    })
+  }
+  if (env.S3_PRIVATE_BUCKET !== undefined && env.S3_PRIVATE_BUCKET === env.S3_BUCKET) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["S3_PRIVATE_BUCKET"],
+      message: "must differ from S3_BUCKET",
+    })
   }
   // Results hold personal data: they travel over TLS once deployed
   for (const name of ["S3_ENDPOINT", "S3_FILE_URL"] as const) {
@@ -449,6 +468,8 @@ export interface S3Settings {
   fileUrl: string
   accessKeyId: string
   secretAccessKey: string
+  /** The private files' bucket (`S3_PRIVATE_BUCKET`); absent: one bucket for both. */
+  privateBucket?: string
 }
 
 /** The S3 settings when configured (the schema makes them all or none), else null. */
@@ -464,6 +485,7 @@ export function s3Settings(env: Env): S3Settings | null {
     fileUrl: S3_FILE_URL,
     accessKeyId: S3_ACCESS_KEY_ID,
     secretAccessKey: S3_SECRET_ACCESS_KEY,
+    ...(env.S3_PRIVATE_BUCKET ? { privateBucket: env.S3_PRIVATE_BUCKET } : {}),
   }
 }
 
