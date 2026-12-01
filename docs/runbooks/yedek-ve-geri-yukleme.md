@@ -26,6 +26,7 @@ infra/backup/backup.sh --db <mağaza-veritabanı> --recipients /etc/quant/yedek/
 - Geliştirmede: `PG_EXEC="docker exec -i -e PGUSER=postgres qticaret-dev-postgres-1"`.
 - Üst panelden (mağaza sayfası, "Sürüm ve yedek" sekmesi, "Şimdi yedekle") aynı betik çalışır; yerelde çıktı `infra/tenants/backups/<slug>/`, alıcılar `CP_ESCROW_RECIPIENTS`. Makinede `age` kurulu olmalı.
 - Yarıda kalan yedek arkasında dosya bırakmaz. Çıkış kodu 0 değilse yedek alınmamıştır.
+- Kilitli tablo: yedek, başka bir oturumun kilitlediği tabloyu (migration, uzun işlem) en çok `--lock-wait <saniye>` bekler (verilmezse `BACKUP_LOCK_WAIT_SECONDS`, o da yoksa 60). Süre dolunca hangi adımda kaldığını yazar (`backup of <db> failed at the row counts` / `at the dump`), dosya bırakmadan 1 ile çıkar. Önceden süresiz bekliyordu, mağaza kapatma da son yedeğinde onunla birlikte bekliyordu. Kapatma çalıştırması `provisioning.backup_failed` ile durur, mağaza `closing`'de kalır ve kilit kalkınca yeniden çalıştırılır. Zamanlanmış yedek (`scheduled-backup.sh`) o veritabanını `FAILED` sayıp ötekilere devam eder.
 - **Öneri (F16.8):** günlük tam döküm, ayrıca sağlayıcının WAL/PITR'si. Hedef RPO: PITR ile 5 dakika, yalnızca dökümle 24 saat. Döküm 35 gün, ayın ilk dökümü 12 ay saklanır.
 
 ## Geri yükleme
