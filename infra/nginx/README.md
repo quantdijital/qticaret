@@ -65,7 +65,7 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 - Bellek: yanıtlar diske ya da belleğe biriktirilmez (`proxy_max_temp_file_size 0`, depoda `proxy_buffering off`); büyük gövdeler akışla geçer, kalanlar diskteki `nginx-temp` biriminde.
 - Depo: yazma/liste kararı bağlantının gerçek adresine bakar (`$realip_remote_addr`; köprü ağ geçidi ve `CF-Connecting-IP` sayılmaz); dışarıdan `response-*` parametreli istek 403.
 - Özel bucket'lar: `snippets/files-private.conf` her mağazanın `qt-s<no>-private` bucket'ını listeler; dışarıdan yalnız imzalı bağlantıyla açılır (SeaweedFS de imzasız okumayı reddeder; ikinci duvar). Herkese açık `qt-s<no>-public` imzasız açılır (testte denendi).
-- IAM API'si (`POST /`, S3 ile aynı port): yalnız üst panelin adresinden (`snippets/files-admins.conf`); mağazanın anahtarı kendine yeni anahtar yazamasın (SeaweedFS'in kendi kendine anahtar eylemleri).
+- IAM API'si (`POST /`, S3 ile aynı port): yalnız üst panelin adresinden (`snippets/files-admins.conf`). **Bu bir güvenlik denetimidir, kolaylık değil:** SeaweedFS 4.48'de her kimlik kendine anahtar yazabilir (`CreateAccessKey` kendi üzerine, izin gerekmez, hiçbir ilke reddedemez; 2026-12-01 canlı denemesi). Bu kural gevşetilmez; depo mağazalara bu kural olmadan açılmaz.
 - Kalan risk: `infra/docker/README.md` "Kalan risk: nesne deposu".
 
 ## Vitrin

@@ -210,6 +210,8 @@ check "public bucket unsigned from outside: passes" "$(req visitor files.$D /qt-
 check "a name like the private bucket's is not it" "$(req visitor files.$D /qt-s100001-privates/a.png)" "200 0"
 check "write from outside: refused" "$(req visitor files.$D /qticaret/x.png -X PUT --data x)" "403 0"
 check "IAM from a shop's address: refused" "$(req writer files.$D / -X POST --data Action=CreateAccessKey)" "403 0"
+check "IAM (doubled slash) from a shop's address: refused" "$(req writer files.$D // -X POST --data Action=CreateAccessKey)" "403 0"
+check "IAM (query string) from a shop's address: refused" "$(req writer files.$D '/?Action=CreateAccessKey' -X POST)" "403 0"
 check "IAM from outside: refused" "$(req visitor files.$D / -X POST --data Action=CreateAccessKey)" "403 0"
 check "IAM from the control plane: passes" "$(req other files.$D / -X POST --data Action=CreateUser)" "200 0"
 check "listing from outside: refused" "$(req visitor files.$D /qticaret/)" "403 0"

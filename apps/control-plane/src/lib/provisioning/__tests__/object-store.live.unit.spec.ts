@@ -108,6 +108,35 @@ const FORM = { "content-type": "application/x-www-form-urlencoded; charset=utf-8
 const iamBody = (params: Record<string, string>) =>
   new URLSearchParams({ Version: "2010-05-08", ...params }).toString()
 
+// A key A's own key makes for itself (SeaweedFS self-service); made-up, low-entropy secret
+const MINTED = { id: "QTSSELFMADE1", secret: "0c".repeat(32) }
+async function mint(id: string): Promise<number> {
+  const answer = await call(
+    keyOf(A, SECRET_A),
+    "POST",
+    "/",
+    iamBody({ Action: "CreateAccessKey", AccessKeyId: id, SecretAccessKey: MINTED.secret }),
+    "iam",
+    FORM
+  )
+  return answer.status
+}
+async function keysOfA(): Promise<string[]> {
+  const answer = await call(
+    adminKey(),
+    "POST",
+    "/",
+    iamBody({ Action: "ListAccessKeys", UserName: shopS3User(A) }),
+    "iam",
+    FORM
+  )
+  return [...answer.body.matchAll(/<AccessKeyId>([^<]+)<\/AccessKeyId>/g)]
+    .map((m) => m[1] ?? "")
+    .sort()
+}
+const mintedGet = () =>
+  call(MINTED, "GET", `/${shopBuckets(A).private}/${OBJECT}`).then((answer) => answer.status)
+
 live("setup")("live: two shops on a real SeaweedFS 4.48 (setup, isolation, IAM)", () => {
   jest.setTimeout(120_000)
   const store = () => new ShopObjectStore(ADMIN)
@@ -156,7 +185,19 @@ live("setup")("live: two shops on a real SeaweedFS 4.48 (setup, isolation, IAM)"
         const list = (await call(keyOf(shop, secret), "GET", `/${bucket}?list-type=2`)).status
         check(`${who} LIST`, "403", String(list), list === 403)
         const get = (await call(keyOf(shop, secret), "GET", `/${bucket}/${OBJECT}`)).status
-        check(`${who} GET`, "403", String(get), get === 403)
+        if (bucket.endsWith("-public")) {
+          // The public bucket's policy lets anyone GET an object (Principal "*"): the other
+          // shop's signed GET is what any visitor gets, never more (LIST, PUT, DELETE: 403)
+          const anonymous = (await call(null, "GET", `/${bucket}/${OBJECT}`)).status
+          check(
+            `${who} GET (public object, as anyone)`,
+            "200 = anonymous",
+            `${String(get)} anon=${String(anonymous)}`,
+            get === 200 && anonymous === 200
+          )
+        } else {
+          check(`${who} GET`, "403", String(get), get === 403)
+        }
         const put = (await call(keyOf(shop, secret), "PUT", `/${bucket}/intruder.txt`, "x")).status
         check(`${who} PUT`, "403", String(put), put === 403)
         const del = (await call(keyOf(shop, secret), "DELETE", `/${bucket}/${OBJECT}`)).status
@@ -169,24 +210,15 @@ live("setup")("live: two shops on a real SeaweedFS 4.48 (setup, isolation, IAM)"
     check("B's private object untouched", "2xx", String(kept), okStatus(kept))
   })
 
-  it("refuses a shop's own key on the IAM API: no new key, no wider policy", async () => {
-    const mint = await call(
-      keyOf(A, SECRET_A),
-      "POST",
-      "/",
-      iamBody({
-        Action: "CreateAccessKey",
-        AccessKeyId: "QTSSELFMADE1",
-        SecretAccessKey: "0c".repeat(32),
-      }),
-      "iam",
-      FORM
-    )
+  it("lets a shop's key mint itself a key (SeaweedFS self-service), never widen its policy, and the next ensure removes the minted key", async () => {
+    // SeaweedFS 4.48 treats CreateAccessKey on oneself as self-service, no grant needed
+    // (live proof 2026-12-01); in production nginx keeps shops off the IAM API
+    const minted = await mint("QTSSELFMADE1")
     check(
-      "A's key: CreateAccessKey for itself",
-      "refused (not 2xx)",
-      String(mint.status),
-      !okStatus(mint.status)
+      "A's key: CreateAccessKey for itself (SeaweedFS self-service)",
+      "2xx",
+      String(minted),
+      okStatus(minted)
     )
     const widen = await call(
       keyOf(A, SECRET_A),
@@ -210,24 +242,51 @@ live("setup")("live: two shops on a real SeaweedFS 4.48 (setup, isolation, IAM)"
       String(widen.status),
       !okStatus(widen.status)
     )
-    const keys = await call(
-      adminKey(),
-      "POST",
-      "/",
-      iamBody({ Action: "ListAccessKeys", UserName: shopS3User(A) }),
-      "iam",
-      FORM
-    )
-    const ids = [...keys.body.matchAll(/<AccessKeyId>([^<]+)<\/AccessKeyId>/g)].map((m) => m[1])
     check(
-      "A's keys after the attempts",
-      "QTS900001 only",
-      ids.join(",") || "none",
-      ids.join(",") === "QTS900001"
+      "A's keys after minting",
+      "QTS900001,QTSSELFMADE1",
+      (await keysOfA()).join(","),
+      (await keysOfA()).join(",") === "QTS900001,QTSSELFMADE1"
     )
-    const reach = (await call(keyOf(A, SECRET_A), "GET", `/${shopBuckets(B).public}/${OBJECT}`))
+    // The minted key has the identity's policy, nothing more
+    const ownWithMinted = (await call(MINTED, "GET", `/${shopBuckets(A).private}/${OBJECT}`)).status
+    check(
+      "minted key: GET A's own private object",
+      "2xx",
+      String(ownWithMinted),
+      okStatus(ownWithMinted)
+    )
+    for (const [what, key] of [
+      ["A's key", keyOf(A, SECRET_A)],
+      ["minted key", MINTED],
+    ] as const) {
+      const reach = (await call(key, "GET", `/${shopBuckets(B).private}/${OBJECT}`)).status
+      check(`${what}: GET B's private object`, "403", String(reach), reach === 403)
+      const list = (await call(key, "GET", `/${shopBuckets(B).public}?list-type=2`)).status
+      check(`${what}: LIST B's public bucket`, "403", String(list), list === 403)
+    }
+    // A start or command (ensure without renew) removes it; A's own key keeps working
+    await new ShopObjectStore(ADMIN).ensure(A, SECRET_A, false)
+    check(
+      "A's keys after the next ensure",
+      "QTS900001",
+      (await keysOfA()).join(","),
+      (await keysOfA()).join(",") === "QTS900001"
+    )
+    const refused = await settle(mintedGet, (status) => status === 403)
+    check("minted key after the next ensure", "403", String(refused), refused === 403)
+    const own = (await call(keyOf(A, SECRET_A), "GET", `/${shopBuckets(A).private}/${OBJECT}`))
       .status
-    check("A on B after the attempts", "403", String(reach), reach === 403)
+    check("A's own key after the next ensure", "2xx", String(own), okStatus(own))
+    // The setup's rewrite leaves exactly one key too
+    await mint("QTSSELFMADE1")
+    await new ShopObjectStore(ADMIN).ensure(A, SECRET_A, true)
+    check(
+      "A's keys after a setup rewrite",
+      "QTS900001",
+      (await keysOfA()).join(","),
+      (await keysOfA()).join(",") === "QTS900001"
+    )
   })
 })
 
@@ -237,13 +296,28 @@ live("lifecycle")("live: stop, start and removal on a real SeaweedFS 4.48", () =
   const ownGet = () =>
     call(keyOf(A, SECRET_A), "GET", `/${shopBuckets(A).private}/${OBJECT}`).then((a) => a.status)
 
-  it("refuses a stopped shop's key and lets it in again on start", async () => {
+  it("refuses a stopped shop's keys, a minted one included, and lets only its own in on start", async () => {
+    await mint("QTSSELFMADE1")
+    const mintedBefore = await settle(mintedGet, okStatus)
+    check("minted key before stop", "2xx", String(mintedBefore), okStatus(mintedBefore))
     await store().disable(A)
     const stopped = await settle(ownGet, (status) => status === 403)
     check("A after stop (disable)", "403", String(stopped), stopped === 403)
+    const mintedStopped = await settle(mintedGet, (status) => status === 403)
+    check("minted key after stop", "403", String(mintedStopped), mintedStopped === 403)
     await store().ensure(A, SECRET_A, false)
     const started = await settle(ownGet, okStatus)
     check("A after start (ensure)", "2xx", String(started), okStatus(started))
+    const mintedStarted = await settle(mintedGet, (status) => status === 403)
+    check("minted key after start (removed)", "403", String(mintedStarted), mintedStarted === 403)
+    check(
+      "A's keys after start",
+      "QTS900001",
+      (await keysOfA()).join(","),
+      (await keysOfA()).join(",") === "QTS900001"
+    )
+    // One more for the removal below
+    await mint("QTSSELFMADE1")
   })
 
   it("removes the identity, its keys and both buckets", async () => {
@@ -278,6 +352,9 @@ live("lifecycle")("live: stop, start and removal on a real SeaweedFS 4.48", () =
         .status
       check(`${shopS3User(shop)}'s key after remove`, "403", String(key), key === 403)
     }
+    // The key A minted for itself went with the identity
+    const mintedGone = (await call(MINTED, "GET", `/${shopBuckets(A).private}/${OBJECT}`)).status
+    check("minted key after remove", "403", String(mintedGone), mintedGone === 403)
     // Removing again is fine
     let again = "ok"
     try {

@@ -1,4 +1,5 @@
 import { chmod, mkdtemp, readFile, rm, stat, writeFile } from "node:fs/promises"
+import { fakeObjectStoreHttp } from "./object-store-fake"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { commandRunArgs, countedLines, hardeningArgs, listedContainers } from "../docker/args"
@@ -350,10 +351,7 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
   let s3Calls: string[]
   const options = (stateDir: string, dockerBin: string) => ({
     s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
-    objectStoreHttp: ({ url, body }: { url: URL; body: string }) => {
-      s3Calls.push(new URLSearchParams(body).get("Action") ?? url.pathname)
-      return Promise.resolve({ status: 200, body: "" })
-    },
+    objectStoreHttp: fakeObjectStoreHttp(s3Calls),
     adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
     redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
     redisAdmin: () => ({

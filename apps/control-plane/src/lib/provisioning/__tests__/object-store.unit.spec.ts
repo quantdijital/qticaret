@@ -27,10 +27,16 @@ interface Call {
   authorization: string
 }
 
-/** A stand-in object store: records each call, answers from `answer` (200 empty otherwise). */
+/**
+ * A stand-in object store: records each call, answers from `answer` (200
+ * empty otherwise); the identity's keys are kept as Create/DeleteAccessKey
+ * change them, and ListAccessKeys lists them.
+ */
 function fakeStore(
-  answer: (call: Call) => { status: number; body: string } | undefined = () => undefined
+  answer: (call: Call) => { status: number; body: string } | undefined = () => undefined,
+  initialKeys: string[] = []
 ) {
+  const keys = new Set(initialKeys)
   const calls: Call[] = []
   const http: ObjectStoreHttp = ({ method, url, headers, body }) => {
     const form = new URLSearchParams(body)
@@ -43,9 +49,27 @@ function fakeStore(
       authorization: headers["authorization"] ?? "",
     }
     calls.push(call)
-    return Promise.resolve(answer(call) ?? { status: 200, body: "" })
+    const given = answer(call)
+    if (given) {
+      return Promise.resolve(given)
+    }
+    const id = form.get("AccessKeyId") ?? ""
+    if (call.action === "CreateAccessKey") {
+      keys.add(id)
+    } else if (call.action === "DeleteAccessKey") {
+      keys.delete(id)
+    } else if (call.action === "ListAccessKeys") {
+      const body = [...keys].map((key) => `<AccessKeyId>${key}</AccessKeyId>`).join("")
+      return Promise.resolve({ status: 200, body })
+    }
+    return Promise.resolve({ status: 200, body: "" })
   }
-  return { calls, http, steps: () => calls.map((c) => c.action ?? `${c.method} ${c.path}`) }
+  return {
+    calls,
+    http,
+    keys,
+    steps: () => calls.map((c) => c.action ?? `${c.method} ${c.path}`),
+  }
 }
 
 const xmlError = (status: number, code: string) => ({
@@ -162,7 +186,10 @@ describe("a Docker shop's identity and buckets on the object store (F16)", () =>
       "PUT /qt-s482913-public",
       "PUT /qt-s482913-private",
       "PUT /qt-s482913-public?policy",
+      // Exactly its own key at the end
+      "ListAccessKeys",
     ])
+    expect([...store.keys]).toEqual(["QTS482913"])
     const key = store.calls[2]?.form
     expect(key?.get("UserName")).toBe("qt-s482913")
     expect(key?.get("AccessKeyId")).toBe("QTS482913")
@@ -179,33 +206,85 @@ describe("a Docker shop's identity and buckets on the object store (F16)", () =>
   })
 
   it("converges on a retry: what is there counts as done, its own key renewed, foreign keys gone", async () => {
-    const store = fakeStore((call) => {
-      if (call.action === "CreateUser") {
-        return xmlError(409, "EntityAlreadyExists")
-      }
-      if (call.action === "ListAccessKeys") {
-        return {
-          status: 200,
-          body: "<AccessKeyMetadata><member><AccessKeyId>QTS482913</AccessKeyId></member><member><AccessKeyId>OTHERKEY1</AccessKeyId></member></AccessKeyMetadata>",
+    const warned: string[] = []
+    const store = fakeStore(
+      (call) => {
+        if (call.action === "CreateUser") {
+          return xmlError(409, "EntityAlreadyExists")
         }
-      }
-      if (call.method === "PUT" && !call.path.includes("?")) {
-        return xmlError(409, "BucketAlreadyOwnedByYou")
-      }
-      return undefined
-    })
-    await new ShopObjectStore(ADMIN, store.http).ensure(A, SECRET, true)
+        if (call.method === "PUT" && !call.path.includes("?")) {
+          return xmlError(409, "BucketAlreadyOwnedByYou")
+        }
+        return undefined
+      },
+      ["QTS482913", "OTHERKEY1"]
+    )
+    await new ShopObjectStore(ADMIN, store.http, undefined, (line) => warned.push(line)).ensure(
+      A,
+      SECRET,
+      true
+    )
     const deleted = store.calls.filter((c) => c.action === "DeleteAccessKey")
-    expect(deleted.map((c) => c.form.get("AccessKeyId"))).toEqual(["QTS482913", "OTHERKEY1"])
+    expect(deleted.map((c) => c.form.get("AccessKeyId"))).toEqual(["OTHERKEY1", "QTS482913"])
     expect(store.steps().filter((s) => s === "CreateAccessKey")).toHaveLength(1)
+    // The setup leaves exactly the key the control plane issued
+    expect([...store.keys]).toEqual(["QTS482913"])
+    // The foreign key is reported by id; its own renewal is not an event
+    expect(warned).toEqual([
+      'cp.object_store_foreign_key {"shop_no":"482913","key_id":"OTHERKEY1"}',
+    ])
+  })
+
+  it("removes a key the shop made itself at every start or command, its own left alone", async () => {
+    const warned: string[] = []
+    const store = fakeStore(undefined, ["QTS482913", "SELFMADE1"])
+    await new ShopObjectStore(ADMIN, store.http, undefined, (line) => warned.push(line)).ensure(
+      A,
+      SECRET,
+      false
+    )
+    expect([...store.keys]).toEqual(["QTS482913"])
+    expect(
+      store.calls
+        .filter((c) => c.action === "DeleteAccessKey")
+        .map((c) => c.form.get("AccessKeyId"))
+    ).toEqual(["SELFMADE1"])
+    expect(store.steps()).not.toContain("CreateAccessKey")
+    expect(warned).toHaveLength(1)
+    expect(warned[0]).toContain('"key_id":"SELFMADE1"')
+    expect(warned.join("")).not.toContain(SECRET)
+  })
+
+  it("removes a key made while the ensure ran, and refuses an identity left without its own", async () => {
+    let lists = 0
+    const late = fakeStore((call) => {
+      if (call.action !== "ListAccessKeys") {
+        return undefined
+      }
+      lists++
+      // The second listing (the end check) shows a key made meanwhile
+      return {
+        status: 200,
+        body:
+          lists === 1
+            ? "<AccessKeyId>QTS482913</AccessKeyId>"
+            : "<AccessKeyId>QTS482913</AccessKeyId><AccessKeyId>LATEKEY1</AccessKeyId>",
+      }
+    })
+    await new ShopObjectStore(ADMIN, late.http, undefined, () => undefined).ensure(A, SECRET, false)
+    expect(
+      late.calls.filter((c) => c.action === "DeleteAccessKey").map((c) => c.form.get("AccessKeyId"))
+    ).toEqual(["LATEKEY1"])
+    const lost = fakeStore((call) =>
+      call.action === "ListAccessKeys" ? { status: 200, body: "" } : undefined
+    )
+    expect(await codeOf(() => new ShopObjectStore(ADMIN, lost.http).ensure(A, SECRET, true))).toBe(
+      "provisioning.object_store_failed"
+    )
   })
 
   it("at a start or command adds the key only when missing, never cutting a running shop's", async () => {
-    const present = fakeStore((call) =>
-      call.action === "ListAccessKeys"
-        ? { status: 200, body: "<AccessKeyId>QTS482913</AccessKeyId>" }
-        : undefined
-    )
+    const present = fakeStore(undefined, ["QTS482913"])
     await new ShopObjectStore(ADMIN, present.http).ensure(A, SECRET, false)
     expect(present.steps()).not.toContain("DeleteAccessKey")
     expect(present.steps()).not.toContain("CreateAccessKey")
@@ -260,14 +339,7 @@ describe("a Docker shop's identity and buckets on the object store (F16)", () =>
       "DELETE /qt-s482913-private",
     ])
     // Every key goes first, one the shop may have made itself included
-    const keyed = fakeStore((call) =>
-      call.action === "ListAccessKeys"
-        ? {
-            status: 200,
-            body: "<AccessKeyId>QTS482913</AccessKeyId><AccessKeyId>SELFMADE1</AccessKeyId>",
-          }
-        : undefined
-    )
+    const keyed = fakeStore(undefined, ["QTS482913", "SELFMADE1"])
     await new ShopObjectStore(ADMIN, keyed.http).remove(A)
     expect(
       keyed.calls

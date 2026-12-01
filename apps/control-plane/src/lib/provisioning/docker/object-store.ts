@@ -1,5 +1,15 @@
 import { ProvisioningError } from "../provisioner"
 import type { DockerShop } from "./names"
+import {
+  POLICY_NAME,
+  adminOf,
+  publicReadPolicy,
+  s3AdminUrlProblem,
+  shopAccessKeyId,
+  shopBuckets,
+  shopS3User,
+  shopUserPolicy,
+} from "./object-store-policy"
 import { sha256Hex, signRequest } from "./sigv4"
 
 /**
@@ -26,107 +36,14 @@ import { sha256Hex, signRequest } from "./sigv4"
  * server's default): the shop's files go with its database.
  */
 
-export const shopS3User = (shop: DockerShop): string => `qt-s${shop.shop_no}`
-export const shopAccessKeyId = (shop: DockerShop): string => `QTS${shop.shop_no}`
-
-export function shopBuckets(shop: DockerShop): { public: string; private: string } {
-  return { public: `qt-s${shop.shop_no}-public`, private: `qt-s${shop.shop_no}-private` }
-}
-
-const POLICY_NAME = "qt-shop-buckets"
-
-/** The shop's inline policy: objects and listings of its two buckets, nothing else. */
-export function shopUserPolicy(shop: DockerShop): string {
-  const buckets = Object.values(shopBuckets(shop))
-  return JSON.stringify({
-    Version: "2012-10-17",
-    Statement: [
-      {
-        Effect: "Allow",
-        Action: [
-          "s3:GetObject",
-          "s3:PutObject",
-          "s3:DeleteObject",
-          "s3:ListBucket",
-          "s3:AbortMultipartUpload",
-        ],
-        Resource: buckets.flatMap((bucket) => [
-          `arn:aws:s3:::${bucket}`,
-          `arn:aws:s3:::${bucket}/*`,
-        ]),
-      },
-    ],
-  })
-}
-
-/** The public bucket's policy: anyone may GET an object; no listing, no write. */
-export function publicReadPolicy(bucket: string): string {
-  return JSON.stringify({
-    Version: "2012-10-17",
-    Statement: [
-      {
-        Sid: "PublicRead",
-        Effect: "Allow",
-        Principal: "*",
-        Action: "s3:GetObject",
-        Resource: `arn:aws:s3:::${bucket}/*`,
-      },
-    ],
-  })
-}
-
-const SHOP_KEY = /^QTS\d+$/
-const KEY_ID = /^[A-Za-z0-9]{4,128}$/
-
-/** The admin URL's parts, or null when it is not one (s3AdminUrlProblem says why). */
-function adminOf(value: string): { endpoint: URL; keyId: string; secret: string } | null {
-  let url: URL
-  try {
-    url = new URL(value)
-  } catch {
-    return null
-  }
-  let keyId: string
-  let secret: string
-  try {
-    keyId = decodeURIComponent(url.username)
-    secret = decodeURIComponent(url.password)
-  } catch {
-    return null
-  }
-  const endpoint = new URL(url.origin)
-  return { endpoint, keyId, secret }
-}
-
-/**
- * Why `value` may not be `CP_DOCKER_S3_ADMIN_URL`, or null: the object
- * store's S3/IAM endpoint with the control plane's admin key and secret as
- * the URL's user and password (`https://<key>:<secret>@files.<domain>`),
- * nothing after the host, never a shop's key. The answer never holds the value.
- */
-export function s3AdminUrlProblem(value: string): string | null {
-  let url: URL
-  try {
-    url = new URL(value)
-  } catch {
-    return "must be an https:// URL"
-  }
-  // A shop's secret travels in CreateAccessKey's body: never in clear text
-  if (url.protocol !== "https:") {
-    return "must be an https:// URL"
-  }
-  if (url.pathname !== "/" || url.search !== "" || url.hash !== "" || /[?#]/.test(value)) {
-    return "must have nothing after the host"
-  }
-  const admin = adminOf(value)
-  if (!admin || !KEY_ID.test(admin.keyId) || admin.secret.length < 8) {
-    return "must carry the admin access key and secret as user and password"
-  }
-  if (SHOP_KEY.test(admin.keyId)) {
-    return "must not be a shop's key (QTS<no>)"
-  }
-  return null
-}
+export {
+  publicReadPolicy,
+  s3AdminUrlProblem,
+  shopAccessKeyId,
+  shopBuckets,
+  shopS3User,
+  shopUserPolicy,
+} from "./object-store-policy"
 
 /** One HTTP exchange; the default is fetch with a timeout. */
 export type ObjectStoreHttp = (req: {
@@ -155,6 +72,11 @@ export function errorCodeOf(body: string): string {
 }
 
 const FORM = "application/x-www-form-urlencoded; charset=utf-8"
+
+// An operator's event line (key ids only, never a secret); stderr reaches the control plane's log
+const warnToStderr = (line: string): void => {
+  process.stderr.write(`${line}\n`)
+}
 const REGION = "us-east-1"
 
 /** The object store's admin side of a shop's identity and buckets. */
@@ -166,7 +88,8 @@ export class ShopObjectStore {
   constructor(
     adminUrl: string,
     private readonly http: ObjectStoreHttp = fetchHttp,
-    private readonly now: () => Date = () => new Date()
+    private readonly now: () => Date = () => new Date(),
+    private readonly warn: (line: string) => void = warnToStderr
   ) {
     const admin = s3AdminUrlProblem(adminUrl) === null ? adminOf(adminUrl) : null
     if (!admin) {
@@ -247,11 +170,29 @@ export class ShopObjectStore {
   }
 
   /**
+   * Every key of the identity but the one the control plane issued, deleted
+   * and reported (key id only). SeaweedFS 4.48 lets any identity create
+   * itself keys (`CreateAccessKey` is self-service, no grant needed, live
+   * proof 2026-12-01); nginx keeps shops off the IAM API, this is the
+   * second wall: a key the control plane does not know never outlives the
+   * next setup, start or command.
+   */
+  private async dropForeignKeys(shop: DockerShop, keys: string[], own: string): Promise<void> {
+    for (const key of keys.filter((each) => each !== own)) {
+      await this.iam("DeleteAccessKey", { UserName: shopS3User(shop), AccessKeyId: key })
+      this.warn(
+        `cp.object_store_foreign_key ${JSON.stringify({ shop_no: shop.shop_no, key_id: key })}`
+      )
+    }
+  }
+
+  /**
    * The shop's identity, key, policy and buckets as they should be. `renew`
    * (the setup) writes its key again whatever is there, so the stored
    * secret is the one that works; a start or command adds it only when
    * missing, never cutting a running shop's key. Any other key of the
-   * identity is removed.
+   * identity is removed (dropForeignKeys), and at the end the identity
+   * holds exactly its own key.
    */
   async ensure(shop: DockerShop, secret: string, renew: boolean): Promise<void> {
     if (!/^[0-9a-f]{64}$/.test(secret)) {
@@ -262,8 +203,9 @@ export class ShopObjectStore {
     const buckets = shopBuckets(shop)
     await this.iam("CreateUser", { UserName: user }, ["EntityAlreadyExists"])
     const keys = await this.accessKeysOf(user)
-    for (const key of keys.filter((each) => each !== own || renew)) {
-      await this.iam("DeleteAccessKey", { UserName: user, AccessKeyId: key })
+    await this.dropForeignKeys(shop, keys, own)
+    if (renew && keys.includes(own)) {
+      await this.iam("DeleteAccessKey", { UserName: user, AccessKeyId: own })
     }
     if (renew || !keys.includes(own)) {
       await this.iam("CreateAccessKey", {
@@ -282,6 +224,12 @@ export class ShopObjectStore {
       await this.s3("PUT", `/${bucket}`, "", ["BucketAlreadyOwnedByYou"])
     }
     await this.s3("PUT", `/${buckets.public}?policy`, publicReadPolicy(buckets.public))
+    // Exactly its own key, whatever was made meanwhile
+    const after = await this.accessKeysOf(user)
+    await this.dropForeignKeys(shop, after, own)
+    if (!after.includes(own)) {
+      throw new ProvisioningError("provisioning.object_store_failed")
+    }
   }
 
   /** The identity switched off (a stopped shop's key opens nothing); none there is fine. */
