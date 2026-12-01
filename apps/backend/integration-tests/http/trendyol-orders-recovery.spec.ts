@@ -124,9 +124,9 @@ medusaIntegrationTestRunner({
         await marketplace().ordersToRetry("trendyol", {
           staleBefore: new Date(Date.now() - 15 * 60_000),
           maxAttempts: 10,
-          take: 20,
+          take: 100,
         })
-      ).toEqual([expect.objectContaining({ id: row.id })])
+      ).toContainEqual(expect.objectContaining({ id: row.id }))
       await poll()
 
       const again = await rowOf(pkg.orderNumber)
@@ -144,13 +144,13 @@ medusaIntegrationTestRunner({
       expect(new Date(String(failed?.retry_after)).getTime()).toBeGreaterThan(Date.now())
       const stale = new Date(Date.now() - 15 * 60_000)
       expect(await marketplace().claimOrderImport(row.id, stale)).toBeNull()
-      expect(
-        await marketplace().ordersToRetry("trendyol", {
-          staleBefore: stale,
-          maxAttempts: 10,
-          take: 20,
-        })
-      ).toEqual([])
+      // Other files' orders share the database: only this row is asked about
+      const waiting = await marketplace().ordersToRetry("trendyol", {
+        staleBefore: stale,
+        maxAttempts: 10,
+        take: 100,
+      })
+      expect(waiting.map((each) => each.id)).not.toContain(row.id)
 
       await knex().raw(
         `UPDATE marketplace_order SET retry_after = now() - interval '1 minute' WHERE id = ?`,
