@@ -153,7 +153,13 @@ function cardFacts(query: Query) {
 
 type Features = NonNullable<StorefrontAnswer["features"]>
 
-const ALL_OFF: Features = { gift_cards: false, product_addons: false, booking: false }
+// The marketing sections (satış sitesi planı) stay off: no preset holds them
+const ALL_OFF: Features = {
+  gift_cards: false,
+  product_addons: false,
+  booking: false,
+  marketing_sections: false,
+}
 
 /**
  * `GET /store/storefront`'s `features` as a shop the pack set up has them
@@ -167,6 +173,7 @@ export function packFeatures(pack: string | null): Features {
     gift_cards: on("promotions.gift_cards"),
     product_addons: on("catalog.addons"),
     booking: on(CAPABILITY_GROUPS.dated.flag),
+    marketing_sections: false,
   }
 }
 

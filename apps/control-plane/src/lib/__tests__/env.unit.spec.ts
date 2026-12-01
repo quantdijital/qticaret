@@ -18,6 +18,16 @@ const valid = {
   PLATFORM_DOMAIN: "localhost",
 }
 
+// Required once deployed (mail/env.ts); fake values only
+const SMTP = {
+  EMAIL_TRANSPORT: "smtp",
+  EMAIL_FROM: "destek@quantticaret.test",
+  EMAIL_SMTP_HOST: "mail.quantticaret.test",
+  EMAIL_SMTP_PORT: "587",
+  EMAIL_SMTP_USER: "cp-sender",
+  EMAIL_SMTP_PASSWORD: "not-a-real-login",
+}
+
 const problems = (source: Record<string, string | undefined>): string => {
   try {
     parseEnv(source)
@@ -56,6 +66,7 @@ describe("parseEnv", () => {
     expect(
       parseEnv({
         ...valid,
+        ...SMTP,
         NODE_ENV: "production",
         REDIS_URL: "redis://cache:6379",
         CP_PANEL_URL: "https://ust.example.com",
@@ -175,6 +186,7 @@ describe("parseEnv", () => {
   it("takes a public domain once deployed, and localhost on this machine", () => {
     const live = {
       ...valid,
+      ...SMTP,
       NODE_ENV: "production",
       REDIS_URL: "redis://r",
       CP_PANEL_URL: "https://ust.example.com",

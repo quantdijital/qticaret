@@ -55,9 +55,12 @@ function blockText(block: ResolvedBlock, input: DesignInput): string {
         .join("\n")
     case "coupon":
       return [block.title, `${block.label}: ${block.code}`, block.note].filter(Boolean).join("\n")
+    case "html":
+      return block.text
     case "divider":
       return "—"
     case "spacer":
+    case "empty":
       return ""
     case "classic":
       return [block.heading, ...block.blocks.map(classicBlockText)]

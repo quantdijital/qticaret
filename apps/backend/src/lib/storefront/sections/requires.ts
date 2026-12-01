@@ -15,6 +15,12 @@ export const CAPABILITY_GROUPS = {
     feature: "booking",
     label: "storefront.editor.capabilities.dated",
   },
+  // Sections that sell a service (satış sitesi planı): "Tanıtım bölümleri"
+  marketing: {
+    flag: "storefront.marketing_sections",
+    feature: "marketing_sections",
+    label: "storefront.editor.capabilities.marketing",
+  },
 } as const
 
 export type CapabilityFlag = (typeof CAPABILITY_GROUPS)[keyof typeof CAPABILITY_GROUPS]["flag"]
@@ -23,6 +29,10 @@ export type CapabilityFlag = (typeof CAPABILITY_GROUPS)[keyof typeof CAPABILITY_
 export const SECTION_REQUIRES: Readonly<Record<string, CapabilityFlag>> = {
   departures: "catalog.booking",
   program: "catalog.booking",
+  pricing_plans: "storefront.marketing_sections",
+  compare_table: "storefront.marketing_sections",
+  logo_grid: "storefront.marketing_sections",
+  quotes: "storefront.marketing_sections",
 }
 
 /** Section types → their flags, as a design's checks read them (tests pass their own). */

@@ -19,6 +19,7 @@ import {
 import type { ContactMessage, ContactStatus } from "@/features/customers/api/contact-messages"
 import { errorText } from "@/lib/errors"
 import { ContactBookingFacts, Fact } from "./contact-booking-facts"
+import { ContactLeadFacts } from "./contact-lead-facts"
 import { formatDateTime, formatPhone } from "@qticaret/admin-ui/lib/format"
 
 const M = "customers.contactMessages"
@@ -167,6 +168,7 @@ export function ContactMessageDialog({ message, steps, onClose }: ContactMessage
               )}
             </Fact>
             <ContactBookingFacts message={message} />
+            <ContactLeadFacts message={message} />
             <Fact label={t(`${M}.detail.order`)}>
               {message.order_number ? (
                 <Link

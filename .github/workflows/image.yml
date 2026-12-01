@@ -14,6 +14,7 @@ on:
       - infra/docker/backend.Dockerfile
       - infra/docker/storefront.Dockerfile
       - .dockerignore
+      - .trivyignore
       - .github/workflows/image.yml
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -72,10 +73,14 @@ jobs:
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
           "$TRIVY_IMAGE" image --scanners vuln --severity HIGH,CRITICAL "$IMAGE"
+      # Dated per-advisory ignores live in .trivyignore (docs/04); the report
+      # step above still lists them
       - name: Fail on CRITICAL
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
-          "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet "$IMAGE"
+          -v "$PWD/.trivyignore:/trivyignore:ro"
+          "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL --ignore-unfixed
+          --ignorefile /trivyignore --exit-code 1 --quiet "$IMAGE"
 
   storefront:
     name: Storefront image (build, Trivy)
@@ -110,7 +115,11 @@ jobs:
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
           "$TRIVY_IMAGE" image --scanners vuln --severity HIGH,CRITICAL "$IMAGE"
+      # Dated per-advisory ignores live in .trivyignore (docs/04); the report
+      # step above still lists them
       - name: Fail on CRITICAL
         run: >-
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache
-          "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet "$IMAGE"
+          -v "$PWD/.trivyignore:/trivyignore:ro"
+          "$TRIVY_IMAGE" image --scanners vuln --severity CRITICAL --ignore-unfixed
+          --ignorefile /trivyignore --exit-code 1 --quiet "$IMAGE"

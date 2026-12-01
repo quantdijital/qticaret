@@ -4,7 +4,11 @@ import { hydrateSection } from "../../../workflows/storefront/layout-hydrate"
 import type { HydrateContext } from "../../../workflows/storefront/layout-hydrate"
 import { imageUrls } from "../../../workflows/storefront/layout-read"
 import { layoutDocument, readStoredLayout } from "../layout"
-import { RICH_TEXT_IMAGE_SIDES } from "../sections/rich-text"
+import {
+  RICH_TEXT_IMAGE_FITS,
+  RICH_TEXT_IMAGE_SIDES,
+  RICH_TEXT_IMAGE_WIDTHS,
+} from "../sections/rich-text"
 
 // The text's cards and pictures' sizes are the store's: none here
 jest.mock("../../../api/store/content/cards", () => ({
@@ -141,8 +145,35 @@ describe("the rich text's variants (adr/0073 §3, Görselli metin)", () => {
     })
   })
 
-  it("mirrors the contract's sides: a side goes there first", () => {
+  it("mirrors the contract's sides, widths and fits: a step goes there first", () => {
     const contract = jest.requireActual<Record<string, unknown>>(CONTRACT_FILE)
     expect(RICH_TEXT_IMAGE_SIDES).toEqual(contract["RICH_TEXT_IMAGE_SIDES"])
+    expect(RICH_TEXT_IMAGE_WIDTHS).toEqual(contract["RICH_TEXT_IMAGE_WIDTHS"])
+    expect(RICH_TEXT_IMAGE_FITS).toEqual(contract["RICH_TEXT_IMAGE_FITS"])
+  })
+
+  it("keeps the picture narrow and cropped by default, printing a width or fit only off it", async () => {
+    const doc = layoutDocument.parse({
+      home: [pictured(), pictured({ id: "genis0001", image_width: "wide", image_fit: "contain" })],
+    })
+    const [plain, wide] = doc.home
+    const at = { values: {}, links: new Map(), images: new Map() } as unknown as HydrateContext
+
+    expect(plain).toMatchObject({ image_width: "narrow", image_fit: "cover" })
+    const printedPlain = plain && (await hydrateSection(plain, at))
+    expect(printedPlain).not.toHaveProperty("image_width")
+    expect(printedPlain).not.toHaveProperty("image_fit")
+    expect(wide && (await hydrateSection(wide, at))).toMatchObject({
+      image_width: "wide",
+      image_fit: "contain",
+    })
+    expect(issues({ home: [pictured({ image_width: "full" })] })).toEqual([
+      "storefront_layout.section_invalid",
+    ])
+    expect(issues({ home: [pictured({ image_fit: "fill" })] })).toEqual([
+      "storefront_layout.section_invalid",
+    ])
+    // The pane takes neither
+    expect(issues({ home: [story({ image_fit: "contain" })] }).length).toBeGreaterThan(0)
   })
 })

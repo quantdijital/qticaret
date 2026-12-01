@@ -156,6 +156,22 @@ describe("the rich text's variants", () => {
     )
     expect(keys(newFooterSection("rich_text", "altmetin01"), "footer")).not.toContain("variant")
   })
+
+  it("puts the picture's width and fit in Stil › Diziliş while the variant is chosen", () => {
+    const pane = newHomeSection("rich_text", "anametin02")
+    const pictured = switchVariant(pane as never, "with_image" as never) as AnySection
+    const groups = Object.fromEntries(
+      sectionFields(pictured, "home").map((field) => [field.key, field.group])
+    )
+    expect(groups).toMatchObject({ image_width: "layout", image_fit: "layout" })
+    expect(sectionFields(pane, "home").map((field) => field.key)).not.toContain("image_fit")
+    expect(pictured).toMatchObject({ image_width: "narrow", image_fit: "cover" })
+
+    renderPanel(pictured, "home")
+    expect(groupsDrawn()).toContain("layout")
+    expect(screen.getByRole("radio", { name: "Tamamını göster", hidden: true })).toBeInTheDocument()
+    expect(screen.getByRole("radio", { name: "Geniş (7/12)", hidden: true })).toBeInTheDocument()
+  })
 })
 
 /** A form's group drawn before its line in `PANEL_GROUPS` (or with no name at all). */

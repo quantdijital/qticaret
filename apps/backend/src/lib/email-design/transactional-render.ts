@@ -4,7 +4,7 @@ import type { EmailBrand } from "./brand"
 import type { ResolvedBlock } from "./mjml"
 import { renderDesign } from "./render"
 import type { RenderedDesign } from "./render"
-import { resolveBlock } from "./resolve"
+import { markedBlock, resolveBlock } from "./resolve"
 import type { DesignLookups } from "./resolve"
 import type { TransactionalDesign } from "./transactional"
 
@@ -32,14 +32,14 @@ export function transactionalBlocks(
       const part = block.part
       return [
         {
+          mark: block.id,
           kind: "classic",
           heading: part === "message" ? built.heading : "",
           blocks: isBodyPart(part) ? partBlocks(built, part) : [],
         },
       ]
     }
-    const resolved = resolveBlock(block, all)
-    return resolved ? [resolved] : []
+    return markedBlock(block, resolveBlock(block, all))
   })
 }
 

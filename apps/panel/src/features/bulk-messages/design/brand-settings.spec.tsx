@@ -18,6 +18,7 @@ const STORED: EmailDesignSettings = {
   font: "arial",
   show_logo: true,
   footer_text: null,
+  allow_html_block: false,
 }
 
 describe("BrandSettings (docs/27 M3)", () => {
@@ -73,7 +74,13 @@ describe("BrandSettings (docs/27 M3)", () => {
         URL,
         expect.objectContaining({
           method: "POST",
-          body: { color: "#12ab56", font: "arial", show_logo: true, footer_text: "Hafta içi 9-18" },
+          body: {
+            color: "#12ab56",
+            font: "arial",
+            show_logo: true,
+            footer_text: "Hafta içi 9-18",
+            allow_html_block: false,
+          },
         })
       )
     })

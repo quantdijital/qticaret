@@ -897,7 +897,8 @@
       "tenant_went_live": "The shop opened or took an order once; its setup cannot be removed, close it instead.",
       "order_count_unknown": "The shop's order count could not be read; stopped to keep its data.",
       "tenant_has_orders": "The shop took orders; its setup cannot be removed, close it instead.",
-      "support_unknown": "Request not found."
+      "support_unknown": "Request not found.",
+      "support_attachment_unknown": "Image not found."
     },
     "ai_credits": {
       "pack_unknown": "Pack not found or not on sale.",
@@ -949,7 +950,8 @@
       "load_samples_unknown": "The shop's release has no sample products for this sector pack; the shop was set up without them.",
       "local_database_elsewhere": "The local database is not on this computer.",
       "local_development_only": "Local setups happen in development only.",
-      "mail_failed": "The invitation e-mail could not be sent.",
+      "mail_failed": "The invitation e-mail could not be sent: the mail server could not be reached or refused the sign-in. Check the control plane's e-mail settings.",
+      "mail_rejected": "The invitation e-mail could not be sent: the recipient address was refused. Check the owner contact's e-mail address.",
       "mail_off": "E-mail sending is off; the invitation was not sent.",
       "migrate_failed": "The database schema could not be set up.",
       "migrate_timeout": "Setting up the database schema ran over its time limit.",
@@ -1004,7 +1006,14 @@
     "support": {
       "thread_full": "This request has reached its message limit; the shop should open a new one.",
       "closed": "The request is closed; reopen it first.",
-      "invalid": "The message is not valid: write plain text only."
+      "invalid": "The message is not valid: write plain text only.",
+      "attachment_type": "Only JPEG, PNG or WebP images can be attached. SVG, GIF and HEIC are not accepted.",
+      "attachment_too_large": "The image is too large; each image may be at most 5 MB.",
+      "attachments_too_many": "A message may carry at most 5 images.",
+      "attachments_full": "This request has reached its image limit (30 images).",
+      "attachment_unknown": "The image was not found or has expired; add it again.",
+      "attachments_pending_full": "Too many images are waiting to be sent; send the message or remove some images first.",
+      "busy": "Images are being processed right now; try again in a few seconds."
     }
   },
   "keys": {
@@ -1102,6 +1111,7 @@
       "ai_platform_credits": "AI with platform credits",
       "sales_international_ready": "Selling abroad: legal preconditions met",
       "exchange_rates_accept_rate_jump": "Exchange rate: accept the rejected rate",
+      "marketplaces_trendyol": "Marketplace: Trendyol",
       "test_platform_sample": "Sample platform feature"
     }
   },
@@ -2146,6 +2156,7 @@
     "title": "Support requests",
     "text": "Requests the shops opened; replies show in the shop's panel, internal notes never do.",
     "tab": "Support",
+    "backToShop": "Back to the shop",
     "list": "Requests",
     "number": "Request #{{number}}",
     "unread": "Unread reply",
@@ -2205,7 +2216,8 @@
       "messages": "Messages",
       "fromShop": "{{name}} (shop)",
       "internal": "Internal note",
-      "internalHint": "The shop never sees this note."
+      "internalHint": "The shop never sees this note.",
+      "conversation": "Conversation"
     },
     "composer": {
       "label": "Your reply",
@@ -2217,6 +2229,15 @@
       "saveNote": "Add note",
       "sent": "Reply sent.",
       "noted": "Internal note added."
+    },
+    "images": {
+      "hint": "JPEG, PNG or WebP; up to 5 images per message, each at most 5 MB. You can paste or drag and drop.",
+      "label": "Image {{number}}",
+      "problems": {
+        "type": "{{name}} was not added: only JPEG, PNG or WebP images can be attached.",
+        "size": "{{name}} was not added: an image may be at most 5 MB.",
+        "count": "{{name}} was not added: a message may carry at most {{count}} images."
+      }
     }
   },
   "shopNo": {

@@ -2,13 +2,18 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { codeSummary } from "@qticaret/server-kit"
 import { SUPPORT_AUTHOR_NAME_MAX, supportStateOf } from "@qticaret/types/control-plane"
-import type { SupportMessage, SupportSummary } from "@qticaret/types/control-plane"
+import type {
+  SupportAttachment,
+  SupportMessage,
+  SupportSummary,
+} from "@qticaret/types/control-plane"
 import { CP_AUDIT_MODULE } from "../../modules/cp-audit"
 import type CpAuditModuleService from "../../modules/cp-audit/service"
+import type { AttachmentRow } from "../../modules/support-desk/attachments"
 import type { ShopRequestRow } from "../../modules/support-desk/service-reads"
 import { iso, isoOrNull } from "../../modules/support-desk/sql"
 import type { SupportMessageRow, SupportRequestRow } from "../../modules/support-desk/sql"
-import { tenantsIn } from "../../workflows/modules"
+import { supportDeskIn, tenantsIn } from "../../workflows/modules"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -24,13 +29,41 @@ export const shopSummary = (row: ShopRequestRow): SupportSummary => ({
   unread: row.unread,
 })
 
+/** An image as a thread lists it: never its bytes. */
+export const attachmentView = (row: AttachmentRow): SupportAttachment => ({
+  id: row.id,
+  mime_type: row.mime_type,
+  width: row.width,
+  height: row.height,
+  size: row.size,
+})
+
+/** The images of these messages, by message (oldest first). */
+export async function attachmentsByMessage(
+  container: Container,
+  messages: readonly SupportMessageRow[]
+): Promise<Map<string, SupportAttachment[]>> {
+  const rows = await supportDeskIn(container).attachmentsOf(messages.map((one) => one.id))
+  const byMessage = new Map<string, SupportAttachment[]>()
+  for (const row of rows) {
+    if (row.message_id) {
+      byMessage.set(row.message_id, [...(byMessage.get(row.message_id) ?? []), attachmentView(row)])
+    }
+  }
+  return byMessage
+}
+
 /** A public message as the shop reads it; an internal note never reaches here. */
-export const shopMessage = (row: SupportMessageRow): SupportMessage => ({
+export const shopMessage = (
+  row: SupportMessageRow,
+  attachments: SupportAttachment[] = []
+): SupportMessage => ({
   id: row.id,
   from: row.side,
   author_name: row.author_name,
   body: row.body,
   created_at: iso(row.created_at),
+  attachments,
 })
 
 /** A staff member without a name, wherever they are named: never their e-mail. */
@@ -103,6 +136,7 @@ export interface CpSupportMessage {
   author_name: string
   body: string
   created_at: string
+  attachments: SupportAttachment[]
 }
 
 /** Staff's rows: each with its shop's name and its assignee's. */
@@ -155,13 +189,17 @@ export async function staffRow(container: Container, row: SupportRequestRow) {
   return view
 }
 
-export const staffMessage = (row: SupportMessageRow): CpSupportMessage => ({
+export const staffMessage = (
+  row: SupportMessageRow,
+  attachments: SupportAttachment[] = []
+): CpSupportMessage => ({
   id: row.id,
   from: row.side,
   internal: row.internal,
   author_name: row.author_name,
   body: row.body,
   created_at: iso(row.created_at),
+  attachments,
 })
 
 /**

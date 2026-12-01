@@ -911,6 +911,15 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Today's limit of new requests is reached. Try tomorrow or write on an open request.",
   "support.closed": "This request is closed. Reopen it to write.",
   "support.invalid": "The request text is not valid. Write plain text within the limits.",
+  "support.attachment_type":
+    "Only JPEG, PNG or WebP images can be attached. SVG, GIF and HEIC are not accepted.",
+  "support.attachment_too_large": "The image is too large. Each image may be at most 5 MB.",
+  "support.attachments_too_many": "A message may carry at most 5 images.",
+  "support.attachments_full":
+    "This request has reached its image limit (30 images). Open a new request for more.",
+  "support.attachment_unknown": "The image was not found or has expired. Add it again.",
+  "support.attachments_pending_full":
+    "Too many images are waiting to be sent. Send the pending message or remove some images first.",
   "email_credits.unavailable":
     "E-mail credits cannot be read right now. Try again in a little while.",
   "mailbox.invalid": "The mailbox request is not valid. Check the fields and try again.",
@@ -1070,6 +1079,14 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ptt.barcode_range_invalid":
     "Enter both ends of the range as 12 digits, without the check digit.",
   "ptt.barcode_range_reversed": "The range's last number must not be below its first.",
+  "trendyol.seller_id_invalid":
+    "Enter your Trendyol seller number in digits only. It is under Account Information > Integration Information in the Seller Panel.",
+  "trendyol.merchant_invalid":
+    "Trendyol did not accept this seller number with this API key. Copy the seller number again from the Integration Information page.",
+  "trendyol.secret_invalid":
+    "Trendyol did not accept the API key or the secret. Copy both again from the Integration Information page.",
+  "marketplaces.trendyol_not_in_plan":
+    "Your plan does not include the Trendyol marketplace integration.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":
@@ -1862,6 +1879,17 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "email_design.coupon_unknown":
     "The promotion picked was not found, has no code, is not active or has ended.",
   "email_design.invalid": "The e-mail's layout could not be read; reload the page and try again.",
+  "email_design.html_block_transactional":
+    "Order e-mails cannot hold an HTML block; it is for marketing e-mails only.",
+  "email_design.html_block_disabled":
+    "The HTML block is off: turn it on under Settings > E-mail design > Advanced first.",
+  "email_design.html_too_large": "An HTML block can be at most 20 KB.",
+  "email_design.html_too_deep":
+    "The HTML block nests too deep (at most 64 elements inside one another).",
+  "email_design.too_many_html_blocks": "An e-mail can hold at most 2 HTML blocks.",
+  "email_design.html_total_too_large": "An e-mail's HTML blocks can be at most 40 KB together.",
+  "email_design.html_image_unknown":
+    "An image in the HTML block is not from the media library: upload it there and use its address.",
   "email_design.commercial_block":
     "Order e-mails cannot hold a product or coupon block: those make it a commercial message.",
   "email_design.system_block_unknown": "The layout holds a system block that is not this e-mail's.",

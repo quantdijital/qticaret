@@ -1,8 +1,12 @@
 import {
+  CONTACT_PURPOSES,
   FEATURED_PRODUCT_SETTINGS,
   PHOTO_COLLAGE_SETTINGS,
+  REVIEWS_GRID_PRODUCT_IMAGES,
   REVIEWS_PRODUCT_IMAGES,
+  RICH_TEXT_IMAGE_FITS,
   RICH_TEXT_IMAGE_SIDES,
+  RICH_TEXT_IMAGE_WIDTHS,
   STATS_SETTINGS,
   STEPS_SETTINGS,
   DEPARTURES_SETTINGS,
@@ -14,8 +18,9 @@ import {
 import type { TopSliderSetting } from "@qticaret/types"
 import type { AnySection } from "@/features/storefront/api/layout"
 import type { FieldGroupName, RegistryField } from "./field-registry"
-import { heroFullFields } from "./hero-full-registry"
+import { heroFullFields, heroStandardFields } from "./hero-full-registry"
 import { iconFields } from "./icon-registry"
+import { type MarketingField, marketingFields } from "./marketing-registry"
 import { scrollerFields, sliderFields } from "./shelf-registry"
 import { kitDefaultsOf, turnsAsSlider } from "./slider-kit"
 
@@ -57,10 +62,14 @@ export type ContentField =
   | "news_tone"
   | "news_consent"
   | "image_side"
+  | "image_width"
+  | "image_fit"
   | "outline"
   | "questions"
   | "form"
   | "imprint"
+  | "purpose"
+  | "services"
   | "dividers"
   | "stats_arrangement"
   | "stats_social"
@@ -98,6 +107,7 @@ export type ContentField =
   | "note_place"
   | "title_mix"
   | "words_place"
+  | MarketingField
 
 /** The content fields' elements' ids (spread into `FIELD_IDS`). */
 export const CONTENT_IDS = {
@@ -256,26 +266,27 @@ export function contentFields(section: AnySection): RegistryField[] {
     case "posts":
       return [limit(section)]
     // A carousel's scroller beside the count (adr/0077 §10)
-    case "reviews":
+    case "reviews": {
+      const carousel = section.variant === "carousel"
       return [
         limit(section),
-        ...(section.variant === "carousel"
-          ? [
-              // The product's picture on each card (adr/0077 §10 Ek), open in "Diziliş"
-              {
-                ...entry(
-                  section,
-                  "reviews_product_image",
-                  `${E}.reviewsCard.productImage.label`,
-                  REVIEWS_PRODUCT_IMAGES.map((step) => `${E}.reviewsCard.productImage.${step}`),
-                  "layout"
-                ),
-                term: `${E}.reviewsCard.productImage.term`,
-              },
-              ...scrollerFields(section.id, section.scroller),
-            ]
-          : []),
+        // The product's picture on each card (adr/0077 §10 Ek), open in "Diziliş"; the grid's
+        // at the card's foot only (owner 2026-12-01)
+        {
+          ...entry(
+            section,
+            "reviews_product_image",
+            `${E}.reviewsCard.productImage.label`,
+            (carousel ? REVIEWS_PRODUCT_IMAGES : REVIEWS_GRID_PRODUCT_IMAGES).map(
+              (step) => `${E}.reviewsCard.productImage.${step}`
+            ),
+            "layout"
+          ),
+          term: `${E}.reviewsCard.productImage.term`,
+        },
+        ...(carousel ? scrollerFields(section.id, section.scroller) : []),
       ]
+    }
     case "photo_collage":
       return collageFields(section)
     // adr/0078: the steps are the product's; the section has only its title and variant
@@ -316,7 +327,10 @@ export function contentFields(section: AnySection): RegistryField[] {
               ? sliderFields(section.id, section, kitDefaultsOf(section))
               : []),
           ]
-        : heroFullFields(section, CONTENT_IDS.content)
+        : [
+            ...heroStandardFields(section, CONTENT_IDS.content),
+            ...heroFullFields(section, CONTENT_IDS.content),
+          ]
     case "price_bands":
       return [
         entry(section, "thumbs", `${PB}.thumbs`, [], "thumbs"),
@@ -365,6 +379,16 @@ export function contentFields(section: AnySection): RegistryField[] {
     case "steps":
       return [...pointsFields(section), ...iconFields(section, CONTENT_IDS.content)]
     // The count in the content; the list or cards in "Diziliş" (adr/0077 §10)
+    // The marketing sections' settings (satış sitesi planı a–d); the quotes' carousel its kit's
+    case "pricing_plans":
+    case "compare_table":
+    case "logo_grid":
+      return marketingFields(section, CONTENT_IDS.content)
+    case "quotes":
+      return [
+        ...marketingFields(section, CONTENT_IDS.content),
+        ...(section.variant === "carousel" ? scrollerFields(section.id, section.scroller) : []),
+      ]
     case "departures":
       return [
         { ...limit(section), term: `${E}.departures.limitTerm` },
@@ -407,6 +431,21 @@ export function contentFields(section: AnySection): RegistryField[] {
               `${E}.richText.imageSide`,
               RICH_TEXT_IMAGE_SIDES.map((side) => `${E}.richText.imageSides.${side}`)
             ),
+            // Its column and fit, in "Stil › Diziliş" (adr/0066)
+            entry(
+              section,
+              "image_width",
+              `${E}.richText.imageWidth`,
+              RICH_TEXT_IMAGE_WIDTHS.map((step) => `${E}.richText.imageWidths.${step}`),
+              "layout"
+            ),
+            entry(
+              section,
+              "image_fit",
+              `${E}.richText.imageFit`,
+              RICH_TEXT_IMAGE_FITS.map((step) => `${E}.richText.imageFits.${step}`),
+              "layout"
+            ),
           ]
         : section.variant === "article"
           ? [
@@ -419,6 +458,13 @@ export function contentFields(section: AnySection): RegistryField[] {
       return [
         entry(section, "form", `${E}.pageText.form`),
         entry(section, "imprint", `${E}.pageText.imprint`),
+        // Lead forms (2026-12-01): what the form asks for
+        entry(
+          section,
+          "purpose",
+          `${E}.pageText.purpose`,
+          CONTACT_PURPOSES.map((purpose) => `${E}.pageText.purposes.${purpose}`)
+        ),
       ]
     // The card's lift (adr/0077 §10 Ek); the strip and the lined boxes have none
     case "trust_badges":

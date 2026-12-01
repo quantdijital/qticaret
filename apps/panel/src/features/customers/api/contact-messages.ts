@@ -4,7 +4,7 @@ import { sdk } from "@/lib/sdk"
 /**
  * What a shopper writes about, from the form's fixed list (adr/0047 §3);
  * `kvkk` is a data request, `booking` a dated product's call-me request
- * (adr/0076 Ek 2026-11-23).
+ * (adr/0076 Ek 2026-11-23), `demo` and `quote` a lead form's (2026-12-01).
  */
 export const CONTACT_SUBJECTS = [
   "order",
@@ -13,6 +13,8 @@ export const CONTACT_SUBJECTS = [
   "payment",
   "kvkk",
   "booking",
+  "demo",
+  "quote",
   "other",
 ] as const
 export type ContactSubject = (typeof CONTACT_SUBJECTS)[number]
@@ -37,6 +39,19 @@ export interface BookingRequestDetails {
   children?: number
 }
 
+/** A lead form's subjects: a demo or a quote request. */
+export const isLeadSubject = (subject: ContactSubject): subject is "demo" | "quote" =>
+  subject === "demo" || subject === "quote"
+
+/** What a lead form asks beside the person (subjects `demo`, `quote`). */
+export interface LeadDetails {
+  monthly_orders: "0-100" | "100-1000" | "1000-10000" | "10000+"
+  current_platform?: string
+  privacy_version?: number | null
+  consented_at?: string
+  consent?: boolean
+}
+
 /** A message from the storefront's contact form, opened by the server for the panel. */
 export interface ContactMessage {
   id: string
@@ -47,7 +62,7 @@ export interface ContactMessage {
   /** A booking request's product; absent from an older backend. */
   product_id?: string | null
   product_title?: string | null
-  details?: BookingRequestDetails | null
+  details?: BookingRequestDetails | LeadDetails | null
   /** The departure asked for, when it still exists. */
   slot_starts_at?: string | null
   status: ContactStatus
@@ -60,7 +75,15 @@ export interface ContactMessage {
   /** E.164 (+90…). */
   phone: string | null
   body: string
+  /** A lead's company and website (subjects `demo`, `quote`), a quote's service. */
+  company?: string
+  website?: string | null
+  service?: string
 }
+
+/** A lead's company under its subject in the list; none for another message. */
+export const leadCompanyOf = (message: ContactMessage): string | null =>
+  isLeadSubject(message.subject) && message.company ? message.company : null
 
 interface ContactMessagesResponse {
   contact_messages: ContactMessage[]

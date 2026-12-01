@@ -1,0 +1,157 @@
+import { randomBytes } from "node:crypto"
+import { createServer } from "node:http"
+import type { AddressInfo, Socket } from "node:net"
+
+/**
+ * A stand-in for Trendyol's seller API (adr/0092, docs/entegrasyonlar/
+ * pazaryeri.md §11), the skeleton the later PRs grow: Basic auth with the
+ * account's key and secret, the `<sellerId> - <integrator>` User-Agent
+ * Trendyol requires (403 without it), and the seller's addresses, the read
+ * the health check makes. Answers can be queued (a 429 with Retry-After, a
+ * 503, a refusal body) to drive the client's retries and error mapping.
+ * Its root is `<url>`, like `https://apigw.trendyol.com/integration`.
+ */
+
+export interface FakeTrendyolAccount {
+  sellerId: string
+  apiKey: string
+  apiSecret: string
+}
+
+export interface FakeTrendyolRequest {
+  method: string
+  path: string
+  userAgent: string | undefined
+  /** Whether the Basic auth matched the account; the header itself is not kept. */
+  authorized: boolean
+}
+
+export interface FakeTrendyolReply {
+  status: number
+  body?: unknown
+  headers?: Record<string, string>
+}
+
+export interface FakeTrendyolOptions {
+  /** A free port by default; a fixed one for a dev backend's TRENDYOL_BASE_URL. */
+  port?: number
+}
+
+export interface FakeTrendyol {
+  /** The API's root: the backend's TRENDYOL_BASE_URL. */
+  url: string
+  account: FakeTrendyolAccount
+  requests: FakeTrendyolRequest[]
+  /** The next requests answer these instead, in order. */
+  queue: (...replies: FakeTrendyolReply[]) => void
+  close: () => Promise<void>
+}
+
+/** A random account each run: no fixed secret a scanner could take for a real one (docs/04). */
+export const fakeTrendyolAccount = (): FakeTrendyolAccount => ({
+  sellerId: String(100_000 + Math.floor(Math.random() * 899_999)),
+  apiKey: `fake-key-${randomBytes(8).toString("hex")}`,
+  apiSecret: `fake-secret-${randomBytes(10).toString("hex")}`,
+})
+
+const ROOT = "/integration"
+
+// Trendyol words its refusals this way under any status, 401, 403 and 404 too: the
+// client must still go by the status (security review O1)
+const refusal = (key: string, message: string) => ({
+  exception: "ClientApiAuthenticationException",
+  errors: [{ key, message }],
+})
+
+export async function startFakeTrendyol(
+  account: FakeTrendyolAccount = fakeTrendyolAccount(),
+  options: FakeTrendyolOptions = {}
+): Promise<FakeTrendyol> {
+  const requests: FakeTrendyolRequest[] = []
+  const queued: FakeTrendyolReply[] = []
+  const sockets = new Set<Socket>()
+  const expectedAuth = `Basic ${Buffer.from(`${account.apiKey}:${account.apiSecret}`).toString("base64")}`
+
+  const server = createServer((req, res) => {
+    req.resume()
+    req.on("end", () => {
+      const reply = (status: number, body: unknown, headers: Record<string, string> = {}) => {
+        res
+          .writeHead(status, { "content-type": "application/json", ...headers })
+          .end(JSON.stringify(body))
+      }
+      const path = new URL(req.url ?? "/", "http://fake").pathname
+      const userAgent = req.headers["user-agent"]
+      const authorized = req.headers.authorization === expectedAuth
+      requests.push({ method: req.method ?? "", path, userAgent, authorized })
+
+      const next = queued.shift()
+      if (next) {
+        reply(next.status, next.body ?? {}, next.headers)
+        return
+      }
+      if (!path.startsWith(`${ROOT}/`)) {
+        reply(404, refusal("not.found", "Not found"))
+        return
+      }
+      if (!authorized) {
+        reply(401, refusal("unauthorized", "Unauthorized"))
+        return
+      }
+      const seller = /^\/integration\/sellers\/([^/]+)\//.exec(path)?.[1]
+      if (!userAgent?.startsWith(`${account.sellerId} - `)) {
+        reply(403, refusal("user.agent.required", "User-Agent"))
+        return
+      }
+      if (seller !== undefined && seller !== account.sellerId) {
+        reply(403, refusal("seller.forbidden", "Seller"))
+        return
+      }
+      if (req.method === "GET" && path === `${ROOT}/sellers/${account.sellerId}/addresses`) {
+        reply(200, {
+          supplierAddresses: [
+            {
+              id: 1,
+              addressType: "Shipment",
+              city: "İstanbul",
+              district: "Kadıköy",
+              fullAddress: "Örnek Mah. Deneme Sk. No: 1",
+              isDefault: true,
+            },
+          ],
+          defaultShipmentAddress: { id: 1 },
+        })
+        return
+      }
+      reply(404, refusal("not.found", "Not found"))
+    })
+  })
+  server.on("connection", (socket) => {
+    sockets.add(socket)
+    socket.on("close", () => sockets.delete(socket))
+  })
+  await new Promise<void>((resolve) => server.listen(options.port ?? 0, "127.0.0.1", resolve))
+  const { port } = server.address() as AddressInfo
+
+  return {
+    url: `http://127.0.0.1:${String(port)}${ROOT}`,
+    account,
+    requests,
+    queue: (...replies) => {
+      queued.push(...replies)
+    },
+    close: () =>
+      new Promise<void>((resolve, reject) => {
+        for (const socket of sockets) {
+          socket.destroy()
+        }
+        server.close((error) => {
+          if (error) {
+            reject(error)
+          } else {
+            resolve()
+          }
+        })
+      }),
+  }
+}

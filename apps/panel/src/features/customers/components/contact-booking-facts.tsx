@@ -2,9 +2,16 @@ import { Link } from "@tanstack/react-router"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { formatDateTime, formatLongDate } from "@qticaret/admin-ui/lib/format"
-import type { ContactMessage } from "@/features/customers/api/contact-messages"
+import type {
+  BookingRequestDetails,
+  ContactMessage,
+} from "@/features/customers/api/contact-messages"
 
 const M = "customers.contactMessages"
+
+// A booking request's details; another subject's are not a booking's
+const bookingDetailsOf = (message: ContactMessage): BookingRequestDetails | null =>
+  message.subject === "booking" ? ((message.details as BookingRequestDetails | null) ?? null) : null
 
 /** One line of the message dialog's facts. */
 export function Fact({ label, children }: { label: string; children: ReactNode }) {
@@ -27,7 +34,7 @@ const monthText = (month: string): string =>
  */
 function useWhen(message: ContactMessage): string {
   const { t } = useTranslation()
-  const details = message.details
+  const details = bookingDetailsOf(message)
   if (message.slot_starts_at) {
     return formatDateTime(message.slot_starts_at)
   }
@@ -48,7 +55,7 @@ function useWhen(message: ContactMessage): string {
 export function ContactBookingFacts({ message }: { message: ContactMessage }) {
   const { t } = useTranslation()
   const when = useWhen(message)
-  const details = message.details
+  const details = bookingDetailsOf(message)
   if (message.subject !== "booking" || !details) {
     return null
   }

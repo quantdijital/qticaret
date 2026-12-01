@@ -1,0 +1,11 @@
+# Dated Trivy ignores (docs/04 "Süreli yoksayma"): one advisory per entry, each
+# with its reason, owner decision and an `exp:` date after which Trivy reports
+# it again. Read by every gating Trivy step via --ignorefile
+# (.github/workflows/security.yml, image.yml).
+
+# cross-spawn 7.0.6 (GHSA-ghv9-86vm-4v8m): command injection on Windows only;
+# production is Linux (adr/0001 "Bilinen açıklar"). The fix (7.1.2) is younger
+# than minimumReleaseAge; owner decision 2026-12-01: wait, no exception.
+# On 2026-12-13: override cross-spawn to 7.1.2, remove this entry and the
+# pnpm-workspace.yaml audit.ignore entry.
+CVE-2026-137199 exp:2026-12-13

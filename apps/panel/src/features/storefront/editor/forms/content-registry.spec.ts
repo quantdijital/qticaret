@@ -20,7 +20,11 @@ const keys = (section: AnySection) =>
 describe("the content fields' register", () => {
   it("names a list's count, and a grid or carousel rail's only", () => {
     expect(keys(newHomeSection("posts", "blog000001"))).toEqual(["content:limit"])
-    expect(keys(newHomeSection("reviews", "yorum00001"))).toEqual(["content:limit"])
+    // The reviews grid's product at the card's foot (owner 2026-12-01) beside its count
+    expect(keys(newHomeSection("reviews", "yorum00001"))).toEqual([
+      "content:limit",
+      "layout:reviews_product_image",
+    ])
     const rail = newHomeSection("products", "raf0000001") as ProductsSection
     expect(keys(rail)).toEqual(["content:limit"])
     expect(keys(switchVariant(rail, "compact"))).toEqual([])

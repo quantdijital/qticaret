@@ -13,6 +13,8 @@ import { PointsGroups } from "./points-groups"
 import { CategoryCarouselGroups } from "./category-carousel-groups"
 import { CollageGroups, ReviewsGroups } from "./collage-groups"
 import { DeparturesGroups } from "./departures-groups"
+import { MarketingGroups } from "./marketing-groups"
+import { RichTextGroups } from "./rich-text-groups"
 import { StripGalleryGroups } from "./strip-gallery-groups"
 
 /**
@@ -55,8 +57,20 @@ export function SectionLayoutGroup({
   if (section.type === "stats" || section.type === "steps") {
     return <PointsGroups section={section} reveal={reveal} onChange={onChange} />
   }
+  // "Görselli metin"'s picture column and fit (adr/0066)
+  if (section.type === "rich_text") {
+    return <RichTextGroups section={section} reveal={reveal} onChange={onChange} />
+  }
   if (section.type === "departures") {
     return <DeparturesGroups section={section} reveal={reveal} onChange={onChange} />
+  }
+  if (
+    section.type === "pricing_plans" ||
+    section.type === "compare_table" ||
+    section.type === "logo_grid" ||
+    section.type === "quotes"
+  ) {
+    return <MarketingGroups section={section} reveal={reveal} onChange={onChange} />
   }
   // The trust card's lift, the icon row's disc and phone row (adr/0077 §10 Ek)
   if (

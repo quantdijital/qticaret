@@ -93,7 +93,10 @@ jobs:
         run: >-
           docker run --rm -v "$PWD:/src:ro" -v trivy-cache:/root/.cache "$TRIVY_IMAGE"
           fs --scanners vuln,misconfig --include-dev-deps --skip-dirs "**/node_modules" --severity HIGH,CRITICAL /src
+      # Dated per-advisory ignores live in .trivyignore (docs/04); the report
+      # step above still lists them
       - name: Fail on CRITICAL
         run: >-
           docker run --rm -v "$PWD:/src:ro" -v trivy-cache:/root/.cache "$TRIVY_IMAGE"
-          fs --scanners vuln,misconfig --include-dev-deps --skip-dirs "**/node_modules" --severity CRITICAL --exit-code 1 --quiet /src
+          fs --scanners vuln,misconfig --include-dev-deps --skip-dirs "**/node_modules" --severity CRITICAL
+          --ignorefile /src/.trivyignore --exit-code 1 --quiet /src

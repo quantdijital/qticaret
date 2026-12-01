@@ -20,6 +20,7 @@ import {
   EMAIL_FORWARDING_PATHS,
   EMAIL_RELAY_MAX_BYTES,
   EMAIL_RELAY_PATHS,
+  SUPPORT_ATTACHMENT_MAX_BYTES,
   SUPPORT_DESK_MAX_BYTES,
   SUPPORT_DESK_PATHS,
   MAILBOX_MAX_BYTES,
@@ -35,9 +36,10 @@ export interface TenantApiRule {
   /** The largest body accepted, in bytes; 0 for none (a GET). */
   maxBodyBytes: number
   /**
-   * The body is a provider's, JSON or a form (`POST …/ai/calls`): read as
-   * raw bytes before the signature is checked (`api/http/raw-body.ts`),
-   * the body parsers off; its signature covers those exact bytes.
+   * The body is a provider's, JSON or a form (`POST …/ai/calls`), or a
+   * support image's bytes: read as raw bytes before the signature is
+   * checked (`api/http/raw-body.ts`), the body parsers off; its signature
+   * covers those exact bytes.
    */
   rawBody?: true
 }
@@ -72,6 +74,14 @@ export const TENANT_API_ROUTES: readonly TenantApiRule[] = [
   { method: "POST", path: SUPPORT_DESK_PATHS.messages, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
   { method: "POST", path: SUPPORT_DESK_PATHS.read, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
   { method: "POST", path: SUPPORT_DESK_PATHS.status, maxBodyBytes: SUPPORT_DESK_MAX_BYTES },
+  // 2026-12-01: an image for the shop's next message, its bytes (raw, 5 MB), and one image's read
+  {
+    method: "POST",
+    path: SUPPORT_DESK_PATHS.attachments,
+    maxBodyBytes: SUPPORT_ATTACHMENT_MAX_BYTES,
+    rawBody: true,
+  },
+  { method: "GET", path: SUPPORT_DESK_PATHS.attachment, maxBodyBytes: 0 },
   // docs/27 M7: mailboxes on the shop's domain, the view and one change at a time (the e-mail rate profile)
   { method: "GET", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: 0 },
   { method: "POST", path: MAILBOX_PATHS.mailboxes, maxBodyBytes: MAILBOX_MAX_BYTES },

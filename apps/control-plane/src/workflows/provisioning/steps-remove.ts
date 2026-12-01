@@ -9,7 +9,7 @@ const ids = (rows: { id: string }[]) => rows.map((row) => row.id)
  * what the control plane held for the shop's running, gone: its domains
  * (their names free again), keys, plan documents, monitoring, target
  * release, runtime secrets and their escrow; its contacts, notes and
- * support requests (personal data kept "while the shop is our customer"). Kept: the
+ * support requests and their images (personal data kept "while the shop is our customer"). Kept: the
  * record itself (closed, with when its data went), its status history,
  * runs and audit rows, its subscription, charges and AI credit ledger
  * (financial evidence) and, when it was ever charged, its company (the

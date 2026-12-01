@@ -7,7 +7,7 @@ import { supportReplyAlert } from "./support-alert"
 const t = i18next.t.bind(i18next)
 
 describe("the bell's support answer", () => {
-  it("names the request and opens its thread", () => {
+  it("names the request and opens its page", () => {
     const alert = supportReplyAlert(t, {
       kind: "support_reply",
       request_id: "supreq_01ABC",
@@ -17,16 +17,18 @@ describe("the bell's support answer", () => {
     expect(alert?.title).toBe("Destek talebinize yanıt geldi (#12)")
     expect(alert?.description).toBe("Kapıda ödeme görünmüyor")
     expect(alert?.link).toEqual({
-      to: "/settings/support",
-      search: { request: "supreq_01ABC" },
-      params: {},
+      to: "/settings/support/$id",
+      search: {},
+      params: { id: "supreq_01ABC" },
     })
   })
 
   it("opens the list for an id it cannot trust, and ignores other alerts", () => {
-    expect(
-      supportReplyAlert(t, { kind: "support_reply", request_id: "../x" })?.link.search
-    ).toEqual({})
+    expect(supportReplyAlert(t, { kind: "support_reply", request_id: "../x" })?.link).toEqual({
+      to: "/settings/support",
+      search: {},
+      params: {},
+    })
     expect(supportReplyAlert(t, { kind: "low_stock" })).toBeNull()
   })
 

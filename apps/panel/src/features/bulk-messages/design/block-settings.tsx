@@ -6,6 +6,7 @@ import type { ExtraToken } from "@/features/settings/components/shop-token-menu"
 import { DESIGN_LIMITS, blockProblem } from "./model"
 import type { DesignBlock } from "./model"
 import { Choice, Note, TextField } from "./fields"
+import { HtmlField } from "./html-field"
 import { CouponPicker, ProductsPicker } from "./pickers"
 
 const D = "bulkMessages.design"
@@ -247,6 +248,8 @@ export function BlockSettings({
           })}
         </div>
       )
+    case "html":
+      return <HtmlField block={block} onChange={onChange} />
     case "divider":
       return <Note>{t(`${D}.notes.divider`)}</Note>
     case "footer":

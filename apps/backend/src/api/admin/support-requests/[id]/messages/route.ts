@@ -12,6 +12,7 @@ export async function POST(
     input: {
       request_id: req.params["id"] ?? "",
       body: req.validatedBody.body,
+      attachment_ids: req.validatedBody.attachment_ids,
       user_id: req.auth_context.actor_id,
     },
   })

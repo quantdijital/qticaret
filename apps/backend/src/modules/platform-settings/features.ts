@@ -79,6 +79,14 @@ export const CUSTOMERS_WHOLESALE = "customers.wholesale"
 /** Product videos: clips the shop uploads and YouTube links (adr/0069). */
 export const PRODUCT_VIDEOS = "catalog.product_videos"
 
+/**
+ * The theme editor's sections that sell a service rather than a product
+ * (satış sitesi planı): plans and prices, a comparison table, a logo wall,
+ * quotes. Off by default, so no shop's chooser or storefront changes;
+ * off, saved ones are kept and not drawn (adr/0077 §8).
+ */
+export const STOREFRONT_MARKETING_SECTIONS = "storefront.marketing_sections"
+
 /** AI with the shop's own service key, "bring your own key" (adr/0071 §6). */
 export const AI_OWN_KEYS = "ai.own_keys"
 
@@ -125,6 +133,13 @@ export const INTERNATIONAL_SALES_READY = "sales.international_ready"
  * weekday runs without a rate stop international sales.
  */
 export const EXCHANGE_RATES_ACCEPT_JUMP = "exchange_rates.accept_rate_jump"
+
+/**
+ * Selling on Trendyol (adr/0092 §7): a package's feature, off by default.
+ * Off, the account can be neither connected nor checked, the jobs do not
+ * run and the webhook answers 404; a stored account stays, unused.
+ */
+export const MARKETPLACES_TRENDYOL = "marketplaces.trendyol"
 
 /**
  * Flags taken out of the registry. A shop may still hold a stored value for
@@ -221,6 +236,13 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     descriptionKey: "qticaret.features.marketing_campaigns.description",
   },
   // adr/0080: on by default; a pop-up shows only once the shop makes one and switches it on
+  // Satış sitesi planı: off until the shop lays out its own service's pages
+  [STOREFRONT_MARKETING_SECTIONS]: {
+    default: false,
+    owner: "tenant",
+    labelKey: "qticaret.features.storefront_marketing_sections.label",
+    descriptionKey: "qticaret.features.storefront_marketing_sections.description",
+  },
   [MARKETING_POPUPS]: {
     default: true,
     owner: "tenant",
@@ -278,6 +300,13 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     owner: "platform",
     labelKey: "qticaret.features.ai_platform_credits.label",
     descriptionKey: "qticaret.features.ai_platform_credits.description",
+  },
+  // adr/0092 §7: the Büyüme package's; off by default
+  [MARKETPLACES_TRENDYOL]: {
+    default: false,
+    owner: "platform",
+    labelKey: "qticaret.features.marketplaces_trendyol.label",
+    descriptionKey: "qticaret.features.marketplaces_trendyol.description",
   },
   // adr/0071 §6, §10: customers' words go to the service, so the shop turns it on itself;
   // off, the review and question tasks are refused and their buttons are not drawn

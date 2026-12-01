@@ -11,7 +11,8 @@ import {
   SUPPORT_THREAD_MAX,
 } from "@qticaret/types/control-plane"
 import type { SupportCategory } from "@qticaret/types/control-plane"
-import { SupportDeskReads } from "./service-reads"
+import { bindAttachments } from "./attachments"
+import { SupportDeskAttachments } from "./service-attachments"
 import { REQUEST_COLUMNS, istanbulDayStart, rowsOf } from "./sql"
 import type { Executor, Side, SupportRequestRow } from "./sql"
 
@@ -26,6 +27,8 @@ export interface OpenRequestInput {
   category: SupportCategory
   body: string
   author: Author
+  /** The shop's own pending images the first message carries. */
+  attachmentIds?: readonly string[] | undefined
   now: Date
 }
 
@@ -38,6 +41,8 @@ export interface AddMessageInput {
   internal: boolean
   author: Author
   body: string
+  /** The sender's own pending images (the shop's, or this staff member's). */
+  attachmentIds?: readonly string[] | undefined
   now: Date
 }
 
@@ -89,7 +94,7 @@ async function openCount(context: Context, tenantId: string): Promise<number> {
  * and stamp in turn. A shop's limits (open at once, opened a day, a
  * thread's length) are held here, under a lock per shop.
  */
-class SupportDeskModuleService extends SupportDeskReads {
+class SupportDeskModuleService extends SupportDeskAttachments {
   /** A shop's new request and its first message. 409 past its open or daily limit. */
   @InjectTransactionManager()
   async openRequest(
@@ -146,20 +151,22 @@ class SupportDeskModuleService extends SupportDeskReads {
     if (!row) {
       throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "support.unavailable")
     }
+    const messageId = generateEntityId(undefined, "supmsg")
     await db.execute(
       `INSERT INTO support_message
          (id, side, internal, author_id, author_name, body, request_id, created_at, updated_at)
        VALUES (?, 'shop', false, ?, ?, ?, ?, ?, ?)`,
-      [
-        generateEntityId(undefined, "supmsg"),
-        input.author.id,
-        input.author.name,
-        input.body,
-        row.id,
-        now,
-        now,
-      ]
+      [messageId, input.author.id, input.author.name, input.body, row.id, now, now]
     )
+    await bindAttachments(db, {
+      ids: input.attachmentIds ?? [],
+      tenantId: input.tenantId,
+      side: "shop",
+      uploaderId: input.tenantId,
+      requestId: row.id,
+      messageId,
+      now,
+    })
     return row
   }
 
@@ -210,6 +217,16 @@ class SupportDeskModuleService extends SupportDeskReads {
         now,
       ]
     )
+    // A shop's images are the shop's own uploads; a staff member's their own
+    await bindAttachments(db, {
+      ids: input.attachmentIds ?? [],
+      tenantId: before.tenant_id,
+      side: input.side,
+      uploaderId: input.side === "shop" ? before.tenant_id : input.author.id,
+      requestId: before.id,
+      messageId,
+      now,
+    })
     const sets = ["message_count = message_count + 1", "updated_at = ?"]
     const params: unknown[] = [now]
     if (input.side === "shop") {
@@ -300,8 +317,8 @@ class SupportDeskModuleService extends SupportDeskReads {
   }
 
   /**
-   * "Kalıcı sil" (docs/kvkk-envanter.md): every request of the shop and
-   * their messages gone; how many.
+   * "Kalıcı sil" (docs/kvkk-envanter.md): every request of the shop, their
+   * messages and images (pending ones too) gone; how many requests.
    */
   @InjectTransactionManager()
   async forgetTenant(tenantId: string, @MedusaContext() sharedContext: Context = {}) {
@@ -310,6 +327,10 @@ class SupportDeskModuleService extends SupportDeskReads {
       `DELETE FROM support_request WHERE tenant_id = ? RETURNING id`,
       [tenantId]
     )
+    // Sent images went with their requests; pending ones (no request yet) go here
+    await manager(sharedContext).execute(`DELETE FROM support_attachment WHERE tenant_id = ?`, [
+      tenantId,
+    ])
     return rows.length
   }
 

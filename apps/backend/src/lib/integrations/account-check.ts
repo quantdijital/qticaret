@@ -16,6 +16,7 @@ import { googleClientOf } from "../google/oauth"
 import { checkShopify, shopifyCredentialsOf } from "../migration/shopify/client"
 import { checkSmtp } from "../messaging/email/smtp-check"
 import { aiAccountChecker } from "../ai/account-check"
+import { trendyolApi, trendyolCredentialsOf } from "../marketplaces/trendyol"
 
 /**
  * Asks a provider whether the shop's account details work (adr/0027 §4).
@@ -181,6 +182,12 @@ const CHECKERS = {
   photoroom: aiAccountChecker("photoroom"),
   bria: aiAccountChecker("bria"),
   fake: aiAccountChecker("fake"),
+  // adr/0092 §6: the seller's addresses, nothing changed. `secret_invalid`: the key or secret
+  // refused; `merchant_invalid`: a seller number the key does not own
+  trendyol: async (account, signal) => {
+    const credentials = trendyolCredentialsOf(account)
+    return credentials ? trendyolApi().checkCredentials(credentials, { signal }) : "secret_invalid"
+  },
 } satisfies Record<CredentialProviderName, Checker>
 
 export async function checkAccount(
@@ -229,4 +236,5 @@ export const CHECK_FIELDS = {
   photoroom: { merchant_invalid: "secrets.api_key", secret_invalid: "secrets.api_key" },
   bria: { merchant_invalid: "secrets.api_key", secret_invalid: "secrets.api_key" },
   fake: { merchant_invalid: "secrets.api_key", secret_invalid: "secrets.api_key" },
+  trendyol: { merchant_invalid: "settings.seller_id", secret_invalid: "secrets.api_secret" },
 } satisfies Record<CredentialProviderName, Record<"merchant_invalid" | "secret_invalid", string>>

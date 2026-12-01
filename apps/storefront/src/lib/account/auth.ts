@@ -48,10 +48,13 @@ export async function registerIdentity(
   return token
 }
 
-/** The account behind a registration key; its e-mail is the login's, whatever is sent. */
+/**
+ * The account behind a registration key (or a confirmed login's key that
+ * names none, `complete.ts`); its e-mail is the login's, whatever is sent.
+ */
 export function createCustomer(
   token: string,
-  details: { first_name: string; last_name: string; phone?: string }
+  details: { first_name?: string; last_name?: string; phone?: string }
 ) {
   return storeCall<{ customer: { id: string } }>("/store/customers", {
     method: "POST",

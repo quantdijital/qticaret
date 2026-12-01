@@ -10,8 +10,12 @@ import {
   postSupportMessageWorkflow,
   setSupportStatusWorkflow,
 } from "../../workflows/support-desk/support-desk"
+import { uploadSupportAttachmentWorkflow } from "../../workflows/support-desk/attachments"
+import type { AttachmentData } from "../../modules/support-desk/attachments"
 import {
   STAFF_FALLBACK,
+  attachmentView,
+  attachmentsByMessage,
   firstOf,
   publicStaffName,
   staffMessage,
@@ -46,7 +50,11 @@ export async function staffList(container: Container, filter: StaffFilter) {
 export async function staffThread(container: Container, requestId: string) {
   const row = await requestOf(container, requestId)
   const messages = await supportDeskIn(container).messagesOf(requestId, { internal: true })
-  return { request: await staffRow(container, row), messages: messages.map(staffMessage) }
+  const images = await attachmentsByMessage(container, messages)
+  return {
+    request: await staffRow(container, row),
+    messages: messages.map((message) => staffMessage(message, images.get(message.id))),
+  }
 }
 
 /**
@@ -55,7 +63,13 @@ export async function staffThread(container: Container, requestId: string) {
  */
 export async function staffPost(
   container: Container,
-  input: { requestId: string; actor: string; body: string; internal: boolean }
+  input: {
+    requestId: string
+    actor: string
+    body: string
+    internal: boolean
+    attachmentIds?: readonly string[] | undefined
+  }
 ): Promise<{ request: CpSupportRow }> {
   await requestOf(container, input.requestId)
   const known = (await staffNames(container, [input.actor])).get(input.actor)
@@ -70,6 +84,7 @@ export async function staffPost(
       internal: input.internal,
       author: { id: input.actor, name },
       body: input.body,
+      attachmentIds: input.attachmentIds,
       now: new Date(),
     },
   })
@@ -127,4 +142,36 @@ export async function staffAssign(
     input: { requestId, assigneeId, now: new Date() },
   })
   return { request: await staffRow(container, result) }
+}
+
+/** One image a staff member uploads on a request, pending until their message names it. */
+export async function staffUpload(
+  container: Container,
+  input: { requestId: string; actor: string; bytes: Buffer }
+): Promise<{ attachment: ReturnType<typeof attachmentView> }> {
+  const row = await requestOf(container, input.requestId)
+  const { result } = await uploadSupportAttachmentWorkflow(container).run({
+    input: {
+      tenantId: row.tenant_id,
+      requestId: row.id,
+      side: "staff",
+      uploaderId: input.actor,
+      content: input.bytes.toString("base64"),
+      now: new Date(),
+    },
+  })
+  return { attachment: attachmentView(result) }
+}
+
+/** One sent image of the request (an internal note's too); 404 for any other. */
+export async function staffAttachment(
+  container: Container,
+  requestId: string,
+  id: string
+): Promise<AttachmentData> {
+  const row = await supportDeskIn(container).attachmentForStaff({ requestId, id })
+  if (!row) {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "cp.support_attachment_unknown")
+  }
+  return row
 }

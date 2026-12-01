@@ -1,4 +1,4 @@
-import { HERO_FULL_SETTINGS, heroFullSettingsOf } from "@qticaret/types"
+import { HERO_FULL_SETTINGS, HERO_SECOND_BUTTONS, heroFullSettingsOf } from "@qticaret/types"
 import type { HeroFullSetting } from "@qticaret/types"
 import type { AnySection } from "@/features/storefront/api/layout"
 import type { ContentField } from "./content-registry"
@@ -61,6 +61,27 @@ export function heroFullShows(section: FullSection, name: HeroFullSetting): bool
   }
   // The veil and the split words only while the photograph is behind the words
   return (name !== "scrim" && name !== "words_place") || settings.image_side === "full"
+}
+
+/**
+ * Today's opening's own field as the settings search finds it: its second
+ * button's step, in "Düğmeler" while it has a second button (as its form shows it).
+ */
+export function heroStandardFields(section: AnySection, target: Target): RegistryField[] {
+  if (section.type !== "hero" || section.variant !== "standard" || section.links.length < 2) {
+    return []
+  }
+  const S = "storefront.editor.hero.secondButton"
+  return [
+    {
+      key: "second_button",
+      group: "buttons",
+      label: `${S}.label`,
+      term: `${S}.term`,
+      options: HERO_SECOND_BUTTONS.map((step) => `${S}.${step}`),
+      target: target(section.id, "second_button"),
+    },
+  ]
 }
 
 /** The full image opening's fields as the settings search finds them, as its form shows them. */

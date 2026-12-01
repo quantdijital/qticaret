@@ -7,6 +7,7 @@ import {
   GIFT_CARDS,
   MARKETING_POPUPS,
   PRODUCT_ADDONS,
+  STOREFRONT_MARKETING_SECTIONS,
 } from "../../../modules/platform-settings/features"
 import type {
   MarketingSettings,
@@ -96,6 +97,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     collections,
     naturalSearch,
     popups,
+    marketingSections,
     values,
     marks,
     shared,
@@ -110,6 +112,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     settings.isFeatureEnabled(CATALOG_COLLECTIONS),
     settings.isFeatureEnabled(AI_STOREFRONT_SEARCH),
     settings.isFeatureEnabled(MARKETING_POPUPS),
+    settings.isFeatureEnabled(STOREFRONT_MARKETING_SECTIONS),
     shopInfoValues(req.scope),
     shopMarks(req.scope),
     liveSettings(req.scope),
@@ -118,6 +121,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     PromotionSettings,
     ShippingSettings,
     MarketingSettings,
+    boolean,
     boolean,
     boolean,
     boolean,
@@ -162,6 +166,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
       natural_search: naturalSearch,
       // Pop-ups (`marketing.popups`, adr/0080 §5): `/store/popups` is read only while on
       popups,
+      // The plans, comparison table, logo wall and quotes (satış sitesi planı), drawn only while on
+      marketing_sections: marketingSections,
     },
     // The footer's ways to pay and carriers, as the shop has them set up (adr/0046 Ek 2026-11-04)
     marks,

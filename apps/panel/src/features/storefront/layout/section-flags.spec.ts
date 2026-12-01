@@ -15,6 +15,9 @@ const NONE: SectionFlags = { on: new Set(), requires: {} }
 const off: SectionFlags = { on: new Set(), requires: REQUIRES }
 const on: SectionFlags = { on: new Set(["catalog.booking"]), requires: REQUIRES }
 
+// The marketing sections (satış sitesi planı a–d), behind their own flag
+const MARKETING: readonly string[] = ["pricing_plans", "compare_table", "logo_grid", "quotes"]
+
 describe("sections that need a feature flag in the chooser (adr/0077 §8)", () => {
   it("offers every type while none needs a flag", () => {
     expect(typesFor("home", NONE)).toEqual(GROUP_TYPES.home)
@@ -28,7 +31,7 @@ describe("sections that need a feature flag in the chooser (adr/0077 §8)", () =
 
     expect(GROUP_TYPES.home).toContain("departures")
     expect(typesFor("home", NO_FLAGS)).toEqual(
-      GROUP_TYPES.home.filter((type) => type !== "departures")
+      GROUP_TYPES.home.filter((type) => type !== "departures" && !MARKETING.includes(type))
     )
     expect(typesFor("pages", NO_FLAGS)).not.toContain("departures")
     expect(typesFor("product", booking)).not.toContain("departures")
@@ -37,6 +40,19 @@ describe("sections that need a feature flag in the chooser (adr/0077 §8)", () =
     expect(groups[1]?.types).toEqual(["departures"])
     expect(typesFor("pages", booking)).toContain("departures")
     expect(offCapability("departures", NO_FLAGS)).toBe("dated")
+  })
+
+  it("offers the marketing sections only while their flag is on (satış sitesi planı)", () => {
+    const marketing: SectionFlags = {
+      ...NO_FLAGS,
+      on: new Set(["storefront.marketing_sections"]),
+    }
+    for (const type of MARKETING) {
+      expect(typesFor("home", NO_FLAGS)).not.toContain(type)
+      expect(typesFor("home", marketing)).toContain(type)
+      expect(typesFor("pages", marketing)).toContain(type)
+      expect(offCapability(type, NO_FLAGS)).toBe("marketing")
+    }
   })
 
   it("does not offer a type whose flag is off, on any page", () => {

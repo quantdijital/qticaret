@@ -915,6 +915,15 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bugünkü yeni talep sınırına ulaşıldı. Yarın yeniden deneyin ya da açık bir talebe yazın.",
   "support.closed": "Bu talep kapalı. Yazmak için önce yeniden açın.",
   "support.invalid": "Talep metni geçersiz. Düz metin yazın ve sınırları aşmayın.",
+  "support.attachment_type":
+    "Yalnızca JPEG, PNG ya da WebP görsel eklenebilir. SVG, GIF ve HEIC kabul edilmez.",
+  "support.attachment_too_large": "Görsel çok büyük. Her görsel en fazla 5 MB olabilir.",
+  "support.attachments_too_many": "Bir mesaja en fazla 5 görsel eklenebilir.",
+  "support.attachments_full":
+    "Bu talepte görsel sınırına ulaşıldı (30 görsel). Yeni görseller için yeni talep açın.",
+  "support.attachment_unknown": "Görsel bulunamadı ya da süresi doldu. Görseli yeniden ekleyin.",
+  "support.attachments_pending_full":
+    "Gönderilmemiş çok fazla görsel var. Önce bekleyen mesajı gönderin ya da görselleri kaldırın.",
   "email_credits.unavailable": "E-posta kredileri şu an okunamıyor. Biraz sonra yeniden deneyin.",
   "mailbox.invalid": "Posta kutusu isteği geçersiz. Alanları denetleyip yeniden deneyin.",
   "mailbox.unavailable": "Kurumsal e-posta şu an okunamıyor. Biraz sonra yeniden deneyin.",
@@ -1071,6 +1080,13 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "PTT barkod aralığınız bitti; gönderi yüklenemiyor. PTT'den yeni aralık isteyin ve Ayarlar > Kargo > PTT Kargo'ya ekleyin.",
   "ptt.barcode_range_invalid": "Aralığın iki ucunu da kontrol hanesi olmadan 12 hane olarak girin.",
   "ptt.barcode_range_reversed": "Aralığın bitiş numarası başlangıçtan küçük olamaz.",
+  "trendyol.seller_id_invalid":
+    "Trendyol satıcı numaranızı yalnız rakamla girin. Satıcı Paneli'nde Hesap Bilgilerim > Entegrasyon Bilgileri'nde yazar.",
+  "trendyol.merchant_invalid":
+    "Trendyol bu satıcı numarasını bu API anahtarıyla kabul etmedi. Satıcı numarasını Entegrasyon Bilgileri sayfasından yeniden kopyalayın.",
+  "trendyol.secret_invalid":
+    "Trendyol API anahtarını ya da gizli anahtarı kabul etmedi. İkisini de Entegrasyon Bilgileri sayfasından yeniden kopyalayın.",
+  "marketplaces.trendyol_not_in_plan": "Paketiniz Trendyol pazaryeri entegrasyonunu kapsamıyor.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":
@@ -1857,6 +1873,18 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_design.coupon_unknown":
     "Seçilen indirim bulunamadı, kodu yok, etkin değil ya da süresi bitmiş.",
   "email_design.invalid": "E-posta düzeni okunamadı; sayfayı yenileyip yeniden deneyin.",
+  "email_design.html_block_transactional":
+    "Sipariş e-postalarına HTML bloğu eklenemez; yalnız pazarlama e-postalarında kullanılır.",
+  "email_design.html_block_disabled":
+    "HTML bloğu kapalı: önce Ayarlar > E-posta tasarımı > Gelişmiş bölümünden açın.",
+  "email_design.html_too_large": "HTML bloğu en çok 20 KB olabilir.",
+  "email_design.html_too_deep":
+    "HTML bloğu çok derin iç içe (en çok 64 öğe birbirinin içinde olabilir).",
+  "email_design.too_many_html_blocks": "Bir e-postada en çok 2 HTML bloğu olabilir.",
+  "email_design.html_total_too_large":
+    "Bir e-postanın HTML blokları toplamda en çok 40 KB olabilir.",
+  "email_design.html_image_unknown":
+    "HTML bloğundaki bir görsel medya kütüphanesinden değil: görseli oraya yükleyip adresini kullanın.",
   "email_design.commercial_block":
     "Sipariş e-postalarına ürün ya da kupon bloğu eklenemez: bunlar ticari ileti sayılır.",
   "email_design.system_block_unknown": "Düzende bu e-postaya ait olmayan bir sistem bloğu var.",

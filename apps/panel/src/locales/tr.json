@@ -967,6 +967,20 @@
             "summary": "Günde %20'den fazla oynayan TCMB kuru, platform yöneticisi onaylayınca fiyatlara uygulanır.",
             "description": "Kur bir günde %20'den fazla değişirse fiyatlar güncellenmez ve panel zilinde uyarı çıkar; platform yöneticisi kuru doğruladıktan sonra bu izinle uygulanır."
           }
+        },
+        "storefront": {
+          "marketing_sections": {
+            "label": "Tanıtım bölümleri",
+            "summary": "Vitrin düzenleyicide paketler, karşılaştırma tablosu, logo duvarı ve müşteri sözleri bölümleri açılır.",
+            "description": "Tema düzenleyicide paketler ve fiyatlar, karşılaştırma tablosu, logo duvarı ve müşteri sözleri bölümleri eklenebilir. Kapatılınca bu bölümler vitrinde çizilmez, ayarları silinmez."
+          }
+        },
+        "marketplaces": {
+          "trendyol": {
+            "label": "Trendyol pazaryeri",
+            "summary": "Ürünler Trendyol'a gönderilir, stok ve fiyat eşitlenir, siparişler panele gelir.",
+            "description": "Paketinize bağlıdır. Açıkken Ayarlar'dan Trendyol hesabınızı (satıcı no, API anahtarı ve gizli anahtar) bağlayabilirsiniz. Kapatılırsa senkron durur; kayıtlı hesap silinmez."
+          }
         }
       },
       "collectionsOff": {
@@ -6887,6 +6901,8 @@
         "return": "İade ve değişim",
         "payment": "Ödeme",
         "booking": "Rezervasyon talebi",
+        "demo": "Demo talebi",
+        "quote": "Teklif talebi",
         "other": "Diğer",
         "kvkk": "KVKK başvurusu"
       },
@@ -6906,12 +6922,33 @@
         "flexible": "Tarih esnek",
         "adults": "{{count}} yetişkin",
         "children": "{{count}} çocuk",
+        "company": "Şirket",
+        "website": "Web sitesi",
+        "monthlyOrders": "Aylık sipariş",
+        "platform": "Altyapı",
+        "service": "Hizmet",
         "customer": "Müşteri",
         "openCustomer": "Müşteri kaydını aç",
         "status": "Durum",
         "message": "Mesaj",
         "previous": "Önceki mesaj",
         "next": "Sonraki mesaj"
+      },
+      "orders": {
+        "0-100": "0–100",
+        "100-1000": "100–1.000",
+        "1000-10000": "1.000–10.000",
+        "10000+": "10.000 üstü"
+      },
+      "platforms": {
+        "none": "Henüz satış yok",
+        "ikas": "ikas",
+        "ticimax": "Ticimax",
+        "ideasoft": "IdeaSoft",
+        "tsoft": "T-Soft",
+        "shopify": "Shopify",
+        "woocommerce": "WooCommerce",
+        "other": "Diğer"
       },
       "reply": "Mesajınız hakkında: {{subject}}",
       "replyOrder": "Mesajınız hakkında: {{subject}} (sipariş #{{order}})",
@@ -10542,7 +10579,7 @@
         },
         "hero": {
           "name": "Giriş",
-          "description": "Sayfanın başında başlık, kısa bir metin, en çok iki düğme ve isteğe bağlı bir görsel."
+          "description": "Sayfanın başında başlık, kısa bir metin, en çok iki düğme ve isteğe bağlı bir görsel. İkinci düğme, \"İkinci düğme\" ayarı Sade seçilince görünür."
         },
         "hero_slider": {
           "name": "Giriş slaytı",
@@ -10671,6 +10708,22 @@
         "program": {
           "name": "Program",
           "description": "Tarihli ürünün gün gün ya da adım adım akışı; adımlar ürünün Program kartından yazılır."
+        },
+        "pricing_plans": {
+          "name": "Paketler ve fiyatlar",
+          "description": "Bir ile dört paket yan yana: ad, fiyat, düğme ve içerdikleri; isterseniz aylık/yıllık geçişi."
+        },
+        "compare_table": {
+          "name": "Karşılaştırma tablosu",
+          "description": "İki ile dört sütunlu tablo: satırlar gruplara ayrılır, her hücre var, yok, yakında ya da kısa bir yazı."
+        },
+        "logo_grid": {
+          "name": "Logo duvarı",
+          "description": "Mağazaların, markaların ya da iş ortaklarının logoları; ızgara ya da kayan tek sıra."
+        },
+        "quotes": {
+          "name": "Müşteri sözleri",
+          "description": "Müşterilerin kendi sözleri: ad, görev ve şirketle; ızgara ya da kaydırmalı."
         }
       },
       "variants": {
@@ -10760,6 +10813,18 @@
         "program": {
           "timeline": "Zaman çizelgesi",
           "accordion": "Açılır liste"
+        },
+        "pricing_plans": {
+          "cards": "Kartlar",
+          "columns": "Tek çerçeve"
+        },
+        "logo_grid": {
+          "grid": "Izgara",
+          "marquee": "Kayan sıra"
+        },
+        "quotes": {
+          "grid": "Izgara",
+          "carousel": "Kaydırmalı"
         }
       },
       "look": {
@@ -10952,7 +11017,14 @@
         "buttonsHint": "En çok {{max}} düğme; ilki ana düğme olur.",
         "button": "{{number}}. düğme",
         "addButton": "Düğme ekle",
-        "imageHint": "Geniş, yatay bir görsel en iyi sonucu verir."
+        "imageHint": "Geniş, yatay bir görsel en iyi sonucu verir.",
+        "secondButton": {
+          "label": "İkinci düğme",
+          "term": "button",
+          "hint": "Gizli: yalnız ilk düğme görünür. Sade: ikinci düğme ilkinin yanında çerçeveli, sade bir düğme olarak görünür.",
+          "hidden": "Gizli",
+          "quiet": "Sade"
+        }
       },
       "banner": {
         "empty": "Henüz görsel yok. Bölüm en az bir görselle kaydedilir.",
@@ -11123,6 +11195,21 @@
         "imageSides": {
           "start": "Solda",
           "end": "Sağda"
+        },
+        "imageWidth": "Görselin genişliği",
+        "imageWidthTerm": "image width",
+        "imageWidthHint": "Geniş ekranda görselin kapladığı pay; metin kalanını alır. Telefonda görsel her zaman tam genişlikte.",
+        "imageWidths": {
+          "narrow": "Dar (5/12)",
+          "half": "Yarı (6/12)",
+          "wide": "Geniş (7/12)"
+        },
+        "imageFit": "Görselin sığması",
+        "imageFitTerm": "image fit",
+        "imageFitHint": "Kırp: görsel metnin yüksekliğine göre kırpılır. Tamamını göster: görsel kendi oranıyla, kırpılmadan, metnin ortasına hizalı durur (ekran görüntüleri için).",
+        "imageFits": {
+          "cover": "Kırp (doldur)",
+          "contain": "Tamamını göster"
         }
       },
       "help": {
@@ -13129,6 +13216,17 @@
         "imprint": "Künye",
         "imprintTerm": "imprint",
         "imprintHint": "Altta mağazanın unvanı, adresi ve iletişim bilgileri.",
+        "purpose": "Form türü",
+        "purposeTerm": "purpose",
+        "purposeHint": "Demo ve teklif formları şirket adı, web sitesi, aylık sipariş sayısı, kullanılan altyapı ve KVKK onayı da sorar. Gelenler İletişim mesajlarında kendi konusuyla görünür.",
+        "purposes": {
+          "contact": "Mesaj (iletişim formu)",
+          "demo": "Demo talebi",
+          "quote": "Teklif talebi"
+        },
+        "services": "Hizmet seçenekleri",
+        "servicesHint": "Her satıra bir hizmet (en çok 12). Boş bırakırsanız ziyaretçi istediği hizmeti kendisi yazar.",
+        "servicesPlaceholder": "Mağaza kurulumu\nTema tasarımı\nVeri taşıma",
         "storeProfile": "İletişim bilgileri ve künye Mağaza profilinde değişir.",
         "facts": {
           "payment_facts": "Mağazanın ödeme yöntemleri ve taksit seçenekleri buraya kendiliğinden gelir; ödeme ayarlarında değişir. Sayfa metninin hemen ardından konunca metnin yanında görünür.",
@@ -13136,7 +13234,8 @@
         }
       },
       "capabilities": {
-        "dated": "Tarihli ürünler"
+        "dated": "Tarihli ürünler",
+        "marketing": "Tanıtım bölümleri"
       },
       "stats": {
         "titleHint": "Boş bırakılırsa rakamlar başlıksız görünür.",
@@ -13250,6 +13349,7 @@
           "label": "Ürün görseli",
           "term": "product_image",
           "hint": "Yorumun ait olduğu ürünün görseli kartta. Yok: bugünkü kart, yalnız ürün adı. Küçük: kartın altında küçük kare görsel ve ürün adı. Kapak: kartın üstünde kısa görsel, ürün adı üstünde (müşteri fotoğrafı varsa o). Kompakt: kart bugünkünden büyümez; üstte kısa ürün görseli, altında ürün adı ve tek yıldızla puan.",
+          "gridHint": "Yorumun ait olduğu ürün kartın altında. Yok: bugünkü kart, yalnız ürün adı. Küçük: tüm yorumlar sayfasındaki gibi; altta yazan ve tarih, altında ürünün küçük kare görseli ve adı. Kartların alt kısmı aynı hizada kalır.",
           "none": "Yok",
           "thumb": "Küçük",
           "cover": "Kapak",
@@ -13589,6 +13689,209 @@
           "landscape": "Yatay 4:3",
           "portrait": "Dikey 3:4"
         }
+      },
+      "marketing": {
+        "eyebrow": "Üst satır",
+        "eyebrowHint": "Başlığın üstünde küçük satır. Boşsa çizilmez."
+      },
+      "pricingPlans": {
+        "titleHint": "Boş bırakılırsa paketler başlıksız görünür.",
+        "intro": "Giriş",
+        "plans": "Paketler",
+        "plan": "Paket {{number}}",
+        "add": "Paket ekle",
+        "hint": "En az {{min}}, en çok {{max}} paket.",
+        "name": "Paket adı",
+        "price": "Fiyat",
+        "priceHint": "Yazdığınız gibi görünür (ör. ₺990 ya da Teklif alın).",
+        "period": "Dönem",
+        "price_yearly": "Yıllık fiyat",
+        "period_yearly": "Yıllık dönem",
+        "badge": "Rozet",
+        "description": "Kısa açıklama",
+        "link": "Düğme",
+        "highlighted": "Öne çıkar",
+        "features": "İçerdikleri",
+        "feature": "Satır {{number}}",
+        "soon": "Yakında",
+        "addFeature": "Satır ekle",
+        "featuresHint": "En çok {{max}} satır. Henüz olmayanı Yakında olarak işaretleyin.",
+        "toggleNote": "Yıllık notu",
+        "toggleNoteHint": "Yıllık seçeneğin yanında kısa not (ör. 2 ay bizden).",
+        "footnote": "Alt not",
+        "footnoteHint": "Paketlerin altında küçük satır (ör. Fiyatlara KDV dahil değildir.).",
+        "period_toggle": {
+          "label": "Aylık/yıllık geçişi",
+          "term": "toggle",
+          "hint": "Yıllık fiyatı olan paketlerde geçiş düğmesi gösterilir.",
+          "off": "Kapalı",
+          "on": "Açık"
+        },
+        "period_start": {
+          "label": "İlk gösterilen",
+          "term": "default",
+          "hint": "Sayfa açıldığında hangi fiyat görünür.",
+          "monthly": "Aylık",
+          "yearly": "Yıllık"
+        },
+        "glass": {
+          "label": "Buzlu cam kart",
+          "term": "glass",
+          "hint": "Öne çıkan paket yarı saydam, buzlu cam görünümünde.",
+          "off": "Kapalı",
+          "on": "Açık"
+        },
+        "feature_style": {
+          "label": "Satır görünümü",
+          "term": "style",
+          "hint": "İçerdikleri onay işaretiyle mi, ince çizgilerle mi ayrılır.",
+          "check": "Onay işareti",
+          "lines": "Çizgiler"
+        }
+      },
+      "compareTable": {
+        "titleHint": "Boş bırakılırsa tablo başlıksız görünür.",
+        "intro": "Giriş",
+        "columns": "Sütunlar",
+        "column": "Sütun {{number}}",
+        "addColumn": "Sütun ekle",
+        "columnsHint": "En az {{min}}, en çok {{max}} sütun.",
+        "highlighted": "Öne çıkar",
+        "groups": "Gruplar",
+        "group": "Grup {{number}}",
+        "groupTitle": "Grup adı",
+        "groupTitleHint": "Boşsa satırlar ad satırı olmadan dizilir.",
+        "addGroup": "Grup ekle",
+        "groupsHint": "En çok {{max}} grup.",
+        "rows": "Satırlar",
+        "row": "Satır {{number}}",
+        "label": "Satır adı",
+        "rowHint": "Kısa açıklama",
+        "addRow": "Satır ekle",
+        "rowsHint": "Bir grupta en çok {{max}}, tabloda en çok {{total}} satır.",
+        "cells": {
+          "yes": "Var",
+          "no": "Yok",
+          "soon": "Yakında",
+          "text": "Yazı"
+        },
+        "cellText": "{{column}} yazısı",
+        "sticky_head": {
+          "label": "Sabit başlık",
+          "term": "sticky",
+          "hint": "Geniş ekranda sayfa kayarken sütun adları üstte kalır.",
+          "on": "Açık",
+          "off": "Kapalı"
+        },
+        "rows_style": {
+          "label": "Satır ayrımı",
+          "term": "rows",
+          "hint": "Satırlar ince çizgiyle mi, sıra sıra açık zeminle mi ayrılır.",
+          "lines": "Çizgi",
+          "stripes": "Zebra"
+        }
+      },
+      "logoGrid": {
+        "titleHint": "Boş bırakılırsa logolar başlıksız görünür.",
+        "intro": "Giriş",
+        "items": "Logolar",
+        "item": "Logo {{number}}",
+        "image": "Logo {{number}}",
+        "imageHint": "Medya kütüphanesinden PNG, WebP ya da JPG (SVG olmaz).",
+        "name": "Ad",
+        "nameHint": "Ekran okuyucular logoyu bu adla okur.",
+        "link": "Bağlantı",
+        "add": "Logo ekle",
+        "hint": "En az {{min}}, en çok {{max}} logo.",
+        "columns": {
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "label": "Sütun sayısı",
+          "term": "columns",
+          "hint": "Geniş ekranda bir sıradaki logo sayısı."
+        },
+        "columns_mobile": {
+          "2": "2",
+          "3": "3",
+          "label": "Telefonda sütun",
+          "term": "mobile",
+          "hint": "Dar ekranda bir sıradaki logo sayısı."
+        },
+        "size": {
+          "label": "Logo boyu",
+          "term": "size",
+          "hint": "Logoların yüksekliği.",
+          "small": "Küçük",
+          "medium": "Orta",
+          "large": "Büyük"
+        },
+        "grayscale": {
+          "label": "Gri tonlu",
+          "term": "grayscale",
+          "hint": "Logolar üzerine gelinene kadar gri durur.",
+          "on": "Açık",
+          "off": "Kapalı"
+        },
+        "tiles": {
+          "label": "Kutu",
+          "term": "tile",
+          "hint": "Her logo kendi açık zeminli kutusunda mı, doğrudan zeminde mi durur.",
+          "plain": "Kutusuz",
+          "boxed": "Kutulu"
+        },
+        "speed": {
+          "label": "Kayma hızı",
+          "term": "speed",
+          "hint": "Kayan sıranın hızı.",
+          "slow": "Yavaş",
+          "medium": "Orta",
+          "fast": "Hızlı"
+        }
+      },
+      "quotes": {
+        "titleHint": "Boş bırakılırsa sözler başlıksız görünür.",
+        "intro": "Giriş",
+        "items": "Sözler",
+        "item": "Söz {{number}}",
+        "text": "Söz",
+        "name": "Ad soyad",
+        "role": "Görev",
+        "company": "Şirket",
+        "photo": "Fotoğraf",
+        "photoHint": "Yoksa adın baş harfleri gösterilir.",
+        "logo": "Şirket logosu",
+        "logoHint": "Adın yanında küçük görünür.",
+        "add": "Söz ekle",
+        "hint": "En az {{min}}, en çok {{max}} söz.",
+        "columns": {
+          "2": "2",
+          "3": "3",
+          "label": "Sütun sayısı",
+          "term": "columns",
+          "hint": "Geniş ekranda bir sıradaki söz sayısı."
+        },
+        "lead": {
+          "label": "İlki büyük",
+          "term": "lead",
+          "hint": "İlk söz tüm sırayı kaplar ve büyük yazılır.",
+          "on": "Açık",
+          "off": "Kapalı"
+        },
+        "frame": {
+          "label": "Çerçeve",
+          "term": "frame",
+          "hint": "Her söz açık zeminli kartta mı, üstünde ince çizgiyle mi durur.",
+          "card": "Kart",
+          "plain": "Çizgi"
+        }
+      },
+      "postsCategory": {
+        "label": "Hangi yazılar",
+        "term": "category",
+        "hint": "Tüm yazılar ya da bir blog kategorisinin yazıları (ör. Referanslar).",
+        "all": "Tüm yazılar",
+        "gone": "Silinmiş kategori"
       }
     },
     "maintenance": {
@@ -14231,7 +14534,7 @@
       "blocks": "Bloklar",
       "add": "Blok ekle",
       "settings": "Blok ayarları",
-      "pick": "Ayarlarını görmek için bir blok seçin.",
+      "pick": "Düzenlemek için e-postada bir bloğa tıklayın.",
       "footerFixed": "Her e-postanın sonunda; silinemez",
       "moveUp": "{{name}} bloğunu yukarı taşı",
       "moveDown": "{{name}} bloğunu aşağı taşı",
@@ -14251,7 +14554,8 @@
         "spacer": "Boşluk",
         "social": "Sosyal bağlantılar",
         "footer": "Alt bilgi",
-        "system": "Mesaj bölümü"
+        "system": "Mesaj bölümü",
+        "html": "HTML (gelişmiş)"
       },
       "fields": {
         "align": "Hizalama",
@@ -14280,7 +14584,9 @@
         "couponLoading": "Yükleniyor…",
         "couponTitle": "Kupon başlığı",
         "couponNote": "Kupon notu",
-        "size": "Yükseklik"
+        "size": "Yükseklik",
+        "html": "HTML kodu",
+        "htmlHint": "Tablo, metin, görsel ve bağlantılar; satır içi style. En çok 20 KB."
       },
       "align": {
         "left": "Sola",
@@ -14302,14 +14608,16 @@
         "divider": "İnce bir çizgi; ayarı yok.",
         "footer": "Mağaza bilgileri ve listeden çıkma bağlantısı. Her pazarlama e-postasında yasa gereği bulunur; silinemez, taşınamaz.",
         "footerTransactional": "Mağaza bilgileri ve e-postanın neden gönderildiği (siparişiniz ya da hesabınızla ilgili bilgilendirme). İşlem e-postası olduğu için listeden çıkma bağlantısı yoktur; silinemez, taşınamaz.",
-        "system": "Bu bölüm mesajın kendi bilgilerini (sipariş, iade, bağlantı, kod gibi) gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir."
+        "system": "Bu bölüm mesajın kendi bilgilerini (sipariş, iade, bağlantı, kod gibi) gösterir; her e-postada bulunur. Yerini taşıyabilirsiniz, silemezsiniz. Başlık ve giriş metninin sözleri mesaj penceresinden değişir.",
+        "html": "Bazı e-posta uygulamaları özel HTML'i bozabilir; önizlemeyi kontrol edin. Betik, form ve dış stil dosyaları gönderilmeden silinir."
       },
       "problems": {
         "heading": "Başlık metnini yazın.",
         "imageMissing": "Bir görsel seçin.",
         "altMissing": "Görsel açıklamasını yazın.",
         "label": "Düğme yazısını yazın.",
-        "link": "Bağlantı https:// ya da / ile başlamalı."
+        "link": "Bağlantı https:// ya da / ile başlamalı.",
+        "htmlTooLarge": "HTML kodu en çok 20 KB olabilir."
       },
       "preview": {
         "hint": "E-posta gönderimde olacağı gibi; yazmayı bırakınca yenilenir.",
@@ -14340,7 +14648,10 @@
         "examples": {
           "color": "ör. #111827",
           "footer": "ör. Kasım indirimleri stoklarla sınırlıdır."
-        }
+        },
+        "advanced": "Gelişmiş",
+        "allowHtml": "HTML bloğuna izin ver (custom HTML)",
+        "allowHtmlHint": "Blok ekle listesinde HTML bloğu görünür; yalnız pazarlama e-postalarında. Kod gönderilmeden temizlenir."
       },
       "starters": {
         "title": "Hazır düzenler",
@@ -14386,7 +14697,8 @@
         "label": "ör. Alışverişe başla",
         "link": "ör. https://magaza.com/indirim ya da /indirim",
         "couponTitle": "ör. Tüm ürünlerde %20 indirim",
-        "couponNote": "ör. Pazar gece yarısına kadar geçerli"
+        "couponNote": "ör. Pazar gece yarısına kadar geçerli",
+        "html": "<table width=\"100%\"><tr><td align=\"center\">Merhaba</td></tr></table>"
       },
       "system": {
         "message": "Başlık ve giriş metni",
@@ -14418,7 +14730,28 @@
         "confirm_link": "Onay bağlantısı",
         "product_link": "Ürün bağlantısı"
       },
-      "systemFixed": "Mesajın kendisinden gelir; taşınabilir, silinemez"
+      "systemFixed": "Mesajın kendisinden gelir; taşınabilir, silinemez",
+      "canvas": {
+        "label": "E-posta tuvali",
+        "frame": "E-postanın önizlemesi",
+        "keys": "Oklarla bloklar arasında gezinin; Alt ile birlikte oklar seçili bloğu taşır, Delete siler, Escape seçimi kaldırır.",
+        "block": "{{name}} bloğu",
+        "tools": "{{name}} bloğunun araçları",
+        "emptyBlock": "Henüz görünmüyor; ayarlarını doldurun.",
+        "moved": "{{name}} bloğu {{position}}. sıraya taşındı.",
+        "palette": "Eklenebilecek bloklar",
+        "addKind": "{{name}} ekle",
+        "full": "Bir e-postada en çok {{max}} blok olabilir.",
+        "removed": "{{name}} bloğu silindi.",
+        "undo": "Geri al",
+        "updating": "Güncelleniyor…",
+        "fullScreen": "Tam ekran",
+        "fullTitle": "E-posta düzenleyici",
+        "save": "Kaydet",
+        "close": "Kapat",
+        "emptyHint": "Soldaki bloklardan birini e-postaya sürükleyin ya da tıklayarak ekleyin.",
+        "dragBlock": "{{name}} bloğunu sürükle"
+      }
     },
     "language": {
       "translate": "Yapay zekâyla çevir",
@@ -16476,7 +16809,7 @@
     "newRequest": "Yeni talep",
     "empty": "Henüz destek talebiniz yok. Bir sorunuz olduğunda yeni talep açın; platform ekibi burada yanıtlar.",
     "unavailable": "Destek talepleri şu an alınamadı. Birazdan yeniden deneyin.",
-    "footnote": "Yanıt geldiğinde bildirimlerde ve e-postanızda haber verilir. Ekran görüntüsü eklenemez; sorunu adımlarıyla yazın.",
+    "footnote": "Yanıt geldiğinde bildirimlerde ve e-postanızda haber verilir. Sorunu adımlarıyla yazın; ekran görüntüsü eklemek çözümü hızlandırır.",
     "unread_one": "{{count}} okunmamış yanıt",
     "unread_other": "{{count}} okunmamış yanıt",
     "created": "Talep #{{number}} açıldı",
@@ -16525,7 +16858,7 @@
       "messages": "İletiler",
       "fromStaff": "{{name}} · Platform desteği",
       "reply": "Yanıtınız",
-      "replyPlaceholder": "Platform ekibine yanıtınızı yazın",
+      "replyPlaceholder": "Örn. Ayarı kontrol ettim, kapıda ödeme hâlâ görünmüyor.",
       "counter": "{{count}} / {{max}} karakter",
       "send": "Gönder",
       "sent": "Yanıtınız gönderildi",
@@ -16533,7 +16866,18 @@
       "closed": "Talep kapatıldı",
       "reopen": "Yeniden aç",
       "reopened": "Talep yeniden açıldı",
-      "closedNote": "Bu talep kapalı. Yeniden yazmak için talebi yeniden açın."
+      "closedNote": "Bu talep kapalı. Yeniden yazmak için talebi yeniden açın.",
+      "line": "{{number}} · {{category}} · Açıldı: {{date}}",
+      "conversation": "Yazışma"
+    },
+    "images": {
+      "hint": "JPEG, PNG ya da WebP; mesaj başına en fazla 5 görsel, her biri en fazla 5 MB. Görseli yapıştırabilir ya da sürükleyip bırakabilirsiniz.",
+      "label": "Görsel {{number}}",
+      "problems": {
+        "type": "{{name}} eklenmedi: yalnızca JPEG, PNG ya da WebP görsel eklenebilir.",
+        "size": "{{name}} eklenmedi: görsel en fazla 5 MB olabilir.",
+        "count": "{{name}} eklenmedi: bir mesaja en fazla {{count}} görsel eklenebilir."
+      }
     },
     "alert": {
       "title": "Destek talebinize yanıt geldi (#{{number}})",

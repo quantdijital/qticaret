@@ -51,6 +51,13 @@ changed() { git diff --name-only --no-renames "$1" HEAD; }
 
 # Files that never change what a check sees
 quiet='^(progress/|docs/|adr/)|\.md$'
+# ...but for data a backend test reads: our sales site's profile (its unit spec)
+loud='^docs/gecis/qticaret-site/profil/.*\.json$'
+# The files among `$1` a check sees, one per line (empty: only notes)
+relevant_of() {
+  grep -Ev "$quiet" <<<"$1" || true
+  grep -E "$loud" <<<"$1" || true
+}
 # Folders whose packages the backend does not depend on (its integration
 # suites cannot see a change there)
 no_backend='^(apps/storefront/|apps/panel/|apps/control-plane/|apps/control-plane-panel/|packages/ui/|packages/themes/|packages/admin-ui/)'
@@ -69,7 +76,7 @@ if [ "$ref" = "dev" ] || [ "$ref" = "main" ]; then
   if [ -n "$green" ] && git cat-file -e "$green^{commit}" 2>/dev/null &&
     git merge-base --is-ancestor "$green" HEAD; then
     since="$(changed "$green")"
-    if [ -n "$since" ] && ! grep -Ev "$quiet" <<<"$since" >/dev/null; then
+    if [ -n "$since" ] && [ -z "$(relevant_of "$since")" ]; then
       answer false "[]" false "" "[]" "only notes on $ref since its last green run ${green:0:9}"
     fi
   fi
@@ -81,7 +88,7 @@ base="$(git merge-base HEAD origin/dev)" || full "no merge base with dev"
 files="$(changed "$base")"
 [ -z "$files" ] && full "no changed files"
 
-relevant="$(grep -Ev "$quiet" <<<"$files" || true)"
+relevant="$(relevant_of "$files")"
 [ -z "$relevant" ] && answer false "[]" false "" "[]" "only notes changed"
 if grep -Ev '^(apps|packages)/' <<<"$relevant" >/dev/null; then
   full "a file outside the workspaces changed"

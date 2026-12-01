@@ -49,14 +49,19 @@ export async function forgetPending(): Promise<void> {
   await clearOwnCookie(PENDING())
 }
 
+/** What `claimsOf` reads of a token (Medusa's own claims). */
+export interface TokenClaims {
+  actor_id?: string
+  exp?: number
+  mfa_enabled?: boolean
+  mfa_challenge_completed_at?: string | null
+}
+
 /** The token's claims, unverified: only to tell an account-less token (actor not yet set). */
-export function claimsOf(token: string): { actor_id?: string; exp?: number } {
+export function claimsOf(token: string): TokenClaims {
   try {
     const part = token.split(".")[1] ?? ""
-    return JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as {
-      actor_id?: string
-      exp?: number
-    }
+    return JSON.parse(Buffer.from(part, "base64url").toString("utf8")) as TokenClaims
   } catch {
     return {}
   }

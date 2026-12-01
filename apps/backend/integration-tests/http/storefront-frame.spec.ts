@@ -14,6 +14,7 @@ interface Frame {
     collections: boolean
     natural_search: boolean
     popups: boolean
+    marketing_sections: boolean
   }
   marks?: { payments: string[]; carriers: string[] }
   storefront: {
@@ -100,6 +101,8 @@ medusaIntegrationTestRunner({
         natural_search: false,
         // Pop-ups are on (adr/0080): none shows until the shop makes one
         popups: true,
+        // The marketing sections are off until the shop lays out its service's pages
+        marketing_sections: false,
       })
       expect(before.headers["cache-control"]).toContain("max-age=300")
       expect(script.status).toBe(400)
@@ -236,6 +239,7 @@ medusaIntegrationTestRunner({
         collections: true,
         natural_search: false,
         popups: true,
+        marketing_sections: false,
       })
     })
   },

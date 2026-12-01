@@ -26,6 +26,10 @@ import type { StoreStripGallerySection } from "./section-strips.js"
 import type { StoreStatsSection } from "./section-stats.js"
 import type { StoreStepsSection } from "./section-steps.js"
 import type { StoreDeparturesSection } from "./section-departures.js"
+import type { StorePricingPlansSection } from "./section-pricing.js"
+import type { StoreCompareTableSection } from "./section-compare.js"
+import type { StoreLogoGridSection } from "./section-logos.js"
+import type { StoreQuotesSection } from "./section-quotes.js"
 import type { StoreSearchBoxSection } from "./section-search-box.js"
 import type { TrustCardStep } from "./section-trust.js"
 import type { StoreNewsletterSection } from "./section-newsletter.js"
@@ -169,6 +173,10 @@ export type StoreLayoutSection = StoreSectionLookPart &
     | StoreSearchBoxSection
     | StorePhotoCollageSection
     | StoreDeparturesSection
+    | StorePricingPlansSection
+    | StoreCompareTableSection
+    | StoreLogoGridSection
+    | StoreQuotesSection
   )
 
 /**
@@ -183,7 +191,10 @@ export interface StoreReviewsSection extends StoreHeadLines {
   limit: number
   variant?: ReviewsVariant
   scroller?: ScrollerSettings
-  /** `carousel` only, while set: the reviewed product's picture on each card (`section-reviews.ts`). */
+  /**
+   * While set: the reviewed product's picture on each card (`section-reviews.ts`);
+   * a grid takes `none` or `thumb` only (`REVIEWS_GRID_PRODUCT_IMAGES`).
+   */
   product_image?: ReviewsProductImage
 }
 

@@ -19,6 +19,18 @@ export const designReady = (design: EmailDesign | null): design is EmailDesign =
   design?.blocks.every((block) => blockProblem(block) === null) ?? false
 
 /**
+ * The design as the canvas asks for it: an unfinished block (a heading
+ * without words) a spacer under its own id, so the rest is drawn and the
+ * block keeps its place to click while it is being written.
+ */
+export const previewDesign = (design: EmailDesign): EmailDesign => ({
+  ...design,
+  blocks: design.blocks.map((block) =>
+    blockProblem(block) === null ? block : { kind: "spacer", id: block.id, size: "l" }
+  ),
+})
+
+/**
  * What to ask the server for, once the typing rests: `content` (the
  * request's body as JSON, null while it cannot be asked) as it was
  * `LIVE_RENDER_DELAY_MS` after its last change.
@@ -64,8 +76,8 @@ export const liveState = (
 
 /**
  * The campaign's block e-mail as typed, with its subject and preview line,
- * in the language being written (docs/27 M3):
- * never asked while a block is unfinished. The server budgets it per
+ * in the language being written (docs/27 M3): an unfinished block is
+ * drawn as a gap (`previewDesign`). The server budgets it per
  * person; the last answer stays on screen while the next one comes.
  */
 export function useLiveRender(
@@ -83,11 +95,11 @@ export function useLiveRender(
     : { subject: trSubject, preheader: trPreheader, body: trBody }
   const design = isDesign(body) ? body : null
   // The English goes with its language: its footer and way out are written in it
-  const content = designReady(design)
+  const content = design
     ? JSON.stringify({
         subject: orNull(subject),
         preheader: orNull(preheader),
-        body: design,
+        body: previewDesign(design),
         ...(en ? { locale } : {}),
       })
     : null

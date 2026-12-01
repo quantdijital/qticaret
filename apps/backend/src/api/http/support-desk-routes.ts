@@ -18,6 +18,10 @@ import { rateLimit } from "./rate-limit"
  */
 const S = "/admin/support-requests"
 
+const uploadBudget = rateLimit(() => RATE_LIMIT_PROFILES.support_desk_upload, {
+  identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+})
+
 const writeBudget = rateLimit(() => RATE_LIMIT_PROFILES.support_desk_write, {
   identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
 })
@@ -32,6 +36,22 @@ export const SUPPORT_DESK_ROUTES = [
     matcher: S,
     methods: ["POST" as const],
     middlewares: [requireUserActor, writeBudget, validateAndTransformBody(AdminPostSupportRequest)],
+  },
+  // 2026-12-01: an image's bytes, read by the route itself (no body parser, 5 MB)
+  {
+    matcher: `${S}/attachments`,
+    methods: ["POST" as const],
+    bodyParser: false as const,
+    middlewares: [
+      requireUserActor,
+      uploadBudget,
+      validateAndTransformQuery(AdminSupportNoQuery, {}),
+    ],
+  },
+  {
+    matcher: `${S}/:id/attachments/:attachment_id`,
+    methods: ["GET" as const],
+    middlewares: [requireUserActor, validateAndTransformQuery(AdminSupportNoQuery, {})],
   },
   {
     matcher: `${S}/:id`,

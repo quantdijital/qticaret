@@ -112,6 +112,21 @@ function BrandForm({ stored, onDone }: { stored: EmailDesignSettings; onDone: ()
           }}
         />
       </Field>
+      <fieldset className="flex flex-col gap-2 border-t pt-3">
+        <legend className="text-sm font-medium">{t(`${D}.advanced`)}</legend>
+        <label className="flex items-start gap-3 text-sm">
+          <Switch
+            checked={values.allow_html_block}
+            onCheckedChange={(on) => {
+              set({ allow_html_block: on })
+            }}
+          />
+          <span className="flex flex-col">
+            {t(`${D}.allowHtml`)}
+            <span className="text-xs text-muted-foreground">{t(`${D}.allowHtmlHint`)}</span>
+          </span>
+        </label>
+      </fieldset>
       <div className="flex justify-end gap-2">
         <Button
           type="button"

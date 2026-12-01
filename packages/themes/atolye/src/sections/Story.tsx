@@ -50,7 +50,21 @@ export function Story({ section }: { section: Of<"rich_text"> }) {
  * box holds its place before it loads (an aspect on a phone, the text's
  * height beside it), so nothing shifts; it loads lazily, its alt the
  * media library's or the shop's.
+ * Two settings (adr/0066, their defaults the drawing above): the picture's
+ * column (`imageWidth`: 5, 6 or 7 of 12, the text the rest) and its fit
+ * (`imageFit: contain`: the whole picture at its own ratio in the flow,
+ * centred against the text on the pane's surface, no crop; its width and
+ * height hold its box).
  */
+const COLUMNS: Record<
+  NonNullable<Of<"rich_text">["imageWidth"]>,
+  { picture: string; text: string; vw: number }
+> = {
+  narrow: { picture: "lg:col-span-5", text: "lg:col-span-7", vw: 40 },
+  half: { picture: "lg:col-span-6", text: "lg:col-span-6", vw: 50 },
+  wide: { picture: "lg:col-span-7", text: "lg:col-span-5", vw: 58 },
+}
+
 function StoryWithImage({
   section,
   image,
@@ -59,25 +73,30 @@ function StoryWithImage({
   image: NonNullable<Of<"rich_text">["image"]>
 }) {
   const id = headingId(section.id)
+  const columns = COLUMNS[section.imageWidth ?? "narrow"]
+  const whole = section.imageFit === "contain"
   return (
     <section {...(section.title ? { "aria-labelledby": id } : {})} className="gf-section">
       <Container>
         <div className="grid overflow-hidden rounded-tile gf-pane lg:grid-cols-12">
           <div
             className={cn(
-              "relative isolate aspect-[4/3] bg-media lg:col-span-5 lg:aspect-auto lg:min-h-80",
+              whole
+                ? `flex items-center p-6 pb-0 sm:p-10 sm:pb-0 ${columns.picture} lg:p-10`
+                : `relative isolate aspect-[4/3] bg-media ${columns.picture} lg:aspect-auto lg:min-h-80`,
               section.imageSide === "end" && "lg:order-last"
             )}
           >
             <BandPicture
               image={image}
               phone={null}
-              sizes="(min-width: 64rem) 40vw, 100vw"
+              sizes={`(min-width: 64rem) ${columns.vw}vw, 100vw`}
               eager={false}
               mark={fieldMark(section.editor, "image")}
+              whole={whole}
             />
           </div>
-          <div className="flex flex-col justify-center gap-6 p-6 sm:p-10 lg:col-span-7 lg:p-16">
+          <div className={`flex flex-col justify-center gap-6 p-6 sm:p-10 ${columns.text} lg:p-16`}>
             {section.title && (
               <h2 id={id} {...fieldMark(section.editor, "title")}>
                 {section.title}

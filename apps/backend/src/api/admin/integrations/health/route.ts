@@ -1,7 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { integrationHealth } from "../../../../lib/integrations/health"
-import { INTEGRATION_CREDENTIALS_MODULE } from "../../../../modules/integration-credentials"
-import type IntegrationCredentialsModuleService from "../../../../modules/integration-credentials/service"
+import { healthSourceOf, integrationHealth } from "../../../../lib/integrations/health"
 
 /**
  * GET /admin/integrations/health (F2.6): external dependencies in parallel,
@@ -9,8 +7,5 @@ import type IntegrationCredentialsModuleService from "../../../../modules/integr
  * from Medusa's /admin default. Core /health stays a plain liveness check.
  */
 export const GET = async (req: AuthenticatedMedusaRequest, res: MedusaResponse) => {
-  const accounts = req.scope.resolve<IntegrationCredentialsModuleService>(
-    INTEGRATION_CREDENTIALS_MODULE
-  )
-  res.json(await integrationHealth(accounts).report())
+  res.json(await integrationHealth(healthSourceOf(req.scope)).report())
 }

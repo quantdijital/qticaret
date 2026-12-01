@@ -2,6 +2,7 @@ import { useTranslation } from "react-i18next"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import type { SupportThreadMessage } from "@/features/support/api"
+import { MessageImages } from "@/features/support/components/message-images"
 
 // The shop's words on the left, ours on the right; a note dashed and amber, never the shop's
 const BUBBLE = {
@@ -10,7 +11,7 @@ const BUBBLE = {
   internal: "ml-auto border border-dashed border-warning bg-warning-soft",
 } as const
 
-function Message({ message }: { message: SupportThreadMessage }) {
+function Message({ requestId, message }: { requestId: string; message: SupportThreadMessage }) {
   const { t } = useTranslation()
   const kind = message.internal ? "internal" : message.from
   const who =
@@ -34,6 +35,7 @@ function Message({ message }: { message: SupportThreadMessage }) {
       </div>
       {/* Plain text from the shop or staff: a text node, never markup */}
       <p className="text-sm break-words whitespace-pre-wrap">{message.body}</p>
+      <MessageImages requestId={requestId} attachments={message.attachments} />
       {message.internal ? (
         <p className="text-xs text-warning-text">{t("support.thread.internalHint")}</p>
       ) : null}
@@ -41,13 +43,19 @@ function Message({ message }: { message: SupportThreadMessage }) {
   )
 }
 
-/** A request's messages, oldest first: the shop's, our replies and our internal notes. */
-export function ThreadMessages({ messages }: { messages: SupportThreadMessage[] }) {
+/** A request's messages, oldest first, with their images: the shop's, our replies and our internal notes. */
+export function ThreadMessages({
+  requestId,
+  messages,
+}: {
+  requestId: string
+  messages: SupportThreadMessage[]
+}) {
   const { t } = useTranslation()
   return (
     <ol aria-label={t("support.thread.messages")} className="flex flex-col gap-3">
       {messages.map((message) => (
-        <Message key={message.id} message={message} />
+        <Message key={message.id} requestId={requestId} message={message} />
       ))}
     </ol>
   )

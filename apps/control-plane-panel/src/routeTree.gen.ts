@@ -25,8 +25,9 @@ import { Route as AppPackagesRouteImport } from './routes/_app/packages'
 import { Route as AppPaymentsRouteImport } from './routes/_app/payments'
 import { Route as AppReleasesRouteImport } from './routes/_app/releases'
 import { Route as AppStaffRouteImport } from './routes/_app/staff'
-import { Route as AppSupportRouteImport } from './routes/_app/support'
 import { Route as SecuritySetupRouteImport } from './routes/security/setup'
+import { Route as AppSupportIndexRouteImport } from './routes/_app/support/index'
+import { Route as AppSupportIdRouteImport } from './routes/_app/support/$id'
 import { Route as AppTenantsIndexRouteImport } from './routes/_app/tenants/index'
 import { Route as AppTenantsIdRouteImport } from './routes/_app/tenants/$id'
 import { Route as AppTenantsNewRouteImport } from './routes/_app/tenants/new'
@@ -110,15 +111,20 @@ const AppStaffRoute = AppStaffRouteImport.update({
   path: '/staff',
   getParentRoute: () => AppRoute,
 } as any)
-const AppSupportRoute = AppSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => AppRoute,
-} as any)
 const SecuritySetupRoute = SecuritySetupRouteImport.update({
   id: '/security/setup',
   path: '/security/setup',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppSupportIndexRoute = AppSupportIndexRouteImport.update({
+  id: '/support/',
+  path: '/support/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppSupportIdRoute = AppSupportIdRouteImport.update({
+  id: '/support/$id',
+  path: '/support/$id',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppTenantsIndexRoute = AppTenantsIndexRouteImport.update({
   id: '/tenants/',
@@ -152,10 +158,11 @@ export interface FileRoutesByFullPath {
   '/payments': typeof AppPaymentsRoute
   '/releases': typeof AppReleasesRoute
   '/staff': typeof AppStaffRoute
-  '/support': typeof AppSupportRoute
   '/security/setup': typeof SecuritySetupRoute
+  '/support/$id': typeof AppSupportIdRoute
   '/tenants/$id': typeof AppTenantsIdRoute
   '/tenants/new': typeof AppTenantsNewRoute
+  '/support/': typeof AppSupportIndexRoute
   '/tenants/': typeof AppTenantsIndexRoute
 }
 export interface FileRoutesByTo {
@@ -173,11 +180,12 @@ export interface FileRoutesByTo {
   '/payments': typeof AppPaymentsRoute
   '/releases': typeof AppReleasesRoute
   '/staff': typeof AppStaffRoute
-  '/support': typeof AppSupportRoute
   '/security/setup': typeof SecuritySetupRoute
   '/': typeof AppIndexRoute
+  '/support/$id': typeof AppSupportIdRoute
   '/tenants/$id': typeof AppTenantsIdRoute
   '/tenants/new': typeof AppTenantsNewRoute
+  '/support': typeof AppSupportIndexRoute
   '/tenants': typeof AppTenantsIndexRoute
 }
 export interface FileRoutesById {
@@ -197,11 +205,12 @@ export interface FileRoutesById {
   '/_app/payments': typeof AppPaymentsRoute
   '/_app/releases': typeof AppReleasesRoute
   '/_app/staff': typeof AppStaffRoute
-  '/_app/support': typeof AppSupportRoute
   '/security/setup': typeof SecuritySetupRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/support/$id': typeof AppSupportIdRoute
   '/_app/tenants/$id': typeof AppTenantsIdRoute
   '/_app/tenants/new': typeof AppTenantsNewRoute
+  '/_app/support/': typeof AppSupportIndexRoute
   '/_app/tenants/': typeof AppTenantsIndexRoute
 }
 export interface FileRouteTypes {
@@ -222,10 +231,11 @@ export interface FileRouteTypes {
     | '/payments'
     | '/releases'
     | '/staff'
-    | '/support'
     | '/security/setup'
+    | '/support/$id'
     | '/tenants/$id'
     | '/tenants/new'
+    | '/support/'
     | '/tenants/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -243,11 +253,12 @@ export interface FileRouteTypes {
     | '/payments'
     | '/releases'
     | '/staff'
-    | '/support'
     | '/security/setup'
     | '/'
+    | '/support/$id'
     | '/tenants/$id'
     | '/tenants/new'
+    | '/support'
     | '/tenants'
   id:
     | '__root__'
@@ -266,11 +277,12 @@ export interface FileRouteTypes {
     | '/_app/payments'
     | '/_app/releases'
     | '/_app/staff'
-    | '/_app/support'
     | '/security/setup'
     | '/_app/'
+    | '/_app/support/$id'
     | '/_app/tenants/$id'
     | '/_app/tenants/new'
+    | '/_app/support/'
     | '/_app/tenants/'
   fileRoutesById: FileRoutesById
 }
@@ -398,19 +410,26 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppStaffRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/support': {
-      id: '/_app/support'
-      path: '/support'
-      fullPath: '/support'
-      preLoaderRoute: typeof AppSupportRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/security/setup': {
       id: '/security/setup'
       path: '/security/setup'
       fullPath: '/security/setup'
       preLoaderRoute: typeof SecuritySetupRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/support/': {
+      id: '/_app/support/'
+      path: '/support'
+      fullPath: '/support/'
+      preLoaderRoute: typeof AppSupportIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/support/$id': {
+      id: '/_app/support/$id'
+      path: '/support/$id'
+      fullPath: '/support/$id'
+      preLoaderRoute: typeof AppSupportIdRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/tenants/': {
       id: '/_app/tenants/'
@@ -446,10 +465,11 @@ interface AppRouteChildren {
   AppPaymentsRoute: typeof AppPaymentsRoute
   AppReleasesRoute: typeof AppReleasesRoute
   AppStaffRoute: typeof AppStaffRoute
-  AppSupportRoute: typeof AppSupportRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppSupportIdRoute: typeof AppSupportIdRoute
   AppTenantsIdRoute: typeof AppTenantsIdRoute
   AppTenantsNewRoute: typeof AppTenantsNewRoute
+  AppSupportIndexRoute: typeof AppSupportIndexRoute
   AppTenantsIndexRoute: typeof AppTenantsIndexRoute
 }
 
@@ -463,10 +483,11 @@ const AppRouteChildren: AppRouteChildren = {
   AppPaymentsRoute: AppPaymentsRoute,
   AppReleasesRoute: AppReleasesRoute,
   AppStaffRoute: AppStaffRoute,
-  AppSupportRoute: AppSupportRoute,
   AppIndexRoute: AppIndexRoute,
+  AppSupportIdRoute: AppSupportIdRoute,
   AppTenantsIdRoute: AppTenantsIdRoute,
   AppTenantsNewRoute: AppTenantsNewRoute,
+  AppSupportIndexRoute: AppSupportIndexRoute,
   AppTenantsIndexRoute: AppTenantsIndexRoute,
 }
 

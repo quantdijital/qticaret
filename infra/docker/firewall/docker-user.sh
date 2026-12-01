@@ -20,7 +20,8 @@
 #   - a shop reaches only public addresses on SHOP_EGRESS_PORTS (payment,
 #     cargo, e-invoice and SMS APIs over HTTPS; SMTP submission); never
 #     private ranges, link-local (cloud metadata 169.254.169.254), loopback;
-#   - of the services only the control plane, on CONTROL_PLANE_EGRESS_PORTS;
+#   - of the services only the control plane, on CONTROL_PLANE_EGRESS_PORTS
+#     (HTTPS; SMTP submission for its own e-mail);
 #   - to the host itself (its own services: aaPanel, MySQL, SSH, ...) only
 #     HOST_PORTS (mail submission, for a mail server on this same machine).
 # IPv4 only: the platform network has no IPv6.
@@ -36,7 +37,9 @@ SHOP_CALLERS="${QT_SHOP_CALLERS:-172.30.0.14 172.30.0.20}"
 SHOP_PORTS="${QT_SHOP_PORTS:-9000,8000}"
 CONTROL_PLANE="${QT_PLATFORM_CONTROL_PLANE:-172.30.0.14}"
 SHOP_EGRESS_PORTS="${QT_SHOP_EGRESS_PORTS:-80,443,465,587}"
-CONTROL_PLANE_EGRESS_PORTS="${QT_CONTROL_PLANE_EGRESS_PORTS:-443}"
+# HTTPS APIs (SES, Mailcow) and its own e-mail (SMTP
+# submission: 465 TLS, 587 STARTTLS; docs/08 "Üst panelin e-postası")
+CONTROL_PLANE_EGRESS_PORTS="${QT_CONTROL_PLANE_EGRESS_PORTS:-443,465,587}"
 HOST_PORTS="${QT_HOST_PORTS_FROM_PLATFORM:-465,587}"
 # New connections one shop address may hold to Postgres, PgBouncer and
 # Redis at once: one shop cannot take every slot the others share

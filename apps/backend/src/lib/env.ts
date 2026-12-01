@@ -194,6 +194,13 @@ const envSchema = z.object({
   // adr/0008 Ek 2026-11-04: a fake TürkiyeAPI (address reference data) in tests,
   // its root with `/v2`; the real API is public and used everywhere else
   TURKIYEAPI_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // adr/0092 §6: a fake Trendyol on a developer's machine, and the integrator's name in the
+  // User-Agent (`<sellerId> - <name>`), `SelfIntegration` until the platform is registered
+  TRENDYOL_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  TRENDYOL_INTEGRATOR_NAME: z
+    .string()
+    .regex(/^[A-Za-z0-9][A-Za-z0-9 ._-]{1,59}$/, "must be letters, digits, spaces or ._-")
+    .optional(),
   // Medusa's own admin screens (/app): off; the shop works in our panel
   // (adr/0022 §3). "on" opens them for the platform team for a while (a
   // staff invite until F12 brings it to the panel)
@@ -411,6 +418,7 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     "META_GRAPH_BASE_URL",
     "GA4_BASE_URL",
     "TURKIYEAPI_BASE_URL",
+    "TRENDYOL_BASE_URL",
   ] as const) {
     if (env[name] !== undefined && !isLocalEnv(env)) {
       ctx.addIssue({

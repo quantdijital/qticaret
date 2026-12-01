@@ -42,6 +42,10 @@ export const CONTENT_PAGE_SECTION_TYPES = [
   "search_box",
   "photo_collage",
   "departures",
+  "pricing_plans",
+  "compare_table",
+  "logo_grid",
+  "quotes",
   "contact",
   "payment_facts",
   "shipping_facts",
@@ -76,6 +80,22 @@ export type ContactSwitch = (typeof CONTACT_SWITCHES)[number]
 /** A switch as a reader takes it: absent or off the list, `on`. */
 export const contactSwitchOf = (value: unknown): ContactSwitch => (value === "off" ? "off" : "on")
 
+/**
+ * What the contact section's form asks for (lead forms, 2026-12-01): a
+ * message (`contact`, the form as it always was), a demo or a price; the
+ * last two ask the company, its size and platform, and a privacy consent.
+ */
+export const CONTACT_PURPOSES = ["contact", "demo", "quote"] as const
+
+export type ContactPurpose = (typeof CONTACT_PURPOSES)[number]
+
+/** A purpose as a reader takes it: absent or off the list, `contact`. */
+export const contactPurposeOf = (value: unknown): ContactPurpose =>
+  value === "demo" || value === "quote" ? value : "contact"
+
+/** A quote form's services to pick from, at most. */
+export const CONTACT_SERVICES_MAX = 12
+
 interface PageSectionParts {
   id: string
   look?: SectionLook
@@ -94,6 +114,10 @@ export interface StoreContactSection extends PageSectionParts {
   headings: StoreTextHeading[]
   form: ContactSwitch
   imprint: ContactSwitch
+  /** Absent: `contact`, the form as it was before (read with `contactPurposeOf`). */
+  purpose?: ContactPurpose
+  /** A quote form's services, the shop's words; absent or empty: typed freely. */
+  services?: string[]
 }
 
 /** The ways to pay or the shipping facts, live (no fields: the storefront reads them). */

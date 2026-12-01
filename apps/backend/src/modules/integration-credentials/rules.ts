@@ -1,3 +1,4 @@
+import type { z } from "@medusajs/framework/zod"
 import { ValidationError, validationErrorFromZod } from "../../lib/errors"
 import { CREDENTIAL_PROVIDERS } from "./providers"
 import type { CredentialProviderName } from "./providers"
@@ -46,7 +47,10 @@ export function planSave(
     if (value === null || value === undefined || value.trim() === "") {
       continue
     }
-    const secret = definition.secret.safeParse(value)
+    const fields: Readonly<Record<string, z.ZodType<string>>> =
+      "secretFields" in definition ? definition.secretFields : {}
+    const own = Object.hasOwn(fields, name) ? fields[name] : undefined
+    const secret = (own ?? definition.secret).safeParse(value)
     if (!secret.success) {
       throw validationErrorFromZod(secret.error, INVALID, { prefix: `secrets.${name}` })
     }

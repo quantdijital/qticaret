@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query"
-import { useState } from "react"
+import { useNavigate } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import { SUPPORT_CATEGORIES } from "@qticaret/types/control-plane"
 import type { SupportCategory } from "@qticaret/types/control-plane"
@@ -25,7 +25,6 @@ import {
 } from "@/features/support/api"
 import type { SupportFilterState, SupportFilters, SupportRow } from "@/features/support/api"
 import { SupportStateBadge } from "@/features/support/components/state-badge"
-import { ThreadDialog } from "@/features/support/components/thread-dialog"
 import { errorText } from "@/lib/errors"
 
 // Radix's Select takes no empty value: "every shop" and "every category" are this
@@ -72,13 +71,14 @@ function ShopFilter({
 /**
  * The shops' support requests (adr/0061 Ek "Destek talepleri"): by state
  * (open, ours to answer, closed, all), shop and category, the newest
- * activity first, a page at a time. A row opens its thread in the one
- * standard dialog; one the shop wrote on since we last read it is marked.
+ * activity first, a page at a time. A row opens the request's own page
+ * (from a shop's tab, its back link returns there); one the shop wrote on
+ * since we last read it is marked.
  */
 export function RequestsCard({ filters, onChange, shopFixed = false }: RequestsCardProps) {
   const { t } = useTranslation()
   const list = useQuery(supportListQuery(filters))
-  const [open, setOpen] = useState<string | null>(null)
+  const navigate = useNavigate()
   const columns: Column<SupportRow>[] = [
     {
       key: "subject",
@@ -141,83 +141,75 @@ export function RequestsCard({ filters, onChange, shopFixed = false }: RequestsC
       cell: (row) => formatDateTime(row.last_message_at),
     },
   ]
-  return (
-    <>
-      {list.isError ? (
-        <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />
-      ) : (
-        <SectionCard title={t("support.list")} flush>
-          <FilterTabs<SupportFilterState>
-            label={t("support.filters.state")}
-            value={filters.state}
+  return list.isError ? (
+    <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />
+  ) : (
+    <SectionCard title={t("support.list")} flush>
+      <FilterTabs<SupportFilterState>
+        label={t("support.filters.state")}
+        value={filters.state}
+        onChange={(next) => {
+          onChange({ state: next, page: 0 })
+        }}
+        tabs={SUPPORT_FILTER_STATES.map((each) => ({
+          key: each,
+          label: t(`support.filters.states.${each}`),
+        }))}
+      />
+      <div className="flex flex-col gap-3 border-b px-5 py-3 sm:flex-row">
+        {shopFixed ? null : (
+          <ShopFilter
+            value={filters.tenant}
             onChange={(next) => {
-              onChange({ state: next, page: 0 })
-            }}
-            tabs={SUPPORT_FILTER_STATES.map((each) => ({
-              key: each,
-              label: t(`support.filters.states.${each}`),
-            }))}
-          />
-          <div className="flex flex-col gap-3 border-b px-5 py-3 sm:flex-row">
-            {shopFixed ? null : (
-              <ShopFilter
-                value={filters.tenant}
-                onChange={(next) => {
-                  onChange({ tenant: next, page: 0 })
-                }}
-              />
-            )}
-            <Select
-              value={filters.category ?? EVERY}
-              onValueChange={(next) => {
-                onChange({
-                  category: next === EVERY ? undefined : (next as SupportCategory),
-                  page: 0,
-                })
-              }}
-            >
-              <SelectTrigger aria-label={t("support.filters.category")} className="w-full sm:w-48">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={EVERY}>{t("support.filters.allCategories")}</SelectItem>
-                {SUPPORT_CATEGORIES.map((each) => (
-                  <SelectItem key={each} value={each}>
-                    {t(`support.categories.${each}`)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <DataTable
-            columns={columns}
-            rows={list.data?.requests}
-            rowKey={(row) => row.id}
-            onRowClick={(row) => {
-              setOpen(row.id)
-            }}
-            loading={list.isPending}
-            stale={list.isPlaceholderData}
-            empty={t(`support.empty.${filters.state}`)}
-          />
-          <Pagination
-            page={filters.page}
-            pageSize={SUPPORT_PAGE_SIZE}
-            count={list.data?.count ?? 0}
-            onPageChange={(next) => {
-              onChange({ page: next })
+              onChange({ tenant: next, page: 0 })
             }}
           />
-        </SectionCard>
-      )}
-      {open ? (
-        <ThreadDialog
-          id={open}
-          onClose={() => {
-            setOpen(null)
+        )}
+        <Select
+          value={filters.category ?? EVERY}
+          onValueChange={(next) => {
+            onChange({
+              category: next === EVERY ? undefined : (next as SupportCategory),
+              page: 0,
+            })
           }}
-        />
-      ) : null}
-    </>
+        >
+          <SelectTrigger aria-label={t("support.filters.category")} className="w-full sm:w-48">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value={EVERY}>{t("support.filters.allCategories")}</SelectItem>
+            {SUPPORT_CATEGORIES.map((each) => (
+              <SelectItem key={each} value={each}>
+                {t(`support.categories.${each}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <DataTable
+        columns={columns}
+        rows={list.data?.requests}
+        rowKey={(row) => row.id}
+        onRowClick={(row) => {
+          void navigate({
+            to: "/support/$id",
+            params: { id: row.id },
+            search: shopFixed ? { shop: row.tenant.id } : {},
+          })
+        }}
+        loading={list.isPending}
+        stale={list.isPlaceholderData}
+        empty={t(`support.empty.${filters.state}`)}
+      />
+      <Pagination
+        page={filters.page}
+        pageSize={SUPPORT_PAGE_SIZE}
+        count={list.data?.count ?? 0}
+        onPageChange={(next) => {
+          onChange({ page: next })
+        }}
+      />
+    </SectionCard>
   )
 }

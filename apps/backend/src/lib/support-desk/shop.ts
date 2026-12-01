@@ -13,8 +13,21 @@ type Container = Pick<MedusaContainer, "resolve">
  * the control plane's answers turned into the panel's, and who writes.
  */
 
-/** A result's value, or the error the panel shows by its key. */
-export function unwrap<T>(result: SupportDeskResult<T>): T {
+// The refusals of what was sent (400): its text, or an image (its type, size, count, id)
+const INVALID: ReadonlySet<string> = new Set([
+  "support.invalid",
+  "support.attachment_type",
+  "support.attachment_too_large",
+  "support.attachments_too_many",
+  "support.attachment_unknown",
+])
+
+/**
+ * A result's value, or the error the panel shows by its key. `notFound`:
+ * an image asked for by its id, where "unknown" is a 404 (a 400 where a
+ * message names it).
+ */
+export function unwrap<T>(result: SupportDeskResult<T>, notFound = false): T {
   switch (result.kind) {
     case "ok":
       return result.value
@@ -24,8 +37,11 @@ export function unwrap<T>(result: SupportDeskResult<T>): T {
       if (result.key === "support.request_unknown") {
         throw new MedusaError(MedusaError.Types.NOT_FOUND, "support.request_unknown")
       }
-      if (result.key === "support.invalid") {
-        throw new ValidationError("support.invalid")
+      if (result.key === "support.attachment_unknown" && notFound) {
+        throw new MedusaError(MedusaError.Types.NOT_FOUND, "support.attachment_unknown")
+      }
+      if (INVALID.has(result.key)) {
+        throw new ValidationError(result.key)
       }
       throw new ConflictError(result.key)
     case "unavailable":

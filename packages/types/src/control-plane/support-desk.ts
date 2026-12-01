@@ -1,4 +1,10 @@
 import { z } from "zod"
+import {
+  SUPPORT_ATTACHMENTS_PER_MESSAGE,
+  SUPPORT_ATTACHMENT_REFUSALS,
+  supportAttachmentIdsSchema,
+  supportAttachmentOf,
+} from "./support-attachments"
 
 /**
  * The support desk between a shop and the platform (adr/0061 Ek "Destek
@@ -25,6 +31,10 @@ export const SUPPORT_DESK_PATHS = Object.freeze({
   read: "/tenant-api/v1/support/read",
   /** POST: the shop closes or reopens a request. */
   status: "/tenant-api/v1/support/status",
+  /** POST: one image, its bytes as the body; answers a pending attachment (support-attachments.ts). */
+  attachments: "/tenant-api/v1/support/attachments",
+  /** GET `?request_id=&id=`: one image of a public message on one of the shop's own requests. */
+  attachment: "/tenant-api/v1/support/attachment",
 })
 
 /** Ödeme, Kargo, Tasarım, Fatura, Teknik, Diğer. */
@@ -102,6 +112,8 @@ export const supportCreateRequestSchema = z.strictObject({
   category: z.enum(SUPPORT_CATEGORIES),
   body: supportText,
   author: supportAuthorSchema,
+  /** The shop's own pending uploads the first message carries. */
+  attachment_ids: supportAttachmentIdsSchema.optional(),
 })
 export type SupportCreateRequest = z.infer<typeof supportCreateRequestSchema>
 
@@ -109,6 +121,7 @@ export const supportPostMessageSchema = z.strictObject({
   request_id: id,
   body: supportText,
   author: supportAuthorSchema,
+  attachment_ids: supportAttachmentIdsSchema.optional(),
 })
 export type SupportPostMessage = z.infer<typeof supportPostMessageSchema>
 
@@ -152,6 +165,11 @@ const messageOf = (object: ObjectMaker) =>
     author_name: supportLine(SUPPORT_AUTHOR_NAME_MAX),
     body: supportText,
     created_at: z.iso.datetime(),
+    /** Its images (an older control plane sends none). */
+    attachments: z
+      .array(supportAttachmentOf(object))
+      .max(SUPPORT_ATTACHMENTS_PER_MESSAGE)
+      .optional(),
   })
 
 const listOf = (object: ObjectMaker) =>
@@ -198,6 +216,7 @@ export const SUPPORT_DESK_REFUSALS = [
   "support.daily_limit",
   "support.closed",
   "support.invalid",
+  ...SUPPORT_ATTACHMENT_REFUSALS,
 ] as const
 export type SupportDeskRefusal = (typeof SUPPORT_DESK_REFUSALS)[number]
 
