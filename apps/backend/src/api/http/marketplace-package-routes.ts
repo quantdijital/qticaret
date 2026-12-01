@@ -23,7 +23,8 @@ async function refuseMedusaFulfillment(
 ) {
   try {
     const orderId = req.params["id"]
-    const own = /\/fulfillments\/?$/.test(req.path)
+    // The full path: under the matcher `req.path` is the part after it
+    const own = /\/fulfillments\/?$/.test(req.originalUrl.split("?")[0] ?? "")
     if (req.method === "POST" && own && orderId && (await isMarketplaceOrder(req.scope, orderId))) {
       next(new ConflictError("marketplaces.ship_whole_package"))
       return

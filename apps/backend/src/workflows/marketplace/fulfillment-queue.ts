@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
-import { higherStep, nextPushStep } from "../../lib/marketplaces/fulfillment"
+import { higherStep, isFulfillmentMode, nextPushStep } from "../../lib/marketplaces/fulfillment"
 import type { PushStep } from "../../lib/marketplaces/fulfillment"
 import { CLOSED_STAGES } from "../../lib/marketplaces/stages"
 import { marketplaceChannelSchema } from "../../lib/marketplaces/types"
@@ -120,7 +120,7 @@ export async function queuePackagePush(
     await marketplace.updateMarketplacePackages({
       id: row.id,
       push_target: higherStep(row.push_target, step),
-      fulfillment_mode: row.fulfillment_mode ?? mode,
+      fulfillment_mode: isFulfillmentMode(row.fulfillment_mode) ? row.fulfillment_mode : mode,
       // Due now: a step the shop just asked for is not held back by an old failure's wait
       push_retry_after: null,
       ...(extra.invoice_number ? { invoice_number: extra.invoice_number } : {}),

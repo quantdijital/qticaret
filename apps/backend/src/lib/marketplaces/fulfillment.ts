@@ -24,6 +24,9 @@ import { CLOSED_STAGES } from "./stages"
 export const FULFILLMENT_MODES = ["marketplace_label", "own_carrier"] as const
 export type FulfillmentMode = (typeof FULFILLMENT_MODES)[number]
 
+export const isFulfillmentMode = (value: unknown): value is FulfillmentMode =>
+  typeof value === "string" && (FULFILLMENT_MODES as readonly string[]).includes(value)
+
 export const PUSH_STEPS = ["picking", "invoiced", "tracking"] as const
 export type PushStep = (typeof PUSH_STEPS)[number]
 
