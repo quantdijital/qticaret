@@ -1087,6 +1087,10 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Trendyol did not accept the API key or the secret. Copy both again from the Integration Information page.",
   "marketplaces.trendyol_not_in_plan":
     "Your plan does not include the Trendyol marketplace integration.",
+  "n11.secret_invalid":
+    "N11 did not accept the app key or the app secret. Copy both again from n11 Seller Panel > My Account > API Accounts.",
+  "n11.merchant_invalid":
+    "N11 did not accept this app key. Copy it again from the API Accounts page.",
   "marketplaces.n11_not_in_plan": "Your plan does not include the N11 marketplace integration.",
   "marketplaces.n11_not_connected":
     "No N11 account is connected. Enter the API keys under Settings > Integrations.",

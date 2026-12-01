@@ -1,4 +1,5 @@
 import type { MarketplaceAdapter, ResolvedAccount } from "./adapter"
+import { createN11Adapter } from "./n11/adapter"
 import { createTrendyolAdapter } from "./trendyol/adapter"
 import type { MarketplaceChannelName } from "./types"
 
@@ -10,7 +11,10 @@ type AdapterFactory = (account: ResolvedAccount) => MarketplaceAdapter
  * `marketplaces.not_supported`.
  */
 export const ADAPTER_FACTORIES: Readonly<Partial<Record<MarketplaceChannelName, AdapterFactory>>> =
-  { trendyol: (account) => createTrendyolAdapter(account) }
+  {
+    trendyol: (account) => createTrendyolAdapter(account),
+    n11: (account) => createN11Adapter(account),
+  }
 
 export const hasAdapter = (channel: MarketplaceChannelName): boolean =>
   Object.hasOwn(ADAPTER_FACTORIES, channel)

@@ -17,6 +17,7 @@ import { checkShopify, shopifyCredentialsOf } from "../migration/shopify/client"
 import { checkSmtp } from "../messaging/email/smtp-check"
 import { aiAccountChecker } from "../ai/account-check"
 import { trendyolApi, trendyolCredentialsOf } from "../marketplaces/trendyol"
+import { n11Api, n11CredentialsOf } from "../marketplaces/n11"
 
 /**
  * Asks a provider whether the shop's account details work (adr/0027 §4).
@@ -188,6 +189,11 @@ const CHECKERS = {
     const credentials = trendyolCredentialsOf(account)
     return credentials ? trendyolApi().checkCredentials(credentials, { signal }) : "secret_invalid"
   },
+  // One package of the order list, nothing changed. `secret_invalid`: the key or secret refused
+  n11: async (account, signal) => {
+    const credentials = n11CredentialsOf(account)
+    return credentials ? n11Api().checkCredentials(credentials, { signal }) : "secret_invalid"
+  },
 } satisfies Record<CredentialProviderName, Checker>
 
 export async function checkAccount(
@@ -237,4 +243,6 @@ export const CHECK_FIELDS = {
   bria: { merchant_invalid: "secrets.api_key", secret_invalid: "secrets.api_key" },
   fake: { merchant_invalid: "secrets.api_key", secret_invalid: "secrets.api_key" },
   trendyol: { merchant_invalid: "settings.seller_id", secret_invalid: "secrets.api_secret" },
+  // N11 has no seller number: whatever it refuses is the key or the secret
+  n11: { merchant_invalid: "secrets.app_key", secret_invalid: "secrets.app_secret" },
 } satisfies Record<CredentialProviderName, Record<"merchant_invalid" | "secret_invalid", string>>

@@ -41,7 +41,7 @@ const FEATURE_GATES = new Map(
  * The path's channel first: a name the platform does not know answers as
  * a missing route, and so does a known one whose platform flag
  * (`marketplaces.<channel>`, sold per shop) is off. On, a channel without
- * a catalogue adapter yet (n11) is 404 `marketplaces.not_supported`.
+ * a catalogue adapter yet is 404 `marketplaces.not_supported`.
  */
 export async function requireChannel(
   req: MedusaRequest,
