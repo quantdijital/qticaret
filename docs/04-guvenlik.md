@@ -248,6 +248,12 @@ Ayrıntı adr/0061 §3 ve Ek'leri; özet:
   - Canlıda etkilenen bir yol varsa: `pnpm-workspace.yaml` → `minimumReleaseAgeExclude`'a o paket ve sürüm için
     gerekçe ve bitiş tarihiyle bir istisna eklenir.
   - Yoksa yama 14 gün dolana kadar beklenir ve takip ADR'de tutulur (örnek: adr/0001 "Bilinen açıklar").
+- **Süreli yoksayma:** beklenen yama CI'daki kritik eşiğini kırıyorsa, yalnız o advisory için süreli yoksayma
+  eklenir; başka her bulgu kırmaya devam eder. Kayıt advisory başınadır; gerekçeyi, sahip kararını ve bitiş
+  tarihini yazar: `pnpm-workspace.yaml` → `audit.ignore` (GHSA; pnpm'de bitiş yok, tarih yorumdadır) ve
+  `.trivyignore` (CVE, `exp:<tarih>`; geçen tarihte Trivy yeniden kırar). Kapı olan her Trivy adımı
+  `--ignorefile` ile bu dosyayı okur; rapor adımları yoksayılanları da listeler. Bitiş tarihinde yükseltme
+  yapılır ve iki kayıt birlikte silinir; takip adr/0001 "Bilinen açıklar"dadır.
 - Geçişli bağımlılık açıkları `pnpm-workspace.yaml` → `overrides` ile yamalanır. Her kayıt advisory'yi ve
   kaldırılma koşulunu yazar.
 - CI tarayıcıları ve imajları commit SHA / digest / checksum ile sabitlenir; tag'e güvenilmez
