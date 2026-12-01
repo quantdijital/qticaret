@@ -85,7 +85,7 @@ describe("a commercial e-mail's way out", () => {
 
 describe("staff.contact_message", () => {
   const mail = (vars: {
-    subject: "order" | "kvkk" | "booking"
+    subject: "order" | "kvkk" | "booking" | "demo" | "quote"
     due?: string | null
     request?: string | null
   }) => MESSAGE_TEMPLATES["staff.contact_message"].email?.(vars, brand)
@@ -109,6 +109,11 @@ describe("staff.contact_message", () => {
     })
     expect(booking?.subject).toBe("Yeni iletişim mesajı: Rezervasyon talebi")
     expect(booking?.text).toContain("Kapadokya turu, tarih esnek, 2 yetişkin.")
+  })
+
+  it("names a demo or quote request by its subject only (lead forms, 2026-12-01)", () => {
+    expect(mail({ subject: "demo" })?.subject).toBe("Yeni iletişim mesajı: Demo talebi")
+    expect(mail({ subject: "quote" })?.subject).toBe("Yeni iletişim mesajı: Teklif talebi")
   })
 })
 

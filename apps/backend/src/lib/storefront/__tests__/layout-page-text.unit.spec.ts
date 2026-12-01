@@ -1,7 +1,12 @@
 import path from "node:path"
 import { layoutDocument, readStoredLayout, readStoredLayoutTexts } from "../layout"
 import { legacyTextAt } from "../layout-pages-stored"
-import { CONTACT_SWITCHES, PAGE_ONLY_TYPES } from "../sections/page-text"
+import {
+  CONTACT_PURPOSES,
+  CONTACT_SERVICES_MAX,
+  CONTACT_SWITCHES,
+  PAGE_ONLY_TYPES,
+} from "../sections/page-text"
 import { PAGE_TEXT_SWITCHES } from "../sections/rich-text"
 import { logger } from "../../logging"
 
@@ -31,6 +36,8 @@ describe("a content page's own text sections (adr/0073 Ek 2026-11-19 (2) K2)", (
     const richText = jest.requireActual<Record<string, unknown>>(`${CONTRACT}/section-rich-text.ts`)
     expect(PAGE_ONLY_TYPES).toEqual(pages["PAGE_ONLY_TYPES"])
     expect(CONTACT_SWITCHES).toEqual(pages["CONTACT_SWITCHES"])
+    expect(CONTACT_PURPOSES).toEqual(pages["CONTACT_PURPOSES"])
+    expect(CONTACT_SERVICES_MAX).toEqual(pages["CONTACT_SERVICES_MAX"])
     expect(PAGE_TEXT_SWITCHES).toEqual(richText["PAGE_TEXT_SWITCHES"])
   })
 
@@ -73,6 +80,14 @@ describe("a content page's own text sections (adr/0073 Ek 2026-11-19 (2) K2)", (
     expect(issues(page([{ id: "odeme00001", type: "payment_facts", title: "Ödeme" }]))).not.toEqual(
       []
     )
+    // Lead forms (2026-12-01): a purpose off the list, too many services
+    const contact = (more: Record<string, unknown>) =>
+      page([{ id: "iletisim01", type: "contact", body: doc("x"), ...more }])
+    expect(issues(contact({ purpose: "sale" }))).not.toEqual([])
+    expect(issues(contact({ purpose: "quote", services: ["Kurulum", "Tasarım"] }))).toEqual([])
+    expect(
+      issues(contact({ purpose: "quote", services: Array.from({ length: 13 }, () => "Kurulum") }))
+    ).not.toEqual([])
     // The page text's document is held to the content schema: no HTML
     expect(issues(page([article("metin0001", { body: "<p>Biz</p>" })]))).not.toEqual([])
   })

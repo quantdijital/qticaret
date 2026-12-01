@@ -3,7 +3,13 @@ import { decryptPii, encryptPii, hashPii, parseKey } from "@qticaret/server-kit"
 import { ValidationError } from "../../lib/errors"
 import { normalizeRecipient } from "../../lib/messaging/recipients"
 import { normalizeTrPhone } from "../../lib/tr/phone"
-import { CONTACT_STATUSES, CONTACT_SUBJECTS, ContactMessage } from "./models/contact-message"
+import {
+  CONTACT_STATUSES,
+  CONTACT_SUBJECTS,
+  ContactMessage,
+  type LEAD_MONTHLY_ORDERS,
+  type LEAD_PLATFORMS,
+} from "./models/contact-message"
 
 export { CONTACT_STATUSES, CONTACT_SUBJECTS }
 
@@ -29,6 +35,18 @@ export interface BookingRequestDetails {
   children?: number
 }
 
+/**
+ * What a lead form asks beside the message (subjects `demo`, `quote`): the
+ * business's size and platform, the service priced, the privacy notice
+ * acknowledged. No person's data: the company and website are sealed.
+ */
+export interface LeadDetails {
+  monthly_orders: (typeof LEAD_MONTHLY_ORDERS)[number]
+  current_platform?: (typeof LEAD_PLATFORMS)[number]
+  service?: string
+  consent: true
+}
+
 /** What the person wrote: sealed at rest, opened for the panel. */
 export interface ContactContent {
   name: string
@@ -36,6 +54,9 @@ export interface ContactContent {
   email: string
   phone: string | null
   body: string
+  /** A lead's company and website (subjects `demo`, `quote`). */
+  company?: string
+  website?: string | null
 }
 
 export interface ReceiveInput extends ContactContent {
@@ -44,7 +65,7 @@ export interface ReceiveInput extends ContactContent {
   customer_id: string | null
   /** A booking request's product and what it asks for (subject `booking`). */
   product_id?: string | null | undefined
-  details?: BookingRequestDetails | null | undefined
+  details?: BookingRequestDetails | LeadDetails | null | undefined
 }
 
 const SEAL = "contact-messages.content"
@@ -87,6 +108,9 @@ class ContactMessagesModuleService extends MedusaService({ ContactMessage }) {
       email,
       phone: input.phone,
       body: input.body,
+      // A lead's company and website stay sealed with the rest (PII)
+      ...(input.company === undefined ? {} : { company: input.company }),
+      ...(input.website === undefined ? {} : { website: input.website }),
     }
     const created = await this.createContactMessages({
       customer_id: input.customer_id,

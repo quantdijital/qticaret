@@ -36,7 +36,8 @@ export interface StaffMfaVars {
 
 /** A contact message came, about what; who and what they wrote stay in the panel. */
 export interface StaffContactVars {
-  subject: "order" | "product" | "return" | "payment" | "kvkk" | "booking" | "other"
+  subject:
+    "order" | "product" | "return" | "payment" | "kvkk" | "booking" | "demo" | "quote" | "other"
   /** A booking request's product, dates and people, in words (adr/0076 Ek 2026-11-23). */
   request?: string | null
   /** A KVKK request's last day to answer (30 days from its coming, adr/0041), in words. */
