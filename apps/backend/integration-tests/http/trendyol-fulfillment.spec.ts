@@ -1,5 +1,5 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { startFakeTrendyol } from "@qticaret/testing"
 import type { FakeTrendyol } from "@qticaret/testing"
 import { isConflictError } from "../../src/lib/errors"
@@ -273,6 +273,44 @@ medusaIntegrationTestRunner({
         trigger_type: "fulfillment_push_failed",
       })
       expect(issues.map((issue) => issue.text)).toContain("Paket bu duruma geçemez")
+    })
+
+    it("gives the order a 0 shipping method on a system option the shop does not list", async () => {
+      const { orderId } = await imported()
+      const { data } = await container()
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({
+          entity: "order",
+          fields: ["shipping_methods.amount", "shipping_methods.shipping_option_id"],
+          filters: { id: orderId },
+        })
+      const methods = (
+        data[0] as {
+          shipping_methods: { amount: unknown; shipping_option_id: string | null }[]
+        }
+      ).shipping_methods
+      expect(methods).toHaveLength(1)
+      expect(Number(methods[0]?.amount)).toBe(0)
+      const optionId = methods[0]?.shipping_option_id ?? ""
+      expect(optionId).toBeTruthy()
+      // A second order takes the same option, not a new one
+      const second = await imported()
+      const { data: again } = await container()
+        .resolve(ContainerRegistrationKeys.QUERY)
+        .graph({
+          entity: "order",
+          fields: ["shipping_methods.shipping_option_id"],
+          filters: { id: second.orderId },
+        })
+      expect(
+        (again[0] as { shipping_methods: { shipping_option_id: string }[] }).shipping_methods[0]
+          ?.shipping_option_id
+      ).toBe(optionId)
+      const listed = await http.get<{ options: { id: string }[] }>(
+        "/admin/shipping-setup/options",
+        { headers }
+      )
+      expect(listed.data.options.map((option) => option.id)).not.toContain(optionId)
     })
 
     it("answers null for an order that is not the marketplace's, and 404 for its writes", async () => {

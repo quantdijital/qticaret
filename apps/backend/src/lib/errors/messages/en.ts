@@ -1137,6 +1137,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.brand_unknown": "This brand was not found in your shop.",
   "marketplaces.ship_whole_package":
     'A marketplace order ships as a whole package. Report a product you cannot send as "not supplied" on the marketplace.',
+  "marketplaces.ship_no_method":
+    "This marketplace order has no shipping method (it was imported before shipping was set up). Ship the package from the marketplace's own panel; set up the default warehouse and shipping profile and the next orders come with one.",
   "marketplaces.package_not_open":
     "This order's package no longer takes this step (shipped, cancelled, or the step was already sent).",
   "marketplaces.order_not_found": "This order is not a marketplace order.",

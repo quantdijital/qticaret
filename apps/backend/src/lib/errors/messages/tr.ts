@@ -1137,6 +1137,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.brand_unknown": "Bu marka mağazanızda bulunamadı.",
   "marketplaces.ship_whole_package":
     'Pazaryeri siparişi paket olarak bütün gönderilir. Gönderemeyeceğiniz ürün için pazaryerinde "tedarik edilemedi" bildirin.',
+  "marketplaces.ship_no_method":
+    "Bu pazaryeri siparişinin kargo yöntemi yok (kargo kurulumu tamamlanmadan içe alınmış). Paketi pazaryeri panelinden kargoya verin; varsayılan depo ve kargo profilini kurun, sonraki siparişler kendiliğinden yöntemle gelir.",
   "marketplaces.package_not_open":
     "Bu siparişin paketi bu adımı artık almıyor (kargoya verilmiş, iptal edilmiş ya da bu adım zaten bildirilmiş).",
   "marketplaces.order_not_found": "Bu sipariş bir pazaryeri siparişi değil.",
