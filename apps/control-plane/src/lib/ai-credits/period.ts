@@ -11,6 +11,14 @@ const MONTH = /^(\d{4})-(\d{2})$/
 /** The Istanbul month an instant falls in, `YYYY-MM`. */
 export const istanbulMonth = (at: Date): string => istanbulDay(at).slice(0, 7)
 
+/**
+ * The instant the Istanbul month of `at` began (its first day, 00:00 at
+ * UTC+3): "this month" as the shop sees it, for counts over rows kept by
+ * instant (the relay's rows' UTC `day` would start that month 3 hours late).
+ */
+export const istanbulMonthStart = (at: Date): Date =>
+  new Date(`${istanbulMonth(at)}-01T00:00:00+03:00`)
+
 /** The first day of the month after `period` (`YYYY-MM` → `YYYY-MM-DD`): the grant's renewal. */
 export function nextMonthStart(period: string): string {
   const match = MONTH.exec(period)

@@ -8,7 +8,7 @@ import { isStale } from "../../modules/ai-credits/sql"
 import type { Stale } from "../../modules/ai-credits/sql"
 import { aiCreditsIn, emailSendingIn } from "../../workflows/modules"
 import { requestOrder } from "../ai-credits/grant"
-import { istanbulMonth } from "../ai-credits/period"
+import { istanbulMonth, istanbulMonthStart } from "../ai-credits/period"
 import { aiCreditSettingsOf } from "../ai-credits/platform-settings"
 import { monthlyGrantOf } from "../ai-credits/rollover"
 
@@ -95,14 +95,14 @@ export async function emailCreditsStatusOf(
   tenantId: string,
   now: Date
 ): Promise<EmailCreditsStatus> {
-  const period = istanbulMonth(now)
   const [wallet, packs, pending, transactional] = await Promise.all([
     withEmailMonth(container, tenantId, now, (clock) =>
       aiCreditsIn(container).emailWallet(tenantId, clock)
     ),
     activeEmailPacks(container),
     aiCreditsIn(container).pendingOrderOf(tenantId, "email_marketing"),
-    emailSendingIn(container).countStreamSince(tenantId, "transactional", `${period}-01`),
+    // The Istanbul month, as the wallet's (not the relay's UTC days)
+    emailSendingIn(container).countStreamFrom(tenantId, "transactional", istanbulMonthStart(now)),
   ])
   return {
     plan_balance: wallet.plan_balance,
