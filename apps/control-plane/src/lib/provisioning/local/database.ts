@@ -89,7 +89,7 @@ export async function assertPlainRole(sql: Sql, name: string): Promise<void> {
       [name]
     )
   ).rows
-  if (!row || row["special"] !== false) {
+  if (row?.["special"] !== false) {
     throw new ProvisioningError("provisioning.foreign_shop")
   }
 }

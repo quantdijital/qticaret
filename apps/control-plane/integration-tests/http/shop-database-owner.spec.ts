@@ -61,7 +61,7 @@ async function outcome(url: string, statement: string): Promise<string> {
     await withConnection(url, (sql) => sql.raw(statement))
     return "ok"
   } catch (error) {
-    return String((error as { code?: string }).code ?? "error")
+    return (error as { code?: string }).code ?? "error"
   }
 }
 

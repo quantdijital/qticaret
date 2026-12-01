@@ -210,7 +210,7 @@ describe("the Docker provisioner's object-store admin key (F16)", () => {
 
 describe("the Docker shops' pooler (F16.4 review L3)", () => {
   it("is required in production: pg_hba admits a shop's runtime role through it only", () => {
-    const { CP_DOCKER_PG_POOLER: _pooler, ...withoutPooler } = COMPLETE
+    const withoutPooler = { ...COMPLETE, CP_DOCKER_PG_POOLER: undefined }
     expect(issuesOf({ ...withoutPooler, NODE_ENV: "production" })).toContain(
       "CP_DOCKER_PG_POOLER: is required in production"
     )

@@ -36,7 +36,7 @@ Betik uygulanmamışsa ne olur: platform ağında kapsayıcılar birbirine ulaş
 | Ağ | Kim | Nasıl ayrılır |
 | --- | --- | --- |
 | `qt-platform` (172.30.0.0/22, köprü `qt-platform0`) | Postgres .10, PgBouncer .11, Redis .12, üst panel .14, nginx .20; mağazalar ve komutları 172.30.2.0/23'ten adres alır | `enable_icc=false` + `firewall/docker-user.sh`: mağaza yalnız listelenen servis portlarına; üst panel ve nginx mağazanın 9000'ine; mağaza → mağaza hiçbir portta yok |
-| `qt-data` (172.30.4.0/24, `internal`) | Postgres (`pg-data`), PgBouncer, Redis, SeaweedFS, üst panel | dışarı yolu yok, mağaza yok |
+| `qt-data` (172.30.4.0/24, `internal`) | Postgres (`pg-data`), PgBouncer, Redis, SeaweedFS, üst panel, bekçi (`pg-watchdog` .15) | dışarı yolu yok, mağaza yok |
 | `qt-docker-api` (`internal`) | üst panel + Docker API vekili | yalnız bu ikisi |
 | `qt-s<no>` (provisioner açar, `internal`) | mağazanın süreçleri + olay Redis'i | yalnız o mağaza |
 
@@ -101,9 +101,9 @@ Ortak Redis kilitleri, oturumları, hız sınırı sayaçlarını ve önbelleği
 
 Üst panel mağaza kapsayıcılarını Docker ile açar. Soketi doğrudan almaz; `docker-api` vekili (tecnativa/docker-socket-proxy) yalnız kapsayıcı, ağ, birim, imaj ve `info` uçlarını geçirir; `exec`, `build`, swarm, secret, eklenti ve sistem uçları kapalıdır (2026-11-30 denemesinde `docker exec` 403, `docker build` reddedildi). **Ama vekil istek gövdesine bakmaz:** üst paneli ele geçiren biri `--privileged` ya da `-v /:/host` ile kapsayıcı açabilir (denemede ikisi de geçti). Yani üst panel sunucuda hâlâ root'a eşittir. Daraltmanın yolları (sahip kararı): daemon'a gövdeye bakan bir yetkilendirme eklentisi (ör. OPA docker-authz: `Privileged`, host bağlama, host ağı/PID reddi) ya da mağazalar için ayrı bir rootless Docker daemon'u.
 
-## Kalan risk: mağazanın Postgres'e doğrudan erişimi
+## Kalan risk: mağazanın Postgres'teki payı
 
-Mağazanın migration'ları ve komutları Postgres'e doğrudan bağlanır (PgBouncer oturum durumunu taşımaz). Aynı rol ve şifre çalışan mağazada da vardır, ve komutlar çalışan mağazayla aynı adres aralığından gelir. Bu yüzden ele geçirilmiş bir mağaza süreci `postgres:5432`'ye doğrudan bağlanıp açılışta zaman aşımlarını kaldırabilir (`options=-c statement_timeout=0`) ve rol sınırı kadar (12) bağlantı tutabilir. Ayrıca PgBouncer'dan bile işlem içinde `SET work_mem` yapabilir; paylaşılan Postgres'in bellek sınırını zorlayabilir (Postgres 16'da kilitlenemez). Sınırlayanlar: rolün `CONNECTION LIMIT`'i, adres başına 64 bağlantı, `temp_file_limit` (süper kullanıcı ayarı), Postgres'in kapsayıcı bellek sınırı. Kalıcı çözüm provisioner işidir: komutlar için ayrı bir rol (`qt_tenant_s<no>_cmd`, şifresi yalnız komut kapsayıcısında) ve pg_hba'da çalışan rolün doğrudan girişinin reddi.
+Çalışan mağaza yalnız PgBouncer'dan, hiçbir şeyin sahibi olmayan rolüyle (`qt_tenant_s<no>`) girer; migration ve komutlar doğrudan, yalnız komut süresince açılan sahip rolle (`qt_tenant_s<no>_owner`). Çalışan rol zaman aşımını oturumda ya da `ALTER ROLE` ile kendine kaldırabilir, PgBouncer da sorguyu sunucuda durdurmaz; sınırı `pg-watchdog` uygular (60 sn sorgu, 90 sn boşta işlem; docs/08 "Canlıda iki rol, bekçi"). Kalan: işlem içinde `SET work_mem` (Postgres 16'da kilitlenemez; sınırlayan `temp_file_limit`, Postgres'in bellek sınırı ve bekçinin süresi), her sorgusu 60 sn altında kalan uzun bir işlem, ve mağazanın kendi verisini silebilmesi (satır hakkı).
 
 ## Kalan risk: nesne deposu
 
