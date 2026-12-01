@@ -222,6 +222,7 @@ function OverrideFields({
             <Label htmlFor={`${id}-percent`}>{t("marketplaces.priceRule.percent")}</Label>
             <Input
               id={`${id}-percent`}
+              placeholder="12,5"
               inputMode="decimal"
               value={form.percent}
               onChange={(event) => {
@@ -233,6 +234,7 @@ function OverrideFields({
             <Label htmlFor={`${id}-fixed`}>{t("marketplaces.priceRule.fixed")}</Label>
             <Input
               id={`${id}-fixed`}
+              placeholder="9,90"
               inputMode="decimal"
               value={form.fixed}
               onChange={(event) => {
