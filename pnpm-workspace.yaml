@@ -11,6 +11,15 @@ packages:
 saveExact: true
 engineStrict: true
 minimumReleaseAge: 20160
+# Reviewed exceptions to the 14-day gate (docs/04). Each entry names its
+# reason and the date it can go; remove it then (the override below stays).
+minimumReleaseAgeExclude:
+  # GHSA-ghv9-86vm-4v8m (CVE-2026-137199, critical), see the cross-spawn
+  # override. 7.1.2 was published 2026-11-29 by the package's only maintainer,
+  # same dependencies as 7.0.6, npm gitHead matches the v7.1.2 tag, changelog
+  # lists only the Windows cmd.exe quoting fixes. Without it the audit and
+  # Trivy jobs stay red on every branch until 2026-12-13. Remove on 2026-12-13.
+  - cross-spawn@7.1.2
 
 # Security overrides for transitive dependencies (F0.7). Each entry names the
 # advisory; remove it once the dependent package ships the fix itself.
@@ -57,6 +66,12 @@ overrides:
   # every one of those ranges. cheerio 1.0.0's undici 6 and jsdom's 8 are not
   # affected.
   "undici@>=7.0.0 <7.30.2": 7.30.2
+  # GHSA-ghv9-86vm-4v8m (CVE-2026-137199, command injection on Windows when
+  # spawning batch files; fixed in 7.1.0, 7.1.1/7.1.2 finish the cmd.exe
+  # quoting): cross-spawn 7 under eslint (^7.0.6), execa 5 (^7.0.3) and 9
+  # (^7.0.6) and @modelcontextprotocol/sdk (^7.0.5); 7.1.2 is in every one of
+  # those ranges. 8.0.0 (ESM only, Node >=22.13) is not forced on them.
+  "cross-spawn@>=7.0.0 <7.1.2": 7.1.2
 
 # Security patches to dependencies. Each entry names its reason; remove it once
 # upstream ships the fix (pnpm then fails the install on the unused patch, the
