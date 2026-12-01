@@ -60,5 +60,5 @@
 - **Tanınmayan paket durumu hiçbir şeyi değiştirmez**, yalnız sorun kaydı açar. İptal sayılmış sipariş yeniden canlı görünürse kendiliğinden açılmaz, `state_conflict` düşer.
 - **Geçersiz tutar sipariş açmaz:** negatif fiyat ya da indirim ve satır tutarını aşan indirim `state_conflict` olur (§2 tutar istisnası yalnız tutarlı veri için geçerlidir).
 - **Pazaryeri siparişinde paneldeki iade, iptal, talep, değişim, iade kaydı ve sipariş düzenleme 409 `marketplaces.order_managed` alır.** Ödeme yalnız "pazaryeri tahsil etti" kaydıdır; burada iade yazmak para hareketi olmadan muhasebeye "iade edildi" düşürürdü. İptal ve iade pazaryerinden gelir (T-P6, T-P8).
-- Satıra ürün ve varyant adı, SKU ve görsel yazılır (paketleme ve fatura için). Kargo yöntemi siparişe T-P7c'de eklenir. Para birimine uyan bölge yoksa sipariş bölgesiz açılır.
+- Satıra ürün ve varyant adı, SKU ve görsel yazılır (paketleme ve fatura için). Kargo yöntemi siparişe T-P7a'da eklendi (0 tutarlı, gizli sistem seçeneği; pazaryeri.md §6). Para birimine uyan bölge yoksa sipariş bölgesiz açılır.
 - Ertelenenler: kısmi iptalde sipariş ve tahsilat düzeltmesi (O6) ve KVKK silme aramasındaki sınır (D6) T-P7b'de kapanır (`docs/entegrasyonlar/pazaryeri-standardi.md` §6). Trendyol indirim alanının birimi (D2) F16'da doğrulanır.

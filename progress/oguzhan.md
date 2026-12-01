@@ -2,6 +2,12 @@
 
 > Yalnız Oğuzhan'ın oturumlarının notları; en yeni en üstte. Ortak durum `PROGRESS.md`'de.
 
+## 2026-12-04: pazaryeri T-P7a, Trendyol paket durumu ve kargo
+
+- **Dal:** `oguzhan/pazaryeri-t-p7a`. Picking / Invoiced (fatura no) / kendi taşıyıcı takip no / anlaşmalı kargo etiketi; kanal ayarı `fulfillment_mode`; kısmi gönderim reddi; 2 dakikalık gönderim işi, geri çekilme, hata sorun servisine; sahte Trendyol uçları; panelde paket kartı, kargo yöntemi kartı, kargo penceresinde bütün paket.
+- **Karar:** içe alınan siparişe 0 tutarlı kargo yöntemi + gizli sistem kargo seçeneği (Medusa paketlemek için seçenek ister); yöntemsiz siparişte "Kargoya ver" 409 `marketplaces.ship_no_method`. Ayrıntı `docs/entegrasyonlar/pazaryeri.md` §6.
+- **Açık:** `security-reviewer` (birleştirmeden önce); F16 doğrulamaları; sistem seçeneği eşzamanlı iki içe almada iki kez açılabilir (zararsız, ilki kullanılır).
+
 ## 2026-12-03: pazaryeri T-P4, Trendyol stok ve fiyat gönderimi
 
 - **Dal:** `oguzhan/pazaryeri-t-p4`. Fiyat kuralı (yüzde, sabit, yuvarlama) + stok tamponu + ilan bazında fiyat ezmesi (yalnız API); her dakika stok-fiyat işi (önce sipariş çek, sonra hash ile değişenleri gönder), paket sonucu okuma, fiyat geçmişi ve 10 gün referansı sorunu; panelde Eşleme sekmesinde fiyat kuralı kartı. Ayrıntı ve F16 doğrulamaları `docs/entegrasyonlar/pazaryeri.md` §6.
