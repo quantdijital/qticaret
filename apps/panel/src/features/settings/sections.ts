@@ -23,9 +23,18 @@ import {
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import type { Capability } from "@/features/auth/api/staff"
-import { CHANNEL_FLAGS } from "@/features/marketplaces/channels"
+import { CHANNEL_FLAGS, CHANNEL_PATHS, soldChannels } from "@/features/marketplaces/channels"
 
 const MARKETPLACE_FLAGS = Object.values(CHANNEL_FLAGS)
+
+/** Pazaryerleri leads to the first channel the package sells, not always Trendyol's page. */
+const leadsTo = (section: SettingsSection, flagOn: (key: string) => boolean): SettingsSection => {
+  if (section.key !== "marketplaces") {
+    return section
+  }
+  const [first] = soldChannels(flagOn)
+  return first ? { ...section, to: CHANNEL_PATHS[first] } : section
+}
 
 const anyOn = (flag: string | readonly string[], flagOn: (key: string) => boolean): boolean =>
   typeof flag === "string" ? flagOn(flag) : flag.some(flagOn)
@@ -141,10 +150,12 @@ export function visibleGroups(
 ): readonly SettingsGroup[] {
   return SETTINGS_GROUPS.map((group) => ({
     ...group,
-    sections: group.sections.filter(
-      (section) =>
-        (!section.needs || can(section.needs)) && (!section.flag || anyOn(section.flag, flagOn))
-    ),
+    sections: group.sections
+      .filter(
+        (section) =>
+          (!section.needs || can(section.needs)) && (!section.flag || anyOn(section.flag, flagOn))
+      )
+      .map((section) => leadsTo(section, flagOn)),
   })).filter((group) => group.sections.length > 0)
 }
 

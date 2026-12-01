@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useSearch } from "@tanstack/react-router"
 import { Store } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
@@ -10,30 +10,39 @@ import { useCan } from "@/features/auth/api/staff"
 import type { TrendyolAccount } from "@/features/marketplaces/account"
 import { CHANNEL_FLAGS, overviewQuery } from "@/features/marketplaces/api"
 import type { MarketplaceChannel } from "@/features/marketplaces/api"
+import { CHANNEL_NAMES } from "@/features/marketplaces/channels"
+import { BrandsCard } from "@/features/marketplaces/components/brands-card"
 import { CatalogCard } from "@/features/marketplaces/components/catalog-card"
+import { IssuesTab } from "@/features/marketplaces/components/issues-tab"
+import { ListingSettingsCard } from "@/features/marketplaces/components/listing-settings-card"
 import { MappingsCard } from "@/features/marketplaces/components/mappings-card"
 import { ChannelSwitch } from "@/features/marketplaces/components/channel-switch"
 import { N11AccountForm } from "@/features/marketplaces/components/n11-account-form"
+import { ProductsTab } from "@/features/marketplaces/components/products-tab"
+import { StatusLine } from "@/features/marketplaces/components/status-line"
 import { TrendyolAccountForm } from "@/features/marketplaces/components/trendyol-account-form"
 import type { N11Account } from "@/features/marketplaces/account-n11"
+import { statusQuery } from "@/features/marketplaces/listings-api"
+import { marketplaceSearch } from "@/features/marketplaces/page-search"
 import { useFeatureState } from "@/features/settings/api/features"
 import { providerAccountsQuery } from "@/features/settings/api/payments"
 import type { ProviderAccount } from "@/features/settings/api/payments"
 import { AccountBadges } from "@/features/settings/components/account-badges"
+import { SettingsTabs } from "@/features/settings/components/settings-tabs"
 import { accountKey } from "@/features/settings/payments"
 import { errorText } from "@/lib/errors"
 
 interface ChannelPage {
-  /** The marketplace's own name, as its badge shows it. */
-  name: string
   /** The channel's account form (its fields are the marketplace's own). */
   accountForm: (account: ProviderAccount | undefined, keyConfigured: boolean) => ReactNode
+  /** Products are sent from here (T-P3); without it the Products tab only shows their state. */
+  listings: boolean
 }
 
 /** Each channel's own parts of the page; the rest is shared, its texts under `marketplaces.<channel>`. */
 const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
   trendyol: {
-    name: "Trendyol",
+    listings: true,
     accountForm: (account, keyConfigured) => (
       <TrendyolAccountForm
         key={accountKey(account)}
@@ -43,7 +52,7 @@ const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
     ),
   },
   n11: {
-    name: "N11",
+    listings: false,
     accountForm: (account, keyConfigured) => (
       <N11AccountForm
         key={accountKey(account)}
@@ -55,19 +64,27 @@ const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
 }
 
 /**
- * Settings > Pazaryerleri > a channel (adr/0092, docs/entegrasyonlar/
- * pazaryeri.md §10), in the order the shop sets it up: the account, then
- * the marketplace's category list, then our categories mapped to it with
- * their required attributes. Without the package's flag one sentence says
- * so. Texts under `marketplaces.<channel>`.
+ * Settings > Pazaryerleri > a channel (adr/0092; pazaryeri-standardi.md
+ * §3): the same tabs on every channel, "Son eşitleme" above them. Genel is
+ * the account and the category list; Ürünler sends products; Sorunlar
+ * lists what went wrong with the marketplace's own words; Eşleme maps
+ * categories, brands and the listing settings. Without the package's flag
+ * one sentence says so.
  */
 export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
   const { t } = useTranslation()
   const P = `marketplaces.${channel}`
   const page = CHANNEL_PAGES[channel]
+  const name = CHANNEL_NAMES[channel]
+  // Either channel's route: both read their address with `marketplaceSearch`
+  const address: unknown = useSearch({ strict: false })
+  const search = marketplaceSearch(
+    typeof address === "object" && address !== null ? (address as Record<string, unknown>) : {}
+  )
   const on = useFeatureState(CHANNEL_FLAGS[channel])
   const accounts = useQuery({ ...providerAccountsQuery(), enabled: on === true })
   const overview = useQuery({ ...overviewQuery(channel), enabled: on === true })
+  const status = useQuery({ ...statusQuery(channel), enabled: on === true })
   const canTurnOn = useCan("settings")
   const account = accounts.data?.accounts.find((each) => each.provider === channel)
   const connected = account?.state === "connected" || account?.state === "unverified"
@@ -78,11 +95,7 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
       <PageHeader
         title={t(`${P}.title`)}
         description={t(`${P}.description`)}
-        badge={
-          on && accounts.data ? (
-            <AccountBadges account={account} name={page?.name ?? channel} />
-          ) : null
-        }
+        badge={on && accounts.data ? <AccountBadges account={account} name={name} /> : null}
       />
     </>
   )
@@ -106,26 +119,70 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
     )
   }
   const failed = accounts.error ?? overview.error
+  if (failed || !accounts.data || !overview.data) {
+    return (
+      <div className="flex flex-col gap-6">
+        {header}
+        {failed ? (
+          <ErrorState
+            text={errorText(t, failed)}
+            onRetry={() => {
+              void accounts.refetch()
+              void overview.refetch()
+            }}
+          />
+        ) : (
+          <LoadingRows rows={6} />
+        )}
+      </div>
+    )
+  }
+  const T = "marketplaces.tabs"
   return (
     <div className="flex flex-col gap-6">
       {header}
-      {failed ? (
-        <ErrorState
-          text={errorText(t, failed)}
-          onRetry={() => {
-            void accounts.refetch()
-            void overview.refetch()
-          }}
-        />
-      ) : !accounts.data || !overview.data ? (
-        <LoadingRows rows={6} />
-      ) : (
-        <>
-          {page.accountForm(account, accounts.data.key_configured)}
-          <CatalogCard channel={channel} overview={overview.data} connected={connected} />
-          <MappingsCard channel={channel} ready={overview.data.leaf_categories > 0} />
-        </>
-      )}
+      <StatusLine channel={channel} />
+      <SettingsTabs
+        label={t(`${T}.label`, { name })}
+        tabs={[
+          {
+            key: "general",
+            label: t(`${T}.general`),
+            content: (
+              <div className="flex flex-col gap-6">
+                {page.accountForm(account, accounts.data.key_configured)}
+                <CatalogCard channel={channel} overview={overview.data} connected={connected} />
+              </div>
+            ),
+          },
+          {
+            key: "products",
+            label: t(`${T}.products`),
+            content: <ProductsTab channel={channel} writable={page.listings} />,
+          },
+          {
+            key: "issues",
+            label: t(`${T}.issues`),
+            count: status.data?.open_issues,
+            content: <IssuesTab channel={channel} trigger={search.trigger ?? null} />,
+          },
+          {
+            key: "mapping",
+            label: t(`${T}.mapping`),
+            content: (
+              <div className="flex flex-col gap-6">
+                <MappingsCard channel={channel} ready={overview.data.leaf_categories > 0} />
+                {page.listings ? (
+                  <>
+                    <BrandsCard channel={channel} />
+                    <ListingSettingsCard channel={channel} />
+                  </>
+                ) : null}
+              </div>
+            ),
+          },
+        ]}
+      />
     </div>
   )
 }
