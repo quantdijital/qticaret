@@ -1,3 +1,4 @@
+import { registerProcessCache } from "../cache/process-caches"
 import type * as Cleaner from "./html-clean"
 import type { CleanTemplate } from "./html-clean"
 
@@ -58,6 +59,9 @@ let cleaner: typeof Cleaner | undefined
 // gave: a save's preview draws its stored code without parsing it again
 const CACHE_SIZE = 32
 const templates = new Map<string, CleanTemplate>()
+registerProcessCache(() => {
+  templates.clear()
+})
 
 const EMPTY: CleanTemplate = { parts: [""], hrefs: [], images: [], text: "" }
 
