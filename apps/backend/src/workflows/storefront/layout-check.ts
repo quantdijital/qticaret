@@ -18,6 +18,8 @@ import { topSliderImages } from "../../lib/storefront/sections/top-slider"
 import { shelfSources } from "../../lib/storefront/sections/products"
 import { stripGalleryImages, stripRecord } from "../../lib/storefront/sections/strip-gallery"
 import { photoCollageImages } from "../../lib/storefront/sections/photo-collage"
+import { logoGridImages } from "../../lib/storefront/sections/logo-grid"
+import { quotesImages } from "../../lib/storefront/sections/quotes"
 import type { MenuLinkInput } from "../../lib/storefront/menus"
 import { unknownDocTokens } from "../../lib/shop/tokens"
 import type { MenuLinkKind } from "../../modules/storefront-menus/service"
@@ -87,6 +89,13 @@ export function linksOf(section: BodySection | HeaderSection): MenuLinkInput[] {
       ...section.items.flatMap((each) => (each.link ? [each.link] : [])),
       ...(section.more ? [section.more] : []),
     ]
+  }
+  // A plan's button, a mark's own link (satış sitesi planı a, c)
+  if (section.type === "pricing_plans") {
+    return section.plans.flatMap((each) => (each.link ? [each.link] : []))
+  }
+  if (section.type === "logo_grid") {
+    return section.items.flatMap((each) => (each.link ? [each.link] : []))
   }
   // Every header's action button; the catalog header's strip note too (adr/0049 Ek 2026-11-15)
   if (section.type === "header_bar") {
@@ -252,6 +261,13 @@ export function imagesOf(section: BodySection): string[] {
   }
   if (section.type === "photo_collage") {
     return photoCollageImages(section)
+  }
+  // The logo wall's marks, the quotes' photos and company marks (satış sitesi planı c, d)
+  if (section.type === "logo_grid") {
+    return logoGridImages(section)
+  }
+  if (section.type === "quotes") {
+    return quotesImages(section)
   }
   if (section.type === "rich_text") {
     // The text's own pictures and the one beside it (adr/0073 §3, `with_image`)

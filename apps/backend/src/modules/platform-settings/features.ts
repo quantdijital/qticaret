@@ -79,6 +79,14 @@ export const CUSTOMERS_WHOLESALE = "customers.wholesale"
 /** Product videos: clips the shop uploads and YouTube links (adr/0069). */
 export const PRODUCT_VIDEOS = "catalog.product_videos"
 
+/**
+ * The theme editor's sections that sell a service rather than a product
+ * (satış sitesi planı): plans and prices, a comparison table, a logo wall,
+ * quotes. Off by default, so no shop's chooser or storefront changes;
+ * off, saved ones are kept and not drawn (adr/0077 §8).
+ */
+export const STOREFRONT_MARKETING_SECTIONS = "storefront.marketing_sections"
+
 /** AI with the shop's own service key, "bring your own key" (adr/0071 §6). */
 export const AI_OWN_KEYS = "ai.own_keys"
 
@@ -221,6 +229,13 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     descriptionKey: "qticaret.features.marketing_campaigns.description",
   },
   // adr/0080: on by default; a pop-up shows only once the shop makes one and switches it on
+  // Satış sitesi planı: off until the shop lays out its own service's pages
+  [STOREFRONT_MARKETING_SECTIONS]: {
+    default: false,
+    owner: "tenant",
+    labelKey: "qticaret.features.storefront_marketing_sections.label",
+    descriptionKey: "qticaret.features.storefront_marketing_sections.description",
+  },
   [MARKETING_POPUPS]: {
     default: true,
     owner: "tenant",
