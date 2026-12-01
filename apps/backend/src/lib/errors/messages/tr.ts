@@ -1087,6 +1087,24 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "trendyol.secret_invalid":
     "Trendyol API anahtarını ya da gizli anahtarı kabul etmedi. İkisini de Entegrasyon Bilgileri sayfasından yeniden kopyalayın.",
   "marketplaces.trendyol_not_in_plan": "Paketiniz Trendyol pazaryeri entegrasyonunu kapsamıyor.",
+  "marketplaces.trendyol_not_connected":
+    "Önce Trendyol hesabınızı bağlayın: satıcı numarası, API anahtarı ve gizli anahtar.",
+  "marketplaces.catalog_empty":
+    "Trendyol boş bir kategori listesi gönderdi; kayıtlı liste korunuyor. Biraz sonra yeniden deneyin.",
+  "marketplaces.category_unknown":
+    "Bu Trendyol kategorisi kayıtlı listede yok. Kategori listesini yenileyip yeniden seçin.",
+  "marketplaces.category_not_leaf":
+    "Ürünler yalnız en alt Trendyol kategorisine eklenebilir. Alt kategorilerden birini seçin.",
+  "marketplaces.our_category_unknown": "Bu kategori mağazanızda bulunamadı.",
+  "marketplaces.binding_unknown_attribute":
+    "{{attribute}} numaralı özellik bu Trendyol kategorisinde yok. Özellik listesini yenileyin.",
+  "marketplaces.binding_unknown_value":
+    "{{attribute}} numaralı özelliğe Trendyol'un listesinde olmayan bir değer seçilmiş.",
+  "marketplaces.binding_custom_not_allowed":
+    "{{attribute}} numaralı özellik serbest metin kabul etmiyor; Trendyol'un listesinden bir değer seçin.",
+  "marketplaces.fixed_value_one":
+    "Sabit değer için ya listeden bir değer seçin ya da metin yazın; ikisi birden olmaz.",
+  "marketplaces.attribute_map_too_big": "Bir kategoride en çok 300 özellik eşlenebilir.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":

@@ -75,6 +75,18 @@ export type {
   FakeNetgsmMessage,
 } from "./netgsm/fake-server"
 export { fakeTrendyolAccount, startFakeTrendyol } from "./trendyol/fake-server"
+export {
+  FAKE_COLOR,
+  FAKE_MATERIAL,
+  FAKE_ORIGIN,
+  FAKE_SIZE,
+  fakeTrendyolCatalog,
+} from "./trendyol/catalog"
+export type {
+  FakeTrendyolAttribute,
+  FakeTrendyolCatalog,
+  FakeTrendyolCategory,
+} from "./trendyol/catalog"
 export type {
   FakeTrendyol,
   FakeTrendyolAccount,

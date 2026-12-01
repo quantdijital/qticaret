@@ -736,6 +736,10 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/abandoned-carts/:id/remind": true,
   "POST /admin/features/:key": false,
   "POST /admin/google/connect": false,
+  // adr/0092 (P2): the Trendyol catalogue and category mappings, owner and admin
+  "POST /admin/marketplaces/trendyol/catalog/refresh": false,
+  "POST /admin/marketplaces/trendyol/mappings/:category_id": false,
+  "DELETE /admin/marketplaces/trendyol/mappings/:category_id": false,
   "POST /admin/google/merchant": false,
   "POST /admin/google/merchant/sync": false,
   "DELETE /admin/google": false,
