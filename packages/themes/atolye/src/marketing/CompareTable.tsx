@@ -1,4 +1,4 @@
-import { Check } from "lucide-react"
+import { Check, Minus } from "lucide-react"
 import { fieldKey, fieldMark } from "@qticaret/ui"
 import type { CompareCellView } from "@qticaret/ui"
 import { Container } from "../parts/Container"
@@ -7,7 +7,7 @@ import { MarketingHead, named } from "./MarketingHead"
 
 type Words = Of<"compare_table">["words"]
 
-/** One answer: a tick, a short dash, the "Yakında" badge or the shop's own words. */
+/** One answer: a tick, a short line (the same icon set and stroke), the "Yakında" badge or the shop's own words. */
 function Cell({ cell, words }: { cell: CompareCellView; words: Words }) {
   switch (cell.kind) {
     case "yes":
@@ -20,7 +20,7 @@ function Cell({ cell, words }: { cell: CompareCellView; words: Words }) {
     case "no":
       return (
         <>
-          <span aria-hidden="true" className="gf-compare-no" />
+          <Minus aria-hidden="true" className="gf-compare-no" strokeWidth={2.5} />
           <span className="sr-only">{words.no}</span>
         </>
       )

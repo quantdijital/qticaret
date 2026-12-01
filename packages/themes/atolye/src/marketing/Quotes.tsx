@@ -44,7 +44,11 @@ function Quote({ quote, at, section }: { quote: QuoteView; at: number; section: 
   return (
     <figure className="gf-quote" data-frame={section.frame}>
       <blockquote className="gf-quote-text" {...marks("text")}>
-        <p>“{quote.text}”</p>
+        {/* The opening mark hangs left of the words' edge, so every line starts on it */}
+        <p>
+          <span className="gf-quote-open">“</span>
+          {quote.text}”
+        </p>
       </blockquote>
       <Person quote={quote} marks={marks} />
     </figure>
@@ -68,7 +72,11 @@ export function Quotes({ section }: { section: Section }) {
   ))
   if (section.variant === "carousel") {
     return (
-      <section {...named(id, section.title, section.label)} className="gf-section">
+      <section
+        {...named(id, section.title, section.label)}
+        className="gf-section"
+        data-quotes="carousel"
+      >
         <Container>
           <Scroller
             settings={scrollerSettingsOf(section.scroller)}

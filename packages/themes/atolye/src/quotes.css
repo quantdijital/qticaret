@@ -6,11 +6,12 @@
  * - The grid: one column on a phone, two from 768 px, three from 1024 px
  *   with `data-columns="3"`. With `data-lead` the first quote spans the
  *   row in the display face at the section heading's size, its person
- *   beside it from 1024 px; the others follow at reading size.
+ *   under it on the same edge; the others follow at reading size.
  * - `data-frame="card"`: the well's tint, the tile's corner; `plain`: on
  *   the ground under a hairline, the words starting right under it.
- * - The opening quote mark hangs into the margin, so the words' left
- *   edge stays straight. The caption sits at the card's foot whatever the
+ * - The opening quote mark hangs into the margin (`gf-quote-open`, set
+ *   just left of the words), so every line starts on one edge; in the
+ *   carousel an unframed quote keeps room for it. The caption sits at the card's foot whatever the
  *   quote's length, so the people line up across a row.
  * - Nothing moves here; the carousel moves with the scroller kit.
  */
@@ -63,9 +64,23 @@
     color: var(--color-text);
     text-wrap: pretty;
   }
+  /* The opening mark hangs: out of the line, just left of the words' edge,
+     so the first line and the rest start on the same edge whatever the
+     face's mark width; a card's padding holds it */
   .gf-quote-text > p {
+    position: relative;
     margin: 0;
-    text-indent: -0.42em;
+  }
+  .gf-quote-open {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 100%;
+    padding-inline-end: 0.04em;
+  }
+  /* In the carousel the row clips at its edge: an unframed quote keeps room
+     for the mark (its person moves in with it, one edge for both) */
+  [data-quotes="carousel"] .gf-quote[data-frame="plain"] {
+    padding-inline-start: 0.75em;
   }
 
   .gf-quote-person {
@@ -118,7 +133,8 @@
     opacity: 0.8;
   }
 
-  /* The lead: the first quote across the row, larger, its person beside it */
+  /* The lead: the first quote across the row, larger, its person right under
+     its words on the same left edge (no gap opening across a wide screen) */
   .gf-quotes[data-lead] > li:first-child {
     grid-column: 1 / -1;
   }
@@ -137,15 +153,10 @@
     letter-spacing: -0.01em;
     text-wrap: balance;
   }
-  @media (min-width: 64rem) {
-    .gf-quotes[data-lead] > li:first-child .gf-quote {
-      flex-direction: row;
-      align-items: flex-end;
-      gap: 3rem;
-    }
-    .gf-quotes[data-lead] > li:first-child .gf-quote-person {
-      flex: none;
-      inline-size: 17rem;
-    }
-  }
+}
+
+/* The carousel's row keeps room under its cards (unlayered, as the row's own
+   rule in scroller.css), so the people never sit on the section's end */
+[data-quotes="carousel"] .gf-scroller-track {
+  padding-block-end: var(--space-lg);
 }

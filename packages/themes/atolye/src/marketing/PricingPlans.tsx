@@ -42,7 +42,7 @@ function Plan({
     <li
       className={cn(
         "gf-plan",
-        plan.highlighted && section.variant === "cards" && !glass && "gf-stage",
+        plan.highlighted && section.variant === "cards" && !glass && "gf-plan--stage",
         glass && "gf-plan--glass"
       )}
       data-highlighted={plan.highlighted ? "" : undefined}

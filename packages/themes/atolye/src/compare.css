@@ -5,7 +5,8 @@
  *
  * - Below 1024 px the table scrolls sideways in its own box, its first
  *   column (the lines' names) pinned on the left over the section's
- *   ground; the box gets the focus ring when reached by keyboard.
+ *   ground, its right end fading into the ground as a hint (CSS only,
+ *   nothing moves); the box gets the focus ring when reached by keyboard.
  * - From 1024 px the box lets go (up to four columns and the names fit
  *   the container), so with `data-sticky` the head row stays under the
  *   shop's header, following it as it folds (frame.css's `--gf-head-h`
@@ -37,6 +38,20 @@ html[data-js-scroll="down"]:not(
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
   }
+  /* While it scrolls: the row's right end fades into the ground, a hint that
+     more is to the side. The fade is no wider than the box's own end room
+     and a cell's padding, so at the far end no answer stays faded; nothing
+     moves, and the focus ring shows whole (no fade while focused) */
+  @media (width < 64rem) {
+    .gf-compare-scroll {
+      -webkit-mask-image: linear-gradient(to left, transparent, #000 calc(var(--gutter) + 0.75rem));
+      mask-image: linear-gradient(to left, transparent, #000 calc(var(--gutter) + 0.75rem));
+    }
+    .gf-compare-scroll:focus-visible {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
   @media (min-width: 64rem) {
     .gf-compare-scroll {
       overflow: visible;
@@ -67,17 +82,32 @@ html[data-js-scroll="down"]:not(
   .gf-compare thead th:first-child,
   .gf-compare tbody th[scope="row"] {
     position: sticky;
-    inset-inline-start: 0;
+    /* Pinned where it starts, the box's end room in from the screen's edge;
+       a band of the ground to its left hides the answers sliding past there */
+    inset-inline-start: var(--gutter);
     z-index: 1;
     inline-size: 38%;
     padding-inline-start: 0;
     text-align: start;
     background: var(--color-paper);
+    box-shadow: calc(-1 * var(--gutter)) 0 0 var(--color-paper);
+  }
+  @media (width < 64rem) {
+    [dir="rtl"] .gf-compare :is(thead th:first-child, tbody th[scope="row"]) {
+      box-shadow: var(--gutter) 0 0 var(--color-paper);
+    }
+  }
+  /* A phone: the names a narrower column, so more answers show beside them */
+  @media (width < 40rem) {
+    .gf-compare thead th:first-child {
+      inline-size: 32%;
+    }
   }
   @media (min-width: 64rem) {
     .gf-compare thead th:first-child,
     .gf-compare tbody th[scope="row"] {
       position: static;
+      box-shadow: none;
     }
   }
 
@@ -118,7 +148,7 @@ html[data-js-scroll="down"]:not(
   }
   .gf-compare-group-name {
     position: sticky;
-    inset-inline-start: 0;
+    inset-inline-start: var(--gutter);
     font-size: var(--text-sm);
     font-weight: 600;
     color: var(--color-text);
@@ -171,19 +201,22 @@ html[data-js-scroll="down"]:not(
   .gf-compare td[data-highlighted] .gf-compare-yes {
     color: var(--color-signal-deep);
   }
+  /* "No": the tick's own drawing (one icon, one stroke), a short line in the quiet ink */
   .gf-compare-no {
     display: inline-block;
-    inline-size: 0.75rem;
-    block-size: 1.5px;
-    vertical-align: middle;
-    background: var(--color-edge);
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    color: var(--color-text-3);
   }
   .gf-compare .gf-soon {
     margin-inline-start: 0;
     color: var(--color-text-3);
   }
+  /* The shop's own words, set as words: no tabular figures (the face's
+     tabular set widens a hyphen, "E-posta" read "E - posta") */
   .gf-compare-text {
-    font-variant-numeric: tabular-nums;
+    letter-spacing: normal;
+    font-variant-numeric: normal;
     text-wrap: balance;
   }
 

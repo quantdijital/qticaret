@@ -58,10 +58,26 @@
     background-color: var(--color-paper);
     box-shadow: inset 0 0 0 1px var(--color-rule);
   }
-  [data-pricing] .gf-plan.gf-stage {
+  /* The highlighted card (graphite or frosted): the card's own tokens turn to
+     the stage's, so every line inside reads on it whatever the section's
+     ground or the surface; it outranks the lined surface's card */
+  [data-pricing] .gf-plan:is(.gf-plan--stage, .gf-plan--glass) {
+    --color-text: var(--color-stage-text);
+    --color-text-2: var(--color-stage-text-2);
+    --color-text-3: var(--color-stage-text-2);
+    --color-rule: var(--color-stage-rule);
+    --color-edge: var(--color-stage-text-2);
+    --color-focus: var(--color-signal-on-stage);
+    color: var(--color-stage-text);
+  }
+  [data-pricing] .gf-plan.gf-plan--stage {
     background-color: var(--color-stage);
     box-shadow: none;
-    color: var(--color-stage-text);
+  }
+  /* Its action the filled one, in the shop's colour lifted to read on graphite */
+  [data-pricing] .gf-plan:is(.gf-plan--stage, .gf-plan--glass) .gf-btn:not(.gf-btn--quiet) {
+    background: var(--color-signal-on-stage);
+    color: var(--color-stage);
   }
 
   .gf-plan-head {
@@ -80,8 +96,7 @@
     font-weight: 600;
     line-height: 1.4;
   }
-  .gf-stage .gf-plan-badge,
-  .gf-plan--glass .gf-plan-badge {
+  :is(.gf-plan--stage, .gf-plan--glass) .gf-plan-badge {
     background: var(--color-stage-text);
     color: var(--color-stage);
   }
@@ -94,9 +109,6 @@
     color: var(--color-text-2);
     font-size: var(--text-sm);
     text-wrap: pretty;
-  }
-  :is(.gf-stage, .gf-plan--glass) .gf-plan-line {
-    color: var(--color-stage-text-2);
   }
 
   .gf-plan-price {
@@ -119,9 +131,6 @@
     color: var(--color-text-2);
     font-size: var(--text-sm);
   }
-  :is(.gf-stage, .gf-plan--glass) .gf-plan-period {
-    color: var(--color-stage-text-2);
-  }
   [data-period="monthly"] .gf-price-y,
   [data-period="yearly"] .gf-price-m {
     display: none;
@@ -134,9 +143,6 @@
     padding-block-start: var(--space-md);
     border-block-start: 1px solid var(--color-rule);
     font-size: var(--text-sm);
-  }
-  :is(.gf-stage, .gf-plan--glass) .gf-plan-features {
-    border-color: var(--color-stage-rule);
   }
   .gf-plan-features > li {
     display: flex;
@@ -152,9 +158,6 @@
   .gf-plan-features[data-style="lines"] > li + li {
     border-block-start: 1px solid var(--color-rule);
   }
-  :is(.gf-stage, .gf-plan--glass) .gf-plan-features[data-style="lines"] > li + li {
-    border-color: var(--color-stage-rule);
-  }
   .gf-plan-icon {
     inline-size: 1rem;
     block-size: 1rem;
@@ -163,9 +166,6 @@
   }
   .gf-plan-features > li[data-soon] {
     color: var(--color-text-3);
-  }
-  :is(.gf-stage, .gf-plan--glass) .gf-plan-features > li[data-soon] {
-    color: var(--color-stage-text-2);
   }
   .gf-soon {
     flex: none;
@@ -222,14 +222,15 @@
     background: var(--color-signal);
   }
 
-  /* The frosted highlighted card: the stage's tone, see-through, over the section's ground */
-  .gf-plan--glass {
+  /* The frosted highlighted card: the stage's tone, see-through, over the section's ground
+     (it outranks the lined surface's card, which would paint it paper under light words) */
+  [data-pricing] .gf-plan.gf-plan--glass {
     background-color: var(--color-stage);
     color: var(--color-stage-text);
     box-shadow: var(--shadow-float);
   }
   @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-    .gf-plan--glass {
+    [data-pricing] .gf-plan.gf-plan--glass {
       background-color: color-mix(in oklab, var(--color-stage) 78%, transparent);
       box-shadow:
         inset 0 1px 0 color-mix(in oklab, white 22%, transparent),
@@ -238,10 +239,6 @@
       -webkit-backdrop-filter: blur(16px) saturate(1.3);
       backdrop-filter: blur(16px) saturate(1.3);
     }
-  }
-  .gf-plan--glass .gf-btn:not(.gf-btn--quiet) {
-    background: var(--color-stage-text);
-    color: var(--color-stage);
   }
 
   /* The monthly/yearly switch: two equal options, a thumb under the chosen one */
@@ -302,6 +299,15 @@
     [data-period-moved] .gf-plan-amount {
       animation: gf-price-in var(--dur-short) var(--ease-out);
     }
+  }
+}
+
+/* Unlayered like the buttons' own hover (ui.css), so it is the one that holds */
+@media (hover: hover) {
+  [data-pricing]
+    .gf-plan:is(.gf-plan--stage, .gf-plan--glass)
+    .gf-btn:not(.gf-btn--quiet):hover:not(:disabled):not([aria-disabled="true"]) {
+    background: color-mix(in oklab, var(--color-signal-on-stage) 82%, var(--color-stage-text));
   }
 }
 
