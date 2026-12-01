@@ -50,6 +50,10 @@
       "file": "collage.css"
     },
     {
+      "sha256": "3313b79f1bf02ac50ac86f926db1a67290c7f1bc95e191a002f81177386515b9",
+      "file": "compare.css"
+    },
+    {
       "sha256": "f1ef03835bb1b47f3f983cf87e2a11a69109ae5a3c7395c7669f5a9573767011",
       "file": "content.css"
     },
@@ -110,6 +114,10 @@
       "file": "listing-text.css"
     },
     {
+      "sha256": "99244cd7a6de5e8a3f8f54f09e68dc5469928fcc996589181f0c647e23e98fa3",
+      "file": "logos.css"
+    },
+    {
       "sha256": "46795c86a310dc9976595a9b6fbde0e0c4502e6c9ae3620ccf196f046bb11e87",
       "file": "look.css"
     },
@@ -148,6 +156,14 @@
     {
       "sha256": "a7390b7fe8c2be98a7fbd39c480a24b80dc279f8fdb35e67e98383aba7bcaceb",
       "file": "panels.css"
+    },
+    {
+      "sha256": "f25a5f02c3d16c2ca97de93c9c2d86f4e6b3e41d0e0ad726f831a9343fe8be1b",
+      "file": "pricing.css"
+    },
+    {
+      "sha256": "26ffa5c7ea05df7380d0af2f8778581155a29e456a8d2cc827998e5bc9215725",
+      "file": "quotes.css"
     },
     {
       "sha256": "a988f42bba5585770460c50878c40a621a5c83bb500994a875dc4472d9f0ef47",
@@ -210,7 +226,7 @@
       "file": "strips.css"
     },
     {
-      "sha256": "7f87cf38b1e191672a0832871897d2ce4ec5c89c519aa84771881e4c28ff4722",
+      "sha256": "6f05e6841067b54734ff18dc0dd81fa4bea61da95358ad62890dd48fea278b28",
       "file": "styles.css"
     },
     {
