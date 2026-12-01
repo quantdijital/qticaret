@@ -67,13 +67,9 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 - Özel önek: `snippets/files-private.conf`'a yazılan yol dışarıdan yalnız imzalı bağlantıyla açılır (bugün boş; testte denendi).
 - Kalan risk: anonim kullanıcı bucket'ın tamamını okuyabilir; özel dosyalar yalnız tahmin edilemez adlarıyla korunur, sızan bir imzalı bağlantının sorgusu silinince de açılır (`infra/docker/README.md` "Kalan risk: nesne deposu").
 
-## Vitrin (eksik)
+## Vitrin
 
-Mağaza başına vitrin süreci canlıda henüz kurulmuyor. Var olan: vitrin imajı (`infra/docker/storefront.Dockerfile`, docs/08 "Vitrin imajı"; ayarlar açılışta ortamdan) ve publishable key'i veren mağaza komutu (`tenant:storefront-key`). Eksik olan (provisioner işi):
-
-1. Provisioner'da vitrin rolü: kapsayıcı `qt-s<no>-web`, platform ağında `s<no>-web.<bölge>` takma adı (nginx bu adı bekler), sınırlar.
-2. Vitrinin backend'e erişimi: platform ağında mağazadan mağazaya trafik kapalı (vitrin ve backend ikisi de mağaza aralığında). Vitrin mağazanın kendi ağına (`qt-s<no>`) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`).
-3. Vitrinin canlı ortamı: `MEDUSA_BACKEND_URL`, `STOREFRONT_ORIGIN`, `STOREFRONT_PUBLISHABLE_KEY` (`tenant:storefront-key`'in sonucundan; geliştirmedeki `/dev/storefront-key` canlıda yok), `STOREFRONT_IP_SECRET`, `STOREFRONT_TRUSTED_PROXY_HOPS=1`, `PAYMENT_FRAME_ORIGINS`, `PAYMENT_REDIRECT_ORIGINS`, `PANEL_ENTRY_URL`.
+Provisioner her mağazanın vitrinini `qt-s<no>-web` kapsayıcısı olarak açar (docs/08 "DockerProvisioner", rol `web`): platform ağında `s<no>-web.<bölge>` takma adı (bu şablonun beklediği ad), port 8000. Platform ağında mağazadan mağazaya trafik kapalı olduğu için (vitrin ve backend ikisi de mağaza aralığında) vitrin mağazanın kendi ağına (`qt-s<no>`) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`, ayrık düzende `-server`). `STOREFRONT_TRUSTED_PROXY_HOPS=1`. Ödeme origin'leri varsayılanda (PayTR, iyzico).
 
 ## Deneme
 
