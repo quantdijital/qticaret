@@ -10,69 +10,24 @@
     "items.0.label": "Commission on sales",
     "items.0.text": "Your payment account, no middleman.",
     "items.1.label": "Carriers",
-    "items.1.text": "Aras, Yurtiçi, DHL eCommerce, Sürat, PTT.",
+    "items.1.text": "Shipments and labels from the panel.",
     "items.2.label": "Payment providers",
-    "items.2.text": "PayTR and iyzico, on your own account.",
+    "items.2.text": "Your own account, your own rate.",
     "items.3.value": "Free",
     "items.3.label": "Migration",
     "items.3.text": "Old addresses redirect to the new ones with 301s."
   },
   "qtfarklar": {
-    "title": "Three differences, one store",
+    "title": "Your store is yours alone",
     "body": {
       "type": "doc",
       "content": [
-        {
-          "type": "heading",
-          "attrs": {
-            "level": 3
-          },
-          "content": [
-            {
-              "type": "text",
-              "text": "You get found on Google"
-            }
-          ]
-        },
-        {
-          "type": "paragraph",
-          "content": [
-            {
-              "type": "text",
-              "text": "You see every product's SEO score. The panel names what is missing; most of it you fix in one click."
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "attrs": {
-            "level": 3
-          },
-          "content": [
-            {
-              "type": "text",
-              "text": "Your store is yours alone"
-            }
-          ]
-        },
         {
           "type": "paragraph",
           "content": [
             {
               "type": "text",
               "text": "Its own server, its own database. Take your data whenever you like."
-            }
-          ]
-        },
-        {
-          "type": "heading",
-          "attrs": {
-            "level": 3
-          },
-          "content": [
-            {
-              "type": "text",
-              "text": "The legal work is done"
             }
           ]
         },
@@ -89,13 +44,14 @@
     }
   },
   "qtadimlar": {
-    "title": "Start selling *in three steps*",
-    "items.0.title": "Pick a look",
-    "items.0.text": "Choose a ready-made look, then set its colours and type.",
-    "items.1.title": "Add your products",
-    "items.1.text": "Upload them yourself, or we move them from your old site.",
-    "items.2.title": "Start selling",
-    "items.2.text": "Connect payments and shipping, then go live.",
+    "title": "Move from another platform in three steps",
+    "intro": "We move your products, categories and Google rankings together. For free.",
+    "items.0.title": "Tell us your old site",
+    "items.0.text": "Send its address and platform; we count your products together.",
+    "items.1.title": "We move it",
+    "items.1.text": "Products, categories and posts come over; old addresses redirect with 301s.",
+    "items.2.title": "Check and go live",
+    "items.2.text": "You review the draft; when it is ready we connect your domain.",
     "link.label": "How migration works"
   },
   "qttema": {
@@ -109,6 +65,15 @@
             {
               "type": "text",
               "text": "In the theme editor you drag sections into place. You preview every change and publish when it is ready."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Start from a ready-made look; set its colours, type and corners to your brand."
             }
           ]
         }
@@ -142,7 +107,16 @@
           "content": [
             {
               "type": "text",
-              "text": "Coupons, pop-ups, e-mail campaigns, abandoned cart reminders, reviews and Q&A. No extra apps needed."
+              "text": "Start an e-mail campaign from a ready layout and change it by dragging blocks."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "Coupons, pop-ups, abandoned cart reminders, reviews and Q&A are in too. No extra apps needed."
             }
           ]
         }
@@ -166,26 +140,8 @@
       ]
     }
   },
-  "qttasimabant": {
-    "title": "On another platform?",
-    "body": {
-      "type": "doc",
-      "content": [
-        {
-          "type": "paragraph",
-          "content": [
-            {
-              "type": "text",
-              "text": "We move your products, categories and Google rankings together. For free."
-            }
-          ]
-        }
-      ]
-    }
-  },
   "qtfiyatozet": {
-    "title": "Real prices, *no gimmicks*",
-    "eyebrow": "Pricing",
+    "title": "Real prices, no gimmicks",
     "intro": "Two plans, clear prices. We take no cut of your sales.",
     "plans.0.name": "Store",
     "plans.0.price": "₺2,490",
@@ -248,9 +204,6 @@
     "items.5.answer": "Paying monthly, you can stop any month. Paying yearly, the lower price holds for the year.",
     "items.6.question": "Do prices include VAT?",
     "items.6.answer": "No, VAT is added to the prices. There are no surprise fees."
-  },
-  "qtyazilar": {
-    "title": "E-commerce *guides*"
   },
   "qtkapanis": {
     "title": "Open your store this week",
@@ -1471,5 +1424,31 @@
   "hakkimizdayardim": {
     "title": "Questions? Let's talk.",
     "text": "Let's plan your store together and find the plan that fits."
+  },
+  "qtseoyonu": {
+    "title": "You get found on Google",
+    "body": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "You see every product's SEO score. The panel names what is missing; most of it you fix in one click."
+            }
+          ]
+        },
+        {
+          "type": "paragraph",
+          "content": [
+            {
+              "type": "text",
+              "text": "When an address changes, the old link moves to the new one with a 301; your rankings stay."
+            }
+          ]
+        }
+      ]
+    }
   }
 }

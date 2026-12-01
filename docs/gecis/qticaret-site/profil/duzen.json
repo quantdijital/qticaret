@@ -1,6 +1,28 @@
 {
   "format": "quant-shop-layout",
   "version": 1,
+  "theme": {
+    "colors": {
+      "primary": "#1f2a6b",
+      "accent": "#ff6b3d",
+      "background": "cool"
+    },
+    "typography": {
+      "heading": "plus-jakarta",
+      "body": "inter"
+    },
+    "radius": "gentle",
+    "buttons": "rounded",
+    "section_spacing": "roomy",
+    "motion": "lively",
+    "density": "airy",
+    "title_accent": "none",
+    "section_title": "plain",
+    "header": {
+      "layout": "left",
+      "sticky": true
+    }
+  },
   "home": [
     {
       "id": "qtacilis",
@@ -22,7 +44,79 @@
           "label": "Fiyatları gör"
         }
       ],
-      "image": null
+      "image": {
+        "$image": "gorseller/vitrin.webp",
+        "alt": "Altyapımızla kurulmuş örnek bir mağazanın ana sayfası"
+      }
+    },
+    {
+      "id": "qtentegrasyon",
+      "type": "marquee",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "items": [
+        {
+          "icon": null,
+          "text": "PayTR",
+          "subtext": null,
+          "link": null
+        },
+        {
+          "icon": null,
+          "text": "iyzico",
+          "subtext": null,
+          "link": null
+        },
+        {
+          "icon": null,
+          "text": "Aras Kargo",
+          "subtext": null,
+          "link": null
+        },
+        {
+          "icon": null,
+          "text": "Yurtiçi Kargo",
+          "subtext": null,
+          "link": null
+        },
+        {
+          "icon": null,
+          "text": "DHL eCommerce",
+          "subtext": null,
+          "link": null
+        },
+        {
+          "icon": null,
+          "text": "Sürat Kargo",
+          "subtext": null,
+          "link": null
+        },
+        {
+          "icon": null,
+          "text": "PTT Kargo",
+          "subtext": null,
+          "link": null
+        },
+        {
+          "icon": null,
+          "text": "Paraşüt",
+          "subtext": null,
+          "link": null
+        }
+      ],
+      "speed": "slowest",
+      "direction": "left",
+      "hover_pause": "on",
+      "pause_button": "hover",
+      "size": "small",
+      "ground": "well",
+      "separator": "line",
+      "weight": "normal",
+      "uppercase": "off",
+      "gap": "wide",
+      "outline": "off",
+      "closable": "off"
     },
     {
       "id": "qtkanit",
@@ -40,12 +134,12 @@
         {
           "value": "5",
           "label": "Kargo firması",
-          "text": "Aras, Yurtiçi, DHL eCommerce, Sürat, PTT."
+          "text": "Gönderi ve etiket panelden çıkar."
         },
         {
           "value": "2",
           "label": "Ödeme kuruluşu",
-          "text": "PayTR ve iyzico, kendi hesabınla."
+          "text": "Kendi hesabın, kendi oranın."
         },
         {
           "value": "Ücretsiz",
@@ -57,119 +151,12 @@
       "icons": "off"
     },
     {
-      "id": "qtfarklar",
-      "type": "rich_text",
-      "visible": true,
-      "starts_at": null,
-      "ends_at": null,
-      "variant": "pane",
-      "title": "Üç fark, tek mağaza",
-      "body": {
-        "type": "doc",
-        "content": [
-          {
-            "type": "heading",
-            "attrs": {
-              "level": 3
-            },
-            "content": [
-              {
-                "type": "text",
-                "text": "Google'da bulunursun"
-              }
-            ]
-          },
-          {
-            "type": "paragraph",
-            "content": [
-              {
-                "type": "text",
-                "text": "Her ürünün SEO puanını görürsün. Eksikleri panel söyler, çoğunu tek tıkla düzeltirsin."
-              }
-            ]
-          },
-          {
-            "type": "heading",
-            "attrs": {
-              "level": 3
-            },
-            "content": [
-              {
-                "type": "text",
-                "text": "Mağazan yalnız senin"
-              }
-            ]
-          },
-          {
-            "type": "paragraph",
-            "content": [
-              {
-                "type": "text",
-                "text": "Ayrı sunucu, ayrı veritabanı. Verini istediğin an alırsın."
-              }
-            ]
-          },
-          {
-            "type": "heading",
-            "attrs": {
-              "level": 3
-            },
-            "content": [
-              {
-                "type": "text",
-                "text": "Yasal işler hazır"
-              }
-            ]
-          },
-          {
-            "type": "paragraph",
-            "content": [
-              {
-                "type": "text",
-                "text": "E-fatura, KVKK metinleri ve mesafeli satış sözleşmesi pakette gelir."
-              }
-            ]
-          }
-        ]
-      }
-    },
-    {
-      "id": "qtadimlar",
-      "type": "steps",
-      "visible": true,
-      "starts_at": null,
-      "ends_at": null,
-      "title": "Üç adımda *satışa başla*",
-      "intro": null,
-      "items": [
-        {
-          "title": "Görünümünü seç",
-          "text": "Hazır görünümlerden birini seç, rengini ve yazını ayarla."
-        },
-        {
-          "title": "Ürünlerini ekle",
-          "text": "Kendin yükle ya da eski sitenden biz taşıyalım."
-        },
-        {
-          "title": "Satışa başla",
-          "text": "Ödeme ve kargo hesabını bağla, mağazanı yayına al."
-        }
-      ],
-      "link": {
-        "$href": "/tasima",
-        "label": "Taşıma nasıl olur?"
-      },
-      "layout": "row",
-      "numbers": "padded",
-      "connector": "dotted"
-    },
-    {
       "id": "qttema",
       "type": "rich_text",
       "visible": true,
       "starts_at": null,
       "ends_at": null,
-      "variant": "pane",
+      "variant": "with_image",
       "title": "Kod yok. Sürükle, renk seç, yayınla.",
       "body": {
         "type": "doc",
@@ -182,8 +169,67 @@
                 "text": "Tema düzenleyicide bölümleri sürükleyip sıralarsın. Değişikliği önce önizlersin, hazır olunca yayınlarsın."
               }
             ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Hazır görünümlerden biriyle başla; rengi, yazıyı ve köşeleri kendi markana göre ayarla."
+              }
+            ]
           }
         ]
+      },
+      "image": {
+        "$image": "gorseller/tema-duzenleyici.webp",
+        "alt": "Tema düzenleyici: solda bölüm listesi, sağda mağazanın canlı önizlemesi"
+      },
+      "image_side": "start"
+    },
+    {
+      "id": "qtseoyonu",
+      "type": "rich_text",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "with_image",
+      "title": "Google’da bulunursun",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Her ürünün SEO puanını görürsün. Eksikleri panel söyler, çoğunu tek tıkla düzeltirsin."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Adres değişince eski bağlantı 301 ile yenisine gider; sıralaman kaybolmaz."
+              }
+            ]
+          }
+        ]
+      },
+      "image": {
+        "$image": "gorseller/seo-danismani.webp",
+        "alt": "Ürün düzenleme ekranında SEO danışmanı: puan ve öncelikli öneriler"
+      },
+      "image_side": "end",
+      "look": {
+        "space_outer": null,
+        "space_below": null,
+        "space_inner": null,
+        "ground": "well",
+        "align": null,
+        "width": null
       }
     },
     {
@@ -207,6 +253,14 @@
             ]
           }
         ]
+      },
+      "look": {
+        "space_outer": null,
+        "space_below": null,
+        "space_inner": null,
+        "ground": null,
+        "align": "center",
+        "width": "narrow"
       }
     },
     {
@@ -215,7 +269,7 @@
       "visible": true,
       "starts_at": null,
       "ends_at": null,
-      "variant": "pane",
+      "variant": "with_image",
       "title": "Satışı artıran araçlar pakette",
       "body": {
         "type": "doc",
@@ -225,12 +279,26 @@
             "content": [
               {
                 "type": "text",
-                "text": "Kupon, pop-up, e-posta kampanyası, terk edilen sepet hatırlatması, yorumlar ve soru-cevap. Ek uygulama gerekmez."
+                "text": "E-posta kampanyasını hazır düzenden başlatır, blokları sürükleyerek değiştirirsin."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Kupon, pop-up, terk edilen sepet hatırlatması, yorumlar ve soru-cevap da içinde. Ek uygulama gerekmez."
               }
             ]
           }
         ]
-      }
+      },
+      "image": {
+        "$image": "gorseller/eposta-tuvali.webp",
+        "alt": "E-posta kampanyası düzenleyicisi: blok listesi ve e-postanın önizlemesi"
+      },
+      "image_side": "start"
     },
     {
       "id": "qtkargoodeme",
@@ -238,7 +306,7 @@
       "visible": true,
       "starts_at": null,
       "ends_at": null,
-      "variant": "pane",
+      "variant": "with_image",
       "title": "Kargo ve ödeme, doğrudan",
       "body": {
         "type": "doc",
@@ -253,16 +321,29 @@
             ]
           }
         ]
+      },
+      "image": {
+        "$image": "gorseller/kargo.webp",
+        "alt": "Kargo ayarları: Aras, Yurtiçi, Sürat ve PTT hesaplarını bağlama ekranı"
+      },
+      "image_side": "end",
+      "look": {
+        "space_outer": null,
+        "space_below": null,
+        "space_inner": null,
+        "ground": "well",
+        "align": null,
+        "width": null
       }
     },
     {
-      "id": "qttasimabant",
+      "id": "qtfarklar",
       "type": "rich_text",
       "visible": true,
       "starts_at": null,
       "ends_at": null,
       "variant": "pane",
-      "title": "Başka platformda mısın?",
+      "title": "Mağazan yalnız senin",
       "body": {
         "type": "doc",
         "content": [
@@ -271,11 +352,66 @@
             "content": [
               {
                 "type": "text",
-                "text": "Ürünlerini, kategorilerini ve Google sıralamanı birlikte taşıyalım. Ücretsiz."
+                "text": "Ayrı sunucu, ayrı veritabanı. Verini istediğin an alırsın."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "E-fatura, KVKK metinleri ve mesafeli satış sözleşmesi pakette gelir."
               }
             ]
           }
         ]
+      },
+      "look": {
+        "space_outer": null,
+        "space_below": null,
+        "space_inner": null,
+        "ground": "stage",
+        "align": "center",
+        "width": "narrow"
+      }
+    },
+    {
+      "id": "qtadimlar",
+      "type": "steps",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "title": "Başka platformdan üç adımda gel",
+      "intro": "Ürünlerini, kategorilerini ve Google sıralamanı birlikte taşırız. Ücretsiz.",
+      "items": [
+        {
+          "title": "Eski siteni söyle",
+          "text": "Adresini ve platformunu yaz; ürün sayını birlikte çıkaralım."
+        },
+        {
+          "title": "Biz taşıyalım",
+          "text": "Ürünler, kategoriler ve yazılar gelir; eski adresler 301 ile yönlenir."
+        },
+        {
+          "title": "Bak ve yayına al",
+          "text": "Taslakta kontrol edersin; hazır olunca alan adını bağlarız."
+        }
+      ],
+      "link": {
+        "$href": "/tasima",
+        "label": "Taşıma nasıl olur?"
+      },
+      "layout": "row",
+      "numbers": "padded",
+      "connector": "dotted",
+      "look": {
+        "space_outer": null,
+        "space_below": null,
+        "space_inner": null,
+        "ground": "primary",
+        "align": null,
+        "width": null
       }
     },
     {
@@ -285,8 +421,8 @@
       "starts_at": null,
       "ends_at": null,
       "variant": "cards",
-      "title": "Gerçek fiyat, *kampanyasız*",
-      "eyebrow": "Fiyatlar",
+      "title": "Gerçek fiyat, kampanyasız",
+      "eyebrow": null,
       "intro": "İki paket, net fiyat. Satışlarından komisyon almayız.",
       "plans": [
         {
@@ -434,7 +570,7 @@
       "footnote": "Fiyatlara KDV dahil değildir. Ödeme kuruluşunun kendi kesintisi ayrıca geçerlidir.",
       "period_toggle": "on",
       "period_start": "yearly",
-      "glass": "off",
+      "glass": "on",
       "feature_style": "check"
     },
     {
@@ -473,17 +609,15 @@
           "question": "Fiyatlara KDV dahil mi?",
           "answer": "Hayır, fiyatlara KDV eklenir. Sürpriz ek ücret yoktur."
         }
-      ]
-    },
-    {
-      "id": "qtyazilar",
-      "type": "posts",
-      "visible": true,
-      "starts_at": null,
-      "ends_at": null,
-      "variant": "grid",
-      "title": "E-ticaret *rehberi*",
-      "limit": 3
+      ],
+      "look": {
+        "space_outer": null,
+        "space_below": null,
+        "space_inner": null,
+        "ground": null,
+        "align": null,
+        "width": "narrow"
+      }
     },
     {
       "id": "qtkapanis",
@@ -492,7 +626,15 @@
       "starts_at": null,
       "ends_at": null,
       "title": "Mağazanı bu hafta aç",
-      "text": "Bize yaz ya da ara; ihtiyacını dinleyip sana uygun paketi önerelim."
+      "text": "Bize yaz ya da ara; ihtiyacını dinleyip sana uygun paketi önerelim.",
+      "look": {
+        "space_outer": null,
+        "space_below": null,
+        "space_inner": null,
+        "ground": "stage",
+        "align": null,
+        "width": null
+      }
     }
   ],
   "pages": [
