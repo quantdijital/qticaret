@@ -9367,6 +9367,28 @@
     "bankTransfer": {
       "title": "Havale bekleniyor: #{{number}}",
       "description": "{{total}} tutarındaki ödeme gelince siparişi onaylayın."
+    },
+    "marketplaceIssue": {
+      "listing_rejected": "{{channel}} {{count}} ilanı reddetti",
+      "listing_needs_document": "{{channel}} {{count}} ilan için belge istiyor",
+      "listing_delisted": "{{channel}} {{count}} ilanı satıştan kaldırdı",
+      "listing_invalid": "{{channel}}: {{count}} ilan gönderilmeden durdu",
+      "mapping_incomplete": "{{channel}} eşlemesi eksik",
+      "stock_price_failed": "{{channel}}: stok/fiyat gönderilemedi",
+      "order_import_failed": "{{channel}} siparişi alınamadı",
+      "oversold": "{{channel}} siparişinde stok yetmedi",
+      "order_cancelled_after_pick": "{{channel}} siparişi toplamadan sonra iptal edildi",
+      "ship_by_approaching": "{{channel}} siparişinin kargoya verme süresi yaklaşıyor",
+      "claim_new": "{{channel}}: {{count}} yeni iade talebi",
+      "fulfillment_push_failed": "{{channel}}: kargo/fatura bildirilemedi",
+      "credentials_invalid": "{{channel}} anahtarları geçersiz",
+      "access_forbidden": "{{channel}} erişimi reddetti",
+      "webhook_inactive": "{{channel}} bildirim adresi pasif",
+      "rate_limited_long": "{{channel}} uzun süredir bekletiyor",
+      "import_gap": "{{channel}} siparişlerinde boşluk olabilir",
+      "sync_stalled": "{{channel}} eşitlemesi durdu",
+      "other": "{{channel}} sorunu",
+      "description": "Ayrıntısı ve pazaryerinin açıklaması Sorunlar sekmesinde."
     }
   },
   "content": {
@@ -16945,7 +16967,7 @@
   "marketplaces": {
     "trendyol": {
       "title": "Trendyol",
-      "description": "Trendyol hesabınızı bağlayın, Trendyol'un kategori listesini alın ve kendi kategorilerinizi onunkilerle eşleyin. Ürün gönderimi sonraki adımda gelecek.",
+      "description": "Trendyol hesabınızı bağlayın, kategorilerinizi ve markalarınızı eşleyin, ürünlerinizi Trendyol'a gönderin.",
       "off": "Trendyol pazaryeri entegrasyonu paketinizde yok. Büyüme paketinde gelir; paketinizi Abonelik sayfasından görebilirsiniz.",
       "seePlan": "Paketimi gör",
       "rejected": "Trendyol kayıtlı bilgileri kabul etmedi. Entegrasyon Bilgileri sayfasından API anahtarını ve gizli anahtarı yeniden girin.",
@@ -17044,12 +17066,14 @@
           "fixed": "Tüm ürünlere aynı değer",
           "custom": "Tüm ürünlere aynı metin"
         }
-      }
+      },
+      "approvalDelay": "Trendyol yeni ilanları inceler; onay genelde birkaç saat ile 2 gün arası sürer. Bu sürede ürün \"Onayda\" görünür. İçerik kendiliğinden gitmez: değişen ürünü siz gönderirsiniz.",
+      "cargoHint": "Trendyol Satıcı Paneli > Hesap Bilgilerim > Kargo Firmaları'nda yazan numara. Yeni ilan için zorunlu."
     },
     "channels": "Pazaryerleri",
     "n11": {
       "title": "N11",
-      "description": "N11 hesabınızı bağlayın, N11'in kategori listesini alın ve kendi kategorilerinizi onunkilerle eşleyin. Ürün gönderimi sonraki adımda gelecek.",
+      "description": "N11 hesabınızı bağlayın, N11'in kategori listesini alın ve kendi kategorilerinizi onunkilerle eşleyin. N11'e ürün gönderimi sonraki adımda gelecek.",
       "off": "N11 pazaryeri entegrasyonu paketinizde yok. Paketinizi Abonelik sayfasından görebilirsiniz.",
       "seePlan": "Paketimi gör",
       "rejected": "N11 kayıtlı bilgileri kabul etmedi. API Hesapları sayfasından uygulama anahtarını ve gizli anahtarı yeniden girin.",
@@ -17142,7 +17166,183 @@
           "fixed": "Tüm ürünlere aynı değer",
           "custom": "Tüm ürünlere aynı metin"
         }
-      }
+      },
+      "approvalDelay": "N11 yeni ilanları inceler; onay süresi N11'e göre değişir. Bu sürede ürün \"Onayda\" görünür. İçerik kendiliğinden gitmez: değişen ürünü siz gönderirsiniz.",
+      "cargoHint": "N11 Satıcı Paneli'nde kargo ayarlarınızda yazan numara."
+    },
+    "tabs": {
+      "label": "{{name}} bölümleri",
+      "general": "Genel",
+      "products": "Ürünler",
+      "issues": "Sorunlar",
+      "mapping": "Eşleme"
+    },
+    "status": {
+      "states": {
+        "active": "Çalışıyor",
+        "paused": "Duraklatıldı",
+        "paused_zero": "Duraklatıldı, stoklar 0",
+        "suspended_auth": "Bağlantı durdu",
+        "suspended_plan": "Paketinizde yok"
+      },
+      "lastSync": "Son eşitleme:",
+      "age": "{{kind}} {{age}}",
+      "never": "{{kind}} henüz yok",
+      "noSync": "Henüz eşitleme yapılmadı.",
+      "kinds": {
+        "catalog": "kategori",
+        "orders": "sipariş",
+        "stock": "stok",
+        "listings": "ilan"
+      },
+      "boundElsewhere": "Bu pazaryeri hesabı mağazanın başka bir kopyasına bağlı; buradan ürün gönderilmez ve stok yazılmaz.",
+      "suspendedAuth": "Pazaryeri anahtarları üst üste reddedildiği için gönderim durdu. Genel sekmesinde hesap bilgilerini kontrol edin; anahtar yeniden çalışınca kendiliğinden açılır."
+    },
+    "listing": {
+      "statuses": {
+        "draft": "Taslak",
+        "pending_batch": "Gönderiliyor",
+        "pending_approval": "Onayda",
+        "active": "Yayında",
+        "rejected": "Reddedildi",
+        "needs_document": "Belge bekliyor",
+        "error": "Hata",
+        "paused": "Duraklatıldı",
+        "delisted": "Satıştan kalktı"
+      },
+      "dirty": "Değişiklik var",
+      "remoteDiffers": "Pazaryerinde farklı",
+      "lastIssue": "Son sorun: {{issue}}"
+    },
+    "issueCodes": {
+      "auth": "Anahtarlar kabul edilmedi",
+      "forbidden": "Erişim reddedildi",
+      "not_found": "Pazaryerinde bulunamadı",
+      "rate_limited": "Çok sık istek, bekletildi",
+      "unavailable": "Pazaryerine ulaşılamadı",
+      "invalid_response": "Pazaryeri beklenmedik yanıt verdi",
+      "rejected": "Pazaryeri reddetti",
+      "needs_document": "Ek belge isteniyor",
+      "missing_attribute": "Zorunlu özellik eksik",
+      "invalid_value": "Geçersiz değer",
+      "brand_unknown": "Marka eşlenmemiş",
+      "category_closed": "Kategori ürün almıyor",
+      "duplicate": "Aynı ilan zaten var",
+      "price_out_of_range": "Fiyat aralık dışında",
+      "image_invalid": "Görsel uygun değil",
+      "barcode_missing": "Barkod eksik",
+      "inventory_untracked": "Stok izlenmiyor",
+      "key_changed": "Ürün anahtarı değişti",
+      "mapping_missing": "Kategori eşlenmemiş",
+      "duplicate_barcode": "Barkod başka varyantta da var",
+      "product_not_published": "Ürün yayında değil",
+      "state_conflict": "Durum uyuşmuyor",
+      "already_sent": "Zaten gönderilmiş",
+      "unmatched_sku": "Eşleşmeyen stok kodu",
+      "oversold": "Stoktan fazla satış",
+      "no_try_price": "TL fiyatı yok",
+      "unknown": "Bilinmeyen sorun"
+    },
+    "products": {
+      "columns": {
+        "product": "Ürün",
+        "state": "Durum",
+        "action": "İşlem"
+      },
+      "variants": "{{count}} varyant",
+      "notPublished": "sitede yayında değil",
+      "notListed": "Gönderilmedi",
+      "sendChanged": "Gönder",
+      "readOnly": "Bu pazaryerine ürün gönderimi sonraki adımda gelecek; şimdilik ürünlerin oradaki durumu görünür.",
+      "deferred": "{{count}} ilan süre dolduğu için sırada kaldı.",
+      "sendDeferred": "Kalanları gönder",
+      "search": "Ürün ara",
+      "match": "Mevcut ilanları eşle",
+      "matchHint": "Pazaryerindeki ilanlarınızı barkodla ürünlerinize bağlar; eşleşmeyenlere dokunulmaz.",
+      "sendWaiting": "Değişenleri gönder ({{count}})",
+      "sendSelected": "{{formatted}} ürünü gönder",
+      "send": "Gönder",
+      "filterLabel": "Ürün süzgeci",
+      "filters": {
+        "all": "Tümü",
+        "listed": "Gönderilenler",
+        "unlisted": "Gönderilmeyenler"
+      },
+      "empty": "Bu süzgece uyan ürün yok.",
+      "working": "Pazaryerine gönderiliyor…",
+      "failed": "Gönderim tamamlanamadı. Sorunlar sekmesine bakın.",
+      "done": "Gönderildi: {{sent}} · eşlendi: {{matched}} · değişmeyen: {{unchanged}} · denetimde kalan: {{invalid}}"
+    },
+    "issues": {
+      "columns": {
+        "issue": "Sorun",
+        "seen": "Son görülme",
+        "attempts": "Deneme",
+        "action": "İşlem"
+      },
+      "subjects": {
+        "listing": "İlan",
+        "order": "Sipariş",
+        "package": "Paket",
+        "account": "Hesap",
+        "job": "Eşitleme"
+      },
+      "triggers": {
+        "listing_rejected": "İlan reddedildi",
+        "listing_needs_document": "Ek belge isteniyor",
+        "listing_delisted": "Satıştan kaldırıldı",
+        "listing_invalid": "Gönderim öncesi denetim",
+        "mapping_incomplete": "Eşleme eksik",
+        "stock_price_failed": "Stok/fiyat gönderilemedi",
+        "order_import_failed": "Sipariş alınamadı",
+        "oversold": "Fazla satış",
+        "order_cancelled_after_pick": "Toplamadan sonra iptal",
+        "ship_by_approaching": "Kargoya verme süresi yaklaşıyor",
+        "claim_new": "Yeni iade talebi",
+        "fulfillment_push_failed": "Kargo/fatura bildirilemedi",
+        "credentials_invalid": "Anahtarlar geçersiz",
+        "access_forbidden": "Erişim reddedildi",
+        "webhook_inactive": "Webhook pasif",
+        "rate_limited_long": "Uzun süre bekletildi",
+        "import_gap": "Sipariş penceresi kaçtı",
+        "sync_stalled": "Eşitleme durdu"
+      },
+      "remoteText": "Pazaryerinin açıklaması",
+      "firstSeen": "İlk: {{date}}",
+      "retry": "Tekrar dene",
+      "resolved": "Çözüldü",
+      "retriesItself": "Kendiliğinden yeniden denenir",
+      "retried": "{{count}} sorun yeniden gönderiliyor.",
+      "kindLabel": "Sorun türü",
+      "allKinds": "Tüm türler",
+      "retrySelected": "Seçilenleri tekrar dene ({{count}})",
+      "retryAll": "Tümünü tekrar dene ({{count}})",
+      "stateLabel": "Sorun durumu",
+      "states": {
+        "open": "Açık",
+        "all": "Tümü"
+      },
+      "empty": "Sorun yok."
+    },
+    "brands": {
+      "title": "Marka eşleme",
+      "description": "Markalarınızı pazaryerinin marka listesindekiyle eşleyin. Markası eşlenmemiş ürün gönderilmez.",
+      "saved": "{{name}} kaydedildi.",
+      "empty": "Henüz markanız yok. Markaları Ürünler > Markalar'dan ekleyebilirsiniz.",
+      "pick": "{{name}} için pazaryeri markası",
+      "placeholder": "Pazaryeri markası seçin",
+      "none": "Bu adla marka bulunamadı. En az 2 harf yazın."
+    },
+    "listingSettings": {
+      "title": "İlan ayarları",
+      "description": "Her ilanla giden bilgiler. Ürün tipinde pazaryerinin kabul ettiği bir KDV oranı varsa o kullanılır.",
+      "vatRate": "Varsayılan KDV oranı",
+      "vatOption": "%{{rate}}",
+      "vatHint": "Ürünün kendi oranı yoksa ya da pazaryeri o oranı almıyorsa bu gönderilir.",
+      "cargo": "Kargo firması numarası",
+      "cargoPlaceholder": "Örn. 10",
+      "cargoInvalid": "Kargo firması numarasını yalnız rakamla girin.",
+      "saved": "İlan ayarları kaydedildi."
     }
   }
 }

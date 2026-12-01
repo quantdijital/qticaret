@@ -12,6 +12,7 @@ import { useTranslation } from "react-i18next"
 import { serviceName } from "@/features/ai/failure-text"
 import { isAiService } from "@/features/ai/services"
 import { isContactSubject } from "@/features/customers/api/contact-messages"
+import { marketplaceIssueAlert } from "@/features/notifications/marketplace-alert"
 import { paymentIssueAlert } from "@/features/notifications/payment-issue-alert"
 import { returnRefundAlert } from "@/features/notifications/return-alert"
 import { stockShortAlert } from "@/features/notifications/stock-short-alert"
@@ -38,7 +39,8 @@ export function useAlertText(data: Record<string, unknown>) {
     paymentIssueAlert(t, data) ??
     orderAlert(t, data) ??
     lowStockAlert(t, data) ??
-    supportReplyAlert(t, data)
+    supportReplyAlert(t, data) ??
+    marketplaceIssueAlert(t, data)
   if (alert) {
     return alert
   }

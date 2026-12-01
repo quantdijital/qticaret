@@ -9367,6 +9367,28 @@
     "bankTransfer": {
       "title": "Bank transfer awaited: #{{number}}",
       "description": "Confirm the order once the {{total}} payment arrives."
+    },
+    "marketplaceIssue": {
+      "listing_rejected": "{{channel}} rejected {{count}} listings",
+      "listing_needs_document": "{{channel}} asks a document for {{count}} listings",
+      "listing_delisted": "{{channel}} delisted {{count}} listings",
+      "listing_invalid": "{{channel}}: {{count}} listings stopped before sending",
+      "mapping_incomplete": "{{channel}} mapping incomplete",
+      "stock_price_failed": "{{channel}}: stock/price not sent",
+      "order_import_failed": "{{channel}} order not imported",
+      "oversold": "{{channel}} order oversold",
+      "order_cancelled_after_pick": "{{channel}} order cancelled after picking",
+      "ship_by_approaching": "{{channel}} order ship-by deadline near",
+      "claim_new": "{{channel}}: {{count}} new return claims",
+      "fulfillment_push_failed": "{{channel}}: shipping/invoice not reported",
+      "credentials_invalid": "{{channel}} keys invalid",
+      "access_forbidden": "{{channel}} denied access",
+      "webhook_inactive": "{{channel}} webhook inactive",
+      "rate_limited_long": "{{channel}} has been holding requests back",
+      "import_gap": "{{channel}} orders may have a gap",
+      "sync_stalled": "{{channel}} sync stalled",
+      "other": "{{channel}} issue",
+      "description": "Details and the marketplace's message are on the Issues tab."
     }
   },
   "content": {
@@ -16945,7 +16967,7 @@
   "marketplaces": {
     "trendyol": {
       "title": "Trendyol",
-      "description": "Connect your Trendyol account, get Trendyol's category list and map your own categories to its. Sending products comes in the next step.",
+      "description": "Connect your Trendyol account, map your categories and brands, and send your products to Trendyol.",
       "off": "The Trendyol marketplace integration is not in your plan. It comes with the Growth plan; see your plan on the Subscription page.",
       "seePlan": "See my plan",
       "rejected": "Trendyol did not accept the stored details. Enter the API key and the secret again from the Integration Information page.",
@@ -17044,12 +17066,14 @@
           "fixed": "The same value for every product",
           "custom": "The same text for every product"
         }
-      }
+      },
+      "approvalDelay": "Trendyol reviews new listings; approval usually takes a few hours to 2 days. Meanwhile the product shows \"In review\". Content never leaves on its own: you send a changed product.",
+      "cargoHint": "The number under Trendyol Seller Panel > Account Info > Carriers. Required for a new listing."
     },
     "channels": "Marketplaces",
     "n11": {
       "title": "N11",
-      "description": "Connect your N11 account, fetch N11's category list and map your own categories to it. Sending products comes in the next step.",
+      "description": "Connect your N11 account, fetch N11's category list and map your categories to it. Sending products to N11 comes in a later step.",
       "off": "Your plan does not include the N11 marketplace integration. You can see your plan on the Subscription page.",
       "seePlan": "See my plan",
       "rejected": "N11 did not accept the stored details. Enter the app key and app secret again from the API Accounts page.",
@@ -17142,7 +17166,183 @@
           "fixed": "The same value for every product",
           "custom": "The same text for every product"
         }
-      }
+      },
+      "approvalDelay": "N11 reviews new listings; how long it takes depends on N11. Meanwhile the product shows \"In review\". Content never leaves on its own: you send a changed product.",
+      "cargoHint": "The number in your carrier settings on the N11 Seller Panel."
+    },
+    "tabs": {
+      "label": "{{name}} sections",
+      "general": "General",
+      "products": "Products",
+      "issues": "Issues",
+      "mapping": "Mapping"
+    },
+    "status": {
+      "states": {
+        "active": "Running",
+        "paused": "Paused",
+        "paused_zero": "Paused, stock 0",
+        "suspended_auth": "Connection stopped",
+        "suspended_plan": "Not in your plan"
+      },
+      "lastSync": "Last sync:",
+      "age": "{{kind}} {{age}}",
+      "never": "{{kind}} not yet",
+      "noSync": "No sync yet.",
+      "kinds": {
+        "catalog": "categories",
+        "orders": "orders",
+        "stock": "stock",
+        "listings": "listings"
+      },
+      "boundElsewhere": "This marketplace account is bound to another copy of the shop; nothing is sent and no stock is written from here.",
+      "suspendedAuth": "Sending stopped because the marketplace refused the keys repeatedly. Check the account details on the General tab; it resumes on its own once the keys work."
+    },
+    "listing": {
+      "statuses": {
+        "draft": "Draft",
+        "pending_batch": "Sending",
+        "pending_approval": "In review",
+        "active": "Live",
+        "rejected": "Rejected",
+        "needs_document": "Document needed",
+        "error": "Error",
+        "paused": "Paused",
+        "delisted": "Delisted"
+      },
+      "dirty": "Changed",
+      "remoteDiffers": "Differs on marketplace",
+      "lastIssue": "Last issue: {{issue}}"
+    },
+    "issueCodes": {
+      "auth": "Keys refused",
+      "forbidden": "Access denied",
+      "not_found": "Not found on the marketplace",
+      "rate_limited": "Too many requests, held back",
+      "unavailable": "Marketplace unreachable",
+      "invalid_response": "Unexpected answer from the marketplace",
+      "rejected": "Rejected by the marketplace",
+      "needs_document": "Document requested",
+      "missing_attribute": "Required attribute missing",
+      "invalid_value": "Invalid value",
+      "brand_unknown": "Brand not mapped",
+      "category_closed": "Category takes no products",
+      "duplicate": "Listing already exists",
+      "price_out_of_range": "Price out of range",
+      "image_invalid": "Image not accepted",
+      "barcode_missing": "Barcode missing",
+      "inventory_untracked": "Stock not tracked",
+      "key_changed": "Product key changed",
+      "mapping_missing": "Category not mapped",
+      "duplicate_barcode": "Barcode used by another variant",
+      "product_not_published": "Product not published",
+      "state_conflict": "State mismatch",
+      "already_sent": "Already sent",
+      "unmatched_sku": "Unmatched SKU",
+      "oversold": "Oversold",
+      "no_try_price": "No TRY price",
+      "unknown": "Unknown issue"
+    },
+    "products": {
+      "columns": {
+        "product": "Product",
+        "state": "State",
+        "action": "Action"
+      },
+      "variants": "{{count}} variants",
+      "notPublished": "not published on the site",
+      "notListed": "Not sent",
+      "sendChanged": "Send",
+      "readOnly": "Sending products to this marketplace comes in a later step; for now their state there is shown.",
+      "deferred": "{{count}} listings were left in the queue when time ran out.",
+      "sendDeferred": "Send the rest",
+      "search": "Search products",
+      "match": "Match existing listings",
+      "matchHint": "Links your listings on the marketplace to your products by barcode; unmatched ones are left alone.",
+      "sendWaiting": "Send changed ({{count}})",
+      "sendSelected": "Send {{formatted}} products",
+      "send": "Send",
+      "filterLabel": "Product filter",
+      "filters": {
+        "all": "All",
+        "listed": "Sent",
+        "unlisted": "Not sent"
+      },
+      "empty": "No products match this filter.",
+      "working": "Sending to the marketplace…",
+      "failed": "Sending could not finish. See the Issues tab.",
+      "done": "Sent: {{sent}} · matched: {{matched}} · unchanged: {{unchanged}} · stopped by checks: {{invalid}}"
+    },
+    "issues": {
+      "columns": {
+        "issue": "Issue",
+        "seen": "Last seen",
+        "attempts": "Attempts",
+        "action": "Action"
+      },
+      "subjects": {
+        "listing": "Listing",
+        "order": "Order",
+        "package": "Package",
+        "account": "Account",
+        "job": "Sync"
+      },
+      "triggers": {
+        "listing_rejected": "Listing rejected",
+        "listing_needs_document": "Document requested",
+        "listing_delisted": "Delisted",
+        "listing_invalid": "Pre-send check",
+        "mapping_incomplete": "Mapping incomplete",
+        "stock_price_failed": "Stock/price not sent",
+        "order_import_failed": "Order not imported",
+        "oversold": "Oversold",
+        "order_cancelled_after_pick": "Cancelled after picking",
+        "ship_by_approaching": "Ship-by deadline near",
+        "claim_new": "New return claim",
+        "fulfillment_push_failed": "Shipping/invoice not reported",
+        "credentials_invalid": "Keys invalid",
+        "access_forbidden": "Access denied",
+        "webhook_inactive": "Webhook inactive",
+        "rate_limited_long": "Held back for long",
+        "import_gap": "Order window missed",
+        "sync_stalled": "Sync stalled"
+      },
+      "remoteText": "Marketplace's message",
+      "firstSeen": "First: {{date}}",
+      "retry": "Retry",
+      "resolved": "Resolved",
+      "retriesItself": "Retries on its own",
+      "retried": "{{count}} issues are being sent again.",
+      "kindLabel": "Issue type",
+      "allKinds": "All types",
+      "retrySelected": "Retry selected ({{count}})",
+      "retryAll": "Retry all ({{count}})",
+      "stateLabel": "Issue state",
+      "states": {
+        "open": "Open",
+        "all": "All"
+      },
+      "empty": "No issues."
+    },
+    "brands": {
+      "title": "Brand mapping",
+      "description": "Map your brands to the marketplace's brand list. A product whose brand is not mapped is not sent.",
+      "saved": "{{name}} saved.",
+      "empty": "No brands yet. Add brands under Products > Brands.",
+      "pick": "Marketplace brand for {{name}}",
+      "placeholder": "Choose a marketplace brand",
+      "none": "No brand by that name. Type at least 2 letters."
+    },
+    "listingSettings": {
+      "title": "Listing settings",
+      "description": "Sent with every listing. A VAT rate on the product type that the marketplace accepts is used instead.",
+      "vatRate": "Default VAT rate",
+      "vatOption": "{{rate}}%",
+      "vatHint": "Sent when the product has no rate of its own or the marketplace does not take it.",
+      "cargo": "Carrier number",
+      "cargoPlaceholder": "E.g. 10",
+      "cargoInvalid": "Enter the carrier number with digits only.",
+      "saved": "Listing settings saved."
     }
   }
 }

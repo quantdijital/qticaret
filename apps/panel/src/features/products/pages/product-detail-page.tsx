@@ -13,6 +13,7 @@ import { useCan } from "@/features/auth/api/staff"
 import { EditorLayout } from "@/features/content/components/editor-layout"
 import { productQuery } from "@/features/products/api/products"
 import type { ProductDetail } from "@/features/products/api/products"
+import { ProductChannelBadges } from "@/features/marketplaces/components/listing-badge"
 import { ProductStatusBadge } from "@/features/products/components/product-status-badge"
 import { publishScheduleOf } from "@/features/products/publish-schedule"
 import { isSampleProduct } from "@/features/sample-catalog/api"
@@ -161,6 +162,7 @@ function ProductPage({
                     publishAt={publishScheduleOf(product).publish_at}
                   />
                   {sample ? <SampleBadge /> : null}
+                  <ProductChannelBadges productId={product.id} />
                 </span>
               }
               back={back}

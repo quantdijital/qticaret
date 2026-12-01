@@ -1,15 +1,8 @@
 import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
-import { CHANNEL_FLAGS } from "@/features/marketplaces/api"
-import type { MarketplaceChannel } from "@/features/marketplaces/api"
+import { CHANNEL_NAMES, CHANNEL_PATHS, soldChannels } from "@/features/marketplaces/channels"
+import type { MarketplaceChannel } from "@/features/marketplaces/channels"
 import { useFeatureLookup } from "@/features/settings/api/features"
-
-const PATHS = {
-  trendyol: "/settings/marketplaces/trendyol",
-  n11: "/settings/marketplaces/n11",
-} as const satisfies Record<MarketplaceChannel, string>
-
-const NAMES: Readonly<Record<MarketplaceChannel, string>> = { trendyol: "Trendyol", n11: "N11" }
 
 /**
  * The channels the package sells, one link each, above a channel's page:
@@ -18,10 +11,7 @@ const NAMES: Readonly<Record<MarketplaceChannel, string>> = { trendyol: "Trendyo
  */
 export function ChannelSwitch({ channel }: { channel: MarketplaceChannel }) {
   const { t } = useTranslation()
-  const flagOn = useFeatureLookup()
-  const sold = (Object.keys(PATHS) as MarketplaceChannel[]).filter((each) =>
-    flagOn(CHANNEL_FLAGS[each])
-  )
+  const sold = soldChannels(useFeatureLookup())
   if (sold.length === 0 || (sold.length === 1 && sold[0] === channel)) {
     return null
   }
@@ -30,11 +20,11 @@ export function ChannelSwitch({ channel }: { channel: MarketplaceChannel }) {
       {sold.map((each) => (
         <Link
           key={each}
-          to={PATHS[each]}
+          to={CHANNEL_PATHS[each]}
           aria-current={each === channel ? "page" : undefined}
           className="rounded-md border px-3 py-1.5 text-sm transition-colors hover:bg-muted aria-[current=page]:border-primary aria-[current=page]:font-medium"
         >
-          {NAMES[each]}
+          {CHANNEL_NAMES[each]}
         </Link>
       ))}
     </nav>
