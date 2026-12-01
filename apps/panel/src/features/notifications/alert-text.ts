@@ -157,7 +157,12 @@ export function useAlertText(data: Record<string, unknown>) {
         .join(" "),
       Icon: Mail,
       tone: "bg-info-soft text-info-text",
-      link: { to: "/customers/contact-messages" as const, search: {}, params: {} },
+      // A demo or quote request opens the list on its own subject (lead forms, 2026-12-01)
+      link: {
+        to: "/customers/contact-messages" as const,
+        search: subject === "demo" || subject === "quote" ? { subject } : {},
+        params: {},
+      },
     }
   }
   if (data["kind"] === "einvoice_stopped") {

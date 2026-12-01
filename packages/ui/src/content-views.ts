@@ -436,6 +436,21 @@ export interface ContactFormView {
   email: string | null
   /** The KVKK notice the form points to; null until the shop publishes one. */
   privacyPath: string | null
+  /** A lead form (a demo or a quote, 2026-12-01); absent: the contact form as it always was. */
+  lead?: LeadFormView
+}
+
+/**
+ * What a lead form asks beside the person: the company, its website, its
+ * orders a month, the platform it sells on, a quote's service, a privacy
+ * consent; the subject is the purpose, not asked.
+ */
+export interface LeadFormView {
+  purpose: "demo" | "quote"
+  monthlyOrders: { value: string; label: string }[]
+  platforms: { value: string; label: string }[]
+  /** A quote's services to pick from, the shop's words; empty: typed freely (a demo: none). */
+  services: string[]
 }
 
 export interface ReviewsPageView {

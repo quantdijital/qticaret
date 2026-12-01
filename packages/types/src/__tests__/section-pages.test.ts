@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest"
 import {
+  CONTACT_PURPOSES,
   CONTACT_SWITCHES,
   CONTENT_PAGE_SECTION_TYPES,
   PAGE_LAYOUT_LIMITS,
   PAGE_ONLY_TYPES,
+  contactPurposeOf,
   contactSwitchOf,
   isPageOnlyType,
 } from "../store/section-pages.js"
@@ -33,5 +35,13 @@ describe("content pages' sections (adr/0073 Ek 2026-11-19 (2))", () => {
     expect(contactSwitchOf(undefined)).toBe("on")
     expect(contactSwitchOf("off")).toBe("off")
     expect(contactSwitchOf(false)).toBe("on")
+  })
+
+  it("reads the contact section's purpose as contact unless demo or quote", () => {
+    expect(CONTACT_PURPOSES).toEqual(["contact", "demo", "quote"])
+    expect(contactPurposeOf(undefined)).toBe("contact")
+    expect(contactPurposeOf("demo")).toBe("demo")
+    expect(contactPurposeOf("quote")).toBe("quote")
+    expect(contactPurposeOf("sale")).toBe("contact")
   })
 })

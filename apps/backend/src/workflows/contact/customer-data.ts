@@ -57,6 +57,8 @@ export async function contactMessagesFor(
     sipariş_no: row.order_number,
     // A booking request's product and dates (adr/0076 Ek 2026-11-23)
     ...(row.product_id ? { ürün: row.product_id, talep: row.details } : {}),
+    // A demo or quote request's size, platform and service (lead forms, 2026-12-01)
+    ...(!row.product_id && row.details ? { talep: row.details } : {}),
     durum: row.status,
     gönderilme: row.created_at,
     ...messages.open(row.sealed),

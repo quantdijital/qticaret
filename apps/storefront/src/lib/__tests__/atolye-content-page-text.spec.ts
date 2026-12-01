@@ -176,4 +176,44 @@ describe("the theme's contact page (the `contact` section)", () => {
     expect(alone).toMatch(/<div class="min-w-0 lg:col-span-7"><section aria-labelledby="kunye"/)
     expect(alone).not.toContain("lg:grid-cols-3")
   })
+
+  describe("as a lead form (2026-12-01)", () => {
+    const leadPage = (purpose: "demo" | "quote", services: string[] = []) =>
+      contactPage({
+        form: {
+          subjects: [],
+          name: null,
+          email: null,
+          privacyPath: "/yasal/kvkk-aydinlatma-metni",
+          lead: {
+            purpose,
+            monthlyOrders: [{ value: "0-100", label: "0–100" }],
+            platforms: [{ value: "ikas", label: "ikas" }],
+            services,
+          },
+        },
+      })
+
+    it("asks the company, size and platform and a ticked consent, the subject sent hidden", () => {
+      const html = leadPage("demo")
+      for (const name of ["name", "email", "phone", "company", "website", "monthly_orders"]) {
+        expect(html).toContain(`name="${name}"`)
+      }
+      expect(html).toContain('name="current_platform"')
+      expect(html).toContain('<input type="hidden" name="subject" value="demo"/>')
+      expect(html).toMatch(/<input type="checkbox"[^>]*required=""[^>]*name="consent"/)
+      expect(html).not.toContain('name="order_number"')
+      expect(html).not.toContain('name="service"')
+      // The message is optional
+      expect(html).not.toMatch(/<textarea[^>]*required/)
+      expect(html).toContain('href="/yasal/kvkk-aydinlatma-metni"')
+    })
+
+    it("asks a quote's service from the shop's list, or typed when it has none", () => {
+      const listed = leadPage("quote", ["Kurulum", "Tasarım"])
+      expect(listed).toMatch(/<select[^>]*name="service"[^>]*required/)
+      expect(listed).toContain('<option value="Tasarım">Tasarım</option>')
+      expect(leadPage("quote")).toMatch(/<input[^>]*name="service"/)
+    })
+  })
 })
