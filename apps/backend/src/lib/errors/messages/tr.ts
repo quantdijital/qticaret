@@ -915,6 +915,15 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bugünkü yeni talep sınırına ulaşıldı. Yarın yeniden deneyin ya da açık bir talebe yazın.",
   "support.closed": "Bu talep kapalı. Yazmak için önce yeniden açın.",
   "support.invalid": "Talep metni geçersiz. Düz metin yazın ve sınırları aşmayın.",
+  "support.attachment_type":
+    "Yalnızca JPEG, PNG ya da WebP görsel eklenebilir. SVG, GIF ve HEIC kabul edilmez.",
+  "support.attachment_too_large": "Görsel çok büyük. Her görsel en fazla 5 MB olabilir.",
+  "support.attachments_too_many": "Bir mesaja en fazla 5 görsel eklenebilir.",
+  "support.attachments_full":
+    "Bu talepte görsel sınırına ulaşıldı (30 görsel). Yeni görseller için yeni talep açın.",
+  "support.attachment_unknown": "Görsel bulunamadı ya da süresi doldu. Görseli yeniden ekleyin.",
+  "support.attachments_pending_full":
+    "Gönderilmemiş çok fazla görsel var. Önce bekleyen mesajı gönderin ya da görselleri kaldırın.",
   "email_credits.unavailable": "E-posta kredileri şu an okunamıyor. Biraz sonra yeniden deneyin.",
   "mailbox.invalid": "Posta kutusu isteği geçersiz. Alanları denetleyip yeniden deneyin.",
   "mailbox.unavailable": "Kurumsal e-posta şu an okunamıyor. Biraz sonra yeniden deneyin.",

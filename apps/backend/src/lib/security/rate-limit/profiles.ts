@@ -147,6 +147,11 @@ export const RATE_LIMIT_PROFILES = {
     name: "support_desk_write",
     perIdentityAnyIp: { max: 60, windowMs: HOUR },
   },
+  // 2026-12-01: an image for a support message (5 MB each, re-encoded upstream), per user
+  support_desk_upload: {
+    name: "support_desk_upload",
+    perIdentityAnyIp: { max: 60, windowMs: HOUR },
+  },
   // adr/0071 §8: image and video work, dearer and slower than text: narrower
   ai_media: {
     name: "ai_media",

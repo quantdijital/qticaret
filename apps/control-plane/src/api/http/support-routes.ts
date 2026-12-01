@@ -25,6 +25,17 @@ export const SUPPORT_ROUTE_MIDDLEWARES: MiddlewareRoute[] = [
     middlewares: [validateAndTransformQuery(NoQuery, {})],
   })),
   {
+    matcher: `${S}/:id/attachments/:attachment_id`,
+    methods: ["GET"],
+    middlewares: [validateAndTransformQuery(NoQuery, {})],
+  },
+  // 2026-12-01: an image's bytes, read by the route itself (support-images.ts)
+  {
+    matcher: `${S}/:id/attachments`,
+    methods: ["POST"],
+    bodyParser: false,
+  },
+  {
     matcher: `${S}/:id/messages`,
     methods: ["POST"],
     middlewares: [validateAndTransformBody(PostSupportMessage)],

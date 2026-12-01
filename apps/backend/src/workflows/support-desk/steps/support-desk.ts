@@ -21,6 +21,7 @@ export interface OpenSupportInput {
   subject: string
   category: SupportCategory
   body: string
+  attachment_ids?: string[] | undefined
 }
 
 export const openSupportStep = createStep(
@@ -33,6 +34,7 @@ export const openSupportStep = createStep(
         category: input.category,
         body: input.body,
         author,
+        ...(input.attachment_ids?.length ? { attachment_ids: input.attachment_ids } : {}),
       })
     )
     return new StepResponse<SupportSummary>(request)
@@ -44,6 +46,7 @@ export interface PostSupportInput {
   user_id: string
   request_id: string
   body: string
+  attachment_ids?: string[] | undefined
 }
 
 export const postSupportStep = createStep(
@@ -51,7 +54,12 @@ export const postSupportStep = createStep(
   async (input: PostSupportInput, { container }) => {
     const author = await authorOf(container, input.user_id)
     const { request } = unwrap(
-      await postSupportMessage({ request_id: input.request_id, body: input.body, author })
+      await postSupportMessage({
+        request_id: input.request_id,
+        body: input.body,
+        author,
+        ...(input.attachment_ids?.length ? { attachment_ids: input.attachment_ids } : {}),
+      })
     )
     return new StepResponse<SupportSummary>(request)
   },
