@@ -13,6 +13,7 @@
     "dev:shopify": "ts-node ../../packages/testing/src/dev/shopify.ts",
     "dev:aras": "ts-node ../../packages/testing/src/dev/aras.ts",
     "dev:netgsm": "ts-node ../../packages/testing/src/dev/netgsm.ts",
+    "dev:trendyol": "ts-node ../../packages/testing/src/dev/trendyol.ts",
     "dev:yurtici": "ts-node ../../packages/testing/src/dev/yurtici.ts",
     "dev:dhlecommerce": "ts-node ../../packages/testing/src/dev/dhlecommerce.ts",
     "dev:surat": "ts-node ../../packages/testing/src/dev/surat.ts",

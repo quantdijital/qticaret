@@ -60,6 +60,11 @@ export const SECTION_VARIANTS = {
   posts: ["grid", "intro_panel"],
   // adr/0077 Ek (Vadi): today's band first; `split` the picture beside a panel on the ground
   banner: ["standard", "split"],
+  // Satış sitesi planı a, c, d: the plans as cards or columns, the logos as tiles or a sliding row,
+  // the quotes in columns or a sliding row (the scroller kit)
+  pricing_plans: ["cards", "columns"],
+  logo_grid: ["grid", "marquee"],
+  quotes: ["grid", "carousel"],
   // The top strip (owner 2026-11-27): today's dark bar first; `light` the catalog's thin strip
   announcement_bar: ["graphite", "light"],
   product_main: ["standard"],

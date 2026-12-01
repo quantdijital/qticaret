@@ -16,6 +16,7 @@ import { StarterGallery } from "@/features/bulk-messages/design/starter-gallery"
 import { starterDesign } from "@/features/bulk-messages/design/templates"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import type { CampaignLocale, EditorValues } from "@/features/bulk-messages/form"
+import type { LiveRenderState } from "@/features/bulk-messages/design/use-live-render"
 import { TokenSlot } from "@/features/settings/components/shop-token-menu"
 import type { ExtraToken } from "@/features/settings/components/shop-token-menu"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
@@ -99,11 +100,14 @@ export function EmailContent({
   form,
   ai,
   language,
+  canvas,
 }: {
   form: UseFormReturn<EditorValues>
   /** The saved campaign the words are asked for; none: no "Yapay zekâ ile öner". */
   ai?: { campaignId: string; dirty: boolean } | null | undefined
   language?: EmailLanguages | undefined
+  /** The block e-mail's live drawing and the page's save, for the canvas (docs/27 M3). */
+  canvas?: { live: LiveRenderState; onSave: () => void; saving: boolean } | undefined
 }) {
   const { t } = useTranslation()
   const extra = useNameToken()
@@ -208,6 +212,12 @@ export function EmailContent({
                       value={field.value}
                       onChange={field.onChange}
                       ai={locale === "tr" && ai ? campaignBlockAi(ai.campaignId, ai.dirty) : null}
+                      live={canvas?.live ?? null}
+                      subject={form.getValues(
+                        locale === "en" ? "translations.en.subject" : "subject"
+                      )}
+                      onSave={canvas?.onSave}
+                      saving={canvas?.saving ?? false}
                     />
                   ) : (
                     <RichEditor

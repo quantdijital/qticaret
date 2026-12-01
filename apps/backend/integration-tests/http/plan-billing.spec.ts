@@ -95,6 +95,8 @@ medusaIntegrationTestRunner({
         // docs/24 D1: off until the platform admin says so
         { key: "sales.international_ready", enabled: false },
         { key: "exchange_rates.accept_rate_jump", enabled: false },
+        // adr/0092: off by default
+        { key: "marketplaces.trendyol", enabled: false },
       ])
     })
 

@@ -48,6 +48,7 @@ const NEED_NOT_FORGET: ReadonlyMap<string, string> = new Map([
   ["lib/ai/scenes.ts", "the scene packs shipped with the code"],
   ["lib/control-plane/config.ts", `${ENV} (kept by its raw value)`],
   ["lib/control-plane/release.ts", "the release the process runs"],
+  ["lib/email-design/html-clean.ts", "a library loaded once (DOMPurify over jsdom)"],
   ["lib/fake-providers.ts", ONCE],
   ["lib/integrations/credential-keys.ts", `${ENV} (kept by its raw value)`],
   ["lib/logging/logger.ts", ONCE],

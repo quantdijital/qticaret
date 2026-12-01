@@ -152,7 +152,26 @@ describe("the reviews' carousel (adr/0077 §10)", () => {
 
   it("starts as today's grid with no scrolling settings", () => {
     expect(grid()).toMatchObject({ variant: "grid", limit: 6 })
-    expect(contentFields(grid()).map((each) => each.key)).toEqual(["limit"])
+    expect(contentFields(grid()).map((each) => each.key)).toEqual([
+      "limit",
+      "reviews_product_image",
+    ])
+  })
+
+  it("offers the grid none or the small square at the card's foot, none by default", async () => {
+    const user = userEvent.setup()
+    const changes = renderPanel(grid())
+    expect(grid()).not.toHaveProperty("product_image")
+
+    await openGroup(user, "Diziliş")
+    const picture = field(REVIEWS, "reviews_product_image")
+    expect(picture.getAllByRole("radio").map((radio) => radio.textContent)).toEqual([
+      "Yok",
+      "Küçük",
+    ])
+    expect(picture.getByRole("radio", { name: "Yok" })).toHaveAttribute("data-state", "on")
+    await user.click(picture.getByRole("radio", { name: "Küçük" }))
+    expect(changes.at(-1)).toMatchObject({ variant: "grid", product_image: "thumb" })
   })
 
   it("offers the carousel in Biçim, its scroller then in Kaydırma", async () => {

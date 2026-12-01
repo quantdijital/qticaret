@@ -82,6 +82,47 @@ describe("the rich text's picture variant (adr/0073 §3)", () => {
     )
   })
 
+  it("keeps today's narrow, cropped picture when the width and fit are their defaults", () => {
+    const today = sectionOf(home([story({ variant: "with_image", image: PHOTO })]))
+    const named = sectionOf(
+      home([
+        story({ variant: "with_image", image: PHOTO, imageWidth: "narrow", imageFit: "cover" }),
+      ])
+    )
+    expect(named).toBe(today)
+    expect(today).toContain(
+      "relative isolate aspect-[4/3] bg-media lg:col-span-5 lg:aspect-auto lg:min-h-80"
+    )
+    expect(today).toMatch(/<img[^>]*class="absolute inset-0 -z-10 h-full w-full object-cover"/)
+  })
+
+  it("widens the picture's column to half or seven twelfths, the text taking the rest", () => {
+    const half = sectionOf(
+      home([story({ variant: "with_image", image: PHOTO, imageWidth: "half" })])
+    )
+    expect(half).toContain("bg-media lg:col-span-6")
+    expect(half).toMatch(/p-6 sm:p-10 lg:col-span-6 lg:p-16/)
+    const wide = sectionOf(
+      home([story({ variant: "with_image", image: PHOTO, imageWidth: "wide" })])
+    )
+    expect(wide).toContain("bg-media lg:col-span-7")
+    expect(wide).toMatch(/p-6 sm:p-10 lg:col-span-5 lg:p-16/)
+  })
+
+  it("shows the whole picture uncropped on the pane's surface when set to contain", () => {
+    const html = sectionOf(
+      home([story({ variant: "with_image", image: PHOTO, imageFit: "contain", imageSide: "end" })])
+    )
+    expect(html).toMatch(/<img[^>]*class="block h-auto w-full"/)
+    expect(html).not.toContain("object-cover")
+    expect(html).not.toContain("bg-media")
+    expect(html).not.toContain("aspect-[4/3]")
+    expect(html).toMatch(/class="flex items-center [^"]*lg:col-span-5[^"]*lg:order-last/)
+    // Still on top on a phone, its box held by its width and height
+    expect(html.indexOf("<img")).toBeLessThan(html.indexOf(">Hakkımızda</h2>"))
+    expect(html).toMatch(/<img[^>]*width="1600"[^>]*height="1200"/)
+  })
+
   it("draws the pane as before when the variant has no picture, or is the pane", () => {
     const pane = sectionOf(home([story()]))
     expect(sectionOf(home([story({ variant: "with_image", image: null })]))).toBe(pane)

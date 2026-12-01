@@ -78,6 +78,10 @@
 @import "./motion.css";
 @import "./steps-connector.css";
 @import "./section-title.css";
+@import "./pricing.css";
+@import "./compare.css";
+@import "./logos.css";
+@import "./quotes.css";
 
 /*
  * The theme's values for the contract's names (shadcn's names, wired to

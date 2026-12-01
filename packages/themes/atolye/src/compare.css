@@ -1,0 +1,229 @@
+/*
+ * The comparison table (`compare_table`, `marketing/CompareTable.tsx`,
+ * satış sitesi planı b). Every value a token, every choice an attribute;
+ * no inline style (CSP).
+ *
+ * - Below 1024 px the table scrolls sideways in its own box, its first
+ *   column (the lines' names) pinned on the left over the section's
+ *   ground, its right end fading into the ground as a hint (CSS only,
+ *   nothing moves); the box gets the focus ring when reached by keyboard.
+ * - From 1024 px the box lets go (up to four columns and the names fit
+ *   the container), so with `data-sticky` the head row stays under the
+ *   shop's header, following it as it folds (frame.css's `--gf-head-h`
+ *   and `--gf-head-fold`, the same `html` selector as `--gf-stick-top`).
+ * - Rows are split by hairlines; `data-stripes` tints every other row
+ *   instead. The highlighted column is the well's tint down its length,
+ *   its name over a 2 px line in the shop's colour.
+ * - Only colours change under the pointer; nothing moves (no shift).
+ */
+:root {
+  --gf-compare-top: var(--gf-head-h, 8.3125rem);
+}
+html[data-js-scroll="down"]:not(
+    :has(.gf-head :focus:not([role="search"] *), .gf-head [data-state="open"])
+  ) {
+  --gf-compare-top: calc(var(--gf-head-h, 8.3125rem) - var(--gf-head-fold, 0px));
+}
+
+@layer components {
+  .gf-compare-scroll {
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    border-radius: var(--radius-inner);
+    scrollbar-width: thin;
+  }
+  .gf-compare-scroll:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  /* While it scrolls: the row's right end fades into the ground, a hint that
+     more is to the side. The fade is no wider than the box's own end room
+     and a cell's padding, so at the far end no answer stays faded; nothing
+     moves, and the focus ring shows whole (no fade while focused) */
+  @media (width < 64rem) {
+    .gf-compare-scroll {
+      -webkit-mask-image: linear-gradient(to left, transparent, #000 calc(var(--gutter) + 0.75rem));
+      mask-image: linear-gradient(to left, transparent, #000 calc(var(--gutter) + 0.75rem));
+    }
+    .gf-compare-scroll:focus-visible {
+      -webkit-mask-image: none;
+      mask-image: none;
+    }
+  }
+  @media (min-width: 64rem) {
+    .gf-compare-scroll {
+      overflow: visible;
+      margin-inline: 0;
+      padding-inline: 0;
+    }
+  }
+
+  .gf-compare {
+    inline-size: 100%;
+    min-inline-size: 36rem;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--text-sm);
+    color: var(--color-text-2);
+    table-layout: fixed;
+  }
+  .gf-compare[data-columns="2"] {
+    min-inline-size: 28rem;
+  }
+  .gf-compare :is(th, td) {
+    padding: 0.875rem 1rem;
+    text-align: center;
+    vertical-align: middle;
+    border-block-end: 1px solid var(--color-rule);
+  }
+  /* The lines' names: a wider column, left, pinned while the table scrolls */
+  .gf-compare thead th:first-child,
+  .gf-compare tbody th[scope="row"] {
+    position: sticky;
+    /* Pinned where it starts, the box's end room in from the screen's edge;
+       a band of the ground to its left hides the answers sliding past there */
+    inset-inline-start: var(--gutter);
+    z-index: 1;
+    inline-size: 38%;
+    padding-inline-start: 0;
+    text-align: start;
+    background: var(--color-paper);
+    box-shadow: calc(-1 * var(--gutter)) 0 0 var(--color-paper);
+  }
+  @media (width < 64rem) {
+    [dir="rtl"] .gf-compare :is(thead th:first-child, tbody th[scope="row"]) {
+      box-shadow: var(--gutter) 0 0 var(--color-paper);
+    }
+  }
+  /* A phone: the names a narrower column, so more answers show beside them */
+  @media (width < 40rem) {
+    .gf-compare thead th:first-child {
+      inline-size: 32%;
+    }
+  }
+  @media (min-width: 64rem) {
+    .gf-compare thead th:first-child,
+    .gf-compare tbody th[scope="row"] {
+      position: static;
+      box-shadow: none;
+    }
+  }
+
+  /* The head: the columns' names, set like small headings */
+  .gf-compare thead th {
+    padding-block: 1.125rem 0.875rem;
+    border-block-end: 1px solid var(--color-edge);
+    font-family: var(--font-display, inherit);
+    font-size: var(--text-md);
+    font-weight: 600;
+    line-height: 1.25;
+    color: var(--color-text);
+    background: var(--color-paper);
+  }
+  .gf-compare thead th[data-highlighted] {
+    box-shadow: inset 0 2px 0 var(--color-signal);
+    background: var(--color-paper-2);
+    border-start-start-radius: var(--radius-inner);
+    border-start-end-radius: var(--radius-inner);
+  }
+  @media (min-width: 64rem) {
+    [data-sticky] .gf-compare thead th {
+      position: sticky;
+      top: var(--gf-compare-top);
+      z-index: 2;
+      transition: top var(--dur-short, 200ms) var(--ease-gentle, ease);
+    }
+  }
+
+  /* A group's name: a quiet row across, more air above than under */
+  .gf-compare-group th {
+    padding: 1.75rem 0 0.5rem;
+    text-align: start;
+    border-block-end-color: var(--color-edge);
+  }
+  .gf-compare tbody:first-of-type .gf-compare-group th {
+    padding-block-start: 1.25rem;
+  }
+  .gf-compare-group-name {
+    position: sticky;
+    inset-inline-start: var(--gutter);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .gf-compare-label {
+    display: block;
+    font-weight: 500;
+    color: var(--color-text);
+    text-wrap: pretty;
+  }
+  .gf-compare-hint {
+    display: block;
+    margin-block-start: 0.125rem;
+    font-size: var(--text-xs);
+    line-height: 1.45;
+    color: var(--color-text-3);
+    text-wrap: pretty;
+  }
+  .gf-compare td[data-highlighted] {
+    background: var(--color-paper-2);
+    color: var(--color-text);
+  }
+  .gf-compare tbody:last-of-type tr:last-child td[data-highlighted] {
+    border-end-start-radius: var(--radius-inner);
+    border-end-end-radius: var(--radius-inner);
+  }
+
+  /* Stripes: every other row tinted, no hairlines between rows */
+  .gf-compare[data-stripes] tbody :is(th, td) {
+    border-block-end-color: transparent;
+  }
+  .gf-compare[data-stripes] tbody tr:not(.gf-compare-group):nth-child(even) > * {
+    background: color-mix(in oklab, var(--color-paper-2) 60%, var(--color-paper));
+  }
+  .gf-compare[data-stripes] tbody tr:not(.gf-compare-group):nth-child(even) > td[data-highlighted] {
+    background: var(--color-paper-3);
+  }
+  .gf-compare[data-stripes] tbody th[scope="row"] {
+    padding-inline-start: 0.75rem;
+  }
+
+  /* The answers */
+  .gf-compare-yes {
+    display: inline-block;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    color: var(--color-text);
+  }
+  .gf-compare td[data-highlighted] .gf-compare-yes {
+    color: var(--color-signal-deep);
+  }
+  /* "No": the tick's own drawing (one icon, one stroke), a short line in the quiet ink */
+  .gf-compare-no {
+    display: inline-block;
+    inline-size: 1.125rem;
+    block-size: 1.125rem;
+    color: var(--color-text-3);
+  }
+  .gf-compare .gf-soon {
+    margin-inline-start: 0;
+    color: var(--color-text-3);
+  }
+  /* The shop's own words, set as words: no tabular figures (the face's
+     tabular set widens a hyphen, "E-posta" read "E - posta") */
+  .gf-compare-text {
+    letter-spacing: normal;
+    font-variant-numeric: normal;
+    text-wrap: balance;
+  }
+
+  /* A row under the pointer: its answers read in the full ink, to follow it across */
+  @media (hover: hover) {
+    .gf-compare tbody tr:not(.gf-compare-group):hover > * {
+      color: var(--color-text);
+    }
+  }
+}

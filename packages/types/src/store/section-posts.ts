@@ -62,6 +62,12 @@ export interface StorePostsSection extends Omit<StoreHeadLines, "eyebrow"> {
   intro?: string | null
   /** `intro_panel`: the button; null or absent (or broken): the storefront's "every post". */
   link?: StoreLayoutLink | null
+  /**
+   * One blog category's posts only (its handle, satış sitesi planı e: a
+   * "Referanslar" category's case studies); absent: every post. Printed
+   * only while the category the shop chose still exists.
+   */
+  post_category?: string
   /** `intro_panel`: printed only off the default; absent: `ground`, `none`, `standard`. */
   panel_tone?: PostsPanelStep<"panel_tone">
   ornament?: PostsPanelStep<"ornament">

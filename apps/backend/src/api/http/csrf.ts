@@ -55,6 +55,10 @@ const MIGRATION_FILE_TYPES = [
 const SEARCH_CONSOLE_PATH = /^\/admin\/migrations\/urls\/search-console$/
 const SEARCH_CONSOLE_TYPES = ["text/csv", "application/zip", "application/octet-stream"]
 
+// A support message's image (adr/0061 Ek "Destek talepleri", 2026-12-01): its bytes as the body
+const SUPPORT_IMAGE_PATH = /^\/admin\/support-requests\/attachments$/
+const SUPPORT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/octet-stream"]
+
 // An invoice issued elsewhere (F8, adr/0034 §9): its PDF as the body, on its own path only
 const INVOICE_PDF_PATH = /^\/admin\/invoices\/[^/]+\/pdf$/
 
@@ -114,7 +118,9 @@ function isAllowedAdminBody(req: MedusaRequest): boolean {
       SEARCH_CONSOLE_PATH.test(routePath(req))) ||
     (MIGRATION_FILE_TYPES.some((file) => type.startsWith(file)) &&
       MIGRATION_FILE_PATH.test(routePath(req))) ||
-    (type.startsWith("application/pdf") && INVOICE_PDF_PATH.test(routePath(req)))
+    (type.startsWith("application/pdf") && INVOICE_PDF_PATH.test(routePath(req))) ||
+    (SUPPORT_IMAGE_TYPES.some((image) => type.startsWith(image)) &&
+      SUPPORT_IMAGE_PATH.test(routePath(req)))
   )
 }
 

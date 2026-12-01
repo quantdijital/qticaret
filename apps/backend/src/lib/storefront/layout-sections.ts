@@ -25,6 +25,10 @@ import { searchBox } from "./sections/search-box"
 import { photoCollage } from "./sections/photo-collage"
 import { reviews } from "./sections/reviews"
 import { departures } from "./sections/departures"
+import { pricingPlans } from "./sections/pricing-plans"
+import { compareTable } from "./sections/compare-table"
+import { logoGrid } from "./sections/logo-grid"
+import { quotes } from "./sections/quotes"
 import { stripGallery } from "./sections/strip-gallery"
 import { placedTrustBadges, trustBadges } from "./sections/trust-badges"
 import { worded } from "./sections/worded"
@@ -68,6 +72,10 @@ export const pageSection = z.discriminatedUnion(
     searchBox,
     photoCollage,
     departures,
+    pricingPlans,
+    compareTable,
+    logoGrid,
+    quotes,
     richText,
     trustBadges,
     newsletter,

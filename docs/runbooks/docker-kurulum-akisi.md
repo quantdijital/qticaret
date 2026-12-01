@@ -36,11 +36,15 @@ services:
   backend:
     image: qticaret-backend:deneme
     build: { context: $PWD, dockerfile: infra/docker/backend.Dockerfile, args: { QT_VERSION: 0.0.0, QT_COMMIT: $C } }
+  web:
+    image: qticaret-storefront:deneme
+    build: { context: $PWD, dockerfile: infra/docker/storefront.Dockerfile, args: { QT_VERSION: 0.0.0, QT_COMMIT: $C } }
   cp:
     image: qticaret-control-plane:deneme
     build: { context: $PWD, dockerfile: infra/docker/control-plane.Dockerfile, args: { QT_VERSION: 0.0.0, QT_COMMIT: $C } }
 EOF
 docker compose -f /tmp/qtd-build.yml build backend
+docker compose -f /tmp/qtd-build.yml build web
 docker compose -f /tmp/qtd-build.yml build cp
 ```
 
@@ -93,6 +97,8 @@ docker exec qtd-pg psql -U postgres -d qt_tenant_s$NO -Atc 'select serial from c
 # Ortak Redis'te mağaza kullanıcısının reddedilen komutu olmamalı
 docker exec qtd-redis redis-cli --no-auth-warning --user qt-provisioner --pass "$(cat ~/qt-deneme/secrets/redis_admin)" ACL LOG 20
 docker stats --no-stream | grep -E 'qt-s|qtd-'
+# Vitrin: nginx'in yukarı akışı olan takma addan ana sayfa (mağazanın adı başlıkta)
+docker run --rm --network qtd-net --entrypoint node qticaret-storefront:deneme -e "fetch('http://s$NO-web.tenants.internal:8000/',{headers:{host:'$NO.shop.qticaret-ci.dev'}}).then(async r=>console.log(r.status,(await r.text()).match(/<title>([^<]*)/)[1]))"
 ```
 
 ## 4. Durdur, başlat, yükselt
@@ -158,7 +164,7 @@ Ortak Redis'te kalan `qt:cp-nonce:…` anahtarları üst panelindir ve süreleri
 docker rm -f $(docker ps -aq --filter name=qtd-) $(docker ps -aq --filter name=qt-s) 2>/dev/null
 docker volume rm qtd-pgdata qtd-redisdata qtd-cpstate
 docker network rm qtd-net
-docker rmi qticaret-backend:deneme qticaret-backend:deneme2 qticaret-control-plane:deneme
+docker rmi qticaret-backend:deneme qticaret-backend:deneme2 qticaret-storefront:deneme qticaret-control-plane:deneme
 rm -rf ~/qt-deneme
 ```
 
@@ -166,18 +172,18 @@ rm -rf ~/qt-deneme
 
 | | Süre |
 |---|---|
-| Kurulum (`create`), toplam | 43–44 sn |
+| Kurulum (`create`), toplam | 43–44 sn (vitrinle 2026-12-01: 50,8 sn) |
 | — `migrate` | 14 sn |
 | — `bootstrap` | 11 sn |
 | — `profile`, `sector_pack`, `plan_document`, `owner_invite` (komut başına) | 3,5 sn |
 | — `health` | 4,1 sn |
 | Durdurma | 0,4 sn |
-| Başlatma + sağlık | 4,5 sn |
+| Başlatma + sağlık | 4,5 sn (vitrinle: 9,6–9,9 sn; anahtar komutu + backend + vitrin) |
 | Yükseltme | 15,8 sn (`migrate` 10 sn) |
 | Kapatma (kilitsiz) | 4,4 sn |
 | Kalıcı silme | 0,5 sn |
 
-Boşta bellek: mağaza backend'i 392 MiB, mağazanın olay Redis'i 6 MiB, üst panel 233 MiB, ortak Redis 5 MiB, PgBouncer 2 MiB, Postgres 135 MiB.
+Boşta bellek: mağaza backend'i 392 MiB, vitrin ~81 MiB (50 ana sayfa isteğinden sonra 105 MiB, ortanca 22 ms), mağazanın olay Redis'i 6 MiB, üst panel 233 MiB, ortak Redis 5 MiB, PgBouncer 2 MiB, Postgres 135 MiB.
 
 ## Bilinen eksikler (denemede görülen)
 

@@ -64,7 +64,11 @@ export function hydrateBanner(section: BannerSection, at: BandContext) {
  * (adr/0077 Ek) only on an `intro_panel`, its words filled and its button
  * placed (a broken one null), so a `grid` prints as it did before variants.
  */
-export function hydratePosts(section: PostsSection, at: BandContext) {
+export function hydratePosts(
+  section: PostsSection,
+  at: BandContext,
+  category: string | null = null
+) {
   const { id, type } = section
   const printed = {
     id,
@@ -72,6 +76,8 @@ export function hydratePosts(section: PostsSection, at: BandContext) {
     title: section.title,
     limit: section.limit,
     ...printedHeadLines(section, at.fill),
+    // One category's posts (satış sitesi planı e), by its handle, only while it exists
+    ...(category ? { post_category: category } : {}),
   }
   return section.variant === "intro_panel"
     ? {

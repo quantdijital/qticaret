@@ -68,8 +68,25 @@ const catalogSlide = z
 
 export type HeroCatalogSlide = z.infer<typeof catalogSlide>
 
-/** Today's opening: one graphite stage, the picture beside the words. */
-const standard = z.object({ ...common, variant: defaultVariant("hero") }).strict()
+/**
+ * Today's opening's second button: `hidden` (today's look, only the first
+ * drawn) or `quiet` beside it. Mirrors `@qticaret/types`' `section-hero.ts`.
+ */
+export const HERO_SECOND_BUTTONS = ["hidden", "quiet"] as const
+
+/**
+ * Today's opening: one graphite stage, the picture beside the words.
+ * `second_button` absent until written: an opening saved before it prints as it did.
+ */
+const standard = z
+  .object({
+    ...common,
+    variant: defaultVariant("hero"),
+    second_button: z
+      .enum(HERO_SECOND_BUTTONS, { error: "storefront_layout.section_invalid" })
+      .optional(),
+  })
+  .strict()
 
 /** Where the list's categories come from: the top ones, the header's menu, or the shop's pick. */
 const listSource = z.discriminatedUnion(

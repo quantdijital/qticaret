@@ -4,6 +4,7 @@ import { parseRoutingTarget } from "./domains/verification"
 import { publicDomainProblem } from "./tenants/hostname"
 import { EMAIL_FORWARDING_ENV } from "./email-forwarding/env"
 import { EMAIL_RELAY_ENV, checkEmailRelayEnv } from "./email-relay/env"
+import { EMAIL_ENV, checkEmailEnv } from "./mail/env"
 import { MAILBOX_ENV, checkMailboxEnv } from "./mailbox/env"
 import { DOCKER_PROVISIONER_ENV, checkDockerProvisionerEnv } from "./provisioning/docker-env"
 import { localAdminUrlProblem } from "./provisioning/local/admin-url"
@@ -98,11 +99,9 @@ const envSchema = z.object({
     .optional(),
   // The control plane's panel (apps/control-plane-panel): invitation links
   CP_PANEL_URL: z.url({ protocol: /^https?$/, error: "must be an http(s) URL" }),
-  // E-mail (adr/0061 Ek C4): Mailpit on a developer's machine; unset, nothing
-  // is sent and an invitation's link is handed to whoever made it
-  EMAIL_TRANSPORT: z.enum(["mailpit"]).optional(),
-  MAILPIT_URL: z.url({ protocol: /^https?$/ }).optional(),
-  EMAIL_FROM: z.email().max(254).optional(),
+  // E-mail (adr/0061 Ek C4): Mailpit on a developer's machine, the owners'
+  // SMTP server once deployed (required there; mail/env.ts)
+  ...EMAIL_ENV,
   // F15.3: per-IP limits a thousand times larger for load tests from one
   // machine (perIpScale); development, test and staging only
   LOAD_TEST: z.enum(["on", "off"]).optional(),
@@ -268,20 +267,6 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
       message: "off is allowed on development and test only",
     })
   }
-  if (env.EMAIL_TRANSPORT === "mailpit" && (deployed || env.MAILPIT_URL === undefined)) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["EMAIL_TRANSPORT"],
-      message: "mailpit needs MAILPIT_URL and is not allowed on staging or production",
-    })
-  }
-  if (env.EMAIL_TRANSPORT !== undefined && env.EMAIL_FROM === undefined) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["EMAIL_FROM"],
-      message: "is required with EMAIL_TRANSPORT",
-    })
-  }
   if (deployed && !env.CP_PANEL_URL.startsWith("https://")) {
     ctx.addIssue({
       code: "custom",
@@ -289,6 +274,9 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
       message: "must be https outside development and test",
     })
   }
+  checkEmailEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
   checkEmailRelayEnv(env, (path, message) => {
     ctx.addIssue({ code: "custom", path: [path], message })
   })

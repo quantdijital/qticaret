@@ -74,7 +74,8 @@ export function hydrateHero(section: HeroSection, readers: Readers) {
     }
   }
   if (section.variant !== "category_list") {
-    return shown
+    // Today's opening: its second button's step printed only when saved, so one from before it prints as it did
+    return section.second_button ? { ...shown, second_button: section.second_button } : shown
   }
   return {
     ...shown,

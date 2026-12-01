@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { codeSummary } from "@qticaret/server-kit"
+import { codeSummary, loggableCode } from "@qticaret/server-kit"
 import { inviteOwnerResultSchema } from "@qticaret/types/control-plane"
 import type { TenantRecord } from "../../modules/tenants/types"
 import { tenantsIn } from "../../workflows/modules"
@@ -27,6 +27,18 @@ const notSent = (warning: string): InviteOutcome => ({
   output: { mailed: false },
   warning,
 })
+
+/**
+ * Why a send failed, as the panel says it: the address refused (fix the
+ * contact) or the mail server not reached or not signed into (fix the
+ * control plane's e-mail settings). The transport's code, never its words.
+ */
+export const mailWarning = (error: unknown): string => {
+  const code = loggableCode(error)
+  return code === "mail.smtp_recipient" || code === "mail.smtp_address"
+    ? "provisioning.mail_rejected"
+    : "provisioning.mail_failed"
+}
 
 /**
  * The shop's owner invitation (adr/0061 §6.2, Ek C10): its first `owner`
@@ -83,7 +95,7 @@ export async function sendOwnerInvite(
       .warn(
         `cp.owner_invite_mail_failed ${JSON.stringify({ tenant_id: tenant.id, err: codeSummary(error) })}`
       )
-    return notSent("provisioning.mail_failed")
+    return notSent(mailWarning(error))
   }
   return { status: "succeeded", output: { mailed: true } }
 }

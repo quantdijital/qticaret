@@ -967,6 +967,20 @@
             "summary": "A TCMB rate that moved more than 20% in a day is applied to prices once the platform admin approves it.",
             "description": "When the rate changes more than 20% in a day, prices are not updated and the bell shows a warning; the platform admin applies the rate with this permission after checking it."
           }
+        },
+        "storefront": {
+          "marketing_sections": {
+            "label": "Marketing sections",
+            "summary": "Adds plans, a comparison table, a logo wall and customer quotes to the theme editor.",
+            "description": "The theme editor can add plans and prices, a comparison table, a logo wall and customer quotes. Turned off, these sections are not drawn on the storefront; their settings are kept."
+          }
+        },
+        "marketplaces": {
+          "trendyol": {
+            "label": "Trendyol marketplace",
+            "summary": "Products are sent to Trendyol, stock and prices kept in sync, orders come to the panel.",
+            "description": "Part of your package. While on, you can connect your Trendyol account (seller number, API key and secret) in Settings. Turned off, syncing stops; the stored account is kept."
+          }
         }
       },
       "collectionsOff": {
@@ -6887,6 +6901,8 @@
         "return": "Returns and exchanges",
         "payment": "Payment",
         "booking": "Booking request",
+        "demo": "Demo request",
+        "quote": "Quote request",
         "other": "Other",
         "kvkk": "KVKK data request"
       },
@@ -6906,12 +6922,33 @@
         "flexible": "Flexible dates",
         "adults": "{{count}} adults",
         "children": "{{count}} children",
+        "company": "Company",
+        "website": "Website",
+        "monthlyOrders": "Orders a month",
+        "platform": "Platform",
+        "service": "Service",
         "customer": "Customer",
         "openCustomer": "Open the customer's record",
         "status": "Status",
         "message": "Message",
         "previous": "Previous message",
         "next": "Next message"
+      },
+      "orders": {
+        "0-100": "0–100",
+        "100-1000": "100–1,000",
+        "1000-10000": "1,000–10,000",
+        "10000+": "Over 10,000"
+      },
+      "platforms": {
+        "none": "Not selling yet",
+        "ikas": "ikas",
+        "ticimax": "Ticimax",
+        "ideasoft": "IdeaSoft",
+        "tsoft": "T-Soft",
+        "shopify": "Shopify",
+        "woocommerce": "WooCommerce",
+        "other": "Other"
       },
       "reply": "About your message: {{subject}}",
       "replyOrder": "About your message: {{subject}} (order #{{order}})",
@@ -10542,7 +10579,7 @@
         },
         "hero": {
           "name": "Hero",
-          "description": "The page's opening: a heading, a short text, up to two buttons and an optional image."
+          "description": "The page's opening: a heading, a short text, up to two buttons and an optional image. The second button shows when \"Second button\" is set to Quiet."
         },
         "hero_slider": {
           "name": "Hero slider",
@@ -10671,6 +10708,22 @@
         "program": {
           "name": "Program",
           "description": "A dated product’s day-by-day or step-by-step plan; the steps are written in the product’s Program card."
+        },
+        "pricing_plans": {
+          "name": "Plans and prices",
+          "description": "One to four plans side by side: name, price, button and what is included; optionally a monthly/yearly switch."
+        },
+        "compare_table": {
+          "name": "Comparison table",
+          "description": "A table of two to four columns: rows in groups, each cell yes, no, soon or a short text."
+        },
+        "logo_grid": {
+          "name": "Logo wall",
+          "description": "Logos of shops, brands or partners; a grid or one sliding row."
+        },
+        "quotes": {
+          "name": "Customer quotes",
+          "description": "Customers' own words with name, role and company; a grid or a carousel."
         }
       },
       "variants": {
@@ -10760,6 +10813,18 @@
         "program": {
           "timeline": "Timeline",
           "accordion": "Accordion"
+        },
+        "pricing_plans": {
+          "cards": "Cards",
+          "columns": "One frame"
+        },
+        "logo_grid": {
+          "grid": "Grid",
+          "marquee": "Sliding row"
+        },
+        "quotes": {
+          "grid": "Grid",
+          "carousel": "Carousel"
         }
       },
       "look": {
@@ -10952,7 +11017,14 @@
         "buttonsHint": "Up to {{max}} buttons; the first is the main one. With none, your first two categories show.",
         "button": "Button {{number}}",
         "addButton": "Add button",
-        "imageHint": "A wide, landscape image works best."
+        "imageHint": "A wide, landscape image works best.",
+        "secondButton": {
+          "label": "Second button",
+          "term": "button",
+          "hint": "Hidden: only the first button shows. Quiet: the second shows beside the first as a quiet, outlined button.",
+          "hidden": "Hidden",
+          "quiet": "Quiet"
+        }
       },
       "banner": {
         "empty": "No images yet. The section is saved once it has one.",
@@ -11123,6 +11195,21 @@
         "imageSides": {
           "start": "Left",
           "end": "Right"
+        },
+        "imageWidth": "Image width",
+        "imageWidthTerm": "image width",
+        "imageWidthHint": "The share the image takes on wide screens; the text takes the rest. On phones the image is always full width.",
+        "imageWidths": {
+          "narrow": "Narrow (5/12)",
+          "half": "Half (6/12)",
+          "wide": "Wide (7/12)"
+        },
+        "imageFit": "Image fit",
+        "imageFitTerm": "image fit",
+        "imageFitHint": "Crop: the image is cropped to the text's height. Show whole: the image keeps its own ratio, uncropped, centred beside the text (for screenshots).",
+        "imageFits": {
+          "cover": "Crop (fill)",
+          "contain": "Show whole"
         }
       },
       "help": {
@@ -13129,6 +13216,17 @@
         "imprint": "Imprint",
         "imprintTerm": "künye",
         "imprintHint": "The shop's legal name, address and contact details below.",
+        "purpose": "Form type",
+        "purposeTerm": "purpose",
+        "purposeHint": "Demo and quote forms also ask for the company name, website, orders per month, current platform and a privacy consent. They arrive in Contact messages under their own subject.",
+        "purposes": {
+          "contact": "Message (contact form)",
+          "demo": "Demo request",
+          "quote": "Quote request"
+        },
+        "services": "Service options",
+        "servicesHint": "One service per line (12 at most). Left empty, visitors type the service they need.",
+        "servicesPlaceholder": "Store setup\nTheme design\nData migration",
         "storeProfile": "Contact details and the imprint change in the store profile.",
         "facts": {
           "payment_facts": "The shop's payment methods and instalments come here by themselves; they change in the payment settings. Right after the page text, they stand beside it.",
@@ -13136,7 +13234,8 @@
         }
       },
       "capabilities": {
-        "dated": "Dated products"
+        "dated": "Dated products",
+        "marketing": "Marketing sections"
       },
       "stats": {
         "titleHint": "Left empty, the figures show without a heading.",
@@ -13250,6 +13349,7 @@
           "label": "Product picture",
           "term": "product_image",
           "hint": "The reviewed product's picture on the card. None: today's card, the product's name only. Small: a small square picture and the name at the card's foot. Cover: a short picture across the card's top with the name on it (the customer's photo when there is one). Compact: the card no taller than today's; a short product picture across its top, the name and one star with the score under.",
+          "gridHint": "The reviewed product at the card's foot. None: today's card, the product's name only. Small: as on the all-reviews page; who and when, then the product's small square picture and name. The cards' feet line up.",
           "none": "None",
           "thumb": "Small",
           "cover": "Cover",
@@ -13589,6 +13689,209 @@
           "landscape": "Landscape 4:3",
           "portrait": "Portrait 3:4"
         }
+      },
+      "marketing": {
+        "eyebrow": "Upper line",
+        "eyebrowHint": "A small line above the heading. Left out when empty."
+      },
+      "pricingPlans": {
+        "titleHint": "Leave empty to show the plans without a heading.",
+        "intro": "Intro",
+        "plans": "Plans",
+        "plan": "Plan {{number}}",
+        "add": "Add plan",
+        "hint": "At least {{min}}, at most {{max}} plans.",
+        "name": "Plan name",
+        "price": "Price",
+        "priceHint": "Shown as you write it (e.g. $49 or Get a quote).",
+        "period": "Period",
+        "price_yearly": "Yearly price",
+        "period_yearly": "Yearly period",
+        "badge": "Badge",
+        "description": "Short description",
+        "link": "Button",
+        "highlighted": "Highlight",
+        "features": "What is included",
+        "feature": "Line {{number}}",
+        "soon": "Coming soon",
+        "addFeature": "Add line",
+        "featuresHint": "At most {{max}} lines. Mark what is not there yet as coming soon.",
+        "toggleNote": "Yearly note",
+        "toggleNoteHint": "A short note beside the yearly option (e.g. 2 months free).",
+        "footnote": "Footnote",
+        "footnoteHint": "A small line under the plans (e.g. Prices exclude VAT.).",
+        "period_toggle": {
+          "label": "Monthly/yearly switch",
+          "term": "toggle",
+          "hint": "Shows a switch when a plan has a yearly price.",
+          "off": "Off",
+          "on": "On"
+        },
+        "period_start": {
+          "label": "Shown first",
+          "term": "default",
+          "hint": "Which price shows when the page opens.",
+          "monthly": "Monthly",
+          "yearly": "Yearly"
+        },
+        "glass": {
+          "label": "Frosted glass card",
+          "term": "glass",
+          "hint": "The highlighted plan as see-through frosted glass.",
+          "off": "Off",
+          "on": "On"
+        },
+        "feature_style": {
+          "label": "Line style",
+          "term": "style",
+          "hint": "Whether the lines carry a tick or are split by hairlines.",
+          "check": "Tick",
+          "lines": "Hairlines"
+        }
+      },
+      "compareTable": {
+        "titleHint": "Leave empty to show the table without a heading.",
+        "intro": "Intro",
+        "columns": "Columns",
+        "column": "Column {{number}}",
+        "addColumn": "Add column",
+        "columnsHint": "At least {{min}}, at most {{max}} columns.",
+        "highlighted": "Highlight",
+        "groups": "Groups",
+        "group": "Group {{number}}",
+        "groupTitle": "Group name",
+        "groupTitleHint": "When empty, the rows follow without a name row.",
+        "addGroup": "Add group",
+        "groupsHint": "At most {{max}} groups.",
+        "rows": "Rows",
+        "row": "Row {{number}}",
+        "label": "Row name",
+        "rowHint": "Short description",
+        "addRow": "Add row",
+        "rowsHint": "At most {{max}} rows in a group, {{total}} in the table.",
+        "cells": {
+          "yes": "Yes",
+          "no": "No",
+          "soon": "Soon",
+          "text": "Text"
+        },
+        "cellText": "{{column}} text",
+        "sticky_head": {
+          "label": "Sticky head",
+          "term": "sticky",
+          "hint": "On wide screens the column names stay at the top while the page scrolls.",
+          "on": "On",
+          "off": "Off"
+        },
+        "rows_style": {
+          "label": "Row separation",
+          "term": "rows",
+          "hint": "Rows split by hairlines or by alternating tint.",
+          "lines": "Hairlines",
+          "stripes": "Stripes"
+        }
+      },
+      "logoGrid": {
+        "titleHint": "Leave empty to show the logos without a heading.",
+        "intro": "Intro",
+        "items": "Logos",
+        "item": "Logo {{number}}",
+        "image": "Logo {{number}}",
+        "imageHint": "PNG, WebP or JPG from the media library (no SVG).",
+        "name": "Name",
+        "nameHint": "Screen readers read the logo by this name.",
+        "link": "Link",
+        "add": "Add logo",
+        "hint": "At least {{min}}, at most {{max}} logos.",
+        "columns": {
+          "4": "4",
+          "5": "5",
+          "6": "6",
+          "label": "Columns",
+          "term": "columns",
+          "hint": "Logos in a row on wide screens."
+        },
+        "columns_mobile": {
+          "2": "2",
+          "3": "3",
+          "label": "Columns on phones",
+          "term": "mobile",
+          "hint": "Logos in a row on narrow screens."
+        },
+        "size": {
+          "label": "Logo height",
+          "term": "size",
+          "hint": "How tall the logos stand.",
+          "small": "Small",
+          "medium": "Medium",
+          "large": "Large"
+        },
+        "grayscale": {
+          "label": "Greyscale",
+          "term": "grayscale",
+          "hint": "Logos stay grey until pointed at.",
+          "on": "On",
+          "off": "Off"
+        },
+        "tiles": {
+          "label": "Tile",
+          "term": "tile",
+          "hint": "Each logo on its own tinted tile, or on the ground.",
+          "plain": "No tile",
+          "boxed": "Tiled"
+        },
+        "speed": {
+          "label": "Speed",
+          "term": "speed",
+          "hint": "How fast the row slides.",
+          "slow": "Slow",
+          "medium": "Medium",
+          "fast": "Fast"
+        }
+      },
+      "quotes": {
+        "titleHint": "Leave empty to show the quotes without a heading.",
+        "intro": "Intro",
+        "items": "Quotes",
+        "item": "Quote {{number}}",
+        "text": "Quote",
+        "name": "Full name",
+        "role": "Role",
+        "company": "Company",
+        "photo": "Photo",
+        "photoHint": "Without one, the name's initials are shown.",
+        "logo": "Company logo",
+        "logoHint": "Shown small beside the name.",
+        "add": "Add quote",
+        "hint": "At least {{min}}, at most {{max}} quotes.",
+        "columns": {
+          "2": "2",
+          "3": "3",
+          "label": "Columns",
+          "term": "columns",
+          "hint": "Quotes in a row on wide screens."
+        },
+        "lead": {
+          "label": "First one large",
+          "term": "lead",
+          "hint": "The first quote spans the row in large type.",
+          "on": "On",
+          "off": "Off"
+        },
+        "frame": {
+          "label": "Frame",
+          "term": "frame",
+          "hint": "Each quote on a tinted card or under a hairline.",
+          "card": "Card",
+          "plain": "Hairline"
+        }
+      },
+      "postsCategory": {
+        "label": "Which posts",
+        "term": "category",
+        "hint": "Every post, or one blog category's posts (e.g. Case studies).",
+        "all": "Every post",
+        "gone": "Deleted category"
       }
     },
     "maintenance": {
@@ -14231,7 +14534,7 @@
       "blocks": "Blocks",
       "add": "Add block",
       "settings": "Block settings",
-      "pick": "Select a block to see its settings.",
+      "pick": "Click a block in the e-mail to edit it.",
       "footerFixed": "Ends every e-mail; cannot be deleted",
       "moveUp": "Move the {{name}} block up",
       "moveDown": "Move the {{name}} block down",
@@ -14251,7 +14554,8 @@
         "spacer": "Spacer",
         "social": "Social links",
         "footer": "Footer",
-        "system": "Message part"
+        "system": "Message part",
+        "html": "HTML (advanced)"
       },
       "fields": {
         "align": "Alignment",
@@ -14280,7 +14584,9 @@
         "couponLoading": "Loading…",
         "couponTitle": "Coupon title",
         "couponNote": "Coupon note",
-        "size": "Height"
+        "size": "Height",
+        "html": "HTML code",
+        "htmlHint": "Tables, text, images and links; inline style. At most 20 KB."
       },
       "align": {
         "left": "Left",
@@ -14302,14 +14608,16 @@
         "divider": "A thin line; it has no settings.",
         "footer": "The shop's details and the unsubscribe link. The law asks for it in every marketing e-mail; it cannot be deleted or moved.",
         "footerTransactional": "The shop's details and why the e-mail was sent (an update about the order or account). As a transactional e-mail it has no unsubscribe link; it cannot be deleted or moved.",
-        "system": "This part shows the message's own details (order, return, link, code) and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog."
+        "system": "This part shows the message's own details (order, return, link, code) and is in every e-mail. You can move it, not delete it. The heading's and intro's words change in the message's dialog.",
+        "html": "Some e-mail apps can break custom HTML; check the preview. Scripts, forms and external style sheets are removed before sending."
       },
       "problems": {
         "heading": "Write the heading text.",
         "imageMissing": "Pick an image.",
         "altMissing": "Write the image description.",
         "label": "Write the button text.",
-        "link": "The link must start with https:// or /."
+        "link": "The link must start with https:// or /.",
+        "htmlTooLarge": "HTML code can be at most 20 KB."
       },
       "preview": {
         "hint": "The e-mail as it will go; refreshed once you stop typing.",
@@ -14340,7 +14648,10 @@
         "examples": {
           "color": "e.g. #111827",
           "footer": "e.g. November offers while stocks last."
-        }
+        },
+        "advanced": "Advanced",
+        "allowHtml": "Allow the HTML block (custom HTML)",
+        "allowHtmlHint": "The HTML block shows in the Add block list; marketing e-mails only. The code is cleaned before sending."
       },
       "starters": {
         "title": "Layouts",
@@ -14386,7 +14697,8 @@
         "label": "e.g. Start shopping",
         "link": "e.g. https://shop.com/sale or /sale",
         "couponTitle": "e.g. 20% off everything",
-        "couponNote": "e.g. Valid until Sunday midnight"
+        "couponNote": "e.g. Valid until Sunday midnight",
+        "html": "<table width=\"100%\"><tr><td align=\"center\">Hello</td></tr></table>"
       },
       "system": {
         "message": "Heading and intro",
@@ -14418,7 +14730,28 @@
         "confirm_link": "Confirmation link",
         "product_link": "Product link"
       },
-      "systemFixed": "Comes from the message itself; can be moved, not deleted"
+      "systemFixed": "Comes from the message itself; can be moved, not deleted",
+      "canvas": {
+        "label": "E-mail canvas",
+        "frame": "E-mail preview",
+        "keys": "Use the arrows to move between blocks; with Alt they move the selected block, Delete removes it, Escape clears the selection.",
+        "block": "{{name}} block",
+        "tools": "{{name}} block tools",
+        "emptyBlock": "Not shown yet; fill in its settings.",
+        "moved": "{{name}} block moved to position {{position}}.",
+        "palette": "Blocks to add",
+        "addKind": "Add {{name}}",
+        "full": "An e-mail can have at most {{max}} blocks.",
+        "removed": "{{name}} block removed.",
+        "undo": "Undo",
+        "updating": "Updating…",
+        "fullScreen": "Full screen",
+        "fullTitle": "E-mail editor",
+        "save": "Save",
+        "close": "Close",
+        "emptyHint": "Drag one of the blocks on the left into the e-mail, or click it to add.",
+        "dragBlock": "Drag the {{name}} block"
+      }
     },
     "language": {
       "translate": "Translate with AI",
@@ -16476,7 +16809,7 @@
     "newRequest": "New request",
     "empty": "You have no support requests yet. Open one when you have a question; the platform team answers here.",
     "unavailable": "Support requests could not be loaded right now. Try again shortly.",
-    "footnote": "You are told in notifications and by e-mail when a reply comes. Screenshots cannot be attached; describe the problem step by step.",
+    "footnote": "You are told in notifications and by e-mail when a reply comes. Describe the problem step by step; a screenshot helps it get solved faster.",
     "unread_one": "{{count}} unread reply",
     "unread_other": "{{count}} unread replies",
     "created": "Request #{{number}} opened",
@@ -16525,7 +16858,7 @@
       "messages": "Messages",
       "fromStaff": "{{name}} · Platform support",
       "reply": "Your reply",
-      "replyPlaceholder": "Write your reply to the platform team",
+      "replyPlaceholder": "E.g. I checked the setting; cash on delivery still does not show.",
       "counter": "{{count}} / {{max}} characters",
       "send": "Send",
       "sent": "Your reply was sent",
@@ -16533,7 +16866,18 @@
       "closed": "Request closed",
       "reopen": "Reopen",
       "reopened": "Request reopened",
-      "closedNote": "This request is closed. Reopen it to write again."
+      "closedNote": "This request is closed. Reopen it to write again.",
+      "line": "{{number}} · {{category}} · Opened {{date}}",
+      "conversation": "Conversation"
+    },
+    "images": {
+      "hint": "JPEG, PNG or WebP; up to 5 images per message, each at most 5 MB. You can paste an image or drag and drop it.",
+      "label": "Image {{number}}",
+      "problems": {
+        "type": "{{name}} was not added: only JPEG, PNG or WebP images can be attached.",
+        "size": "{{name}} was not added: an image may be at most 5 MB.",
+        "count": "{{name}} was not added: a message may carry at most {{count}} images."
+      }
     },
     "alert": {
       "title": "Your support request has a reply (#{{number}})",

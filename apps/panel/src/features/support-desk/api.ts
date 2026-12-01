@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import { SUPPORT_CATEGORIES, SUPPORT_STATES } from "@qticaret/types/control-plane"
 import type {
+  SupportAttachment,
   SupportCategory,
   SupportMessage,
   SupportState,
@@ -11,7 +12,7 @@ import { ALERTS_KEY } from "@/features/notifications/api"
 import { sdk } from "@/lib/sdk"
 
 export { SUPPORT_CATEGORIES, SUPPORT_STATES }
-export type { SupportCategory, SupportMessage, SupportState, SupportSummary }
+export type { SupportAttachment, SupportCategory, SupportMessage, SupportState, SupportSummary }
 
 /**
  * Settings › Destek (adr/0061 Ek "Destek talepleri"): the shop's requests to
@@ -37,6 +38,8 @@ export interface NewSupportRequest {
   subject: string
   category: SupportCategory
   body: string
+  /** Images uploaded for it (`uploadSupportImage`). */
+  attachment_ids?: string[]
 }
 
 export const SUPPORT_KEY = ["support-requests"] as const
@@ -87,7 +90,10 @@ export function useCreateSupportRequest() {
   })
 }
 
-export type ThreadAction = { kind: "reply"; body: string } | { kind: "close" } | { kind: "reopen" }
+export type ThreadAction =
+  | { kind: "reply"; body: string; attachment_ids?: string[] }
+  | { kind: "close" }
+  | { kind: "reopen" }
 
 /** An answer, closing or reopening one request; the thread and the list read again. */
 export function useThreadAction(id: string) {
@@ -95,7 +101,10 @@ export function useThreadAction(id: string) {
   return useMutation({
     mutationFn: (action: ThreadAction) =>
       action.kind === "reply"
-        ? post(`${one(id)}/messages`, { body: action.body })
+        ? post(`${one(id)}/messages`, {
+            body: action.body,
+            ...(action.attachment_ids?.length ? { attachment_ids: action.attachment_ids } : {}),
+          })
         : post(`${one(id)}/${action.kind}`),
     onSuccess: () => client.invalidateQueries({ queryKey: SUPPORT_KEY }),
   })
@@ -121,3 +130,33 @@ export const STATE_TONE: Record<SupportState, StatusTone> = {
 
 /** "Talep #12". */
 export const numberOf = (request: Pick<SupportSummary, "number">) => `#${String(request.number)}`
+
+/**
+ * One image for the next message, its bytes as the body (the server tells
+ * its type by them): the pending attachment's id. Not through the SDK: it
+ * would send the body as JSON.
+ */
+export async function uploadSupportImage(file: File): Promise<SupportAttachment> {
+  const response = await fetch(`${BASE}/attachments`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "content-type": file.type || "application/octet-stream" },
+    body: file,
+  })
+  const data = (await response.json().catch(() => ({}))) as {
+    attachment?: SupportAttachment
+    message?: string
+  }
+  if (!response.ok || !data.attachment) {
+    // The shape `errorText` reads from the SDK's errors
+    throw Object.assign(new Error(data.message ?? "upload failed"), {
+      status: response.status,
+      message: data.message,
+    })
+  }
+  return data.attachment
+}
+
+/** Where an image of a request is read, behind the owner's session. */
+export const supportImageUrl = (requestId: string, id: string) =>
+  `${one(requestId)}/attachments/${encodeURIComponent(id)}`

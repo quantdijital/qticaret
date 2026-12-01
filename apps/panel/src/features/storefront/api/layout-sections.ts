@@ -11,6 +11,7 @@ import type {
   FaqSettings,
   FaqVariant,
   FeaturedProductSettings,
+  HeroSecondButton,
   MarqueeSettings,
   PostsPanelStep,
   ProductSource,
@@ -31,7 +32,9 @@ import type {
   NewsletterVariant,
   PageTextSwitch,
   PostsVariant,
+  RichTextImageFit,
   RichTextImageSide,
+  RichTextImageWidth,
   RichTextVariant,
   TrustBadgesVariant,
   TrustCardStep,
@@ -56,6 +59,7 @@ import type {
   StepsSection,
 } from "@/features/storefront/api/layout-points"
 import type { DeparturesSection } from "@/features/storefront/api/layout-departures"
+import type { MarketingSection } from "@/features/storefront/api/layout-marketing"
 import type { SearchBoxSection } from "@/features/storefront/api/layout-search-box"
 import type { MenuInput } from "@/features/storefront/api/menus"
 import type { ThemeSettings } from "@/features/storefront/api/theme"
@@ -115,7 +119,8 @@ interface HeroBase extends BodySectionBase {
 }
 
 /** Today's graphite opening, H17's category list or the full image (adr/0077 §9), each with its own fields. */
-export type HeroSection = HeroBase & ({ variant: "standard" } | HeroCatalogFields | StoreHeroFull)
+export type HeroSection = HeroBase &
+  ({ variant: "standard"; second_button?: HeroSecondButton } | HeroCatalogFields | StoreHeroFull)
 
 /** The price bands strip: 2–4 rising bands, each band's products picked on the server. */
 export interface PriceBandsSection extends BodySectionBase {
@@ -244,6 +249,8 @@ export interface PostsSection extends BodySectionBase {
   title: string | null
   limit: number
   variant: PostsVariant
+  /** One blog category's posts (`cterm_…`, satış sitesi planı e); absent or null: every post. */
+  post_category_id?: string | null
   /** The line above the heading (every variant's since 2026-11-28). */
   eyebrow?: string | null
   /** A short hand note beside the heading (`HAND_NOTE_MAX`); none: no note. */
@@ -267,7 +274,10 @@ export interface ReviewsSection extends BodySectionBase, StoreHeadLines {
   variant: ReviewsVariant
   /** `carousel`: the scroller kit's settings. */
   scroller?: ScrollerSettings
-  /** `carousel`: the reviewed product's picture on each card; absent: `none` (adr/0077 §10 Ek). */
+  /**
+   * The reviewed product's picture on each card; absent: `none` (adr/0077 §10 Ek).
+   * The grid's is `none` or `thumb` (`REVIEWS_GRID_PRODUCT_IMAGES`).
+   */
   product_image?: ReviewsProductImage
 }
 
@@ -290,6 +300,10 @@ export interface RichTextSection extends BodySectionBase {
   image?: LayoutImage | null
   /** `with_image`: the picture's side from 1024 px. */
   image_side?: RichTextImageSide
+  /** `with_image`: the picture's column from 1024 px (`narrow`, today's 5/12, the default). */
+  image_width?: RichTextImageWidth
+  /** `with_image`: the picture cropped to its box (`cover`, the default) or whole. */
+  image_fit?: RichTextImageFit
   /** `article`: the outline beside a long text (`auto`, the default) or none. */
   outline?: PageTextSwitch
   /** `article`: a questions-and-answers text read as grouped questions (`auto`) or not. */
@@ -445,6 +459,7 @@ export type HomeSection =
   | SearchBoxSection
   | PhotoCollageSection
   | DeparturesSection
+  | MarketingSection
   | CategoriesSection
   | ProductsSection
   | FeaturedProductSection

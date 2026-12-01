@@ -22,6 +22,13 @@ import { hydrateShelf } from "./layout-hydrate-shelf"
 import { hydrateStrips } from "./layout-hydrate-strips"
 import { hydrateCollage, hydrateDepartures, hydratePoints } from "./layout-hydrate-points"
 import { hydrateBanner, hydratePosts } from "./layout-hydrate-band"
+import {
+  hydrateCompare,
+  hydrateLogos,
+  hydratePricing,
+  hydrateQuotes,
+} from "./layout-hydrate-marketing"
+import { postCategoryHandle } from "./layout-post-category"
 import { printedHeadLines } from "../../lib/storefront/sections/head-lines"
 import type { BandPick } from "./price-bands"
 
@@ -212,6 +219,9 @@ async function hydrateBody(section: BodySection, at: HydrateContext): Promise<Hy
         variant: section.variant,
         image: { ...known, alt: section.image.alt ?? known.alt },
         image_side: section.image_side,
+        // The column and the fit only off today's drawing (adr/0066)
+        ...(section.image_width !== "narrow" ? { image_width: section.image_width } : {}),
+        ...(section.image_fit !== "cover" ? { image_fit: section.image_fit } : {}),
       }
     }
     case "faq":
@@ -291,7 +301,7 @@ async function hydrateBody(section: BodySection, at: HydrateContext): Promise<Hy
     case "brands":
       return { id, type, title: section.title, brand_ids: section.brand_ids }
     case "posts":
-      return hydratePosts(section, band)
+      return hydratePosts(section, band, await postCategoryHandle(at.container, section))
     case "reviews":
       // A grid prints as before variants; a carousel names itself and its scroller (adr/0077 §10)
       return section.variant === "carousel"
@@ -311,6 +321,8 @@ async function hydrateBody(section: BodySection, at: HydrateContext): Promise<Hy
             type,
             title: section.title,
             limit: section.limit,
+            // The product at each card's foot, only once written (owner 2026-12-01)
+            ...(section.product_image ? { product_image: section.product_image } : {}),
             ...printedHeadLines(section, band.fill),
           }
     case "trust_badges":
@@ -339,6 +351,15 @@ async function hydrateBody(section: BodySection, at: HydrateContext): Promise<Hy
       return hydrateCollage(section, { fill: (text) => fill(text, at.values), link, image })
     case "departures":
       return hydrateDepartures(section, { fill: (text) => fill(text, at.values), link })
+    // Satış sitesi planı a–d: the plans, the table, the logo wall, the quotes
+    case "pricing_plans":
+      return hydratePricing(section, band)
+    case "compare_table":
+      return hydrateCompare(section, band)
+    case "logo_grid":
+      return hydrateLogos(section, band)
+    case "quotes":
+      return hydrateQuotes(section, band)
     case "contact":
       return hydrateContact(section, at)
     case "payment_facts":

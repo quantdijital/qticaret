@@ -18,7 +18,15 @@ export const FEATURE_GROUPS = [
       "catalog.product_videos",
     ],
   },
-  { id: "customers", keys: ["customers.wholesale", "marketing.campaigns", "marketing.popups"] },
+  {
+    id: "customers",
+    keys: [
+      "customers.wholesale",
+      "marketing.campaigns",
+      "marketing.popups",
+      "storefront.marketing_sections",
+    ],
+  },
   { id: "seo", keys: ["seo.publish_gate", "seo.indexnow"] },
   {
     id: "sales",
@@ -30,6 +38,8 @@ export const FEATURE_GROUPS = [
       // docs/24 D1: the platform's, shown so the shop sees why foreign sales wait
       "sales.international_ready",
       "exchange_rates.accept_rate_jump",
+      // adr/0092: the package's, shown so the shop sees whether it may connect Trendyol
+      "marketplaces.trendyol",
     ],
   },
   { id: "restricted", keys: ["catalog.restricted", "compliance.age_verification"] },

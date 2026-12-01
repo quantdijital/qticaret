@@ -9,7 +9,7 @@ import type {
 import { faqSettingsOf } from "@qticaret/types/section-faq"
 import { contactSwitchOf } from "@qticaret/types/section-pages"
 import { pageTextSwitchOf } from "@qticaret/types/section-rich-text"
-import type { ContactFormView, PageTextSectionView, Translate } from "@qticaret/ui"
+import type { ContactFormView, LeadFormView, PageTextSectionView, Translate } from "@qticaret/ui"
 import { currentCustomer } from "@/lib/account/auth"
 import { legalIdentity } from "@/lib/store-api/requests"
 import { identityRows } from "./content-extras"
@@ -19,6 +19,7 @@ import { withOutline } from "./legal-outline"
 import { paymentFacts, shippingFacts } from "./page-facts"
 import { withPictures } from "./prose-images"
 import { contactOf } from "./shop"
+import { leadFormOf } from "./contact-lead"
 import { localeOf } from "@qticaret/ui/lib/locale"
 
 /**
@@ -52,6 +53,9 @@ export const isStorePageText = (section: StoreContentPageSection): section is St
 
 // `kvkk`: a guest's data request (adr/0047 Ek 2026-11-02); a customer asks from the account too
 const SUBJECTS = ["order", "product", "return", "payment", "kvkk", "other"] as const
+
+// A plain contact form carries no `lead` key at all: it reads as it always did
+const withLead = (lead: LeadFormView | undefined) => (lead ? { lead } : {})
 
 /** Where a text's pictures stand: the opening one loads at once (`withPictures`). */
 interface TextPlace {
@@ -138,6 +142,7 @@ async function contactView(
         name: name || null,
         email: customer?.email ?? null,
         privacyPath: notice ? legalPath("privacy_notice", localeOf(t)) : null,
+        ...withLead(leadFormOf(section, t)),
       }
     : null
   return {

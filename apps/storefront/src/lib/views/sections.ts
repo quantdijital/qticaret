@@ -3,7 +3,7 @@ import type { StoreCategorySection, StoreLayoutSection, StoreProductSection } fr
 import { deviceOf } from "@qticaret/types/section-device"
 import { faqSettingsOf } from "@qticaret/types/section-faq"
 import { lookOf } from "@qticaret/types/section-look"
-import { reviewsProductImageOf } from "@qticaret/types/section-reviews"
+import { reviewsGridProductImageOf, reviewsProductImageOf } from "@qticaret/types/section-reviews"
 import { scrollerSettingsOf } from "@qticaret/types/section-scroller"
 import { trustCardSettingsOf } from "@qticaret/types/section-trust"
 import { variantOf } from "@qticaret/types/section-variants"
@@ -35,6 +35,7 @@ import { shelfView } from "./shelf"
 import { collageView, statsView, stepsView } from "./points"
 import { searchBoxParts } from "./natural-search-on"
 import { departuresView } from "./departures"
+import { compareView, logosView, pricingView, quotesView } from "./marketing"
 import { stripGalleryView } from "./strip-gallery"
 import { contactOf } from "./shop"
 import { noteInHand } from "./theme-settings"
@@ -135,8 +136,11 @@ async function sectionView(
       return featuredView(section, t)
     case "reviews": {
       const carousel = variantOf("reviews", section.variant) === "carousel"
-      // The product's picture on each card (adr/0077 §10 Ek): a carousel's, once asked for
-      const productImage = carousel ? reviewsProductImageOf(section.product_image) : "none"
+      // The product's picture on each card (adr/0077 §10 Ek), once asked for; the grid's
+      // only at the card's foot (owner 2026-12-01)
+      const productImage = carousel
+        ? reviewsProductImageOf(section.product_image)
+        : reviewsGridProductImageOf(section.product_image)
       const [reviews, photos, rating] = await Promise.all([
         reviewViews(section.limit, t, productImage !== "none"),
         customerPhotoViews(t),
@@ -221,6 +225,15 @@ async function sectionView(
       return stepsView(section, t)
     case "departures":
       return departuresView(section, t)
+    // The marketing sections (satış sitesi planı a–d), only while their flag is on (`withFeatures`)
+    case "pricing_plans":
+      return pricingView(section, t)
+    case "compare_table":
+      return compareView(section, t)
+    case "logo_grid":
+      return logosView(section, t)
+    case "quotes":
+      return quotesView(section, t)
     case "search_box":
       // The shop's one search box, its fields the theme's (adr/0077 §1); its hint while sentences are read (§7)
       return {

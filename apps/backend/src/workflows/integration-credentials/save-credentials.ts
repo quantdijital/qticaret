@@ -4,6 +4,7 @@ import type { CredentialDraft } from "../../modules/integration-credentials/serv
 import { refreshStorefrontStep } from "../storefront/steps/refresh-storefront"
 import { checkDraftStep } from "./steps/check-draft"
 import { guardAiOwnKeysStep } from "./steps/guard-ai-own-keys"
+import { guardMarketplaceStep } from "./steps/guard-marketplace"
 import { notifyAccountChangeStep } from "./steps/notify-account-change"
 import { storeCredentialsStep } from "./steps/store-credentials"
 
@@ -27,7 +28,10 @@ export const saveIntegrationCredentialsWorkflow = createWorkflow(
   "integration-credentials-save",
   (input: SaveCredentialsInput) => {
     // adr/0071 §6: an AI service only while the package allows the shop's own key
-    guardAiOwnKeysStep(transform({ input }, ({ input }) => input.draft.provider))
+    const provider = transform({ input }, ({ input }) => input.draft.provider)
+    guardAiOwnKeysStep(provider)
+    // adr/0092 §7: a marketplace only while the package has it
+    guardMarketplaceStep(provider)
     const checked = checkDraftStep(input.draft)
     const stored = transform({ input, checked }, ({ input, checked }) => ({
       draft: input.draft,

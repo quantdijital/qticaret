@@ -16,7 +16,9 @@ import {
   SHELF_RANKED_LAYOUT_DEFAULT,
   SHELF_STAGE_DEFAULTS,
   SHELF_STRIPS_DEFAULTS,
+  RICH_TEXT_IMAGE_FIT_DEFAULT,
   RICH_TEXT_IMAGE_SIDE_DEFAULT,
+  RICH_TEXT_IMAGE_WIDTH_DEFAULT,
   SECTION_VARIANTS,
   faqOffPages,
   hasVariants,
@@ -145,7 +147,12 @@ export const VARIANT_FIELDS: {
   // adr/0073 §3: no picture yet (the draft waits for one), on the left; title and text stay
   rich_text: {
     pane: {},
-    with_image: { image: null, image_side: RICH_TEXT_IMAGE_SIDE_DEFAULT },
+    with_image: {
+      image: null,
+      image_side: RICH_TEXT_IMAGE_SIDE_DEFAULT,
+      image_width: RICH_TEXT_IMAGE_WIDTH_DEFAULT,
+      image_fit: RICH_TEXT_IMAGE_FIT_DEFAULT,
+    },
     // A content page's own text (adr/0073 Ek 2026-11-19 (2) K2): its outline as today; never read as
     // questions once switched (Ek 2026-11-24 (2): the shop's questions are an FAQ's rows)
     article: { outline: "auto", questions: "off" },
@@ -159,6 +166,11 @@ export const VARIANT_FIELDS: {
   banner: { standard: {}, split: { eyebrow: null, edge: BANNER_SPLIT_EDGES[0], note: null } },
   product_main: { standard: {} },
   category_main: { standard: {} },
+  // The marketing sections (satış sitesi planı a, c, d): the settings are every variant's and
+  // stay as written; the quotes' carousel starts the scroller kit
+  pricing_plans: { cards: {}, columns: {} },
+  logo_grid: { grid: {}, marquee: {} },
+  quotes: { grid: {}, carousel: { scroller: SCROLLER_DEFAULTS } },
 }
 
 /**
@@ -171,7 +183,8 @@ const OPTIONAL_FIELDS: {
     Partial<Record<SectionVariant<T>, readonly string[]>>
   >
 } = {
-  hero: { category_list: ["slides", "scroller"] },
+  // Today's second button is its own steps (the full image's are others), so it starts over
+  hero: { standard: ["second_button"], category_list: ["slides", "scroller"] },
   // A preset's handles and icons by handle (adr/0077 §10 Ek): the icon row's and the
   // sliding cards', dropped with them (the tiles and cards hold none)
   categories: {
@@ -184,8 +197,8 @@ const OPTIONAL_FIELDS: {
     image_card: ["joined", "tone"],
     strip: ["joined", "tone"],
   },
-  // The carousel cards' product picture (adr/0077 §10 Ek): the grid holds none
-  reviews: { carousel: ["product_image"] },
+  // The cards' product picture (adr/0077 §10 Ek): each variant's own steps, so it starts over
+  reviews: { grid: ["product_image"], carousel: ["product_image"] },
   // Each design's own part, dropped with it
   announcement_bar: { graphite: ["phone"], light: ["account"] },
 }

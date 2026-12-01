@@ -75,6 +75,10 @@ export function parseTransactionalDesign(
   parts: readonly BodyPart[],
   field = "body"
 ): TransactionalDesign {
+  // The shop's own HTML: marketing e-mails only, where the setting opens it
+  if (kindsOf(value).includes("html")) {
+    throw new ValidationError("email_design.html_block_transactional", { field })
+  }
   if (kindsOf(value).some((kind) => COMMERCIAL_KINDS.has(kind))) {
     throw new ValidationError("email_design.commercial_block", { field })
   }

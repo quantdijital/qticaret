@@ -11,7 +11,7 @@ import { assertCards, mediaOf } from "../content/rules"
 import { assertCampaignSmsFits } from "./sms-length"
 import { designTexts, hasContent, isEmailDesign } from "../../lib/email-design/schema"
 import type { EmailDesign } from "../../lib/email-design/schema"
-import { assertDesignRecords } from "../email-design/records"
+import { assertDesignRecords, assertHtmlAllowed, assertHtmlImages } from "../email-design/records"
 import { translationsOf } from "../../lib/campaigns/languages"
 import type { CampaignTranslations, CampaignUntranslated } from "../../lib/campaigns/languages"
 
@@ -85,6 +85,8 @@ async function checkBody(container: MedusaContainer, body: CampaignBody | null, 
     ) {
       throw new ValidationError("campaigns.token_unknown", { field })
     }
+    await assertHtmlAllowed(container, body, field)
+    await assertHtmlImages(container, body, field)
     await assertDesignRecords(container, body, field)
   } else if (body) {
     if (unknownCampaignDocTokens(body).length > 0) {

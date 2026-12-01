@@ -9,12 +9,13 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
 import { DesignEditor } from "@/features/bulk-messages/design/design-editor"
 import { messageBlockAi } from "@/features/bulk-messages/design/block-ai-target"
-import { LivePreviewCard } from "@/features/bulk-messages/design/live-preview-card"
 import {
   designReady,
   liveState,
+  previewDesign,
   useRestingContent,
 } from "@/features/bulk-messages/design/use-live-render"
+import type { LiveRenderState } from "@/features/bulk-messages/design/use-live-render"
 import type { EmailDesign } from "@/features/bulk-messages/design/model"
 import { useCan } from "@/features/auth/api/staff"
 import { bodyRenderQuery, useSaveMessageBody } from "@/features/settings/api/customer-messages"
@@ -22,7 +23,6 @@ import type { CustomerMessage, MessageLocale } from "@/features/settings/api/cus
 import {
   TRANSACTIONAL_ADDABLE,
   layoutTokens,
-  senderOf,
   starterLayout,
 } from "@/features/settings/message-layout"
 import { errorText } from "@/lib/errors"
@@ -31,27 +31,21 @@ import { CustomerMessagePreview } from "./customer-message-preview"
 const C = "settings.notifications.customer.layout"
 const NAMES = "settings.notifications.templates.names"
 
-/** The layout as the server draws it, as typed (the campaign editor's live preview). */
-function LiveLayoutPreview({
-  message,
-  design,
-  locale,
-}: {
-  message: CustomerMessage
-  design: EmailDesign
+/** The layout as the server draws it, as typed: the canvas's drawing (docs/27 M3). */
+function useLayoutRender(
+  message: CustomerMessage,
+  design: EmailDesign | null,
   locale: MessageLocale
-}) {
-  const content = designReady(design)
-    ? JSON.stringify({ body: design, ...(locale ? { locale } : {}) })
+): LiveRenderState {
+  const content = design
+    ? JSON.stringify({ body: previewDesign(design), ...(locale ? { locale } : {}) })
     : null
   const asked = useRestingContent(content)
   const query = useQuery({
     ...bodyRenderQuery(message.name, asked ?? ""),
-    enabled: asked !== null,
+    enabled: design !== null && asked !== null,
   })
-  return (
-    <LivePreviewCard live={liveState(true, content, asked, query)} sender={senderOf(message)} />
-  )
+  return liveState(design !== null, content, asked, query)
 }
 
 /**
@@ -77,6 +71,24 @@ export function MessageLayoutDialog({
   const saved = message.body.design
   const [design, setDesign] = useState<EmailDesign | null>(saved)
   const dirty = JSON.stringify(design) !== JSON.stringify(saved)
+  const live = useLayoutRender(message, design, locale)
+  const submit = () => {
+    save.mutate(design, {
+      onSuccess: ({ warnings }) => {
+        toast.success(t(`${C}.saved`))
+        // Kept all the same: words like "indirim" are a hint, not proof of an advert
+        if (warnings?.includes("commercial_words")) {
+          toast.warning(t(`${C}.commercialWords`))
+        }
+        // PR #584 (D1): a link away from the shop in an e-mail its domain signs
+        if (warnings?.includes("external_link")) {
+          toast.warning(t(`${C}.externalLink`))
+        }
+        onClose()
+      },
+    })
+  }
+  const canSubmit = editable && (design === null || designReady(design))
   return (
     <FormDialog
       open
@@ -91,23 +103,8 @@ export function MessageLayoutDialog({
       description={t(`${C}.description`)}
       dirty={dirty}
       saving={save.isPending}
-      canSubmit={editable && (design === null || designReady(design))}
-      onSubmit={() => {
-        save.mutate(design, {
-          onSuccess: ({ warnings }) => {
-            toast.success(t(`${C}.saved`))
-            // Kept all the same: words like "indirim" are a hint, not proof of an advert
-            if (warnings?.includes("commercial_words")) {
-              toast.warning(t(`${C}.commercialWords`))
-            }
-            // PR #584 (D1): a link away from the shop in an e-mail its domain signs
-            if (warnings?.includes("external_link")) {
-              toast.warning(t(`${C}.externalLink`))
-            }
-            onClose()
-          },
-        })
-      }}
+      canSubmit={canSubmit}
+      onSubmit={submit}
       footerStart={
         editable ? (
           <Button
@@ -168,7 +165,7 @@ export function MessageLayoutDialog({
               )}
             </div>
           ) : (
-            <div className="grid min-w-0 gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="min-w-0">
               <DesignEditor
                 value={design}
                 onChange={setDesign}
@@ -177,8 +174,10 @@ export function MessageLayoutDialog({
                 shopDetails={false}
                 transactional
                 ai={editable ? messageBlockAi(message.name, locale, dirty) : null}
+                live={live}
+                onSave={editable && canSubmit ? submit : undefined}
+                saving={save.isPending}
               />
-              <LiveLayoutPreview message={message} design={design} locale={locale} />
             </div>
           )}
         </div>

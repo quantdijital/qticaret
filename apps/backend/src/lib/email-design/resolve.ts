@@ -1,5 +1,7 @@
 import { itemRuns, runsOf } from "../campaigns/email-doc"
 import type { EmailProductCard } from "../messaging/templates/layout"
+import { sanitizeEmailHtml } from "./html"
+import { marksOn } from "./marks"
 import type { ResolvedBlock, TextPart } from "./mjml"
 import type { EmailDesign, EmailDesignBlock } from "./schema"
 
@@ -103,6 +105,11 @@ export function resolveBlock(
           }
         : null
     }
+    case "html": {
+      // Cleaned again as it is drawn; each link made what the message carries (absolute, utm)
+      const clean = sanitizeEmailHtml(block.code, lookups.link)
+      return clean.html ? { kind: "html", html: clean.html, text: clean.text } : null
+    }
     case "social":
       return lookups.social.length > 0
         ? { kind: "social", links: [...lookups.social], align: block.align }
@@ -110,8 +117,22 @@ export function resolveBlock(
   }
 }
 
+/**
+ * A block resolved with its id as its mark (`marks.ts`); one that draws
+ * nothing is left out, or kept as an empty strip while the canvas marks.
+ */
+export function markedBlock(
+  block: { id: string },
+  resolved: ResolvedBlock | null
+): ResolvedBlock[] {
+  if (resolved) {
+    return [{ ...resolved, mark: block.id }]
+  }
+  return marksOn() ? [{ kind: "empty", mark: block.id }] : []
+}
+
 export const resolveDesign = (doc: EmailDesign, lookups: DesignLookups): ResolvedBlock[] =>
-  doc.blocks.flatMap((block) => resolveBlock(block, lookups) ?? [])
+  doc.blocks.flatMap((block) => markedBlock(block, resolveBlock(block, lookups)))
 
 const SOCIAL_NAMES: Readonly<Record<string, string>> = {
   "instagram.com": "Instagram",

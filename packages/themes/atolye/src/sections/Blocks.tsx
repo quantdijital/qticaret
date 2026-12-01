@@ -24,6 +24,10 @@ import { HeroBlock } from "./HeroBlock"
 import { HeroSlider } from "./HeroSlider"
 import { Look } from "./Look"
 import { Marquee } from "./Marquee"
+import { CompareTable } from "../marketing/CompareTable"
+import { LogoGrid } from "../marketing/LogoGrid"
+import { PricingPlans } from "../marketing/PricingPlans"
+import { Quotes } from "../marketing/Quotes"
 import { boxLook, panelGround } from "./panel-ground"
 import { type Block, blocksOf, headingId } from "./plan"
 import { PriceBands } from "./PriceBands"
@@ -216,6 +220,14 @@ function BlockView({
           marks={section.editor}
         />
       )
+    case "pricing_plans":
+      return <PricingPlans section={section} />
+    case "compare_table":
+      return <CompareTable section={section} />
+    case "logo_grid":
+      return <LogoGrid section={section} />
+    case "quotes":
+      return <Quotes section={section} />
   }
 }
 

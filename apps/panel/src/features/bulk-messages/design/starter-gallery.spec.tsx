@@ -57,7 +57,7 @@ describe("the starter layouts (docs/27 M3)", () => {
     expect(held.form?.getFieldState("body").isDirty).toBe(true)
 
     // The block editor takes the body's place; the button now offers another layout
-    expect(await screen.findByRole("list", { name: "Bloklar" })).toBeInTheDocument()
+    expect(await screen.findByRole("group", { name: "E-posta tuvali" })).toBeInTheDocument()
     expect(screen.getByRole("button", { name: "Başka düzen seç" })).toBeInTheDocument()
   })
 

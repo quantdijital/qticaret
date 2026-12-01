@@ -164,6 +164,12 @@ export default defineMiddlewares({
       methods: ["POST" as const],
       bodyParser: { sizeLimit: SUPPORT_DESK_MAX_BYTES, preserveRawBody: true },
     })),
+    // 2026-12-01: a support image: no body parser, its bytes read raw (`readRawBody`)
+    {
+      matcher: SUPPORT_DESK_PATHS.attachments,
+      methods: ["POST"],
+      bodyParser: false,
+    },
     // docs/27 M7: a mailbox change (a local part, a name, a password), its exact bytes signed
     {
       matcher: MAILBOX_PATHS.mailboxes,

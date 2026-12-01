@@ -14,6 +14,9 @@ import { POSTS_BRANCHES } from "./posts"
 import { BANNER_BRANCHES } from "./banner"
 import { REVIEWS_BRANCHES } from "./reviews"
 import { PROGRAM_BRANCHES } from "./program"
+import { PRICING_BRANCHES } from "./pricing-plans"
+import { LOGO_GRID_BRANCHES } from "./logo-grid"
+import { QUOTES_BRANCHES } from "./quotes"
 import { ANNOUNCEMENT_BRANCHES } from "./announcement-bar"
 import { REMOVED_VARIANTS, SECTION_VARIANTS, isVariantType } from "./variants"
 import type { SectionVariant, VariantBranch, VariantSectionType } from "./variants"
@@ -35,6 +38,9 @@ const BRANCHES: {
   faq: FAQ_BRANCHES,
   posts: POSTS_BRANCHES,
   banner: BANNER_BRANCHES,
+  pricing_plans: PRICING_BRANCHES,
+  logo_grid: LOGO_GRID_BRANCHES,
+  quotes: QUOTES_BRANCHES,
   ...MAIN_BRANCHES,
 }
 

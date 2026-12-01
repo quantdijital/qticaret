@@ -897,7 +897,8 @@
       "tenant_went_live": "Mağaza bir kez açıldı ya da sipariş aldı; kurulumu kaldırılamaz, kapatılabilir.",
       "order_count_unknown": "Mağazanın sipariş sayısı okunamadı; veri korunarak işlem durduruldu.",
       "tenant_has_orders": "Mağaza sipariş almış; kurulumu kaldırılamaz, kapatılabilir.",
-      "support_unknown": "Talep bulunamadı."
+      "support_unknown": "Talep bulunamadı.",
+      "support_attachment_unknown": "Görsel bulunamadı."
     },
     "ai_credits": {
       "pack_unknown": "Paket bulunamadı ya da satışta değil.",
@@ -949,7 +950,8 @@
       "load_samples_unknown": "Mağazanın sürümünde bu sektör paketinin örnek ürünleri yok; mağaza örneksiz kuruldu.",
       "local_database_elsewhere": "Yerel veritabanı bu bilgisayarda değil.",
       "local_development_only": "Yerel kurulum yalnızca geliştirme ortamında yapılır.",
-      "mail_failed": "Davet e-postası gönderilemedi.",
+      "mail_failed": "Davet e-postası gönderilemedi: e-posta sunucusuna ulaşılamadı ya da giriş kabul edilmedi. Üst panelin e-posta ayarlarını kontrol edin.",
+      "mail_rejected": "Davet e-postası gönderilemedi: alıcı adresi kabul edilmedi. Mağaza sahibi yetkilisinin e-posta adresini kontrol edin.",
       "mail_off": "E-posta gönderimi kapalı; davet gönderilmedi.",
       "migrate_failed": "Veritabanı şeması kurulamadı.",
       "migrate_timeout": "Veritabanı şemasının kurulumu süre sınırını aştı.",
@@ -1002,7 +1004,14 @@
     "support": {
       "thread_full": "Bu talepte mesaj sınırına ulaşıldı; mağaza yeni bir talep açmalı.",
       "closed": "Talep kapalı; önce yeniden açın.",
-      "invalid": "Mesaj geçersiz: yalnızca düz metin yazın."
+      "invalid": "Mesaj geçersiz: yalnızca düz metin yazın.",
+      "attachment_type": "Yalnızca JPEG, PNG ya da WebP görsel eklenebilir. SVG, GIF ve HEIC kabul edilmez.",
+      "attachment_too_large": "Görsel çok büyük; her görsel en fazla 5 MB olabilir.",
+      "attachments_too_many": "Bir mesaja en fazla 5 görsel eklenebilir.",
+      "attachments_full": "Bu talepte görsel sınırına ulaşıldı (30 görsel).",
+      "attachment_unknown": "Görsel bulunamadı ya da süresi doldu; yeniden ekleyin.",
+      "attachments_pending_full": "Gönderilmemiş çok fazla görsel var; önce mesajı gönderin ya da görselleri kaldırın.",
+      "busy": "Görseller şu an işleniyor; birkaç saniye sonra yeniden deneyin."
     }
   },
   "keys": {
@@ -1100,6 +1109,7 @@
       "ai_platform_credits": "Yapay zekâ: platform kredisi",
       "sales_international_ready": "Yurt dışı satış: hukuki ön koşullar tamam",
       "exchange_rates_accept_rate_jump": "Döviz kuru: reddedilen kuru kabul et",
+      "marketplaces_trendyol": "Pazaryeri: Trendyol",
       "test_platform_sample": "Örnek platform özelliği"
     }
   },
@@ -2144,6 +2154,7 @@
     "title": "Destek talepleri",
     "text": "Mağazaların açtığı talepler; yanıtlar mağaza panelinde görünür, iç notları mağaza görmez.",
     "tab": "Destek",
+    "backToShop": "Mağazaya dön",
     "list": "Talepler",
     "number": "Talep #{{number}}",
     "unread": "Okunmamış yanıt var",
@@ -2203,7 +2214,8 @@
       "messages": "Mesajlar",
       "fromShop": "{{name}} (mağaza)",
       "internal": "İç not",
-      "internalHint": "Mağaza bu notu görmez."
+      "internalHint": "Mağaza bu notu görmez.",
+      "conversation": "Yazışma"
     },
     "composer": {
       "label": "Yanıtınız",
@@ -2215,6 +2227,15 @@
       "saveNote": "Notu ekle",
       "sent": "Yanıt gönderildi.",
       "noted": "İç not eklendi."
+    },
+    "images": {
+      "hint": "JPEG, PNG ya da WebP; mesaj başına en fazla 5 görsel, her biri en fazla 5 MB. Yapıştırabilir ya da sürükleyip bırakabilirsiniz.",
+      "label": "Görsel {{number}}",
+      "problems": {
+        "type": "{{name}} eklenmedi: yalnızca JPEG, PNG ya da WebP görsel eklenebilir.",
+        "size": "{{name}} eklenmedi: görsel en fazla 5 MB olabilir.",
+        "count": "{{name}} eklenmedi: bir mesaja en fazla {{count}} görsel eklenebilir."
+      }
     }
   },
   "shopNo": {

@@ -19,6 +19,7 @@ export async function POST(
       actor: actorOf(req),
       body: req.validatedBody.body,
       internal: req.validatedBody.internal,
+      attachmentIds: req.validatedBody.attachment_ids,
     })
   )
   if (answer) {

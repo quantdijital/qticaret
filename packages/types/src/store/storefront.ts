@@ -373,6 +373,12 @@ export interface StorefrontAnswer {
      */
     natural_search?: boolean
     popups?: boolean
+    /**
+     * `marketing_sections`: the plans, comparison table, logo wall and
+     * quotes (`storefront.marketing_sections`, satış sitesi planı), drawn
+     * only while true; absent (an older backend): off.
+     */
+    marketing_sections?: boolean
   }
   /**
    * The footer's ways to pay and carriers (adr/0046 Ek 2026-11-04), derived

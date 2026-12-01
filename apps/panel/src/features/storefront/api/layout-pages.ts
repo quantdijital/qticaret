@@ -1,4 +1,9 @@
-import type { ContactSwitch, ContentPageSectionType, PageOnlyType } from "@qticaret/types"
+import type {
+  ContactPurpose,
+  ContactSwitch,
+  ContentPageSectionType,
+  PageOnlyType,
+} from "@qticaret/types"
 import type { JSONContent } from "@tiptap/react"
 import type { BodySectionBase, HomeSection } from "@/features/storefront/api/layout-sections"
 
@@ -25,6 +30,10 @@ export interface ContactSection extends BodySectionBase {
   form: ContactSwitch
   /** The shop's imprint below. */
   imprint: ContactSwitch
+  /** What the form asks for (lead forms, 2026-12-01); absent: a message, as before. */
+  purpose?: ContactPurpose
+  /** A quote form's services to pick from; absent or empty: typed freely. */
+  services?: string[]
 }
 
 /** The ways to pay or the shipping facts, live: no fields of their own; at most once on a page. */

@@ -1,11 +1,18 @@
+import { createHash } from "node:crypto"
 import { parseEnv } from "../env"
+import { smtpSettingsOf } from "./env"
+import { headerText } from "./headers"
+import { createSmtpTransport } from "./smtp"
+
+export { headerText }
 
 /**
  * Where the control plane's e-mail leaves (adr/0061 Ek C4): Mailpit's send
- * API on a developer's machine, nothing elsewhere yet. A minimal copy of
- * the shop's transport (apps/backend lib/messaging/email): that one rides
- * the shop's HTTP client (retries, breaker, safe fetch), which stays in the
- * shop; the deployed transport comes with F16. No body is ever logged.
+ * API on a developer's machine, the owners' SMTP server once deployed
+ * (`smtp.ts`; required there, mail/env.ts). A minimal copy of the shop's
+ * transport (apps/backend lib/messaging/email): that one rides the shop's
+ * HTTP client (retries, breaker, safe fetch), which stays in the shop. No
+ * body, recipient or secret is ever logged.
  */
 
 export interface OutgoingEmail {
@@ -18,22 +25,11 @@ export interface OutgoingEmail {
 }
 
 export interface EmailTransport {
-  readonly name: "mailpit"
+  readonly name: "mailpit" | "smtp"
   send: (email: OutgoingEmail) => Promise<void>
 }
 
 const SEND_TIMEOUT_MS = 10_000
-
-// Invisible format characters (bidi overrides, zero-width spaces, BOM); the emoji joiner stays
-const FORMAT_CHARACTERS = new RegExp("(?!\\u200d)\\p{Cf}", "gu")
-
-/** A header's text on one line (the shop's `headerText`). */
-export const headerText = (value: string, max: number): string =>
-  value
-    .replace(/[\p{Cc}\u2028\u2029]+/gu, " ")
-    .replace(FORMAT_CHARACTERS, "")
-    .trim()
-    .slice(0, max)
 
 /** Mailpit's HTTP send endpoint (`POST /api/v1/send`, v1.31.4, as the shop's). */
 export function createMailpitTransport(baseUrl: string, from: string): EmailTransport {
@@ -65,18 +61,31 @@ export function createMailpitTransport(baseUrl: string, from: string): EmailTran
 
 let shared: { key: string; transport: EmailTransport | null } | undefined
 
-/** The control plane's transport; null when e-mail is off (`EMAIL_TRANSPORT` unset). */
+function transportOf(env: ReturnType<typeof parseEnv>): EmailTransport | null {
+  if (env.EMAIL_TRANSPORT === "mailpit" && env.MAILPIT_URL && env.EMAIL_FROM) {
+    return createMailpitTransport(env.MAILPIT_URL, env.EMAIL_FROM)
+  }
+  const smtp = smtpSettingsOf(env)
+  return smtp ? createSmtpTransport(smtp) : null
+}
+
+/** The control plane's transport; null when e-mail is off (`EMAIL_TRANSPORT` unset, local only). */
 export function emailTransport(): EmailTransport | null {
   const env = parseEnv()
-  const key = [env.EMAIL_TRANSPORT, env.MAILPIT_URL, env.EMAIL_FROM].join("|")
+  // The settings key the cached transport; the password by its hash, in memory only
+  const key = [
+    env.EMAIL_TRANSPORT,
+    env.MAILPIT_URL,
+    env.EMAIL_FROM,
+    env.EMAIL_SMTP_HOST,
+    env.EMAIL_SMTP_PORT,
+    env.EMAIL_SMTP_USER,
+    createHash("sha256")
+      .update(env.EMAIL_SMTP_PASSWORD ?? "")
+      .digest("hex"),
+  ].join("|")
   if (shared?.key !== key) {
-    shared = {
-      key,
-      transport:
-        env.EMAIL_TRANSPORT === "mailpit" && env.MAILPIT_URL && env.EMAIL_FROM
-          ? createMailpitTransport(env.MAILPIT_URL, env.EMAIL_FROM)
-          : null,
-    }
+    shared = { key, transport: transportOf(env) }
   }
   return shared.transport
 }

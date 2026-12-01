@@ -8,6 +8,12 @@ import {
   RICH_TEXT_IMAGE_SIDES,
   RICH_TEXT_IMAGE_SIDE_DEFAULT,
   richTextImageSideOf,
+  RICH_TEXT_IMAGE_WIDTHS,
+  RICH_TEXT_IMAGE_WIDTH_DEFAULT,
+  richTextImageWidthOf,
+  RICH_TEXT_IMAGE_FITS,
+  RICH_TEXT_IMAGE_FIT_DEFAULT,
+  richTextImageFitOf,
   richTextInFooter,
 } from "../store/section-rich-text.js"
 import { SECTION_VARIANTS, defaultVariant, variantOf } from "../store/section-variants.js"
@@ -45,5 +51,18 @@ describe("rich text variants (adr/0073 §3, Görselli metin)", () => {
     expect(richTextImageSideOf(undefined)).toBe("start")
     expect(richTextImageSideOf("left")).toBe("start")
     expect(richTextImageSideOf("end")).toBe("end")
+  })
+
+  it("keeps today's narrow, cropped picture the default (adr/0066)", () => {
+    expect(RICH_TEXT_IMAGE_WIDTHS).toEqual(["narrow", "half", "wide"])
+    expect(RICH_TEXT_IMAGE_WIDTH_DEFAULT).toBe("narrow")
+    expect(richTextImageWidthOf(undefined)).toBe("narrow")
+    expect(richTextImageWidthOf("huge")).toBe("narrow")
+    expect(richTextImageWidthOf("wide")).toBe("wide")
+    expect(RICH_TEXT_IMAGE_FITS).toEqual(["cover", "contain"])
+    expect(RICH_TEXT_IMAGE_FIT_DEFAULT).toBe("cover")
+    expect(richTextImageFitOf(undefined)).toBe("cover")
+    expect(richTextImageFitOf("fill")).toBe("cover")
+    expect(richTextImageFitOf("contain")).toBe("contain")
   })
 })

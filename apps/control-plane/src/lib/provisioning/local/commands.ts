@@ -26,6 +26,7 @@ export const COMMAND_TIMEOUT_MS: Readonly<Record<TenantCommand["name"], number>>
   // Every sample product's pictures through the media pipeline
   "load-samples": 20 * MINUTE,
   "order-count": 2 * MINUTE,
+  "storefront-key": 2 * MINUTE,
 }
 
 // The result line comes last; what came before it is the command's log
@@ -62,6 +63,7 @@ export function stdinOf(cmd: TenantCommand): string | null {
     case "apply-preset":
     case "load-samples":
     case "order-count":
+    case "storefront-key":
       return null
   }
 }
@@ -114,6 +116,8 @@ export function argvOf(cmd: TenantCommand): string[] {
       return ["exec", "./src/scripts/load-samples.js", `pack=${cmd.pack}`]
     case "order-count":
       return ["exec", "./src/scripts/order-count.js"]
+    case "storefront-key":
+      return ["exec", "./src/scripts/storefront-key.js"]
   }
 }
 

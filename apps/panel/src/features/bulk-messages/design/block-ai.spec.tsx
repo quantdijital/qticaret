@@ -141,6 +141,7 @@ describe("a block's words from AI", () => {
   it("puts the heading picked in an empty heading block, asked for the saved campaign", async () => {
     answer()
     const user = setup()
+    await user.click(await screen.findByRole("button", { name: "Başlık bloğu" }))
     await user.click(await screen.findByRole("button", { name: BUTTON }))
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText("Başlık öner")).toBeInTheDocument()
@@ -191,7 +192,8 @@ describe("a block's words from AI", () => {
   })
 
   it("offers no button without a target", async () => {
-    setup(null)
+    const user = setup(null)
+    await user.click(await screen.findByRole("button", { name: "Başlık bloğu" }))
     await screen.findByRole("region", { name: "Blok ayarları" })
     expect(screen.queryByRole("button", { name: BUTTON })).toBeNull()
   })
@@ -206,6 +208,7 @@ describe("an order e-mail block's words from AI (docs/27 M3c)", () => {
   it("asks for this block of this message, no purpose to pick, and takes the heading picked", async () => {
     answer("transactional_email_text", WORDS)
     const user = setup(messageBlockAi("order.shipped", null, false))
+    await user.click(await screen.findByRole("button", { name: "Başlık bloğu" }))
     await user.click(await screen.findByRole("button", { name: BUTTON }))
     const dialog = await screen.findByRole("dialog")
     expect(within(dialog).getByText(/Sipariş, müşteri ya da örnek bilgi gönderilmez/)).toBeVisible()

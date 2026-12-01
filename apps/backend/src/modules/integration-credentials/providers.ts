@@ -2,6 +2,7 @@ import { z } from "@medusajs/framework/zod"
 import { isArasServiceUrl } from "../../lib/shipping/aras/client"
 import { smtpSettings } from "../../lib/messaging/email/smtp-settings"
 import { AI_CREDENTIAL_PROVIDERS, LOCAL_ONLY_PROVIDERS, offersLocalProviders } from "./providers-ai"
+import { MARKETPLACE_CREDENTIAL_PROVIDERS } from "./providers-marketplace"
 
 /**
  * Which providers the shop can connect and what each one asks for
@@ -15,6 +16,8 @@ export interface CredentialProvider {
   /** Fields written once and never read back. */
   secrets: readonly string[]
   secret: z.ZodType<string>
+  /** A secret's own form where it differs from `secret` (a key that cannot hold a colon). */
+  secretFields?: Readonly<Record<string, z.ZodType<string>>>
   /** Settings naming the account itself: changing one asks for every secret again. */
   identity: readonly string[]
   /** Secrets the shop may leave out, all together or none: a second account it may not have. */
@@ -301,6 +304,8 @@ export const CREDENTIAL_PROVIDERS = {
     identity: [],
     optional: [],
   },
+  // adr/0092 §6: the marketplaces, the shop's own account (providers-marketplace.ts)
+  ...MARKETPLACE_CREDENTIAL_PROVIDERS,
   // adr/0071 §3: the AI services, one key each (providers-ai.ts)
   ...AI_CREDENTIAL_PROVIDERS,
 } as const satisfies Record<string, CredentialProvider>

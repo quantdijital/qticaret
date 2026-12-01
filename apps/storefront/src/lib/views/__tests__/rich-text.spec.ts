@@ -29,4 +29,23 @@ describe("the rich text's view (adr/0073 §3)", () => {
       richTextView({ ...story, variant: "with_image", image: PICTURE, image_side: "end" })
     ).toMatchObject({ imageSide: "end" })
   })
+
+  it("carries the picture's column and fit only off today's narrow, cropped drawing", () => {
+    const plain = richTextView({ ...story, variant: "with_image", image: PICTURE })
+    expect(plain).not.toHaveProperty("imageWidth")
+    expect(plain).not.toHaveProperty("imageFit")
+    expect(
+      richTextView({
+        ...story,
+        variant: "with_image",
+        image: PICTURE,
+        image_width: "half",
+        image_fit: "contain",
+      })
+    ).toMatchObject({ imageWidth: "half", imageFit: "contain" })
+    // Off the list: the default, not printed
+    expect(
+      richTextView({ ...story, variant: "with_image", image: PICTURE, image_fit: "fill" as never })
+    ).not.toHaveProperty("imageFit")
+  })
 })

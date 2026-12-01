@@ -2,7 +2,15 @@ import { useTranslation } from "react-i18next"
 import { RowActions } from "@/features/settings/components/storefront-rows"
 import type { HeroSection, LayoutLink } from "@/features/storefront/api/layout"
 import { LAYOUT_LIMITS as L } from "@/features/storefront/api/layout"
-import { heroFullSettingsOf } from "@qticaret/types"
+import {
+  HERO_SECOND_BUTTONS,
+  HERO_SECOND_BUTTON_DEFAULT,
+  heroFullSettingsOf,
+  heroSecondButtonOf,
+} from "@qticaret/types"
+import type { HeroSecondButton } from "@qticaret/types"
+import { FIELD_IDS } from "./field-registry"
+import { StepChoice } from "./step-choice"
 import { NamedGroup } from "../named-group"
 import { F, TextField } from "./fields"
 import { HeroCatalogFields } from "./hero-catalog-fields"
@@ -36,6 +44,7 @@ export function HeroForm({ section, problems, onChange }: SectionFormProps<HeroS
   const problem = useProblemText()
   const catalog = section.variant === "category_list" ? section : null
   const full = section.variant === "full_image" ? section : null
+  const standard = section.variant === "standard" ? section : null
   const searching = full !== null && heroFullSettingsOf(full).action === "search"
   const set = (next: Partial<HeroFields>, field?: string) => {
     onChange({ ...section, ...next }, field)
@@ -124,6 +133,22 @@ export function HeroForm({ section, problems, onChange }: SectionFormProps<HeroS
       {searching ? null : (
         <NamedGroup name="buttons" hint={t(`${H}.buttonsHint`, { max: L.heroLinks })}>
           <HeroButtons section={section} problems={problems} onChange={set} />
+          {/* Today's opening draws its second button only when the shop shows it */}
+          {standard && standard.links.length > 1 ? (
+            <StepChoice<HeroSecondButton>
+              id={FIELD_IDS.content(section.id, "second_button")}
+              label={t(`${H}.secondButton.label`)}
+              term={t(`${H}.secondButton.term`)}
+              hint={t(`${H}.secondButton.hint`)}
+              steps={HERO_SECOND_BUTTONS}
+              value={heroSecondButtonOf(standard.second_button)}
+              fallback={HERO_SECOND_BUTTON_DEFAULT}
+              nameOf={(step) => t(`${H}.secondButton.${step}`)}
+              onChange={(step) => {
+                onChange({ ...standard, second_button: step })
+              }}
+            />
+          ) : null}
         </NamedGroup>
       )}
       {full ? <HeroVideoFields section={full} problems={problems} onChange={onChange} /> : null}

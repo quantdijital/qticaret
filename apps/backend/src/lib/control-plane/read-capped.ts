@@ -7,10 +7,10 @@
 export type Fetch = (url: string, init: RequestInit) => Promise<Response>
 
 /** The answer's bytes, at most `limit`; null past it (the rest is not read). */
-export async function readCapped(response: Response, limit: number): Promise<string | null> {
+export async function readCappedBytes(response: Response, limit: number): Promise<Buffer | null> {
   const reader = response.body?.getReader()
   if (!reader) {
-    return ""
+    return Buffer.alloc(0)
   }
   const chunks: Uint8Array[] = []
   let size = 0
@@ -26,5 +26,10 @@ export async function readCapped(response: Response, limit: number): Promise<str
     }
     chunks.push(value)
   }
-  return Buffer.concat(chunks).toString("utf8")
+  return Buffer.concat(chunks)
+}
+
+/** The answer's text, at most `limit` bytes; null past it (the rest is not read). */
+export async function readCapped(response: Response, limit: number): Promise<string | null> {
+  return (await readCappedBytes(response, limit))?.toString("utf8") ?? null
 }

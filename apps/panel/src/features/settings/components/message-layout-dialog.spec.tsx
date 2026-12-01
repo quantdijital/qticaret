@@ -115,12 +115,16 @@ describe("MessageLayoutDialog", () => {
     )
     expect(screen.getByText("Sipariş özeti")).toBeInTheDocument()
     expect(screen.getByText("Ödeme bilgisi")).toBeInTheDocument()
-    await userEvent.click(screen.getByRole("button", { name: "Blok ekle" }))
-    const menu = await screen.findByRole("menu")
-    expect(within(menu).getByRole("menuitem", { name: "Metin" })).toBeInTheDocument()
-    expect(within(menu).queryByRole("menuitem", { name: "Ürünler" })).not.toBeInTheDocument()
-    expect(within(menu).queryByRole("menuitem", { name: "Kupon" })).not.toBeInTheDocument()
-    await userEvent.keyboard("{Escape}")
+    const palette = screen.getByRole("navigation", { name: "Eklenebilecek bloklar" })
+    expect(within(palette).getByRole("button", { name: "Metin ekle" })).toBeInTheDocument()
+    expect(within(palette).queryByRole("button", { name: "Ürünler ekle" })).not.toBeInTheDocument()
+    expect(within(palette).queryByRole("button", { name: "Kupon ekle" })).not.toBeInTheDocument()
+    // An order's part moves but is never deleted: a lock instead of the bin
+    const summary = screen.getByRole("toolbar", { name: "Sipariş özeti bloğunun araçları" })
+    expect(
+      within(summary).getByRole("button", { name: "Sipariş özeti bloğunu aşağı taşı" })
+    ).toBeEnabled()
+    expect(within(summary).queryByRole("button", { name: "Sipariş özeti bloğunu sil" })).toBeNull()
 
     // The live preview asks the server for the layout as typed
     await waitFor(
@@ -153,11 +157,7 @@ describe("MessageLayoutDialog", () => {
     renderDialog(withBody(starterLayout(PARTS)))
 
     expect(await screen.findByText(/İYS onayını gerektirir/)).toBeInTheDocument()
-    const [footer] = screen.getAllByText("Alt bilgi")
-    if (!footer) {
-      throw new Error("no footer block")
-    }
-    await userEvent.click(footer)
+    await userEvent.click(screen.getByRole("button", { name: "Alt bilgi bloğu" }))
     expect(await screen.findByText(/listeden çıkma bağlantısı yoktur/)).toBeInTheDocument()
     expect(screen.queryByText(/Her pazarlama e-postasında/)).not.toBeInTheDocument()
   })
@@ -252,6 +252,7 @@ describe("MessageLayoutDialog", () => {
     } as EmailDesign
     renderDialog(withBody(saved))
 
+    await userEvent.click(await screen.findByRole("button", { name: "Başlık bloğu" }))
     expect(await screen.findByRole("button", { name: "Yapay zekâ ile yaz" })).toBeInTheDocument()
   })
 })
