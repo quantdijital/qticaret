@@ -1,16 +1,19 @@
 # 08 — DevOps
 
 ## Ortamlar
-| Ortam | Amaç | Sağlayıcılar |
-|---|---|---|
-| local | Geliştirme | Mock + sandbox |
-| staging | Entegrasyon/demo | Sandbox |
-| prod | Tenant'lar | Canlı (tenant'ın kendi hesapları) |
+
+| Ortam   | Amaç             | Sağlayıcılar                      |
+| ------- | ---------------- | --------------------------------- |
+| local   | Geliştirme       | Mock + sandbox                    |
+| staging | Entegrasyon/demo | Sandbox                           |
+| prod    | Tenant'lar       | Canlı (tenant'ın kendi hesapları) |
 
 ## Local (docker compose)
+
 Postgres, Redis, Mailpit (e-posta yakalama), SeaweedFS (S3; MinIO arşivlendi, adr/0006). `pnpm dev` backend'i host'ta çalıştırır (hızlı reload).
 
 **PgBouncer (isteğe bağlı, işlem kipi):** `pnpm db:up` başlatmaz. Denemek için:
+
 1. `docker compose -f infra/docker/compose.dev.yml --profile pgbouncer up -d pgbouncer` (yalnız `127.0.0.1:56432`).
 2. Yalnız deneme mağazasının `DATABASE_URL`'i `postgres://postgres:<şifre>@localhost:56432/<veritabanı>` olur; geliştirme mağazası ve testler 55432'de kalır.
 3. `db:migrate` ve `medusa exec` PgBouncer'ı atlayıp doğrudan 55432'ye bağlanır (canlıdaki gibi).
@@ -18,6 +21,7 @@ Postgres, Redis, Mailpit (e-posta yakalama), SeaweedFS (S3; MinIO arşivlendi, a
 5. Üst panelin kurduğu yerel mağazalar için: üst panelin ortamına `CP_LOCAL_PG_POOLER=localhost:56432` yazılır; mağazalar bir sonraki açılışlarında PgBouncer'dan bağlanır, komutları ve yedekleri yine doğrudan 55432'ye. Mağaza rolü PgBouncer'da kendi şifresiyle girer (PgBouncer şifreyi `auth_user=postgres` ile sunucudan okur; ayrı kullanıcı listesi gerekmez). Bu yalnız geliştirme içindir: canlıda `auth_user` süper kullanıcı olmaz, yalnız bir `SECURITY DEFINER` arama işlevini çağırabilen ayrı bir roldür (işlevin `EXECUTE` hakkı `PUBLIC`'ten alınır).
 
 **Mağaza veritabanı: iki adres, rol sınırları (adr/0091 §5).** Her mağazanın iki adresi vardır, rol ve şifre aynıdır:
+
 - **Çalışan mağaza (runtime):** canlıda PgBouncer'ın adresi. Yerelde `CP_LOCAL_PG_POOLER` boşsa doğrudan adres (bugünkü gibi).
 - **Doğrudan:** `db:migrate`, kapalı komut listesi (`medusa exec`: bootstrap, plan-import, apply-profile, order-count…) ve yedek. Mağazanın sır deposu yalnız bu adresi tutar (`DATABASE_URL`, her yerel mağazada olduğu gibi); çalışan mağazanın adresi açılışta ondan türetilir, yeni bir şey yazılmaz. Yedek (`pg_dump`) mağaza rolüyle değil yönetici girişiyle bağlanır; `pg_dump` zaman aşımlarını kendi oturumunda zaten kapatır.
 - **Rol sınırları:** `CONNECTION LIMIT`, rol düzeyinde `statement_timeout` ve `idle_in_transaction_session_timeout`. Üst panel değişkenleri: `CP_SHOP_DB_CONNECTION_LIMIT`, `CP_SHOP_DB_STATEMENT_TIMEOUT_MS`, `CP_SHOP_DB_IDLE_TX_TIMEOUT_MS` (milisaniye; 0 rol düzeyindeki sınırı kaldırır). Boşsa canlıda ADR değerleri **12 bağlantı / 30 sn / 60 sn**, geliştirmede bugünkü rol: **40 / yok / yok** (yerelde korunacak komşu yok; zaman aşımı yalnız geliştiricinin uzun bir içe aktarmasını yarıda keserdi; canlı değerleri denemek için değişkenler yazılır). Sınırlar mağazanın veritabanı her sağlandığında (kurulum ya da yeniden deneme) uygulanır; var olan rol `ALTER ROLE` ile yakınsar.
@@ -25,6 +29,7 @@ Postgres, Redis, Mailpit (e-posta yakalama), SeaweedFS (S3; MinIO arşivlendi, a
 - **Bağlantı payı:** canlıda mağaza rolünün gerçek bağlantıları PgBouncer havuzu (8, +2 yedek = 10) ile sınırlıdır, süreçlerin kendi havuzları ne olursa olsun; 12'lik sınırda doğrudan bir migration ya da komut için 2 bağlantı kalır. Yedek rol sınırına sayılmaz (yönetici girişi). Havuz boyutu büyütülürse rol sınırı da aynı oranda büyütülür.
 
 ## Üretim imajı
+
 - Multi-stage Dockerfile (`infra/docker/backend.Dockerfile`), `node:24-trixie-slim` tabanı (Debian 13; ffmpeg ≥ 7 için, aşağıda), non-root kullanıcı
 - Aynı imaj iki rolde: `MEDUSA_WORKER_MODE=server` ve `=worker`
   - `MEDUSA_WORKER_MODE`: `shared` (varsayılan, tek süreç), `server` (yalnız HTTP), `worker` (yalnız abone, zamanlanmış iş, workflow; Medusa admin'i burada hep kapalı). Geçersiz değer açılışı durdurur. `worker` her yerde, `server` canlıda yalnız Redis olay yolu ve workflow motoruyla açılır (aşağıda); yoksa açılış durur (sunucunun olayları işçiye ulaşmazdı). Yerelde `server` serbest: Medusa'nın kendi komutları (`db:migrate`, `exec`, `user`, `db:run-scripts`) süreçlerinde `MEDUSA_WORKER_MODE=server` yazar, ayırt edilemez.
@@ -32,20 +37,22 @@ Postgres, Redis, Mailpit (e-posta yakalama), SeaweedFS (S3; MinIO arşivlendi, a
   - Veritabanı havuzu (süreç başına, önünde PgBouncer): `DATABASE_POOL_MAX` (1–100), `DATABASE_POOL_MIN` (0–100, max'tan büyük olamaz), `DATABASE_POOL_IDLE_TIMEOUT_MS` (1000–3600000). Boşsa Medusa'nın kendi ayarı kalır (min 2, max 10). Biri yazılınca Medusa'nın sürücü ayarı yerine bizimki geçer; Medusa'nın TLS varsayılanı (adreste localhost/127.0.0.1 ya da `sslmode=disable`/`ssl_mode=disable|false` yoksa TLS, sertifika doğrulamasız: `rejectUnauthorized: false`) havuzla birlikte aynen taşınır (`lib/runtime/database-tls.ts`). Medusa bu varsayılanı modülün kendi açtığı bağlantıda (ör. `db:migrate`) uygular; uygulamanın ortak bağlantısında varsayılanı yoktur (adresin `sslmode`'u yoksa TLS'siz). Havuz yazılınca ortak bağlantı da aynı kurala uyar: TLS hiçbir yerde kalkmaz, TLS'siz bir sunucu yerel olmayan adla açılışta açıkça hata verir (adrese `?sslmode=disable`). Sertifikayı doğrulamak ayrı bir F16 kararıdır. Bağlantı bekleme (acquire) süresi Medusa 2.22.7'de ayarlanamıyor: `databaseDriverOptions.pool`'dan yalnız min, max, boşta kalma ve iki aralık ayarı geçiyor.
   - Paylaşılan Redis'te ad alanı: canlıda (`NODE_ENV` development/test değilken) mağazanın tüm anahtarları (kilit, önbellek sürümü, hız sınırı, oturum `qt:web:<TENANT_ID>:sess:`) `TENANT_ID` altında; PgBouncer'dan bağlanan sunucu ile doğrudan bağlanan `db:migrate`/`medusa exec` aynı kilitleri görür. Yerelde ve testte veritabanı adından türetilir (değişmedi).
 - **Paylaşılan Redis'te mağazanın anahtar aileleri** (mağaza başına Redis ACL'i bunlardan yazılır; `<ns>` = `shopNamespace`, canlıda `TENANT_ID`). ACL deseni aile aile yazılır (`~qt:bull:<ns>:*` …), `~qt:*:<ns>:*` gibi joker değil: `*` iki nokta da yuttuğu için başka mağazanın anahtarının ortasındaki `:<ns>:` ile eşleşebilir.
-  | Aile | Ne | Nasıl ayrılır |
-  |---|---|---|
-  | `qt:bull:<ns>:<kuyruk>:…` | BullMQ kuyrukları: `events-queue` (olay yolu), `medusa-workflows`, `medusa-workflows-jobs` (zamanlanmış işler), `workflows-cleaner` | kuyruk ve işçinin `prefix` ayarı |
-  | `qt:cache:<ns>:<anahtar>` | Medusa önbelleği (MFA sınaması, OAuth durumu, …); `EVENTS_REDIS_URL` verilince mağazanın kendi Redis'inde (silmesi SCAN'dır, ACL'li kullanıcı SCAN koşamaz) | `cache-redis` `namespace` |
-  | `qt:lock:<ns>:…` | kilitler (adr/0020) | `locking-redis` `namespace` |
-  | `qt:web:<ns>:sess:<id>` | oturumlar (yalnız canlıda; yerelde Medusa'nın çıplak `sess:`'i) | `redisPrefix` |
-  | `qt:rl:<ns>:…`, `qt:staff:<ns>:…`, `qt:support:<ns>:…`, `qt:sfs:<ns>:…`, `qt:aiconv:<ns>:…`, `qt:if:<ns>:…` | hız sınırı, personel hesabı, destek erişimi, vitrin düzenleyici oturumu, asistan konuşması, sağlayıcı hata günlüğü | kendi önekleri |
-  | `qt:{redirects,seo,settings,control-plane,credentials,staff-roles,search-synonyms}:<ns>:…` | süreçler arası önbellek sürümleri | modül seçeneği `versionKey` |
-  | `qt:<ns>:booking:reconcile:fail:<sipariş>` | rezervasyon uzlaştırma denemeleri | önek ama aile adı `<ns>`'den sonra: ACL'de ayrı satır |
-  | `staging:<olay grubu>` | olay yolunun gruplanmış olayları (10 dk TTL) | **ayrılamıyor** |
-  | `dtrx:<workflow>:<işlem>`, `…:lock` | workflow durumu (girdi/çıktı dahil) | **ayrılamıyor** |
-  | kanal `orchestrator:<workflow>` | workflow bildirimleri (pub/sub) | **ayrılamıyor** |
+
+  | Aile                                                                                                        | Ne                                                                                                                                                          | Nasıl ayrılır                                         |
+  | ----------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+  | `qt:bull:<ns>:<kuyruk>:…`                                                                                   | BullMQ kuyrukları: `events-queue` (olay yolu), `medusa-workflows`, `medusa-workflows-jobs` (zamanlanmış işler), `workflows-cleaner`                         | kuyruk ve işçinin `prefix` ayarı                      |
+  | `qt:cache:<ns>:<anahtar>`                                                                                   | Medusa önbelleği (MFA sınaması, OAuth durumu, …); `EVENTS_REDIS_URL` verilince mağazanın kendi Redis'inde (silmesi SCAN'dır, ACL'li kullanıcı SCAN koşamaz) | `cache-redis` `namespace`                             |
+  | `qt:lock:<ns>:…`                                                                                            | kilitler (adr/0020)                                                                                                                                         | `locking-redis` `namespace`                           |
+  | `qt:web:<ns>:sess:<id>`                                                                                     | oturumlar (yalnız canlıda; yerelde Medusa'nın çıplak `sess:`'i)                                                                                             | `redisPrefix`                                         |
+  | `qt:rl:<ns>:…`, `qt:staff:<ns>:…`, `qt:support:<ns>:…`, `qt:sfs:<ns>:…`, `qt:aiconv:<ns>:…`, `qt:if:<ns>:…` | hız sınırı, personel hesabı, destek erişimi, vitrin düzenleyici oturumu, asistan konuşması, sağlayıcı hata günlüğü                                          | kendi önekleri                                        |
+  | `qt:{redirects,seo,settings,control-plane,credentials,staff-roles,search-synonyms}:<ns>:…`                  | süreçler arası önbellek sürümleri                                                                                                                           | modül seçeneği `versionKey`                           |
+  | `qt:<ns>:booking:reconcile:fail:<sipariş>`                                                                  | rezervasyon uzlaştırma denemeleri                                                                                                                           | önek ama aile adı `<ns>`'den sonra: ACL'de ayrı satır |
+  | `staging:<olay grubu>`                                                                                      | olay yolunun gruplanmış olayları (10 dk TTL)                                                                                                                | **ayrılamıyor**                                       |
+  | `dtrx:<workflow>:<işlem>`, `…:lock`                                                                         | workflow durumu (girdi/çıktı dahil)                                                                                                                         | **ayrılamıyor**                                       |
+  | kanal `orchestrator:<workflow>`                                                                             | workflow bildirimleri (pub/sub)                                                                                                                             | **ayrılamıyor**                                       |
 
   Son üçünün Medusa 2.22.7'de ayarı yok; ioredis `keyPrefix` de olmaz (BullMQ önekli bağlantıyı reddeder, modüller tek bağlantıyı ikisine verir; kanal adlarına önek uygulanmaz). Kimlikleri rastgele (ULID) olduğundan mağazalar pratikte buluşmaz, ama mağaza başına ACL bunları çitleyemez: ACL'e geçmeden önce ya mağaza başına küçük bir Redis (olay yolu + workflow motoru için) ya da Medusa'ya önek ayarı (upstream) gerekir; karar adr/0091'e ek olarak yazılır. Mağaza başına mantıksal Redis veritabanı (`SELECT n`) çözüm değildir: pub/sub veritabanı numarasına bakmaz. O zamana dek kural: workflow `transactionId`'si iki mağazanın aynı üretebileceği veriden (sağlayıcının idempotency anahtarı, sabit ad) tek başına kurulmaz; rastgele kimlik içerir. Başarısız olay işleri yükleriyle en çok 3 gün ve en çok 1000 tane `qt:bull:<ns>:events-queue:` altında kalır (KVKK envanteri). Canlıda Redis modülleri olmadan açılan mağaza `redis.modules_in_memory` uyarısı yazar.
+
 - Medusa'nın admin derlemesi imaja girmez: `MEDUSA_ADMIN` boşken admin kapalıdır (adr/0022 §3), `medusa build` onu atlar. Bizim panelimiz (`apps/panel`) ayrı statik derlemedir, bu imajda değildir. Bu imajla `MEDUSA_ADMIN=on` çalışmaz (admin paketi yok).
 - Health check endpoint'i; graceful shutdown (SIGTERM'de iş bitirme)
 - DB ve Redis bağlantıları TLS + auth; yalnızca iç ağdan erişim (docs/04)
@@ -58,6 +65,7 @@ Postgres, Redis, Mailpit (e-posta yakalama), SeaweedFS (S3; MinIO arşivlendi, a
   - **Süre (adr/0069 §4 ölçümü, Apple M4, ffmpeg 9.0.2, `-threads 2`):** 30 sn 720p sesli MOV yüklemeden `ready`'e ~16 sn; yoğun gürültülü en kötü klip ~38 sn; 30 sn 1080p ~17,5 sn. VPS çekirdekleri M4'ten belirgin yavaştır, orada süre birkaç kat uzun olabilir (tahmin; F16'da VPS'te ölçülür). Sınırlar: geçiş başına 4 dk, iş bütünü 10 dk (`SIGKILL`).
 
 ### Backend imajı: derleme ve çalıştırma
+
 Dosya `infra/docker/backend.Dockerfile` (bağlam kök dizin, `.dockerignore` hiçbir `.env`'i, `node_modules`'ü ve derleme çıktısını almaz). Taban `node:24-trixie-slim` (Debian 13, özetle sabit), ffmpeg 7.1 ve `tini` içerir; süreç `node` kullanıcısıyla koşar, kod root'undur. `turbo prune @qticaret/backend` yalnız backend'in ve kullandığı paketlerin (server-kit, types, sector-packs) kilit dosyası dilimini kurar; son katmanda yalnız üretim bağımlılıkları, `.medusa/server`, paketlerin `dist`'i ve sektör paketleri (`packs/`) vardır.
 
 - **Derleme:** `docker build -f infra/docker/backend.Dockerfile --build-arg QT_VERSION=<semver> --build-arg QT_COMMIT=$(git rev-parse HEAD) -t qticaret-backend:<sürüm> .` BuildKit gerekir (`docker buildx` ya da `docker compose build`). `release.json` (üst panelin okuduğu sürüm, adr/0061 Ek C13) imaja yazılır; aynı bilgi OCI etiketlerindedir (`org.opencontainers.image.version`, `.revision`). `QT_COMMIT` verilmezse `release.json` yazılmaz, mağaza sürümünü "bilinmiyor" bildirir.
@@ -67,11 +75,12 @@ Dosya `infra/docker/backend.Dockerfile` (bağlam kök dizin, `.dockerignore` hi�
   - işçi: aynı imaj, `-e MEDUSA_WORKER_MODE=worker` (yukarıdaki "yalnız `shared`" notu geçerli)
   - migration: `… qticaret-backend:<sürüm> medusa db:migrate --execute-safe-links`
   - mağaza komutları: `… medusa exec ./src/scripts/<komut>.js [arg=değer]` (bootstrap-tenant, plan-import, apply-pack, apply-preset, apply-profile, load-samples, order-count, invite-owner; üst panelin `argvOf` listesiyle aynı)
-- **Gerekli ortam:** değişkenlerin tamamı ve açıklamaları `apps/backend/env.example`'da, kurallar `apps/backend/src/lib/env.ts`'te. Canlıda açılışı durduranlar özetle: veritabanı + Redis, CORS'lar, JWT/çerez sırları, PII ve sağlayıcı anahtarları, `AUTH_MFA_ENCRYPTION_KEY`, `STOREFRONT_IP_SECRET`, https `BACKEND_URL`, S3'ün beşi, üst panelin dördü (`CONTROL_PLANE_URL`, `CONTROL_PLANE_PUBLIC_KEYS`, `TENANT_ID`, `TENANT_SIGNING_KEY`), Turnstile'ın iki anahtarı. Değerler imaja girmez; yalnız ortamdan gelir.
+- **Gerekli ortam:** değişkenlerin tamamı ve açıklamaları `apps/backend/env.example`'da, kurallar `apps/backend/src/lib/env.ts`'te. Canlıda açılışı durduranlar özetle: veritabanı + Redis, CORS'lar, JWT/çerez sırları, PII ve sağlayıcı anahtarları, `AUTH_MFA_ENCRYPTION_KEY`, `STOREFRONT_IP_SECRET`, https `BACKEND_URL`, S3'ün beşi ve özel bucket (`S3_PRIVATE_BUCKET`), üst panelin dördü (`CONTROL_PLANE_URL`, `CONTROL_PLANE_PUBLIC_KEYS`, `TENANT_ID`, `TENANT_SIGNING_KEY`), Turnstile'ın iki anahtarı. Değerler imaja girmez; yalnız ortamdan gelir.
 - **Veritabanı TLS'i:** Medusa, adresi `localhost`/`127.0.0.1` olmayan bir `DATABASE_URL`'de modüllerin bağlantısını kendiliğinden TLS'li açar (`rejectUnauthorized: false`). TLS'siz bir sunucuya (iç ağdaki PgBouncer, deneme kapsayıcısı) adres `?sslmode=disable` ile verilir; yoksa `db:migrate` "connection timed out after 10 seconds" ile durur. `DATABASE_POOL_*` değişkenlerinden biri verildiğinde bu varsayılan havuzla birlikte taşınır (`lib/runtime/database-tls.ts`), TLS kalkmaz (2026-11-30 imaj denemesinde görülen kayıp bununla kapandı). Medusa'nın kuralı adresin tamamına bakar: kullanıcı adı, şifre ya da veritabanı adında `localhost`/`127.0.0.1` geçen uzak bir adres de TLS'siz sayılır, bu yüzden bunlarda kullanılmaz (yalnız ayrıştırılmış ana makineye bakmak F16'nın TLS kararıdır).
 - **CI:** `.github/workflows/image.yml` imajı Dockerfile, kilit dosyası ya da backend/paylaşılan paketler değişince ve haftada bir derler, Trivy ile tarar: HIGH ve CRITICAL listelenir, düzeltmesi yayımlanmış bir CRITICAL kırmızıdır (düzeltmesi olmayan, örneğin 2026-11-30'da Debian 13'ün ffmpeg ve libxml2 kayıtları, listede kalır; imaj her derlemede dağıtımın güvenlik düzeltmelerini alır). Birleştirmenin beklediği `CI` sonucuna dahil değildir (adr/0081); kırmızısı okunur, yok sayılmaz.
 
 ### Vitrin imajı: derleme ve çalıştırma
+
 Dosya `infra/docker/storefront.Dockerfile` (bağlam kök dizin, aynı `.dockerignore`). Bütün mağazalar için **tek imaj**: mağazanın backend adresi, alan adı, publishable key'i ve diğer ayarları imaja girmez, kapsayıcı ortamından **açılışta** okunur (`apps/storefront/src/lib/env.ts`). Vitrinde `NEXT_PUBLIC_*` değişkeni yoktur; tarayıcıya giden her değer sunucuda okunup sayfaya yazılır. Her sayfa istekte çizilir (kök düzen `force-dynamic`), derleme hiçbir backend'e sormaz; derlemede tek statik çıktı `app/icon.svg`'dir. Taban backend imajıyla aynı (`node:24-trixie-slim`, özetle sabit), `turbo prune @qticaret/storefront`, Next `output: "standalone"`, `tini`, `node` kullanıcısı, kod root'un.
 
 - **Derleme:** `docker build -f infra/docker/storefront.Dockerfile --build-arg QT_VERSION=<semver> --build-arg QT_COMMIT=$(git rev-parse HEAD) -t qticaret-storefront:<sürüm> .` (BuildKit; bu makinede `docker compose build`). Derlemede seçilen tek şey tema (`--build-arg STOREFRONT_THEME=`, boş: `atolye`, adr/0057; tema başına bir imaj). Sürüm ve commit OCI etiketlerinde ve `RELEASE` ortamında. Kayıt defteri yavaşken indirme başına 10 dk beklenir (2026-12-01'de Next paketi varsayılan 1 dk'da iki kez düştü).
@@ -85,6 +94,7 @@ Dosya `infra/docker/storefront.Dockerfile` (bağlam kök dizin, aynı `.dockerig
 - **CI:** `image.yml`'ın `storefront` işi derler, ayarsız açılışın 1 ile durduğunu dener, Trivy ile backend işi gibi tarar; `CI` sonucuna dahil değildir.
 
 ### Canlı sunucu: ortak servisler (F16)
+
 `infra/docker/compose.prod.yml` (kurulum, ağlar, boyutlandırma ve kalan risk: `infra/docker/README.md`): PostgreSQL 16, PgBouncer, ortak Redis, SeaweedFS, Docker API vekili ve üst panel (`infra/docker/control-plane.Dockerfile`). Mağazalar burada değildir; provisioner açar. Bütün imajlar özetle sabit, veri yalnız adlandırılmış birimlerde, servis şifreleri dosya olarak Compose secret'ı (`init-secrets.sh`), kapsayıcı ortamında değil; üst panelin ayarları ise kendi env dosyasından ortam değişkeni olarak gelir.
 
 - **Roller:** `qt_provisioner` (süper kullanıcı değil; `CREATEDB CREATEROLE`, yaptığı rollere `createrole_self_grant` ile üye: mağaza veritabanını sahiplenir, yedekler, siler), `qt_control_plane` (yalnız `qticaret_cp`), `qt_pgbouncer_auth` (yalnız `pgbouncer.get_auth()` çağırır). `postgres` ve `template1`'e `PUBLIC` bağlanamaz (yukarıdaki açık işten kapandı).
@@ -94,7 +104,10 @@ Dosya `infra/docker/storefront.Dockerfile` (bağlam kök dizin, aynı `.dockerig
 - **Mağaza nesne deposuna HTTPS ile ulaşır:** canlıda `S3_ENDPOINT` `https` olmak zorunda (`lib/env.ts`). SeaweedFS yalnız veri ağındadır; mağazalar S3 API'sine nginx üzerinden (platform ağında `.20:443`, joker sertifikalı iç ad) ulaşır (infra/nginx).
 - **Backend PgBouncer'dan açıldı (2026-11-30):** canlı imaj, `qt-s<no>-shared` sınırlarıyla (1024m, 1,5 CPU, salt okunur kök), migration doğrudan (14 sn), açılış PgBouncer'dan, `/health` 5,4–5,6 sn'de; Postgres'teki 4 sunucu bağlantısının hepsi PgBouncer'ın adresinden.
 
+- **Herkese açık ve özel dosyalar (F16):** `S3_PRIVATE_BUCKET` verilince backend'in tek dosya sağlayıcısı `modules/file-split-s3`'tür (Medusa'nın dosya modülü tek sağlayıcı alır; Medusa'nın S3 sınıfı iki kez kurulur, Medusa'ya dokunulmaz). Yalnız `access: "public"` dosyalar (medya kitaplığı: ürün görselleri, tema/marka görselleri; ürün videosunun yayın kopyaları; Medusa'nın `/admin/uploads`'u) `S3_BUCKET`'a gider; geri kalan her dosya (iş sonuçları ve dışa aktarımlar, katalog/müşteri/WordPress içe aktarımları, fatura PDF'leri, kargo etiketleri, pazar yeri beslemeleri, video kaynağı, kurulum profili) `S3_PRIVATE_BUCKET`'a `qt-private/` önekiyle. Okuma, imzalı bağlantı ve silme anahtarın önekinden bucket'ı bulur. `publicUploadUrl` özel anahtar için adres vermez. Değişken yoksa (geliştirme) Medusa'nın S3 sağlayıcısı tek bucket'la, bugünkü gibi. Geliştirmedeki eski dosyalar taşınmaz: tek bucket'lı düzende kalırlar; özel bucket'a geçen bir ortamda eski özel dosyaların anahtarı önek taşımadığı için public bucket'ta aranır (geliştirme verisi, sorun değil; canlıda mağaza yok).
+
 ### Canlı sunucu: nginx (F16)
+
 `infra/nginx` (ayrıntı `infra/nginx/README.md`), compose'da `nginx` servisi, ana makinede port yayımlayan tek servis. Alan adı tek değer (`QT_DOMAIN`); şablonlar açılışta doldurulur.
 
 - **Yönlendirme:** `<no>.panel.<domain>` ve `<no>.shop.<domain>` tek joker sunucuyla; mağaza numarası addan, backend `s<no>.<bölge>:9000` istek anında Docker DNS'inden. Yeni mağazada nginx'e dokunulmaz. Dosya yalnız özel alan adı için (`domains.map`, `primary.map`, alan adının sertifikası; bağlanınca `nginx -s reload`).
@@ -104,14 +117,16 @@ Dosya `infra/docker/storefront.Dockerfile` (bağlam kök dizin, aynı `.dockerig
 - **Denenemeyen:** gerçek DNS, gerçek sertifikalar ve DNS-01, Cloudflare'in kendisi, gerçek panel derlemesinin CSP ile tarayıcıda çalışması.
 
 ## Tenant provisioning (F16)
+
 `infra/tenant/create-tenant <slug>`:
+
 1. DB + kullanıcı oluştur (en az yetki)
 2. Secret'ları secret store'a yaz (şablondan; sağlayıcı anahtarları boş/sandbox)
 3. Migration çalıştır
 4. Admin kullanıcı oluştur, seed (region, vergi, tr-address)
 5. Server + worker servislerini başlat, domain/SSL bağla
 6. Health check → başarılıysa tenant kaydını "aktif" yap
-Script **idempotent** olmalı (yarıda kalırsa tekrar çalıştırılabilir).
+   Script **idempotent** olmalı (yarıda kalırsa tekrar çalıştırılabilir).
 
 **Güncel (adr/0061 §6, Ek C10):** ayrı betik yazılmaz; adımlar üst panelin `provisioning` workflow'undadır, ortama özgü iş `TenantProvisioner`'dadır. Yerelde (`CP_PROVISIONER=local`, yalnız `development`):
 
@@ -125,6 +140,7 @@ Script **idempotent** olmalı (yarıda kalırsa tekrar çalıştırılabilir).
 F16'da aynı workflow `DockerProvisioner` ile çalışır; imaj `NODE_OPTIONS=--conditions=qt-compiled` taşır, `ts-node` gerekmez.
 
 **`DockerProvisioner` (F16.4, `lib/provisioning/docker/`):**
+
 - Docker'a `docker` CLI'ı ile, kabuksuz argv dizisiyle konuşulur. Docker'a erişim sunucuda root'a eşittir: üst panelin kullanıcısı sunucuya güvenilen kullanıcıdır. Docker'a giden her ad, etiket ve değer Mağaza No ile mağaza kimliğinden kurulur (slug değişebildiği için hiç kullanılmaz): kapsayıcı `qt-s<no>-<rol>`, komut `qt-s<no>-cmd-<rastgele>`, veritabanı ve rol `qt_tenant_s<no>`, iç adres `s<no>.<bölge>:9000` (`CP_TENANT_API_HOSTS`'ta `.tenants.internal` gibi bir bölge). Kapsayıcılar `com.quantticaret.{managed-by,tenant,shop-no,role}` etiketlerini taşır; provisioner yalnız etiketi kendi mağazasını gösterenlere dokunur.
 - **Sırlar:** mağaza başına üst panelin durum klasöründe 0600 bir `.env` (`<durum>/shops/<no>/.env`, klasör 0700, yalnız bu çağrının açtığı klasöre yazılır). Platformun bütün mağazalar için ortak ayarları ayrı 0600 bir dosyadadır, her kapsayıcı açılışında yeniden okunur ve yalnız izinli adları taşıyabilir (`S3_*`, `TURNSTILE_*`, `TRUST_CF_CONNECTING_IP`, `EMAIL_*`, `RESEND_*`, `DATABASE_POOL_*`, `OTEL_*`, `LOG_LEVEL`); mağazanın deposundaki bir adı değiştiremez. Değerler kapsayıcıya CLI'ın kendi ortamından `-e AD` ile geçer: argv'de ve etikette değer yoktur. Docker kapsayıcının ortamını yapılandırmasında tutar (`docker inspect`, Docker'a erişen zaten root'tur); hata ayıklama kipindeki daemon istek gövdelerini loglayacağı için provisioner `docker info` `Debug: true` iken kapsayıcı açmaz (`provisioning.docker_daemon_debug`). Docker secrets Swarm ister; düz Docker'da yoktur. Bir mağazanın depo işlemleri (yazma, komut, silme) üst panel sürecinde sırayla yürür.
 - **Komutlar:** her komut aynı imajdan tek seferlik bir kapsayıcıdır: `--rm`, `--pull never`, `--log-driver none` (davet bağlantısı Docker'ın loguna yazılmaz), `--cap-drop ALL`, `no-new-privileges`, salt okunur kök, `/tmp` ve `/home/node` küçük tmpfs, bellek (takas yok), CPU ve süreç sınırı, imajın `node` kullanıcısı; host klasörü bağlanmaz, port yayımlanmaz. Doğrudan veritabanı adresi ve rolün zaman aşımları kapalı (`PGOPTIONS`). Süre sınırı iki yerde: kapsayıcının içinde `timeout` ve dışında; aşılırsa kapsayıcı zorla silinir, silinemezse adım hata verir. Sonuç satırı (`QT_TENANT_RESULT`) yereldeki gibi okunur; bir çalıştırmanın logu 5 MB'ı aşmaz.
@@ -144,15 +160,16 @@ F16'da aynı workflow `DockerProvisioner` ile çalışır; imaj `NODE_OPTIONS=--
 - **Yedek:** `infra/backup/backup.sh` paylaşılan Postgres'e doğrudan (yönetici girişi 0600 `.pgpass`'te), emanet anahtarlarına şifreli, `<durum>/backups/<no>/`'ya; üst panelin bulunduğu makinede `age`, `pg_dump`, `psql` gerekir. Mağazanın dosyaları nesne deposundadır; onların yedeği deponun işidir.
 - **Sınırlar (tek yer: `docker/limits.ts`; her rol tek değişkenle, `CP_DOCKER_LIMITS_<ROL>=memory=…,cpus=…,pids=…,tmp=…,heap=…`, Redis'te `heap` yerine `maxmemory`; yığın/maxmemory belleğin en çok %80'i).** Varsayılanlar ~8 GB boş belleği olan bir sunucuda tek süreçli tek mağaza içindir (ilk kutu: 16 GB / 4 çekirdek, yarısı başka işlerde):
 
-  | Rol (`CP_DOCKER_LIMITS_…`) | Bellek (takas yok) | CPU | Süreç | `/tmp` | Node yığını / Redis `maxmemory` |
-  | --- | --- | --- | --- | --- | --- |
-  | `SHARED` | 1024m | 1,5 | 512 | 256m | 640 MB |
-  | `SERVER` | 896m | 1,5 | 512 | 128m | 576 MB |
-  | `WORKER` | 896m | 1 | 512 | 256m | 576 MB |
-  | `COMMAND` (tek seferlik komut) | 1536m | 1,5 | 256 | 256m | 1024 MB |
-  | `REDIS` (mağazanın olay Redis'i) | 128m | 0,25 | 64 | 8m | 64 MB |
+  | Rol (`CP_DOCKER_LIMITS_…`)       | Bellek (takas yok) | CPU  | Süreç | `/tmp` | Node yığını / Redis `maxmemory` |
+  | -------------------------------- | ------------------ | ---- | ----- | ------ | ------------------------------- |
+  | `SHARED`                         | 1024m              | 1,5  | 512   | 256m   | 640 MB                          |
+  | `SERVER`                         | 896m               | 1,5  | 512   | 128m   | 576 MB                          |
+  | `WORKER`                         | 896m               | 1    | 512   | 256m   | 576 MB                          |
+  | `COMMAND` (tek seferlik komut)   | 1536m              | 1,5  | 256   | 256m   | 1024 MB                         |
+  | `REDIS` (mağazanın olay Redis'i) | 128m               | 0,25 | 64    | 8m     | 64 MB                           |
 
   Ölçülen boşta değerler (F16.4): tek süreç 395–440 MiB, sunucu 397 + işçi 370 MiB, olay Redis'i 4–5 MiB; açılış tepesi ~611 MB. Bir mağaza tek süreçte en çok ~1,1 GB (+ komut sürerken 1,5 GB) tutar.
+
 - **Adres ve davet (F16, gerçek akış denemesi):** Docker mağazasına port verilmez (`allocate` adımı atlanır, `fixedPort` 9000): mağazaya platform ağında `s<no>.<bölge>:9000` ile ulaşılır, host'ta port yayımlanmaz; yerel ve sahte provisioner 9200–9299 vermeye devam eder. Sahip daveti ve destek erişimi bağlantısı `https://<no>.panel.<PLATFORM_DOMAIN>`'e gider (adr/0091 §3; mağazanın `BACKEND_URL`'iyle aynı köken). `PLATFORM_DOMAIN` mağazalar kurulduktan sonra değiştirilmez: eski mağazaların depolarındaki `BACKEND_URL`/CORS eski alan adında kalır. `invite-owner` sahibin adresini stdin'den okur (argv'de yok); elle koşulurken `email=` hâlâ geçer. Uçtan uca deneme: docs/runbooks/docker-kurulum-akisi.md.
 - **Makineye bağlı değil:** kodda host yolu ya da adresi yok. Durum klasörü (`CP_DOCKER_STATE_DIR`), ortak ayar dosyası, yedek betiği (`CP_DOCKER_BACKUP_SCRIPT`, verilmezse deponun `infra/backup/backup.sh`'i) ve Docker CLI'ı (`CP_DOCKER_BIN`, verilmezse PATH'teki `docker`) ayardan gelir; platform alan adı tek değer (üst panelin `PLATFORM_DOMAIN`'i; Docker'ın ayrı bir alan adı ayarı yok), iç bölge tek değer (`CP_DOCKER_TENANT_ZONE`). Yedek başka makinede açılır: `pg_dump` özel biçimi, age ile emanet anahtarlarına şifreli, yanında manifest (sha256); geri yükleme runbook'taki gibi `age -d` + `pg_restore` (çevrimdışı anahtar gerekir). Yedekte olmayanlar: mağazanın dosyaları (nesne deposunda), olay Redis'inin AOF'u (kuyruktaki olaylar) ve mağazanın sırları (üst panelin emanetinde, adr/0061 §4.3).
 - **Nerede açık:** `CP_PROVISIONER=docker` yalnız `production` ve `staging`'de (geliştirmede yerel, testte sahte provisioner var; iç adlar yalnız platform ağında çözülür; geliştiricinin üst paneli sürpriz kapsayıcı açmaz). `production`'da iki imaj da özetle (`@sha256:`) verilmek zorunda. Değişkenler: `apps/control-plane/env.example`.
@@ -160,16 +177,19 @@ F16'da aynı workflow `DockerProvisioner` ile çalışır; imaj `NODE_OPTIONS=--
 **Plan belgesi ve kullanım raporu (adr/0061 §3.2, §5.4, Ek C9, C13):** mağazanın `CONTROL_PLANE_PUBLIC_KEYS` (üst panelin `cp:keys public-keys` satırı), `TENANT_ID`, `CONTROL_PLANE_URL`, `TENANT_SIGNING_KEY` değişkenleri kurulumda yazılır. Mağaza belgeyi itmeyle alır, 15 dakikada bir çeker, saatte bir imzalı kullanım raporu gönderir. Üst panel `/health`'i ve vitrin ana sayfasını 5 dakikada bir yoklar (askıdaki mağazanın vitrini yoklanmaz: bilerek 503). İzleme: mağaza logunda `control_plane.stored_invalid`, `control_plane.tenant_mismatch` ya da `control_plane.document_missing` (hata; belge satırı silinmiş, mağaza daha önce belge uygulamıştı) mağazanın kısıtlı kaldığını söyler (askıdaki mağaza askıda kalır); düzeltme geçerli bir belgedir (`cp:tenant` ile yeniden yayın).
 
 **Üst panel imza anahtarının döndürülmesi (adr/0061 §4.5, Ek C8, C19 I2):**
+
 1. Anahtarlar > Hazırla (`next`); yeni açık anahtarı her mağazanın `CONTROL_PLANE_PUBLIC_KEYS`'ine **ekle** ve dağıt.
 2. Anahtarlar > Geç: yeni belgeler yeni anahtarla imzalanır. `cp-plan-reconcile` (10 dakikada bir) içeriği aynı olsa da her mağazanın belgesini yeni anahtarla yeniden yayınlar (yeni `serial`).
 3. Her mağazanın yeni anahtarlı belgeyi aldığını gör (mağaza sayfasında son belge ve itme durumu). Ancak sonra eski açık anahtarı mağazaların listesinden çıkar ve dağıt; sonra Anahtarlar > Kaldır. Mağaza saklanan belgesini her yüklemede doğrular: eski anahtarlı belgeyle kalmış bir mağaza, eski anahtar listeden çıkınca yeniden başlatmada `restricted` olur.
 
 **Plan belgesi sözleşmesi değişikliğinde dağıtım sırası (adr/0061 Ek C19 takip INFO-2):** mağaza belgeyi katı şemayla doğrular (`packages/types` `planDocumentSchema`: bilinmeyen alan, limit anahtarı ya da durum belgeyi düşürür; yalnız bilinmeyen platform bayrağı yok sayılır) ve saklanan belgeyi her yüklemede yeniden doğrular. Bu yüzden:
+
 1. **Ekleme** (yeni limit anahtarı, durum ya da alan): önce her mağaza yeni sözleşmeyle dağıtılır (yeniyi kabul eder; C16'daki gibi yeni alan isteğe bağlı eklenir), ancak sonra üst panel yeni sözleşmeyle belge vermeye başlar. **Hak anahtarı (`ai_free_credits_per_month`, adr/0085):** 0 iken belgeye yazılmaz, bu yüzden güncellenmemiş mağaza etkilenmez; ama hak 0'dan büyük yazıldığı anda belgeye girer ve bu sözleşmeyi almamış mağaza o belgeyi ve SONRAKİ bütün belgeleri (askıya alma, kısıt, limit düşürme dahil) reddeder. Kural: bütün mağazalar bu sözleşmeyle dağıtılmadan hiçbir pakete ya da mağazaya hak yazılmaz. Geri almada sıra terstir: önce haklar 0'a çekilir, mağazaların yeni belgeyi aldığı görülür, sonra mağaza kodu (ve plan modülü migration'ı) geri alınır; yoksa saklı belge katı şemadan geçmez ve mağaza `restricted` açılır.
 2. **Kaldırma** (anahtar ya da durum): önce üst panel o anahtarı/durumu taşımayan belgeleri yeniden yayınlar ve her mağazanın aldığı görülür (anahtar döndürmenin 3. adımı gibi); ancak sonra mağazalar onu bilmeyen sözleşmeyle dağıtılır. Mağazanın zorunlu saydığı bir anahtar (her limit anahtarı) önce mağazalarda isteğe bağlı yapılır, sonra üst panel onsuz yayınlar, en son mağazalardan çıkar.
 3. **Sıra yanlışsa:** mağaza yeni belgeyi reddeder (itme 400, çekme `bad_answer`) ya da yeni sözleşmeyle açılınca saklanan eski belgesini doğrulayamaz (`control_plane.stored_invalid`); bellekte doğrulanmış durum yoksa `restricted` olur (askıdaki askıda kalır). Satış sürer, panelin yazmaları kapanır; üst panel uygun belgeyi yeniden yayınlayınca (`cp-plan-reconcile` ya da `cp:tenant`) kendiliğinden düzelir.
 
 ## Tenant işletimi (F16)
+
 - **Hosting ve bölge:** adr/0003 (KVKK veri yerleşimi dahil)
 - **Alan adı:** varsayılan `<slug>.<platform-domain>`; tenant domain'i DNS TXT sahiplik doğrulamasıyla bağlanır, otomatik SSL; bağlanınca platform alt alan adı 301 (SEO + güvenlik)
 - **Kapatma sonrası:** DNS/sertifika kayıtları temizlenir, alt alan adı devralma (subdomain takeover) kontrolü
@@ -199,11 +219,13 @@ F16'da aynı workflow `DockerProvisioner` ile çalışır; imaj `NODE_OPTIONS=--
 - **Maliyet:** tenant başına kaynak/maliyet raporu; boşta tenant optimizasyonu ayrı ADR
 
 ## Sürüm yayma
+
 - Migration'lar geri uyumlu (expand → migrate → contract).
 - Önce canary tenant (kendi demo mağazamız), sonra dalgalar halinde diğerleri.
 - Geri alma: önceki imaj + migration'lar geri uyumlu olduğu için güvenli.
 
 ## Gözlemlenebilirlik
+
 - Log: pino JSON, tenant slug + korelasyon ID her satırda, redaksiyon aktif
 - Trace: OpenTelemetry (`apps/backend/instrumentation.ts`, toplu gönderim) → Türkiye'de OTLP toplayıcı ve Grafana Tempo/Jaeger (ADR-0045). `OTEL_EXPORTER_OTLP_ENDPOINT` verilmezse kapalı; canlıda örnekleme `OTEL_TRACES_SAMPLER=parentbased_traceidratio`, `OTEL_TRACES_SAMPLER_ARG=0.1`
 - Hata: GlitchTip, Türkiye'de kendi sunucumuzda (ADR-0045). Logger'ın error satırları redakte edilmiş hâliyle gider (`ERROR_TRACKING_DSN`); olayda mağazanın alan adı ve `RELEASE`
@@ -212,6 +234,7 @@ F16'da aynı workflow `DockerProvisioner` ile çalışır; imaj `NODE_OPTIONS=--
 - Uyarı (adr/0077 §7): `ai.search_fallback` satırında `reason=ai.daily_limit_reached` görülmesi (mağazanın günlük vitrin arama tavanı doldu; çok adresten dağıtık tüketim olabilir: `challengeOver` eşiği takibi). `reason=address_unknown` sürekliyse `STOREFRONT_TRUSTED_PROXY_HOPS` yanlıştır.
 
 ## Yedekleme
+
 - Postgres: günlük tam + WAL/PITR, şifreli, farklı bölge
 - Obje depolama: versiyonlama
 - Aylık geri yükleme provası

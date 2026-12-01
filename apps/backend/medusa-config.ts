@@ -8,6 +8,7 @@ import { customerAuthProviders } from "./src/lib/auth/providers"
 import { assertCompiledPackages } from "./src/lib/control-plane/compiled-packages"
 import { assertControlPlaneConfigured } from "./src/lib/control-plane/env"
 import { backendUrl, isLocalEnv, parseEnv, s3Settings, sharedFileOrigins } from "./src/lib/env"
+import { s3FileProvider } from "./src/lib/file-storage"
 import { assertTurnstileConfigured } from "./src/lib/security/turnstile/env"
 import { warnFakeProviders } from "./src/lib/fake-providers"
 import { DEFAULT_LOG_LEVEL, MedusaPinoLogger, baseLogger, logger } from "./src/lib/logging"
@@ -373,23 +374,8 @@ module.exports = defineConfig({
           {
             resolve: "@medusajs/medusa/file",
             options: {
-              providers: [
-                {
-                  resolve: "@medusajs/medusa/file-s3",
-                  id: "s3",
-                  options: {
-                    file_url: s3.fileUrl,
-                    access_key_id: s3.accessKeyId,
-                    secret_access_key: s3.secretAccessKey,
-                    region: s3.region,
-                    bucket: s3.bucket,
-                    ...(s3.endpoint ? { endpoint: s3.endpoint } : {}),
-                    // Private results are fetched with links that live 5 minutes
-                    download_file_duration: 300,
-                    additional_client_config: { forcePathStyle: true },
-                  },
-                },
-              ],
+              // One bucket, or a public and a private one (lib/file-storage.ts)
+              providers: [s3FileProvider(s3)],
             },
           },
         ]

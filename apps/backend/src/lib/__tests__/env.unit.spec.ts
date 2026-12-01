@@ -91,6 +91,7 @@ describe("parseEnv", () => {
       parseEnv({
         ...validEnv,
         ...s3Env,
+        S3_PRIVATE_BUCKET: "qticaret-private",
         CREDENTIALS_ENCRYPTION_KEY: hexKey(),
         AUTH_MFA_ENCRYPTION_KEY: hexKey(),
         STOREFRONT_IP_SECRET: hexKey(),
@@ -131,6 +132,7 @@ describe("parseEnv", () => {
     const deployed = {
       ...validEnv,
       ...s3Env,
+      S3_PRIVATE_BUCKET: "qticaret-private",
       CREDENTIALS_ENCRYPTION_KEY: hexKey(),
       AUTH_MFA_ENCRYPTION_KEY: hexKey(),
       STOREFRONT_IP_SECRET: hexKey(),
@@ -157,6 +159,23 @@ describe("parseEnv", () => {
       "S3_BUCKET: is required in production and staging"
     )
   })
+
+  it.each(["production", "staging"])(
+    "requires a private bucket apart from the public one in %s",
+    (env) => {
+      expect(errorOf({ ...validEnv, NODE_ENV: env })).toContain(
+        "S3_PRIVATE_BUCKET: is required in production and staging"
+      )
+      expect(errorOf({ ...validEnv, ...s3Env, S3_PRIVATE_BUCKET: "qticaret" })).toContain(
+        "S3_PRIVATE_BUCKET: must differ from S3_BUCKET"
+      )
+      // A developer's machine: one bucket, as before
+      expect(s3Settings(parseEnv({ ...validEnv, ...s3Env }))?.privateBucket).toBeUndefined()
+      expect(
+        s3Settings(parseEnv({ ...validEnv, ...s3Env, S3_PRIVATE_BUCKET: "qticaret-private" }))
+      ).toMatchObject({ bucket: "qticaret", privateBucket: "qticaret-private" })
+    }
+  )
 
   it("refuses a half-configured S3 store and reads a complete one", () => {
     expect(errorOf({ ...validEnv, S3_BUCKET: "qticaret" })).toContain(
@@ -379,6 +398,7 @@ describe("parseEnv", () => {
     const deployed = {
       ...validEnv,
       ...s3Env,
+      S3_PRIVATE_BUCKET: "qticaret-private",
       CREDENTIALS_ENCRYPTION_KEY: hexKey(),
       AUTH_MFA_ENCRYPTION_KEY: hexKey(),
     }
@@ -420,6 +440,7 @@ describe("parseEnv", () => {
     const deployed = {
       ...validEnv,
       ...s3Env,
+      S3_PRIVATE_BUCKET: "qticaret-private",
       CREDENTIALS_ENCRYPTION_KEY: hexKey(),
       AUTH_MFA_ENCRYPTION_KEY: hexKey(),
       NODE_ENV: "production",
