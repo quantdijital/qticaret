@@ -214,6 +214,7 @@ describe("the closed command list (adr/0061 §3.4)", () => {
     }
     // F16.11: a count only, no argument
     expect(argvOf({ name: "order-count" })).toEqual(["exec", "./src/scripts/order-count.js"])
+    expect(argvOf({ name: "storefront-key" })).toEqual(["exec", "./src/scripts/storefront-key.js"])
     expect(codeOf(() => argvOf({ name: "bootstrap", store_name: "a\u202eb" }))).toBe(
       "provisioning.store_name_invalid"
     )
@@ -231,6 +232,7 @@ describe("the closed command list (adr/0061 §3.4)", () => {
         "migrate",
         "order-count",
         "plan-import",
+        "storefront-key",
       ].sort()
     )
   })

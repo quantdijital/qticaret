@@ -14,6 +14,8 @@ jest.setTimeout(30_000)
 const TENANT = "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V"
 const target = { tenant_id: TENANT, slug: "x", shop_no: "482913", port: 9231, public_keys: "k" }
 const shop = dockerShopOf(target)
+// A stand-in key: the schema's shape, no real key's
+const KEY_LINE = 'QT_TENANT_RESULT {"status":"ready","publishable_key":"pk_standinstorefront"}'
 const pairs = (args: string[], flag: string) =>
   args.flatMap((arg, i) => (arg === flag ? [args[i + 1]] : []))
 
@@ -96,12 +98,18 @@ describe("running a Docker shop: arguments (F16.4 part 2)", () => {
     expect(rolesOf("split")).toEqual(["server", "worker"])
     const owned = (states: Record<string, string>) =>
       Object.entries(states).map(([role, state]) => ({ name: `qt-s482913-${role}`, state, role }))
-    expect(allRunning(owned({ shared: "running", redis: "running" }), "shared")).toBe(true)
-    expect(allRunning(owned({ shared: "running", redis: "exited" }), "shared")).toBe(false)
-    expect(allRunning(owned({ server: "running", redis: "running" }), "split")).toBe(false)
+    const up = { redis: "running", web: "running" }
+    expect(allRunning(owned({ shared: "running", ...up }), "shared")).toBe(true)
     expect(
-      allRunning(owned({ server: "running", worker: "restarting", redis: "running" }), "split")
+      allRunning(owned({ shared: "running", redis: "exited", web: "running" }), "shared")
     ).toBe(false)
+    // Its storefront is part of a running shop
+    expect(allRunning(owned({ shared: "running", redis: "running" }), "shared")).toBe(false)
+    expect(allRunning(owned({ server: "running", ...up }), "split")).toBe(false)
+    expect(allRunning(owned({ server: "running", worker: "running", ...up }), "split")).toBe(true)
+    expect(allRunning(owned({ server: "running", worker: "restarting", ...up }), "split")).toBe(
+      false
+    )
   })
 
   it("gives the backend the pooler's URL, its events Redis, its role and a heap under its limit", () => {
@@ -180,6 +188,8 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
       }),
       image: "qticaret-backend:0.1.0",
       redisImage: "redis:7.4.11-alpine",
+      storefrontImage: "qticaret-storefront:0.1.0",
+      statusOf: () => Promise.resolve(200),
       network: "qt-platform",
       stateDir: join(dir, `state${network}`),
       zone: "tenants.internal",
@@ -206,6 +216,7 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
         'if [ "$1" = "info" ]; then echo false; exit 0; fi',
         `if [ "$2" = "ls" ]; then [ -f "${dir}/inspect" ] && echo found; exit 0; fi`,
         `if [ "$2" = "inspect" ]; then cat "${dir}/inspect"; exit 0; fi`,
+        `case " $* " in *storefront-key*) echo '${KEY_LINE}'; exit 0;; esac`,
         'if [ "$1" = "run" ]; then echo 0123abcd; fi',
         "exit 0",
         "",
@@ -230,8 +241,18 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
       /run --detach --name qt-s482913-server .*--network name=qt-platform,alias=s482913\.tenants\.internal --network name=qt-s482913/
     )
     expect(calls).toMatch(
-      /run --detach --name qt-s482913-worker .*--network name=qt-platform --network name=qt-s482913/
+      /run --detach --name qt-s482913-worker .*--network name=qt-platform --network name=qt-s482913 /
     )
+    // The storefront's network: the server's (HTTP) only, never the worker's or the Redis's
+    expect(calls).toMatch(/run --detach --name qt-s482913-server .*--network name=qt-s482913-web /)
+    expect(calls).not.toMatch(/--name qt-s482913-(?:worker|redis) .*qt-s482913-web/)
+    expect(calls).toContain("network create --internal --driver bridge --label")
+    // The key asked first, the storefront last, under its own alias
+    expect(calls.indexOf("storefront-key.js")).toBeLessThan(calls.indexOf("qt-s482913-server"))
+    expect(calls).toMatch(
+      /run --detach --name qt-s482913-web .*--network name=qt-platform,alias=s482913-web\.tenants\.internal --network name=qt-s482913-web .*qticaret-storefront:0\.1\.0\n/
+    )
+    expect(calls).not.toContain("pk_standinstorefront")
     for (const value of Object.values(secrets.values)) {
       expect(calls).not.toContain(value)
     }
@@ -270,6 +291,7 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
         "#!/bin/sh",
         `printf '%s\\n' "$*" >> "${dir}/calls"`,
         'if [ "$1" = "info" ]; then echo false; exit 0; fi',
+        `case " $* " in *storefront-key*) echo '${KEY_LINE}'; exit 0;; esac`,
         'case " $* " in *" --name qt-s482913-worker "*) exit 125;; esac',
         `if [ "$1" = "ps" ] && [ -f "${dir}/stuck" ]; then echo 0123456789ab; fi`,
         "exit 0",
@@ -280,7 +302,7 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
       code: "provisioning.start_failed",
     })
     const calls = await readFile(join(dir, "calls"), "utf8")
-    for (const role of ["shared", "server", "worker", "redis"]) {
+    for (const role of ["shared", "server", "worker", "redis", "web"]) {
       expect(calls).toContain(`rm --force --volumes qt-s482913-${role}`)
     }
     // A container the daemon will not let go: never reported as a clean failure

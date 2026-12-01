@@ -42,6 +42,8 @@ export const DOCKER_PROVISIONER_ENV = {
   // pinned by digest in production
   CP_DOCKER_IMAGE: z.string().max(255).optional(),
   CP_DOCKER_REDIS_IMAGE: z.string().max(255).optional(),
+  // The shops' storefront image (one for every shop, docs/08 "Vitrin imajı")
+  CP_DOCKER_STOREFRONT_IMAGE: z.string().max(255).optional(),
   // The platform network: Postgres, PgBouncer, the shared Redis, this control plane
   CP_DOCKER_NETWORK: z.string().max(63).optional(),
   // This control plane's folder for the shops' stores, logs and backups
@@ -77,6 +79,7 @@ const REQUIRED = [
   "CP_DOCKER_REDIS_ADMIN_URL",
   "CP_DOCKER_IMAGE",
   "CP_DOCKER_REDIS_IMAGE",
+  "CP_DOCKER_STOREFRONT_IMAGE",
   "CP_DOCKER_NETWORK",
   "CP_DOCKER_STATE_DIR",
   "CP_DOCKER_CONTROL_PLANE_URL",
@@ -264,7 +267,11 @@ function checkDockerValues(
   env: DockerEnv,
   issue: (path: DockerVariable, message: string) => void
 ): void {
-  for (const name of ["CP_DOCKER_IMAGE", "CP_DOCKER_REDIS_IMAGE"] as const) {
+  for (const name of [
+    "CP_DOCKER_IMAGE",
+    "CP_DOCKER_REDIS_IMAGE",
+    "CP_DOCKER_STOREFRONT_IMAGE",
+  ] as const) {
     const image = env[name]
     if (image !== undefined && imageRefProblem(image)) {
       issue(name, "must be an image reference")

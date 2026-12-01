@@ -31,6 +31,7 @@ import {
   MANAGED_BY,
   aliasOf,
   dockerShopOf,
+  webAliasOf,
   imageRefProblem,
   networkNameProblem,
   zoneProblem,
@@ -53,6 +54,8 @@ import type { Runtime } from "./runtime"
 import { withShopLock } from "./shop-lock"
 import { composeDockerStore, publicDomainProblem } from "./shop-env"
 import { DockerStore } from "./store"
+import { BACKEND_WAIT_MS, WEB_WAIT_MS, askStorefrontKey, httpStatus, startWeb } from "./web"
+import type { StatusOf } from "./web"
 
 export interface DockerProvisionerOptions {
   /** `CP_DOCKER_PG_ADMIN_URL`: makes, drops and backs up the shops' databases only. */
@@ -65,6 +68,12 @@ export interface DockerProvisionerOptions {
   image: string
   /** The shops' events Redis image, already on the host. */
   redisImage: string
+  /** The shops' storefront image (`web`), already on the host (web.ts). */
+  storefrontImage: string
+  /** Tests: how a backend's `/health` and a storefront's answer are asked (web.ts `httpStatus`). */
+  statusOf?: StatusOf
+  /** Tests: how long a start waits for them (web.ts `BACKEND_WAIT_MS`, `WEB_WAIT_MS`). */
+  waits?: { backendMs: number; webMs: number }
   /** The platform network: Postgres, the shared Redis, the control plane. */
   network: string
   /** The control plane's own folder for the shops' stores, logs and backups (absolute). */
@@ -124,6 +133,7 @@ export class DockerProvisioner implements TenantProvisioner {
       dockerRedisAdminUrlProblem(options.redisAdminUrl),
       imageRefProblem(options.image),
       imageRefProblem(options.redisImage),
+      imageRefProblem(options.storefrontImage),
       networkNameProblem(options.network),
       zoneProblem(options.zone),
       publicDomainProblem(options.publicDomain),
@@ -281,21 +291,39 @@ export class DockerProvisioner implements TenantProvisioner {
         // The owner's invitation token is in that output, the profile's values may be in an
         // error's: kept nowhere
         logFile:
-          cmd.name === "invite-owner" || cmd.name === "apply-profile"
+          cmd.name === "invite-owner" ||
+          cmd.name === "apply-profile" ||
+          cmd.name === "storefront-key"
             ? null
             : join(this.store.paths(shop).logDir, "commands.log"),
       })
     })
   }
 
-  /** The shop's events Redis and its process(es), all together or none (runtime.ts). */
+  /**
+   * The shop's events Redis and its process(es), then its storefront
+   * (web.ts) with the key `storefront-key` answers now: all together or
+   * none (runtime.ts). The key is asked first, so a shop without one
+   * starts nothing.
+   */
   async start(t: ProvisionTarget): Promise<void> {
     const shop = this.shop(t)
     await withShopLock(shop.shop_no, async () => {
       const env = await this.store.env(shop)
       await this.assertDaemonQuiet()
       await this.ensureRedisUser(shop, env)
-      await startShop(this.rt, shop, this.layoutOf(shop), env, aliasOf(shop, this.options.zone))
+      const key = await askStorefrontKey(this.rt, shop, env, this.options.stateDir)
+      const layout = this.layoutOf(shop)
+      await startShop(this.rt, shop, layout, env, aliasOf(shop, this.options.zone))
+      await startWeb(this.rt, shop, layout, env, {
+        image: this.options.storefrontImage,
+        backendBase: this.apiBaseUrl(t),
+        alias: webAliasOf(shop, this.options.zone),
+        settings: { publicDomain: this.options.publicDomain, key },
+        statusOf: this.options.statusOf ?? httpStatus,
+        backendWaitMs: this.options.waits?.backendMs ?? BACKEND_WAIT_MS,
+        webWaitMs: this.options.waits?.webMs ?? WEB_WAIT_MS,
+      })
     })
   }
 

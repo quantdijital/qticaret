@@ -13,6 +13,7 @@ const COMPLETE = {
   CP_DOCKER_REDIS_ADMIN_URL: REDIS_ADMIN,
   CP_DOCKER_IMAGE: "qticaret-backend:0.1.0",
   CP_DOCKER_REDIS_IMAGE: "redis:7.4.11-alpine",
+  CP_DOCKER_STOREFRONT_IMAGE: "qticaret-storefront:0.1.0",
   CP_DOCKER_NETWORK: "qt-platform",
   CP_DOCKER_STATE_DIR: "/var/lib/qt-control-plane",
   CP_DOCKER_CONTROL_PLANE_URL: "http://control-plane:9100",
@@ -68,6 +69,7 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
       "CP_DOCKER_REDIS_ADMIN_URL: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_IMAGE: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_REDIS_IMAGE: is required with CP_PROVISIONER=docker",
+      "CP_DOCKER_STOREFRONT_IMAGE: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_NETWORK: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_STATE_DIR: is required with CP_PROVISIONER=docker",
       "CP_DOCKER_CONTROL_PLANE_URL: is required with CP_PROVISIONER=docker",
@@ -97,6 +99,7 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
     expect(issuesOf({ ...COMPLETE, NODE_ENV: "production" })).toEqual([
       "CP_DOCKER_IMAGE: must be pinned by digest (@sha256:…) in production",
       "CP_DOCKER_REDIS_IMAGE: must be pinned by digest (@sha256:…) in production",
+      "CP_DOCKER_STOREFRONT_IMAGE: must be pinned by digest (@sha256:…) in production",
     ])
     const digest = `@sha256:${"a".repeat(64)}`
     expect(
@@ -105,6 +108,7 @@ describe("the Docker provisioner's Postgres login (F16.4)", () => {
         NODE_ENV: "production",
         CP_DOCKER_IMAGE: `qticaret-backend:0.1.0${digest}`,
         CP_DOCKER_REDIS_IMAGE: `redis:7.4.11-alpine${digest}`,
+        CP_DOCKER_STOREFRONT_IMAGE: `qticaret-storefront:0.1.0${digest}`,
       })
     ).toEqual([])
     expect(

@@ -85,6 +85,7 @@ function dockerProvisioner(env: ReturnType<typeof parseEnv>): DockerProvisioner 
     redisAdminUrl: required(env.CP_DOCKER_REDIS_ADMIN_URL),
     image: required(env.CP_DOCKER_IMAGE),
     redisImage: required(env.CP_DOCKER_REDIS_IMAGE),
+    storefrontImage: required(env.CP_DOCKER_STOREFRONT_IMAGE),
     network: required(env.CP_DOCKER_NETWORK),
     stateDir: required(env.CP_DOCKER_STATE_DIR),
     zone: env.CP_DOCKER_TENANT_ZONE ?? "tenants.internal",

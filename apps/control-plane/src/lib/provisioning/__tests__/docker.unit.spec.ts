@@ -358,6 +358,7 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
     sharedEnvFile: null,
     pgTls: false,
     redisImage: "redis:7.4.11-alpine",
+    storefrontImage: "qticaret-storefront:0.1.0",
     pooler: null,
     layout: "shared" as const,
     splitShops: new Set<string>(),

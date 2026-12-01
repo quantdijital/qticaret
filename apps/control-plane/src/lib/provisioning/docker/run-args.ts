@@ -126,6 +126,8 @@ export interface BackendRun {
   alias: string | null
   /** The shop's own network (its events Redis). */
   shopNetwork: string
+  /** The storefront's network (`webNetworkOf`): the process answering HTTP only. */
+  webNetwork?: string
   labels: Record<string, string>
   envNames: readonly string[]
   limits: ContainerLimits
@@ -137,7 +139,7 @@ export interface BackendRun {
  * 30 s for Medusa's graceful shutdown. The image's own command (`medusa start`).
  */
 export function backendRunArgs(run: BackendRun): string[] {
-  checkName(run.name, run.network, run.shopNetwork)
+  checkName(run.name, run.network, run.shopNetwork, ...(run.webNetwork ? [run.webNetwork] : []))
   if (run.alias !== null && (!ALIAS.test(run.alias) || run.alias.length > 253)) {
     invalid()
   }
@@ -154,6 +156,7 @@ export function backendRunArgs(run: BackendRun): string[] {
     run.alias === null ? `name=${run.network}` : `name=${run.network},alias=${run.alias}`,
     "--network",
     `name=${run.shopNetwork}`,
+    ...(run.webNetwork ? ["--network", `name=${run.webNetwork}`] : []),
     "--log-driver",
     "json-file",
     "--log-opt",

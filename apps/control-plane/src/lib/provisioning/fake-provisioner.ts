@@ -231,6 +231,10 @@ export class FakeProvisioner implements TenantProvisioner {
         return await Promise.resolve(loadFakeSamples(t.tenant_id, cmd.pack, shop.packs))
       case "order-count":
         return await Promise.resolve(ok({ status: "counted", orders: shop.orders }))
+      case "storefront-key":
+        return await Promise.resolve(
+          ok({ status: "ready", publishable_key: "pk_fakeshopstorefront" })
+        )
       case "migrate":
       case "bootstrap":
         return await Promise.resolve(ok())

@@ -26,6 +26,7 @@ CP_DOCKER_PG_ADMIN_URL=postgres://qt_provisioner:$(cat $S/provisioner)@qtd-pg:54
 CP_DOCKER_REDIS_ADMIN_URL=redis://qt-provisioner:$(cat $S/redis_admin)@qtd-redis:6379
 CP_DOCKER_IMAGE=qticaret-backend:deneme
 CP_DOCKER_REDIS_IMAGE=redis:7.4.11-alpine
+CP_DOCKER_STOREFRONT_IMAGE=qticaret-storefront:deneme
 CP_DOCKER_NETWORK=qtd-net
 CP_DOCKER_STATE_DIR=/var/lib/qt-control-plane
 CP_DOCKER_TENANT_ZONE=tenants.internal
