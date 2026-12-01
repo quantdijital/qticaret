@@ -43,6 +43,7 @@ services:
       - pg_provisioner_password
       - pg_control_plane_password
       - pgbouncer_auth_password
+      - pg_watchdog_password
     # Sized for ~8 GB left to the whole platform on the first server
     # (README "Boyutlandırma"); each is overridable in compose.env. Slow
     # queries through pg_stat_statements only: the ORM writes values into
@@ -171,6 +172,38 @@ services:
       interval: 10s
       timeout: 3s
       retries: 5
+
+  # Ends a shop runtime role's statement or idle transaction that outran the
+  # platform's limits (postgres/watchdog.sh, docs/08 "Rol sınırları"): the
+  # limit a shop cannot lift. A shop's owner role (migrations, commands) is
+  # never ended. Signs in as qt_watchdog, which can call one function only.
+  pg-watchdog:
+    <<: *service
+    image: postgres:16.15-alpine@sha256:f4610795587492cd4fb887c2dc3de301b813278bb6f616992061141b5f15ac36
+    depends_on:
+      postgres:
+        condition: service_healthy
+    secrets:
+      - pg_watchdog_password
+    environment:
+      PG_WATCHDOG_STATEMENT_SECONDS: ${PG_WATCHDOG_STATEMENT_SECONDS:-60}
+      PG_WATCHDOG_IDLE_TX_SECONDS: ${PG_WATCHDOG_IDLE_TX_SECONDS:-90}
+      PG_WATCHDOG_INTERVAL_SECONDS: ${PG_WATCHDOG_INTERVAL_SECONDS:-5}
+    user: "70:70"
+    entrypoint: ["/bin/sh", "/etc/qticaret/watchdog.sh"]
+    volumes:
+      - ./postgres/watchdog.sh:/etc/qticaret/watchdog.sh:ro
+    tmpfs:
+      - /tmp:size=1m,mode=0700,uid=70,gid=70
+    read_only: true
+    cap_drop: [ALL]
+    pids_limit: 16
+    mem_limit: 32m
+    memswap_limit: 32m
+    cpus: 0.1
+    networks:
+      data:
+        ipv4_address: 172.30.4.15
 
   # Locks, sessions, rate limits and the shared caches of every shop and of
   # the control plane, each under its own namespace (docs/08). Events and
@@ -447,6 +480,8 @@ secrets:
     file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/pg_control_plane_password
   pgbouncer_auth_password:
     file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/pgbouncer_auth_password
+  pg_watchdog_password:
+    file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/pg_watchdog_password
   redis_admin_password:
     file: ${QT_SECRETS_DIR:-/etc/qticaret/secrets}/redis_admin_password
   redis_shared_password:

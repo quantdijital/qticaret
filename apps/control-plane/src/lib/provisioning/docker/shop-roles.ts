@@ -1,6 +1,15 @@
 import { randomBytes } from "node:crypto"
 import { ProvisioningError } from "../provisioner"
-import { found, mark, ours, quoted, withAdmin } from "../local/database"
+import {
+  PLAIN,
+  PLAIN_ALTERABLE,
+  assertPlainRole,
+  found,
+  mark,
+  ours,
+  quoted,
+  withAdmin,
+} from "../local/database"
 import { SCRAM_VERIFIER, scramVerifier } from "../local/scram"
 
 /**
@@ -52,7 +61,7 @@ export function serverStatements(db: string, owner: string, tenantId: string): s
   const o = quoted(owner)
   return [
     // No login at rest: a command's `openOwner` opens it (and a crash's leftover is closed here)
-    `ALTER ROLE ${o} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS PASSWORD NULL`,
+    `ALTER ROLE ${o} NOLOGIN ${PLAIN_ALTERABLE} PASSWORD NULL`,
     // The owner's sessions are the trusted, long ones: no role-level timeout
     `ALTER ROLE ${o} RESET ALL`,
     `COMMENT ON ROLE ${o} IS ${mark(tenantId)}`,
@@ -106,8 +115,11 @@ export async function ensureShopRoles(
       throw new ProvisioningError("provisioning.foreign_shop")
     }
     if (!role.exists) {
-      await sql.raw(`CREATE ROLE ${quoted(owner)} NOLOGIN NOINHERIT`)
+      // Marked at once: a later failure leaves a role a retry recognises as this shop's
+      await sql.raw(`CREATE ROLE ${quoted(owner)} NOLOGIN ${PLAIN}`)
+      await sql.raw(`COMMENT ON ROLE ${quoted(owner)} IS ${mark(tenantId)}`)
     }
+    await assertPlainRole(sql, owner)
     await sql.raw(`ALTER ROLE ${quoted(owner)} CONNECTION LIMIT ${String(connectionLimit)}`)
     for (const statement of serverStatements(database, owner, tenantId)) {
       await sql.raw(statement)

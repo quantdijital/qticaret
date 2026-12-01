@@ -75,6 +75,25 @@ export async function found(sql: Sql, kind: "database" | "role", name: string): 
   return row ? { exists: true, mark: (row["mark"] as string | null) ?? null } : { exists: false }
 }
 
+/** A role with nothing special: what every shop role is made with. */
+export const PLAIN = "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+// What a non-superuser administrator may name in ALTER ROLE: SUPERUSER, REPLICATION and
+// BYPASSRLS, even turned off, are a superuser's to write (Postgres 16), so they are checked instead
+export const PLAIN_ALTERABLE = "NOCREATEDB NOCREATEROLE NOINHERIT"
+
+/** Refused unless the role has none of the attributes only a superuser can give. */
+export async function assertPlainRole(sql: Sql, name: string): Promise<void> {
+  const [row] = (
+    await sql.raw(
+      "SELECT rolsuper OR rolreplication OR rolbypassrls AS special FROM pg_roles WHERE rolname = ?",
+      [name]
+    )
+  ).rows
+  if (!row || row["special"] !== false) {
+    throw new ProvisioningError("provisioning.foreign_shop")
+  }
+}
+
 export const ours = (thing: Found, tenantId: string) => !thing.exists || thing.mark === tenantId
 
 /**
@@ -106,10 +125,12 @@ export async function ensureDatabase(
     if (!ours(role, tenantId) || !ours(database, tenantId)) {
       throw new ProvisioningError("provisioning.foreign_shop")
     }
-    const attributes = "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
     await sql.raw(
-      `${role.exists ? "ALTER" : "CREATE"} ROLE ${ident} LOGIN ${attributes} PASSWORD '${verifier}'`
+      role.exists
+        ? `ALTER ROLE ${ident} LOGIN ${PLAIN_ALTERABLE} PASSWORD '${verifier}'`
+        : `CREATE ROLE ${ident} LOGIN ${PLAIN} PASSWORD '${verifier}'`
     )
+    await assertPlainRole(sql, name)
     for (const statement of settings) {
       await sql.raw(statement)
     }

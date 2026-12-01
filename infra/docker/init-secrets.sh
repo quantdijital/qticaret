@@ -18,6 +18,7 @@ names=(
   pg_provisioner_password
   pg_control_plane_password
   pgbouncer_auth_password
+  pg_watchdog_password
   redis_admin_password
   redis_shared_password
   s3_admin_access_key_id
