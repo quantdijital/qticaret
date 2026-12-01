@@ -9,12 +9,14 @@ import { ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
 import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
 import type { StatusTone } from "@qticaret/admin-ui/patterns/status-badge"
 import { Button } from "@qticaret/admin-ui/ui/button"
-import { trendyolMappingsQuery, useRemoveMapping } from "@/features/marketplaces/api"
-import type { MappingState, TrendyolMapping } from "@/features/marketplaces/api"
+import { mappingsQuery, useRemoveMapping } from "@/features/marketplaces/api"
+import type {
+  MappingState,
+  MarketplaceChannel,
+  MarketplaceMapping,
+} from "@/features/marketplaces/api"
 import { MappingDialog } from "@/features/marketplaces/components/mapping-dialog"
 import { errorText } from "@/lib/errors"
-
-const L = "marketplaces.trendyol.mappings"
 
 const TONES: Record<MappingState, StatusTone> = {
   complete: "success",
@@ -28,15 +30,16 @@ const TONES: Record<MappingState, StatusTone> = {
  * attributes are all bound; editing opens the mapping dialog. Products
  * of a category without a mapping are not sent to Trendyol (P3).
  */
-export function MappingsCard({ ready }: { ready: boolean }) {
+export function MappingsCard({ channel, ready }: { channel: MarketplaceChannel; ready: boolean }) {
+  const L = `marketplaces.${channel}.mappings`
   const { t } = useTranslation()
-  const query = useQuery(trendyolMappingsQuery())
-  const remove = useRemoveMapping()
-  const [editing, setEditing] = useState<TrendyolMapping | "new" | null>(null)
-  const [removing, setRemoving] = useState<TrendyolMapping | null>(null)
+  const query = useQuery(mappingsQuery(channel))
+  const remove = useRemoveMapping(channel)
+  const [editing, setEditing] = useState<MarketplaceMapping | "new" | null>(null)
+  const [removing, setRemoving] = useState<MarketplaceMapping | null>(null)
   const mappings = query.data ?? []
   const taken = new Set(mappings.map((mapping) => mapping.category_id))
-  const nameOf = (mapping: TrendyolMapping) => mapping.category_name ?? mapping.category_id
+  const nameOf = (mapping: MarketplaceMapping) => mapping.category_name ?? mapping.category_id
 
   return (
     <SectionCard
@@ -112,6 +115,7 @@ export function MappingsCard({ ready }: { ready: boolean }) {
       )}
       {editing ? (
         <MappingDialog
+          channel={channel}
           mapping={editing === "new" ? null : editing}
           taken={taken}
           onClose={() => {

@@ -11,12 +11,8 @@ import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
 import { templatesQuery } from "@/features/attributes/api"
 import { categoryTreeQuery } from "@/features/categories/api/categories"
 import { matchingCategories } from "@/features/categories/tree"
-import {
-  searchTrendyolCategories,
-  trendyolAttributesQuery,
-  useSaveMapping,
-} from "@/features/marketplaces/api"
-import type { TrendyolMapping } from "@/features/marketplaces/api"
+import { searchCategories, attributesQuery, useSaveMapping } from "@/features/marketplaces/api"
+import type { MarketplaceChannel, MarketplaceMapping } from "@/features/marketplaces/api"
 import { AttributeBindingRow } from "@/features/marketplaces/components/attribute-binding-row"
 import {
   attributeMapOf,
@@ -30,8 +26,6 @@ import {
 import type { MappingForm } from "@/features/marketplaces/mapping"
 import { errorText } from "@/lib/errors"
 
-const M = "marketplaces.trendyol.mapping"
-
 /**
  * One of our categories mapped to a Trendyol leaf (docs/entegrasyonlar/
  * pazaryeri.md §10 step 2): ours on the left, Trendyol's searched by
@@ -40,18 +34,21 @@ const M = "marketplaces.trendyol.mapping"
  * saving is still allowed, the list says what is missing.
  */
 export function MappingDialog({
+  channel,
   mapping,
   taken,
   onClose,
 }: {
   /** The mapping edited; null for a new one. */
-  mapping: TrendyolMapping | null
+  channel: MarketplaceChannel
+  mapping: MarketplaceMapping | null
   /** Our categories mapped already: not offered again. */
   taken: ReadonlySet<string>
   onClose: () => void
 }) {
   const { t } = useTranslation()
-  const save = useSaveMapping()
+  const M = `marketplaces.${channel}.mapping`
+  const save = useSaveMapping(channel)
   const tree = useQuery(categoryTreeQuery())
   const templates = useQuery(templatesQuery())
   const form = useForm<MappingForm>({
@@ -67,7 +64,7 @@ export function MappingDialog({
     control: form.control,
     name: ["category_id", "remote_id", "remote_path", "bindings"],
   })
-  const attributes = useQuery(trendyolAttributesQuery(remoteId))
+  const attributes = useQuery(attributesQuery(channel, remoteId))
   const ours = ourAttributesOf(templates.data ?? [])
   const sorted = [...(attributes.data ?? [])].sort(
     (a, b) => Number(b.required) - Number(a.required)
@@ -156,7 +153,7 @@ export function MappingDialog({
                 form.setValue("bindings", {}, { shouldDirty: true })
               }}
               search={async (q) =>
-                (await searchTrendyolCategories(q)).map((category) => ({
+                (await searchCategories(channel, q)).map((category) => ({
                   id: category.remote_id,
                   label: category.path,
                 }))
@@ -203,6 +200,7 @@ export function MappingDialog({
                 return (
                   <AttributeBindingRow
                     key={attribute.id}
+                    channel={channel}
                     attribute={attribute}
                     binding={bindings[key] ?? emptyBinding()}
                     ours={ours}

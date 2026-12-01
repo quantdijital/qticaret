@@ -5,76 +5,112 @@ import type {
   MedusaResponse,
 } from "@medusajs/framework/http"
 import { validateAndTransformBody, validateAndTransformQuery } from "@medusajs/framework/http"
+import { MedusaError } from "@medusajs/framework/utils"
+import { marketplaceChannelSchema } from "../../lib/marketplaces/types"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
-import { MARKETPLACES_TRENDYOL } from "../../modules/platform-settings/features"
+import { CATALOG_ADAPTERS } from "../../workflows/marketplace/adapters"
 import {
-  AdminGetTrendyolCategories,
-  AdminPostTrendyolMapping,
-} from "../admin/marketplaces/trendyol/validators"
+  AdminGetMarketplaceCategories,
+  AdminPostMarketplaceMapping,
+} from "../admin/marketplaces/[channel]/validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
-import { requireFeature } from "./require-feature"
+import { answerAsMissing, requireFeature } from "./require-feature"
 
 /**
  * A refresh the panel asks for reads the whole tree and the mapped
  * categories' attributes, and a leaf's attributes are read once on a
  * write (`POST .../attributes`): a small budget per staff member for both,
- * as the providers' checks have. The client's own bucket keeps Trendyol's
- * limits.
+ * as the providers' checks have. The client's own bucket keeps the
+ * marketplace's limits.
  */
-const trendyolCalls = rateLimit(() => RATE_LIMIT_PROFILES.provider_check, {
+const marketplaceCalls = rateLimit(() => RATE_LIMIT_PROFILES.provider_check, {
   identity: (req) => (req as Partial<AuthenticatedMedusaRequest>).auth_context?.actor_id,
 })
 
 type Middleware = (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => unknown
 
+/** Each channel's package flag gate, made once (`requireFeature` checks the key as it is made). */
+const FEATURE_GATES = new Map(
+  Object.entries(CATALOG_ADAPTERS).map(([channel, adapter]) => [
+    channel,
+    requireFeature(adapter.feature),
+  ])
+)
+
+/**
+ * The path's channel first: a name the platform does not know answers as
+ * a missing route; one it knows without a catalogue adapter yet (n11) is
+ * 404 `marketplaces.not_supported`; one with an adapter passes only with
+ * its package flag on (a shop without it sees no route).
+ */
+export async function requireChannel(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction
+): Promise<void> {
+  const parsed = marketplaceChannelSchema.safeParse(req.params["channel"])
+  if (!parsed.success) {
+    answerAsMissing(req, res, "marketplace_channel_unknown")
+    return
+  }
+  const gate = FEATURE_GATES.get(parsed.data)
+  if (!gate) {
+    next(new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.not_supported"))
+    return
+  }
+  await gate(req, res, next)
+}
+
 const gated = (...middlewares: Middleware[]): Middleware[] => [
-  requireFeature(MARKETPLACES_TRENDYOL),
+  requireChannel,
   requireUserActor,
   ...middlewares,
 ]
 
+const ROOT = "/admin/marketplaces/:channel"
+
 /**
- * adr/0092 (P2): the Trendyol category cache and our categories' mappings,
- * behind `marketplaces.trendyol` (first: a shop without it sees no route),
- * for people only. Writes are the owner's and admin's (adr/0040: refused
- * to `operations` by default).
+ * adr/0092 (P2): a channel's category cache and our categories' mappings,
+ * behind the channel's flag (first: a shop without it sees no route), for
+ * people only. Writes are the owner's and admin's (adr/0040: refused to
+ * `operations` by default).
  */
 export const MARKETPLACE_ROUTES = [
-  { matcher: "/admin/marketplaces/trendyol", methods: ["GET" as const], middlewares: gated() },
+  { matcher: ROOT, methods: ["GET" as const], middlewares: gated() },
   {
-    matcher: "/admin/marketplaces/trendyol/catalog/refresh",
+    matcher: `${ROOT}/catalog/refresh`,
     methods: ["POST" as const],
-    middlewares: gated(trendyolCalls),
+    middlewares: gated(marketplaceCalls),
   },
   {
-    matcher: "/admin/marketplaces/trendyol/categories",
+    matcher: `${ROOT}/categories`,
     methods: ["GET" as const],
-    middlewares: gated(validateAndTransformQuery(AdminGetTrendyolCategories, {})),
+    middlewares: gated(validateAndTransformQuery(AdminGetMarketplaceCategories, {})),
   },
   {
-    matcher: "/admin/marketplaces/trendyol/categories/:remote_id/attributes",
-    methods: ["GET" as const],
-    middlewares: gated(),
-  },
-  // Security review O1: the read asks only the cache; Trendyol is asked here
-  {
-    matcher: "/admin/marketplaces/trendyol/categories/:remote_id/attributes",
-    methods: ["POST" as const],
-    middlewares: gated(trendyolCalls),
-  },
-  {
-    matcher: "/admin/marketplaces/trendyol/mappings",
+    matcher: `${ROOT}/categories/:remote_id/attributes`,
     methods: ["GET" as const],
     middlewares: gated(),
   },
+  // Security review O1: the read asks only the cache; the marketplace is asked here
   {
-    matcher: "/admin/marketplaces/trendyol/mappings/:category_id",
+    matcher: `${ROOT}/categories/:remote_id/attributes`,
     methods: ["POST" as const],
-    middlewares: gated(validateAndTransformBody(AdminPostTrendyolMapping)),
+    middlewares: gated(marketplaceCalls),
   },
   {
-    matcher: "/admin/marketplaces/trendyol/mappings/:category_id",
+    matcher: `${ROOT}/mappings`,
+    methods: ["GET" as const],
+    middlewares: gated(),
+  },
+  {
+    matcher: `${ROOT}/mappings/:category_id`,
+    methods: ["POST" as const],
+    middlewares: gated(validateAndTransformBody(AdminPostMarketplaceMapping)),
+  },
+  {
+    matcher: `${ROOT}/mappings/:category_id`,
     methods: ["DELETE" as const],
     middlewares: gated(),
   },

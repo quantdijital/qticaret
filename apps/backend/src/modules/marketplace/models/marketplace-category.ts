@@ -1,6 +1,5 @@
 import { model } from "@medusajs/framework/utils"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
-import { MARKETPLACE_CHANNELS } from "./marketplace-channel"
 
 /**
  * A marketplace's category, cached (docs/entegrasyonlar/pazaryeri.md §4
@@ -11,7 +10,8 @@ import { MARKETPLACE_CHANNELS } from "./marketplace-channel"
 export const MarketplaceCategory = model
   .define("marketplace_category", {
     id: model.id({ prefix: "mpcat" }).primaryKey(),
-    channel: model.enum([...MARKETPLACE_CHANNELS]),
+    /** A name in `MARKETPLACE_CHANNELS`; text, checked by Zod (a new channel needs no migration). */
+    channel: model.text(),
     /** The marketplace within the channel (Amazon DE, FR…); the Turkish channels use `default`. */
     market: model.text().default(DEFAULT_MARKET),
     remote_id: model.text(),
@@ -24,6 +24,8 @@ export const MarketplaceCategory = model
     /** `RemoteAttribute[]` (lib/marketplaces/types.ts); null until read. */
     attributes: model.json().nullable(),
     attributes_fetched_at: model.dateTime().nullable(),
+    /** The last refresh whose tree held it; the ones before a full refresh are gone. */
+    seen_at: model.dateTime(),
   })
   .indexes([
     { on: ["channel", "market", "remote_id"], unique: true, where: "deleted_at IS NULL" },

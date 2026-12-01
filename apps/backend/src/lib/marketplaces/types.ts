@@ -8,6 +8,18 @@ import { z } from "@medusajs/framework/zod"
  */
 
 /**
+ * The channels the platform knows. The database keeps the name as text
+ * (no check constraint: a new channel needs no migration); this list,
+ * checked by Zod at the edge, is what decides. A channel listed here
+ * without a catalogue adapter (`workflows/marketplace/adapters.ts`) answers
+ * `marketplaces.not_supported`.
+ */
+export const MARKETPLACE_CHANNELS = ["trendyol", "n11"] as const
+export type MarketplaceChannelName = (typeof MARKETPLACE_CHANNELS)[number]
+
+export const marketplaceChannelSchema = z.enum(MARKETPLACE_CHANNELS)
+
+/**
  * A marketplace's id as text: Amazon's product types are words
  * (`KNIFE`), other channels' ids may not fit 32 bits.
  */

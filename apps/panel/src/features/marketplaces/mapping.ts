@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { AttributeTemplate } from "@/features/attributes/types"
-import type { AttributeBinding, AttributeMap, TrendyolAttribute } from "./api"
+import type { AttributeBinding, AttributeMap, MarketplaceAttribute } from "./api"
 
 /**
  * The mapping dialog's form (docs/entegrasyonlar/pazaryeri.md §10 step 2):
@@ -10,12 +10,14 @@ import type { AttributeBinding, AttributeMap, TrendyolAttribute } from "./api"
  * it, or nothing yet. The server checks the same again.
  */
 
-export const BINDING_SOURCES = ["none", "attribute", "fixed", "custom"] as const
+export const BINDING_SOURCES = ["none", "attribute", "option", "fixed", "custom"] as const
 export type BindingSource = (typeof BINDING_SOURCES)[number]
 
 export interface BindingForm {
   source: BindingSource
   attribute_key: string
+  /** A variant option's title (`Beden`), for `option`. */
+  option_title: string
   /** Our option value → Trendyol's value id, as text ("" for none). */
   values: Record<string, string>
   value_id: string
@@ -35,6 +37,7 @@ export const bindingKey = (attributeId: string): string => `a${attributeId}`
 export const emptyBinding = (): BindingForm => ({
   source: "none",
   attribute_key: "",
+  option_title: "",
   values: {},
   value_id: "",
   custom_value: "",
@@ -52,6 +55,14 @@ export function bindingForm(binding: AttributeBinding | undefined): BindingForm 
       values: { ...binding.values },
     }
   }
+  if (binding.kind === "option") {
+    return {
+      ...emptyBinding(),
+      source: "option",
+      option_title: binding.option_title,
+      values: { ...binding.values },
+    }
+  }
   return binding.custom_value !== undefined
     ? { ...emptyBinding(), source: "custom", custom_value: binding.custom_value }
     : { ...emptyBinding(), source: "fixed", value_id: binding.value_id ?? "" }
@@ -62,11 +73,13 @@ export function attributeMapOf(bindings: Record<string, BindingForm>): Attribute
   const map: AttributeMap = {}
   for (const [key, form] of Object.entries(bindings)) {
     const id = key.replace(/^a/, "")
+    const values = Object.fromEntries(
+      Object.entries(form.values).filter(([, value]) => value !== "")
+    )
     if (form.source === "attribute" && form.attribute_key.trim() !== "") {
-      const values = Object.fromEntries(
-        Object.entries(form.values).filter(([, value]) => value !== "")
-      )
       map[id] = { kind: "attribute", attribute_key: form.attribute_key.trim(), values }
+    } else if (form.source === "option" && form.option_title.trim() !== "") {
+      map[id] = { kind: "option", option_title: form.option_title.trim(), values }
     } else if (form.source === "fixed" && form.value_id !== "") {
       map[id] = { kind: "fixed", value_id: form.value_id }
     } else if (form.source === "custom" && form.custom_value.trim() !== "") {
@@ -84,7 +97,7 @@ export const bindingsOf = (map: AttributeMap): Record<string, BindingForm> =>
 
 /** Required attributes the form leaves without a value: shown red, saving still allowed. */
 export function missingRequired(
-  attributes: readonly TrendyolAttribute[],
+  attributes: readonly MarketplaceAttribute[],
   bindings: Record<string, BindingForm>
 ): string[] {
   const map = attributeMapOf(bindings)
@@ -93,10 +106,18 @@ export function missingRequired(
     .map((attribute) => attribute.id)
 }
 
-/** The sources an attribute offers: free text only where Trendyol takes it, a list only if it has one. */
-export function sourcesFor(attribute: TrendyolAttribute): BindingSource[] {
+/**
+ * The sources an attribute offers: free text only where the marketplace
+ * takes it, a list only if it has one. A variant option (`option`) is kept
+ * and saved as it came; picking one in the dialog is the next step.
+ */
+export function sourcesFor(
+  attribute: MarketplaceAttribute,
+  current?: BindingSource
+): BindingSource[] {
   return BINDING_SOURCES.filter(
     (source) =>
+      (source !== "option" || current === "option") &&
       (source !== "custom" || attribute.allow_custom) &&
       (source !== "fixed" || attribute.values.length > 0)
   )
@@ -135,6 +156,7 @@ export const mappingFormSchema = z
       z.object({
         source: z.enum(BINDING_SOURCES),
         attribute_key: z.string(),
+        option_title: z.string(),
         values: z.record(z.string(), z.string()),
         value_id: z.string(),
         custom_value: z.string().max(500, "marketplaces.trendyol.mapping.customTooLong"),

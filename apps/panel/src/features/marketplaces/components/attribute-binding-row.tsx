@@ -9,11 +9,10 @@ import {
   SelectValue,
 } from "@qticaret/admin-ui/ui/select"
 import { cn } from "@qticaret/admin-ui/lib/utils"
-import type { TrendyolAttribute } from "@/features/marketplaces/api"
+import type { MarketplaceAttribute, MarketplaceChannel } from "@/features/marketplaces/api"
 import { sourcesFor } from "@/features/marketplaces/mapping"
 import type { BindingForm, BindingSource, OurAttribute } from "@/features/marketplaces/mapping"
 
-const B = "marketplaces.trendyol.binding"
 const NONE = "__none__"
 
 /**
@@ -22,19 +21,22 @@ const NONE = "__none__"
  * paired to Trendyol's values, one value for all, or free text.
  */
 export function AttributeBindingRow({
+  channel,
   attribute,
   binding,
   ours,
   missing,
   onChange,
 }: {
-  attribute: TrendyolAttribute
+  channel: MarketplaceChannel
+  attribute: MarketplaceAttribute
   binding: BindingForm
   ours: readonly OurAttribute[]
   missing: boolean
   onChange: (next: BindingForm) => void
 }) {
   const { t } = useTranslation()
+  const B = `marketplaces.${channel}.binding`
   const id = `binding-${attribute.id}`
   const set = (changes: Partial<BindingForm>) => {
     onChange({ ...binding, ...changes })
@@ -88,7 +90,7 @@ export function AttributeBindingRow({
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {sourcesFor(attribute).map((source) => (
+            {sourcesFor(attribute, binding.source).map((source) => (
               <SelectItem key={source} value={source}>
                 {t(`${B}.sources.${source}`)}
               </SelectItem>
@@ -114,6 +116,8 @@ export function AttributeBindingRow({
               ))}
             </SelectContent>
           </Select>
+        ) : binding.source === "option" ? (
+          <p className="text-sm">{t(`${B}.optionTitle`, { title: binding.option_title })}</p>
         ) : binding.source === "fixed" ? (
           valueSelect(
             binding.value_id,

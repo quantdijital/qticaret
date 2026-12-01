@@ -5,28 +5,29 @@ import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Alert, AlertDescription } from "@qticaret/admin-ui/ui/alert"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { useAfterRefresh, useRefreshCatalog } from "@/features/marketplaces/api"
-import type { TrendyolOverview } from "@/features/marketplaces/api"
+import type { MarketplaceChannel, MarketplaceOverview } from "@/features/marketplaces/api"
 import { errorText } from "@/lib/errors"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 
-const C = "marketplaces.trendyol.catalog"
-
 /**
- * Trendyol's category list as kept here: when it was last read, how many
+ * The marketplace's category list as kept here: when it was last read, how many
  * categories products can go in, and the button to read it now (it is
  * read again every week on its own).
  */
 export function CatalogCard({
+  channel,
   overview,
   connected,
 }: {
-  overview: TrendyolOverview
+  channel: MarketplaceChannel
+  overview: MarketplaceOverview
   connected: boolean
 }) {
   const { t } = useTranslation()
-  const refresh = useRefreshCatalog()
+  const C = `marketplaces.${channel}.catalog`
+  const refresh = useRefreshCatalog(channel)
   const running = overview.refresh_running
-  useAfterRefresh(running)
+  useAfterRefresh(channel, running)
   const refreshed = overview.catalog_refreshed_at
   return (
     <SectionCard title={t(`${C}.title`)} description={t(`${C}.description`)}>

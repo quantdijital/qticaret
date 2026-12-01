@@ -9,12 +9,13 @@ import type { CategoryRow, RemoteAttribute } from "../../lib/marketplaces/types"
 import { MarketplaceCategory } from "./models/marketplace-category"
 import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
-import type { MarketplaceChannelName } from "./models/marketplace-channel"
+import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import {
   MAP_FIELDS,
   MARKET,
   countCategories,
   isSuspiciousShrink,
+  pendingCount,
   removeCategoriesBefore,
   upsertCategories,
   writeChannel,
@@ -81,9 +82,10 @@ class MarketplaceModuleService extends MedusaService({
   /**
    * The whole tree as read now, in one transaction: new categories added,
    * renamed or moved ones changed (their cached attributes kept), ones
-   * Trendyol no longer has removed. Their mappings stay; the panel shows
+   * the marketplace no longer has removed. Their mappings stay; the panel shows
    * a mapping whose category is gone. A tree under half the cached one
-   * removes nothing and is kept as `suspicious_shrink` (review D1).
+   * removes nothing and is kept as `suspicious_shrink` (review D1), its size
+   * held; the same size read again next time is the real tree, applied.
    */
   @InjectTransactionManager()
   async replaceCategories(
@@ -93,14 +95,19 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<{ count: number; removed: number; suspicious: boolean }> {
     const manager = sharedContext.transactionManager as Executor
+    const held = await pendingCount(manager, channel)
     const previous = await countCategories(manager, channel)
     await upsertCategories(manager, channel, rows, at)
-    if (isSuspiciousShrink(previous, rows.length)) {
-      await writeChannel(manager, channel, null, "suspicious_shrink")
+    if (isSuspiciousShrink(previous, rows.length) && held !== rows.length) {
+      await writeChannel(manager, channel, {
+        at: null,
+        error: "suspicious_shrink",
+        pending: rows.length,
+      })
       return { count: rows.length, removed: 0, suspicious: true }
     }
     const removed = await removeCategoriesBefore(manager, channel, at)
-    await writeChannel(manager, channel, at, null)
+    await writeChannel(manager, channel, { at, error: null, pending: null })
     return { count: rows.length, removed, suspicious: false }
   }
 
@@ -111,7 +118,7 @@ class MarketplaceModuleService extends MedusaService({
     error: string,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
-    await writeChannel(sharedContext.transactionManager as Executor, channel, null, error)
+    await writeChannel(sharedContext.transactionManager as Executor, channel, { at: null, error })
   }
 
   /** Categories whose path holds every word, leaves first and by path; at most `limit`. */

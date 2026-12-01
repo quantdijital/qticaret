@@ -1029,7 +1029,7 @@
         "content.link_rewrite": "Fixing links in texts",
         "order.export": "Order export",
         "sample_catalog.load": "Sample content load",
-        "marketplaces.trendyol_catalog": "Trendyol category list"
+        "marketplaces.catalog": "Marketplace category list"
       }
     },
     "audit": {
@@ -16960,7 +16960,7 @@
         "running": "The list is being read now…",
         "connectFirst": "Connect your account above first.",
         "errors": {
-          "suspicious_shrink": "On the last try Trendyol sent less than half the list; no category was removed and the stored list is kept. Try again a little later.",
+          "suspicious_shrink": "On the last try Trendyol sent less than half the list; no category was removed and the stored list is kept. If the same list comes again on the next refresh, it is taken as Trendyol's real list and applied.",
           "auth": "The last try failed: Trendyol did not accept the keys. Check the account details.",
           "forbidden": "The last try failed: Trendyol did not allow this seller number. Check the account details.",
           "rate_limited": "The last try failed: Trendyol held back too many requests. Try again a little later.",
@@ -17021,9 +17021,11 @@
         "customPlaceholder": "The same text for every product",
         "pairHint": "Pair your options with Trendyol's values:",
         "pairFor": "Trendyol value for {{name}}",
+        "optionTitle": "Variant option: {{title}}",
         "sources": {
           "none": "Not bound",
           "attribute": "From my product attribute",
+          "option": "From my variant option",
           "fixed": "The same value for every product",
           "custom": "The same text for every product"
         }

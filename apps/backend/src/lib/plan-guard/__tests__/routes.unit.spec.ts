@@ -111,7 +111,7 @@ describe("every admin write route has a plan decision", () => {
       "catalog.import",
       "content.link_rewrite",
       // Writes the marketplace category cache: a new sale is closed
-      "marketplaces.trendyol_catalog",
+      "marketplaces.catalog",
       "migration.addresses",
       "migration.invites",
       "migration.run",

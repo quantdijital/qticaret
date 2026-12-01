@@ -6,30 +6,45 @@ import type { RemoteAttribute, RemoteId } from "./types"
  * A category mapping's attribute bindings (docs/entegrasyonlar/pazaryeri.md
  * §4 `marketplace_category_map.attribute_map`, §10 step 2): for each of the
  * marketplace category's attributes, keyed by its id, where its value comes
- * from. Either one of our product attributes (by its key; a select one's
- * options mapped to the marketplace's value ids) or a fixed value (one of
- * the marketplace's values, or free text where the attribute allows it).
+ * from, with its kind said outright:
+ * - `attribute`: one of our product attributes, by `attribute_key`
+ *   (`attribute_definition.key`);
+ * - `option`: one of the product's variant options, by `option_title`
+ *   (Medusa's option title, `Beden`);
+ * - `fixed`: one value for every product (one of the marketplace's values,
+ *   or free text where the attribute allows it).
+ * The first two map our values to the marketplace's value ids.
  * Data only: nothing here is sector-specific (adr/0092 §1).
  */
 
-/** Our attribute's key, as `attribute_definition.key` or a variant option's title. */
-const attributeKey = z.string().trim().min(1).max(120)
+/** Our attribute's key (`attribute_definition.key`) or a variant option's title. */
+const sourceName = z.string().trim().min(1).max(120)
 
 /** Our option values one binding maps at most. */
 export const MAX_BOUND_VALUES = 1000
 
+/** Our value → the marketplace's value id. */
+const boundValues = z
+  .record(z.string().trim().min(1).max(200), remoteIdSchema)
+  // Security review D2: an attribute's options, not a dictionary of any size
+  .refine((values) => Object.keys(values).length <= MAX_BOUND_VALUES, {
+    message: "marketplaces.binding_values_too_many",
+  })
+  .default({})
+
 const fromAttribute = z
   .object({
     kind: z.literal("attribute"),
-    attribute_key: attributeKey,
-    /** Our option value → the marketplace's value id. */
-    values: z
-      .record(z.string().trim().min(1).max(200), remoteIdSchema)
-      // Security review D2: an attribute's options, not a dictionary of any size
-      .refine((values) => Object.keys(values).length <= MAX_BOUND_VALUES, {
-        message: "marketplaces.binding_values_too_many",
-      })
-      .default({}),
+    attribute_key: sourceName,
+    values: boundValues,
+  })
+  .strict()
+
+const fromOption = z
+  .object({
+    kind: z.literal("option"),
+    option_title: sourceName,
+    values: boundValues,
   })
   .strict()
 
@@ -44,7 +59,7 @@ const fixed = z
     message: "marketplaces.fixed_value_one",
   })
 
-export const attributeBindingSchema = z.union([fromAttribute, fixed])
+export const attributeBindingSchema = z.union([fromAttribute, fromOption, fixed])
 
 export const attributeMapSchema = z
   .record(z.string().regex(REMOTE_ID_PATTERN), attributeBindingSchema)

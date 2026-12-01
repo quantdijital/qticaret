@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AttributeTemplate } from "@/features/attributes/types"
-import type { TrendyolAttribute } from "./api"
+import type { MarketplaceAttribute } from "./api"
 import { trendyolFormSchema, trendyolSaveBody, trendyolSecretsRequired } from "./account"
 import type { TrendyolAccount } from "./account"
 import {
@@ -13,7 +13,10 @@ import {
   sourcesFor,
 } from "./mapping"
 
-const attribute = (id: string, changes: Partial<TrendyolAttribute> = {}): TrendyolAttribute => ({
+const attribute = (
+  id: string,
+  changes: Partial<MarketplaceAttribute> = {}
+): MarketplaceAttribute => ({
   id,
   name: `A${id}`,
   required: false,
@@ -54,6 +57,17 @@ describe("the mapping form", () => {
       "14": { kind: "fixed" as const, custom_value: "Pamuk" },
     }
     expect(attributeMapOf(bindingsOf(saved))).toEqual(saved)
+  })
+
+  it("reads and writes a variant option binding by its title, offering it only when kept", () => {
+    const saved = {
+      "47": { kind: "option" as const, option_title: "Beden", values: { S: "3001" } },
+    }
+    const bindings = bindingsOf(saved)
+    expect(bindings[bindingKey("47")]).toMatchObject({ source: "option", option_title: "Beden" })
+    expect(attributeMapOf(bindings)).toEqual(saved)
+    expect(sourcesFor(COLOR, "option")).toEqual(["none", "attribute", "option", "fixed"])
+    expect(sourcesFor(COLOR, "attribute")).not.toContain("option")
   })
 
   it("keeps a marketplace's text ids as they are (an Amazon attribute, a word value)", () => {

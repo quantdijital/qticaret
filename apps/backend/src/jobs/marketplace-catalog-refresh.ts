@@ -1,44 +1,50 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { errorSummary, logger } from "../lib/logging"
-import { trendyolCredentialsOf } from "../lib/marketplaces/trendyol"
-import { planModeFor } from "../lib/plan-guard"
-import { INTEGRATION_CREDENTIALS_MODULE } from "../modules/integration-credentials"
-import type IntegrationCredentialsModuleService from "../modules/integration-credentials/service"
-import { PLATFORM_SETTINGS_MODULE } from "../modules/platform-settings"
-import { MARKETPLACES_TRENDYOL } from "../modules/platform-settings/features"
-import type PlatformSettingsModuleService from "../modules/platform-settings/service"
 import { isConflictError } from "../lib/errors"
-import { runTrendyolCatalogRefresh } from "../workflows/marketplace/refresh"
+import { errorSummary, logger } from "../lib/logging"
+import type { MarketplaceChannelName } from "../lib/marketplaces/types"
+import { planModeFor } from "../lib/plan-guard"
+import { PLATFORM_SETTINGS_MODULE } from "../modules/platform-settings"
+import type PlatformSettingsModuleService from "../modules/platform-settings/service"
+import { CATALOG_ADAPTERS } from "../workflows/marketplace/adapters"
+import { runCatalogRefresh } from "../workflows/marketplace/refresh"
 
 /**
- * Trendyol's category tree and the mapped categories' attributes, read
- * again weekly as Trendyol suggests (docs/entegrasyonlar/pazaryeri.md §7).
- * Only with the package's flag, a stored account and the shop not
- * suspended; a failure is kept on the channel for the panel and the next
- * week tries again (the panel's button sooner).
+ * Each channel's category tree and its mapped categories' attributes, read
+ * again weekly as the marketplaces suggest (docs/entegrasyonlar/
+ * pazaryeri.md §7). A channel only with its package flag and a stored
+ * account, the shop not suspended; a failure is kept on the channel for
+ * the panel and the next week tries again (the panel's button sooner).
+ * One channel's failure does not stop the next.
  */
 export default async function marketplaceCatalogRefresh(container: MedusaContainer) {
-  const flags = container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
-  if (!(await flags.isFeatureEnabled(MARKETPLACES_TRENDYOL))) {
-    return
-  }
   if ((await planModeFor(container)) === "suspended") {
     return
   }
-  const account = await container
-    .resolve<IntegrationCredentialsModuleService>(INTEGRATION_CREDENTIALS_MODULE)
-    .read("trendyol")
-  if (!trendyolCredentialsOf(account)) {
-    return
-  }
-  try {
-    await runTrendyolCatalogRefresh(container)
-  } catch (error) {
-    if (isConflictError(error)) {
-      // The panel's refresh is running now: this week is read already
-      return
+  const flags = container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+  const adapters = Object.entries(CATALOG_ADAPTERS) as [
+    MarketplaceChannelName,
+    NonNullable<(typeof CATALOG_ADAPTERS)[MarketplaceChannelName]>,
+  ][]
+  for (const [channel, adapter] of adapters) {
+    try {
+      if (!(await flags.isFeatureEnabled(adapter.feature))) {
+        continue
+      }
+      if (!(await adapter.connected(container))) {
+        continue
+      }
+      await runCatalogRefresh(container, channel)
+    } catch (error) {
+      if (isConflictError(error)) {
+        // The panel's refresh is running now: this week is read already
+        continue
+      }
+      logger.warn({
+        event: "marketplaces.catalog_refresh_failed",
+        channel,
+        err: errorSummary(error),
+      })
     }
-    logger.warn({ event: "marketplaces.catalog_refresh_failed", err: errorSummary(error) })
   }
 }
 

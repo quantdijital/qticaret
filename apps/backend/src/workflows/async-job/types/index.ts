@@ -50,7 +50,7 @@ const JOB_TYPES: Readonly<Record<string, JobType>> = Object.freeze({
   "content.link_rewrite": erase(contentLinkRewrite),
   "customer.data_export": erase(customerDataExport),
   "customer.export": erase(customerExport),
-  "marketplaces.trendyol_catalog": erase(marketplaceCatalog),
+  "marketplaces.catalog": erase(marketplaceCatalog),
   "migration.addresses": erase(migrationAddresses),
   "migration.invites": erase(migrationInvites),
   "migration.run": erase(migrationRun),

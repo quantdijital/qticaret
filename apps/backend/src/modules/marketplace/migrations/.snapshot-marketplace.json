@@ -33,8 +33,8 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["trendyol"],
-          "mappedType": "enum"
+          "enumItems": [],
+          "mappedType": "text"
         },
         "market": {
           "name": "market",
@@ -155,6 +155,22 @@
           "autoincrement": false,
           "primary": false,
           "nullable": true,
+          "unique": false,
+          "length": 6,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "datetime"
+        },
+        "seen_at": {
+          "name": "seen_at",
+          "type": "timestamptz",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
           "unique": false,
           "length": 6,
           "precision": null,
@@ -287,8 +303,8 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["trendyol"],
-          "mappedType": "enum"
+          "enumItems": [],
+          "mappedType": "text"
         },
         "market": {
           "name": "market",
@@ -353,22 +369,6 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "json"
-        },
-        "brand_remote_id": {
-          "name": "brand_remote_id",
-          "type": "text",
-          "unsigned": false,
-          "autoincrement": false,
-          "primary": false,
-          "nullable": true,
-          "unique": false,
-          "length": null,
-          "precision": null,
-          "scale": null,
-          "default": null,
-          "comment": null,
-          "enumItems": [],
-          "mappedType": "text"
         },
         "created_at": {
           "name": "created_at",
@@ -484,8 +484,8 @@
           "scale": null,
           "default": null,
           "comment": null,
-          "enumItems": ["trendyol"],
-          "mappedType": "enum"
+          "enumItems": [],
+          "mappedType": "text"
         },
         "market": {
           "name": "market",
@@ -550,6 +550,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "text"
+        },
+        "catalog_pending_count": {
+          "name": "catalog_pending_count",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
         },
         "created_at": {
           "name": "created_at",

@@ -1087,6 +1087,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Trendyol did not accept the API key or the secret. Copy both again from the Integration Information page.",
   "marketplaces.trendyol_not_in_plan":
     "Your plan does not include the Trendyol marketplace integration.",
+  "marketplaces.not_supported": "Category mapping is not available for this marketplace yet.",
   "marketplaces.trendyol_not_connected":
     "Connect your Trendyol account first: the seller number, the API key and the secret.",
   "marketplaces.catalog_empty":

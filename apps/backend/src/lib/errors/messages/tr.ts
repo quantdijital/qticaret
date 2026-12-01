@@ -1087,6 +1087,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "trendyol.secret_invalid":
     "Trendyol API anahtarını ya da gizli anahtarı kabul etmedi. İkisini de Entegrasyon Bilgileri sayfasından yeniden kopyalayın.",
   "marketplaces.trendyol_not_in_plan": "Paketiniz Trendyol pazaryeri entegrasyonunu kapsamıyor.",
+  "marketplaces.not_supported": "Bu pazaryeri için kategori eşleme henüz yok.",
   "marketplaces.trendyol_not_connected":
     "Önce Trendyol hesabınızı bağlayın: satıcı numarası, API anahtarı ve gizli anahtar.",
   "marketplaces.catalog_empty":

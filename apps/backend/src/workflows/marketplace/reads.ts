@@ -3,7 +3,7 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { mappingIssues, mappingState, searchWords } from "../../lib/marketplaces/mapping"
 import type { AttributeMap, MappingState } from "../../lib/marketplaces/mapping"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
-import type { RemoteAttribute } from "../../lib/marketplaces/types"
+import type { MarketplaceChannelName, RemoteAttribute } from "../../lib/marketplaces/types"
 import type { CachedCategory } from "../../modules/marketplace/service"
 import { marketplaceOf } from "./catalog"
 import { catalogRefreshRunning } from "./refresh-queue"
@@ -11,12 +11,12 @@ import { catalogRefreshRunning } from "./refresh-queue"
 type Container = Pick<MedusaContainer, "resolve">
 
 /**
- * What the panel's Trendyol page reads (docs/entegrasyonlar/pazaryeri.md
+ * What the panel's marketplace page reads, per channel (docs/entegrasyonlar/pazaryeri.md
  * §10): the catalogue's state, the cached categories, a leaf's attributes
  * and our categories' mappings with what each still misses.
  */
 
-export interface TrendyolOverview {
+export interface ChannelOverview {
   catalog_refreshed_at: Date | null
   catalog_error: string | null
   leaf_categories: number
@@ -25,19 +25,22 @@ export interface TrendyolOverview {
   refresh_running: boolean
 }
 
-export async function readTrendyolOverview(container: Container): Promise<TrendyolOverview> {
+export async function readOverview(
+  container: Container,
+  channel: MarketplaceChannelName
+): Promise<ChannelOverview> {
   const marketplace = marketplaceOf(container)
   const [state, [, leaves], [, mappings], refresh_running] = await Promise.all([
-    marketplace.channelState("trendyol"),
+    marketplace.channelState(channel),
     marketplace.listAndCountMarketplaceCategories(
-      { channel: "trendyol", market: DEFAULT_MARKET, leaf: true },
+      { channel, market: DEFAULT_MARKET, leaf: true },
       { take: 1, select: ["id"] }
     ),
     marketplace.listAndCountMarketplaceCategoryMaps(
-      { channel: "trendyol", market: DEFAULT_MARKET },
+      { channel, market: DEFAULT_MARKET },
       { take: 1, select: ["id"] }
     ),
-    catalogRefreshRunning(container),
+    catalogRefreshRunning(container, channel),
   ])
   return { ...state, leaf_categories: leaves, mappings, refresh_running }
 }
@@ -56,12 +59,13 @@ const hitOf = (row: CachedCategory): CategoryHit => ({
   leaf: row.leaf,
 })
 
-export async function searchTrendyolCategories(
+export async function searchCategories(
   container: Container,
+  channel: MarketplaceChannelName,
   input: { q?: string | undefined; limit: number; leaf_only: boolean }
 ): Promise<CategoryHit[]> {
   const rows = await marketplaceOf(container).searchCategories(
-    "trendyol",
+    channel,
     searchWords(input.q ?? ""),
     { leafOnly: input.leaf_only, limit: input.limit }
   )
@@ -70,16 +74,17 @@ export async function searchTrendyolCategories(
 
 /**
  * A leaf's attributes as cached; `null` while never read. A read asks
- * nobody (security review O1): Trendyol is asked by the write route
+ * nobody (security review O1): the marketplace is asked by the write route
  * (`POST .../attributes`, owner and admin, rate limited, once per category).
  */
-export async function readTrendyolAttributes(
+export async function readAttributes(
   container: Container,
+  channel: MarketplaceChannelName,
   remoteId: string
 ): Promise<{ category: CategoryHit; attributes: RemoteAttribute[] | null } | null> {
-  const category = (
-    await marketplaceOf(container).categoriesByRemoteId("trendyol", [remoteId])
-  ).get(remoteId)
+  const category = (await marketplaceOf(container).categoriesByRemoteId(channel, [remoteId])).get(
+    remoteId
+  )
   if (!category) {
     return null
   }
@@ -90,25 +95,27 @@ export interface MappingView {
   category_id: string
   category_name: string | null
   remote_category_id: string
-  /** Null when Trendyol no longer has the category: the mapping must be made again. */
+  /** Null when the marketplace no longer has the category: the mapping must be made again. */
   remote_category: CategoryHit | null
   attribute_map: AttributeMap
-  brand_remote_id: string | null
   state: MappingState | "category_gone"
   /** Required attributes not bound yet. */
   missing: string[]
 }
 
-export async function readTrendyolMappings(container: Container): Promise<MappingView[]> {
+export async function readMappings(
+  container: Container,
+  channel: MarketplaceChannelName
+): Promise<MappingView[]> {
   const marketplace = marketplaceOf(container)
-  const maps = await marketplace.listMaps("trendyol")
+  const maps = await marketplace.listMaps(channel)
   if (maps.length === 0) {
     return []
   }
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const [remote, { data: ours }] = await Promise.all([
     marketplace.categoriesByRemoteId(
-      "trendyol",
+      channel,
       maps.map((map) => map.remote_category_id)
     ),
     query.graph({
@@ -127,7 +134,6 @@ export async function readTrendyolMappings(container: Container): Promise<Mappin
       remote_category_id: map.remote_category_id,
       remote_category: category ? hitOf(category) : null,
       attribute_map: map.attribute_map,
-      brand_remote_id: map.brand_remote_id,
       state: category ? mappingState(attributes, map.attribute_map) : "category_gone",
       missing: attributes ? mappingIssues(attributes, map.attribute_map).missing : [],
     }

@@ -1,8 +1,8 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
-import { readTrendyolAttributes } from "../../../../../../../workflows/marketplace/reads"
-import { fetchTrendyolAttributesOnce } from "../../../../../../../workflows/marketplace/refresh"
-import { REMOTE_ID } from "../../../validators"
+import { readAttributes } from "../../../../../../../workflows/marketplace/reads"
+import { fetchAttributesOnce } from "../../../../../../../workflows/marketplace/refresh"
+import { REMOTE_ID, channelOf } from "../../../validators"
 
 const remoteIdOf = (req: MedusaRequest): string => {
   const raw = req.params["remote_id"] ?? ""
@@ -13,12 +13,12 @@ const remoteIdOf = (req: MedusaRequest): string => {
 }
 
 /**
- * `GET /admin/marketplaces/trendyol/categories/:remote_id/attributes`: a
+ * `GET /admin/marketplaces/:channel/categories/:remote_id/attributes`: a
  * cached category's attributes as cached, `attributes: null` while never
- * read. Asks Trendyol nothing (security review O1).
+ * read. Asks the marketplace nothing (security review O1).
  */
 export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void> {
-  const found = await readTrendyolAttributes(req.scope, remoteIdOf(req))
+  const found = await readAttributes(req.scope, channelOf(req), remoteIdOf(req))
   if (!found) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.category_unknown")
   }
@@ -26,14 +26,15 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
 }
 
 /**
- * `POST /admin/marketplaces/trendyol/categories/:remote_id/attributes`: a
- * cached leaf's attributes read from Trendyol when not cached yet (owner
- * and admin, rate limited, one read per category however many ask); a
- * list already cached is answered as it is.
+ * `POST /admin/marketplaces/:channel/categories/:remote_id/attributes`: a
+ * cached leaf's attributes read from the marketplace when not cached yet
+ * (owner and admin, rate limited, one read per category however many
+ * ask); a list already cached is answered as it is.
  */
 export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<void> {
+  const channel = channelOf(req)
   const remoteId = remoteIdOf(req)
-  const found = await readTrendyolAttributes(req.scope, remoteId)
+  const found = await readAttributes(req.scope, channel, remoteId)
   if (!found) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.category_unknown")
   }
@@ -41,5 +42,5 @@ export async function POST(req: MedusaRequest, res: MedusaResponse): Promise<voi
     res.json(found)
     return
   }
-  res.json({ ...found, attributes: await fetchTrendyolAttributesOnce(req.scope, remoteId) })
+  res.json({ ...found, attributes: await fetchAttributesOnce(req.scope, channel, remoteId) })
 }

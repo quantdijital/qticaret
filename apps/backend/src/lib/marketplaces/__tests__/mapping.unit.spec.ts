@@ -107,6 +107,27 @@ describe("a category mapping's attribute bindings", () => {
     expect(parsed).toEqual({ "47": { kind: "attribute", attribute_key: "renk", values: {} } })
   })
 
+  it("binds a variant option by its title, its kind said outright", () => {
+    const parsed = attributeMapSchema.parse({
+      "47": { kind: "option", option_title: " Renk ", values: { Siyah: "1001" } },
+    })
+    expect(parsed).toEqual({
+      "47": { kind: "option", option_title: "Renk", values: { Siyah: "1001" } },
+    })
+    expect(mappingIssues([COLOR], parsed)).toEqual({ missing: [], invalid: [] })
+    const offList: AttributeMap = {
+      "47": { kind: "option", option_title: "Renk", values: { Mor: "7777" } },
+    }
+    expect(mappingIssues([COLOR], offList).invalid).toEqual([
+      { attribute_id: "47", problem: "unknown_value" },
+    ])
+    // An option binding names an option, not an attribute key, and no binding goes without a kind
+    expect(
+      attributeMapSchema.safeParse({ "47": { kind: "option", attribute_key: "renk" } }).success
+    ).toBe(false)
+    expect(attributeMapSchema.safeParse({ "47": { attribute_key: "renk" } }).success).toBe(false)
+  })
+
   it("maps at most 1000 of our values in one binding (security review D2)", () => {
     const values = (count: number) =>
       Object.fromEntries(Array.from({ length: count }, (_, index) => [`v${String(index)}`, "1"]))

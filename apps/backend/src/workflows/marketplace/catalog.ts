@@ -7,60 +7,44 @@ import {
 } from "@medusajs/framework/workflows-sdk"
 import { ValidationError } from "../../lib/errors"
 import { errorSummary, logger } from "../../lib/logging"
-import {
-  fetchCategoryAttributes,
-  fetchCategoryTree,
-  trendyolApi,
-  trendyolCredentialsOf,
-  trendyolFailureOf,
-} from "../../lib/marketplaces/trendyol"
-import type { TrendyolCredentials } from "../../lib/marketplaces/trendyol"
-import type { RemoteAttribute } from "../../lib/marketplaces/types"
-import { INTEGRATION_CREDENTIALS_MODULE } from "../../modules/integration-credentials"
-import type IntegrationCredentialsModuleService from "../../modules/integration-credentials/service"
+import type { MarketplaceChannelName, RemoteAttribute } from "../../lib/marketplaces/types"
 import { MARKETPLACE_MODULE } from "../../modules/marketplace"
 import type MarketplaceModuleService from "../../modules/marketplace/service"
+import { catalogAdapter } from "./adapters"
 
 type Container = Pick<MedusaContainer, "resolve">
 
 export const marketplaceOf = (container: Container) =>
   container.resolve<MarketplaceModuleService>(MARKETPLACE_MODULE)
 
-/** The shop's Trendyol account as stored; refused when none is usable. */
-export async function trendyolAccountOf(container: Container): Promise<TrendyolCredentials> {
-  const stored = await container
-    .resolve<IntegrationCredentialsModuleService>(INTEGRATION_CREDENTIALS_MODULE)
-    .read("trendyol")
-  const credentials = trendyolCredentialsOf(stored)
-  if (!credentials) {
-    throw new ValidationError("marketplaces.trendyol_not_connected")
-  }
-  return credentials
+export interface ChannelInput {
+  channel: MarketplaceChannelName
 }
 
 /**
  * The category tree read and cached in one go (docs/entegrasyonlar/
- * pazaryeri.md §7 `marketplace-catalog-refresh`). Trendyol is only read:
- * nothing there to undo; the cache is written in one transaction as the
- * step's last act, so a failure leaves it as it was. A failure is kept on
- * the channel (its word, not Trendyol's text) for the panel.
+ * pazaryeri.md §7 `marketplace-catalog-refresh`). The marketplace is only
+ * read: nothing there to undo; the cache is written in one transaction as
+ * the step's last act, so a failure leaves it as it was. A failure is kept
+ * on the channel (its word, not the marketplace's text) for the panel.
  */
 const refreshTreeStep = createStep(
-  "marketplace-refresh-trendyol-tree",
-  async (_input: undefined, { container }) => {
+  "marketplace-refresh-tree",
+  async (input: ChannelInput, { container }) => {
+    const adapter = catalogAdapter(input.channel)
     const marketplace = marketplaceOf(container)
-    const credentials = await trendyolAccountOf(container)
+    const session = await adapter.open(container)
     try {
-      const rows = await fetchCategoryTree(trendyolApi(), credentials)
+      const rows = await session.fetchTree()
       if (rows.length === 0) {
-        // An empty tree is Trendyol's fault, not a reason to drop every category
+        // An empty tree is the marketplace's fault, not a reason to drop every category
         throw new ValidationError("marketplaces.catalog_empty")
       }
-      const result = await marketplace.replaceCategories("trendyol", rows, new Date())
+      const result = await marketplace.replaceCategories(input.channel, rows, new Date())
       return new StepResponse(result)
     } catch (error) {
-      const word = error instanceof ValidationError ? "empty" : trendyolFailureOf(error)
-      await marketplace.recordCatalogFailure("trendyol", word)
+      const word = error instanceof ValidationError ? "empty" : adapter.failureOf(error)
+      await marketplace.recordCatalogFailure(input.channel, word)
       throw error
     }
   }
@@ -80,15 +64,16 @@ export const MAPPED_BUDGET_MS = 4 * 60 * 1000
  * again; the least recently read go first, so a capped run moves on).
  */
 const refreshMappedAttributesStep = createStep(
-  "marketplace-refresh-trendyol-mapped-attributes",
-  async (_input: undefined, { container }) => {
+  "marketplace-refresh-mapped-attributes",
+  async (input: ChannelInput, { container }) => {
+    const { channel } = input
     const marketplace = marketplaceOf(container)
-    const credentials = await trendyolAccountOf(container)
+    const session = await catalogAdapter(channel).open(container)
     const deadline = Date.now() + MAPPED_BUDGET_MS
-    const ids = await marketplace.mappedRemoteIds("trendyol")
-    const cached = await marketplace.categoriesByRemoteId("trendyol", ids)
+    const ids = await marketplace.mappedRemoteIds(channel)
+    const cached = await marketplace.categoriesByRemoteId(channel, ids)
     const readAt = (id: string) => new Date(cached.get(id)?.attributes_fetched_at ?? 0).getTime()
-    // A category Trendyol dropped is not asked about; the oldest list first
+    // A category the marketplace dropped is not asked about; the oldest list first
     const mapped = ids.filter((id) => cached.has(id)).sort((a, b) => readAt(a) - readAt(b))
     let refreshed = 0
     let failed = 0
@@ -99,14 +84,14 @@ const refreshMappedAttributesStep = createStep(
         break
       }
       try {
-        const attributes = await fetchCategoryAttributes(trendyolApi(), credentials, remoteId)
-        await marketplace.storeAttributes("trendyol", remoteId, attributes, new Date())
+        const attributes = await session.fetchAttributes(remoteId)
+        await marketplace.storeAttributes(channel, remoteId, attributes, new Date())
         refreshed += 1
       } catch (error) {
         failed += 1
         logger.warn({
           event: "marketplaces.attributes_refresh_failed",
-          channel: "trendyol",
+          channel,
           remote_category_id: remoteId,
           err: errorSummary(error),
         })
@@ -116,11 +101,11 @@ const refreshMappedAttributesStep = createStep(
   }
 )
 
-export const refreshTrendyolCatalogWorkflow = createWorkflow(
-  "marketplace-refresh-trendyol-catalog",
-  () => {
-    const tree = refreshTreeStep()
-    const attributes = refreshMappedAttributesStep()
+export const refreshCatalogWorkflow = createWorkflow(
+  "marketplace-refresh-catalog",
+  (input: ChannelInput) => {
+    const tree = refreshTreeStep(input)
+    const attributes = refreshMappedAttributesStep(input)
     return new WorkflowResponse({ tree, attributes })
   }
 )
@@ -128,13 +113,13 @@ export const refreshTrendyolCatalogWorkflow = createWorkflow(
 /**
  * One leaf category's attributes read and cached, when it is first picked
  * in the panel. Only a cached leaf is asked about: an id the panel never
- * saw does not become a call to Trendyol.
+ * saw does not become a call to the marketplace.
  */
 const cacheAttributesStep = createStep(
-  "marketplace-cache-trendyol-attributes",
-  async (input: { remote_id: string }, { container }) => {
+  "marketplace-cache-attributes",
+  async (input: ChannelInput & { remote_id: string }, { container }) => {
     const marketplace = marketplaceOf(container)
-    const category = (await marketplace.categoriesByRemoteId("trendyol", [input.remote_id])).get(
+    const category = (await marketplace.categoriesByRemoteId(input.channel, [input.remote_id])).get(
       input.remote_id
     )
     if (!category) {
@@ -143,17 +128,14 @@ const cacheAttributesStep = createStep(
     if (!category.leaf) {
       throw new ValidationError("marketplaces.category_not_leaf", { field: "remote_category_id" })
     }
-    const attributes: RemoteAttribute[] = await fetchCategoryAttributes(
-      trendyolApi(),
-      await trendyolAccountOf(container),
-      input.remote_id
-    )
-    await marketplace.storeAttributes("trendyol", input.remote_id, attributes, new Date())
+    const session = await catalogAdapter(input.channel).open(container)
+    const attributes: RemoteAttribute[] = await session.fetchAttributes(input.remote_id)
+    await marketplace.storeAttributes(input.channel, input.remote_id, attributes, new Date())
     return new StepResponse(attributes)
   }
 )
 
-export const cacheTrendyolAttributesWorkflow = createWorkflow(
-  "marketplace-cache-trendyol-attributes",
-  (input: { remote_id: string }) => new WorkflowResponse(cacheAttributesStep(input))
+export const cacheAttributesWorkflow = createWorkflow(
+  "marketplace-cache-attributes",
+  (input: ChannelInput & { remote_id: string }) => new WorkflowResponse(cacheAttributesStep(input))
 )

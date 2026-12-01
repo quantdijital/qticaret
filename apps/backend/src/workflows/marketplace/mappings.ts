@@ -9,13 +9,14 @@ import { ValidationError } from "../../lib/errors"
 import { mappingIssues } from "../../lib/marketplaces/mapping"
 import type { AttributeMap } from "../../lib/marketplaces/mapping"
 import type { CategoryMapRow } from "../../modules/marketplace/service"
+import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { marketplaceOf } from "./catalog"
 
 export interface SaveMappingInput {
+  channel: MarketplaceChannelName
   category_id: string
   remote_category_id: string
   attribute_map: AttributeMap
-  brand_remote_id: string | null
 }
 
 /**
@@ -25,7 +26,7 @@ export interface SaveMappingInput {
  * a category a little at a time, the panel shows what is left.
  */
 const checkMappingStep = createStep(
-  "marketplace-check-trendyol-mapping",
+  "marketplace-check-mapping",
   async (input: SaveMappingInput, { container }) => {
     const query = container.resolve(ContainerRegistrationKeys.QUERY)
     const { data } = await query.graph({
@@ -37,7 +38,7 @@ const checkMappingStep = createStep(
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.our_category_unknown")
     }
     const category = (
-      await marketplaceOf(container).categoriesByRemoteId("trendyol", [input.remote_category_id])
+      await marketplaceOf(container).categoriesByRemoteId(input.channel, [input.remote_category_id])
     ).get(input.remote_category_id)
     if (!category) {
       throw new ValidationError("marketplaces.category_unknown", { field: "remote_category_id" })
@@ -60,17 +61,25 @@ const checkMappingStep = createStep(
 
 /** Writes the mapping, or removes it; undone by putting the one before back. */
 const putMappingStep = createStep(
-  "marketplace-put-trendyol-mapping",
+  "marketplace-put-mapping",
   async (
-    input: { category_id: string; next: Omit<CategoryMapRow, "category_id"> | null },
+    input: {
+      channel: MarketplaceChannelName
+      category_id: string
+      next: Omit<CategoryMapRow, "category_id"> | null
+    },
     { container }
   ) => {
     const previous = await marketplaceOf(container).putMap(
-      "trendyol",
+      input.channel,
       input.category_id,
       input.next
     )
-    return new StepResponse(previous, { category_id: input.category_id, previous })
+    return new StepResponse(previous, {
+      channel: input.channel,
+      category_id: input.category_id,
+      previous,
+    })
   },
   async (undo, { container }) => {
     if (!undo) {
@@ -78,37 +87,38 @@ const putMappingStep = createStep(
     }
     const { previous } = undo
     await marketplaceOf(container).putMap(
-      "trendyol",
+      undo.channel,
       undo.category_id,
       previous
         ? {
             remote_category_id: previous.remote_category_id,
             attribute_map: previous.attribute_map,
-            brand_remote_id: previous.brand_remote_id,
           }
         : null
     )
   }
 )
 
-export const saveTrendyolMappingWorkflow = createWorkflow(
-  "marketplace-save-trendyol-mapping",
+export const saveMappingWorkflow = createWorkflow(
+  "marketplace-save-mapping",
   (input: SaveMappingInput) => {
     checkMappingStep(input)
     const previous = putMappingStep({
+      channel: input.channel,
       category_id: input.category_id,
       next: {
         remote_category_id: input.remote_category_id,
         attribute_map: input.attribute_map,
-        brand_remote_id: input.brand_remote_id,
       },
     })
     return new WorkflowResponse(previous)
   }
 )
 
-export const removeTrendyolMappingWorkflow = createWorkflow(
-  "marketplace-remove-trendyol-mapping",
-  (input: { category_id: string }) =>
-    new WorkflowResponse(putMappingStep({ category_id: input.category_id, next: null }))
+export const removeMappingWorkflow = createWorkflow(
+  "marketplace-remove-mapping",
+  (input: { channel: MarketplaceChannelName; category_id: string }) =>
+    new WorkflowResponse(
+      putMappingStep({ channel: input.channel, category_id: input.category_id, next: null })
+    )
 )

@@ -12,7 +12,7 @@ export class Migration20261201125529 extends Migration {
       `alter table if exists "marketplace_category" drop constraint if exists "marketplace_category_channel_market_remote_id_unique";`
     )
     this.addSql(
-      `create table if not exists "marketplace_category" ("id" text not null, "channel" text check ("channel" in ('trendyol')) not null, "market" text not null default 'default', "remote_id" text not null, "parent_remote_id" text null, "name" text not null, "path" text not null, "leaf" boolean not null default false, "attributes" jsonb null, "attributes_fetched_at" timestamptz null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "marketplace_category_pkey" primary key ("id"));`
+      `create table if not exists "marketplace_category" ("id" text not null, "channel" text not null, "market" text not null default 'default', "remote_id" text not null, "parent_remote_id" text null, "name" text not null, "path" text not null, "leaf" boolean not null default false, "attributes" jsonb null, "attributes_fetched_at" timestamptz null, "seen_at" timestamptz not null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "marketplace_category_pkey" primary key ("id"));`
     )
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_marketplace_category_deleted_at" ON "marketplace_category" ("deleted_at") WHERE deleted_at IS NULL;`
@@ -32,7 +32,7 @@ export class Migration20261201125529 extends Migration {
     )
 
     this.addSql(
-      `create table if not exists "marketplace_category_map" ("id" text not null, "channel" text check ("channel" in ('trendyol')) not null, "market" text not null default 'default', "category_id" text not null, "remote_category_id" text not null, "attribute_map" jsonb not null, "brand_remote_id" text null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "marketplace_category_map_pkey" primary key ("id"));`
+      `create table if not exists "marketplace_category_map" ("id" text not null, "channel" text not null, "market" text not null default 'default', "category_id" text not null, "remote_category_id" text not null, "attribute_map" jsonb not null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "marketplace_category_map_pkey" primary key ("id"));`
     )
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_marketplace_category_map_deleted_at" ON "marketplace_category_map" ("deleted_at") WHERE deleted_at IS NULL;`
@@ -42,7 +42,7 @@ export class Migration20261201125529 extends Migration {
     )
 
     this.addSql(
-      `create table if not exists "marketplace_channel" ("id" text not null, "channel" text check ("channel" in ('trendyol')) not null, "market" text not null default 'default', "enabled" boolean not null default false, "catalog_refreshed_at" timestamptz null, "catalog_error" text null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "marketplace_channel_pkey" primary key ("id"));`
+      `create table if not exists "marketplace_channel" ("id" text not null, "channel" text not null, "market" text not null default 'default', "enabled" boolean not null default false, "catalog_refreshed_at" timestamptz null, "catalog_error" text null, "catalog_pending_count" integer null, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "marketplace_channel_pkey" primary key ("id"));`
     )
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_marketplace_channel_deleted_at" ON "marketplace_channel" ("deleted_at") WHERE deleted_at IS NULL;`

@@ -2,7 +2,7 @@ import { generateEntityId } from "@medusajs/framework/utils"
 import type { AttributeMap } from "../../lib/marketplaces/mapping"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { CategoryRow, RemoteId } from "../../lib/marketplaces/types"
-import type { MarketplaceChannelName } from "./models/marketplace-channel"
+import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 
 /**
  * The module's own SQL, run inside the service's transactions. Every row
@@ -21,15 +21,9 @@ export interface CategoryMapRow {
   category_id: string
   remote_category_id: RemoteId
   attribute_map: AttributeMap
-  brand_remote_id: RemoteId | null
 }
 
-export const MAP_FIELDS = [
-  "category_id",
-  "remote_category_id",
-  "attribute_map",
-  "brand_remote_id",
-] as const
+export const MAP_FIELDS = ["category_id", "remote_category_id", "attribute_map"] as const
 
 const CHUNK = 500
 
@@ -37,7 +31,8 @@ const CHUNK = 500
  * A tree read now that holds less than half the categories cached is
  * Trendyol's slip (a partial answer), not half the marketplace closing
  * (security review D1): its categories are written, none removed, and the
- * channel says why.
+ * channel says why and keeps the size (`catalog_pending_count`). The same
+ * size read again the next time is the marketplace's real tree: applied.
  */
 export const SHRINK_FLOOR = 0.5
 
@@ -56,6 +51,19 @@ export async function countCategories(
   return row?.count ?? 0
 }
 
+/** The suspicious tree's size held by the last refresh, read locked; null when none. */
+export async function pendingCount(
+  manager: Executor,
+  channel: MarketplaceChannelName
+): Promise<number | null> {
+  const [row] = (await manager.execute(
+    `SELECT catalog_pending_count FROM marketplace_channel
+      WHERE channel = ? AND market = ? AND deleted_at IS NULL FOR UPDATE`,
+    [channel, MARKET]
+  )) as { catalog_pending_count: number | null }[]
+  return row?.catalog_pending_count ?? null
+}
+
 /** The rows added, or changed in place (their cached attributes kept). */
 export async function upsertCategories(
   manager: Executor,
@@ -68,11 +76,12 @@ export async function upsertCategories(
     await manager.execute(
       `INSERT INTO marketplace_category
          (id, channel, market, remote_id, parent_remote_id, name, path, leaf,
-          created_at, updated_at)
-       VALUES ${chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")}
+          seen_at, created_at, updated_at)
+       VALUES ${chunk.map(() => "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)").join(", ")}
        ON CONFLICT (channel, market, remote_id) WHERE deleted_at IS NULL DO UPDATE SET
          parent_remote_id = EXCLUDED.parent_remote_id, name = EXCLUDED.name,
-         path = EXCLUDED.path, leaf = EXCLUDED.leaf, updated_at = EXCLUDED.updated_at`,
+         path = EXCLUDED.path, leaf = EXCLUDED.leaf, seen_at = EXCLUDED.seen_at,
+         updated_at = EXCLUDED.updated_at`,
       chunk.flatMap((row) => [
         generateEntityId(undefined, "mpcat"),
         channel,
@@ -84,12 +93,17 @@ export async function upsertCategories(
         row.leaf,
         at,
         at,
+        at,
       ])
     )
   }
 }
 
-/** Categories not written by the refresh at `at`: the marketplace no longer has them. */
+/**
+ * Categories the refresh at `at` did not see: the marketplace no longer
+ * has them. `seen_at`, not `updated_at`: storing a leaf's attributes
+ * touches the row without the tree having held it.
+ */
 export async function removeCategoriesBefore(
   manager: Executor,
   channel: MarketplaceChannelName,
@@ -97,28 +111,44 @@ export async function removeCategoriesBefore(
 ): Promise<number> {
   const removed = (await manager.execute(
     `DELETE FROM marketplace_category
-      WHERE channel = ? AND market = ? AND updated_at < ? RETURNING id`,
+      WHERE channel = ? AND market = ? AND seen_at < ? RETURNING id`,
     [channel, MARKET, at]
   )) as unknown[]
   return removed.length
 }
 
-/** The channel's catalogue state; `at` null keeps the last good refresh's time. */
+/**
+ * The channel's catalogue state; `at` null keeps the last good refresh's
+ * time, `pending` undefined the suspicious size held (a failed read).
+ */
 export async function writeChannel(
   manager: Executor,
   channel: MarketplaceChannelName,
-  at: Date | null,
-  error: string | null
+  state: { at: Date | null; error: string | null; pending?: number | null }
 ): Promise<void> {
+  const keepPending = state.pending === undefined
   await manager.execute(
     `INSERT INTO marketplace_channel
-       (id, channel, market, enabled, catalog_refreshed_at, catalog_error, created_at, updated_at)
-     VALUES (?, ?, ?, false, ?, ?, now(), now())
+       (id, channel, market, enabled, catalog_refreshed_at, catalog_error,
+        catalog_pending_count, created_at, updated_at)
+     VALUES (?, ?, ?, false, ?, ?, ?, now(), now())
      ON CONFLICT (channel, market) WHERE deleted_at IS NULL DO UPDATE SET
        catalog_refreshed_at = COALESCE(EXCLUDED.catalog_refreshed_at,
                                        marketplace_channel.catalog_refreshed_at),
-       catalog_error = EXCLUDED.catalog_error, updated_at = now()`,
-    [generateEntityId(undefined, "mpch"), channel, MARKET, at, error]
+       catalog_error = EXCLUDED.catalog_error,
+       catalog_pending_count = CASE WHEN ?::boolean
+         THEN marketplace_channel.catalog_pending_count
+         ELSE EXCLUDED.catalog_pending_count END,
+       updated_at = now()`,
+    [
+      generateEntityId(undefined, "mpch"),
+      channel,
+      MARKET,
+      state.at,
+      state.error,
+      state.pending ?? null,
+      keepPending,
+    ]
   )
 }
 
@@ -151,13 +181,12 @@ export async function writeMap(
   )) as CategoryMapRow[]
   await manager.execute(
     `INSERT INTO marketplace_category_map
-       (id, channel, market, category_id, remote_category_id, attribute_map, brand_remote_id,
+       (id, channel, market, category_id, remote_category_id, attribute_map,
         created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?::jsonb, ?, now(), now())
+     VALUES (?, ?, ?, ?, ?, ?::jsonb, now(), now())
      ON CONFLICT (channel, market, category_id) WHERE deleted_at IS NULL DO UPDATE SET
        remote_category_id = EXCLUDED.remote_category_id,
-       attribute_map = EXCLUDED.attribute_map,
-       brand_remote_id = EXCLUDED.brand_remote_id, updated_at = now()`,
+       attribute_map = EXCLUDED.attribute_map, updated_at = now()`,
     [
       generateEntityId(undefined, "mpmap"),
       channel,
@@ -165,7 +194,6 @@ export async function writeMap(
       categoryId,
       next.remote_category_id,
       JSON.stringify(next.attribute_map),
-      next.brand_remote_id,
     ]
   )
   return previous ?? null

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { TrendyolPage } from "@/features/marketplaces/pages/trendyol-page"
+import { MarketplacePage } from "@/features/marketplaces/pages/marketplace-page"
 
 export const Route = createFileRoute("/_auth/settings/marketplaces/trendyol")({
-  component: TrendyolPage,
+  component: () => <MarketplacePage channel="trendyol" />,
 })

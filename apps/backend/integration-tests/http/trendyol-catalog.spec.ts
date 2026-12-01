@@ -11,7 +11,7 @@ import {
 import type { FakeTrendyol } from "@qticaret/testing"
 import { NO_LIMITS } from "../../src/modules/control-plane/types"
 import { MARKETPLACES_TRENDYOL } from "../../src/modules/platform-settings/features"
-import { CATALOG_LOCK } from "../../src/workflows/marketplace/refresh"
+import { catalogLock } from "../../src/workflows/marketplace/refresh"
 import { createAdminUser } from "../helpers/admin"
 import { doc, managedForThisFile, signed } from "../helpers/control-plane"
 import type { HttpClient } from "../helpers/http"
@@ -67,7 +67,7 @@ medusaIntegrationTestRunner({
       const queued = await post("/catalog/refresh", {})
       expect(queued.status).toBe(202)
       for (let attempt = 0; attempt < 200; attempt++) {
-        const overview = (await get("")).data["trendyol"] as Record<string, unknown>
+        const overview = (await get("")).data["overview"] as Record<string, unknown>
         if (overview["refresh_running"] === false) {
           return overview
         }
@@ -185,15 +185,21 @@ medusaIntegrationTestRunner({
         state: "incomplete",
         missing: [String(FAKE_SIZE), String(FAKE_ORIGIN)],
       })
-      // Review D3: saved again in place, never a second row
-      const resaved = await save({ [FAKE_MATERIAL]: { kind: "fixed", custom_value: "Keten" } })
+      // Review D3: saved again in place, never a second row; a variant option bound by its title
+      const resavedMap = {
+        [FAKE_MATERIAL]: { kind: "fixed", custom_value: "Keten" },
+        [FAKE_SIZE]: { kind: "option", option_title: "Beden", values: { S: "3001" } },
+      }
+      const resaved = await save(resavedMap)
       expect(resaved.status).toBe(200)
       expect((await get("/mappings")).data["mappings"]).toEqual([
         expect.objectContaining({
           category_id: dress,
-          attribute_map: { [FAKE_MATERIAL]: { kind: "fixed", custom_value: "Keten" } },
+          attribute_map: resavedMap,
+          missing: [String(FAKE_COLOR), String(FAKE_ORIGIN)],
         }),
       ])
+      expect(resaved.data["mapping"]).not.toHaveProperty("brand_remote_id")
 
       const refused = await Promise.all([
         post(`/mappings/${dress}`, { remote_category_id: "10" }),
@@ -232,7 +238,7 @@ medusaIntegrationTestRunner({
       expect(await refresh()).toMatchObject({ leaf_categories: 4, catalog_error: "auth" })
     })
 
-    it("removes nothing when the tree comes back under half (review D1)", async () => {
+    it("removes nothing when the tree comes back under half, once (review D1)", async () => {
       await pushFlag(true)
       await connect()
       await refresh()
@@ -243,18 +249,35 @@ medusaIntegrationTestRunner({
         leaf_categories: 4,
         catalog_error: "suspicious_shrink",
       })
+      // The same small tree again is the marketplace's real one: applied, the old leaves gone
+      const applied = await refresh()
+      expect(applied).toMatchObject({ catalog_error: null })
+      expect(applied["leaf_categories"]).toBeLessThan(4)
+      expect((await get("/categories?q=elbise")).data["categories"]).toEqual([])
+    })
+
+    it("answers a channel without a catalogue adapter, and an unknown one, 404", async () => {
+      await pushFlag(true)
+      const n11 = await settle(
+        http.get<Answer>("/admin/marketplaces/n11", { headers: owner.headers })
+      )
+      const unknown = await settle(
+        http.get<Answer>("/admin/marketplaces/amazon", { headers: owner.headers })
+      )
+      expect([n11.status, n11.data.message]).toEqual([404, "marketplaces.not_supported"])
+      expect(unknown.status).toBe(404)
     })
 
     it("refuses a refresh while another holds the shop's catalogue (review O3)", async () => {
       await pushFlag(true)
       await connect()
       const locking = getContainer().resolve(Modules.LOCKING)
-      await locking.acquire(CATALOG_LOCK, { expire: 60 })
+      await locking.acquire(catalogLock("trendyol"), { expire: 60 })
       const busy = await post("/catalog/refresh", {})
-      await locking.release(CATALOG_LOCK)
+      await locking.release(catalogLock("trendyol"))
 
       expect([busy.status, busy.data.message]).toEqual([409, "marketplaces.refresh_running"])
-      expect((await get("")).data["trendyol"]).toMatchObject({ refresh_running: false })
+      expect((await get("")).data["overview"]).toMatchObject({ refresh_running: false })
     })
   },
 })
