@@ -24,6 +24,7 @@ export const emailDesignSection = defineSection<EmailDesignSettings>(
       .refine((value) => isCleanText(value), { message: "platform_settings.text_invalid" })
       .transform((value) => (value === "" ? null : value))
       .nullable(),
+    allow_html_block: z.boolean(),
   },
   EMAIL_DESIGN_DEFAULTS
 )

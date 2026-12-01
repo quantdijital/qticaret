@@ -6,7 +6,8 @@ import type { EmailBrand } from "./brand"
 
 /**
  * A block e-mail as MJML (docs/27 §5.2): every value the shop wrote or a
- * record holds is escaped here, every link drawn only when it is http(s).
+ * record holds is escaped here (an HTML block's code is cleaned by an allow
+ * list instead, `html-clean.ts`), every link drawn only when it is http(s).
  * No `mj-raw`, no `mj-include`, no `mj-font`: nothing from outside the
  * blocks reaches the markup, and nothing is fetched when it is compiled.
  */
@@ -26,6 +27,8 @@ export type ResolvedBlock =
   | { kind: "button"; label: string; href: string | null; align: Align }
   | { kind: "products"; cards: EmailProductCard[]; columns: 1 | 2 | 3 }
   | { kind: "coupon"; label: string; code: string; title: string | null; note: string | null }
+  // The shop's own HTML, cleaned again where it is resolved (`html-clean.ts`)
+  | { kind: "html"; html: string; text: string }
   | { kind: "divider" }
   | { kind: "spacer"; size: "s" | "m" | "l" }
   | { kind: "social"; links: { label: string; url: string }[]; align: Align }
@@ -147,6 +150,13 @@ function blockMjml(block: ResolvedBlock, brand: EmailBrand, footer: DesignFooter
         `<mj-text align="center" padding="12px 0" container-background-color="#f9fafb" css-class="qt-coupon"><div style="border:2px dashed ${brand.color};border-radius:8px;padding:16px">${block.title ? `<div style="font-weight:bold;font-size:16px;margin-bottom:6px">${lines(block.title)}</div>` : ""}<div style="font-size:12px;color:${MUTED};text-transform:uppercase;letter-spacing:1px">${e(block.label)}</div><div style="font-family:'Courier New',Courier,monospace;font-size:24px;font-weight:bold;letter-spacing:2px;color:${INK};margin:4px 0">${e(block.code)}</div>${block.note ? `<div style="font-size:13px;color:${MUTED}">${lines(block.note)}</div>` : ""}</div></mj-text>`,
         "8px 24px"
       )
+    case "html":
+      // An ending tag: MJML passes the cleaned HTML through as it is
+      return block.html
+        ? section(
+            `<mj-text font-size="15px" line-height="23px" padding="8px 0">${block.html}</mj-text>`
+          )
+        : ""
     case "divider":
       return section(`<mj-divider border-width="1px" border-color="#e5e7eb" padding="12px 0" />`)
     case "spacer":

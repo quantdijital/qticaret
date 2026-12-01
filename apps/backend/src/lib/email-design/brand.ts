@@ -26,6 +26,8 @@ export interface EmailDesignSettings {
   show_logo: boolean
   /** A line of the shop's own under every footer ("Bizi tercih ettiğiniz için teşekkürler"). */
   footer_text: string | null
+  /** The HTML block in the block editor (marketing e-mails only); off unless the shop opens it. */
+  allow_html_block: boolean
 }
 
 export const EMAIL_DESIGN_DEFAULTS: EmailDesignSettings = {
@@ -33,6 +35,7 @@ export const EMAIL_DESIGN_DEFAULTS: EmailDesignSettings = {
   font: "arial",
   show_logo: true,
   footer_text: null,
+  allow_html_block: false,
 }
 
 /** What the renderer draws with: the settings joined with the shop's own details. */

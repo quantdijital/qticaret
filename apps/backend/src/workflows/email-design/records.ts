@@ -49,6 +49,27 @@ export async function assertDesignRecords(
 }
 
 /**
+ * A save's check of the HTML block: taken only while the shop has it on
+ * (`email_design.allow_html_block`). One saved before it was turned off
+ * still draws, cleaned again where it is drawn.
+ */
+export async function assertHtmlAllowed(
+  container: Pick<MedusaContainer, "resolve">,
+  doc: EmailDesign,
+  field: string
+): Promise<void> {
+  if (!doc.blocks.some((each) => each.kind === "html")) {
+    return
+  }
+  const settings = (await container
+    .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+    .getSection("email_design")) as unknown as EmailDesignSettings
+  if (!settings.allow_html_block) {
+    throw new ValidationError("email_design.html_block_disabled", { field })
+  }
+}
+
+/**
  * Whether a promotion's code may go out in a mass e-mail: coded (not
  * automatic), active, its campaign not ended (one yet to start may be
  * announced), not used up, and never a code meant for one person.

@@ -1862,6 +1862,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "email_design.coupon_unknown":
     "The promotion picked was not found, has no code, is not active or has ended.",
   "email_design.invalid": "The e-mail's layout could not be read; reload the page and try again.",
+  "email_design.html_block_transactional":
+    "Order e-mails cannot hold an HTML block; it is for marketing e-mails only.",
+  "email_design.html_block_disabled":
+    "The HTML block is off: turn it on under Settings > E-mail design > Advanced first.",
+  "email_design.html_too_large": "An HTML block can be at most 20 KB.",
   "email_design.commercial_block":
     "Order e-mails cannot hold a product or coupon block: those make it a commercial message.",
   "email_design.system_block_unknown": "The layout holds a system block that is not this e-mail's.",

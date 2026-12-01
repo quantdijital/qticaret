@@ -1857,6 +1857,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "email_design.coupon_unknown":
     "Seçilen indirim bulunamadı, kodu yok, etkin değil ya da süresi bitmiş.",
   "email_design.invalid": "E-posta düzeni okunamadı; sayfayı yenileyip yeniden deneyin.",
+  "email_design.html_block_transactional":
+    "Sipariş e-postalarına HTML bloğu eklenemez; yalnız pazarlama e-postalarında kullanılır.",
+  "email_design.html_block_disabled":
+    "HTML bloğu kapalı: önce Ayarlar > E-posta tasarımı > Gelişmiş bölümünden açın.",
+  "email_design.html_too_large": "HTML bloğu en çok 20 KB olabilir.",
   "email_design.commercial_block":
     "Sipariş e-postalarına ürün ya da kupon bloğu eklenemez: bunlar ticari ileti sayılır.",
   "email_design.system_block_unknown": "Düzende bu e-postaya ait olmayan bir sistem bloğu var.",
