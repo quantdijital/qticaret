@@ -4,6 +4,7 @@
 
 ## Sıradaki işler (güncel tutulur; Oğuzhan başlamadan önce buraya bakar)
 
+0. **2026-12-13 — cross-spawn yükseltmesi (GHSA-ghv9-86vm-4v8m):** `pnpm-workspace.yaml` overrides'a `"cross-spawn@>=7.0.0 <7.1.2": 7.1.2` (8.x zorlanmaz), `pnpm install` ile lockfile yeniden üret, `audit.ignore` kaydını ve `.trivyignore` satırını sil, adr/0001 "Bilinen açıklar" satırını kapat. `.trivyignore` o gün kendiliğinden düşer; yapılmazsa Security ve Image yeniden kırmızı olur.
 1. **ADR-0073 Ek 2026-11-19 (2): sayfalar tema düzenleyicinin** (karar #232'yle birleşti; `adr/0073-icerik-sayfalarinda-bolumler.md` "Ek 2026-11-19 (2)", K1–K11). Üst/alt yerleşimi kalkar; sayfanın metni sayfanın tek bölüm listesinde bölüm olur; sayfa tema düzenleyicide açılır ve yönetilir; İçerik yalnız blog yazılarının.
    - **Dilimler (K11):** S6 sözleşme + backend; S7 panel; S8 vitrin + tema + kilitler + dönüşüm dosyası `migration-scripts/content-pages-into-layout.ts`; S9 Katalog hazır görünümü. S6 ve S8 birleşmeden önce `security-reviewer`. `main`'e S9'dan sonra.
    - **Tarayıcı denetimi:** S1–S5'in üst/alt modeline eski bakış eskidi; S8/S9'dan sonra Hakkımızda ve İletişim'e 390 ve 1440 px'te bakılır.

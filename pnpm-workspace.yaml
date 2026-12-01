@@ -58,6 +58,18 @@ overrides:
   # affected.
   "undici@>=7.0.0 <7.30.2": 7.30.2
 
+# Dated audit ignores (docs/04 "Süreli yoksayma"): one advisory per entry, with
+# its reason, owner decision and removal date. pnpm has no expiry, so the date
+# is enforced by hand; the matching Trivy entry in .trivyignore does expire.
+audit:
+  ignore:
+    # GHSA-ghv9-86vm-4v8m (CVE-2026-137199), cross-spawn 7.0.6: command
+    # injection on Windows only; production is Linux (adr/0001 "Bilinen
+    # açıklar"). The fix (7.1.2) is younger than minimumReleaseAge; owner
+    # decision 2026-12-01: wait, no exception. REMOVE ON 2026-12-13 together
+    # with the override "cross-spawn@>=7.0.0 <7.1.2": 7.1.2.
+    - GHSA-ghv9-86vm-4v8m
+
 # Security patches to dependencies. Each entry names its reason; remove it once
 # upstream ships the fix (pnpm then fails the install on the unused patch, the
 # reminder to check). Medusa core is otherwise never changed (golden rule 2).
