@@ -5844,6 +5844,7 @@
       "edit": "Edit order"
     },
     "ship": {
+      "wholeOnly": "A marketplace order ships as a whole package; quantities cannot be changed. Report a product you cannot send as \"not supplied\" on the marketplace.",
       "title": "Ship #{{number}}?",
       "description": "These items go into the parcel and the order becomes \"Shipped\".",
       "notify": "Send the customer a shipping notice",
@@ -6786,6 +6787,29 @@
     },
     "history": {
       "title": "Customer history"
+    },
+    "marketplace": {
+      "title": "Marketplace package",
+      "package": "Package {{id}}",
+      "status": {
+        "new": "New",
+        "picking": "Being prepared",
+        "invoiced": "Invoiced",
+        "tracking": "Shipped"
+      },
+      "waiting": "To tell the marketplace: {{step}}",
+      "lastError": "Last error: {{text}}",
+      "invoiceNumber": "Invoice number",
+      "invoicePlaceholder": "E.g. QTA2026000000123",
+      "invoiceInvalid": "The invoice number takes letters, digits and - _ / (50 characters at most).",
+      "enterInvoice": "Enter invoice number",
+      "sendInvoice": "Send",
+      "startPicking": "Start preparing",
+      "queued": "Queued; the marketplace is told within a few minutes.",
+      "mode": {
+        "marketplace_label": "Goes with the marketplace's contracted carrier.",
+        "own_carrier": "Goes with your own carrier contract."
+      }
     },
     "origin": {
       "title": "Order source",
@@ -17194,7 +17218,8 @@
         "catalog": "categories",
         "orders": "orders",
         "stock": "stock",
-        "listings": "listings"
+        "listings": "listings",
+        "fulfillment": "packages"
       },
       "boundElsewhere": "This marketplace account is bound to another copy of the shop; nothing is sent and no stock is written from here.",
       "suspendedAuth": "Sending stopped because the marketplace refused the keys repeatedly. Check the account details on the General tab; it resumes on its own once the keys work."
@@ -17346,6 +17371,20 @@
       "cargoPlaceholder": "E.g. 10",
       "cargoInvalid": "Enter the carrier number with digits only.",
       "saved": "Listing settings saved."
+    },
+    "fulfillmentMode": {
+      "title": "Shipping method",
+      "description": "How the packages of marketplace orders go. The choice applies to new packages.",
+      "modes": {
+        "marketplace_label": "The marketplace's contracted carrier",
+        "own_carrier": "My own carrier contract"
+      },
+      "hints": {
+        "marketplace_label": "The marketplace gives the label; when you ship, it is added to the order and the marketplace writes the tracking number.",
+        "own_carrier": "You send the package with your own carrier; its tracking number is told to the marketplace."
+      },
+      "unsupported": "This marketplace does not support this way yet.",
+      "saved": "Shipping method saved."
     },
     "priceRule": {
       "title": "Price rule and stock buffer",

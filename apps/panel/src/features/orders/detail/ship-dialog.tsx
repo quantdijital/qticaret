@@ -42,6 +42,8 @@ interface ShipDialogProps {
    * 2026-11-26): no carrier label here, the tracking typed by hand.
    */
   birfatura?: boolean | undefined
+  /** A marketplace package (T-P7a) goes whole: no counts to change. */
+  wholeOnly?: boolean | undefined
   open: boolean
   busy: boolean
   onOpenChange: (open: boolean) => void
@@ -106,6 +108,7 @@ export function ShipDialog({
   rest = [],
   packed,
   birfatura = false,
+  wholeOnly = false,
   open,
   busy,
   onOpenChange,
@@ -120,7 +123,8 @@ export function ShipDialog({
   const [trackingUrl, setTrackingUrl] = useState("")
   const { tracking, problem } = trackingOf(carrier, trackingNumber, trackingUrl)
   const byId = new Map(order.items.map((item) => [item.id, item]))
-  const countOf = (id: string, left: number) => Math.min(Math.max(counts[id] ?? left, 0), left)
+  const countOf = (id: string, left: number) =>
+    wholeOnly ? left : Math.min(Math.max(counts[id] ?? left, 0), left)
   // The lines a new parcel may take: what is left, or what lies beside the packed parcel
   const openLines = packed ? rest : items
   const chosen = openLines
@@ -130,7 +134,10 @@ export function ShipDialog({
     chosen.length === openLines.length &&
     chosen.every((item, index) => item.quantity === openLines[index]?.quantity)
   const parcels: ShipParcels = packed
-    ? { packed: withPacked || rest.length === 0, ...(chosen.length > 0 ? { items: chosen } : {}) }
+    ? {
+        packed: withPacked || rest.length === 0 || wholeOnly,
+        ...(chosen.length > 0 ? { items: chosen } : {}),
+      }
     : { packed: false, ...(whole ? {} : { items: chosen }) }
   const nothing = packed ? !parcels.packed && chosen.length === 0 : chosen.length === 0
 
@@ -182,7 +189,12 @@ export function ShipDialog({
               {t("orders.ship.birfatura")}
             </p>
           ) : null}
-          {packed && rest.length > 0 ? (
+          {wholeOnly ? (
+            <p className="text-[13px] text-muted-foreground" data-testid="ship-whole-only">
+              {t("orders.ship.wholeOnly")}
+            </p>
+          ) : null}
+          {packed && rest.length > 0 && !wholeOnly ? (
             <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
               <Checkbox
                 checked={withPacked}
@@ -193,11 +205,15 @@ export function ShipDialog({
               {t("orders.ship.packedParcel")}
             </label>
           ) : null}
-          <ul className={list}>{items.map(({ id, quantity }) => line(id, quantity, !packed))}</ul>
+          <ul className={list}>
+            {items.map(({ id, quantity }) => line(id, quantity, !packed && !wholeOnly))}
+          </ul>
           {packed && rest.length > 0 ? (
             <>
               <p className="text-sm font-medium">{t("orders.ship.restTitle")}</p>
-              <ul className={list}>{rest.map(({ id, quantity }) => line(id, quantity, true))}</ul>
+              <ul className={list}>
+                {rest.map(({ id, quantity }) => line(id, quantity, !wholeOnly))}
+              </ul>
             </>
           ) : null}
           <details className="rounded-md border px-3 py-2 text-sm" open={birfatura || undefined}>
