@@ -117,6 +117,14 @@ export function aliasOf(shop: DockerShop, zone: string): string {
   return `${shop.host}.${zone}`
 }
 
+/**
+ * `qt-s<no>-web`: the storefront's own internal network, shared with the
+ * backend process answering HTTP only. Never the shop's network: its
+ * events Redis has no password, and the storefront is the shop's most
+ * exposed process (security review M1).
+ */
+export const webNetworkOf = (shop: DockerShop): string => `${shop.network}-web`
+
 /** The storefront's alias on the platform network: `s<no>-web.<zone>` (nginx's upstream). */
 export function webAliasOf(shop: DockerShop, zone: string): string {
   if (zoneProblem(zone)) {

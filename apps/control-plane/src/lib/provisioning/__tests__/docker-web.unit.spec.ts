@@ -191,6 +191,10 @@ describe("a Docker shop's storefront with a stand-in docker CLI (F16)", () => {
     expect(made).toMatch(/--memory 384m --memory-swap 384m --cpus 1 --pids-limit 128/)
     expect(made).toContain("--tmpfs /tmp:rw,nosuid,nodev,noexec,size=64m")
     expect(made).toContain("--label com.quantticaret.role=web")
+    // Its own network with the backend's HTTP process; never the shop's (its events Redis)
+    const webRun = made.split("\n").find((line) => line.includes("--name qt-s482913-web ")) ?? ""
+    expect(webRun).toContain("--network name=qt-s482913-web ")
+    expect(webRun).not.toContain("--network name=qt-s482913 ")
     expect(made).toContain("-e STOREFRONT_PUBLISHABLE_KEY")
     expect(made).not.toContain(KEY)
     for (const value of Object.values(secrets.values)) {

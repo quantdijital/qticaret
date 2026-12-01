@@ -10,7 +10,7 @@ import {
 import { removeContainer } from "./command-run"
 import type { Listed } from "./args"
 import { cliRunEnv, docker, dockerOk } from "./docker-cli"
-import { LABELS, MANAGED_BY, containerName, labelsOf } from "./names"
+import { LABELS, MANAGED_BY, containerName, labelsOf, webNetworkOf } from "./names"
 import type { DockerShop } from "./names"
 import {
   backendRunArgs,
@@ -142,6 +142,18 @@ export async function ensureEventsRedis(rt: Runtime, shop: DockerShop): Promise<
   )
 }
 
+/** The storefront's own internal network (names.ts `webNetworkOf`), made when absent. */
+export async function ensureWebNetwork(rt: Runtime, shop: DockerShop): Promise<void> {
+  const name = webNetworkOf(shop)
+  if ((await ownership(rt, "network", name, shop)) === "absent") {
+    await dockerOk(
+      rt.bin,
+      networkCreateArgs(name, labelsOf(shop, "web")),
+      "provisioning.docker_failed"
+    )
+  }
+}
+
 /** What the backend's processes get on top of the shop's env. */
 export function backendEnv(
   rt: Runtime,
@@ -180,6 +192,7 @@ export async function startShop(
     await stopContainers(rt, shop, (each) => each.role !== "redis")
     await removeContainers(rt, shop, (each) => each.role !== "redis")
     await ensureEventsRedis(rt, shop)
+    await ensureWebNetwork(rt, shop)
     for (const role of rolesOf(layout)) {
       const cli = cliRunEnv(backendEnv(rt, shop, env, role))
       const args = backendRunArgs({
@@ -189,6 +202,8 @@ export async function startShop(
         // The worker answers no HTTP: no address
         alias: role === "worker" ? null : alias,
         shopNetwork: shop.network,
+        // The storefront reaches the process answering HTTP there, never the worker
+        ...(role === "worker" ? {} : { webNetwork: webNetworkOf(shop) }),
         labels: labelsOf(shop, role),
         envNames: cli.names,
         limits: rt.limits[role],
@@ -285,6 +300,9 @@ async function removeContainers(
 
 /** The shop's network and events volume, once no container of it is left. */
 export async function removeShopResources(rt: Runtime, shop: DockerShop): Promise<void> {
+  if ((await ownership(rt, "network", webNetworkOf(shop), shop)) === "ours") {
+    await dockerOk(rt.bin, networkRemoveArgs(webNetworkOf(shop)), "provisioning.docker_failed")
+  }
   if ((await ownership(rt, "network", shop.network, shop)) === "ours") {
     await dockerOk(rt.bin, networkRemoveArgs(shop.network), "provisioning.docker_failed")
   }

@@ -241,12 +241,16 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
       /run --detach --name qt-s482913-server .*--network name=qt-platform,alias=s482913\.tenants\.internal --network name=qt-s482913/
     )
     expect(calls).toMatch(
-      /run --detach --name qt-s482913-worker .*--network name=qt-platform --network name=qt-s482913/
+      /run --detach --name qt-s482913-worker .*--network name=qt-platform --network name=qt-s482913 /
     )
+    // The storefront's network: the server's (HTTP) only, never the worker's or the Redis's
+    expect(calls).toMatch(/run --detach --name qt-s482913-server .*--network name=qt-s482913-web /)
+    expect(calls).not.toMatch(/--name qt-s482913-(?:worker|redis) .*qt-s482913-web/)
+    expect(calls).toContain("network create --internal --driver bridge --label")
     // The key asked first, the storefront last, under its own alias
     expect(calls.indexOf("storefront-key.js")).toBeLessThan(calls.indexOf("qt-s482913-server"))
     expect(calls).toMatch(
-      /run --detach --name qt-s482913-web .*--network name=qt-platform,alias=s482913-web\.tenants\.internal --network name=qt-s482913 .*qticaret-storefront:0\.1\.0\n/
+      /run --detach --name qt-s482913-web .*--network name=qt-platform,alias=s482913-web\.tenants\.internal --network name=qt-s482913-web .*qticaret-storefront:0\.1\.0\n/
     )
     expect(calls).not.toContain("pk_standinstorefront")
     for (const value of Object.values(secrets.values)) {

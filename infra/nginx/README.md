@@ -69,7 +69,7 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 
 ## Vitrin
 
-Provisioner her mağazanın vitrinini `qt-s<no>-web` kapsayıcısı olarak açar (docs/08 "DockerProvisioner", rol `web`): platform ağında `s<no>-web.<bölge>` takma adı (bu şablonun beklediği ad), port 8000. Platform ağında mağazadan mağazaya trafik kapalı olduğu için (vitrin ve backend ikisi de mağaza aralığında) vitrin mağazanın kendi ağına (`qt-s<no>`) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`, ayrık düzende `-server`). `STOREFRONT_TRUSTED_PROXY_HOPS=1`. Ödeme origin'leri varsayılanda (PayTR, iyzico).
+Provisioner her mağazanın vitrinini `qt-s<no>-web` kapsayıcısı olarak açar (docs/08 "DockerProvisioner", rol `web`): platform ağında `s<no>-web.<bölge>` takma adı (bu şablonun beklediği ad), port 8000. Platform ağında mağazadan mağazaya trafik kapalı olduğu için (vitrin ve backend ikisi de mağaza aralığında) vitrin kendi iç ağına (`qt-s<no>-web`: yalnız vitrin ve backend'in HTTP süreci; mağazanın olay Redis'inin ağı değil) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`, ayrık düzende `-server`). `STOREFRONT_TRUSTED_PROXY_HOPS=1`. Ödeme origin'leri varsayılanda (PayTR, iyzico).
 
 ## Deneme
 

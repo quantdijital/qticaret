@@ -291,7 +291,9 @@ export class DockerProvisioner implements TenantProvisioner {
         // The owner's invitation token is in that output, the profile's values may be in an
         // error's: kept nowhere
         logFile:
-          cmd.name === "invite-owner" || cmd.name === "apply-profile"
+          cmd.name === "invite-owner" ||
+          cmd.name === "apply-profile" ||
+          cmd.name === "storefront-key"
             ? null
             : join(this.store.paths(shop).logDir, "commands.log"),
       })

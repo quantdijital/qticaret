@@ -5,7 +5,7 @@ import { argvOf } from "../local/commands"
 import { runShopCommand } from "./command-run"
 import { cliRunEnv, docker } from "./docker-cli"
 import { webNodeOptions } from "./limits"
-import { containerName, labelsOf } from "./names"
+import { containerName, labelsOf, webNetworkOf } from "./names"
 import type { DockerShop } from "./names"
 import { backendRunArgs, rolesOf } from "./run-args"
 import type { ShopLayout } from "./run-args"
@@ -17,9 +17,11 @@ import { panelOrigin, storefrontOrigin } from "./shop-env"
  * The shop's storefront (F16, docs/08 "Vitrin imajı"): one `web` container
  * of the storefront image, `qt-s<no>-web`, whatever the backend's layout.
  * On the platform network under `s<no>-web.<zone>` (the name nginx asks
- * Docker's DNS for, infra/nginx 50-storefront) and on the shop's own
- * network, where it reaches its backend by container name: the platform
- * network keeps shops from each other, the shop's own one included.
+ * Docker's DNS for, infra/nginx 50-storefront) and on its own internal
+ * network `qt-s<no>-web` with the backend's HTTP process, which it
+ * reaches by container name there: the platform network keeps shops from
+ * each other, the shop's own one included, and the shop's network (its
+ * events Redis, no password) is never the storefront's.
  *
  * Started after its backend answers `/health` and with the publishable
  * key `tenant:storefront-key` answers at this start (not kept: a key the
@@ -186,7 +188,8 @@ export async function startWeb(
       image: run.image,
       network: rt.network,
       alias: run.alias,
-      shopNetwork: shop.network,
+      // Its own network with the backend's HTTP process: never the shop's (its events Redis)
+      shopNetwork: webNetworkOf(shop),
       labels: labelsOf(shop, "web"),
       envNames: cli.names,
       limits: rt.limits.web,
