@@ -1,6 +1,6 @@
 import { z } from "@medusajs/framework/zod"
-import { createHttpClient } from "../../clients"
-import type { HttpClient, HttpClientOptions, HttpRequest } from "../../clients"
+import { createHttpClient, fetchTransport } from "../../clients"
+import type { HttpClient, HttpClientOptions, HttpRequest, Transport } from "../../clients"
 import { parseEnv } from "../../env"
 import { registerProcessCache } from "../../cache/process-caches"
 import { SELF_INTEGRATION, basicAuth, trendyolUserAgent } from "./credentials"
@@ -37,6 +37,22 @@ export type TrendyolCall<T> = Omit<HttpRequest<T>, "headers" | "secrets">
 
 export type TrendyolAccountCheck = "valid" | "merchant_invalid" | "secret_invalid"
 
+// The statuses that say who is refused, not what: their status decides (security review O1)
+const STATUS_DECIDES = new Set([401, 403, 404])
+
+/**
+ * A 401, 403 or 404 reaches the client without its body: an `errors[]`
+ * body there (`jsonFault`) would otherwise turn it into `error_<key>`, and a
+ * refused key or a seller number the key does not own would read as a
+ * refused request (`rejected`) instead of `secret_invalid`/`merchant_invalid`.
+ */
+export function statusFirst(transport: Transport): Transport {
+  return async (request) => {
+    const response = await transport(request)
+    return STATUS_DECIDES.has(response.status) ? { ...response, text: "" } : response
+  }
+}
+
 // The seller's addresses: a read any working account may make, nothing changed
 const addressesSchema = z.record(z.string(), z.unknown())
 
@@ -54,6 +70,7 @@ export function createTrendyolApi(options: TrendyolApiOptions = {}) {
         ...options.http,
         baseUrl,
         provider: TRENDYOL_PROVIDER,
+        transport: statusFirst(options.http?.transport ?? fetchTransport),
         jsonFault: trendyolFault,
       })
       clients.set(baseUrl, client)

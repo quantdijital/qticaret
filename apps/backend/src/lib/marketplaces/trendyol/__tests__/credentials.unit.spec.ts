@@ -101,6 +101,21 @@ describe("Trendyol account (adr/0092 §6, §7)", () => {
     expect(trendyolCredentialsOf({ settings, secrets: { api_key: "k" } })).toBeNull()
   })
 
+  it("refuses a colon in the API key, Basic auth's separator; the secret may hold one", () => {
+    const settings = { seller_id: "100", test_mode: false }
+    const plan = (given: Record<string, string>) =>
+      reasonOf(() => planSave("trendyol", { settings, secrets: given }, undefined, null))
+
+    expect(plan({ api_key: "abcd:efgh1234", api_secret: secrets.api_secret })).toEqual({
+      key: "integration_credentials.secret_invalid",
+      field: "secrets.api_key",
+    })
+    expect(plan({ api_key: secrets.api_key, api_secret: "abcd:efgh1234" })).toBe("no error")
+    expect(plan({ api_key: "short", api_secret: secrets.api_secret })).toMatchObject({
+      field: "secrets.api_key",
+    })
+  })
+
   it("words the User-Agent and Basic auth as Trendyol reads them", () => {
     expect(trendyolUserAgent("100")).toBe("100 - SelfIntegration")
     expect(trendyolUserAgent("100", "QTicaret")).toBe("100 - QTicaret")

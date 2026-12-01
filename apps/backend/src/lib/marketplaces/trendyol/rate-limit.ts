@@ -33,7 +33,8 @@ export interface RateLimiterOptions {
   /** The longest a call waits for a token; longer fails `rate_limited`. */
   maxWaitMs?: number
   now?: () => number
-  sleep?: (ms: number) => Promise<void>
+  /** Waits `ms`; rejects as soon as `signal` aborts (security review D1). */
+  sleep?: (ms: number, signal?: AbortSignal) => Promise<void>
 }
 
 interface Bucket {
@@ -43,9 +44,25 @@ interface Bucket {
 
 const MINUTE_MS = 60_000
 
-const wait = (ms: number) =>
-  new Promise<void>((resolve) => {
-    setTimeout(resolve, ms)
+const aborted = () =>
+  new ProviderError({ provider: "trendyol", providerCode: "aborted", retryable: false })
+
+/** A timer that an abort clears at once, so a cancelled call does not sit out its wait. */
+export const abortableWait = (ms: number, signal?: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(aborted())
+      return
+    }
+    const onAbort = () => {
+      clearTimeout(timer)
+      reject(aborted())
+    }
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort)
+      resolve()
+    }, ms)
+    signal?.addEventListener("abort", onAbort, { once: true })
   })
 
 export function createRateLimiter(options: RateLimiterOptions = {}) {
@@ -57,7 +74,7 @@ export function createRateLimiter(options: RateLimiterOptions = {}) {
   }
   const maxWaitMs = options.maxWaitMs ?? 15_000
   const now = options.now ?? Date.now
-  const sleep = options.sleep ?? wait
+  const sleep = options.sleep ?? abortableWait
   const buckets = new Map<string, Bucket>()
 
   /** Refills the bucket for the time passed; the tokens it holds now. */
@@ -73,6 +90,9 @@ export function createRateLimiter(options: RateLimiterOptions = {}) {
 
   /** Takes one token of the seller's group, waiting up to `maxWaitMs` for it. */
   async function take(sellerId: string, group: TrendyolGroup, signal?: AbortSignal) {
+    if (signal?.aborted) {
+      throw aborted()
+    }
     const perMinute = limits[group]
     const key = `${sellerId}:${group}`
     const bucket = refill(key, perMinute)
@@ -91,9 +111,16 @@ export function createRateLimiter(options: RateLimiterOptions = {}) {
     }
     // The token is promised now, so callers waiting together queue rather than race
     bucket.tokens -= 1
-    await sleep(delay)
+    try {
+      await sleep(delay, signal)
+    } catch (error) {
+      // An abandoned call hands its promised token back to the callers after it
+      bucket.tokens += 1
+      throw error
+    }
     if (signal?.aborted) {
-      throw new ProviderError({ provider: "trendyol", providerCode: "aborted", retryable: false })
+      bucket.tokens += 1
+      throw aborted()
     }
   }
 

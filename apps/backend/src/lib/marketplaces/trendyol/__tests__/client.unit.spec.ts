@@ -102,6 +102,25 @@ describe("Trendyol client (adr/0092)", () => {
     )
   })
 
+  it("goes by the status on 401, 403 and 404 whatever errors[] body comes with it", async () => {
+    const client = api()
+    const body = (key: string) => ({ errors: [{ key, message: "refused" }] })
+    fake.queue(
+      { status: 401, body: body("unauthorized") },
+      { status: 403, body: body("seller.forbidden") },
+      { status: 404, body: body("seller.not.found") },
+      { status: 404, body: body("not.found") }
+    )
+
+    await expect(client.checkCredentials(credentials)).resolves.toBe("secret_invalid")
+    await expect(client.checkCredentials(credentials)).resolves.toBe("merchant_invalid")
+    await expect(client.checkCredentials(credentials)).resolves.toBe("merchant_invalid")
+    const missing = await failureOf(addresses(client))
+
+    expect(isProviderError(missing) && missing.providerCode).toBe("http_404")
+    expect(trendyolFailureOf(missing)).toBe("not_found")
+  })
+
   it("waits out a 429 and a 503 on a read, then answers", async () => {
     fake.queue({ status: 429, headers: { "retry-after": "0" } }, { status: 503 })
 

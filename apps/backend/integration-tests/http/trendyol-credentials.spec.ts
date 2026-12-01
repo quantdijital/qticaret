@@ -11,6 +11,7 @@ import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
 import { captureOutput } from "../helpers/logs"
 import { nextSerial } from "../helpers/plan-limits"
+import { basicAuth } from "../../src/lib/marketplaces/trendyol/credentials"
 
 jest.setTimeout(120 * 1000)
 
@@ -113,6 +114,10 @@ medusaIntegrationTestRunner({
       const said = JSON.stringify([saved.data, checked.data]) + output
       expect(said).not.toContain(fake.account.apiKey)
       expect(said).not.toContain(fake.account.apiSecret)
+      // Nor the Authorization header's value (security review D4)
+      expect(said).not.toContain(
+        basicAuth({ apiKey: fake.account.apiKey, apiSecret: fake.account.apiSecret }).slice(6)
+      )
     })
 
     it("names the field Trendyol refused", async () => {

@@ -1,5 +1,5 @@
 import { isProviderError } from "../../../errors"
-import { DEFAULT_TRENDYOL_LIMITS, createRateLimiter } from "../rate-limit"
+import { DEFAULT_TRENDYOL_LIMITS, abortableWait, createRateLimiter } from "../rate-limit"
 
 describe("Trendyol rate limiter (adr/0092 §8)", () => {
   const clock = () => {
@@ -111,6 +111,68 @@ describe("Trendyol rate limiter (adr/0092 §8)", () => {
       true,
     ])
     expect(isProviderError(error) && error.retryAfterMs).toBe(60_000)
+  })
+
+  it("stops waiting the moment its call is aborted, and hands the token back", async () => {
+    const time = clock()
+    const waits: number[] = []
+    // The real timer, recorded: time itself stands still
+    const limiter = createRateLimiter({
+      limits: { orders: 1 },
+      maxWaitMs: 300_000,
+      now: time.now,
+      sleep: (ms, signal) => {
+        waits.push(ms)
+        return abortableWait(ms, signal)
+      },
+    })
+    await limiter.take("1", "orders")
+    const started = Date.now()
+    const abortedTake = async () => {
+      const controller = new AbortController()
+      const waiting = limiter
+        .take("1", "orders", controller.signal)
+        .catch((caught: unknown) => caught)
+      controller.abort()
+      return waiting
+    }
+
+    const first = await abortedTake()
+    const second = await abortedTake()
+
+    // The minute's timers were cleared, not sat out
+    expect(Date.now() - started).toBeLessThan(5_000)
+    expect(isProviderError(first) && first.providerCode).toBe("aborted")
+    expect(isProviderError(second) && second.providerCode).toBe("aborted")
+    // The first caller's token came back: the second waits one token's time, not two
+    expect(waits).toEqual([60_000, 60_000])
+    await expect(limiter.take("1", "orders", AbortSignal.abort())).rejects.toMatchObject({
+      providerCode: "aborted",
+    })
+    expect(waits).toHaveLength(2)
+  })
+
+  it("gives the token back when the wait itself fails", async () => {
+    const time = clock()
+    let fail = true
+    const waits: number[] = []
+    const limiter = createRateLimiter({
+      limits: { orders: 1 },
+      maxWaitMs: 120_000,
+      now: time.now,
+      sleep: (ms) => {
+        waits.push(ms)
+        return fail ? Promise.reject(new Error("aborted")) : Promise.resolve()
+      },
+    })
+    await limiter.take("1", "orders")
+
+    await expect(limiter.take("1", "orders")).rejects.toThrow("aborted")
+    fail = false
+    await limiter.take("1", "orders")
+
+    // Both waits are one token's time: the failed caller left no debt behind
+    expect(waits).toEqual([60_000, 60_000])
   })
 
   it("refuses a limit that is not a positive whole number", () => {

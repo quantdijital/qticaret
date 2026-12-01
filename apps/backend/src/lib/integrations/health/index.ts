@@ -1,3 +1,4 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
 import type { AccountDetails } from "../account-check"
 import type { CredentialProviderName } from "../../../modules/integration-credentials/providers"
 import { createHealthMonitor } from "./health"
@@ -13,6 +14,11 @@ import { pttHealthCheck } from "./ptt-check"
 import { trendyolHealthCheck } from "./trendyol-check"
 import { registerProcessCache } from "../../cache/process-caches"
 import { isSuspended } from "../suspended"
+import { INTEGRATION_CREDENTIALS_MODULE } from "../../../modules/integration-credentials"
+import type IntegrationCredentialsModuleService from "../../../modules/integration-credentials/service"
+import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
+import { MARKETPLACES_TRENDYOL } from "../../../modules/platform-settings/features"
+import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 
 export { createHealthMonitor, runHealthChecks } from "./health"
 export type {
@@ -36,6 +42,23 @@ export { trendyolHealthCheck } from "./trendyol-check"
 /** The shop's stored provider accounts (adr/0027), as the checks read them. */
 export interface AccountSource {
   read: (provider: CredentialProviderName) => Promise<AccountDetails | null>
+  /**
+   * Whether a package flag is on (adr/0092 §7): a check behind one asks
+   * nobody while it is off. Without it such checks count as off.
+   */
+  isFeatureEnabled?: (key: string) => Promise<boolean>
+}
+
+/** The shop's accounts and its package flags, from the container, as the checks read them. */
+export function healthSourceOf(container: MedusaContainer): AccountSource {
+  const accounts = container.resolve<IntegrationCredentialsModuleService>(
+    INTEGRATION_CREDENTIALS_MODULE
+  )
+  const settings = container.resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+  return {
+    read: (provider) => accounts.read(provider),
+    isFeatureEnabled: (key) => settings.isFeatureEnabled(key),
+  }
 }
 
 /**
@@ -54,7 +77,10 @@ export function defaultHealthChecks(accounts: AccountSource): IntegrationHealthC
     suratHealthCheck(() => accounts.read("surat")),
     pttHealthCheck(() => accounts.read("ptt")),
     netgsmHealthCheck(() => accounts.read("netgsm")),
-    trendyolHealthCheck(() => accounts.read("trendyol")),
+    trendyolHealthCheck(
+      () => accounts.read("trendyol"),
+      () => accounts.isFeatureEnabled?.(MARKETPLACES_TRENDYOL) ?? Promise.resolve(false)
+    ),
   ].filter((check) => !isSuspended(check.id))
 }
 

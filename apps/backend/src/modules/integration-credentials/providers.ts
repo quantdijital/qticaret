@@ -16,6 +16,8 @@ export interface CredentialProvider {
   /** Fields written once and never read back. */
   secrets: readonly string[]
   secret: z.ZodType<string>
+  /** A secret's own form where it differs from `secret` (a key that cannot hold a colon). */
+  secretFields?: Readonly<Record<string, z.ZodType<string>>>
   /** Settings naming the account itself: changing one asks for every secret again. */
   identity: readonly string[]
   /** Secrets the shop may leave out, all together or none: a second account it may not have. */

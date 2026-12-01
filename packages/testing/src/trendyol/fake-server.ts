@@ -56,6 +56,13 @@ export const fakeTrendyolAccount = (): FakeTrendyolAccount => ({
 
 const ROOT = "/integration"
 
+// Trendyol words its refusals this way under any status, 401, 403 and 404 too: the
+// client must still go by the status (security review O1)
+const refusal = (key: string, message: string) => ({
+  exception: "ClientApiAuthenticationException",
+  errors: [{ key, message }],
+})
+
 export async function startFakeTrendyol(
   account: FakeTrendyolAccount = fakeTrendyolAccount(),
   options: FakeTrendyolOptions = {}
@@ -84,20 +91,20 @@ export async function startFakeTrendyol(
         return
       }
       if (!path.startsWith(`${ROOT}/`)) {
-        reply(404, { errors: [{ key: "not.found", message: "Not found" }] })
+        reply(404, refusal("not.found", "Not found"))
         return
       }
       if (!authorized) {
-        reply(401, { exception: "ClientApiAuthenticationException", message: "Unauthorized" })
+        reply(401, refusal("unauthorized", "Unauthorized"))
         return
       }
       const seller = /^\/integration\/sellers\/([^/]+)\//.exec(path)?.[1]
       if (!userAgent?.startsWith(`${account.sellerId} - `)) {
-        reply(403, { exception: "ClientApiAuthenticationException", message: "User-Agent" })
+        reply(403, refusal("user.agent.required", "User-Agent"))
         return
       }
       if (seller !== undefined && seller !== account.sellerId) {
-        reply(403, { exception: "ClientApiAuthenticationException", message: "Seller" })
+        reply(403, refusal("seller.forbidden", "Seller"))
         return
       }
       if (req.method === "GET" && path === `${ROOT}/sellers/${account.sellerId}/addresses`) {
@@ -116,7 +123,7 @@ export async function startFakeTrendyol(
         })
         return
       }
-      reply(404, { errors: [{ key: "not.found", message: "Not found" }] })
+      reply(404, refusal("not.found", "Not found"))
     })
   })
   server.on("connection", (socket) => {

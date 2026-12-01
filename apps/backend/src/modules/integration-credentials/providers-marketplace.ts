@@ -26,6 +26,14 @@ export const MARKETPLACE_CREDENTIAL_PROVIDERS = {
       .string()
       .trim()
       .regex(/^[\x21-\x7E]{8,128}$/, "integration_credentials.secret_invalid"),
+    // The key is the user half of Basic auth's `key:secret` pair: a colon in it would move
+    // the split (security review D3)
+    secretFields: {
+      api_key: z
+        .string()
+        .trim()
+        .regex(/^[\x21-\x39\x3B-\x7E]{8,128}$/, "integration_credentials.secret_invalid"),
+    },
     identity: ["seller_id", "test_mode"],
     optional: [],
   },
