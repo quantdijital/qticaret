@@ -10,6 +10,7 @@ import type {
 import { placeholderWords } from "../parts/placeholders"
 import { WhatsAppGlyph } from "../parts/WhatsAppGlyph"
 import { ContactForm } from "./ContactForm"
+import { leadWords } from "./LeadFields"
 import { CopyFact } from "./CopyFact"
 import type { ContactWords } from "./ContactForm"
 import { Prose } from "./Prose"
@@ -19,6 +20,8 @@ const CONTACT_ERRORS = [
   "contact.email_domain",
   "contact.phone_invalid",
   "contact.invalid",
+  "contact.website_invalid",
+  "contact.lead_invalid",
   "errors.challenge_failed",
   "errors.turnstile_failed",
 ]
@@ -40,6 +43,7 @@ const contactWords = (t: Translate): ContactWords => ({
   errors: Object.fromEntries(CONTACT_ERRORS.map((key) => [key, t(key)])),
   fallback: t("contact.failed"),
   placeholders: placeholderWords(t),
+  lead: leadWords(t),
 })
 
 /**
