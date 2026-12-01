@@ -199,14 +199,14 @@ Bütün metinler i18n anahtarıyla yazılır; Vazgeç düğmesi kırmızıdır.
 
 Kaba süre: Trendyol MVP (P0–P8) ~12–16 iş günü; Hepsiburada ~6–8; N11 ~5–7. Gerçek hesapla deneme F16 düzeninde yapılır.
 
-## 13. Sahibin kararı gereken sorular
+## 13. Kararlar (2026-12-01)
 
-1. **Entegratör kaydı:** Trendyol'a "<sellerId> - SelfIntegration" ile mi bağlanılsın (her mağaza kendi yazılımı gibi), yoksa platform Trendyol'a entegratör olarak kaydolup kendi adını mı kullansın? İkincisi resmi başvuru gerektirir, ama oran sınırı ve destek açısından daha sağlamdır.
-2. **Plan ve fiyat:** pazaryeri hangi pakette olacak? ikas, Trendyol ve HB'yi orta paketten itibaren veriyor.
-3. **Kargo modeli:** ilk müşteri Trendyol'un anlaşmalı kargosunu mu, kendi Aras/Yurtiçi anlaşmasını mı kullanıyor? MVP'de ikisi de mi gerekli?
-4. **Fatura:** pazaryeri siparişleri de bizim e-fatura modülümüzden (Paraşüt/BirFatura) mi kesilecek? Evetse fatura linki otomatik gider.
-5. **Stok tamponu varsayılanı:** 0 mı, 1 mi?
-6. **İlk müşteri:** Trendyol'da ilanı var mı (barkod eşleme önce gelir)? Bıçak kategorisinde Trendyol'un satış kısıtı ya da ek belge şartı var mı?
-7. **Sıra:** F18 vitrin ve F16'ya göre bu iş ne zaman başlasın?
+1. **Bağlantı:** önce her mağaza kendi anahtarıyla ("<sellerId> - SelfIntegration"). Resmi entegratör kaydı sonra; istemci User-Agent'ı ayardan okunur, geçiş kod değişikliği istemez.
+2. **Paket:** Büyüme paketi (satış sitesinde orada "Yakında").
+3. **Kargo:** ikisi de desteklenir: Trendyol anlaşmalı kargo (etiket Trendyol'dan) ve mağazanın kendi taşıyıcısı (bizim kargo modülü, takip no Trendyol'a). Mağaza başına ayar; varsayılan Trendyol anlaşmalı.
+4. **Fatura:** ikisi de desteklenir: bizim e-fatura modülünden kes ve linki gönder, ya da mağaza faturayı dışarıda keser (biz yalnız durum göndeririz). Ayar; varsayılan bizim modülümüz (bağlıysa).
+5. **Stok tamponu:** ayar, varsayılan 0.
+6. **Kategori kısıtı:** sektöre özel kod yok. Trendyol'un ilan reddi/ek belge hataları hata listesinde açık metinle gösterilir. Mevcut ilan varsa önce barkod eşleme.
+7. **Sıra:** hemen başlar (2026-12-01); ADR 0092.
 
 Hiçbir anahtar ya da secret belgeye, koda, loga ya da sohbete yazılmaz; yalnızca panelden girilir.
