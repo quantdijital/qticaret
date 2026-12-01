@@ -7,7 +7,9 @@ import type { AdminGetMarketplaceIssuesType } from "../validators"
 /**
  * `GET /admin/marketplaces/:channel/issues` (standard §3, the Issues tab):
  * our code beside the marketplace's sentence as it came, first and last
- * seen, attempts; open ones unless `status=all`. A read-only member gets
+ * seen, attempts; open ones unless `status=resolved|all`, narrowed by
+ * `trigger` and `subject_type`; a listing's carries its product (the
+ * panel's "Düzelt" link). A read-only member gets
  * the code and the counts, not the marketplace's sentence (security review
  * D4: it may name a product's or an order's details).
  */
@@ -15,9 +17,11 @@ export async function GET(
   req: MedusaRequest<unknown, AdminGetMarketplaceIssuesType>,
   res: MedusaResponse
 ): Promise<void> {
-  const { status, limit, offset } = req.validatedQuery
+  const { status, trigger, subject_type, limit, offset } = req.validatedQuery
   const { issues, count } = await listIssues(req.scope, channelOf(req), {
-    open: status === "open",
+    status,
+    trigger,
+    subject_type,
     limit,
     offset,
   })

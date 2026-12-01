@@ -1099,6 +1099,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.not_connected":
     "The marketplace account is not connected on this installation yet. Save it under Settings > Integrations.",
   "marketplaces.paused": "The channel is paused; products and stock are not sent.",
+  "marketplaces.pause_not_allowed":
+    "The channel is stopped by your plan or by refused keys; it cannot be paused or resumed here. It opens on its own once that is cleared.",
   "marketplaces.suspended_auth":
     "The marketplace refuses the keys; the channel is stopped. The account is tried again every 30 minutes; you can renew the key.",
   "marketplaces.not_supported": "Category mapping is not available for this marketplace yet.",

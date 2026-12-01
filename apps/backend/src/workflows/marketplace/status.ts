@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { currentInstance } from "../../lib/marketplaces/gate"
+import type { IssueSubject, IssueTrigger } from "../../lib/marketplaces/issues"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import type { IssueRow } from "../../modules/marketplace/sql-core"
@@ -100,17 +101,37 @@ const ISSUE_SELECT = [
   "resolved_at",
 ] as const
 
-/** The Issues tab: open ones by default, the latest seen first. */
+export interface IssuesQuery {
+  status: "open" | "resolved" | "all"
+  trigger?: IssueTrigger | undefined
+  subject_type?: IssueSubject | undefined
+  limit: number
+  offset: number
+}
+
+/** A listed issue; a listing's carries its product, which the panel's "Düzelt" opens. */
+export type ListedIssue = Omit<IssueRow, "channel" | "market"> & { product_id: string | null }
+
+const RESOLVED: Readonly<Record<IssuesQuery["status"], Record<string, unknown>>> = {
+  open: { resolved_at: null },
+  resolved: { resolved_at: { $ne: null } },
+  all: {},
+}
+
+/** The Issues tab: open ones by default, the latest seen first, narrowed by kind and subject. */
 export async function listIssues(
   container: Container,
   channel: MarketplaceChannelName,
-  query: { open: boolean; limit: number; offset: number }
-): Promise<{ issues: Omit<IssueRow, "channel" | "market">[]; count: number }> {
-  const [rows, count] = await marketplaceOf(container).listAndCountMarketplaceIssues(
+  query: IssuesQuery
+): Promise<{ issues: ListedIssue[]; count: number }> {
+  const marketplace = marketplaceOf(container)
+  const [found, count] = await marketplace.listAndCountMarketplaceIssues(
     {
       channel,
       market: DEFAULT_MARKET,
-      ...(query.open ? { resolved_at: null } : {}),
+      ...RESOLVED[query.status],
+      ...(query.trigger ? { trigger_type: query.trigger } : {}),
+      ...(query.subject_type ? { subject_type: query.subject_type } : {}),
     },
     {
       select: [...ISSUE_SELECT],
@@ -119,5 +140,26 @@ export async function listIssues(
       skip: query.offset,
     }
   )
-  return { issues: rows as unknown as Omit<IssueRow, "channel" | "market">[], count }
+  const rows = found as unknown as Omit<IssueRow, "channel" | "market">[]
+  // A listing's issue names its variant; the product is read from our own listings
+  const variants = [
+    ...new Set(rows.filter((row) => row.subject_type === "listing").map((row) => row.subject_id)),
+  ]
+  const products = new Map<string, string>()
+  if (variants.length > 0) {
+    const listings = await marketplace.listMarketplaceListings(
+      { channel, market: DEFAULT_MARKET, variant_id: variants },
+      { select: ["variant_id", "product_id"] }
+    )
+    for (const listing of listings) {
+      products.set(listing.variant_id, listing.product_id)
+    }
+  }
+  return {
+    issues: rows.map((row) => ({
+      ...row,
+      product_id: row.subject_type === "listing" ? (products.get(row.subject_id) ?? null) : null,
+    })),
+    count,
+  }
 }

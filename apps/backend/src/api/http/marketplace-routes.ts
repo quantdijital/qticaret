@@ -13,6 +13,8 @@ import { CATALOG_ADAPTERS } from "../../workflows/marketplace/adapters"
 import {
   AdminGetMarketplaceCategories,
   AdminGetMarketplaceIssues,
+  AdminPostChannelPause,
+  AdminPostChannelResume,
   AdminPostMarketplaceMapping,
 } from "../admin/marketplaces/[channel]/validators"
 import { requireUserActor } from "./actor"
@@ -91,6 +93,17 @@ export const MARKETPLACE_ROUTES = [
     matcher: `${ROOT}/issues`,
     methods: ["GET" as const],
     middlewares: gated(validateAndTransformQuery(AdminGetMarketplaceIssues, {})),
+  },
+  // The shop's own pause and its end (adr/0092 §7): owner and admin, as every write here
+  {
+    matcher: `${ROOT}/pause`,
+    methods: ["POST" as const],
+    middlewares: gated(validateAndTransformBody(AdminPostChannelPause)),
+  },
+  {
+    matcher: `${ROOT}/resume`,
+    methods: ["POST" as const],
+    middlewares: gated(validateAndTransformBody(AdminPostChannelResume)),
   },
   {
     matcher: `${ROOT}/catalog/refresh`,
