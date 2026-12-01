@@ -1,0 +1,56 @@
+{
+  "format": "quant-shop-profile",
+  "version": 1,
+  "store_name": "Q-Ticaret",
+  "sections": {
+    "seo": {
+      "home": {
+        "title": "Komisyonsuz e-ticaret altyapısı: kendi markanın mağazası",
+        "description": "Ödeme, kargo, e-fatura ve SEO hazır gelir. Satışından komisyon almayız; mağazan ayrı sunucuda, yalnız senin. Ücretsiz taşıma."
+      }
+    }
+  },
+  "pages": [
+    { "handle": "ozellikler", "title": "Özellikler" },
+    { "handle": "fiyatlar", "title": "Fiyatlar" },
+    { "handle": "tasima", "title": "Taşıma" },
+    { "handle": "entegrasyonlar", "title": "Entegrasyonlar" },
+    { "handle": "referanslar", "title": "Referanslar", "status": "draft" },
+    { "handle": "iletisim", "title": "İletişim" },
+    { "handle": "hakkimizda", "title": "Hakkımızda" }
+  ],
+  "menus": [
+    {
+      "title": "Ana menü",
+      "location": "main",
+      "items": [
+        { "label": "Özellikler", "href": "/ozellikler" },
+        { "label": "Fiyatlar", "href": "/fiyatlar" },
+        { "label": "Taşıma", "href": "/tasima" },
+        { "label": "Entegrasyonlar", "href": "/entegrasyonlar" },
+        { "label": "İletişim", "href": "/iletisim" }
+      ]
+    },
+    {
+      "title": "Ürün",
+      "location": "footer",
+      "items": [
+        { "label": "Özellikler", "href": "/ozellikler" },
+        { "label": "Fiyatlar", "href": "/fiyatlar" },
+        { "label": "Entegrasyonlar", "href": "/entegrasyonlar" },
+        { "label": "Taşıma", "href": "/tasima" }
+      ]
+    },
+    {
+      "title": "Şirket",
+      "location": "footer",
+      "items": [
+        { "label": "Hakkımızda", "href": "/hakkimizda" },
+        { "label": "Blog", "href": "/blog" },
+        { "label": "İletişim", "href": "/iletisim" }
+      ]
+    }
+  ],
+  "layout": "duzen.json",
+  "layout_texts": { "en": "duzen.en.json" }
+}

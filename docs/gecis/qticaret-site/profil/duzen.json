@@ -1,0 +1,2524 @@
+{
+  "format": "quant-shop-layout",
+  "version": 1,
+  "home": [
+    {
+      "id": "qtacilis",
+      "type": "hero",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "standard",
+      "eyebrow": "E-ticaret altyapısı",
+      "heading": "Kendi markanın mağazası. Komisyonsuz, sana ait.",
+      "text": "Ödeme, kargo, e-fatura ve SEO hazır gelir. Sen sat, gerisini biz hallederiz.",
+      "links": [
+        {
+          "$href": "/iletisim",
+          "label": "Sizi arayalım"
+        },
+        {
+          "$href": "/fiyatlar",
+          "label": "Fiyatları gör"
+        }
+      ],
+      "image": null
+    },
+    {
+      "id": "qtkanit",
+      "type": "stats",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "title": null,
+      "items": [
+        {
+          "value": "%0",
+          "label": "Satış komisyonu",
+          "text": "Ödeme hesabın senin, araya girmeyiz."
+        },
+        {
+          "value": "5",
+          "label": "Kargo firması",
+          "text": "Aras, Yurtiçi, DHL eCommerce, Sürat, PTT."
+        },
+        {
+          "value": "2",
+          "label": "Ödeme kuruluşu",
+          "text": "PayTR ve iyzico, kendi hesabınla."
+        },
+        {
+          "value": "Ücretsiz",
+          "label": "Taşıma",
+          "text": "Eski adreslerin 301 ile yenilerine yönlenir."
+        }
+      ],
+      "dividers": "on",
+      "icons": "off"
+    },
+    {
+      "id": "qtfarklar",
+      "type": "rich_text",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "pane",
+      "title": "Üç fark, tek mağaza",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Google'da bulunursun"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Her ürünün SEO puanını görürsün. Eksikleri panel söyler, çoğunu tek tıkla düzeltirsin."
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Mağazan yalnız senin"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Ayrı sunucu, ayrı veritabanı. Verini istediğin an alırsın."
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 3
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Yasal işler hazır"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "E-fatura, KVKK metinleri ve mesafeli satış sözleşmesi pakette gelir."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "qtadimlar",
+      "type": "steps",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "title": "Üç adımda *satışa başla*",
+      "intro": null,
+      "items": [
+        {
+          "title": "Görünümünü seç",
+          "text": "Hazır görünümlerden birini seç, rengini ve yazını ayarla."
+        },
+        {
+          "title": "Ürünlerini ekle",
+          "text": "Kendin yükle ya da eski sitenden biz taşıyalım."
+        },
+        {
+          "title": "Satışa başla",
+          "text": "Ödeme ve kargo hesabını bağla, mağazanı yayına al."
+        }
+      ],
+      "link": {
+        "$href": "/tasima",
+        "label": "Taşıma nasıl olur?"
+      },
+      "layout": "row",
+      "numbers": "padded",
+      "connector": "dotted"
+    },
+    {
+      "id": "qttema",
+      "type": "rich_text",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "pane",
+      "title": "Kod yok. Sürükle, renk seç, yayınla.",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Tema düzenleyicide bölümleri sürükleyip sıralarsın. Değişikliği önce önizlersin, hazır olunca yayınlarsın."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "qtyapayzeka",
+      "type": "rich_text",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "pane",
+      "title": "Yapay zekâ işini kısaltır",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Ürün açıklaması, SEO başlığı, İngilizce çeviri: bir tıkla taslak gelir. Sen onaylamadan hiçbir şey yayınlanmaz."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "qtpazarlama",
+      "type": "rich_text",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "pane",
+      "title": "Satışı artıran araçlar pakette",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Kupon, pop-up, e-posta kampanyası, terk edilen sepet hatırlatması, yorumlar ve soru-cevap. Ek uygulama gerekmez."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "qtkargoodeme",
+      "type": "rich_text",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "pane",
+      "title": "Kargo ve ödeme, doğrudan",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "PayTR ya da iyzico hesabın, kendi oranın; biz araya girmeyiz. Aras, Yurtiçi, DHL eCommerce, Sürat ve PTT ile gönderi panelden çıkar."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "qttasimabant",
+      "type": "rich_text",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "pane",
+      "title": "Başka platformda mısın?",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Ürünlerini, kategorilerini ve Google sıralamanı birlikte taşıyalım. Ücretsiz."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "qtfiyatozet",
+      "type": "pricing_plans",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "cards",
+      "title": "Gerçek fiyat, *kampanyasız*",
+      "eyebrow": "Fiyatlar",
+      "intro": "İki paket, net fiyat. Satışlarından komisyon almayız.",
+      "plans": [
+        {
+          "name": "Mağaza",
+          "price": "2.490 ₺",
+          "period": "/ay",
+          "price_yearly": "1.990 ₺",
+          "period_yearly": "/ay, yıllık ödemede",
+          "badge": null,
+          "description": "Tek markayla satan mağazalar için gereken her şey.",
+          "features": [
+            {
+              "text": "Sınırsız ürün ve kategori",
+              "soon": false
+            },
+            {
+              "text": "Tema düzenleyici ve hazır görünümler",
+              "soon": false
+            },
+            {
+              "text": "PayTR ya da iyzico, kendi hesabınla",
+              "soon": false
+            },
+            {
+              "text": "5 kargo firması, kapıda ödeme ve havale",
+              "soon": false
+            },
+            {
+              "text": "E-fatura: Paraşüt ve BirFatura",
+              "soon": false
+            },
+            {
+              "text": "SEO puanı, öneriler ve 301 yönlendirme",
+              "soon": false
+            },
+            {
+              "text": "Yapay zekâ, kendi anahtarınla",
+              "soon": false
+            },
+            {
+              "text": "3 yönetici hesabı",
+              "soon": false
+            },
+            {
+              "text": "Ücretsiz taşıma",
+              "soon": false
+            }
+          ],
+          "link": {
+            "$href": "/iletisim",
+            "label": "Sizi arayalım"
+          },
+          "highlighted": false
+        },
+        {
+          "name": "Büyüme",
+          "price": "4.990 ₺",
+          "period": "/ay",
+          "price_yearly": "3.990 ₺",
+          "period_yearly": "/ay, yıllık ödemede",
+          "badge": "Önerilen",
+          "description": "Ekibi ve satışı büyüyen markalar için.",
+          "features": [
+            {
+              "text": "Mağaza paketindeki her şey",
+              "soon": false
+            },
+            {
+              "text": "10 yönetici hesabı",
+              "soon": false
+            },
+            {
+              "text": "Toptan satış fiyatları",
+              "soon": false
+            },
+            {
+              "text": "İngilizce vitrin",
+              "soon": false
+            },
+            {
+              "text": "Aylık yapay zekâ kredisi",
+              "soon": false
+            },
+            {
+              "text": "Kurulum desteği",
+              "soon": false
+            },
+            {
+              "text": "Öncelikli destek",
+              "soon": false
+            },
+            {
+              "text": "Pazaryeri entegrasyonu",
+              "soon": true
+            },
+            {
+              "text": "Mobil uygulama",
+              "soon": true
+            }
+          ],
+          "link": {
+            "$href": "/iletisim",
+            "label": "Sizi arayalım"
+          },
+          "highlighted": true
+        },
+        {
+          "name": "Kurumsal",
+          "price": "Teklif alın",
+          "period": null,
+          "price_yearly": null,
+          "period_yearly": null,
+          "badge": null,
+          "description": "Özel ihtiyaçlar ve yüksek hacim için.",
+          "features": [
+            {
+              "text": "Büyüme paketindeki her şey",
+              "soon": false
+            },
+            {
+              "text": "Sana özel tema",
+              "soon": false
+            },
+            {
+              "text": "Özel entegrasyon",
+              "soon": false
+            },
+            {
+              "text": "Hizmet seviyesi sözleşmesi (SLA)",
+              "soon": false
+            },
+            {
+              "text": "Çoklu para birimi",
+              "soon": true
+            }
+          ],
+          "link": {
+            "$href": "/iletisim",
+            "label": "Teklif alın"
+          },
+          "highlighted": false
+        }
+      ],
+      "toggle_note": "Yıllıkta %20 indirim",
+      "footnote": "Fiyatlara KDV dahil değildir. Ödeme kuruluşunun kendi kesintisi ayrıca geçerlidir.",
+      "period_toggle": "on",
+      "period_start": "yearly",
+      "glass": "off",
+      "feature_style": "check"
+    },
+    {
+      "id": "qtsorular",
+      "type": "faq",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "title": "Sık sorulanlar",
+      "items": [
+        {
+          "question": "Satışlarımdan komisyon alıyor musunuz?",
+          "answer": "Hayır. Aylık ücret dışında satışından pay almayız. Ödemeyi kendi PayTR ya da iyzico hesabınla alırsın; yalnız onların kesintisi geçerlidir."
+        },
+        {
+          "question": "Başka bir platformdan taşınabilir miyim?",
+          "answer": "Evet, ücretsiz taşırız. Ürünlerin, kategorilerin ve eski adreslerin gelir; eski adresler 301 ile yenilerine yönlenir, Google sıralaman korunur."
+        },
+        {
+          "question": "Taşıma ne kadar sürer?",
+          "answer": "Ürün sayına ve eski sitene göre değişir. Başlamadan önce sana net bir takvim veririz."
+        },
+        {
+          "question": "Alan adım ne olur?",
+          "answer": "Kendi alan adını kullanırsın ve alan adın senin adına kalır. Bağlamayı biz yaparız."
+        },
+        {
+          "question": "Mağazamın verileri kimin?",
+          "answer": "Senin. Mağazan ayrı sunucuda, ayrı veritabanıyla çalışır. Ürün, müşteri ve sipariş verini istediğin an dışa aktarabilirsin."
+        },
+        {
+          "question": "Sözleşme süresi var mı?",
+          "answer": "Aylık ödemede istediğin ay bırakabilirsin. Yıllık ödemede indirimli fiyat bir yıl geçerlidir."
+        },
+        {
+          "question": "Fiyatlara KDV dahil mi?",
+          "answer": "Hayır, fiyatlara KDV eklenir. Sürpriz ek ücret yoktur."
+        }
+      ]
+    },
+    {
+      "id": "qtyazilar",
+      "type": "posts",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "grid",
+      "title": "E-ticaret *rehberi*",
+      "limit": 3
+    },
+    {
+      "id": "qtkapanis",
+      "type": "help",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "title": "Mağazanı bu hafta aç",
+      "text": "Bize yaz ya da ara; ihtiyacını dinleyip sana uygun paketi önerelim."
+    }
+  ],
+  "pages": [
+    {
+      "handle": "ozellikler",
+      "sections": [
+        {
+          "id": "ozmagaza",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Mağaza ve tema",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hazır görünümle başla, tema düzenleyicide istediğin gibi değiştir. Kod gerekmez."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Bölümleri sürükle, sırala, gizle"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Renk, yazı ve köşe ayarları"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Önizle, sonra yayınla"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Telefonda da düzgün görünür"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ozsatis",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Satış ve ödeme",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Ödemeyi kendi hesabınla alırsın. Satışlarından komisyon almayız."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "PayTR ve iyzico, taksit seçenekleriyle"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Kapıda ödeme ve havale/EFT"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Kupon, kampanya ve hediye kartı"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Ödeme bağlantısı ve toptan satış fiyatları"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ozkargo",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Kargo ve fatura",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Gönderi ve fatura panelden çıkar; aynı bilgiyi iki kez yazmazsın."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Aras, Yurtiçi, DHL eCommerce, Sürat ve PTT"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Kargo takibi ve iade talepleri"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "E-fatura ve e-arşiv: Paraşüt, BirFatura"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "İl, ilçe ve adres seçimi hazır"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ozpazarlama",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Pazarlama",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Satışı artıran araçlar pakette gelir. Ek uygulama gerekmez."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "E-posta kampanyaları ve e-bülten"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Terk edilen sepet hatırlatması"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Pop-up ve duyuru şeridi"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Ürün yorumları ve soru-cevap"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Google ve Meta ürün akışı"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ozseoayar",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "SEO",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "SEO işin çekirdeğinde. Panel neyin eksik olduğunu söyler, sen düzeltirsin."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Her ürün ve sayfa için SEO puanı"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Eksik başlık ve açıklama uyarısı"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Adres değişince otomatik 301"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Site haritası ve yapısal veri"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Google Search Console bağlantısı"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ozyapayzeka",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Yapay zekâ",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Yapay zekâ taslak yazar, sen onaylarsın. Onaysız hiçbir şey yayınlanmaz."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Ürün açıklaması ve SEO başlığı"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "İngilizce çeviri"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Sık sorulan sorular taslağı"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Kendi anahtarınla ya da aylık krediyle"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "ozyardim",
+          "type": "help",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "title": "Sorun mu var? Konuşalım.",
+          "text": "Mağazanı birlikte planlayalım; sana uygun paketi önerelim."
+        }
+      ]
+    },
+    {
+      "handle": "fiyatlar",
+      "sections": [
+        {
+          "id": "fiyatpaket",
+          "type": "pricing_plans",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "cards",
+          "title": "Net fiyat, *iki paket*",
+          "eyebrow": "Fiyatlar",
+          "intro": "İki paket, net fiyat. Satışlarından komisyon almayız.",
+          "plans": [
+            {
+              "name": "Mağaza",
+              "price": "2.490 ₺",
+              "period": "/ay",
+              "price_yearly": "1.990 ₺",
+              "period_yearly": "/ay, yıllık ödemede",
+              "badge": null,
+              "description": "Tek markayla satan mağazalar için gereken her şey.",
+              "features": [
+                {
+                  "text": "Sınırsız ürün ve kategori",
+                  "soon": false
+                },
+                {
+                  "text": "Tema düzenleyici ve hazır görünümler",
+                  "soon": false
+                },
+                {
+                  "text": "PayTR ya da iyzico, kendi hesabınla",
+                  "soon": false
+                },
+                {
+                  "text": "5 kargo firması, kapıda ödeme ve havale",
+                  "soon": false
+                },
+                {
+                  "text": "E-fatura: Paraşüt ve BirFatura",
+                  "soon": false
+                },
+                {
+                  "text": "SEO puanı, öneriler ve 301 yönlendirme",
+                  "soon": false
+                },
+                {
+                  "text": "Yapay zekâ, kendi anahtarınla",
+                  "soon": false
+                },
+                {
+                  "text": "3 yönetici hesabı",
+                  "soon": false
+                },
+                {
+                  "text": "Ücretsiz taşıma",
+                  "soon": false
+                }
+              ],
+              "link": {
+                "$href": "/iletisim",
+                "label": "Sizi arayalım"
+              },
+              "highlighted": false
+            },
+            {
+              "name": "Büyüme",
+              "price": "4.990 ₺",
+              "period": "/ay",
+              "price_yearly": "3.990 ₺",
+              "period_yearly": "/ay, yıllık ödemede",
+              "badge": "Önerilen",
+              "description": "Ekibi ve satışı büyüyen markalar için.",
+              "features": [
+                {
+                  "text": "Mağaza paketindeki her şey",
+                  "soon": false
+                },
+                {
+                  "text": "10 yönetici hesabı",
+                  "soon": false
+                },
+                {
+                  "text": "Toptan satış fiyatları",
+                  "soon": false
+                },
+                {
+                  "text": "İngilizce vitrin",
+                  "soon": false
+                },
+                {
+                  "text": "Aylık yapay zekâ kredisi",
+                  "soon": false
+                },
+                {
+                  "text": "Kurulum desteği",
+                  "soon": false
+                },
+                {
+                  "text": "Öncelikli destek",
+                  "soon": false
+                },
+                {
+                  "text": "Pazaryeri entegrasyonu",
+                  "soon": true
+                },
+                {
+                  "text": "Mobil uygulama",
+                  "soon": true
+                }
+              ],
+              "link": {
+                "$href": "/iletisim",
+                "label": "Sizi arayalım"
+              },
+              "highlighted": true
+            },
+            {
+              "name": "Kurumsal",
+              "price": "Teklif alın",
+              "period": null,
+              "price_yearly": null,
+              "period_yearly": null,
+              "badge": null,
+              "description": "Özel ihtiyaçlar ve yüksek hacim için.",
+              "features": [
+                {
+                  "text": "Büyüme paketindeki her şey",
+                  "soon": false
+                },
+                {
+                  "text": "Sana özel tema",
+                  "soon": false
+                },
+                {
+                  "text": "Özel entegrasyon",
+                  "soon": false
+                },
+                {
+                  "text": "Hizmet seviyesi sözleşmesi (SLA)",
+                  "soon": false
+                },
+                {
+                  "text": "Çoklu para birimi",
+                  "soon": true
+                }
+              ],
+              "link": {
+                "$href": "/iletisim",
+                "label": "Teklif alın"
+              },
+              "highlighted": false
+            }
+          ],
+          "toggle_note": "Yıllıkta %20 indirim",
+          "footnote": "Fiyatlara KDV dahil değildir. Ödeme kuruluşunun kendi kesintisi ayrıca geçerlidir.",
+          "period_toggle": "on",
+          "period_start": "yearly",
+          "glass": "off",
+          "feature_style": "check"
+        },
+        {
+          "id": "fiyattablo",
+          "type": "compare_table",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "title": "Paketleri karşılaştır",
+          "eyebrow": null,
+          "intro": "Yakında yazanlar henüz yok; hazır olunca pakete eklenir.",
+          "columns": [
+            {
+              "name": "Mağaza",
+              "highlighted": false
+            },
+            {
+              "name": "Büyüme",
+              "highlighted": true
+            },
+            {
+              "name": "Kurumsal",
+              "highlighted": false
+            }
+          ],
+          "groups": [
+            {
+              "title": "Mağaza ve tasarım",
+              "rows": [
+                {
+                  "label": "Ürün sayısı",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "text",
+                      "text": "Sınırsız"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "Sınırsız"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "Sınırsız"
+                    }
+                  ]
+                },
+                {
+                  "label": "Tema düzenleyici",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Hazır görünümler",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Sana özel tema",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Yönetici hesabı",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "text",
+                      "text": "3"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "10"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "İhtiyaca göre"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Satış ve ödeme",
+              "rows": [
+                {
+                  "label": "Satış komisyonu",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "text",
+                      "text": "Yok"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "Yok"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "Yok"
+                    }
+                  ]
+                },
+                {
+                  "label": "PayTR ve iyzico, kendi hesabınla",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Kapıda ödeme ve havale",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Kupon ve kampanyalar",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Hediye kartı",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Ödeme bağlantısı",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Toptan satış fiyatları",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Kargo ve fatura",
+              "rows": [
+                {
+                  "label": "Aras, Yurtiçi, DHL eCommerce, Sürat, PTT",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "E-fatura ve e-arşiv (Paraşüt, BirFatura)",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "İade talepleri",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Pazarlama",
+              "rows": [
+                {
+                  "label": "E-posta kampanyaları",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Terk edilen sepet hatırlatması",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Pop-up",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Ürün yorumları ve soru-cevap",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Google ve Meta ürün akışı",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "SEO ve yapay zekâ",
+              "rows": [
+                {
+                  "label": "SEO puanı ve öneriler",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "301 yönlendirme ve site haritası",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Yapay zekâ, kendi anahtarınla",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Aylık yapay zekâ kredisi",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "İngilizce vitrin",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Destek",
+              "rows": [
+                {
+                  "label": "Taşıma",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "text",
+                      "text": "Ücretsiz"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "Ücretsiz"
+                    },
+                    {
+                      "kind": "text",
+                      "text": "Ücretsiz"
+                    }
+                  ]
+                },
+                {
+                  "label": "Kurulum desteği",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Öncelikli destek",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "yes"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                },
+                {
+                  "label": "Hizmet seviyesi sözleşmesi (SLA)",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "no"
+                    },
+                    {
+                      "kind": "yes"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "title": "Yolda",
+              "rows": [
+                {
+                  "label": "Pazaryeri entegrasyonu (Trendyol, Hepsiburada)",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "soon"
+                    },
+                    {
+                      "kind": "soon"
+                    },
+                    {
+                      "kind": "soon"
+                    }
+                  ]
+                },
+                {
+                  "label": "Mobil uygulama",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "soon"
+                    },
+                    {
+                      "kind": "soon"
+                    },
+                    {
+                      "kind": "soon"
+                    }
+                  ]
+                },
+                {
+                  "label": "Çoklu para birimi",
+                  "hint": null,
+                  "cells": [
+                    {
+                      "kind": "soon"
+                    },
+                    {
+                      "kind": "soon"
+                    },
+                    {
+                      "kind": "soon"
+                    }
+                  ]
+                }
+              ]
+            }
+          ],
+          "sticky_head": "on",
+          "rows_style": "lines"
+        },
+        {
+          "id": "fiyatsss",
+          "type": "faq",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "standard",
+          "title": "Fiyat soruları",
+          "items": [
+            {
+              "question": "Fiyatlara KDV dahil mi?",
+              "answer": "Hayır, fiyatlara KDV eklenir."
+            },
+            {
+              "question": "Ödeme kuruluşu ayrıca kesinti yapar mı?",
+              "answer": "Evet. PayTR ya da iyzico ile kendi anlaşman geçerlidir; biz o kesintiye bir şey eklemeyiz."
+            },
+            {
+              "question": "Paketimi sonra değiştirebilir miyim?",
+              "answer": "Evet, istediğin zaman. Geçişi birlikte planlarız."
+            },
+            {
+              "question": "Taşıma gerçekten ücretsiz mi?",
+              "answer": "Evet, iki pakette de taşımadan ücret almayız."
+            }
+          ]
+        },
+        {
+          "id": "fiyatyardim",
+          "type": "help",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "title": "Sorun mu var? Konuşalım.",
+          "text": "Mağazanı birlikte planlayalım; sana uygun paketi önerelim."
+        }
+      ]
+    },
+    {
+      "handle": "tasima",
+      "sections": [
+        {
+          "id": "tasimagiris",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Sıralamanı kaybetmeden taşın",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Eski sitendeki ürünleri, kategorileri ve adresleri birlikte taşırız. Eski adresler 301 ile yenilerine yönlenir; Google seni bulmaya devam eder."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Shopify"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "WordPress ve WooCommerce"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Google ürün akışı (XML) veren her platform"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Müşteri listesi, tablo dosyasıyla"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "tasimaadim",
+          "type": "steps",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "title": "Dört adımda *taşıma*",
+          "intro": null,
+          "items": [
+            {
+              "title": "Konuşalım",
+              "text": "Eski siteni ve ürün sayını konuşur, takvimi birlikte yaparız."
+            },
+            {
+              "title": "Taşıyalım",
+              "text": "Ürünler, görseller, kategoriler, markalar ve eski adresler gelir."
+            },
+            {
+              "title": "Kontrol et",
+              "text": "Yayına almadan önce yeni mağazanı gezersin."
+            },
+            {
+              "title": "Yayına al",
+              "text": "Alan adını bağlarız, eski adresler yenilerine yönlenir."
+            }
+          ],
+          "link": {
+            "$href": "/iletisim",
+            "label": "Taşımayı konuşalım"
+          },
+          "layout": "row",
+          "numbers": "padded",
+          "connector": "dotted"
+        },
+        {
+          "id": "tasimasss",
+          "type": "faq",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "standard",
+          "title": "Taşıma soruları",
+          "items": [
+            {
+              "question": "Taşıma sırasında eski sitem kapanır mı?",
+              "answer": "Hayır. Eski siten yeni mağaza yayına girene kadar açık kalır."
+            },
+            {
+              "question": "Siparişlerim de gelir mi?",
+              "answer": "Eski siparişler taşınmaz; ürünler, kategoriler, markalar, müşteri listesi ve adresler taşınır."
+            },
+            {
+              "question": "Ne kadar sürer?",
+              "answer": "Ürün sayına göre değişir. Başlamadan önce sana net bir takvim veririz."
+            }
+          ]
+        },
+        {
+          "id": "tasimayardim",
+          "type": "help",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "title": "Sorun mu var? Konuşalım.",
+          "text": "Mağazanı birlikte planlayalım; sana uygun paketi önerelim."
+        }
+      ]
+    },
+    {
+      "handle": "entegrasyonlar",
+      "sections": [
+        {
+          "id": "entodeme",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Ödeme",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "PayTR",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "iyzico",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " kendi hesabınla; ayrıca "
+                  },
+                  {
+                    "type": "text",
+                    "text": "havale/EFT",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "kapıda ödeme",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": "."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "entkargo",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Kargo",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Aras",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Yurtiçi",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "DHL eCommerce",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": ", "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Sürat",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "PTT",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile gönderi ve takip. İstersen kendi kargonla da gönderirsin."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "entfatura",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Fatura ve muhasebe",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Paraşüt",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "BirFatura",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ile e-fatura ve e-arşiv."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "entpazarlama",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Pazarlama ve ölçüm",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Google Merchant Center",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Meta",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " için ürün akışı, "
+                  },
+                  {
+                    "type": "text",
+                    "text": "Google Search Console",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bağlantısı, e-posta ve "
+                  },
+                  {
+                    "type": "text",
+                    "text": "SMS",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " bildirimleri."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "entyolda",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Yolda olanlar",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bunlar henüz yok; hazır olunca burada duyururuz."
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Pazaryerleri: Trendyol, Hepsiburada, N11"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Mobil uygulama"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Çoklu para birimi"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "entyardim",
+          "type": "help",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "title": "Sorun mu var? Konuşalım.",
+          "text": "Mağazanı birlikte planlayalım; sana uygun paketi önerelim."
+        }
+      ]
+    },
+    {
+      "handle": "referanslar",
+      "sections": [
+        {
+          "id": "refgiris",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "pane",
+          "title": "Bizimle satan markalar",
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Müşterilerimizin hikâyelerini, izinleriyle, yakında burada paylaşacağız."
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "id": "refyardim",
+          "type": "help",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "title": "Sorun mu var? Konuşalım.",
+          "text": "Mağazanı birlikte planlayalım; sana uygun paketi önerelim."
+        }
+      ]
+    },
+    {
+      "handle": "iletisim",
+      "sections": [
+        {
+          "id": "iletisimform",
+          "type": "contact",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Fiyat sormak, demo görmek ya da taşımayı konuşmak için yaz. En kısa sürede dönüş yaparız."
+                  }
+                ]
+              }
+            ]
+          },
+          "form": "on",
+          "imprint": "on"
+        }
+      ]
+    },
+    {
+      "handle": "hakkimizda",
+      "sections": [
+        {
+          "id": "hakkimizdametin",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "article",
+          "title": null,
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "{mağaza_adı}, kendi markasıyla satmak isteyenler için kurulmuş bir e-ticaret altyapısıdır."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Neye önem veriyoruz"
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Mağazan senin:",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " Ayrı sunucu, ayrı veritabanı; verin istediğin an elinde."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Komisyon yok:",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " Satışından pay almayız; fiyatımız açık ve kampanyasız."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Dürüst liste:",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " Olmayan bir özelliği var demeyiz; yoldakileri \"yakında\" diye yazarız."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Türkiye'ye göre:",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " E-fatura, kargo, taksit ve yasal metinler baştan hazır."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "outline": "off",
+          "questions": "off"
+        },
+        {
+          "id": "hakkimizdayardim",
+          "type": "help",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "title": "Sorun mu var? Konuşalım.",
+          "text": "Mağazanı birlikte planlayalım; sana uygun paketi önerelim."
+        }
+      ]
+    }
+  ]
+}
