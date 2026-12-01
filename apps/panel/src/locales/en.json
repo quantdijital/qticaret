@@ -16843,7 +16843,7 @@
       "messages": "Messages",
       "fromStaff": "{{name}} · Platform support",
       "reply": "Your reply",
-      "replyPlaceholder": "Write your reply to the platform team",
+      "replyPlaceholder": "E.g. I checked the setting; cash on delivery still does not show.",
       "counter": "{{count}} / {{max}} characters",
       "send": "Send",
       "sent": "Your reply was sent",
@@ -16851,7 +16851,9 @@
       "closed": "Request closed",
       "reopen": "Reopen",
       "reopened": "Request reopened",
-      "closedNote": "This request is closed. Reopen it to write again."
+      "closedNote": "This request is closed. Reopen it to write again.",
+      "line": "{{number}} · {{category}} · Opened {{date}}",
+      "conversation": "Conversation"
     },
     "alert": {
       "title": "Your support request has a reply (#{{number}})",

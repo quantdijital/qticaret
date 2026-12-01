@@ -91,7 +91,6 @@ import { Route as AuthSettingsSeoRouteImport } from './routes/_auth/settings/seo
 import { Route as AuthSettingsStoreRouteImport } from './routes/_auth/settings/store'
 import { Route as AuthSettingsStorefrontRouteImport } from './routes/_auth/settings/storefront'
 import { Route as AuthSettingsSubscriptionRouteImport } from './routes/_auth/settings/subscription'
-import { Route as AuthSettingsSupportRouteImport } from './routes/_auth/settings/support'
 import { Route as AuthSettingsTeamRouteImport } from './routes/_auth/settings/team'
 import { Route as AuthStorefrontLooksRouteImport } from './routes/_auth/storefront/looks'
 import { Route as AuthStorefrontMenusRouteImport } from './routes/_auth/storefront/menus'
@@ -124,6 +123,9 @@ import { Route as AuthSettingsShippingIndexRouteImport } from './routes/_auth/se
 import { Route as AuthSettingsShippingCarrierRouteImport } from './routes/_auth/settings/shipping/$carrier'
 import { Route as AuthSettingsSmsIndexRouteImport } from './routes/_auth/settings/sms/index'
 import { Route as AuthSettingsSmsProviderRouteImport } from './routes/_auth/settings/sms/$provider'
+import { Route as AuthSettingsSupportIndexRouteImport } from './routes/_auth/settings/support/index'
+import { Route as AuthSettingsSupportIdRouteImport } from './routes/_auth/settings/support/$id'
+import { Route as AuthSettingsSupportNewRouteImport } from './routes/_auth/settings/support/new'
 import { Route as AuthWholesaleTiersIndexRouteImport } from './routes/_auth/wholesale/tiers/index'
 import { Route as AuthWholesaleTiersIdRouteImport } from './routes/_auth/wholesale/tiers/$id'
 import { Route as AuthCustomersWholesaleTiersIndexRouteImport } from './routes/_auth/customers/wholesale/tiers/index'
@@ -543,11 +545,6 @@ const AuthSettingsSubscriptionRoute =
     path: '/subscription',
     getParentRoute: () => AuthSettingsRoute,
   } as any)
-const AuthSettingsSupportRoute = AuthSettingsSupportRouteImport.update({
-  id: '/support',
-  path: '/support',
-  getParentRoute: () => AuthSettingsRoute,
-} as any)
 const AuthSettingsTeamRoute = AuthSettingsTeamRouteImport.update({
   id: '/team',
   path: '/team',
@@ -727,6 +724,22 @@ const AuthSettingsSmsProviderRoute = AuthSettingsSmsProviderRouteImport.update({
   path: '/sms/$provider',
   getParentRoute: () => AuthSettingsRoute,
 } as any)
+const AuthSettingsSupportIndexRoute =
+  AuthSettingsSupportIndexRouteImport.update({
+    id: '/support/',
+    path: '/support/',
+    getParentRoute: () => AuthSettingsRoute,
+  } as any)
+const AuthSettingsSupportIdRoute = AuthSettingsSupportIdRouteImport.update({
+  id: '/support/$id',
+  path: '/support/$id',
+  getParentRoute: () => AuthSettingsRoute,
+} as any)
+const AuthSettingsSupportNewRoute = AuthSettingsSupportNewRouteImport.update({
+  id: '/support/new',
+  path: '/support/new',
+  getParentRoute: () => AuthSettingsRoute,
+} as any)
 const AuthWholesaleTiersIndexRoute = AuthWholesaleTiersIndexRouteImport.update({
   id: '/wholesale/tiers/',
   path: '/wholesale/tiers/',
@@ -822,7 +835,6 @@ export interface FileRoutesByFullPath {
   '/settings/store': typeof AuthSettingsStoreRoute
   '/settings/storefront': typeof AuthSettingsStorefrontRoute
   '/settings/subscription': typeof AuthSettingsSubscriptionRoute
-  '/settings/support': typeof AuthSettingsSupportRoute
   '/settings/team': typeof AuthSettingsTeamRoute
   '/storefront/looks': typeof AuthStorefrontLooksRoute
   '/storefront/menus': typeof AuthStorefrontMenusRoute
@@ -861,6 +873,8 @@ export interface FileRoutesByFullPath {
   '/settings/payments/$provider': typeof AuthSettingsPaymentsProviderRoute
   '/settings/shipping/$carrier': typeof AuthSettingsShippingCarrierRoute
   '/settings/sms/$provider': typeof AuthSettingsSmsProviderRoute
+  '/settings/support/$id': typeof AuthSettingsSupportIdRoute
+  '/settings/support/new': typeof AuthSettingsSupportNewRoute
   '/wholesale/tiers/$id': typeof AuthWholesaleTiersIdRoute
   '/customers/wholesale/': typeof AuthCustomersWholesaleIndexRoute
   '/promotions/price-lists/': typeof AuthPromotionsPriceListsIndexRoute
@@ -871,6 +885,7 @@ export interface FileRoutesByFullPath {
   '/settings/payments/': typeof AuthSettingsPaymentsIndexRoute
   '/settings/shipping/': typeof AuthSettingsShippingIndexRoute
   '/settings/sms/': typeof AuthSettingsSmsIndexRoute
+  '/settings/support/': typeof AuthSettingsSupportIndexRoute
   '/wholesale/tiers/': typeof AuthWholesaleTiersIndexRoute
   '/customers/wholesale/tiers/$id': typeof AuthCustomersWholesaleTiersIdRoute
   '/settings/attributes/addon-templates/$id': typeof AuthSettingsAttributesAddonTemplatesIdRoute
@@ -940,7 +955,6 @@ export interface FileRoutesByTo {
   '/settings/store': typeof AuthSettingsStoreRoute
   '/settings/storefront': typeof AuthSettingsStorefrontRoute
   '/settings/subscription': typeof AuthSettingsSubscriptionRoute
-  '/settings/support': typeof AuthSettingsSupportRoute
   '/settings/team': typeof AuthSettingsTeamRoute
   '/storefront/looks': typeof AuthStorefrontLooksRoute
   '/storefront/menus': typeof AuthStorefrontMenusRoute
@@ -979,6 +993,8 @@ export interface FileRoutesByTo {
   '/settings/payments/$provider': typeof AuthSettingsPaymentsProviderRoute
   '/settings/shipping/$carrier': typeof AuthSettingsShippingCarrierRoute
   '/settings/sms/$provider': typeof AuthSettingsSmsProviderRoute
+  '/settings/support/$id': typeof AuthSettingsSupportIdRoute
+  '/settings/support/new': typeof AuthSettingsSupportNewRoute
   '/wholesale/tiers/$id': typeof AuthWholesaleTiersIdRoute
   '/customers/wholesale': typeof AuthCustomersWholesaleIndexRoute
   '/promotions/price-lists': typeof AuthPromotionsPriceListsIndexRoute
@@ -989,6 +1005,7 @@ export interface FileRoutesByTo {
   '/settings/payments': typeof AuthSettingsPaymentsIndexRoute
   '/settings/shipping': typeof AuthSettingsShippingIndexRoute
   '/settings/sms': typeof AuthSettingsSmsIndexRoute
+  '/settings/support': typeof AuthSettingsSupportIndexRoute
   '/wholesale/tiers': typeof AuthWholesaleTiersIndexRoute
   '/customers/wholesale/tiers/$id': typeof AuthCustomersWholesaleTiersIdRoute
   '/settings/attributes/addon-templates/$id': typeof AuthSettingsAttributesAddonTemplatesIdRoute
@@ -1063,7 +1080,6 @@ export interface FileRoutesById {
   '/_auth/settings/store': typeof AuthSettingsStoreRoute
   '/_auth/settings/storefront': typeof AuthSettingsStorefrontRoute
   '/_auth/settings/subscription': typeof AuthSettingsSubscriptionRoute
-  '/_auth/settings/support': typeof AuthSettingsSupportRoute
   '/_auth/settings/team': typeof AuthSettingsTeamRoute
   '/_auth/storefront/looks': typeof AuthStorefrontLooksRoute
   '/_auth/storefront/menus': typeof AuthStorefrontMenusRoute
@@ -1102,6 +1118,8 @@ export interface FileRoutesById {
   '/_auth/settings/payments/$provider': typeof AuthSettingsPaymentsProviderRoute
   '/_auth/settings/shipping/$carrier': typeof AuthSettingsShippingCarrierRoute
   '/_auth/settings/sms/$provider': typeof AuthSettingsSmsProviderRoute
+  '/_auth/settings/support/$id': typeof AuthSettingsSupportIdRoute
+  '/_auth/settings/support/new': typeof AuthSettingsSupportNewRoute
   '/_auth/wholesale/tiers/$id': typeof AuthWholesaleTiersIdRoute
   '/_auth/customers/wholesale/': typeof AuthCustomersWholesaleIndexRoute
   '/_auth/promotions/price-lists/': typeof AuthPromotionsPriceListsIndexRoute
@@ -1112,6 +1130,7 @@ export interface FileRoutesById {
   '/_auth/settings/payments/': typeof AuthSettingsPaymentsIndexRoute
   '/_auth/settings/shipping/': typeof AuthSettingsShippingIndexRoute
   '/_auth/settings/sms/': typeof AuthSettingsSmsIndexRoute
+  '/_auth/settings/support/': typeof AuthSettingsSupportIndexRoute
   '/_auth/wholesale/tiers/': typeof AuthWholesaleTiersIndexRoute
   '/_auth/customers/wholesale/tiers/$id': typeof AuthCustomersWholesaleTiersIdRoute
   '/_auth/settings/attributes/addon-templates/$id': typeof AuthSettingsAttributesAddonTemplatesIdRoute
@@ -1185,7 +1204,6 @@ export interface FileRouteTypes {
     | '/settings/store'
     | '/settings/storefront'
     | '/settings/subscription'
-    | '/settings/support'
     | '/settings/team'
     | '/storefront/looks'
     | '/storefront/menus'
@@ -1224,6 +1242,8 @@ export interface FileRouteTypes {
     | '/settings/payments/$provider'
     | '/settings/shipping/$carrier'
     | '/settings/sms/$provider'
+    | '/settings/support/$id'
+    | '/settings/support/new'
     | '/wholesale/tiers/$id'
     | '/customers/wholesale/'
     | '/promotions/price-lists/'
@@ -1234,6 +1254,7 @@ export interface FileRouteTypes {
     | '/settings/payments/'
     | '/settings/shipping/'
     | '/settings/sms/'
+    | '/settings/support/'
     | '/wholesale/tiers/'
     | '/customers/wholesale/tiers/$id'
     | '/settings/attributes/addon-templates/$id'
@@ -1303,7 +1324,6 @@ export interface FileRouteTypes {
     | '/settings/store'
     | '/settings/storefront'
     | '/settings/subscription'
-    | '/settings/support'
     | '/settings/team'
     | '/storefront/looks'
     | '/storefront/menus'
@@ -1342,6 +1362,8 @@ export interface FileRouteTypes {
     | '/settings/payments/$provider'
     | '/settings/shipping/$carrier'
     | '/settings/sms/$provider'
+    | '/settings/support/$id'
+    | '/settings/support/new'
     | '/wholesale/tiers/$id'
     | '/customers/wholesale'
     | '/promotions/price-lists'
@@ -1352,6 +1374,7 @@ export interface FileRouteTypes {
     | '/settings/payments'
     | '/settings/shipping'
     | '/settings/sms'
+    | '/settings/support'
     | '/wholesale/tiers'
     | '/customers/wholesale/tiers/$id'
     | '/settings/attributes/addon-templates/$id'
@@ -1425,7 +1448,6 @@ export interface FileRouteTypes {
     | '/_auth/settings/store'
     | '/_auth/settings/storefront'
     | '/_auth/settings/subscription'
-    | '/_auth/settings/support'
     | '/_auth/settings/team'
     | '/_auth/storefront/looks'
     | '/_auth/storefront/menus'
@@ -1464,6 +1486,8 @@ export interface FileRouteTypes {
     | '/_auth/settings/payments/$provider'
     | '/_auth/settings/shipping/$carrier'
     | '/_auth/settings/sms/$provider'
+    | '/_auth/settings/support/$id'
+    | '/_auth/settings/support/new'
     | '/_auth/wholesale/tiers/$id'
     | '/_auth/customers/wholesale/'
     | '/_auth/promotions/price-lists/'
@@ -1474,6 +1498,7 @@ export interface FileRouteTypes {
     | '/_auth/settings/payments/'
     | '/_auth/settings/shipping/'
     | '/_auth/settings/sms/'
+    | '/_auth/settings/support/'
     | '/_auth/wholesale/tiers/'
     | '/_auth/customers/wholesale/tiers/$id'
     | '/_auth/settings/attributes/addon-templates/$id'
@@ -2067,13 +2092,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsSubscriptionRouteImport
       parentRoute: typeof AuthSettingsRoute
     }
-    '/_auth/settings/support': {
-      id: '/_auth/settings/support'
-      path: '/support'
-      fullPath: '/settings/support'
-      preLoaderRoute: typeof AuthSettingsSupportRouteImport
-      parentRoute: typeof AuthSettingsRoute
-    }
     '/_auth/settings/team': {
       id: '/_auth/settings/team'
       path: '/team'
@@ -2298,6 +2316,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSettingsSmsProviderRouteImport
       parentRoute: typeof AuthSettingsRoute
     }
+    '/_auth/settings/support/': {
+      id: '/_auth/settings/support/'
+      path: '/support'
+      fullPath: '/settings/support/'
+      preLoaderRoute: typeof AuthSettingsSupportIndexRouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
+    '/_auth/settings/support/$id': {
+      id: '/_auth/settings/support/$id'
+      path: '/support/$id'
+      fullPath: '/settings/support/$id'
+      preLoaderRoute: typeof AuthSettingsSupportIdRouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
+    '/_auth/settings/support/new': {
+      id: '/_auth/settings/support/new'
+      path: '/support/new'
+      fullPath: '/settings/support/new'
+      preLoaderRoute: typeof AuthSettingsSupportNewRouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
     '/_auth/wholesale/tiers/': {
       id: '/_auth/wholesale/tiers/'
       path: '/wholesale/tiers'
@@ -2384,7 +2423,6 @@ interface AuthSettingsRouteChildren {
   AuthSettingsStoreRoute: typeof AuthSettingsStoreRoute
   AuthSettingsStorefrontRoute: typeof AuthSettingsStorefrontRoute
   AuthSettingsSubscriptionRoute: typeof AuthSettingsSubscriptionRoute
-  AuthSettingsSupportRoute: typeof AuthSettingsSupportRoute
   AuthSettingsTeamRoute: typeof AuthSettingsTeamRoute
   AuthSettingsIndexRoute: typeof AuthSettingsIndexRoute
   AuthSettingsLegalKindRoute: typeof AuthSettingsLegalKindRoute
@@ -2394,6 +2432,8 @@ interface AuthSettingsRouteChildren {
   AuthSettingsPaymentsProviderRoute: typeof AuthSettingsPaymentsProviderRoute
   AuthSettingsShippingCarrierRoute: typeof AuthSettingsShippingCarrierRoute
   AuthSettingsSmsProviderRoute: typeof AuthSettingsSmsProviderRoute
+  AuthSettingsSupportIdRoute: typeof AuthSettingsSupportIdRoute
+  AuthSettingsSupportNewRoute: typeof AuthSettingsSupportNewRoute
   AuthSettingsAttributesIndexRoute: typeof AuthSettingsAttributesIndexRoute
   AuthSettingsLegalIndexRoute: typeof AuthSettingsLegalIndexRoute
   AuthSettingsMarketingIndexRoute: typeof AuthSettingsMarketingIndexRoute
@@ -2401,6 +2441,7 @@ interface AuthSettingsRouteChildren {
   AuthSettingsPaymentsIndexRoute: typeof AuthSettingsPaymentsIndexRoute
   AuthSettingsShippingIndexRoute: typeof AuthSettingsShippingIndexRoute
   AuthSettingsSmsIndexRoute: typeof AuthSettingsSmsIndexRoute
+  AuthSettingsSupportIndexRoute: typeof AuthSettingsSupportIndexRoute
   AuthSettingsAttributesAddonTemplatesIdRoute: typeof AuthSettingsAttributesAddonTemplatesIdRoute
 }
 
@@ -2422,7 +2463,6 @@ const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
   AuthSettingsStoreRoute: AuthSettingsStoreRoute,
   AuthSettingsStorefrontRoute: AuthSettingsStorefrontRoute,
   AuthSettingsSubscriptionRoute: AuthSettingsSubscriptionRoute,
-  AuthSettingsSupportRoute: AuthSettingsSupportRoute,
   AuthSettingsTeamRoute: AuthSettingsTeamRoute,
   AuthSettingsIndexRoute: AuthSettingsIndexRoute,
   AuthSettingsLegalKindRoute: AuthSettingsLegalKindRoute,
@@ -2432,6 +2472,8 @@ const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
   AuthSettingsPaymentsProviderRoute: AuthSettingsPaymentsProviderRoute,
   AuthSettingsShippingCarrierRoute: AuthSettingsShippingCarrierRoute,
   AuthSettingsSmsProviderRoute: AuthSettingsSmsProviderRoute,
+  AuthSettingsSupportIdRoute: AuthSettingsSupportIdRoute,
+  AuthSettingsSupportNewRoute: AuthSettingsSupportNewRoute,
   AuthSettingsAttributesIndexRoute: AuthSettingsAttributesIndexRoute,
   AuthSettingsLegalIndexRoute: AuthSettingsLegalIndexRoute,
   AuthSettingsMarketingIndexRoute: AuthSettingsMarketingIndexRoute,
@@ -2439,6 +2481,7 @@ const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
   AuthSettingsPaymentsIndexRoute: AuthSettingsPaymentsIndexRoute,
   AuthSettingsShippingIndexRoute: AuthSettingsShippingIndexRoute,
   AuthSettingsSmsIndexRoute: AuthSettingsSmsIndexRoute,
+  AuthSettingsSupportIndexRoute: AuthSettingsSupportIndexRoute,
   AuthSettingsAttributesAddonTemplatesIdRoute:
     AuthSettingsAttributesAddonTemplatesIdRoute,
 }

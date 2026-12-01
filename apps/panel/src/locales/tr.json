@@ -16843,7 +16843,7 @@
       "messages": "İletiler",
       "fromStaff": "{{name}} · Platform desteği",
       "reply": "Yanıtınız",
-      "replyPlaceholder": "Platform ekibine yanıtınızı yazın",
+      "replyPlaceholder": "Örn. Ayarı kontrol ettim, kapıda ödeme hâlâ görünmüyor.",
       "counter": "{{count}} / {{max}} karakter",
       "send": "Gönder",
       "sent": "Yanıtınız gönderildi",
@@ -16851,7 +16851,9 @@
       "closed": "Talep kapatıldı",
       "reopen": "Yeniden aç",
       "reopened": "Talep yeniden açıldı",
-      "closedNote": "Bu talep kapalı. Yeniden yazmak için talebi yeniden açın."
+      "closedNote": "Bu talep kapalı. Yeniden yazmak için talebi yeniden açın.",
+      "line": "{{number}} · {{category}} · Açıldı: {{date}}",
+      "conversation": "Yazışma"
     },
     "alert": {
       "title": "Destek talebinize yanıt geldi (#{{number}})",

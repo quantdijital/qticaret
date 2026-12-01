@@ -2145,6 +2145,7 @@
     "title": "Support requests",
     "text": "Requests the shops opened; replies show in the shop's panel, internal notes never do.",
     "tab": "Support",
+    "backToShop": "Back to the shop",
     "list": "Requests",
     "number": "Request #{{number}}",
     "unread": "Unread reply",
@@ -2204,7 +2205,8 @@
       "messages": "Messages",
       "fromShop": "{{name}} (shop)",
       "internal": "Internal note",
-      "internalHint": "The shop never sees this note."
+      "internalHint": "The shop never sees this note.",
+      "conversation": "Conversation"
     },
     "composer": {
       "label": "Your reply",

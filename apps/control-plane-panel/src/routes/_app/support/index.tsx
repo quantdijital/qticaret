@@ -17,7 +17,7 @@ const search = z.object({
 })
 
 /** Destek talepleri (adr/0061 Ek "Destek talepleri"): every shop's requests, every role reads them. */
-export const Route = createFileRoute("/_app/support")({
+export const Route = createFileRoute("/_app/support/")({
   validateSearch: search,
   component: SupportPage,
 })

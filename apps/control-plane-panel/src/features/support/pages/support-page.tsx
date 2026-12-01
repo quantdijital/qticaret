@@ -4,7 +4,7 @@ import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import type { SupportFilters } from "@/features/support/api"
 import { RequestsCard } from "@/features/support/components/requests-card"
 
-const route = getRouteApi("/_app/support")
+const route = getRouteApi("/_app/support/")
 
 /**
  * Destek talepleri (adr/0061 Ek "Destek talepleri"): the shops' requests
@@ -14,7 +14,7 @@ const route = getRouteApi("/_app/support")
 export function SupportPage() {
   const { t } = useTranslation()
   const search = route.useSearch()
-  const navigate = useNavigate({ from: "/support" })
+  const navigate = useNavigate({ from: "/support/" })
   const filters: SupportFilters = {
     state: search.state,
     tenant: search.tenant,

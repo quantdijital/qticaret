@@ -5,6 +5,7 @@ import { Toaster } from "@qticaret/admin-ui/patterns/toaster"
 import "@/lib/i18n"
 import type { SupportRow, SupportThread } from "@/features/support/api"
 import { SupportTab } from "@/features/support/components/support-tab"
+import { RequestPage } from "@/features/support/pages/request-page"
 import { SupportPage } from "@/features/support/pages/support-page"
 import { stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
@@ -78,6 +79,12 @@ function controlPlane(call: Sent): Answer {
   return { status: 404, body: { message: "errors.not_found" } }
 }
 
+/** The request's own page, as its route gives it. */
+function openPage(search: Record<string, unknown> = {}) {
+  routerState.params = { id: "supreq_1" }
+  routerState.search = search
+}
+
 const posts = (sent: Sent[]) =>
   sent.filter((call) => call.method === "POST").map((call) => [call.path, call.body])
 
@@ -85,6 +92,7 @@ describe('the support requests (adr/0061 Ek "Destek talepleri")', () => {
   let sent: Sent[]
   beforeEach(() => {
     routerState.search = { state: "open", page: 1 }
+    routerState.params = {}
     routerState.navigate.mockClear()
     sent = stubApi(controlPlane)
   })
@@ -115,17 +123,49 @@ describe('the support requests (adr/0061 Ek "Destek talepleri")', () => {
     })
   })
 
-  it("opens the thread: the shop's words as text, the note marked as hidden, the read marked", async () => {
+  it("opens a request's own page from its row, never a dialog", async () => {
     renderAs(<SupportPage />, "operator")
     await userEvent.click(await screen.findByText(ROW.subject))
-    const dialog = await screen.findByRole("dialog")
+    expect(routerState.navigate).toHaveBeenCalledWith({
+      to: "/support/$id",
+      params: { id: "supreq_1" },
+      search: {},
+    })
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("heads the page with the request, its shop and who has it", async () => {
+    openPage()
+    renderAs(<RequestPage />, "operator")
+    expect(await screen.findByRole("heading", { name: ROW.subject })).toBeInTheDocument()
+    expect(screen.getByText(/Talep #12 · Kahve Durağı · Kargo/)).toBeInTheDocument()
+    expect(screen.getByText("Açan: Ayşe Yılmaz")).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Kahve Durağı" })).toHaveAttribute(
+      "href",
+      "/tenants/ten_kahve"
+    )
+    expect(screen.getByRole("link", { name: "Destek talepleri" })).toBeInTheDocument()
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument()
+  })
+
+  it("links back to the shop's tab when opened from it", async () => {
+    openPage({ shop: "ten_kahve" })
+    renderAs(<RequestPage />, "readonly")
+    expect(await screen.findByRole("link", { name: "Mağazaya dön" })).toBeInTheDocument()
+  })
+
+  it("shows the thread: the shop's words as text, the note marked as hidden, the read marked", async () => {
+    openPage()
+    renderAs(<RequestPage />, "operator")
+    const list = await screen.findByRole("list", { name: "Mesajlar" })
     // Plain text: the shop's markup is shown, never drawn
-    expect(await within(dialog).findByText(/<b>kalın değil<\/b>/)).toBeInTheDocument()
-    const note = within(dialog).getByText("Eşik ayarına bakılacak.").closest("li")
+    expect(await within(list).findByText(/<b>kalın değil<\/b>/)).toBeInTheDocument()
+    expect(list.closest("[data-scroll-area]")).not.toBeNull()
+    const note = within(list).getByText("Eşik ayarına bakılacak.").closest("li")
     expect(note).toHaveAttribute("data-kind", "internal")
     expect(within(note as HTMLElement).getByText("İç not")).toBeInTheDocument()
     expect(within(note as HTMLElement).getByText("Mağaza bu notu görmez.")).toBeInTheDocument()
-    expect(within(dialog).getByText("Kontrol ediyoruz.").closest("li")).toHaveAttribute(
+    expect(within(list).getByText("Kontrol ediyoruz.").closest("li")).toHaveAttribute(
       "data-kind",
       "staff"
     )
@@ -135,48 +175,48 @@ describe('the support requests (adr/0061 Ek "Destek talepleri")', () => {
   })
 
   it("sends a reply, then an internal note, and closes the request", async () => {
+    openPage()
     renderAs(
       <>
-        <SupportPage />
+        <RequestPage />
         <Toaster />
       </>,
       "finance"
     )
-    await userEvent.click(await screen.findByText(ROW.subject))
-    const dialog = await screen.findByRole("dialog")
-    const box = await within(dialog).findByPlaceholderText(/Örn\. Merhaba/)
+    const box = await screen.findByPlaceholderText(/Örn\. Merhaba/)
     await userEvent.type(box, "Eşiği düzelttik.")
-    await userEvent.click(within(dialog).getByRole("button", { name: "Gönder" }))
+    await userEvent.click(screen.getByRole("button", { name: "Gönder" }))
     await waitFor(() => {
       expect(posts(sent)).toContainEqual([
         "/admin/cp/support-requests/supreq_1/messages",
         { body: "Eşiği düzelttik.", internal: false },
       ])
     })
-    await userEvent.click(within(dialog).getByRole("switch"))
-    await userEvent.type(within(dialog).getByPlaceholderText(/PayTR/), "Yarın bak.")
-    await userEvent.click(within(dialog).getByRole("button", { name: "Notu ekle" }))
+    await userEvent.click(screen.getByRole("switch"))
+    await userEvent.type(
+      screen.getByPlaceholderText(/PayTR/),
+      "Yarın bak.{Control>}{Enter}{/Control}"
+    )
     await waitFor(() => {
       expect(posts(sent)).toContainEqual([
         "/admin/cp/support-requests/supreq_1/messages",
         { body: "Yarın bak.", internal: true },
       ])
     })
-    await userEvent.click(within(dialog).getByRole("button", { name: "Talebi kapat" }))
+    await userEvent.click(screen.getByRole("button", { name: "Talebi kapat" }))
     await waitFor(() => {
       expect(posts(sent)).toContainEqual(["/admin/cp/support-requests/supreq_1/close", {}])
     })
   })
 
   it("lets a read-only member read the thread without writing, assigning, closing or marking it", async () => {
-    renderAs(<SupportPage />, "readonly")
-    await userEvent.click(await screen.findByText(ROW.subject))
-    const dialog = await screen.findByRole("dialog")
-    await within(dialog).findByText("Kontrol ediyoruz.")
-    expect(within(dialog).queryByRole("textbox")).not.toBeInTheDocument()
-    expect(within(dialog).queryByRole("button", { name: "Talebi kapat" })).not.toBeInTheDocument()
-    expect(within(dialog).queryByRole("combobox")).not.toBeInTheDocument()
-    expect(within(dialog).getByText("Atanmadı")).toBeInTheDocument()
+    openPage()
+    renderAs(<RequestPage />, "readonly")
+    await screen.findByText("Kontrol ediyoruz.")
+    expect(screen.queryByRole("textbox")).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Talebi kapat" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("combobox")).not.toBeInTheDocument()
+    expect(screen.getByText("Atanmadı")).toBeInTheDocument()
     expect(posts(sent)).toEqual([])
   })
 
@@ -189,5 +229,11 @@ describe('the support requests (adr/0061 Ek "Destek talepleri")', () => {
     expect(screen.queryByRole("columnheader", { name: "Mağaza" })).not.toBeInTheDocument()
     expect(screen.queryByRole("combobox", { name: "Mağaza" })).not.toBeInTheDocument()
     expect(sent.some((call) => call.path.startsWith("/admin/cp/tenants?"))).toBe(false)
+    await userEvent.click(screen.getByText(ROW.subject))
+    expect(routerState.navigate).toHaveBeenCalledWith({
+      to: "/support/$id",
+      params: { id: "supreq_1" },
+      search: { shop: "ten_kahve" },
+    })
   })
 })

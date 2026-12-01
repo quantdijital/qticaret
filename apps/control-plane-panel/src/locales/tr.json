@@ -2145,6 +2145,7 @@
     "title": "Destek talepleri",
     "text": "Mağazaların açtığı talepler; yanıtlar mağaza panelinde görünür, iç notları mağaza görmez.",
     "tab": "Destek",
+    "backToShop": "Mağazaya dön",
     "list": "Talepler",
     "number": "Talep #{{number}}",
     "unread": "Okunmamış yanıt var",
@@ -2204,7 +2205,8 @@
       "messages": "Mesajlar",
       "fromShop": "{{name}} (mağaza)",
       "internal": "İç not",
-      "internalHint": "Mağaza bu notu görmez."
+      "internalHint": "Mağaza bu notu görmez.",
+      "conversation": "Yazışma"
     },
     "composer": {
       "label": "Yanıtınız",

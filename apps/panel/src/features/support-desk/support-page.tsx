@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
-import { getRouteApi, useNavigate } from "@tanstack/react-router"
+import { useNavigate } from "@tanstack/react-router"
 import { LifeBuoy, Plus, Unplug } from "lucide-react"
-import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
 import type { Column } from "@qticaret/admin-ui/patterns/data-table"
@@ -13,11 +12,8 @@ import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 import { errorText } from "@/lib/errors"
 import { STATE_TONE, numberOf, supportListQuery } from "./api"
 import type { SupportSummary } from "./api"
-import { NewRequestDialog } from "./new-request-dialog"
-import { ThreadDialog } from "./thread-dialog"
 
 const S = "supportDesk"
-const route = getRouteApi("/_auth/settings/support")
 
 function useColumns(): Column<SupportSummary>[] {
   const { t } = useTranslation()
@@ -84,30 +80,21 @@ function Unmanaged() {
 
 /**
  * Settings › Destek (adr/0061 Ek "Destek talepleri"), the owner's: the
- * shop's requests to the platform, newest activity first, each opened in
- * the standard dialog (`?request=` opens one, as the bell's link does).
- * The platform out of reach says so and offers a retry; a shop the
- * platform does not run says it has no desk.
+ * shop's requests to the platform, newest activity first. A row opens the
+ * request's own page, "Yeni talep" a page of its own. The platform out of
+ * reach says so and offers a retry; a shop the platform does not run says
+ * it has no desk.
  */
 export function SupportDeskPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const { request: openId } = route.useSearch()
   const list = useQuery(supportListQuery())
   const columns = useColumns()
-  const [creating, setCreating] = useState(false)
   const connection = list.data?.connection
-  const show = (id: string | undefined) => {
-    void navigate({
-      to: "/settings/support",
-      search: id ? { request: id } : {},
-      replace: true,
-    })
-  }
   const newButton = (
     <Button
       onClick={() => {
-        setCreating(true)
+        void navigate({ to: "/settings/support/new" })
       }}
     >
       <Plus />
@@ -138,7 +125,7 @@ export function SupportDeskPage() {
             rowKey={(row) => row.id}
             loading={list.isPending}
             onRowClick={(row) => {
-              show(row.id)
+              void navigate({ to: "/settings/support/$id", params: { id: row.id } })
             }}
             empty={
               <div className="flex flex-col items-center gap-3 text-center">
@@ -151,19 +138,6 @@ export function SupportDeskPage() {
         </section>
       )}
       <p className="text-xs text-muted-foreground">{t(`${S}.footnote`)}</p>
-      <NewRequestDialog
-        open={creating}
-        onOpenChange={setCreating}
-        onCreated={(request) => {
-          show(request.id)
-        }}
-      />
-      <ThreadDialog
-        id={connection === "ok" ? (openId ?? null) : null}
-        onClose={() => {
-          show(undefined)
-        }}
-      />
     </div>
   )
 }
