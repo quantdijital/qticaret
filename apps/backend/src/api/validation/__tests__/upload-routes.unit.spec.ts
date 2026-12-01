@@ -10,25 +10,25 @@ function call(id: string) {
     originalUrl: `/admin/uploads/${encodeURIComponent(id)}`,
     scope: { resolve: () => ({ listAsyncJobs }) },
   } as unknown as MedusaRequest
+  const state = { statusCode: 200 }
   const res = {
-    statusCode: 200,
-    status(code: number) {
-      this.statusCode = code
-      return this
+    status: (code: number) => {
+      state.statusCode = code
+      return res
     },
     setHeader: jest.fn(),
     getHeader: jest.fn(),
     end: jest.fn(),
-  } as unknown as MedusaResponse & { statusCode: number }
+  }
   const next = jest.fn()
-  return { req, res, next, listAsyncJobs }
+  return { req, res: res as unknown as MedusaResponse, state, next, listAsyncJobs }
 }
 
 describe("Medusa's generic upload routes (F16 private bucket)", () => {
   it("never serves or deletes a file of the private bucket", async () => {
-    const { req, res, next, listAsyncJobs } = call("qt-private/fatura-01J.pdf")
+    const { req, res, state, next, listAsyncJobs } = call("qt-private/fatura-01J.pdf")
     await hideJobResultFiles(req, res, next)
-    expect(res.statusCode).toBe(404)
+    expect(state.statusCode).toBe(404)
     expect(next).not.toHaveBeenCalled()
     expect(listAsyncJobs).not.toHaveBeenCalled()
   })
