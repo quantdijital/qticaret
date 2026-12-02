@@ -62,19 +62,25 @@ describe("sessionCookieProblem", () => {
     ],
   ])("refuses %s when deployed, naming the setting", (_, config, setting) => {
     expect(sessionCookieProblem(deployed, config)).toContain(setting)
-    expect(() => assertSessionCookie(deployed, config)).toThrow(EnvValidationError)
+    expect(() => {
+      assertSessionCookie(deployed, config)
+    }).toThrow(EnvValidationError)
   })
 })
 
 describe("regenerateSession", () => {
   it("renews a session through express-session's regenerate", async () => {
-    const regenerate = jest.fn((done: (error?: unknown) => void) => done())
+    const regenerate = jest.fn((done: (error?: unknown) => void) => {
+      done()
+    })
     await expect(regenerateSession({ session: { regenerate } })).resolves.toBe(true)
     expect(regenerate).toHaveBeenCalledTimes(1)
   })
 
   it("reports a store failure", async () => {
-    const regenerate = (done: (error?: unknown) => void) => done(new Error("store down"))
+    const regenerate = (done: (error?: unknown) => void) => {
+      done(new Error("store down"))
+    }
     await expect(regenerateSession({ session: { regenerate } })).rejects.toThrow("store down")
   })
 

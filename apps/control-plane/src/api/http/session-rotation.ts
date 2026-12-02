@@ -17,12 +17,16 @@ export async function rotateSessionAtSignIn(
   _res: MedusaResponse,
   next: MedusaNextFunction
 ) {
-  if (!req.auth_context?.auth_identity_id) {
+  // Set by Medusa's bearer check on this route; absent, the sign-in is refused anyway
+  const { auth_context: signedIn } = req as unknown as {
+    auth_context?: { auth_identity_id?: unknown }
+  }
+  if (!signedIn?.auth_identity_id) {
     next()
     return
   }
   try {
-    await regenerateSession(req as unknown as Parameters<typeof regenerateSession>[0])
+    await regenerateSession(req)
     next()
   } catch (error) {
     loggerOf(req)?.warn(`cp.session_rotate_failed ${JSON.stringify({ err: errorSummary(error) })}`)
