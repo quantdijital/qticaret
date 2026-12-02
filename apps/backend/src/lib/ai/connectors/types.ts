@@ -62,6 +62,12 @@ export interface ToolCall {
   id: string
   name: string
   arguments: string
+  /**
+   * What the service signed the call with (Gemini's `thought_signature`):
+   * opaque, never read here, sent back with the call to a service that
+   * refuses the next request without it (`ToolCallSupport.thoughtSignature`).
+   */
+  signature?: string
 }
 
 /**

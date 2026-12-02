@@ -97,12 +97,13 @@ const nameOf = (value: unknown): string | null =>
   typeof value === "string" && NAME.test(value) ? value : null
 
 /** A POST to the AI core's routes; a failure keeps the key and the services to try (`AiFailure`). */
-export async function postAi(path: string, body: unknown): Promise<unknown> {
+export async function postAi(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
   const response = await fetch(path, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(body),
+    ...(signal === undefined ? {} : { signal }),
   })
   const data = (await response.json().catch(() => null)) as Record<string, unknown> | null
   if (response.ok) {

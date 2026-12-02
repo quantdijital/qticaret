@@ -149,6 +149,24 @@ describe("conversation store", () => {
     expect(recordOf(JSON.stringify(record()))).toEqual(record())
   })
 
+  it("keeps a call's signature with it, a text only", () => {
+    const withSignature = (signature: unknown) =>
+      JSON.stringify({
+        ...record(),
+        messages: [
+          {
+            role: "assistant",
+            content: null,
+            toolCalls: [{ id: "c", name: "find_screen", arguments: "{}", signature }],
+          },
+        ],
+      })
+    expect(recordOf(withSignature("c2lnbmVk"))?.messages[0]).toMatchObject({
+      toolCalls: [{ id: "c", signature: "c2lnbmVk" }],
+    })
+    expect(recordOf(withSignature(7))).toBeNull()
+  })
+
   it("shows the panel the person's words and the replies, no tool step", () => {
     expect(visibleMessages(record())).toEqual([
       { role: "user", text: "kargo ücreti" },
