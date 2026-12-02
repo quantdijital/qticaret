@@ -338,23 +338,6 @@ jobs:
           echo "CP_ESCROW_RECIPIENTS=$(pnpm --silent --filter @qticaret/server-kit exec node --input-type=module
           -e 'import { generateIdentity, identityToRecipient } from "age-encryption";
           console.log(await identityToRecipient(await generateIdentity()))')" >> "$GITHUB_ENV"
-      # The backend's suites reach Postgres at its container's address, not at
-      # localhost:5432, where every query goes through Docker's userland port
-      # proxy (adr/0081 Ek 2026-12-02). Not reachable: localhost, as before.
-      # The control plane keeps localhost (its developer scripts refuse a database
-      # not on loopback, apps/control-plane/src/lib/local-only.ts)
-      - name: Postgres's container address
-        id: postgres
-        if: "!startsWith(matrix.suite, 'control plane')"
-        env:
-          POSTGRES_ID: ${{ job.services.postgres.id }}
-        run: |
-          ip="$(docker inspect -f '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$POSTGRES_ID" || true)"
-          if [ -n "$ip" ] && pg_isready -h "$ip" -p 5432 -U postgres -t 10; then
-            echo "ip=$ip" >> "$GITHUB_OUTPUT"
-          else
-            echo "::warning::Postgres's container address is not reachable; the suite uses localhost"
-          fi
       # Backend: three jest workers, each replaced when its heap grows (jest.config.js).
       # Control plane: one worker (its package.json), the job's Redis, its panel's
       # origin and the platform domain its tests expect (`<slug>.localhost`); its
@@ -366,15 +349,11 @@ jobs:
           # HTTP spec files share one Medusa boot eight at a time; the modules
           # suite ignores it (apps/backend/integration-tests/bundle/README.md)
           QT_IT_BUNDLE: "8"
-          POSTGRES_IP: ${{ steps.postgres.outputs.ip }}
         run: |
           set -o pipefail
           # Runners differ (the same files took up to 1.75 times as long on
           # some, adr/0081 Ek 2026-12-02): the log says which this one was
           echo "runner: $(nproc) cores,$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2)"
-          if [ -n "$POSTGRES_IP" ]; then
-            export DB_HOST="$POSTGRES_IP"
-          fi
           case "$SUITE" in
             modules)
               pnpm --filter @qticaret/backend test:integration:modules 2>&1 | tee suite.log
