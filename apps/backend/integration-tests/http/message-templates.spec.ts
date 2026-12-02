@@ -47,7 +47,8 @@ medusaIntegrationTestRunner({
       // docs/27 M4: four ready-made marketing automations
       // adr/0061 Ek "Destek talepleri": the owners told platform support answered
       // pazaryeri-standardi §3: the staff told of a marketplace channel's issues
-      expect(list.data.templates).toHaveLength(47)
+      // adr/0091 Ek 2026-12-02 §4.3: a staff member told their login was locked
+      expect(list.data.templates).toHaveLength(48)
       const names = list.data.templates.map((template) => template.name)
       expect(names).not.toContain("account.wholesale_invite")
       expect(names).not.toContain("account.wholesale_enabled")
