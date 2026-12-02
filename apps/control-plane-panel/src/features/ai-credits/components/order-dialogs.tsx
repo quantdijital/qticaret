@@ -106,6 +106,7 @@ export function PaidDialog({ order, onClose }: { order: AiOrder; onClose: () => 
           <Label htmlFor="order-reference">{t("aiCredits.orders.paid.reference")}</Label>
           <Input
             id="order-reference"
+            placeholder={t("common.placeholder.paymentReference")}
             maxLength={REFERENCE_MAX}
             value={reference}
             onChange={(event) => {
@@ -164,6 +165,7 @@ export function CancelDialog({
         <Label htmlFor="cancel-note">{t("aiCredits.orders.cancel.note")}</Label>
         <Textarea
           id="cancel-note"
+          placeholder={t("common.placeholder.cancelNote")}
           rows={2}
           maxLength={NOTE_MAX}
           value={note}

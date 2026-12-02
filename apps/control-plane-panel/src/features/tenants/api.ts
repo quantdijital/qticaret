@@ -48,6 +48,10 @@ export interface TenantRow {
   setup: UsageSetup | null
   /** Audit 3.2: its latest backup. */
   backup: LastBackup | null
+  /** Its run under way and the step it is on; an older control plane sends none. */
+  operation?: { run_id: string; kind: string; step: string | null; started_at: string } | null
+  /** A payment of it is past its day; an older control plane sends none. */
+  overdue?: boolean
 }
 
 export interface TenantList {
@@ -240,9 +244,25 @@ export interface ActivityItem {
   note?: string | null
 }
 
+/** The list's views over the live shops: each a reason to look (`SHOP_VIEWS` in the control plane). */
+export const SHOP_VIEWS = [
+  "unhealthy",
+  "off_target",
+  "setup_incomplete",
+  "overdue",
+  "operating",
+] as const
+export type ShopView = (typeof SHOP_VIEWS)[number]
+
+/** The list's orders, as the control plane takes them. */
+export const TENANT_SORTS = ["-created", "created", "name", "-name"] as const
+export type TenantSort = (typeof TENANT_SORTS)[number]
+
 export interface TenantFilters {
   status: TenantStatus | "all"
   q: string
+  view?: ShopView | undefined
+  sort?: TenantSort | undefined
   /** Zero-based. */
   page: number
 }
@@ -250,14 +270,16 @@ export interface TenantFilters {
 export const TENANTS_PAGE_SIZE = 20
 export const TENANTS_KEY = ["tenants"] as const
 
-export const tenantsQuery = ({ status, q, page }: TenantFilters) =>
+export const tenantsQuery = ({ status, q, view, sort, page }: TenantFilters) =>
   queryOptions({
-    queryKey: [...TENANTS_KEY, "list", status, q, page],
+    queryKey: [...TENANTS_KEY, "list", status, q, view ?? "", sort ?? "", page],
     queryFn: () =>
       api<TenantList>("/admin/cp/tenants", {
         query: {
           status: status === "all" ? undefined : status,
           q: q.trim() || undefined,
+          view,
+          sort: sort === "-created" ? undefined : sort,
           limit: TENANTS_PAGE_SIZE,
           offset: page * TENANTS_PAGE_SIZE,
         },

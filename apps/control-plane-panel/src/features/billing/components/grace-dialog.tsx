@@ -98,6 +98,7 @@ export function GraceDialog({
               <Label htmlFor="grace-reason">{t("billing.charge.reason")}</Label>
               <Textarea
                 id="grace-reason"
+                placeholder={t("common.placeholder.graceReason")}
                 rows={3}
                 maxLength={500}
                 value={reason}

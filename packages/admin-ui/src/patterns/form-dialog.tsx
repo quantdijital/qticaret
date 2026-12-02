@@ -42,6 +42,11 @@ interface FormDialogProps {
   submitLabel?: string
   /** Whether what is typed may be sent at all (within its limits); with `dirty`, it lights "Kaydet". */
   canSubmit?: boolean
+  /**
+   * The submit button in filled red: the form ends in something that cannot
+   * be taken back lightly (suspend, close, remove, delete). Default off.
+   */
+  destructive?: boolean
   /** A footer action of its own on the left, apart from the two (`Yanıtı sil`). */
   footerStart?: ReactNode
   className?: string
@@ -71,6 +76,7 @@ export function FormDialog({
   returnFocus,
   submitLabel,
   canSubmit = true,
+  destructive = false,
   footerStart,
   className,
   children,
@@ -136,7 +142,11 @@ export function FormDialog({
               <Button type="button" variant="cancel" disabled={saving} onClick={close}>
                 {t("common.cancel")}
               </Button>
-              <Button type="submit" disabled={!dirty || !canSubmit || saving}>
+              <Button
+                type="submit"
+                variant={destructive ? "destructive" : "default"}
+                disabled={!dirty || !canSubmit || saving}
+              >
                 {saving ? <Loader2 className="animate-spin" /> : null}
                 {submitLabel ?? t("common.save")}
               </Button>

@@ -1,12 +1,14 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { parseEnv } from "../../../../lib/env"
+import { fleetFacts, viewSets } from "../../../../lib/fleet/fleet-facts"
+import { istanbulDay } from "../../../../lib/billing/days"
 import { listVersions } from "../../../../lib/fleet/release-views"
 import { reissuePlanDocuments } from "../../../../lib/fleet/reissue"
 import { latestBackupViews } from "../../../../lib/provisioning/backups"
 import { platformHostname } from "../../../../lib/tenants/hostname"
 import { DEFAULT_SECTOR_PACK, defaultPresetOf } from "../../../../lib/tenants/sector-packs"
 import type { HealthTarget } from "../../../../modules/fleet/models/health"
-import { billingIn, fleetIn } from "../../../../workflows/modules"
+import { billingIn, fleetIn, provisioningIn } from "../../../../workflows/modules"
 import { createTenantWorkflow } from "../../../../workflows/tenants/create-tenant"
 import { noteAuditChanges, noteAuditResource } from "../../../http/audit"
 import { actorOf, plansOf, tenantsOf } from "./params"
@@ -23,6 +25,17 @@ interface ListRow {
   domains?: { hostname: string; is_primary: boolean }[]
 }
 
+const ORDERS = {
+  "-created": { created_at: "DESC", id: "DESC" },
+  created: { created_at: "ASC", id: "ASC" },
+  name: { name: "ASC", id: "ASC" },
+  "-name": { name: "DESC", id: "DESC" },
+} as const
+
+/** Both narrowings at once: a package's shops and a view's; null when neither narrows. */
+const both = (a: string[] | null, b: Set<string> | null) =>
+  a && b ? a.filter((id) => b.has(id)) : (a ?? (b ? [...b] : null))
+
 // `%` and `_` typed into the search are letters, not patterns
 const likeOf = (q: string) => `%${q.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
 
@@ -36,14 +49,19 @@ async function onPackage(req: AuthenticatedMedusaRequest, packageId: string | un
  * slug or Mağaza No, status and package, with each one's primary address and package,
  * and how many are in each status (the list's tabs), and its health
  * standing (Ek C13), version (Ek C18) and setup checklist (Ek C21). No contact here: the list
- * reads no personal data.
+ * reads no personal data. Stage one of the redesign: narrowed to a view (a
+ * reason to look, `SHOP_VIEWS`) and ordered by `sort`; each row says whether
+ * a payment is overdue and which run is under way (the views' counts are
+ * the fleet overview's).
  */
 export async function GET(
   req: AuthenticatedMedusaRequest<unknown, GetTenantsType>,
   res: MedusaResponse
 ): Promise<void> {
-  const { q, status, package_id, limit, offset } = req.validatedQuery as GetTenantsType
-  const ids = await onPackage(req, package_id)
+  const { q, status, package_id, view, sort, limit, offset } = req.validatedQuery as GetTenantsType
+  // A view reads the fleet once (bounded, lib/fleet/fleet-facts.ts); a plain list does not
+  const inView = view ? viewSets(await fleetFacts(req.scope, new Date()))[view] : null
+  const ids = both(await onPackage(req, package_id), inView)
   const service = tenantsOf(req)
   const counts = await service.statusCounts()
   if (ids?.length === 0) {
@@ -78,7 +96,7 @@ export async function GET(
         "domains.is_primary",
       ],
       relations: ["domains"],
-      order: { created_at: "DESC", id: "DESC" },
+      order: ORDERS[sort],
       skip: offset,
       take: limit,
     }
@@ -103,6 +121,9 @@ export async function GET(
     req.scope,
     rows.map((row) => row.id)
   )
+  // Stage one: the run under way of each, with the step it is on, and the overdue ones
+  const running = await provisioningIn(req.scope).runningOf(rows.map((row) => row.id))
+  const overdue = await billingIn(req.scope).overdueTenants(istanbulDay(new Date()))
   const healthOf = (id: string, target: HealthTarget) =>
     standings.find((each) => each.tenant_id === id && each.target === target)?.state ?? null
   res.json({
@@ -126,6 +147,8 @@ export async function GET(
         version: versions.get(row.id) ?? { reported: null, target: null, drift: false },
         setup: setups.get(row.id)?.setup ?? null,
         backup: backups.get(row.id) ?? null,
+        operation: running.get(row.id) ?? null,
+        overdue: overdue.has(row.id),
       }
     }),
     count,

@@ -173,13 +173,11 @@ describe("the closing card on the setup tab (F16.11)", () => {
     expect(closes[1]?.body).toEqual({ confirm: "kahveduragi", reason: "Sözleşme bitti" })
   })
 
-  it("says why a reopening was refused and links the runbook", async () => {
+  it("says why a reopening was refused and that a restore is an engineer's", async () => {
     stubApi(controlPlane(refusal(409, "cp.reopen_needs_restore")))
     tab(shopIn("closed", { retain_until: "2036-11-29T12:00:00.000Z" }))
-    expect(await screen.findByRole("link", { name: /runbook/ })).toHaveAttribute(
-      "href",
-      expect.stringContaining("docs/runbooks/yedek-ve-geri-yukleme.md")
-    )
+    expect(await screen.findByText(/bunu bir mühendis sunucuda yapar/)).toBeInTheDocument()
+    expect(screen.queryByRole("link", { name: /runbook|geri yükleme/i })).toBeNull()
     expect(screen.getByRole("button", { name: "Kalıcı sil" })).toBeDisabled()
     await userEvent.click(screen.getByRole("button", { name: "Yeniden aç" }))
     const dialog = await screen.findByRole("dialog", { name: "Mağazayı yeniden aç" })

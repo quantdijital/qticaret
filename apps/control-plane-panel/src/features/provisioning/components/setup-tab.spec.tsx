@@ -73,7 +73,7 @@ describe("SetupTab: the shop's setup (C11, Ek C10)", () => {
     expect(within(steps).getByText("Yanıt 35 ms")).toBeInTheDocument()
     expect(within(steps).getByText(/E-posta gönderimi kapalı/)).toBeInTheDocument()
     expect(within(steps).getByText("provisioning.mail_off")).toBeInTheDocument()
-    expect(screen.getByText("Sahip daveti: uyarı")).toBeInTheDocument()
+    expect(within(steps).getByText(/Daveti yeniden gönder kullanılabilir/)).toBeInTheDocument()
     // The run's status in words: on the latest run and its row in the history
     expect(screen.getAllByText("Tamamlandı")).toHaveLength(2)
     // The history, newest first; the failure in words
@@ -105,7 +105,10 @@ describe("SetupTab: the shop's setup (C11, Ek C10)", () => {
     await userEvent.click((await screen.findAllByRole("button", { name: "Kurulum" }))[1] as Element)
     const dialog = await screen.findByRole("dialog", { name: "Kurulum" })
     expect(await within(dialog).findByText(/^Geri alındı ·/)).toBeInTheDocument()
-    expect(within(dialog).getByText("Kurulum tamamlanamadı")).toBeInTheDocument()
+    expect(within(dialog).getByText("Mağaza ne durumda")).toBeInTheDocument()
+    expect(
+      within(dialog).getByText(/geri alındı; mağaza çalışmadan önceki halinde/)
+    ).toBeInTheDocument()
     expect(within(dialog).getByText(/2\. deneme/)).toBeInTheDocument()
   })
 
@@ -154,7 +157,7 @@ describe("SetupTab: the shop's setup (C11, Ek C10)", () => {
       "Başlat",
       "Durdur",
       "Daveti yeniden gönder",
-      "Paketi uygula",
+      "Şablonu uygula",
     ]) {
       expect(screen.getByRole("button", { name })).toBeDisabled()
     }
@@ -175,8 +178,8 @@ describe("SetupTab: the shop's setup (C11, Ek C10)", () => {
 
     expect(await screen.findByText("Bıçak ve çatal-bıçak")).toBeInTheDocument()
     expect(screen.getByText("Sürüm 1")).toBeInTheDocument()
-    expect(screen.getByText(/Paketin yeni sürümü var \(sürüm 2\)/)).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Paketi yeniden uygula" })).toBeEnabled()
+    expect(screen.getByText(/Şablonun yeni sürümü var \(sürüm 2\)/)).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Şablonu yeniden uygula" })).toBeEnabled()
   })
 
   it("says a pack not applied yet and offers it only once the shop is set up", async () => {
@@ -186,7 +189,7 @@ describe("SetupTab: the shop's setup (C11, Ek C10)", () => {
     expect(await screen.findByText("Henüz uygulanmadı")).toBeInTheDocument()
     // No pack on the record: the general one
     expect(await screen.findByText("Genel")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Paketi uygula" })).toBeDisabled()
+    expect(screen.getByRole("button", { name: "Şablonu uygula" })).toBeDisabled()
     expect(screen.queryByText(/yeni sürümü var/)).not.toBeInTheDocument()
   })
 
@@ -200,7 +203,7 @@ describe("SetupTab: the shop's setup (C11, Ek C10)", () => {
       "owner"
     )
 
-    await userEvent.click(await screen.findByRole("button", { name: "Paketi uygula" }))
+    await userEvent.click(await screen.findByRole("button", { name: "Şablonu uygula" }))
     await userEvent.type(await screen.findByLabelText("Doğrulama kodu"), "123456")
     await userEvent.click(screen.getByRole("button", { name: "Doğrula" }))
 

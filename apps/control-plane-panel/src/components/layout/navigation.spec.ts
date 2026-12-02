@@ -16,30 +16,28 @@ describe("the control plane's menu", () => {
     }
   })
 
-  it("opens the shops, support requests, packages, payments and releases to every role", () => {
+  it("groups the menu as staff think: shops, revenue, release, administration", () => {
+    const groups = (role: Parameters<typeof navFor>[0]) =>
+      navFor(role).map((group) => [group.key, group.items.map((item) => item.key)])
+    expect(groups("owner")).toEqual([
+      [null, ["dashboard"]],
+      ["shops", ["shops", "support"]],
+      ["revenue", ["packages", "payments", "aiOrders"]],
+      ["release", ["releases"]],
+      ["admin", ["staff", "audit", "keys", "aiSettings"]],
+    ])
     for (const role of ["operator", "finance", "readonly"] as const) {
-      const platform = navFor(role).find((group) => group.key === "platform")
-      expect(platform?.items.map((item) => [item.key, item.to])).toEqual([
-        ["shops", "/tenants"],
-        ["support", "/support"],
-        ["packages", "/packages"],
-        ["payments", "/payments"],
-        ["releases", "/releases"],
+      expect(groups(role)).toEqual([
+        [null, ["dashboard"]],
+        ["shops", ["shops", "support"]],
+        ["revenue", ["packages", "payments"]],
+        ["release", ["releases"]],
       ])
     }
   })
 
   it("adds the AI credit requests and the AI settings for an owner only (adr/0085 §5)", () => {
-    const platform = navFor("owner").find((group) => group.key === "platform")
-    expect(platform?.items.map((item) => [item.key, item.to])).toEqual([
-      ["shops", "/tenants"],
-      ["support", "/support"],
-      ["packages", "/packages"],
-      ["payments", "/payments"],
-      ["aiOrders", "/ai-orders"],
-      ["releases", "/releases"],
-    ])
-    expect(keys("owner")).toContain("aiSettings")
+    expect(keys("owner")).toEqual(expect.arrayContaining(["aiOrders", "aiSettings"]))
     for (const role of ["operator", "finance", "readonly", null] as const) {
       expect(keys(role)).not.toContain("aiOrders")
       expect(keys(role)).not.toContain("aiSettings")

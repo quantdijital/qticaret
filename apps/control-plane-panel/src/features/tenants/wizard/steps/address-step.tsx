@@ -60,6 +60,7 @@ export function AddressStep({
         <div className="flex flex-col gap-4">
           <TextField
             id="wizard-slug"
+            placeholder={t("common.placeholder.slug")}
             label={t("tenants.create.slug")}
             value={slug}
             maxLength={30}
@@ -96,6 +97,7 @@ export function AddressStep({
         <div className="flex flex-col gap-2">
           <TextField
             id="wizard-domain"
+            placeholder={t("common.placeholder.domain")}
             label={t("wizard.address.custom")}
             value={draft.custom_domain}
             maxLength={253}

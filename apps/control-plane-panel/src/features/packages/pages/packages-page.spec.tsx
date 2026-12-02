@@ -60,7 +60,7 @@ describe("PackagesPage: the packages (adr/0061 §2, C7)", () => {
     expect(await within(table).findByText("Profesyonel")).toBeInTheDocument()
     expect(within(table).getByText(/1\.490,00 \/ ay/)).toBeInTheDocument()
     expect(within(table).queryByText("Esnaf")).not.toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Yeni paket" })).not.toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Yeni plan" })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole("tab", { name: /Arşivde/ }))
     expect(await screen.findByText("Esnaf")).toBeInTheDocument()
   })
@@ -69,8 +69,8 @@ describe("PackagesPage: the packages (adr/0061 §2, C7)", () => {
     const sent = stubApi(controlPlane)
     page("finance")
 
-    await userEvent.click(await screen.findByRole("button", { name: "Yeni paket" }))
-    const dialog = await screen.findByRole("dialog", { name: "Yeni paket" })
+    await userEvent.click(await screen.findByRole("button", { name: "Yeni plan" }))
+    const dialog = await screen.findByRole("dialog", { name: "Yeni plan" })
     await userEvent.type(within(dialog).getByLabelText("Kod"), "kurumsal")
     await userEvent.type(within(dialog).getByLabelText("Ad"), "Kurumsal")
     await userEvent.type(within(dialog).getByLabelText("Fiyat"), "4990")
@@ -189,7 +189,7 @@ describe("PackagesPage: the packages (adr/0061 §2, C7)", () => {
     await userEvent.click(await screen.findByText("Profesyonel"))
     await userEvent.click(await screen.findByRole("button", { name: "Arşivle" }))
     const confirm = await screen.findByRole("alertdialog")
-    expect(confirm).toHaveTextContent("Bu paketi kullanan 2 mağaza paketini ve limitlerini korur.")
+    expect(confirm).toHaveTextContent("Bu planı kullanan 2 mağaza planını ve limitlerini korur.")
     await userEvent.click(within(confirm).getByRole("button", { name: "Arşivle" }))
 
     await waitFor(() => {

@@ -111,6 +111,7 @@ export function TargetDialog({
           <Label htmlFor="target-reason">{t("version.reasonLabel")}</Label>
           <Textarea
             id="target-reason"
+            placeholder={t("common.placeholder.targetReason")}
             rows={3}
             maxLength={TARGET_REASON_MAX}
             value={reason}

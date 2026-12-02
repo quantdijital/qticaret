@@ -223,6 +223,7 @@ export function ChargeDialog({
               <Label htmlFor="charge-reference">{t("billing.charge.reference")}</Label>
               <Input
                 id="charge-reference"
+                placeholder={t("common.placeholder.paymentReference")}
                 maxLength={200}
                 value={reference}
                 onChange={(event) => {
@@ -258,6 +259,7 @@ export function ChargeDialog({
               <Label htmlFor="charge-reason">{t("billing.charge.reason")}</Label>
               <Textarea
                 id="charge-reason"
+                placeholder={t("common.placeholder.chargeReason")}
                 rows={3}
                 maxLength={500}
                 value={reason}

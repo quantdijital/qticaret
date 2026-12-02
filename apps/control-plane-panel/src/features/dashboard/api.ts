@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query"
 import type { TenantStatus } from "@qticaret/types/control-plane"
 import type { HealthTarget } from "@/features/monitoring/api"
+import type { ShopView } from "@/features/tenants/api"
 import { api } from "@/lib/api"
 
 /**
@@ -75,4 +76,36 @@ export const dashboardQuery = () =>
     queryKey: ["dashboard"] as const,
     queryFn: () => api<Dashboard>("/admin/cp/dashboard"),
     refetchInterval: 60_000,
+  })
+
+/**
+ * The fleet's picture (GET /admin/cp/fleet-overview, every role; stage one
+ * of the redesign): live shops by health, versions against targets, setup
+ * checklists, latest backups, and how many each of the list's views holds.
+ */
+export interface FleetOverview {
+  live: number
+  health: { healthy: number; failing: number; unhealthy: number; unknown: number }
+  versions: {
+    rows: { version: string; shops: number; target: boolean }[]
+    on_target: number
+    off_target: number
+    no_report: number
+  }
+  setup: { complete: number; incomplete: number; no_report: number }
+  backups: {
+    succeeded: number
+    failed: number
+    never: number
+    oldest: { tenant: ListedShop; at: string } | null
+  }
+  views: Record<ShopView, number>
+}
+
+export const fleetOverviewQuery = () =>
+  queryOptions({
+    queryKey: ["fleet-overview"] as const,
+    queryFn: () => api<FleetOverview>("/admin/cp/fleet-overview"),
+    refetchInterval: 60_000,
+    staleTime: 30_000,
   })

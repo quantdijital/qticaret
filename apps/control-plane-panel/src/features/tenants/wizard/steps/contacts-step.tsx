@@ -25,6 +25,7 @@ function PersonFields({
     <div className="grid gap-4 sm:grid-cols-3">
       <TextField
         id={`wizard-${who}-name`}
+        placeholder={t("common.placeholder.personName")}
         label={t("contacts.columns.name")}
         value={person.name}
         maxLength={100}
@@ -35,6 +36,7 @@ function PersonFields({
       />
       <TextField
         id={`wizard-${who}-email`}
+        placeholder={t("common.placeholder.email")}
         label={t("contacts.columns.email")}
         type="email"
         inputMode="email"
@@ -47,6 +49,7 @@ function PersonFields({
       />
       <TextField
         id={`wizard-${who}-phone`}
+        placeholder={t("common.placeholder.phone")}
         label={t("contacts.columns.phone")}
         type="tel"
         inputMode="tel"

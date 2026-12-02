@@ -113,8 +113,24 @@ export function durationText(t: TFunction, from: string | null, to: string | nul
   if (seconds < 60) {
     return t("setup.seconds", { count: seconds })
   }
+  if (seconds >= 3600) {
+    return t("setup.hours", {
+      hours: Math.floor(seconds / 3600),
+      minutes: Math.floor(seconds / 60) % 60,
+    })
+  }
   return t("setup.minutes", { minutes: Math.floor(seconds / 60), seconds: seconds % 60 })
 }
+
+const CLOCK = new Intl.DateTimeFormat("tr-TR", {
+  hour: "2-digit",
+  minute: "2-digit",
+  second: "2-digit",
+  timeZone: "Europe/Istanbul",
+})
+
+/** A moment as a clock reading, Istanbul time: "14:26:03" (a step's start on the timeline). */
+export const clockText = (at: string): string => CLOCK.format(new Date(at))
 
 const UNITS = ["kilobyte", "megabyte", "gigabyte", "terabyte"] as const
 

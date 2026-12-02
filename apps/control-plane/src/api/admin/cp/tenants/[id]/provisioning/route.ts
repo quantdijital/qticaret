@@ -2,6 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { parseEnv } from "../../../../../../lib/env"
 import { provisioningIn } from "../../../../../../workflows/modules"
 import { tenantParam } from "../../params"
+import { staffNames } from "../../views"
 import { imagesView, runView, startFromRequest } from "../../provisioning"
 
 /**
@@ -16,11 +17,15 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
   const list = await runs.runsOf(tenant.id)
   const latest = list[0] ? await runs.runOf(tenant.id, list[0].id) : null
   const images = await runs.imagesOf(tenant.id)
+  const names = await staffNames(
+    req,
+    list.map((run) => run.requested_by)
+  )
   res.setHeader("Cache-Control", "no-store")
   res.json({
     provisioner: parseEnv().CP_PROVISIONER ?? null,
-    latest: latest ? runView(latest) : null,
-    runs: list.map(runView),
+    latest: latest ? runView(latest, names) : null,
+    runs: list.map((run) => runView(run, names)),
     images: images ? imagesView(images) : null,
   })
 }

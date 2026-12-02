@@ -168,7 +168,7 @@ describe("NewTenantPage: the new shop wizard (C11)", () => {
     await userEvent.type(screen.getByLabelText("E-posta"), "ayse@bicakatolyesi.com")
     await next()
     await next()
-    expect(screen.getByText("Bir paket seçin.")).toBeInTheDocument()
+    expect(screen.getByText("Bir plan seçin.")).toBeInTheDocument()
     await userEvent.click(await screen.findByRole("radio", { name: /Profesyonel/ }))
     await next()
 

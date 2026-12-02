@@ -84,7 +84,7 @@ describe("TenantPage: platform flags and the plan document (C9)", () => {
     renderAs(<TenantPage />, "operator")
 
     expect(
-      await screen.findByText("Bu sürümde paketlerin açıp kapattığı bir özellik yok.")
+      await screen.findByText("Bu sürümde planların açıp kapattığı bir özellik yok.")
     ).toBeInTheDocument()
   })
 })

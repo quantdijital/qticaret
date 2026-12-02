@@ -58,6 +58,11 @@ export function ProfileCard({ me }: { me: Me }) {
             <Label htmlFor={`profile-${name}`}>{t(`account.profile.${name}`)}</Label>
             <Input
               id={`profile-${name}`}
+              placeholder={t(
+                name === "first_name"
+                  ? "common.placeholder.firstName"
+                  : "common.placeholder.lastName"
+              )}
               autoComplete={name === "first_name" ? "given-name" : "family-name"}
               aria-invalid={errors[name] ? true : undefined}
               {...form.register(name)}

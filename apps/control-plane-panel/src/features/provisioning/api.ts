@@ -46,6 +46,8 @@ export interface Run {
   status: RunStatus
   provider: "local" | "docker" | "fake" | (string & {})
   requested_by: string | null
+  /** Who asked, as a name (stage one); null for the system or an older control plane. */
+  requested_by_name?: string | null
   port: number | null
   error_code: string | null
   started_at: string

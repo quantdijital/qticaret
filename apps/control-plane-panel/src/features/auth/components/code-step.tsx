@@ -61,6 +61,9 @@ export function CodeStep({
         </Label>
         <Input
           id="code"
+          placeholder={t(
+            method === "totp" ? "common.placeholder.totp" : "common.placeholder.recovery"
+          )}
           autoFocus
           aria-describedby="code-hint"
           value={code}

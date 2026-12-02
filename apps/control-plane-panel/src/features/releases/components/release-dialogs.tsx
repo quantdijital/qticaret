@@ -100,6 +100,7 @@ export function AddReleaseDialog({ onClose }: { onClose: () => void }) {
         >
           <Input
             id="release-version"
+            placeholder={t("common.placeholder.releaseVersion")}
             value={version}
             maxLength={64}
             autoComplete="off"
@@ -119,6 +120,7 @@ export function AddReleaseDialog({ onClose }: { onClose: () => void }) {
         >
           <Input
             id="release-commit"
+            placeholder={t("common.placeholder.commit")}
             value={commit}
             maxLength={40}
             autoComplete="off"
@@ -139,6 +141,7 @@ export function AddReleaseDialog({ onClose }: { onClose: () => void }) {
         >
           <Textarea
             id="release-notes"
+            placeholder={t("common.placeholder.releaseNote")}
             rows={4}
             maxLength={RELEASE_NOTES_MAX}
             value={notes}
@@ -247,6 +250,7 @@ export function ReleaseDialog({
         >
           <Textarea
             id="release-edit-notes"
+            placeholder={t("common.placeholder.releaseNote")}
             rows={5}
             maxLength={RELEASE_NOTES_MAX}
             value={notes}

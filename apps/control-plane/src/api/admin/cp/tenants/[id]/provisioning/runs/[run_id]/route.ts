@@ -2,6 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { provisioningIn } from "../../../../../../../../workflows/modules"
 import { paramOf, tenantParam } from "../../../../params"
 import { runView } from "../../../../provisioning"
+import { staffNames } from "../../../../views"
 
 /**
  * GET /admin/cp/tenants/:id/provisioning/runs/:run_id (owner, operator):
@@ -11,5 +12,5 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
   const tenant = await tenantParam(req)
   const run = await provisioningIn(req.scope).runOf(tenant.id, paramOf(req, "run_id"))
   res.setHeader("Cache-Control", "no-store")
-  res.json({ run: runView(run) })
+  res.json({ run: runView(run, await staffNames(req, [run.requested_by])) })
 }

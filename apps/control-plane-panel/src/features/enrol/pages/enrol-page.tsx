@@ -116,6 +116,7 @@ function AppStep({
         <Label htmlFor="first-code">{t("enrol.code")}</Label>
         <Input
           id="first-code"
+          placeholder={t("common.placeholder.totp")}
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}

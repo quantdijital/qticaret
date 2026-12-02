@@ -98,6 +98,7 @@ function AcceptForm({
         <Field id="first_name" label={t("invite.firstName")} error={errors.first_name?.message}>
           <Input
             id="first_name"
+            placeholder={t("common.placeholder.firstName")}
             autoComplete="given-name"
             {...invalid("first_name")}
             {...form.register("first_name")}
@@ -106,6 +107,7 @@ function AcceptForm({
         <Field id="last_name" label={t("invite.lastName")} error={errors.last_name?.message}>
           <Input
             id="last_name"
+            placeholder={t("common.placeholder.lastName")}
             autoComplete="family-name"
             {...invalid("last_name")}
             {...form.register("last_name")}

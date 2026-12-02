@@ -113,3 +113,32 @@ describe("FormDialog returning the caret", () => {
     })
   })
 })
+
+describe("FormDialog's submit button", () => {
+  const dialog = (destructive?: boolean) => (
+    <FormDialog
+      open
+      onOpenChange={() => undefined}
+      title="Mağazayı askıya al"
+      dirty
+      saving={false}
+      onSubmit={() => undefined}
+      submitLabel="Askıya al"
+      {...(destructive === undefined ? {} : { destructive })}
+    >
+      <input aria-label="Gerekçe" />
+    </FormDialog>
+  )
+
+  it("is the primary button by default", async () => {
+    render(dialog())
+    const submit = await screen.findByRole("button", { name: "Askıya al" })
+    expect(submit).toHaveAttribute("data-variant", "default")
+  })
+
+  it("is filled red when the form ends in something hard to take back", async () => {
+    render(dialog(true))
+    const submit = await screen.findByRole("button", { name: "Askıya al" })
+    expect(submit).toHaveAttribute("data-variant", "destructive")
+  })
+})

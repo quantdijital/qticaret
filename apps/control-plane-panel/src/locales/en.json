@@ -2,7 +2,11 @@
   "app": {
     "name": "Control plane",
     "product": "Quant Ticaret",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "environment": {
+      "production": "Live",
+      "staging": "Staging"
+    }
   },
   "auth": {
     "email": "Email",
@@ -47,7 +51,7 @@
       },
       "security": {
         "title": "Two-step verification, always",
-        "text": "No switch to turn it off; every sign-in asks the app's code."
+        "text": "Two-step verification cannot be turned off; every sign-in asks for the app's code."
       },
       "footer": "For Quant Ticaret platform staff only."
     }
@@ -118,15 +122,15 @@
   },
   "roleText": {
     "owner": "Everything: staff, closing shops, keys and the audit log.",
-    "operator": "Opening and setting up shops, notes, packages and overrides.",
-    "finance": "Payments, reminders and package prices.",
+    "operator": "Opening and setting up shops, notes, plans and overrides.",
+    "finance": "Payments, reminders and plan prices.",
     "readonly": "Views only."
   },
   "nav": {
     "label": "Main menu",
-    "dashboard": "Dashboard",
+    "dashboard": "Overview",
     "shops": "Shops",
-    "packages": "Packages",
+    "packages": "Plans",
     "payments": "Payments",
     "releases": "Releases",
     "staff": "Staff",
@@ -136,13 +140,17 @@
     "signOut": "Sign out",
     "soon": "Soon",
     "groups": {
-      "platform": "Platform",
-      "admin": "Administration"
+      "admin": "Administration",
+      "shops": "Shops",
+      "revenue": "Revenue",
+      "release": "Release"
     },
     "keys": "Keys",
     "aiOrders": "Credit requests",
     "aiSettings": "AI",
-    "support": "Support requests"
+    "support": "Support requests",
+    "attentionCount_one": "{{count}} shop not in good health",
+    "attentionCount_other": "{{count}} shops not in good health"
   },
   "common": {
     "menu": "Menu",
@@ -153,7 +161,42 @@
     "actions": "Actions",
     "copyFailed": "Could not copy; select the text and copy it by hand.",
     "save": "Save",
-    "edit": "Edit"
+    "edit": "Edit",
+    "placeholder": {
+      "shopName": "E.g. Kuzey Bıçakçılık",
+      "legalName": "E.g. Kuzey Bıçakçılık Ticaret Ltd. Şti.",
+      "taxOffice": "E.g. Kadıköy",
+      "taxNumber": "10 digits, e.g. 4810293847",
+      "tckn": "11 digits, e.g. 10000000146",
+      "addressLine": "E.g. Caferağa Mah. Moda Cad. No: 41/2",
+      "district": "E.g. Kadıköy",
+      "city": "E.g. İstanbul",
+      "postalCode": "E.g. 34710",
+      "personName": "E.g. Emre Şahin",
+      "firstName": "E.g. Emre",
+      "lastName": "E.g. Şahin",
+      "email": "name@example.com",
+      "phone": "0532 123 45 67",
+      "slug": "e.g. kuzeybicak",
+      "domain": "E.g. www.kuzeybicak.com",
+      "totp": "6 digits, e.g. 123456",
+      "recovery": "One of the codes you saved, e.g. a1b2c-3d4e5",
+      "adjustNote": "E.g. 50 credits taken by mistake given back",
+      "paymentReference": "E.g. Bank transfer, receipt no 2026-1184",
+      "cancelNote": "E.g. The shop withdrew its request",
+      "creditPackName": "E.g. 1,000 credits",
+      "chargeReason": "E.g. A month's discount agreed with the owner",
+      "graceReason": "E.g. Bank delay, the payment is on its way",
+      "planCode": "E.g. professional",
+      "planName": "E.g. Professional",
+      "releaseVersion": "E.g. 1.6.0",
+      "commit": "E.g. 4f9c2a1d7e3b",
+      "releaseNote": "E.g. Instalment choice on the payment page fixed.",
+      "targetReason": "E.g. Move to the November release",
+      "overrideReason": "E.g. A month's extra products for a campaign",
+      "suspendReason": "E.g. No payment for three months, spoke with the owner",
+      "resumeReason": "E.g. The overdue payment came in"
+    }
   },
   "stepUp": {
     "title": "Verify it is you",
@@ -161,47 +204,6 @@
     "failed": "The code is wrong or already used; try again.",
     "confirm": "Verify",
     "cancelled": "Nothing was changed."
-  },
-  "dashboard": {
-    "title": "Dashboard",
-    "text": "The platform at a glance.",
-    "tiles": {
-      "label": "Platform summary",
-      "active": "Active shops",
-      "activeHint": "{{total}} in all · {{restricted}} restricted · {{suspended}} suspended",
-      "mrr": "Monthly recurring revenue",
-      "mrrHint": "{{count}} paying subscriptions · {{trial}} on trial (+{{amount}})",
-      "overdue": "Overdue payments",
-      "overdueHint": "{{count}} charges",
-      "renewals": "Upcoming renewals",
-      "renewalsHint": "{{count}} payments in {{days}} days",
-      "unhealthy": "Unhealthy shops",
-      "unhealthyHint": "{{failing}} not answering · {{stale}} not reporting"
-    },
-    "overdue": {
-      "title": "Overdue payments",
-      "text": "The five oldest charges past their day.",
-      "all": "See all",
-      "empty": "No overdue payment."
-    },
-    "renewals": {
-      "title": "Upcoming renewals",
-      "text": "The next {{days}} days, first five payments.",
-      "all": "See all",
-      "empty": "No renewal in the next {{days}} days.",
-      "projected": "Charge opens later"
-    },
-    "attention": {
-      "title": "Shops needing attention",
-      "text": "Unhealthy ones and those silent for {{hours}} hours.",
-      "empty": "No unhealthy or silent shop.",
-      "unhealthy": "{{target}} · {{since}}",
-      "stale": "Last report {{since}}",
-      "drift_one": "{{count}} shop is not on its target release.",
-      "drift_other": "{{count}} shops are not on their target release.",
-      "driftLink": "Go to releases",
-      "staleBadge": "No report"
-    }
   },
   "account": {
     "title": "My account",
@@ -356,23 +358,25 @@
   },
   "tenants": {
     "title": "Shops",
-    "text": "The platform's shops, their status and packages.",
+    "text": "Every shop: its status, health, version, backup and payment.",
     "list": "Shop list",
     "search": "Search by name, address or Shop No",
     "tabsLabel": "Shop status",
     "all": "All",
     "empty": "No shop in this view.",
     "emptySearch": "No shop matches the search.",
-    "noPackage": "No package",
+    "noPackage": "No plan",
     "columns": {
       "shop": "Shop",
       "status": "Status",
-      "package": "Package",
+      "package": "Plan",
       "nextPayment": "Next payment",
       "created": "Opened",
       "health": "Health",
       "version": "Release",
-      "setup": "Setup"
+      "setup": "Setup",
+      "backup": "Last backup",
+      "planPayment": "Plan and payment"
     },
     "status": {
       "provisioning": "Setting up",
@@ -398,14 +402,38 @@
       "title": "Missing details",
       "company": "Company details missing for the invoice: {{fields}}.",
       "billingContact": "No billing contact: the payment reminders have nobody to go to.",
-      "package": "No package: no limit applies to the shop."
+      "package": "No plan: no limit applies to the shop."
     },
-    "drift": "Not on target"
+    "drift": "Not on target",
+    "fleet": {
+      "notProbed": "Not measured",
+      "backupFailed": "Failed · {{when}}",
+      "toTarget": "target {{version}}",
+      "showing_one": "{{count}} shop",
+      "showing_other": "{{count}} shops",
+      "overdueSince": "Overdue · {{date}}",
+      "nextOn": "Next {{date}}"
+    },
+    "views": {
+      "label": "To look at",
+      "unhealthy": "Unhealthy",
+      "off_target": "Not on target version",
+      "setup_incomplete": "Setup open",
+      "overdue": "Payment overdue",
+      "operating": "Operation running"
+    },
+    "sort": {
+      "label": "Order",
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "nameAsc": "By name (A–Z)",
+      "nameDesc": "By name (Z–A)"
+    }
   },
   "summary": {
     "title": "Summary",
     "status": "Status",
-    "package": "Package",
+    "package": "Plan",
     "address": "Address",
     "nextPayment": "Next payment",
     "created": "Opened",
@@ -546,28 +574,28 @@
     }
   },
   "plan": {
-    "title": "Package and limits",
+    "title": "Plan and limits",
     "on": "{{name}} · {{price}}",
-    "noPackage": "No package: no limit applies.",
-    "change": "Change package",
-    "assign": "Assign package",
-    "dialogTitle": "Package",
+    "noPackage": "No plan: no limit applies.",
+    "change": "Change plan",
+    "assign": "Assign plan",
+    "dialogTitle": "Plan",
     "dialogText": "The new limits reach the shop with its next plan document.",
-    "saved": "Package saved.",
-    "none": "No package",
+    "saved": "Plan saved.",
+    "none": "No plan",
     "noneText": "No limit applies; no subscription starts.",
     "pickerLine": "{{price}} · {{products}} products · {{staff}} staff",
     "pickerLimits": "{{products}} products · {{staff}} staff",
     "columns": {
       "limit": "Limit",
-      "package": "Package",
+      "package": "Plan",
       "override": "Exception",
       "applies": "Applies"
     },
     "until": "{{reason}} · until {{date}}"
   },
   "override": {
-    "text": "Package value: {{value}}. The exception takes its place.",
+    "text": "Plan value: {{value}}. The exception takes its place.",
     "value": "Value",
     "reason": "Reason",
     "until": "Last day",
@@ -586,7 +614,7 @@
       "custom_domains": "Custom domains",
       "ai_free_credits_per_month": "Free AI credits a month",
       "email_marketing_monthly": "Marketing e-mails a month",
-      "mailboxes_included": "Mailboxes included"
+      "mailboxes_included": "Mailboxes included in the plan"
     },
     "unlimited": "Unlimited",
     "megabytes": "{{value}} MB",
@@ -662,7 +690,7 @@
       "noteAdded": "Note added",
       "noteChanged": "Note updated",
       "noteRemoved": "Note deleted",
-      "plan": "Package changed",
+      "plan": "Plan changed",
       "override": "Limit exception given",
       "overrideRemoved": "Limit exception removed",
       "chargePaid": "Payment marked paid",
@@ -675,20 +703,20 @@
     }
   },
   "packages": {
-    "title": "Packages",
-    "text": "The packages given to shops, their prices and limits.",
-    "list": "Package list",
-    "tabsLabel": "Package status",
+    "title": "Plans",
+    "text": "The subscription plans given to shops, their prices and limits.",
+    "list": "Plan list",
+    "tabsLabel": "Plan status",
     "onSale": "On sale",
     "archived": "Archived",
     "archivedMark": "archived",
-    "create": "New package",
+    "create": "New plan",
     "newText": "The code cannot change later; the price and limits can.",
     "codeLine": "Code: {{code}}",
-    "empty": "No package on sale.",
-    "emptyArchived": "No archived package.",
+    "empty": "No plan on sale.",
+    "emptyArchived": "No archived plan.",
     "columns": {
-      "name": "Package",
+      "name": "Plan",
       "price": "Price",
       "limits": "Main limits",
       "days": "Trial / grace",
@@ -717,15 +745,15 @@
     "limitsTitle": "Limits",
     "archive": "Archive",
     "restore": "Put back on sale",
-    "saved": "Package saved.",
-    "created": "Package created.",
-    "archivedDone": "Package archived.",
-    "restored": "Package back on sale.",
-    "previous": "Previous package",
-    "next": "Next package",
+    "saved": "Plan saved.",
+    "created": "Plan created.",
+    "archivedDone": "Plan archived.",
+    "restored": "Plan back on sale.",
+    "previous": "Previous plan",
+    "next": "Next plan",
     "confirmArchive": {
-      "title": "Archive package",
-      "text": "{{name}} is given to no new shop. The {{count}} shops on it keep their package and limits."
+      "title": "Archive plan",
+      "text": "{{name}} is given to no new shop. The {{count}} shops on it keep their plan and limits."
     },
     "confirmRestore": {
       "title": "Put back on sale",
@@ -803,10 +831,10 @@
       "override_expired": "The last day cannot be in the past.",
       "override_unknown": "There is no exception for this limit.",
       "owner_exists": "The platform has an active owner; this invitation no longer works.",
-      "package_archived": "This package is archived; it cannot be given to a new shop.",
-      "package_code_invalid": "The package code is not valid: it starts with a letter; lower-case letters, digits and hyphens.",
-      "package_code_taken": "This package code is in use.",
-      "package_unknown": "Package not found.",
+      "package_archived": "This plan is archived; it cannot be given to a new shop.",
+      "package_code_invalid": "The plan code is not valid: it starts with a letter; lower-case letters, digits and hyphens.",
+      "package_code_taken": "This plan code is in use.",
+      "package_unknown": "Plan not found.",
       "paid_on_future": "The payment date cannot be after today.",
       "paid_on_too_early": "The payment date cannot be more than 60 days before the period starts.",
       "password_invalid": "The password is wrong.",
@@ -816,15 +844,15 @@
       "provisioning_busy": "A run is in progress for this shop; try again when it ends.",
       "reason_required": "Write a reason.",
       "register_closed": "An account is made only with a valid invitation, for the invited address.",
-      "release_commit_invalid": "The commit must be a hexadecimal id of 7–40 characters.",
+      "release_commit_invalid": "The code id must be a hexadecimal value of 7–40 characters.",
       "release_unknown": "Release not found.",
       "release_version_invalid": "The version must look like 1.4.0.",
       "release_version_reserved": "This version shape is for automated tests only; enter another version.",
       "release_version_taken": "This version is already recorded.",
       "reset_self": "Renew your own verification from My account.",
       "run_unknown": "Run not found.",
-      "sample_catalog_unavailable": "The chosen sector pack has no sample products.",
-      "sector_pack_unknown": "There is no such sector pack.",
+      "sample_catalog_unavailable": "The chosen sector template has no sample products.",
+      "sector_pack_unknown": "There is no such sector template.",
       "session_required": "Your session ended. Sign in again.",
       "session_revoked": "Your session was ended. Sign in again.",
       "session_unknown": "The session was not found; it may have ended already.",
@@ -872,10 +900,10 @@
       "ai_credit_wallet_stale": "The wallet changed meanwhile; try again.",
       "ai_credit_write_refused": "The credit move could not be written; try again shortly.",
       "ai_key_invalid": "The key is not valid: 8–512 characters, no spaces; English letters, digits and symbols only.",
-      "ai_pack_duplicate": "The same pack was sent twice; reload the page and try again.",
-      "ai_pack_invalid": "The pack is not valid: a name, 1 to 1,000,000 credits and at least ₺0.01 are required.",
-      "ai_pack_unknown": "The pack changed or was deleted meanwhile; reload the page and try again.",
-      "ai_packs_too_many": "At most 10 packs can be set up.",
+      "ai_pack_duplicate": "The same credit pack was sent twice; reload the page and try again.",
+      "ai_pack_invalid": "The credit pack is not valid: a name, 1 to 1,000,000 credits and at least ₺0.01 are required.",
+      "ai_pack_unknown": "The credit pack changed or was deleted meanwhile; reload the page and try again.",
+      "ai_packs_too_many": "At most 10 credit packs can be set up.",
       "ai_route_capability_unknown": "Unknown kind of work.",
       "ai_route_capability_unsupported": "This service cannot do this kind of work.",
       "ai_route_model_not_allowed": "This model cannot be chosen for this kind of work.",
@@ -887,7 +915,7 @@
       "support_no_panel": "The shop has no panel address yet; finish its setup or verify its domain first.",
       "support_reason_required": "The reason must be at least 10 characters.",
       "support_unavailable": "A shop being set up or closed cannot be entered.",
-      "preset_unknown": "This ready-made look is not in the chosen sector pack.",
+      "preset_unknown": "This ready-made look is not in the chosen sector template.",
       "confirm_mismatch": "The address typed is not this shop's.",
       "reopen_needs_restore": "The shop's data is not here; restoring the final backup is done from the command line (runbook).",
       "retention_window": "The data cannot be deleted before its retention period ends.",
@@ -901,14 +929,14 @@
       "support_attachment_unknown": "Image not found."
     },
     "ai_credits": {
-      "pack_unknown": "Pack not found or not on sale.",
+      "pack_unknown": "Credit pack not found or not on sale.",
       "unavailable": "Platform credits are not available for this shop."
     },
     "provisioning": {
       "api_url_refused": "The shop's internal address is not among the allowed ones.",
-      "apply_pack_failed": "The sector pack could not be applied.",
-      "apply_pack_result_invalid": "The shop did not report the sector pack's result in a readable form.",
-      "apply_pack_timeout": "Applying the sector pack ran over its time limit.",
+      "apply_pack_failed": "The sector template could not be applied.",
+      "apply_pack_result_invalid": "The shop did not report the sector template's result in a readable form.",
+      "apply_pack_timeout": "Applying the sector template ran over its time limit.",
       "apply_preset_failed": "The ready-made look could not be applied.",
       "apply_preset_result_invalid": "The shop did not report the look's result in a readable form.",
       "apply_preset_timeout": "Applying the ready-made look took too long.",
@@ -947,7 +975,7 @@
       "load_samples_failed": "The sample products could not be loaded; the shop is set up. They can be loaded again from the Sample content card in the shop's panel.",
       "load_samples_result_invalid": "The sample load's result could not be read; the shop is set up. Check the Sample content card in the shop's panel.",
       "load_samples_timeout": "Loading the sample products ran over its time limit; the shop is set up. They can be loaded again from the Sample content card in the shop's panel.",
-      "load_samples_unknown": "The shop's release has no sample products for this sector pack; the shop was set up without them.",
+      "load_samples_unknown": "The shop's release has no sample products for this sector template; the shop was set up without them.",
       "local_database_elsewhere": "The local database is not on this computer.",
       "local_development_only": "Local setups happen in development only.",
       "mail_failed": "The invitation e-mail could not be sent: the mail server could not be reached or refused the sign-in. Check the control plane's e-mail settings.",
@@ -956,7 +984,7 @@
       "migrate_failed": "The database schema could not be set up.",
       "migrate_timeout": "Setting up the database schema ran over its time limit.",
       "no_owner_contact": "The shop has no owner contact; the invitation was not sent.",
-      "no_package": "The shop has no package. Assign one first.",
+      "no_package": "The shop has no plan. Assign one first.",
       "no_panel_host": "The shop panel has no address yet; the invitation was not sent.",
       "no_plan_document": "The shop's plan document was not prepared.",
       "no_port": "No port was allocated to the shop.",
@@ -968,7 +996,7 @@
       "plan_import_refused": "The shop refused the plan document.",
       "plan_import_timeout": "Importing the plan document ran over its time limit.",
       "port_in_use": "The shop's port is used by another application.",
-      "preset_unknown": "This ready-made look is not in the shop's sector pack.",
+      "preset_unknown": "This ready-made look is not in the shop's sector template.",
       "release_ahead_of_control_plane": "The target version is newer than the control plane. Update the control plane first, then the shops.",
       "release_not_built": "The target version is not built on this server. Build it first.",
       "repo_unknown": "The shop software could not be found.",
@@ -976,9 +1004,9 @@
       "secrets_lost": "The shop's secret values were not found; its keys must be renewed.",
       "secrets_missing": "The shop's secret values were not written.",
       "secrets_orphaned": "A secret values file without a key exists; it was not overwritten.",
-      "sector_pack_unknown": "This release has no such sector pack.",
+      "sector_pack_unknown": "This release has no such sector template.",
       "shop_exited": "The shop server stopped after starting.",
-      "shop_not_running": "The shop is not running. A shop stopped on purpose is not started by an upgrade; start it from the Setup tab first.",
+      "shop_not_running": "The shop is not running. A shop stopped on purpose is not started by an upgrade; start it from the Infrastructure tab first.",
       "shop_running": "The shop server is already running.",
       "slug_invalid": "The shop's platform address is not valid.",
       "start_failed": "The shop server could not be started.",
@@ -1002,16 +1030,16 @@
       "redis_cleanup_incomplete": "Not every key of the shop on the shared Redis could be removed; try again.",
       "redis_version_unsupported": "The shared Redis is too old; the shop's user was not made. Update Redis (docs/08).",
       "start_rollback_incomplete": "The shop did not start and the rollback did not complete; one of its containers may be left. Check the server.",
-      "image_invalid": "The image name is not valid.",
-      "image_missing": "A required image is not on this server and could not be pulled.",
-      "images_not_recorded": "The shop runs, but the image it runs could not be recorded; the next start records it.",
-      "images_unsupported": "Shops do not run from images here; no image action is possible.",
-      "no_previous_images": "There is no previous image to go back to: the shop was not upgraded, or it was rolled back already.",
-      "rollback_failed": "The previous image did not come up and the shop is not running. Try Start on the Setup tab.",
-      "rollback_reverted": "The previous image did not come up; the shop runs again on the image it ran before the rollback.",
+      "image_invalid": "The release package's name is not valid.",
+      "image_missing": "A required release package is not on this server and could not be pulled.",
+      "images_not_recorded": "The shop runs, but the release package it runs could not be recorded; the next start records it.",
+      "images_unsupported": "Shops do not run from release packages here; this action is not possible.",
+      "no_previous_images": "There is no previous release package to go back to: the shop was not upgraded, or it was rolled back already.",
+      "rollback_failed": "The previous release package did not come up and the shop is not running. Try Start on the Infrastructure tab.",
+      "rollback_reverted": "The previous release package did not come up; the shop runs again on the package it ran before the rollback.",
       "shop_unhealthy": "The shop runs but does not answer its health check; fix that first.",
-      "upgrade_rollback_failed": "The new image did not come up, nor could the previous one be started: the shop is not running. Start on the Setup tab tries the previous image again.",
-      "upgrade_rolled_back": "The new image did not come up healthy; the shop runs again on the previous image. The database stays on the new release's schema (backward compatible)."
+      "upgrade_rollback_failed": "The new release package did not come up, nor could the previous one be started: the shop is not running. Start on the Infrastructure tab tries the previous package again.",
+      "upgrade_rolled_back": "The new release package did not come up healthy; the shop runs again on the previous package. The database stays on the new release's schema (backward compatible)."
     },
     "support": {
       "thread_full": "This request has reached its message limit; the shop should open a new one.",
@@ -1104,14 +1132,14 @@
   },
   "flags": {
     "title": "Platform features",
-    "packageText": "Features the package turns on or off. Shops get them with their next plan document.",
-    "shopText": "The features in the shop's plan document: the package's value or the shop's own exception.",
-    "none": "No feature is set by packages in this version.",
+    "packageText": "Features the plan turns on or off. Shops get them with their next plan document.",
+    "shopText": "The features in the shop's plan document: the plan's value or the shop's own exception.",
+    "none": "No feature is set by plans in this version.",
     "on": "On",
     "off": "Off",
     "enabled": "On",
     "defaultIs": "Default: {{value}}",
-    "overrideText": "Package value: {{value}}. The exception replaces the package's value.",
+    "overrideText": "Plan value: {{value}}. The exception replaces the plan's value.",
     "columns": {
       "flag": "Feature"
     },
@@ -1129,7 +1157,7 @@
   "planDocument": {
     "title": "Plan document",
     "text": "The document last sent to the shop, and whether the shop took it.",
-    "none": "No document yet: one is made once the shop has a package.",
+    "none": "No document yet: one is made once the shop has a plan.",
     "serial": "Serial",
     "issuedAt": "Issued",
     "push": "Push",
@@ -1160,7 +1188,7 @@
         "description": "The people we deal with for the shop; the owner is required."
       },
       "package": {
-        "title": "Package",
+        "title": "Plan",
         "description": "The shop's price, period and limits."
       },
       "address": {
@@ -1168,7 +1196,7 @@
         "description": "The shop's address on the platform and its own domain, if any."
       },
       "sector": {
-        "title": "Sector pack",
+        "title": "Sector template",
         "description": "The shop's starting templates."
       },
       "look": {
@@ -1199,12 +1227,12 @@
       "technicalAdd": "Add a technical contact"
     },
     "package": {
-      "title": "Package",
-      "text": "A shop cannot be set up without a package: its plan document carries it.",
+      "title": "Plan",
+      "text": "A shop cannot be set up without a plan: its plan document carries it.",
       "days": "Trial {{trial}} days · grace {{grace}} days",
-      "none": "No package is on sale. Create one before setting a shop up.",
-      "toPackages": "Go to packages",
-      "cardTitle": "Packages on sale"
+      "none": "No plan is on sale. Create one before setting a shop up.",
+      "toPackages": "Go to plans",
+      "cardTitle": "Plans on sale"
     },
     "address": {
       "title": "Platform address",
@@ -1219,21 +1247,21 @@
       "domainFree": "No other shop has this domain."
     },
     "sector": {
-      "title": "Sector pack",
+      "title": "Sector template",
       "text": "The shop opens with ready attribute templates, suggested categories, settings and search appearance templates. The setup adds only what the shop lacks; the shop can change all of it later."
     },
     "look": {
       "title": "Ready-made look",
-      "text": "The {{pack}} pack's ready-made looks. The chosen look is applied to the storefront and published during setup; the owner can change it later in the panel.",
-      "none": "This sector pack has no ready-made look. The shop opens with the plain storefront; a look can be chosen later in the shop's panel.",
+      "text": "The {{pack}} template's ready-made looks. The chosen look is applied to the storefront and published during setup; the owner can change it later in the panel.",
+      "none": "This sector template has no ready-made look. The shop opens with the plain storefront; a look can be chosen later in the shop's panel.",
       "noneShort": "None",
       "default": "Default"
     },
     "samples": {
       "title": "Sample products",
       "use": "Start with sample products",
-      "note_one": "The {{pack}} pack's {{count}} sample product is loaded into the shop at the end of the setup, with its pictures and categories. It is marked as a sample; the owner removes it from the Sample content card in their panel.",
-      "note_other": "The {{pack}} pack's {{count}} sample products are loaded into the shop at the end of the setup, with their pictures and categories. All are marked as samples; the owner removes them in one go from the Sample content card in their panel.",
+      "note_one": "The {{pack}} template's {{count}} sample product is loaded into the shop at the end of the setup, with its pictures and categories. It is marked as a sample; the owner removes it from the Sample content card in their panel.",
+      "note_other": "The {{pack}} template's {{count}} sample products are loaded into the shop at the end of the setup, with their pictures and categories. All are marked as samples; the owner removes them in one go from the Sample content card in their panel.",
       "yes_one": "Yes, {{count}} product",
       "yes_other": "Yes, {{count}} products",
       "no": "No"
@@ -1241,17 +1269,17 @@
     "review": {
       "edit": "Edit",
       "editStep": "Edit the {{step}} step",
-      "package": "Package",
+      "package": "Plan",
       "missingTitle": "Invoice details missing",
       "missing": "Blank fields: {{fields}}. The shop is set up anyway; they can be completed on the shop's page.",
       "installTitle": "Setup",
       "installText": "When you press Set up you are asked to verify yourself once.",
       "progressLabel": "Setup progress",
       "plan": {
-        "record": "The shop's record is made with its package.",
+        "record": "The shop's record is made with its plan.",
         "details": "The company, contacts and domain are saved.",
         "setup": "The setup starts: database, shop server and owner invitation.",
-        "open": "The shop's page opens on its Setup tab; the steps are followed live."
+        "open": "The shop's page opens on its Infrastructure tab; the steps are followed live."
       }
     },
     "parts": {
@@ -1271,27 +1299,29 @@
     },
     "partial": {
       "title": "Shop saved, some details were not",
-      "text": "The setup was not started. Try the rest again or continue from the shop's page; it lists what is missing, and the setup starts from its Setup tab.",
+      "text": "The setup was not started. Try the rest again or continue from the shop's page; it lists what is missing, and the setup starts from its Infrastructure tab.",
       "retry": "Try the rest again",
       "openShop": "Go to the shop's page"
     },
     "summary": {
       "title": "New shop",
       "text": "Shown here as you fill it in.",
-      "invite": "Owner invitation"
+      "invite": "Owner invitation",
+      "ready": "{{done}}/{{total}} ready",
+      "missing": "Not filled in yet"
     },
     "errors": {
       "shopName": "Enter the shop's name.",
       "personName": "Enter the full name.",
       "emailRequired": "Enter the e-mail address.",
       "tooLong": "This field is too long.",
-      "packageRequired": "Choose a package.",
+      "packageRequired": "Choose a plan.",
       "slugRequired": "Enter the platform address."
     }
   },
   "setup": {
-    "title": "Setup",
-    "latestTitle": "Latest setup run",
+    "title": "Infrastructure",
+    "latestTitle": "Latest run",
     "noneText": "This shop has not been set up yet. Set up runs these steps:",
     "stepsLabel": "Setup steps",
     "actionsTitle": "Actions",
@@ -1320,18 +1350,18 @@
       "start": "Start",
       "stop": "Stop",
       "invite": "Send the invitation again",
-      "applyPack": "Apply the pack",
-      "reapplyPack": "Apply the pack again"
+      "applyPack": "Apply the template",
+      "reapplyPack": "Apply the template again"
     },
     "started": {
       "create": "Setup started.",
       "start": "Starting the shop server.",
       "stop": "Stopping the shop server.",
       "invite": "Sending the invitation again.",
-      "apply_pack": "The sector pack is being applied.",
+      "apply_pack": "The sector template is being applied.",
       "backup": "Taking a backup.",
-      "upgrade": "Upgrade started; follow the steps on the Setup tab.",
-      "rollback": "Rolling back to the previous image; follow the steps on the Setup tab."
+      "upgrade": "Upgrade started; follow the steps on the Infrastructure tab.",
+      "rollback": "Going back to the previous release package; follow the steps on the Infrastructure tab."
     },
     "reasons": {
       "loading": "Reading the setup.",
@@ -1350,13 +1380,13 @@
       "start": "Start",
       "stop": "Stop",
       "invite": "Invitation",
-      "apply_pack": "Sector pack",
+      "apply_pack": "Sector template",
       "backup": "Backup",
       "upgrade": "Version upgrade",
       "close": "Closing",
       "remove": "Setup removal",
       "purge": "Permanent deletion",
-      "rollback": "Rollback to the previous image"
+      "rollback": "Back to the previous version"
     },
     "runStatus": {
       "running": "In progress",
@@ -1378,7 +1408,7 @@
       "migrate": "Database schema",
       "bootstrap": "Shop's first settings",
       "profile": "Shop profile",
-      "sector_pack": "Sector pack",
+      "sector_pack": "Sector template",
       "preset": "Ready-made look",
       "sample_catalog": "Sample products",
       "plan_document": "Plan document",
@@ -1403,10 +1433,10 @@
       "remove_mailboxes": "Delete mailboxes",
       "remove_records": "Clean records",
       "order_count": "Order count",
-      "upgrade_migrate": "Database schema (new image)",
-      "record_images": "Image record",
-      "rollback_check": "Previous image check",
-      "rollback_switch": "Switch to the previous image"
+      "upgrade_migrate": "Database schema (new release package)",
+      "record_images": "Release package record",
+      "rollback_check": "Previous release package check",
+      "rollback_switch": "Switch to the previous release package"
     },
     "output": {
       "port": "Port {{port}}",
@@ -1419,7 +1449,7 @@
       "samplesThere": "The sample products were already there",
       "sentBefore": "Sent in an earlier run",
       "ownerExists": "The shop already has an owner account",
-      "notAvailableYet": "Sector packs are not offered yet",
+      "notAvailableYet": "Sector templates are not offered yet",
       "alreadyRunning": "Was already running",
       "packVersion": "Version {{version}}",
       "packAdded_one": "{{count}} item added",
@@ -1443,13 +1473,13 @@
       "orders_other": "{{count}} orders",
       "ordersUnknown": "Order count could not be read",
       "keptRunning": "The old release kept running meanwhile",
-      "alreadyOnImages": "The shop already ran these images",
+      "alreadyOnImages": "The shop already ran these release packages",
       "downtime": "Outage {{seconds}} s",
       "images": {
-        "first": "First image record",
-        "same": "Same images",
-        "upgraded": "New images recorded; the previous ones kept",
-        "rolled_back": "Back on the previous images"
+        "first": "First release package record",
+        "same": "Same release packages",
+        "upgraded": "New release packages recorded; the previous ones kept",
+        "rolled_back": "Back on the previous release packages"
       }
     },
     "columns": {
@@ -1457,7 +1487,8 @@
       "status": "Status",
       "started": "Started",
       "duration": "Duration",
-      "problem": "Problem"
+      "problem": "Problem",
+      "by": "Started by"
     },
     "local": {
       "title": "Shop panel and storefront (this computer)",
@@ -1470,18 +1501,19 @@
       "commandFallback": "If the panel does not open, start it with this command"
     },
     "pack": {
-      "title": "Sector pack",
+      "title": "Sector template",
       "text": "Adds only what the shop lacks; never touches anything the shop edited or removed.",
-      "name": "Pack",
+      "name": "Template",
       "applied": "Version applied",
       "notApplied": "Not applied yet",
       "appliedAt": "Applied on",
-      "newer": "A newer version of the pack is out (version {{version}}). Applying it again adds only the new items.",
+      "newer": "A newer version of the template is out (version {{version}}). Applying it again adds only the new items.",
       "preset": "Ready-made look",
       "presetNone": "Not chosen",
       "presetPending": "Not applied yet",
       "presetApplied": "{{name}} · version {{version}}"
-    }
+    },
+    "hours": "{{hours}} h {{minutes}} min"
   },
   "sectorPacks": {
     "version": "Version {{version}}",
@@ -1602,23 +1634,23 @@
     },
     "subscription": {
       "title": "Subscription",
-      "none": "This shop has no subscription. It starts once the shop is active and on a package.",
+      "none": "This shop has no subscription. It starts once the shop is active and on a plan.",
       "status": "Status",
-      "package": "Package",
+      "package": "Plan",
       "price": "This period's price",
       "priceEach": "{{amount}} / {{period}}",
       "started": "Started",
       "trialEnds": "Trial ends",
       "period": "This period",
       "grace": "Grace",
-      "graceDays": "{{count}} days (the package's)",
+      "graceDays": "{{count}} days (the plan's)",
       "graceOwn": "{{count}} days (this shop's own: {{reason}})",
       "invoicing": "E-invoice"
     },
     "grace": {
       "open": "Change the grace",
       "title": "Grace",
-      "text": "The package gives {{days}} days of grace. A shop's own grace comes with a reason; once saved, the shop's status follows it at once.",
+      "text": "The plan gives {{days}} days of grace. A shop's own grace comes with a reason; once saved, the shop's status follows it at once.",
       "own": "This shop's own grace",
       "days": "Grace",
       "done": "Grace saved."
@@ -1633,7 +1665,7 @@
       "status": "Status",
       "period": "Period",
       "amount": "Amount",
-      "listAmount": "Package price",
+      "listAmount": "Plan price",
       "amountReason": "Correction's reason",
       "due": "Due day",
       "graceEnds": "Grace ends",
@@ -1854,7 +1886,7 @@
       },
       "columns": {
         "shop": "Shop",
-        "pack": "Pack",
+        "pack": "Credit pack",
         "credits": "Credits",
         "amount": "Amount",
         "requested": "Requested",
@@ -1956,13 +1988,13 @@
       "done": "General settings saved."
     },
     "packs": {
-      "title": "Top-up packs",
+      "title": "Credit packs",
       "text": "The packs shown under \"Buy credits\" in the shop panel.",
-      "add": "Add pack",
+      "add": "Add credit pack",
       "empty": "No packs. Shops cannot request credits; they see a \"write to us\" note.",
       "max": "At most 10 packs can be set up.",
       "columns": {
-        "name": "Pack",
+        "name": "Credit pack",
         "credits": "Credits",
         "amount": "Amount",
         "active": "Status",
@@ -1973,9 +2005,9 @@
       "edit": "Edit",
       "delete": "Delete",
       "dialog": {
-        "new": "New pack",
+        "new": "New credit pack",
         "edit": "Edit pack",
-        "name": "Pack name",
+        "name": "Credit pack name",
         "credits": "Credits",
         "amount": "Amount",
         "active": "On sale",
@@ -1999,25 +2031,25 @@
     "add": "Add release",
     "columns": {
       "version": "Release",
-      "commit": "Commit",
+      "commit": "Code id",
       "notes": "Note",
       "reported": "Running",
       "target": "Targeting",
       "created": "Added"
     },
     "empty": "No release added yet.",
-    "addText": "The version and commit never change; only the note can be edited.",
+    "addText": "The version and code id never change; only the note can be edited.",
     "version": "Version",
     "versionHelp": "For example 1.4.0 or 1.5.0-rc.1",
     "versionInvalid": "The version must look like 1.4.0.",
-    "commit": "Commit",
-    "commitHelp": "A commit id of 7–40 characters",
-    "commitInvalid": "The commit must be a hexadecimal id of 7–40 characters.",
+    "commit": "Code id",
+    "commitHelp": "A code id (commit) of 7–40 characters",
+    "commitInvalid": "The code id must be a hexadecimal value of 7–40 characters.",
     "notes": "Note",
     "notesHelp": "Optional, plain text.",
     "added": "Release added.",
     "detailTitle": "Release {{version}}",
-    "detailText": "The version and commit are history; only the note can be edited.",
+    "detailText": "The version and code id are history; only the note can be edited.",
     "saved": "Note saved.",
     "noNotes": "No note.",
     "addedBy": "{{when}} · {{by}}",
@@ -2041,7 +2073,7 @@
       "unknown": "Cannot compare"
     },
     "change": "Change target release",
-    "dialogText": "The release chosen is recorded as the target only; the shop is not upgraded by it yet.",
+    "dialogText": "Choosing a target does not change the shop; press Upgrade to move it.",
     "pick": "Target release",
     "none": "No target",
     "noneText": "The shop has no target release.",
@@ -2106,8 +2138,7 @@
     "failedReason": "Reason",
     "action": "Back up now",
     "running": "Taking a backup…",
-    "restore": "Restoring is done from the command line only.",
-    "runbook": "Restore steps",
+    "restore": "Restoring is not done from the panel: an engineer restores this backup on the server, with the shop's own database role. When asking, give the Mağaza No and which backup to go back to.",
     "list": {
       "ok": "Backup {{when}}",
       "failed": "Last backup failed",
@@ -2122,23 +2153,23 @@
     "never": "This shop has not been upgraded yet.",
     "noTarget": "Choose a target version first.",
     "onTarget": "The shop runs its target version.",
-    "steps": "Follow the steps on the Setup tab.",
+    "steps": "Follow the steps on the Infrastructure tab.",
     "confirmTitle": "Upgrade the version?",
-    "confirmText": "The shop moves to version {{to}}. After the backup it is down for a few minutes. If a step fails the run stops, says why and the shop stays stopped; restore the backup taken or start the shop from the Setup tab.",
-    "textImages": "A backup is taken first; the database is migrated with the new image while the shop keeps running the old release. The shop then starts on the new image; if it does not come up healthy, it goes back to the previous image by itself.",
-    "confirmTextImages": "The shop moves to version {{to}}. A backup is taken and the database migrated; the switch causes an outage of a few seconds. If the new image does not come up, the shop restarts on the previous image and says why. The database is never restored automatically."
+    "confirmText": "The shop moves to version {{to}}. After the backup it is down for a few minutes. If a step fails the run stops, says why and the shop stays stopped; restore the backup taken or start the shop from the Infrastructure tab.",
+    "textImages": "A backup is taken first; the database is migrated with the new release package while the shop keeps running the old release. The shop then starts on the new package; if it does not come up healthy, it goes back to the previous one by itself.",
+    "confirmTextImages": "The shop moves to version {{to}}. A backup is taken and the database migrated; the switch causes an outage of a few seconds. If the new release package does not come up, the shop restarts on the previous one and says why. The database is never restored automatically."
   },
   "images": {
-    "current": "Running image",
-    "storefront": "Storefront image",
-    "previous": "Previous image",
+    "current": "Running release package",
+    "storefront": "Storefront release package",
+    "previous": "Previous release package",
     "none": "None",
     "unknownVersion": "version unknown",
-    "rollback": "Roll back to previous image",
-    "noPrevious": "There is no previous image to go back to.",
-    "hint": "Only the images change; no data is restored.",
-    "confirmTitle": "Roll back to the previous image?",
-    "confirmText": "The shop's server and storefront restart on the images of version {{version}}, with an outage of a few seconds. Only the images change: the database is not restored, and the schema and data changes of the newer release stay. To bring the data back to a backup, follow the restore runbook (docs/runbooks/yedek-ve-geri-yukleme.md) instead."
+    "rollback": "Go back to the previous version",
+    "noPrevious": "There is no previous release package to go back to.",
+    "hint": "Only the release package changes; no data is restored.",
+    "confirmTitle": "Go back to the previous version?",
+    "confirmText": "The shop's server and storefront restart on the packages of version {{version}}, with an outage of a few seconds. Only the release packages change: the database is not restored, and the schema and data changes of the newer release stay. Bringing the data back to a backup is a restore, an engineer's job, not this action."
   },
   "closure": {
     "title": "Closing",
@@ -2163,7 +2194,7 @@
       "purged": "Data deleted on {{date}}.",
       "purgeFailed": "Deletion did not finish; run it again to complete it."
     },
-    "runbook": "Restore from the final backup (runbook)",
+    "runbook": "Bringing the data back needs a restore from the last backup, which an engineer does on the server. When asking, give the Mağaza No.",
     "confirmLabel": "Type the shop's address to confirm: {{slug}}",
     "reason": "Reason",
     "reasonPlaceholder": "e.g. Contract ended",
@@ -2171,25 +2202,25 @@
       "title": "Close shop",
       "text": "The storefront closes at once, a final backup is taken, the shop's orders are counted in its own database and its server stops. The data is kept for the legal retention period (10 years); only a shop that never opened and never took an order can be deleted at once.",
       "submit": "Close shop",
-      "done": "Closing started; steps on the Setup tab."
+      "done": "Closing started; steps on the Infrastructure tab."
     },
     "reopen": {
       "title": "Reopen shop",
       "text": "The shop becomes active or restricted by its payments and its server starts.",
       "submit": "Reopen",
-      "done": "Reopening; steps on the Setup tab."
+      "done": "Reopening; steps on the Infrastructure tab."
     },
     "remove": {
       "title": "Remove setup",
       "text": "The shop's database, files, backups, domains, contacts and notes are deleted and the record is closed. This cannot be undone.",
       "submit": "Remove setup",
-      "done": "Removing the setup; steps on the Setup tab."
+      "done": "Removing the setup; steps on the Infrastructure tab."
     },
     "purge": {
       "title": "Delete permanently",
       "text": "The shop's database, files, final backup, domains, contacts and notes are deleted. Subscription and payment records stay as financial evidence. This cannot be undone.",
       "submit": "Delete permanently",
-      "done": "Deletion started; steps on the Setup tab."
+      "done": "Deletion started; steps on the Infrastructure tab."
     }
   },
   "support": {
@@ -2296,5 +2327,148 @@
     "not_found": "No open shop has this number. Check the number.",
     "busy": "Too many tries. Try again in a few minutes.",
     "failed": "Cannot connect right now. Try again shortly."
+  },
+  "overview": {
+    "title": "Overview",
+    "text_one": "{{count}} live shop · as of {{time}}",
+    "text_other": "{{count}} live shops · as of {{time}}",
+    "textLoading": "Reading the shops' state.",
+    "fleet": {
+      "title": "Fleet",
+      "text_one": "{{count}} shop not closed: status, health, version and upkeep.",
+      "text_other": "{{count}} shops not closed: status, health, version and upkeep.",
+      "all": "Go to shops",
+      "status": "Status",
+      "health": "Health",
+      "versions": "Versions",
+      "upkeep": "Setup and backups",
+      "notProbed": "Not measured",
+      "target": "target",
+      "offTarget_one": "{{count}} shop not on its target version",
+      "offTarget_other": "{{count}} shops not on their target version",
+      "allOnTarget": "Every reporting shop is on its target version.",
+      "noReport_one": "{{count}} shop reported no version",
+      "noReport_other": "{{count}} shops reported no version",
+      "noVersions": "No shop has reported a version yet.",
+      "setupIncomplete": "Setup checklist open",
+      "backupFailed": "Last backup failed",
+      "backupNever": "Never backed up from here",
+      "backupOldest": "Oldest last backup",
+      "oldestLine": "{{shop}} · {{age}}"
+    },
+    "ops": {
+      "title": "Operations",
+      "running_one": "{{count}} operation running now.",
+      "running_other": "{{count}} operations running now.",
+      "quiet": "Nothing is running now.",
+      "tally": "Last 14 days",
+      "tallySum": "{{succeeded}} done · {{failed}} failed",
+      "tallyLabel": "In the last 14 days {{succeeded}} operations finished and {{failed}} failed.",
+      "today": "Today",
+      "failedNote_one": "{{count}} operation failed in the last 7 days; its shop is among those needing attention.",
+      "failedNote_other": "{{count}} operations failed in the last 7 days; their shops are among those needing attention."
+    },
+    "attention": {
+      "title": "Shops needing attention",
+      "text_one": "Shops to look at for {{count}} reason, most urgent first.",
+      "text_other": "Shops to look at for {{count}} reasons, most urgent first.",
+      "textClear": "Health, reports, operations, payments, backups, versions and setup checklists.",
+      "seeList": "See in list",
+      "more_one": "and {{count}} more shop",
+      "more_other": "and {{count}} more shops",
+      "clear": "Nothing needs attention.",
+      "clearText": "Every shop is healthy, reporting and paid up; no operation failed.",
+      "checkedAt": "Last checked {{time}}.",
+      "unhealthyLine": "{{target}} · {{since}}",
+      "staleLine": "Last report {{since}}",
+      "overdueLine": "{{amount}} · due {{date}}",
+      "reasons": {
+        "unhealthy": "Health not good",
+        "failedRuns": "Last operation failed",
+        "stale": "Not reporting",
+        "overdue": "Payment overdue",
+        "backupFailed": "Last backup failed",
+        "offTarget": "Not on target version",
+        "setupIncomplete": "Setup checklist open"
+      }
+    },
+    "money": {
+      "title": "Revenue",
+      "all": "Go to payments",
+      "mrr": "Monthly recurring revenue",
+      "mrrLine_one": "{{count}} paying subscription · {{trial}} on trial",
+      "mrrLine_other": "{{count}} paying subscriptions · {{trial}} on trial",
+      "overdue_one": "Overdue ({{count}})",
+      "overdue_other": "Overdue ({{count}})",
+      "overdueOldest": "Oldest {{shop}}, due {{date}}",
+      "noOverdue": "Nothing overdue.",
+      "renewals_one": "Renewals in {{days}} days ({{count}})",
+      "renewals_other": "Renewals in {{days}} days ({{count}})",
+      "renewalsNext": "First {{shop}}, {{date}}",
+      "noRenewals": "No renewal in the next {{days}} days."
+    },
+    "support": {
+      "title": "Support",
+      "all": "Go to requests",
+      "waiting": "Waiting for an answer",
+      "oldest": "Longest waiting wrote {{since}}",
+      "noneWaiting": "No request waiting for an answer.",
+      "unread": "Unread",
+      "open": "Open requests"
+    },
+    "empty": {
+      "title": "No shop yet",
+      "text": "Once the first shop opens, the fleet, operations, revenue and support show here.",
+      "readonly": "Opening shops is for staff who run them."
+    }
+  },
+  "ops": {
+    "running_one": "{{count}} operation running",
+    "running_other": "{{count}} operations running",
+    "none": "No operations",
+    "title": "Running operations",
+    "toOverview": "Overview",
+    "noneText": "No shop has an operation running now.",
+    "failedTitle_one": "{{count}} failed in 7 days",
+    "failedTitle_other": "{{count}} failed in 7 days",
+    "runningKind": "{{kind}} running",
+    "silentKind": "{{kind}} silent",
+    "details": "Details"
+  },
+  "run": {
+    "label": "Latest run: {{kind}}",
+    "by": "Started by {{name}}",
+    "system": "the system",
+    "startedAt": "{{at}}",
+    "elapsed": "{{time}} elapsed",
+    "took": "took {{time}}",
+    "progress": "{{done}}/{{total}} steps",
+    "failedTitle": "{{kind}} did not finish",
+    "failure": {
+      "what": "What happened",
+      "state": "Where the shop stands",
+      "next": "What to do",
+      "code": "Technical code:"
+    },
+    "state": {
+      "undone": "What this run made was undone; the shop is as it was before.",
+      "undoFailed": "Undoing did not finish either; some of it may remain. An engineer should look.",
+      "untouched": "It stopped at the first step; nothing changed in the shop.",
+      "kept": "The finished steps stay; the shop is as the last finished step left it."
+    },
+    "next": {
+      "create": "Once the problem is fixed press Retry; existing steps are skipped and the setup continues.",
+      "start": "Once the problem is fixed press Start again.",
+      "stop": "Press Stop again; if it persists pass it to an engineer.",
+      "invite": "Check the contact's e-mail address and press Resend invitation.",
+      "apply_pack": "Once fixed press Apply the pack again; only missing items are added.",
+      "backup": "Once the server's disk and backup settings are checked press Back up now again.",
+      "upgrade": "The shop runs its previous version. Once fixed press Upgrade again.",
+      "rollback": "Check the shop's health on the Usage and health tab; if it is down, start it.",
+      "close": "Closing can be run again from where it stopped; the shop does not close without its final backup.",
+      "remove": "Once fixed run the removal again.",
+      "purge": "Once fixed run the deletion again.",
+      "other": "Once fixed start the operation again; if it persists pass the technical code to an engineer."
+    }
   }
 }

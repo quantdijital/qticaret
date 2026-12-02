@@ -166,21 +166,39 @@ export class SupportDeskReads extends MedusaService({ SupportRequest, SupportMes
   }
 
   /**
-   * The menu's counts: requests the shop wrote on since staff last read them
-   * (`unread`), and open ones waiting for staff's answer (`waiting`).
+   * The menu's and the overview's counts: requests the shop wrote on since
+   * staff last read them (`unread`), open ones waiting for staff's answer
+   * (`waiting`), every open one (`open`), and since when the longest of
+   * those waiting has waited (`oldest_waiting_at`, its shop's last
+   * message; null when none waits).
    */
   @InjectManager()
-  async staffSummary(
-    @MedusaContext() sharedContext: Context = {}
-  ): Promise<{ unread: number; waiting: number }> {
-    const [row] = await rowsOf<{ unread: number; waiting: number }>(
+  async staffSummary(@MedusaContext() sharedContext: Context = {}): Promise<{
+    unread: number
+    waiting: number
+    open: number
+    oldest_waiting_at: Date | null
+  }> {
+    const [row] = await rowsOf<{
+      unread: number
+      waiting: number
+      open: number
+      oldest_waiting_at: Date | null
+    }>(
       manager(sharedContext),
       `SELECT
          count(*) FILTER (WHERE last_shop_at > coalesce(staff_read_at, 'epoch'::timestamptz))::int AS unread,
-         count(*) FILTER (WHERE last_public_from = 'shop')::int AS waiting
+         count(*) FILTER (WHERE last_public_from = 'shop')::int AS waiting,
+         count(*)::int AS open,
+         min(last_shop_at) FILTER (WHERE last_public_from = 'shop') AS oldest_waiting_at
          FROM support_request WHERE status = 'open' AND deleted_at IS NULL`,
       []
     )
-    return { unread: row?.unread ?? 0, waiting: row?.waiting ?? 0 }
+    return {
+      unread: row?.unread ?? 0,
+      waiting: row?.waiting ?? 0,
+      open: row?.open ?? 0,
+      oldest_waiting_at: row?.oldest_waiting_at ?? null,
+    }
   }
 }

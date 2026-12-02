@@ -1,55 +1,113 @@
 import { useQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import { PageColumn, PageGrid } from "@qticaret/admin-ui/patterns/page-grid"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
+import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
+import { Button } from "@qticaret/admin-ui/ui/button"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
-import { dashboardQuery } from "@/features/dashboard/api"
+import { useMe } from "@/features/auth/api"
+import { dashboardQuery, fleetOverviewQuery } from "@/features/dashboard/api"
+import { clockText } from "@/features/provisioning/words"
+import { operationsQuery } from "@/features/provisioning/operations"
+import { supportSummaryQuery } from "@/features/support/api"
+import { canManageShops } from "@/features/tenants/permissions"
 import { errorText } from "@/lib/errors"
-import { AttentionCard, OverdueCard, RenewalsCard } from "./components/dashboard-lists"
-import { KpiStrip } from "./components/kpi-strip"
+import { AttentionCard } from "./components/attention-card"
+import { FleetCard } from "./components/fleet-card"
+import { MoneyCard, SupportCard } from "./components/money-card"
+import { OperationsCard } from "./components/operations-card"
+
+/** No shop yet: one sentence and the one way in. */
+function FirstShop({ manager }: { manager: boolean }) {
+  const { t } = useTranslation()
+  return (
+    <SectionCard title={t("overview.empty.title")} description={t("overview.empty.text")}>
+      {manager ? (
+        <Button asChild className="self-start">
+          <Link to="/tenants/new">{t("tenants.create.open")}</Link>
+        </Button>
+      ) : (
+        <p className="text-[13px] text-muted-foreground">{t("overview.empty.readonly")}</p>
+      )}
+    </SectionCard>
+  )
+}
+
+function Loading() {
+  return (
+    <PageGrid>
+      <PageColumn span={8}>
+        <Skeleton className="h-80 rounded-lg" />
+      </PageColumn>
+      <PageColumn span={4}>
+        <Skeleton className="h-80 rounded-lg" />
+      </PageColumn>
+    </PageGrid>
+  )
+}
 
 /**
- * "Gösterge" (adr/0061 C18, Ek C18): the platform at a glance. A strip of
- * headline numbers (active shops, monthly recurring revenue, overdue
- * payments, renewals, unhealthy shops), then three short lists side by
- * side, each leading to its page: the oldest overdue payments, the next
- * renewals and the shops that need attention. Every role reads it.
+ * "Genel bakış" (stage one of the redesign; adr/0061 C18): the fleet as an
+ * operations centre reads it. The shops by status and health, the versions
+ * they run, their setup and backups; the runs under way and failed
+ * (owner, operator); the shops that need someone, by reason; money and
+ * support in counts. Every figure leads to the list behind it; nothing is
+ * drawn that the control plane did not answer.
  */
 export function DashboardPage() {
   const { t } = useTranslation()
-  const query = useQuery(dashboardQuery())
-  const data = query.data
+  const me = useMe()
+  const manager = canManageShops(me?.role)
+  const dashboard = useQuery(dashboardQuery())
+  const overview = useQuery(fleetOverviewQuery())
+  const operations = useQuery(operationsQuery(manager))
+  const support = useQuery(supportSummaryQuery())
+  const failed = dashboard.isError ? dashboard : overview.isError ? overview : null
+  const board = dashboard.data
+  const fleet = overview.data
+  const updated = Math.max(dashboard.dataUpdatedAt, overview.dataUpdatedAt)
+  const checkedAt = updated > 0 ? clockText(new Date(updated).toISOString()).slice(0, 5) : ""
   return (
     <div className="flex flex-col gap-6">
-      <PageHeader title={t("dashboard.title")} description={t("dashboard.text")} />
-      {query.isError ? (
-        <ErrorState text={errorText(t, query.error)} onRetry={() => void query.refetch()} />
+      <PageHeader
+        title={t("overview.title")}
+        description={
+          fleet && checkedAt
+            ? t("overview.text", { count: fleet.live, time: checkedAt })
+            : t("overview.textLoading")
+        }
+      />
+      {failed ? (
+        <ErrorState text={errorText(t, failed.error)} onRetry={() => void failed.refetch()} />
+      ) : !board || !fleet ? (
+        <Loading />
+      ) : board.shops.total === 0 && fleet.live === 0 ? (
+        <FirstShop manager={manager} />
       ) : (
-        <>
-          <KpiStrip data={data} />
-          <PageGrid>
-            {data ? (
-              <>
-                <PageColumn span={4}>
-                  <OverdueCard data={data} />
-                </PageColumn>
-                <PageColumn span={4}>
-                  <RenewalsCard data={data} />
-                </PageColumn>
-                <PageColumn span={4}>
-                  <AttentionCard data={data} />
-                </PageColumn>
-              </>
-            ) : (
-              [0, 1, 2].map((index) => (
-                <PageColumn key={index} span={4}>
-                  <Skeleton className="h-64 rounded-lg" />
-                </PageColumn>
-              ))
-            )}
-          </PageGrid>
-        </>
+        <PageGrid>
+          <PageColumn span={8}>
+            <FleetCard dashboard={board} overview={fleet} />
+            <AttentionCard
+              dashboard={board}
+              overview={fleet}
+              operations={operations.data}
+              checkedAt={checkedAt ? t("overview.attention.checkedAt", { time: checkedAt }) : null}
+            />
+          </PageColumn>
+          <PageColumn span={4}>
+            {manager ? (
+              operations.data ? (
+                <OperationsCard operations={operations.data} />
+              ) : (
+                <Skeleton className="h-64 rounded-lg" />
+              )
+            ) : null}
+            <MoneyCard dashboard={board} />
+            <SupportCard summary={support.data} />
+          </PageColumn>
+        </PageGrid>
       )}
     </div>
   )

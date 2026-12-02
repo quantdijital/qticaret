@@ -2,7 +2,8 @@ import { screen, within } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
 import { money } from "@/features/billing/words"
-import type { Dashboard } from "@/features/dashboard/api"
+import type { Dashboard, FleetOverview } from "@/features/dashboard/api"
+import type { Operations } from "@/features/provisioning/operations"
 import { DashboardPage } from "@/features/dashboard/dashboard-page"
 import { stubApi } from "@/test/api"
 import { renderAs } from "@/test/member"
@@ -97,6 +98,12 @@ const BOARD: Dashboard = {
   },
 }
 
+const EMPTY_HEALTH: Dashboard = {
+  ...BOARD,
+  overdue: { count: 0, total: 0, oldest: [] },
+  health: { ...BOARD.health, unhealthy: 0, failing: 0, stale: 0, drift: 0, shops: [] },
+}
+
 const EMPTY: Dashboard = {
   ...BOARD,
   shops: { active: 0, restricted: 0, suspended: 0, provisioning: 0, total: 0 },
@@ -106,83 +113,187 @@ const EMPTY: Dashboard = {
   health: { ...BOARD.health, unhealthy: 0, failing: 0, stale: 0, drift: 0, shops: [] },
 }
 
-const tile = (name: string) =>
-  near(
-    within(screen.getByRole("region", { name: "Platform özeti" })).getByText(name),
-    "div.flex-col"
-  )
+const FLEET: FleetOverview = {
+  live: 7,
+  health: { healthy: 4, failing: 1, unhealthy: 1, unknown: 1 },
+  versions: {
+    rows: [
+      { version: "1.6.0", shops: 4, target: true },
+      { version: "1.5.2", shops: 2, target: false },
+    ],
+    on_target: 4,
+    off_target: 2,
+    no_report: 1,
+  },
+  setup: { complete: 4, incomplete: 2, no_report: 0 },
+  backups: {
+    succeeded: 4,
+    failed: 1,
+    never: 1,
+    oldest: {
+      tenant: shop("ten_ege", "Ege Seramik"),
+      at: new Date(Date.now() - 2 * 86_400_000).toISOString(),
+    },
+  },
+  views: { unhealthy: 2, off_target: 2, setup_incomplete: 2, overdue: 2, operating: 1 },
+}
 
-describe("the dashboard (adr/0061 C18)", () => {
+const CALM: FleetOverview = {
+  ...FLEET,
+  health: { healthy: 7, failing: 0, unhealthy: 0, unknown: 0 },
+  versions: {
+    ...FLEET.versions,
+    off_target: 0,
+    rows: [{ version: "1.6.0", shops: 7, target: true }],
+  },
+  setup: { complete: 7, incomplete: 0, no_report: 0 },
+  backups: { ...FLEET.backups, failed: 0, never: 0 },
+  views: { unhealthy: 0, off_target: 0, setup_incomplete: 0, overdue: 0, operating: 0 },
+}
+
+const OPS: Operations = {
+  running: [
+    {
+      run_id: "prun_1",
+      kind: "upgrade",
+      status: "running",
+      tenant: shop("ten_kuzey", "Kuzey Bıçakçılık"),
+      started_at: new Date(Date.now() - 125_000).toISOString(),
+      finished_at: null,
+      error_code: null,
+      requested_by: "Deniz Kaya",
+      step: { name: "upgrade_migrate", position: 3, started_at: null, error_code: null },
+      steps: { total: 7, done: 3 },
+      silent: false,
+    },
+  ],
+  failed: [
+    {
+      run_id: "prun_2",
+      kind: "create",
+      status: "failed",
+      tenant: shop("ten_uludag", "Uludağ Kayak"),
+      started_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+      finished_at: new Date(Date.now() - 2 * 3_600_000).toISOString(),
+      error_code: "provisioning.migrate_timeout",
+      requested_by: null,
+      step: {
+        name: "migrate",
+        position: 3,
+        started_at: null,
+        error_code: "provisioning.migrate_timeout",
+      },
+      steps: { total: 16, done: 0 },
+      silent: false,
+    },
+  ],
+  counts: { running: 1, failed_7d: 1 },
+  days: Array.from({ length: 14 }, (_, index) => ({
+    day: `2026-11-${String(index + 10).padStart(2, "0")}`,
+    succeeded: index % 3,
+    failed: index === 13 ? 1 : 0,
+  })),
+}
+
+function controlPlane(board: Dashboard, fleet: FleetOverview, ops: Operations = OPS) {
+  return stubApi((call) => {
+    if (call.path === "/admin/cp/dashboard") return { status: 200, body: board }
+    if (call.path === "/admin/cp/fleet-overview") return { status: 200, body: fleet }
+    if (call.path === "/admin/cp/operations") return { status: 200, body: ops }
+    if (call.path === "/admin/cp/support-requests/summary") {
+      return { status: 200, body: { unread: 1, waiting: 2, open: 4, oldest_waiting_at: null } }
+    }
+    return { status: 404, body: { message: "cp.not_found" } }
+  })
+}
+
+const card = (title: string) => near(screen.getByRole("heading", { name: title }), "section")
+
+describe("Genel bakış (stage one of the redesign)", () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
 
-  it("shows the five headline numbers, money as the billing screens write it", async () => {
-    const sent = stubApi(() => ({ status: 200, body: BOARD }))
-    renderAs(<DashboardPage />, "readonly")
-
-    expect(await screen.findByText(money(259_167))).toBeInTheDocument()
-    expect(sent.map((call) => call.path)).toEqual(["/admin/cp/dashboard"])
-    expect(within(tile("Etkin mağaza")).getByText("4")).toBeInTheDocument()
+  it("pictures the fleet by status and health, its versions and upkeep, every figure a link", async () => {
+    controlPlane(BOARD, FLEET)
+    renderAs(<DashboardPage />, "owner")
+    await screen.findByRole("heading", { name: "Filo" })
+    const fleet = card("Filo")
     expect(
-      within(tile("Etkin mağaza")).getByText("Toplam 7 · 1 kısıtlı · 1 askıda")
+      within(fleet).getByRole("img", { name: "Durum: Etkin 4, Kısıtlı 1, Askıda 1, Kuruluyor 1" })
     ).toBeInTheDocument()
     expect(
-      within(tile("Aylık tekrarlayan gelir")).getByText(
-        `4 ödeyen abonelik · 1 denemede (+${money(49_000)})`
-      )
+      within(fleet).getByRole("img", {
+        name: "Sağlık: Sağlıklı 4, Yanıt vermiyor 1, Sağlıksız 1, Ölçülmedi 1",
+      })
     ).toBeInTheDocument()
-    expect(within(tile("Geciken ödeme")).getByText(money(1_240_000))).toBeInTheDocument()
-    expect(within(tile("Geciken ödeme")).getByText("2 kayıt")).toBeInTheDocument()
-    expect(within(tile("Yaklaşan yenileme")).getByText(money(200_000))).toBeInTheDocument()
-    expect(within(tile("Yaklaşan yenileme")).getByText("30 günde 3 ödeme")).toBeInTheDocument()
+    expect(within(fleet).getByText("1.5.2")).toBeInTheDocument()
     expect(
-      within(tile("Sağlıksız mağaza")).getByText("1 yanıt vermiyor · 2 rapor göndermiyor")
+      within(fleet).getByRole("link", { name: "2 mağaza hedef sürümünde değil" })
     ).toBeInTheDocument()
+    expect(within(fleet).getByText(/Ege Seramik · /)).toBeInTheDocument()
   })
 
-  it("lists the oldest overdue payments, the next renewals and the shops needing attention, each leading to its page", async () => {
-    stubApi(() => ({ status: 200, body: BOARD }))
-    renderAs(<DashboardPage />, "finance")
-
-    const overdue = near(
-      await screen.findByRole("heading", { name: "Geciken ödemeler" }),
-      "section"
-    )
-    const celik = within(overdue).getByRole("link", { name: "Çelik Atölyesi" })
-    expect(celik).toHaveAttribute("href", "/tenants/ten_celik")
-    expect(within(overdue).getByText(money(1_190_000))).toBeInTheDocument()
-    expect(within(overdue).getByRole("link", { name: "Tümünü gör" })).toHaveAttribute(
-      "href",
-      "/payments"
-    )
-
-    const renewals = near(screen.getByRole("heading", { name: "Yaklaşan yenilemeler" }), "section")
-    expect(within(renewals).getByText("Kaydı açılacak")).toBeInTheDocument()
-    expect(within(renewals).getAllByRole("listitem")).toHaveLength(2)
-
-    const attention = near(
-      screen.getByRole("heading", { name: "Dikkat isteyen mağazalar" }),
-      "section"
-    )
-    expect(within(attention).getByText("Sağlıksız")).toBeInTheDocument()
-    expect(within(attention).getByText("Rapor gelmiyor")).toBeInTheDocument()
-    expect(within(attention).getByText(/^Arka uç · /)).toBeInTheDocument()
-    expect(within(attention).getByText("2 mağaza hedef sürümünde değil.")).toBeInTheDocument()
-    expect(within(attention).getByRole("link", { name: "Sürümlere git" })).toHaveAttribute(
-      "href",
-      "/releases"
-    )
-  })
-
-  it("says so in a sentence when a list is empty, and shows no drift line", async () => {
-    stubApi(() => ({ status: 200, body: EMPTY }))
+  it("groups the shops that need someone by reason, worst first, with the reason in words", async () => {
+    controlPlane(BOARD, FLEET)
     renderAs(<DashboardPage />, "operator")
+    await screen.findByRole("heading", { name: "Dikkat isteyen mağazalar" })
+    const attention = card("Dikkat isteyen mağazalar")
+    const reasons = within(attention)
+      .getAllByRole("heading", { level: 3 })
+      .map((heading) => heading.textContent)
+    expect(reasons).toEqual([
+      "Sağlığı iyi değil",
+      "Son işlemi başarısız",
+      "Rapor göndermiyor",
+      "Ödemesi gecikmiş",
+      "Son yedeği alınamadı",
+      "Hedef sürümünde değil",
+      "Kurulum listesi eksik",
+    ])
+    expect(within(attention).getByRole("link", { name: "My L'arte" })).toBeInTheDocument()
+    expect(
+      within(attention).getByText(/Veritabanı şemasının kurulumu süre sınırını aştı/)
+    ).toBeInTheDocument()
+    expect(
+      within(attention).getByText(new RegExp(money(50_000).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")))
+    ).toBeInTheDocument()
+  })
 
-    expect(await screen.findByText("Geciken ödeme yok.")).toBeInTheDocument()
-    expect(screen.getByText("Önümüzdeki 30 günde yenileme yok.")).toBeInTheDocument()
-    expect(screen.getByText("Sağlıksız ya da rapor göndermeyen mağaza yok.")).toBeInTheDocument()
-    expect(screen.queryByText(/hedef sürümünde değil/)).toBeNull()
-    expect(screen.getAllByText(money(0)).length).toBeGreaterThanOrEqual(3)
+  it("shows the runs under way with their step to who runs shops, and none to a reader", async () => {
+    const sent = controlPlane(BOARD, FLEET)
+    renderAs(<DashboardPage />, "operator")
+    const ops = card(
+      await screen.findByRole("heading", { name: "İşlemler" }).then(() => "İşlemler")
+    )
+    expect(within(ops).getByText("Kuzey Bıçakçılık")).toBeInTheDocument()
+    expect(within(ops).getByText("Sürüm yükseltme sürüyor")).toBeInTheDocument()
+    expect(within(ops).getByText(/3\/7 adım/)).toBeInTheDocument()
+    expect(sent.some((call) => call.path === "/admin/cp/operations")).toBe(true)
+    vi.unstubAllGlobals()
+
+    const read = controlPlane(BOARD, FLEET)
+    renderAs(<DashboardPage />, "readonly")
+    await screen.findAllByRole("heading", { name: "Filo" })
+    expect(read.some((call) => call.path === "/admin/cp/operations")).toBe(false)
+  })
+
+  it("says calmly that nothing needs attention when the fleet is well", async () => {
+    controlPlane(EMPTY_HEALTH, CALM, {
+      ...OPS,
+      running: [],
+      failed: [],
+      counts: { running: 0, failed_7d: 0 },
+    })
+    renderAs(<DashboardPage />, "owner")
+    expect(await screen.findByText("Dikkat isteyen bir şey yok.")).toBeInTheDocument()
+    expect(screen.getByText("Şu an süren işlem yok.")).toBeInTheDocument()
+  })
+
+  it("offers the first shop when there is none", async () => {
+    controlPlane(EMPTY, { ...CALM, live: 0 })
+    renderAs(<DashboardPage />, "owner")
+    expect(await screen.findByRole("heading", { name: "Henüz mağaza yok" })).toBeInTheDocument()
+    expect(screen.getByRole("link", { name: "Yeni mağaza" })).toBeInTheDocument()
   })
 })

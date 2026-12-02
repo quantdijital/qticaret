@@ -45,6 +45,7 @@ function MoveDialog({
       saving={change.isPending}
       canSubmit={reason.trim().length >= REASON_MIN}
       submitLabel={t(`statusMove.${move}.submit`)}
+      destructive={move === "suspend"}
       onSubmit={() => {
         setFailure(null)
         change.mutate(
@@ -68,6 +69,11 @@ function MoveDialog({
           <Label htmlFor="status-move-reason">{t("statusMove.reason")}</Label>
           <Textarea
             id="status-move-reason"
+            placeholder={t(
+              move === "suspend"
+                ? "common.placeholder.suspendReason"
+                : "common.placeholder.resumeReason"
+            )}
             rows={3}
             maxLength={500}
             value={reason}
