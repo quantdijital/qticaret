@@ -127,6 +127,7 @@ describe("a Docker shop's owner and runtime roles", () => {
   it("puts back the runtime role's own defaults, which the role may change itself", async () => {
     // Postgres 16 lets an ordinary role set its own session defaults
     expect(await outcome(runtimeUrl, `ALTER ROLE ${name} SET statement_timeout = 0`)).toBe("ok")
+    expect(await outcome(runtimeUrl, `ALTER ROLE ${name} SET lock_timeout = 0`)).toBe("ok")
     const config = () =>
       withConnection(adminUrl, async (sql) => {
         const { rows } = await sql.raw("SELECT rolconfig FROM pg_roles WHERE rolname = ?", [name])

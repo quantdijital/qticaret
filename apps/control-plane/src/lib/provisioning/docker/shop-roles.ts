@@ -134,9 +134,17 @@ export async function ensureShopRoles(
     await sql.raw(PROVISIONER_SESSION)
     const role = await found(sql, "role", owner)
     const db = await found(sql, "database", database)
-    if (!ours(role, tenantId) || !db.exists || db.mark !== tenantId) {
+    const runtime = await found(sql, "role", database)
+    if (
+      !ours(role, tenantId) ||
+      !db.exists ||
+      db.mark !== tenantId ||
+      !runtime.exists ||
+      runtime.mark !== tenantId
+    ) {
       throw new ProvisioningError("provisioning.foreign_shop")
     }
+    await assertPlainRole(sql, database)
     if (!role.exists) {
       // Made and marked in one transaction: never an unmarked role a retry would refuse
       await sql.raw(
@@ -149,6 +157,10 @@ export async function ensureShopRoles(
     // The runtime role's own defaults back to the platform's: the role may change them itself
     // (Postgres 16: "ordinary roles can only set defaults for themselves"). A second layer
     // only, from the next server connection on; the watchdog is the limit it cannot lift
+    // Everything it set on itself goes (lock_timeout, work_mem, …), then the platform's values
+    await sql.raw(`ALTER ROLE ${quoted(database)} RESET ALL`)
+    // Everything it set on itself goes (lock_timeout, work_mem, …), then the platform's values
+    await sql.raw(`ALTER ROLE ${quoted(database)} RESET ALL`)
     for (const statement of runtimeSettings) {
       await sql.raw(statement)
     }
