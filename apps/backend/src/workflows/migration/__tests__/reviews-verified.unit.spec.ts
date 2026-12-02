@@ -65,8 +65,17 @@ function shop(done: string[], rows: Row[]) {
 }
 
 const progress = () => Promise.resolve()
+const audits: [string, Record<string, unknown>][] = []
+const audit = (action: string, changes: Record<string, unknown>) => {
+  audits.push([action, changes])
+  return Promise.resolve()
+}
 const run = (container: Parameters<typeof migrateReviews>[0], list: SourceReview[], apply = true) =>
-  migrateReviews(container, "wp", list, new Set(["product:1"]), new Map(), apply, progress)
+  migrateReviews(container, "wp", list, new Set(["product:1"]), new Map(), apply, progress, audit)
+
+beforeEach(() => {
+  audits.length = 0
+})
 
 describe("migrateReviews: the source's verified-purchase flag", () => {
   it("writes the flag only where the source recorded a purchase", async () => {
@@ -104,6 +113,10 @@ describe("migrateReviews: the source's verified-purchase flag", () => {
     ])
     expect(added).toEqual([])
     expect(marks).toEqual([{ verified: ["wp comment:1"], unverified: ["wp comment:2"] }])
+    // Which ones changed, each way, in the audit log
+    expect(audits).toEqual([
+      ["reviews_verified", { set: ["wp comment:1"], cleared: ["wp comment:2"] }],
+    ])
     expect(counts).toMatchObject({ created: 0, found: 4, verified: 0, marked: 2 })
   })
 
@@ -119,6 +132,7 @@ describe("migrateReviews: the source's verified-purchase flag", () => {
     )
     expect(added).toEqual([])
     expect(marks).toEqual([])
+    expect(audits).toEqual([])
     expect(counts).toMatchObject({ created: 1, verified: 1, marked: 1 })
   })
 })

@@ -36,18 +36,24 @@ function authorOf(author: string | null): string {
 
 const emailKey = (email: string) => email.trim().toLowerCase()
 
+/** An audit entry of the run's (`migration.<action>`). */
+type ReviewAudit = (action: string, changes: Record<string, unknown>) => Promise<void>
+
 /**
  * Reviews a run moved before, their old platform's verified-purchase flag
  * set from the source again where it says one and the row differs: a shop
  * that moved its reviews before the flag was read gets the marks by
  * running the move again with its file. Only the flag changes (the text,
  * the status and the shop's reply stay); one its customer wrote again
- * here is left alone. How many would change, or did.
+ * here is left alone. How many would change, or did; each changed one by
+ * its source key in the audit log (`migration.reviews_verified`), since the
+ * mark shows on a published review without staff seeing it again.
  */
 async function refreshVerified(
   service: ProductReviewsModuleService,
   marks: readonly { source_ref: string; verified: boolean }[],
-  apply: boolean
+  apply: boolean,
+  audit: ReviewAudit | undefined
 ): Promise<number> {
   if (marks.length === 0) {
     return 0
@@ -63,7 +69,13 @@ async function refreshVerified(
   if (apply && changed.length > 0) {
     const refs = (verified: boolean) =>
       changed.filter((mark) => mark.verified === verified).map((mark) => mark.source_ref)
-    return service.markSourceVerified({ verified: refs(true), unverified: refs(false) })
+    const done = await service.markSourceVerified({
+      verified: refs(true),
+      unverified: refs(false),
+    })
+    // A batch is at most 200 reviews: the keys fit one entry
+    await audit?.("reviews_verified", { set: refs(true), cleared: refs(false) })
+    return done
   }
   return changed.length
 }
@@ -87,7 +99,8 @@ export async function migrateReviews(
   sourceProducts: ReadonlySet<string>,
   customerIds: ReadonlyMap<string, string>,
   apply: boolean,
-  progress: StepProgress
+  progress: StepProgress,
+  audit?: ReviewAudit
 ): Promise<{ counts: ReviewCounts; problems: StepProblem[] }> {
   const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
   const service = container.resolve<ProductReviewsModuleService>(PRODUCT_REVIEWS_MODULE)
@@ -176,7 +189,7 @@ export async function migrateReviews(
     )
     counts.created += fresh.length
     counts.verified += fresh.filter(({ review }) => review.verified_purchase === true).length
-    counts.marked += await refreshVerified(service, marks, apply)
+    counts.marked += await refreshVerified(service, marks, apply, audit)
     if (apply) {
       const ids = await service.addMigratedReviews(
         fresh.map(({ review, productId, customerId }) => ({

@@ -186,7 +186,10 @@ class ProductReviewsModuleService extends MedusaService({
     marks: { verified: readonly string[]; unverified: readonly string[] },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<number> {
-    const manager = sharedContext.transactionManager as EntityManager
+    const manager = sharedContext.transactionManager as EntityManager | undefined
+    if (!manager) {
+      throw new Error("product-reviews: marking runs in a transaction")
+    }
     return (
       (await setSourceVerified(manager, marks.verified, true)) +
       (await setSourceVerified(manager, marks.unverified, false))
