@@ -395,7 +395,7 @@ medusaIntegrationTestRunner({
 
       const audit = await getContainer()
         .resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)
-        .listAuditEntries({ action: "POST /admin/ai/chat/turns" })
+        .listAuditEntries({ action: "POST /admin/ai/chat/turns", kind: "sensitive_read" })
       expect(audit).toEqual([
         expect.objectContaining({
           kind: "sensitive_read",
