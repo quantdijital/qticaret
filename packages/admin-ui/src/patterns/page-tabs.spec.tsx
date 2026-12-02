@@ -36,6 +36,30 @@ describe("PageTabs", () => {
     expect(screen.queryByText("Onay kaydı")).toBeNull()
   })
 
+  it("opens the tab an old part name now belongs to", () => {
+    search.current = { part: "consents" }
+    render(
+      <PageTabs
+        tabs={[
+          { key: "messages", label: "İletişim geçmişi", content: <p>Dört ileti</p> },
+          {
+            key: "contracts",
+            label: "Sözleşme onayı",
+            content: <p>Onay kaydı</p>,
+            aliases: ["consents"],
+          },
+        ]}
+        label="Siparişin geçmişi"
+      />
+    )
+
+    expect(screen.getByRole("tab", { name: "Sözleşme onayı" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    )
+    expect(screen.getByText("Onay kaydı")).toBeVisible()
+  })
+
   it("puts the chosen tab in the address without jumping to the top", async () => {
     render(<PageTabs tabs={TABS} label="Siparişin geçmişi" />)
     await userEvent.click(screen.getByRole("tab", { name: "Sözleşme onayı" }))

@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
 import type { TenantStatus } from "@qticaret/types/control-plane"
 import { StepUpHost } from "@/components/layout/step-up-host"
-import { SetupTab } from "@/features/provisioning/components/setup-tab"
 import type { ProvisioningState } from "@/features/provisioning/api"
 import type { Closure, TenantDetail } from "@/features/tenants/api"
 import { closureView } from "@/features/tenants/closure"
@@ -12,8 +11,9 @@ import { STEP_UP_HEADER, forgetStepUp } from "@/lib/step-up"
 import { refusal, stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
 import { renderAs } from "@/test/member"
-import { SECTOR_PACKS } from "@/test/sector-packs"
 import { SHOP } from "@/test/shops"
+import { DangerMenu } from "./danger-menu"
+import { ReopenAction } from "./reopen-action"
 
 vi.mock("@tanstack/react-router", () => import("@/test/router-mock"))
 
@@ -48,9 +48,6 @@ function controlPlane(answer: Answer | null = null) {
     if (call.path === `${BASE}/provisioning` && call.method === "GET") {
       return { status: 200, body: IDLE }
     }
-    if (call.path === "/admin/cp/sector-packs") {
-      return { status: 200, body: SECTOR_PACKS }
-    }
     if (call.path === "/admin/cp/me/step-up") {
       return { status: 200, body: PROOF }
     }
@@ -64,21 +61,26 @@ function controlPlane(answer: Answer | null = null) {
   }
 }
 
-const tab = (shop: TenantDetail, role: Parameters<typeof renderAs>[1] = "owner") =>
+const header = (shop: TenantDetail, role: Parameters<typeof renderAs>[1] = "owner") =>
   renderAs(
     <>
-      <SetupTab shop={shop} />
+      <ReopenAction shop={shop} />
+      <DangerMenu shop={shop} />
       <StepUpHost />
     </>,
     role
   )
+
+const openMenu = async () => {
+  await userEvent.click(await screen.findByRole("button", { name: "Tehlikeli işlemler" }))
+}
 
 async function proveWithCode() {
   await userEvent.type(await screen.findByLabelText("Doğrulama kodu"), "123456")
   await userEvent.click(screen.getByRole("button", { name: "Doğrula" }))
 }
 
-describe("what the closing card offers (F16.11)", () => {
+describe("what the closing offers (F16.11)", () => {
   it("closes a shop that runs, finishes one left closing", () => {
     expect(closureView(shopIn("active"), IDLE, NOW).actions).toEqual([
       { action: "close", enabled: true },
@@ -135,7 +137,7 @@ describe("what the closing card offers (F16.11)", () => {
   })
 })
 
-describe("the closing card on the setup tab (F16.11)", () => {
+describe("the risky actions in one header menu (stage two, F16.11)", () => {
   beforeEach(() => {
     forgetStepUp()
   })
@@ -143,17 +145,29 @@ describe("the closing card on the setup tab (F16.11)", () => {
     vi.unstubAllGlobals()
   })
 
-  it("is the owner's alone", async () => {
+  it("offers the operator the suspension only; the closing is the owner's", async () => {
     stubApi(controlPlane())
-    tab(shopIn("active"), "operator")
-    await screen.findByRole("button", { name: "Durdur" })
-    expect(screen.queryByRole("button", { name: "Mağazayı kapat" })).not.toBeInTheDocument()
+    header(shopIn("active"), "operator")
+    await openMenu()
+    expect(await screen.findByRole("menuitem", { name: "Askıya al" })).toBeInTheDocument()
+    expect(screen.queryByRole("menuitem", { name: "Mağazayı kapat" })).not.toBeInTheDocument()
   })
 
-  it("closes only with the shop's address typed and a reason, behind a step-up", async () => {
+  it("offers finance and readers no menu at all", () => {
+    for (const role of ["finance", "readonly"] as const) {
+      stubApi(controlPlane())
+      const view = header(shopIn("active"), role)
+      expect(screen.queryByRole("button", { name: "Tehlikeli işlemler" })).toBeNull()
+      view.unmount()
+      vi.unstubAllGlobals()
+    }
+  })
+
+  it("closes only with the shop's address typed and a reason, in a red dialog, behind a step-up", async () => {
     const sent = stubApi(controlPlane())
-    tab(shopIn("active"))
-    await userEvent.click(await screen.findByRole("button", { name: "Mağazayı kapat" }))
+    header(shopIn("active"))
+    await openMenu()
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Mağazayı kapat" }))
     const dialog = await screen.findByRole("dialog", { name: "Mağazayı kapat" })
     const submit = within(dialog).getByRole("button", { name: "Mağazayı kapat" })
     const address = within(dialog).getByLabelText(/Onaylamak için mağaza adresini yazın/)
@@ -173,12 +187,16 @@ describe("the closing card on the setup tab (F16.11)", () => {
     expect(closes[1]?.body).toEqual({ confirm: "kahveduragi", reason: "Sözleşme bitti" })
   })
 
-  it("says why a reopening was refused and that a restore is an engineer's", async () => {
+  it("holds the deletion back until its day, and says why a reopening was refused", async () => {
     stubApi(controlPlane(refusal(409, "cp.reopen_needs_restore")))
-    tab(shopIn("closed", { retain_until: "2036-11-29T12:00:00.000Z" }))
-    expect(await screen.findByText(/bunu bir mühendis sunucuda yapar/)).toBeInTheDocument()
-    expect(screen.queryByRole("link", { name: /runbook|geri yükleme/i })).toBeNull()
-    expect(screen.getByRole("button", { name: "Kalıcı sil" })).toBeDisabled()
+    header(shopIn("closed", { retain_until: "2036-11-29T12:00:00.000Z" }))
+    await openMenu()
+    expect(await screen.findByRole("menuitem", { name: "Kalıcı sil" })).toHaveAttribute(
+      "aria-disabled",
+      "true"
+    )
+    expect(screen.getByText(/Kalıcı silme .* tarihinde açılır/)).toBeInTheDocument()
+    await userEvent.keyboard("{Escape}")
     await userEvent.click(screen.getByRole("button", { name: "Yeniden aç" }))
     const dialog = await screen.findByRole("dialog", { name: "Mağazayı yeniden aç" })
     await userEvent.type(within(dialog).getByLabelText("Gerekçe"), "Geri döndü")

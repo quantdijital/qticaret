@@ -170,10 +170,14 @@ export class SupportDeskReads extends MedusaService({ SupportRequest, SupportMes
    * staff last read them (`unread`), open ones waiting for staff's answer
    * (`waiting`), every open one (`open`), and since when the longest of
    * those waiting has waited (`oldest_waiting_at`, its shop's last
-   * message; null when none waits).
+   * message; null when none waits). With a shop, that shop's alone (its
+   * page's summary, stage two of the panel's redesign).
    */
   @InjectManager()
-  async staffSummary(@MedusaContext() sharedContext: Context = {}): Promise<{
+  async staffSummary(
+    tenantId: string | null = null,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{
     unread: number
     waiting: number
     open: number
@@ -191,8 +195,10 @@ export class SupportDeskReads extends MedusaService({ SupportRequest, SupportMes
          count(*) FILTER (WHERE last_public_from = 'shop')::int AS waiting,
          count(*)::int AS open,
          min(last_shop_at) FILTER (WHERE last_public_from = 'shop') AS oldest_waiting_at
-         FROM support_request WHERE status = 'open' AND deleted_at IS NULL`,
-      []
+         FROM support_request WHERE status = 'open' AND deleted_at IS NULL${
+           tenantId === null ? "" : " AND tenant_id = ?"
+         }`,
+      tenantId === null ? [] : [tenantId]
     )
     return {
       unread: row?.unread ?? 0,

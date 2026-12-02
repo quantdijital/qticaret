@@ -1360,8 +1360,8 @@
       "invite": "Davet yeniden gönderiliyor.",
       "apply_pack": "Sektör şablonu uygulanıyor.",
       "backup": "Yedek alınıyor.",
-      "upgrade": "Sürüm yükseltme başladı; adımlar Altyapı sekmesinde.",
-      "rollback": "Önceki sürüm paketine dönülüyor; adımlar Altyapı sekmesinde."
+      "upgrade": "Sürüm yükseltme başladı; adımlar sayfanın üstünde.",
+      "rollback": "Önceki sürüm paketine dönülüyor; adımlar sayfanın üstünde."
     },
     "reasons": {
       "loading": "Kurulum bilgisi okunuyor.",
@@ -2153,7 +2153,7 @@
     "never": "Bu mağaza henüz yükseltilmedi.",
     "noTarget": "Önce hedef sürüm seçin.",
     "onTarget": "Mağaza hedef sürümü çalıştırıyor.",
-    "steps": "Adımlar Altyapı sekmesinde izlenir.",
+    "steps": "Adımlar başladığında yandaki son çalışma kartında ve sayfanın üstünde izlenir.",
     "confirmTitle": "Sürüm yükseltilsin mi?",
     "confirmText": "Mağaza {{to}} sürümüne geçecek. Yedek alındıktan sonra birkaç dakika kapalı kalır. Bir adım başarısız olursa çalışma durur, nedeni yazılır ve mağaza kapalı kalır; alınan yedekten geri dönülebilir ya da mağaza Altyapı sekmesinden başlatılır.",
     "textImages": "Önce yedek alınır; veritabanı yeni sürüm paketiyle güncellenirken mağaza eski sürümle çalışmaya devam eder. Sonra mağaza yeni paketle başlatılır; sağlıklı açılmazsa kendiliğinden önceki pakete döner.",
@@ -2202,25 +2202,25 @@
       "title": "Mağazayı kapat",
       "text": "Vitrin hemen kapanır, son yedek alınır, mağazanın kendi veritabanında siparişleri sayılır ve sunucusu durdurulur. Veriler yasal saklama süresince (10 yıl) tutulur; yalnız hiç açılmamış ve sipariş almamış mağaza hemen kalıcı silinebilir.",
       "submit": "Mağazayı kapat",
-      "done": "Kapatma başladı; adımlar Altyapı sekmesinde."
+      "done": "Kapatma başladı; adımlar sayfanın üstünde."
     },
     "reopen": {
       "title": "Mağazayı yeniden aç",
       "text": "Mağaza ödeme durumuna göre etkin ya da kısıtlı olur ve sunucusu başlatılır.",
       "submit": "Yeniden aç",
-      "done": "Mağaza yeniden açılıyor; adımlar Altyapı sekmesinde."
+      "done": "Mağaza yeniden açılıyor; adımlar sayfanın üstünde."
     },
     "remove": {
       "title": "Kurulumu kaldır",
       "text": "Mağazanın veritabanı, dosyaları, yedekleri, alan adları, yetkilileri ve notları kalıcı silinir; kayıt kapatılır. Geri alınamaz.",
       "submit": "Kurulumu kaldır",
-      "done": "Kurulum kaldırılıyor; adımlar Altyapı sekmesinde."
+      "done": "Kurulum kaldırılıyor; adımlar sayfanın üstünde."
     },
     "purge": {
       "title": "Kalıcı sil",
       "text": "Mağazanın veritabanı, dosyaları, son yedeği, alan adları, yetkilileri ve notları kalıcı silinir. Abonelik ve ödeme kayıtları mali kanıt olarak kalır. Geri alınamaz.",
       "submit": "Kalıcı sil",
-      "done": "Kalıcı silme başladı; adımlar Altyapı sekmesinde."
+      "done": "Kalıcı silme başladı; adımlar sayfanın üstünde."
     }
   },
   "support": {
@@ -2433,7 +2433,12 @@
     "failedTitle_other": "Son 7 günde {{count}} başarısız",
     "runningKind": "{{kind}} sürüyor",
     "silentKind": "{{kind}} sessiz",
-    "details": "Ayrıntılar"
+    "details": "Ayrıntılar",
+    "showSteps": "Adımlar",
+    "hideSteps": "Adımları gizle",
+    "endedDone": "{{kind}} tamamlandı",
+    "endedFailed": "{{kind}} başarısız",
+    "dismiss": "Kapat"
   },
   "run": {
     "label": "Son çalışma: {{kind}}",
@@ -2469,6 +2474,126 @@
       "remove": "Sorun giderilince kaldırmayı yeniden çalıştırın.",
       "purge": "Sorun giderilince kalıcı silmeyi yeniden çalıştırın.",
       "other": "Sorun giderilince işlemi yeniden başlatın; sürerse teknik kodla bir mühendise iletin."
+    }
+  },
+  "standing": {
+    "title": "Durum",
+    "calm": "Her şey yolunda",
+    "calmText": "Sağlık, sürüm, yedek, kurulum, ödeme ve destek denetlendi · {{time}} itibarıyla",
+    "concerns_one": "{{count}} konu dikkat istiyor",
+    "concerns_other": "{{count}} konu dikkat istiyor",
+    "loading": "Okunuyor…",
+    "account": "Hesap",
+    "company": "Firma",
+    "companyMissing": "Firma bilgisi girilmedi",
+    "opened": "Açılış",
+    "health": {
+      "label": "Sağlık",
+      "notProbed": "Yoklanmıyor",
+      "since": "{{when}} başladı",
+      "noReport": "Rapor gelmiyor",
+      "noReportText": "Mağaza {{hours}} saatten uzun süredir kullanım raporu göndermedi.",
+      "checked": "Son yoklama {{when}}",
+      "both": "Arka uç ve vitrin"
+    },
+    "operation": {
+      "label": "Son işlem",
+      "none": "Henüz çalışma yok",
+      "running": "{{kind}} sürüyor",
+      "failed": "{{kind}} başarısız",
+      "succeeded": "{{kind}} tamamlandı"
+    },
+    "version": {
+      "label": "Sürüm",
+      "noReport": "Bildirilmedi",
+      "noTarget": "Hedef sürüm belirlenmedi",
+      "offTarget": "Hedef {{target}}: yükseltme bekliyor",
+      "onTarget": "Hedef sürümde"
+    },
+    "backup": {
+      "label": "Yedek",
+      "notYet": "Kurulum bitince alınır",
+      "failed": "Son yedek alınamadı"
+    },
+    "setup": {
+      "label": "Kurulum listesi",
+      "notYet": "Kurulum bitince",
+      "noReport": "Rapor gelmedi",
+      "count": "{{done}}/{{total}} adım",
+      "complete": "Mağaza satışa hazır",
+      "missing": "Eksik: {{missing}}"
+    },
+    "closure": {
+      "label": "Kapatma",
+      "closing": "Kapatma yarım kaldı",
+      "closed": "{{when}} kapatıldı",
+      "retained": "Veriler {{date}} tarihine kadar saklanır",
+      "purged": "Veriler kalıcı silindi"
+    },
+    "plan": {
+      "label": "Plan"
+    },
+    "payment": {
+      "label": "Ödeme",
+      "none": "Abonelik yok",
+      "late": "{{amount}} gecikmiş",
+      "lateSince_one": "Son ödeme günü {{date}} geçti",
+      "lateSince_other": "{{count}} ödeme gecikmiş · ilkinin günü {{date}}",
+      "trial": "Deneme süresinde",
+      "trialEnds": "Deneme {{date}} tarihinde biter",
+      "next": "Sonraki {{date}}",
+      "settled": "Açık ödeme yok"
+    },
+    "support": {
+      "label": "Destek",
+      "none": "Açık talep yok",
+      "waiting_one": "{{count}} talep yanıt bekliyor",
+      "waiting_other": "{{count}} talep yanıt bekliyor",
+      "open_one": "{{count}} açık talep",
+      "open_other": "{{count}} açık talep",
+      "oldest": "en uzun bekleyen {{when}} yazdı",
+      "answered": "Sıra mağazada"
+    },
+    "access": {
+      "label": "Destek erişimi",
+      "never": "Kullanılmadı",
+      "open_one": "Açık · {{count}} dk kaldı",
+      "open_other": "Açık · {{count}} dk kaldı",
+      "closed": "Kapalı"
+    },
+    "closedShop": "Kapalı mağaza"
+  },
+  "shopTabs": {
+    "general": "Genel",
+    "plan": "Abonelik",
+    "setup": "Altyapı",
+    "support": "Destek",
+    "people": "Kişiler ve alan adları",
+    "notes": "Notlar"
+  },
+  "danger": {
+    "menu": "Tehlikeli işlemler",
+    "text": "Geri alınması zor işlemler: her biri gerekçe ve yeniden doğrulama ister.",
+    "actions": {
+      "suspend": "Askıya al",
+      "close": "Mağazayı kapat",
+      "remove-setup": "Kurulumu kaldır",
+      "purge": "Kalıcı sil"
+    }
+  },
+  "restore": {
+    "summary": "Yedekten geri yükleme panelden yapılmaz. Nasıl istenir?",
+    "what": {
+      "title": "Ne yapar",
+      "text": "Mağazanın veritabanını ve dosyalarını seçilen yedeğin alındığı ana döndürür. O andan sonraki siparişler, ürün ve ayar değişiklikleri kaybolur."
+    },
+    "who": {
+      "title": "Kim yapar",
+      "text": "Bir mühendis, sunucuda. Panelde bunun düğmesi bilerek yok: yanlış yedeğe dönüş geri alınamaz."
+    },
+    "tell": {
+      "title": "Ne iletilir",
+      "text": "Mağaza No, hangi yedeğe dönüleceği (tarih ve saat), neden gerektiği ve mağaza sahibine haber verilip verilmediği."
     }
   }
 }

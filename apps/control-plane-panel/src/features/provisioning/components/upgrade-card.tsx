@@ -22,8 +22,8 @@ import { RunStatusBadge } from "./run-card"
  * The shop's "Sürüm yükseltme" card (audit 3.1), for who runs shops: its
  * last upgrade (how it went, why it stopped) and "Sürümü yükselt", asked
  * first and behind a step-up. F16, a shop of images: the images it runs
- * and ran before, and "Önceki imaja dön". The run's steps are on the
- * "Kurulum" tab.
+ * and ran before, and "Önceki imaja dön". Its steps follow in the latest
+ * run's card beside it on the "Altyapı" tab (stage two).
  */
 export function UpgradeCard({ shop }: { shop: TenantDetail }) {
   const { t } = useTranslation()

@@ -100,7 +100,7 @@ describe("a shop's upgrade and backup (audit 3.1, 3.2)", () => {
     const inside = within(card)
     expect(inside.getByText("Alındı")).toBeInTheDocument()
     expect(inside.getByText(/12 MB · Dosyalar dahil/)).toBeInTheDocument()
-    expect(inside.getByText(/Geri yükleme panelden yapılmaz/)).toBeInTheDocument()
+    expect(inside.getByText(/geri yükleme panelden yapılmaz/i)).toBeInTheDocument()
     expect(inside.queryByRole("link")).toBeNull()
     expect(screen.queryByRole("button", { name: "Şimdi yedekle" })).toBeNull()
     expect(screen.queryByRole("heading", { name: "Sürüm yükseltme" })).toBeNull()

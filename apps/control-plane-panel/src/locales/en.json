@@ -1360,8 +1360,8 @@
       "invite": "Sending the invitation again.",
       "apply_pack": "The sector template is being applied.",
       "backup": "Taking a backup.",
-      "upgrade": "Upgrade started; follow the steps on the Infrastructure tab.",
-      "rollback": "Going back to the previous release package; follow the steps on the Infrastructure tab."
+      "upgrade": "Upgrade started; its steps are at the top of the page.",
+      "rollback": "Going back to the previous release package; its steps are at the top of the page."
     },
     "reasons": {
       "loading": "Reading the setup.",
@@ -2153,7 +2153,7 @@
     "never": "This shop has not been upgraded yet.",
     "noTarget": "Choose a target version first.",
     "onTarget": "The shop runs its target version.",
-    "steps": "Follow the steps on the Infrastructure tab.",
+    "steps": "Once started, its steps follow in the latest run's card beside it and at the top of the page.",
     "confirmTitle": "Upgrade the version?",
     "confirmText": "The shop moves to version {{to}}. After the backup it is down for a few minutes. If a step fails the run stops, says why and the shop stays stopped; restore the backup taken or start the shop from the Infrastructure tab.",
     "textImages": "A backup is taken first; the database is migrated with the new release package while the shop keeps running the old release. The shop then starts on the new package; if it does not come up healthy, it goes back to the previous one by itself.",
@@ -2202,25 +2202,25 @@
       "title": "Close shop",
       "text": "The storefront closes at once, a final backup is taken, the shop's orders are counted in its own database and its server stops. The data is kept for the legal retention period (10 years); only a shop that never opened and never took an order can be deleted at once.",
       "submit": "Close shop",
-      "done": "Closing started; steps on the Infrastructure tab."
+      "done": "Closing started; its steps are at the top of the page."
     },
     "reopen": {
       "title": "Reopen shop",
       "text": "The shop becomes active or restricted by its payments and its server starts.",
       "submit": "Reopen",
-      "done": "Reopening; steps on the Infrastructure tab."
+      "done": "Reopening; its steps are at the top of the page."
     },
     "remove": {
       "title": "Remove setup",
       "text": "The shop's database, files, backups, domains, contacts and notes are deleted and the record is closed. This cannot be undone.",
       "submit": "Remove setup",
-      "done": "Removing the setup; steps on the Infrastructure tab."
+      "done": "Removing the setup; its steps are at the top of the page."
     },
     "purge": {
       "title": "Delete permanently",
       "text": "The shop's database, files, final backup, domains, contacts and notes are deleted. Subscription and payment records stay as financial evidence. This cannot be undone.",
       "submit": "Delete permanently",
-      "done": "Deletion started; steps on the Infrastructure tab."
+      "done": "Deletion started; its steps are at the top of the page."
     }
   },
   "support": {
@@ -2433,7 +2433,12 @@
     "failedTitle_other": "{{count}} failed in 7 days",
     "runningKind": "{{kind}} running",
     "silentKind": "{{kind}} silent",
-    "details": "Details"
+    "details": "Details",
+    "showSteps": "Steps",
+    "hideSteps": "Hide steps",
+    "endedDone": "{{kind}} done",
+    "endedFailed": "{{kind}} failed",
+    "dismiss": "Dismiss"
   },
   "run": {
     "label": "Latest run: {{kind}}",
@@ -2469,6 +2474,126 @@
       "remove": "Once fixed run the removal again.",
       "purge": "Once fixed run the deletion again.",
       "other": "Once fixed start the operation again; if it persists pass the technical code to an engineer."
+    }
+  },
+  "standing": {
+    "title": "Status",
+    "calm": "All is well",
+    "calmText": "Health, version, backup, setup, payment and support checked · as of {{time}}",
+    "concerns_one": "{{count}} thing needs a look",
+    "concerns_other": "{{count}} things need a look",
+    "loading": "Reading…",
+    "account": "Account",
+    "company": "Company",
+    "companyMissing": "No company details yet",
+    "opened": "Opened",
+    "health": {
+      "label": "Health",
+      "notProbed": "Not probed",
+      "since": "started {{when}}",
+      "noReport": "No report",
+      "noReportText": "The shop has sent no usage report for more than {{hours}} hours.",
+      "checked": "Last probe {{when}}",
+      "both": "Backend and storefront"
+    },
+    "operation": {
+      "label": "Last operation",
+      "none": "No run yet",
+      "running": "{{kind}} running",
+      "failed": "{{kind}} failed",
+      "succeeded": "{{kind}} done"
+    },
+    "version": {
+      "label": "Version",
+      "noReport": "Not reported",
+      "noTarget": "No target release set",
+      "offTarget": "Target {{target}}: upgrade pending",
+      "onTarget": "On its target"
+    },
+    "backup": {
+      "label": "Backup",
+      "notYet": "Taken once set up",
+      "failed": "Last backup failed"
+    },
+    "setup": {
+      "label": "Setup checklist",
+      "notYet": "Once set up",
+      "noReport": "No report yet",
+      "count": "{{done}}/{{total}} steps",
+      "complete": "Ready to sell",
+      "missing": "Missing: {{missing}}"
+    },
+    "closure": {
+      "label": "Closing",
+      "closing": "Closing left half way",
+      "closed": "Closed {{when}}",
+      "retained": "Data kept until {{date}}",
+      "purged": "Data deleted for good"
+    },
+    "plan": {
+      "label": "Plan"
+    },
+    "payment": {
+      "label": "Payment",
+      "none": "No subscription",
+      "late": "{{amount}} overdue",
+      "lateSince_one": "Due on {{date}}",
+      "lateSince_other": "{{count}} payments overdue · the first due {{date}}",
+      "trial": "On trial",
+      "trialEnds": "Trial ends {{date}}",
+      "next": "Next {{date}}",
+      "settled": "Nothing open"
+    },
+    "support": {
+      "label": "Support",
+      "none": "No open request",
+      "waiting_one": "{{count}} request awaits an answer",
+      "waiting_other": "{{count}} requests await an answer",
+      "open_one": "{{count}} open request",
+      "open_other": "{{count}} open requests",
+      "oldest": "the longest waiting wrote {{when}}",
+      "answered": "The shop's turn"
+    },
+    "access": {
+      "label": "Support access",
+      "never": "Never used",
+      "open_one": "Open · {{count}} min left",
+      "open_other": "Open · {{count}} min left",
+      "closed": "Closed"
+    },
+    "closedShop": "Closed shop"
+  },
+  "shopTabs": {
+    "general": "General",
+    "plan": "Subscription",
+    "setup": "Infrastructure",
+    "support": "Support",
+    "people": "People and domains",
+    "notes": "Notes"
+  },
+  "danger": {
+    "menu": "Risky actions",
+    "text": "Hard to undo: each asks a reason and a fresh verification.",
+    "actions": {
+      "suspend": "Suspend",
+      "close": "Close the shop",
+      "remove-setup": "Remove the setup",
+      "purge": "Delete for good"
+    }
+  },
+  "restore": {
+    "summary": "Restoring a backup is not done from the panel. How to ask for it?",
+    "what": {
+      "title": "What it does",
+      "text": "Puts the shop's database and files back to the moment the chosen backup was taken. Orders, product and settings changes since then are lost."
+    },
+    "who": {
+      "title": "Who does it",
+      "text": "An engineer, on the server. The panel has no button for it on purpose: a restore to the wrong backup cannot be undone."
+    },
+    "tell": {
+      "title": "What to tell them",
+      "text": "The Mağaza No, which backup (date and time), why it is needed and whether the shop's owner was told."
     }
   }
 }

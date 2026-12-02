@@ -167,7 +167,8 @@ export function NewTenantPage({ calls = setupCalls }: { calls?: SetupCalls }) {
             />
           }
         >
-          <PageGrid>
+          {/* Two columns from 1024 px: the summary is short facts (stage two) */}
+          <PageGrid from="lg">
             <PageColumn span={8}>
               {failure ? (
                 <p role="alert" className="text-sm text-destructive">

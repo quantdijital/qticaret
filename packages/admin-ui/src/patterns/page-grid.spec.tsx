@@ -133,3 +133,31 @@ describe("PageColumn", () => {
     expect(room(cell, "--sticky-top")).toBe("")
   })
 })
+
+describe("PageGrid from", () => {
+  it("keeps its columns from xl by default and sets them from lg when asked", async () => {
+    const { PageGrid } = await import("./page-grid")
+    const { container, rerender } = render(
+      <PageGrid>
+        <PageColumn span={8}>
+          <section>Durum</section>
+        </PageColumn>
+      </PageGrid>
+    )
+    const grid = () => container.firstElementChild as HTMLElement
+    const cell = () => grid().firstElementChild as HTMLElement
+    expect(grid().className).toContain("xl:grid-cols-12")
+    expect(cell().className).toContain("xl:col-span-8")
+    expect(cell().className).not.toContain("lg:col-span-8")
+    rerender(
+      <PageGrid from="lg">
+        <PageColumn span={8}>
+          <section>Durum</section>
+        </PageColumn>
+      </PageGrid>
+    )
+    expect(grid().className).toContain("lg:grid-cols-12")
+    expect(grid().className).not.toContain("xl:grid-cols-12")
+    expect(cell().className).toContain("lg:col-span-8")
+  })
+})
