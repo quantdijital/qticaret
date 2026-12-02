@@ -6805,6 +6805,8 @@
       "enterInvoice": "Fatura numarası gir",
       "sendInvoice": "Bildir",
       "startPicking": "Hazırlamaya başla",
+      "retry": "Yeniden dene",
+      "parked": "Durdu; düzeltip yeniden deneyin.",
       "queued": "Sıraya alındı; birkaç dakika içinde pazaryerine bildirilir.",
       "mode": {
         "marketplace_label": "Pazaryerinin anlaşmalı kargosuyla gider.",

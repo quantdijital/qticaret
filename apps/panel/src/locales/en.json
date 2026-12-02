@@ -6805,6 +6805,8 @@
       "enterInvoice": "Enter invoice number",
       "sendInvoice": "Send",
       "startPicking": "Start preparing",
+      "retry": "Try again",
+      "parked": "Stopped; fix it and try again.",
       "queued": "Queued; the marketplace is told within a few minutes.",
       "mode": {
         "marketplace_label": "Goes with the marketplace's contracted carrier.",

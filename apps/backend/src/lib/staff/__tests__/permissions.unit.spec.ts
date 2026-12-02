@@ -816,6 +816,7 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/orders/:id/ship": true,
   "POST /admin/orders/:id/marketplace-packages/picking": true,
   "POST /admin/orders/:id/marketplace-packages/invoice": true,
+  "POST /admin/orders/:id/marketplace-packages/retry": true,
   "POST /admin/platform-settings/:section": false,
   "POST /admin/price-lists/:id/discount": false,
   "POST /admin/product-answers/moderate": true,

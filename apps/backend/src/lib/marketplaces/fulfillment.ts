@@ -114,8 +114,30 @@ export function nextPushStep(state: PackagePushState): PushStep | null {
 /** Attempts before a failing push is told to the shop (standard §3 `fulfillment_push_failed`). */
 export const PUSH_ATTEMPTS_TO_TELL = 3
 
-/** When a failed push is tried again: 2 minutes doubling, at most an hour. */
-export function pushRetryAfter(attempts: number, at: Date): Date {
+/** Attempts after which a failing push stops until the shop tries it again (review D1). */
+export const PUSH_ATTEMPTS_MAX = 8
+
+/**
+ * A stopped push's "next try": far enough that the job never picks it.
+ * The order screen's "Yeniden dene", or the shop's next act on the order,
+ * makes it due again.
+ */
+export const PUSH_PARKED_AT = new Date("9999-12-31T00:00:00.000Z")
+
+export const isPushParked = (retryAfter: Date | string | null | undefined): boolean =>
+  retryAfter !== null &&
+  retryAfter !== undefined &&
+  new Date(retryAfter).getTime() >= PUSH_PARKED_AT.getTime()
+
+/**
+ * When a failed push is tried again: 2 minutes doubling, at most an hour;
+ * never by itself after a refusal that waiting will not change (`permanent`)
+ * or the `PUSH_ATTEMPTS_MAX`th failure.
+ */
+export function pushRetryAfter(attempts: number, at: Date, permanent = false): Date {
+  if (permanent || attempts >= PUSH_ATTEMPTS_MAX) {
+    return PUSH_PARKED_AT
+  }
   const minutes = Math.min(60, 2 ** Math.max(0, attempts))
   return new Date(at.getTime() + minutes * 60 * 1000)
 }

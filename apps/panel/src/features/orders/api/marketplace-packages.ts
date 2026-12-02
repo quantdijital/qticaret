@@ -14,6 +14,8 @@ export interface MarketplacePackage {
   waiting: PushStep | null
   /** The marketplace's last refusal, its own sentence. */
   push_error: string | null
+  /** Stopped until "Yeniden dene" (a refusal, or too many failures). */
+  parked?: boolean
   fulfillment_mode: "marketplace_label" | "own_carrier"
   carrier_name: string | null
   cargo_tracking_number: string | null
@@ -49,6 +51,16 @@ export function useStartPicking(orderId: string) {
   return useMutation({
     mutationFn: () =>
       sdk.client.fetch<{ queued: number }>(`${rootOf(orderId)}/picking`, { method: "POST" }),
+    onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
+  })
+}
+
+/** "Yeniden dene": the stopped steps due again (202). */
+export function useRetryPackages(orderId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      sdk.client.fetch<{ queued: number }>(`${rootOf(orderId)}/retry`, { method: "POST" }),
     onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
   })
 }

@@ -100,6 +100,26 @@ describe("MarketplacePackageCard (T-P7a)", () => {
     expect(screen.queryByLabelText("Fatura numarası")).toBeNull()
   })
 
+  it("says a stopped package stopped and tries it again from the button (D1)", async () => {
+    fetchMock.mockImplementation((path: string) =>
+      Promise.resolve(
+        path.endsWith("/retry")
+          ? { queued: 1 }
+          : answer([pkg({ last_pushed_status: "invoiced", parked: true, push_error: "rejected" })])
+      )
+    )
+
+    renderCard()
+
+    expect(await screen.findByTestId("marketplace-package-parked")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Yeniden dene" }))
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/admin/orders/order_1/marketplace-packages/retry", {
+        method: "POST",
+      })
+    })
+  })
+
   it("is not there for an order not from a marketplace", async () => {
     fetchMock.mockResolvedValue({ marketplace: null })
 

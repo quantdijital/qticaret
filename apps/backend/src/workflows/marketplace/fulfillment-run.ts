@@ -70,7 +70,8 @@ async function failed(
     id: row.id,
     push_attempts: attempts,
     push_error: issue.code,
-    push_retry_after: pushRetryAfter(attempts, at),
+    // A refusal waiting will not change, or too many failures: stopped until the shop retries (D1)
+    push_retry_after: pushRetryAfter(attempts, at, !issue.transient),
   })
   await noteCallFailed(container, channel, error, at)
   const shipBy = row.ship_by_at ? new Date(row.ship_by_at).getTime() : null

@@ -1,7 +1,10 @@
 import {
   INVOICE_NUMBER_PATTERN,
+  PUSH_ATTEMPTS_MAX,
+  PUSH_PARKED_AT,
   TRACKING_NUMBER_PATTERN,
   higherStep,
+  isPushParked,
   nextPushStep,
   pushRetryAfter,
   shippingLines,
@@ -110,7 +113,16 @@ describe("the rest of the fulfillment rules", () => {
     const at = new Date("2026-12-04T10:00:00Z")
     const minutes = (attempts: number) =>
       (pushRetryAfter(attempts, at).getTime() - at.getTime()) / 60_000
-    expect([1, 2, 3, 6, 10].map(minutes)).toEqual([2, 4, 8, 60, 60])
+    expect([1, 2, 3, 6, 7].map(minutes)).toEqual([2, 4, 8, 60, 60])
+  })
+
+  it("stops after a permanent refusal or the last attempt, until the shop retries (D1)", () => {
+    const at = new Date("2026-12-04T10:00:00Z")
+    expect(pushRetryAfter(1, at, true)).toEqual(PUSH_PARKED_AT)
+    expect(pushRetryAfter(PUSH_ATTEMPTS_MAX, at)).toEqual(PUSH_PARKED_AT)
+    expect(isPushParked(pushRetryAfter(PUSH_ATTEMPTS_MAX - 1, at))).toBe(false)
+    expect(isPushParked(PUSH_PARKED_AT.toISOString())).toBe(true)
+    expect(isPushParked(null)).toBe(false)
   })
 
   it("sends only the units still shipping", () => {

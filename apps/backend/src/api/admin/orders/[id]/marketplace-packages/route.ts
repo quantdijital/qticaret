@@ -1,5 +1,5 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { nextPushStep } from "../../../../../lib/marketplaces/fulfillment"
+import { isPushParked, nextPushStep } from "../../../../../lib/marketplaces/fulfillment"
 import { orderPackages } from "../../../../../workflows/marketplace/fulfillment-queue"
 import { listingSettings } from "../../../../../workflows/marketplace/listings-context"
 
@@ -30,6 +30,8 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
         // What is still to be told; null when nothing waits
         waiting: nextPushStep(row),
         push_error: row.push_error,
+        // Stopped until the shop retries (a refusal, or too many failures; review D1)
+        parked: isPushParked(row.push_retry_after),
         fulfillment_mode: row.fulfillment_mode ?? settings.fulfillment_mode,
         carrier_name: row.carrier_name,
         cargo_tracking_number: row.cargo_tracking_number,

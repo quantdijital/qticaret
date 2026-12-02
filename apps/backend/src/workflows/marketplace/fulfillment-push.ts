@@ -4,7 +4,6 @@ import {
   WorkflowResponse,
   createStep,
   createWorkflow,
-  transform,
 } from "@medusajs/framework/workflows-sdk"
 import type { PackageRef } from "../../lib/marketplaces/adapter"
 import { nextPushStep, shippingLines } from "../../lib/marketplaces/fulfillment"
@@ -20,10 +19,9 @@ type Container = Pick<MedusaContainer, "resolve">
 
 /**
  * One step of a package told to its marketplace (T-P7a; pazaryeri.md §6
- * `pushPackageStatusWorkflow`): the row is marked first, the marketplace
- * call is the last step. A refused call undoes the mark, so the step stays
- * wanted and the job tries it again; a call that went through is never
- * "undone" on the marketplace (Trendyol's statuses only go forward).
+ * `pushPackageStatusWorkflow`): the marketplace call, then the row marked
+ * told. A refused call marks nothing: the step stays wanted and the job
+ * tries it again.
  */
 
 export interface PushPackageInput {
@@ -49,54 +47,21 @@ export async function packageRefOf(container: Container, row: PackageRow): Promi
   return { remotePackageId: row.remote_package_id, lines: shippingLines(lines) }
 }
 
-type Saved = Pick<
-  PackageRow,
-  "id" | "last_pushed_status" | "push_target" | "push_attempts" | "push_error" | "push_retry_after"
->
-
-export const markPackagePushedStep = createStep(
-  "marketplace-mark-package-pushed",
-  async (input: PushPackageInput, { container }) => {
-    const row = await packageRow(container, input.package_id)
+/**
+ * The marketplace call, first (review D2): only a call that went through
+ * marks the row, so a crash between the two leaves the step wanted, never
+ * marked as told when it was not. A step told twice after such a crash is
+ * the lesser harm, and the next order read shows the marketplace's stage,
+ * which counts as told (`nextPushStep`). Nothing to undo there: Trendyol's
+ * statuses only go forward.
+ */
+export const sendPackageStepStep = createStep(
+  "marketplace-send-package-step",
+  async (push: PushPackageInput, { container }) => {
+    const row = await packageRow(container, push.package_id)
     if (!row) {
       throw new Error("marketplaces: package not found")
     }
-    const saved: Saved = {
-      id: row.id,
-      last_pushed_status: row.last_pushed_status,
-      push_target: row.push_target,
-      push_attempts: row.push_attempts,
-      push_error: row.push_error,
-      push_retry_after: row.push_retry_after,
-    }
-    const after = { ...row, last_pushed_status: input.step }
-    await marketplaceOf(container).updateMarketplacePackages({
-      id: row.id,
-      last_pushed_status: input.step,
-      push_attempts: 0,
-      push_error: null,
-      push_retry_after: null,
-      // Nothing left to tell: the row leaves the queue
-      ...(nextPushStep(after) === null ? { push_target: null } : {}),
-    })
-    return new StepResponse(row, saved)
-  },
-  async (saved: Saved | undefined, { container }) => {
-    if (!saved) {
-      return
-    }
-    await marketplaceOf(container).updateMarketplacePackages({
-      ...saved,
-      push_retry_after: saved.push_retry_after ? new Date(saved.push_retry_after) : null,
-    })
-  }
-)
-
-/** The marketplace call; last, and with nothing to undo there. */
-export const sendPackageStepStep = createStep(
-  "marketplace-send-package-step",
-  async (input: { row: PackageRow; push: PushPackageInput }, { container }) => {
-    const { row, push } = input
     const adapter = await openAdapter(container, push.channel)
     const market = { market: DEFAULT_MARKET }
     const ref = await packageRefOf(container, row)
@@ -120,13 +85,33 @@ export const sendPackageStepStep = createStep(
   }
 )
 
+/** The row marked told, last; read again (the run holds the channel's key, the queue waits for it). */
+export const markPackagePushedStep = createStep(
+  "marketplace-mark-package-pushed",
+  async (input: PushPackageInput, { container }) => {
+    const row = await packageRow(container, input.package_id)
+    if (!row) {
+      throw new Error("marketplaces: package not found")
+    }
+    const after = { ...row, last_pushed_status: input.step }
+    await marketplaceOf(container).updateMarketplacePackages({
+      id: row.id,
+      last_pushed_status: input.step,
+      push_attempts: 0,
+      push_error: null,
+      push_retry_after: null,
+      // Nothing left to tell: the row leaves the queue
+      ...(nextPushStep(after) === null ? { push_target: null } : {}),
+    })
+    return new StepResponse({ sent: input.step })
+  }
+)
+
 export const pushMarketplacePackageWorkflow = createWorkflow(
   "marketplace-push-package",
   (input: PushPackageInput) => {
-    const row = markPackagePushedStep(input)
-    const sent = sendPackageStepStep(
-      transform({ row, input }, ({ row, input }) => ({ row, push: input }))
-    )
-    return new WorkflowResponse(sent)
+    sendPackageStepStep(input)
+    const marked = markPackagePushedStep(input)
+    return new WorkflowResponse(marked)
   }
 )

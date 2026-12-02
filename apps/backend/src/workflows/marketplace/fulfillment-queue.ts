@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { MedusaError } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
 import { higherStep, isFulfillmentMode, nextPushStep } from "../../lib/marketplaces/fulfillment"
 import type { PushStep } from "../../lib/marketplaces/fulfillment"
@@ -130,6 +130,23 @@ export async function queuePackagePush(
   )
 }
 
+/** Of these parcels, the ones cancelled in Medusa. */
+async function cancelledParcels(container: Container, ids: string[]): Promise<Set<string>> {
+  if (ids.length === 0) {
+    return new Set()
+  }
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "fulfillment",
+    fields: ["id", "canceled_at"],
+    filters: { id: ids },
+  })
+  return new Set(
+    (data as { id: string; canceled_at?: unknown }[])
+      .filter((parcel) => Boolean(parcel.canceled_at))
+      .map((parcel) => parcel.id)
+  )
+}
+
 async function queueLocked(
   container: Container,
   orderId: string,
@@ -142,7 +159,18 @@ async function queueLocked(
   }
   const mode = (await listingSettings(container, found.channel)).fulfillment_mode
   const marketplace = marketplaceOf(container)
+  const cancelled = extra.fulfillment_id
+    ? await cancelledParcels(
+        container,
+        found.packages.flatMap((row) => (row.fulfillment_id ? [row.fulfillment_id] : []))
+      )
+    : new Set<string>()
   for (const row of found.packages) {
+    // A new parcel takes the place of a cancelled one: its label goes on the new parcel (review D3)
+    const rebind =
+      extra.fulfillment_id !== undefined &&
+      extra.fulfillment_id !== row.fulfillment_id &&
+      (!row.fulfillment_id || cancelled.has(row.fulfillment_id))
     await marketplace.updateMarketplacePackages({
       id: row.id,
       push_target: higherStep(row.push_target, step),
@@ -151,9 +179,7 @@ async function queueLocked(
       push_retry_after: null,
       ...(extra.invoice_number ? { invoice_number: extra.invoice_number } : {}),
       ...(extra.own_tracking_number ? { own_tracking_number: extra.own_tracking_number } : {}),
-      ...(extra.fulfillment_id && !row.fulfillment_id
-        ? { fulfillment_id: extra.fulfillment_id }
-        : {}),
+      ...(rebind ? { fulfillment_id: extra.fulfillment_id ?? null, label_stored_at: null } : {}),
     })
   }
   return found.packages.length

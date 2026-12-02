@@ -10,6 +10,7 @@ import {
   INVOICE_NUMBER_PATTERN,
   orderMarketplaceQuery,
   useSendInvoiceNumber,
+  useRetryPackages,
   useStartPicking,
 } from "@/features/orders/api/marketplace-packages"
 import type { MarketplacePackage, PushStep } from "@/features/orders/api/marketplace-packages"
@@ -54,6 +55,11 @@ function PackageRow({ pkg }: { pkg: MarketplacePackage }) {
       {pkg.push_error ? (
         <p className="text-xs text-destructive-text" data-testid="marketplace-package-error">
           {t(`${M}.lastError`, { text: pkg.push_error })}
+        </p>
+      ) : null}
+      {pkg.parked ? (
+        <p className="text-xs text-destructive-text" data-testid="marketplace-package-parked">
+          {t(`${M}.parked`)}
         </p>
       ) : null}
     </li>
@@ -116,12 +122,14 @@ export function MarketplacePackageCard({ orderId }: { orderId: string }) {
   const { t } = useTranslation()
   const { data } = useQuery(orderMarketplaceQuery(orderId))
   const picking = useStartPicking(orderId)
+  const retry = useRetryPackages(orderId)
   const [invoicing, setInvoicing] = useState(false)
   if (!data || data.packages.length === 0) {
     return null
   }
   const canPick = data.packages.some((pkg) => !reached(pkg, "picking"))
   const canInvoice = data.packages.some((pkg) => !reached(pkg, "invoiced"))
+  const canRetry = data.packages.some((pkg) => pkg.parked === true)
   return (
     <SectionCard title={t(`${M}.title`)} description={t(`${M}.mode.${data.fulfillment_mode}`)}>
       <ul className="flex flex-col divide-y">
@@ -136,8 +144,24 @@ export function MarketplacePackageCard({ orderId }: { orderId: string }) {
             setInvoicing(false)
           }}
         />
-      ) : canPick || canInvoice ? (
+      ) : canPick || canInvoice || canRetry ? (
         <div className="mt-2 flex flex-wrap justify-end gap-2">
+          {canRetry ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={retry.isPending}
+              onClick={() => {
+                retry.mutate(undefined, {
+                  onSuccess: () => toast.success(t(`${M}.queued`)),
+                  onError: (error) => toast.error(errorText(t, error)),
+                })
+              }}
+            >
+              {retry.isPending ? <Loader2 className="animate-spin" /> : null}
+              {t(`${M}.retry`)}
+            </Button>
+          ) : null}
           {canPick ? (
             <Button
               variant="outline"
