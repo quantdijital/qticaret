@@ -143,3 +143,43 @@ async function tell(
     })
   }
 }
+
+/**
+ * A claim's news (T-P8): new claims, or claims the marketplace soon
+ * accepts by itself. Not a failure, so no issue row (the Returns tab is
+ * the list): the bell once a channel, kind and hour, and the e-mail the
+ * shop chose, as the issues. Never fails the run.
+ */
+export async function alertClaims(
+  container: Container,
+  channel: MarketplaceChannelName,
+  trigger: "claim_new" | "claim_deadline",
+  count: number,
+  at: Date = new Date()
+): Promise<void> {
+  if (count <= 0) {
+    return
+  }
+  const groupKey = issueGroupKey(channel, DEFAULT_MARKET, trigger, at)
+  await tell(container, { channel, trigger, groupKey, count })
+  try {
+    if (issueEmailTiming(await emailMode(container), trigger) === "now") {
+      const counts = {
+        digest: "0",
+        channel: CHANNEL_NAMES[channel],
+        lines: `${CHANNEL_NAMES[channel]}|${trigger}|${String(count)}`,
+      }
+      await alertStaff(container, {
+        template: "staff.marketplace_issues",
+        resource_id: groupKey,
+        extra: { ...counts, remote_text: "" },
+        audience: {
+          trigger: `marketplaces.${trigger}`,
+          readonly_extra: { ...counts, remote_text: "" },
+        },
+      })
+    }
+  } catch (error) {
+    logger.warn({ event: "marketplaces.claim_alert_failed", channel, err: errorSummary(error) })
+  }
+}

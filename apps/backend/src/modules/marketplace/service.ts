@@ -10,6 +10,7 @@ import { MarketplaceCategory } from "./models/marketplace-category"
 import { MarketplaceBrandMap } from "./models/marketplace-brand-map"
 import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
+import { MarketplaceClaim } from "./models/marketplace-claim"
 import { MarketplaceIssue } from "./models/marketplace-issue"
 import { MarketplaceListing } from "./models/marketplace-listing"
 import {
@@ -20,6 +21,7 @@ import {
 import { MarketplacePriceHistory } from "./models/marketplace-price-history"
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
+import { moveClaim, requestPackageCancel } from "./sql-claims"
 import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
 import type { ClaimedOrder, RetryRow } from "./sql-orders"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
@@ -83,6 +85,7 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceOrder,
   MarketplacePackage,
   MarketplaceOrderLine,
+  MarketplaceClaim,
 }) {
   /** The channel's catalogue state; nothing read yet reads as never refreshed. */
   @InjectManager()
@@ -341,6 +344,27 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() ctx: Context = {}
   ): Promise<RetryRow[]> {
     return ordersToRetry(ctx.manager as Executor, channel, options)
+  }
+
+  /** T-P8: a claim moved only from `from`; null when another move came first. */
+  @InjectTransactionManager()
+  async moveClaim(
+    id: string,
+    from: readonly string[],
+    changes: Readonly<Record<string, unknown>>,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<{ id: string } | null> {
+    return moveClaim(ctx.transactionManager as Executor, id, from, changes)
+  }
+
+  /** T-P8: the shop's cancel set on a package with none waiting; null when one waits. */
+  @InjectTransactionManager()
+  async requestPackageCancel(
+    id: string,
+    request: Readonly<Record<string, unknown>>,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<{ id: string } | null> {
+    return requestPackageCancel(ctx.transactionManager as Executor, id, request)
   }
 }
 

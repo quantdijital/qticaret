@@ -2,7 +2,10 @@ import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusaj
 import { validateAndTransformBody } from "@medusajs/framework/http"
 import { ConflictError } from "../../lib/errors"
 import { isMarketplaceOrder } from "../../workflows/marketplace/orders-channel"
-import { AdminPostMarketplaceInvoice } from "../admin/orders/[id]/marketplace-packages/validators"
+import {
+  AdminPostMarketplaceCancel,
+  AdminPostMarketplaceInvoice,
+} from "../admin/orders/[id]/marketplace-packages/validators"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
@@ -81,6 +84,12 @@ export const MARKETPLACE_PACKAGE_ROUTES = [
     matcher: "/admin/orders/:id/marketplace-packages/retry",
     methods: ["POST" as const],
     middlewares: [requireUserActor],
+  },
+  // T-P8: "Tedarik edilemedi", whole lines of a package; the job tells the marketplace
+  {
+    matcher: "/admin/orders/:id/marketplace-packages/cancel",
+    methods: ["POST" as const],
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostMarketplaceCancel)],
   },
   // T-P7b: the PDF of an invoice made elsewhere, sent as it is
   {

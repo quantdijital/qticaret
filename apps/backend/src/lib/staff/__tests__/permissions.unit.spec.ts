@@ -821,6 +821,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/orders/:id/marketplace-packages/invoice": true,
   "POST /admin/orders/:id/marketplace-packages/retry": true,
   "POST /admin/orders/:id/marketplace-packages/invoice-file": true,
+  "POST /admin/orders/:id/marketplace-packages/cancel": true,
+  // T-P8: a marketplace claim answered, as a return request of ours
+  "POST /admin/marketplaces/:channel/claims/:id/decide": true,
   "POST /admin/platform-settings/:section": false,
   "POST /admin/price-lists/:id/discount": false,
   "POST /admin/product-answers/moderate": true,

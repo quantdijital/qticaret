@@ -73,7 +73,7 @@ export async function planStanding(
  */
 export async function forEachOrderChannel(
   container: MedusaContainer,
-  work: "orders" | "stock" | "fulfillment",
+  work: "orders" | "stock" | "fulfillment" | "claims",
   run: (
     channel: MarketplaceChannelName,
     adapter: MarketplaceAdapter,
@@ -107,8 +107,16 @@ export async function forEachOrderChannel(
       if (work === "stock" && !adapter.pushStockPrice) {
         continue
       }
+      if (work === "claims" && !adapter.fetchClaims) {
+        continue
+      }
       // A paused channel still runs the stock job: it zeroes once, and leaves a mark to send all again (T-P4)
-      await assertRunnable(container, channel, work === "stock" ? "orders" : work)
+      // A claim is part of a sold order: it runs where the packages are told (paused too)
+      await assertRunnable(
+        container,
+        channel,
+        work === "stock" ? "orders" : work === "claims" ? "fulfillment" : work
+      )
       await noteSync(container, channel, work, { started: true })
       await run(channel, adapter, standing)
       await noteSync(container, channel, work, { ok: true })

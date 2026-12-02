@@ -48,6 +48,8 @@ export const PACKAGE_FIELDS = [
   "invoice_doc",
   "invoice_issued_at",
   "invoice_link_sent_at",
+  "cancel_request",
+  "cancel_error",
 ] as const
 
 export interface PackageRow {
@@ -76,6 +78,8 @@ export interface PackageRow {
   invoice_doc: string | null
   invoice_issued_at: Date | string | null
   invoice_link_sent_at: Date | string | null
+  cancel_request: Record<string, unknown> | null
+  cancel_error: string | null
 }
 
 /** The order's marketplace row and its live packages (not split away, not closed); null when not a marketplace order. */

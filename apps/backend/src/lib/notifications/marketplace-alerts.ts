@@ -17,6 +17,7 @@ const EN_LABELS: Readonly<Record<IssueTrigger, string>> = {
   order_cancelled_after_pick: "Order cancelled while being prepared",
   ship_by_approaching: "Ship-by time approaching",
   claim_new: "New return request",
+  claim_deadline: "A return claim is about to be accepted by itself",
   fulfillment_push_failed: "Shipment or invoice not sent",
   credentials_invalid: "API key invalid; channel stopped",
   access_forbidden: "Marketplace refuses access; channel stopped",

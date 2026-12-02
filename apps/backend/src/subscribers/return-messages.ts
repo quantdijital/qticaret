@@ -1,5 +1,6 @@
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import type { MessageTemplateName } from "../lib/messaging/templates"
+import { skipsMarketplaceOrder } from "../workflows/marketplace/orders-channel"
 import { sendMessageWorkflow } from "../workflows/messaging/send-message"
 import {
   RETURN_REQUEST_APPROVED,
@@ -25,8 +26,12 @@ const TEMPLATES: Readonly<Record<string, MessageTemplateName>> = {
 export default async function returnMessages({
   event: { name, data },
   container,
-}: SubscriberArgs<{ id: string }>) {
+}: SubscriberArgs<{ id: string; order_id?: string }>) {
   const template = TEMPLATES[name]
+  // A marketplace's claim recorded here (T-P8): its buyer hears from the marketplace, never from us
+  if (data.order_id && (await skipsMarketplaceOrder(container, "return-messages", data.order_id))) {
+    return
+  }
   if (template) {
     await sendMessageWorkflow(container).run({ input: { template, resource_id: data.id } })
   }

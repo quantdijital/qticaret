@@ -5,6 +5,8 @@ import { catalogAnswer, fakeTrendyolCatalog } from "./catalog"
 import type { FakeTrendyolCatalog } from "./catalog"
 import { fakeTrendyolListings, listingsAnswer } from "./listings"
 import type { FakeTrendyolListings } from "./listings"
+import { claimsAnswer, fakeTrendyolClaims } from "./claims"
+import type { FakeTrendyolClaims } from "./claims"
 import { fakeTrendyolOrders, ordersAnswer } from "./orders"
 import type { FakeTrendyolOrders } from "./orders"
 import { invoicesAnswer } from "./invoices"
@@ -64,6 +66,8 @@ export interface FakeTrendyol {
   packageWrites: FakePackageWrite[]
   /** The invoices it took, links and files (T-P7b). */
   invoiceWrites: FakeInvoiceWrite[]
+  /** The claims, their decisions and the seller's cancels (T-P8). */
+  claims: FakeTrendyolClaims
   /** Stock and price lines sent and their knobs (T-P4). */
   stock: FakeTrendyolStock
   /** The next requests answer these instead, in order. */
@@ -96,6 +100,7 @@ export async function startFakeTrendyol(
   const catalog = fakeTrendyolCatalog()
   const listings = fakeTrendyolListings()
   const orders = fakeTrendyolOrders()
+  const claims = fakeTrendyolClaims()
   const stock = fakeTrendyolStock()
   const packageWrites: FakePackageWrite[] = []
   const invoiceWrites: FakeInvoiceWrite[] = []
@@ -161,6 +166,18 @@ export async function startFakeTrendyol(
           ],
           defaultShipmentAddress: { id: 1 },
         })
+        return
+      }
+      const fromClaims = claimsAnswer(
+        claims,
+        orders,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        body,
+        account.sellerId
+      )
+      if (fromClaims !== undefined) {
+        reply(fromClaims.status, fromClaims.body)
         return
       }
       const fromOrders = ordersAnswer(
@@ -239,6 +256,7 @@ export async function startFakeTrendyol(
     orders,
     packageWrites,
     invoiceWrites,
+    claims,
     stock,
     queue: (...replies) => {
       queued.push(...replies)

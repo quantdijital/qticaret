@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { pushChannelPackages } from "../workflows/marketplace/fulfillment-run"
 import { forEachOrderChannel } from "../workflows/marketplace/orders-run"
+import { sendSellerCancels } from "../workflows/marketplace/seller-cancel"
 
 /**
  * Every channel's waiting package steps and labels, every two minutes
@@ -12,6 +13,8 @@ import { forEachOrderChannel } from "../workflows/marketplace/orders-run"
 export default async function marketplaceFulfillmentPush(container: MedusaContainer) {
   await forEachOrderChannel(container, "fulfillment", async (channel, adapter) => {
     await pushChannelPackages(container, channel, adapter)
+    // T-P8: the shop's cancels ("tedarik edilemedi"), then their orders read again
+    await sendSellerCancels(container, channel, adapter)
   })
 }
 

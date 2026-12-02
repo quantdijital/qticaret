@@ -44,6 +44,8 @@ export const SYNC_INTERVALS = {
   stock: 5,
   // The package statuses (T-P7a): every two minutes
   fulfillment: 2,
+  // The claims (T-P8): every five minutes
+  claims: 5,
 } as const
 export type SyncKind = keyof typeof SYNC_INTERVALS
 

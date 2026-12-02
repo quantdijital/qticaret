@@ -1,3 +1,4 @@
+import type { ClaimDecision, ClaimRejectReason, RemoteClaim, SellerCancelReason } from "./claims"
 import type { MarketplaceIssue } from "./issues"
 import type { BatchPoll, ListingPayload, SubmitResult } from "./listing"
 import type { ListingRules } from "./listing-build"
@@ -266,6 +267,13 @@ export interface MarketplaceReader {
   getOrder?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder | null>
   /** Every package of the order, latest changed first (a split read whole; review O1). */
   getOrderPackages?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder[]>
+  /** T-P8: claims changed in the window, a page at a time; `truncated` as orders. */
+  fetchClaims?(
+    market: MarketRef,
+    window: { since: Date; until: Date; cursor?: string }
+  ): Promise<{ items: RemoteClaim[]; cursor?: string; truncated: boolean }>
+  getClaim?(market: MarketRef, remoteClaimId: RemoteId): Promise<RemoteClaim | null>
+  claimRejectReasons?(market: MarketRef): Promise<ClaimRejectReason[]>
   /** Groups and their calls a minute; the shared Redis bucket spends them. */
   rateLimits: RateGroup[]
 }
@@ -311,8 +319,10 @@ export interface MarketplaceWriter {
     market: MarketRef,
     pkg: RemoteId,
     lines: { remoteLineId: RemoteId; qty: number }[],
-    reason: string
+    reason: SellerCancelReason
   ): Promise<void>
+  /** T-P8: the shop's answer to a claim's waiting items. */
+  decideClaim?(market: MarketRef, remoteClaimId: RemoteId, decision: ClaimDecision): Promise<void>
 }
 
 export type MarketplaceAdapter = MarketplaceReader & MarketplaceWriter

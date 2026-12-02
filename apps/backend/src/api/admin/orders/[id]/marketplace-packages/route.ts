@@ -5,6 +5,8 @@ import { listingSettings } from "../../../../../workflows/marketplace/listings-c
 import { invoiceIsOurs } from "../../../../../workflows/marketplace/invoice-file"
 import { invoiceDocsOf } from "../../../../../lib/marketplaces/invoice"
 import { CHANNEL_CAPABILITIES } from "../../../../../lib/marketplaces/registry"
+import { marketplaceOf } from "../../../../../workflows/marketplace/listings-context"
+import { CANCELLABLE_STAGES } from "../../../../../workflows/marketplace/seller-cancel"
 
 const iso = (value: Date | string | null) => (value ? new Date(value).toISOString() : null)
 
@@ -21,6 +23,26 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
   }
   const settings = await listingSettings(req.scope, found.channel)
   const capabilities = CHANNEL_CAPABILITIES[found.channel]
+  const lines = found.packages.length
+    ? ((await marketplaceOf(req.scope).listMarketplaceOrderLines(
+        { marketplace_package_id: found.packages.map((row) => row.id) },
+        {
+          select: [
+            "id",
+            "marketplace_package_id",
+            "line_item_id",
+            "quantity",
+            "cancelled_quantity",
+          ],
+        }
+      )) as unknown as {
+        id: string
+        marketplace_package_id: string
+        line_item_id: string | null
+        quantity: number
+        cancelled_quantity: number
+      }[])
+    : []
   res.json({
     marketplace: {
       channel: found.channel,
@@ -50,6 +72,18 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
         invoice_file: row.invoice_file_id !== null,
         label_ready: row.label_stored_at !== null,
         ship_by_at: iso(row.ship_by_at),
+        // T-P8: "Tedarik edilemedi": the lines, a cancel waiting, the last one's error
+        cancellable: CANCELLABLE_STAGES.has(row.stage) && row.last_pushed_status !== "invoiced",
+        cancel_pending: row.cancel_request !== null,
+        cancel_error: row.cancel_error,
+        lines: lines
+          .filter((line) => line.marketplace_package_id === row.id)
+          .map((line) => ({
+            id: line.id,
+            line_item_id: line.line_item_id,
+            quantity: line.quantity,
+            cancelled_quantity: line.cancelled_quantity,
+          })),
       })),
     },
   })
