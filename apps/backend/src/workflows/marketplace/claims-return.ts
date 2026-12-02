@@ -1,4 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { ConflictError } from "../../lib/errors"
 import { errorSummary, logger } from "../../lib/logging"
 import { issueOf } from "../../lib/marketplaces/issues"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
@@ -83,6 +84,11 @@ export async function recordClaimReturn(
   }
   if (request.status === "received") {
     await refundReturn(container, { id: request.id, staff_id: staff })
+  }
+  // A request moved by hand (rejected, cancelled) is not "done" (security review O2)
+  const final = await requestOf(container, { ...row, return_request_id: request.id })
+  if (final?.status !== "refunded") {
+    throw new ConflictError("marketplaces.claim_record_incomplete")
   }
   return request.id
 }

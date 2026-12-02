@@ -7,6 +7,8 @@ import { CLOSED_STAGES } from "../../../lib/marketplaces/stages"
 import type { PackageStage } from "../../../lib/marketplaces/adapter"
 import { MARKETPLACE_MODULE } from "../../../modules/marketplace"
 import type MarketplaceModuleService from "../../../modules/marketplace/service"
+import { withoutBuyer } from "../../marketplace/claims-rows"
+import type { ClaimRow } from "../../marketplace/claims-rows"
 import { eraseOrderRecords } from "./orders"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -243,5 +245,33 @@ export async function eraseMarketplaceBuyer(
     erased += (await eraseOrderRecords(container, { id: orderId }, erasedEmail(orderId), now))
       .orders
   }
+  await eraseClaims(container, orderIds, now)
   return { orders: erased }
+}
+
+/**
+ * The orders' claims without the buyer (security review O1): each unit's
+ * note and the shop's rejection text (it may quote them) cleared, the row
+ * marked so the claims job does not write the note again. A rejection
+ * still to be sent keeps its text until it goes: the marketplace needs it.
+ */
+export async function eraseClaims(
+  container: Container,
+  orderIds: string[],
+  now: Date
+): Promise<number> {
+  const marketplace = marketplaceOf(container)
+  const rows = (await marketplace.listMarketplaceClaims(
+    { order_id: orderIds },
+    { select: ["id", "status", "items", "erased_at"] }
+  )) as unknown as Pick<ClaimRow, "id" | "status" | "items" | "erased_at">[]
+  for (const row of rows) {
+    await marketplace.updateMarketplaceClaims({
+      id: row.id,
+      items: withoutBuyer(row.items) as unknown as Record<string, unknown>,
+      ...(row.status === "rejecting" ? {} : { reject_text: null }),
+      erased_at: row.erased_at ?? now,
+    })
+  }
+  return rows.length
 }

@@ -7,8 +7,10 @@ import {
   claimRetryAfter,
   nextClaimStatus,
   returnLinesOf,
+  withoutBuyer,
 } from "../claims-rows"
-import { liveCancelLines } from "../seller-cancel-send"
+import { eraseClaims } from "../../legal/erasure/marketplace-buyer"
+import { isCancelRequest, liveCancelLines } from "../seller-cancel-send"
 import { cancelRetryAfter } from "../seller-cancel"
 
 const claim = (stages: ("waiting" | "accepted" | "created")[]): RemoteClaim => ({
@@ -157,5 +159,47 @@ describe("seller cancel's read before the call (checklist #3)", () => {
   it("sends nothing for a line already cancelled: a run that died after its call", () => {
     expect(liveCancelLines([pkg("P1", "created", true)], request).size).toBe(0)
     expect(liveCancelLines([], request).size).toBe(0)
+  })
+})
+
+describe("security review T-P8 (O1, O3)", () => {
+  it("drops the buyer's note from every unit, nothing else", () => {
+    const items = claimItemsOf(claim(["waiting"]), new Map())
+    const plain = withoutBuyer(items)
+    expect(plain.every((item) => item.customer_note === null)).toBe(true)
+    expect(plain.map((item) => item.remote_item_id)).toEqual(
+      items.map((item) => item.remote_item_id)
+    )
+  })
+
+  it("erases an order's claims: notes and rejection text gone, a pending rejection kept", async () => {
+    const items = claimItemsOf(claim(["waiting"]), new Map())
+    const at = new Date("2026-12-06T10:00:00Z")
+    const update = jest.fn(() => Promise.resolve([]))
+    const container = {
+      resolve: () => ({
+        listMarketplaceClaims: () =>
+          Promise.resolve([
+            { id: "c1", status: "rejected", items, erased_at: null },
+            { id: "c2", status: "rejecting", items, erased_at: null },
+          ]),
+        updateMarketplaceClaims: update,
+      }),
+    }
+    expect(await eraseClaims(container as never, ["order_1"], at)).toBe(2)
+    expect(update).toHaveBeenCalledWith({
+      id: "c1",
+      items: withoutBuyer(items),
+      reject_text: null,
+      erased_at: at,
+    })
+    expect(update).toHaveBeenCalledWith({ id: "c2", items: withoutBuyer(items), erased_at: at })
+  })
+
+  it("sends no cancel request without lines", () => {
+    expect(isCancelRequest(null)).toBe(false)
+    expect(isCancelRequest({})).toBe(false)
+    expect(isCancelRequest({ lines: [] })).toBe(false)
+    expect(isCancelRequest({ lines: [{ remote_line_id: "L1", quantity: 1 }] })).toBe(true)
   })
 })

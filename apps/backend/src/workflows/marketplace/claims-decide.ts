@@ -138,7 +138,13 @@ export async function sendClaimDecisions(
   const marketplace = marketplaceOf(context.container)
   const rows = (
     (await marketplace.listMarketplaceClaims(
-      { channel: context.channel, market: DEFAULT_MARKET, status: ["approving", "rejecting"] },
+      {
+        channel: context.channel,
+        market: DEFAULT_MARKET,
+        status: ["approving", "rejecting"],
+        // Due ones only: twenty backing off must not hide one due (the 48 hours run)
+        $or: [{ decision_retry_after: null }, { decision_retry_after: { $lte: context.at } }],
+      },
       { select: [...CLAIM_FIELDS], take: 20, order: { decided_at: "ASC" } }
     )) as unknown as ClaimRow[]
   ).filter(

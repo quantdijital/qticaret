@@ -14,7 +14,7 @@ import { reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
 import { underChannelLock } from "./locks"
 import { applyOrder } from "./orders-sync"
-import { runSellerCancel } from "./seller-cancel-send"
+import { isCancelRequest, runSellerCancel } from "./seller-cancel-send"
 import type { CancelRequest } from "./seller-cancel-send"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -88,7 +88,7 @@ export async function requestSellerCancel(
 interface WaitingCancel {
   id: string
   marketplace_order_id: string
-  cancel_request: CancelRequest
+  cancel_request: unknown
   cancel_attempts: number
   cancel_retry_after: Date | string | null
 }
@@ -128,6 +128,11 @@ export async function sendSellerCancels(
       (row) => !row.cancel_retry_after || new Date(row.cancel_retry_after).getTime() <= at.getTime()
     )
     for (const row of rows) {
+      if (!isCancelRequest(row.cancel_request)) {
+        // Nothing to send (security review O3): cleared, so it does not hold the queue
+        await marketplace.updateMarketplacePackages({ id: row.id, cancel_request: null })
+        continue
+      }
       const [order] = await marketplace.listMarketplaceOrders(
         { id: row.marketplace_order_id },
         { select: ["remote_order_number"], take: 1 }

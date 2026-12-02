@@ -68,6 +68,7 @@ export interface ClaimRow {
   record_retry_after: Date | string | null
   record_error: string | null
   return_request_id: string | null
+  erased_at: Date | string | null
 }
 
 export const CLAIM_FIELDS = [
@@ -97,6 +98,7 @@ export const CLAIM_FIELDS = [
   "record_retry_after",
   "record_error",
   "return_request_id",
+  "erased_at",
 ] as const
 
 /**
@@ -142,6 +144,11 @@ export function claimItemsOf(
     customer_note: item.customerNote,
     auto_accepted: item.autoAccepted,
   }))
+}
+
+/** The units without the buyer's words: an erased buyer's claim (D6, security review O1). */
+export function withoutBuyer(items: readonly ClaimItemRow[]): ClaimItemRow[] {
+  return items.map((item) => ({ ...item, customer_note: null }))
 }
 
 /** What the sync writes from the marketplace's claim; the status move is apart (conditional). */

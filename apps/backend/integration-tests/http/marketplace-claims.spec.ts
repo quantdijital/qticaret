@@ -196,6 +196,14 @@ medusaIntegrationTestRunner({
       const line = ours?.lines[1]?.id ?? ""
       const body = { package_id: ours?.id, line_ids: [line], reason: "out_of_stock" }
 
+      // O3: a kept request without lines is not sent, and does not hold the queue
+      await marketplace().updateMarketplacePackages({
+        id: ours?.id ?? "",
+        cancel_request: {},
+      })
+      await cancelsRun()
+      expect(fake.claims.writes.filter((w) => w.packageId === pkg.id)).toEqual([])
+
       expect((await post(base + "/cancel", body)).status).toBe(202)
       const twice = await post(base + "/cancel", body)
       expect(twice.status).toBe(409)
@@ -269,6 +277,32 @@ medusaIntegrationTestRunner({
       ).payment_collections.flatMap((each) => each.payments)
       expect(payments.every((each) => each.provider_id === "pp_system_default")).toBe(true)
       expect(payments.flatMap((each) => each.refunds).length).toBeGreaterThan(0)
+
+      // O2: our claim's request is not rejected or taken back by hand
+      const requestId = requests[0]?.id ?? ""
+      for (const step of ["reject", "cancel"]) {
+        const byHand = await post(`/admin/return-requests/${requestId}/${step}`, {})
+        expect(byHand.status).toBe(409)
+      }
+
+      // O1: the buyer erased, their note goes and is not written again
+      const [order] = await marketplace().listMarketplaceOrders({ order_id: orderId })
+      const packages = await marketplace().listMarketplacePackages({
+        marketplace_order_id: order?.id ?? "",
+      })
+      for (const each of packages) {
+        await marketplace().updateMarketplacePackages({ id: each.id, stage: "delivered" })
+      }
+      const erased = await post("/admin/marketplace-buyers/erase", { order_ids: [orderId] })
+      expect(erased.status).toBe(200)
+      fake.claims.setStatus(claim.id, "Accepted")
+      await claimsRun()
+      const [kept] = await marketplace().listMarketplaceClaims({ remote_claim_id: claim.id })
+      const notes = (kept?.items as unknown as { customer_note: string | null }[]).map(
+        (item) => item.customer_note
+      )
+      expect(notes).toEqual([null])
+      expect(kept?.erased_at).toBeTruthy()
     })
 
     it("rejects a claim with the marketplace's reason; takes one accepted by itself", async () => {

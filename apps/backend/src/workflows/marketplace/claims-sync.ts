@@ -10,6 +10,7 @@ import {
   claimItemsOf,
   claimRemoteFields,
   nextClaimStatus,
+  withoutBuyer,
 } from "./claims-rows"
 import type { ClaimRow, ClaimStatus } from "./claims-rows"
 import { alertClaims } from "./issues"
@@ -76,7 +77,9 @@ export async function applyClaim(context: ClaimContext, claim: RemoteClaim): Pro
     { select: [...CLAIM_FIELDS], take: 1 }
   )) as unknown as ClaimRow[]
   const { order, lineItems } = await bindingOf(context, claim)
-  const items = claimItemsOf(claim, lineItems)
+  // An erased buyer's note is not written again (security review O1)
+  const read = claimItemsOf(claim, lineItems)
+  const items = row?.erased_at ? withoutBuyer(read) : read
   const { stage, fields } = claimRemoteFields(claim, items, row ?? null, context.at)
   const status = nextClaimStatus(row?.status ?? null, stage)
   if (!row) {
