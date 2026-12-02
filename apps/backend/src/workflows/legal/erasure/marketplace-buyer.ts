@@ -270,7 +270,7 @@ export async function eraseClaims(
       id: row.id,
       items: withoutBuyer(row.items) as unknown as Record<string, unknown>,
       ...(row.status === "rejecting" ? {} : { reject_text: null }),
-      erased_at: row.erased_at ?? now,
+      erased_at: row.erased_at ? new Date(row.erased_at) : now,
     })
   }
   return rows.length

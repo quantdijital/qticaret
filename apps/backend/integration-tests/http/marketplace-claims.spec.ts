@@ -339,6 +339,8 @@ medusaIntegrationTestRunner({
       expect(row.deadline_alerted_at).toBeNull()
       await marketplace().updateMarketplaceClaims({
         id: row.id,
+        // The sync keeps waiting_since and counts the deadline from it
+        waiting_since: new Date(Date.now() - 47 * 60 * 60 * 1000),
         deadline_at: new Date(Date.now() + 60 * 60 * 1000),
       })
       await claimsRun()

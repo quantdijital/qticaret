@@ -123,7 +123,7 @@ describe("claim moves (checklist #9)", () => {
 describe("seller cancel's read before the call (checklist #3)", () => {
   const request = {
     lines: [{ remote_line_id: "L1", quantity: 2 }],
-    reason: "out_of_stock",
+    reason: "out_of_stock" as const,
     by: "user_1",
     at: "2026-12-01T00:00:00Z",
   }
