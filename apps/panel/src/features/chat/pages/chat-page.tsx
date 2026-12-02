@@ -3,6 +3,7 @@ import { useNavigate, useParams } from "@tanstack/react-router"
 import { PanelLeft, SquarePen } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { EmptyState, ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -81,6 +82,9 @@ function ChatWorkspace() {
   }
   const fresh = openId === null && !turn.pending && !turn.failed
   const title = openId === null ? t("ai.chat.newChat") : (detail.data?.conversation.title ?? "")
+  // The tab names the open conversation: "Kasım satışları · Sohbet · Mağaza"
+  const named = openId === null ? "" : (detail.data?.conversation.title ?? "")
+  useDocumentTitle(named === "" ? t("ai.chat.title") : `${named} · ${t("ai.chat.title")}`)
 
   return (
     <div className="flex h-[calc(100svh-var(--layout-topbar-height)-3rem)] min-h-[26rem] overflow-hidden rounded-lg border bg-card text-card-foreground lg:h-[calc(100svh-var(--layout-topbar-height)-4rem)]">
@@ -166,6 +170,8 @@ function ChatWorkspace() {
               failed={turn.failed}
               onRetry={turn.retry}
               onNew={startNew}
+              waiting={turn.waiting}
+              onAsk={turn.send}
             />
           )}
         </div>

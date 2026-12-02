@@ -5,6 +5,9 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import { MESSAGE_MAX } from "../api/types"
 
+/** The character count shows from here on, under the 4000 limit. */
+const COUNTER_FROM = 3500
+
 interface ChatComposerProps {
   /** A turn is on its way: nothing more is sent until it lands. */
   waiting: boolean
@@ -74,9 +77,17 @@ export function ChatComposer({ waiting, onSend, focusKey }: ChatComposerProps) {
           <ArrowUp aria-hidden="true" />
         </Button>
       </div>
-      <p id={hintId} className="text-xs leading-4 text-muted-foreground">
-        {t("ai.chat.hint")}
-      </p>
+      <div className="flex gap-3 text-xs leading-4 text-muted-foreground">
+        <p id={hintId} className="flex-1">
+          {t("ai.chat.hint")}
+        </p>
+        {/* The limit only once it is near */}
+        {draft.length > COUNTER_FROM ? (
+          <p className="tabular" aria-live="polite">
+            {draft.length} / {MESSAGE_MAX}
+          </p>
+        ) : null}
+      </div>
     </form>
   )
 }

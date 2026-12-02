@@ -10,6 +10,7 @@ import { ChatTimeoutError } from "../api/chat"
 import type { ChatMessage } from "../api/types"
 import type { FailedTurn, Turn } from "../use-chat-turn"
 import { ChatMessageView, UserBubble } from "./chat-message"
+import { MessageActions } from "./message-actions"
 
 /** The backend's key for a conversation that holds all the messages it can. */
 const CONVERSATION_FULL = "ai.chat_conversation_full"
@@ -22,7 +23,16 @@ interface ChatThreadProps {
   onRetry: (service?: string) => void
   /** "Yeni sohbet": where a conversation that took all it can sends the person. */
   onNew: () => void
+  /** A turn is on its way, in whichever conversation. */
+  waiting: boolean
+  /** Sends words to the open conversation ("Yeniden üret": the last question again). */
+  onAsk: (text: string) => void
 }
+
+const userText = (message: ChatMessage | undefined): string =>
+  (message?.blocks ?? [])
+    .flatMap((block) => (block.type === "text" ? [block.text] : []))
+    .join("\n\n")
 
 /** A failed turn under the person's words: what went wrong, "Yeniden dene", and the other services. */
 function TurnFailure({
@@ -77,9 +87,19 @@ function TurnFailure({
  * ("Düşünüyor…") or the one that failed. New messages are read out
  * politely; the thread follows its last line.
  */
-export function ChatThread({ messages, pending, failed, onRetry, onNew }: ChatThreadProps) {
+export function ChatThread({
+  messages,
+  pending,
+  failed,
+  waiting,
+  onRetry,
+  onNew,
+  onAsk,
+}: ChatThreadProps) {
   const { t } = useTranslation()
   const end = useRef<HTMLDivElement>(null)
+  // "Yeniden üret" asks the last question again
+  const question = userText(messages.findLast((message) => message.role === "user"))
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" })
@@ -92,9 +112,26 @@ export function ChatThread({ messages, pending, failed, onRetry, onNew }: ChatTh
       aria-label={t("ai.chat.log")}
       className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6"
     >
-      {messages.map((message) => (
-        <ChatMessageView key={message.id} message={message} />
-      ))}
+      {messages.map((message, index) =>
+        message.role === "assistant" ? (
+          <div key={message.id} className="flex min-w-0 flex-col gap-2">
+            <ChatMessageView message={message} />
+            <MessageActions
+              message={message}
+              waiting={waiting}
+              onRegenerate={
+                index === messages.length - 1 && question !== "" && !failed
+                  ? () => {
+                      onAsk(question)
+                    }
+                  : undefined
+              }
+            />
+          </div>
+        ) : (
+          <ChatMessageView key={message.id} message={message} />
+        )
+      )}
       {pending ? (
         <>
           <UserBubble text={pending.text} />

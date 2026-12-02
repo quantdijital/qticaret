@@ -294,6 +294,48 @@ describe("the chat page", () => {
     ).toBeInTheDocument()
   })
 
+  it("searches the loaded chats, names the tab, copies a reply and asks its question again", async () => {
+    fetchMock.mockReturnValueOnce(
+      answer(200, {
+        conversation: SAVED[0],
+        user_message: text("m3", "user", "Kasım nasıldı?"),
+        message: text("m4", "assistant", "Yine iyi."),
+      })
+    )
+    route.id = "c1"
+    const user = userEvent.setup()
+    renderPage()
+    expect(await screen.findByText("İyi geçti.")).toBeInTheDocument()
+    expect(document.title).toContain("Kasım satışları · Sohbet")
+
+    const list = screen.getByRole("navigation", { name: "Sohbetler" })
+    await user.type(within(list).getByRole("searchbox", { name: "Sohbetlerde ara" }), "STOK")
+    expect(within(list).queryByText("Kasım satışları")).toBeNull()
+    expect(within(list).getByText("Stok durumu")).toBeInTheDocument()
+    await user.type(within(list).getByRole("searchbox"), "x")
+    expect(within(list).getByText("Eşleşen sohbet yok.")).toBeInTheDocument()
+
+    await user.click(screen.getByRole("button", { name: "Kopyala" }))
+    expect(await screen.findByRole("button", { name: "Kopyalandı" })).toBeInTheDocument()
+    expect(await navigator.clipboard.readText()).toBe("İyi geçti.")
+
+    await user.click(screen.getByRole("button", { name: "Yeniden üret" }))
+    expect(await screen.findByText("Yine iyi.")).toBeInTheDocument()
+    expect(turnBody(0)).toMatchObject({ conversation_id: "c1", message: "Kasım nasıldı?" })
+    // Only the last reply offers it
+    expect(screen.getAllByRole("button", { name: "Yeniden üret" })).toHaveLength(1)
+  })
+
+  it("shows the character count only near the limit", async () => {
+    renderPage()
+    const box = await screen.findByRole("textbox")
+    await userEvent.click(box)
+    await userEvent.paste("a".repeat(3500))
+    expect(screen.queryByText(/\/ 4000/)).toBeNull()
+    await userEvent.paste("b")
+    expect(screen.getByText("3501 / 4000")).toBeInTheDocument()
+  })
+
   it("gives up on a turn with no answer after 90 seconds", async () => {
     vi.useFakeTimers()
     fetchMock.mockImplementationOnce(

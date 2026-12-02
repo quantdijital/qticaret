@@ -13,6 +13,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@qticaret/admin-ui/ui/dropdown-menu"
+import { Input } from "@qticaret/admin-ui/ui/input"
 import { conversationsQuery, loadedConversations, useDeleteConversation } from "../api/queries"
 import type { Conversation } from "../api/types"
 import { groupConversations } from "../groups"
@@ -105,15 +106,34 @@ export function ConversationList({ openId, onOpen, onNew, onDeleted }: Conversat
   const [renaming, setRenaming] = useState<Conversation | null>(null)
   const [deleting, setDeleting] = useState<Conversation | null>(null)
   const conversations = loadedConversations(list.data)
-  const groups = groupConversations(conversations)
+  // By title, among those loaded: nothing is asked of the server
+  const [search, setSearch] = useState("")
+  const wanted = search.trim().toLocaleLowerCase("tr-TR")
+  const matching =
+    wanted === ""
+      ? conversations
+      : conversations.filter((each) => each.title.toLocaleLowerCase("tr-TR").includes(wanted))
+  const groups = groupConversations(matching)
 
   return (
     <nav aria-label={t("ai.chat.list")} className="flex h-full min-h-0 flex-col">
-      <div className="shrink-0 p-2">
+      <div className="flex shrink-0 flex-col gap-2 p-2">
         <Button type="button" variant="outline" className="w-full justify-start" onClick={onNew}>
           <SquarePen aria-hidden="true" />
           {t("ai.chat.newChat")}
         </Button>
+        {conversations.length > 0 ? (
+          <Input
+            type="search"
+            value={search}
+            aria-label={t("ai.chat.search")}
+            placeholder={t("ai.chat.search")}
+            className="h-8"
+            onChange={(event) => {
+              setSearch(event.target.value)
+            }}
+          />
+        ) : null}
       </div>
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-2 pb-3">
         {list.isPending ? <LoadingRows rows={4} /> : null}
@@ -127,6 +147,11 @@ export function ConversationList({ openId, onOpen, onNew, onDeleted }: Conversat
         ) : null}
         {list.isSuccess && conversations.length === 0 ? (
           <p className="px-2.5 py-2 text-[13px] text-muted-foreground">{t("ai.chat.listEmpty")}</p>
+        ) : null}
+        {conversations.length > 0 && matching.length === 0 ? (
+          <p className="px-2.5 py-2 text-[13px] text-muted-foreground">
+            {t("ai.chat.searchEmpty")}
+          </p>
         ) : null}
         {groups.map(({ group, items }) => (
           <section key={group} className="flex flex-col gap-0.5">
