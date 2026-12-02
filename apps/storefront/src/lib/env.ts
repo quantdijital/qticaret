@@ -26,8 +26,9 @@ const schema = z.object({
     .regex(/^pk_[A-Za-z0-9]{8,200}$/, "must be a publishable key (pk_…)")
     .optional(),
   STOREFRONT_IP_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
-  // adr/0046 §5: proxies in front of the storefront that append to
-  // X-Forwarded-For; the shopper's address is the entry before theirs
+  // adr/0046 §5: how many X-Forwarded-For entries, from the right, our own
+  // proxies wrote after the shopper's address. 0 behind the platform's
+  // nginx, which writes the header as that address alone
   STOREFRONT_TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
   // D7: where a card provider's hosted form may be framed from (CSP frame-src),
   // space- or comma-separated origins; PayTR's when unset

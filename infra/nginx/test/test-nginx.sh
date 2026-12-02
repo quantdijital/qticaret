@@ -58,6 +58,7 @@ server {
         add_header X-Echo-XFF "$http_x_forwarded_for" always;
         add_header X-Echo-Real "$http_x_real_ip" always;
         add_header X-Echo-CF "$http_cf_connecting_ip" always;
+        add_header X-Echo-Qt-Ip "$http_x_qt_client_ip" always;
         add_header X-Echo-Proto "$http_x_forwarded_proto" always;
         add_header X-Echo-Host "$host" always;
         add_header Content-Security-Policy "upstream-own" always;
@@ -152,6 +153,10 @@ check "X-Forwarded-Proto https" "$(hdr visitor x-echo-proto)" "https"
 req cf 100001.panel.$D /admin/x -H "CF-Connecting-IP: 203.0.113.7" -H "X-Forwarded-For: 6.6.6.6" > /dev/null
 check "via Cloudflare: XFF is CF-Connecting-IP" "$(hdr cf x-echo-xff)" "203.0.113.7"
 check "via Cloudflare: X-Real-IP too" "$(hdr cf x-echo-real)" "203.0.113.7"
+req visitor 100001.panel.$D /hooks/paytr -X POST --data x -H "X-Forwarded-For: 6.6.6.6" > /dev/null
+check "provider hook: XFF is the connection, never the caller's" "$(hdr visitor x-echo-xff)" "$VISITOR"
+req visitor 100001.panel.$D /auth/user/emailpass -X POST --data x -H "X-Forwarded-For: 6.6.6.6, 7.7.7.7" > /dev/null
+check "sign-in: XFF is the connection, never the caller's" "$(hdr visitor x-echo-xff)" "$VISITOR"
 check "compressed body refused" "$(req visitor 100001.panel.$D /admin/products -X POST -H 'Content-Encoding: gzip' --data x)" "415 0"
 docker exec "$P-visitor" sh -c 'head -c 3145728 /dev/zero > /tmp/3m; head -c 30000000 /dev/zero > /tmp/30m; head -c 40000000 /dev/zero > /tmp/40m'
 check "3 MB JSON: too large" "$(req visitor 100001.panel.$D /admin/products -X POST --data-binary @/tmp/3m)" "413 0"
@@ -183,6 +188,18 @@ check "encoded slash on a panel: refused" "$(req visitor 100001.panel.$D '/admin
 echo "--- storefronts"
 check "platform name" "$(req visitor 100001.shop.$D /urun/x) $(body visitor)" "200 0 UPSTREAM web *"
 check "storefront gets the visitor" "$(hdr visitor x-echo-xff)" "$VISITOR"
+# The storefront reads X-Forwarded-For with STOREFRONT_TRUSTED_PROXY_HOPS=0:
+# it must reach it as exactly one entry, the visitor's, whatever was sent
+req visitor 100001.shop.$D /urun/x -H "X-Forwarded-For: 6.6.6.6, 7.7.7.7" -H "X-Real-IP: 6.6.6.6" \
+  -H "CF-Connecting-IP: 198.51.100.9" -H "Forwarded: for=6.6.6.6" -H "X-Qt-Client-Ip: 6.6.6.6" > /dev/null
+check "storefront, forged XFF: one entry, the connection" "$(hdr visitor x-echo-xff)" "$VISITOR"
+check "storefront, forged X-Real-IP: the connection" "$(hdr visitor x-echo-real)" "$VISITOR"
+check "storefront, CF-Connecting-IP from a non-Cloudflare address: dropped" "$(hdr visitor x-echo-cf)" ""
+check "storefront, X-Qt-Client-Ip from the visitor: dropped" "$(hdr visitor x-echo-qt-ip)" ""
+req cf 100001.shop.$D /urun/x -H "CF-Connecting-IP: 203.0.113.7" -H "X-Forwarded-For: 6.6.6.6, 203.0.113.7" > /dev/null
+check "storefront via Cloudflare: one entry, CF-Connecting-IP" "$(hdr cf x-echo-xff)" "203.0.113.7"
+req cf 100001.shop.$D /urun/x -H "X-Forwarded-For: 6.6.6.6" > /dev/null
+check "storefront via Cloudflare without CF-Connecting-IP: Cloudflare's address" "$(hdr cf x-echo-xff)" "$CF"
 check "storefront keeps its own CSP" "$(hdr visitor content-security-policy)" "upstream-own"
 check "platform name of a shop with its own domain: 301" "$(req visitor 100004.shop.$D /a?b=1) $(hdr visitor location)" "301 0 https://own-four.test/a?b=1"
 check "unknown shop: not found page" "$(req visitor 100002.shop.$D /) $(body visitor | grep -c 'Mağaza bulunamadı')" "404 0 2"
@@ -220,6 +237,10 @@ check "IAM from the control plane: passes" "$(req other files.$D / -X POST --dat
 check "listing from outside: refused" "$(req visitor files.$D /qticaret/)" "403 0"
 check "write from the platform network" "$(req writer files.$D /qticaret/x.png -X PUT --data x) $(body writer)" "200 0 UPSTREAM s3 PUT *"
 check "S3 sees the public name (SigV4 host)" "$(hdr writer x-echo-host)" "files.$D"
+req visitor files.$D /qticaret/a.png -H "X-Forwarded-For: 6.6.6.6" -H "X-Real-IP: 6.6.6.6" -H "CF-Connecting-IP: 198.51.100.9" > /dev/null
+check "object store gets the visitor, not the forged XFF" "$(hdr visitor x-echo-xff)" "$VISITOR"
+check "object store gets the visitor, not the forged X-Real-IP" "$(hdr visitor x-echo-real)" "$VISITOR"
+check "object store: CF-Connecting-IP from a visitor dropped" "$(hdr visitor x-echo-cf)" ""
 
 echo "--- logs and limits"
 req visitor 100001.shop.$D /onizleme/SECRET-PREVIEW-TOKEN > /dev/null
