@@ -17310,7 +17310,10 @@
         "orders": "sipariş",
         "stock": "stok",
         "listings": "ilan",
-        "fulfillment": "paket"
+        "fulfillment": "paket",
+        "claims": "iade",
+        "questions": "soru",
+        "settlements": "hakediş"
       },
       "boundElsewhere": "Bu pazaryeri hesabı mağazanın başka bir kopyasına bağlı; buradan ürün gönderilmez ve stok yazılmaz.",
       "suspendedAuth": "Pazaryeri anahtarları üst üste reddedildiği için gönderim durdu. Genel sekmesinde hesap bilgilerini kontrol edin; anahtar yeniden çalışınca kendiliğinden açılır.",
