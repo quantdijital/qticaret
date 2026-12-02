@@ -1,7 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { parseTenantApiHosts } from "./fleet/push-target"
 import { parseRoutingTarget } from "./domains/verification"
-import { publicDomainProblem } from "./tenants/hostname"
+import { SHOP_DOMAINS_ENV, checkShopDomainsEnv } from "./tenants/domain-env"
 import { EMAIL_FORWARDING_ENV } from "./email-forwarding/env"
 import { EMAIL_RELAY_ENV, checkEmailRelayEnv } from "./email-relay/env"
 import { EMAIL_ENV, checkEmailEnv } from "./mail/env"
@@ -73,14 +73,8 @@ const envSchema = z.object({
   // keys only (`age1…`, comma-separated); the identity that opens them is
   // never on this machine: an age identity here is refused
   CP_ESCROW_RECIPIENTS: z.string().max(40_000),
-  // The platform's own domain (adr/0061 §2): a shop's subdomain is
-  // `<slug>.<PLATFORM_DOMAIN>`. Not decided yet; `localhost` on this machine
-  PLATFORM_DOMAIN: z
-    .string()
-    .regex(
-      /^(?=.{1,200}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/,
-      "must be a lower-case host name"
-    ),
+  // The platform's domain and the fallback storefronts' (tenants/domain-env.ts)
+  ...SHOP_DOMAINS_ENV,
   // F16.7: where a shop's own domain is to point (shown to its owner, and a
   // domain pointing there is `active`): the edge's host for a CNAME and its
   // addresses for an apex's A/AAAA records, comma-separated. Unset until the
@@ -252,14 +246,9 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
       message: message.replace(/^CP_ESCROW_RECIPIENTS /, ""),
     })
   }
-  const domainProblem = deployed ? publicDomainProblem(env.PLATFORM_DOMAIN) : null
-  if (domainProblem) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["PLATFORM_DOMAIN"],
-      message: `${domainProblem} outside development and test`,
-    })
-  }
+  checkShopDomainsEnv(env, (path, message) => {
+    ctx.addIssue({ code: "custom", path: [path], message })
+  })
   if (env.ADMIN_MFA === "off" && deployed) {
     ctx.addIssue({
       code: "custom",

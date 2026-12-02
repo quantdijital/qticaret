@@ -1244,7 +1244,8 @@
       "customText": "İsteğe bağlı. Doğrulama bekler olarak eklenir; DNS ayarı yapılınca doğrulanır.",
       "custom": "Alan adı",
       "customHelp": "Örneğin magazam.com; boş bırakılabilir.",
-      "domainFree": "Bu alan adı başka bir mağazada yok."
+      "domainFree": "Bu alan adı başka bir mağazada yok.",
+      "lookalike": "Bu kod {{code}} ile karışabilir; yine de kullanılabilir."
     },
     "sector": {
       "title": "Sektör şablonu",

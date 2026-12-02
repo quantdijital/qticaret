@@ -44,8 +44,9 @@ function controlPlane(refuse: Record<string, Answer> = {}) {
             ? {
                 slug: {
                   value: slug,
-                  hostname: `${slug}.localhost`,
+                  hostname: `${slug}-vitrin.localhost`,
                   problem: slug === "kalem" ? "cp.slug_taken" : null,
+                  lookalike: slug === "ka1em" ? "kalem" : null,
                 },
               }
             : {}),
@@ -181,6 +182,18 @@ describe("NewTenantPage: the new shop wizard (C11)", () => {
     expect(await screen.findByText("Bu platform adresi başka bir mağazanın.")).toBeInTheDocument()
     await next()
     expect(screen.getByRole("heading", { name: "Adres", level: 2 })).toBeInTheDocument()
+
+    // A look-alike of an existing code: warned, never stopped
+    await userEvent.clear(screen.getByLabelText("Platform adresi"))
+    await userEvent.type(screen.getByLabelText("Platform adresi"), "ka1em")
+    expect(
+      await screen.findByText("Bu kod kalem ile karışabilir; yine de kullanılabilir.")
+    ).toBeInTheDocument()
+    expect(screen.getByText("Bu adres kullanılabilir.")).toBeInTheDocument()
+    await next()
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Platform adresi")).not.toBeInTheDocument()
+    })
   })
 
   it("makes the record, saves the rest, starts the setup with one proof, opens its tab", async () => {

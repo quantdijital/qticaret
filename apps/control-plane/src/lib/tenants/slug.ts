@@ -1,108 +1,26 @@
 /**
- * A shop's slug (adr/0061 §2): its subdomain, its database (`qt_tenant_<slug>`,
- * §6.3) and its documents are named after it, so it is fixed once made and
- * kept to what all three accept: lower-case ASCII letters, digits and single
- * hyphens, 3 to 30 characters, starting with a letter. Names the platform
- * itself answers on, or that read as the platform, are reserved.
+ * A shop's slug is its shop code (adr/0091, addendum 2026-12-02 §5; adr/0061
+ * §2): its panel's and fallback storefront's host, its database's name,
+ * fixed once made. The rules live in `@qticaret/types/control-plane`
+ * (shop-code.ts), shared with the control plane's panel; this keeps the
+ * names the control plane's code uses.
  */
+import {
+  RESERVED_SHOP_CODES,
+  SHOP_CODE_PATTERN,
+  shopCodeFromName,
+  shopCodeProblem,
+} from "@qticaret/types/control-plane"
+import type { ShopCodeProblem } from "@qticaret/types/control-plane"
 
-export const SLUG_PATTERN = /^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$/
+export const SLUG_PATTERN = SHOP_CODE_PATTERN
 
-export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
-  "aapanel",
-  "about",
-  "account",
-  "admin",
-  "api",
-  "app",
-  "assets",
-  "auth",
-  "autoconfig",
-  "autodiscover",
-  "billing",
-  "blog",
-  "cdn",
-  "control",
-  "control-plane",
-  "cpanel",
-  "dashboard",
-  "demo",
-  "destek",
-  "dev",
-  "docs",
-  "email",
-  "fatura",
-  "ftp",
-  "giris",
-  "help",
-  "hesap",
-  "imap",
-  "localhost",
-  "login",
-  "magaza",
-  "mail",
-  "media",
-  "mta-sts",
-  "ns1",
-  "ns2",
-  "ns3",
-  "ns4",
-  "odeme",
-  "panel",
-  "platform",
-  "pop",
-  "pop3",
-  "postgres",
-  "qticaret",
-  "quant",
-  "quantticaret",
-  "redis",
-  "root",
-  "secure",
-  "shop",
-  "smtp",
-  "smtp-relay",
-  "staging",
-  "static",
-  "status",
-  "store",
-  "support",
-  "system",
-  "tenant",
-  "test",
-  "ust-panel",
-  "webmail",
-  "whm",
-  "wpad",
-  "www",
-  "www2",
-  "yardim",
-  "yonetim",
-])
+export const RESERVED_SLUGS = RESERVED_SHOP_CODES
 
-export type SlugProblem = "cp.slug_invalid" | "cp.slug_reserved"
+export type SlugProblem = ShopCodeProblem
 
 /** Why a slug cannot be used, or null when it can (taken or not is the database's to say). */
-export function slugProblem(slug: string): SlugProblem | null {
-  if (!SLUG_PATTERN.test(slug)) {
-    return "cp.slug_invalid"
-  }
-  return RESERVED_SLUGS.has(slug) ? "cp.slug_reserved" : null
-}
-
-const TURKISH: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" }
+export const slugProblem = shopCodeProblem
 
 /** A slug suggested from a shop's name (`Bıçak Atölyesi` → `bicak-atolyesi`); the panel does the same. */
-export function slugFromName(name: string): string {
-  return name
-    .toLocaleLowerCase("tr")
-    .replace(/[çğıöşü]/g, (letter) => TURKISH[letter] ?? letter)
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/['’`]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/^[0-9-]+/, "")
-    .slice(0, 30)
-    .replace(/-+$/, "")
-}
+export const slugFromName = shopCodeFromName

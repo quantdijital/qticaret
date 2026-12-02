@@ -1244,7 +1244,8 @@
       "customText": "Optional. Added as pending; verified once its DNS is set.",
       "custom": "Domain",
       "customHelp": "For example myshop.com; can be left blank.",
-      "domainFree": "No other shop has this domain."
+      "domainFree": "No other shop has this domain.",
+      "lookalike": "This code may be mistaken for {{code}}; it can still be used."
     },
     "sector": {
       "title": "Sector template",

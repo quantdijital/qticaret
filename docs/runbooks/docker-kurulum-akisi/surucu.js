@@ -65,14 +65,15 @@ module.exports.default = async function drive({ container, args }) {
     // The shop's record, its owner and company, without a run (tenant-create's steps, then a run below)
     const { createTenantWorkflow } = require(`${S}/workflows/tenants/create-tenant`)
     const { saveContactWorkflow } = require(`${S}/workflows/tenants/tenant-contacts`)
-    const { platformHostname } = require(`${S}/lib/tenants/hostname`)
+    const { storefrontHostname } = require(`${S}/lib/tenants/hostname`)
+    const { shopDomainsOf } = require(`${S}/lib/tenants/domain-env`)
     const { parseEnv } = require(`${S}/lib/env`)
     const pkg = (await plansIn(container).packages()).find((p) => p.code === "baslangic")
     const { result } = await createTenantWorkflow(container).run({
       input: {
         slug,
         name: "Kahve Durağı",
-        hostname: platformHostname(slug, parseEnv().PLATFORM_DOMAIN),
+        hostname: storefrontHostname(slug, shopDomainsOf(parseEnv())),
         created_by: null,
         package_id: pkg.id,
         sector_pack: null,

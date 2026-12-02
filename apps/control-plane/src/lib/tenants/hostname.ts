@@ -1,14 +1,35 @@
+import { STOREFRONT_FALLBACK_SUFFIX } from "@qticaret/types/control-plane"
+
 /**
- * Host names a shop answers on (adr/0061 §2): its subdomain under the
- * platform's domain (`PLATFORM_DOMAIN`, a setting: not decided yet, local
- * addresses in development) and the shop's own domains.
+ * Host names a shop answers on (adr/0061 §2; adr/0091, addendum 2026-12-02
+ * §1): its panel at `<slug>.<platform domain>`, its fallback storefront
+ * (below) and the shop's own domains. Both domains are settings
+ * (`PLATFORM_DOMAIN`, `STOREFRONT_DOMAIN`: not decided yet, local addresses
+ * in development); no domain is written in code.
  */
 
 const LABEL = /^(?!-)[a-z0-9-]{1,63}(?<!-)$/
 
-/** The shop's subdomain on the platform: `<slug>.<platform domain>`. */
-export const platformHostname = (slug: string, platformDomain: string): string =>
-  `${slug}.${platformDomain}`
+/** The platform's two domains: its own, and the separate one fallback storefronts live under. */
+export interface ShopDomains {
+  platformDomain: string
+  /** Unset until chosen: fallback storefronts then live under the platform's domain. */
+  storefrontDomain?: string | undefined
+}
+
+/**
+ * The fallback storefront's host, recorded as the shop's `platform_subdomain`
+ * domain: `<slug>.<storefront domain>` once that is set, else
+ * `<slug>-vitrin.<platform domain>` (`<slug>.<platform domain>` is the panel's).
+ */
+export const storefrontHostname = (slug: string, domains: ShopDomains): string =>
+  domains.storefrontDomain
+    ? `${slug}.${domains.storefrontDomain}`
+    : `${slug}${STOREFRONT_FALLBACK_SUFFIX}.${domains.platformDomain}`
+
+/** Whether a host is the domain itself or a name under it. */
+export const isUnder = (hostname: string, domain: string): boolean =>
+  hostname === domain || hostname.endsWith(`.${domain}`)
 
 /** Lower-cased, the trailing dot of a fully qualified name and surrounding space dropped. */
 export const normalizeHostname = (value: string): string =>
@@ -44,11 +65,11 @@ export type HostnameProblem = "cp.domain_invalid" | "cp.domain_platform"
  * Why a custom domain cannot be recorded, or null: a public name of two
  * labels at least, letters, digits and hyphens (an internationalised name
  * in its `xn--` form), not an address, not under the platform's domain
- * (those are the platform's to give).
+ * or the storefront domain (those are the platform's to give).
  */
 export function customHostnameProblem(
   hostname: string,
-  platformDomain: string
+  domains: ShopDomains
 ): HostnameProblem | null {
   const labels = hostname.split(".")
   const valid =
@@ -61,7 +82,9 @@ export function customHostnameProblem(
   if (!valid || PRIVATE_SUFFIXES.includes(labels[labels.length - 1] ?? "")) {
     return "cp.domain_invalid"
   }
-  return hostname === platformDomain || hostname.endsWith(`.${platformDomain}`)
+  const { platformDomain, storefrontDomain } = domains
+  return isUnder(hostname, platformDomain) ||
+    (storefrontDomain !== undefined && isUnder(hostname, storefrontDomain))
     ? "cp.domain_platform"
     : null
 }
