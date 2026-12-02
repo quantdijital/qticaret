@@ -53,7 +53,10 @@ const pkg = (number: string): RemoteOrder => ({
   lines: [],
 })
 
-const adapterOf = (byUpdate: boolean, extra: Partial<MarketplaceAdapter> = {}) =>
+/** An override may also take a read away (`undefined`), as a channel without it. */
+type AdapterOverrides = { [K in keyof MarketplaceAdapter]?: MarketplaceAdapter[K] | undefined }
+
+const adapterOf = (byUpdate: boolean, extra: AdapterOverrides = {}) =>
   ({
     capabilities: () => ({
       listingKey: "stock_code",

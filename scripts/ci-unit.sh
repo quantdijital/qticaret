@@ -5,8 +5,8 @@
 # group only the packages the push can reach run (scripts/ci-changes.sh).
 set -euo pipefail
 
-# "backend 2/3": the backend's tests can be cut (scripts/ci-unit-groups.mjs)
-# into shards, a job each; today they are one job
+# "backend 2/3": a shard of the backend's tests, a job each
+# (scripts/ci-unit-groups.mjs). "storefront+packages": two groups in one job
 group="${1%% *}"
 shard=""
 [ "$1" != "$group" ] && shard="${1#* }"
@@ -15,10 +15,14 @@ filter="${TURBO_FILTER:-}"
 # In each shard, three jest workers on the runner's four cores (apps/backend
 # test:unit; unset, as on a laptop, it keeps one process, --runInBand). The
 # unit tests that reach Redis key it by a random prefix, servers listen on
-# port 0 and files go to mkdtemp folders: nothing shared between workers
+# port 0 and files go to mkdtemp folders: nothing shared between workers.
+# jest keeps its cache where ci.yml restores it from the last run
+extra=()
 if [ "$group" = "backend" ]; then
   export TEST_UNIT_WORKERS="${TEST_UNIT_WORKERS:-3}"
+  extra+=("--cacheDirectory=$HOME/.cache/jest-backend")
 fi
+[ -n "$shard" ] && extra+=("--shard=$shard")
 
 # shellcheck disable=SC2086
 all="$(pnpm --silent turbo run test $filter --dry=json | node -e '
@@ -31,8 +35,8 @@ all="$(pnpm --silent turbo run test $filter --dry=json | node -e '
   })
 ')"
 
-in_group() {
-  case "$group" in
+in_one_group() {
+  case "$2" in
     backend) [ "$1" = "@qticaret/backend" ] ;;
     panel) [ "$1" = "@qticaret/panel" ] ;;
     storefront) [ "$1" = "@qticaret/storefront" ] ;;
@@ -40,10 +44,21 @@ in_group() {
       [ "$1" != "@qticaret/backend" ] && [ "$1" != "@qticaret/panel" ] && [ "$1" != "@qticaret/storefront" ]
       ;;
     *)
-      echo "ci-unit: unknown group $group" >&2
+      echo "ci-unit: unknown group $2" >&2
       exit 2
       ;;
   esac
+}
+
+# A package of any of the job's groups ("storefront+packages")
+in_group() {
+  local one
+  for one in ${group//+/ }; do
+    if in_one_group "$1" "$one"; then
+      return 0
+    fi
+  done
+  return 1
 }
 
 args=()
@@ -68,8 +83,8 @@ echo "ci-unit: $group${shard:+ (shard $shard)} -> ${args[*]}"
 # turbo's cache, which knows a package by its own files, would replay their
 # last green over a change it cannot see. A branch's run keeps the cache.
 [ -z "$filter" ] && args+=("--force")
-if [ -n "$shard" ]; then
-  pnpm turbo run test --continue --concurrency=1 "${args[@]}" -- "--shard=$shard"
+if [ "${#extra[@]}" -gt 0 ]; then
+  pnpm turbo run test --continue --concurrency=1 "${args[@]}" -- "${extra[@]}"
 else
   pnpm turbo run test --continue --concurrency=1 "${args[@]}"
 fi

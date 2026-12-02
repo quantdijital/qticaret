@@ -182,7 +182,10 @@ export function OrderDetailPage() {
         </PageColumn>
         <PageColumn span={4}>
           {/* T-P7a: a marketplace order's package on the marketplace, first: its deadline runs */}
-          <MarketplacePackageCard orderId={order.id} />
+          <MarketplacePackageCard
+            orderId={order.id}
+            titles={Object.fromEntries(order.items.map((item) => [item.id, item.title]))}
+          />
           <CustomerCard order={order} editable={state.data.cancelable} />
           {/* The shopper's own words at checkout, read before packing */}
           <CustomerNoteCard metadata={order.metadata} />

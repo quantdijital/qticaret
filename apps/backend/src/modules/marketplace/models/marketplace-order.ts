@@ -88,6 +88,16 @@ export const MarketplacePackage = model
     invoice_issued_at: model.dateTime().nullable(),
     /** The public invoice link closed: the buyer's data erased (KVKK, PR #648 review D1). */
     invoice_link_revoked_at: model.dateTime().nullable(),
+    /**
+     * T-P8: the shop's cancel of some lines ("tedarik edilemedi"), waiting
+     * for the job to tell the marketplace (`{ lines: [{ remote_line_id,
+     * quantity }], reason, by, at }`); cleared once told or given up
+     * (`cancel_error` then says why). Set only when none waits.
+     */
+    cancel_request: model.json().nullable(),
+    cancel_attempts: model.number().default(0),
+    cancel_retry_after: model.dateTime().nullable(),
+    cancel_error: model.text().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "remote_package_id"], unique: true, where: "deleted_at IS NULL" },

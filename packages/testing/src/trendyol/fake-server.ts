@@ -5,8 +5,12 @@ import { catalogAnswer, fakeTrendyolCatalog } from "./catalog"
 import type { FakeTrendyolCatalog } from "./catalog"
 import { fakeTrendyolListings, listingsAnswer } from "./listings"
 import type { FakeTrendyolListings } from "./listings"
+import { claimsAnswer, fakeTrendyolClaims } from "./claims"
+import type { FakeTrendyolClaims } from "./claims"
 import { fakeTrendyolOrders, ordersAnswer } from "./orders"
 import type { FakeTrendyolOrders } from "./orders"
+import { fakeTrendyolFinance, financeAnswer } from "./finance"
+import type { FakeTrendyolFinance } from "./finance"
 import { invoicesAnswer } from "./invoices"
 import type { FakeInvoiceWrite } from "./invoices"
 import { packagesAnswer } from "./packages"
@@ -64,8 +68,12 @@ export interface FakeTrendyol {
   packageWrites: FakePackageWrite[]
   /** The invoices it took, links and files (T-P7b). */
   invoiceWrites: FakeInvoiceWrite[]
+  /** The claims, their decisions and the seller's cancels (T-P8). */
+  claims: FakeTrendyolClaims
   /** Stock and price lines sent and their knobs (T-P4). */
   stock: FakeTrendyolStock
+  /** Customer questions, answers and the settlement statement (T-P9). */
+  finance: FakeTrendyolFinance
   /** The next requests answer these instead, in order. */
   queue: (...replies: FakeTrendyolReply[]) => void
   close: () => Promise<void>
@@ -96,7 +104,9 @@ export async function startFakeTrendyol(
   const catalog = fakeTrendyolCatalog()
   const listings = fakeTrendyolListings()
   const orders = fakeTrendyolOrders()
+  const claims = fakeTrendyolClaims()
   const stock = fakeTrendyolStock()
+  const finance = fakeTrendyolFinance()
   const packageWrites: FakePackageWrite[] = []
   const invoiceWrites: FakeInvoiceWrite[] = []
   const sockets = new Set<Socket>()
@@ -163,6 +173,18 @@ export async function startFakeTrendyol(
         })
         return
       }
+      const fromClaims = claimsAnswer(
+        claims,
+        orders,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        body,
+        account.sellerId
+      )
+      if (fromClaims !== undefined) {
+        reply(fromClaims.status, fromClaims.body)
+        return
+      }
       const fromOrders = ordersAnswer(
         orders,
         req.method ?? "",
@@ -171,6 +193,17 @@ export async function startFakeTrendyol(
       )
       if (fromOrders !== undefined) {
         reply(fromOrders.status, fromOrders.body)
+        return
+      }
+      const fromFinance = financeAnswer(
+        finance,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        body,
+        account.sellerId
+      )
+      if (fromFinance !== undefined) {
+        reply(fromFinance.status, fromFinance.body)
         return
       }
       const fromInvoices = invoicesAnswer(
@@ -239,7 +272,9 @@ export async function startFakeTrendyol(
     orders,
     packageWrites,
     invoiceWrites,
+    claims,
     stock,
+    finance,
     queue: (...replies) => {
       queued.push(...replies)
     },

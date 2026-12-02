@@ -17,7 +17,12 @@ import {
   AdminPostChannelResume,
   AdminPostMarketplaceMapping,
 } from "../admin/marketplaces/[channel]/validators"
+import {
+  AdminGetMarketplaceClaims,
+  AdminPostClaimDecision,
+} from "../admin/marketplaces/[channel]/claims/validators"
 import { requireUserActor } from "./actor"
+import { financeRoutes } from "./marketplace-finance-routes"
 import { listingRoutes } from "./marketplace-listing-routes"
 import { rateLimit } from "./rate-limit"
 import { answerAsMissing, requireFeature } from "./require-feature"
@@ -141,5 +146,22 @@ export const MARKETPLACE_ROUTES = [
     methods: ["DELETE" as const],
     middlewares: gated(),
   },
+  // T-P8: the Returns tab; a decision is operations' too (as a return request's, adr/0040)
+  {
+    matcher: `${ROOT}/claims`,
+    methods: ["GET" as const],
+    middlewares: gated(validateAndTransformQuery(AdminGetMarketplaceClaims, {})),
+  },
+  {
+    matcher: `${ROOT}/claims/reasons`,
+    methods: ["GET" as const],
+    middlewares: gated(marketplaceCalls),
+  },
+  {
+    matcher: `${ROOT}/claims/:id/decide`,
+    methods: ["POST" as const],
+    middlewares: gated(validateAndTransformBody(AdminPostClaimDecision)),
+  },
   ...listingRoutes(requireChannel),
+  ...financeRoutes(requireChannel),
 ]

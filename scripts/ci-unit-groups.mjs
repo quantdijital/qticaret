@@ -14,11 +14,13 @@ import { existsSync, readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
 import { pathToFileURL } from "node:url"
 
-// The order of the jobs. The backend's tests ran as three shards while they
-// ran in one process; with three jest workers a job (ci-unit.sh) one job
-// holds them in about the time a shard took (adr/0081 Ek 2026-11-25).
-// "backend 1/2", "backend 2/2" here cuts them again (ci-unit.sh reads it)
-const GROUPS = ["backend", "panel", "storefront", "packages"]
+// The jobs, in order. "backend 1/3" is a shard of the backend's tests
+// (ci-unit.sh reads it): with three jest workers one job held them in three
+// minutes (adr/0081 Ek 2026-11-25), but they grew to 10-17 minutes, so they
+// are cut in three again. "storefront+packages" is one job for two groups,
+// a couple of minutes each, which leaves a job slot for the integration
+// shards (adr/0081 Ek 2026-12-02)
+const GROUPS = ["backend 1/3", "backend 2/3", "backend 3/3", "panel", "storefront+packages"]
 const OWN_GROUP = {
   "@qticaret/backend": "backend",
   "@qticaret/panel": "panel",
@@ -90,7 +92,12 @@ export function unitGroups(workspaces, files) {
       .filter((workspace) => workspace.tested && reached.has(workspace.name))
       .map((workspace) => OWN_GROUP[workspace.name] ?? "packages")
   )
-  return GROUPS.filter((group) => groups.has(group.split(" ")[0]))
+  return GROUPS.filter((job) =>
+    job
+      .split(" ")[0]
+      .split("+")
+      .some((group) => groups.has(group))
+  )
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

@@ -22,6 +22,7 @@ export const ISSUE_TRIGGERS = [
   "order_cancelled_after_pick",
   "ship_by_approaching",
   "claim_new",
+  "claim_deadline",
   "fulfillment_push_failed",
   "credentials_invalid",
   "access_forbidden",
@@ -29,9 +30,11 @@ export const ISSUE_TRIGGERS = [
   "rate_limited_long",
   "import_gap",
   "sync_stalled",
+  "question_new",
+  "question_answer_rejected",
 ] as const
 
-export const ISSUE_SUBJECTS = ["listing", "order", "package", "account", "job"] as const
+export const ISSUE_SUBJECTS = ["listing", "order", "package", "account", "job", "question"] as const
 
 export const ISSUE_STATES = ["open", "resolved", "all"] as const
 

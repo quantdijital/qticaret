@@ -24,9 +24,9 @@ set -euo pipefail
 out="${GITHUB_OUTPUT:-/dev/stdout}"
 groups="$(dirname "$0")/ci-unit-groups.mjs"
 # The integration jobs (ci.yml's `integration` matrix), each a `suite`: the
-# backend's HTTP shards and its modules suite, and the control plane's suite
-backend_suites='"HTTP 1/8","HTTP 2/8","HTTP 3/8","HTTP 4/8","HTTP 5/8","HTTP 6/8","HTTP 7/8","HTTP 8/8","modules"'
-control_plane_suites='"control plane"'
+# backend's HTTP shards and its modules suite, and the control plane's shards
+backend_suites='"HTTP 1/9","HTTP 2/9","HTTP 3/9","HTTP 4/9","HTTP 5/9","HTTP 6/9","HTTP 7/9","HTTP 8/9","HTTP 9/9","modules"'
+control_plane_suites='"control plane 1/2","control plane 2/2"'
 answer() {
   {
     echo "code=$1"

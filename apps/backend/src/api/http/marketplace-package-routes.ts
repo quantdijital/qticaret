@@ -1,11 +1,17 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { validateAndTransformBody } from "@medusajs/framework/http"
 import { ConflictError } from "../../lib/errors"
+import { CHANNELS } from "../../lib/marketplaces/channels"
+import { marketplaceOf } from "../../workflows/marketplace/listings-context"
 import { isMarketplaceOrder } from "../../workflows/marketplace/orders-channel"
-import { AdminPostMarketplaceInvoice } from "../admin/orders/[id]/marketplace-packages/validators"
+import {
+  AdminPostMarketplaceCancel,
+  AdminPostMarketplaceInvoice,
+} from "../admin/orders/[id]/marketplace-packages/validators"
 import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
+import { answerAsMissing, requireFeature } from "./require-feature"
 
 const invoiceLinkLimit = rateLimit(() => RATE_LIMIT_PROFILES.webhook)
 
@@ -61,6 +67,41 @@ async function refuseMedusaFulfillment(
   }
 }
 
+/** Each channel's platform flag gate, made once. */
+const CHANNEL_GATES = new Map(
+  Object.entries(CHANNELS).map(([channel, { flag }]) => [channel, requireFeature(flag)])
+)
+
+/**
+ * The order's channel must still be sold to the shop: a seller cancel is
+ * a marketplace call (security review T-P8, low). An order of no channel
+ * passes: the route answers it as missing.
+ */
+async function requireOrderChannel(
+  req: MedusaRequest,
+  res: MedusaResponse,
+  next: MedusaNextFunction
+): Promise<void> {
+  try {
+    const [row] = await marketplaceOf(req.scope).listMarketplaceOrders(
+      { order_id: req.params["id"] ?? "" },
+      { select: ["channel"], take: 1 }
+    )
+    const gate = row ? CHANNEL_GATES.get(row.channel) : undefined
+    if (!row) {
+      next()
+      return
+    }
+    if (!gate) {
+      answerAsMissing(req, res, "marketplace_channel_unknown")
+      return
+    }
+    await gate(req, res, next)
+  } catch (error) {
+    next(error)
+  }
+}
+
 export const MARKETPLACE_PACKAGE_ROUTES = [
   {
     matcher: "/admin/orders/:id/marketplace-packages",
@@ -81,6 +122,16 @@ export const MARKETPLACE_PACKAGE_ROUTES = [
     matcher: "/admin/orders/:id/marketplace-packages/retry",
     methods: ["POST" as const],
     middlewares: [requireUserActor],
+  },
+  // T-P8: "Tedarik edilemedi", whole lines of a package; the job tells the marketplace
+  {
+    matcher: "/admin/orders/:id/marketplace-packages/cancel",
+    methods: ["POST" as const],
+    middlewares: [
+      requireUserActor,
+      requireOrderChannel,
+      validateAndTransformBody(AdminPostMarketplaceCancel),
+    ],
   },
   // T-P7b: the PDF of an invoice made elsewhere, sent as it is
   {

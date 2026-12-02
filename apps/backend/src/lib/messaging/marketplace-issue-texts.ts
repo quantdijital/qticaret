@@ -19,6 +19,7 @@ export const MARKETPLACE_TRIGGER_LABELS: Readonly<Record<IssueTrigger, string>> 
   order_cancelled_after_pick: "Hazırlanan sipariş iptal edildi",
   ship_by_approaching: "Kargoya verme süresi yaklaşıyor",
   claim_new: "Yeni iade talebi",
+  claim_deadline: "İade talebi kendiliğinden onaylanmak üzere",
   fulfillment_push_failed: "Kargo ya da fatura bildirilemedi",
   credentials_invalid: "API anahtarı geçersiz; kanal durduruldu",
   access_forbidden: "Pazaryeri erişimi reddediyor; kanal durduruldu",
@@ -26,6 +27,8 @@ export const MARKETPLACE_TRIGGER_LABELS: Readonly<Record<IssueTrigger, string>> 
   rate_limited_long: "Pazaryeri istekleri uzun süredir sınırlıyor",
   import_gap: "Bir dönemin siparişleri alınamadı",
   sync_stalled: "Eşitleme durdu",
+  question_new: "Yeni müşteri sorusu",
+  question_answer_rejected: "Soru yanıtı pazaryerince reddedildi",
 }
 
 export const MARKETPLACE_ISSUE_TEXTS: Readonly<Record<string, string>> = {

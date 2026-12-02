@@ -126,6 +126,8 @@ export const ISSUE_TRIGGERS = [
   "order_cancelled_after_pick",
   "ship_by_approaching",
   "claim_new",
+  /** A claim the marketplace accepts by itself within hours (T-P8, Trendyol 48 h). */
+  "claim_deadline",
   "fulfillment_push_failed",
   "credentials_invalid",
   "access_forbidden",
@@ -133,6 +135,10 @@ export const ISSUE_TRIGGERS = [
   "rate_limited_long",
   "import_gap",
   "sync_stalled",
+  /** New customer questions on the channel (T-P9): the bell, grouped; no issue row. */
+  "question_new",
+  /** The marketplace refused our answer after its review (T-P9). */
+  "question_answer_rejected",
 ] as const
 export type IssueTrigger = (typeof ISSUE_TRIGGERS)[number]
 
@@ -147,7 +153,7 @@ export const ALWAYS_INSTANT: ReadonlySet<IssueTrigger> = new Set([
   "oversold",
 ])
 
-export const ISSUE_SUBJECTS = ["listing", "order", "package", "account", "job"] as const
+export const ISSUE_SUBJECTS = ["listing", "order", "package", "account", "job", "question"] as const
 export type IssueSubject = (typeof ISSUE_SUBJECTS)[number]
 
 const HOUR_MS = 60 * 60 * 1000

@@ -13,7 +13,7 @@ export const MarketplaceIssue = model
     id: model.id({ prefix: "mpiss" }).primaryKey(),
     channel: model.text(),
     market: model.text().default(DEFAULT_MARKET),
-    subject_type: model.enum(["listing", "order", "package", "account", "job"]),
+    subject_type: model.enum(["listing", "order", "package", "account", "job", "question"]),
     /** Ours where there is one (a variant, an order), else the marketplace's (a package). */
     subject_id: model.text(),
     /** `IssueCode` (lib/marketplaces/issues.ts). */

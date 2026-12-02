@@ -100,6 +100,19 @@ export type {
   FakeTrendyolOrders,
   FakeTrendyolPackage,
 } from "./trendyol/orders"
+export { FAKE_CLAIM_ISSUE_REASONS, claimsAnswer, fakeTrendyolClaims } from "./trendyol/claims"
+export type {
+  FakeClaim,
+  FakeClaimItem,
+  FakeClaimWrite,
+  FakeTrendyolClaims,
+} from "./trendyol/claims"
+export { fakeTrendyolFinance, financeAnswer } from "./trendyol/finance"
+export type {
+  FakeTrendyolFinance,
+  FakeTrendyolQuestion,
+  FakeTrendyolSettlement,
+} from "./trendyol/finance"
 export { packagesAnswer } from "./trendyol/packages"
 export type { FakePackageWrite } from "./trendyol/packages"
 export { invoicesAnswer, multipartParts } from "./trendyol/invoices"

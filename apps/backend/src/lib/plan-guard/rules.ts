@@ -43,6 +43,9 @@ export const PLAN_OPEN: readonly Rule[] = [
     "/admin/orders/:id/marketplace-packages/invoice",
     "/admin/orders/:id/marketplace-packages/retry",
     "/admin/orders/:id/marketplace-packages/invoice-file",
+    // T-P8: a sold package's lines cancelled, and a claim answered: a sold order's day
+    "/admin/orders/:id/marketplace-packages/cancel",
+    "/admin/marketplaces/:channel/claims/:id/decide",
     "/admin/orders/:id/fulfillments",
     "/admin/orders/:id/fulfillments/:fulfillment_id/cancel",
     "/admin/orders/:id/fulfillments/:fulfillment_id/mark-as-delivered",

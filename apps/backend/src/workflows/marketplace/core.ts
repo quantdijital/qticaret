@@ -44,6 +44,11 @@ export const SYNC_INTERVALS = {
   stock: 5,
   // The package statuses (T-P7a): every two minutes
   fulfillment: 2,
+  // The claims (T-P8): every five minutes
+  claims: 5,
+  // Customer questions every 15 minutes, the settlement statement daily (T-P9)
+  questions: 15,
+  settlements: 24 * 60,
 } as const
 export type SyncKind = keyof typeof SYNC_INTERVALS
 
@@ -52,13 +57,14 @@ export async function noteSync(
   container: Container,
   channel: MarketplaceChannelName,
   kind: SyncKind,
-  outcome: { started: true } | { ok: true } | { error: string }
+  outcome: { started: true } | { ok: true } | { error: string },
+  at: Date = new Date()
 ): Promise<void> {
   try {
     await marketplaceOf(container).noteSync(
       { channel, kind, interval_minutes: SYNC_INTERVALS[kind] },
       outcome,
-      new Date()
+      at
     )
   } catch (error) {
     logger.warn({ event: "marketplaces.sync_note_failed", channel, kind, err: errorSummary(error) })

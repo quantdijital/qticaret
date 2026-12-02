@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
+import { responseFailure } from "@/lib/errors"
 import { sdk } from "@/lib/sdk"
 
 /** What the marketplace was last told about a package (T-P7a). */
@@ -21,15 +22,50 @@ export interface MarketplacePackage {
   cargo_tracking_number: string | null
   own_tracking_number: string | null
   invoice_number: string | null
+  /** T-P7b: the document waiting to go (`link`/`file`), when it went, a PDF the shop gave. */
+  invoice_doc?: "link" | "file" | null
+  invoice_sent_at?: string | null
+  invoice_file?: boolean
   label_ready: boolean
   ship_by_at: string | null
+  /** T-P8: "Tedarik edilemedi" still possible (not past Picking, not invoiced). */
+  cancellable?: boolean
+  /** A cancel waits for the worker. */
+  cancel_pending?: boolean
+  cancel_error?: string | null
+  lines?: MarketplacePackageLine[]
 }
+
+export interface MarketplacePackageLine {
+  id: string
+  line_item_id: string | null
+  quantity: number
+  cancelled_quantity: number
+}
+
+/** The marketplace's "unsupplied" reasons (the backend's `SELLER_CANCEL_REASONS`). */
+export const SELLER_CANCEL_REASONS = [
+  "out_of_stock",
+  "defective",
+  "price_error",
+  "integration_error",
+  "bulk_purchase",
+  "force_majeure",
+] as const
+export type SellerCancelReason = (typeof SELLER_CANCEL_REASONS)[number]
 
 export interface OrderMarketplace {
   channel: string
   fulfillment_mode: "marketplace_label" | "own_carrier"
+  /** T-P7b: who invoices this order (abroad: elsewhere, whatever the setting). */
+  invoice_by?: "ours" | "external"
+  /** The documents the channel takes. */
+  invoice_docs?: ("link" | "file")[]
   packages: MarketplacePackage[]
 }
+
+/** The largest PDF the server keeps (5 MB). */
+export const MAX_INVOICE_PDF_BYTES = 5 * 1024 * 1024
 
 const rootOf = (orderId: string) =>
   `/admin/orders/${encodeURIComponent(orderId)}/marketplace-packages`
@@ -73,6 +109,38 @@ export function useSendInvoiceNumber(orderId: string) {
       sdk.client.fetch<{ queued: number }>(`${rootOf(orderId)}/invoice`, {
         method: "POST",
         body: { invoice_number: invoiceNumber },
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
+  })
+}
+
+/** The PDF of an invoice made elsewhere, sent as it is (the SDK would send JSON); 202. */
+export function useUploadMarketplaceInvoicePdf(orderId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const response = await fetch(`${rootOf(orderId)}/invoice-file`, {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "content-type": "application/pdf" },
+        body: file,
+      })
+      if (!response.ok) {
+        throw await responseFailure(response)
+      }
+    },
+    onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
+  })
+}
+
+/** "Tedarik edilemedi": whole lines of one package, queued for the worker (202). */
+export function useCancelMarketplaceLines(orderId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { package_id: string; line_ids: string[]; reason: SellerCancelReason }) =>
+      sdk.client.fetch<{ lines: unknown }>(`${rootOf(orderId)}/cancel`, {
+        method: "POST",
+        body: input,
       }),
     onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
   })

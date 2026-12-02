@@ -13,8 +13,10 @@ import type { MarketplaceChannel } from "@/features/marketplaces/api"
 import { CHANNEL_NAMES } from "@/features/marketplaces/channels"
 import { BrandsCard } from "@/features/marketplaces/components/brands-card"
 import { CatalogCard } from "@/features/marketplaces/components/catalog-card"
+import { ClaimsTab } from "@/features/marketplaces/components/claims-tab"
 import { IssuesTab } from "@/features/marketplaces/components/issues-tab"
 import { FulfillmentModeCard } from "@/features/marketplaces/components/fulfillment-mode-card"
+import { InvoiceSettingsCard } from "@/features/marketplaces/components/invoice-settings-card"
 import { ListingSettingsCard } from "@/features/marketplaces/components/listing-settings-card"
 import { PriceRuleCard } from "@/features/marketplaces/components/price-rule-card"
 import { MappingsCard } from "@/features/marketplaces/components/mappings-card"
@@ -22,6 +24,8 @@ import { ChannelPauseCard } from "@/features/marketplaces/components/channel-pau
 import { ChannelSwitch } from "@/features/marketplaces/components/channel-switch"
 import { N11AccountForm } from "@/features/marketplaces/components/n11-account-form"
 import { ProductsTab } from "@/features/marketplaces/components/products-tab"
+import { QuestionsTab } from "@/features/marketplaces/components/questions-tab"
+import { SettlementsTab } from "@/features/marketplaces/components/settlements-tab"
 import { StatusLine } from "@/features/marketplaces/components/status-line"
 import { TrendyolAccountForm } from "@/features/marketplaces/components/trendyol-account-form"
 import { statusQuery } from "@/features/marketplaces/listings-api"
@@ -39,12 +43,18 @@ interface ChannelPage {
   accountForm: (account: ProviderAccount | undefined, keyConfigured: boolean) => ReactNode
   /** Products are sent from here (T-P3); without it the Products tab only shows their state. */
   listings: boolean
+  /** Customer questions and the settlement statement are read here (T-P9). */
+  finance: boolean
+  /** Returns are decided here (T-P8). */
+  claims: boolean
 }
 
 /** Each channel's own parts of the page; the rest is shared, its texts under `marketplaces.<channel>`. */
 const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
   trendyol: {
     listings: true,
+    finance: true,
+    claims: true,
     accountForm: (account, keyConfigured) => (
       <TrendyolAccountForm
         key={accountKey(account)}
@@ -55,6 +65,8 @@ const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
   },
   n11: {
     listings: true,
+    finance: false,
+    claims: false,
     accountForm: (account, keyConfigured) => (
       <N11AccountForm key={accountKey(account)} account={account} keyConfigured={keyConfigured} />
     ),
@@ -84,6 +96,10 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
   const overview = useQuery({ ...overviewQuery(channel), enabled: on === true })
   const status = useQuery({ ...statusQuery(channel), enabled: on === true })
   const canTurnOn = useCan("settings")
+  // T-P8: the claims are the order handlers' (read-only does not see them); Trendyol only for now
+  const canSeeClaims = useCan("orders") && page?.claims === true
+  // The statement is private like the plan (owner and admin); the audit probe is the same roles
+  const canSeeMoney = useCan("audit")
   const account = accounts.data?.accounts.find((each) => each.provider === channel)
   const connected = account?.state === "connected" || account?.state === "unverified"
 
@@ -159,12 +175,39 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
             label: t(`${T}.products`),
             content: <ProductsTab channel={channel} writable={page.listings} />,
           },
+          ...(page.finance
+            ? [
+                {
+                  key: "questions",
+                  label: t(`${T}.questions`),
+                  content: <QuestionsTab channel={channel} />,
+                },
+                ...(canSeeMoney
+                  ? [
+                      {
+                        key: "settlements",
+                        label: t(`${T}.settlements`),
+                        content: <SettlementsTab channel={channel} />,
+                      },
+                    ]
+                  : []),
+              ]
+            : []),
           {
             key: "issues",
             label: t(`${T}.issues`),
             count: status.data?.open_issues,
             content: <IssuesTab channel={channel} trigger={search.trigger ?? null} />,
           },
+          ...(canSeeClaims
+            ? [
+                {
+                  key: "claims",
+                  label: t(`${T}.claims`),
+                  content: <ClaimsTab channel={channel} />,
+                },
+              ]
+            : []),
           {
             key: "mapping",
             label: t(`${T}.mapping`),
@@ -176,6 +219,7 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
                     <BrandsCard channel={channel} />
                     <ListingSettingsCard channel={channel} />
                     <FulfillmentModeCard channel={channel} />
+                    <InvoiceSettingsCard channel={channel} />
                     <PriceRuleCard channel={channel} />
                   </>
                 ) : null}

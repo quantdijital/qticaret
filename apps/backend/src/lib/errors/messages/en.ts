@@ -1149,7 +1149,29 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "This channel's package updates are being sent right now. Try again in a few seconds.",
   "marketplaces.package_not_open":
     "This order's package no longer takes this step (shipped, cancelled, or the step was already sent).",
+  "marketplaces.cancel_not_allowed":
+    "This package can no longer be cancelled; it is invoiced or shipped.",
+  "marketplaces.cancel_lines_invalid": "The chosen lines cannot be cancelled in this package.",
+  "marketplaces.cancel_pending":
+    "A cancel is already waiting for this package; wait for it to reach the marketplace.",
+  "marketplaces.claim_not_found": "Return claim not found.",
+  "marketplaces.claim_not_waiting":
+    "This return claim is not waiting for a decision; the list was refreshed.",
+  "marketplaces.claim_reject_reason_required":
+    "To reject, choose the marketplace's reason and write a description.",
+  "marketplaces.claim_decision_invalid": "An approval carries no rejection reason or description.",
+  "marketplaces.claims_busy": "Return claims are syncing; try again shortly.",
   "marketplaces.order_not_found": "This order is not a marketplace order.",
+  "marketplaces.question_not_found": "This question was not found.",
+  "marketplaces.question_answer_length": "The answer must be 10 to 2000 characters long.",
+  "marketplaces.question_not_answerable":
+    "This question cannot be answered now: its answer is being sent, awaits the marketplace's approval, or it is answered.",
+  "marketplaces.question_answer_refused": "The marketplace refused the answer: {{text}}",
+  "marketplaces.questions_busy":
+    "This channel's questions are being read. Try again in a few seconds.",
+  "marketplaces.settlements_busy":
+    "This channel's settlement statement is being read. Try again in a few seconds.",
+  "marketplaces.settlement_period": "A period is at most 93 days and must start before it ends.",
   "marketplaces.invoice_number_invalid":
     "The invoice number takes letters, digits and - _ / (at most 50 characters).",
   "marketplaces.fulfillment_mode_unsupported":
