@@ -15,6 +15,12 @@ import { TenantStatusChange } from "./tenant-status-change"
 export const Tenant = model
   .define("tenant", {
     id: model.id({ prefix: "ten" }).primaryKey(),
+    /**
+     * Its shop code (adr/0091, addendum 2026-12-02 §5): the operator picks
+     * it, it never changes and is never given to another shop: unique over
+     * live rows here, over every row by the hand-written
+     * `IDX_tenant_slug_ever` (Migration20261202120000).
+     */
     slug: model.text(),
     /**
      * Its Mağaza No (owner decision 2026-11-29, lib/tenants/shop-no.ts):

@@ -1,5 +1,5 @@
 import { heirOnRemoval, primaryOnSave } from "../contacts"
-import { customHostnameProblem, normalizeHostname, platformHostname } from "../hostname"
+import { customHostnameProblem, normalizeHostname, storefrontHostname } from "../hostname"
 import { normalizePhone } from "../phone"
 import { RESERVED_SLUGS, slugFromName, slugProblem } from "../slug"
 
@@ -46,9 +46,31 @@ describe("a shop's slug (adr/0061 §2)", () => {
 })
 
 describe("a shop's host names", () => {
-  it("puts the subdomain under the platform's domain", () => {
-    expect(platformHostname("mylarte", "localhost")).toBe("mylarte.localhost")
+  it("records the fallback storefront under the storefront domain, else as <slug>-vitrin", () => {
+    expect(storefrontHostname("mylarte", { platformDomain: "platform.example" })).toBe(
+      "mylarte-vitrin.platform.example"
+    )
+    expect(
+      storefrontHostname("mylarte", {
+        platformDomain: "platform.example",
+        storefrontDomain: "storefront.example",
+      })
+    ).toBe("mylarte.storefront.example")
     expect(normalizeHostname(" WWW.MyLarte.com. ")).toBe("www.mylarte.com")
+  })
+
+  it.each([
+    ["a.example.com", "cp.domain_platform"],
+    ["a.example.net", "cp.domain_platform"],
+    ["example.net", "cp.domain_platform"],
+    ["example.org", null],
+  ])("keeps %s, under either of the platform's domains, the platform's", (hostname, problem) => {
+    expect(
+      customHostnameProblem(hostname, {
+        platformDomain: "example.com",
+        storefrontDomain: "example.net",
+      })
+    ).toBe(problem)
   })
 
   it.each([
@@ -67,7 +89,7 @@ describe("a shop's host names", () => {
     ["a.quantticaret.com", "cp.domain_platform"],
     ["quantticaret.com", "cp.domain_platform"],
   ])("judges %s", (hostname, problem) => {
-    expect(customHostnameProblem(hostname, "quantticaret.com")).toBe(problem)
+    expect(customHostnameProblem(hostname, { platformDomain: "quantticaret.com" })).toBe(problem)
   })
 })
 

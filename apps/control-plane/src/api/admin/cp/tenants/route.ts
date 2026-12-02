@@ -5,7 +5,8 @@ import { istanbulDay } from "../../../../lib/billing/days"
 import { listVersions } from "../../../../lib/fleet/release-views"
 import { reissuePlanDocuments } from "../../../../lib/fleet/reissue"
 import { latestBackupViews } from "../../../../lib/provisioning/backups"
-import { platformHostname } from "../../../../lib/tenants/hostname"
+import { shopDomainsOf } from "../../../../lib/tenants/domain-env"
+import { storefrontHostname } from "../../../../lib/tenants/hostname"
 import { DEFAULT_SECTOR_PACK, defaultPresetOf } from "../../../../lib/tenants/sector-packs"
 import type { HealthTarget } from "../../../../modules/fleet/models/health"
 import { billingIn, fleetIn, provisioningIn } from "../../../../workflows/modules"
@@ -177,7 +178,7 @@ export async function GET(
 
 /**
  * POST /admin/cp/tenants (owner, operator): a new shop as a record
- * (adr/0061 §2): `provisioning`, its subdomain under `PLATFORM_DOMAIN`,
+ * (adr/0061 §2): `provisioning`, its fallback storefront host (lib/tenants/hostname.ts),
  * optionally its package, sector pack (C11) and ready-made look (adr/0063
  * task 2.7; not said: the pack's first). Bringing it up is the
  * setup's (C10); C11's wizard starts it once the record is filled in.
@@ -192,7 +193,7 @@ export async function POST(
     input: {
       name,
       slug,
-      hostname: platformHostname(slug, parseEnv().PLATFORM_DOMAIN),
+      hostname: storefrontHostname(slug, shopDomainsOf(parseEnv())),
       created_by: actorOf(req),
       package_id: package_id ?? null,
       sector_pack: sector_pack ?? null,

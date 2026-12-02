@@ -9,7 +9,8 @@ import { fleetIn, tenantsIn } from "../../workflows/modules"
 import { createTenantWorkflow } from "../../workflows/tenants/create-tenant"
 import { parseEnv } from "../env"
 import { localOnlyProblem } from "../local-only"
-import { platformHostname } from "../tenants/hostname"
+import { shopDomainsOf } from "../tenants/domain-env"
+import { storefrontHostname } from "../tenants/hostname"
 import { RELEASE_COMMIT, RELEASE_VERSION } from "./releases"
 
 /**
@@ -35,7 +36,7 @@ export async function makeReportingShop(
     input: {
       name: "Kalem Atölyesi",
       slug,
-      hostname: platformHostname(slug, parseEnv().PLATFORM_DOMAIN),
+      hostname: storefrontHostname(slug, shopDomainsOf(parseEnv())),
       created_by: null,
       package_id: null,
       sector_pack: null,

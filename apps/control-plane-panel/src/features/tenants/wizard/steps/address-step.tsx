@@ -1,4 +1,4 @@
-import { CircleCheck, LoaderCircle } from "lucide-react"
+import { CircleCheck, LoaderCircle, TriangleAlert } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { slugOf, stepProblems } from "../draft"
@@ -33,10 +33,22 @@ function Status({ problem, free, id }: { problem: string | undefined; free: stri
   )
 }
 
+/** A free code that reads like an existing one (adr/0091 addendum §4.2): said, never refused. */
+function Lookalike({ code }: { code: string }) {
+  const { t } = useTranslation()
+  return (
+    <span id="wizard-slug-lookalike" className="flex items-center gap-1.5 text-warning-text">
+      <TriangleAlert aria-hidden="true" className="size-3.5 shrink-0" />
+      {t("wizard.address.lookalike", { code })}
+    </span>
+  )
+}
+
 /**
  * Step 4, the shop's address: its slug, suggested from the name until
  * typed and fixed once made (its database and subdomain are named after
- * it), checked as it is typed (format, reserved, taken); the address it
+ * it), checked as it is typed (format, reserved, taken, a look-alike of
+ * an existing code as a warning); the address it
  * makes under the platform's domain; optionally the shop's own domain,
  * recorded as waiting for its DNS check.
  */
@@ -54,6 +66,8 @@ export function AddressStep({
   const slugProblem = slug === "" ? problems["slug"] : live["slug"]
   const domainTyped = draft.custom_domain.trim() !== ""
   const shown = (problem: string | undefined) => (problem === CHECKING ? undefined : problem)
+  const lookalike =
+    !slugProblem && checks.slug?.value === slug ? (checks.slug.lookalike ?? null) : null
   return (
     <>
       <SectionCard title={t("wizard.address.title")} description={t("wizard.address.text")}>
@@ -87,6 +101,7 @@ export function AddressStep({
                 id="wizard-slug-status"
               />
             ) : null}
+            {lookalike ? <Lookalike code={lookalike} /> : null}
           </div>
         </div>
       </SectionCard>

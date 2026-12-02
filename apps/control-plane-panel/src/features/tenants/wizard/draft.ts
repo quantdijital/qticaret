@@ -115,6 +115,8 @@ export interface AddressCheck {
   /** The slug or host name the answer is for; an answer for an older value is not used. */
   value: string
   problem: string | null
+  /** An existing code this free one may be mistaken for: a warning, never a problem. */
+  lookalike?: string | null
 }
 
 export interface AddressChecks {

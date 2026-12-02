@@ -7,7 +7,7 @@ import { undoableStep } from "../undoable"
 export interface CreateTenantInput {
   slug: string
   name: string
-  /** `<slug>.<PLATFORM_DOMAIN>`, made with the record. */
+  /** The fallback storefront's host (lib/tenants/hostname.ts), made with the record. */
   hostname: string
   created_by: string | null
   package_id: string | null

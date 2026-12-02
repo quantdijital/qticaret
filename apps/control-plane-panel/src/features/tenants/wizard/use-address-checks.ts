@@ -39,7 +39,13 @@ export function useAddressChecks(draft: ShopDraft): {
   return {
     platformDomain: answer?.platform_domain ?? null,
     checks: {
-      slug: answer?.slug ? { value: answer.slug.value, problem: answer.slug.problem } : null,
+      slug: answer?.slug
+        ? {
+            value: answer.slug.value,
+            problem: answer.slug.problem,
+            lookalike: answer.slug.lookalike,
+          }
+        : null,
       hostname: answer?.hostname
         ? { value: answer.hostname.value, problem: answer.hostname.problem }
         : null,

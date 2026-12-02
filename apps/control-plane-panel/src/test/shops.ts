@@ -98,7 +98,7 @@ export const LIST: TenantList = {
       status: "provisioning",
       status_changed_at: "2026-11-11T09:00:00.000Z",
       created_at: "2026-11-11T09:00:00.000Z",
-      primary_hostname: "kahveduragi.localhost",
+      primary_hostname: "kahveduragi-vitrin.localhost",
       package: null,
       next_payment_on: null,
       health: { backend: null, storefront: null },
@@ -157,7 +157,7 @@ export const SHOP: TenantDetail = {
   domains: [
     {
       id: "tendm_1",
-      hostname: "kahveduragi.localhost",
+      hostname: "kahveduragi-vitrin.localhost",
       kind: "platform_subdomain",
       verification: "verified",
       is_primary: true,
