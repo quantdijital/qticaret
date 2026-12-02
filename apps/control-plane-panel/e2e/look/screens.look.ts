@@ -85,12 +85,10 @@ for (const shot of SHOTS.filter((each) => !only || only.includes(each.name))) {
         await shot.act?.(page)
       } catch (error) {
         // The shot is still taken: what the page shows without the step is worth seeing
-        test
-          .info()
-          .annotations.push({
-            type: "act",
-            description: `${shot.name} @${String(width)}: ${String(error)}`,
-          })
+        test.info().annotations.push({
+          type: "act",
+          description: `${shot.name} @${String(width)}: ${String(error)}`,
+        })
       }
       await page.waitForTimeout(250)
       await page.screenshot({
