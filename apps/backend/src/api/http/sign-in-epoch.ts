@@ -5,7 +5,7 @@ import { claimsOf } from "./bearer"
 import { heldPasswordChange, holdPasswordChange } from "./password-epoch-cache"
 import { PASSWORD_CHANGED_AT } from "./password-change"
 import { rejectRequest } from "./reject"
-import { rotateSessionAtSignIn } from "./session-rotation"
+import { rotateSession } from "./session-rotation"
 
 /**
  * A changed password ends every sign-in made before it (ADR-0068 Ek
@@ -165,6 +165,6 @@ export const SIGN_IN_EPOCH_ROUTES = [
   {
     matcher: "/auth/session",
     methods: ["POST" as const],
-    middlewares: [rotateSessionAtSignIn, noteSessionSignIn],
+    middlewares: [rotateSession, noteSessionSignIn],
   },
 ]

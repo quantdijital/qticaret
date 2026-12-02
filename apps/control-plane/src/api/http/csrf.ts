@@ -1,4 +1,5 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { hasCookie } from "@qticaret/server-kit"
 import { parseEnv } from "../../lib/env"
 import { sessionCookie } from "../../lib/session-cookie"
 import { rejectRequest, routePath } from "./request"
@@ -20,10 +21,8 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
 const SUPPORT_IMAGE_PATH = /^\/admin\/cp\/support-requests\/[^/]+\/attachments$/
 const SUPPORT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/octet-stream"]
 // The name medusa-config gives the session cookie (`__Host-` once deployed)
-const hasSessionCookie = (req: MedusaRequest): boolean => {
-  const name = sessionCookie()
-  return (req.headers.cookie ?? "").split(";").some((part) => part.trim().startsWith(`${name}=`))
-}
+const hasSessionCookie = (req: MedusaRequest): boolean =>
+  hasCookie(req.headers.cookie, sessionCookie())
 
 function originOf(value: string | undefined): string | null {
   if (value === undefined || value === "null" || !URL.canParse(value)) {

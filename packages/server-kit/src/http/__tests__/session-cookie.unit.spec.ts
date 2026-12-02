@@ -1,7 +1,9 @@
 import { EnvValidationError } from "../../env"
 import {
   assertSessionCookie,
+  hasCookie,
   regenerateSession,
+  rotateSessionAtSignIn,
   sessionCookieName,
   sessionCookieProblem,
 } from "../session-cookie"
@@ -86,5 +88,62 @@ describe("regenerateSession", () => {
 
   it("does nothing without a session", async () => {
     await expect(regenerateSession({})).resolves.toBe(false)
+  })
+})
+
+describe("hasCookie", () => {
+  it("finds a cookie by its exact name only", () => {
+    expect(hasCookie("a=1; __Host-connect.sid=s%3Ax", "__Host-connect.sid")).toBe(true)
+    expect(hasCookie("connect.sid=s%3Ax", "__Host-connect.sid")).toBe(false)
+    expect(hasCookie(undefined, "connect.sid")).toBe(false)
+  })
+})
+
+describe("rotateSessionAtSignIn", () => {
+  const signedIn = { auth_identity_id: "authid_1" }
+
+  it("renews the session once the bearer token was checked, then goes on", async () => {
+    const regenerate = jest.fn((done: (error?: unknown) => void) => {
+      done()
+    })
+    const next = jest.fn()
+    await rotateSessionAtSignIn(jest.fn())(
+      { auth_context: signedIn, session: { regenerate } },
+      {},
+      next
+    )
+    expect(regenerate).toHaveBeenCalledTimes(1)
+    expect(next).toHaveBeenCalledWith()
+  })
+
+  it("leaves the session alone without a checked token", async () => {
+    const regenerate = jest.fn()
+    const next = jest.fn()
+    await rotateSessionAtSignIn(jest.fn())({ session: { regenerate } }, {}, next)
+    expect(regenerate).not.toHaveBeenCalled()
+    expect(next).toHaveBeenCalledWith()
+  })
+
+  it("stops a sign-in that has no session to renew", async () => {
+    const next = jest.fn()
+    await rotateSessionAtSignIn(jest.fn())({ auth_context: signedIn }, {}, next)
+    expect(next).toHaveBeenCalledWith(expect.objectContaining({ message: "session_unavailable" }))
+  })
+
+  it("stops the sign-in when the session cannot be renewed (never on the old id)", async () => {
+    const failure = new Error("store down")
+    const onFailure = jest.fn()
+    const next = jest.fn()
+    const req = {
+      auth_context: signedIn,
+      session: {
+        regenerate: (done: (error?: unknown) => void) => {
+          done(failure)
+        },
+      },
+    }
+    await rotateSessionAtSignIn(onFailure)(req, {}, next)
+    expect(onFailure).toHaveBeenCalledWith(req, failure)
+    expect(next).toHaveBeenCalledWith(failure)
   })
 })

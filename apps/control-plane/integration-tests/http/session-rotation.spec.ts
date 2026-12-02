@@ -4,7 +4,6 @@ import {
   PANEL_ORIGIN,
   anyStatus,
   bearer,
-  cookieOf,
   makeMember,
   signInWithRecoveryCode,
 } from "../helpers/staff"
@@ -17,6 +16,9 @@ const sessionCookies = (answer: Answer): string[] => {
   const all = Array.isArray(raw) ? raw : raw ? [raw] : []
   return all.filter((value) => value.startsWith(`${sessionCookie()}=`))
 }
+
+/** The session cookie an answer sets, as a request sends it back ("" when none). */
+const cookieOf = (answer: Answer): string => sessionCookies(answer)[0]?.split(";")[0] ?? ""
 
 /**
  * adr/0091 Ek 2026-12-02 §4.1, open point 3: no session cookie before a
@@ -92,6 +94,22 @@ medusaIntegrationTestRunner({
       expect(second).not.toBe(first)
       expect((await me(second)).data.me?.id).toBe(member.userId)
       expect((await me(first)).status).toBe(401)
+    })
+    it("keeps the session when the sign-in is refused", async () => {
+      const member = await makeMember(http, getContainer(), "readonly")
+      const held = cookieOf(await openSession(member))
+
+      const refused = await http.post(
+        "/auth/session",
+        {},
+        {
+          ...anyStatus,
+          headers: { ...bearer("not-a-token"), cookie: held, origin: PANEL_ORIGIN },
+        }
+      )
+
+      expect(refused.status).toBe(401)
+      expect((await me(held)).data.me?.id).toBe(member.userId)
     })
   },
 })

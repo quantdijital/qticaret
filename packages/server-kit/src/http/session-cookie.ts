@@ -67,6 +67,11 @@ export function assertSessionCookie(
   }
 }
 
+/** Whether a `Cookie` header carries a cookie named `name`. */
+export function hasCookie(header: string | undefined, name: string): boolean {
+  return (header ?? "").split(";").some((part) => part.trim().startsWith(`${name}=`))
+}
+
 interface RegenerableSession {
   regenerate?: (callback: (error?: unknown) => void) => void
 }
@@ -82,8 +87,10 @@ export function regenerateSession(req: { session?: RegenerableSession | null }):
   if (!session?.regenerate) {
     return Promise.resolve(false)
   }
+  // express-session's `regenerate` reads its request through `this`
+  const regenerate = session.regenerate.bind(session)
   return new Promise((resolve, reject) => {
-    session.regenerate?.((error) => {
+    regenerate((error) => {
       if (error) {
         reject(error instanceof Error ? error : new Error("session_regenerate"))
       } else {
@@ -91,4 +98,40 @@ export function regenerateSession(req: { session?: RegenerableSession | null }):
       }
     })
   })
+}
+
+interface SignInRequest {
+  auth_context?: object | null
+  session?: RegenerableSession | null
+}
+
+/**
+ * The `POST /auth/session` middleware that opens the session on a fresh id
+ * (adr/0091 Ek 2026-12-02 §4.1, open point 3). Medusa writes the sign-in
+ * into whatever session the request arrives with, so an id planted or seen
+ * before the sign-in (a sibling subdomain's cookie, someone's own earlier
+ * session) would hold it. Once Medusa has checked the bearer token
+ * (`auth_context` set, whatever it holds), the session is replaced: the old id is destroyed
+ * in the store and the answer sets the new one. Without a checked token
+ * nothing changes (Medusa refuses the sign-in anyway). A failure stops the
+ * sign-in rather than open it on the old id; `onFailure` logs it.
+ */
+export function rotateSessionAtSignIn<Req>(onFailure: (req: Req, error: unknown) => void) {
+  return async (req: Req, _res: unknown, next: (error?: unknown) => void): Promise<void> => {
+    const request = req as unknown as SignInRequest
+    // Whatever context Medusa will write into the session, an empty identity included
+    if (!request.auth_context) {
+      next()
+      return
+    }
+    try {
+      if (!(await regenerateSession(request))) {
+        throw new Error("session_unavailable")
+      }
+      next()
+    } catch (error) {
+      onFailure(req, error)
+      next(error)
+    }
+  }
 }

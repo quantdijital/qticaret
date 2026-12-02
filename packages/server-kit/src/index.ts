@@ -100,7 +100,9 @@ export type { AuthRouteKind } from "./http/auth-routes"
 export {
   HOST_COOKIE_PREFIX,
   assertSessionCookie,
+  hasCookie,
   regenerateSession,
+  rotateSessionAtSignIn,
   sessionCookieName,
   sessionCookieProblem,
 } from "./http/session-cookie"

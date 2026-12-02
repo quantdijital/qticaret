@@ -32,6 +32,10 @@ export function confirmTokenIn(html: string): string {
 export const adminOrigin = () =>
   new URL((process.env["ADMIN_CORS"] ?? "").split(",")[0]?.trim() ?? "").origin
 
+/** A browser's origin for an `/auth` cookie mutation: CSRF reads AUTH_CORS there. */
+export const authOrigin = () =>
+  new URL((process.env["AUTH_CORS"] ?? "").split(",")[0]?.trim() ?? "").origin
+
 /** Requests with these headers, answered whatever their status. */
 export const caller = (http: HttpClient, headers: Record<string, string>) => ({
   get: <T>(url: string) => settle(http.get<T & Answer>(url, { headers })),

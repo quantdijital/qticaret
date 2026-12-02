@@ -28,7 +28,7 @@ import { authIdentity, authProfile, rateLimit } from "./http/rate-limit"
 import { gateRegistration } from "./http/register-gate"
 import { noteSessionEnd, noteSessionStart } from "./http/sessions"
 import { readRawBody } from "./http/raw-body"
-import { rotateSessionAtSignIn } from "./http/session-rotation"
+import { rotateSession } from "./http/session-rotation"
 import { guardSecondStep, noteSignInChallenge } from "./http/sign-in-code"
 import { guardCpStaff } from "./http/staff-guard"
 import { guardTenantApi, tenantCallerOf } from "./http/tenant-api"
@@ -72,7 +72,7 @@ export default defineMiddlewares({
     {
       matcher: "/auth/session",
       methods: ["POST"],
-      middlewares: [auditAuth("cp.auth.session_open"), rotateSessionAtSignIn, noteSessionStart],
+      middlewares: [auditAuth("cp.auth.session_open"), rotateSession, noteSessionStart],
     },
     {
       matcher: "/auth/session",

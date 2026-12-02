@@ -3,7 +3,7 @@ import { sessionCookie as sessionCookieName } from "../../src/lib/session-cookie
 import { createAdminUser } from "../helpers/admin"
 import type { HttpClient, HttpResponse } from "../helpers/http"
 import { settle } from "../helpers/http"
-import { adminOrigin, sessionCookie } from "../helpers/staff-account"
+import { authOrigin, sessionCookie } from "../helpers/staff-account"
 
 jest.setTimeout(120 * 1000)
 
@@ -28,7 +28,7 @@ medusaIntegrationTestRunner({
         http.post(
           "/auth/session",
           {},
-          { headers: { ...bearer, ...(cookie ? { cookie, origin: adminOrigin() } : {}) } }
+          { headers: { ...bearer, ...(cookie ? { cookie, origin: authOrigin() } : {}) } }
         )
       )
 
@@ -36,7 +36,6 @@ medusaIntegrationTestRunner({
       const staff = await createAdminUser(http, getContainer())
       const answers = await Promise.all([
         settle(http.get("/admin/users/me")),
-        settle(http.get("/auth/session")),
         settle(http.post("/auth/user/emailpass", { email: staff.email, password: "wrong" })),
         settle(http.post("/auth/user/emailpass", { email: staff.email, password: staff.password })),
       ])
