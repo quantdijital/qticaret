@@ -275,6 +275,8 @@ export const OPERATIONS_WRITES: readonly Rule[] = [
   { methods: ["POST"], path: "/admin/return-requests/:id/cancel" },
   { methods: ["POST"], path: "/admin/return-requests/:id/receive" },
   { methods: ["POST"], path: "/admin/return-requests/:id/reject" },
+  // A marketplace claim answered (T-P8): as a return request of ours
+  { methods: ["POST"], path: "/admin/marketplaces/:channel/claims/:id/decide" },
   // Stock on the shelf
   { methods: ["POST"], path: "/admin/inventory-items*" },
   { methods: ["POST", "DELETE"], path: "/admin/reservations*" },

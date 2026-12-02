@@ -1147,6 +1147,18 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "This channel's package updates are being sent right now. Try again in a few seconds.",
   "marketplaces.package_not_open":
     "This order's package no longer takes this step (shipped, cancelled, or the step was already sent).",
+  "marketplaces.cancel_not_allowed":
+    "This package can no longer be cancelled; it is invoiced or shipped.",
+  "marketplaces.cancel_lines_invalid": "The chosen lines cannot be cancelled in this package.",
+  "marketplaces.cancel_pending":
+    "A cancel is already waiting for this package; wait for it to reach the marketplace.",
+  "marketplaces.claim_not_found": "Return claim not found.",
+  "marketplaces.claim_not_waiting":
+    "This return claim is not waiting for a decision; the list was refreshed.",
+  "marketplaces.claim_reject_reason_required":
+    "To reject, choose the marketplace's reason and write a description.",
+  "marketplaces.claim_decision_invalid": "An approval carries no rejection reason or description.",
+  "marketplaces.claims_busy": "Return claims are syncing; try again shortly.",
   "marketplaces.order_not_found": "This order is not a marketplace order.",
   "marketplaces.question_not_found": "This question was not found.",
   "marketplaces.question_answer_length": "The answer must be 10 to 2000 characters long.",

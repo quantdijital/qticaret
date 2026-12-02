@@ -1,6 +1,7 @@
 import type { Capabilities, MarketplaceAdapter, ResolvedAccount } from "../adapter"
 import { ValidationError } from "../../errors"
 import { fetchCategoryAttributes, fetchCategoryTree } from "./catalog"
+import { trendyolClaims } from "./claims"
 import { trendyolApi } from "./client"
 import type { TrendyolApi } from "./client"
 import { trendyolCredentialsOf } from "./credentials"
@@ -56,6 +57,7 @@ export function createTrendyolAdapter(
   const orders = trendyolOrders(api, credentials)
   const stockPrice = trendyolStockPrice(api, credentials)
   const fulfillment = trendyolFulfillment(api, credentials)
+  const claims = trendyolClaims(api, credentials)
   const qna = trendyolQuestions(api, credentials)
   const settlements = trendyolSettlements(api, credentials)
   return {
@@ -76,6 +78,12 @@ export function createTrendyolAdapter(
     sendInvoice: (_market, pkg, invoice) => fulfillment.sendInvoice(pkg, invoice),
     setTracking: (_market, pkg, _carrier, trackingNo) => fulfillment.setTracking(pkg, trackingNo),
     marketplaceLabel: (_market, _pkg, trackingNo) => fulfillment.label(trackingNo),
+    // T-P8: the seller cancel and the claims (`claims.ts`)
+    cancelLines: (_market, pkg, lines, reason) => claims.unsupplied(pkg, lines, reason),
+    fetchClaims: (_market, window) => claims.fetchClaims(window),
+    getClaim: (_market, claimId) => claims.getClaim(claimId),
+    claimRejectReasons: () => claims.rejectReasons(),
+    decideClaim: (_market, claimId, decision) => claims.decide(claimId, decision),
     fetchQuestions: (_market, window) => qna.fetch(window),
     fetchQuestion: (_market, remoteId) => qna.one(remoteId),
     answerQuestion: (_market, remoteId, text) => qna.answer(remoteId, text),

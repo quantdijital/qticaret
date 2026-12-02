@@ -22,6 +22,7 @@ export const ISSUE_TRIGGERS = [
   "order_cancelled_after_pick",
   "ship_by_approaching",
   "claim_new",
+  "claim_deadline",
   "fulfillment_push_failed",
   "credentials_invalid",
   "access_forbidden",
