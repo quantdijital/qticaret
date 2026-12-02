@@ -38,6 +38,7 @@ import { Route as AuthCustomersIdRouteImport } from "./routes/_auth/customers/$i
 import { Route as AuthCustomersAbandonedCartsRouteImport } from "./routes/_auth/customers/abandoned-carts"
 import { Route as AuthCustomersContactMessagesRouteImport } from "./routes/_auth/customers/contact-messages"
 import { Route as AuthCustomersGroupsRouteImport } from "./routes/_auth/customers/groups"
+import { Route as AuthCustomersMarketplaceBuyersRouteImport } from "./routes/_auth/customers/marketplace-buyers"
 import { Route as AuthCustomersTravelersRouteImport } from "./routes/_auth/customers/travelers"
 import { Route as AuthOrdersIndexRouteImport } from "./routes/_auth/orders/index"
 import { Route as AuthOrdersIdRouteImport } from "./routes/_auth/orders/$id"
@@ -275,6 +276,11 @@ const AuthCustomersContactMessagesRoute = AuthCustomersContactMessagesRouteImpor
 const AuthCustomersGroupsRoute = AuthCustomersGroupsRouteImport.update({
   id: "/customers/groups",
   path: "/customers/groups",
+  getParentRoute: () => AuthRoute,
+} as any)
+const AuthCustomersMarketplaceBuyersRoute = AuthCustomersMarketplaceBuyersRouteImport.update({
+  id: "/customers/marketplace-buyers",
+  path: "/customers/marketplace-buyers",
   getParentRoute: () => AuthRoute,
 } as any)
 const AuthCustomersTravelersRoute = AuthCustomersTravelersRouteImport.update({
@@ -776,6 +782,7 @@ export interface FileRoutesByFullPath {
   "/customers/abandoned-carts": typeof AuthCustomersAbandonedCartsRoute
   "/customers/contact-messages": typeof AuthCustomersContactMessagesRoute
   "/customers/groups": typeof AuthCustomersGroupsRoute
+  "/customers/marketplace-buyers": typeof AuthCustomersMarketplaceBuyersRoute
   "/customers/travelers": typeof AuthCustomersTravelersRoute
   "/orders/$id": typeof AuthOrdersIdRoute
   "/orders/chargebacks": typeof AuthOrdersChargebacksRoute
@@ -898,6 +905,7 @@ export interface FileRoutesByTo {
   "/customers/abandoned-carts": typeof AuthCustomersAbandonedCartsRoute
   "/customers/contact-messages": typeof AuthCustomersContactMessagesRoute
   "/customers/groups": typeof AuthCustomersGroupsRoute
+  "/customers/marketplace-buyers": typeof AuthCustomersMarketplaceBuyersRoute
   "/customers/travelers": typeof AuthCustomersTravelersRoute
   "/orders/$id": typeof AuthOrdersIdRoute
   "/orders/chargebacks": typeof AuthOrdersChargebacksRoute
@@ -1025,6 +1033,7 @@ export interface FileRoutesById {
   "/_auth/customers/abandoned-carts": typeof AuthCustomersAbandonedCartsRoute
   "/_auth/customers/contact-messages": typeof AuthCustomersContactMessagesRoute
   "/_auth/customers/groups": typeof AuthCustomersGroupsRoute
+  "/_auth/customers/marketplace-buyers": typeof AuthCustomersMarketplaceBuyersRoute
   "/_auth/customers/travelers": typeof AuthCustomersTravelersRoute
   "/_auth/orders/$id": typeof AuthOrdersIdRoute
   "/_auth/orders/chargebacks": typeof AuthOrdersChargebacksRoute
@@ -1151,6 +1160,7 @@ export interface FileRouteTypes {
     | "/customers/abandoned-carts"
     | "/customers/contact-messages"
     | "/customers/groups"
+    | "/customers/marketplace-buyers"
     | "/customers/travelers"
     | "/orders/$id"
     | "/orders/chargebacks"
@@ -1273,6 +1283,7 @@ export interface FileRouteTypes {
     | "/customers/abandoned-carts"
     | "/customers/contact-messages"
     | "/customers/groups"
+    | "/customers/marketplace-buyers"
     | "/customers/travelers"
     | "/orders/$id"
     | "/orders/chargebacks"
@@ -1399,6 +1410,7 @@ export interface FileRouteTypes {
     | "/_auth/customers/abandoned-carts"
     | "/_auth/customers/contact-messages"
     | "/_auth/customers/groups"
+    | "/_auth/customers/marketplace-buyers"
     | "/_auth/customers/travelers"
     | "/_auth/orders/$id"
     | "/_auth/orders/chargebacks"
@@ -1716,6 +1728,13 @@ declare module "@tanstack/react-router" {
       path: "/customers/groups"
       fullPath: "/customers/groups"
       preLoaderRoute: typeof AuthCustomersGroupsRouteImport
+      parentRoute: typeof AuthRoute
+    }
+    "/_auth/customers/marketplace-buyers": {
+      id: "/_auth/customers/marketplace-buyers"
+      path: "/customers/marketplace-buyers"
+      fullPath: "/customers/marketplace-buyers"
+      preLoaderRoute: typeof AuthCustomersMarketplaceBuyersRouteImport
       parentRoute: typeof AuthRoute
     }
     "/_auth/customers/travelers": {
@@ -2516,6 +2535,7 @@ interface AuthRouteChildren {
   AuthCustomersAbandonedCartsRoute: typeof AuthCustomersAbandonedCartsRoute
   AuthCustomersContactMessagesRoute: typeof AuthCustomersContactMessagesRoute
   AuthCustomersGroupsRoute: typeof AuthCustomersGroupsRoute
+  AuthCustomersMarketplaceBuyersRoute: typeof AuthCustomersMarketplaceBuyersRoute
   AuthCustomersTravelersRoute: typeof AuthCustomersTravelersRoute
   AuthOrdersIdRoute: typeof AuthOrdersIdRoute
   AuthOrdersChargebacksRoute: typeof AuthOrdersChargebacksRoute
@@ -2583,6 +2603,7 @@ const AuthRouteChildren: AuthRouteChildren = {
   AuthCustomersAbandonedCartsRoute: AuthCustomersAbandonedCartsRoute,
   AuthCustomersContactMessagesRoute: AuthCustomersContactMessagesRoute,
   AuthCustomersGroupsRoute: AuthCustomersGroupsRoute,
+  AuthCustomersMarketplaceBuyersRoute: AuthCustomersMarketplaceBuyersRoute,
   AuthCustomersTravelersRoute: AuthCustomersTravelersRoute,
   AuthOrdersIdRoute: AuthOrdersIdRoute,
   AuthOrdersChargebacksRoute: AuthOrdersChargebacksRoute,

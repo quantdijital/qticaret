@@ -15,6 +15,7 @@ import { BrandsCard } from "@/features/marketplaces/components/brands-card"
 import { CatalogCard } from "@/features/marketplaces/components/catalog-card"
 import { IssuesTab } from "@/features/marketplaces/components/issues-tab"
 import { FulfillmentModeCard } from "@/features/marketplaces/components/fulfillment-mode-card"
+import { InvoiceSettingsCard } from "@/features/marketplaces/components/invoice-settings-card"
 import { ListingSettingsCard } from "@/features/marketplaces/components/listing-settings-card"
 import { PriceRuleCard } from "@/features/marketplaces/components/price-rule-card"
 import { MappingsCard } from "@/features/marketplaces/components/mappings-card"
@@ -181,6 +182,7 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
                     <BrandsCard channel={channel} />
                     <ListingSettingsCard channel={channel} />
                     <FulfillmentModeCard channel={channel} />
+                    <InvoiceSettingsCard channel={channel} />
                     <PriceRuleCard channel={channel} />
                   </>
                 ) : null}
