@@ -52,6 +52,8 @@ export const MarketplaceClaim = model
     record_retry_after: model.dateTime().nullable(),
     record_error: model.text().nullable(),
     return_request_id: model.text().nullable(),
+    /** The buyer erased (D6): their note and the rejection's text gone, none written again. */
+    erased_at: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "remote_claim_id"], unique: true, where: "deleted_at IS NULL" },

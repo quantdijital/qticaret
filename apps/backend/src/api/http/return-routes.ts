@@ -64,13 +64,21 @@ export const RETURN_ROUTES = [
   {
     matcher: "/admin/return-requests/:id/reject",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, validateAndTransformBody(AdminPostReturnReject)],
+    middlewares: [
+      requireUserActor,
+      refuseMarketplaceOrder("return_request_param"),
+      validateAndTransformBody(AdminPostReturnReject),
+    ],
   },
   // An approval taken back before anything came back (order #691)
   {
     matcher: "/admin/return-requests/:id/cancel",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, validateAndTransformBody(AdminPostReturnCancel)],
+    middlewares: [
+      requireUserActor,
+      refuseMarketplaceOrder("return_request_param"),
+      validateAndTransformBody(AdminPostReturnCancel),
+    ],
   },
   {
     matcher: "/admin/return-requests/:id/receive",

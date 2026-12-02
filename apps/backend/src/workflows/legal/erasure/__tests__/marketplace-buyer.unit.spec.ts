@@ -60,6 +60,8 @@ function containerOf(shape: Shape) {
       )
     ),
     updateMarketplacePackages: jest.fn(() => Promise.resolve()),
+    listMarketplaceClaims: jest.fn(() => Promise.resolve([])),
+    updateMarketplaceClaims: jest.fn(() => Promise.resolve()),
   }
   const container = {
     resolve: (key: string) =>

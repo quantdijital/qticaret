@@ -33,6 +33,12 @@ export interface CancelRequest {
   at: string
 }
 
+/** A kept request with lines to cancel; anything else is not sent (security review O3). */
+export function isCancelRequest(value: unknown): value is CancelRequest {
+  const lines = (value as { lines?: unknown } | null)?.lines
+  return Array.isArray(lines) && lines.length > 0
+}
+
 export interface SellerCancelInput {
   package_id: string
   channel: MarketplaceChannelName

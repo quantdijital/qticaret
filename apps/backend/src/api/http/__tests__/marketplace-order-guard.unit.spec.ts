@@ -82,6 +82,9 @@ it("guards our return request routes on a marketplace order (O7)", () => {
     "/admin/return-requests/:id/approve",
     "/admin/return-requests/:id/receive",
     "/admin/return-requests/:id/refund",
+    // T-P8 review O2: our claim's request is not rejected or taken back by hand
+    "/admin/return-requests/:id/reject",
+    "/admin/return-requests/:id/cancel",
   ]) {
     expect(guarded(matcher)).toContain("refuseMarketplaceOrderGuard")
   }
