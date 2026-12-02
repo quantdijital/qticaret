@@ -50,7 +50,7 @@ Cloudflare API belirteci yalnız o bölgenin DNS düzenleme yetkisiyle açılır
 
 - backend: `trust proxy = 1` olduğu gibi doğru; **`TRUST_CF_CONNECTING_IP` kapalı kalır** (başlık zaten silinir),
 - vitrin: `STOREFRONT_TRUSTED_PROXY_HOPS=0`: başlıkta tek girdi var ve o ziyaretçinin adresi; sağında bizim yazdığımız başka girdi yok (provisioner `webEnv`). `1` bu tek girdili başlıktan hiç adres okumaz: vitrin backend'e "bilinmiyor" imzalar, backend her alışverişçiyi vitrin kapsayıcısının adresiyle sayar ve mağazanın bütün ziyaretçileri tek hız sınırı kovasını paylaşır (2026-12-02 yük denemesi: dakikada 240'lık `card_facts` 28 sn'de doldu, sayfaların yarısı 503),
-- vitrine nginx'i atlayarak ulaşılamaz: kapsayıcı port yayınlamaz, yalnız platform ağında (nginx; mağazadan mağazaya trafik kapalı) ve mağazanın kendi iç ağında (yalnız kendi backend'i) durur,
+- vitrin port yayınlamaz; `firewall/docker-user.sh` ile platform ağında ona yalnız nginx ve üst panel ulaşır (mağazadan mağazaya kapalı), iç ağında yalnız kendi backend'i; ana makinedeki süreçler de ulaşır (bu trafik DOCKER-USER'dan geçmez). nginx'i atlayan bu çağıranların yazdığı `X-Forwarded-For`'a vitrin inanır (eski `1` ayarında da iki girdiyle aynıydı); hepsi zaten güvenilen bileşenlerdir, kabul edilen risk. Ek savunma (nginx'ten vitrine sır bir kenar başlığı) ayrı iş,
 - liste ayda bir ve canlıya çıkmadan önce `cloudflare-ips.sh` ile yenilenir (bu ortamdan Cloudflare'e erişilemediği için 2026-11-30'da canlı listeyle karşılaştırılamadı).
 
 Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare aralıklarına daraltmak) ancak bütün özel alan adları da Cloudflare'in arkasındaysa olur; değilse doğrudan gelen ziyaretçi kesilir. Sahip kararı.

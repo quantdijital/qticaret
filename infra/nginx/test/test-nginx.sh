@@ -237,6 +237,10 @@ check "IAM from the control plane: passes" "$(req other files.$D / -X POST --dat
 check "listing from outside: refused" "$(req visitor files.$D /qticaret/)" "403 0"
 check "write from the platform network" "$(req writer files.$D /qticaret/x.png -X PUT --data x) $(body writer)" "200 0 UPSTREAM s3 PUT *"
 check "S3 sees the public name (SigV4 host)" "$(hdr writer x-echo-host)" "files.$D"
+req visitor files.$D /qticaret/a.png -H "X-Forwarded-For: 6.6.6.6" -H "X-Real-IP: 6.6.6.6" -H "CF-Connecting-IP: 198.51.100.9" > /dev/null
+check "object store gets the visitor, not the forged XFF" "$(hdr visitor x-echo-xff)" "$VISITOR"
+check "object store gets the visitor, not the forged X-Real-IP" "$(hdr visitor x-echo-real)" "$VISITOR"
+check "object store: CF-Connecting-IP from a visitor dropped" "$(hdr visitor x-echo-cf)" ""
 
 echo "--- logs and limits"
 req visitor 100001.shop.$D /onizleme/SECRET-PREVIEW-TOKEN > /dev/null

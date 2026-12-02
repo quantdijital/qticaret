@@ -40,8 +40,9 @@ export function visitorIp(headers: Headers, trustedHops = 0): string | null {
 
 /**
  * Signed in the address's place when the shopper's address could not be
- * read (adr/0076 Ek D5): the backend then counts no shopper by our
- * server's own address, which every such shopper would share.
+ * read (adr/0076 Ek D5). The backend's general limits then fall back to
+ * the connection's address (our server's, which every such shopper
+ * shares); only checks that ask `isShopperAddressUnknown` skip it.
  */
 export const UNKNOWN_VISITOR = "unknown"
 
