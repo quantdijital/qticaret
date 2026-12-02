@@ -1,6 +1,7 @@
 import type { MedusaResponse, MedusaStoreRequest } from "@medusajs/framework/http"
 import { PRODUCT_REVIEWS_MODULE } from "../../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../../modules/product-reviews/service"
+import { verifiedPurchase } from "../../../modules/product-reviews/types"
 import { photosByReview } from "../../../workflows/customers/review-photo-reads"
 import type { StoreGetShopReviewsType } from "../products/[id]/reviews/validators"
 import { storeRepliesOf } from "./reply"
@@ -46,6 +47,7 @@ export async function GET(
           "body",
           "author_name",
           "origin",
+          "source_verified",
           "created_at",
           "reply",
           "replied_at",
@@ -69,7 +71,7 @@ export async function GET(
       body: row.body,
       author_name: row.author_name,
       created_at: row.created_at,
-      verified_purchase: row.origin === "storefront",
+      verified_purchase: verifiedPurchase(row),
       photos: photos.get(row.id) ?? [],
       reply: replyOf(row),
     })),

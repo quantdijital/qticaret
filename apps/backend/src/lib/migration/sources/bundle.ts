@@ -135,6 +135,8 @@ const review = z.strictObject({
   title: optional(z.string().max(255)),
   body: z.string().max(10_000),
   published: z.boolean(),
+  // The old platform's own record that the author bought it; left out: nothing said
+  verified_purchase: optional(z.boolean()),
   created_at: date,
 })
 

@@ -226,7 +226,8 @@ export async function runMigration(
       new Set(products.map((product) => product.source_key)),
       customers.ids,
       apply,
-      step("review", "review")
+      step("review", "review"),
+      hooks.audit
     )
     problems.push(...reviews.problems.map((problem) => ({ ...problem, kind: "review" as const })))
     await keep("review", reviews.counts)

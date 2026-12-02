@@ -245,9 +245,16 @@ describe("a WordPress export as the common records (adr/0042 Ek 2026-11-03)", ()
         title: null,
         body: "Çok iyi tava.",
         published: true,
+        // WooCommerce recorded that she bought it
+        verified_purchase: true,
         created_at: new Date("2025-06-01T10:00:00Z"),
       },
-      expect.objectContaining({ source_key: "comment:902", rating: 4, published: false }),
+      expect.objectContaining({
+        source_key: "comment:902",
+        rating: 4,
+        published: false,
+        verified_purchase: false,
+      }),
     ])
     expect(notesOf("migration.wordpress_comment_not_review")).toEqual(["comment:904"])
   })

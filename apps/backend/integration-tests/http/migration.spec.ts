@@ -66,7 +66,7 @@ medusaIntegrationTestRunner({
         customer: { read: 3, created: 1, found: 1, skipped: 1 },
         consent: { created: 1 },
         order: { read: 2, created: 2 },
-        review: { read: 4, created: 3, skipped: 1 },
+        review: { read: 4, created: 3, skipped: 1, verified: 1 },
         page: { read: 1 },
       })
       const query = getContainer().resolve(ContainerRegistrationKeys.QUERY)
@@ -96,7 +96,7 @@ medusaIntegrationTestRunner({
         product: { created: 2, failed: 0 },
         customer: { created: 1, found: 1, skipped: 1 },
         order: { created: 2 },
-        review: { created: 3, skipped: 1 },
+        review: { created: 3, skipped: 1, verified: 1 },
       })
       const products = await productsOf()
       const pan = products.find((product) => product.handle === "tasinan-dokum-tava")
@@ -142,7 +142,13 @@ medusaIntegrationTestRunner({
         { order: { created_at: "ASC" } }
       )
       expect(moved).toMatchObject([
-        { rating: 2, status: "approved", origin: "migration", author_name: "Ayşe K." },
+        {
+          rating: 2,
+          status: "approved",
+          origin: "migration",
+          author_name: "Ayşe K.",
+          source_verified: true,
+        },
         { rating: 5, status: "pending", origin: "migration", author_name: "Müşteri" },
         // Shown there, but with a link: it waits for the shop, as a new one would
         { rating: 1, status: "pending", origin: "migration", has_link: true },
@@ -160,7 +166,14 @@ medusaIntegrationTestRunner({
         count: 1,
         distribution: { "1": 0, "2": 1, "3": 0, "4": 0, "5": 0 },
       })
-      expect(shown.data.reviews).toMatchObject([{ verified_purchase: false }])
+      // No order here, but the old platform recorded the purchase: shown verified
+      expect(shown.data.reviews).toMatchObject([{ verified_purchase: true }])
+
+      // Moved before the flag was read: a run again with the file sets it, nothing else
+      await reviews.updateProductReviews({ id: moved[0]?.id ?? "", source_verified: false })
+      const [untouched] = await reviews.listProductReviews({ id: moved[0]?.id ?? "" })
+      const rechecked = await run("check")
+      expect(rechecked).toMatchObject({ review: { created: 0, found: 3, marked: 1 } })
 
       const again = await run("apply")
       expect(again).toMatchObject({
@@ -170,8 +183,16 @@ medusaIntegrationTestRunner({
         customer: { created: 0, found: 2 },
         consent: { created: 0 },
         order: { created: 0, found: 2 },
-        review: { created: 0, found: 3 },
+        review: { created: 0, found: 3, marked: 1 },
       })
+      const [marked] = await reviews.listProductReviews({ id: moved[0]?.id ?? "" })
+      expect(marked).toMatchObject({
+        source_verified: true,
+        status: "approved",
+        body: untouched?.body,
+      })
+      // Only the flag: a moderation opened before still matches
+      expect(marked?.updated_at).toEqual(untouched?.updated_at)
       expect(await productsOf()).toHaveLength(2)
       expect(await migration().listLegacyOrders({})).toHaveLength(2)
       expect(await reviews.listProductReviews({ product_id: pan?.id ?? "" })).toHaveLength(3)

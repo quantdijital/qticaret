@@ -37,7 +37,8 @@ medusaIntegrationTestRunner({
         attribute: { read: 3, created: 1, skipped: 2 },
         // The products' three and the picture in the post's text (adr/0042 Ek 2026-11-27)
         image: { read: 4, created: 4 },
-        review: { created: 2 },
+        // One WooCommerce recorded as bought by its author: the verified mark moves with it
+        review: { created: 2, verified: 1 },
         post_category: { created: 1 },
         post_tag: { created: 2 },
         post: { created: 1 },
@@ -204,9 +205,16 @@ medusaIntegrationTestRunner({
       const reviews = await getContainer()
         .resolve<ProductReviewsModuleService>(PRODUCT_REVIEWS_MODULE)
         .listProductReviews({ origin: "migration" }, { order: { rating: "DESC" } })
-      expect(reviews.map((review) => [review.rating, review.status, review.author_name])).toEqual([
-        [5, "approved", "Ayşe Y."],
-        [4, "pending", "Ayşe Y."],
+      expect(
+        reviews.map((review) => [
+          review.rating,
+          review.status,
+          review.author_name,
+          review.source_verified,
+        ])
+      ).toEqual([
+        [5, "approved", "Ayşe Y.", true],
+        [4, "pending", "Ayşe Y.", false],
       ])
 
       // The old addresses, tied to what each became; the legal text's waits for a decision

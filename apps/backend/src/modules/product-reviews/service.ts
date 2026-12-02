@@ -12,7 +12,7 @@ import { ProductReview } from "./models/product-review"
 import { ProductReviewPhoto } from "./models/product-review-photo"
 import { setReviewPhotos } from "./photos"
 import type { RemovedPhoto } from "./photos"
-import { approvedStarCounts, decideReview, starCounts } from "./statements"
+import { approvedStarCounts, decideReview, setSourceVerified, starCounts } from "./statements"
 import type { MigratedReview, Rating, RatingDistribution, ReviewInput, ReviewReply } from "./types"
 
 export type { MigratedReview, Rating, RatingDistribution, ReviewInput, ReviewReply } from "./types"
@@ -142,7 +142,7 @@ class ProductReviewsModuleService extends MedusaService({
       (
         await this.listProductReviews(
           { source_ref: reviews.map((review) => review.source_ref) },
-          { select: ["id", "source_ref"] },
+          { select: ["id", "source_ref"], take: null },
           sharedContext
         )
       ).map((row) => [row.source_ref ?? "", row.id])
@@ -160,6 +160,7 @@ class ProductReviewsModuleService extends MedusaService({
         body: review.body,
         author_name: review.author_name,
         has_link: review.has_link,
+        source_verified: review.source_verified ?? false,
         origin: "migration" as const,
         status: approved(review) ? ("approved" as const) : ("pending" as const),
         created_at: review.created_at,
@@ -174,6 +175,25 @@ class ProductReviewsModuleService extends MedusaService({
       written.set(fresh[index]?.source_ref ?? "", row.id)
     })
     return reviews.map((review) => written.get(review.source_ref) ?? "")
+  }
+
+  /**
+   * The old platform's verified-purchase flag set again on reviews a run
+   * moved before (statements.ts `setSourceVerified`): how many changed.
+   */
+  @InjectTransactionManager()
+  async markSourceVerified(
+    marks: { verified: readonly string[]; unverified: readonly string[] },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number> {
+    const manager = sharedContext.transactionManager as EntityManager | undefined
+    if (!manager) {
+      throw new Error("product-reviews: marking runs in a transaction")
+    }
+    return (
+      (await setSourceVerified(manager, marks.verified, true)) +
+      (await setSourceVerified(manager, marks.unverified, false))
+    )
   }
 
   /**

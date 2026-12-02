@@ -49,7 +49,14 @@ export function ResultStep({ job, file }: ResultStepProps) {
     return null
   }
   const applied = summary.mode === "apply"
-  const tiles = TILES.filter((each) => (summary.counts[each]?.["created"] ?? 0) > 0)
+  const tiles = TILES.filter(
+    (each) => (summary.counts[each]?.["created"] ?? 0) + (summary.counts[each]?.["marked"] ?? 0) > 0
+  )
+  // Reviews: how many came with the old platform's verified-purchase flag, or had it set again
+  const notesOf = (each: string) =>
+    (["verified", "marked"] as const)
+      .filter((key) => (summary.counts[each]?.[key] ?? 0) > 0)
+      .map((key) => t(`${R}.${key}`, { count: summary.counts[each]?.[key] ?? 0 }))
   const problems = summary.problems ?? []
   const action = (group: ProblemGroup) => {
     const fix = fixOf(group)
@@ -110,6 +117,11 @@ export function ResultStep({ job, file }: ResultStepProps) {
               <span className="text-[13px] text-muted-foreground">
                 {t(`${R}.added`, { kind: t(`settings.migration.run.kinds.${each}`) })}
               </span>
+              {notesOf(each).map((line) => (
+                <span key={line} className="text-[13px] text-muted-foreground">
+                  {line}
+                </span>
+              ))}
             </li>
           ))}
         </ul>

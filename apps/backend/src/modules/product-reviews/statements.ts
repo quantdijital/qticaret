@@ -75,3 +75,30 @@ export async function approvedStarCounts(
   // `count(*)` comes back as a string from Postgres
   return rows.map((row) => ({ ...row, count: Number(row.count) }))
 }
+
+/**
+ * Sets the old platform's verified-purchase flag on migrated reviews by
+ * their source keys (F14, a run again over a file that carries it), and
+ * gives back how many changed. Only that column: the text, the status,
+ * the shop's reply and `updated_at` stay as they are, so a moderation
+ * opened before is still decided as staff saw it. A review its customer
+ * wrote again here (`origin` storefront) or one removed is left alone.
+ */
+export async function setSourceVerified(
+  manager: EntityManager,
+  sourceRefs: readonly string[],
+  verified: boolean
+): Promise<number> {
+  if (sourceRefs.length === 0) {
+    return 0
+  }
+  const rows = await manager.execute<{ id: string }[]>(
+    `UPDATE product_review
+     SET source_verified = ?
+     WHERE source_ref IN (SELECT jsonb_array_elements_text(?::jsonb))
+       AND origin = 'migration' AND deleted_at IS NULL AND source_verified <> ?
+     RETURNING id`,
+    [verified, JSON.stringify(sourceRefs), verified]
+  )
+  return rows.length
+}

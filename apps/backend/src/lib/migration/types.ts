@@ -168,6 +168,13 @@ export interface SourceReview {
   body: string
   /** Whether the old site showed it; one waiting there waits here too. */
   published: boolean
+  /**
+   * Whether the old platform itself checked that the author bought the
+   * product (WooCommerce's per-review `verified` comment meta): true or
+   * false as the source recorded it, null when it says nothing. Only true
+   * shows the verified-purchase mark; it is never assumed.
+   */
+  verified_purchase: boolean | null
   created_at: Date
 }
 

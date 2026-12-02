@@ -29,6 +29,8 @@ export interface MigratedReview {
    * waits for the shop, as a new one would); one waiting there waits here.
    */
   published: boolean
+  /** The old platform recorded that its author bought the product; left out: it did not. */
+  source_verified?: boolean
   created_at: Date
 }
 
@@ -46,3 +48,13 @@ export interface ReviewReply {
   replied_by: string | null
   replied_at: Date | null
 }
+
+/**
+ * Whether the storefront shows a review as a verified purchase: one written
+ * here (only a customer who received the product writes one), or one whose
+ * old platform recorded the purchase (F14, `source_verified`).
+ */
+export const verifiedPurchase = (review: {
+  origin: "storefront" | "migration"
+  source_verified: boolean
+}): boolean => review.origin === "storefront" || review.source_verified

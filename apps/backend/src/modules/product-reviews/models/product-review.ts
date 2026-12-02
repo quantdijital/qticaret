@@ -6,7 +6,8 @@ import { model } from "@medusajs/framework/utils"
  * changed one waits again. One per customer and product. One brought
  * from the shop's old platform (F14, adr/0042) has no order here, and a
  * customer only when its author moved too: it is not a purchase verified
- * here, and the storefront says so.
+ * here. The storefront marks it verified only when the old platform did
+ * (`source_verified`).
  */
 export const ProductReview = model
   .define("product_review", {
@@ -18,6 +19,13 @@ export const ProductReview = model
     origin: model.enum(["storefront", "migration"]).default("storefront"),
     /** A migrated one's source and key there: written once, however often its run is. */
     source_ref: model.text().nullable(),
+    /**
+     * A migrated one whose old platform recorded that its author bought
+     * the product (WooCommerce's per-review `verified` flag, as the file
+     * the shop uploaded says): shown as a verified purchase. The source's
+     * own record, never assumed; refreshed by a run again.
+     */
+    source_verified: model.boolean().default(false),
     /** 1 to 5. */
     rating: model.number(),
     title: model.text().nullable(),
