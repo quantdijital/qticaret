@@ -3,9 +3,10 @@
  * checkout, installment queries, coupons, SMS, webhooks). Each profile has
  * up to two limits: per client IP (an IPv6 client by its /64), and per IP
  * and identity (an e-mail, a cart, a phone number). One address cannot spray
- * many accounts, nor guess one account quickly. Guessing from many addresses
- * at once (a botnet) needs a limit per identity across addresses, which comes
- * with account lockout and its notice (docs/04 "artan gecikme + kilit").
+ * many accounts, nor guess one account quickly. Guessing a staff login from
+ * many addresses at once (a botnet) meets the lockout per identity across
+ * addresses and its notice (lib/staff/sign-in-lock.ts, @qticaret/server-kit
+ * `sign-in-lock`; adr/0091 Ek 2026-12-02 §4.3, docs/04).
  */
 
 import type { RateLimitProfile } from "@qticaret/server-kit"

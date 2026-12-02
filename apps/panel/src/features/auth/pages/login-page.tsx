@@ -16,6 +16,7 @@ import { PasswordInput } from "@/features/auth/components/password-input"
 import { publicConfigQuery, useStaffTurnstile } from "@/features/auth/components/staff-turnstile"
 import { isTurnstileRefusal } from "@/features/auth/api/gated-post"
 import { errorText, isUnauthorized } from "@/lib/errors"
+import { lockoutText } from "@/features/auth/sign-in-lockout"
 
 const schema = z.object({
   email: z.email({ message: "login.required" }),
@@ -52,11 +53,12 @@ export function LoginPage() {
     })
   })
   const failure = login.error
-    ? isUnauthorized(login.error)
-      ? t("login.failed")
-      : isTurnstileRefusal(login.error)
-        ? t("login.turnstile.failed")
-        : errorText(t, login.error)
+    ? (lockoutText(t, login.error) ??
+      (isUnauthorized(login.error)
+        ? t("login.failed")
+        : isTurnstileRefusal(login.error)
+          ? t("login.turnstile.failed")
+          : errorText(t, login.error)))
     : null
 
   return (

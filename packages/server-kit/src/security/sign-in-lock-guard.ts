@@ -32,7 +32,8 @@ export interface LockedEvent {
 }
 
 export interface SignInLockGuardOptions<Req, Res> {
-  store: () => SignInLockStore
+  /** The app's store; the request only to log what goes wrong as it does. */
+  store: (req: Req) => SignInLockStore
   identity: (req: Req) => SignInIdentity | null
   /** Answers the refusal: 429, `Retry-After: seconds`, the app's key and `retry_after`. */
   refuse: (req: Req, res: Res, seconds: number) => void
@@ -72,7 +73,7 @@ export function signInLockGuard<Req, Res extends FinishingResponse>(
     if (!attempt.allowed) {
       return
     }
-    const store = options.store()
+    const store = options.store(req)
     if (res.statusCode >= 200 && res.statusCode < 300) {
       const failures = await store.clear(identity.key)
       // The count includes this sign-in: a lock stood before it only past the free ones
@@ -105,7 +106,7 @@ export function signInLockGuard<Req, Res extends FinishingResponse>(
     }
     let attempt: SignInAttempt
     try {
-      attempt = await options.store().attempt(identity.key, now())
+      attempt = await options.store(req).attempt(identity.key, now())
     } catch (error) {
       options.onError(req, error)
       next()

@@ -26,4 +26,13 @@ export const STAFF_ACCOUNT_TEXTS: Readonly<Record<string, string>> = {
     "{{shop}} yönetim panelindeki hesabınızın giriş adresi {{address}} olarak değiştirildi. Panele artık bu adresle giriş yapılır.",
   "staff_account.not_you":
     "Bunu siz yapmadıysanız hemen şifrenizi yenileyin ve mağaza sahibine haber verin.",
+  "staff_sign_in_locked.subject": "{{shop}} panelinde hesabınıza giriş deneniyor",
+  "staff_sign_in_locked.preheader":
+    "Çok fazla hatalı deneme nedeniyle giriş {{minutes}} dakika durduruldu.",
+  "staff_sign_in_locked.heading": "Hesabınıza giriş deneniyor",
+  "staff_sign_in_locked.intro":
+    "{{shop}} yönetim panelindeki hesabınıza {{at}} itibarıyla çok sayıda hatalı şifreyle giriş denendi. Bu yüzden hesabınıza giriş {{minutes}} dakika durduruldu; süre dolunca yeniden giriş yapabilirsiniz. Açık oturumlarınız etkilenmez.",
+  "staff_sign_in_locked.if_you": "Bu denemeleri siz yaptıysanız bir şey yapmanız gerekmez.",
+  "staff_sign_in_locked.not_you":
+    "Siz yapmadıysanız şifrenizi yenileyin ve iki adımlı doğrulamanın açık olduğunu kontrol edin. Gerekirse mağaza sahibine haber verin.",
 }

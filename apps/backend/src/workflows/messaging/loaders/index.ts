@@ -25,7 +25,11 @@ import {
   loadStaffPasswordReset,
   loadStaffStock,
 } from "./staff"
-import { loadStaffAccountChanged, loadStaffEmailConfirm } from "./staff-account"
+import {
+  loadStaffAccountChanged,
+  loadStaffEmailConfirm,
+  loadStaffSignInLocked,
+} from "./staff-account"
 import { loadStaffPaymentIssue } from "./payment-issue"
 import { loadStaffMarketplaceIssues } from "./marketplace-issues"
 import { loadStaffSmtpRejections } from "./smtp-rejections"
@@ -100,6 +104,7 @@ export const MESSAGE_LOADERS: { readonly [N in MessageTemplateName]: Loader<N> }
   "staff.support_reply": loadStaffSupportReply,
   "staff.email_confirm": loadStaffEmailConfirm,
   "staff.account_changed": loadStaffAccountChanged,
+  "staff.sign_in_locked": loadStaffSignInLocked,
   // adr/0050: the campaign in `extra.campaign_id`, the recipient's record as the resource
   "marketing.campaign": loadCampaignMessage,
   // adr/0051 §7: the link's token from its sealed copy, so a retry carries no secret

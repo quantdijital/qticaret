@@ -789,6 +789,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "staff.reauth_failed": "Doğrulama kodu ya da şifre doğru değil.",
   "staff.mfa_code_used": "Bu kod kullanıldı; uygulamadaki yeni kodu girin.",
   "staff.reauth_locked": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
+  // adr/0091 Ek 2026-12-02 §4.3: the sign-in lockout per address
+  "staff.sign_in_lockout": "Çok fazla hatalı deneme. {{minutes}} dakika sonra yeniden deneyin.",
   "staff.forbidden": "Rolünüz bu işlem için yetkili değil.",
   "staff.last_owner": "Mağazanın son sahibi rolünü bırakamaz; önce başka birini sahip yapın.",
   "api_key.delete_active": "Etkin anahtar silinemez; önce iptal edin.",

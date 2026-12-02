@@ -13,13 +13,16 @@ export class ApiError extends Error {
   /** The control plane's key (`cp.*`, `errors.*`), or Medusa's sentence. */
   readonly code: string
   readonly type: string | null
+  /** A 429's `Retry-After` in seconds; null when absent or unreadable. */
+  readonly retryAfter: number | null
 
-  constructor(status: number, code: string, type: string | null) {
+  constructor(status: number, code: string, type: string | null, retryAfter: number | null = null) {
     super(code || `http_${String(status)}`)
     this.name = "ApiError"
     this.status = status
     this.code = code
     this.type = type
+    this.retryAfter = retryAfter
   }
 }
 
@@ -54,7 +57,10 @@ async function failureOf(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => null)) as Record<string, unknown> | null
   const message = typeof body?.["message"] === "string" ? body["message"] : ""
   const type = typeof body?.["type"] === "string" ? body["type"] : null
-  return new ApiError(response.status, message, type)
+  const retryAfter = /^\d+$/.test(response.headers.get("retry-after") ?? "")
+    ? Number(response.headers.get("retry-after"))
+    : null
+  return new ApiError(response.status, message, type, retryAfter)
 }
 
 /** One call; a refusal throws an `ApiError`, anything unreachable the browser's own error. */

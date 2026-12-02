@@ -30,6 +30,7 @@ import { noteSessionEnd, noteSessionStart } from "./http/sessions"
 import { readRawBody } from "./http/raw-body"
 import { rotateSession } from "./http/session-rotation"
 import { guardSecondStep, noteSignInChallenge } from "./http/sign-in-code"
+import { guardCpSignIn } from "./http/sign-in-lock"
 import { guardCpStaff } from "./http/staff-guard"
 import { guardTenantApi, tenantCallerOf } from "./http/tenant-api"
 import { releaseVerifiedAddressSlot, tenantApiAddressLimit } from "./http/tenant-api-address"
@@ -54,11 +55,12 @@ export default defineMiddlewares({
       methods: ["POST"],
       middlewares: [rateLimit(authProfile, { identity: authIdentity })],
     },
-    // C4: staff sign-in, recorded (L6); a 2FA challenge noted to its login (M4)
+    // C4: staff sign-in, recorded (L6); adr/0091 Ek 2026-12-02 §4.3: the lockout per
+    // address before the password is read; a 2FA challenge noted to its login (M4)
     {
       matcher: "/auth/user/emailpass",
       methods: ["POST"],
-      middlewares: [auditAuth("cp.auth.sign_in"), noteSignInChallenge],
+      middlewares: [auditAuth("cp.auth.sign_in"), guardCpSignIn, noteSignInChallenge],
     },
     // C4 (L1): a login only for an invitation's own address
     {
