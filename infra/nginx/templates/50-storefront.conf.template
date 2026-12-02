@@ -1,23 +1,38 @@
-# A shop's storefront on its platform name: https://<no>.shop.${QT_DOMAIN}
-# (the provisioner's STOREFRONT_ORIGIN until an own domain is bound; then it
-# answers 301 to the primary own domain, docs/08 "Alan adı"). The own
-# domains are the default server's (10-default.conf).
+# The fallback storefronts on the storefront domain (adr/0091, addendum
+# 2026-12-02 §1, §4.1): https://<code>.${QT_STOREFRONT_DOMAIN}, a shop
+# without its own domain (the provisioner's STOREFRONT_ORIGIN). A separate
+# registered domain, so a storefront's scripts never set cookies the
+# platform's names receive. With a primary own domain bound it answers 301
+# there (docs/08 "Alan adı"); the own domains are the default server's
+# (10-default.conf).
 #
-# The shop's storefront container (the provisioner's `web` role, README
-# "Vitrin") answers at s<no>-web.${QT_TENANT_ZONE}:8000, the alias the
-# provisioner gives it on the platform network.
+# Only while QT_STOREFRONT_DOMAIN is set: otherwise the entrypoint drops
+# this file (entrypoint/40-qt-storefront-domain.sh) and the fallback
+# storefronts are <code>-vitrin.${QT_DOMAIN} (40-shop-panel.conf).
+#
+# The shop's storefront container answers at <code>.v.${QT_TENANT_ZONE}:8000,
+# the alias the provisioner gives it by code on the platform network.
+server {
+    listen 80;
+    server_name *.${QT_STOREFRONT_DOMAIN};
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
 server {
     listen 443 ssl;
     http2 on;
-    server_name *.shop.${QT_DOMAIN};
-    include /etc/nginx/qt/tls-platform.conf;
+    server_name *.${QT_STOREFRONT_DOMAIN};
+    include /etc/nginx/qt/tls-storefront.conf;
 
-    if ($host != "${qt_store_shop}.shop.${QT_DOMAIN}") {
+    # Only <code>.<storefront domain> itself, the code checked by its pattern
+    if ($host != "${qt_code}.${QT_STOREFRONT_DOMAIN}") {
         return 444;
     }
-    if ($qt_primary_domain != "") {
-        return 301 https://$qt_primary_domain$request_uri;
+    if ($qt_code_primary != "") {
+        return 301 https://$qt_code_primary$request_uri;
     }
-    set $qt_storefront "s${qt_store_shop}-web.${QT_TENANT_ZONE}:8000";
+    set $qt_storefront "${qt_code}.v.${QT_TENANT_ZONE}:8000";
     include /etc/nginx/qt/storefront.conf;
 }

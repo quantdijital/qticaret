@@ -7,6 +7,8 @@
 3. durdur/başlat, sürüm yükseltme;
 4. kapatma ve kalıcı silme.
 
+Adres yapısı adr/0091 eki 2026-12-02'dir: panel `<kod>.<PLATFORM_DOMAIN>`, yedek vitrin `<kod>-vitrin.<PLATFORM_DOMAIN>` (ya da `<kod>.<STOREFRONT_DOMAIN>`), kenarın yukarı akışları kodlu takma adlar `<kod>.k.<bölge>` ve `<kod>.v.<bölge>`. Bu değişiklikten önce kurulmuş bir deneme mağazasında bunlar yoktur (takma adlar kapsayıcı açılırken, origin'ler kurulumda depoya bir kez yazılır): silinip yeniden kurulur.
+
 CI bunu koşamaz (Docker ister). Sunucuda ya da bir geliştirici makinesinde elle tekrarlanır. Kalıcı hiçbir şeye dokunmaz: her ad `qtd-` ile başlar ve sonda hepsi silinir. Canlı compose (`infra/docker/compose.prod.yml`) birleşince Postgres, PgBouncer ve Redis kısmı onunla değiştirilebilir.
 
 Yardımcı dosyalar `docs/runbooks/docker-kurulum-akisi/` klasöründe:
@@ -97,8 +99,13 @@ docker exec qtd-pg psql -U postgres -d qt_tenant_s$NO -Atc 'select serial from c
 # Ortak Redis'te mağaza kullanıcısının reddedilen komutu olmamalı
 docker exec qtd-redis redis-cli --no-auth-warning --user qt-provisioner --pass "$(cat ~/qt-deneme/secrets/redis_admin)" ACL LOG 20
 docker stats --no-stream | grep -E 'qt-s|qtd-'
-# Vitrin: nginx'in yukarı akışı olan takma addan ana sayfa (mağazanın adı başlıkta)
-docker run --rm --network qtd-net --entrypoint node qticaret-storefront:deneme -e "fetch('http://s$NO-web.tenants.internal:8000/',{headers:{host:'$NO.shop.qticaret-ci.dev'}}).then(async r=>console.log(r.status,(await r.text()).match(/<title>([^<]*)/)[1]))"
+# Vitrin: nginx'in yukarı akışı olan kodlu takma addan ana sayfa (mağazanın adı başlıkta)
+KOD=kahve-duragi
+docker run --rm --network qtd-net --entrypoint node qticaret-storefront:deneme -e "fetch('http://$KOD.v.tenants.internal:8000/',{headers:{host:'$KOD-vitrin.qticaret-ci.dev'}}).then(async r=>console.log(r.status,(await r.text()).match(/<title>([^<]*)/)[1]))"
+# Kodlu takma adlar (adr/0091 eki 2026-12-02): backend <kod>.k.<bölge>, vitrin <kod>.v.<bölge>
+docker inspect qt-s$NO-shared qt-s$NO-web --format '{{.Name}} {{range .NetworkSettings.Networks}}{{.Aliases}} {{end}}'
+# Origin'ler: panel <kod>.<PLATFORM_DOMAIN>, vitrin <kod>-vitrin.<PLATFORM_DOMAIN> (STOREFRONT_DOMAIN yokken)
+docker inspect qt-s$NO-shared --format '{{range .Config.Env}}{{println .}}{{end}}' | grep -E '^(BACKEND_URL|ADMIN_CORS|AUTH_CORS|STORE_CORS|STOREFRONT_ORIGIN)='
 ```
 
 ## 4. Durdur, başlat, yükselt

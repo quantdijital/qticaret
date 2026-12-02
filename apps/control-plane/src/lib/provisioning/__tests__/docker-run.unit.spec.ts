@@ -14,7 +14,13 @@ import { generateRuntimeSecrets } from "../../vault/tenant-secrets"
 jest.setTimeout(30_000)
 
 const TENANT = "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V"
-const target = { tenant_id: TENANT, slug: "x", shop_no: "482913", port: 9231, public_keys: "k" }
+const target = {
+  tenant_id: TENANT,
+  slug: "atolye",
+  shop_no: "482913",
+  port: 9231,
+  public_keys: "k",
+}
 const shop = dockerShopOf(target)
 // A stand-in key: the schema's shape, no real key's
 const KEY_LINE = 'QT_TENANT_RESULT {"status":"ready","publishable_key":"pk_standinstorefront"}'
@@ -58,19 +64,19 @@ describe("running a Docker shop: arguments (F16.4 part 2)", () => {
     expect(args).not.toContain("--publish")
   })
 
-  it("runs a backend on both networks, the alias on the platform's, names for its env", () => {
+  it("runs a backend on both networks, its aliases on the platform's, names for its env", () => {
     const args = backendRunArgs({
       name: "qt-s482913-shared",
       image: "qticaret-backend:0.1.0",
       network: "qt-platform",
-      alias: "s482913.tenants.internal",
+      aliases: ["s482913.tenants.internal", "atolye.k.tenants.internal"],
       shopNetwork: "qt-s482913",
       labels: { "com.quantticaret.role": "shared" },
       envNames: ["DATABASE_URL", "JWT_SECRET"],
       limits: DEFAULT_LIMITS.shared,
     })
     expect(pairs(args, "--network")).toEqual([
-      "name=qt-platform,alias=s482913.tenants.internal",
+      "name=qt-platform,alias=s482913.tenants.internal,alias=atolye.k.tenants.internal",
       "name=qt-s482913",
     ])
     expect(pairs(args, "--restart")).toEqual(["unless-stopped"])
@@ -86,7 +92,7 @@ describe("running a Docker shop: arguments (F16.4 part 2)", () => {
         name: "qt-s482913-shared",
         image: "x",
         network: "qt-platform",
-        alias: "s1.tenants.internal,alias=evil",
+        aliases: ["s1.tenants.internal", "s1.tenants.internal,alias=evil"],
         shopNetwork: "qt-s482913",
         labels: {},
         envNames: [],
@@ -183,7 +189,7 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
     new DockerProvisioner({
       adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
       redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
-      s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
+      s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.platform.example",
       objectStoreHttp: fakeObjectStoreHttp(),
       shopRoles: fakeShopRoles(),
       redisAdmin: () => ({
@@ -198,7 +204,8 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
       network: "qt-platform",
       stateDir: join(dir, `state${network}`),
       zone: "tenants.internal",
-      publicDomain: "quantticaret.com",
+      publicDomain: "platform.example",
+      storefrontDomain: null,
       controlPlaneUrl: "http://control-plane:9100",
       sharedEnvFile: null,
       pgTls: true,
@@ -243,7 +250,7 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
     expect(calls).toContain("volume create")
     expect(calls).toMatch(/run --detach --name qt-s482913-redis .* redis-server/)
     expect(calls).toMatch(
-      /run --detach --name qt-s482913-server .*--network name=qt-platform,alias=s482913\.tenants\.internal --network name=qt-s482913/
+      /run --detach --name qt-s482913-server .*--network name=qt-platform,alias=s482913\.tenants\.internal,alias=atolye\.k\.tenants\.internal --network name=qt-s482913/
     )
     expect(calls).toMatch(
       /run --detach --name qt-s482913-worker .*--network name=qt-platform --network name=qt-s482913 /
@@ -255,7 +262,7 @@ describe("running a Docker shop with a stand-in docker CLI (F16.4 part 2)", () =
     // The key asked first, the storefront last, under its own alias
     expect(calls.indexOf("storefront-key.js")).toBeLessThan(calls.indexOf("qt-s482913-server"))
     expect(calls).toMatch(
-      /run --detach --name qt-s482913-web .*--network name=qt-platform,alias=s482913-web\.tenants\.internal --network name=qt-s482913-web .*qticaret-storefront:0\.1\.0\n/
+      /run --detach --name qt-s482913-web .*--network name=qt-platform,alias=s482913-web\.tenants\.internal,alias=atolye\.v\.tenants\.internal --network name=qt-s482913-web .*qticaret-storefront:0\.1\.0\n/
     )
     expect(calls).not.toContain("pk_standinstorefront")
     for (const value of Object.values(secrets.values)) {
