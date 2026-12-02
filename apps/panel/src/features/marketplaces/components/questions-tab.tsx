@@ -85,7 +85,9 @@ export function QuestionsTab({ channel }: { channel: MarketplaceChannel }) {
           ) : null}
           {row.reject_reason || row.answer_error ? (
             <span className="text-xs text-destructive-text">
-              {t(`${P}.marketplaceSaid`, { text: row.reject_reason ?? row.answer_error })}
+              {!row.reject_reason && row.answer_error === "outcome_unknown"
+                ? t(`${P}.answerUnknown`)
+                : t(`${P}.marketplaceSaid`, { text: row.reject_reason ?? row.answer_error })}
             </span>
           ) : null}
         </div>

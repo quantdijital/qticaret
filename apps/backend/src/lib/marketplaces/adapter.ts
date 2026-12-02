@@ -272,12 +272,14 @@ export interface MarketplaceReader {
   fetchQuestions?(
     market: MarketRef,
     window: { since: Date; until: Date; page: number }
-  ): Promise<{ items: RemoteQuestion[]; pages: number }>
+  ): Promise<{ items: RemoteQuestion[]; pages: number; skipped?: number }>
+  /** One question by its id, null when the marketplace has none (an answer of unknown outcome). */
+  fetchQuestion?(market: MarketRef, remoteId: RemoteId): Promise<RemoteQuestion | null>
   /** The settlement statement of a window, whole or thrown (Trendyol: fifteen days at most). */
   fetchSettlements?(
     market: MarketRef,
     window: { since: Date; until: Date }
-  ): Promise<RemoteSettlement[]>
+  ): Promise<{ rows: RemoteSettlement[]; skipped: number }>
   /** Groups and their calls a minute; the shared Redis bucket spends them. */
   rateLimits: RateGroup[]
 }

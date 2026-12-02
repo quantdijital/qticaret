@@ -2,15 +2,18 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { isConflictError } from "../../lib/errors"
 import { issueCodeOf } from "../../lib/marketplaces/issues"
+import { productVatRate } from "../../lib/marketplaces/listing-settings"
 import { netAfterCommission, summarize } from "../../lib/marketplaces/settlements"
 import type { SettlementRowLike } from "../../lib/marketplaces/settlements"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { openAdapter } from "./adapters"
 import { assertRunnable, noteSync } from "./core"
-import { marketplaceOf } from "./listings-context"
+import { listingSettings, marketplaceOf } from "./listings-context"
+import { shopVatRates } from "./listings-vat"
 import { knexOf } from "./questions-store"
 import { syncSettlementsLocked } from "./settlements-sync"
+import { storedKurus } from "./stock-data"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -76,7 +79,7 @@ export async function refreshSettlements(container: Container, channel: Marketpl
 export interface ProductEconomics {
   /** The commission rate used (percent): the statement's last for the barcode, else the last order's. */
   commission_rate: number | null
-  /** Kuruş: the sent price less the commission, the listing's lowest. */
+  /** Kuruş, VAT excluded: the sent price out of VAT, less the commission; the listing's lowest. */
   net: number | null
   /** Kuruş, VAT excluded, the catalogue's (`variant_extension.cost`). */
   cost: number | null
@@ -119,13 +122,24 @@ export async function productEconomics(
   const rates = await ratesOf(container, channel, barcodes)
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "product_variant",
-    fields: ["id", "variant_extension.cost"],
+    fields: ["id", "product.type_id", "variant_extension.cost"],
     filters: { id: priced.map((row) => row.variant_id) },
   })
-  const costs = new Map(
-    (data as { id: string; variant_extension?: { cost?: number | null } | null }[]).map((row) => [
+  const variants = data as {
+    id: string
+    product?: { type_id?: string | null } | null
+    variant_extension?: { cost?: number | null } | null
+  }[]
+  const costs = new Map(variants.map((row) => [row.id, row.variant_extension?.cost ?? null]))
+  // The price sent is VAT included, the cost VAT excluded: the net is taken out of VAT first
+  const [shopVat, settings] = await Promise.all([
+    shopVatRates(container),
+    listingSettings(container, channel),
+  ])
+  const vatOf = new Map(
+    variants.map((row) => [
       row.id,
-      row.variant_extension?.cost ?? null,
+      productVatRate(row.product?.type_id ?? null, shopVat) ?? settings.vat_rate,
     ])
   )
   for (const row of priced) {
@@ -140,7 +154,9 @@ export async function productEconomics(
       out.set(row.product_id, was)
       continue
     }
-    const net = netAfterCommission(Number(row.last_sent_price), rate)
+    const price = storedKurus(row.last_sent_price) ?? 0
+    const vat = vatOf.get(row.variant_id) ?? settings.vat_rate
+    const net = netAfterCommission(price / (1 + vat / 100), rate)
     const cost = costs.get(row.variant_id) ?? null
     const lower = was.net === null || net < was.net
     out.set(row.product_id, {

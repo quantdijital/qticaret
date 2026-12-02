@@ -109,6 +109,13 @@ export function financeAnswer(
       .sort((a, b) => a.lastModifiedDate - b.lastModifiedDate)
     return { status: 200, body: paged(rows, url) }
   }
+  const one = new RegExp(`^${qna}/([^/]+)$`).exec(path)
+  if (method === "GET" && one && one[1] !== "filter") {
+    const found = finance.questions.find((each) => String(each.id) === one[1])
+    return found
+      ? { status: 200, body: found }
+      : { status: 404, body: refusal("not.found", "Question not found") }
+  }
   const answer = new RegExp(`^${qna}/([^/]+)/answers$`).exec(path)
   if (method === "POST" && answer) {
     const questionId = answer[1] ?? ""

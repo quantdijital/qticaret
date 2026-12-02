@@ -3,6 +3,8 @@ import { maskName } from "../questions"
 import type { QuestionStatus, RemoteQuestion } from "../questions"
 import type { TrendyolApi } from "./client"
 import type { TrendyolCredentials } from "./credentials"
+import { trendyolFailureOf } from "./errors"
+import { pageOf, rowsOf } from "./rows"
 
 /**
  * Trendyol's customer questions (developers.trendyol.com "Müşteri soruları",
@@ -31,6 +33,7 @@ const questionSchema = z.object({
   id: z.union([z.number().int(), z.string().min(1).max(64)]),
   text: z.string().max(10_000),
   creationDate: epochMs,
+  lastModifiedDate: epochMs.nullish(),
   status: text(40),
   productName: text(500),
   productMainId: z.union([z.string().max(255), z.number()]).nullish(),
@@ -44,10 +47,8 @@ const questionSchema = z.object({
     .nullish(),
 })
 
-export const trendyolQuestionsSchema = z.object({
-  content: z.array(questionSchema).max(TRENDYOL_QNA_PAGE).default([]),
-  totalPages: z.number().int().nonnegative().optional(),
-})
+export const trendyolQuestionSchema = questionSchema
+export const trendyolQuestionsSchema = pageOf(TRENDYOL_QNA_PAGE)
 
 const STATUS_WORDS: Readonly<Record<string, QuestionStatus>> = {
   WAITING_FOR_ANSWER: "waiting",
@@ -81,6 +82,7 @@ export function remoteQuestionOfTrendyol(row: z.infer<typeof questionSchema>): R
     answerText: filled(row.answer?.text),
     answeredAt: row.answer?.creationDate ? new Date(row.answer.creationDate) : null,
     rejectReason: word === "REJECTED" ? filled(row.rejectedAnswer?.reason) : null,
+    changedAt: row.lastModifiedDate ? new Date(row.lastModifiedDate) : null,
   }
 }
 
@@ -92,7 +94,7 @@ export function trendyolQuestions(api: TrendyolApi, credentials: TrendyolCredent
       since: Date
       until: Date
       page: number
-    }): Promise<{ items: RemoteQuestion[]; pages: number }> => {
+    }): Promise<{ items: RemoteQuestion[]; pages: number; skipped: number }> => {
       const body = await api.request(credentials, "qna", {
         method: "GET",
         path: [...root, "filter"],
@@ -106,17 +108,41 @@ export function trendyolQuestions(api: TrendyolApi, credentials: TrendyolCredent
         },
         schema: trendyolQuestionsSchema,
       })
+      const { rows, skipped } = rowsOf(questionSchema, body.content)
       return {
-        items: body.content.map(remoteQuestionOfTrendyol),
+        items: rows.map(remoteQuestionOfTrendyol),
         pages: body.totalPages ?? (body.content.length === TRENDYOL_QNA_PAGE ? window.page + 2 : 1),
+        skipped,
+      }
+    },
+    /**
+     * One question by its id (`GET /qna/sellers/{id}/questions/{questionId}`):
+     * where an answer of unknown outcome stands. Null when Trendyol has no
+     * such question (404); other failures are thrown.
+     */
+    one: async (questionId: string): Promise<RemoteQuestion | null> => {
+      try {
+        const row = await api.request(credentials, "qna", {
+          method: "GET",
+          path: [...root, questionId],
+          schema: questionSchema,
+        })
+        return remoteQuestionOfTrendyol(row)
+      } catch (error) {
+        if (trendyolFailureOf(error) === "not_found") {
+          return null
+        }
+        throw error
       }
     },
     answer: async (questionId: string, answer: string): Promise<void> => {
+      // A 2xx is the answer taken, whatever its body (empty, text or JSON; security review)
       await api.request(credentials, "qna", {
         method: "POST",
         path: [...root, questionId, "answers"],
         json: { text: answer },
         schema: z.unknown(),
+        textAnswer: true,
       })
     },
   }

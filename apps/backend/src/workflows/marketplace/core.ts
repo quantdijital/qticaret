@@ -55,13 +55,14 @@ export async function noteSync(
   container: Container,
   channel: MarketplaceChannelName,
   kind: SyncKind,
-  outcome: { started: true } | { ok: true } | { error: string }
+  outcome: { started: true } | { ok: true } | { error: string },
+  at: Date = new Date()
 ): Promise<void> {
   try {
     await marketplaceOf(container).noteSync(
       { channel, kind, interval_minutes: SYNC_INTERVALS[kind] },
       outcome,
-      new Date()
+      at
     )
   } catch (error) {
     logger.warn({ event: "marketplaces.sync_note_failed", channel, kind, err: errorSummary(error) })

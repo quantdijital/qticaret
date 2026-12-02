@@ -12,7 +12,9 @@ import { noteCallFailed, noteCallWorked } from "./core"
 import { CHANNEL_NAMES, reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
 import { underChannelLock } from "./locks"
+import { settleStuckAnswers } from "./questions-pending"
 import { settleAnswer, upsertQuestion } from "./questions-store"
+import { keepCursorAt, reportSkippedRows } from "./sync-progress"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -22,7 +24,7 @@ export const QUESTION_WINDOW_MS = 14 * DAY_MS
 /** The first read goes this far back; later ones from the last success, an hour over it. */
 export const QUESTION_FIRST_DAYS = 14
 const OVERLAP_MS = 60 * 60 * 1000
-/** A run reads at most this many pages (100,000 questions); past it the run fails and says so. */
+/** At most this many pages a run (100,000 questions); past it the run stops, the next goes on. */
 const MAX_PAGES = 500
 
 /** Where the next read starts: the last whole read, an hour back; never past the first read's reach. */
@@ -64,25 +66,43 @@ export async function pollQuestions(
   let pagesRead = 0
   const rejected: { id: string; reason: string }[] = []
   const answered: string[] = []
-  let since = await questionsSince(container, channel, now)
+  let skipped = 0
+  const start = await questionsSince(container, channel, now)
+  let since = start
+  // How far the read has come: a whole window's end, or the last change read (pages go oldest first)
+  let reached = start.getTime()
+  // Stopped part way: the cursor kept where the read came to, the next run goes on (O2)
+  const stopAt = async (error: unknown): Promise<never> => {
+    await reportSkippedRows(container, channel, "questions", skipped, now)
+    if (reached > start.getTime()) {
+      // The next read starts an hour before the cursor (questionsSince): nothing in between is lost
+      await keepCursorAt(container, channel, "questions", new Date(reached))
+    }
+    throw error
+  }
   while (since < now) {
     const until = new Date(Math.min(now.getTime(), since.getTime() + QUESTION_WINDOW_MS))
     for (let page = 0; ; page += 1) {
       if (pagesRead >= MAX_PAGES) {
-        // A long backlog: stop here as a failure so the cursor stays and the next run goes on
-        throw new Error("marketplaces.questions_backlog")
+        // A long backlog: a failure, read on from here by the next run
+        await stopAt(new Error("marketplaces.questions_backlog"))
       }
       let result
       try {
         result = await fetchQuestions(market, { since, until, page })
       } catch (error) {
         await noteCallFailed(container, channel, error)
-        throw error
+        return stopAt(error)
       }
       pagesRead += 1
+      skipped += result.skipped ?? 0
       for (const question of result.items) {
         const stored = await upsertQuestion(container, channel, question, now)
         read += 1
+        const changed = question.changedAt?.getTime() ?? 0
+        if (changed > reached && changed <= until.getTime()) {
+          reached = changed
+        }
         if (stored.inserted && stored.status === "waiting") {
           fresh += 1
         }
@@ -92,9 +112,14 @@ export async function pollQuestions(
         break
       }
     }
+    reached = until.getTime()
     since = until
   }
   await noteCallWorked(container, channel)
+  await reportSkippedRows(container, channel, "questions", skipped, now)
+  await settleStuckAnswers(container, channel, adapter, now).catch((error: unknown) => {
+    logger.warn({ event: "marketplaces.question_stuck_failed", channel, err: errorSummary(error) })
+  })
   if (fresh > 0) {
     await ringNewQuestions(container, channel, fresh, now)
   }

@@ -9,7 +9,7 @@ import { pollQuestionsLocked } from "../workflows/marketplace/questions-sync"
  * (entegrator-ozellikleri.md §7.1, T-P9): new ones ring the bell grouped,
  * our answers' outcomes are settled. Runs while the channel is paused and
  * through the plan's grace; one run a channel at a time (its questions
- * key). Questions past their retention (a year untouched) are dropped.
+ * key). Questions past their retention (a year after asked) are dropped.
  */
 export default async function marketplaceQuestionsPoll(container: MedusaContainer) {
   await forEachOrderChannel(container, "questions", async (channel, adapter) => {

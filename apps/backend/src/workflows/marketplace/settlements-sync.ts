@@ -9,6 +9,7 @@ import { noteCallFailed, noteCallWorked } from "./core"
 import { marketplaceOf } from "./listings-context"
 import { underChannelLock } from "./locks"
 import { knexOf } from "./questions-store"
+import { keepCursorAt, reportSkippedRows } from "./sync-progress"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -96,9 +97,9 @@ async function upsertSettlement(
 /**
  * The settlement statement read (entegrator-ozellikleri.md §7.1): every
  * window since the last whole read, all read before anything is stored;
- * a window that fails stores nothing and the run is not a success, so the
- * next starts from the same place (review checklist 5). Rows are
- * idempotent by the marketplace's id and kind.
+ * a window that fails stores the whole windows before it and the run is
+ * not a success, so the next starts from the last whole window (review
+ * checklist 5). Rows are idempotent by the marketplace's id and kind.
  */
 export async function syncSettlements(
   container: Container,
@@ -111,22 +112,41 @@ export async function syncSettlements(
     return { read: 0 }
   }
   const rows: RemoteSettlement[] = []
-  let since = await settlementsSince(container, channel, now)
+  let skipped = 0
+  const start = await settlementsSince(container, channel, now)
+  let since = start
   while (since < now) {
     const until = new Date(Math.min(now.getTime(), since.getTime() + SETTLEMENT_WINDOW_MS))
     try {
-      rows.push(...(await fetchSettlements({ market: DEFAULT_MARKET }, { since, until })))
+      const window = await fetchSettlements({ market: DEFAULT_MARKET }, { since, until })
+      rows.push(...window.rows)
+      skipped += window.skipped
     } catch (error) {
       await noteCallFailed(container, channel, error)
+      if (since > start) {
+        // The whole windows before this one stored, the cursor kept at their end (security review O2)
+        await storeSettlements(container, channel, rows)
+        await reportSkippedRows(container, channel, "settlements", skipped, now)
+        await keepCursorAt(container, channel, "settlements", since)
+      }
       throw error
     }
     since = until
   }
   await noteCallWorked(container, channel)
+  await storeSettlements(container, channel, rows)
+  await reportSkippedRows(container, channel, "settlements", skipped, now)
+  return { read: rows.length }
+}
+
+async function storeSettlements(
+  container: Container,
+  channel: MarketplaceChannelName,
+  rows: readonly RemoteSettlement[]
+): Promise<void> {
   for (const row of rows) {
     await upsertSettlement(container, channel, row)
   }
-  return { read: rows.length }
 }
 
 /** The job's and the "yenile" button's run: one at a time a channel. */

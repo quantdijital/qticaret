@@ -17314,7 +17314,7 @@
       "priceFor": "Fiyat: {{title}}",
       "net": {
         "loss": "Zarar",
-        "hint": "Komisyon %{{rate}} · maliyet {{cost}}",
+        "hint": "KDV hariç net · komisyon %{{rate}} · maliyet (KDV hariç) {{cost}}",
         "noCost": "girilmemiş"
       }
     },
@@ -17536,6 +17536,7 @@
       "ourAnswer": "Yanıtımız",
       "answeredThere": "Pazaryerinde yanıtlandı",
       "marketplaceSaid": "Pazaryerinin açıklaması: {{text}}",
+      "answerUnknown": "Yanıtın pazaryerine ulaşıp ulaşmadığı bilinmiyor. Pazaryerinin panelinde soruya bakın; yanıt yoksa yeniden yazın.",
       "erased": "(Kişisel veri talebiyle silindi)",
       "erase": "Soruyu sil",
       "eraseTitle": "Sorunun metni silinsin mi?",

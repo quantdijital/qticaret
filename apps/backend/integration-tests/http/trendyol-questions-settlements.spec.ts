@@ -130,7 +130,9 @@ medusaIntegrationTestRunner({
       expect(open.status).toBe(200)
       expect(open.data.questions.map((each) => each.remote_id)).toContain(String(waiting))
 
-      const short = await post(`/questions/${row.id}/answer`, { text: " kısa " })
+      const short = await post<{ message: string }>(`/questions/${row.id}/answer`, {
+        text: " kısa ",
+      })
       expect([short.status, short.data.message]).toEqual([
         400,
         "marketplaces.question_answer_length",
@@ -151,7 +153,9 @@ medusaIntegrationTestRunner({
       })
 
       const refusedRow = await rowOf(refused)
-      const no = await post(`/questions/${refusedRow.id}/answer`, { text: answer })
+      const no = await post<{ message: string }>(`/questions/${refusedRow.id}/answer`, {
+        text: answer,
+      })
       expect([no.status, no.data.message]).toEqual([400, "marketplaces.question_answer_refused"])
       expect(await rowOf(refused)).toMatchObject({
         answer_state: "failed",
@@ -289,7 +293,7 @@ medusaIntegrationTestRunner({
         products.data.products.find((each) => each.id === product.productId)?.economics
       ).toEqual({
         commission_rate: 21.5,
-        net: 9420,
+        net: 7850,
         cost: 11000,
         loss: true,
       })

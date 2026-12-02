@@ -77,6 +77,7 @@ export function createTrendyolAdapter(
     setTracking: (_market, pkg, _carrier, trackingNo) => fulfillment.setTracking(pkg, trackingNo),
     marketplaceLabel: (_market, _pkg, trackingNo) => fulfillment.label(trackingNo),
     fetchQuestions: (_market, window) => qna.fetch(window),
+    fetchQuestion: (_market, remoteId) => qna.one(remoteId),
     answerQuestion: (_market, remoteId, text) => qna.answer(remoteId, text),
     fetchSettlements: (_market, window) => settlements(window),
     capabilities: () => ({ ...TRENDYOL_CAPABILITIES }),

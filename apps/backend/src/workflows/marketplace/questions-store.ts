@@ -59,7 +59,7 @@ export async function upsertQuestion(
          WHEN q.answer_state IN ('sent', 'sending') THEN 'ours'
          WHEN EXCLUDED.answer_text IS NOT NULL THEN 'remote'
          ELSE q.answer_source END,
-       reject_reason = EXCLUDED.reject_reason,
+       reject_reason = CASE WHEN q.erased_at IS NULL THEN EXCLUDED.reject_reason ELSE NULL END,
        last_read_at = EXCLUDED.last_read_at,
        updated_at = now()
      RETURNING id, (xmax = 0) AS inserted, status, answer_state, answer_attempted_at, reject_reason`,

@@ -99,11 +99,11 @@ export async function eraseQuestion(
   }
 }
 
-/** Questions past their retention (a year after their last change) dropped; their count. */
+/** Questions past their retention (a year after they were asked) dropped; their count. */
 export async function purgeOldQuestions(container: Container, now: Date = new Date()) {
   const before = new Date(now.getTime() - QUESTION_RETENTION_DAYS * 24 * 60 * 60 * 1000)
   const result = await knexOf(container).raw<{ rowCount: number }>(
-    `DELETE FROM marketplace_question WHERE updated_at < ?`,
+    `DELETE FROM marketplace_question WHERE asked_at < ?`,
     [before]
   )
   return result.rowCount

@@ -3,6 +3,7 @@ import { SETTLEMENT_TYPES, liraToKurus } from "../settlements"
 import type { RemoteSettlement, SettlementType } from "../settlements"
 import type { TrendyolApi } from "./client"
 import type { TrendyolCredentials } from "./credentials"
+import { pageOf, rowsOf } from "./rows"
 
 /**
  * Trendyol's settlement statement (developers.trendyol.com "Cari hesap
@@ -44,10 +45,7 @@ const rowSchema = z.object({
   currency: z.string().max(8).nullish(),
 })
 
-export const trendyolSettlementsSchema = z.object({
-  content: z.array(rowSchema).max(TRENDYOL_SETTLEMENT_PAGE).default([]),
-  totalPages: z.number().int().nonnegative().optional(),
-})
+export const trendyolSettlementsSchema = pageOf(TRENDYOL_SETTLEMENT_PAGE)
 
 const textOf = (value: string | number | null | undefined): string | null =>
   value === null || value === undefined || String(value).trim() === "" ? null : String(value)
@@ -82,8 +80,12 @@ export function remoteSettlementOfTrendyol(
 
 export function trendyolSettlements(api: TrendyolApi, credentials: TrendyolCredentials) {
   /** Every row of every kind in one window (at most fifteen days), all pages. */
-  return async (window: { since: Date; until: Date }): Promise<RemoteSettlement[]> => {
+  return async (window: {
+    since: Date
+    until: Date
+  }): Promise<{ rows: RemoteSettlement[]; skipped: number }> => {
     const out: RemoteSettlement[] = []
+    let skipped = 0
     for (const type of SETTLEMENT_TYPES) {
       for (let page = 0; page < MAX_PAGES; page += 1) {
         const body = await api.request(credentials, "finance", {
@@ -98,7 +100,9 @@ export function trendyolSettlements(api: TrendyolApi, credentials: TrendyolCrede
           },
           schema: trendyolSettlementsSchema,
         })
-        out.push(...body.content.map((row) => remoteSettlementOfTrendyol(row, type)))
+        const checked = rowsOf(rowSchema, body.content)
+        skipped += checked.skipped
+        out.push(...checked.rows.map((row) => remoteSettlementOfTrendyol(row, type)))
         const pages =
           body.totalPages ?? (body.content.length === TRENDYOL_SETTLEMENT_PAGE ? page + 2 : 1)
         if (page + 1 >= pages) {
@@ -109,6 +113,6 @@ export function trendyolSettlements(api: TrendyolApi, credentials: TrendyolCrede
         }
       }
     }
-    return out
+    return { rows: out, skipped }
   }
 }

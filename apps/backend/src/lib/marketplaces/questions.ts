@@ -6,7 +6,7 @@ import type { RemoteId } from "./types"
  * from the panel or the marketplace's own, never shown on the storefront
  * (the asker is the marketplace's user and gave us no consent). The name
  * comes masked and is stored masked; the text may hold personal data
- * (docs/kvkk-envanter.md: kept a year after its last change, erasable by
+ * (docs/kvkk-envanter.md: kept a year after it was asked, erasable by
  * hand).
  */
 
@@ -17,7 +17,7 @@ export const ANSWER_MAX = 2000
 /** How long an answer may sit "sending" before the poll decides it (the call's outcome unknown). */
 export const ANSWER_SENDING_MS = 10 * 60 * 1000
 
-/** A question row is dropped this long after its last change (KVKK retention). */
+/** A question row is dropped this long after it was asked (KVKK retention). */
 export const QUESTION_RETENTION_DAYS = 365
 
 /** Our words for a question's state; the marketplace's own stays in `remote_status`. */
@@ -45,6 +45,8 @@ export interface RemoteQuestion {
   public: boolean
   answerText: string | null
   answeredAt: Date | null
+  /** When the marketplace last changed it (the read's order); null when it does not say. */
+  changedAt?: Date | null
   /** Why the marketplace refused our answer, as it said it. */
   rejectReason: string | null
 }

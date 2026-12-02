@@ -95,6 +95,8 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
   const overview = useQuery({ ...overviewQuery(channel), enabled: on === true })
   const status = useQuery({ ...statusQuery(channel), enabled: on === true })
   const canTurnOn = useCan("settings")
+  // The statement is private like the plan (owner and admin); the audit probe is the same roles
+  const canSeeMoney = useCan("audit")
   const account = accounts.data?.accounts.find((each) => each.provider === channel)
   const connected = account?.state === "connected" || account?.state === "unverified"
 
@@ -177,11 +179,15 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
                   label: t(`${T}.questions`),
                   content: <QuestionsTab channel={channel} />,
                 },
-                {
-                  key: "settlements",
-                  label: t(`${T}.settlements`),
-                  content: <SettlementsTab channel={channel} />,
-                },
+                ...(canSeeMoney
+                  ? [
+                      {
+                        key: "settlements",
+                        label: t(`${T}.settlements`),
+                        content: <SettlementsTab channel={channel} />,
+                      },
+                    ]
+                  : []),
               ]
             : []),
           {

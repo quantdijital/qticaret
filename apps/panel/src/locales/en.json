@@ -17314,7 +17314,7 @@
       "priceFor": "Price: {{title}}",
       "net": {
         "loss": "Loss",
-        "hint": "Commission {{rate}}% · cost {{cost}}",
+        "hint": "Net excl. VAT · commission {{rate}}% · cost (excl. VAT) {{cost}}",
         "noCost": "not entered"
       }
     },
@@ -17536,6 +17536,7 @@
       "ourAnswer": "Our answer",
       "answeredThere": "Answered on the marketplace",
       "marketplaceSaid": "The marketplace said: {{text}}",
+      "answerUnknown": "Whether the answer reached the marketplace is unknown. Check the question on the marketplace's own panel; write again if it has no answer.",
       "erased": "(Erased on a personal data request)",
       "erase": "Erase question",
       "eraseTitle": "Erase the question's text?",
