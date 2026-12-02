@@ -19,8 +19,12 @@ const quiet = () => undefined
 
 describeRedis("a Docker shop's user on a real shared Redis (F16)", () => {
   const admin = (redisUrl ?? "").replace(/\/\d+$/, "")
-  const A = dockerShopOf({ tenant_id: tenantId(), shop_no: shopNo() })
-  const B = dockerShopOf({ tenant_id: tenantId(), shop_no: String(Number(A.shop_no) + 1) })
+  const A = dockerShopOf({ tenant_id: tenantId(), shop_no: shopNo(), slug: "atolye" })
+  const B = dockerShopOf({
+    tenant_id: tenantId(),
+    shop_no: String(Number(A.shop_no) + 1),
+    slug: "atolye",
+  })
   const passwordA = randomBytes(32).toString("hex")
   const passwordB = randomBytes(32).toString("hex")
   // CI's Redis has no ACL file: ACL SAVE answers OK here, everything else is real

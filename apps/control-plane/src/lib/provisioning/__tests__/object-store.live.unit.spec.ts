@@ -23,9 +23,21 @@ const SECRET_A = process.env["QT_LIVE_SHOP_SECRET"] ?? ""
 // B's secret is made up here: low-entropy hex, never a real key
 const SECRET_B = "0b".repeat(32)
 
-const A = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TAA", shop_no: "900001" })
-const C = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TCC", shop_no: "900003" })
-const B = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TBB", shop_no: "900002" })
+const A = dockerShopOf({
+  tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TAA",
+  shop_no: "900001",
+  slug: "atolye",
+})
+const C = dockerShopOf({
+  tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TCC",
+  shop_no: "900003",
+  slug: "atolye",
+})
+const B = dockerShopOf({
+  tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9TBB",
+  shop_no: "900002",
+  slug: "atolye",
+})
 const OBJECT = "proof.txt"
 
 const live = (phase: string) => (ADMIN !== "" && PHASE === phase ? describe : describe.skip)

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { DockerProvisioner } from "../docker/docker-provisioner"
 import { DEFAULT_LIMITS, limitsOf } from "../docker/limits"
-import { dockerShopOf, webAliasOf } from "../docker/names"
+import { codeWebAliasOf, dockerShopOf, webAliasOf } from "../docker/names"
 import { storefrontKeyOf, webEnv } from "../docker/web"
 import type { StatusOf } from "../docker/web"
 import { ProvisioningError } from "../provisioner"
@@ -14,7 +14,13 @@ import { generateRuntimeSecrets } from "../../vault/tenant-secrets"
 jest.setTimeout(30_000)
 
 const TENANT = "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V"
-const target = { tenant_id: TENANT, slug: "x", shop_no: "482913", port: 9231, public_keys: "k" }
+const target = {
+  tenant_id: TENANT,
+  slug: "atolye",
+  shop_no: "482913",
+  port: 9231,
+  public_keys: "k",
+}
 const shop = dockerShopOf(target)
 // Stand-in keys: the schema's shape, no real key's
 const KEY = "pk_standinstorefront"
@@ -45,8 +51,9 @@ const commandResult = (result: unknown, ok = true) => ({
 })
 
 describe("a Docker shop's storefront: its settings (F16)", () => {
-  it("names it s<no>-web under the zone: nginx's upstream", () => {
+  it("names it s<no>-web and <code>.v under the zone: nginx's upstreams", () => {
     expect(webAliasOf(shop, "tenants.internal")).toBe("s482913-web.tenants.internal")
+    expect(codeWebAliasOf(shop, "tenants.internal")).toBe("atolye.v.tenants.internal")
     expect(codeOf(() => webAliasOf(shop, "evil.com"))).toBe("provisioning.docker_name_invalid")
   })
 
@@ -56,18 +63,25 @@ describe("a Docker shop's storefront: its settings (F16)", () => {
       JWT_SECRET: "jwt-value",
       DATABASE_URL: "postgres://u:p@postgres/db",
     }
-    const settings = { publicDomain: "quantticaret.com", key: KEY }
+    const settings = { publicDomain: "platform.example", storefrontDomain: null, key: KEY }
     expect(webEnv(rt, shop, "shared", store, settings)).toEqual({
       NODE_ENV: "production",
       MEDUSA_BACKEND_URL: "http://qt-s482913-shared:9000",
-      STOREFRONT_ORIGIN: "https://482913.shop.quantticaret.com",
+      STOREFRONT_ORIGIN: "https://atolye-vitrin.platform.example",
       STOREFRONT_PUBLISHABLE_KEY: KEY,
       STOREFRONT_IP_SECRET: "s".repeat(40),
       STOREFRONT_TRUSTED_PROXY_HOPS: "0",
-      PANEL_ORIGIN: "https://482913.panel.quantticaret.com",
-      PANEL_ENTRY_URL: "https://panel.quantticaret.com/shop-entry",
+      PANEL_ORIGIN: "https://atolye.platform.example",
+      PANEL_ENTRY_URL: "https://panel.platform.example/shop-entry",
       NODE_OPTIONS: "--max-old-space-size=256",
     })
+    // With the storefront domain set: its fallback host there, the panel unchanged
+    const moved = webEnv(rt, shop, "shared", store, {
+      ...settings,
+      storefrontDomain: "vitrin.example",
+    })
+    expect(moved["STOREFRONT_ORIGIN"]).toBe("https://atolye.vitrin.example")
+    expect(moved["PANEL_ORIGIN"]).toBe("https://atolye.platform.example")
     // Split: the server answers HTTP, never the worker
     expect(webEnv(rt, shop, "split", store, settings)["MEDUSA_BACKEND_URL"]).toBe(
       "http://qt-s482913-server:9000"
@@ -121,7 +135,7 @@ describe("a Docker shop's storefront with a stand-in docker CLI (F16)", () => {
     new DockerProvisioner({
       adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
       redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
-      s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
+      s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.platform.example",
       objectStoreHttp: fakeObjectStoreHttp(),
       shopRoles: fakeShopRoles(),
       redisAdmin: () => ({
@@ -137,7 +151,8 @@ describe("a Docker shop's storefront with a stand-in docker CLI (F16)", () => {
       network: "qt-platform",
       stateDir: join(dir, "state"),
       zone: "tenants.internal",
-      publicDomain: "quantticaret.com",
+      publicDomain: "platform.example",
+      storefrontDomain: null,
       controlPlaneUrl: "http://control-plane:9100",
       sharedEnvFile: null,
       pgTls: true,
@@ -199,6 +214,10 @@ describe("a Docker shop's storefront with a stand-in docker CLI (F16)", () => {
     // Its own network with the backend's HTTP process; never the shop's (its events Redis)
     const webRun = made.split("\n").find((line) => line.includes("--name qt-s482913-web ")) ?? ""
     expect(webRun).toContain("--network name=qt-s482913-web ")
+    // Both names on the platform network: by number (an own domain) and by code (its fallback host)
+    expect(webRun).toContain(
+      "--network name=qt-platform,alias=s482913-web.tenants.internal,alias=atolye.v.tenants.internal "
+    )
     expect(webRun).not.toContain("--network name=qt-s482913 ")
     expect(made).toContain("-e STOREFRONT_PUBLISHABLE_KEY")
     expect(made).not.toContain(KEY)

@@ -16,8 +16,9 @@ import { panelOrigin, storefrontOrigin } from "./shop-env"
 /**
  * The shop's storefront (F16, docs/08 "Vitrin imajı"): one `web` container
  * of the storefront image, `qt-s<no>-web`, whatever the backend's layout.
- * On the platform network under `s<no>-web.<zone>` (the name nginx asks
- * Docker's DNS for, infra/nginx 50-storefront) and on its own internal
+ * On the platform network under `s<no>-web.<zone>` and `<code>.v.<zone>`
+ * (the names nginx asks Docker's DNS for: a bound own domain's, its
+ * fallback storefront host's; names.ts) and on its own internal
  * network `qt-s<no>-web` with the backend's HTTP process, which it
  * reaches by container name there: the platform network keeps shops from
  * each other, the shop's own one included, and the shop's network (its
@@ -105,8 +106,10 @@ export async function askStorefrontKey(
 }
 
 export interface WebSettings {
-  /** The platform's domain: the storefront's and the panel's origins under it. */
+  /** The platform's domain: the panel's origin under it (shop-env.ts). */
   publicDomain: string
+  /** `STOREFRONT_DOMAIN`: the fallback storefront's own domain; null while not chosen. */
+  storefrontDomain: string | null
   /** The publishable key answered at this start. */
   key: string
 }
@@ -129,7 +132,7 @@ export function webEnv(
     NODE_ENV: "production",
     MEDUSA_BACKEND_URL: `http://${containerName(shop, backend)}:${String(BACKEND_PORT)}`,
     // The backend's STORE_CORS (composeDockerStore): the same domain, the same rule
-    STOREFRONT_ORIGIN: storefrontOrigin(shop, settings.publicDomain),
+    STOREFRONT_ORIGIN: storefrontOrigin(shop, settings.publicDomain, settings.storefrontDomain),
     STOREFRONT_PUBLISHABLE_KEY: settings.key,
     STOREFRONT_IP_SECRET: ipSecret,
     // The platform's nginx in front writes X-Forwarded-For as the visitor's
@@ -137,6 +140,7 @@ export function webEnv(
     STOREFRONT_TRUSTED_PROXY_HOPS: "0",
     // The theme editor's preview frame, and `/yonetim`'s target (adr/0091 §3.2)
     PANEL_ORIGIN: panelOrigin(shop, settings.publicDomain),
+    // `/yonetim` still sends to the entry page; adr/0091 addendum PR 4 sends it to PANEL_ORIGIN
     PANEL_ENTRY_URL: `https://panel.${settings.publicDomain}/shop-entry`,
     NODE_OPTIONS: webNodeOptions(rt.limits.web),
   }
@@ -161,8 +165,8 @@ export interface WebStart {
   image: string
   /** The backend's base URL on the platform network (`apiBaseUrl`). */
   backendBase: string
-  /** `s<no>-web.<zone>`. */
-  alias: string
+  /** `s<no>-web.<zone>` first (its health is asked there), then `<code>.v.<zone>`. */
+  aliases: readonly string[]
   settings: WebSettings
   statusOf: StatusOf
   backendWaitMs: number
@@ -190,7 +194,7 @@ export async function startWeb(
       name: containerName(shop, "web"),
       image: run.image,
       network: rt.network,
-      alias: run.alias,
+      aliases: run.aliases,
       // Its own network with the backend's HTTP process: never the shop's (its events Redis)
       shopNetwork: webNetworkOf(shop),
       labels: labelsOf(shop, "web"),
@@ -201,7 +205,7 @@ export async function startWeb(
     if (answer.code !== 0) {
       throw new ProvisioningError("provisioning.start_failed")
     }
-    const health = `http://${run.alias}:${String(WEB_PORT)}/icon.svg`
+    const health = `http://${run.aliases[0] ?? ""}:${String(WEB_PORT)}/icon.svg`
     if (!(await answers(run.statusOf, health, run.webWaitMs))) {
       throw new ProvisioningError("provisioning.storefront_unhealthy")
     }
