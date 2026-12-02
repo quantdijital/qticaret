@@ -1,0 +1,41 @@
+# DEVİR — T-P7b (pazaryeri fatura + O6 + D6)
+
+Dal: `oguzhan/pazaryeri-t-p7b` (origin/dev 4cb0276a1'den). PR henüz AÇILMADI. Bağlam sınırı nedeniyle durdu.
+Kurallar görev metnindeki gibi: heredoc yok (Write + tek satır), commit `git commit -F`, sonu `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`, yerelde yalnız değişen dosyaların birim testleri `--maxWorkers=2`.
+Worktree'de `pnpm install --frozen-lockfile --prefer-offline` yapıldı (node_modules var).
+
+## Commit'ler
+- `45201be9c` feat(marketplaces): invoice by our e-invoice or elsewhere, sent as link or file (T-P7b, part 1)
+- (bu notla birlikte) wip(legal): marketplace buyer erasure search/erase helpers (D6) — rotalar ve panel YOK
+
+## Yapılanlar (backend)
+- Kanal ayarı `listing_settings.invoice_by` (`ours`|`external`, varsayılan `external`) ve `invoice_delivery` (`link`|`file`, varsayılan `link`): `lib/marketplaces/listing-settings.ts`. Yurt dışı (TRY dışı ya da TR dışı teslimat) her zaman dışarıda: `isAbroad` (`lib/marketplaces/invoice.ts`), `invoicesOurs` (`workflows/marketplace/orders-channel.ts`).
+- `lib/marketplaces/invoice.ts`: belge seçimi (`invoiceDocsOf`, `deliveryFor`), `invoiceDocDue`, kalıcı oturumsuz link (HMAC `PII_HASH_KEY`, `/marketplace-invoices/<invId>.<mac>`, yalnız https `BACKEND_URL`).
+- Yetenek `invoice` tipine `link_file` eklendi; Trendyol `link_file`. Adaptör `sendInvoice` (Trendyol `seller-invoice-links` JSON / `seller-invoice-file` multipart; 409 = gönderilmiş, `statusFirst` 409'u invoice yolunda gövdesiz geçirir). F16 notu `lib/marketplaces/trendyol/fulfillment.ts` başında.
+- Ortak HTTP istemcisine `multipart` gövde (`lib/clients/request.ts` `multipartOf`, `TransportRequest.bytes`, `safeTransport` reddeder).
+- Paket sütunları: `invoice_id`, `invoice_file_id`, `invoice_doc`, `invoice_issued_at` (+ var olan `invoice_link_sent_at` = belge gönderildi). Migration `Migration20261205100000` + snapshot + model indeksi.
+- Akış (bizim e-fatura): `queueSaleInvoice` pazaryeri siparişinde paket toplanana (picking) dek `not_due` (`marketplaceInvoiceWaits`, O6 "faturadan önce"). İş (`fulfillment-run.ts` → `invoice-ours.ts` `takeOurInvoices`) toplanmış paketin faturasını kuyruğa koyar, kesilince numara → Invoiced, PDF varsa `invoice_doc`; ardından `sendInvoiceDocuments` → `fulfillment-invoice.ts` workflow (önce pazaryeri çağrısı, sonra işaret). Hata: ortak `failed()` → issue `fulfillment_push_failed` + bildirim (mevcut kalıp).
+- Dışarıda kesilen: `POST /admin/orders/:id/marketplace-packages/invoice` (numara; bizim modda 409 `marketplaces.invoice_is_ours`), yeni `POST .../invoice-file` (ham `application/pdf`, ≤5 MB, numaradan sonra; `workflows/marketplace/invoice-file.ts`). Genel link rotası `api/marketplace-invoices/[token]/route.ts` (rate limit webhook profili; plan dışı "open" kararı yazıldı).
+- `GET .../marketplace-packages` artık `invoice_by`, `invoice_docs`, paket başına `invoice_doc`, `invoice_sent_at`, `invoice_file` döner. `GET/POST .../listing-settings` `invoice_deliveries`, `invoice_link_ready` döner; desteklenmeyen teslim 400.
+- İzin/plan: `invoice-file` plan-guard open listesine ve permissions spec'ine eklendi (operations true).
+- Hata mesajları tr/en: `marketplaces.invoice_is_ours|invoice_file_unsupported|invoice_already_sent|invoice_number_first|invoice_delivery_unsupported`.
+- O6: `workflows/marketplace/orders-edit.ts` `matchCancelledLines` — kısmi iptalde Medusa satırını kalan adede indirir (mevcut `previewOrderEdit` + `editOrder`, referans hash'iyle idempotent; iade `refundOrderWorkflow` ile sistem sağlayıcısında). Ret (paketlenmiş/faturalı) → issue `order_cancelled_after_pick`; diğer hata throw. `orders-sync.ts` `syncOpen` içinde çağrılıyor.
+- D6 (yarım): `workflows/legal/erasure/orders.ts` → `eraseOrderRecords(container, filters, email, now)` ayrıldı; `workflows/legal/erasure/marketplace-buyer.ts` (`findMarketplaceBuyerOrders` telefon ya da ad+sipariş no; `eraseMarketplaceBuyer` gönderilmemiş paket varsa 409 `legal.erasure_marketplace_open`); `workflows/legal/erase-marketplace-buyer.ts` workflow.
+
+## Kalan adımlar (sırayla)
+1. D6 rotaları: `GET /admin/marketplace-buyers?phone=&name=&order_number=` ve `POST /admin/marketplace-buyers/erase` {order_ids: 1..20} (`requireUserActor`, erase'e `requireReauth()`); validators (zod, strict); `api/http/legal-routes.ts`'e kayıt (base path `/admin/privacy-requests/...` KULLANMA: `:id/erase` middleware'i strict boş gövdeyle çakışır). `lib/plan-guard/rules.ts` KVKK open listesine erase; `permissions.unit.spec.ts` haritasına `"POST /admin/marketplace-buyers/erase": false`. Hata mesajları: `legal.marketplace_search_invalid`, `legal.erasure_not_marketplace`, `legal.erasure_marketplace_open` (tr/en). `docs/kvkk-envanter.md` "pazaryeri alıcısı" satırına arama/silme notu.
+2. Doğrula: `order` tablosunda `shipping_address_id`/`billing_address_id` sütunları (Medusa 2.22; node_modules okuma izni yok, entegrasyon testinde görülecek).
+3. Birim testleri (yeni/değişen): `lib/marketplaces/invoice.ts`, `lib/clients/request.ts` multipartOf, `trendyol/fulfillment.ts` sendInvoice (409), `listing-settings` (var olan spec yeni alanlarla güncellenmeli: `invoice_by`, `invoice_delivery` varsayılanları), `orders-edit.ts` (`shippingByItem`, `editChanges`, `editReferenceOf`), `orders-sync.unit.spec.ts`'e `jest.mock("../orders-edit")` eklenmeli (yoksa edit-order zinciri yüklenir), `marketplace-package-routes.unit.spec.ts` / `orders-channel.unit.spec.ts` mock'ları `skipsMarketplaceOrder`/yeni sorgular için kontrol, `subscriber-policy.unit.spec.ts`, `invoice-due.unit.spec.ts` (queueSaleInvoice artık `marketplaceInvoiceWaits` çağırıyor; mock gerekebilir), `marketplace-buyer` saf yardımcılar (`phoneKey`, `foldName`, `nameHint`).
+4. Sahte Trendyol: `packages/testing/src/trendyol/` yeni `invoices.ts` — `POST /integration/sellers/{id}/seller-invoice-links` (JSON; aynı paket ikinci kez 409) ve `seller-invoice-file` (multipart; fake-server şu an gövdeyi JSON parse ediyor → ham Buffer + content-type'ı handler'a geçir). `invoiceWrites` dizisi dışarı açılsın.
+5. HTTP entegrasyon testi `integration-tests/http/marketplace-invoice.spec.ts` (`loadTrAddressFixture` yükle): dışarıda modda numara + PDF → Invoiced + dosya gönderimi; bizim modda 409 `invoice_is_ours`; kısmi iptal → sipariş düzenlemesi (O6); D6 arama + silme. Var olan T-P7a spec'lerini kalıp al (`marketplace-shipping-option.spec.ts`, paket testleri).
+6. Panel (`apps/panel/src/features/marketplaces/`): `invoice-mode-card.tsx` (fulfillment-mode-card kalıbı; iki radyo grubu: kim keser / nasıl gider; link hazır değilse uyarı; Vazgeç `variant="cancel"`), `marketplace-page.tsx`'te FulfillmentModeCard altına. Sipariş `features/orders/detail/marketplace-package-card.tsx` + `api/marketplace-packages.ts`: fatura durumu (bizim/dışarıda, belge bekliyor/gönderildi), dışarıda modda PDF yükleme (ham `application/pdf` POST). KVKK ekranına "Pazaryeri alıcısı" arama + silme (ayrıntılı onay, Vazgeç kırmızı). tr/en i18n (`apps/panel/src/locales/*.json`), panel spec'leri.
+7. Belgeler: `docs/entegrasyonlar/pazaryeri-standardi.md` §6 (T-P7b ek satırı kapandı), `pazaryeri.md` §5 fatura akışı, `adr/0092` sonundaki "Ertelenenler" maddesi, `docs/25` F16 doğrulama listesine Trendyol fatura alanları ve link oturumsuzluğu; `progress/oguzhan.md` en üste not.
+8. PR aç (Türkçe gövde, "security-reviewer bekleniyor", sonu 🤖 satırı; `gh api -X PATCH` ile düzenle), CI bekle: `bash /tmp/claude-1000/-home-oguzhan-projeler-qticaret/dc55894a-2ee4-4616-9e80-f5ecccd0e726/scratchpad/bekle-dal.sh oguzhan/pazaryeri-t-p7b <sha>`. Birleştirme.
+
+## Kararlar / elenenler
+- `invoice_by` varsayılanı `external`: varsayılan `ours` olsaydı saatlik e-fatura taraması eski pazaryeri siparişlerini habersiz faturalardı.
+- Bizim modda elle numara reddedilir (çift fatura riski).
+- Fatura kuyruğu pickinge bağlandı: O6 düzenlemesi faturadan önce kalsın (`orders.edit_invoiced` kilidi).
+- Bizim faturanın belgesi "çek" (pull) ile alınır (einvoice'a kanca yok): einvoice akışına dokunmadan, kaçan olay olmadan.
+- D6 için privacy_request kaydı açılmadı (customer_id zorunlu; legal migration gerekirdi); silme audit-log'a otomatik düşer. Açık kalan: KVKK talep kaydı pazaryeri alıcısı için.
+- Kurumsal alıcı (VKN) ve fatura matrahı alanı (D) bu PR'da yok: F16 notu.
