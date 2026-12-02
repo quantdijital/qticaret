@@ -1,0 +1,968 @@
+{
+  "header": [
+    {
+      "id": "mainheader",
+      "type": "header_bar",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "centered",
+      "sticky": true,
+      "menu_images": "submenus",
+      "search_style": "field",
+      "top_strip": "separate"
+    }
+  ],
+  "home": [
+    {
+      "id": "sergiacilis",
+      "type": "hero",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "full_image",
+      "heading": "Yatağan'da el işçiliğiyle yapılan kılıçlar",
+      "text": "Fatih, Simbat, zülfikar, pala ve katana. Her modelin toplam boyu, namlu çeliği ve sergileme parçası kendi sayfasında yazılı.",
+      "links": [
+        {
+          "$href": "/kategori/kilic-modelleri",
+          "label": "Kılıçları görün"
+        },
+        {
+          "$href": "/kategori/kilic-modelleri/minyatur-kiliclar",
+          "label": "Minyatürler"
+        }
+      ],
+      "image": {
+        "$image": "images/acilis-fatih-kilici.webp",
+        "alt": "Pirinç balçaklı, ceviz kabzalı, namlusu yazı işlemeli Fatih kılıcı, koyu bir post üzerinde"
+      },
+      "action": "button",
+      "search_position": "inside",
+      "height": "tall",
+      "scrim": "faint",
+      "align": "start",
+      "image_side": "end",
+      "edge": "straight",
+      "button_tone": "primary",
+      "button_icon": "none",
+      "accent_mark": "none",
+      "ornament": "none",
+      "second_button": "quiet",
+      "title_style": "stacked",
+      "trust_place": "foot",
+      "note_place": "heading",
+      "title_mix": "none",
+      "words_place": "together",
+      "show_trust": false
+    },
+    {
+      "id": "sergiusta",
+      "type": "rich_text",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "with_image",
+      "title": "Yatağan'da kılıç",
+      "body": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Fatih, Simbat ve Osmanlı modellerimiz Denizli'nin Yatağan ilçesinde elde yapılır. Osmanlı modelini 55 yıllık bir kılıç ustası N5 çelikten çıkarır; Fatih, Simbat ve zülfikar modellerinde namlu 4116 ya da 4034 paslanmaz çeliktir."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Simbat ve zülfikar modellerinde kabza ceviz, balçak masif pirinçtir. Kılıçlar sergilemek ve saklamak için yapılır, namlunun ağzı bilenmez. Kimi model ahşap stantla, kimi sergileme tablosuyla gönderilir; kutudan ne çıkacağı ürün sayfasında yazılıdır."
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Fotoğraf: 19. yüzyıl Türk kılıcı ve kını, namlu boyu 76,8 cm. The Metropolitan Museum of Art, New York (17.190.2101a, b)."
+              }
+            ]
+          }
+        ]
+      },
+      "image": {
+        "$image": "images/tarih-turk-kilici-met.webp",
+        "alt": "19. yüzyıl Türk kılıcı ve mercan, firuze işlemeli kını, gri zemin üzerinde yan yana"
+      },
+      "image_side": "start",
+      "image_width": "narrow",
+      "image_fit": "contain"
+    },
+    {
+      "id": "tamboy",
+      "type": "products",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "featured",
+      "title": "Tam boy kılıçlar",
+      "source": {
+        "kind": "manual",
+        "product_ids": [
+          {
+            "$handle": "product:el-yapimi-osmanli-yatagan-kilici-55-yillik-usta-isi"
+          },
+          {
+            "$handle": "product:yatagan-el-yapimi-fatih-turk-kilici-90-cm"
+          },
+          {
+            "$handle": "product:yatagan-el-yapimi-simbat-model-turk-kilici-90-cm"
+          },
+          {
+            "$handle": "product:el-yapimi-zulfikar-kilici-pirinc-kurtbasi-islemeli"
+          },
+          {
+            "$handle": "product:el-yapimi-yatagan-palasi-orijinal-islemeli-pirinc-kabza"
+          },
+          {
+            "$handle": "product:eskitme-yatagan-el-yapimi-fatih-kilici-4116-paslanmaz-celik-kok-ceviz-kabze"
+          },
+          {
+            "$handle": "product:kirmizi-siyah-katana-90-cm-ahsap-stant-hediyeli"
+          }
+        ]
+      },
+      "limit": 7,
+      "more": {
+        "$href": "/kategori/kilic-modelleri",
+        "label": "Tüm kılıçlar"
+      },
+      "card_variant": null
+    },
+    {
+      "id": "modeller",
+      "type": "categories",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "linked",
+      "title": "Modele göre",
+      "category_ids": [
+        {
+          "$handle": "category:fatih-kilici"
+        },
+        {
+          "$handle": "category:turk-kilici"
+        },
+        {
+          "$handle": "category:yatagan-kilici"
+        },
+        {
+          "$handle": "category:zulfikar-kilici"
+        },
+        {
+          "$handle": "category:katana-cesitleri"
+        },
+        {
+          "$handle": "category:minyatur-kiliclar"
+        }
+      ],
+      "show_count": false,
+      "more": null,
+      "columns": 3,
+      "columns_mobile": 2,
+      "image_position": "top",
+      "frame": "plain",
+      "links": 0
+    },
+    {
+      "id": "minyaturler",
+      "type": "products",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "compact",
+      "title": "Minyatürler",
+      "source": {
+        "kind": "category",
+        "category_id": {
+          "$handle": "category:minyatur-kiliclar"
+        }
+      },
+      "limit": 6,
+      "rows": 2,
+      "more": {
+        "$href": "/kategori/kilic-modelleri/minyatur-kiliclar",
+        "label": "Tüm minyatürler"
+      },
+      "card_variant": null
+    },
+    {
+      "id": "sergisss",
+      "type": "faq",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "standard",
+      "title": "Ölçü, bakım ve teslimat",
+      "items": [
+        {
+          "question": "Kılıçların ağzı keskin mi?",
+          "answer": "Hayır. Kılıçlarımız sergileme, hediye ve koleksiyon için yapılır; namlunun ağzı bilenmez."
+        },
+        {
+          "question": "Ürün adındaki boy neyi gösterir?",
+          "answer": "Tam boy modellerimizde kılıcın toplam boyunu. Namlu çeliği ve kabza malzemesi her modelin teknik tablosunda yazılıdır; namlu boyu verilen modellerde ayrı satırdadır."
+        },
+        {
+          "question": "Stant ya da tablo kutuda mı?",
+          "answer": "Modele göre değişir: kimi kılıç ahşap stantla, kimi kaideyle, kimi sergileme tablosuyla gönderilir; kimisinde hiçbiri yoktur. Kutudan ne çıkacağı ürün adında ve sayfasında yazılıdır."
+        },
+        {
+          "question": "Namluyu nasıl korurum?",
+          "answer": "Kuru, yumuşak bir bezle silin ve kılıcı nemli bırakmayın."
+        },
+        {
+          "question": "Garanti süresi ne kadar?",
+          "answer": "2 yıl marka garantisi vardır; süre her modelin sayfasında da yazılıdır. Üretim hatasında Hesabım sayfasındaki siparişinizden bize yazın."
+        },
+        {
+          "question": "Siparişim ne zaman kargoya verilir?",
+          "answer": "Kargoya veriliş günü ve teslim süresi ürün sayfasında ve sepette yazılıdır. Kargoya verildiğinde takip numarası e-postanıza gelir."
+        }
+      ],
+      "open_first": "off",
+      "single_open": "on"
+    }
+  ],
+  "footer": [
+    {
+      "id": "mainfooter",
+      "type": "footer_bar",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "ledger",
+      "social": "text",
+      "payment_badges": [
+        "visa",
+        "mastercard",
+        "troy",
+        "bank_transfer"
+      ],
+      "back_to_top": false,
+      "back_to_top_side": "right",
+      "back_to_top_shape": "square",
+      "back_to_top_mobile": true
+    },
+    {
+      "id": "sergibulten",
+      "type": "newsletter",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "in_footer",
+      "title": "Yeni modeller",
+      "text": null,
+      "description": "Yeni bir model atölyeden çıktığında e-postayla haber veririz."
+    }
+  ],
+  "product": [
+    {
+      "id": "mainproduct",
+      "type": "product_main",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "standard",
+      "image_ratio": "square"
+    },
+    {
+      "id": "sergibenzer",
+      "type": "related_products",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "grid",
+      "title": "Aynı kategoriden",
+      "source": {
+        "kind": "same_category"
+      },
+      "limit": 4,
+      "card_variant": null,
+      "columns": 4,
+      "columns_mobile": 2
+    }
+  ],
+  "category": [
+    {
+      "id": "maincategory",
+      "type": "category_main",
+      "visible": true,
+      "starts_at": null,
+      "ends_at": null,
+      "variant": "standard",
+      "by_variant": {}
+    }
+  ],
+  "pages": [
+    {
+      "page_id": {
+        "$handle": "page:hakkimizda"
+      },
+      "name": "Hakkımızda",
+      "sections": [
+        {
+          "id": "hakkimizdametin",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "article",
+          "title": null,
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hoş geldiniz.",
+                    "marks": [
+                      {
+                        "type": "bold"
+                      }
+                    ]
+                  },
+                  {
+                    "type": "text",
+                    "text": " {mağaza_adı}, beğenerek seçtiği ürünleri kolay ve güvenli bir alışverişle size ulaştırmak için kuruldu. Her ürünü satışa sunmadan önce inceliyor, bilgilerini açık ve eksiksiz yazmaya özen gösteriyoruz."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Neye önem veriyoruz"
+                  }
+                ]
+              },
+              {
+                "type": "bulletList",
+                "content": [
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Özenle seçilmiş ürünler:",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " Sattığımız her ürünün arkasında dururuz."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Açık bilgi:",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " Fiyatı, kargo ve iade koşullarını alışverişten önce açıkça paylaşırız."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Güvenli ödeme:",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " Ödemeleriniz güvenli ödeme altyapısıyla alınır."
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "type": "listItem",
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Ulaşılabilir destek:",
+                            "marks": [
+                              {
+                                "type": "bold"
+                              }
+                            ]
+                          },
+                          {
+                            "type": "text",
+                            "text": " Sorularınızı iş günlerinde en kısa sürede yanıtlarız."
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bizi tercih ettiğiniz için teşekkür ederiz. Aklınıza takılan her konuda İletişim sayfamızdan bize ulaşabilirsiniz."
+                  }
+                ]
+              }
+            ]
+          },
+          "outline": "auto",
+          "questions": "auto"
+        }
+      ]
+    },
+    {
+      "page_id": {
+        "$handle": "page:iletisim"
+      },
+      "name": "İletişim",
+      "sections": [
+        {
+          "id": "iletisimform",
+          "type": "contact",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sorularınız, siparişleriniz ya da iade talepleriniz için formu doldurarak bize yazabilirsiniz. Mesajlarınızı iş günlerinde en kısa sürede yanıtlıyoruz."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bir siparişiniz hakkında yazıyorsanız sipariş numaranızı da eklemeniz yanıtımızı hızlandırır."
+                  }
+                ]
+              }
+            ]
+          },
+          "form": "on",
+          "imprint": "on"
+        }
+      ]
+    },
+    {
+      "page_id": {
+        "$handle": "page:sik-sorulan-sorular"
+      },
+      "name": "Sık Sorulan Sorular",
+      "sections": [
+        {
+          "id": "sssorular",
+          "type": "faq",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "page",
+          "title": null,
+          "items": [
+            {
+              "heading": "Sipariş ve ödeme"
+            },
+            {
+              "question": "Siparişimi nasıl veririm?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Ürünü sepete ekleyin, sepetinizden ödeme adımına geçin ve teslimat ile ödeme bilgilerinizi girin. Siparişiniz tamamlandığında onay e-postası gönderilir."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "question": "Hangi ödeme yöntemlerini kullanabilirim?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Geçerli ödeme yöntemlerini ve kartınıza göre taksit seçeneklerini Ödeme Seçenekleri sayfamızda bulabilirsiniz."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "question": "Kartla ödeme güvenli mi?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Kart bilgileriniz ödeme kuruluşunun 3D Secure korumalı güvenli sayfasında işlenir; {mağaza_adı} kart bilgilerinizi görmez ve saklamaz."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "heading": "Kargo ve teslimat"
+            },
+            {
+              "question": "Siparişim ne zaman kargoya verilir?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Siparişiniz, ödemeniz onaylandıktan sonra {hazırlama_süresi} içinde hazırlanarak kargoya verilir."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "question": "Siparişim ne zaman elimde olur?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Kargoya verilen siparişler genellikle {kargo_süresi} içinde teslim edilir. Kargoya verildiğinde size e-postayla bildirilir."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "question": "Siparişimi nasıl takip ederim?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Kargo bildirim e-postasındaki takip numarasıyla ya da hesabınızdaki siparişlerinizden siparişinizin durumunu izleyebilirsiniz."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "heading": "İade ve değişim"
+            },
+            {
+              "question": "Ürünü iade edebilir miyim?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "Teslim aldığınız ürünü {iade_süresi} gün içinde, cayma hakkınızı kullanarak iade edebilirsiniz. Kişiye özel hazırlanan ürünler gibi yasal istisnalar bu hakkın dışındadır."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "question": "İade ücretim ne zaman ödenir?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "İade ettiğiniz ürün bize ulaşıp incelendikten sonra ücretiniz ödeme yaptığınız yönteme iade edilir. Tutarın hesabınıza geçme süresi bankanıza göre değişir."
+                      }
+                    ]
+                  }
+                ]
+              }
+            },
+            {
+              "heading": "Bize ulaşın"
+            },
+            {
+              "question": "Size nasıl ulaşabilirim?",
+              "body": {
+                "type": "doc",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "İletişim sayfamızdaki formdan bize yazabilirsiniz; mesajlarınızı iş günlerinde en kısa sürede yanıtlıyoruz."
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "open_first": "on",
+          "single_open": "off"
+        }
+      ]
+    },
+    {
+      "page_id": {
+        "$handle": "page:odeme-secenekleri"
+      },
+      "name": "Ödeme Seçenekleri",
+      "sections": [
+        {
+          "id": "odememetin",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "article",
+          "title": null,
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Siparişinizi size uygun yöntemle güvenle ödeyebilirsiniz. Mağazamızda geçerli ödeme yöntemleri ve kart taksit seçenekleri bu sayfada güncel olarak yer alır."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kredi ve banka kartı"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kartla ödemeleriniz, ödeme kuruluşunun 3D Secure korumalı güvenli sayfasında alınır. Kart bilgileriniz {mağaza_adı} tarafından görülmez ve saklanmaz."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Taksit seçenekleri kartınızın bankasına göre değişir. Ödeme adımında kartınız için geçerli taksitler ve ödeyeceğiniz toplam tutar, siparişi onaylamadan önce gösterilir."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Havale / EFT ve kapıda ödeme"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Bu yöntemler sunulduğunda ödeme adımında seçilebilir. Havale ya da EFT ile ödemede banka hesap bilgilerimiz sipariş onayınızla birlikte iletilir; açıklamaya sipariş numaranızı yazmanız yeterlidir. Siparişiniz, ödemeniz hesabımıza ulaştığında hazırlanmaya başlar."
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kapıda ödemede tutarı teslimat sırasında kargo görevlisine ödersiniz. Kapıda ödemeye ait bir hizmet bedeli varsa ödeme adımında ayrıca gösterilir."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Güvenli alışveriş"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sitemizdeki tüm bağlantılar SSL ile şifrelenir. Ödemeniz onaylandığında sipariş özetiniz e-posta adresinize gönderilir."
+                  }
+                ]
+              }
+            ]
+          },
+          "outline": "auto",
+          "questions": "auto"
+        },
+        {
+          "id": "odemebilgileri",
+          "type": "payment_facts",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null
+        }
+      ]
+    },
+    {
+      "page_id": {
+        "$handle": "page:kargo-ve-teslimat"
+      },
+      "name": "Kargo ve Teslimat",
+      "sections": [
+        {
+          "id": "kargometin",
+          "type": "rich_text",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null,
+          "variant": "article",
+          "title": null,
+          "body": {
+            "type": "doc",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Siparişlerinizi anlaşmalı kargo firmalarımızla adresinize gönderiyoruz. Bu sayfada siparişinizin ne zaman kargoya verileceğini, teslimat sürelerini ve takip adımlarını bulabilirsiniz."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Hazırlama süresi"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Siparişiniz, ödemeniz onaylandıktan sonra {hazırlama_süresi} içinde hazırlanarak kargoya verilir. Havale ya da EFT ile ödenen siparişlerde bu süre ödemenin hesabımıza ulaştığı günden başlar. Cumartesi, pazar ve resmî tatiller iş gününden sayılmaz."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Teslimat süresi"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kargoya verilen siparişler, teslimat adresine göre genellikle {kargo_süresi} içinde teslim edilir. Yoğun dönemler, hava koşulları ve kargo firmasından kaynaklanan gecikmeler bu süreyi uzatabilir."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kargo ücreti"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Kargo ücreti sepetinize ve gönderinin boyutuna göre ödeme adımında hesaplanır ve siparişi onaylamadan önce gösterilir. Ücretsiz kargo fırsatı olduğunda koşulları sepette belirtilir."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Sipariş takibi"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Siparişiniz kargoya verildiğinde size e-postayla bildirilir ve kargo takip numaranız iletilir. Siparişinizin durumunu hesabınızdaki siparişlerinizden de izleyebilirsiniz."
+                  }
+                ]
+              },
+              {
+                "type": "heading",
+                "attrs": {
+                  "level": 2
+                },
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Teslim alırken"
+                  }
+                ]
+              },
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "Paketi teslim alırken dış ambalajını kontrol edin. Ezik ya da yırtık bir paketi kargo görevlisine hasar tutanağı tutturarak teslim alın ve aynı gün bizimle iletişime geçin."
+                  }
+                ]
+              }
+            ]
+          },
+          "outline": "auto",
+          "questions": "auto"
+        },
+        {
+          "id": "kargobilgileri",
+          "type": "shipping_facts",
+          "visible": true,
+          "starts_at": null,
+          "ends_at": null
+        }
+      ]
+    }
+  ]
+}

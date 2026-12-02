@@ -159,6 +159,6 @@ describe("the katalog preset (adr/0049 Ek 2026-11-14, Katalog ana sayfası; adr/
     expect(katalog?.description).toContain("Hakkımızda sayfası düzeni")
     // Raised again with the starter pages (adr/0073 Ek 2026-11-28)
     expect(katalogVersion()).toBe(6)
-    expect(sectorPack("cutlery")?.version).toBe(17)
+    expect(sectorPack("cutlery")?.version).toBe(18)
   })
 })

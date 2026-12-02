@@ -1,0 +1,21 @@
+{
+  "format": "quant-storefront-preset",
+  "code": "sergi",
+  "version": 1,
+  "theme": "atolye",
+  "name": "Sergi",
+  "description": "Az sayıda kılıç satan mağaza için sergi kataloğu: çelik beyazı zemin, ortalı üst bilgi, sözlerin yanında fotoğraflı açılış, görselli usta metni, bir büyük altı küçük kartla tam boy kılıçlar, fotoğraflı model karoları, minyatürler, ölçü ve bakım soruları, sade alt bilgi. Fraunces başlıklar, geniş aralık, gölgesiz kutular. Menülere dokunmaz.",
+  "tone": "light",
+  "credits": [
+    {
+      "file": "images/acilis-fatih-kilici.webp",
+      "source": "https://mylarte.com/urun/yatagan-el-yapimi-fatih-turk-kilici-90-cm/",
+      "license": "Mağaza sahibinin kendi fotoğrafı (My L'arte), sahibin izniyle (küçültülüp WebP'ye çevrildi)"
+    },
+    {
+      "file": "images/tarih-turk-kilici-met.webp",
+      "source": "https://www.metmuseum.org/art/collection/search/33504",
+      "license": "CC0 1.0, The Metropolitan Museum of Art, Sword (Kilij) with Scabbard, 17.190.2101a, b, Gift of J. Pierpont Morgan, 1917 (küçültülüp WebP'ye çevrildi)"
+    }
+  ]
+}
