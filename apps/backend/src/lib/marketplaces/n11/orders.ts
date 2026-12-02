@@ -50,6 +50,19 @@ const lineSchema = z.object({
   barcode: z.string().max(255).nullish(),
   quantity: z.number().int().nonnegative().max(100_000).default(1),
   price: money.nullish(),
+  /*
+   * The discounts, lira for the whole line (review O2). developer.n11.com
+   * lists discount fields on the line without a sample: the seller's
+   * (`totalSellerDiscountPrice`, else `sellerDiscount`, plus a seller
+   * coupon `sellerCouponDiscount`) and N11's (`totalMallDiscountPrice`,
+   * else `mallDiscount`); names and whole-line meaning to be confirmed on a
+   * real account (F16).
+   */
+  totalSellerDiscountPrice: money.nullish(),
+  sellerDiscount: money.nullish(),
+  sellerCouponDiscount: money.nullish(),
+  totalMallDiscountPrice: money.nullish(),
+  mallDiscount: money.nullish(),
   productName: z.string().max(500).nullish(),
   commissionRate: z.number().min(0).max(100).nullish(),
   vatRate: z.number().min(0).max(100).nullish(),
@@ -87,17 +100,32 @@ const currencyOf = (value: string | null | undefined): string =>
   !value || value === "TL" ? "TRY" : value
 
 export function remoteOrderOf(pkg: N11Package): RemoteOrder {
-  const lines = pkg.lines.map((line) => ({
-    remoteLineId: String(line.orderLineId),
-    barcode: line.barcode ?? null,
-    stockCode: line.stockCode ?? null,
-    quantity: line.quantity,
-    unitPrice: line.price === null || line.price === undefined ? 0 : toKurus(line.price),
-    title: line.productName ?? null,
-    commissionRate: line.commissionRate ?? null,
-    vatRate: line.vatRate ?? null,
-    cancelled: N11_CLOSED_LINE.test(line.orderItemLineItemStatusName ?? ""),
-  }))
+  const lines = pkg.lines.map((line) => {
+    const priced = line.price !== null && line.price !== undefined
+    const seller = toKurus(
+      (line.totalSellerDiscountPrice ?? line.sellerDiscount ?? 0) + (line.sellerCouponDiscount ?? 0)
+    )
+    const marketplace = toKurus(line.totalMallDiscountPrice ?? line.mallDiscount ?? 0)
+    // No price: -1, refused by the order plan (`moneyHolds`) and never written (review O2)
+    const unitPrice = priced ? toKurus(line.price ?? 0) : -1
+    const rate = line.commissionRate ?? null
+    const net = unitPrice * line.quantity - seller - marketplace
+    return {
+      remoteLineId: String(line.orderLineId),
+      barcode: line.barcode ?? null,
+      stockCode: line.stockCode ?? null,
+      quantity: line.quantity,
+      unitPrice,
+      title: line.productName ?? null,
+      sellerDiscount: seller,
+      marketplaceDiscount: marketplace,
+      commissionRate: rate,
+      commissionAmount:
+        rate === null || !priced ? null : Math.round((Math.max(net, 0) * rate) / 100),
+      vatRate: line.vatRate ?? null,
+      cancelled: N11_CLOSED_LINE.test(line.orderItemLineItemStatusName ?? ""),
+    }
+  })
   const changed = pkg.lastModifiedDate ?? null
   const tracking = pkg.cargoTrackingNumber
   return {
@@ -108,8 +136,15 @@ export function remoteOrderOf(pkg: N11Package): RemoteOrder {
     currency: currencyOf(pkg.currencyType),
     total:
       pkg.totalAmount === null || pkg.totalAmount === undefined
-        ? lines.reduce((sum, line) => sum + line.unitPrice * line.quantity, 0)
-        : toKurus(pkg.totalAmount),
+        ? lines.reduce(
+            (sum, line) =>
+              sum +
+              Math.max(line.unitPrice, 0) * line.quantity -
+              line.sellerDiscount -
+              line.marketplaceDiscount,
+            0
+          )
+        : Math.max(toKurus(pkg.totalAmount), 0),
     createdAt: new Date(pkg.orderDate ?? changed ?? 0),
     updatedAt: changed === null ? null : new Date(changed),
     lines,
@@ -143,7 +178,7 @@ export async function fetchN11Orders(
   credentials: N11Credentials,
   window: { since: Date; until: Date; cursor?: string },
   signal?: AbortSignal
-): Promise<{ items: RemoteOrder[]; cursor?: string; truncated: boolean }> {
+): Promise<{ items: RemoteOrder[]; cursor?: string; truncated: boolean; readUntil?: Date }> {
   const page = pageOf(window.cursor)
   const start = window.since.getTime()
   const cut = window.until.getTime() - start > N11_MAX_WINDOW_MS
@@ -172,6 +207,8 @@ export async function fetchN11Orders(
     items: body.content.map(remoteOrderOf),
     ...(next ? { cursor: next } : {}),
     truncated: cut || (more && next === undefined),
+    // A cut window read to its last page: the job goes on from its end, not from a change date
+    ...(cut && !more ? { readUntil: new Date(end) } : {}),
   }
 }
 

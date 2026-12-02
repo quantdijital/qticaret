@@ -209,7 +209,11 @@ export function n11Listings(
       await beat()
       return { items }
     }
-    for (let page = 0; page < KEY_SCAN_PAGES && wanted.size > 0; page++) {
+    for (let page = 0; wanted.size > 0; page++) {
+      if (page >= KEY_SCAN_PAGES) {
+        // Cut before the last page: a key not seen may still be there; never read as "new"
+        throw new Error("n11: the listing scan was cut before its last page")
+      }
       const body = await readPage({ page: String(page), size: String(QUERY_SIZE) })
       for (const row of body.content) {
         if (wanted.delete(row.stockCode)) {

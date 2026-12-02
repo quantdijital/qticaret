@@ -2,13 +2,13 @@ import { z } from "@medusajs/framework/zod"
 import type { RemoteAddress } from "../adapter"
 
 /**
- * The parts of N11's package answer an import needs beyond the ids and
- * totals (`orders.ts`): the addresses, the line's name, discounts,
- * commission and KDV, the carrier. developer.n11.com lists them in prose
- * without a full sample; the names below are read leniently (two
- * spellings where the document and its samples differ) and are to be
- * confirmed on a real account (F16). The buyer's e-mail, TCKN and tax
- * number are never read: the schema leaves them out, nothing is logged.
+ * The buyer's addresses in N11's package answer, and the line statuses
+ * that close a line; the line's money, name, discounts, commission and KDV
+ * and the carrier are read in `orders.ts`. developer.n11.com lists these
+ * fields in prose without a full sample; the names below are read
+ * leniently (two spellings where they may differ) and are to be confirmed
+ * on a real account (F16). The buyer's e-mail, TCKN and tax number are
+ * never read: the schema leaves them out, nothing is logged.
  */
 
 const text = (max: number) => z.string().max(max).nullish()

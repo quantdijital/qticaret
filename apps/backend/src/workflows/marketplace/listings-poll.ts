@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
-import { BATCH_RESULT_TTL_MS, statusAfterOutcome } from "../../lib/marketplaces/listing"
+import { BATCH_RESULT_TTL_MS, outcomeOf, statusAfterOutcome } from "../../lib/marketplaces/listing"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import type { IssueInput } from "../../modules/marketplace/sql-core"
@@ -65,7 +65,7 @@ export async function pollBatches(
     summary.done++
     const outcomes = new Map(result.items.map((item) => [item.key, item]))
     for (const row of lines) {
-      const outcome = outcomes.get(row.remote_key ?? "")
+      const outcome = outcomeOf(outcomes, result, row.remote_key ?? "")
       if (!outcome) {
         // Not in the result: reconcile reads it
         updates.push({ id: row.id, submit_ref: null })

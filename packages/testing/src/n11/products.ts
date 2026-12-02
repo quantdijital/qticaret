@@ -31,6 +31,8 @@ export interface FakeN11Task {
   id: number
   type: string
   lines: FakeN11TaskLine[]
+  /** REJECT after it was queued: no line applied, N11's reasons on the task. */
+  rejected?: string[]
 }
 
 export interface FakeN11Products {
@@ -38,12 +40,15 @@ export interface FakeN11Products {
   tasks: Map<number, FakeN11Task>
   /** Stock codes whose next task line fails with this reason. */
   failSku: Map<string, string>
+  /** The next task is queued, then refused whole when read (REJECT, these reasons). */
+  rejectNextTask: string[] | null
 }
 
 export const fakeN11Products = (): FakeN11Products => ({
   products: new Map(),
   tasks: new Map(),
   failSku: new Map(),
+  rejectNextTask: null,
 })
 
 const failure = (message: string) => ({ status: "FAILURE", message })
@@ -154,6 +159,11 @@ export function n11TaskAnswer(
   if (reasons.length > 0) {
     return [200, { id, type, status: "REJECT", reasons }]
   }
+  if (state.rejectNextTask) {
+    state.tasks.set(id, { id, type, lines: [], rejected: state.rejectNextTask })
+    state.rejectNextTask = null
+    return [200, { id, type, status: "IN_QUEUE", reasons: [] }]
+  }
   state.tasks.set(id, { id, type, lines: skus.map((sku) => applySku(state, kind, sku)) })
   return [200, { id, type, status: "IN_QUEUE", reasons: [] }]
 }
@@ -170,7 +180,8 @@ export function n11TaskDetail(state: FakeN11Products, body: unknown): [number, u
     200,
     {
       taskId: task.id,
-      status: "PROCESSED",
+      status: task.rejected ? "REJECT" : "PROCESSED",
+      reasons: task.rejected ?? [],
       skus: {
         content: task.lines.slice(page * size, (page + 1) * size),
         totalPages: Math.max(1, Math.ceil(task.lines.length / size)),

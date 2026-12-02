@@ -1,7 +1,7 @@
 import type { IInventoryService } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import type { RemoteOrder } from "../../lib/marketplaces/adapter"
-import { lineKeyOf } from "../../lib/marketplaces/order-plan"
+import { lineKeyOf, moneyHolds } from "../../lib/marketplaces/order-plan"
 import type { ListingRef } from "../../lib/marketplaces/order-plan"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import { marketplaceOf } from "./listings-context"
@@ -153,6 +153,10 @@ export async function writePackages(
             reservation_ids: idsJson(held),
           })
         }
+        continue
+      }
+      if (!moneyHolds(line)) {
+        // A line without a sane price (N11 gave none) is not kept: the order waits (unmatched)
         continue
       }
       const created = await marketplace.createMarketplaceOrderLines({

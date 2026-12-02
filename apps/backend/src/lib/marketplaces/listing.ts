@@ -72,6 +72,23 @@ export interface ListingOutcome {
 export interface BatchPoll {
   done: boolean
   items: ListingOutcome[]
+  /**
+   * The whole batch refused (N11 task REJECT) without naming its lines:
+   * every line sent in it failed with this issue (PR #652 review O1).
+   */
+  rejectedAll?: MarketplaceIssue
+}
+
+/** A sent line's outcome in a batch's result; undefined when the result does not name it. */
+export function outcomeOf(
+  named: ReadonlyMap<string, ListingOutcome>,
+  poll: Pick<BatchPoll, "rejectedAll">,
+  key: string
+): ListingOutcome | undefined {
+  return (
+    named.get(key) ??
+    (poll.rejectedAll ? { key, ok: false, issues: [poll.rejectedAll] } : undefined)
+  )
 }
 
 /** The statuses reconcile reads every quarter hour (the rest nightly). */

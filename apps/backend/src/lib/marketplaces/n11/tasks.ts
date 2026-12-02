@@ -49,6 +49,7 @@ const lineSchema = z.object({
 
 const detailSchema = z.object({
   status: z.string().max(40).nullish(),
+  reasons: reasonsSchema,
   skus: z
     .object({
       content: z.array(lineSchema).max(1000).default([]),
@@ -88,7 +89,14 @@ export function taskRejected(reasons: z.infer<typeof reasonsSchema>): ProviderEr
 const DETAIL_PAGES = 10
 const DETAIL_SIZE = 100
 
-/** A task's result; `done` false while N11 still has it queued. */
+/**
+ * A task's result; `done` false while N11 still has it queued, and while
+ * the answer cannot be trusted line by line (review O1): a status we do
+ * not know, a processed task with no line or a line without its stock
+ * code. Unread for four hours, the shared jobs leave it to reconcile. A
+ * task REJECT fails every line it carried (`rejectedAll`) with N11's
+ * reasons, the lines it names with their own.
+ */
 export async function pollN11Task(
   api: N11Api,
   credentials: N11Credentials,
@@ -98,6 +106,9 @@ export async function pollN11Task(
     throw new Error("n11: unknown task reference")
   }
   const items: BatchPoll["items"] = []
+  let status = ""
+  let reasons: string[] = []
+  let unnamed = 0
   for (let page = 0; page < DETAIL_PAGES; page++) {
     const body = await api.request(credentials, "products", {
       method: "POST",
@@ -108,13 +119,15 @@ export async function pollN11Task(
       },
       schema: detailSchema,
     })
-    const status = body.status?.toUpperCase() ?? ""
-    if (status === "IN_QUEUE" || status === "") {
+    status = body.status?.toUpperCase() ?? ""
+    reasons = textsOf(body.reasons)
+    if (status !== "PROCESSED" && status !== "REJECT") {
       return { done: false, items: [] }
     }
     for (const line of body.skus?.content ?? []) {
       const key = line.itemCode ?? line.stockCode ?? line.sku?.stockCode
       if (!key) {
+        unnamed++
         continue
       }
       const ok = line.status.toUpperCase() === "SUCCESS"
@@ -123,6 +136,12 @@ export async function pollN11Task(
     if (page + 1 >= (body.skus?.totalPages ?? 1)) {
       break
     }
+  }
+  if (status === "REJECT") {
+    return { done: true, items, rejectedAll: n11ReasonsIssue(reasons) }
+  }
+  if (items.length === 0 || unnamed > 0) {
+    return { done: false, items: [] }
   }
   return { done: true, items }
 }

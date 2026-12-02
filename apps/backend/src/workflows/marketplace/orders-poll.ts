@@ -9,6 +9,7 @@ import { marketplaceOf } from "./listings-context"
 import { underChannelLock } from "./locks"
 import { MAX_IMPORT_ATTEMPTS, noteAttempt, staleClaimBefore } from "./orders-attempts"
 import type { OrderContext } from "./orders-import"
+import { refreshOpenOrders } from "./orders-refresh"
 import { applyOrder } from "./orders-sync"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -82,7 +83,7 @@ async function runPass(
   run: Run,
   since: Date,
   until: Date
-): Promise<{ truncated: boolean; latest: number; stopped: boolean }> {
+): Promise<{ truncated: boolean; latest: number; stopped: boolean; readUntil?: number }> {
   const fetch = run.adapter.fetchOrders?.bind(run.adapter)
   let latest = 0
   if (!fetch) {
@@ -90,6 +91,7 @@ async function runPass(
   }
   let cursor: string | undefined
   let truncated = false
+  let readUntil: number | undefined
   for (let page = 0; page < MAX_PAGES; page++) {
     if (Date.now() > run.deadline) {
       return { truncated: true, latest, stopped: true }
@@ -122,6 +124,8 @@ async function runPass(
       latest = Math.max(latest, ...group.map((item) => item.updatedAt?.getTime() ?? 0))
     }
     truncated = answer.truncated
+    // The adapter cut a long window and read it whole: the next pass starts at the cut (O3)
+    readUntil = answer.readUntil && !answer.cursor ? answer.readUntil.getTime() : undefined
     cursor = answer.cursor
     if (!cursor) {
       break
@@ -131,6 +135,7 @@ async function runPass(
     truncated: truncated || cursor !== undefined,
     latest,
     stopped: false,
+    ...(readUntil !== undefined && cursor === undefined ? { readUntil } : {}),
   }
 }
 
@@ -234,7 +239,7 @@ export async function pollOrders(
   try {
     let read = false
     for (let pass = 0; pass < MAX_PASSES; pass++) {
-      const { truncated, latest, stopped } = await runPass(run, since, at)
+      const { truncated, latest, stopped, readUntil } = await runPass(run, since, at)
       if (stopped) {
         // Out of time: the next run reads on from the last change applied
         run.windowEnd = Math.min(run.windowEnd, Math.max(latest, since.getTime()))
@@ -246,7 +251,13 @@ export async function pollOrders(
         break
       }
       // Past the last change read; a cut window with nothing in it moves on by a day
-      since = new Date(latest > since.getTime() ? latest : since.getTime() + DAY_MS)
+      since = new Date(
+        readUntil !== undefined
+          ? Math.max(readUntil, latest)
+          : latest > since.getTime()
+            ? latest
+            : since.getTime() + DAY_MS
+      )
       if (since >= at) {
         read = true
         break
@@ -263,6 +274,7 @@ export async function pollOrders(
   await noteCallWorked(container, channel, at)
   result.complete = run.windowEnd === at.getTime()
   await retryPending(run)
+  await refreshOpenOrders(run.context, adapter, run.deadline, result)
   await marketplace.updateMarketplaceChannels({
     id: row.id,
     last_order_window_end: new Date(run.windowEnd),
