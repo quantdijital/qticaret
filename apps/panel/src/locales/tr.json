@@ -6825,7 +6825,29 @@
       "uploadPdf": "Fatura PDF'i yükle",
       "pdfHint": "Yalnız PDF, en çok 5 MB. Pazaryerine dosya olarak gider.",
       "pdfOnly": "Yalnız PDF dosyası yükleyebilirsiniz.",
-      "pdfTooLarge": "Dosya 5 MB'tan büyük olamaz."
+      "pdfTooLarge": "Dosya 5 MB'tan büyük olamaz.",
+      "cancel": {
+        "action": "Tedarik edilemedi",
+        "line": "Ürün",
+        "cancelled_one": "{{count}} adet iptal",
+        "cancelled_other": "{{count}} adet iptal",
+        "title": "Ürün tedarik edilemedi mi?",
+        "description": "{{title}} satırı pazaryerinde iptal edilecek ve sipariş buna göre güncellenecek.",
+        "confirm": "Satırı iptal et",
+        "reason": "İptal gerekçesi",
+        "penalty": "Satıcı kaynaklı iptaller pazaryerinde puanınızı düşürebilir ve ceza doğurabilir.",
+        "pending": "İptal pazaryerine iletiliyor.",
+        "error": "İptal gönderilemedi: {{text}}",
+        "queued": "İptal kaydedildi; birkaç dakika içinde pazaryerine iletilecek.",
+        "reasons": {
+          "out_of_stock": "Stokta yok",
+          "defective": "Ürün kusurlu",
+          "price_error": "Fiyat hatası",
+          "integration_error": "Entegrasyon hatası",
+          "bulk_purchase": "Toplu alım",
+          "force_majeure": "Mücbir sebep"
+        }
+      }
     },
     "origin": {
       "title": "Sipariş kaynağı",
@@ -17257,7 +17279,8 @@
       "general": "Genel",
       "products": "Ürünler",
       "issues": "Sorunlar",
-      "mapping": "Eşleme"
+      "mapping": "Eşleme",
+      "claims": "İadeler"
     },
     "status": {
       "states": {
@@ -17559,6 +17582,54 @@
       "remove": "Kanal kuralına dön",
       "none": "Bu ürünün bu pazaryerinde ilanı yok.",
       "saved": "İlanın fiyatı kaydedildi; pazaryerine birkaç dakika içinde gider."
+    },
+    "claims": {
+      "stateLabel": "İade durumu",
+      "filters": {
+        "open": "Bekleyen",
+        "decided": "Sonuçlanan"
+      },
+      "columns": {
+        "order": "Sipariş",
+        "items": "Ürün ve gerekçe",
+        "status": "Durum",
+        "left": "Kalan süre",
+        "action": "İşlem"
+      },
+      "statuses": {
+        "created": "Yolda",
+        "waiting": "Karar bekliyor",
+        "approving": "Onay gönderiliyor",
+        "rejecting": "Ret gönderiliyor",
+        "approved": "Onaylandı",
+        "rejected": "Reddedildi",
+        "in_analysis": "Pazaryeri inceliyor",
+        "closed": "Kapandı"
+      },
+      "reasons": {
+        "damaged": "Hasarlı",
+        "wrong_item": "Yanlış ürün",
+        "not_as_described": "Açıklamaya uymuyor",
+        "changed_mind": "Vazgeçti",
+        "size_issue": "Beden uymadı",
+        "other": "Diğer"
+      },
+      "autoAccepted": "Süre dolduğu için pazaryeri onayladı",
+      "timeLeft": "{{hours}} sa {{minutes}} dk",
+      "overdue": "Süre doldu",
+      "empty": "Bu durumda iade yok.",
+      "approve": "Onayla",
+      "reject": "Reddet",
+      "approveTitle": "İadeyi onayla",
+      "rejectTitle": "İadeyi reddet",
+      "orderNumber": "Sipariş {{number}}",
+      "restock": "Ürünleri stoka al",
+      "restockHint": "Gelen ürün satılabilir durumdaysa stok geri artar.",
+      "reason": "Ret gerekçesi",
+      "reasonPlaceholder": "Pazaryerinin gerekçelerinden birini seçin",
+      "text": "Açıklama",
+      "textPlaceholder": "Ör. Ürün kullanılmış ve etiketi koparılmış olarak geldi.",
+      "queued": "Karar kaydedildi; birkaç dakika içinde pazaryerine iletilecek."
     }
   }
 }

@@ -28,7 +28,31 @@ export interface MarketplacePackage {
   invoice_file?: boolean
   label_ready: boolean
   ship_by_at: string | null
+  /** T-P8: "Tedarik edilemedi" still possible (not past Picking, not invoiced). */
+  cancellable?: boolean
+  /** A cancel waits for the worker. */
+  cancel_pending?: boolean
+  cancel_error?: string | null
+  lines?: MarketplacePackageLine[]
 }
+
+export interface MarketplacePackageLine {
+  id: string
+  line_item_id: string | null
+  quantity: number
+  cancelled_quantity: number
+}
+
+/** The marketplace's "unsupplied" reasons (the backend's `SELLER_CANCEL_REASONS`). */
+export const SELLER_CANCEL_REASONS = [
+  "out_of_stock",
+  "defective",
+  "price_error",
+  "integration_error",
+  "bulk_purchase",
+  "force_majeure",
+] as const
+export type SellerCancelReason = (typeof SELLER_CANCEL_REASONS)[number]
 
 export interface OrderMarketplace {
   channel: string
@@ -105,6 +129,19 @@ export function useUploadMarketplaceInvoicePdf(orderId: string) {
         throw await responseFailure(response)
       }
     },
+    onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
+  })
+}
+
+/** "Tedarik edilemedi": whole lines of one package, queued for the worker (202). */
+export function useCancelMarketplaceLines(orderId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (input: { package_id: string; line_ids: string[]; reason: SellerCancelReason }) =>
+      sdk.client.fetch<{ lines: unknown }>(`${rootOf(orderId)}/cancel`, {
+        method: "POST",
+        body: input,
+      }),
     onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
   })
 }

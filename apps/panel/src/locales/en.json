@@ -6825,6 +6825,28 @@
       "mode": {
         "marketplace_label": "Goes with the marketplace's contracted carrier.",
         "own_carrier": "Goes with your own carrier contract."
+      },
+      "cancel": {
+        "action": "Could not supply",
+        "line": "Item",
+        "cancelled_one": "{{count}} cancelled",
+        "cancelled_other": "{{count}} cancelled",
+        "title": "Item could not be supplied?",
+        "description": "The line {{title}} is cancelled on the marketplace and the order follows.",
+        "confirm": "Cancel the line",
+        "reason": "Cancellation reason",
+        "penalty": "Seller cancellations can lower your marketplace rating and bring penalties.",
+        "pending": "The cancellation is being sent to the marketplace.",
+        "error": "The cancellation could not be sent: {{text}}",
+        "queued": "Cancellation saved; it goes to the marketplace within a few minutes.",
+        "reasons": {
+          "out_of_stock": "Out of stock",
+          "defective": "Defective item",
+          "price_error": "Price error",
+          "integration_error": "Integration error",
+          "bulk_purchase": "Bulk purchase",
+          "force_majeure": "Force majeure"
+        }
       }
     },
     "origin": {
@@ -17257,7 +17279,8 @@
       "general": "General",
       "products": "Products",
       "issues": "Issues",
-      "mapping": "Mapping"
+      "mapping": "Mapping",
+      "claims": "Returns"
     },
     "status": {
       "states": {
@@ -17559,6 +17582,54 @@
       "remove": "Back to the channel's rule",
       "none": "This product has no listing on this marketplace.",
       "saved": "Listing price saved; it goes to the marketplace within a few minutes."
+    },
+    "claims": {
+      "stateLabel": "Return state",
+      "filters": {
+        "open": "Pending",
+        "decided": "Decided"
+      },
+      "columns": {
+        "order": "Order",
+        "items": "Items and reason",
+        "status": "Status",
+        "left": "Time left",
+        "action": "Action"
+      },
+      "statuses": {
+        "created": "On the way",
+        "waiting": "Awaiting decision",
+        "approving": "Sending approval",
+        "rejecting": "Sending rejection",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "in_analysis": "Under marketplace review",
+        "closed": "Closed"
+      },
+      "reasons": {
+        "damaged": "Damaged",
+        "wrong_item": "Wrong item",
+        "not_as_described": "Not as described",
+        "changed_mind": "Changed mind",
+        "size_issue": "Size issue",
+        "other": "Other"
+      },
+      "autoAccepted": "Accepted by the marketplace after the deadline",
+      "timeLeft": "{{hours}} h {{minutes}} min",
+      "overdue": "Deadline passed",
+      "empty": "No returns in this state.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "approveTitle": "Approve the return",
+      "rejectTitle": "Reject the return",
+      "orderNumber": "Order {{number}}",
+      "restock": "Put the items back in stock",
+      "restockHint": "Stock goes back up if the returned item can be sold.",
+      "reason": "Rejection reason",
+      "reasonPlaceholder": "Pick one of the marketplace's reasons",
+      "text": "Description",
+      "textPlaceholder": "E.g. The item arrived used with its tag removed.",
+      "queued": "Decision saved; it goes to the marketplace within a few minutes."
     }
   }
 }
