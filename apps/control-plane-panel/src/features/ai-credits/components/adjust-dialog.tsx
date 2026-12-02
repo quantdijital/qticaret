@@ -191,6 +191,7 @@ export function AdjustDialog({
           <Label htmlFor="adjust-note">{t("aiCredits.adjust.note")}</Label>
           <Textarea
             id="adjust-note"
+            placeholder={t("common.placeholder.adjustNote")}
             disabled={held !== null}
             rows={3}
             maxLength={NOTE_MAX}

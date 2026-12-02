@@ -100,17 +100,17 @@ describe("a shop's images and its rollback (F16)", () => {
     expect(screen.getByText("dddddddddddd")).toBeInTheDocument()
     expect(screen.getByText(/eski sürümle çalışmaya devam eder/)).toBeInTheDocument()
 
-    const button = screen.getByRole("button", { name: "Önceki imaja dön" })
+    const button = screen.getByRole("button", { name: "Önceki sürüme dön" })
     await waitFor(() => {
       expect(button).toBeEnabled()
     })
     await userEvent.click(button)
     const dialog = await screen.findByRole("alertdialog")
-    // What it does and what it does not: images only, the restore runbook for the data
-    expect(within(dialog).getByText(/1\.4\.0 sürümünün imajlarıyla/)).toBeInTheDocument()
+    // What it does and what it does not: release packages only, a restore is an engineer's
+    expect(within(dialog).getByText(/1\.4\.0 sürümünün paketleriyle/)).toBeInTheDocument()
     expect(within(dialog).getByText(/veritabanı geri yüklenmez/)).toBeInTheDocument()
-    expect(within(dialog).getByText(/yedek-ve-geri-yukleme\.md/)).toBeInTheDocument()
-    await userEvent.click(within(dialog).getByRole("button", { name: "Önceki imaja dön" }))
+    expect(within(dialog).getByText(/bir mühendisin işidir/)).toBeInTheDocument()
+    await userEvent.click(within(dialog).getByRole("button", { name: "Önceki sürüme dön" }))
     await userEvent.type(await screen.findByLabelText("Doğrulama kodu"), "123456")
     await userEvent.click(screen.getByRole("button", { name: "Doğrula" }))
     await waitFor(() => {
@@ -128,8 +128,8 @@ describe("a shop's images and its rollback (F16)", () => {
   it("offers no rollback without previous images, and no image rows where shops are no images", async () => {
     stubApi(answer(docker({ ...IMAGES, previous: null })))
     const { unmount } = tab(ACTIVE)
-    expect(await screen.findByText("Dönülecek önceki imaj yok.")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Önceki imaja dön" })).toBeDisabled()
+    expect(await screen.findByText("Dönülecek önceki sürüm paketi yok.")).toBeInTheDocument()
+    expect(screen.getByRole("button", { name: "Önceki sürüme dön" })).toBeDisabled()
     const card = screen.getByRole("heading", { name: "Sürüm yükseltme" }).closest("section")
     if (!(card instanceof HTMLElement)) {
       throw new Error("no card around the heading")
@@ -140,7 +140,7 @@ describe("a shop's images and its rollback (F16)", () => {
     stubApi(answer(state(SET_UP)))
     tab(ACTIVE)
     expect(await screen.findByRole("button", { name: "Sürümü yükselt" })).toBeInTheDocument()
-    expect(screen.queryByRole("button", { name: "Önceki imaja dön" })).toBeNull()
-    expect(screen.queryByText("Çalışan imaj")).toBeNull()
+    expect(screen.queryByRole("button", { name: "Önceki sürüme dön" })).toBeNull()
+    expect(screen.queryByText("Çalışan sürüm paketi")).toBeNull()
   })
 })

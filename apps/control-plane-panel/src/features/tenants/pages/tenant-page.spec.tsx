@@ -155,7 +155,7 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
     const warning = await screen.findByRole("alert")
     expect(warning).toHaveTextContent("Fatura için firma bilgileri eksik: Vergi kimlik no.")
     expect(warning).toHaveTextContent("Faturalama kişisi yok")
-    expect(warning).toHaveTextContent("Paket atanmadı")
+    expect(warning).toHaveTextContent("Plan atanmadı")
   })
 
   it("shows the notes in their tab, writable by an operator, not by finance", async () => {
@@ -228,8 +228,8 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
     const sent = stubApi(controlPlane(SHOP))
     page("operator")
 
-    await userEvent.click(await screen.findByRole("button", { name: "Paketi değiştir" }))
-    const dialog = await screen.findByRole("dialog", { name: "Paket" })
+    await userEvent.click(await screen.findByRole("button", { name: "Planı değiştir" }))
+    const dialog = await screen.findByRole("dialog", { name: "Plan" })
     await userEvent.click(await within(dialog).findByRole("radio", { name: /Profesyonel/ }))
     await userEvent.click(within(dialog).getByRole("button", { name: "Kaydet" }))
     await userEvent.type(await screen.findByLabelText("Doğrulama kodu"), "123456")
@@ -259,8 +259,8 @@ describe("TenantPage: one shop (adr/0061 §2, C7)", () => {
     stubApi(controlPlane(SHOP))
     page("readonly")
 
-    expect(await screen.findByText("Paket değişti")).toBeInTheDocument()
-    expect(screen.getByText(/Paket yok → baslangic/)).toBeInTheDocument()
+    expect(await screen.findByText("Plan değişti")).toBeInTheDocument()
+    expect(screen.getByText(/Plan yok → baslangic/)).toBeInTheDocument()
     expect(screen.getByText("Kayıt açıldı")).toBeInTheDocument()
     expect(screen.getByText(/Sistem · yeni kayıt/)).toBeInTheDocument()
   })

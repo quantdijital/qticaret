@@ -182,6 +182,7 @@ export function PackageDialog({
                   <Label htmlFor="package-code">{t("packages.code")}</Label>
                   <Input
                     id="package-code"
+                    placeholder={t("common.placeholder.planCode")}
                     autoComplete="off"
                     spellCheck={false}
                     value={draft.code}
@@ -196,6 +197,7 @@ export function PackageDialog({
                 <Label htmlFor="package-name">{t("packages.name")}</Label>
                 <Input
                   id="package-name"
+                  placeholder={t("common.placeholder.planName")}
                   autoComplete="off"
                   value={draft.name}
                   onChange={(event) => {

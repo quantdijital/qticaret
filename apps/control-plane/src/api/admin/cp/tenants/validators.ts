@@ -16,6 +16,10 @@ import {
   sampleProductsOf,
 } from "../../../../lib/tenants/sector-packs"
 import { slugProblem } from "../../../../lib/tenants/slug"
+import { SHOP_VIEWS } from "../../../../lib/fleet/shop-views"
+
+/** The shops list's orders: newest or oldest first, by name either way. */
+export const TENANT_SORTS = ["-created", "created", "name", "-name"] as const
 
 // Control and invisible format characters never make a name or an address
 const CLEAN = /^[^\p{Cc}\p{Cf}\u2028\u2029]*$/u
@@ -51,6 +55,9 @@ export const GetTenants = z
     q: z.string().trim().max(100).optional(),
     status: z.enum(TENANT_STATUSES).optional(),
     package_id: id.optional(),
+    // Stage one of the redesign: a reason to look (lib/fleet/fleet-facts.ts), and the order
+    view: z.enum(SHOP_VIEWS).optional(),
+    sort: z.enum(TENANT_SORTS).default("-created"),
     limit: z.coerce.number().int().min(1).max(100).default(20),
     offset: z.coerce.number().int().min(0).max(100_000).default(0),
   })

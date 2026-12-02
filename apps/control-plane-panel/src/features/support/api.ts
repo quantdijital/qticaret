@@ -102,11 +102,20 @@ export const supportListQuery = ({ state, tenant, category, page }: SupportFilte
     placeholderData: keepPreviousData,
   })
 
+/** The desk in counts: unread, waiting for staff, open, and since when the oldest waits. */
+export interface SupportSummary {
+  unread: number
+  waiting: number
+  /** An older control plane sends neither of these two. */
+  open?: number
+  oldest_waiting_at?: string | null
+}
+
 /** The menu's count: requests the shop wrote on since staff last read them. */
 export const supportSummaryQuery = () =>
   queryOptions({
     queryKey: [...SUPPORT_KEY, "summary"],
-    queryFn: () => api<{ unread: number; waiting: number }>(`${PATH}/summary`),
+    queryFn: () => api<SupportSummary>(`${PATH}/summary`),
     refetchInterval: SUPPORT_SUMMARY_POLL_MS,
     staleTime: 30_000,
   })

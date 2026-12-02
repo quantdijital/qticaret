@@ -12,9 +12,7 @@ describe("a run in words (Ek C10)", () => {
   })
 
   it("says a code, a command's failure, an undo that failed and one it does not know", () => {
-    expect(codeText(t, "provisioning.no_package")).toBe(
-      "Mağazanın paketi yok. Önce paket atanmalı."
-    )
+    expect(codeText(t, "provisioning.no_package")).toBe("Mağazanın planı yok. Önce plan atanmalı.")
     expect(codeText(t, "provisioning.migrate_timeout")).toBe(
       "Veritabanı şemasının kurulumu süre sınırını aştı."
     )
@@ -42,7 +40,7 @@ describe("a run in words (Ek C10)", () => {
   })
 
   it("says the sector pack's run and what it added (C12)", () => {
-    expect(kindName(t, "apply_pack")).toBe("Sektör paketi")
+    expect(kindName(t, "apply_pack")).toBe("Sektör şablonu")
     expect(
       outputText(
         t,
@@ -57,7 +55,9 @@ describe("a run in words (Ek C10)", () => {
         step("sector_pack", { output: { pack: "general", version: 1, added: 0, kept: 0 } })
       )
     ).toEqual(["Sürüm 1", "0 öğe eklendi"])
-    expect(codeText(t, "provisioning.sector_pack_unknown")).toBe("Bu sektör paketi bu sürümde yok.")
+    expect(codeText(t, "provisioning.sector_pack_unknown")).toBe(
+      "Bu sektör şablonu bu sürümde yok."
+    )
   })
 
   it("says the profile's counts and the look's outcome (adr/0063 task 2.7)", () => {

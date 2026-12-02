@@ -13,8 +13,9 @@ export interface StepProps {
 }
 
 /**
- * A labelled text field of the wizard: its problem under it in words (an
- * inline error, never an alert), else its help; both read with the field.
+ * A labelled text field of the wizard: an example in it (docs/18 §9), its
+ * problem under it in words (an inline error, never an alert), else its
+ * help; both read with the field.
  */
 export function TextField({
   id,
@@ -28,9 +29,12 @@ export function TextField({
   autoComplete = "off",
   maxLength,
   suffix,
+  placeholder,
 }: {
   id: string
   label: string
+  /** An example value or format (docs/18 §9), never the label again. */
+  placeholder: string
   value: string
   onChange: (value: string) => void
   /** A text key. */
@@ -56,6 +60,7 @@ export function TextField({
           autoComplete={autoComplete}
           spellCheck={false}
           maxLength={maxLength}
+          placeholder={placeholder}
           aria-invalid={problem ? true : undefined}
           aria-describedby={describedBy}
           value={value}

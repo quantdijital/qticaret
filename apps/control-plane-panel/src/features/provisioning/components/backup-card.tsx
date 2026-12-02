@@ -1,4 +1,4 @@
-import { ExternalLink, HardDriveDownload, Info } from "lucide-react"
+import { HardDriveDownload, Info } from "lucide-react"
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
@@ -16,10 +16,6 @@ import type { TenantDetail } from "@/features/tenants/api"
 import { canManageShops } from "@/features/tenants/permissions"
 import { errorText } from "@/lib/errors"
 import { isStepUpCancelled } from "@/lib/step-up"
-
-/** Restore is the runbook's, from the command line only (audit 3.2). */
-export const RESTORE_RUNBOOK =
-  "https://github.com/quantdijital/qticaret/blob/dev/docs/runbooks/yedek-ve-geri-yukleme.md"
 
 /**
  * The shop's "Yedek" card (audit 3.2), every role's: its latest backup
@@ -105,20 +101,10 @@ export function BackupCard({ shop }: { shop: TenantDetail }) {
             ) : null}
           </div>
         ) : null}
-        <p className="flex items-start gap-2 border-t pt-4 text-[13px] text-muted-foreground">
-          <Info className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-          <span>
-            {t("backup.restore")}{" "}
-            <a
-              href={RESTORE_RUNBOOK}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="inline-flex items-center gap-1 font-medium text-foreground underline-offset-4 hover:underline"
-            >
-              {t("backup.runbook")}
-              <ExternalLink className="size-3.5" aria-hidden="true" />
-            </a>
-          </span>
+        {/* Restore is an engineer's, on the server (owner default 2026-12-02): said, not linked */}
+        <p className="flex items-start gap-2 border-t pt-4 text-[13px] leading-5 text-muted-foreground">
+          <Info className="h-lh w-4 shrink-0" aria-hidden="true" />
+          <span>{t("backup.restore")}</span>
         </p>
       </div>
     </SectionCard>

@@ -38,10 +38,10 @@ describe("TenantsPage: the shops (adr/0061 §2, C7)", () => {
 
     await screen.findByText("My L'arte")
     const table = screen.getByRole("table")
-    expect(within(table).getByText("mylarte.localhost")).toBeInTheDocument()
+    expect(within(table).getByText(/mylarte\.localhost/)).toBeInTheDocument()
     expect(within(table).getByText("Profesyonel")).toBeInTheDocument()
-    expect(within(table).getByText("Paket yok")).toBeInTheDocument()
-    expect(within(table).getByText("Kuruluyor")).toBeInTheDocument()
+    expect(within(table).getByText("Plan yok")).toBeInTheDocument()
+    expect(within(table).getAllByText("Kuruluyor").length).toBeGreaterThan(0)
     // Each one's Mağaza No, copied with one press that does not open the row
     expect(within(table).getByText("482913")).toBeInTheDocument()
     expect(within(table).getAllByRole("button", { name: "Mağaza No'yu kopyala" })).toHaveLength(2)
@@ -51,15 +51,16 @@ describe("TenantsPage: the shops (adr/0061 §2, C7)", () => {
       within(table)
         .getAllByRole("row")
         .find((row) => row.textContent.includes(name)) ?? document.body
-    expect(within(rowOf("My L'arte")).getByText("Yanıt vermiyor")).toBeInTheDocument()
+    // Twice in the DOM: its column, and under the name for a phone (CSS hides one)
+    expect(within(rowOf("My L'arte")).getAllByText("Yanıt vermiyor")).toHaveLength(2)
     expect(within(rowOf("Kahve Durağı")).queryByText(/Sağlıklı|Yanıt/)).toBeNull()
     // Ek C21: its setup steps done, what is missing in words; a dash without a report
     expect(within(table).getByRole("columnheader", { name: "Kurulum" })).toBeInTheDocument()
-    expect(within(rowOf("My L'arte")).getByText("8/10 adım")).toBeInTheDocument()
+    expect(within(rowOf("My L'arte")).getByText("8/10")).toBeInTheDocument()
     expect(
       within(rowOf("My L'arte")).getByText("Eksik: Kargo seçeneği, Kart ile ödeme")
     ).toBeInTheDocument()
-    expect(within(rowOf("Kahve Durağı")).queryByText(/adım/)).toBeNull()
+    expect(within(rowOf("Kahve Durağı")).queryByText(/\/10/)).toBeNull()
     expect(screen.getByRole("tab", { name: /Tümü/ })).toHaveTextContent("2")
     expect(sent[0]?.path).toBe("/admin/cp/tenants?limit=20&offset=0")
     // A reading role is offered no new shop

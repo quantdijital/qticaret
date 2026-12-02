@@ -110,6 +110,7 @@ export function PackDialog({ pack, onClose }: { pack: AiPackSetting | null; onCl
           <Label htmlFor="pack-name">{t("aiCredits.packs.dialog.name")}</Label>
           <Input
             id="pack-name"
+            placeholder={t("common.placeholder.creditPackName")}
             maxLength={NAME_MAX}
             value={name}
             onChange={(event) => {

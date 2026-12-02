@@ -18,6 +18,7 @@ import type { Contact, ContactRole } from "@/features/tenants/api"
 import { useRemoveContact, useSaveContact } from "@/features/tenants/mutations"
 import type { ContactInput } from "@/features/tenants/mutations"
 import { errorText } from "@/lib/errors"
+import { CONTACT_PLACEHOLDERS } from "@/features/tenants/placeholders"
 
 const ROLES = ["owner", "billing", "technical"] as const
 const EMAIL = z.email()
@@ -101,6 +102,7 @@ export function ContactDialog({
       <Label htmlFor={`contact-${key}`}>{t(`contacts.columns.${key}`)}</Label>
       <Input
         id={`contact-${key}`}
+        placeholder={t(CONTACT_PLACEHOLDERS[key])}
         type={type}
         autoComplete="off"
         value={fields[key]}

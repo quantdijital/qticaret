@@ -11,6 +11,7 @@ import { useSaveCompany } from "@/features/tenants/mutations"
 import type { CompanyInput } from "@/features/tenants/mutations"
 import { companyFieldWrong, compact, isCheckedField } from "@/features/tenants/company-rules"
 import { errorText } from "@/lib/errors"
+import { COMPANY_PLACEHOLDERS } from "@/features/tenants/placeholders"
 
 type Fields = Omit<CompanyInput, "tckn"> & { tckn: string }
 
@@ -86,6 +87,7 @@ export function CompanyDialog({
       <Label htmlFor={`company-${key}`}>{t(LABELS[key])}</Label>
       <Input
         id={`company-${key}`}
+        placeholder={t(COMPANY_PLACEHOLDERS[key])}
         autoComplete="off"
         inputMode={isCheckedField(key) ? "numeric" : undefined}
         aria-invalid={wrong(key)}

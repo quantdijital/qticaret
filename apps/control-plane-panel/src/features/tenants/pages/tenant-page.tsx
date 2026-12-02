@@ -14,6 +14,7 @@ import { useMe } from "@/features/auth/api"
 import { SubscriptionTab } from "@/features/billing/components/subscription-tab"
 import { UsageHealthTab } from "@/features/monitoring/components/usage-health-tab"
 import { SetupTab } from "@/features/provisioning/components/setup-tab"
+import { ShopOperation } from "@/features/provisioning/components/shop-operation"
 import { SupportTab } from "@/features/support/components/support-tab"
 import { VersionTab } from "@/features/releases/components/version-tab"
 import { tenantQuery } from "@/features/tenants/api"
@@ -39,7 +40,7 @@ const route = getRouteApi("/_app/tenants/$id")
 
 /**
  * The shop's people, addresses, package, usage and health (Ek C13), setup
- * and history: one card a tab. The setup ("Kurulum", C11) is the owner's and the operator's (the
+ * and history: one card a tab. The infrastructure ("Altyapı", C11) is the owner's and the operator's (the
  * control plane answers no one else); it keeps one place, so the tabs do
  * not move when the shop turns `active` (the wizard opens it by `?part=`).
  */
@@ -171,6 +172,7 @@ export function TenantPage() {
         })}
         back={back}
       />
+      <ShopOperation tenantId={shop.tenant.id} />
       <AttentionNote shop={shop} />
       <PageGrid>
         <PageColumn span={8}>

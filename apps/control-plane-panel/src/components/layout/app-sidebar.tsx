@@ -3,7 +3,6 @@ import { useTranslation } from "react-i18next"
 import {
   Sidebar,
   SidebarContent,
-  SidebarFooter,
   SidebarGroup,
   SidebarGroupContent,
   SidebarGroupLabel,
@@ -17,7 +16,8 @@ import {
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { useMe } from "@/features/auth/api"
 import { SupportUnreadBadge } from "@/features/support/components/unread-badge"
-import { ACCOUNT_ITEM, activeKey, navFor } from "./navigation"
+import { AttentionBadge } from "./attention-badge"
+import { activeKey, navFor } from "./navigation"
 import type { NavItem } from "./navigation"
 
 // The active item: a raised surface, a brand-coloured icon and a marker bar (the shop panel's)
@@ -62,11 +62,12 @@ function NavEntry({ item, active }: { item: NavItem; active: boolean }) {
         </Link>
       </SidebarMenuButton>
       {item.badge === "support" ? <SupportUnreadBadge /> : null}
+      {item.badge === "attention" ? <AttentionBadge /> : null}
     </SidebarMenuItem>
   )
 }
 
-/** The control plane's menu: the platform's name on top, the sections, one's own account below. */
+/** The control plane's menu: the platform's name on top ("Quant Ticaret / Üst panel"), the sections. */
 export function AppSidebar() {
   const { t } = useTranslation()
   const me = useMe()
@@ -108,11 +109,6 @@ export function AppSidebar() {
           ))}
         </nav>
       </SidebarContent>
-      <SidebarFooter className="gap-0.5 border-t border-sidebar-border px-3 py-3">
-        <SidebarMenu className="gap-0.5">
-          <NavEntry item={ACCOUNT_ITEM} active={active === ACCOUNT_ITEM.key} />
-        </SidebarMenu>
-      </SidebarFooter>
       <SidebarRail />
     </Sidebar>
   )

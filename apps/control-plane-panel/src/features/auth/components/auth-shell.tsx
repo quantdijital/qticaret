@@ -40,8 +40,9 @@ function AuthIntro({ className }: { className?: string }) {
             {product.slice(0, 1)}
           </span>
           <div className="flex min-w-0 flex-col gap-0.5">
-            <p className="truncate text-sm font-semibold lg:text-base">{t("app.name")}</p>
-            <p className="text-[13px] text-sidebar-muted-foreground">{product}</p>
+            {/* One order everywhere: "Quant Ticaret / Üst panel" (the menu's too) */}
+            <p className="truncate text-sm font-semibold lg:text-base">{product}</p>
+            <p className="text-[13px] text-sidebar-muted-foreground">{t("app.name")}</p>
           </div>
         </div>
         <div className="hidden max-w-lg flex-col gap-10 lg:flex">

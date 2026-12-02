@@ -74,6 +74,9 @@ export function StepUpHost() {
               </Label>
               <Input
                 id="step-up-code"
+                placeholder={t(
+                  method === "totp" ? "common.placeholder.totp" : "common.placeholder.recovery"
+                )}
                 autoFocus
                 value={code}
                 onChange={(event) => {

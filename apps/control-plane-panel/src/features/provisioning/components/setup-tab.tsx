@@ -21,8 +21,9 @@ const portOf = (state: ProvisioningState): number | null =>
   state.latest?.port ?? state.runs.find((run) => run.port !== null)?.port ?? null
 
 /**
- * The shop's "Kurulum" tab (owner, operator; Ek C10, C11): the latest run
- * with its steps, live while it goes (every two seconds; not while the
+ * The shop's "Altyapı" tab (owner, operator; Ek C10, C11; "Kurulum" until
+ * stage one of the redesign, `?part=setup` kept): the latest run as a run
+ * view (its kind, who started it, its timeline), live while it goes (every two seconds; not while the
  * browser tab is hidden or another tab of the page is open: the card is
  * not mounted then), the actions and the sector pack (C12) beside it,
  * the closing (F16.11, the owner's) below them, and every run below. When a

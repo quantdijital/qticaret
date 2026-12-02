@@ -195,9 +195,9 @@ describe("the AI providers page (adr/0085 §2, §5)", () => {
     page()
 
     await userEvent.click(await screen.findByRole("button", { name: "Düzenle: Küçük" }))
-    const form = await screen.findByRole("dialog", { name: "Paketi düzenle" })
+    const form = await screen.findByRole("dialog", { name: "Kredi paketini düzenle" })
     expect(form).toHaveTextContent(
-      "Fiyatı değişen paket yeni paket sayılır; bekleyen talepler eski fiyatla kalır."
+      "Fiyatı değişen kredi paketi yeni paket sayılır; bekleyen talepler eski fiyatla kalır."
     )
     const credits = within(form).getByLabelText("Kredi")
     await userEvent.clear(credits)

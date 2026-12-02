@@ -6,6 +6,7 @@ import type { CompanyKind } from "@/features/tenants/api"
 import type { CompanyDraft } from "../draft"
 import { TextField } from "../field"
 import type { StepProps } from "../field"
+import { COMPANY_PLACEHOLDERS } from "@/features/tenants/placeholders"
 
 const KINDS: readonly CompanyKind[] = ["company", "sole_proprietor"]
 
@@ -39,6 +40,7 @@ export function CompanyStep({ draft, change, problems }: StepProps) {
   const field = (key: Exclude<keyof CompanyDraft, "kind">, help?: string) => (
     <TextField
       id={`wizard-company-${key}`}
+      placeholder={t(COMPANY_PLACEHOLDERS[key])}
       label={t(LABELS[key])}
       value={company[key]}
       onChange={(value) => {
@@ -54,6 +56,7 @@ export function CompanyStep({ draft, change, problems }: StepProps) {
       <SectionCard title={t("wizard.company.shopTitle")} description={t("wizard.company.shopText")}>
         <TextField
           id="wizard-name"
+          placeholder={t("common.placeholder.shopName")}
           label={t("tenants.create.name")}
           value={draft.name}
           maxLength={100}

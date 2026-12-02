@@ -75,6 +75,7 @@ export function InviteDialog({
           <Label htmlFor="invite-email">{t("staff.invite.email")}</Label>
           <Input
             id="invite-email"
+            placeholder={t("common.placeholder.email")}
             type="email"
             autoComplete="off"
             value={email}

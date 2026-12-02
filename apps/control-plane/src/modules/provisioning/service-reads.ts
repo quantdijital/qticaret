@@ -25,6 +25,36 @@ export interface BackupSeen {
   run_id: string
 }
 
+/** A run as the fleet's operations view reads it (no output, no port). */
+export interface FleetRun {
+  id: string
+  tenant_id: string
+  kind: string
+  status: "running" | "succeeded" | "failed"
+  requested_by: string | null
+  error_code: string | null
+  started_at: Date
+  finished_at: Date | null
+  heartbeat_at: Date
+}
+
+export interface FleetStep {
+  run_id: string
+  name: string
+  position: number
+  status: string
+  error_code: string | null
+  started_at: Date | null
+  finished_at: Date | null
+}
+
+export interface FleetRuns {
+  running: FleetRun[]
+  failed: FleetRun[]
+  counts: { running: number; failed: number }
+  steps: FleetStep[]
+}
+
 const placeholders = (values: readonly unknown[]) => values.map(() => "?").join(", ")
 // Shops per statement when a list of them is looked up
 const CHUNK = 1_000
@@ -50,6 +80,113 @@ export class ProvisioningReads extends MedusaService({
       [tenantId]
     )) as unknown[]
     return rows.length > 0
+  }
+
+  /**
+   * The fleet's runs for the operations view (stage one of the control
+   * plane's redesign): every run under way (at most `limit`, oldest
+   * first), the runs that failed since `failedSince` (newest first, at
+   * most `limit`), how many of each, and the steps of the listed runs.
+   */
+  @InjectManager()
+  async fleetRuns(
+    input: { failedSince: Date; limit: number },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<FleetRuns> {
+    const reader = sharedContext.manager as Reader
+    const fields = `id, tenant_id, kind, status, requested_by, error_code, started_at,
+      finished_at, heartbeat_at`
+    const running = (await reader.execute(
+      `SELECT ${fields} FROM provisioning_run WHERE status = 'running' AND deleted_at IS NULL
+        ORDER BY started_at ASC, id ASC LIMIT ?`,
+      [input.limit]
+    )) as FleetRun[]
+    const failed = (await reader.execute(
+      `SELECT ${fields} FROM provisioning_run
+        WHERE status = 'failed' AND finished_at >= ? AND deleted_at IS NULL
+        ORDER BY finished_at DESC, id DESC LIMIT ?`,
+      [input.failedSince, input.limit]
+    )) as FleetRun[]
+    const [counts] = (await reader.execute(
+      `SELECT count(*) FILTER (WHERE status = 'running')::int AS running,
+              count(*) FILTER (WHERE status = 'failed' AND finished_at >= ?)::int AS failed
+         FROM provisioning_run WHERE deleted_at IS NULL`,
+      [input.failedSince]
+    )) as { running: number; failed: number }[]
+    const ids = [...running, ...failed].map((run) => run.id)
+    const steps = ids.length
+      ? ((await reader.execute(
+          `SELECT run_id, name, position, status, error_code, started_at, finished_at
+             FROM provisioning_step WHERE run_id IN (${placeholders(ids)}) AND deleted_at IS NULL
+            ORDER BY run_id, position`,
+          ids
+        )) as FleetStep[])
+      : []
+    return {
+      running,
+      failed,
+      counts: { running: counts?.running ?? 0, failed: counts?.failed ?? 0 },
+      steps,
+    }
+  }
+
+  /** Runs that ended since a moment, per Istanbul day: how many went, how many failed. */
+  @InjectManager()
+  async runTally(
+    since: Date,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ day: string; succeeded: number; failed: number }[]> {
+    const rows = (await (sharedContext.manager as Reader).execute(
+      `SELECT to_char(finished_at AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD') AS day,
+              count(*) FILTER (WHERE status = 'succeeded')::int AS succeeded,
+              count(*) FILTER (WHERE status = 'failed')::int AS failed
+         FROM provisioning_run
+        WHERE finished_at >= ? AND status <> 'running' AND deleted_at IS NULL
+        GROUP BY 1 ORDER BY 1`,
+      [since]
+    )) as { day: string; succeeded: number; failed: number }[]
+    return rows
+  }
+
+  /**
+   * These shops' runs under way, each with the step it is on (null between two
+   * steps). One statement: for a list's page (at most 100 shops), not the fleet.
+   */
+  @InjectManager()
+  async runningOf(
+    tenantIds: readonly string[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<Map<string, { run_id: string; kind: string; step: string | null; started_at: Date }>> {
+    if (tenantIds.length === 0) {
+      return new Map()
+    }
+    const rows = (await (sharedContext.manager as Reader).execute(
+      `SELECT r.id AS run_id, r.tenant_id, r.kind, r.started_at,
+              (SELECT s.name FROM provisioning_step s
+                WHERE s.run_id = r.id AND s.status = 'running' AND s.deleted_at IS NULL
+                ORDER BY s.position LIMIT 1) AS step
+         FROM provisioning_run r
+        WHERE r.status = 'running' AND r.deleted_at IS NULL
+          AND r.tenant_id IN (${placeholders(tenantIds)})`,
+      [...tenantIds]
+    )) as {
+      run_id: string
+      tenant_id: string
+      kind: string
+      step: string | null
+      started_at: Date
+    }[]
+    return new Map(rows.map(({ tenant_id, ...row }) => [tenant_id, row]))
+  }
+
+  /** The shops with a run under way (the shops list's "İşlem sürüyor" view). */
+  @InjectManager()
+  async runningTenants(@MedusaContext() sharedContext: Context = {}): Promise<Set<string>> {
+    const rows = (await (sharedContext.manager as Reader).execute(
+      `SELECT DISTINCT tenant_id FROM provisioning_run WHERE status = 'running' AND deleted_at IS NULL`,
+      []
+    )) as { tenant_id: string }[]
+    return new Set(rows.map((row) => row.tenant_id))
   }
 
   /** These shops' latest backups (audit 3.2); a shop never backed up is absent. */

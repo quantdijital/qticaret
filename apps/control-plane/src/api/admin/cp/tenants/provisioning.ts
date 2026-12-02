@@ -30,12 +30,14 @@ const stepView = (step: StepView) => ({
   finished_at: step.finished_at,
 })
 
-export const runView = (run: RunView) => ({
+/** A run; `names` (staff names by user id, `staffNames`) adds who asked, as a name. */
+export const runView = (run: RunView, names: Readonly<Record<string, string>> = {}) => ({
   id: run.id,
   kind: run.kind,
   status: run.status,
   provider: run.provider,
   requested_by: run.requested_by,
+  requested_by_name: run.requested_by ? (names[run.requested_by] ?? null) : null,
   port: run.port,
   error_code: run.error_code,
   started_at: run.started_at,

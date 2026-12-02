@@ -89,7 +89,7 @@ describe("a shop's upgrade and backup (audit 3.1, 3.2)", () => {
     vi.unstubAllGlobals()
   })
 
-  it("shows the latest backup to every role, the runbook for restore, no action to read-only", () => {
+  it("shows the latest backup to every role, restore as an engineer's, no action to read-only", () => {
     const sent = stubApi(runs(state(SET_UP)))
     tab(ACTIVE, "readonly")
 
@@ -100,10 +100,8 @@ describe("a shop's upgrade and backup (audit 3.1, 3.2)", () => {
     const inside = within(card)
     expect(inside.getByText("Alındı")).toBeInTheDocument()
     expect(inside.getByText(/12 MB · Dosyalar dahil/)).toBeInTheDocument()
-    expect(inside.getByRole("link", { name: /Geri yükleme adımları/ })).toHaveAttribute(
-      "href",
-      expect.stringContaining("docs/runbooks/yedek-ve-geri-yukleme.md")
-    )
+    expect(inside.getByText(/Geri yükleme panelden yapılmaz/)).toBeInTheDocument()
+    expect(inside.queryByRole("link")).toBeNull()
     expect(screen.queryByRole("button", { name: "Şimdi yedekle" })).toBeNull()
     expect(screen.queryByRole("heading", { name: "Sürüm yükseltme" })).toBeNull()
     // A role that may not read the runs never asks for them
@@ -201,7 +199,7 @@ describe("a shop's upgrade and backup (audit 3.1, 3.2)", () => {
     routerState.search = { status: "all", q: "", page: 1 }
     renderAs(<TenantsPage />, "readonly")
     await screen.findByText("My L'arte")
-    expect(screen.getByText(/^Yedek .*önce$/)).toBeInTheDocument()
+    expect(screen.getByText(/^\d+ saat önce$/)).toBeInTheDocument()
     expect(screen.getByText("Yedek yok")).toBeInTheDocument()
   })
 })

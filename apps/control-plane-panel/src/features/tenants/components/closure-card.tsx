@@ -1,4 +1,4 @@
-import { ExternalLink, Power, RotateCcw, Trash2 } from "lucide-react"
+import { Power, RotateCcw, Trash2 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -7,7 +7,6 @@ import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { useMe } from "@/features/auth/api"
 import type { ClosureAction, ProvisioningState } from "@/features/provisioning/api"
-import { RESTORE_RUNBOOK } from "@/features/provisioning/components/backup-card"
 import type { TenantDetail } from "@/features/tenants/api"
 import { closureView } from "@/features/tenants/closure"
 import { ClosureDialog } from "./closure-dialog"
@@ -77,16 +76,9 @@ export function ClosureCard({
           ))}
         </ul>
       ) : null}
+      {/* Restore is an engineer's, on the server (owner default 2026-12-02): said, not linked */}
       {view.runbook ? (
-        <a
-          href={RESTORE_RUNBOOK}
-          target="_blank"
-          rel="noreferrer"
-          className="mt-3 inline-flex items-center gap-1 text-[13px] text-primary underline-offset-4 hover:underline"
-        >
-          {t("closure.runbook")}
-          <ExternalLink aria-hidden="true" className="size-3.5" />
-        </a>
+        <p className="mt-3 text-[13px] leading-5 text-muted-foreground">{t("closure.runbook")}</p>
       ) : null}
       {open ? (
         <ClosureDialog

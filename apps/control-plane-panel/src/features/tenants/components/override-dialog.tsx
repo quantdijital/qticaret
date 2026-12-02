@@ -156,6 +156,7 @@ export function OverrideDialog({
           <Label htmlFor="override-reason">{t("override.reason")}</Label>
           <Textarea
             id="override-reason"
+            placeholder={t("common.placeholder.overrideReason")}
             rows={2}
             maxLength={500}
             value={reason}

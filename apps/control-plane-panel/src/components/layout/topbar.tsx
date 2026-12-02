@@ -12,8 +12,10 @@ import {
   DropdownMenuTrigger,
 } from "@qticaret/admin-ui/ui/dropdown-menu"
 import { SidebarTrigger } from "@qticaret/admin-ui/ui/sidebar"
+import { cn } from "@qticaret/admin-ui/lib/utils"
 import { displayName, useMe, useSignOut } from "@/features/auth/api"
 import { initials } from "@/lib/names"
+import { OperationsMenu } from "./operations-menu"
 
 function AccountMenu() {
   const { t } = useTranslation()
@@ -64,7 +66,45 @@ function AccountMenu() {
   )
 }
 
-/** The menu's toggle and the account, under the "Üst panel" bar. */
+const ENVIRONMENTS = ["production", "staging"] as const
+
+/**
+ * Which control plane this is, from the build (`VITE_CP_ENVIRONMENT`:
+ * `production` or `staging`); nothing on a developer's machine, where
+ * the panel looks as it will once deployed (owner rule: no test words).
+ */
+function EnvironmentBadge() {
+  const { t } = useTranslation()
+  const value = import.meta.env.VITE_CP_ENVIRONMENT
+  const known = ENVIRONMENTS.find((each) => each === value)
+  if (!known) {
+    return null
+  }
+  return (
+    <span
+      className={cn(
+        "hidden h-6 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium sm:inline-flex",
+        known === "production" ? "text-foreground" : "border-warning/40 text-warning-text"
+      )}
+    >
+      <span
+        aria-hidden="true"
+        className={cn(
+          "size-1.5 rounded-full",
+          known === "production" ? "bg-success" : "bg-warning"
+        )}
+      />
+      {t(`app.environment.${known}`)}
+    </span>
+  )
+}
+
+/**
+ * The top bar (stage one of the redesign): the menu's toggle and the
+ * environment on the left, the place the fleet-wide shop search will take
+ * (stage two) in the middle, the operations under way and the account on
+ * the right.
+ */
 export function Topbar() {
   const { t } = useTranslation()
   return (
@@ -73,7 +113,11 @@ export function Topbar() {
         aria-label={t("common.menu")}
         className="-ml-1 size-9 text-muted-foreground"
       />
-      <div className="ml-auto flex items-center gap-2">
+      <EnvironmentBadge />
+      {/* Stage two: the global shop search (Mağaza No, name, address) goes here */}
+      <div data-slot="search" className="min-w-0 flex-1" />
+      <div className="flex items-center gap-1">
+        <OperationsMenu />
         <AccountMenu />
       </div>
     </header>

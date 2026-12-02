@@ -16,7 +16,7 @@ interface Executor {
 }
 
 export type { OpenRunInput, RunView, StepView } from "./types"
-export type { BackupSeen } from "./service-reads"
+export type { BackupSeen, FleetRun, FleetRuns, FleetStep } from "./service-reads"
 export type { ImagesChange, RecordedRelease, ShopImagesView } from "./service-images"
 export { PORT_RANGE, STALE_AFTER_MS } from "./types"
 

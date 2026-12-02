@@ -11,9 +11,9 @@ import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
 import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 import { runQuery } from "@/features/provisioning/api"
 import type { Run } from "@/features/provisioning/api"
-import { codeText, durationText, kindName, runLine } from "@/features/provisioning/words"
+import { codeText, durationText, kindName } from "@/features/provisioning/words"
 import { errorText } from "@/lib/errors"
-import { RunBody, RunStatusBadge } from "./run-card"
+import { RunBody, RunFacts, RunStatusBadge } from "./run-card"
 
 /** One run of the history in full: its steps read when it opens. */
 function RunDialog({
@@ -37,7 +37,7 @@ function RunDialog({
       size="lg"
       pane
       title={run ? kindName(t, run.kind) : ""}
-      description={run ? runLine(t, run) : undefined}
+      description={run ? <RunFacts run={full.data?.run ?? run} /> : undefined}
       headerAction={
         <RecordStepper
           {...walk.steps}
@@ -48,7 +48,7 @@ function RunDialog({
     >
       <DialogBody>
         {full.data ? (
-          <RunBody run={full.data.run} inset={false} />
+          <RunBody run={full.data.run} />
         ) : full.isError ? (
           <p role="alert" className="text-sm text-destructive">
             {errorText(t, full.error)}
@@ -91,13 +91,21 @@ export function HistoryCard({ tenantId, runs }: { tenantId: string; runs: Run[] 
       key: "started",
       header: t("setup.columns.started"),
       className: "hidden md:table-cell",
-      cell: (run) => formatDateTime(run.started_at),
+      cell: (run) => <span className="tabular">{formatDateTime(run.started_at)}</span>,
+    },
+    {
+      key: "by",
+      header: t("setup.columns.by"),
+      className: "hidden xl:table-cell",
+      cell: (run) => run.requested_by_name ?? t("run.system"),
     },
     {
       key: "duration",
       header: t("setup.columns.duration"),
       className: "hidden md:table-cell",
-      cell: (run) => durationText(t, run.started_at, run.finished_at) ?? "—",
+      cell: (run) => (
+        <span className="tabular">{durationText(t, run.started_at, run.finished_at) ?? "—"}</span>
+      ),
     },
     {
       key: "problem",

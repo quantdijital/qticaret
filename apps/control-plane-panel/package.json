@@ -13,7 +13,8 @@
     "test": "vitest run",
     "test:unit": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test -c e2e/playwright.config.ts"
+    "test:e2e": "playwright test -c e2e/playwright.config.ts",
+    "look": "playwright test -c e2e/look/look.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",

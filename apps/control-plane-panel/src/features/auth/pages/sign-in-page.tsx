@@ -91,6 +91,7 @@ export function SignInPage() {
             <Label htmlFor="email">{t("auth.email")}</Label>
             <Input
               id="email"
+              placeholder={t("common.placeholder.email")}
               type="email"
               autoComplete="username"
               aria-invalid={errors.email ? true : undefined}

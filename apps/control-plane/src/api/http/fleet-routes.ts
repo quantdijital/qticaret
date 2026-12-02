@@ -29,6 +29,8 @@ const noQuery = (matcher: string): MiddlewareRoute => ({
 
 export const FLEET_ROUTE_MIDDLEWARES: MiddlewareRoute[] = [
   noQuery("/admin/cp/dashboard"),
+  noQuery("/admin/cp/fleet-overview"),
+  noQuery("/admin/cp/operations"),
   noQuery("/admin/cp/releases"),
   body("/admin/cp/releases", PostRelease),
   body("/admin/cp/releases/:id", PostReleaseNotes),

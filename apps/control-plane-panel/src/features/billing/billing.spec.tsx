@@ -145,7 +145,7 @@ describe("a shop's Abonelik tab (adr/0061 §7, Ek C16)", () => {
 
     expect(await screen.findByText("Kısıtlı")).toBeInTheDocument()
     expect(screen.getByText("Profesyonel")).toBeInTheDocument()
-    expect(screen.getByText("7 gün (paketin)")).toBeInTheDocument()
+    expect(screen.getByText("7 gün (planın)")).toBeInTheDocument()
     expect(screen.getByText("Kapalı (şirket kurulunca açılacak)")).toBeInTheDocument()
     expect(screen.getByText("Ek süre doldu")).toBeInTheDocument()
     expect(screen.getAllByText("Ödendi").length).toBeGreaterThan(0)

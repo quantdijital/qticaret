@@ -68,6 +68,8 @@ export function ClosureDialog({
       saving={change.isPending}
       canSubmit={confirmed && explained}
       submitLabel={t(`closure.${key}.submit`)}
+      // Closing, removing a setup and deleting for good: filled red; reopening is not
+      destructive={action !== "reopen"}
       onSubmit={() => {
         setFailure(null)
         change.mutate(

@@ -16,6 +16,10 @@ const RELEASE = { type: "release", param: "id" } as const
 
 export const FLEET_ROUTES: RouteRule[] = [
   { method: "GET", path: "/admin/cp/dashboard", access: ALL },
+  // Stage one of the redesign: the fleet's picture is everyone's (counts, as the
+  // dashboard's); its runs are who reads a shop's runs (route-table-provisioning.ts)
+  { method: "GET", path: "/admin/cp/fleet-overview", access: ALL },
+  { method: "GET", path: "/admin/cp/operations", access: SHOPS },
   { method: "GET", path: "/admin/cp/releases", access: ALL },
   {
     method: "POST",
