@@ -34,8 +34,9 @@ export function effectiveValue(
 export function devPlatformFlags(
   source: Record<string, string | undefined> = process.env
 ): Record<string, boolean> {
-  const raw = source.DEV_PLATFORM_FLAGS
-  if (!raw || (source.NODE_ENV !== "development" && source.NODE_ENV !== "test")) {
+  const raw = source["DEV_PLATFORM_FLAGS"]
+  const nodeEnv = source["NODE_ENV"]
+  if (!raw || (nodeEnv !== "development" && nodeEnv !== "test")) {
     return {}
   }
   const flags: Record<string, boolean> = {}
