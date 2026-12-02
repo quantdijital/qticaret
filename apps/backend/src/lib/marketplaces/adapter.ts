@@ -53,7 +53,8 @@ export interface Capabilities {
   orderHistoryDays: number
   marketplaceLabel: boolean
   ownCarrier: "with_tracking" | "status_only" | "none"
-  invoice: "link" | "file" | "none"
+  /** The invoice document the marketplace takes: a link, a file, either (`link_file`), or none (T-P7b). */
+  invoice: "link" | "file" | "link_file" | "none"
   claims: "approve_reject" | "read_only" | "none"
   questions: boolean
   currencies: string[]
@@ -205,6 +206,14 @@ export interface PackageRef {
   lines: { remoteLineId: RemoteId; quantity: number }[]
 }
 
+/** An invoice as a marketplace takes it (T-P7b): its number and date, and a link or the PDF. */
+export interface InvoiceDocument {
+  number: string
+  issuedAt: Date
+  url?: string
+  pdf?: Uint8Array
+}
+
 /** A marketplace's label as it gave it; a thermal printer's text (ZPL) or a PDF. */
 export interface LabelResult {
   format: "zpl" | "pdf"
@@ -280,6 +289,11 @@ export interface MarketplaceWriter {
   acknowledge?(market: MarketRef, pkg: PackageRef): Promise<void>
   /** Invoiced, with the invoice's number (T-P7a; the link is T-P7b's `sendInvoice`). */
   markInvoiced?(market: MarketRef, pkg: PackageRef, invoiceNumber: string): Promise<void>
+  /**
+   * The invoice itself (T-P7b): a lasting https link to its PDF, or the PDF.
+   * One already taken counts as sent (Trendyol answers 409).
+   */
+  sendInvoice?(market: MarketRef, pkg: PackageRef, invoice: InvoiceDocument): Promise<void>
   /** The shop's own carrier's tracking number; `carrier` is ours, for the record (T-P7a). */
   setTracking?(
     market: MarketRef,

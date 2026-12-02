@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
-import type { LabelResult, PackageRef } from "../adapter"
+import { isProviderError } from "../../errors"
+import type { InvoiceDocument, LabelResult, PackageRef } from "../adapter"
 import type { TrendyolApi } from "./client"
 import type { TrendyolCredentials } from "./credentials"
 
@@ -22,7 +23,12 @@ import type { TrendyolCredentials } from "./credentials"
  * the tracking number call needs no carrier code of ours (the package's
  * carrier is the listing's); the common label's body (`format`,
  * `boxQuantity`) and its answer (`data[].label`, ZPL only); a repeated
- * Picking on a picked package is refused as a 400.
+ * Picking on a picked package is refused as a 400. The invoice calls
+ * (T-P7b): the link body (`invoiceLink`, `shipmentPackageId`,
+ * `invoiceDateTime` in epoch ms, `invoiceNumber`), the file call's
+ * multipart field names (`file` and the same three), 409 for an invoice
+ * already held, and whether a link must answer without a session (ours
+ * does: `/marketplace-invoices/<token>`) are from the document (F16).
  */
 
 const anything = z.unknown()
@@ -82,6 +88,59 @@ export function trendyolFulfillment(api: TrendyolApi, credentials: TrendyolCrede
         json: { trackingNumber },
         schema: anything,
       })
+    },
+    /**
+     * The invoice (T-P7b): a link (`POST /sellers/{id}/seller-invoice-links`)
+     * or the PDF (`POST /sellers/{id}/seller-invoice-file`, multipart). One
+     * Trendyol already holds answers 409: sent, not failed.
+     */
+    sendInvoice: async (pkg: PackageRef, invoice: InvoiceDocument): Promise<void> => {
+      const packageId = /^\d+$/.test(pkg.remotePackageId)
+        ? Number(pkg.remotePackageId)
+        : pkg.remotePackageId
+      const at = invoice.issuedAt.getTime()
+      try {
+        if (invoice.url) {
+          await api.request(credentials, "package_write", {
+            method: "POST",
+            path: ["sellers", credentials.sellerId, "seller-invoice-links"],
+            json: {
+              invoiceLink: invoice.url,
+              shipmentPackageId: packageId,
+              invoiceDateTime: at,
+              invoiceNumber: invoice.number,
+            },
+            schema: anything,
+          })
+          return
+        }
+        if (!invoice.pdf) {
+          throw new Error("trendyol: an invoice needs its link or its PDF")
+        }
+        await api.request(credentials, "package_write", {
+          method: "POST",
+          path: ["sellers", credentials.sellerId, "seller-invoice-file"],
+          multipart: {
+            fields: {
+              shipmentPackageId: String(packageId),
+              invoiceDateTime: String(at),
+              invoiceNumber: invoice.number,
+            },
+            file: {
+              field: "file",
+              filename: `${invoice.number}.pdf`,
+              contentType: "application/pdf",
+              bytes: invoice.pdf,
+            },
+          },
+          schema: anything,
+        })
+      } catch (error) {
+        if (isProviderError(error) && error.providerCode === "http_409") {
+          return
+        }
+        throw error
+      }
     },
     /** Makes the agreed carrier's label and reads it back; null when Trendyol gives none. */
     label: async (trackingNumber: string): Promise<LabelResult | null> => {

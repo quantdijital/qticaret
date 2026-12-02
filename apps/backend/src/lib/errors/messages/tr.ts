@@ -1152,6 +1152,13 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Fatura numarası harf, rakam ve - _ / işaretlerinden oluşmalı (en çok 50 karakter).",
   "marketplaces.fulfillment_mode_unsupported":
     "Bu pazaryeri bu kargo yolunu desteklemiyor; pazaryerinin anlaşmalı kargosunu seçin.",
+  "marketplaces.invoice_is_ours":
+    "Bu siparişin faturasını e-fatura entegrasyonunuz kesiyor; numarası ve belgesi pazaryerine kendiliğinden gider.",
+  "marketplaces.invoice_file_unsupported": "Bu pazaryeri fatura dosyası almıyor.",
+  "marketplaces.invoice_already_sent": "Bu siparişin faturası pazaryerine zaten gönderildi.",
+  "marketplaces.invoice_number_first": "Önce fatura numarasını girin, sonra PDF'i yükleyin.",
+  "marketplaces.invoice_delivery_unsupported":
+    "Bu pazaryeri faturayı bu yolla almıyor; diğer seçeneği seçin.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":

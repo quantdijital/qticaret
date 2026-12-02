@@ -7,14 +7,17 @@ import {
   nextPushStep,
   pushRetryAfter,
 } from "../../lib/marketplaces/fulfillment"
+import { invoiceDocDue } from "../../lib/marketplaces/invoice"
 import { issueOf } from "../../lib/marketplaces/issues"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { noteCallFailed, noteCallWorked } from "./core"
+import { sendMarketplaceInvoiceWorkflow } from "./fulfillment-invoice"
 import { storeMarketplaceLabelWorkflow } from "./fulfillment-label"
 import { pushMarketplacePackageWorkflow } from "./fulfillment-push"
 import { PACKAGE_FIELDS } from "./fulfillment-queue"
 import type { PackageRow } from "./fulfillment-queue"
+import { takeOurInvoices } from "./invoice-ours"
 import { reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
 import { underChannelLock } from "./locks"
@@ -138,6 +141,35 @@ async function pushPackage(
   }
 }
 
+/** The invoice documents due (T-P7b): after the number, a link or the PDF. */
+async function sendInvoiceDocuments(
+  container: Container,
+  channel: MarketplaceChannelName,
+  adapter: MarketplaceAdapter,
+  only: Record<string, unknown>,
+  at: Date
+): Promise<void> {
+  if (!adapter.sendInvoice) {
+    return
+  }
+  const rows = await duePackages(
+    container,
+    channel,
+    { invoice_doc: { $ne: null }, invoice_link_sent_at: null, ...only },
+    at
+  )
+  for (const row of rows.filter(invoiceDocDue)) {
+    try {
+      await sendMarketplaceInvoiceWorkflow(container as MedusaContainer).run({
+        input: { package_id: row.id, channel },
+      })
+      await worked(container, channel, row)
+    } catch (error) {
+      await failed(container, channel, row, error, at)
+    }
+  }
+}
+
 /**
  * The channel's due packages, then its labels. `orderPackageIds` narrows
  * the run to one order's packages (a subscriber's quick try right after
@@ -152,6 +184,16 @@ export async function pushChannelPackages(
   await underChannelLock(container, channel, "fulfillment", async () => {
     const at = new Date()
     const only = orderPackageIds ? { id: [...orderPackageIds] } : {}
+    if (!orderPackageIds) {
+      // Our e-invoice's number and document onto the packages first (T-P7b)
+      await takeOurInvoices(container, channel, adapter, at).catch((error: unknown) => {
+        logger.warn({
+          event: "marketplaces.invoice_take_failed",
+          channel,
+          err: errorSummary(error),
+        })
+      })
+    }
     const pushes = await duePackages(
       container,
       channel,
@@ -161,6 +203,7 @@ export async function pushChannelPackages(
     for (const row of pushes) {
       await pushPackage(container, channel, row, at)
     }
+    await sendInvoiceDocuments(container, channel, adapter, only, at)
     if (
       !adapter.marketplaceLabel ||
       !adapter.capabilities({ market: DEFAULT_MARKET }).marketplaceLabel

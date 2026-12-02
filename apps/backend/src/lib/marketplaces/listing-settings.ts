@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
 import { FULFILLMENT_MODES } from "./fulfillment"
+import { INVOICE_BY, INVOICE_DELIVERY } from "./invoice"
 import { remoteIdSchema } from "./types"
 
 /**
@@ -49,6 +50,15 @@ const fields = {
    * keeps its own.
    */
   fulfillment_mode: z.enum(FULFILLMENT_MODES),
+  /**
+   * Who invoices the channel's orders (T-P7b): our e-invoice (`ours`, its
+   * number and document sent to the marketplace) or the shop elsewhere
+   * (`external`, the number and a PDF typed on the order). An order abroad
+   * is invoiced elsewhere whatever this says (owner, 2026-12-01).
+   */
+  invoice_by: z.enum(INVOICE_BY),
+  /** How our invoice reaches the marketplace: a lasting link to its PDF, or the PDF itself. */
+  invoice_delivery: z.enum(INVOICE_DELIVERY),
 }
 
 const DEFAULTS = {
@@ -59,6 +69,8 @@ const DEFAULTS = {
   price_rounding: "none",
   stock_buffer: 0,
   fulfillment_mode: "marketplace_label",
+  invoice_by: "external",
+  invoice_delivery: "link",
 } as const
 
 /** The whole settings, as read and as answered. */
@@ -70,6 +82,8 @@ export const listingSettingsSchema = z.object({
   price_rounding: fields.price_rounding.default(DEFAULTS.price_rounding),
   stock_buffer: fields.stock_buffer.default(DEFAULTS.stock_buffer),
   fulfillment_mode: fields.fulfillment_mode.default(DEFAULTS.fulfillment_mode),
+  invoice_by: fields.invoice_by.default(DEFAULTS.invoice_by),
+  invoice_delivery: fields.invoice_delivery.default(DEFAULTS.invoice_delivery),
 })
 
 export type ListingSettings = z.infer<typeof listingSettingsSchema>
@@ -87,6 +101,8 @@ export const listingSettingsInputSchema = z
     price_rounding: fields.price_rounding.optional(),
     stock_buffer: fields.stock_buffer.optional(),
     fulfillment_mode: fields.fulfillment_mode.optional(),
+    invoice_by: fields.invoice_by.optional(),
+    invoice_delivery: fields.invoice_delivery.optional(),
   })
   .strict()
 
@@ -94,8 +110,8 @@ export type ListingSettingsInput = z.infer<typeof listingSettingsInputSchema>
 
 /**
  * The stored settings, read leniently field by field: an unreadable field
- * is its default, the others stand; keys of other features (T-P7b's
- * `invoice_by`) are left out here and kept in the row.
+ * is its default, the others stand; keys of other features are left out
+ * here and kept in the row.
  */
 export function listingSettingsOf(stored: unknown): ListingSettings {
   const raw = (typeof stored === "object" && stored !== null ? stored : {}) as Record<

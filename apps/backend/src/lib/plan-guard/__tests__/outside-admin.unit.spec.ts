@@ -27,6 +27,9 @@ const DECISIONS: Record<string, Decision> = {
   // docs/27 M5: a sent e-mail's pixel and links; a link must lead on whatever the plan
   "GET /email-track/open": "open",
   "GET /email-track/click": "open",
+  // T-P7b: an issued invoice's link the marketplace keeps for its buyer; a tax document
+  // already made stays readable whatever the plan (as BirFatura's pull, adr/0072)
+  "GET /marketplace-invoices/:token": "open",
   // Development only (its own guard)
   "GET /dev/storefront-key": "open",
   // A suspended shop's feeds answer 503 (Ek C19 L1)

@@ -40,6 +40,7 @@ export type TrendyolAccountCheck = "valid" | "merchant_invalid" | "secret_invali
 
 // The statuses that say who is refused, not what: their status decides (security review O1)
 const STATUS_DECIDES = new Set([401, 403, 404])
+const INVOICE_PATH = /\/seller-invoice-(links|file)(\?|$)/
 
 /**
  * A 401, 403 or 404 reaches the client without its body: an `errors[]`
@@ -50,7 +51,9 @@ const STATUS_DECIDES = new Set([401, 403, 404])
 export function statusFirst(transport: Transport): Transport {
   return async (request) => {
     const response = await transport(request)
-    return STATUS_DECIDES.has(response.status) ? { ...response, text: "" } : response
+    // An invoice Trendyol already holds is 409: sent, whatever its body says (T-P7b)
+    const held = response.status === 409 && INVOICE_PATH.test(request.url)
+    return STATUS_DECIDES.has(response.status) || held ? { ...response, text: "" } : response
   }
 }
 

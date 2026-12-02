@@ -7,6 +7,7 @@ import { reportIssues } from "./issues"
 import { marketplaceOf } from "./listings-context"
 import { noteAttempt, staleClaimBefore } from "./orders-attempts"
 import { cancelBoundOrder } from "./orders-cancel"
+import { matchCancelledLines } from "./orders-edit"
 import { hold, releaseHolds } from "./orders-holds"
 import { placedOrderOf } from "./orders-reads"
 import { importOrder, listingsFor, orderIssue } from "./orders-import"
@@ -128,6 +129,12 @@ async function syncOpen(context: OrderContext, row: OrderRow, packages: readonly
         await cancelBoundOrder(context, { ...row, order_id: row.order_id })
       } else {
         await marketplace.updateMarketplaceOrders({ id: row.id, state: "cancelled" })
+      }
+    } else if (row.order_id) {
+      // A part cancel: the order lowered to what still ships (O6)
+      const edited = await matchCancelledLines(context, { ...row, order_id: row.order_id }, lines)
+      if (edited) {
+        issues.push(edited)
       }
     }
   } finally {

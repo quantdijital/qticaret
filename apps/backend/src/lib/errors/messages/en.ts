@@ -1152,6 +1152,13 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The invoice number takes letters, digits and - _ / (at most 50 characters).",
   "marketplaces.fulfillment_mode_unsupported":
     "This marketplace does not support this shipping way; choose the marketplace's agreed carrier.",
+  "marketplaces.invoice_is_ours":
+    "Your e-invoice integration issues this order's invoice; its number and document reach the marketplace by themselves.",
+  "marketplaces.invoice_file_unsupported": "This marketplace takes no invoice file.",
+  "marketplaces.invoice_already_sent": "This order's invoice was already sent to the marketplace.",
+  "marketplaces.invoice_number_first": "Enter the invoice number first, then upload the PDF.",
+  "marketplaces.invoice_delivery_unsupported":
+    "This marketplace does not take the invoice this way; choose the other option.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":
