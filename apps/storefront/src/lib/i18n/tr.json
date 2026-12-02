@@ -307,6 +307,7 @@
   "cart.email_required": "E-posta adresinizi yazın.",
   "payments.cart_changed": "Sepetiniz değişti; lütfen tekrar deneyin.",
   "promotions.one_code": "Bir siparişte yalnızca bir indirim kodu kullanılabilir.",
+  "promotions.limit_reached": "Bu indirim kodunun kullanım hakkı doldu. Kodu sepetten kaldırıp yeniden deneyin.",
   "promotions.first_order_only": "Bu kod yalnızca ilk siparişte kullanılabilir.",
   "promotions.customer_group_only": "Bu kod yalnızca belirli müşterilere özel; hesabınız için geçerli değil.",
   "promotions.customer_group_login": "Bu kod üyelere özel; kullanmak için hesabınıza giriş yapın.",

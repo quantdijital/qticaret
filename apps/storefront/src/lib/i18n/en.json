@@ -307,6 +307,7 @@
   "cart.email_required": "Enter your email address.",
   "payments.cart_changed": "Your cart has changed; please try again.",
   "promotions.one_code": "Only one discount code can be used per order.",
+  "promotions.limit_reached": "This discount code has no uses left. Remove it from your cart and try again.",
   "promotions.first_order_only": "This code is valid on your first order only.",
   "promotions.customer_group_only": "This code is for selected customers only and isn't valid for your account.",
   "promotions.customer_group_login": "This code is for members only; sign in to your account to use it.",

@@ -1447,6 +1447,10 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Single-use codes can only be made from a standard promotion with a code.",
   "promotions.one_code": "A cart takes one discount code; remove the one you added first.",
   "promotions.wholesale_no_code": "Discount codes cannot be used on wholesale orders.",
+  "promotions.limit_reached":
+    "This discount code has no uses left. Remove it from your cart and try again.",
+  "promotions.code_busy":
+    "This discount code is being used by another order; try again in a few seconds.",
   "promotions.customer_group_login": "This code is for members; log in to your account to use it.",
   "promotions.customer_group_only":
     "This code is for certain customers only; it is not valid for your account.",

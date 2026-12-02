@@ -230,6 +230,16 @@ medusaIntegrationTestRunner({
         })
       const results = await Promise.allSettled([order(), order(), order()])
       expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1)
+      // The two others are told the code has no use left, before an order is made for them
+      const refusals = results.flatMap((result) =>
+        result.status === "rejected"
+          ? [
+              (result.reason as { safeMessage?: string } | null)?.safeMessage ??
+                String(result.reason),
+            ]
+          : []
+      )
+      expect(refusals).toEqual(["promotions.limit_reached", "promotions.limit_reached"])
       const [saved] = await getContainer()
         .resolve(Modules.PROMOTION)
         .listPromotions({ id: [id] }, { select: ["used", "limit"] })

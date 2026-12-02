@@ -1450,6 +1450,10 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "promotions.one_code":
     "Sepette tek bir indirim kodu kullanılabilir; önce eklediğiniz kodu çıkarın.",
   "promotions.wholesale_no_code": "Toptan siparişlerde indirim kodu kullanılamaz.",
+  "promotions.limit_reached":
+    "Bu indirim kodunun kullanım hakkı doldu. Kodu sepetten kaldırıp yeniden deneyin.",
+  "promotions.code_busy":
+    "Bu indirim kodu şu an başka bir siparişte kullanılıyor; birkaç saniye sonra yeniden deneyin.",
   "promotions.customer_group_login": "Bu kod üyelere özel; kullanmak için hesabınıza giriş yapın.",
   "promotions.customer_group_only":
     "Bu kod yalnızca belirli müşterilere özel; hesabınız için geçerli değil.",
