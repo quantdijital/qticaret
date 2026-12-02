@@ -20,11 +20,13 @@ medusaIntegrationTestRunner({
           fields: ["default_sales_channel_id"],
         })
         const channelId = stores[0]?.default_sales_channel_id
-        expect(channelId).toBeTruthy()
+        if (!channelId) {
+          throw new Error("the store has no default sales channel")
+        }
         const { data: channels } = await query.graph({
           entity: "sales_channel",
           fields: ["id", "name", "description"],
-          filters: { id: channelId as string },
+          filters: { id: channelId },
         })
         expect(channels[0]).toMatchObject({ name: DEFAULT_SALES_CHANNEL_NAME, description: null })
         const { data: all } = await query.graph({ entity: "sales_channel", fields: ["name"] })
