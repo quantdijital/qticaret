@@ -184,6 +184,8 @@ export const PRIVATE: readonly Rule[] = [
   { methods: "*", path: "/admin/plan" },
   // Its payments to the platform (Ek C20): the same roles
   { methods: "*", path: "/admin/plan/payments" },
+  // A marketplace's settlement statement (T-P9): the shop's revenue and commission, money as the plan
+  { methods: "*", path: "/admin/marketplaces/:channel/settlements*" },
   // The AI core's use and estimated cost (adr/0071 §6): owner and admin; the services list is everyone's
   { methods: "*", path: "/admin/ai/usage" },
   // How often each task's suggestions are taken (adr/0074 §4): beside the usage, the same roles

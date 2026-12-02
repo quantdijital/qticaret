@@ -13,7 +13,7 @@ type Container = Pick<MedusaContainer, "resolve">
  * Medusa not to overlap its scheduled runs. Held elsewhere past
  * `waitSeconds`: 409 `marketplaces.<kind>_busy`.
  */
-export type LockKind = "orders" | "stock" | "fulfillment" | "claims"
+export type LockKind = "orders" | "stock" | "fulfillment" | "claims" | "questions" | "settlements"
 
 export const channelLock = (channel: MarketplaceChannelName, kind: LockKind) =>
   `marketplace:${channel}:${DEFAULT_MARKET}:${kind}`

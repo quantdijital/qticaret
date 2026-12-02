@@ -73,7 +73,7 @@ export async function planStanding(
  */
 export async function forEachOrderChannel(
   container: MedusaContainer,
-  work: "orders" | "stock" | "fulfillment" | "claims",
+  work: "orders" | "stock" | "fulfillment" | "claims" | "questions" | "settlements",
   run: (
     channel: MarketplaceChannelName,
     adapter: MarketplaceAdapter,
@@ -107,7 +107,11 @@ export async function forEachOrderChannel(
       if (work === "stock" && !adapter.pushStockPrice) {
         continue
       }
-      if (work === "claims" && !adapter.fetchClaims) {
+      if (
+        (work === "claims" && !adapter.fetchClaims) ||
+        (work === "questions" && !adapter.fetchQuestions) ||
+        (work === "settlements" && !adapter.fetchSettlements)
+      ) {
         continue
       }
       // A paused channel still runs the stock job: it zeroes once, and leaves a mark to send all again (T-P4)

@@ -8,6 +8,8 @@ import { trendyolCredentialsOf } from "./credentials"
 import { trendyolFulfillment } from "./fulfillment"
 import { TRENDYOL_LISTING_RULES, trendyolListings } from "./listings"
 import { trendyolOrders } from "./orders"
+import { trendyolQuestions } from "./qna"
+import { trendyolSettlements } from "./settlements"
 import { trendyolStockPrice } from "./stock-price"
 
 /**
@@ -56,6 +58,8 @@ export function createTrendyolAdapter(
   const stockPrice = trendyolStockPrice(api, credentials)
   const fulfillment = trendyolFulfillment(api, credentials)
   const claims = trendyolClaims(api, credentials)
+  const qna = trendyolQuestions(api, credentials)
+  const settlements = trendyolSettlements(api, credentials)
   return {
     key: "trendyol",
     listingRules: TRENDYOL_LISTING_RULES,
@@ -80,6 +84,10 @@ export function createTrendyolAdapter(
     getClaim: (_market, claimId) => claims.getClaim(claimId),
     claimRejectReasons: () => claims.rejectReasons(),
     decideClaim: (_market, claimId, decision) => claims.decide(claimId, decision),
+    fetchQuestions: (_market, window) => qna.fetch(window),
+    fetchQuestion: (_market, remoteId) => qna.one(remoteId),
+    answerQuestion: (_market, remoteId, text) => qna.answer(remoteId, text),
+    fetchSettlements: (_market, window) => settlements(window),
     capabilities: () => ({ ...TRENDYOL_CAPABILITIES }),
     checkAccount: async () => ({ status: await api.checkCredentials(credentials) }),
     listCategories: () => fetchCategoryTree(api, credentials),

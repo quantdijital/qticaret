@@ -107,6 +107,12 @@ export type {
   FakeClaimWrite,
   FakeTrendyolClaims,
 } from "./trendyol/claims"
+export { fakeTrendyolFinance, financeAnswer } from "./trendyol/finance"
+export type {
+  FakeTrendyolFinance,
+  FakeTrendyolQuestion,
+  FakeTrendyolSettlement,
+} from "./trendyol/finance"
 export { packagesAnswer } from "./trendyol/packages"
 export type { FakePackageWrite } from "./trendyol/packages"
 export { invoicesAnswer, multipartParts } from "./trendyol/invoices"

@@ -24,6 +24,8 @@ import { ChannelPauseCard } from "@/features/marketplaces/components/channel-pau
 import { ChannelSwitch } from "@/features/marketplaces/components/channel-switch"
 import { N11AccountForm } from "@/features/marketplaces/components/n11-account-form"
 import { ProductsTab } from "@/features/marketplaces/components/products-tab"
+import { QuestionsTab } from "@/features/marketplaces/components/questions-tab"
+import { SettlementsTab } from "@/features/marketplaces/components/settlements-tab"
 import { StatusLine } from "@/features/marketplaces/components/status-line"
 import { TrendyolAccountForm } from "@/features/marketplaces/components/trendyol-account-form"
 import type { N11Account } from "@/features/marketplaces/account-n11"
@@ -42,12 +44,15 @@ interface ChannelPage {
   accountForm: (account: ProviderAccount | undefined, keyConfigured: boolean) => ReactNode
   /** Products are sent from here (T-P3); without it the Products tab only shows their state. */
   listings: boolean
+  /** Customer questions and the settlement statement are read here (T-P9). */
+  finance: boolean
 }
 
 /** Each channel's own parts of the page; the rest is shared, its texts under `marketplaces.<channel>`. */
 const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
   trendyol: {
     listings: true,
+    finance: true,
     accountForm: (account, keyConfigured) => (
       <TrendyolAccountForm
         key={accountKey(account)}
@@ -58,6 +63,7 @@ const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
   },
   n11: {
     listings: false,
+    finance: false,
     accountForm: (account, keyConfigured) => (
       <N11AccountForm
         key={accountKey(account)}
@@ -93,6 +99,8 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
   const canTurnOn = useCan("settings")
   // T-P8: the claims are the order handlers' (read-only does not see them); Trendyol only for now
   const canSeeClaims = useCan("orders") && page?.listings === true
+  // The statement is private like the plan (owner and admin); the audit probe is the same roles
+  const canSeeMoney = useCan("audit")
   const account = accounts.data?.accounts.find((each) => each.provider === channel)
   const connected = account?.state === "connected" || account?.state === "unverified"
 
@@ -168,6 +176,24 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
             label: t(`${T}.products`),
             content: <ProductsTab channel={channel} writable={page.listings} />,
           },
+          ...(page.finance
+            ? [
+                {
+                  key: "questions",
+                  label: t(`${T}.questions`),
+                  content: <QuestionsTab channel={channel} />,
+                },
+                ...(canSeeMoney
+                  ? [
+                      {
+                        key: "settlements",
+                        label: t(`${T}.settlements`),
+                        content: <SettlementsTab channel={channel} />,
+                      },
+                    ]
+                  : []),
+              ]
+            : []),
           {
             key: "issues",
             label: t(`${T}.issues`),

@@ -9492,7 +9492,9 @@
       "import_gap": "{{channel}} orders may have a gap",
       "sync_stalled": "{{channel}} sync stalled",
       "other": "{{channel}} issue",
-      "description": "Details and the marketplace's message are on the Issues tab."
+      "description": "Details and the marketplace's message are on the Issues tab.",
+      "question_new": "{{channel}}: {{count}} new customer questions",
+      "question_answer_rejected": "{{channel}}: an answer was rejected"
     }
   },
   "content": {
@@ -17280,7 +17282,9 @@
       "products": "Products",
       "issues": "Issues",
       "mapping": "Mapping",
-      "claims": "Returns"
+      "claims": "Returns",
+      "questions": "Questions",
+      "settlements": "Settlements"
     },
     "status": {
       "states": {
@@ -17358,7 +17362,8 @@
       "columns": {
         "product": "Product",
         "state": "State",
-        "action": "Action"
+        "action": "Action",
+        "net": "Net after commission"
       },
       "variants": "{{count}} variants",
       "notPublished": "not published on the site",
@@ -17384,7 +17389,12 @@
       "failed": "Sending could not finish. See the Issues tab.",
       "done": "Sent: {{sent}} · matched: {{matched}} · unchanged: {{unchanged}} · stopped by checks: {{invalid}}",
       "price": "Price",
-      "priceFor": "Price: {{title}}"
+      "priceFor": "Price: {{title}}",
+      "net": {
+        "loss": "Loss",
+        "hint": "Net excl. VAT · commission {{rate}}% · cost (excl. VAT) {{cost}}",
+        "noCost": "not entered"
+      }
     },
     "issues": {
       "columns": {
@@ -17398,7 +17408,8 @@
         "order": "Order",
         "package": "Package",
         "account": "Account",
-        "job": "Sync"
+        "job": "Sync",
+        "question": "Question"
       },
       "triggers": {
         "listing_rejected": "Listing rejected",
@@ -17420,7 +17431,9 @@
         "webhook_inactive": "Webhook inactive",
         "rate_limited_long": "Held back for long",
         "import_gap": "Order window missed",
-        "sync_stalled": "Sync stalled"
+        "sync_stalled": "Sync stalled",
+        "question_new": "New customer question",
+        "question_answer_rejected": "Answer rejected"
       },
       "remoteText": "Marketplace's message",
       "firstSeen": "First: {{date}}",
@@ -17630,6 +17643,83 @@
       "text": "Description",
       "textPlaceholder": "E.g. The item arrived used with its tag removed.",
       "queued": "Decision saved; it goes to the marketplace within a few minutes."
+    },
+    "questions": {
+      "intro": "Customer questions on Trendyol are read every 15 minutes. Answer here or on Trendyol's panel; Trendyol reviews an answer before it shows. Questions never appear on the storefront.",
+      "search": "Search the question or product name",
+      "filterLabel": "Question state",
+      "filters": {
+        "open": "To answer",
+        "answered": "Answered",
+        "all": "All"
+      },
+      "columns": {
+        "question": "Question",
+        "status": "Status",
+        "waited": "Waited",
+        "action": "Action"
+      },
+      "status": {
+        "waiting": "Awaiting answer",
+        "pending_approval": "In review",
+        "answered": "Answered",
+        "rejected": "Answer rejected",
+        "reported": "Reported",
+        "unknown": "Unknown"
+      },
+      "sending": "Sending",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "answer": "Answer",
+      "answerTitle": "Answer the question",
+      "answerLabel": "Your answer",
+      "answerPlaceholder": "E.g. Hello, it is dishwasher safe; we recommend washing by hand.",
+      "length": "{{count}} characters (at least {{min}}, at most {{max}})",
+      "contactWarning": "The answer contains {{kinds}}. Marketplaces forbid sending buyers elsewhere; it may be rejected.",
+      "contact": {
+        "phone": "a phone number",
+        "email": "an e-mail",
+        "url": "a link"
+      },
+      "reviewNote": "A sent answer cannot be edited; Trendyol publishes it after review.",
+      "send": "Send",
+      "sent": "Answer sent; awaiting Trendyol's review.",
+      "pending": "The answer's outcome is not known yet; the next read of the questions settles it.",
+      "ourAnswer": "Our answer",
+      "answeredThere": "Answered on the marketplace",
+      "marketplaceSaid": "The marketplace said: {{text}}",
+      "answerUnknown": "Whether the answer reached the marketplace is unknown. Check the question on the marketplace's own panel; write again if it has no answer.",
+      "erased": "(Erased on a personal data request)",
+      "erase": "Erase question",
+      "eraseTitle": "Erase the question's text?",
+      "eraseDescription": "The question's text, masked name and answer are erased for good (KVKK request). The question stays on the marketplace.",
+      "erasedToast": "Question text erased.",
+      "empty": "No questions in this filter."
+    },
+    "settlements": {
+      "intro": "Read from Trendyol's settlement statement (daily and with Refresh). The commission and net are the marketplace's own figures; nothing is written to your books.",
+      "from": "From",
+      "to": "To",
+      "refresh": "Refresh",
+      "refreshed": "Settlement statement read.",
+      "syncedAt": "Last read: {{at}}",
+      "neverSynced": "The statement has not been read yet.",
+      "truncated": "The period is too busy; only the last 5,000 rows were summed. Narrow it.",
+      "totals": {
+        "sales": "Sales",
+        "returns": "Returns",
+        "discounts": "Discounts",
+        "commission": "Commission",
+        "net": "Net payout"
+      },
+      "columns": {
+        "order": "Order",
+        "payment": "Payment date"
+      },
+      "package": "Package {{id}}",
+      "notPaid": "Pending",
+      "empty": "No settlement rows in this period.",
+      "moreOrders": "Showing the first {{shown}} of {{count}} orders."
     }
   }
 }

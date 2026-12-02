@@ -18,6 +18,8 @@ export type TrendyolGroup =
   | "claims_action"
   | "catalog"
   | "account"
+  | "qna"
+  | "finance"
 
 /** Calls a minute, per seller. */
 export const DEFAULT_TRENDYOL_LIMITS: Readonly<Record<TrendyolGroup, number>> = Object.freeze({
@@ -33,6 +35,9 @@ export const DEFAULT_TRENDYOL_LIMITS: Readonly<Record<TrendyolGroup, number>> = 
   catalog: 30,
   // The health and account reads
   account: 30,
+  // Customer questions (read every 15 min, answers by hand) and the settlement statement (daily): no published group (F16)
+  qna: 30,
+  finance: 30,
 })
 
 export type RateLimiterOptions = ChannelLimiterOptions<TrendyolGroup>

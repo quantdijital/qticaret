@@ -1,5 +1,6 @@
 import { keepPreviousData, queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import { sdk } from "@/lib/sdk"
+import type { ProductEconomics } from "./components/net-cell"
 import type { MarketplaceChannel } from "./channels"
 
 /**
@@ -63,11 +64,13 @@ export interface MarketplaceProductRow {
   status: string
   variant_count: number
   listing: ProductListingState | null
+  /** Net after commission and a loss flag (T-P9); null where nothing is known. */
+  economics?: ProductEconomics | null
 }
 
 export interface MarketplaceIssue {
   id: string
-  subject_type: "listing" | "order" | "package" | "account" | "job"
+  subject_type: "listing" | "order" | "package" | "account" | "job" | "question"
   subject_id: string
   code: string
   trigger_type: string

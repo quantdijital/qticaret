@@ -1159,6 +1159,17 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.claim_decision_invalid": "Onayda ret nedeni ya da açıklaması gönderilmez.",
   "marketplaces.claims_busy": "İade talepleri şu anda eşitleniyor; birazdan yeniden deneyin.",
   "marketplaces.order_not_found": "Bu sipariş bir pazaryeri siparişi değil.",
+  "marketplaces.question_not_found": "Bu soru bulunamadı.",
+  "marketplaces.question_answer_length": "Yanıt 10 ile 2000 karakter arasında olmalı.",
+  "marketplaces.question_not_answerable":
+    "Bu soru şu an yanıtlanamaz: yanıtı gönderiliyor, pazaryerinin onayında ya da yanıtlanmış.",
+  "marketplaces.question_answer_refused": "Pazaryeri yanıtı almadı: {{text}}",
+  "marketplaces.questions_busy":
+    "Bu kanalın soruları şu an okunuyor. Birkaç saniye sonra yeniden deneyin.",
+  "marketplaces.settlements_busy":
+    "Bu kanalın hakediş ekstresi şu an okunuyor. Birkaç saniye sonra yeniden deneyin.",
+  "marketplaces.settlement_period":
+    "Dönem en çok 93 gün olabilir ve başlangıç bitişten önce olmalı.",
   "marketplaces.invoice_number_invalid":
     "Fatura numarası harf, rakam ve - _ / işaretlerinden oluşmalı (en çok 50 karakter).",
   "marketplaces.fulfillment_mode_unsupported":
