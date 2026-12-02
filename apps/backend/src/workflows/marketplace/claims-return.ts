@@ -1,5 +1,4 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ConflictError } from "../../lib/errors"
 import { errorSummary, logger } from "../../lib/logging"
 import { issueOf } from "../../lib/marketplaces/issues"
@@ -15,6 +14,7 @@ import type { ClaimContext } from "./claims-sync"
 import { reportIssues } from "./issues"
 import { MARKETPLACE_EDITOR } from "./orders-edit"
 import { marketplaceOf } from "./listings-context"
+import { SYSTEM_PAYMENT_PROVIDER, paymentProvidersOf } from "./order-payments"
 
 /**
  * An approved claim recorded on its Medusa order (T-P8): a return request
@@ -59,8 +59,7 @@ export function recordReadiness(
   return row.order_id && accepted.every((item) => item.line_item_id) ? "ready" : "unbound"
 }
 
-/** The provider of the import's own payment (scripts/bootstrap/constants.ts). */
-export const SYSTEM_PAYMENT_PROVIDER = "pp_system_default"
+export { SYSTEM_PAYMENT_PROVIDER }
 
 /**
  * Defence (T-P8 follow-up): a marketplace order is paid on the system
@@ -71,20 +70,7 @@ export async function assertSystemPayments(
   container: Pick<MedusaContainer, "resolve">,
   orderId: string
 ): Promise<void> {
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "order",
-    fields: ["id", "payment_collections.payments.provider_id"],
-    filters: { id: orderId },
-  })
-  const order = data[0] as
-    | {
-        payment_collections?:
-          ({ payments?: ({ provider_id?: string | null } | null)[] | null } | null)[] | null
-      }
-    | undefined
-  const providers = (order?.payment_collections ?? []).flatMap((collection) =>
-    (collection?.payments ?? []).map((payment) => payment?.provider_id ?? null)
-  )
+  const providers = await paymentProvidersOf(container, orderId)
   // No payment at all is not proof of the import's own payment either (PR #655 low)
   if (
     providers.length === 0 ||

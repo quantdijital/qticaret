@@ -20,6 +20,7 @@ import { assertAddonLinesCurrent } from "../addons/checkout"
 import { assertBookingLinesCurrent } from "../booking/cart/checkout"
 import { assertCartWithinLimits } from "../checkout/purchase-limit"
 import { refuseSampleCartLines } from "../checkout/sample-items"
+import { refuseMarketplaceChannelCart } from "../checkout/marketplace-channel"
 import { assertInternationalCheckout } from "../international/checkout-guard"
 import { assertKeptPricesCurrent } from "../international/locked-prices"
 import {
@@ -87,6 +88,8 @@ completeCartWorkflow.hooks.validate(
     }
     // A sample product is never sold, whatever way its line came (owner, 2026-11-28)
     await refuseSampleCartLines(container, cart.id)
+    // A marketplace's sales channel holds the import's orders only (security review 2026-12-02)
+    await refuseMarketplaceChannelCart(container, cart.id)
     // docs/24 §8.2 rule 1: an order to a Turkish address is paid in lira; sales open and its
     // rate fresh, its session's provider one its region takes, no lira credit, no fixed
     // promotion in another currency (security review of PR #540)

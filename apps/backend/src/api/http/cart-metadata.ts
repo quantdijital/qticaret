@@ -1,6 +1,8 @@
 import { Modules } from "@medusajs/framework/utils"
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { ValidationError } from "../../lib/errors"
+import { MARKETPLACE_LINE_KEY, MARKETPLACE_ORDER_KEY } from "../../lib/marketplaces/order-plan"
+import { STOCK_SHORT_KEY } from "../../lib/stock/short"
 
 /**
  * Metadata keys the server alone writes on a cart and its lines (fraud
@@ -8,9 +10,22 @@ import { ValidationError } from "../../lib/errors"
  */
 export const RESERVED_METADATA_PREFIX = "qt_"
 
+/**
+ * Keys outside `qt_` that the server writes on an order or its lines and
+ * later reads as facts; Medusa's completion copies a cart's metadata (and
+ * each line's) to the order, so a storefront may not set them either: the
+ * marketplace import's mark and line ids, the backorder mark.
+ */
+export const SERVER_METADATA_KEYS: ReadonlySet<string> = new Set([
+  MARKETPLACE_ORDER_KEY,
+  MARKETPLACE_LINE_KEY,
+  STOCK_SHORT_KEY,
+])
+
 type Metadata = Record<string, unknown>
 
-const isReserved = (key: string) => key.startsWith(RESERVED_METADATA_PREFIX)
+const isReserved = (key: string) =>
+  key.startsWith(RESERVED_METADATA_PREFIX) || SERVER_METADATA_KEYS.has(key)
 
 const reservedKeys = (metadata: unknown): boolean =>
   metadata !== null && typeof metadata === "object" && Object.keys(metadata).some(isReserved)
@@ -19,7 +34,7 @@ const metadataOf = (value: unknown): unknown =>
   value !== null && typeof value === "object" ? (value as { metadata?: unknown }).metadata : null
 
 /**
- * Metadata under `qt_` is the server's: a storefront creating or changing a
+ * Metadata under `qt_` (and `SERVER_METADATA_KEYS`) is the server's: a storefront creating or changing a
  * cart, its lines or its addresses may not set it, nor remove it (Medusa
  * deletes a key sent as "").
  */

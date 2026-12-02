@@ -7,7 +7,7 @@ import {
 import type { RemoteOrder } from "../../lib/marketplaces/adapter"
 import { isAbroad } from "../../lib/marketplaces/invoice"
 import { PICKED_STAGES } from "../../lib/marketplaces/stages"
-import { marketplaceMarkOf, SUBSCRIBER_POLICY } from "../../lib/marketplaces/subscriber-policy"
+import { SUBSCRIBER_POLICY } from "../../lib/marketplaces/subscriber-policy"
 import type { PolicySubscriber } from "../../lib/marketplaces/subscriber-policy"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
@@ -93,32 +93,53 @@ export async function regionFor(container: Container, currency: string): Promise
   return (data[0] as { id: string } | undefined)?.id ?? null
 }
 
+/** A marketplace order's channel and market, as the import's own rows say. */
+export interface OrderChannel {
+  channel: MarketplaceChannelName
+  market: string
+}
+
 /**
- * Whether the order came from a marketplace: the mark the import writes,
- * or its sales channel being a marketplace channel's (adr/0092 §9).
+ * The marketplace an order came from (adr/0092 §9), from what only the
+ * import writes: the order's sales channel being a marketplace channel's
+ * (every import places its order there, from T-P5 on, before anything else
+ * is written), else a marketplace order row bound to it. Never the
+ * metadata mark alone: a storefront's cart metadata is copied to its order
+ * by Medusa's completion. Null for any other order.
  */
-export async function isMarketplaceOrder(container: Container, orderId: string): Promise<boolean> {
+export async function marketplaceChannelOf(
+  container: Container,
+  orderId: string
+): Promise<OrderChannel | null> {
   const { data } = await graph(container).graph({
     entity: "order",
-    fields: ["id", "sales_channel_id", "metadata"],
+    fields: ["id", "sales_channel_id"],
     filters: { id: orderId },
   })
-  const order = data[0] as
-    { sales_channel_id?: string | null; metadata?: Record<string, unknown> | null } | undefined
+  const order = data[0] as { sales_channel_id?: string | null } | undefined
   if (!order) {
-    return false
+    return null
   }
-  if (marketplaceMarkOf(order.metadata)) {
-    return true
+  const marketplace = marketplaceOf(container)
+  if (order.sales_channel_id) {
+    const [row] = await marketplace.listMarketplaceChannels(
+      { sales_channel_id: order.sales_channel_id },
+      { take: 1, select: ["channel", "market"] }
+    )
+    if (row) {
+      return { channel: row.channel as MarketplaceChannelName, market: row.market }
+    }
   }
-  if (!order.sales_channel_id) {
-    return false
-  }
-  const rows = await marketplaceOf(container).listMarketplaceChannels(
-    { sales_channel_id: order.sales_channel_id },
-    { take: 1, select: ["id"] }
+  const [bound] = await marketplace.listMarketplaceOrders(
+    { order_id: orderId },
+    { take: 1, select: ["channel", "market"] }
   )
-  return rows.length > 0
+  return bound ? { channel: bound.channel as MarketplaceChannelName, market: bound.market } : null
+}
+
+/** Whether the order came from a marketplace (`marketplaceChannelOf`). */
+export async function isMarketplaceOrder(container: Container, orderId: string): Promise<boolean> {
+  return (await marketplaceChannelOf(container, orderId)) !== null
 }
 
 /**
@@ -126,21 +147,23 @@ export async function isMarketplaceOrder(container: Container, orderId: string):
  * shop chooses so. An order abroad is invoiced elsewhere whatever the
  * setting (owner, 2026-12-01).
  */
-async function invoicesOurs(container: Container, orderId: string): Promise<boolean> {
+async function invoicesOurs(
+  container: Container,
+  orderId: string,
+  mark: OrderChannel
+): Promise<boolean> {
   const { data } = await graph(container).graph({
     entity: "order",
-    fields: ["metadata", "currency_code", "shipping_address.country_code"],
+    fields: ["currency_code", "shipping_address.country_code"],
     filters: { id: orderId },
   })
   const order = data[0] as
     | {
-        metadata?: Record<string, unknown>
         currency_code?: string | null
         shipping_address?: { country_code?: string | null } | null
       }
     | undefined
-  const mark = marketplaceMarkOf(order?.metadata)
-  if (!mark || !order || isAbroad(order)) {
+  if (!order || isAbroad(order)) {
     return false
   }
   const [row] = await marketplaceOf(container).listMarketplaceChannels(
@@ -211,8 +234,12 @@ export async function skipsMarketplaceOrder(
   orderId: string
 ): Promise<boolean> {
   const policy = SUBSCRIBER_POLICY[subscriber]
-  if (policy === "run" || !(await isMarketplaceOrder(container, orderId))) {
+  if (policy === "run") {
     return false
   }
-  return policy === "skip" ? true : !(await invoicesOurs(container, orderId))
+  const mark = await marketplaceChannelOf(container, orderId)
+  if (!mark) {
+    return false
+  }
+  return policy === "skip" ? true : !(await invoicesOurs(container, orderId, mark))
 }

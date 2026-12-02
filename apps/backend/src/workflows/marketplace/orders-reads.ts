@@ -4,6 +4,8 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { RemoteAddress } from "../../lib/marketplaces/adapter"
 import { MARKETPLACE_ORDER_KEY } from "../../lib/marketplaces/order-plan"
 import type { LineSummary } from "../../lib/marketplaces/order-plan"
+import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
+import { marketplaceOf } from "./listings-context"
 import { shopVatRates } from "./listings-vat"
 
 /** What an order import reads besides its listings: addresses, variants, an order placed before. */
@@ -106,21 +108,32 @@ export async function boundLineItems(container: Container, orderId: string) {
 /**
  * The Medusa order already placed for a marketplace order (review C1-1): a
  * run that died between placing it and writing it on the row left it with
- * the marketplace's mark only. Found, it is bound instead of a second.
+ * the marketplace's mark only. Found, it is bound instead of a second. Only
+ * an order in the channel's own sales channel counts: the import places its
+ * orders there first, and a storefront's order (whose cart metadata Medusa
+ * copies, a mark included) never is.
  */
 export async function placedOrderOf(
   container: Container,
   channel: string,
   remoteOrderNumber: string
 ): Promise<string | null> {
+  const [row] = await marketplaceOf(container).listMarketplaceChannels(
+    { channel, market: DEFAULT_MARKET },
+    { take: 1, select: ["sales_channel_id"] }
+  )
+  if (!row?.sales_channel_id) {
+    return null
+  }
   const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
   const found = await knex.raw<{ rows: { id: string }[] }>(
     `SELECT id FROM "order"
       WHERE deleted_at IS NULL
+        AND sales_channel_id = ?
         AND metadata -> '${MARKETPLACE_ORDER_KEY}' ->> 'remote_order_number' = ?
         AND metadata -> '${MARKETPLACE_ORDER_KEY}' ->> 'channel' = ?
       ORDER BY created_at ASC LIMIT 1`,
-    [remoteOrderNumber, channel]
+    [row.sales_channel_id, remoteOrderNumber, channel]
   )
   return found.rows[0]?.id ?? null
 }

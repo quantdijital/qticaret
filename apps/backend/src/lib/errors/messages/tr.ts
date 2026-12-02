@@ -35,6 +35,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "payments.return_urls_required": "Kartla ödeme için dönüş adresleri gerekli.",
   "payments.return_urls_unexpected": "Bu ödeme yöntemi dönüş adresi almaz.",
   "cart.metadata_reserved": "Bu satır bilgisi yalnızca mağaza tarafından yazılır.",
+  "cart.sales_channel_refused": "Bu sepet bu mağaza vitrininden tamamlanamaz.",
   "bank_transfer.not_this_order": "Bu siparişin ödemesi havale/EFT ile değil.",
   "bank_transfer.order_canceled": "İptal edilmiş siparişin havalesi onaylanamaz.",
   "notifications.read_target": "Okundu sayılacak bildirimleri seçin ya da tümünü işaretleyin.",

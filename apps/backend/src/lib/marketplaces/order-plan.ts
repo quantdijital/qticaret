@@ -10,8 +10,16 @@ import type { MarketplaceChannelName } from "./types"
  * listings and the rates and writes what this returns.
  */
 
-/** The order's metadata key naming its marketplace: `isMarketplaceOrder` reads it. */
+/**
+ * The order's metadata key naming its marketplace and order number: what
+ * the import wrote, read for its number. Never proof on its own that an
+ * order is a marketplace's: a storefront's cart metadata reaches the order
+ * too (`isMarketplaceOrder` reads the order's sales channel instead).
+ */
 export const MARKETPLACE_ORDER_KEY = "marketplace"
+
+/** A line's metadata key naming its marketplace line. */
+export const MARKETPLACE_LINE_KEY = "marketplace_line_id"
 
 export interface MarketplaceOrderMark {
   channel: MarketplaceChannelName
