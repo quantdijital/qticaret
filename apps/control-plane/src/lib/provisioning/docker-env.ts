@@ -245,6 +245,10 @@ export function checkDockerProvisionerEnv(
       issue(name, "is read with CP_PROVISIONER=docker only")
     }
   }
+  // pg_hba admits a shop's runtime role through PgBouncer only (docs/08 "Rol sınırları")
+  if (docker && env.NODE_ENV === "production" && env.CP_DOCKER_PG_POOLER === undefined) {
+    issue("CP_DOCKER_PG_POOLER", "is required in production")
+  }
   checkDockerValues(env, issue)
   const s3Problem = env.CP_DOCKER_S3_ADMIN_URL && s3AdminUrlProblem(env.CP_DOCKER_S3_ADMIN_URL)
   if (s3Problem) {

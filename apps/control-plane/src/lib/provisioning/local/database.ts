@@ -23,7 +23,7 @@ import { SCRAM_VERIFIER, scramVerifier } from "./scram"
  *   are set on every call, so an existing role converges to them.
  */
 
-interface Sql {
+export interface Sql {
   raw: (sql: string, bindings?: readonly unknown[]) => Promise<{ rows: Record<string, unknown>[] }>
   destroy: () => Promise<void>
 }
@@ -31,21 +31,21 @@ interface Sql {
 const NAME = /^qt_tenant_[a-z][a-z0-9_]{2,40}$/
 const PASSWORD = /^[0-9a-f]{64}$/
 
-function quoted(name: string): string {
+export function quoted(name: string): string {
   if (!NAME.test(name)) {
     throw new ProvisioningError("provisioning.database_name_invalid")
   }
   return `"${name}"`
 }
 
-function mark(tenantId: string): string {
+export function mark(tenantId: string): string {
   if (!tenantIdSchema.safeParse(tenantId).success) {
     throw new ProvisioningError("provisioning.database_name_invalid")
   }
   return `'${tenantId}'`
 }
 
-async function withAdmin<T>(adminUrl: string, work: (sql: Sql) => Promise<T>): Promise<T> {
+export async function withAdmin<T>(adminUrl: string, work: (sql: Sql) => Promise<T>): Promise<T> {
   const sql = ModulesSdkUtils.createPgConnection({
     clientUrl: adminUrl,
     schema: "public",
@@ -64,9 +64,9 @@ async function withAdmin<T>(adminUrl: string, work: (sql: Sql) => Promise<T>): P
 }
 
 /** What exists under the name: absent, or present with its mark (null: unmarked). */
-type Found = { exists: false } | { exists: true; mark: string | null }
+export type Found = { exists: false } | { exists: true; mark: string | null }
 
-async function found(sql: Sql, kind: "database" | "role", name: string): Promise<Found> {
+export async function found(sql: Sql, kind: "database" | "role", name: string): Promise<Found> {
   const query =
     kind === "database"
       ? "SELECT shobj_description(oid, 'pg_database') AS mark FROM pg_database WHERE datname = ?"
@@ -75,7 +75,26 @@ async function found(sql: Sql, kind: "database" | "role", name: string): Promise
   return row ? { exists: true, mark: (row["mark"] as string | null) ?? null } : { exists: false }
 }
 
-const ours = (thing: Found, tenantId: string) => !thing.exists || thing.mark === tenantId
+/** A role with nothing special: what every shop role is made with. */
+export const PLAIN = "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
+// What a non-superuser administrator may name in ALTER ROLE: SUPERUSER, REPLICATION and
+// BYPASSRLS, even turned off, are a superuser's to write (Postgres 16), so they are checked instead
+export const PLAIN_ALTERABLE = "NOCREATEDB NOCREATEROLE NOINHERIT"
+
+/** Refused unless the role has none of the attributes only a superuser can give. */
+export async function assertPlainRole(sql: Sql, name: string): Promise<void> {
+  const [row] = (
+    await sql.raw(
+      "SELECT rolsuper OR rolreplication OR rolbypassrls AS special FROM pg_roles WHERE rolname = ?",
+      [name]
+    )
+  ).rows
+  if (row?.["special"] !== false) {
+    throw new ProvisioningError("provisioning.foreign_shop")
+  }
+}
+
+export const ours = (thing: Found, tenantId: string) => !thing.exists || thing.mark === tenantId
 
 /**
  * The role (made, or its password set to the store's again) and the
@@ -106,10 +125,12 @@ export async function ensureDatabase(
     if (!ours(role, tenantId) || !ours(database, tenantId)) {
       throw new ProvisioningError("provisioning.foreign_shop")
     }
-    const attributes = "NOSUPERUSER NOCREATEDB NOCREATEROLE NOINHERIT NOREPLICATION NOBYPASSRLS"
     await sql.raw(
-      `${role.exists ? "ALTER" : "CREATE"} ROLE ${ident} LOGIN ${attributes} PASSWORD '${verifier}'`
+      role.exists
+        ? `ALTER ROLE ${ident} LOGIN ${PLAIN_ALTERABLE} PASSWORD '${verifier}'`
+        : `CREATE ROLE ${ident} LOGIN ${PLAIN} PASSWORD '${verifier}'`
     )
+    await assertPlainRole(sql, name)
     for (const statement of settings) {
       await sql.raw(statement)
     }

@@ -18,6 +18,7 @@ const COMPLETE = {
   CP_DOCKER_NETWORK: "qt-platform",
   CP_DOCKER_STATE_DIR: "/var/lib/qt-control-plane",
   CP_DOCKER_CONTROL_PLANE_URL: "http://control-plane:9100",
+  CP_DOCKER_PG_POOLER: "pgbouncer:6432",
 }
 
 const issuesOf = (env: Parameters<typeof checkDockerProvisionerEnv>[0]): string[] => {
@@ -208,6 +209,14 @@ describe("the Docker provisioner's object-store admin key (F16)", () => {
 })
 
 describe("the Docker shops' pooler (F16.4 review L3)", () => {
+  it("is required in production: pg_hba admits a shop's runtime role through it only", () => {
+    const withoutPooler = { ...COMPLETE, CP_DOCKER_PG_POOLER: undefined }
+    expect(issuesOf({ ...withoutPooler, NODE_ENV: "production" })).toContain(
+      "CP_DOCKER_PG_POOLER: is required in production"
+    )
+    expect(issuesOf({ ...withoutPooler, NODE_ENV: "staging" })).toEqual([])
+  })
+
   it("takes an internal host:port only", () => {
     expect(internalHostPortProblem("pgbouncer:6432")).toBeNull()
     expect(internalHostPortProblem("pool.platform.internal:6432")).toBeNull()
