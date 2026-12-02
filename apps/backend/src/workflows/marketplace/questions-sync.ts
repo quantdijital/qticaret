@@ -22,8 +22,8 @@ export const QUESTION_WINDOW_MS = 14 * DAY_MS
 /** The first read goes this far back; later ones from the last success, an hour over it. */
 export const QUESTION_FIRST_DAYS = 14
 const OVERLAP_MS = 60 * 60 * 1000
-/** A run reads at most this many pages; the rest waits for the next run (its cursor stays). */
-const MAX_PAGES = 50
+/** A run reads at most this many pages (100,000 questions); past it the run fails and says so. */
+const MAX_PAGES = 500
 
 /** Where the next read starts: the last whole read, an hour back; never past the first read's reach. */
 export async function questionsSince(

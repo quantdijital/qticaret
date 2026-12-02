@@ -2,6 +2,11 @@
 
 > Yalnız Oğuzhan'ın oturumlarının notları; en yeni en üstte. Ortak durum `PROGRESS.md`'de.
 
+## 2026-12-06: pazaryeri T-P9, Trendyol soru-cevap + hakediş + komisyon sonrası net
+
+- **Dal:** `oguzhan/pazaryeri-soru-hakedis`. `marketplace_question` (15 dk okuma, maskeli ad, 1 yıl saklama, elle silme), yanıt koşullu talep + bilinmeyen sonuç okumayla kapanır, `question_new` gruplu zil, `question_answer_rejected` sorun kaydı (konu `question`). `marketplace_settlement` (kuruş, numeric; günlük + Yenile; yarım okuma hiç yazılmaz), Hakediş sekmesi, Ürünler'de komisyon sonrası net + maliyet altında "Zarar". Migration `20261204180000` (iki tablo + `marketplace_issue.subject_type` kısıtına `question`).
+- **Açık:** `security-reviewer`; F16 doğrulamaları (entegrator-ozellikleri.md §7.4 T-P9 notu); sipariş detayında kesinti kutusu, Other Financials; operasyon rolüne yanıt yetkisi kararı.
+
 ## 2026-12-05: pazaryeri T-P7b (arka uç), Trendyol fatura + O6 kısmi iptal + D6 KVKK
 
 - **Dal:** `oguzhan/pazaryeri-t-p7b`. Kanal ayarı `invoice_by` (`external` varsayılan / `ours`) ve `invoice_delivery` (`link`/`file`); yurt dışı sipariş hep dışarıda. Dışarıda: numara + `POST .../marketplace-packages/invoice-file` (ham PDF) → dosya olarak Trendyol'a. Bizim: paket toplanınca e-fatura, numara Invoiced, belge kalıcı HMAC link ya da PDF. O6: pazaryerinde iptal edilen satır Medusa siparişinden düzenlemeyle düşer. D6: `POST /admin/marketplace-buyers/search|erase`. Sahte Trendyol'da fatura uçları; HTTP `marketplace-invoice.spec.ts`. Ayrıntı `docs/entegrasyonlar/pazaryeri.md` §6.
