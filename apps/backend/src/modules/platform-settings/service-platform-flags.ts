@@ -26,9 +26,33 @@ export function effectiveValue(
   return { enabled: override ?? definition.default, overridden: override !== undefined }
 }
 
-/** The platform flags in force: the document's while managed, none (defaults) otherwise. */
+/**
+ * Flags a developer turned on with `DEV_PLATFORM_FLAGS` (development and
+ * test runs only; the env schema refuses it elsewhere). Unknown keys are
+ * skipped.
+ */
+export function devPlatformFlags(
+  source: Record<string, string | undefined> = process.env
+): Record<string, boolean> {
+  const raw = source.DEV_PLATFORM_FLAGS
+  if (!raw || (source.NODE_ENV !== "development" && source.NODE_ENV !== "test")) {
+    return {}
+  }
+  const flags: Record<string, boolean> = {}
+  for (const key of raw.split(",")) {
+    if (featureDefinition(key)?.owner === "platform") {
+      flags[key] = true
+    }
+  }
+  return flags
+}
+
+/**
+ * The platform flags in force: the document's while managed; otherwise the
+ * defaults, plus any `DEV_PLATFORM_FLAGS` on a development run.
+ */
 export const managedOnly = (platform: Record<string, boolean>): Record<string, boolean> =>
-  controlPlaneConfig().managed ? platform : {}
+  controlPlaneConfig().managed ? platform : devPlatformFlags()
 
 /** A sync of the document's platform flags, as `syncPlatformFlags` answers. */
 export interface PlatformFlagSync {

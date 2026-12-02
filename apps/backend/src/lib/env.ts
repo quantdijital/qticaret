@@ -131,6 +131,13 @@ const envSchema = z.object({
     .string()
     .regex(/^re_[A-Za-z0-9_]{8,200}$/, "must be a Resend API key (re_…)")
     .optional(),
+  // Platform flags turned on in an unmanaged development run (comma-separated
+  // keys, e.g. marketplaces.trendyol): plan features a developer can see
+  // without a control plane. Refused off development and test
+  DEV_PLATFORM_FLAGS: z
+    .string()
+    .regex(/^[a-z0-9_.]+(,[a-z0-9_.]+)*$/, "must be comma-separated flag keys")
+    .optional(),
   // Mailpit's web address (its HTTP send endpoint), and a fake Resend in tests
   MAILPIT_URL: z.url({ protocol: /^https?$/ }).optional(),
   RESEND_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
@@ -448,6 +455,7 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     "TURKIYEAPI_BASE_URL",
     "TRENDYOL_BASE_URL",
     "N11_BASE_URL",
+    "DEV_PLATFORM_FLAGS",
   ] as const) {
     if (env[name] !== undefined && !isLocalEnv(env)) {
       ctx.addIssue({
