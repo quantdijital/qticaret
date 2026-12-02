@@ -28,8 +28,8 @@ export function usePartDraws(productId: string): (key: PartKey) => boolean {
 }
 
 /**
- * The parts this kind of product does not use, off by default ("Görünüm"
- * says so and still turns them on): the Stok tab of a product sold by
+ * The parts this kind of product does not use, off whatever the layout
+ * says and still reached by "Alana git": the Stok tab of a product sold by
  * departure, whose places are its departures' (adr/0076), or of a service
  * (nothing on a shelf). Unknown yet, none.
  */

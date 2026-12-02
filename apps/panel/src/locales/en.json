@@ -5199,7 +5199,7 @@
     "layout": {
       "customize": "Customise page",
       "title": "Customise the product page",
-      "description": "Hide sections or drag them into order. The layout applies to the whole team; a hidden section keeps its data.",
+      "description": "Hide sections or drag them into order; a hidden section keeps its data.",
       "main": "Main column",
       "tabs": "Product data tabs",
       "side": "Side column",
@@ -5210,19 +5210,24 @@
       "moveDown": "Move {{name}} down",
       "reset": "Back to default",
       "saved": "Page layout saved.",
+      "savedMine": "Your page layout is saved; only you see it this way.",
+      "personalNote": "You see this page in your own layout; the team sees the shop's.",
+      "backToShop": "Back to the shop's layout",
+      "backedToShop": "Back to the shop's page layout.",
+      "scope": {
+        "label": "This layout",
+        "mine": "Just for me",
+        "shop": "For the whole shop",
+        "mineHint": "Only your page changes; kept in this browser.",
+        "shopHint": "Everyone on the team sees the change.",
+        "shopDropsMine": "Everyone on the team sees the change; your own layout goes.",
+        "shopReason": "People who may change the shop's settings save its layout."
+      },
       "hiddenLine": "Hidden sections: {{names}}",
       "showHidden": "Show",
       "shownAttention": "Hidden section: shown because something in it needs attention.",
       "shownRevealed": "Hidden section: shown for this visit.",
       "back": "Back to products",
-      "view": {
-        "button": "View",
-        "title": "What you want to see on the page",
-        "description": "Kept for you alone; a hidden section's data is not deleted.",
-        "shopHidden": "Hidden in the shop's page layout",
-        "unused": "Not used for this kind of product",
-        "reset": "Back to default"
-      },
       "parts": {
         "general": "General",
         "variants": "Variants",

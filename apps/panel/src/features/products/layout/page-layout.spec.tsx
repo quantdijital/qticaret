@@ -1,118 +1,22 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { render, screen, waitFor, within } from "@testing-library/react"
+import { screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
-import { LayoutSheet } from "./layout-sheet"
-import { HiddenLine, PartSlot } from "./part-slot"
-import { DEFAULT_LAYOUT, TAB_KEYS } from "./parts"
-import type { PartKey, StoredLayout, TabPart } from "./parts"
-import { usePageLayout } from "./use-page-layout"
+import { drawn, openTab, renderPage as renderWith } from "./page-layout.harness"
+import type { PageOptions } from "./page-layout.harness"
+import { DEFAULT_LAYOUT } from "./parts"
+import type { PartKey, StoredLayout } from "./parts"
 
 const fetchMock = vi.hoisted(() => vi.fn<(url: string, init?: unknown) => Promise<unknown>>())
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
-const openTab = vi.fn<(tab: TabPart) => void>()
-
-// Each part as a plain card under its advisor target's id
-const TARGET: Partial<Record<PartKey, string>> = {
-  seo: "product-seo",
-  attributes: "product-attributes",
-  organize: "product-organize",
-}
-
-type Own = Partial<Record<PartKey, "person" | "type">>
-
-function Page({
-  urgent = [],
-  blank = [],
-  own = {},
-}: {
-  urgent?: PartKey[]
-  blank?: PartKey[]
-  own?: Own
-}) {
-  const page = usePageLayout(
-    (key) => urgent.includes(key),
-    (key) => !blank.includes(key),
-    { simple: true, open: openTab },
-    (key) => own[key] ?? null
-  )
-  const draw = (key: PartKey) => {
-    const why = page.shownWhy(key)
-    return why === "off" ? null : (
-      <PartSlot key={key} part={key} why={why}>
-        <div id={TARGET[key]} data-testid="part">
-          {key}
-        </div>
-      </PartSlot>
-    )
-  }
-  return (
-    <>
-      <button
-        type="button"
-        onClick={() => {
-          page.setDraft(page.saved)
-        }}
-      >
-        arrange
-      </button>
-      {/* The advisor's "Alana git" for the search appearance */}
-      <button
-        type="button"
-        onClick={() => {
-          page.goTo("product-seo")
-        }}
-      >
-        go to seo
-      </button>
-      {/* The advisor's "Alana git" for a simple product's missing barcode */}
-      <button
-        type="button"
-        onClick={() => {
-          page.goTo("product-variant-codes")
-        }}
-      >
-        go to barcode
-      </button>
-      <main>{page.layout.main.map(draw)}</main>
-      <aside>{page.layout.side.map(draw)}</aside>
-      <section>{TAB_KEYS.map(draw)}</section>
-      <HiddenLine parts={page.away} onShow={page.showAll} />
-      <LayoutSheet saved={page.saved} draft={page.draft} onDraft={page.setDraft} />
-    </>
-  )
-}
-
-function renderPage(
+const renderPage = (
   stored: Omit<StoredLayout, "open"> & { open?: string[] },
   urgent: PartKey[] = [],
   blank: PartKey[] = [],
-  own: Own = {}
-) {
-  fetchMock.mockImplementation((url: string, init?: unknown) => {
-    const body = (init as { body?: unknown } | undefined)?.body
-    if (url === "/admin/platform-settings/panel_layout") {
-      return Promise.resolve({
-        section: "panel_layout",
-        values: body ?? { product: stored },
-        version: 1,
-      })
-    }
-    return Promise.resolve({})
-  })
-  return render(
-    <QueryClientProvider
-      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-    >
-      <Page urgent={urgent} blank={blank} own={own} />
-    </QueryClientProvider>
-  )
-}
-
-const drawn = () => screen.getAllByTestId("part").map((part) => part.textContent)
+  options: PageOptions = {}
+) => renderWith(fetchMock, stored, { urgent, blank, ...options })
 
 const scroll = vi.fn()
 
@@ -121,6 +25,7 @@ describe("product page layout", () => {
     fetchMock.mockReset()
     scroll.mockReset()
     openTab.mockReset()
+    window.localStorage.clear()
     Element.prototype.scrollIntoView = scroll
   })
 
@@ -182,11 +87,9 @@ describe("product page layout", () => {
     expect(screen.queryByText(/Gizli bölümler/)).toBeNull()
   })
 
-  it("leaves out what the person keeps off, naming only what they hid themselves", async () => {
-    renderPage({ main: [], side: [], hidden: [] }, ["stock"], [], {
-      faq: "person",
-      stock: "type",
-      catalog: "type",
+  it("leaves out a part this kind of product does not use, unnamed, still reached", async () => {
+    renderPage({ main: [], side: [], hidden: ["faq"] }, ["stock"], [], {
+      unused: ["stock", "catalog"],
     })
     expect(await screen.findByText("Gizli bölümler: Sık sorulan sorular")).toBeInTheDocument()
     expect(drawn()).not.toContain("faq")
@@ -196,13 +99,6 @@ describe("product page layout", () => {
     // ...and "Alana git" still reaches it
     await userEvent.click(screen.getByRole("button", { name: "go to barcode" }))
     expect(drawn()).toContain("stock")
-  })
-
-  it("shows a part the person hid when it needs attention", async () => {
-    renderPage({ main: [], side: [], hidden: [] }, ["attributes"], [], { attributes: "person" })
-    await waitFor(() => {
-      expect(drawn()).toContain("attributes")
-    })
   })
 
   it("arranges the page in a side sheet the page follows, and saves it for the team", async () => {

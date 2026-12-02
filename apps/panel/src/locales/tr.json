@@ -5199,7 +5199,7 @@
     "layout": {
       "customize": "Sayfayı düzenle",
       "title": "Ürün sayfasını düzenle",
-      "description": "Bölümleri gizleyin ya da sürükleyerek sıralayın. Düzen tüm ekip için geçerlidir; gizlenen bölümün bilgileri silinmez.",
+      "description": "Bölümleri gizleyin ya da sürükleyerek sıralayın; gizlenen bölümün bilgileri silinmez.",
       "main": "Ana sütun",
       "tabs": "Ürün verileri sekmeleri",
       "side": "Yan sütun",
@@ -5210,19 +5210,24 @@
       "moveDown": "{{name}}: aşağı taşı",
       "reset": "Varsayılana dön",
       "saved": "Sayfa düzeni kaydedildi.",
+      "savedMine": "Sayfa düzeniniz kaydedildi; yalnız siz böyle görürsünüz.",
+      "personalNote": "Bu sayfayı kendi düzeninizle görüyorsunuz; ekip mağazanın düzenini görür.",
+      "backToShop": "Mağaza düzenine dön",
+      "backedToShop": "Mağazanın sayfa düzenine dönüldü.",
+      "scope": {
+        "label": "Bu düzen",
+        "mine": "Yalnız benim için",
+        "shop": "Tüm mağaza için",
+        "mineHint": "Yalnız sizin sayfanız değişir, bu tarayıcıda saklanır.",
+        "shopHint": "Ekipteki herkesin sayfası değişir.",
+        "shopDropsMine": "Ekipteki herkesin sayfası değişir; kendi düzeniniz kalkar.",
+        "shopReason": "Mağazanın düzenini ayarları değiştirebilenler kaydeder."
+      },
       "hiddenLine": "Gizli bölümler: {{names}}",
       "showHidden": "Göster",
       "shownAttention": "Gizlenen bölüm: ilgilenilmesi gereken bir şey olduğu için gösteriliyor.",
       "shownRevealed": "Gizlenen bölüm: bu ziyaret için gösteriliyor.",
       "back": "Ürünlere dön",
-      "view": {
-        "button": "Görünüm",
-        "title": "Sayfada görmek istedikleriniz",
-        "description": "Yalnız sizin için saklanır; gizlenen bölümün bilgileri silinmez.",
-        "shopHidden": "Mağazanın sayfa düzeninde gizli",
-        "unused": "Bu ürün türünde kullanılmıyor",
-        "reset": "Varsayılana dön"
-      },
       "parts": {
         "general": "Genel bilgiler",
         "variants": "Varyantlar",
