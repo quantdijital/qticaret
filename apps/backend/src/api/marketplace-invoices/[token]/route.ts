@@ -18,7 +18,12 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "einvoice.pdf_missing")
   }
   const pdf = await req.scope.resolve(Modules.FILE).getAsBuffer(found.pdf_file_id)
+  // Only a PDF goes out as one: a stored file that is not would be read as what it looks like
+  if (pdf.subarray(0, 5).toString("latin1") !== "%PDF-") {
+    throw new MedusaError(MedusaError.Types.NOT_FOUND, "einvoice.pdf_missing")
+  }
   res.setHeader("Content-Type", "application/pdf")
+  res.setHeader("X-Content-Type-Options", "nosniff")
   res.setHeader("Content-Disposition", `inline; filename="${pdfFilename(found.number, found.id)}"`)
   res.setHeader("Cache-Control", "private, no-store")
   res.setHeader("X-Robots-Tag", "noindex, nofollow")

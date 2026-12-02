@@ -50,14 +50,22 @@ function containerOf(shape: Shape) {
       return Promise.resolve(rows.filter((row) => ids.includes(row.order_id)))
     }),
     listMarketplacePackages: jest.fn(() =>
-      Promise.resolve((shape.stages ?? []).map((stage) => ({ stage })))
+      Promise.resolve(
+        (shape.stages ?? []).map((stage, index) => ({
+          id: `mpkg_${String(index)}`,
+          stage,
+          superseded_by: null,
+          invoice_link_revoked_at: null,
+        }))
+      )
     ),
+    updateMarketplacePackages: jest.fn(() => Promise.resolve()),
   }
   const container = {
     resolve: (key: string) =>
       key === "query" ? { graph } : key === "__pg_connection__" ? { raw } : marketplace,
   }
-  return { container: container as never, raw, graph }
+  return { container: container as never, raw, graph, marketplace }
 }
 
 const order = (id: string, first: string, last: string, phone = "+90 555 123 45 67") => ({
@@ -136,6 +144,15 @@ describe("a marketplace buyer's search (D6)", () => {
     )
   })
 
+  it("refuses a one-letter word in the name: it would match almost anyone (review D5)", async () => {
+    const { container } = containerOf({})
+    for (const name of ["A", "a y", "Ayşe Y"]) {
+      await expect(
+        findMarketplaceBuyerOrders(container, { name, order_number: "TY-1001" })
+      ).rejects.toThrow("legal.marketplace_search_invalid")
+    }
+  })
+
   it("tells an erased order apart", async () => {
     const { container } = containerOf({
       phoneIds: ["order_1"],
@@ -151,10 +168,16 @@ describe("a marketplace buyer's erasure (D6)", () => {
   const now = new Date("2026-12-02T00:00:00.000Z")
 
   it("erases each marketplace order as a customer's", async () => {
-    const { container } = containerOf({ stages: ["shipped", "delivered"] })
+    const { container, marketplace } = containerOf({ stages: ["shipped", "delivered"] })
     expect(await eraseMarketplaceBuyer(container, ["order_1", "order_2"], now)).toEqual({
       orders: 2,
     })
+    // The public invoice link closed with it (review D1)
+    expect(marketplace.updateMarketplacePackages).toHaveBeenCalledWith({
+      id: "mpkg_0",
+      invoice_link_revoked_at: now,
+    })
+    expect(marketplace.updateMarketplacePackages).toHaveBeenCalledTimes(2)
     expect(eraseOrderRecords).toHaveBeenCalledWith(
       container,
       { id: "order_1" },

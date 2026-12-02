@@ -168,6 +168,15 @@ async function queueLocked(
   if (!found || found.packages.length === 0) {
     return 0
   }
+  // Our e-invoice gives the number (T-P7b): one typed too would be a second invoice. Decided
+  // under the key the job takes ours under, so the two cannot cross (PR #648 review O1)
+  if (
+    extra.invoice_number &&
+    (found.packages.some((row) => row.invoice_id !== null) ||
+      !(await skipsMarketplaceOrder(container, "einvoice-queue", orderId)))
+  ) {
+    throw new ConflictError("marketplaces.invoice_is_ours")
+  }
   const mode = (await listingSettings(container, found.channel)).fulfillment_mode
   const marketplace = marketplaceOf(container)
   const cancelled = extra.fulfillment_id
@@ -213,10 +222,6 @@ export async function queueFromPanel(
   const found = await orderPackages(container, orderId)
   if (!found) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.order_not_found")
-  }
-  // Our e-invoice gives the number (T-P7b): one typed too would be a second invoice
-  if (step === "invoiced" && !(await skipsMarketplaceOrder(container, "einvoice-queue", orderId))) {
-    throw new ConflictError("marketplaces.invoice_is_ours")
   }
   const open = found.packages.filter((row) => {
     const next = nextPushStep({

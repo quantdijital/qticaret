@@ -63,7 +63,7 @@ interface Prepared {
   headers: Record<string, string>
   body: string | undefined
   /** A multipart body (`multipart`), sent as bytes. */
-  bytes?: Uint8Array
+  bytes?: Uint8Array<ArrayBuffer>
   /** The answer is text for the caller to read (XML), not JSON. */
   text: boolean
   repeatable: boolean

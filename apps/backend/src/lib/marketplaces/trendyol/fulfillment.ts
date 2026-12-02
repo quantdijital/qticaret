@@ -1,5 +1,6 @@
 import { z } from "@medusajs/framework/zod"
 import { isProviderError } from "../../errors"
+import { pdfFilename } from "../../invoicing/filename"
 import type { InvoiceDocument, LabelResult, PackageRef } from "../adapter"
 import type { TrendyolApi } from "./client"
 import type { TrendyolCredentials } from "./credentials"
@@ -128,7 +129,7 @@ export function trendyolFulfillment(api: TrendyolApi, credentials: TrendyolCrede
             },
             file: {
               field: "file",
-              filename: `${invoice.number}.pdf`,
+              filename: pdfFilename(invoice.number, pkg.remotePackageId),
               contentType: "application/pdf",
               bytes: invoice.pdf,
             },

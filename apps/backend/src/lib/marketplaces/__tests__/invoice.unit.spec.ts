@@ -1,4 +1,6 @@
+import { parseKey } from "@qticaret/server-kit"
 import { multipartParts } from "@qticaret/testing"
+import { parseEnv } from "../../env"
 import { HttpClientMisuse, multipartOf } from "../../clients/request"
 import {
   deliveryFor,
@@ -77,6 +79,14 @@ describe("the lasting invoice link", () => {
     expect(invoiceOfLinkToken(`inv_01ABD.${mac ?? ""}`, KEY)).toBeNull()
     expect(invoiceOfLinkToken("inv_01ABC", KEY)).toBeNull()
     expect(invoiceOfLinkToken("../etc.passwd", KEY)).toBeNull()
+  })
+
+  it("signs under a key of its own, not the hashes' key itself (review D4)", () => {
+    const raw = parseKey(parseEnv().PII_HASH_KEY, "PII_HASH_KEY")
+    const token = invoiceLinkToken("inv_01ABC")
+    expect(invoiceOfLinkToken(token)).toBe("inv_01ABC")
+    expect(token).not.toBe(invoiceLinkToken("inv_01ABC", raw))
+    expect(invoiceOfLinkToken(invoiceLinkToken("inv_01ABC", raw))).toBeNull()
   })
 
   it("is made only on a public https address", () => {

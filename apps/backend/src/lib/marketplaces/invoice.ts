@@ -1,4 +1,4 @@
-import { createHmac } from "node:crypto"
+import { createHmac, hkdfSync } from "node:crypto"
 import { parseKey, safeEqual } from "@qticaret/server-kit"
 import { parseEnv } from "../env"
 import type { Capabilities, PackageStage } from "./adapter"
@@ -104,7 +104,23 @@ export function invoiceDocDue(row: InvoiceDocState): boolean {
 /** Where the public invoice link leads (`api/marketplace-invoices/[token]`). */
 export const INVOICE_LINK_PATH = "/marketplace-invoices"
 
-const keyOf = (): Buffer => parseKey(parseEnv().PII_HASH_KEY, "PII_HASH_KEY")
+/**
+ * The links' own key, derived from `PII_HASH_KEY` by HKDF under a label of
+ * its own (PR #648 review D4): a link's MAC is never a value the phone and
+ * e-mail hashes could also produce, and no new secret is to be kept. A
+ * rotated `PII_HASH_KEY` breaks every link sent so far (docs/04 "Anahtar
+ * döndürme").
+ */
+const keyOf = (): Buffer =>
+  Buffer.from(
+    hkdfSync(
+      "sha256",
+      parseKey(parseEnv().PII_HASH_KEY, "PII_HASH_KEY"),
+      Buffer.alloc(0),
+      "qticaret:marketplace-invoice-link:v1",
+      32
+    )
+  )
 
 const macOf = (key: Buffer, invoiceId: string): string =>
   createHmac("sha256", key)
@@ -114,7 +130,9 @@ const macOf = (key: Buffer, invoiceId: string): string =>
 /**
  * `<invoice id>.<mac>`: opens that invoice's PDF, without a session and
  * without an end (the marketplace shows it to the buyer for as long as it
- * keeps the order). An invoice cancelled or erased answers nothing.
+ * keeps the order). It answers nothing once the invoice is cancelled, its
+ * package no longer carries it, or the buyer's data was erased (the
+ * package's `invoice_link_revoked_at`, PR #648 review D1).
  */
 export function invoiceLinkToken(invoiceId: string, key = keyOf()): string {
   return `${invoiceId}.${macOf(key, invoiceId)}`

@@ -19,6 +19,8 @@ interface Shape {
   invoice_by?: string
   currency_code?: string
   country_code?: string
+  /** A package carries a number the shop typed (no invoice of ours). */
+  typed?: boolean
   channelOf?: string[]
 }
 
@@ -47,8 +49,13 @@ function containerOf(shape: Shape) {
           : []
     )
   )
+  const listMarketplaceOrders = jest.fn(() => Promise.resolve([{ id: "mpo_1" }]))
+  const listMarketplacePackages = jest.fn(() =>
+    Promise.resolve(shape.typed ? [{ id: "mpkg_1" }] : [])
+  )
+  const marketplace = { listMarketplaceChannels, listMarketplaceOrders, listMarketplacePackages }
   return {
-    resolve: (key: string) => (key === "query" ? { graph } : { listMarketplaceChannels }),
+    resolve: (key: string) => (key === "query" ? { graph } : marketplace),
   } as never
 }
 
@@ -86,6 +93,11 @@ describe("skipsMarketplaceOrder", () => {
     expect(await skipsMarketplaceOrder(ours, "einvoice-queue", "order_1")).toBe(false)
     const external = containerOf({ metadata: MARK })
     expect(await skipsMarketplaceOrder(external, "einvoice-queue", "order_1")).toBe(true)
+  })
+
+  it("leaves an order already invoiced elsewhere to it: a number typed, not ours (review O1)", async () => {
+    const typed = containerOf({ metadata: MARK, invoice_by: "ours", typed: true })
+    expect(await skipsMarketplaceOrder(typed, "einvoice-queue", "order_1")).toBe(true)
   })
 
   it("leaves an order abroad to be invoiced elsewhere whatever the setting", async () => {

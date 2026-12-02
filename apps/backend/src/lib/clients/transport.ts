@@ -6,7 +6,7 @@ export interface TransportRequest {
   headers: Record<string, string>
   body?: string
   /** A binary body (multipart); `fetchTransport` only. */
-  bytes?: Uint8Array
+  bytes?: Uint8Array<ArrayBuffer>
   timeoutMs: number
   maxResponseBytes: number
   signal?: AbortSignal

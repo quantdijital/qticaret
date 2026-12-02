@@ -148,7 +148,29 @@ async function invoicesOurs(container: Container, orderId: string): Promise<bool
     { take: 1, select: ["listing_settings"] }
   )
   const settings = row?.listing_settings as Record<string, unknown> | null | undefined
-  return settings?.["invoice_by"] === "ours"
+  return settings?.["invoice_by"] === "ours" && !(await invoicedElsewhere(container, orderId))
+}
+
+/**
+ * A package of the order carries a number typed by the shop (one our
+ * e-invoice did not give: no `invoice_id`): the order was invoiced
+ * elsewhere, before the channel was switched to ours or by hand. Ours
+ * must not issue a second one (PR #648 review O1).
+ */
+async function invoicedElsewhere(container: Container, orderId: string): Promise<boolean> {
+  const marketplace = marketplaceOf(container)
+  const [row] = await marketplace.listMarketplaceOrders(
+    { order_id: orderId },
+    { select: ["id"], take: 1 }
+  )
+  if (!row) {
+    return false
+  }
+  const typed = await marketplace.listMarketplacePackages(
+    { marketplace_order_id: row.id, invoice_number: { $ne: null }, invoice_id: null },
+    { select: ["id"], take: 1 }
+  )
+  return typed.length > 0
 }
 
 /**

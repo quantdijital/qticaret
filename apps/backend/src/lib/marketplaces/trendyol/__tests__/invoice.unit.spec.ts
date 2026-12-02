@@ -51,7 +51,7 @@ afterAll(async () => {
 
 describe("Trendyol invoice (T-P7b)", () => {
   it("takes the capability of a link or a file", () => {
-    expect(adapter().capabilities().invoice).toBe("link_file")
+    expect(adapter().capabilities(market).invoice).toBe("link_file")
   })
 
   it("sends a lasting link with the number and the date in epoch ms", async () => {
@@ -80,7 +80,7 @@ describe("Trendyol invoice (T-P7b)", () => {
       kind: "file",
       invoiceNumber: "EXT-77",
       invoiceDateTime: issuedAt.getTime(),
-      file: { filename: "EXT-77.pdf", contentType: "application/pdf" },
+      file: { filename: "fatura-EXT-77.pdf", contentType: "application/pdf" },
     })
     expect(write?.file?.bytes.equals(Buffer.from(PDF))).toBe(true)
   })

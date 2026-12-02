@@ -121,9 +121,12 @@ export async function findMarketplaceBuyerOrders(
   let orderIds: string[]
   const name = search.name ? foldName(search.name) : ""
   const number = search.order_number?.trim() ?? ""
+  // Each word two letters at least: "A" alone would match almost any name (PR #648 review D5)
+  const words = name === "" ? [] : name.split(" ")
+  const named = words.length > 0 && words.every((word) => Array.from(word).length >= 2)
   if (search.phone) {
     orderIds = await byPhone(container, phoneKey(search.phone))
-  } else if (name.length >= 2 && number !== "") {
+  } else if (named && number !== "") {
     const byRemote = await marketplace.listMarketplaceOrders(
       { remote_order_number: number, order_id: { $ne: null } },
       { select: ["order_id"], take: LIMIT }
@@ -177,7 +180,6 @@ export async function findMarketplaceBuyerOrders(
       const names = [ship, bill].map((each) =>
         foldName(`${each?.first_name ?? ""} ${each?.last_name ?? ""}`)
       )
-      const words = name.split(" ")
       if (!names.some((full) => words.every((word) => full.includes(word)))) {
         return []
       }
@@ -216,16 +218,25 @@ export async function eraseMarketplaceBuyer(
     throw new ValidationError("legal.erasure_not_marketplace", { field: "order_ids" })
   }
   const packages = await marketplace.listMarketplacePackages(
-    { marketplace_order_id: rows.map((row) => row.id), superseded_by: null },
-    { select: ["stage"] }
+    { marketplace_order_id: rows.map((row) => row.id) },
+    { select: ["id", "stage", "superseded_by", "invoice_link_revoked_at"] }
   )
   const open = new Set<PackageStage>(["awaiting", "created", "picking", "invoiced"])
   if (
     packages.some(
-      (pkg) => open.has(pkg.stage as PackageStage) && !CLOSED_STAGES.has(pkg.stage as PackageStage)
+      (pkg) =>
+        !pkg.superseded_by &&
+        open.has(pkg.stage as PackageStage) &&
+        !CLOSED_STAGES.has(pkg.stage as PackageStage)
     )
   ) {
     throw new ConflictError("legal.erasure_marketplace_open")
+  }
+  // The public invoice link shows the buyer's name and address: closed first (PR #648 review D1).
+  // The invoice itself stays (VUK); staff still open it in the panel
+
+  for (const pkg of packages.filter((each) => !each.invoice_link_revoked_at)) {
+    await marketplace.updateMarketplacePackages({ id: pkg.id, invoice_link_revoked_at: now })
   }
   let erased = 0
   for (const orderId of orderIds) {

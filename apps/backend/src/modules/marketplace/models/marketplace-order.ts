@@ -86,6 +86,8 @@ export const MarketplacePackage = model
     invoice_file_id: model.text().nullable(),
     invoice_doc: model.text().nullable(),
     invoice_issued_at: model.dateTime().nullable(),
+    /** The public invoice link closed: the buyer's data erased (KVKK, PR #648 review D1). */
+    invoice_link_revoked_at: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "remote_package_id"], unique: true, where: "deleted_at IS NULL" },

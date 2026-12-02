@@ -34,7 +34,8 @@ export async function marketplaceInvoicePdf(
   invoiceId: string
 ): Promise<{ id: string; number: string | null; pdf_file_id: string } | null> {
   const [carried] = await marketplaceOf(container).listMarketplacePackages(
-    { invoice_id: invoiceId },
+    // A link closed by a KVKK erasure answers nothing (PR #648 review D1)
+    { invoice_id: invoiceId, invoice_link_revoked_at: null },
     { select: ["id"], take: 1 }
   )
   if (!carried) {
