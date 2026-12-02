@@ -89,6 +89,7 @@ export interface SignInLockStore {
 }
 
 const MAX_MEMORY_KEYS = 50_000
+const EVICTION_SCAN = 1_000
 
 /**
  * In process memory: development, tests, and the fallback while Redis is
@@ -109,6 +110,20 @@ export function createMemorySignInLockStore(
       }
     }
   }
+  // A flood of other addresses must not push a lock out: the oldest unlocked
+  // identity among the first few goes, else the oldest
+  const boundStates = (now: number) => {
+    if (states.size <= maxKeys) {
+      return
+    }
+    let scanned = 0
+    for (const [key, state] of states) {
+      if (state.lockedUntil <= now || ++scanned >= EVICTION_SCAN) {
+        states.delete(key)
+        return
+      }
+    }
+  }
   return {
     attempt: (key, now) => {
       const kept = states.get(key)
@@ -117,7 +132,7 @@ export function createMemorySignInLockStore(
       if (attempt.allowed && state) {
         states.delete(key)
         states.set(key, { ...state, expiresAt: now + policy.decayMs })
-        bound(states)
+        boundStates(now)
       }
       return Promise.resolve(attempt)
     },
@@ -202,7 +217,7 @@ export function createRedisSignInLockStore(
         ? { allowed: true, failures, lockMs: ms }
         : { allowed: false, retryAfterMs: ms }
     },
-    clear: async (key) => Number(await client.signInLockClear(`${prefix}signin:lock:${key}`)),
+    clear: (key) => client.signInLockClear(`${prefix}signin:lock:${key}`),
     claimNotice: async (key) =>
       (await client.set(`${prefix}signin:notice:${key}`, "1", "PX", policy.noticeEveryMs, "NX")) ===
       "OK",

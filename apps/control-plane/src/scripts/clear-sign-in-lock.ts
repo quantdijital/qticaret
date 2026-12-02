@@ -20,7 +20,9 @@ export default async function clearSignInLock({ container, args }: ExecArgs) {
   if (!email) {
     throw new Error("cp:clear-sign-in-lock: give user=<e-mail>")
   }
-  const shared = redisSignInLockStore(() => undefined)
+  const shared = redisSignInLockStore(() => {
+    process.stderr.write("cp:clear-sign-in-lock: Redis is not answering\n")
+  })
   if (!shared) {
     throw new Error(
       "cp:clear-sign-in-lock: REDIS_URL is not set; the locks live in the server's memory"

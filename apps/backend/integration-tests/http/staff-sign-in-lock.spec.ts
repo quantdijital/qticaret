@@ -69,16 +69,16 @@ medusaIntegrationTestRunner({
     })
 
     /** One sign-in from an address of its own (each under its own rate limits). */
-    const signIn = (email: string, password: string) => {
+    const signIn = (email: string, password: string, actor: "user" | "customer" = "user") => {
       address += 1
       return settle(
         http.post<Refusal>(
-          "/auth/user/emailpass",
+          `/auth/${actor}/emailpass`,
           { email, password },
           {
             headers: {
               // Past ten tries for one address the proof of work is harder
-              ...freshChallenge("staff_login", BASE_BITS + 2),
+              ...freshChallenge(actor === "user" ? "staff_login" : "login", BASE_BITS + 2),
               ...signedAs(`198.51.100.${String(address % 250)}`),
             },
           }
@@ -87,10 +87,10 @@ medusaIntegrationTestRunner({
     }
 
     /** Eleven wrong passwords: ten free, the eleventh sets the first lock. */
-    async function lockOut(email: string): Promise<number[]> {
+    async function lockOut(email: string, actor: "user" | "customer" = "user"): Promise<number[]> {
       const statuses: number[] = []
       for (let index = 0; index < 11; index++) {
-        statuses.push((await signIn(email, `wrong-${randomUUID()}`)).status)
+        statuses.push((await signIn(email, `wrong-${randomUUID()}`, actor)).status)
       }
       return statuses
     }
@@ -156,6 +156,8 @@ medusaIntegrationTestRunner({
 
       clock.mockReturnValue(start + 61_000 + 301_000)
       const passed = await signIn(owner.email, owner.password)
+      // The count is cleared once the answer has gone
+      await new Promise((resolve) => setTimeout(resolve, 300))
       const wrongAfter = await signIn(owner.email, `wrong-${randomUUID()}`)
       const rightAfter = await signIn(owner.email, owner.password)
 
@@ -165,21 +167,56 @@ medusaIntegrationTestRunner({
       expect(wrongAfter.status).toBe(401)
       expect(rightAfter.status).toBe(200)
       // One notice a day, however often it locks
+      await eventually(
+        () => Promise.resolve(lockMails(owner.email)),
+        (found) => found.length >= 1
+      )
       await new Promise((resolve) => setTimeout(resolve, 1000))
       expect(lockMails(owner.email)).toHaveLength(1)
     })
 
+    it("counts a shopper's sign-in with a staff address too: the same login answers there", async () => {
+      const owner = await createAdminUser(http, getContainer())
+
+      expect(await lockOut(owner.email, "customer")).toEqual(Array(11).fill(401))
+      const shopper = await signIn(owner.email, owner.password, "customer")
+      const staff = await signIn(owner.email, owner.password)
+
+      expect(shopper.status).toBe(429)
+      expect(shopper.data.message).toBe("errors.too_many_requests")
+      expect(staff.status).toBe(429)
+      expect(staff.data.message).toBe("staff.sign_in_lockout")
+    })
+
+    it("refuses an escaped sign-in path, which would pass the checks mounted on the plain one", async () => {
+      const owner = await createAdminUser(http, getContainer())
+
+      for (const path of ["/auth/%75ser/emailpass", "/auth/user/emailpas%73"]) {
+        const answer = await settle(
+          http.post<Refusal>(path, { email: owner.email, password: owner.password })
+        )
+        expect(answer.status).toBe(400)
+        expect(answer.data.token).toBeUndefined()
+      }
+    })
+
     it("answers the same when the notice e-mail fails", async () => {
       const owner = await createAdminUser(http, getContainer())
-      for (let index = 0; index < 5; index++) {
-        fake.failNext(500)
-      }
+      // The first send fails; the outbox may send it again later
+      fake.failNext(500)
 
       expect(await lockOut(owner.email)).toEqual(Array(11).fill(401))
       const refused = await signIn(owner.email, owner.password)
+      await new Promise((resolve) => setTimeout(resolve, 1000))
+      const after = await signIn(owner.email, owner.password)
 
       expect(refused.status).toBe(429)
       expect(refused.data.message).toBe("staff.sign_in_lockout")
+      // The lock stands as it was
+      expect(after.status).toBe(429)
+      expect(Number(after.headers["retry-after"])).toBeLessThanOrEqual(
+        Number(refused.headers["retry-after"])
+      )
     })
   },
 })

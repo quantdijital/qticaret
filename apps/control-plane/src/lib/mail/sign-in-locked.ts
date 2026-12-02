@@ -18,6 +18,6 @@ export function signInLockedEmail(to: string, at: string, minutes: number): Outg
     subject: format("sign_in_locked.subject"),
     text: lines.join("\n\n"),
     html: lines.map((line) => `<p>${escapeHtml(line)}</p>`).join("\n"),
-    template: "cp.sign_in_locked",
+    template: "cp.sign_in_lockout_notice",
   }
 }

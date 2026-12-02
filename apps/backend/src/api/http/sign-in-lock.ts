@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { signInEmailOf, signInLockGuard } from "@qticaret/server-kit"
+import { istanbulDateTime, signInEmailOf, signInLockGuard } from "@qticaret/server-kit"
 import type { LockedEvent, SignInIdentity } from "@qticaret/server-kit"
 import { errorSummary, logger } from "../../lib/logging"
 import { signInIdentity, signInLockStore, staffLoginOf } from "../../lib/staff/sign-in-lock"
@@ -21,20 +21,6 @@ import { rejectRequest } from "./reject"
 
 /** The guard's clock; a test moves it past a lock. */
 export const signInLockClock = { now: (): number => Date.now() }
-
-/** "03.12.2026 14:35" in the shop's time (Europe/Istanbul). */
-export const shopDateTime = (at: number): string =>
-  new Intl.DateTimeFormat("tr-TR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Istanbul",
-    hour12: false,
-  })
-    .format(new Date(at))
-    .replace(",", "")
 
 async function audit(
   container: MedusaContainer,
@@ -78,7 +64,7 @@ async function tellOwner(container: MedusaContainer, event: LockedEvent): Promis
       template: "staff.sign_in_locked",
       resource_id: login.userId,
       key: String(event.at),
-      extra: { at: shopDateTime(event.at), minutes: String(event.minutes) },
+      extra: { at: istanbulDateTime(event.at), minutes: String(event.minutes) },
     },
   })
   logger.info({ event: "auth.sign_in_lock_notice", identity: login.identityId })
@@ -100,47 +86,60 @@ async function recordUnlocked(
   }
 }
 
-export const guardStaffSignIn = signInLockGuard<MedusaRequest, MedusaResponse>({
-  store: signInLockStore,
-  identity: (req) => {
-    const email = signInEmailOf(req.body)
-    return email ? signInIdentity(email) : null
-  },
-  refuse: (req, res, seconds) => {
-    const minutes = String(Math.ceil(seconds / 60))
-    res.setHeader("Retry-After", String(seconds))
-    rejectRequest(
-      req,
-      res,
-      429,
-      {
-        type: "too_many_requests",
-        message: "staff.sign_in_lockout",
-        values: { minutes },
-        retry_after: seconds,
-      },
-      "sign_in_locked"
-    )
-  },
-  onLocked: (req, event) => {
-    logger.warn({
-      event: "auth.sign_in_locked",
-      key: event.identity.key,
-      minutes: event.minutes,
-      failures: event.failures,
-    })
-    recordLocked(req.scope, event).catch(warnFailed("auth.sign_in_lock_audit_failed"))
-  },
-  notify: (req, event) => {
-    tellOwner(req.scope, event).catch(warnFailed("auth.sign_in_lock_notice_failed"))
-  },
-  onUnlocked: (req, identity, failures) => {
-    recordUnlocked(req.scope, identity, failures).catch(
-      warnFailed("auth.sign_in_lock_audit_failed")
-    )
-  },
-  onError: (_req, error) => {
-    logger.error({ event: "auth.sign_in_lock_failed", err: errorSummary(error) })
-  },
-  now: () => signInLockClock.now(),
-})
+/** The guard on one emailpass sign-in route; `message` is the key its refusal answers. */
+const guardAnswering = (message: string) =>
+  signInLockGuard<MedusaRequest, MedusaResponse>({
+    store: signInLockStore,
+    identity: (req) => {
+      const email = signInEmailOf(req.body)
+      return email ? signInIdentity(email) : null
+    },
+    refuse: (req, res, seconds) => {
+      const minutes = String(Math.ceil(seconds / 60))
+      res.setHeader("Retry-After", String(seconds))
+      rejectRequest(
+        req,
+        res,
+        429,
+        {
+          type: "too_many_requests",
+          message,
+          values: { minutes },
+          retry_after: seconds,
+        },
+        "sign_in_lockout"
+      )
+    },
+    onLocked: (req, event) => {
+      logger.warn({
+        event: "auth.sign_in_locked",
+        key: event.identity.key,
+        minutes: event.minutes,
+        failures: event.failures,
+      })
+      recordLocked(req.scope, event).catch(warnFailed("auth.sign_in_lock_audit_failed"))
+    },
+    notify: (req, event) => {
+      tellOwner(req.scope, event).catch(warnFailed("auth.sign_in_lock_notice_failed"))
+    },
+    onUnlocked: (req, identity, failures) => {
+      recordUnlocked(req.scope, identity, failures).catch(
+        warnFailed("auth.sign_in_lock_audit_failed")
+      )
+    },
+    onError: (_req, error) => {
+      logger.error({ event: "auth.sign_in_lock_failed", err: errorSummary(error) })
+    },
+    now: () => signInLockClock.now(),
+  })
+
+/** `POST /auth/user/emailpass`: the panel says how many minutes to wait. */
+export const guardStaffSignIn = guardAnswering("staff.sign_in_lockout")
+
+/**
+ * `POST /auth/customer/emailpass` under the same key (security review H1): an
+ * address has one emailpass login whatever its account kinds, so a shopper's
+ * sign-in checks a staff member's password too and would answer around the
+ * lock. Its refusal is the storefront's own "too many tries".
+ */
+export const guardCustomerSignIn = guardAnswering("errors.too_many_requests")

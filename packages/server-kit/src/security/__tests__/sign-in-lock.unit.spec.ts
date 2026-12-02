@@ -124,6 +124,18 @@ describe("createMemorySignInLockStore", () => {
   })
 })
 
+describe("createMemorySignInLockStore under a flood", () => {
+  it("keeps a locked identity when others push past the cap", async () => {
+    const store = createMemorySignInLockStore(SIGN_IN_LOCK_POLICY, 3)
+    await attempts(store, "victim", 11, 0)
+    for (const key of ["a", "b", "c", "d"]) {
+      await store.attempt(key, 0)
+    }
+
+    expect(await store.attempt("victim", 0)).toEqual({ allowed: false, retryAfterMs: MINUTE })
+  })
+})
+
 describe("createRedisSignInLockStore", () => {
   const fakeRedis = (answers: { attempt?: [number, number, number]; set?: unknown }) => {
     const calls: unknown[][] = []

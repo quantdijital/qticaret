@@ -67,17 +67,3 @@ export function signInIdentity(email: string): SignInIdentity {
   const normalised = email.trim().toLowerCase()
   return { email: normalised, key: hashPii(normalised, hashKey, "cp_sign_in_lock").slice(0, 32) }
 }
-
-/** "03.12.2026 14:35" in Türkiye's time, as the staff read it. */
-export const istanbulDateTime = (at: number): string =>
-  new Intl.DateTimeFormat("tr-TR", {
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: "Europe/Istanbul",
-    hour12: false,
-  })
-    .format(new Date(at))
-    .replace(",", "")

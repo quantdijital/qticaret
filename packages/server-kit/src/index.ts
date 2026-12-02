@@ -155,6 +155,7 @@ export { createRedisClient } from "./redis/client"
 export { tenantNamespace } from "./redis/namespace"
 export { TAX_ID_KINDS, detectTaxIdKind, isValidTckn, isValidVkn, maskTaxId } from "./tr/tax-id"
 export type { TaxIdKind } from "./tr/tax-id"
+export { istanbulDateTime } from "./tr/date-time"
 export {
   EnvValidationError,
   NODE_ENVS,

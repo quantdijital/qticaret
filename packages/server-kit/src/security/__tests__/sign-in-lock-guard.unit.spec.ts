@@ -128,6 +128,35 @@ describe("signInLockGuard", () => {
     }
   })
 
+  it("reports a lock its attempt set when the answer is not a wrong password, or never came", async () => {
+    const store = createMemorySignInLockStore()
+    const { signIn, events } = setUp(store)
+    for (let index = 0; index < 10; index++) {
+      await signIn("owner@example.com", 401)
+    }
+
+    expect((await signIn("owner@example.com", 500)).status).toBe(500)
+    expect(events.locked).toHaveBeenCalledTimes(1)
+
+    const other = createMemorySignInLockStore()
+    const guard = signInLockGuard({
+      store: () => other,
+      identity: () => ({ email: "x@example.com", key: "x" }),
+      refuse: () => undefined,
+      onLocked: events.locked,
+      notify: events.notify,
+      onUnlocked: events.unlocked,
+      onError: events.error,
+    })
+    const gone = new Res()
+    for (let index = 0; index < 11; index++) {
+      await guard({ body: {} }, gone, jest.fn())
+    }
+    gone.emit("close")
+    await flush()
+    expect(events.locked).toHaveBeenCalledTimes(2)
+  })
+
   it("counts an address without a login the same way", async () => {
     const { signIn } = setUp()
     for (let index = 0; index < 11; index++) {

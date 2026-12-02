@@ -1,11 +1,11 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
-import { codeSummary, signInEmailOf, signInLockGuard } from "@qticaret/server-kit"
+import { codeSummary, istanbulDateTime, signInEmailOf, signInLockGuard } from "@qticaret/server-kit"
 import type { LockedEvent, SignInIdentity } from "@qticaret/server-kit"
 import { signInLockedEmail } from "../../lib/mail/sign-in-locked"
 import { emailTransport } from "../../lib/mail/transport"
-import { istanbulDateTime, signInIdentity, signInLockStore } from "../../lib/staff/sign-in-lock"
+import { signInIdentity, signInLockStore } from "../../lib/staff/sign-in-lock"
 import { CP_AUDIT_MODULE } from "../../modules/cp-audit"
 import type CpAuditModuleService from "../../modules/cp-audit/service"
 import { keyed } from "./caller"
@@ -47,24 +47,28 @@ async function record(
 
 /** The member's own address told, when a member has it; nobody for any other address. */
 async function tellMember(container: MedusaContainer, event: LockedEvent): Promise<boolean> {
-  const [user] = await container
-    .resolve(Modules.USER)
-    .listUsers({ email: event.identity.email }, { select: ["id"], take: 1 })
+  // Whatever the case the address was stored in; mailed to the stored one
+  const literal = event.identity.email.replace(/[\\%_]/g, (char) => `\\${char}`)
+  const users = container.resolve(Modules.USER)
+  // Medusa's filters take operators the generated types leave out
+  const filter = { email: { $ilike: literal } } as unknown as Parameters<typeof users.listUsers>[0]
+  const [user] = await users.listUsers(filter, { select: ["id", "email"], take: 1 })
   const transport = emailTransport()
-  if (!user || !transport) {
+  if (!user?.email || !transport) {
     return false
   }
-  await transport.send(
-    signInLockedEmail(event.identity.email, istanbulDateTime(event.at), event.minutes)
-  )
+  await transport.send(signInLockedEmail(user.email, istanbulDateTime(event.at), event.minutes))
   return true
 }
 
 export const guardCpSignIn = signInLockGuard<MedusaRequest, MedusaResponse>({
-  store: (req) =>
-    signInLockStore((error) => {
-      log(req, "error", "cp.sign_in_lock_store_failed", { err: codeSummary(error) })
-    }),
+  // The store is made once and outlives the request: it keeps the logger, not the request
+  store: (req) => {
+    const logger = loggerOf(req)
+    return signInLockStore((error) => {
+      logger?.error(`cp.sign_in_lock_store_failed ${JSON.stringify({ err: codeSummary(error) })}`)
+    })
+  },
   identity: (req) => {
     const email = signInEmailOf(req.body)
     return email ? signInIdentity(email) : null
@@ -76,11 +80,11 @@ export const guardCpSignIn = signInLockGuard<MedusaRequest, MedusaResponse>({
       res,
       429,
       { type: "too_many_requests", message: "cp.sign_in_lockout", retry_after: seconds },
-      "sign_in_locked"
+      "sign_in_lockout"
     )
   },
   onLocked: (req, event) => {
-    log(req, "warn", "cp.sign_in_locked", {
+    log(req, "warn", "cp.sign_in_lockout", {
       key: auditKey(event.identity),
       minutes: event.minutes,
       failures: event.failures,
@@ -96,18 +100,20 @@ export const guardCpSignIn = signInLockGuard<MedusaRequest, MedusaResponse>({
     tellMember(req.scope, event)
       .then((sent) => {
         if (sent) {
-          log(req, "info", "cp.sign_in_lock_notice", { key: auditKey(event.identity) })
+          log(req, "info", "cp.sign_in_lockout_notice", { key: auditKey(event.identity) })
         }
       })
       .catch((error: unknown) => {
-        log(req, "warn", "cp.sign_in_lock_notice_failed", { err: codeSummary(error) })
+        log(req, "warn", "cp.sign_in_lockout_notice_failed", { err: codeSummary(error) })
       })
   },
   onUnlocked: (req, identity, failures) => {
-    log(req, "info", "cp.sign_in_unlocked", { key: auditKey(identity), failures })
-    record(req, "cp.auth.sign_in_unlocked", identity, { failures }).catch((error: unknown) => {
-      log(req, "error", "cp.audit_write_failed", { err: codeSummary(error) })
-    })
+    log(req, "info", "cp.sign_in_lockout_cleared", { key: auditKey(identity), failures })
+    record(req, "cp.auth.sign_in_lockout_cleared", identity, { failures }).catch(
+      (error: unknown) => {
+        log(req, "error", "cp.audit_write_failed", { err: codeSummary(error) })
+      }
+    )
   },
   onError: (req, error) => {
     log(req, "error", "cp.sign_in_lock_failed", { err: codeSummary(error) })

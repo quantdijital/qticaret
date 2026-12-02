@@ -57,9 +57,14 @@ async function failureOf(response: Response): Promise<ApiError> {
   const body = (await response.json().catch(() => null)) as Record<string, unknown> | null
   const message = typeof body?.["message"] === "string" ? body["message"] : ""
   const type = typeof body?.["type"] === "string" ? body["type"] : null
-  const retryAfter = /^\d+$/.test(response.headers.get("retry-after") ?? "")
-    ? Number(response.headers.get("retry-after"))
-    : null
+  // The header, else the body's copy (a header another origin may not read)
+  const header = response.headers.get("retry-after") ?? ""
+  const inBody = body?.["retry_after"]
+  const retryAfter = /^\d+$/.test(header)
+    ? Number(header)
+    : typeof inBody === "number"
+      ? inBody
+      : null
   return new ApiError(response.status, message, type, retryAfter)
 }
 

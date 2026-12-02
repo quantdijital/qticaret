@@ -28,10 +28,12 @@ interface Sent {
 async function startMailpit() {
   const messages: Sent[] = []
   let failures = 0
+  let calls = 0
   const server = createServer((req, res) => {
     const chunks: Buffer[] = []
     req.on("data", (chunk: Buffer) => chunks.push(chunk))
     req.on("end", () => {
+      calls += 1
       if (failures > 0) {
         failures -= 1
         res.writeHead(500).end()
@@ -55,6 +57,7 @@ async function startMailpit() {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve))
   return {
     messages,
+    calls: () => calls,
     url: `http://127.0.0.1:${String((server.address() as AddressInfo).port)}`,
     failNext: () => {
       failures += 1
@@ -101,7 +104,12 @@ medusaIntegrationTestRunner({
       await fake.close()
     })
 
-    /** One sign-in from an address of its own (behind the trusted proxy), under its own limits. */
+    /**
+     * One sign-in from an address of its own, under its own limits: Medusa's
+     * `trust proxy` (1) reads `req.ip` from the last `X-Forwarded-For` entry.
+     * Were it not, the sixth try would meet the per-address limit (429
+     * `errors.too_many_requests`), not the lock.
+     */
     const signIn = (email: string, password: string) => {
       address += 1
       return http.post<Answer>(
@@ -121,9 +129,15 @@ medusaIntegrationTestRunner({
 
     const lockMails = (email: string) =>
       fake.messages.filter(
-        ({ to, template }) => to.includes(email) && template === "cp.sign_in_locked"
+        ({ to, template }) => to.includes(email) && template === "cp.sign_in_lockout_notice"
       )
-    const settleMail = () => new Promise((resolve) => setTimeout(resolve, 1000))
+    const pause = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+    /** Waits up to ten seconds for `done`. */
+    async function until(done: () => boolean): Promise<void> {
+      for (let tries = 0; tries < 100 && !done(); tries++) {
+        await pause(100)
+      }
+    }
 
     it("locks after ten failures from different addresses and refuses the right password", async () => {
       const member = await makeMember(http, getContainer(), "readonly")
@@ -141,7 +155,8 @@ medusaIntegrationTestRunner({
       expect(Number(again.headers["retry-after"])).toBeLessThanOrEqual(
         Number(refused.headers["retry-after"])
       )
-      await settleMail()
+      await until(() => lockMails(member.email).length >= 1)
+      await pause(500)
       const told = lockMails(member.email)
       expect(told).toHaveLength(1)
       expect(told[0]?.subject).toMatch(/hesabınıza giriş deneniyor$/)
@@ -156,7 +171,7 @@ medusaIntegrationTestRunner({
 
       expect(refused.status).toBe(429)
       expect(refused.data.message).toBe("cp.sign_in_lockout")
-      await settleMail()
+      await pause(1000)
       expect(lockMails(email)).toEqual([])
     })
 
@@ -166,6 +181,8 @@ medusaIntegrationTestRunner({
       const clock = jest.spyOn(signInLockClock, "now").mockReturnValue(Date.now() + 61_000)
 
       const passed = await signIn(member.email, member.password)
+      // The count is cleared once the answer has gone
+      await pause(300)
       const wrongAfter = await signIn(member.email, `wrong-${randomUUID()}`)
 
       expect(passed.status).toBe(200)
@@ -177,13 +194,20 @@ medusaIntegrationTestRunner({
 
     it("answers the same when the notice e-mail fails", async () => {
       const member = await makeMember(http, getContainer(), "readonly")
+      const before = fake.calls()
       fake.failNext()
 
       expect(await lockOut(member.email)).toEqual(Array(11).fill(401))
       const refused = await signIn(member.email, member.password)
+      // The send was tried and failed; nothing else changed
+      await until(() => fake.calls() > before)
+      const after = await signIn(member.email, member.password)
 
+      expect(fake.calls()).toBe(before + 1)
+      expect(lockMails(member.email)).toEqual([])
       expect(refused.status).toBe(429)
       expect(refused.data.message).toBe("cp.sign_in_lockout")
+      expect(after.status).toBe(429)
     })
   },
 })

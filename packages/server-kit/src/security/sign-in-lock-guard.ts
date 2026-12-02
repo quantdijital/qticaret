@@ -1,4 +1,4 @@
-import type { SignInAttempt, SignInLockStore } from "./sign-in-lock"
+import type { SignInAttempt, SignInLockPolicy, SignInLockStore } from "./sign-in-lock"
 import { SIGN_IN_LOCK_POLICY } from "./sign-in-lock"
 
 /**
@@ -45,12 +45,14 @@ export interface SignInLockGuardOptions<Req, Res> {
   onUnlocked: (req: Req, identity: SignInIdentity, failures: number) => void
   onError: (req: Req, error: unknown) => void
   now?: () => number
+  /** The store's policy, for telling a lock from the free attempts. */
+  policy?: SignInLockPolicy
 }
 
 /** What the guard reads of a response: its status once sent. */
 export interface FinishingResponse {
   statusCode: number
-  once: (event: "finish", listener: () => void) => unknown
+  once: (event: "finish" | "close", listener: () => void) => unknown
 }
 
 const normalise = (email: string) => email.trim().toLowerCase()
@@ -69,21 +71,30 @@ export function signInLockGuard<Req, Res extends FinishingResponse>(
   options: SignInLockGuardOptions<Req, Res>
 ) {
   const now = options.now ?? Date.now
-  const settle = async (req: Req, res: Res, identity: SignInIdentity, attempt: SignInAttempt) => {
+  const policy = options.policy ?? SIGN_IN_LOCK_POLICY
+  const settle = async (
+    req: Req,
+    res: Res,
+    identity: SignInIdentity,
+    attempt: SignInAttempt,
+    answered: boolean
+  ) => {
     if (!attempt.allowed) {
       return
     }
     const store = options.store(req)
-    if (res.statusCode >= 200 && res.statusCode < 300) {
+    if (answered && res.statusCode >= 200 && res.statusCode < 300) {
       const failures = await store.clear(identity.key)
       // The count includes this sign-in: a lock stood before it only past the free ones
-      if (failures - 1 > SIGN_IN_LOCK_POLICY.freeFailures) {
+      if (failures - 1 > policy.freeFailures) {
         options.onUnlocked(req, identity, failures - 1)
       }
       return
     }
-    // Medusa's answer to a wrong password, and to an address without a login
-    if (res.statusCode !== 401 || attempt.lockMs === 0) {
+    // Anything else leaves the lock this attempt set standing (Medusa's 401 for a
+    // wrong password or an address without a login, a 4xx, a 5xx, a client gone
+    // before the answer): reported and its owner told as for a wrong password
+    if (attempt.lockMs === 0) {
       return
     }
     const at = now()
@@ -116,11 +127,19 @@ export function signInLockGuard<Req, Res extends FinishingResponse>(
       options.refuse(req, res, Math.max(1, Math.ceil(attempt.retryAfterMs / 1000)))
       return
     }
-    res.once("finish", () => {
-      settle(req, res, identity, attempt).catch((error: unknown) => {
+    // `finish` once the answer went out; `close` alone when the client left before it
+    let settled = false
+    const once = (answered: boolean) => () => {
+      if (settled) {
+        return
+      }
+      settled = true
+      settle(req, res, identity, attempt, answered).catch((error: unknown) => {
         options.onError(req, error)
       })
-    })
+    }
+    res.once("finish", once(true))
+    res.once("close", once(false))
     next()
   }
 }

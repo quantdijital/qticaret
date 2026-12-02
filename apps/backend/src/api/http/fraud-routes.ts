@@ -16,7 +16,7 @@ import {
 } from "../admin/fraud/validators"
 import { challengeAfterAttempts, challengeOver } from "./challenge"
 import { rejectRequest } from "./reject"
-import { guardStaffSignIn } from "./sign-in-lock"
+import { guardCustomerSignIn, guardStaffSignIn } from "./sign-in-lock"
 import { clientIp } from "./client-ip"
 
 const MINUTE = 60 * 1000
@@ -114,6 +114,8 @@ export const FRAUD_ROUTES = [
     middlewares: [
       refuseBlocked("sign_in"),
       challengeAfterAttempts({ max: 5, windowMs: 15 * MINUTE }),
+      // The staff lockout's count: the same login answers here (sign-in-lock.ts)
+      guardCustomerSignIn,
     ],
   },
   // A staff login the same (the F15 audit): 2FA stands behind it, but a password
