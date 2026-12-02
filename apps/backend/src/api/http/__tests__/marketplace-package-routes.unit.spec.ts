@@ -30,7 +30,7 @@ const run = async (
   matcher: string,
   url: string,
   body: unknown = {},
-  params = { id: "order_1" }
+  params: Record<string, string> = { id: "order_1" }
 ) => {
   const next = jest.fn()
   await guardOf(matcher)(

@@ -6,6 +6,7 @@ import { settle } from "../helpers/http"
 import { PAYTR_ADDRESS } from "../helpers/paytr"
 import { stockShop, stockedProduct } from "../helpers/stock"
 import { createStorefront } from "../helpers/storefront"
+import { loadTrAddressFixture } from "../helpers/tr-address"
 
 jest.setTimeout(120 * 1000)
 
@@ -22,6 +23,7 @@ medusaIntegrationTestRunner({
 
     it("is neither listed nor taken at the storefront", async () => {
       const container = getContainer()
+      await loadTrAddressFixture(container)
       const shop = await stockShop(container)
       const storefront = await createStorefront(container)
       const product = await stockedProduct(container, shop, "mp-option-guard", 5)
