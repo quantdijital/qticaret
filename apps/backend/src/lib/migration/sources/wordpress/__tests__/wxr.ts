@@ -85,7 +85,14 @@ ${own.comments ?? ""}
 </item>`
 }
 
-function comment(id: number, approved: string, rating: string | null, text: string): string {
+// `verified`: WooCommerce's per-review "bought it" meta, as it writes it (1 or 0)
+function comment(
+  id: number,
+  approved: string,
+  rating: string | null,
+  text: string,
+  verified = "0"
+): string {
   return `<wp:comment>
 <wp:comment_id>${String(id)}</wp:comment_id>
 <wp:comment_author>${cdata("Ayşe Yılmaz")}</wp:comment_author>
@@ -95,7 +102,7 @@ function comment(id: number, approved: string, rating: string | null, text: stri
 <wp:comment_content>${cdata(text)}</wp:comment_content>
 <wp:comment_approved>${cdata(approved)}</wp:comment_approved>
 <wp:comment_type>${cdata("review")}</wp:comment_type>
-${rating === null ? "" : meta({ rating, verified: "0" }, "wp:commentmeta")}
+${rating === null ? "" : meta({ rating, verified }, "wp:commentmeta")}
 </wp:comment>`
 }
 
@@ -250,7 +257,7 @@ export function wxrFixture(
         ...(options.pooledStock ? { _manage_stock: "yes", _stock: "9" } : {}),
       },
       comments: [
-        comment(901, "1", "5", "Çok <b>iyi</b> tava."),
+        comment(901, "1", "5", "Çok <b>iyi</b> tava.", "1"),
         comment(902, "0", "4", "Güzel."),
         comment(903, "spam", "1", "Reklam"),
         comment(904, "1", null, "Puansız soru"),

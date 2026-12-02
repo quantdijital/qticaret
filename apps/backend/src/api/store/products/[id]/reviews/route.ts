@@ -5,6 +5,7 @@ import type {
 } from "@medusajs/framework/http"
 import { PRODUCT_REVIEWS_MODULE } from "../../../../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../../../../modules/product-reviews/service"
+import { verifiedPurchase } from "../../../../../modules/product-reviews/types"
 import { photosByReview } from "../../../../../workflows/customers/review-photo-reads"
 import { writeReviewWorkflow } from "../../../../../workflows/customers/review-photos"
 import { storeRepliesOf } from "../../../reviews/reply"
@@ -37,6 +38,7 @@ export async function GET(
           "body",
           "author_name",
           "origin",
+          "source_verified",
           "created_at",
           "reply",
           "replied_at",
@@ -63,8 +65,8 @@ export async function GET(
       body: row.body,
       author_name: row.author_name,
       created_at: row.created_at,
-      // Only a customer who received the product writes one here; one migrated was not checked here
-      verified_purchase: row.origin === "storefront",
+      // Written here by a customer who received it, or one the old platform checked (F14)
+      verified_purchase: verifiedPurchase(row),
       photos: photos.get(row.id) ?? [],
       // The shop's reply, under the review (not a review itself)
       reply: replyOf(row),

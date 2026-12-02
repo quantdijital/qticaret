@@ -53,6 +53,13 @@ export interface KindCounts {
   covers_reused?: number
   covers_uploaded?: number
   covers_failed?: number
+  /**
+   * Reviews: new ones the old platform recorded as bought by their author
+   * (would be), and ones moved before whose flag a run again set from the
+   * file (would be): the verified-purchase mark (F14).
+   */
+  verified?: number
+  marked?: number
 }
 
 export const emptyCounts = (): KindCounts => ({

@@ -98,6 +98,10 @@ export function KindsStep({ job, chosen, onChange }: KindsStepProps) {
                           ...((own["found"] ?? 0) > 0
                             ? [t(`${K}.found`, { count: own["found"] ?? 0 })]
                             : []),
+                          // Reviews: the old platform's own verified-purchase flag (F14)
+                          ...(["verified", "marked"] as const)
+                            .filter((key) => (own[key] ?? 0) > 0)
+                            .map((key) => t(`${K}.${key}`, { count: own[key] ?? 0 })),
                           ...(problems > 0 ? [t(`${K}.problems`, { count: problems })] : []),
                         ].join(" · ")}
                 </span>

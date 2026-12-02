@@ -91,6 +91,8 @@ export const bundle = {
       rating: 2,
       body: "Ağır ama iyi kızartıyor.",
       published: true,
+      // The old platform's own record that she bought it
+      verified_purchase: true,
       created_at: "2025-05-10T09:00:00+03:00",
     },
     {

@@ -10,9 +10,19 @@ import type { WxrItem } from "./reader"
  * spam and the trash are left out. The writer moves by name only: the
  * export's e-mail and IP address are never read (the run brings no
  * customers to tie a review to). Photos a review plugin kept do not move.
+ * Whether the author bought the product is WooCommerce's own record: the
+ * `verified` comment meta it writes as a review is posted (1 or 0,
+ * `WC_Comments::add_comment_purchase_verification`), exported with every
+ * comment's meta; a review without it says nothing.
  */
 
 const MAX_BODY = 10_000
+
+/** WooCommerce's `verified` comment meta: "1" bought, "0" not, else nothing said. */
+export function verifiedOf(value: string | undefined): boolean | null {
+  const flag = (value ?? "").trim()
+  return flag === "1" ? true : flag === "0" ? false : null
+}
 
 export function reviewsOf(context: WordpressContext, product: WxrItem): SourceReview[] {
   const reviews: SourceReview[] = []
@@ -39,6 +49,7 @@ export function reviewsOf(context: WordpressContext, product: WxrItem): SourceRe
       title: null,
       body: body.text,
       published: comment.approved === "1",
+      verified_purchase: verifiedOf(comment.meta.get("verified")),
       created_at: comment.date,
     })
   }
