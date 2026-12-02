@@ -1,6 +1,6 @@
-import type { MarketplaceAdapter, ResolvedAccount } from "./adapter"
-import { createN11Adapter } from "./n11/adapter"
-import { createTrendyolAdapter } from "./trendyol/adapter"
+import type { Capabilities, MarketplaceAdapter, ResolvedAccount } from "./adapter"
+import { N11_CAPABILITIES, createN11Adapter } from "./n11/adapter"
+import { TRENDYOL_CAPABILITIES, createTrendyolAdapter } from "./trendyol/adapter"
 import type { MarketplaceChannelName } from "./types"
 
 type AdapterFactory = (account: ResolvedAccount) => MarketplaceAdapter
@@ -15,6 +15,11 @@ export const ADAPTER_FACTORIES: Readonly<Partial<Record<MarketplaceChannelName, 
     trendyol: (account) => createTrendyolAdapter(account),
     n11: (account) => createN11Adapter(account),
   }
+
+/** What each channel can do without an account in hand (the panel's choices, a save's check). */
+export const CHANNEL_CAPABILITIES: Readonly<
+  Partial<Record<MarketplaceChannelName, Readonly<Capabilities>>>
+> = { trendyol: TRENDYOL_CAPABILITIES, n11: N11_CAPABILITIES }
 
 export const hasAdapter = (channel: MarketplaceChannelName): boolean =>
   Object.hasOwn(ADAPTER_FACTORIES, channel)

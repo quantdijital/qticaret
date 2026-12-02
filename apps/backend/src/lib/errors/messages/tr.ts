@@ -1139,6 +1139,19 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu sorun yeniden denenemez; kaynağını düzeltince kendiliğinden kapanır.",
   "marketplaces.issue_unknown": "Bu sorun bulunamadı ya da kapanmış.",
   "marketplaces.brand_unknown": "Bu marka mağazanızda bulunamadı.",
+  "marketplaces.ship_whole_package":
+    'Pazaryeri siparişi paket olarak bütün gönderilir. Gönderemeyeceğiniz ürün için pazaryerinde "tedarik edilemedi" bildirin.',
+  "marketplaces.ship_no_method":
+    "Bu pazaryeri siparişinin kargo yöntemi yok (kargo kurulumu tamamlanmadan içe alınmış). Paketi pazaryeri panelinden kargoya verin; varsayılan depo ve kargo profilini kurun, sonraki siparişler kendiliğinden yöntemle gelir.",
+  "marketplaces.fulfillment_busy":
+    "Bu kanalın paket bildirimleri şu an gönderiliyor. Birkaç saniye sonra yeniden deneyin.",
+  "marketplaces.package_not_open":
+    "Bu siparişin paketi bu adımı artık almıyor (kargoya verilmiş, iptal edilmiş ya da bu adım zaten bildirilmiş).",
+  "marketplaces.order_not_found": "Bu sipariş bir pazaryeri siparişi değil.",
+  "marketplaces.invoice_number_invalid":
+    "Fatura numarası harf, rakam ve - _ / işaretlerinden oluşmalı (en çok 50 karakter).",
+  "marketplaces.fulfillment_mode_unsupported":
+    "Bu pazaryeri bu kargo yolunu desteklemiyor; pazaryerinin anlaşmalı kargosunu seçin.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":

@@ -73,7 +73,7 @@ export async function planStanding(
  */
 export async function forEachOrderChannel(
   container: MedusaContainer,
-  work: "orders" | "stock",
+  work: "orders" | "stock" | "fulfillment",
   run: (
     channel: MarketplaceChannelName,
     adapter: MarketplaceAdapter,
@@ -99,6 +99,9 @@ export async function forEachOrderChannel(
       }
       const adapter = await openAdapter(container, channel)
       if (work === "orders" && !adapter.fetchOrders) {
+        continue
+      }
+      if (work === "fulfillment" && !adapter.acknowledge) {
         continue
       }
       if (work === "stock" && !adapter.pushStockPrice) {

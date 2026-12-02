@@ -19,6 +19,7 @@ import { noteManualCarrierStep } from "../shipping/steps/manual-carrier"
 import { forgetLabelSourceStep, storeShipmentLabelStep } from "../shipping/steps/store-label"
 import { trackShipmentStep } from "../shipping/steps/track"
 import { assertNotHeldStep } from "../fraud/steps/not-held"
+import { assertWholePackageStep } from "../marketplace/steps/whole-package"
 import { fillReservationsWorkflow } from "./fill-reservations"
 import { noteFilledReservationsStep } from "./steps/note-reservations"
 import { planShipmentStep } from "./steps/plan-shipment"
@@ -64,6 +65,13 @@ export const shipOrderWorkflow = createWorkflow("orders-ship-order", (input: Shi
   acquireLockStep({ key: lockKey, timeout: 10, ttl: 180 })
   // F15.6: an order waiting for a person's review is not shipped
   assertNotHeldStep(transform({ input }, ({ input }) => ({ order_id: input.order_id })))
+  // T-P7a: a marketplace package ships whole
+  assertWholePackageStep(
+    transform({ input }, ({ input }) => ({
+      order_id: input.order_id,
+      partial: Boolean(input.items),
+    }))
+  )
 
   const plan = planShipmentStep(
     transform({ input }, ({ input }) => ({ order_id: input.order_id, items: input.items }))

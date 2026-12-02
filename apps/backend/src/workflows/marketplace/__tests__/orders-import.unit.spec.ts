@@ -23,6 +23,16 @@ jest.mock("../orders-channel", () => ({
   ensureSalesChannel: () => Promise.resolve({ sales_channel_id: "sc_1", location_ids: ["loc_1"] }),
   regionFor: () => Promise.resolve("reg_1"),
 }))
+const shippingOptionId = jest.fn<Promise<string>, unknown[]>(() => Promise.resolve("so_mp"))
+jest.mock("../orders-shipping", () => ({
+  marketplaceShippingOptionId: (...args: unknown[]) => shippingOptionId(...args),
+  marketplaceShippingMethod: (channel: string, id: string) => ({
+    name: `${channel} kargo`,
+    amount: 0,
+    shipping_option_id: id,
+    data: {},
+  }),
+}))
 const boundLineItems = jest.fn<Promise<unknown>, unknown[]>(() =>
   Promise.resolve({ "1": "item_1" })
 )
@@ -175,6 +185,27 @@ it("binds the order a dead run placed, found by its mark, instead of a second (C
     context.container,
     "trendyol",
     [expect.objectContaining({ issue: like({ code: "state_conflict" }) })],
+    context.at
+  )
+})
+
+it("gives the order one shipping method on the system option, at 0 (T-P7a)", async () => {
+  await importOrder(context, row(null), [pkg()])
+  const [{ input }] = run.mock.calls[0] as [{ input: { order: Record<string, unknown> } }]
+  expect(input.order["shipping_methods"]).toEqual([
+    { name: "trendyol kargo", amount: 0, shipping_option_id: "so_mp", data: {} },
+  ])
+})
+
+it("places the order without a method when the option cannot be made, and says so", async () => {
+  shippingOptionId.mockRejectedValueOnce(new Error("shipping.setup_incomplete"))
+  await importOrder(context, row(null), [pkg()])
+  const [{ input }] = run.mock.calls[0] as [{ input: { order: Record<string, unknown> } }]
+  expect(input.order["shipping_methods"]).toBeUndefined()
+  expect(reportIssues).toHaveBeenCalledWith(
+    context.container,
+    "trendyol",
+    [expect.objectContaining({ subject_id: "900", issue: like({ code: "state_conflict" }) })],
     context.at
   )
 })

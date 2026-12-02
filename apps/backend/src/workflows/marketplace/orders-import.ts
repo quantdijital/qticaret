@@ -19,6 +19,7 @@ import { ensureSalesChannel, regionFor } from "./orders-channel"
 import { addressOf, boundLineItems, failureCode, placedOrderOf, variantsOf } from "./orders-reads"
 import { writePackages } from "./orders-rows"
 import type { OrderRow } from "./orders-rows"
+import { marketplaceShippingMethod, marketplaceShippingOptionId } from "./orders-shipping"
 import { importMarketplaceOrderWorkflow } from "./orders-workflow"
 import type { ImportedOrder } from "./orders-workflow"
 
@@ -75,6 +76,33 @@ export async function listingsFor(
   return new Map(
     rows.map((row) => [String(row.remote_key), { ...row, remote_key: String(row.remote_key) }])
   )
+}
+
+/**
+ * The marketplace orders' system shipping option (T-P7a). A shop whose
+ * warehouse or shipping profile is missing cannot have one: the order is
+ * placed anyway (the marketplace's deadline runs), the shop is told, and
+ * "Kargoya ver" refuses it plainly (`marketplaces.ship_no_method`).
+ */
+async function shippingOptionFor(context: OrderContext, number: string): Promise<string | null> {
+  try {
+    return await marketplaceShippingOptionId(context.container)
+  } catch (error) {
+    logger.warn({
+      event: "marketplaces.shipping_option_failed",
+      channel: context.channel,
+      err: errorSummary(error),
+    })
+    await reportAfterBind(context, [
+      orderIssue(
+        number,
+        "order_import_failed",
+        "state_conflict",
+        "Pazaryeri kargo yöntemi oluşturulamadı: varsayılan depo ve kargo profili kurulumunu denetleyin"
+      ),
+    ])
+    return null
+  }
 }
 
 /** Issues raised once the order stands: a failure to note them never undoes it (review C1). */
@@ -169,6 +197,7 @@ export async function importOrder(
       return
     }
     const regionId = await regionFor(container, first.currency)
+    const optionId = await shippingOptionFor(context, number)
     const order = {
       currency_code: first.currency.toLowerCase(),
       ...(regionId ? { region_id: regionId } : {}),
@@ -178,6 +207,8 @@ export async function importOrder(
       shipping_address: addressOf(first.shippingAddress),
       billing_address: addressOf(first.billingAddress ?? first.shippingAddress),
       items: plan.lines.map((line) => line.item),
+      // T-P7a: Medusa packs with the order's option; 0, the buyer paid the marketplace
+      ...(optionId ? { shipping_methods: [marketplaceShippingMethod(channel, optionId)] } : {}),
       metadata: {
         [MARKETPLACE_ORDER_KEY]: {
           channel,

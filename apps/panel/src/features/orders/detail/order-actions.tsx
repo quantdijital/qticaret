@@ -10,6 +10,7 @@ import {
   Truck,
   Undo2,
 } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -22,6 +23,7 @@ import {
   DropdownMenuTrigger,
 } from "@qticaret/admin-ui/ui/dropdown-menu"
 import { useMarkDelivered, useShipOrder } from "@/features/orders/api/orders"
+import { orderMarketplaceQuery } from "@/features/orders/api/marketplace-packages"
 import { useCapturePayment } from "@/features/orders/api/payments"
 import type { OrderDetail, OrderMoney, OrderState } from "@/features/orders/api/orders"
 import { errorText } from "@/lib/errors"
@@ -56,6 +58,8 @@ export function OrderActions({
   const { t } = useTranslation()
   const [dialog, setDialog] = useState<Dialog>(null)
   const ship = useShipOrder(order.id)
+  // T-P7a: a marketplace package goes whole (the server refuses a part, 409)
+  const marketplace = useQuery(orderMarketplaceQuery(order.id))
   const deliver = useMarkDelivered(order.id)
   const capture = useCapturePayment()
   // F12.3: a request opened for the shopper who called, by the shopper's own rules
@@ -199,6 +203,7 @@ export function OrderActions({
         rest={state.ship?.rest}
         packed={(state.ship?.fulfillment_id ?? null) !== null}
         birfatura={state.birfatura_ships === true}
+        wholeOnly={(marketplace.data ?? null) !== null}
         open={dialog === "ship"}
         busy={ship.isPending}
         onOpenChange={close}

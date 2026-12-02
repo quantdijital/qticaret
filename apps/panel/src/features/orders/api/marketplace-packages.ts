@@ -1,0 +1,82 @@
+import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
+import { sdk } from "@/lib/sdk"
+
+/** What the marketplace was last told about a package (T-P7a). */
+export type PushStep = "picking" | "invoiced" | "tracking"
+
+export interface MarketplacePackage {
+  id: string
+  remote_package_id: string
+  remote_status: string | null
+  stage: string | null
+  last_pushed_status: PushStep | null
+  /** What is still to be told; null when nothing waits. */
+  waiting: PushStep | null
+  /** The marketplace's last refusal, its own sentence. */
+  push_error: string | null
+  /** Stopped until "Yeniden dene" (a refusal, or too many failures). */
+  parked?: boolean
+  fulfillment_mode: "marketplace_label" | "own_carrier"
+  carrier_name: string | null
+  cargo_tracking_number: string | null
+  own_tracking_number: string | null
+  invoice_number: string | null
+  label_ready: boolean
+  ship_by_at: string | null
+}
+
+export interface OrderMarketplace {
+  channel: string
+  fulfillment_mode: "marketplace_label" | "own_carrier"
+  packages: MarketplacePackage[]
+}
+
+const rootOf = (orderId: string) =>
+  `/admin/orders/${encodeURIComponent(orderId)}/marketplace-packages`
+
+const keyOf = (orderId: string) => ["orders", "marketplace-packages", orderId] as const
+
+/** `GET /admin/orders/:id/marketplace-packages`: null for an order not from a marketplace. */
+export const orderMarketplaceQuery = (orderId: string) =>
+  queryOptions({
+    queryKey: keyOf(orderId),
+    queryFn: async () =>
+      (await sdk.client.fetch<{ marketplace: OrderMarketplace | null }>(rootOf(orderId)))
+        .marketplace,
+  })
+
+/** "Hazırlamaya başla": the packages' Picking, queued for the worker (202). */
+export function useStartPicking(orderId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      sdk.client.fetch<{ queued: number }>(`${rootOf(orderId)}/picking`, { method: "POST" }),
+    onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
+  })
+}
+
+/** "Yeniden dene": the stopped steps due again (202). */
+export function useRetryPackages(orderId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: () =>
+      sdk.client.fetch<{ queued: number }>(`${rootOf(orderId)}/retry`, { method: "POST" }),
+    onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
+  })
+}
+
+/** The invoice's number for the packages' Invoiced, queued for the worker (202). */
+export function useSendInvoiceNumber(orderId: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (invoiceNumber: string) =>
+      sdk.client.fetch<{ queued: number }>(`${rootOf(orderId)}/invoice`, {
+        method: "POST",
+        body: { invoice_number: invoiceNumber },
+      }),
+    onSettled: () => client.invalidateQueries({ queryKey: keyOf(orderId) }),
+  })
+}
+
+/** The same pattern the server checks (`INVOICE_NUMBER_PATTERN`). */
+export const INVOICE_NUMBER_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_\-/]{0,49}$/

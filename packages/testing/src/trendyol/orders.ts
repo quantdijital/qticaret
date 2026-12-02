@@ -33,7 +33,8 @@ export interface FakeTrendyolPackage {
   orderDate: number
   lastModifiedDate: number
   agreedDeliveryDate: number
-  cargoTrackingNumber: number | null
+  cargoTrackingNumber: number | string | null
+  cargoProviderName: string
   commercial: boolean
   shipmentAddress: Record<string, string>
   invoiceAddress: Record<string, string>
@@ -61,6 +62,10 @@ export interface FakeTrendyolOrders {
   split: (packageId: number, lineIds: number[]) => FakeTrendyolPackage
   setStatus: (packageId: number, status: string) => void
   cancel: (packageId: number) => void
+  /** The agreed carrier's tracking number given to the package (Trendyol makes it). */
+  assignTracking: (packageId: number, trackingNumber: number) => void
+  /** Moves the package's last change on (a write the fake took). */
+  touch: (packageId: number) => void
 }
 
 let nextId = 3_000_000
@@ -133,6 +138,7 @@ export function fakeTrendyolOrders(): FakeTrendyolOrders {
         lastModifiedDate: at,
         agreedDeliveryDate: at + 2 * 24 * 60 * 60 * 1000,
         cargoTrackingNumber: null,
+        cargoProviderName: "Trendyol Express Marketplace",
         commercial: false,
         shipmentAddress: { ...BUYER },
         invoiceAddress: { ...BUYER },
@@ -175,6 +181,14 @@ export function fakeTrendyolOrders(): FakeTrendyolOrders {
         line.orderLineItemStatusName = "Cancelled"
       }
       pkg.lastModifiedDate = tick()
+    },
+    assignTracking: (packageId, trackingNumber) => {
+      const pkg = find(packageId)
+      pkg.cargoTrackingNumber = trackingNumber
+      pkg.lastModifiedDate = tick()
+    },
+    touch: (packageId) => {
+      find(packageId).lastModifiedDate = tick()
     },
   }
 }

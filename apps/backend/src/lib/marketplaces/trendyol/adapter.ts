@@ -4,6 +4,7 @@ import { fetchCategoryAttributes, fetchCategoryTree } from "./catalog"
 import { trendyolApi } from "./client"
 import type { TrendyolApi } from "./client"
 import { trendyolCredentialsOf } from "./credentials"
+import { trendyolFulfillment } from "./fulfillment"
 import { TRENDYOL_LISTING_RULES, trendyolListings } from "./listings"
 import { trendyolOrders } from "./orders"
 import { trendyolStockPrice } from "./stock-price"
@@ -12,8 +13,9 @@ import { trendyolStockPrice } from "./stock-price"
  * Trendyol on the shared contract (docs/entegrasyonlar/pazaryeri-
  * standardi.md §2): its own listings with approval, batches, the barcode as
  * the key, Trendyol's carrier label or the shop's own with its tracking
- * number. The reads of S1, the listings of T-P3 (`listings.ts`) and the order reads of T-P5 (`orders.ts`) and the stock and price of T-P4 (`stock-price.ts`) are here; fulfilment (T-P7) adds
- * their methods.
+ * number. The reads of S1, the listings of T-P3 (`listings.ts`) and the order reads of T-P5 (`orders.ts`) and the stock and price of T-P4 (`stock-price.ts`) and the package writes of T-P7a (`fulfillment.ts`:
+ * Picking, Invoiced, the own carrier's tracking number, the common label)
+ * are here.
  */
 export const TRENDYOL_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   listing: "own",
@@ -50,6 +52,7 @@ export function createTrendyolAdapter(
   const listings = trendyolListings(api, credentials)
   const orders = trendyolOrders(api, credentials)
   const stockPrice = trendyolStockPrice(api, credentials)
+  const fulfillment = trendyolFulfillment(api, credentials)
   return {
     key: "trendyol",
     listingRules: TRENDYOL_LISTING_RULES,
@@ -63,6 +66,10 @@ export function createTrendyolAdapter(
     fetchOrders: (_market, window) => orders.fetchOrders(window),
     getOrder: (_market, orderNumber) => orders.getOrder(orderNumber),
     getOrderPackages: (_market, orderNumber) => orders.getOrderPackages(orderNumber),
+    acknowledge: (_market, pkg) => fulfillment.acknowledge(pkg),
+    markInvoiced: (_market, pkg, invoiceNumber) => fulfillment.markInvoiced(pkg, invoiceNumber),
+    setTracking: (_market, pkg, _carrier, trackingNo) => fulfillment.setTracking(pkg, trackingNo),
+    marketplaceLabel: (_market, _pkg, trackingNo) => fulfillment.label(trackingNo),
     capabilities: () => ({ ...TRENDYOL_CAPABILITIES }),
     checkAccount: async () => ({ status: await api.checkCredentials(credentials) }),
     listCategories: () => fetchCategoryTree(api, credentials),

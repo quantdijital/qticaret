@@ -5844,6 +5844,7 @@
       "edit": "Siparişi düzenle"
     },
     "ship": {
+      "wholeOnly": "Pazaryeri siparişi paket olarak bütün gönderilir; adetler değiştirilemez. Gönderemeyeceğiniz ürünü pazaryerinde \"tedarik edilemedi\" olarak bildirin.",
       "title": "#{{number}} kargoya verilsin mi?",
       "description": "Aşağıdaki ürünler pakete girer ve sipariş \"Kargoda\" olur.",
       "notify": "Müşteriye kargo bildirimi gönder",
@@ -6786,6 +6787,31 @@
     },
     "history": {
       "title": "Müşteri geçmişi"
+    },
+    "marketplace": {
+      "title": "Pazaryeri paketi",
+      "package": "Paket {{id}}",
+      "status": {
+        "new": "Yeni",
+        "picking": "Hazırlanıyor",
+        "invoiced": "Faturalandı",
+        "tracking": "Kargoda"
+      },
+      "waiting": "Pazaryerine bildirilecek: {{step}}",
+      "lastError": "Son hata: {{text}}",
+      "invoiceNumber": "Fatura numarası",
+      "invoicePlaceholder": "Örn. QTA2026000000123",
+      "invoiceInvalid": "Fatura numarası harf, rakam ve - _ / işaretlerinden oluşmalı (en çok 50 karakter).",
+      "enterInvoice": "Fatura numarası gir",
+      "sendInvoice": "Bildir",
+      "startPicking": "Hazırlamaya başla",
+      "retry": "Yeniden dene",
+      "parked": "Durdu; düzeltip yeniden deneyin.",
+      "queued": "Sıraya alındı; birkaç dakika içinde pazaryerine bildirilir.",
+      "mode": {
+        "marketplace_label": "Pazaryerinin anlaşmalı kargosuyla gider.",
+        "own_carrier": "Kendi kargo anlaşmanızla gider."
+      }
     },
     "origin": {
       "title": "Sipariş kaynağı",
@@ -17194,7 +17220,8 @@
         "catalog": "kategori",
         "orders": "sipariş",
         "stock": "stok",
-        "listings": "ilan"
+        "listings": "ilan",
+        "fulfillment": "paket"
       },
       "boundElsewhere": "Bu pazaryeri hesabı mağazanın başka bir kopyasına bağlı; buradan ürün gönderilmez ve stok yazılmaz.",
       "suspendedAuth": "Pazaryeri anahtarları üst üste reddedildiği için gönderim durdu. Genel sekmesinde hesap bilgilerini kontrol edin; anahtar yeniden çalışınca kendiliğinden açılır.",
@@ -17359,6 +17386,20 @@
       "cargoPlaceholder": "Örn. 10",
       "cargoInvalid": "Kargo firması numarasını yalnız rakamla girin.",
       "saved": "İlan ayarları kaydedildi."
+    },
+    "fulfillmentMode": {
+      "title": "Kargo yöntemi",
+      "description": "Pazaryeri siparişlerinin paketleri nasıl gider. Seçim yeni paketlere uygulanır.",
+      "modes": {
+        "marketplace_label": "Pazaryerinin anlaşmalı kargosu",
+        "own_carrier": "Kendi kargo anlaşmam"
+      },
+      "hints": {
+        "marketplace_label": "Etiketi pazaryeri verir; kargoya verdiğinizde etiket siparişe eklenir, takip numarasını pazaryeri yazar.",
+        "own_carrier": "Paketi kendi kargo firmanızla gönderirsiniz; takip numarası pazaryerine bildirilir."
+      },
+      "unsupported": "Bu pazaryeri henüz bu yolu desteklemiyor.",
+      "saved": "Kargo yöntemi kaydedildi."
     },
     "priceRule": {
       "title": "Fiyat kuralı ve stok tamponu",

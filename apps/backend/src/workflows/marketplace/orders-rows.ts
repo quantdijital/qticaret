@@ -94,6 +94,7 @@ export async function writePackages(
       stage: pkg.stage,
       ship_by_at: pkg.shipBy ?? null,
       cargo_tracking_number: pkg.trackingNumber ?? null,
+      ...(pkg.carrierName === undefined ? {} : { carrier_name: pkg.carrierName }),
       remote_updated_at: pkg.updatedAt,
     }
     const known = byRemote.get(remoteId)

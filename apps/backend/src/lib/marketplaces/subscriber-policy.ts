@@ -43,6 +43,8 @@ export const SUBSCRIBER_POLICY = {
   "einvoice-cancel": "run",
   "einvoice-return": "run",
   "refund-conversions": "skip",
+  // T-P7a: tells the marketplace its package is prepared and handed over; acts on its orders only
+  "marketplace-fulfillment": "run",
 } as const satisfies Record<string, SubscriberPolicy>
 
 export type PolicySubscriber = keyof typeof SUBSCRIBER_POLICY

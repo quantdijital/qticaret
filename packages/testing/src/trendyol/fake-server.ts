@@ -7,6 +7,8 @@ import { fakeTrendyolListings, listingsAnswer } from "./listings"
 import type { FakeTrendyolListings } from "./listings"
 import { fakeTrendyolOrders, ordersAnswer } from "./orders"
 import type { FakeTrendyolOrders } from "./orders"
+import { packagesAnswer } from "./packages"
+import type { FakePackageWrite } from "./packages"
 import { fakeTrendyolStock, stockAnswer } from "./stock"
 import type { FakeTrendyolStock } from "./stock"
 
@@ -56,6 +58,8 @@ export interface FakeTrendyol {
   listings: FakeTrendyolListings
   /** The shipment packages and their scenario knobs (T-P5). */
   orders: FakeTrendyolOrders
+  /** The package writes it took: statuses, tracking numbers, labels (T-P7a). */
+  packageWrites: FakePackageWrite[]
   /** Stock and price lines sent and their knobs (T-P4). */
   stock: FakeTrendyolStock
   /** The next requests answer these instead, in order. */
@@ -89,6 +93,7 @@ export async function startFakeTrendyol(
   const listings = fakeTrendyolListings()
   const orders = fakeTrendyolOrders()
   const stock = fakeTrendyolStock()
+  const packageWrites: FakePackageWrite[] = []
   const sockets = new Set<Socket>()
   const expectedAuth = `Basic ${Buffer.from(`${account.apiKey}:${account.apiSecret}`).toString("base64")}`
 
@@ -160,6 +165,18 @@ export async function startFakeTrendyol(
         reply(fromOrders.status, fromOrders.body)
         return
       }
+      const fromPackages = packagesAnswer(
+        orders,
+        packageWrites,
+        req.method ?? "",
+        path,
+        body,
+        account.sellerId
+      )
+      if (fromPackages !== undefined) {
+        reply(fromPackages.status, fromPackages.body)
+        return
+      }
       const fromStock = stockAnswer(stock, listings, req.method ?? "", path, body, account.sellerId)
       if (fromStock !== undefined) {
         reply(fromStock.status, fromStock.body)
@@ -198,6 +215,7 @@ export async function startFakeTrendyol(
     catalog,
     listings,
     orders,
+    packageWrites,
     stock,
     queue: (...replies) => {
       queued.push(...replies)

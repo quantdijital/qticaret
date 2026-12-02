@@ -100,6 +100,7 @@ describe("listing settings", () => {
       price_fixed: 0,
       price_rounding: "none",
       stock_buffer: 4,
+      fulfillment_mode: "marketplace_label",
     })
   })
 
