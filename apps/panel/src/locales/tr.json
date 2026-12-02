@@ -6811,7 +6811,21 @@
       "mode": {
         "marketplace_label": "Pazaryerinin anlaşmalı kargosuyla gider.",
         "own_carrier": "Kendi kargo anlaşmanızla gider."
-      }
+      },
+      "invoiceBy": {
+        "ours": "Faturayı e-fatura modülümüz keser; numara ve belge pazaryerine kendiliğinden gider.",
+        "external": "Fatura dışarıda kesilir; numarayı girin, isterseniz PDF'ini yükleyin."
+      },
+      "invoiceState": {
+        "sent": "Fatura belgesi pazaryerine gönderildi.",
+        "waiting": "Fatura belgesi gönderilmeyi bekliyor.",
+        "file": "Fatura PDF'i yüklendi."
+      },
+      "invoicePdf": "Fatura PDF'i",
+      "uploadPdf": "Fatura PDF'i yükle",
+      "pdfHint": "Yalnız PDF, en çok 5 MB. Pazaryerine dosya olarak gider.",
+      "pdfOnly": "Yalnız PDF dosyası yükleyebilirsiniz.",
+      "pdfTooLarge": "Dosya 5 MB'tan büyük olamaz."
     },
     "origin": {
       "title": "Sipariş kaynağı",
@@ -7263,6 +7277,46 @@
       "next": "Sonraki sepet"
     },
     "sectionTravelers": "Katılımcı başvuruları",
+    "sectionMarketplaceBuyers": "Pazaryeri alıcısı",
+    "marketplaceBuyers": {
+      "title": "Pazaryeri alıcısı başvurusu",
+      "description": "Pazaryerinden gelen siparişin alıcısının müşteri kaydı yoktur. KVKK silme talebinde siparişlerini buradan bulup kişisel verilerini silersiniz; fatura yasal saklama için kalır.",
+      "notAllowed": "Bu ekranı yalnız mağaza sahibi ve yönetici açabilir.",
+      "hint": "Telefon numarasıyla ya da ad soyad ile sipariş numarasını (bizim ya da pazaryerinin) birlikte arayın.",
+      "fields": {
+        "phone": "Telefon",
+        "phoneHint": "Son 10 hane karşılaştırılır.",
+        "name": "Ad soyad",
+        "order_number": "Sipariş numarası"
+      },
+      "placeholders": {
+        "phone": "0532 123 45 67",
+        "name": "Ayşe Yılmaz",
+        "order_number": "Örn. 10234 ya da 3456789012"
+      },
+      "invalid": "Telefon (en az 10 hane) ya da ad soyad ile sipariş numarasını birlikte girin.",
+      "search": "Ara",
+      "noneFound": "Bu bilgilerle pazaryeri siparişi bulunamadı.",
+      "found_one": "{{count}} sipariş bulundu. Başvuranın siparişlerini işaretleyin.",
+      "found_other": "{{count}} sipariş bulundu. Başvuranın siparişlerini işaretleyin.",
+      "erase": "Kişisel verileri sil",
+      "pick": "Seç",
+      "pickOne": "{{order}} siparişini seç",
+      "columns": {
+        "order": "Sipariş",
+        "remote": "Pazaryeri siparişi",
+        "name": "Alıcı",
+        "date": "Tarih"
+      },
+      "erasedRow": "Silinmiş",
+      "eraseTitle_one": "{{count}} siparişin alıcı verileri silinsin mi?",
+      "eraseTitle_other": "{{count}} siparişin alıcı verileri silinsin mi?",
+      "eraseText": "Adres, telefon, notlar ve kargo bilgileri kalıcı olarak silinir; fatura kalır. Gönderilmemiş paketi olan sipariş silinemez. Bu işlem geri alınamaz.",
+      "eraseConfirm": "Kalıcı olarak sil",
+      "eraseList": "Silinecek siparişler",
+      "erased_one": "{{count}} siparişin alıcı verileri silindi.",
+      "erased_other": "{{count}} siparişin alıcı verileri silindi."
+    },
     "travelerRequests": {
       "title": "Katılımcı başvuruları",
       "description": "Rezervasyonda adı geçen kişinin KVKK başvurusu: kayıtlarını bulun, dökümünü verin ya da silin.",
@@ -17400,6 +17454,31 @@
       },
       "unsupported": "Bu pazaryeri henüz bu yolu desteklemiyor.",
       "saved": "Kargo yöntemi kaydedildi."
+    },
+    "invoiceSettings": {
+      "title": "Fatura",
+      "description": "Bu pazaryerinin siparişlerinin faturasını kim keser.",
+      "by": {
+        "external": "Dışarıda keserim",
+        "ours": "E-fatura modülümüzle kesilsin"
+      },
+      "byHints": {
+        "external": "Fatura numarasını sipariş ekranından girersiniz; isterseniz PDF'ini de yüklersiniz.",
+        "ours": "Paket toplanınca e-fatura modülümüz keser; numara ve belge pazaryerine gider."
+      },
+      "delivery": "Belge nasıl gitsin",
+      "deliveries": {
+        "link": "Kalıcı bağlantı",
+        "file": "PDF dosyası"
+      },
+      "deliveryHints": {
+        "link": "Pazaryerine faturanın PDF'ine kalıcı bir bağlantı gider.",
+        "file": "Faturanın PDF'i pazaryerine dosya olarak gönderilir."
+      },
+      "unsupported": "Bu pazaryeri henüz bu yolu desteklemiyor.",
+      "linkNotReady": "Bağlantı için mağaza adresinin https olması gerekir.",
+      "abroad": "Yurt dışına giden (ya da TL dışı) siparişlerin faturası bu ayardan bağımsız olarak dışarıda kesilir.",
+      "saved": "Fatura ayarı kaydedildi."
     },
     "priceRule": {
       "title": "Fiyat kuralı ve stok tamponu",

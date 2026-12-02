@@ -5,16 +5,18 @@ import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Button } from "@qticaret/admin-ui/ui/button"
-import { Input } from "@qticaret/admin-ui/ui/input"
 import {
-  INVOICE_NUMBER_PATTERN,
   orderMarketplaceQuery,
-  useSendInvoiceNumber,
   useRetryPackages,
   useStartPicking,
 } from "@/features/orders/api/marketplace-packages"
 import type { MarketplacePackage, PushStep } from "@/features/orders/api/marketplace-packages"
 import { errorText } from "@/lib/errors"
+import {
+  InvoiceNumberForm,
+  InvoicePdfForm,
+  InvoiceStatus,
+} from "@/features/orders/detail/marketplace-invoice"
 
 const M = "orders.marketplace"
 
@@ -52,6 +54,7 @@ function PackageRow({ pkg }: { pkg: MarketplacePackage }) {
           {t(`${M}.invoiceNumber`)}: {pkg.invoice_number}
         </p>
       ) : null}
+      <InvoiceStatus pkg={pkg} />
       {pkg.push_error ? (
         <p className="text-xs text-destructive-text" data-testid="marketplace-package-error">
           {t(`${M}.lastError`, { text: pkg.push_error })}
@@ -66,52 +69,6 @@ function PackageRow({ pkg }: { pkg: MarketplacePackage }) {
   )
 }
 
-/** "Fatura numarası": typed, checked as the server does, sent; Vazgeç closes it. */
-function InvoiceForm({ orderId, onDone }: { orderId: string; onDone: () => void }) {
-  const { t } = useTranslation()
-  const send = useSendInvoiceNumber(orderId)
-  const [value, setValue] = useState("")
-  const typed = value.trim()
-  const invalid = typed !== "" && !INVOICE_NUMBER_PATTERN.test(typed)
-  return (
-    <form
-      noValidate
-      className="flex flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault()
-        send.mutate(typed, {
-          onSuccess: () => {
-            toast.success(t(`${M}.queued`))
-            onDone()
-          },
-          onError: (error) => toast.error(errorText(t, error)),
-        })
-      }}
-    >
-      <Input
-        aria-label={t(`${M}.invoiceNumber`)}
-        placeholder={t(`${M}.invoicePlaceholder`)}
-        maxLength={50}
-        value={value}
-        aria-invalid={invalid || undefined}
-        onChange={(event) => {
-          setValue(event.target.value)
-        }}
-      />
-      {invalid ? <p className="text-xs text-destructive-text">{t(`${M}.invoiceInvalid`)}</p> : null}
-      <div className="flex justify-end gap-2">
-        <Button type="button" variant="cancel" size="sm" disabled={send.isPending} onClick={onDone}>
-          {t("common.cancel")}
-        </Button>
-        <Button type="submit" size="sm" disabled={typed === "" || invalid || send.isPending}>
-          {send.isPending ? <Loader2 className="animate-spin" /> : null}
-          {t(`${M}.sendInvoice`)}
-        </Button>
-      </div>
-    </form>
-  )
-}
-
 /**
  * "Pazaryeri paketi" beside a marketplace order (T-P7a): each package's
  * state on the marketplace (Picking, Invoiced, handed over), what waits
@@ -123,28 +80,37 @@ export function MarketplacePackageCard({ orderId }: { orderId: string }) {
   const { data } = useQuery(orderMarketplaceQuery(orderId))
   const picking = useStartPicking(orderId)
   const retry = useRetryPackages(orderId)
-  const [invoicing, setInvoicing] = useState(false)
+  const [form, setForm] = useState<"number" | "pdf" | null>(null)
   if (!data || data.packages.length === 0) {
     return null
   }
+  const ours = data.invoice_by === "ours"
   const canPick = data.packages.some((pkg) => !reached(pkg, "picking"))
-  const canInvoice = data.packages.some((pkg) => !reached(pkg, "invoiced"))
+  // Our e-invoice sends its own number: typing one would invoice twice (409)
+  const canInvoice = !ours && data.packages.some((pkg) => !reached(pkg, "invoiced"))
+  const canPdf =
+    !ours &&
+    (data.invoice_docs ?? []).includes("file") &&
+    data.packages.some((pkg) => pkg.invoice_number && !pkg.invoice_file && !pkg.invoice_sent_at)
   const canRetry = data.packages.some((pkg) => pkg.parked === true)
+  const done = () => {
+    setForm(null)
+  }
   return (
     <SectionCard title={t(`${M}.title`)} description={t(`${M}.mode.${data.fulfillment_mode}`)}>
+      <p className="text-xs text-muted-foreground" data-testid="marketplace-invoice-by">
+        {t(`${M}.invoiceBy.${ours ? "ours" : "external"}`)}
+      </p>
       <ul className="flex flex-col divide-y">
         {data.packages.map((pkg) => (
           <PackageRow key={pkg.id} pkg={pkg} />
         ))}
       </ul>
-      {invoicing ? (
-        <InvoiceForm
-          orderId={orderId}
-          onDone={() => {
-            setInvoicing(false)
-          }}
-        />
-      ) : canPick || canInvoice || canRetry ? (
+      {form === "number" ? (
+        <InvoiceNumberForm orderId={orderId} onDone={done} />
+      ) : form === "pdf" ? (
+        <InvoicePdfForm orderId={orderId} onDone={done} />
+      ) : canPick || canInvoice || canPdf || canRetry ? (
         <div className="mt-2 flex flex-wrap justify-end gap-2">
           {canRetry ? (
             <Button
@@ -183,10 +149,21 @@ export function MarketplacePackageCard({ orderId }: { orderId: string }) {
               variant="outline"
               size="sm"
               onClick={() => {
-                setInvoicing(true)
+                setForm("number")
               }}
             >
               {t(`${M}.enterInvoice`)}
+            </Button>
+          ) : null}
+          {canPdf ? (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                setForm("pdf")
+              }}
+            >
+              {t(`${M}.uploadPdf`)}
             </Button>
           ) : null}
         </div>
