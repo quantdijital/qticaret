@@ -9,6 +9,8 @@ import { removeUserAccountWorkflow } from "@medusajs/medusa/core-flows"
 import type { StaffRole } from "../../lib/staff"
 import { AI_MODULE } from "../../modules/ai"
 import type AiModuleService from "../../modules/ai/service"
+import { AI_CHAT_MODULE } from "../../modules/ai-chat"
+import type AiChatModuleService from "../../modules/ai-chat/service"
 import { STAFF_ROLES_MODULE } from "../../modules/staff-roles"
 import type StaffRolesModuleService from "../../modules/staff-roles/service"
 
@@ -50,6 +52,8 @@ const takeRoleStep = createStep(
  */
 const forgetAiStaffStep = createStep("staff-forget-ai", async (userId: string, { container }) => {
   await container.resolve<AiModuleService>(AI_MODULE).forgetStaff(userId)
+  // adr/0093 §5: their chat conversations go with them
+  await container.resolve<AiChatModuleService>(AI_CHAT_MODULE).forgetStaff(userId)
   return new StepResponse(undefined)
 })
 

@@ -995,6 +995,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.assistant_daily_limit":
     "Yardımcının bugünkü kullanım sınırına ulaşıldı. Yarın yeniden deneyin.",
   "ai.assistant_conversation_gone": "Bu sohbet artık yok; yeni bir sohbet başlatın.",
+  "ai.chat_conversation_full": "Bu sohbet çok uzadı. Devam etmek için yeni bir sohbet başlatın.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",
   // Aşama 9: reviews and questions
   "ai.reviews_off":

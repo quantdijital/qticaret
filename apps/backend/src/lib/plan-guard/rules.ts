@@ -208,6 +208,8 @@ export const PLAN_OPEN: readonly Rule[] = [
   { methods: DELETE, path: "/admin/wholesale/accounts/:id" },
   // adr/0079 §6: an assistant conversation dropped from Redis: the person's words forgotten
   { methods: DELETE, path: "/admin/ai/assistant/conversations/:id" },
+  // adr/0093 §5: a chat conversation deleted for good: the person's words forgotten
+  { methods: DELETE, path: "/admin/ai/chat/conversations/:id" },
 ]
 
 const closed = (paths: readonly string[]): Rule[] =>

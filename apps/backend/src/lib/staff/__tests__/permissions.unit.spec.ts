@@ -165,6 +165,11 @@ describe("staff roles", () => {
       expect(allowed(role, "POST", "/admin/ai/assistant/turns")).toBe(true)
       expect(allowed(role, "GET", "/admin/ai/assistant/conversations/aiconv_1")).toBe(true)
       expect(allowed(role, "DELETE", "/admin/ai/assistant/conversations/aiconv_1")).toBe(true)
+      // adr/0093: the chat page too
+      expect(allowed(role, "POST", "/admin/ai/chat/turns")).toBe(true)
+      expect(allowed(role, "GET", "/admin/ai/chat/conversations")).toBe(true)
+      expect(allowed(role, "PATCH", "/admin/ai/chat/conversations/aichat_1")).toBe(true)
+      expect(allowed(role, "DELETE", "/admin/ai/chat/conversations/aichat_1")).toBe(true)
       expect(allowed(role, "POST", "/admin/features/ai.assistant")).toBe(role === "owner")
     }
   })
@@ -686,6 +691,10 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   // adr/0079 §8: the panel assistant, every role; its tools are narrowed by role
   "POST /admin/ai/assistant/turns": true,
   "DELETE /admin/ai/assistant/conversations/:id": true,
+  // adr/0093: the chat page, every role; its read tools are narrowed by role
+  "POST /admin/ai/chat/turns": true,
+  "PATCH /admin/ai/chat/conversations/:id": true,
+  "DELETE /admin/ai/chat/conversations/:id": true,
   "POST /admin/content/:id": false,
   "DELETE /admin/content/:id": false,
   "POST /admin/content": false,

@@ -31,7 +31,7 @@ export interface ToolOutput {
   screens: readonly string[]
 }
 
-export interface AssistantTool<Input = unknown> {
+export interface AssistantTool<Input = unknown, Context extends ToolContext = ToolContext> {
   id: string
   kind: "navigate" | "read" | "write"
   /** For the model; fixed English, never a person's words. */
@@ -40,11 +40,12 @@ export interface AssistantTool<Input = unknown> {
   /** A tenant flag that must be on for the model to see it. */
   flag?: string
   roles?: readonly StaffRole[]
-  run(context: ToolContext, input: Input): ToolOutput
+  /** A read tool (adr/0093) asks the shop's data and answers later; the loop waits for it. */
+  run(context: Context, input: Input): ToolOutput | Promise<ToolOutput>
 }
 
 /** The tool as the model is told of it: its name, its words, its argument schema. */
-export function specOf(tool: AssistantTool): ToolSpec {
+export function specOf(tool: Pick<AssistantTool, "id" | "description" | "input">): ToolSpec {
   const schema = z.toJSONSchema(tool.input) as Record<string, unknown>
   // The draft's address says nothing to the model
   const parameters = Object.fromEntries(
