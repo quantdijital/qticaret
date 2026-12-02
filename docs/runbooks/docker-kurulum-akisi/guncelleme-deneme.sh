@@ -26,7 +26,7 @@ WORK="$HERE/work"
 LOG="$HERE/guncelleme-deneme.log"
 REPORT="$WORK/report.txt"
 P=qt-f16upg
-NET=$P-net PG=$P-pg PGB=$P-pgb RD=$P-redis SW=$P-sw TLS=$P-tls CP=$P-cp PROBE=$P-probe
+NET=$P-net PG=$P-pg PGB=$P-pgb WD=$P-watchdog RD=$P-redis SW=$P-sw TLS=$P-tls CP=$P-cp PROBE=$P-probe
 CPI=$P-control-plane:dev
 BE1=$P-backend:a1 BE2=$P-backend:a2 BE3=$P-backend:a3-broken
 WEB1=$P-storefront:a1 WEB2=$P-storefront:a2
@@ -61,7 +61,7 @@ cleanup() {
   summary || code=1
   echo "=== cleanup"
   [ -n "$NO" ] && docker rm -f -v $(docker ps -aq --filter "label=com.quantticaret.shop-no=$NO") > /dev/null 2>&1
-  docker rm -f -v $CP $PROBE $TLS $SW $RD $PGB $PG > /dev/null 2>&1
+  docker rm -f -v $CP $PROBE $TLS $SW $RD $WD $PGB $PG > /dev/null 2>&1
   [ -n "$NO" ] && docker network rm "qt-s$NO" "qt-s$NO-web" > /dev/null 2>&1
   [ -n "$NO" ] && docker volume rm "qt-s$NO-redis-data" > /dev/null 2>&1
   docker volume rm $P-pgdata $P-redisdata $P-cpstate $P-swdata > /dev/null 2>&1
@@ -89,7 +89,7 @@ mkdir -p "$WORK/secrets" "$WORK/tls" "$WORK/sw"
 : > "$REPORT"
 S=$WORK/secrets
 umask 077
-for s in pg_super provisioner control_plane pgbouncer redis_admin redis_cp; do openssl rand -hex 24 > "$S/$s"; done
+for s in pg_super provisioner control_plane pgbouncer watchdog redis_admin redis_cp; do openssl rand -hex 24 > "$S/$s"; done
 for s in jwt cookie hashkey mfa master; do openssl rand -hex 32 > "$S/$s"; done
 umask 022
 
@@ -102,19 +102,35 @@ printf 'FROM %s\nLABEL org.opencontainers.image.version="0.0.0-a.3" org.opencont
   "$BE2" "$C3" | docker build -q -t $BE3 - > /dev/null || die "broken backend"
 for i in $BE1 $BE2 $BE3 $WEB1 $WEB2; do note "image $i $(idof $i | cut -c8-19) version=$(label $i version)"; done
 
-# --- 2. platform: network, Postgres + roles, PgBouncer, Redis (ACL file), SeaweedFS behind TLS
+# --- 2. platform: network, Postgres with the platform's own roles (infra/docker/postgres/
+# platform-roles.sh: provisioner, control plane, PgBouncer's lookup, the watchdog), PgBouncer
+# with infra's settings, the watchdog, Redis (ACL file), SeaweedFS behind TLS. Postgres
+# answers as `pg-data` too (the name infra's PgBouncer and watchdog use). pg_hba.conf stays
+# the image's (no fixed addresses here); the owner/runtime split is the roles' own.
+INFRA="$TREE/infra/docker"
+mkdir -p "$WORK/pgsecrets"
+cp "$S/provisioner" "$WORK/pgsecrets/pg_provisioner_password"
+cp "$S/control_plane" "$WORK/pgsecrets/pg_control_plane_password"
+cp "$S/pgbouncer" "$WORK/pgsecrets/pgbouncer_auth_password"
+cp "$S/watchdog" "$WORK/pgsecrets/pg_watchdog_password"
+chmod 644 "$WORK"/pgsecrets/*
 docker network create $NET > /dev/null
-docker run -d --name $PG --network $NET -v $P-pgdata:/var/lib/postgresql/data \
-  -e POSTGRES_PASSWORD="$(cat $S/pg_super)" postgres:16.15-alpine > /dev/null
+docker run -d --name $PG --network $NET --network-alias pg-data -v $P-pgdata:/var/lib/postgresql/data \
+  -v "$WORK/pgsecrets:/run/secrets:ro" \
+  -v "$INFRA/postgres/platform-roles.sh:/docker-entrypoint-initdb.d/10-platform-roles.sh:ro" \
+  -e POSTGRES_PASSWORD="$(cat $S/pg_super)" postgres:16.15-alpine \
+  -c shared_preload_libraries=pg_stat_statements > /dev/null
 until docker exec $PG pg_isready -h 127.0.0.1 -U postgres > /dev/null 2>&1; do sleep 1; done
 sleep 2
-docker exec -i $PG psql -X -q -v ON_ERROR_STOP=1 -U postgres -d postgres \
-  -v provisioner_pw="$(cat $S/provisioner)" -v control_plane_pw="$(cat $S/control_plane)" \
-  -v pgbouncer_pw="$(cat $S/pgbouncer)" < "$RB/roles.sql" || die "roles"
-sed "s/host=qtd-pg/host=$PG/" "$RB/pgbouncer.ini" > "$WORK/pgbouncer.ini"
-docker run -d --name $PGB --network $NET -v "$WORK/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro" \
+[ "$(docker exec $PG psql -U postgres -Atc "select count(*) from pg_roles where rolname in ('qt_provisioner','qt_control_plane','qt_pgbouncer_auth','qt_watchdog')")" = 4 ] || die "platform roles"
+: > "$WORK/databases.ini"
+docker run -d --name $PGB --network $NET -v "$INFRA/pgbouncer/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro" \
+  -v "$WORK/databases.ini:/etc/pgbouncer/databases.ini:ro" \
   -e PGB_PW="$(cat $S/pgbouncer)" --entrypoint /bin/sh edoburu/pgbouncer:v1.24.1-p1 \
   -c 'printf "\"qt_pgbouncer_auth\" \"%s\"\n" "$PGB_PW" > /tmp/userlist.txt; unset PGB_PW; exec pgbouncer /etc/pgbouncer/pgbouncer.ini' > /dev/null
+docker run -d --name $WD --network $NET -v "$WORK/pgsecrets:/run/secrets:ro" \
+  -v "$INFRA/postgres/watchdog.sh:/etc/qticaret/watchdog.sh:ro" \
+  --entrypoint /bin/sh postgres:16.15-alpine /etc/qticaret/watchdog.sh > /dev/null
 H=$(printf %s "$(cat $S/redis_admin)" | sha256sum | cut -d' ' -f1)
 HC=$(printf %s "$(cat $S/redis_cp)" | sha256sum | cut -d' ' -f1)
 printf 'user default off\nuser qt-provisioner on #%s ~* resetchannels -@all +acl +scan +unlink +ping +info +client|setinfo +client|setname +client|kill +script|kill +function|kill\nuser qt-cp on #%s ~* &* +@all -@admin -@dangerous +info\n' "$H" "$HC" > "$WORK/users.acl"
@@ -272,6 +288,10 @@ check "create succeeded" succeeded "$(awk '/^RUN create/{print $3}' "$WORK/creat
 note "create took ${LAST_S}s"
 check "backend runs a1" "$(idof $BE1)" "$(image_of shared)"
 check "storefront runs a1" "$(idof $WEB1)" "$(image_of web)"
+check "owner role made, no login at rest" "f" "$(docker exec $PG psql -U postgres -Atc "select rolcanlogin from pg_roles where rolname='qt_tenant_s${NO}_owner'")"
+check "database owned by the owner role" "qt_tenant_s${NO}_owner" "$(docker exec $PG psql -U postgres -Atc "select pg_get_userbyid(datdba) from pg_database where datname='qt_tenant_s$NO'")"
+check "running shop signs in as the runtime role" "qt_tenant_s$NO" "$(docker inspect qt-s$NO-shared --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's#^DATABASE_URL=postgres://\([^:]*\):.*@\([^/]*\)/.*#\1#p')"
+check "running shop goes through PgBouncer" "$PGB:6432" "$(docker inspect qt-s$NO-shared --format '{{range .Config.Env}}{{println .}}{{end}}' | sed -n 's#^DATABASE_URL=postgres://[^@]*@\([^/]*\)/.*#\1#p')"
 check "record after create" "0.0.0-a.1 prev=- backend=$(short $BE1) prev_backend=-" "$(record)"
 docker run -d --name $PROBE --network $NET --entrypoint node -v "$WORK/probe.js:/probe.js:ro" $CPI \
   /probe.js "http://s$NO.tenants.internal:9000/health" "http://s$NO-web.tenants.internal:8000/icon.svg" > /dev/null
@@ -285,6 +305,7 @@ T0=$(now)
 timed "$WORK/upgrade.log" drive upgrade $SLUG
 T1=$(now)
 check "upgrade succeeded" succeeded "$(awk '/^RUN upgrade/{print $3}' "$WORK/upgrade.log")"
+check "owner login closed again after the migration" "f" "$(docker exec $PG psql -U postgres -Atc "select rolcanlogin from pg_roles where rolname='qt_tenant_s${NO}_owner'")"
 check "upgrade kept the old running through the migration" skipped "$(awk '$1=="upgrade_stop"{print $2}' "$WORK/upgrade.log")"
 check "backend runs a2" "$(idof $BE2)" "$(image_of shared)"
 check "storefront runs a2" "$(idof $WEB2)" "$(image_of web)"
