@@ -6,6 +6,7 @@ import { adminLimitGuard, storeLimitGuard, uploadSizeGate } from "../request-lim
 import { rejectAmbiguousPath, routePath } from "../request-path"
 import { applySecurityHeaders } from "../security-headers"
 import { fakeResponse } from "./fakes"
+import { sessionCookie as sessionCookieName } from "../../../lib/session-cookie"
 
 const firstOrigin = (list: string | undefined) =>
   new URL((list ?? "").split(",")[0]?.trim() ?? "").origin
@@ -33,7 +34,7 @@ function run(middleware: typeof csrfProtection, req: MedusaRequest) {
   return { ...response, next }
 }
 
-const COOKIE = "connect.sid=s%3Aabc"
+const COOKIE = `${sessionCookieName()}=s%3Aabc`
 
 beforeEach(() => {
   jest.spyOn(logger, "info").mockImplementation(() => undefined)

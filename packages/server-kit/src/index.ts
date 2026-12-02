@@ -97,6 +97,14 @@ export { raceAbort, systemResolver } from "./http/resolver"
 export type { Resolver } from "./http/resolver"
 export { authIdentityField, authRouteKind } from "./http/auth-routes"
 export type { AuthRouteKind } from "./http/auth-routes"
+export {
+  HOST_COOKIE_PREFIX,
+  assertSessionCookie,
+  regenerateSession,
+  sessionCookieName,
+  sessionCookieProblem,
+} from "./http/session-cookie"
+export type { SessionCookieConfig } from "./http/session-cookie"
 export { HSTS_HEADER, REQUEST_ID_HEADER, SECURITY_HEADERS, isValidRequestId } from "./http/headers"
 export { INTERNAL_ERROR_BODY, classifyDbMessage } from "./http/error-body"
 export type { DbErrorKind } from "./http/error-body"

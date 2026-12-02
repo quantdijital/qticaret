@@ -3,6 +3,7 @@ import type { FakeMail } from "@qticaret/testing"
 import { eventually } from "./eventually"
 import type { HttpClient, HttpResponse } from "./http"
 import { settle } from "./http"
+import { sessionCookie as sessionCookieName } from "../../src/lib/session-cookie"
 
 /** What our routes answer with on a refusal: the key in `message` (bearer) or `code` (session). */
 export interface Answer {
@@ -16,7 +17,9 @@ export const keyOf = (answer: Answer): string | undefined => answer.code ?? answ
 export function sessionCookie(response: HttpResponse<unknown>): string {
   const header = response.headers["set-cookie"]
   const cookies = Array.isArray(header) ? header : header ? [header] : []
-  return (cookies.find((value) => value.startsWith("connect.sid=")) ?? "").split(";")[0] ?? ""
+  return (
+    (cookies.find((value) => value.startsWith(`${sessionCookieName()}=`)) ?? "").split(";")[0] ?? ""
+  )
 }
 
 /** The token after `#` in a confirmation e-mail's link: no access log keeps it. */

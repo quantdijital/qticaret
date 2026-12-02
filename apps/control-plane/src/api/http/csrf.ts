@@ -1,6 +1,6 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { parseEnv } from "../../lib/env"
-import { SESSION_COOKIE } from "../../lib/session-cookie"
+import { sessionCookie } from "../../lib/session-cookie"
 import { rejectRequest, routePath } from "./request"
 
 /**
@@ -19,8 +19,11 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
 // adr/0061 Ek "Destek talepleri" (2026-12-01): a support image's bytes, on its own path only
 const SUPPORT_IMAGE_PATH = /^\/admin\/cp\/support-requests\/[^/]+\/attachments$/
 const SUPPORT_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "application/octet-stream"]
-const hasSessionCookie = (req: MedusaRequest): boolean =>
-  (req.headers.cookie ?? "").split(";").some((part) => part.trim().startsWith(`${SESSION_COOKIE}=`))
+// The name medusa-config gives the session cookie (`__Host-` once deployed)
+const hasSessionCookie = (req: MedusaRequest): boolean => {
+  const name = sessionCookie()
+  return (req.headers.cookie ?? "").split(";").some((part) => part.trim().startsWith(`${name}=`))
+}
 
 function originOf(value: string | undefined): string | null {
   if (value === undefined || value === "null" || !URL.canParse(value)) {

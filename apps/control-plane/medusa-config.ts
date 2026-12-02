@@ -4,14 +4,30 @@ import {
   defineConfig,
   loadEnv,
 } from "@medusajs/framework/utils"
+import { assertSessionCookie } from "@qticaret/server-kit"
 import { disabledModules } from "./src/lib/disabled-modules"
 import { isLocalEnv, parseEnv } from "./src/lib/env"
-import { SESSION_COOKIE } from "./src/lib/session-cookie"
+import { sessionCookie } from "./src/lib/session-cookie"
 
 loadEnv(process.env["NODE_ENV"] ?? "development", process.cwd())
 
 // Fails fast, naming every missing or malformed variable (docs/04)
 const env = parseEnv()
+
+// Staff sessions: never readable by scripts, never sent from another site
+// (the panel is same-origin, adr/0061 §1.3), HTTPS-only unless explicitly
+// local; 8 hours, a working day. Its own name: the shop's panel on the same
+// machine keeps its session (Ek C6). Deployed it is `__Host-qt_cp.sid`:
+// host-only, Secure, Path=/, no Domain, so no sibling subdomain can plant
+// one (adr/0091 Ek 2026-12-02 §4.1); a configuration breaking that stops
+// the boot. No session is written before a sign-in (Medusa's default, stated)
+const cookieOptions = { httpOnly: true, sameSite: "strict" as const, secure: !isLocalEnv(env) }
+const sessionOptions = {
+  name: sessionCookie(env),
+  ttl: 8 * 60 * 60 * 1000,
+  saveUninitialized: false,
+}
+assertSessionCookie(env, { cookieOptions, sessionOptions })
 
 module.exports = defineConfig({
   // adr/0061 §1.1: no Medusa Admin; the control plane has its own panel
@@ -21,12 +37,9 @@ module.exports = defineConfig({
     // Sessions shared by processes and kept across restarts; the env
     // schema requires it outside development and test
     ...(env.REDIS_URL ? { redisUrl: env.REDIS_URL } : {}),
-    // Staff sessions: never readable by scripts, never sent from another
-    // site (the panel is same-origin, adr/0061 §1.3), HTTPS-only unless
-    // explicitly local; 8 hours, a working day. Its own name: the shop's
-    // panel on the same machine keeps its session (Ek C6)
-    cookieOptions: { httpOnly: true, sameSite: "strict", secure: !isLocalEnv(env) },
-    sessionOptions: { name: SESSION_COOKIE, ttl: 8 * 60 * 60 * 1000 },
+    // Session cookie: see `cookieOptions` above
+    cookieOptions,
+    sessionOptions,
     http: {
       // No storefront: the allowlist answers /store with 404 whatever the
       // origin; Medusa still asks for a value

@@ -184,7 +184,7 @@ Ayrıntı adr/0061 §3 ve Ek'leri; özet:
   - Tek hesaba çok adresten (botnet) deneme, IP'den bağımsız iş kanıtıyla ele alınır (yukarıda; müşteri ve personel girişi).
   - `RATE_LIMIT_RELAXED=1` yalnızca `NODE_ENV=test`'te IP başına sınırları 100 kat büyütür (entegrasyon testleri tek IP'den çok hesap açar).
 - CSRF (F2 S3, `src/api/http/csrf.ts`, adr/0004):
-  - Kapsam: session cookie (`connect.sid`) taşıyan, GET/HEAD/OPTIONS dışındaki her istek. Alan `routePath` ile belirlenir (`/ADMIN/...` admin sayılır).
+  - Kapsam: session cookie (`connect.sid`; canlıda `__Host-connect.sid`, `src/lib/session-cookie.ts`) taşıyan, GET/HEAD/OPTIONS dışındaki her istek. Alan `routePath` ile belirlenir (`/ADMIN/...` admin sayılır).
   - Origin ilgili CORS listesinde olmalıdır; değilse 403 döner. Referer yalnızca Origin header'ı hiç yoksa kullanılır; `Origin: null` reddedilir (redirect ve sandbox'lı iframe durumları).
   - `/store`, `/auth`, `/admin` dışındaki bir yolda cookie'li mutasyon, üç CORS listesinden birindeki origin'den gelmelidir.
   - Admin'de gövde JSON olmalıdır. Multipart yalnızca upload ve ürün içe aktarma yollarında kabul edilir.

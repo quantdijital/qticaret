@@ -2,6 +2,7 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { createAdminUser } from "../helpers/admin"
 import type { HttpClient, HttpResponse } from "../helpers/http"
 import { settle } from "../helpers/http"
+import { sessionCookie as sessionCookieName } from "../../src/lib/session-cookie"
 
 jest.setTimeout(120 * 1000)
 
@@ -13,7 +14,7 @@ interface ErrorBody {
 function sessionCookie(response: HttpResponse<unknown>): string {
   const header = response.headers["set-cookie"]
   const cookies = Array.isArray(header) ? header : header ? [header] : []
-  const cookie = cookies.find((value) => value.startsWith("connect.sid="))
+  const cookie = cookies.find((value) => value.startsWith(`${sessionCookieName()}=`))
   if (!cookie) {
     throw new Error("no session cookie was set")
   }

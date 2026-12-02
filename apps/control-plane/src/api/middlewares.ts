@@ -28,6 +28,7 @@ import { authIdentity, authProfile, rateLimit } from "./http/rate-limit"
 import { gateRegistration } from "./http/register-gate"
 import { noteSessionEnd, noteSessionStart } from "./http/sessions"
 import { readRawBody } from "./http/raw-body"
+import { rotateSessionAtSignIn } from "./http/session-rotation"
 import { guardSecondStep, noteSignInChallenge } from "./http/sign-in-code"
 import { guardCpStaff } from "./http/staff-guard"
 import { guardTenantApi, tenantCallerOf } from "./http/tenant-api"
@@ -66,11 +67,12 @@ export default defineMiddlewares({
       middlewares: [auditAuth("cp.auth.register"), gateRegistration],
     },
     // C4: a staff member's sessions are noted as they open and close; the
-    // index is what makes one count
+    // index is what makes one count. adr/0091 Ek 2026-12-02: a sign-in opens
+    // its session on a fresh id
     {
       matcher: "/auth/session",
       methods: ["POST"],
-      middlewares: [auditAuth("cp.auth.session_open"), noteSessionStart],
+      middlewares: [auditAuth("cp.auth.session_open"), rotateSessionAtSignIn, noteSessionStart],
     },
     {
       matcher: "/auth/session",
