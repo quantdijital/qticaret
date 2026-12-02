@@ -120,6 +120,63 @@ describe("MarketplacePackageCard (T-P7a)", () => {
     })
   })
 
+  it("hides the number when our e-invoice issues it and shows the document's state (T-P7b)", async () => {
+    fetchMock.mockResolvedValue({
+      marketplace: {
+        ...answer([pkg({ last_pushed_status: "picking", invoice_doc: "link" })]).marketplace,
+        invoice_by: "ours",
+        invoice_docs: ["link", "file"],
+      },
+    })
+
+    renderCard()
+
+    expect(await screen.findByTestId("marketplace-invoice-by")).toHaveTextContent(
+      "e-fatura modülümüz"
+    )
+    expect(screen.getByTestId("marketplace-invoice-status")).toHaveTextContent(
+      "Fatura belgesi gönderilmeyi bekliyor."
+    )
+    expect(screen.queryByRole("button", { name: "Fatura numarası gir" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Fatura PDF'i yükle" })).toBeNull()
+  })
+
+  it("uploads a PDF after the number, refusing another file (T-P7b)", async () => {
+    const fetchSpy = vi.fn(() => Promise.resolve(new Response(null, { status: 202 })))
+    vi.stubGlobal("fetch", fetchSpy)
+    fetchMock.mockResolvedValue({
+      marketplace: {
+        ...answer([pkg({ last_pushed_status: "invoiced", invoice_number: "QTA1" })]).marketplace,
+        invoice_by: "external",
+        invoice_docs: ["link", "file"],
+      },
+    })
+
+    renderCard()
+    await userEvent.click(await screen.findByRole("button", { name: "Fatura PDF'i yükle" }))
+    const input = screen.getByTestId("marketplace-invoice-pdf")
+    await userEvent.upload(input, new File(["x"], "a.png", { type: "image/png" }), {
+      applyAccept: false,
+    })
+    expect(screen.getByText("Yalnız PDF dosyası yükleyebilirsiniz.")).toBeInTheDocument()
+    const pdf = new File(["%PDF-1.4"], "fatura.pdf", { type: "application/pdf" })
+    await userEvent.upload(input, pdf)
+    const buttons = screen.getAllByRole("button", { name: "Fatura PDF'i yükle" })
+    const submit = buttons.at(-1)
+    if (!submit) {
+      throw new Error("no upload button")
+    }
+    await userEvent.click(submit)
+
+    await waitFor(() => {
+      expect(fetchSpy).toHaveBeenCalledWith(
+        "/admin/orders/order_1/marketplace-packages/invoice-file",
+        expect.objectContaining({ method: "POST", body: pdf })
+      )
+    })
+    vi.unstubAllGlobals()
+  })
+
   it("is not there for an order not from a marketplace", async () => {
     fetchMock.mockResolvedValue({ marketplace: null })
 

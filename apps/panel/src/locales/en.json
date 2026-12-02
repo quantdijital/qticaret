@@ -6808,6 +6808,20 @@
       "retry": "Try again",
       "parked": "Stopped; fix it and try again.",
       "queued": "Queued; the marketplace is told within a few minutes.",
+      "invoiceBy": {
+        "ours": "Our e-invoice module issues the invoice; its number and document go to the marketplace on their own.",
+        "external": "The invoice is issued elsewhere; enter its number and, if you like, upload its PDF."
+      },
+      "invoiceState": {
+        "sent": "The invoice document was sent to the marketplace.",
+        "waiting": "The invoice document is waiting to be sent.",
+        "file": "The invoice PDF was uploaded."
+      },
+      "invoicePdf": "Invoice PDF",
+      "uploadPdf": "Upload invoice PDF",
+      "pdfHint": "PDF only, at most 5 MB. It goes to the marketplace as a file.",
+      "pdfOnly": "You can upload a PDF file only.",
+      "pdfTooLarge": "The file cannot be larger than 5 MB.",
       "mode": {
         "marketplace_label": "Goes with the marketplace's contracted carrier.",
         "own_carrier": "Goes with your own carrier contract."
@@ -7263,6 +7277,46 @@
       "next": "Next cart"
     },
     "sectionTravelers": "Traveler requests",
+    "sectionMarketplaceBuyers": "Marketplace buyer",
+    "marketplaceBuyers": {
+      "title": "Marketplace buyer request",
+      "description": "The buyer of a marketplace order has no customer record. On a KVKK erasure request, find their orders here and erase their personal data; the invoice stays for legal retention.",
+      "notAllowed": "Only the shop owner and admins can open this screen.",
+      "hint": "Search by phone number, or by full name together with the order number (ours or the marketplace's).",
+      "fields": {
+        "phone": "Phone",
+        "phoneHint": "The last 10 digits are compared.",
+        "name": "Full name",
+        "order_number": "Order number"
+      },
+      "placeholders": {
+        "phone": "0532 123 45 67",
+        "name": "Jane Doe",
+        "order_number": "E.g. 10234 or 3456789012"
+      },
+      "invalid": "Enter a phone (at least 10 digits), or a full name together with an order number.",
+      "search": "Search",
+      "noneFound": "No marketplace order found with these details.",
+      "found_one": "{{count}} order found. Tick the orders of the person asking.",
+      "found_other": "{{count}} orders found. Tick the orders of the person asking.",
+      "erase": "Erase personal data",
+      "pick": "Pick",
+      "pickOne": "Pick order {{order}}",
+      "columns": {
+        "order": "Order",
+        "remote": "Marketplace order",
+        "name": "Buyer",
+        "date": "Date"
+      },
+      "erasedRow": "Erased",
+      "eraseTitle_one": "Erase the buyer data of {{count}} order?",
+      "eraseTitle_other": "Erase the buyer data of {{count}} orders?",
+      "eraseText": "Addresses, phone, notes and parcel details are erased for good; the invoice stays. An order with a package not yet shipped cannot be erased. This cannot be undone.",
+      "eraseConfirm": "Erase for good",
+      "eraseList": "Orders to erase",
+      "erased_one": "The buyer data of {{count}} order was erased.",
+      "erased_other": "The buyer data of {{count}} orders were erased."
+    },
     "travelerRequests": {
       "title": "Traveler requests",
       "description": "A KVKK request from a person named in a booking: find their records, give them a copy or delete them.",
@@ -17400,6 +17454,31 @@
       },
       "unsupported": "This marketplace does not support this way yet.",
       "saved": "Shipping method saved."
+    },
+    "invoiceSettings": {
+      "title": "Invoice",
+      "description": "Who issues the invoices of this marketplace's orders.",
+      "by": {
+        "external": "I issue it elsewhere",
+        "ours": "Issue it with our e-invoice"
+      },
+      "byHints": {
+        "external": "Enter the invoice number on the order screen; you can also upload its PDF.",
+        "ours": "Our e-invoice module issues it once the package is picked; its number and document go to the marketplace."
+      },
+      "delivery": "How the document goes",
+      "deliveries": {
+        "link": "Lasting link",
+        "file": "PDF file"
+      },
+      "deliveryHints": {
+        "link": "The marketplace gets a lasting link to the invoice's PDF.",
+        "file": "The invoice's PDF is sent to the marketplace as a file."
+      },
+      "unsupported": "This marketplace does not take this way yet.",
+      "linkNotReady": "A link needs the shop's address on https.",
+      "abroad": "Orders shipped abroad (or not in TRY) are always invoiced elsewhere, whatever this says.",
+      "saved": "Invoice setting saved."
     },
     "priceRule": {
       "title": "Price rule and stock buffer",
