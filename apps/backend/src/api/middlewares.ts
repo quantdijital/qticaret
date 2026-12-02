@@ -74,6 +74,7 @@ import { MAINTENANCE_ROUTES } from "./http/maintenance-routes"
 import { refuseWritesInMaintenance } from "./http/maintenance-guard"
 import { CORE_RETURN_ROUTES } from "./http/core-return-routes"
 import { GOOGLE_ROUTES } from "./http/google-routes"
+import { MARKETPLACE_ROUTES } from "./http/marketplace-routes"
 import { EINVOICE_ROUTES } from "./http/einvoice-routes"
 import { INVOICE_ROUTES } from "./http/invoice-routes"
 import { MIGRATION_ROUTES } from "./http/migration-routes"
@@ -118,6 +119,8 @@ import { storeProductLanguage } from "./http/store-product-language"
 import { GIFT_CARD_ROUTES } from "./http/gift-card-routes"
 import { GIFT_CARD_SALE_ROUTES, STORE_GIFT_PRODUCT_FIELDS } from "./http/gift-card-sale-routes"
 import { ORDER_REFUND_ROUTES } from "./http/order-refund-routes"
+import { MARKETPLACE_ORDER_ROUTES } from "./http/marketplace-order-guard"
+import { MARKETPLACE_PACKAGE_ROUTES } from "./http/marketplace-package-routes"
 import { PAYMENT_ROUTES } from "./http/payment-routes"
 import { FRAUD_ROUTES } from "./http/fraud-routes"
 import { TURNSTILE_ROUTES } from "./http/turnstile-routes"
@@ -381,6 +384,8 @@ export default defineMiddlewares({
     // adr/0028: the payment test page, development only
     ...DEV_ROUTES,
     ...ORDER_REFUND_ROUTES,
+    ...MARKETPLACE_ORDER_ROUTES,
+    ...MARKETPLACE_PACKAGE_ROUTES,
     ...BANK_TRANSFER_ROUTES,
     ...CHARGEBACK_ROUTES,
     ...COMMUNICATION_ROUTES,
@@ -439,6 +444,8 @@ export default defineMiddlewares({
     ...MAINTENANCE_ROUTES,
     ...MARKETING_ROUTES,
     ...GOOGLE_ROUTES,
+    // adr/0092 (P2): the Trendyol category cache and mappings, behind their flag
+    ...MARKETPLACE_ROUTES,
     ...EINVOICE_ROUTES,
     ...INVOICE_ROUTES,
     ...RETURN_ROUTES,

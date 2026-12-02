@@ -156,6 +156,7 @@
 |---|---|
 | `SECURITY_CONTACT`, `SECURITY_POLICY_URL` | security.txt için (F15 kalanı). İletişim adresi `guvenlik@quantdijital.com` olarak kararlaştırıldı, ama şirket kurulmadı |
 | `TRUST_CF_CONNECTING_IP=on` | Yalnız Cloudflare arkasında ve origin kapalıysa |
+| `INSTANCE_ID` | Kurulumun kimliği (adr/0092 §10): pazaryeri kanalı buna bağlanır. Her kurulumda üst panel üretir; kopya/yedekten kurulan örneğe taşınmaz. Boşsa kimlik `TENANT_ID`'den gelir (aynı kiracıya geri yüklenen kopya ayırt edilemez). Sonradan verilirse kanallar bir kez yeniden bağlanır. Üretimi henüz üst panelde yok |
 | `ERROR_TRACKING_DSN`, `OTEL_EXPORTER_OTLP_ENDPOINT`, `OTEL_SERVICE_NAME`, `OTEL_TRACES_SAMPLER(_ARG)`, `RELEASE`, `LOG_LEVEL` | Gözlemlenebilirlik |
 | `GOOGLE_OAUTH_CLIENT_ID`, `GOOGLE_OAUTH_CLIENT_SECRET`, `CRUX_API_KEY` | Platformun Google Cloud projesi (Merchant, Search Console, CrUX). Ayarlanmazsa panel "henüz açılmadı" der |
 | `GOOGLE_AUTH_CLIENT_ID`, `GOOGLE_AUTH_CLIENT_SECRET`, `GOOGLE_AUTH_CALLBACK_URL` | Vitrinde "Google ile giriş": mağazanın kendi OAuth istemcisi (`docs/runbooks/google-cloud-kurulum.md` B) |

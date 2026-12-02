@@ -6,6 +6,7 @@ import { registerProcessCache } from "../../cache/process-caches"
 import { SELF_INTEGRATION, basicAuth, trendyolUserAgent } from "./credentials"
 import type { TrendyolCredentials } from "./credentials"
 import { trendyolFailureOf, trendyolFault } from "./errors"
+import { sharedBucketStore } from "../rate-limit"
 import { createRateLimiter } from "./rate-limit"
 import type { RateLimiterOptions, TrendyolGroup } from "./rate-limit"
 
@@ -39,6 +40,7 @@ export type TrendyolAccountCheck = "valid" | "merchant_invalid" | "secret_invali
 
 // The statuses that say who is refused, not what: their status decides (security review O1)
 const STATUS_DECIDES = new Set([401, 403, 404])
+const INVOICE_PATH = /\/seller-invoice-(links|file)(\?|$)/
 
 /**
  * A 401, 403 or 404 reaches the client without its body: an `errors[]`
@@ -49,7 +51,9 @@ const STATUS_DECIDES = new Set([401, 403, 404])
 export function statusFirst(transport: Transport): Transport {
   return async (request) => {
     const response = await transport(request)
-    return STATUS_DECIDES.has(response.status) ? { ...response, text: "" } : response
+    // An invoice Trendyol already holds is 409: sent, whatever its body says (T-P7b)
+    const held = response.status === 409 && INVOICE_PATH.test(request.url)
+    return STATUS_DECIDES.has(response.status) || held ? { ...response, text: "" } : response
   }
 }
 
@@ -93,6 +97,8 @@ export function createTrendyolApi(options: TrendyolApiOptions = {}) {
         accept: "application/json",
       },
       secrets: [credentials.apiKey, credentials.apiSecret],
+      // A group's 5xx opens its breaker alone: failing product writes never stop order reads
+      breakerGroup: group,
     })
   }
 
@@ -145,7 +151,12 @@ export function trendyolApi(): TrendyolApi {
   if (shared?.key !== key) {
     shared = {
       key,
-      api: createTrendyolApi({ integratorName, ...(fake ? { baseUrl: fake } : {}) }),
+      api: createTrendyolApi({
+        integratorName,
+        // One bucket for the server and the worker (adr/0092 §8)
+        rateLimit: { store: sharedBucketStore() },
+        ...(fake ? { baseUrl: fake } : {}),
+      }),
     }
   }
   return shared.api

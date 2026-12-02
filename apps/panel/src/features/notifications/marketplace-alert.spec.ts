@@ -1,0 +1,40 @@
+import { describe, expect, it } from "vitest"
+import { i18next } from "@/lib/i18n"
+import { marketplaceIssueAlert } from "./marketplace-alert"
+
+const t = i18next.getFixedT("tr")
+
+describe("a marketplace issue in the bell (standard §3)", () => {
+  it("names the channel and the count, and opens the Issues tab on its kind", () => {
+    const alert = marketplaceIssueAlert(t, {
+      kind: "marketplace_issue",
+      channel: "trendyol",
+      trigger: "listing_rejected",
+      count: 3,
+    })
+    expect(alert?.title).toBe("Trendyol 3 ilanı reddetti")
+    expect(alert?.link).toEqual({
+      to: "/settings/marketplaces/trendyol",
+      search: { part: "issues", trigger: "listing_rejected" },
+      params: {},
+    })
+  })
+
+  it("leads to the channel's own page, and words an unknown kind plainly", () => {
+    const alert = marketplaceIssueAlert(t, {
+      kind: "marketplace_issue",
+      channel: "n11",
+      trigger: "something_new",
+      count: 1,
+    })
+    expect(alert?.title).toBe("N11 sorunu")
+    expect(alert?.link.to).toBe("/settings/marketplaces/n11")
+  })
+
+  it("is not about another alert nor an unknown channel", () => {
+    expect(marketplaceIssueAlert(t, { kind: "low_stock" })).toBeNull()
+    expect(
+      marketplaceIssueAlert(t, { kind: "marketplace_issue", channel: "amazon", trigger: "x" })
+    ).toBeNull()
+  })
+})

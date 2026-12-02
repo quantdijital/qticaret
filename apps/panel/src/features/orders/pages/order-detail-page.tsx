@@ -28,6 +28,7 @@ import { InvoiceSection } from "@/features/orders/detail/invoice-card"
 import { OrderTabs } from "@/features/orders/detail/order-tabs"
 import { CustomerCard } from "@/features/orders/detail/people-cards"
 import { CustomerHistoryCard } from "@/features/orders/detail/customer-history-card"
+import { MarketplacePackageCard } from "@/features/orders/detail/marketplace-package-card"
 import { OriginCard } from "@/features/orders/detail/origin-card"
 import { ProgressCard } from "@/features/orders/detail/progress-card"
 import { ReturnsCard } from "@/features/orders/detail/returns-card"
@@ -180,6 +181,11 @@ export function OrderDetailPage() {
           />
         </PageColumn>
         <PageColumn span={4}>
+          {/* T-P7a: a marketplace order's package on the marketplace, first: its deadline runs */}
+          <MarketplacePackageCard
+            orderId={order.id}
+            titles={Object.fromEntries(order.items.map((item) => [item.id, item.title]))}
+          />
           <CustomerCard order={order} editable={state.data.cancelable} />
           {/* The shopper's own words at checkout, read before packing */}
           <CustomerNoteCard metadata={order.metadata} />

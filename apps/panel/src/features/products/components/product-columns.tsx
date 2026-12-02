@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import type { Column } from "@qticaret/admin-ui/patterns/data-table"
 import { Badge } from "@qticaret/admin-ui/ui/badge"
+import { ProductChannelBadges } from "@/features/marketplaces/components/listing-badge"
 import { isGiftCardProduct } from "@/features/products/api/products"
 import type { ProductListItem } from "@/features/products/api/products"
 import { ProductRowMenu } from "@/features/products/components/product-row-menu"
@@ -92,6 +93,7 @@ export function useProductColumns(
             </Badge>
           ) : null}
           {isSampleProduct(product) ? <SampleBadge /> : null}
+          <ProductChannelBadges productId={product.id} />
         </div>
       ),
     },

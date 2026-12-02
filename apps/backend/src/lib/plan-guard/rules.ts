@@ -38,6 +38,14 @@ export const PLAN_OPEN: readonly Rule[] = [
     "/admin/orders/:id/cancel",
     "/admin/orders/:id/complete",
     "/admin/orders/:id/ship",
+    // A sold marketplace package is still prepared and invoiced (adr/0092 §7, T-P7a)
+    "/admin/orders/:id/marketplace-packages/picking",
+    "/admin/orders/:id/marketplace-packages/invoice",
+    "/admin/orders/:id/marketplace-packages/retry",
+    "/admin/orders/:id/marketplace-packages/invoice-file",
+    // T-P8: a sold package's lines cancelled, and a claim answered: a sold order's day
+    "/admin/orders/:id/marketplace-packages/cancel",
+    "/admin/marketplaces/:channel/claims/:id/decide",
     "/admin/orders/:id/fulfillments",
     "/admin/orders/:id/fulfillments/:fulfillment_id/cancel",
     "/admin/orders/:id/fulfillments/:fulfillment_id/mark-as-delivered",
@@ -136,6 +144,9 @@ export const PLAN_OPEN: readonly Rule[] = [
     // A traveler's own KVKK request: their rows found, copied and deleted (adr/0076 Ek D6b)
     "/admin/booking-travelers/search",
     "/admin/booking-travelers/erase",
+    // A marketplace buyer's own KVKK request: their orders found and erased (D6)
+    "/admin/marketplace-buyers/search",
+    "/admin/marketplace-buyers/erase",
     // A contact form message marked answered: the shop still answers its customers
     "/admin/contact-messages/:id",
   ]),
@@ -256,6 +267,8 @@ export const PLAN_CLOSED: readonly Rule[] = closed([
   "/admin/draft-orders*",
   "/admin/marketing-feeds*",
   "/admin/google*",
+  // adr/0092: the marketplaces sell anew (their catalogue and mappings too)
+  "/admin/marketplaces*",
   "/admin/bulk-messages*",
   // adr/0080: storefront pop-ups
   "/admin/popups*",

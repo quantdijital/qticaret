@@ -10,9 +10,10 @@ import { ProvisioningError } from "./provisioner"
  * every session; the direct sessions (migrations, the closed command list)
  * turn them off for themselves (`DIRECT_SESSION_OPTIONS`); the running shop
  * is never given that override. They are defaults, not a fence: any session
- * may `SET` its own timeout (our code does not). Once deployed, PgBouncer's
- * `query_timeout` and `idle_transaction_timeout` are the limits a shop cannot
- * lift. The connection limit the role cannot change.
+ * may `SET` its own timeout (our code does not), and may even change its own
+ * role default. Once deployed (Docker shops), the limit a shop cannot lift is
+ * the watchdog on the shared Postgres (infra/docker/postgres/watchdog.sh);
+ * PgBouncer's `query_timeout` only drops the client. The connection limit the role cannot change.
  *
  * Unset, a deployed control plane takes the ADR's production values; a
  * developer's machine keeps today's role (limit 40, no timeouts): a dev

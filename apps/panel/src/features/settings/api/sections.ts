@@ -305,6 +305,8 @@ export interface NotificationSettings {
   alert_seo_digest: boolean
   /** A message from the storefront's contact form (adr/0047); on by default. */
   alert_contact_message: boolean
+  /** Marketplace trouble by e-mail: grouped at once (default), a daily summary, or none. */
+  alert_marketplace_issues: "instant" | "daily" | "off"
   /** Texts the shop sends a day at most (F9.8). */
   sms_daily_limit: number
   /** E-mails the shop sends a day at most (F10 M9): a guard on bounces from made-up addresses. */

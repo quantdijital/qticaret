@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { useCapabilities } from "@/features/auth/api/staff"
+import { useFeatureLookup } from "@/features/settings/api/features"
 import { visibleGroups } from "@/features/settings/sections"
 
 /**
@@ -12,7 +13,7 @@ import { visibleGroups } from "@/features/settings/sections"
  */
 export function SettingsHomePage() {
   const { t } = useTranslation()
-  const groups = visibleGroups(useCapabilities())
+  const groups = visibleGroups(useCapabilities(), useFeatureLookup())
   return (
     <div className="flex flex-col gap-6">
       <PageHeader title={t("settings.home.title")} description={t("settings.home.description")} />

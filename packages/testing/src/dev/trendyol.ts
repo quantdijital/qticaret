@@ -3,8 +3,8 @@ import { startFakeTrendyol } from "../trendyol/fake-server"
 /**
  * The local Trendyol for a developer's machine (adr/0092): `pnpm dev:trendyol`,
  * with the backend started as `TRENDYOL_BASE_URL=http://127.0.0.1:9113/integration`
- * and the package flag `marketplaces.trendyol` on. A skeleton: the seller's
- * addresses (the connection check) for now; the later PRs add products,
+ * and the package flag `marketplaces.trendyol` on. The seller's addresses (the
+ * connection check) and a small category tree with attributes (P2); the later PRs add products,
  * stock and orders.
  *
  * The account is fixed so the panel keeps it between runs, and readable on

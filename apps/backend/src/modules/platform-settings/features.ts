@@ -141,6 +141,9 @@ export const EXCHANGE_RATES_ACCEPT_JUMP = "exchange_rates.accept_rate_jump"
  */
 export const MARKETPLACES_TRENDYOL = "marketplaces.trendyol"
 
+/** Selling on n11 (adr/0092): a package's feature on its own, off by default. */
+export const MARKETPLACES_N11 = "marketplaces.n11"
+
 /**
  * Flags taken out of the registry. A shop may still hold a stored value for
  * one (an override row, a plan document's key); reads skip it as an unknown
@@ -307,6 +310,13 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     owner: "platform",
     labelKey: "qticaret.features.marketplaces_trendyol.label",
     descriptionKey: "qticaret.features.marketplaces_trendyol.description",
+  },
+  // adr/0092: sold per shop on its own, like Trendyol; off by default
+  [MARKETPLACES_N11]: {
+    default: false,
+    owner: "platform",
+    labelKey: "qticaret.features.marketplaces_n11.label",
+    descriptionKey: "qticaret.features.marketplaces_n11.description",
   },
   // adr/0071 §6, §10: customers' words go to the service, so the shop turns it on itself;
   // off, the review and question tasks are refused and their buttons are not drawn

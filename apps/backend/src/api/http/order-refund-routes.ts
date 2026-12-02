@@ -19,6 +19,7 @@ import {
 } from "../admin/orders/[id]/refunds/validators"
 import { requireUserActor } from "./actor"
 import { holdCancelLocks } from "./bank-transfer-routes"
+import { refuseMarketplaceOrder } from "./marketplace-order-guard"
 import { rateLimit } from "./rate-limit"
 
 /** Medusa's own payment refund: a payment our route started is given back line by line, through ours. */
@@ -175,7 +176,12 @@ export const ORDER_REFUND_ROUTES = [
   {
     matcher: "/admin/orders/:id/refunds",
     methods: ["POST" as const],
-    middlewares: [requireUserActor, refundLimit, validateAndTransformBody(AdminPostOrderRefund)],
+    middlewares: [
+      requireUserActor,
+      refuseMarketplaceOrder("order_param"),
+      refundLimit,
+      validateAndTransformBody(AdminPostOrderRefund),
+    ],
   },
   // An open refund checked at the provider (review 2026-11-17, O2): staff with the refund's rights
   {
@@ -194,12 +200,19 @@ export const ORDER_REFUND_ROUTES = [
     middlewares: [requireUserActor],
   },
   // No `methods` on purpose: a method-scoped middleware may sort after the core route
-  { matcher: "/admin/payments/:id/refund", middlewares: [refuseHostedPaymentRefund] },
+  {
+    matcher: "/admin/payments/:id/refund",
+    middlewares: [refuseMarketplaceOrder("payment_param"), refuseHostedPaymentRefund],
+  },
   // Cash on delivery's "collected" (adr/0029): Medusa's capture, by staff only
   // The whole payment only, for our checkout's ways (no `methods`, as above)
   {
     matcher: "/admin/payments/:id/capture",
     middlewares: [requireUserActor, refusePartialCapture],
   },
-  { matcher: "/admin/orders/:id/cancel", middlewares: [holdCancelLocks, refundBeforeCancel] },
+  // A marketplace order is refused before anything is locked or refunded (PR #644 review O7)
+  {
+    matcher: "/admin/orders/:id/cancel",
+    middlewares: [refuseMarketplaceOrder("order_param"), holdCancelLocks, refundBeforeCancel],
+  },
 ]

@@ -7,6 +7,7 @@ import { ProvisioningError } from "../provisioner"
 import type { ShopImages } from "../provisioner"
 import { generateRuntimeSecrets } from "../../vault/tenant-secrets"
 import { fakeObjectStoreHttp } from "./object-store-fake"
+import { fakeShopRoles } from "./shop-roles-fake"
 
 jest.setTimeout(30_000)
 
@@ -62,6 +63,7 @@ describe("a Docker shop's images: the arguments (F16)", () => {
 describe("a Docker shop's images with a stand-in docker CLI (F16)", () => {
   let dir: string
   let fake: string
+  let roleCalls: string[] = []
 
   const provisioner = (image = "qticaret-backend:1.2.0", storefrontImage = "qticaret-web:1.2.0") =>
     new DockerProvisioner({
@@ -69,6 +71,7 @@ describe("a Docker shop's images with a stand-in docker CLI (F16)", () => {
       redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
       s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
       objectStoreHttp: fakeObjectStoreHttp(),
+      shopRoles: fakeShopRoles(roleCalls),
       redisAdmin: () => ({
         call: (command: string) =>
           Promise.resolve(command === "INFO" ? "redis_version:7.4.11\r\n" : "OK"),
@@ -100,6 +103,7 @@ describe("a Docker shop's images with a stand-in docker CLI (F16)", () => {
    * listing from ps.tsv, a pull by adding the ref under `pullable`'s id.
    */
   beforeEach(async () => {
+    roleCalls = []
     dir = await mkdtemp(join(tmpdir(), "qt-f16img-"))
     fake = join(dir, "docker")
     await writeFile(join(dir, "images.tsv"), "")
@@ -232,7 +236,10 @@ describe("a Docker shop's images with a stand-in docker CLI (F16)", () => {
 
     // Its commands too; an image gone from the host refuses before any container
     await rm(join(dir, "calls"))
+    roleCalls.length = 0
     await p.runTenantCommand({ ...target, images: recorded }, { name: "order-count" })
+    // Its roles converged first, then the command as the owner for its own time only
+    expect(roleCalls.map((call) => call.split(" ")[0])).toEqual(["ensure", "open", "close"])
     expect(await calls()).toMatch(new RegExp(`run .* ${id("a")} timeout .* medusa exec`))
     const gone = { ...recorded, backend: { ...recorded.backend, id: id("9") } }
     await rm(join(dir, "calls"))

@@ -155,4 +155,29 @@ describe("ShipDialog (F7.10)", () => {
     expect(screen.getByTestId("ship-birfatura")).toHaveTextContent(/BirFatura panelinde oluştur/)
     expect(screen.getByLabelText("Takip numarası")).toBeVisible()
   })
+
+  it("ships a marketplace package whole: no counts to change (T-P7a)", async () => {
+    const onConfirm = vi.fn()
+    render(
+      <ShipDialog
+        order={order}
+        items={[
+          { id: "line_1", quantity: 3 },
+          { id: "line_2", quantity: 1 },
+        ]}
+        packed={false}
+        wholeOnly
+        open
+        busy={false}
+        onOpenChange={vi.fn()}
+        onConfirm={onConfirm}
+      />
+    )
+
+    expect(screen.getByTestId("ship-whole-only")).toHaveTextContent(/bütün gönderilir/)
+    expect(screen.queryByLabelText("Şef bıçağı için gönderilecek adet")).toBeNull()
+    await userEvent.click(ship())
+
+    expect(onConfirm).toHaveBeenCalledWith(true, { packed: false }, undefined)
+  })
 })

@@ -25,6 +25,7 @@ const AI_PLATFORM_CREDITS = "ai.platform_credits"
 const INTERNATIONAL_READY = "sales.international_ready"
 const ACCEPT_RATE_JUMP = "exchange_rates.accept_rate_jump"
 const TRENDYOL = "marketplaces.trendyol"
+const N11 = "marketplaces.n11"
 
 interface Detail {
   features: { key: string; value: boolean; package?: boolean; override?: boolean }[]
@@ -144,6 +145,7 @@ medusaIntegrationTestRunner({
         expect.objectContaining({ key: INTERNATIONAL_READY, value: false }),
         expect.objectContaining({ key: ACCEPT_RATE_JUMP, value: false }),
         expect.objectContaining({ key: TRENDYOL, value: false }),
+        expect.objectContaining({ key: N11, value: false }),
         expect.objectContaining({ key: FLAG, package: false, override: true, value: true }),
       ])
       expect(detail.platform_flags).toEqual([
@@ -153,6 +155,7 @@ medusaIntegrationTestRunner({
         { key: INTERNATIONAL_READY, default: false },
         { key: ACCEPT_RATE_JUMP, default: false },
         { key: TRENDYOL, default: false },
+        { key: N11, default: false },
         { key: FLAG, default: true },
       ])
 

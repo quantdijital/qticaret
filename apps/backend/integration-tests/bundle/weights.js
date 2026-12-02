@@ -15,9 +15,10 @@ const path = require("node:path")
 
 const WEIGHTS_FILE = path.join(__dirname, "weights.json")
 // A bundle's own time besides its files: Medusa's boot on the template
-// database, loading the files and the runner's hooks (median of a CI run's
-// bundles, adr/0081 Ek). A file run alone pays it too.
-const BOOT_SECONDS = 17
+// database, loading the files and the runner's hooks (median of 282 bundles
+// of four CI runs, adr/0081 Ek 2026-12-02; 17 s in the first measure).
+// A file run alone pays it too.
+const BOOT_SECONDS = 21
 
 // A job's own log starts each line with its time; `gh run view --log` puts
 // the job's and the step's names before it, a tab after each

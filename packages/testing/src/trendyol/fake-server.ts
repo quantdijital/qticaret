@@ -1,6 +1,22 @@
 import { randomBytes } from "node:crypto"
 import { createServer } from "node:http"
 import type { AddressInfo, Socket } from "node:net"
+import { catalogAnswer, fakeTrendyolCatalog } from "./catalog"
+import type { FakeTrendyolCatalog } from "./catalog"
+import { fakeTrendyolListings, listingsAnswer } from "./listings"
+import type { FakeTrendyolListings } from "./listings"
+import { claimsAnswer, fakeTrendyolClaims } from "./claims"
+import type { FakeTrendyolClaims } from "./claims"
+import { fakeTrendyolOrders, ordersAnswer } from "./orders"
+import type { FakeTrendyolOrders } from "./orders"
+import { fakeTrendyolFinance, financeAnswer } from "./finance"
+import type { FakeTrendyolFinance } from "./finance"
+import { invoicesAnswer } from "./invoices"
+import type { FakeInvoiceWrite } from "./invoices"
+import { packagesAnswer } from "./packages"
+import type { FakePackageWrite } from "./packages"
+import { fakeTrendyolStock, stockAnswer } from "./stock"
+import type { FakeTrendyolStock } from "./stock"
 
 /**
  * A stand-in for Trendyol's seller API (adr/0092, docs/entegrasyonlar/
@@ -42,6 +58,22 @@ export interface FakeTrendyol {
   url: string
   account: FakeTrendyolAccount
   requests: FakeTrendyolRequest[]
+  /** The category tree and attributes it answers; a test may change it in place. */
+  catalog: FakeTrendyolCatalog
+  /** The listings, their batches and the scenario knobs (T-P3). */
+  listings: FakeTrendyolListings
+  /** The shipment packages and their scenario knobs (T-P5). */
+  orders: FakeTrendyolOrders
+  /** The package writes it took: statuses, tracking numbers, labels (T-P7a). */
+  packageWrites: FakePackageWrite[]
+  /** The invoices it took, links and files (T-P7b). */
+  invoiceWrites: FakeInvoiceWrite[]
+  /** The claims, their decisions and the seller's cancels (T-P8). */
+  claims: FakeTrendyolClaims
+  /** Stock and price lines sent and their knobs (T-P4). */
+  stock: FakeTrendyolStock
+  /** Customer questions, answers and the settlement statement (T-P9). */
+  finance: FakeTrendyolFinance
   /** The next requests answer these instead, in order. */
   queue: (...replies: FakeTrendyolReply[]) => void
   close: () => Promise<void>
@@ -69,12 +101,30 @@ export async function startFakeTrendyol(
 ): Promise<FakeTrendyol> {
   const requests: FakeTrendyolRequest[] = []
   const queued: FakeTrendyolReply[] = []
+  const catalog = fakeTrendyolCatalog()
+  const listings = fakeTrendyolListings()
+  const orders = fakeTrendyolOrders()
+  const claims = fakeTrendyolClaims()
+  const stock = fakeTrendyolStock()
+  const finance = fakeTrendyolFinance()
+  const packageWrites: FakePackageWrite[] = []
+  const invoiceWrites: FakeInvoiceWrite[] = []
   const sockets = new Set<Socket>()
   const expectedAuth = `Basic ${Buffer.from(`${account.apiKey}:${account.apiSecret}`).toString("base64")}`
 
   const server = createServer((req, res) => {
-    req.resume()
+    const chunks: Buffer[] = []
+    req.on("data", (chunk: Buffer) => chunks.push(chunk))
     req.on("end", () => {
+      // A multipart body (an invoice file) is read by its handler, from the bytes
+      const raw = Buffer.concat(chunks)
+      const multipart = req.headers["content-type"]?.startsWith("multipart/") === true
+      let body: unknown
+      try {
+        body = chunks.length > 0 && !multipart ? JSON.parse(raw.toString("utf8")) : null
+      } catch {
+        body = null
+      }
       const reply = (status: number, body: unknown, headers: Record<string, string> = {}) => {
         res
           .writeHead(status, { "content-type": "application/json", ...headers })
@@ -123,6 +173,86 @@ export async function startFakeTrendyol(
         })
         return
       }
+      const fromClaims = claimsAnswer(
+        claims,
+        orders,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        body,
+        account.sellerId
+      )
+      if (fromClaims !== undefined) {
+        reply(fromClaims.status, fromClaims.body)
+        return
+      }
+      const fromOrders = ordersAnswer(
+        orders,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        account.sellerId
+      )
+      if (fromOrders !== undefined) {
+        reply(fromOrders.status, fromOrders.body)
+        return
+      }
+      const fromFinance = financeAnswer(
+        finance,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        body,
+        account.sellerId
+      )
+      if (fromFinance !== undefined) {
+        reply(fromFinance.status, fromFinance.body)
+        return
+      }
+      const fromInvoices = invoicesAnswer(
+        orders,
+        invoiceWrites,
+        req.method ?? "",
+        path,
+        body,
+        raw,
+        req.headers["content-type"],
+        account.sellerId
+      )
+      if (fromInvoices !== undefined) {
+        reply(fromInvoices.status, fromInvoices.body)
+        return
+      }
+      const fromPackages = packagesAnswer(
+        orders,
+        packageWrites,
+        req.method ?? "",
+        path,
+        body,
+        account.sellerId
+      )
+      if (fromPackages !== undefined) {
+        reply(fromPackages.status, fromPackages.body)
+        return
+      }
+      const fromStock = stockAnswer(stock, listings, req.method ?? "", path, body, account.sellerId)
+      if (fromStock !== undefined) {
+        reply(fromStock.status, fromStock.body)
+        return
+      }
+      const fromListings = listingsAnswer(
+        listings,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        body,
+        account.sellerId
+      )
+      if (fromListings !== undefined) {
+        reply(fromListings.status, fromListings.body)
+        return
+      }
+      const fromCatalog = req.method === "GET" ? catalogAnswer(catalog, path) : undefined
+      if (fromCatalog !== undefined) {
+        reply(200, fromCatalog)
+        return
+      }
       reply(404, refusal("not.found", "Not found"))
     })
   })
@@ -137,6 +267,14 @@ export async function startFakeTrendyol(
     url: `http://127.0.0.1:${String(port)}${ROOT}`,
     account,
     requests,
+    catalog,
+    listings,
+    orders,
+    packageWrites,
+    invoiceWrites,
+    claims,
+    stock,
+    finance,
     queue: (...replies) => {
       queued.push(...replies)
     },

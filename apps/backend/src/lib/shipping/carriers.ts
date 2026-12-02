@@ -4,6 +4,12 @@ import { z } from "@medusajs/framework/zod"
 export const MANUAL_FULFILLMENT_PROVIDER_ID = "manual_manual"
 
 /**
+ * The type code of the marketplace orders' system option (T-P7a,
+ * `workflows/marketplace/orders-shipping.ts`): not one of the shop's.
+ */
+export const MARKETPLACE_OPTION_CODE = "marketplace"
+
+/**
  * Our provider for the shop's own delivery at a flat price (adr/0087 §2):
  * the panel's "Kendi gönderimim" with a "Sabit ücret", priced by our quote.
  */

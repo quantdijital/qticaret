@@ -1079,6 +1079,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ptt.barcode_range_invalid":
     "Enter both ends of the range as 12 digits, without the check digit.",
   "ptt.barcode_range_reversed": "The range's last number must not be below its first.",
+  "n11.shipment_template_invalid":
+    "Enter the name of a shipment template from the n11 Seller Panel, up to 100 characters.",
   "trendyol.seller_id_invalid":
     "Enter your Trendyol seller number in digits only. It is under Account Information > Integration Information in the Seller Panel.",
   "trendyol.merchant_invalid":
@@ -1087,6 +1089,102 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Trendyol did not accept the API key or the secret. Copy both again from the Integration Information page.",
   "marketplaces.trendyol_not_in_plan":
     "Your plan does not include the Trendyol marketplace integration.",
+  "n11.secret_invalid":
+    "N11 did not accept the app key or the app secret. Copy both again from n11 Seller Panel > My Account > API Accounts.",
+  "n11.merchant_invalid":
+    "N11 did not accept this app key. Copy it again from the API Accounts page.",
+  "marketplaces.n11_not_in_plan": "Your plan does not include the N11 marketplace integration.",
+  "marketplaces.n11_not_connected":
+    "No N11 account is connected. Enter the API keys under Settings > Integrations.",
+  "marketplaces.instance_unbound":
+    "This marketplace account was connected on another installation. Save the account again under Settings > Integrations to use it here.",
+  "marketplaces.not_connected":
+    "The marketplace account is not connected on this installation yet. Save it under Settings > Integrations.",
+  "marketplaces.paused": "The channel is paused; products and stock are not sent.",
+  "marketplaces.channel_state_changed":
+    "The channel's state changed meanwhile. Refresh the page and try again.",
+  "marketplaces.pause_not_allowed":
+    "The channel is stopped by your plan or by refused keys; it cannot be paused or resumed here. It opens on its own once that is cleared.",
+  "marketplaces.suspended_auth":
+    "The marketplace refuses the keys; the channel is stopped. The account is tried again every 30 minutes; you can renew the key.",
+  "marketplaces.not_supported": "Category mapping is not available for this marketplace yet.",
+  "marketplaces.trendyol_not_connected":
+    "Connect your Trendyol account first: the seller number, the API key and the secret.",
+  "marketplaces.catalog_empty":
+    "Trendyol sent an empty category list; the stored list is kept. Try again a little later.",
+  "marketplaces.category_unknown":
+    "This Trendyol category is not in the stored list. Refresh the category list and pick it again.",
+  "marketplaces.category_not_leaf":
+    "Products go only in a lowest-level Trendyol category. Pick one of its subcategories.",
+  "marketplaces.our_category_unknown": "This category was not found in your shop.",
+  "marketplaces.binding_unknown_attribute":
+    "Attribute {{attribute}} is not in this Trendyol category. Refresh the attribute list.",
+  "marketplaces.binding_unknown_value":
+    "Attribute {{attribute}} has a value that is not in Trendyol's list.",
+  "marketplaces.binding_custom_not_allowed":
+    "Attribute {{attribute}} takes no free text; pick a value from Trendyol's list.",
+  "marketplaces.fixed_value_one":
+    "For a fixed value, pick one from the list or type a text, not both.",
+  "marketplaces.attribute_map_too_big": "A category can map at most 300 attributes.",
+  "marketplaces.binding_values_too_many": "An attribute can map at most 1000 values.",
+  "marketplaces.refresh_running":
+    "Trendyol's category list is being refreshed now. The page updates itself when it is done.",
+  "marketplaces.attributes_busy":
+    "This category's attributes are being read from Trendyol now. Try again in a few seconds.",
+  "marketplaces.listings_busy":
+    "This channel's products are being sent or read now. Try again in a few minutes.",
+  "marketplaces.listings_running":
+    "Products are being sent to this channel. The tab updates itself when it is done.",
+  "marketplaces.listings_none": "Choose at least one product to send.",
+  "marketplaces.vat_rate_unknown": "The VAT rate must be 0, 1, 10 or 20.",
+  "marketplaces.retry_not_supported":
+    "This issue cannot be tried again; it closes itself once its cause is fixed.",
+  "marketplaces.issue_unknown": "This issue was not found or is closed.",
+  "marketplaces.brand_unknown": "This brand was not found in your shop.",
+  "marketplaces.ship_whole_package":
+    'A marketplace order ships as a whole package. Report a product you cannot send as "not supplied" on the marketplace.',
+  "marketplaces.ship_no_method":
+    "This marketplace order has no shipping method (it was imported before shipping was set up). Ship the package from the marketplace's own panel; set up the default warehouse and shipping profile and the next orders come with one.",
+  "marketplaces.fulfillment_busy":
+    "This channel's package updates are being sent right now. Try again in a few seconds.",
+  "marketplaces.package_not_open":
+    "This order's package no longer takes this step (shipped, cancelled, or the step was already sent).",
+  "marketplaces.cancel_not_allowed":
+    "This package can no longer be cancelled; it is invoiced or shipped.",
+  "marketplaces.cancel_lines_invalid": "The chosen lines cannot be cancelled in this package.",
+  "marketplaces.cancel_pending":
+    "A cancel is already waiting for this package; wait for it to reach the marketplace.",
+  "marketplaces.claim_not_found": "Return claim not found.",
+  "marketplaces.claim_not_waiting":
+    "This return claim is not waiting for a decision; the list was refreshed.",
+  "marketplaces.claim_reject_reason_required":
+    "To reject, choose the marketplace's reason and write a description.",
+  "marketplaces.claim_decision_invalid": "An approval carries no rejection reason or description.",
+  "marketplaces.claim_refund_provider":
+    "The marketplace order is not paid on the system provider; the return was not recorded.",
+  "marketplaces.claims_busy": "Return claims are syncing; try again shortly.",
+  "marketplaces.order_not_found": "This order is not a marketplace order.",
+  "marketplaces.question_not_found": "This question was not found.",
+  "marketplaces.question_answer_length": "The answer must be 10 to 2000 characters long.",
+  "marketplaces.question_not_answerable":
+    "This question cannot be answered now: its answer is being sent, awaits the marketplace's approval, or it is answered.",
+  "marketplaces.question_answer_refused": "The marketplace refused the answer: {{text}}",
+  "marketplaces.questions_busy":
+    "This channel's questions are being read. Try again in a few seconds.",
+  "marketplaces.settlements_busy":
+    "This channel's settlement statement is being read. Try again in a few seconds.",
+  "marketplaces.settlement_period": "A period is at most 93 days and must start before it ends.",
+  "marketplaces.invoice_number_invalid":
+    "The invoice number takes letters, digits and - _ / (at most 50 characters).",
+  "marketplaces.fulfillment_mode_unsupported":
+    "This marketplace does not support this shipping way; choose the marketplace's agreed carrier.",
+  "marketplaces.invoice_is_ours":
+    "Your e-invoice integration issues this order's invoice; its number and document reach the marketplace by themselves.",
+  "marketplaces.invoice_file_unsupported": "This marketplace takes no invoice file.",
+  "marketplaces.invoice_already_sent": "This order's invoice was already sent to the marketplace.",
+  "marketplaces.invoice_number_first": "Enter the invoice number first, then upload the PDF.",
+  "marketplaces.invoice_delivery_unsupported":
+    "This marketplace does not take the invoice this way; choose the other option.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":
@@ -1180,6 +1278,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "audit_log.forget_too_recent":
     "The audit log's client details cannot be cleared on entries this recent.",
   "legal.title_invalid": "The title cannot contain invisible control characters.",
+  "legal.marketplace_search_invalid":
+    "Search the buyer by phone (at least 10 digits), or by name together with an order number.",
+  "legal.erasure_not_marketplace": "One of the selected orders is not a marketplace order.",
+  "legal.erasure_marketplace_open":
+    "This buyer has a marketplace order not shipped yet; erase once it has been handed to the carrier.",
   "orders.unknown": "Order not found.",
   "paytr.merchant_id_invalid":
     "The merchant number is digits only; copy it from Destek & Kurulum > Entegrasyon Bilgileri in the PayTR panel.",

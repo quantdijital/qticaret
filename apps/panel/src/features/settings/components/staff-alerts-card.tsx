@@ -11,6 +11,7 @@ import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import { sectionQuery, useSaveSection } from "@/features/settings/api/sections"
 import type { NotificationSettings } from "@/features/settings/api/sections"
 import { errorText } from "@/lib/errors"
+import { MarketplaceAlertMode } from "./marketplace-alert-mode"
 
 const A = "settings.notifications.alerts"
 const ALERTS = [
@@ -41,8 +42,11 @@ export function StaffAlertsCard() {
   const stored = section.data?.values
   const [emails, setEmails] = useState<string | null>(null)
   const [switches, setSwitches] = useState<Partial<Record<Alert, boolean>>>({})
+  const [marketplaceMode, setMarketplaceMode] = useState<
+    NotificationSettings["alert_marketplace_issues"] | null
+  >(null)
   const text = emails ?? stored?.staff_emails.join("\n") ?? ""
-  const dirty = emails !== null || Object.keys(switches).length > 0
+  const dirty = emails !== null || Object.keys(switches).length > 0 || marketplaceMode !== null
   return (
     <SectionCard title={t(`${A}.title`)} description={t(`${A}.description`)}>
       {!stored ? (
@@ -53,11 +57,16 @@ export function StaffAlertsCard() {
           onSubmit={(event) => {
             event.preventDefault()
             save.mutate(
-              { staff_emails: emailsOf(text), ...switches },
+              {
+                staff_emails: emailsOf(text),
+                ...switches,
+                ...(marketplaceMode ? { alert_marketplace_issues: marketplaceMode } : {}),
+              },
               {
                 onSuccess: () => {
                   setEmails(null)
                   setSwitches({})
+                  setMarketplaceMode(null)
                   toast.success(t(`${A}.saved`))
                 },
                 onError: (failure) => toast.error(errorText(t, failure)),
@@ -105,6 +114,10 @@ export function StaffAlertsCard() {
               </li>
             ))}
           </ul>
+          <MarketplaceAlertMode
+            value={marketplaceMode ?? stored.alert_marketplace_issues}
+            onChange={setMarketplaceMode}
+          />
           <div className="flex justify-end">
             <Button type="submit" disabled={!dirty || save.isPending}>
               {save.isPending ? <Loader2 className="animate-spin" /> : null}

@@ -1,3 +1,4 @@
+import { skipsMarketplaceOrder } from "../workflows/marketplace/orders-channel"
 import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { errorSummary, logger } from "../lib/logging"
 import {
@@ -20,6 +21,10 @@ export default async function bookingOrders({
   event: { name, data },
   container,
 }: SubscriberArgs<{ id: string }>) {
+  // A marketplace's buyer is the marketplace's (adr/0092 §9)
+  if (await skipsMarketplaceOrder(container, "booking-orders", data.id)) {
+    return
+  }
   try {
     if (name === "order.canceled") {
       await cancelOrderBookingsWorkflow(container).run({ input: { order_id: data.id } })

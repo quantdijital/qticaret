@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError, Modules } from "@medusajs/framework/utils"
 import { bookingMarkOf } from "../../lib/booking/cart-lines"
-import { ValidationError } from "../../lib/errors"
+import { ConflictError, ValidationError } from "../../lib/errors"
 import { returnsLockKey } from "../../lib/orders/locks"
 import {
   RETURN_ORDER_FIELDS,
@@ -22,6 +22,7 @@ import { COUNTED_RETURN_STATUSES, OPEN_RETURN_STATUSES } from "../../modules/ret
 import type { ReturnKind, ReturnReason } from "../../modules/return-requests/states"
 import { RETURN_REQUEST_CREATED } from "./events"
 import type { ReturnRequestEvent } from "./events"
+import { isMarketplaceOrder } from "../marketplace/orders-channel"
 import { quoteExchange } from "./exchange-quote"
 import { giftLinesOf } from "./gift-lines"
 import { excludedLines, returnPolicy } from "./policy"
@@ -61,6 +62,10 @@ export async function requestReturn(
         (ReturnOrderFacts & { customer_id?: string | null; status?: string }) | undefined
       if (order?.customer_id !== input.customer_id) {
         throw new MedusaError(MedusaError.Types.NOT_FOUND, "orders.unknown")
+      }
+      // A marketplace order's returns and money are the marketplace's (adr/0092 §2, review O7)
+      if (await isMarketplaceOrder(container, input.order_id)) {
+        throw new ConflictError("marketplaces.order_managed")
       }
       const policy = await returnPolicy(container)
       const lines = input.items.map(({ line_item_id, quantity }) => ({ line_item_id, quantity }))

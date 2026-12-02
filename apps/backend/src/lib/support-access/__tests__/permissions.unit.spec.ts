@@ -67,6 +67,8 @@ describe("decideSupport (adr/0061 Ek Destek erişimi, Karar 5)", () => {
     ["GET", "/admin/async-jobs/job_1/result"],
     ["POST", "/admin/platform-settings/notifications"],
     ["POST", "/admin/booking-travelers/erase"],
+    ["POST", "/admin/marketplace-buyers/search"],
+    ["POST", "/admin/marketplace-buyers/erase"],
     ["GET", "/admin/integrations/overview"],
     ["POST", "/admin/orders/order_1/refunds"],
     ["POST", "/admin/payments/pay_1/refund"],

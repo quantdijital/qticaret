@@ -302,6 +302,8 @@ module.exports = defineConfig({
       resolve: "./src/modules/google-merchant",
       options: { encryptionKey: env.PII_ENCRYPTION_KEY },
     },
+    // adr/0092 (P2): marketplace channels, their category cache and our categories' mappings
+    { resolve: "./src/modules/marketplace" },
     // F10.8 (adr/0038 §3): product feeds, their token hashed and encrypted, files private
     {
       resolve: "./src/modules/marketing-feeds",

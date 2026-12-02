@@ -136,6 +136,8 @@ describe("staff roles", () => {
     ["GET", "/admin/einvoice/parasut"],
     ["GET", "/admin/integrations/credentials"],
     ["GET", "/admin/integrations/overview"],
+    ["GET", "/admin/marketplaces/trendyol/remote-brands"],
+    ["GET", "/admin/marketplaces/trendyol/settlements"],
     ["GET", "/admin/webhooks"],
     ["GET", "/admin/audit-log"],
     ["GET", "/admin/users"],
@@ -294,6 +296,8 @@ describe("staff roles", () => {
     ["GET", "/admin/staff/%6d%65mbers"],
     ["GET", "/admin/notifications"],
     ["GET", "/admin/notifications/noti_1"],
+    ["GET", "/admin/marketplaces/trendyol/remote-brands"],
+    ["GET", "/admin/marketplaces/trendyol/settlements"],
   ] as const)("keeps %s %s from operations and read-only staff", (method, path) => {
     expect(decide("operations", method, path)).toEqual({ allowed: false, reason: "private" })
     expect(decide("readonly", method, path)).toEqual({ allowed: false, reason: "private" })
@@ -736,6 +740,28 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/abandoned-carts/:id/remind": true,
   "POST /admin/features/:key": false,
   "POST /admin/google/connect": false,
+  // adr/0092 (P2): a channel's catalogue and category mappings, owner and admin
+  "POST /admin/marketplaces/:channel/catalog/refresh": false,
+  // The shop's own pause of a channel and its end (adr/0092 §7), owner and admin
+  "POST /admin/marketplaces/:channel/pause": false,
+  "POST /admin/marketplaces/:channel/resume": false,
+  // Security review O1: reads the marketplace for a leaf not cached yet
+  "POST /admin/marketplaces/:channel/categories/:remote_id/attributes": false,
+  "POST /admin/marketplaces/:channel/mappings/:category_id": false,
+  "DELETE /admin/marketplaces/:channel/mappings/:category_id": false,
+  // T-P3: listings, their settings, brands and retries, owner and admin
+  "POST /admin/marketplaces/:channel/listings": false,
+  "POST /admin/marketplaces/:channel/listings/match": false,
+  "POST /admin/marketplaces/:channel/listing-settings": false,
+  // T-P4: a listing's own price rule, owner and admin
+  "POST /admin/marketplaces/:channel/listings/:variant_id/price-override": false,
+  "POST /admin/marketplaces/:channel/products/:product_id/category": false,
+  "POST /admin/marketplaces/:channel/brands/:brand_id": false,
+  "POST /admin/marketplaces/:channel/issues/retry": false,
+  // T-P9: answering a marketplace question, erasing one (KVKK), refreshing the statement
+  "POST /admin/marketplaces/:channel/questions/:id/answer": false,
+  "DELETE /admin/marketplaces/:channel/questions/:id": false,
+  "POST /admin/marketplaces/:channel/settlements/refresh": false,
   "POST /admin/google/merchant": false,
   "POST /admin/google/merchant/sync": false,
   "DELETE /admin/google": false,
@@ -797,6 +823,13 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   // An open refund settled by hand moves the order's money as a refund does
   "POST /admin/orders/:id/refunds/:reference/settle": false,
   "POST /admin/orders/:id/ship": true,
+  "POST /admin/orders/:id/marketplace-packages/picking": true,
+  "POST /admin/orders/:id/marketplace-packages/invoice": true,
+  "POST /admin/orders/:id/marketplace-packages/retry": true,
+  "POST /admin/orders/:id/marketplace-packages/invoice-file": true,
+  "POST /admin/orders/:id/marketplace-packages/cancel": true,
+  // T-P8: a marketplace claim answered, as a return request of ours
+  "POST /admin/marketplaces/:channel/claims/:id/decide": true,
   "POST /admin/platform-settings/:section": false,
   "POST /admin/price-lists/:id/discount": false,
   "POST /admin/product-answers/moderate": true,
@@ -965,6 +998,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   // adr/0076 Ek D7b: a voucher's code checked at a departure, a read of the order
   "POST /admin/booking-vouchers/check": true,
   "POST /admin/booking-travelers/erase": false,
+  // D6: a marketplace buyer's own KVKK request, owner and admin only
+  "POST /admin/marketplace-buyers/search": false,
+  "POST /admin/marketplace-buyers/erase": false,
   // docs/24 C7: AI translation drafts and their approval are the catalogue editors'
   "POST /admin/translations/ai": false,
   "POST /admin/translations/approve": false,

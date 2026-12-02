@@ -1,3 +1,4 @@
+import { marketplaceMarkOf } from "../../../lib/marketplaces/subscriber-policy"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { ReturnVars } from "../../../lib/messaging/templates"
@@ -58,7 +59,8 @@ export async function loadReturnMessage(
     filters: { id: request.order_id },
   })
   const order = data[0] as OrderRow | undefined
-  if (!order) {
+  // A marketplace order: its buyer hears from the marketplace only (adr/0092 §9)
+  if (!order || marketplaceMarkOf(order.metadata)) {
     return null
   }
   const lines = new Map(order.items.flatMap((item) => (item ? [[item.id, item]] : [])))

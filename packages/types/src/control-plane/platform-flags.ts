@@ -33,6 +33,8 @@ export const PLATFORM_FLAGS: readonly PlatformFlagDefinition[] = Object.freeze([
   { key: "exchange_rates.accept_rate_jump", default: false },
   // Selling on Trendyol (adr/0092 §7): the Büyüme package's; off until a package turns it on
   { key: "marketplaces.trendyol", default: false },
+  // Selling on n11 (adr/0092): sold per shop like Trendyol; off until a package turns it on
+  { key: "marketplaces.n11", default: false }, // gitleaks:allow (a flag name)
   // The shop's test-only platform flag (`test.platform_sample`): the path proven end to end
   { key: "test.platform_sample", default: true, testOnly: true },
 ])

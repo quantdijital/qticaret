@@ -1080,6 +1080,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "PTT barkod aralığınız bitti; gönderi yüklenemiyor. PTT'den yeni aralık isteyin ve Ayarlar > Kargo > PTT Kargo'ya ekleyin.",
   "ptt.barcode_range_invalid": "Aralığın iki ucunu da kontrol hanesi olmadan 12 hane olarak girin.",
   "ptt.barcode_range_reversed": "Aralığın bitiş numarası başlangıçtan küçük olamaz.",
+  "n11.shipment_template_invalid":
+    "n11 Satıcı Paneli'ndeki bir kargo şablonunun adını girin (en çok 100 karakter).",
   "trendyol.seller_id_invalid":
     "Trendyol satıcı numaranızı yalnız rakamla girin. Satıcı Paneli'nde Hesap Bilgilerim > Entegrasyon Bilgileri'nde yazar.",
   "trendyol.merchant_invalid":
@@ -1087,6 +1089,102 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "trendyol.secret_invalid":
     "Trendyol API anahtarını ya da gizli anahtarı kabul etmedi. İkisini de Entegrasyon Bilgileri sayfasından yeniden kopyalayın.",
   "marketplaces.trendyol_not_in_plan": "Paketiniz Trendyol pazaryeri entegrasyonunu kapsamıyor.",
+  "n11.secret_invalid":
+    "N11 uygulama anahtarını ya da gizli anahtarı kabul etmedi. İkisini de n11 Satıcı Paneli > Hesabım > API Hesapları sayfasından yeniden kopyalayın.",
+  "n11.merchant_invalid":
+    "N11 bu uygulama anahtarını kabul etmedi. Anahtarı API Hesapları sayfasından yeniden kopyalayın.",
+  "marketplaces.n11_not_in_plan": "Paketiniz N11 pazaryeri entegrasyonunu kapsamıyor.",
+  "marketplaces.n11_not_connected":
+    "N11 hesabı bağlı değil. Ayarlar > Entegrasyonlar'dan API anahtarlarını girin.",
+  "marketplaces.instance_unbound":
+    "Bu pazaryeri hesabı başka bir kurulumda bağlandı. Bu kopyada çalışması için hesabı Ayarlar > Entegrasyonlar'dan yeniden kaydedin.",
+  "marketplaces.not_connected":
+    "Pazaryeri hesabı bu kurulumda henüz bağlanmadı. Ayarlar > Entegrasyonlar'dan hesabı kaydedin.",
+  "marketplaces.paused": "Kanal duraklatıldı; ürün ve stok gönderimi yapılmıyor.",
+  "marketplaces.channel_state_changed":
+    "Kanalın durumu bu arada değişti. Sayfayı yenileyip yeniden deneyin.",
+  "marketplaces.pause_not_allowed":
+    "Kanal paketiniz ya da reddedilen anahtarlar yüzünden durdu; buradan duraklatılamaz ya da sürdürülemez. Sorun kalkınca kendiliğinden açılır.",
+  "marketplaces.suspended_auth":
+    "Pazaryeri anahtarları reddediyor; kanal durduruldu. Hesap 30 dakikada bir yeniden denenir, anahtarı yenileyebilirsiniz.",
+  "marketplaces.not_supported": "Bu pazaryeri için kategori eşleme henüz yok.",
+  "marketplaces.trendyol_not_connected":
+    "Önce Trendyol hesabınızı bağlayın: satıcı numarası, API anahtarı ve gizli anahtar.",
+  "marketplaces.catalog_empty":
+    "Trendyol boş bir kategori listesi gönderdi; kayıtlı liste korunuyor. Biraz sonra yeniden deneyin.",
+  "marketplaces.category_unknown":
+    "Bu Trendyol kategorisi kayıtlı listede yok. Kategori listesini yenileyip yeniden seçin.",
+  "marketplaces.category_not_leaf":
+    "Ürünler yalnız en alt Trendyol kategorisine eklenebilir. Alt kategorilerden birini seçin.",
+  "marketplaces.our_category_unknown": "Bu kategori mağazanızda bulunamadı.",
+  "marketplaces.binding_unknown_attribute":
+    "{{attribute}} numaralı özellik bu Trendyol kategorisinde yok. Özellik listesini yenileyin.",
+  "marketplaces.binding_unknown_value":
+    "{{attribute}} numaralı özelliğe Trendyol'un listesinde olmayan bir değer seçilmiş.",
+  "marketplaces.binding_custom_not_allowed":
+    "{{attribute}} numaralı özellik serbest metin kabul etmiyor; Trendyol'un listesinden bir değer seçin.",
+  "marketplaces.fixed_value_one":
+    "Sabit değer için ya listeden bir değer seçin ya da metin yazın; ikisi birden olmaz.",
+  "marketplaces.attribute_map_too_big": "Bir kategoride en çok 300 özellik eşlenebilir.",
+  "marketplaces.binding_values_too_many": "Bir özellikte en çok 1000 değer eşlenebilir.",
+  "marketplaces.refresh_running":
+    "Trendyol kategori listesi şu anda yenileniyor. Bitince sayfa kendiliğinden güncellenir.",
+  "marketplaces.attributes_busy":
+    "Bu kategorinin özellikleri şu anda Trendyol'dan okunuyor. Birkaç saniye sonra yeniden deneyin.",
+  "marketplaces.listings_busy":
+    "Bu kanalın ürünleri şu anda gönderiliyor ya da okunuyor. Birkaç dakika sonra yeniden deneyin.",
+  "marketplaces.listings_running":
+    "Bu kanala ürün gönderimi sürüyor. Bitince durum sekmede kendiliğinden güncellenir.",
+  "marketplaces.listings_none": "Göndermek için en az bir ürün seçin.",
+  "marketplaces.vat_rate_unknown": "KDV oranı 0, 1, 10 ya da 20 olmalı.",
+  "marketplaces.retry_not_supported":
+    "Bu sorun yeniden denenemez; kaynağını düzeltince kendiliğinden kapanır.",
+  "marketplaces.issue_unknown": "Bu sorun bulunamadı ya da kapanmış.",
+  "marketplaces.brand_unknown": "Bu marka mağazanızda bulunamadı.",
+  "marketplaces.ship_whole_package":
+    'Pazaryeri siparişi paket olarak bütün gönderilir. Gönderemeyeceğiniz ürün için pazaryerinde "tedarik edilemedi" bildirin.',
+  "marketplaces.ship_no_method":
+    "Bu pazaryeri siparişinin kargo yöntemi yok (kargo kurulumu tamamlanmadan içe alınmış). Paketi pazaryeri panelinden kargoya verin; varsayılan depo ve kargo profilini kurun, sonraki siparişler kendiliğinden yöntemle gelir.",
+  "marketplaces.fulfillment_busy":
+    "Bu kanalın paket bildirimleri şu an gönderiliyor. Birkaç saniye sonra yeniden deneyin.",
+  "marketplaces.package_not_open":
+    "Bu siparişin paketi bu adımı artık almıyor (kargoya verilmiş, iptal edilmiş ya da bu adım zaten bildirilmiş).",
+  "marketplaces.cancel_not_allowed":
+    "Bu paket artık iptal edilemez; faturalanmış ya da kargoya verilmiş.",
+  "marketplaces.cancel_lines_invalid": "Seçilen satırlar bu pakette iptal edilebilir değil.",
+  "marketplaces.cancel_pending":
+    "Bu paket için bekleyen bir iptal var; pazaryerine iletilmesini bekleyin.",
+  "marketplaces.claim_not_found": "İade talebi bulunamadı.",
+  "marketplaces.claim_not_waiting": "Bu iade talebi karar beklemiyor; liste güncellendi.",
+  "marketplaces.claim_reject_reason_required":
+    "Reddetmek için pazaryerinin ret nedenini seçip açıklama yazın.",
+  "marketplaces.claim_decision_invalid": "Onayda ret nedeni ya da açıklaması gönderilmez.",
+  "marketplaces.claim_refund_provider":
+    "Pazaryeri siparişinin ödemesi sistem sağlayıcısında değil; iade kaydı yapılmadı.",
+  "marketplaces.claims_busy": "İade talepleri şu anda eşitleniyor; birazdan yeniden deneyin.",
+  "marketplaces.order_not_found": "Bu sipariş bir pazaryeri siparişi değil.",
+  "marketplaces.question_not_found": "Bu soru bulunamadı.",
+  "marketplaces.question_answer_length": "Yanıt 10 ile 2000 karakter arasında olmalı.",
+  "marketplaces.question_not_answerable":
+    "Bu soru şu an yanıtlanamaz: yanıtı gönderiliyor, pazaryerinin onayında ya da yanıtlanmış.",
+  "marketplaces.question_answer_refused": "Pazaryeri yanıtı almadı: {{text}}",
+  "marketplaces.questions_busy":
+    "Bu kanalın soruları şu an okunuyor. Birkaç saniye sonra yeniden deneyin.",
+  "marketplaces.settlements_busy":
+    "Bu kanalın hakediş ekstresi şu an okunuyor. Birkaç saniye sonra yeniden deneyin.",
+  "marketplaces.settlement_period":
+    "Dönem en çok 93 gün olabilir ve başlangıç bitişten önce olmalı.",
+  "marketplaces.invoice_number_invalid":
+    "Fatura numarası harf, rakam ve - _ / işaretlerinden oluşmalı (en çok 50 karakter).",
+  "marketplaces.fulfillment_mode_unsupported":
+    "Bu pazaryeri bu kargo yolunu desteklemiyor; pazaryerinin anlaşmalı kargosunu seçin.",
+  "marketplaces.invoice_is_ours":
+    "Bu siparişin faturasını e-fatura entegrasyonunuz kesiyor; numarası ve belgesi pazaryerine kendiliğinden gider.",
+  "marketplaces.invoice_file_unsupported": "Bu pazaryeri fatura dosyası almıyor.",
+  "marketplaces.invoice_already_sent": "Bu siparişin faturası pazaryerine zaten gönderildi.",
+  "marketplaces.invoice_number_first": "Önce fatura numarasını girin, sonra PDF'i yükleyin.",
+  "marketplaces.invoice_delivery_unsupported":
+    "Bu pazaryeri faturayı bu yolla almıyor; diğer seçeneği seçin.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":
@@ -1180,6 +1278,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "audit_log.forget_too_recent":
     "Denetim kaydındaki istemci bilgisi bu kadar yeni kayıtlarda silinemez.",
   "legal.title_invalid": "Başlık görünmeyen kontrol karakterleri içeremez.",
+  "legal.marketplace_search_invalid":
+    "Alıcıyı telefonuyla (en az 10 hane) ya da adıyla birlikte sipariş numarasıyla arayın.",
+  "legal.erasure_not_marketplace": "Seçilen siparişlerden biri pazaryeri siparişi değil.",
+  "legal.erasure_marketplace_open":
+    "Bu alıcının henüz gönderilmemiş bir pazaryeri siparişi var; kargoya verilince silin.",
   "orders.unknown": "Sipariş bulunamadı.",
   "paytr.merchant_id_invalid":
     "Mağaza no yalnızca rakamlardan oluşur; PayTR panelinde Destek & Kurulum > Entegrasyon Bilgileri sayfasından kopyalayın.",
