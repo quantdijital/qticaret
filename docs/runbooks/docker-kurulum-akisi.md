@@ -199,6 +199,7 @@ rm -rf ~/qt-deneme
 | Yükseltme, imajla (2026-12-01, `guncelleme-deneme.sh`) | 22,4 sn (`upgrade_migrate` 10,3 sn eski sürüm çalışırken, geçiş 9,6 sn); kesinti backend 4,2 sn, vitrin 5,0 sn (`down_ms` 5863) |
 | Açılmayan imaj → kendiliğinden dönüş | 206,9 sn; kesinti ~189 sn (backend sağlık beklemesi 180 sn + eski imajın açılışı) |
 | Elle geri alma (önceki imaja) | 11,8 sn; kesinti backend 4,2 sn, vitrin 5,0 sn (`down_ms` 5923) |
+| Aynı deneme, mağaza başına iki rolle (#639: sahip rolüyle migration, PgBouncer'dan çalışma rolü, bekçi açık; 2026-12-02, 32/32) | yükseltme 23,3 sn, kesinti 4,2 / 4,9 sn; açılmayan imaj 210,4 sn (~191 sn kesinti); elle geri alma 11,9 sn, kesinti 3,7 / 5,5 sn |
 | Kapatma (kilitsiz) | 4,4 sn |
 | Kalıcı silme | 0,5 sn |
 
