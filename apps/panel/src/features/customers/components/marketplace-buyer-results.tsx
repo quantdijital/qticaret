@@ -18,10 +18,15 @@ import {
 } from "@qticaret/admin-ui/ui/table"
 import { useEraseMarketplaceBuyer } from "@/features/customers/api/marketplace-buyers"
 import type { FoundBuyerOrder } from "@/features/customers/api/marketplace-buyers"
+import { CHANNEL_NAMES, isMarketplaceChannel } from "@/features/marketplaces/channels"
 import { errorText } from "@/lib/errors"
 import { isReauthCancelled } from "@/lib/reauth"
 
 const R = "customers.marketplaceBuyers"
+
+/** The marketplace's own name ("Trendyol"), not its key; an unknown channel as it came. */
+const channelName = (channel: string) =>
+  isMarketplaceChannel(channel) ? CHANNEL_NAMES[channel] : channel
 
 const orderLabel = (row: FoundBuyerOrder) =>
   row.display_id === null ? row.order_id : `#${String(row.display_id)}`
@@ -111,7 +116,9 @@ export function MarketplaceBuyerResults({
               </TableCell>
               <TableCell>
                 <span className="block">{row.remote_order_number}</span>
-                <span className="block text-xs text-muted-foreground">{row.channel}</span>
+                <span className="block text-xs text-muted-foreground">
+                  {channelName(row.channel)}
+                </span>
               </TableCell>
               <TableCell>
                 {row.erased ? (
@@ -160,7 +167,7 @@ export function MarketplaceBuyerResults({
             <li key={row.order_id} className="border-b px-3 py-2 last:border-b-0">
               <span className="block font-medium">{orderLabel(row)}</span>
               <span className="block text-xs text-muted-foreground">
-                {row.channel} · {row.remote_order_number}
+                {channelName(row.channel)} · {row.remote_order_number}
               </span>
             </li>
           ))}

@@ -17310,7 +17310,10 @@
         "orders": "orders",
         "stock": "stock",
         "listings": "listings",
-        "fulfillment": "packages"
+        "fulfillment": "packages",
+        "claims": "returns",
+        "questions": "questions",
+        "settlements": "settlements"
       },
       "boundElsewhere": "This marketplace account is bound to another copy of the shop; nothing is sent and no stock is written from here.",
       "suspendedAuth": "Sending stopped because the marketplace refused the keys repeatedly. Check the account details on the General tab; it resumes on its own once the keys work.",

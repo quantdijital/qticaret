@@ -160,7 +160,7 @@ export function QuestionsTab({ channel }: { channel: MarketplaceChannel }) {
           setFilter((was) => ({ ...was, q, page: 0 }))
         }}
         placeholder={t(`${P}.search`)}
-        className="w-full sm:w-64"
+        className="w-full sm:w-80"
       />
       <div className="overflow-hidden rounded-lg border bg-card">
         <FilterTabs
