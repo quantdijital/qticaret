@@ -8,6 +8,7 @@ import {
   pushRetryAfter,
 } from "../../lib/marketplaces/fulfillment"
 import { invoiceDocDue } from "../../lib/marketplaces/invoice"
+import { pushAbilityOf } from "../../lib/marketplaces/registry"
 import { issueOf } from "../../lib/marketplaces/issues"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
@@ -121,7 +122,7 @@ async function pushPackage(
 ): Promise<void> {
   let row = first
   for (let guard = 0; guard < 3; guard += 1) {
-    const step = nextPushStep(row)
+    const step = nextPushStep(row, pushAbilityOf(channel))
     if (step === null) {
       if (row.push_target !== null) {
         await marketplaceOf(container).updateMarketplacePackages({ id: row.id, push_target: null })

@@ -25,7 +25,8 @@ import { packagesPageSchema } from "./orders"
 export const N11_PROVIDER = "n11"
 export const N11_URL = "https://api.n11.com"
 
-export type N11Group = "orders" | "catalog" | "account"
+export type N11Group =
+  "orders" | "catalog" | "account" | "products" | "stock_price" | "package_write"
 
 /** Calls a minute, per account. */
 export const DEFAULT_N11_LIMITS: Readonly<Record<N11Group, number>> = Object.freeze({
@@ -34,6 +35,12 @@ export const DEFAULT_N11_LIMITS: Readonly<Record<N11Group, number>> = Object.fre
   // No published limit for the category reads; read weekly, kept low
   catalog: 30,
   account: 30,
+  // The product tasks, the product query and the price-stock task: no published limit (F16);
+  // a task carries up to 1000 SKUs, so few calls are needed
+  products: 60,
+  stock_price: 60,
+  // The order line status update (Picking): no published limit (F16)
+  package_write: 120,
 })
 
 export interface N11ApiOptions {

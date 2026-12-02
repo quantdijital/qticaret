@@ -8,6 +8,7 @@ import {
 import type { PackageRef } from "../../lib/marketplaces/adapter"
 import { nextPushStep, shippingLines } from "../../lib/marketplaces/fulfillment"
 import type { PushLine, PushStep } from "../../lib/marketplaces/fulfillment"
+import { pushAbilityOf } from "../../lib/marketplaces/registry"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import { openAdapter } from "./adapters"
@@ -101,7 +102,7 @@ export const markPackagePushedStep = createStep(
       push_error: null,
       push_retry_after: null,
       // Nothing left to tell: the row leaves the queue
-      ...(nextPushStep(after) === null ? { push_target: null } : {}),
+      ...(nextPushStep(after, pushAbilityOf(input.channel)) === null ? { push_target: null } : {}),
     })
     return new StepResponse({ sent: input.step })
   }

@@ -53,6 +53,12 @@ export interface Capabilities {
   orderHistoryDays: number
   marketplaceLabel: boolean
   ownCarrier: "with_tracking" | "status_only" | "none"
+  /**
+   * Whether the marketplace takes an "invoiced" package status with the
+   * invoice's number (Trendyol Invoiced). Absent: it does. N11's REST takes
+   * Picking only, so a package there stops after it (`nextPushStep`).
+   */
+  packageInvoiced?: boolean
   /** The invoice document the marketplace takes: a link, a file, either (`link_file`), or none (T-P7b). */
   invoice: "link" | "file" | "link_file" | "none"
   claims: "approve_reject" | "read_only" | "none"

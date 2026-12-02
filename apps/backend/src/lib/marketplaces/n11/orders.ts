@@ -4,6 +4,7 @@ import { stageOf } from "../stages"
 import type { RemoteId } from "../types"
 import type { N11Api } from "./client"
 import type { N11Credentials } from "./credentials"
+import { N11_CLOSED_LINE, n11AddressOf, n11AddressSchema, n11Filled } from "./order-fields"
 
 /**
  * N11's order list, read only (developer.n11.com documentation,
@@ -49,9 +50,20 @@ const lineSchema = z.object({
   barcode: z.string().max(255).nullish(),
   quantity: z.number().int().nonnegative().max(100_000).default(1),
   price: money.nullish(),
+  productName: z.string().max(500).nullish(),
+  commissionRate: z.number().min(0).max(100).nullish(),
+  vatRate: z.number().min(0).max(100).nullish(),
+  orderItemLineItemStatusName: z.string().max(40).nullish(),
 })
 
 const packageSchema = z.object({
+  cargoTrackingNumber: z.union([z.string().max(100), z.number()]).nullish(),
+  cargoProviderName: z.string().max(100).nullish(),
+  agreedDeliveryDate: epochMs.nullish(),
+  shippingAddress: n11AddressSchema.nullish(),
+  shipmentAddress: n11AddressSchema.nullish(),
+  billingAddress: n11AddressSchema.nullish(),
+  invoiceAddress: n11AddressSchema.nullish(),
   // Null for a delivery to a pickup point
   id: z.union([z.number().int(), z.string().min(1).max(64)]).nullish(),
   orderNumber: z.union([z.string().min(1).max(64), z.number().int()]),
@@ -81,8 +93,13 @@ export function remoteOrderOf(pkg: N11Package): RemoteOrder {
     stockCode: line.stockCode ?? null,
     quantity: line.quantity,
     unitPrice: line.price === null || line.price === undefined ? 0 : toKurus(line.price),
+    title: line.productName ?? null,
+    commissionRate: line.commissionRate ?? null,
+    vatRate: line.vatRate ?? null,
+    cancelled: N11_CLOSED_LINE.test(line.orderItemLineItemStatusName ?? ""),
   }))
   const changed = pkg.lastModifiedDate ?? null
+  const tracking = pkg.cargoTrackingNumber
   return {
     remoteOrderNumber: String(pkg.orderNumber),
     remotePackageId: pkg.id === null || pkg.id === undefined ? null : String(pkg.id),
@@ -96,6 +113,12 @@ export function remoteOrderOf(pkg: N11Package): RemoteOrder {
     createdAt: new Date(pkg.orderDate ?? changed ?? 0),
     updatedAt: changed === null ? null : new Date(changed),
     lines,
+    shippingAddress: n11AddressOf(pkg.shippingAddress ?? pkg.shipmentAddress),
+    billingAddress: n11AddressOf(pkg.billingAddress ?? pkg.invoiceAddress),
+    buyerKind: "individual",
+    shipBy: pkg.agreedDeliveryDate ? new Date(pkg.agreedDeliveryDate) : null,
+    trackingNumber: tracking === null || tracking === undefined ? null : String(tracking),
+    carrierName: n11Filled(pkg.cargoProviderName),
   }
 }
 
@@ -152,13 +175,13 @@ export async function fetchN11Orders(
   }
 }
 
-/** One order's packages by its number; null when N11 has none. The first package stands for it. */
-export async function getN11Order(
+/** Every package of an order by its number, latest changed first (a split read whole). */
+export async function getN11OrderPackages(
   api: N11Api,
   credentials: N11Credentials,
   orderNumber: RemoteId,
   signal?: AbortSignal
-): Promise<RemoteOrder | null> {
+): Promise<RemoteOrder[]> {
   const body = await api.request(credentials, "orders", {
     method: "GET",
     path: ["rest", "delivery", "v1", "shipmentPackages"],
@@ -166,6 +189,18 @@ export async function getN11Order(
     schema: packagesPageSchema,
     ...(signal ? { signal } : {}),
   })
-  const first = body.content.find((pkg) => String(pkg.orderNumber) === orderNumber)
-  return first ? remoteOrderOf(first) : null
+  return body.content
+    .filter((pkg) => String(pkg.orderNumber) === orderNumber)
+    .map(remoteOrderOf)
+    .sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0))
+}
+
+/** The latest changed package stands for the order; null when N11 has none. */
+export async function getN11Order(
+  api: N11Api,
+  credentials: N11Credentials,
+  orderNumber: RemoteId,
+  signal?: AbortSignal
+): Promise<RemoteOrder | null> {
+  return (await getN11OrderPackages(api, credentials, orderNumber, signal))[0] ?? null
 }

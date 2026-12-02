@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
 import { isPushParked, nextPushStep } from "../../lib/marketplaces/fulfillment"
+import { pushAbilityOf } from "../../lib/marketplaces/registry"
 import { orderPackages } from "./fulfillment-queue"
 import { marketplaceOf } from "./listings-context"
 import { underChannelLock } from "./locks"
@@ -28,7 +29,9 @@ export async function retryPackagePushes(container: Container, orderId: string):
       const found = await orderPackages(container, orderId)
       // A step still to tell, or a stopped label (its parcel's agreed-carrier label)
       const waiting = (found?.packages ?? []).filter(
-        (row) => nextPushStep(row) !== null || isPushParked(row.push_retry_after)
+        (row) =>
+          nextPushStep(row, pushAbilityOf(first.channel)) !== null ||
+          isPushParked(row.push_retry_after)
       )
       if (waiting.length === 0) {
         throw new ValidationError("marketplaces.package_not_open")

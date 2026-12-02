@@ -1079,6 +1079,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ptt.barcode_range_invalid":
     "Enter both ends of the range as 12 digits, without the check digit.",
   "ptt.barcode_range_reversed": "The range's last number must not be below its first.",
+  "n11.shipment_template_invalid":
+    "Enter the name of a shipment template from the n11 Seller Panel, up to 100 characters.",
   "trendyol.seller_id_invalid":
     "Enter your Trendyol seller number in digits only. It is under Account Information > Integration Information in the Seller Panel.",
   "trendyol.merchant_invalid":

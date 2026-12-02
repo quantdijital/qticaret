@@ -39,9 +39,22 @@ export const MARKETPLACE_CREDENTIAL_PROVIDERS = {
   },
   // n11 Satıcı Paneli > Hesabım > API Hesapları: the app key and app secret, both sealed. No
   // seller number on N11's calls (the key is the account) and no test environment
-  // (developer.n11.com), so no setting
+  // (developer.n11.com). The settings are the listings' own: the shipment template's name as
+  // in n11 Satıcı Paneli (N11 takes the name) and the days to hand a package over; optional,
+  // so an account saved before them stands (nothing is listed without a template)
   n11: {
-    settings: z.object({}).strict(),
+    settings: z
+      .object({
+        shipment_template: z
+          .string()
+          .trim()
+          .min(1, "n11.shipment_template_invalid")
+          .max(100, "n11.shipment_template_invalid")
+          .regex(/^[^\p{Cc}]+$/u, "n11.shipment_template_invalid")
+          .optional(),
+        preparing_days: z.number().int().min(1).max(30).optional(),
+      })
+      .strict(),
     secrets: ["app_key", "app_secret"],
     secret: z
       .string()

@@ -28,6 +28,34 @@ export function n11CredentialsOf(account: N11AccountSource | null): N11Credentia
   return { appKey, appSecret }
 }
 
+/** What every N11 listing carries from the connection's settings (product-create, product-update). */
+export interface N11ListingDefaults {
+  /** The shipment template's name as the shop named it in n11 Satıcı Paneli (N11 takes the name). */
+  shipmentTemplate: string
+  /** Days to hand a package to the carrier (`preparingDay`). */
+  preparingDays: number
+}
+
+export const N11_DEFAULT_PREPARING_DAYS = 3
+
+/** The listing defaults the panel stored; null without a template (nothing can be listed then). */
+export function n11ListingDefaultsOf(
+  account: Pick<N11AccountSource, "settings"> | null
+): N11ListingDefaults | null {
+  const template = account?.settings["shipment_template"]
+  if (typeof template !== "string" || template.trim() === "") {
+    return null
+  }
+  const days = account?.settings["preparing_days"]
+  return {
+    shipmentTemplate: template.trim(),
+    preparingDays:
+      typeof days === "number" && Number.isInteger(days) && days >= 1 && days <= 30
+        ? days
+        : N11_DEFAULT_PREPARING_DAYS,
+  }
+}
+
 /**
  * The account's name in the rate buckets' keys (Redis): a hash of the key,
  * never the key itself.
