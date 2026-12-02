@@ -1,4 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { DEFAULT_STORE_NAME } from "@/features/dashboard/setup-steps"
 import { SHOP_TOKENS_KEY } from "@/features/settings/api/shop-tokens"
 import { sdk } from "@/lib/sdk"
 
@@ -12,11 +13,14 @@ export const storeQuery = () =>
     staleTime: 5 * 60_000,
   })
 
-/** The shop's name for the sidebar; undefined until it loads. */
+/**
+ * The shop's name for the sidebar and the tab; undefined until it loads,
+ * and while the store still carries the engine's placeholder name.
+ */
 export function useStoreName(): string | undefined {
   const { data } = useQuery(storeQuery())
   const name = data?.name.trim()
-  return name === undefined || name === "" ? undefined : name
+  return name === undefined || name === "" || name === DEFAULT_STORE_NAME ? undefined : name
 }
 
 export function useRenameStore() {

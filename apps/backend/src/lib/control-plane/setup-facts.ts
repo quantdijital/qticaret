@@ -8,6 +8,7 @@ import {
 } from "@qticaret/types/control-plane"
 import type { UsageSetup } from "@qticaret/types/control-plane"
 import { REQUIRED_KINDS } from "../legal/tokens"
+import { ownStoreName } from "../shop/store-name"
 import { INTEGRATION_CREDENTIALS_MODULE } from "../../modules/integration-credentials"
 import type IntegrationCredentialsModuleService from "../../modules/integration-credentials/service"
 import type { CredentialProviderName } from "../../modules/integration-credentials/providers"
@@ -27,8 +28,6 @@ import type StorefrontLayoutModuleService from "../../modules/storefront-layout/
 
 type Resolver = Pick<MedusaContainer, "resolve">
 
-/** The name Medusa's store model starts with (the panel's `DEFAULT_STORE_NAME`). */
-const DEFAULT_STORE_NAME = "Medusa Store"
 const ACCOUNT_PROVIDERS: readonly CredentialProviderName[] = [
   ...SETUP_PAYMENT_PROVIDERS,
   SETUP_MAIL_PROVIDER,
@@ -50,9 +49,9 @@ export interface SetupReads {
 
 /** The facts from what was read: pure, the rules unit-tested on their own. */
 export function setupFactsOf(reads: SetupReads): UsageSetup {
-  const name = reads.storeName?.trim() ?? ""
   return {
-    store_named: name !== "" && name !== DEFAULT_STORE_NAME,
+    // The engine's placeholder is no name (the panel's `DEFAULT_STORE_NAME`)
+    store_named: ownStoreName(reads.storeName) !== null,
     currency: reads.hasDefaultCurrency,
     region: reads.regions > 0,
     stock_location: reads.locations > 0,

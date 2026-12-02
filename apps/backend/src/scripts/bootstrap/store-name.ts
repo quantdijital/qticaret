@@ -3,9 +3,10 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { updateStoresWorkflow } from "@medusajs/medusa/core-flows"
 import { logger } from "../../lib/logging"
 import { isCleanText } from "../../lib/security"
+import { ENGINE_STORE_NAME } from "../../lib/shop/store-name"
 
 /** The name Medusa gives a new store (store module); a tenant's shop is named at setup. */
-export const DEFAULT_STORE_NAME = "Medusa Store"
+export const DEFAULT_STORE_NAME = ENGINE_STORE_NAME
 
 const MAX_STORE_NAME_LENGTH = 120
 // `medusa exec` refuses `--options` it does not know and passes plain
