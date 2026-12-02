@@ -97,7 +97,8 @@
     "media": "Media library",
     "collections": "Collections",
     "looks": "Looks",
-    "pages": "Pages"
+    "pages": "Pages",
+    "chat": "Chat"
   },
   "login": {
     "title": "Sign in",
@@ -16188,6 +16189,59 @@
     }
   },
   "ai": {
+    "chat": {
+      "title": "Chat",
+      "newChat": "New chat",
+      "list": "Chats",
+      "openList": "Open chats",
+      "groups": {
+        "today": "Today",
+        "week": "Last 7 days",
+        "older": "Older"
+      },
+      "itemMenu": "{{title}}: actions",
+      "rename": "Rename",
+      "renameTitle": "Rename chat",
+      "renameField": "Title",
+      "renameError": "The title could not be saved.",
+      "delete": "Delete",
+      "deleteTitle": "Delete this chat?",
+      "deleteText": "\"{{title}}\" and its messages are deleted for good.",
+      "deleteConfirm": "Delete chat",
+      "deleteError": "The chat could not be deleted.",
+      "loadMore": "Show more",
+      "listEmpty": "No chats yet.",
+      "listError": "Chats could not be loaded.",
+      "loadError": "The chat could not be loaded.",
+      "notFound": "This chat was not found.",
+      "off": "Chat is off for this shop.",
+      "greeting": "Ask about your shop",
+      "greetingText": "It reads your sales, product, stock and customer data and answers.",
+      "examplesLabel": "Example questions",
+      "examples": {
+        "sales": "How did my sales go in the last 30 days?",
+        "top": "Which are my 10 best-selling products?",
+        "stock": "Which products are running low on stock?",
+        "payments": "Which payment method was used most this month?",
+        "returns": "What is my return rate?",
+        "customers": "How many new customers came this month?"
+      },
+      "placeholder": "Ask a question about your shop",
+      "send": "Send",
+      "hint": "Enter sends, Shift+Enter starts a new line.",
+      "thinking": "Thinking…",
+      "you": "You",
+      "assistant": "Assistant",
+      "log": "Messages",
+      "retry": "Try again",
+      "timeout": "No answer came in 90 seconds. Try again.",
+      "csv": "Download CSV",
+      "showTable": "Show table",
+      "hideTable": "Hide table",
+      "chartLabel": "Chart: {{title}}",
+      "tableEmpty": "No records.",
+      "openInChat": "Open in the chat page"
+    },
     "assistant": {
       "title": "Assistant",
       "open": "Assistant",

@@ -152,7 +152,7 @@ packages/admin-ui/                # @qticaret/admin-ui; kaynak TS olarak alını
 │   │                             # DialogHeading, RecordStepper, ConfirmDialog, LeaveGuard, useDiscardGuard, NumberField, ChipInput,
 │   │                             # StatusBadge, EmptyRow, LoadingRows/ErrorState/EmptyState (states), KpiTile, StatCard, DeltaBadge, DistributionBar (§10),
 │   │                             # PeriodPicker, DayRangeFilter, SectionNav, Toaster                → …/patterns/<ad>
-│   ├── charts/                   # Sparkline, TrendChart, StepChart, StackedBar, BarList              → …/charts/<ad>
+│   ├── charts/                   # Sparkline, TrendChart, StepChart, StackedBar, BarList, LineChart, ColumnChart, ShareChart (series, series-view) → …/charts/<ad>
 │   ├── hooks/                    # useIsMobile, useRecordWalk, useSectionOpen (+ SectionOwner), useOpenPart, useHoldStep, useTwoWaySticky, useNow (§10)
 │   ├── lib/                      # cn (utils), format (para, tarih, tr), money-input, number-step, days, forms, input-mode, page-spans
 │   ├── theme/                    # tokens.css, engine.ts, color.ts, charts.ts, sidebar.ts, apply.ts  → @qticaret/admin-ui/theme

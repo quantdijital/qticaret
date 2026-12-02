@@ -1,0 +1,113 @@
+import { useQueryClient } from "@tanstack/react-query"
+import { useEffect, useRef, useState } from "react"
+import { useTranslation } from "react-i18next"
+import { postChatTurn } from "./api/chat"
+import { applyTurn } from "./api/queries"
+import { MESSAGE_MAX } from "./api/types"
+import type { Conversation } from "./api/types"
+
+/** A message on its way or failed: the conversation it was written in (null: a new one) and its words. */
+export interface Turn {
+  conversationId: string | null
+  text: string
+}
+
+export interface FailedTurn extends Turn {
+  error: unknown
+}
+
+interface PendingTurn extends Turn {
+  /** Answered, a new conversation's: kept on the page until the address has moved to it. */
+  landed: boolean
+}
+
+interface ChatTurnOptions {
+  /** The open conversation; null on the empty page. */
+  openId: string | null
+  /** A new conversation was answered while its page was still open: the address moves to it. */
+  onCreated: (conversation: Conversation) => void
+}
+
+/**
+ * One turn at a time: the person's words shown at once, "Düşünüyor…"
+ * until the answer lands in the caches, or the failure kept beside the
+ * words so they can be sent again (with another service when the backend
+ * offers some).
+ */
+export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
+  const client = useQueryClient()
+  const { i18n } = useTranslation()
+  const [pending, setPending] = useState<PendingTurn | null>(null)
+  const [failed, setFailed] = useState<FailedTurn | null>(null)
+  // Read when the answer lands, which may be after the person moved to another conversation
+  const open = useRef(openId)
+  useEffect(() => {
+    open.current = openId
+  }, [openId])
+  const busy = useRef(false)
+
+  // The address moved (to the conversation just made, or elsewhere): a landed turn is done with
+  const [seenId, setSeenId] = useState(openId)
+  if (seenId !== openId) {
+    setSeenId(openId)
+    if (pending?.landed) {
+      setPending(null)
+    }
+  }
+
+  const send = (raw: string, service?: string) => {
+    const text = raw.trim().slice(0, MESSAGE_MAX)
+    if (text === "" || busy.current) {
+      return
+    }
+    const turn: Turn = { conversationId: openId, text }
+    busy.current = true
+    setFailed(null)
+    setPending({ ...turn, landed: false })
+    postChatTurn({
+      conversationId: turn.conversationId,
+      message: text,
+      service,
+      locale: i18n.language.startsWith("en") ? "en" : "tr",
+    })
+      .then((answer) => {
+        applyTurn(client, answer)
+        if (turn.conversationId === null && open.current === null) {
+          // Still shown as waiting until the page is the new conversation's: no empty page between
+          setPending({ ...turn, landed: true })
+          onCreated(answer.conversation)
+        } else {
+          setPending(null)
+        }
+      })
+      .catch((error: unknown) => {
+        setPending(null)
+        setFailed({ ...turn, error })
+      })
+      .finally(() => {
+        busy.current = false
+      })
+  }
+
+  const here = <T extends Turn>(turn: T | null): T | null =>
+    turn && turn.conversationId === openId ? turn : null
+
+  return {
+    send,
+    /** A turn is on its way, in whichever conversation. */
+    waiting: pending !== null,
+    /** The turn on its way in the open conversation. */
+    pending: here(pending),
+    /** The turn that failed in the open conversation. */
+    failed: here(failed),
+    retry: (service?: string) => {
+      if (failed) {
+        send(failed.text, service)
+      }
+    },
+    /** "Yeni sohbet" and the like: a failure left on the page is forgotten. */
+    forget: () => {
+      setFailed(null)
+    },
+  }
+}

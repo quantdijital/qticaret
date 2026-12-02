@@ -13,6 +13,7 @@ import {
   ListTree,
   Mails,
   MessageSquareText,
+  MessagesSquare,
   Package,
   Paintbrush,
   Settings,
@@ -70,7 +71,11 @@ function fromMap(key: string, icon: LucideIcon, { exact }: { exact?: true } = {}
 export const NAV_GROUPS: NavGroup[] = [
   {
     key: null,
-    items: [fromMap("dashboard", LayoutDashboard, { exact: true })],
+    items: [
+      fromMap("dashboard", LayoutDashboard, { exact: true }),
+      // The full-page chat about the shop's data, while the assistant is on (the owner, 2026-12-02)
+      fromMap("chat", MessagesSquare),
+    ],
   },
   {
     key: "sales",

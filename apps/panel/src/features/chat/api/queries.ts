@@ -1,0 +1,113 @@
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query"
+import type { InfiniteData, QueryClient } from "@tanstack/react-query"
+import { deleteConversation, getConversation, listConversations, renameConversation } from "./chat"
+import type { ChatTurnAnswer, Conversation, ConversationDetail, ConversationPage } from "./types"
+
+const LIST_KEY = ["ai-chat", "conversations"] as const
+const detailKey = (id: string) => ["ai-chat", "conversation", id] as const
+
+type ListData = InfiniteData<ConversationPage, number>
+
+/** The asker's conversations, a page at a time, the latest first. */
+export const conversationsQuery = () =>
+  infiniteQueryOptions({
+    queryKey: LIST_KEY,
+    queryFn: ({ pageParam }) => listConversations(pageParam),
+    initialPageParam: 0,
+    getNextPageParam: (last: ConversationPage, pages: ConversationPage[]) => {
+      const loaded = pages.reduce((sum, page) => sum + page.conversations.length, 0)
+      return last.conversations.length > 0 && loaded < last.count ? loaded : undefined
+    },
+  })
+
+/** A conversation with its messages. */
+export const conversationQuery = (id: string) =>
+  queryOptions({
+    queryKey: detailKey(id),
+    queryFn: () => getConversation(id),
+    // A turn writes the answer here itself: no refetch on every visit
+    staleTime: 30_000,
+    retry: false,
+  })
+
+/** Every loaded conversation once, the latest first. */
+export function loadedConversations(
+  data: { pages: ConversationPage[] } | undefined
+): Conversation[] {
+  const seen = new Set<string>()
+  return (data?.pages ?? [])
+    .flatMap((page) => page.conversations)
+    .filter((each) => (seen.has(each.id) ? false : Boolean(seen.add(each.id))))
+}
+
+function changeList(
+  client: QueryClient,
+  change: (pages: ConversationPage[]) => ConversationPage[]
+): void {
+  client.setQueryData<ListData>(LIST_KEY, (data) =>
+    data ? { ...data, pages: change(data.pages) } : data
+  )
+}
+
+const without = (pages: ConversationPage[], id: string, countBy: number): ConversationPage[] =>
+  pages.map((page) => ({
+    conversations: page.conversations.filter((each) => each.id !== id),
+    count: Math.max(0, page.count + countBy),
+  }))
+
+/** A turn answered: its messages into the conversation, the conversation to the list's top. */
+export function applyTurn(client: QueryClient, answer: ChatTurnAnswer): void {
+  const { conversation } = answer
+  client.setQueryData<ConversationDetail>(detailKey(conversation.id), (data) => ({
+    conversation,
+    messages: [...(data?.messages ?? []), answer.user_message, answer.message],
+  }))
+  if (client.getQueryData<ListData>(LIST_KEY) === undefined) {
+    void client.invalidateQueries({ queryKey: LIST_KEY })
+    return
+  }
+  changeList(client, (pages) => {
+    const known = pages.some((page) => page.conversations.some((c) => c.id === conversation.id))
+    const rest = without(pages, conversation.id, known ? 0 : 1)
+    const [first, ...others] = rest
+    return first
+      ? [{ ...first, conversations: [conversation, ...first.conversations] }, ...others]
+      : [{ conversations: [conversation], count: 1 }]
+  })
+}
+
+export function useRenameConversation() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, title }: { id: string; title: string }) => renameConversation(id, title),
+    onSuccess: (conversation) => {
+      changeList(client, (pages) =>
+        pages.map((page) => ({
+          ...page,
+          conversations: page.conversations.map((each) =>
+            each.id === conversation.id ? { ...each, title: conversation.title } : each
+          ),
+        }))
+      )
+      client.setQueryData<ConversationDetail>(detailKey(conversation.id), (data) =>
+        data ? { ...data, conversation: { ...data.conversation, title: conversation.title } } : data
+      )
+    },
+  })
+}
+
+export function useDeleteConversation() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteConversation(id),
+    onSuccess: (_, id) => {
+      changeList(client, (pages) => without(pages, id, -1))
+      client.removeQueries({ queryKey: detailKey(id) })
+    },
+  })
+}
