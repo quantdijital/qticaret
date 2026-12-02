@@ -1,6 +1,7 @@
 /** What one code takes off a cart: Medusa counts it once, its amount on a spend budget. */
 export interface CodeUse {
   code: string
+  promotion_id: string
   amount: number
 }
 
@@ -8,6 +9,7 @@ export interface CodeUse {
 export interface LimitedPromotion {
   id: string
   code?: string | null
+  is_automatic?: boolean | null
   limit?: number | null
   used?: number | null
   campaign_id?: string | null
@@ -32,13 +34,21 @@ const numberOf = (value: unknown): number | null => {
   return Number.isFinite(number) ? number : null
 }
 
-const budgetLimitOf = (promotion: LimitedPromotion): number | null =>
-  promotion.campaign?.budget ? numberOf(promotion.campaign.budget.limit) : null
+// The budgets counted here; a per-buyer one (`use_by_attribute`, `spend_by_attribute`) is
+// counted by Medusa only, and is not one lock for the whole campaign (security review M2)
+const COUNTED_BUDGETS = new Set(["usage", "spend"])
+
+const budgetLimitOf = (promotion: LimitedPromotion): number | null => {
+  const budget = promotion.campaign?.budget
+  return budget && COUNTED_BUDGETS.has(budget.type ?? "") ? numberOf(budget.limit) : null
+}
 
 /**
  * The lock keys of the limits these promotions count against, sorted (two
- * checkouts take them in one order): a promotion with a number of uses, a
- * campaign with a budget that has a limit (any kind, per buyer too).
+ * checkouts take them in one order): a code with a number of uses, a
+ * campaign with a usage or spend budget that has a limit. An automatic
+ * promotion takes none: the shop's offers carry no limit (`offerOf`), and
+ * one would put every checkout in single file (security review M2).
  */
 export function usageKeys(
   promotions: readonly LimitedPromotion[],
@@ -48,6 +58,9 @@ export function usageKeys(
   // To let go, every key the codes could have held: a limit taken off since is no lock kept
   const every = options.evenUnlimited === true
   for (const promotion of promotions) {
+    if (promotion.is_automatic === true && !every) {
+      continue
+    }
     if (every || typeof promotion.limit === "number") {
       keys.add(`${PROMOTION_LIMIT_KEY}${promotion.id}`)
     }
@@ -69,14 +82,13 @@ export function usageRefusal(
   promotions: readonly LimitedPromotion[],
   uses: readonly CodeUse[]
 ): string | null {
-  const amountOf = new Map(uses.map((use) => [use.code, use.amount]))
+  const amountOf = new Map(uses.map((use) => [use.promotion_id, use.amount]))
   const campaigns = new Map<
     string,
     { budget: NonNullable<LimitedPromotion["campaign"]>["budget"]; codes: number; amount: number }
   >()
   for (const promotion of promotions) {
-    const code = promotion.code ?? ""
-    if (!amountOf.has(code)) {
+    if (!amountOf.has(promotion.id) || promotion.is_automatic === true) {
       continue
     }
     if (typeof promotion.limit === "number" && (promotion.used ?? 0) + 1 > promotion.limit) {
@@ -86,7 +98,7 @@ export function usageRefusal(
     if (campaign?.budget && budgetLimitOf(promotion) !== null) {
       const entry = campaigns.get(campaign.id) ?? { budget: campaign.budget, codes: 0, amount: 0 }
       entry.codes += 1
-      entry.amount += amountOf.get(code) ?? 0
+      entry.amount += amountOf.get(promotion.id) ?? 0
       campaigns.set(campaign.id, entry)
     }
   }

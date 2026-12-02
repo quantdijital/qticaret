@@ -19,14 +19,15 @@ export interface UsageClaim {
   owner: string
 }
 
-/** As Medusa's own cart lock (`completeCartWorkflow`, 2.22.7): a crashed run frees them by then. */
-export const USAGE_LOCK_EXPIRE_SECONDS = 120
+/** Well past a checkout's run (security review M1): a crashed one frees its codes by then. */
+export const USAGE_LOCK_EXPIRE_SECONDS = 60
 /** A checkout waits this long for another one using the same limited code. */
 export const USAGE_LOCK_WAIT_MS = 30_000
 const RETRY_MS = 200
 
 interface Adjustment {
   code?: string | null
+  promotion_id?: string | null
   amount?: unknown
 }
 interface CartRow {
@@ -45,22 +46,31 @@ async function codeUsesOf(container: Container, cartId: string): Promise<CodeUse
     entity: "cart",
     fields: [
       "items.adjustments.code",
+      "items.adjustments.promotion_id",
       "items.adjustments.amount",
       "shipping_methods.adjustments.code",
+      "shipping_methods.adjustments.promotion_id",
       "shipping_methods.adjustments.amount",
     ],
     filters: { id: cartId },
   })
   const cart = (data[0] ?? {}) as CartRow
   const lines = [...(cart.items ?? []), ...(cart.shipping_methods ?? [])]
-  const uses = new Map<string, number>()
+  const uses = new Map<string, CodeUse>()
   for (const adjustment of lines.flatMap((line) => line?.adjustments ?? [])) {
-    if (adjustment?.code) {
+    // Medusa counts by code; the id finds the promotion even if its code changes meanwhile
+    if (adjustment?.code && adjustment.promotion_id) {
       const amount = Number(adjustment.amount ?? 0)
-      uses.set(adjustment.code, (uses.get(adjustment.code) ?? 0) + (amount || 0))
+      const use = uses.get(adjustment.code) ?? {
+        code: adjustment.code,
+        promotion_id: adjustment.promotion_id,
+        amount: 0,
+      }
+      use.amount += Number.isFinite(amount) ? amount : 0
+      uses.set(adjustment.code, use)
     }
   }
-  return [...uses].map(([code, amount]) => ({ code, amount }))
+  return [...uses.values()]
 }
 
 async function limitedPromotions(
@@ -73,7 +83,7 @@ async function limitedPromotions(
   const promotions = await container
     .resolve<IPromotionModuleService>(Modules.PROMOTION)
     .listPromotions(
-      { code: uses.map((use) => use.code) },
+      { id: [...new Set(uses.map((use) => use.promotion_id))] },
       { relations: ["campaign", "campaign.budget"] }
     )
   return promotions
@@ -162,8 +172,17 @@ export async function releaseCodeUsage(
   }
 }
 
-/** The holds of a cart whose order was placed: its codes' uses are counted by now. */
+/**
+ * The holds of a cart whose order was placed: its codes' uses are counted
+ * by now. Let go by the caller as soon as its run returns (security review
+ * M1), and by `order.placed` for a run no caller of ours waited on; a
+ * failure is logged, the holds expire in any case. Never throws.
+ */
 export async function releaseCartCodeUsage(container: Container, cartId: string): Promise<void> {
-  const promotions = await limitedPromotions(container, await codeUsesOf(container, cartId))
-  await release(container, usageKeys(promotions, { evenUnlimited: true }), cartId)
+  try {
+    const promotions = await limitedPromotions(container, await codeUsesOf(container, cartId))
+    await release(container, usageKeys(promotions, { evenUnlimited: true }), cartId)
+  } catch (error) {
+    logger.warn({ event: "promotions.usage_release_failed", cartId, err: errorSummary(error) })
+  }
 }

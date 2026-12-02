@@ -4,6 +4,7 @@ import { completeCartWorkflow } from "@medusajs/medusa/core-flows"
 import { RetryableError } from "../../../lib/errors"
 import { errorSummary, logger } from "../../../lib/logging"
 import { completionFailureOf } from "../../../lib/payments/completion"
+import { releaseCartCodeUsage } from "../../promotions/usage-claim"
 import { completePaidCartAsBackorderWorkflow } from "../complete-backorder"
 import { alertPaymentIssue } from "../issue-alert"
 import { holdsSession, placedOrderOfCart } from "../placed-order"
@@ -94,6 +95,8 @@ export async function completePaidCart(
   })
   let error: unknown = errors[0]?.error
   if (!error) {
+    // Its codes' uses are counted: the next checkout with one goes now (security review M1)
+    await releaseCartCodeUsage(container, verdict.cart_id)
     return { order_id: result.id, will_fail_again: false }
   }
   // Whatever the error says, a cart that is an order now is never given back
@@ -119,6 +122,7 @@ export async function completePaidCart(
     })
     error = backorder.errors[0]?.error
     if (!error) {
+      await releaseCartCodeUsage(container, verdict.cart_id)
       return { order_id: backorder.result.order_id, will_fail_again: false }
     }
     failure = completionFailureOf(error)
