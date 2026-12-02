@@ -1,8 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import { readCustomersReport } from "../../../api/admin/reports/customers/read"
-import { aliasOf, datasetOf } from "../../../lib/ai/chat/datasets"
-import type { Dataset } from "../../../lib/ai/chat/datasets"
-import { NAMELESS, compared, percentOf } from "../../../lib/ai/chat/tools/labels"
+import { datasetOf } from "../../../lib/ai/chat/datasets"
+import { compared, percentOf } from "../../../lib/ai/chat/tools/labels"
 import {
   INVALID_RANGE,
   RANGE_FIELDS,
@@ -16,8 +15,10 @@ import type { ChatTool } from "../../../lib/ai/chat/tools/types"
 /**
  * The customers report as a chat tool (adr/0093 §2, §4): what
  * `GET /admin/reports/customers` gives. Its top spenders are people: the
- * model is shown an alias in place of each name, the table the server
- * builds shows the names, and the turn is recorded as a read of personal
+ * dataset names each by an alias and the turn keeps which customer the
+ * alias stands for, so neither the model nor the kept message holds a
+ * name; the name is put in when the reply is answered to the person
+ * (`lib/ai/chat/names.ts`). The turn is recorded as a read of personal
  * data (the route's own rule, adr/0011).
  */
 
@@ -39,36 +40,30 @@ export const customersReportTool: ChatTool<z.infer<typeof CustomersInput>> = {
     const { locale } = context
     const currency = report.currency_code.toUpperCase()
     context.turn.sensitive.add("customer")
-    const aliases = report.top.map((row) => aliasOf(locale, row.customer_id))
-    report.top.forEach((row, index) => {
-      const alias = aliases[index]
-      if (alias !== undefined) {
-        context.turn.aliases.set(alias, row.name ?? NAMELESS.customer[locale])
-      }
-    })
-    const top: Dataset = {
-      ...datasetOf(
-        locale,
-        {
-          name: "top_customers",
-          about: "The customers who spent most in the period (aliases stand for their names).",
-          columns: [
-            {
-              key: "customer",
-              tr: "Müşteri",
-              en: "Customer",
-              format: "text",
-              from: (row) => row["name"] ?? NAMELESS.customer[locale],
-            },
-            { key: "orders", tr: "Sipariş", en: "Orders", format: "number" },
-            { key: "spent", tr: "Harcama", en: "Spent", format: "money" },
-          ],
-          currency,
-        },
-        report.top
-      ),
-      masked: { customer: aliases },
-    }
+    const top = datasetOf(
+      locale,
+      {
+        name: "top_customers",
+        about: "The customers who spent most in the period (aliases stand for their names).",
+        columns: [
+          {
+            key: "customer",
+            tr: "Müşteri",
+            en: "Customer",
+            format: "text",
+            from: (row) => row["alias"],
+          },
+          { key: "orders", tr: "Sipariş", en: "Orders", format: "number" },
+          { key: "spent", tr: "Harcama", en: "Spent", format: "money" },
+        ],
+        currency,
+      },
+      report.top.map((row) => ({
+        alias: context.turn.aliasFor(locale, row.customer_id),
+        orders: row.orders,
+        spent: row.spent,
+      }))
+    )
     const granularity = report.period.granularity
     const joined = datasetOf(
       locale,

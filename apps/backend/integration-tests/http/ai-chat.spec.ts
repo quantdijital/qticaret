@@ -5,6 +5,8 @@ import { fakeSecret } from "@qticaret/testing"
 import { resetAiBreakers } from "../../src/lib/ai/breaker"
 import { fakeToolConnector } from "../../src/lib/ai/connectors/fake-tools"
 import type { ConverseRequest, ConverseResult } from "../../src/lib/ai/connectors/types"
+import { AI_CHAT_MODULE } from "../../src/modules/ai-chat"
+import type AiChatModuleService from "../../src/modules/ai-chat/service"
 import { AUDIT_LOG_MODULE } from "../../src/modules/audit-log"
 import type AuditLogModuleService from "../../src/modules/audit-log/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../src/modules/platform-settings"
@@ -368,6 +370,28 @@ medusaIntegrationTestRunner({
       expect(history).toMatch(/Müşteri [0-9A-F]{4}/)
       expect(history).not.toContain("Ayşe")
       expect(history).not.toContain("example.com")
+
+      // What is kept names no customer: the alias, and whom it stands for by id
+      const kept = await getContainer()
+        .resolve<AiChatModuleService>(AI_CHAT_MODULE)
+        .messagesOf(answer.data.conversation.id, 10)
+      expect(JSON.stringify(kept)).toMatch(/Müşteri [0-9A-F]{4}/)
+      expect(JSON.stringify(kept)).not.toContain("Ayşe")
+      expect(JSON.stringify(kept)).not.toContain("example.com")
+
+      // Read back, the names are the customers' as they are now: one deleted since says so
+      const customers = getContainer().resolve<ICustomerModuleService>(Modules.CUSTOMER)
+      const [ayse] = await customers.listCustomers({ email: "ayse@example.com" })
+      await customers.softDeleteCustomers([ayse?.id ?? ""])
+      const read = await get<{ messages: Message[] }>(
+        `/admin/ai/chat/conversations/${answer.data.conversation.id}`
+      )
+      const reread = read.data.messages[1]?.blocks ?? []
+      expect(reread[0]?.text).toBe("En çok harcayan Silinmiş müşteri oldu.")
+      expect(reread[1]?.rows?.map((row) => row["customer"])).toEqual([
+        "Silinmiş müşteri",
+        "mehmet@example.com",
+      ])
 
       const audit = await getContainer()
         .resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)

@@ -3,6 +3,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { chatTurnWorkflow } from "../../../../../workflows/ai/chat-turn"
 import { turnError } from "../../../../../workflows/ai/steps/assistant-turn"
 import { auditContext } from "../../../../http/audit/context"
+import { namedBlocks } from "../names"
 import type { AdminPostChatTurnType } from "../validators"
 
 /**
@@ -10,8 +11,9 @@ import type { AdminPostChatTurnType } from "../validators"
  * the signed-in staff member. Without a `conversation_id` it opens a
  * conversation, titled from the message. Answers the conversation, the
  * person's message as kept (contact details' patterns taken out) and the
- * reply as blocks the server built. A turn that did not answer is its
- * `ai.*` error and keeps nothing.
+ * reply as blocks the server built, customers' aliases turned into their
+ * names for this answer only (the kept reply holds none). A turn that
+ * did not answer is its `ai.*` error and keeps nothing.
  */
 export async function POST(
   req: AuthenticatedMedusaRequest<AdminPostChatTurnType>,
@@ -34,5 +36,7 @@ export async function POST(
   if (result.turn === null) {
     throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "errors.temporarily_unavailable")
   }
-  res.json(result.turn)
+  const { turn } = result
+  const [blocks] = await namedBlocks(req, [{ blocks: turn.message.blocks, refs: result.customers }])
+  res.json({ ...turn, message: { ...turn.message, blocks: blocks ?? turn.message.blocks } })
 }

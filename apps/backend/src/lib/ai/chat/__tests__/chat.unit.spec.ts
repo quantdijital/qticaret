@@ -224,21 +224,6 @@ describe("the reply", () => {
     expect(reply.problems).toEqual([])
   })
 
-  it("puts the names back for the person and keeps the aliases for the model", () => {
-    const turn = new TurnData()
-    const alias = aliasOf("tr", "cus_01")
-    turn.aliases.set(alias, "Ayşe Yılmaz")
-    turn.shown.push("[shown table of top_customers: customer, spent; 1 rows]")
-    turn.blocks.push({ type: "table", title: "t", columns: [], rows: [] })
-    const reply = chatReplyOf(`En çok harcayan **${alias}** oldu.`, turn, screens, "tr")
-    expect(reply.blocks[0]).toEqual({ type: "text", text: "En çok harcayan **Ayşe Yılmaz** oldu." })
-    expect(reply.blocks[1]?.type).toBe("table")
-    expect(reply.context.text).toBe(
-      `En çok harcayan **${alias}** oldu.\n[shown table of top_customers: customer, spent; 1 rows]`
-    )
-    expect(reply.context.text).not.toContain("Ayşe")
-  })
-
   it("replaces a reply the gate turns down and shows none of its blocks", () => {
     const turn = new TurnData()
     turn.blocks.push({ type: "table", title: "t", columns: [], rows: [] })

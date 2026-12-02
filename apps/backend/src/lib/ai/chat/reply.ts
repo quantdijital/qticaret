@@ -1,12 +1,14 @@
 import { MAX_REPLY_SCREENS } from "../assistant/reply"
 import type { PanelScreen } from "../assistant/screens"
 import type { AssistantLocale } from "../assistant/tools/types"
-import { MAX_SUGGESTION_CHARS, suggestionProblems } from "../gate"
+import { MAX_SUGGESTION_CHARS, hasUnbrokenRun, suggestionProblems } from "../gate"
 import { redactPersonalData } from "../redact"
 import { CHAT_TASK } from "../registry/assistant-tasks"
+import { CHAT_CAPS, titleOf } from "./blocks"
 import type { Block } from "./blocks"
-import { ALIAS_IN_TEXT } from "./datasets"
 import type { TurnData } from "./datasets"
+import { refsIn } from "./names"
+import type { CustomerRefs } from "./names"
 
 /**
  * The model's words as the chat page gets them (adr/0093 §7): plain text
@@ -16,9 +18,11 @@ import type { TurnData } from "./datasets"
  * screen's marker (`[[key]]`) leaves the text and becomes a link the
  * panel builds, only for a screen the person sees. What is left goes
  * through the shared gate; a reply it turns down is replaced by a fixed
- * sentence and shows nothing else. Customers' aliases are turned into
- * their names last, for the person only: what the model is given on a
- * later turn (`context`) keeps the aliases.
+ * sentence and shows nothing else. A text with an unbroken run the gate
+ * would refuse is turned down before any pattern reads it. Customers stay
+ * under their aliases here: the reply is kept so, with the customer each
+ * alias stands for beside it, and the names are put in when it is
+ * answered to the person (`names.ts`).
  */
 
 const NO_REPLY: Readonly<Record<AssistantLocale, string>> = {
@@ -94,8 +98,11 @@ export function chatText(raw: string, maxLength: number): string {
 export interface ChatReply {
   /** The reply as the panel draws it. */
   blocks: Block[]
-  /** What the model is given of it later: the text with aliases, a line per block shown. */
-  context: { text: string }
+  /**
+   * What is kept beside the blocks: the text the model is given later (a line per block
+   * shown), and the customer each alias in the blocks stands for.
+   */
+  context: { text: string; customers?: CustomerRefs }
   /** The gate's problems when the reply was replaced; empty when it passed. */
   problems: string[]
 }
@@ -112,6 +119,10 @@ export function chatReplyOf(
   visible: readonly PanelScreen[],
   locale: AssistantLocale
 ): ChatReply {
+  // Before any pattern below reads it: a run the gate refuses is refused here
+  if (hasUnbrokenRun(raw.slice(0, MAX_SUGGESTION_CHARS))) {
+    return noChatReply(locale, ["noise"])
+  }
   const byKey = new Map(visible.map((screen) => [screen.key, screen]))
   const screens: { key: string; label: string }[] = []
   const text = chatText(
@@ -141,16 +152,37 @@ export function chatReplyOf(
   if (problems.length > 0) {
     return noChatReply(locale, problems)
   }
-  const shown = text.replace(ALIAS_IN_TEXT, (alias) => turn.aliases.get(alias) ?? alias)
   const blocks: Block[] = [
-    ...(shown === "" ? [] : [{ type: "text" as const, text: shown }]),
+    ...(text === "" ? [] : [{ type: "text" as const, text }]),
     ...turn.blocks,
     ...(screens.length === 0 ? [] : [{ type: "screens" as const, screens }]),
   ]
   const context = [text, ...turn.shown].filter((part) => part !== "").join("\n")
+  const customers = refsIn(blocks, turn.customers)
   return {
     blocks,
-    context: { text: Array.from(context).slice(0, MAX_CONTEXT_CHARS).join("") },
+    context: {
+      text: Array.from(context).slice(0, MAX_CONTEXT_CHARS).join(""),
+      ...(Object.keys(customers).length === 0 ? {} : { customers }),
+    },
     problems: [],
   }
+}
+
+/**
+ * What is wrong with a title the model wrote for a table or a chart; an
+ * empty list passes. A title is drawn as it is, so it is held to the
+ * reply's own rules: nothing the cleaning would take out (a tag, an
+ * address, a contact detail's pattern, a mark) and nothing the gate
+ * refuses.
+ */
+export function titleProblems(raw: string): string[] {
+  const title = titleOf(raw)
+  if (hasUnbrokenRun(title)) {
+    return ["noise"]
+  }
+  if (/[*_`[\]<>|#]/.test(title) || chatText(title, CHAT_CAPS.title) !== title) {
+    return ["markup"]
+  }
+  return suggestionProblems(CHAT_TASK, title)
 }

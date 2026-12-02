@@ -5,6 +5,7 @@ import type { ChartBlock, TableBlock } from "../blocks"
 import type { Dataset } from "../datasets"
 import { buildChart, buildTable, shownLine } from "../present"
 import type { Built } from "../present"
+import { titleProblems } from "../reply"
 import type { ChatTool, ChatToolContext } from "./types"
 
 /**
@@ -12,7 +13,9 @@ import type { ChatTool, ChatToolContext } from "./types"
  * (`data_ref`), the columns and a title; the server builds the block from
  * the data, real names and all. Nothing the model writes becomes a cell.
  * A ref or a column that is not there is answered with what is, so the
- * model can ask again; a third chart in one reply is refused.
+ * model can ask again; a third chart in one reply is refused. The title
+ * is the one thing the model writes into a block: it is held to the
+ * reply's own gate (`titleProblems`) and refused with `invalid_title`.
  */
 
 const REF = z
@@ -39,6 +42,17 @@ function datasetFor(context: ChatToolContext, ref: string): Dataset | ToolOutput
 }
 
 const isDataset = (value: Dataset | ToolOutput): value is Dataset => "columns" in value
+
+/** The refusal of a title the gate turns down; null when it passes. */
+function badTitle(title: string): ToolOutput | null {
+  const problems = titleProblems(title)
+  return problems.length === 0
+    ? null
+    : fail("invalid_title", {
+        problems,
+        hint: "Write the title in plain words: no link, markup, symbol run or contact detail.",
+      })
+}
 
 function shown(
   context: ChatToolContext,
@@ -85,6 +99,10 @@ export const showTableTool: ChatTool<z.infer<typeof TableInput>> = {
     if (!isDataset(dataset)) {
       return dataset
     }
+    const refused = badTitle(input.title)
+    if (refused !== null) {
+      return refused
+    }
     return shown(
       context,
       dataset,
@@ -121,6 +139,10 @@ export const showChartTool: ChatTool<z.infer<typeof ChartInput>> = {
     const dataset = datasetFor(context, input.data_ref)
     if (!isDataset(dataset)) {
       return dataset
+    }
+    const refused = badTitle(input.title)
+    if (refused !== null) {
+      return refused
     }
     if (context.turn.charts() >= CHAT_CAPS.charts) {
       return fail("chart_limit", {

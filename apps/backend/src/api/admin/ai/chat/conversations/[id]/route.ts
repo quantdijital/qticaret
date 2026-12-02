@@ -1,9 +1,11 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MAX_CONVERSATION_MESSAGES } from "../../../../../../lib/ai/chat/history"
+import { customerRefsOf } from "../../../../../../lib/ai/chat/names"
 import { AI_CHAT_MODULE } from "../../../../../../modules/ai-chat"
 import type AiChatModuleService from "../../../../../../modules/ai-chat/service"
 import { conversationView, messageView } from "../../../../../../workflows/ai/steps/chat-save"
 import { chatConversationGone } from "../../../../../../workflows/ai/steps/chat-turn"
+import { namedBlocks } from "../../names"
 import { CHAT_CONVERSATION_ID } from "../../validators"
 import type { AdminPatchChatConversationType } from "../../validators"
 
@@ -23,7 +25,9 @@ function idOf(req: AuthenticatedMedusaRequest): string {
  * GET /admin/ai/chat/conversations/:id (adr/0093 §5): the signed-in
  * staff member's own conversation with its messages as the panel draws
  * them. Another's, whatever the asker's role, is 404 like one that never
- * was.
+ * was. A kept message names no customer: the names are read now, for a
+ * role that may read the customers report (a customer deleted since
+ * shows as deleted).
  */
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const chat = chatOf(req)
@@ -32,9 +36,17 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
     throw chatConversationGone()
   }
   const messages = await chat.messagesOf(conversation.id, MAX_CONVERSATION_MESSAGES + 2)
+  const views = messages.map(messageView)
+  const named = await namedBlocks(
+    req,
+    messages.map((message, index) => ({
+      blocks: views[index]?.blocks ?? [],
+      refs: customerRefsOf(message.model_context),
+    }))
+  )
   res.json({
     conversation: conversationView(conversation),
-    messages: messages.map(messageView),
+    messages: views.map((view, index) => ({ ...view, blocks: named[index] ?? view.blocks })),
   })
 }
 

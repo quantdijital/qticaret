@@ -37,21 +37,25 @@ const PERSON: Readonly<Record<AssistantLocale, string>> = { tr: "Müşteri", en:
 /**
  * A customer's alias: the same for the same customer on every turn (made
  * from their id, which says nothing of them), so a later turn's "Müşteri
- * 3FA9" is the one the conversation spoke of.
+ * 3FA9" is the one the conversation spoke of. Four digits unless two
+ * customers of one turn would share them (`TurnData.aliasFor`).
  */
-export const aliasOf = (locale: AssistantLocale, customerId: string): string =>
-  `${PERSON[locale]} ${createHash("sha256").update(customerId).digest("hex").slice(0, 4).toUpperCase()}`
+export const aliasOf = (locale: AssistantLocale, customerId: string, digits = 4): string =>
+  `${PERSON[locale]} ${createHash("sha256").update(customerId).digest("hex").slice(0, digits).toUpperCase()}`
+
+/** The longest an alias's digits grow to tell two customers apart. */
+const MAX_ALIAS_DIGITS = 12
 
 /** An alias as it may stand in a text, in either language. */
-export const ALIAS_IN_TEXT = /(?:Müşteri|Customer) [0-9A-F]{4}(?![0-9A-Za-z])/g
+export const ALIAS_IN_TEXT = /(?:Müşteri|Customer) [0-9A-F]{4,12}(?![0-9A-Za-z])/g
 
 export class TurnData {
   /** The tables and charts shown this turn, in the order the model asked for them. */
   readonly blocks: (TableBlock | ChartBlock)[] = []
   /** One line per block for the model's later turns; no personal data. */
   readonly shown: string[] = []
-  /** Alias → the name it stands for, for the reply's text. */
-  readonly aliases = new Map<string, string>()
+  /** Alias → the customer's id it stands for; never a name (`names.ts` puts those in). */
+  readonly customers = new Map<string, string>()
   /** The kinds of personal data read this turn (`customer`), for the audit trail. */
   readonly sensitive = new Set<string>()
   private readonly sets = new Map<string, Dataset>()
@@ -64,6 +68,18 @@ export class TurnData {
     const ref = `d${String(this.sets.size + 1)}`
     this.sets.set(ref, { ...dataset, rows: dataset.rows.slice(0, MAX_DATASET_ROWS) })
     return ref
+  }
+
+  /** The customer's alias this turn: longer by two digits while another customer holds it. */
+  aliasFor(locale: AssistantLocale, customerId: string): string {
+    for (let digits = 4; ; digits += 2) {
+      const alias = aliasOf(locale, customerId, digits)
+      const holder = this.customers.get(alias)
+      if (holder === undefined || holder === customerId || digits >= MAX_ALIAS_DIGITS) {
+        this.customers.set(alias, customerId)
+        return alias
+      }
+    }
   }
 
   get(ref: string): Dataset | undefined {

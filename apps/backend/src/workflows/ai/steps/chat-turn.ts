@@ -68,7 +68,7 @@ export interface ChatRunOutput {
   title: string
   user: { blocks: Block[]; model_context: { text: string } }
   /** The reply to keep; null when the turn did not answer. */
-  assistant: { blocks: Block[]; model_context: { text: string } } | null
+  assistant: { blocks: Block[]; model_context: ChatReply["context"] } | null
   error: { kind: "provider" | "refused"; key: AiErrorKey; code: string } | null
   model: string
   calls: CallRecord[]
