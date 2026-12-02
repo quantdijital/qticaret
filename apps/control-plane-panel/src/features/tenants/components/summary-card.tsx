@@ -7,8 +7,9 @@ import { TenantStatusBadge } from "./tenant-status"
 
 /**
  * The shop's short facts in the right column (docs/06): where it stands,
- * its package and price, its address, when and by whom it was opened, its
- * next payment (with billing, C16).
+ * its package and price, its address and its panel's (adr/0091 addendum
+ * 2026-12-02), when and by whom it was opened, its next payment (with
+ * billing, C16).
  */
 export function SummaryCard({ shop }: { shop: TenantDetail }) {
   const { t } = useTranslation()
@@ -22,6 +23,7 @@ export function SummaryCard({ shop }: { shop: TenantDetail }) {
         : t("tenants.noPackage"),
     ],
     [t("summary.address"), primary?.hostname ?? "—"],
+    [t("summary.panelAddress"), shop.tenant.panel_hostname ?? "—"],
     [
       t("summary.nextPayment"),
       shop.tenant.next_payment_on ? formatDate(shop.tenant.next_payment_on) : "—",

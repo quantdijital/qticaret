@@ -37,6 +37,7 @@ export function AnalyticsScripts({
   meta,
   adSignals,
   amounts,
+  platformDomains,
   nonce,
   cart,
 }: {
@@ -45,12 +46,18 @@ export function AnalyticsScripts({
   adSignals: boolean
   /** False in a signed-in wholesaler's session: events go without prices (ADR-0068 §7). */
   amounts: boolean
+  /** On a host under one of these (a fallback storefront) GA4's cookies stay on the host. */
+  platformDomains: readonly string[]
   nonce: string | undefined
   cart: CartSnapshot
 }) {
+  const domainsKey = platformDomains.join(" ")
   useEffect(() => {
-    configureAnalytics({ ga4, meta, adSignals, amounts }, nonce)
-  }, [ga4, meta, adSignals, amounts, nonce])
+    configureAnalytics(
+      { ga4, meta, adSignals, amounts, platformDomains: domainsKey.split(" ").filter(Boolean) },
+      nonce
+    )
+  }, [ga4, meta, adSignals, amounts, domainsKey, nonce])
   // After the tags are configured (effects run in order): the cart's look needs the answer
   const cartKey = JSON.stringify(cart)
   useEffect(() => {

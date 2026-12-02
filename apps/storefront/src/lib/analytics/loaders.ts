@@ -64,7 +64,18 @@ function inject(src: string, nonce: string | undefined): void {
 
 const grant = (yes: boolean) => (yes ? "granted" : "denied")
 
-export function startGa4(id: string, adSignals: boolean, nonce: string | undefined): void {
+/**
+ * GA4 started for this visitor. `hostOnly` (a fallback storefront, adr/0091
+ * addendum §4.1): `cookie_domain: "none"`, so `_ga` stays on this host and
+ * never reaches the platform's other hosts (other shops, the panels); on
+ * the shop's own domain gtag's default (the registrable domain) as before.
+ */
+export function startGa4(
+  id: string,
+  adSignals: boolean,
+  nonce: string | undefined,
+  { hostOnly = false }: { hostOnly?: boolean } = {}
+): void {
   window.dataLayer = window.dataLayer ?? []
   if (!window.gtag) {
     window.gtag = function gtag() {
@@ -90,7 +101,10 @@ export function startGa4(id: string, adSignals: boolean, nonce: string | undefin
   if (loaded.ga4 !== id) {
     window.gtag("js", new Date())
     // Page views are ours, one per route (the router changes pages without a load)
-    window.gtag("config", id, { send_page_view: false })
+    window.gtag("config", id, {
+      send_page_view: false,
+      ...(hostOnly ? { cookie_domain: "none" } : {}),
+    })
     inject(`${GTAG}?id=${encodeURIComponent(id)}`, nonce)
     loaded.ga4 = id
   }

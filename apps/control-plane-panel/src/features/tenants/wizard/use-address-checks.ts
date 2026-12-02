@@ -44,6 +44,7 @@ export function useAddressChecks(draft: ShopDraft): {
             value: answer.slug.value,
             problem: answer.slug.problem,
             lookalike: answer.slug.lookalike,
+            storefront: answer.slug.hostname,
           }
         : null,
       hostname: answer?.hostname

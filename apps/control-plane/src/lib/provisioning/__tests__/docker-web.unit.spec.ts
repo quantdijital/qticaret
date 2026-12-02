@@ -72,7 +72,8 @@ describe("a Docker shop's storefront: its settings (F16)", () => {
       STOREFRONT_IP_SECRET: "s".repeat(40),
       STOREFRONT_TRUSTED_PROXY_HOPS: "0",
       PANEL_ORIGIN: "https://atolye.platform.example",
-      PANEL_ENTRY_URL: "https://panel.platform.example/shop-entry",
+      // `/yonetim` goes to PANEL_ORIGIN: no entry page address (adr/0091 addendum §4.5)
+      PLATFORM_DOMAINS: "platform.example",
       NODE_OPTIONS: "--max-old-space-size=256",
     })
     // With the storefront domain set: its fallback host there, the panel unchanged
@@ -82,6 +83,7 @@ describe("a Docker shop's storefront: its settings (F16)", () => {
     })
     expect(moved["STOREFRONT_ORIGIN"]).toBe("https://atolye.vitrin.example")
     expect(moved["PANEL_ORIGIN"]).toBe("https://atolye.platform.example")
+    expect(moved["PLATFORM_DOMAINS"]).toBe("platform.example vitrin.example")
     // Split: the server answers HTTP, never the worker
     expect(webEnv(rt, shop, "split", store, settings)["MEDUSA_BACKEND_URL"]).toBe(
       "http://qt-s482913-server:9000"
