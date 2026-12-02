@@ -16,6 +16,22 @@ type Container = Pick<MedusaContainer, "resolve">
 
 /** Batches read a run at most. */
 const BATCHES_A_RUN = 20
+/** Batches looked at a run at most (the expired ones are let go without a read). */
+const REFS_A_RUN = 200
+/** Sent lines scanned for their batches: a thousand-line batch counts once. */
+const HEADS_TAKE = 5000
+
+const BATCH_FIELDS = [
+  "id",
+  "variant_id",
+  "remote_key",
+  "stock_batch_ref",
+  "stock_sent_at",
+  "stock_price_hash",
+  "last_sent_price",
+  "stock_prev_stock",
+  "stock_prev_price",
+] as const
 
 /**
  * The stock-price batches' per-line results (T-P4, the `batchRequestId`
@@ -38,30 +54,24 @@ export async function readStockBatches(
     return outcome
   }
   const marketplace = marketplaceOf(container)
-  const rows: BatchRow[] = await marketplace.listMarketplaceListings(
+  // The batches first (oldest sent first), then each batch's lines whole: a batch is
+  // never read split across runs (PR #645 D4)
+  const heads: Pick<BatchRow, "stock_batch_ref">[] = await marketplace.listMarketplaceListings(
     { channel, market: DEFAULT_MARKET, stock_batch_ref: { $ne: null } },
-    {
-      select: [
-        "id",
-        "variant_id",
-        "remote_key",
-        "stock_batch_ref",
-        "stock_sent_at",
-        "stock_price_hash",
-        "last_sent_price",
-        "stock_prev_stock",
-        "stock_prev_price",
-      ],
-      take: 5000,
-    }
+    { select: ["stock_batch_ref"], take: HEADS_TAKE, order: { stock_sent_at: "ASC" } }
   )
-  const byRef = new Map<string, BatchRow[]>()
-  for (const row of rows) {
-    const ref = row.stock_batch_ref ?? ""
-    byRef.set(ref, [...(byRef.get(ref) ?? []), row])
-  }
+  const refs = [
+    ...new Set(heads.flatMap((row) => (row.stock_batch_ref ? [row.stock_batch_ref] : []))),
+  ]
   let read = 0
-  for (const [ref, listings] of byRef) {
+  for (const ref of refs.slice(0, REFS_A_RUN)) {
+    const listings: BatchRow[] = await marketplace.listMarketplaceListings(
+      { channel, market: DEFAULT_MARKET, stock_batch_ref: ref },
+      { select: [...BATCH_FIELDS], take: null }
+    )
+    if (listings.length === 0) {
+      continue
+    }
     const sentAt = Math.min(
       ...listings.map((row) => (row.stock_sent_at ? new Date(row.stock_sent_at).getTime() : 0))
     )

@@ -1159,6 +1159,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.claim_reject_reason_required":
     "Reddetmek için pazaryerinin ret nedenini seçip açıklama yazın.",
   "marketplaces.claim_decision_invalid": "Onayda ret nedeni ya da açıklaması gönderilmez.",
+  "marketplaces.claim_refund_provider":
+    "Pazaryeri siparişinin ödemesi sistem sağlayıcısında değil; iade kaydı yapılmadı.",
   "marketplaces.claims_busy": "İade talepleri şu anda eşitleniyor; birazdan yeniden deneyin.",
   "marketplaces.order_not_found": "Bu sipariş bir pazaryeri siparişi değil.",
   "marketplaces.question_not_found": "Bu soru bulunamadı.",

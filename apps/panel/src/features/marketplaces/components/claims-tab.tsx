@@ -98,6 +98,16 @@ export function ClaimsTab({ channel }: { channel: MarketplaceChannel }) {
         <ul className="flex min-w-0 flex-col gap-1 text-[13px]">
           {claim.items.map((item) => (
             <li key={item.remote_item_id} className="flex flex-col">
+              {item.product_title ? (
+                <span className="font-medium" data-testid="claim-item-title">
+                  {item.product_title}
+                  {item.variant_title ? (
+                    <span className="font-normal text-muted-foreground">
+                      {` · ${item.variant_title}`}
+                    </span>
+                  ) : null}
+                </span>
+              ) : null}
               <span>
                 {item.reason_name ??
                   t(`${C}.reasons.${item.reason}`, { defaultValue: item.reason })}

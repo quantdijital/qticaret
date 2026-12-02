@@ -66,7 +66,7 @@ export const shipOrderWorkflow = createWorkflow("orders-ship-order", (input: Shi
   // F15.6: an order waiting for a person's review is not shipped
   assertNotHeldStep(transform({ input }, ({ input }) => ({ order_id: input.order_id })))
   // T-P7a: a marketplace package ships whole
-  assertWholePackageStep(
+  const whole = assertWholePackageStep(
     transform({ input }, ({ input }) => ({
       order_id: input.order_id,
       partial: Boolean(input.items),
@@ -119,10 +119,12 @@ export const shipOrderWorkflow = createWorkflow("orders-ship-order", (input: Shi
   const packed = when({ plan }, ({ plan }) => plan.fulfillment_id === null).then(() =>
     createOrderFulfillmentWorkflow.runAsStep({
       input: transform(
-        { input, plan, carrier, receiver, ptt },
-        ({ input, plan, carrier, receiver, ptt }) => ({
+        { input, plan, carrier, receiver, ptt, whole },
+        ({ input, plan, carrier, receiver, ptt, whole }) => ({
           order_id: input.order_id,
           items: plan.items,
+          // T-P7a follow-up: an older marketplace order without a method ships on the system option
+          ...(whole.shipping_option_id ? { shipping_option_id: whole.shipping_option_id } : {}),
           no_notification: !input.notify,
           // Kept on the parcel: a carrier hands it over later, when the customer's notice goes (F9)
           metadata: { qt_notify: input.notify },

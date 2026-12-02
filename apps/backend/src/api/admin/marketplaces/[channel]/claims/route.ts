@@ -2,6 +2,7 @@ import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { DEFAULT_MARKET } from "../../../../../lib/marketplaces/types"
 import { CLAIM_FIELDS, OPEN_CLAIM_STATUSES } from "../../../../../workflows/marketplace/claims-rows"
 import type { ClaimRow } from "../../../../../workflows/marketplace/claims-rows"
+import { claimLineTitles } from "../../../../../workflows/marketplace/claims-titles"
 import { marketplaceOf } from "../../../../../workflows/marketplace/listings-context"
 import { staffRoleOf } from "../../../../http/staff-guard"
 import { channelOf } from "../validators"
@@ -38,8 +39,13 @@ export async function GET(
     }
   )
   const plain = (await staffRoleOf(req)) === "readonly"
+  const claims = rows as unknown as ClaimRow[]
+  const titles = await claimLineTitles(
+    req.scope,
+    claims.flatMap((row) => row.items.map((item) => item.line_item_id))
+  )
   res.json({
-    claims: (rows as unknown as ClaimRow[]).map((row) => ({
+    claims: claims.map((row) => ({
       id: row.id,
       remote_claim_id: row.remote_claim_id,
       remote_order_number: row.remote_order_number,
@@ -58,6 +64,8 @@ export async function GET(
       items: row.items.map((item) => ({
         remote_item_id: item.remote_item_id,
         line_item_id: item.line_item_id,
+        product_title: titles.get(item.line_item_id ?? "")?.product_title ?? null,
+        variant_title: titles.get(item.line_item_id ?? "")?.variant_title ?? null,
         stage: item.stage,
         remote_status: item.remote_status,
         reason: item.reason,

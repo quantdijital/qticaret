@@ -1,4 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { ConflictError } from "../../lib/errors"
 import { errorSummary, logger } from "../../lib/logging"
 import { issueOf } from "../../lib/marketplaces/issues"
@@ -41,15 +42,64 @@ async function requestOf(container: MedusaContainer, row: ClaimRow) {
   return found ?? null
 }
 
-/** Records one claim; the request's id, or null when there is nothing to record. */
+/**
+ * Where an approved claim stands before it is recorded: nothing accepted
+ * (`skipped`), its order or an accepted unit's line not imported yet
+ * (`unbound`: kept, bound and recorded once they are, `claims-bind.ts`),
+ * else ready. Never a part of the units recorded for the whole.
+ */
+export function recordReadiness(
+  row: Pick<ClaimRow, "order_id" | "items">
+): "ready" | "unbound" | "skipped" {
+  const accepted = row.items.filter((item) => item.stage === "accepted")
+  if (accepted.length === 0) {
+    return "skipped"
+  }
+  return row.order_id && accepted.every((item) => item.line_item_id) ? "ready" : "unbound"
+}
+
+/** The provider of the import's own payment (scripts/bootstrap/constants.ts). */
+export const SYSTEM_PAYMENT_PROVIDER = "pp_system_default"
+
+/**
+ * Defence (T-P8 follow-up): a marketplace order is paid on the system
+ * provider only (the import's own payment), so its refund moves no money.
+ * An order with any other provider's payment is not refunded here.
+ */
+export async function assertSystemPayments(
+  container: Pick<MedusaContainer, "resolve">,
+  orderId: string
+): Promise<void> {
+  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+    entity: "order",
+    fields: ["id", "payment_collections.payments.provider_id"],
+    filters: { id: orderId },
+  })
+  const order = data[0] as
+    | {
+        payment_collections?:
+          ({ payments?: ({ provider_id?: string | null } | null)[] | null } | null)[] | null
+      }
+    | undefined
+  const providers = (order?.payment_collections ?? []).flatMap((collection) =>
+    (collection?.payments ?? []).map((payment) => payment?.provider_id ?? null)
+  )
+  if (providers.some((provider) => provider !== SYSTEM_PAYMENT_PROVIDER)) {
+    throw new ConflictError("marketplaces.claim_refund_provider")
+  }
+}
+
+/** Records one claim; the request's id, or its state when there is nothing to record now. */
 export async function recordClaimReturn(
   container: MedusaContainer,
   row: ClaimRow
-): Promise<string | null> {
+): Promise<{ state: "done" | "unbound" | "skipped"; id: string | null }> {
   const lines = returnLinesOf(row.items)
-  if (!row.order_id || lines.length === 0) {
-    return null
+  const readiness = recordReadiness(row)
+  if (readiness !== "ready" || !row.order_id) {
+    return { state: readiness === "skipped" ? "skipped" : "unbound", id: null }
   }
+  await assertSystemPayments(container, row.order_id)
   const service = container.resolve<ReturnRequestsModuleService>(RETURN_REQUESTS_MODULE)
   let request = await requestOf(container, row)
   request ??= await service.createReturnRequests({
@@ -90,7 +140,7 @@ export async function recordClaimReturn(
   if (final?.status !== "refunded") {
     throw new ConflictError("marketplaces.claim_record_incomplete")
   }
-  return request.id
+  return { state: "done", id: request.id }
 }
 
 /** The channel's approved claims not recorded yet, each with its attempts. */
@@ -112,9 +162,9 @@ export async function recordClaimReturns(context: ClaimContext): Promise<void> {
   )
   for (const row of rows) {
     try {
-      const id = await recordClaimReturn(context.container as MedusaContainer, row)
+      const { state } = await recordClaimReturn(context.container as MedusaContainer, row)
       await marketplace.moveClaim(row.id, ["approved"], {
-        record_state: id ? "done" : "skipped",
+        record_state: state,
         record_error: null,
         record_retry_after: null,
       })

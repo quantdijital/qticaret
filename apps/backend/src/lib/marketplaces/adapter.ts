@@ -281,7 +281,7 @@ export interface MarketplaceReader {
   fetchClaims?(
     market: MarketRef,
     window: { since: Date; until: Date; cursor?: string }
-  ): Promise<{ items: RemoteClaim[]; cursor?: string; truncated: boolean }>
+  ): Promise<{ items: RemoteClaim[]; cursor?: string; truncated: boolean; skipped?: number }>
   getClaim?(market: MarketRef, remoteClaimId: RemoteId): Promise<RemoteClaim | null>
   claimRejectReasons?(market: MarketRef): Promise<ClaimRejectReason[]>
   /** One page of the customer questions changed in the window (questions: true). */

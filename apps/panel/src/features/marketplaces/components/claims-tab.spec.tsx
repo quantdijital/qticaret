@@ -118,6 +118,29 @@ describe("ClaimsTab (T-P8)", () => {
     })
   })
 
+  it("names the returned product and its variant when the unit is bound to a line", async () => {
+    const bound = claim("3")
+    serve("operations", [
+      {
+        ...bound,
+        items: [
+          {
+            ...bound.items[0],
+            line_item_id: "ordli_3",
+            product_title: "Şef Bıçağı",
+            variant_title: "20 cm",
+          },
+        ],
+      },
+      claim("4"),
+    ])
+    renderTab()
+
+    const titles = await screen.findAllByTestId("claim-item-title")
+    expect(titles).toHaveLength(1)
+    expect(titles[0]).toHaveTextContent("Şef Bıçağı · 20 cm")
+  })
+
   it("approves with the stock box, and rejects with a reason and a text", async () => {
     serve("operations", [claim("1")])
     renderTab()

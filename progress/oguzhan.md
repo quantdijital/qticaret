@@ -2,6 +2,11 @@
 
 > Yalnız Oğuzhan'ın oturumlarının notları; en yeni en üstte. Ortak durum `PROGRESS.md`'de.
 
+## 2026-12-07: pazaryeri düşük bulgular (T-P4, T-P7a, T-P8, N11)
+
+- **Dal:** `oguzhan/pazaryeri-dusukler`. İade kararı 30 dk içinde yeniden gönderilmez (`decision_sent_at`, migration `20261207120000`); eşleşmemiş siparişin onaylı iadesi `unbound` bekler, sipariş gelince kaydedilir (30 günde bırakılır); iade kaydı yalnız sistem sağlayıcılı siparişte; tarihsiz Trendyol iadesi atlanır + sorun; satıcı iptali Invoiced'dan önce; İadeler listesinde ürün adı; stok paket sonuçları bölünmeden okunur; N11 `UnPicked`; yöntemsiz eski pazaryeri siparişi sistem seçeneğiyle kargoya verilir.
+- **Açık:** N11 `Split` bilerek bilinmeyen (F16).
+
 ## 2026-12-06: pazaryeri T-P8 (arka uç), Trendyol satıcı iptali + iadeler
 
 - **Dal:** `oguzhan/pazaryeri-t-p8`. "Tedarik edilemedi" isteği pakete yazılır, gönderim işi önce okuyup yalnız canlı satırı iptal eder, sipariş O6 ile iner. İadeler: `marketplace_claim`, 5 dakikalık iş, panel kararı (onay + stoka al / ret + pazaryeri nedeni), onaylanan bizim iade kaydımıza ve sistem sağlayıcısında iadeye yazılır; 48 sa kuralına 12 sa kala zil. HTTP `marketplace-claims.spec.ts`. Ayrıntı `docs/entegrasyonlar/pazaryeri.md` §6.

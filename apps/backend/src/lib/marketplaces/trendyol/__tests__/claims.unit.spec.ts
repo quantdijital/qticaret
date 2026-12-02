@@ -92,6 +92,25 @@ describe("Trendyol claims (T-P8)", () => {
     expect(claimStageOf([])).toBe("unknown")
   })
 
+  it("skips and counts a claim with no date, never dating it now (T-P8 follow-up)", async () => {
+    fake.claims.add("ORD-8", [{ lineId: 18 }])
+    const undated = fake.claims.add("ORD-9", [{ lineId: 19 }])
+    // In the fake's window by its value, sent without a date
+    const now = Date.now()
+    Object.assign(undated, {
+      claimDate: { valueOf: () => now, toJSON: () => null },
+      lastModifiedDate: null,
+    })
+    const page = await adapter().fetchClaims!(market, {
+      since: new Date(now - 60_000),
+      until: new Date(now + 60_000),
+    })
+    expect(page.items.map((claim) => claim.remoteOrderNumber)).toEqual(["ORD-8"])
+    expect(page.skipped).toBe(1)
+    // Read by its id it is an error (read again later), never a closed claim
+    await expect(adapter().getClaim!(market, undated.id)).rejects.toThrow()
+  })
+
   it("approves the waiting units and reads the claim again by its id", async () => {
     const claim = fake.claims.add("ORD-2", [{ lineId: 12 }])
     const itemIds = claim.items.map((item) => item.id)

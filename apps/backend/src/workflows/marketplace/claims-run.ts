@@ -3,6 +3,7 @@ import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
 import { CLAIM_DEADLINE_WARN_MS } from "../../lib/marketplaces/claims"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
+import { bindUnboundClaims } from "./claims-bind"
 import { sendClaimDecisions } from "./claims-decide"
 import { recordClaimReturns } from "./claims-return"
 import { syncClaims } from "./claims-sync"
@@ -37,6 +38,7 @@ export async function runClaims(
     const last = run?.last_success_at ? new Date(run.last_success_at) : null
     const read = await syncClaims(context, adapter, last)
     await sendClaimDecisions(context, adapter)
+    await bindUnboundClaims(context)
     await recordClaimReturns(context)
     await warnDeadlines(context)
     if (!read.complete) {

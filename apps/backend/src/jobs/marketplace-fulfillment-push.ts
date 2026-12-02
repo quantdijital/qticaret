@@ -12,9 +12,10 @@ import { sendSellerCancels } from "../workflows/marketplace/seller-cancel"
  */
 export default async function marketplaceFulfillmentPush(container: MedusaContainer) {
   await forEachOrderChannel(container, "fulfillment", async (channel, adapter) => {
-    await pushChannelPackages(container, channel, adapter)
-    // T-P8: the shop's cancels ("tedarik edilemedi"), then their orders read again
+    // T-P8: the shop's cancels ("tedarik edilemedi") first, then their orders read again:
+    // a package's waiting Invoiced must not reach the marketplace before its cancel
     await sendSellerCancels(container, channel, adapter)
+    await pushChannelPackages(container, channel, adapter)
   })
 }
 

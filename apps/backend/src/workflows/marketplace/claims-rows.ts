@@ -63,6 +63,7 @@ export interface ClaimRow {
   decision_attempts: number
   decision_retry_after: Date | string | null
   decision_error: string | null
+  decision_sent_at: Date | string | null
   record_state: string | null
   record_attempts: number
   record_retry_after: Date | string | null
@@ -93,6 +94,7 @@ export const CLAIM_FIELDS = [
   "decision_attempts",
   "decision_retry_after",
   "decision_error",
+  "decision_sent_at",
   "record_state",
   "record_attempts",
   "record_retry_after",

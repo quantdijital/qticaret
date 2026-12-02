@@ -14,6 +14,7 @@ import {
 } from "./claims-rows"
 import type { ClaimRow, ClaimStatus } from "./claims-rows"
 import { alertClaims } from "./issues"
+import { reportSkippedRows } from "./sync-progress"
 import { marketplaceOf } from "./listings-context"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -149,6 +150,7 @@ export async function syncClaims(
   const oldest = context.at.getTime() - CLAIM_FIRST_LOOKBACK_MS
   let since = new Date(Math.max(oldest, (lastSuccess?.getTime() ?? oldest) - CLAIM_OVERLAP_MS))
   const seen = new Set<string>()
+  let skipped = 0
   for (let windows = 0; windows < 4 && since < context.at; windows += 1) {
     let cursor: string | undefined
     let truncated: boolean
@@ -175,6 +177,7 @@ export async function syncClaims(
           })
         }
       }
+      skipped += page.skipped ?? 0
       cursor = page.cursor
       truncated = page.truncated
       pages += 1
@@ -194,6 +197,8 @@ export async function syncClaims(
     result.complete = false
   }
   await rereadOpen(context, adapter, seen, result)
+  // An undated or odd claim is not taken; said once a run (T-P8 follow-up)
+  await reportSkippedRows(context.container, context.channel, "claims", skipped, context.at)
   await alertClaims(context.container, context.channel, "claim_new", result.created, context.at)
   return result
 }

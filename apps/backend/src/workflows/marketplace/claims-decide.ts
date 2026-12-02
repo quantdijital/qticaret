@@ -69,6 +69,7 @@ export async function decideClaimFromPanel(
     decision_attempts: 0,
     decision_retry_after: null,
     decision_error: null,
+    decision_sent_at: null,
   })
   if (!moved) {
     throw new ConflictError("marketplaces.claim_not_waiting")
@@ -117,6 +118,8 @@ const sendClaimDecisionStep = createStep(
       throw new Error(`marketplaces: ${input.channel} takes no claim decision`)
     }
     await adapter.decideClaim({ market: DEFAULT_MARKET }, row.remote_claim_id, decision)
+    // Kept so the decision is read again for a while, not sent again at once
+    await marketplaceOf(container).moveClaim(row.id, [row.status], { decision_sent_at: new Date() })
     return new StepResponse({ sent: true })
   }
 )
@@ -163,6 +166,11 @@ export async function sendClaimDecisions(
       if (!before?.items.some((item) => item.stage === "waiting")) {
         continue
       }
+      if (sentLately(row, context.at)) {
+        // Sent a short while ago and not seen yet: read again, not sent again (counted)
+        await notSeen(context, row, new Error("marketplaces: decision not seen on the claim"))
+        continue
+      }
       const { result } = await sendClaimDecisionWorkflow(context.container as MedusaContainer).run({
         input: { channel: context.channel, claim_id: row.id },
       })
@@ -181,6 +189,16 @@ export async function sendClaimDecisions(
   }
 }
 
+/** A decision sent this long ago may still be on its way to the claim: not sent again yet. */
+export const DECISION_RESEND_AFTER_MS = 30 * 60_000
+
+export function sentLately(row: Pick<ClaimRow, "decision_sent_at">, at: Date): boolean {
+  return (
+    row.decision_sent_at !== null &&
+    at.getTime() - new Date(row.decision_sent_at).getTime() < DECISION_RESEND_AFTER_MS
+  )
+}
+
 async function notSeen(context: ClaimContext, row: ClaimRow, error: unknown): Promise<void> {
   const issue = issueOf(error)
   const attempts = row.decision_attempts + 1
@@ -196,6 +214,7 @@ async function notSeen(context: ClaimContext, row: ClaimRow, error: unknown): Pr
           decision_attempts: 0,
           decision_retry_after: null,
           decision_error: issue.code,
+          decision_sent_at: null,
         }
       : {
           decision_attempts: attempts,
