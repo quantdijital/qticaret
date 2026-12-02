@@ -1152,6 +1152,13 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The invoice number takes letters, digits and - _ / (at most 50 characters).",
   "marketplaces.fulfillment_mode_unsupported":
     "This marketplace does not support this shipping way; choose the marketplace's agreed carrier.",
+  "marketplaces.invoice_is_ours":
+    "Your e-invoice integration issues this order's invoice; its number and document reach the marketplace by themselves.",
+  "marketplaces.invoice_file_unsupported": "This marketplace takes no invoice file.",
+  "marketplaces.invoice_already_sent": "This order's invoice was already sent to the marketplace.",
+  "marketplaces.invoice_number_first": "Enter the invoice number first, then upload the PDF.",
+  "marketplaces.invoice_delivery_unsupported":
+    "This marketplace does not take the invoice this way; choose the other option.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":
@@ -1245,6 +1252,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "audit_log.forget_too_recent":
     "The audit log's client details cannot be cleared on entries this recent.",
   "legal.title_invalid": "The title cannot contain invisible control characters.",
+  "legal.marketplace_search_invalid":
+    "Search the buyer by phone (at least 10 digits), or by name together with an order number.",
+  "legal.erasure_not_marketplace": "One of the selected orders is not a marketplace order.",
+  "legal.erasure_marketplace_open":
+    "This buyer has a marketplace order not shipped yet; erase once it has been handed to the carrier.",
   "orders.unknown": "Order not found.",
   "paytr.merchant_id_invalid":
     "The merchant number is digits only; copy it from Destek & Kurulum > Entegrasyon Bilgileri in the PayTR panel.",

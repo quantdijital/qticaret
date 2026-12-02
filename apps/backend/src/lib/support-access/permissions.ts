@@ -107,6 +107,7 @@ export const SUPPORT_DENIED: readonly Rule[] = [
   { methods: "*", path: "/admin/customers/:id/billing-profile/reveal" },
   { methods: "*", path: "/admin/booking-travelers/:id/reveal" },
   { methods: "*", path: "/admin/booking-travelers/search" },
+  { methods: "*", path: "/admin/marketplace-buyers*" },
   { methods: "*", path: "/admin/customers/:id/privacy-requests*" },
   { methods: WRITES, path: "/admin/privacy-requests*" },
   { methods: "*", path: "/admin/invoices/:id/pdf" },

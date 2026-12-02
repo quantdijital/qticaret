@@ -5,6 +5,8 @@ export interface TransportRequest {
   method: string
   headers: Record<string, string>
   body?: string
+  /** A binary body (multipart); `fetchTransport` only. */
+  bytes?: Uint8Array<ArrayBuffer>
   timeoutMs: number
   maxResponseBytes: number
   signal?: AbortSignal
@@ -65,7 +67,11 @@ export const fetchTransport: Transport = async (request) => {
   const response = await fetch(request.url, {
     method: request.method,
     headers: request.headers,
-    ...(request.body === undefined ? {} : { body: request.body }),
+    ...(request.bytes !== undefined
+      ? { body: request.bytes }
+      : request.body === undefined
+        ? {}
+        : { body: request.body }),
     redirect: "error",
     signal: request.signal
       ? AbortSignal.any([AbortSignal.timeout(request.timeoutMs), request.signal])
@@ -89,6 +95,9 @@ const REFUSALS = new Set([
 
 /** For URLs a user or tenant supplies (webhooks, feeds): safeFetch rules, no redirects. */
 export const safeTransport: Transport = async (request) => {
+  if (request.bytes !== undefined) {
+    throw new TransportRefusal("refused: binary body")
+  }
   try {
     const response = await safeFetch(request.url, {
       method: request.method,

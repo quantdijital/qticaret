@@ -13,6 +13,7 @@ import {
   describeNetworkError,
   integerOption,
   mergeHeaders,
+  multipartOf,
   parseJsonBody,
   serializeBody,
   wasNotSent,
@@ -61,6 +62,8 @@ interface Prepared {
   method: string
   headers: Record<string, string>
   body: string | undefined
+  /** A multipart body (`multipart`), sent as bytes. */
+  bytes?: Uint8Array<ArrayBuffer>
   /** The answer is text for the caller to read (XML), not JSON. */
   text: boolean
   repeatable: boolean
@@ -108,11 +111,14 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
     const method = (request.method ?? "GET").toUpperCase()
     const url = buildUrl(baseUrl, request.path, request.query)
     const requestId = currentRequestId()
+    const multipart = request.multipart ? multipartOf(request.multipart) : undefined
     const headers = mergeHeaders(
       { accept: request.xml === undefined ? "application/json" : "text/xml" },
       options.defaultHeaders,
       request.headers,
-      contentTypeHeader(request.json, request.form, request.xml, request.xmlType),
+      multipart
+        ? { "content-type": multipart.contentType }
+        : contentTypeHeader(request.json, request.form, request.xml, request.xmlType),
       requestId === undefined ? undefined : { "x-request-id": requestId }
     )
     const path = options.hidePaths ? "[hidden]" : (request.logPath ?? url.pathname)
@@ -120,7 +126,8 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
       url,
       method,
       headers,
-      body: serializeBody(method, request.json, request.form, request.xml),
+      body: multipart ? undefined : serializeBody(method, request.json, request.form, request.xml),
+      ...(multipart ? { bytes: multipart.bytes } : {}),
       text: request.xml !== undefined || request.textAnswer === true,
       repeatable: request.idempotent ?? IDEMPOTENT_METHODS.has(method),
       fields: { event: "http_client.request", provider, method, path },
@@ -250,6 +257,7 @@ export function createHttpClient(options: HttpClientOptions): HttpClient {
           method: prepared.method,
           headers: prepared.headers,
           ...(prepared.body === undefined ? {} : { body: prepared.body }),
+          ...(prepared.bytes === undefined ? {} : { bytes: prepared.bytes }),
           timeoutMs,
           maxResponseBytes: Math.min(
             request.maxResponseBytes ?? maxResponseBytes,

@@ -7,6 +7,8 @@ import { fakeTrendyolListings, listingsAnswer } from "./listings"
 import type { FakeTrendyolListings } from "./listings"
 import { fakeTrendyolOrders, ordersAnswer } from "./orders"
 import type { FakeTrendyolOrders } from "./orders"
+import { invoicesAnswer } from "./invoices"
+import type { FakeInvoiceWrite } from "./invoices"
 import { packagesAnswer } from "./packages"
 import type { FakePackageWrite } from "./packages"
 import { fakeTrendyolStock, stockAnswer } from "./stock"
@@ -60,6 +62,8 @@ export interface FakeTrendyol {
   orders: FakeTrendyolOrders
   /** The package writes it took: statuses, tracking numbers, labels (T-P7a). */
   packageWrites: FakePackageWrite[]
+  /** The invoices it took, links and files (T-P7b). */
+  invoiceWrites: FakeInvoiceWrite[]
   /** Stock and price lines sent and their knobs (T-P4). */
   stock: FakeTrendyolStock
   /** The next requests answer these instead, in order. */
@@ -94,6 +98,7 @@ export async function startFakeTrendyol(
   const orders = fakeTrendyolOrders()
   const stock = fakeTrendyolStock()
   const packageWrites: FakePackageWrite[] = []
+  const invoiceWrites: FakeInvoiceWrite[] = []
   const sockets = new Set<Socket>()
   const expectedAuth = `Basic ${Buffer.from(`${account.apiKey}:${account.apiSecret}`).toString("base64")}`
 
@@ -101,9 +106,12 @@ export async function startFakeTrendyol(
     const chunks: Buffer[] = []
     req.on("data", (chunk: Buffer) => chunks.push(chunk))
     req.on("end", () => {
+      // A multipart body (an invoice file) is read by its handler, from the bytes
+      const raw = Buffer.concat(chunks)
+      const multipart = req.headers["content-type"]?.startsWith("multipart/") === true
       let body: unknown
       try {
-        body = chunks.length > 0 ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : null
+        body = chunks.length > 0 && !multipart ? JSON.parse(raw.toString("utf8")) : null
       } catch {
         body = null
       }
@@ -165,6 +173,20 @@ export async function startFakeTrendyol(
         reply(fromOrders.status, fromOrders.body)
         return
       }
+      const fromInvoices = invoicesAnswer(
+        orders,
+        invoiceWrites,
+        req.method ?? "",
+        path,
+        body,
+        raw,
+        req.headers["content-type"],
+        account.sellerId
+      )
+      if (fromInvoices !== undefined) {
+        reply(fromInvoices.status, fromInvoices.body)
+        return
+      }
       const fromPackages = packagesAnswer(
         orders,
         packageWrites,
@@ -216,6 +238,7 @@ export async function startFakeTrendyol(
     listings,
     orders,
     packageWrites,
+    invoiceWrites,
     stock,
     queue: (...replies) => {
       queued.push(...replies)

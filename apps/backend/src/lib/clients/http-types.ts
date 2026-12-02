@@ -2,7 +2,7 @@ import type { z } from "@medusajs/framework/zod"
 import type { StructuredLogger } from "../logging"
 import type { CircuitBreakerOptions } from "./circuit-breaker"
 import type { FailureLog } from "./failure-log"
-import type { FormValues, QueryValues, RequestPath } from "./request"
+import type { FormValues, MultipartBody, QueryValues, RequestPath } from "./request"
 import type { RetryPolicy } from "./retry"
 import type { Transport } from "./transport"
 
@@ -47,6 +47,8 @@ export interface HttpRequest<T> {
   json?: unknown
   /** Form fields, sent URL-encoded; instead of `json`. */
   form?: FormValues
+  /** Fields and one file as `multipart/form-data` (a marketplace's invoice PDF); instead of `json`. */
+  multipart?: MultipartBody
   /**
    * An XML document (a SOAP envelope), instead of `json`: its answer is
    * handed to `schema` as text, for the caller to read (adr/0035).

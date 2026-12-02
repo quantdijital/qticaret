@@ -222,6 +222,7 @@ Ayrıntı adr/0061 §3 ve Ek'leri; özet:
 - Hassas alanlar için DB seviyesinde şifreleme gerekirse (TCKN) uygulama katmanında AES-256-GCM.
 - Saklama süreleri job'u: süresi dolan kişisel veriler anonimleştirilir (muhasebe kayıtları korunur).
 - Veri işleme envanteri ve saklama süreleri: `docs/kvkk-envanter.md` (F13.5); gecelik `compliance-retention` işi.
+- **Pazaryeri fatura linki (T-P7b, PR #648 incelemesi D4):** oturumsuz kalıcı fatura linkinin imzası `PII_HASH_KEY`'den HKDF ile ayrı etiketle (`qticaret:marketplace-invoice-link:v1`) türetilen anahtarla atılır; ayrı ortam değişkeni eklenmedi (saklanacak yeni sır yok, alan ayrımı yeterli). **Anahtar döndürme:** `PII_HASH_KEY` değişirse o güne dek pazaryerine gönderilmiş bütün fatura linkleri 404 döner (telefon/e-posta özetleri de yeniden hesaplanır). Döndürme gerekirse linkler etiketteki sürüm (`v2`) ile yeniden üretilip pazaryerine yeniden gönderilmelidir; bugün bunu yapan iş yok (F16 notu).
 - **Veri ihlali müdahalesi:** KVKK'ya göre ihlal, öğrenildikten sonra 72 saat içinde Kurul'a bildirilir; ilgili kişilere de bildirim gerekir
   (kesin yükümlülük KVKK danışmanıyla doğrulanır). Kılavuz: `docs/runbooks/veri-ihlali.md` (tespit → sınırlama → etki analizi →
   mağazaya bildirim → Kurul bildirimi → ilgili kişilere bildirim → olay sonrası rapor); tatbikatlar `docs/runbooks/tatbikatlar/`.

@@ -1,6 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
-import { ValidationError } from "../../lib/errors"
+import { ConflictError, ValidationError } from "../../lib/errors"
 import { higherStep, isFulfillmentMode, nextPushStep } from "../../lib/marketplaces/fulfillment"
 import type { PushStep } from "../../lib/marketplaces/fulfillment"
 import { CLOSED_STAGES } from "../../lib/marketplaces/stages"
@@ -9,6 +9,7 @@ import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import type { PackageStage } from "../../lib/marketplaces/adapter"
 import { listingSettings, marketplaceOf } from "./listings-context"
 import { underChannelLock } from "./locks"
+import { skipsMarketplaceOrder } from "./orders-channel"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -42,6 +43,11 @@ export const PACKAGE_FIELDS = [
   "push_error",
   "label_stored_at",
   "ship_by_at",
+  "invoice_id",
+  "invoice_file_id",
+  "invoice_doc",
+  "invoice_issued_at",
+  "invoice_link_sent_at",
 ] as const
 
 export interface PackageRow {
@@ -65,6 +71,11 @@ export interface PackageRow {
   push_error: string | null
   label_stored_at: Date | string | null
   ship_by_at: Date | string | null
+  invoice_id: string | null
+  invoice_file_id: string | null
+  invoice_doc: string | null
+  invoice_issued_at: Date | string | null
+  invoice_link_sent_at: Date | string | null
 }
 
 /** The order's marketplace row and its live packages (not split away, not closed); null when not a marketplace order. */
@@ -157,6 +168,15 @@ async function queueLocked(
   if (!found || found.packages.length === 0) {
     return 0
   }
+  // Our e-invoice gives the number (T-P7b): one typed too would be a second invoice. Decided
+  // under the key the job takes ours under, so the two cannot cross (PR #648 review O1)
+  if (
+    extra.invoice_number &&
+    (found.packages.some((row) => row.invoice_id !== null) ||
+      !(await skipsMarketplaceOrder(container, "einvoice-queue", orderId)))
+  ) {
+    throw new ConflictError("marketplaces.invoice_is_ours")
+  }
   const mode = (await listingSettings(container, found.channel)).fulfillment_mode
   const marketplace = marketplaceOf(container)
   const cancelled = extra.fulfillment_id
@@ -177,7 +197,9 @@ async function queueLocked(
       fulfillment_mode: isFulfillmentMode(row.fulfillment_mode) ? row.fulfillment_mode : mode,
       // Due now: a step the shop just asked for is not held back by an old failure's wait
       push_retry_after: null,
-      ...(extra.invoice_number ? { invoice_number: extra.invoice_number } : {}),
+      ...(extra.invoice_number
+        ? { invoice_number: extra.invoice_number, invoice_issued_at: new Date() }
+        : {}),
       ...(extra.own_tracking_number ? { own_tracking_number: extra.own_tracking_number } : {}),
       ...(rebind ? { fulfillment_id: extra.fulfillment_id ?? null, label_stored_at: null } : {}),
     })

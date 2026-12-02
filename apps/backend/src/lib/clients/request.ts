@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import { isSafeFetchError } from "../security"
 
 /**
@@ -70,6 +71,51 @@ export function mergeHeaders(
 }
 
 export type FormValues = Readonly<Record<string, string>>
+
+/** A `multipart/form-data` body: text fields, then one file. */
+export interface MultipartBody {
+  fields: FormValues
+  file: { field: string; filename: string; contentType: string; bytes: Uint8Array }
+}
+
+// A field's name or value, or the file's name, must not end its part early
+const PART_SAFE = /^[^\r\n"]*$/
+
+/**
+ * The body's bytes and its content type, under a random boundary. Names
+ * and values that could break a part (a line end, a quote) are refused.
+ */
+export function multipartOf(body: MultipartBody): {
+  contentType: string
+  bytes: Uint8Array<ArrayBuffer>
+} {
+  const boundary = `----qt${randomBytes(12).toString("hex")}`
+  const texts = [...Object.entries(body.fields), [body.file.field, body.file.filename]]
+  if (
+    texts.some(([name, value]) => !PART_SAFE.test(name ?? "") || !PART_SAFE.test(value ?? "")) ||
+    !PART_SAFE.test(body.file.contentType)
+  ) {
+    throw new HttpClientMisuse("http client: a multipart field cannot carry a line end or quote")
+  }
+  const parts: Buffer[] = Object.entries(body.fields).map(([name, value]) =>
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${name}"\r\n\r\n${value}\r\n`,
+      "utf8"
+    )
+  )
+  parts.push(
+    Buffer.from(
+      `--${boundary}\r\nContent-Disposition: form-data; name="${body.file.field}"; filename="${body.file.filename}"\r\nContent-Type: ${body.file.contentType}\r\n\r\n`,
+      "utf8"
+    ),
+    Buffer.from(body.file.bytes),
+    Buffer.from(`\r\n--${boundary}--\r\n`, "utf8")
+  )
+  return {
+    contentType: `multipart/form-data; boundary=${boundary}`,
+    bytes: new Uint8Array(Buffer.concat(parts)),
+  }
+}
 
 /** The content type of the body `serializeBody` builds from the same arguments. */
 export function contentTypeHeader(

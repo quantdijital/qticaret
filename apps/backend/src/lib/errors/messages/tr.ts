@@ -1152,6 +1152,13 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Fatura numarası harf, rakam ve - _ / işaretlerinden oluşmalı (en çok 50 karakter).",
   "marketplaces.fulfillment_mode_unsupported":
     "Bu pazaryeri bu kargo yolunu desteklemiyor; pazaryerinin anlaşmalı kargosunu seçin.",
+  "marketplaces.invoice_is_ours":
+    "Bu siparişin faturasını e-fatura entegrasyonunuz kesiyor; numarası ve belgesi pazaryerine kendiliğinden gider.",
+  "marketplaces.invoice_file_unsupported": "Bu pazaryeri fatura dosyası almıyor.",
+  "marketplaces.invoice_already_sent": "Bu siparişin faturası pazaryerine zaten gönderildi.",
+  "marketplaces.invoice_number_first": "Önce fatura numarasını girin, sonra PDF'i yükleyin.",
+  "marketplaces.invoice_delivery_unsupported":
+    "Bu pazaryeri faturayı bu yolla almıyor; diğer seçeneği seçin.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":
@@ -1245,6 +1252,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "audit_log.forget_too_recent":
     "Denetim kaydındaki istemci bilgisi bu kadar yeni kayıtlarda silinemez.",
   "legal.title_invalid": "Başlık görünmeyen kontrol karakterleri içeremez.",
+  "legal.marketplace_search_invalid":
+    "Alıcıyı telefonuyla (en az 10 hane) ya da adıyla birlikte sipariş numarasıyla arayın.",
+  "legal.erasure_not_marketplace": "Seçilen siparişlerden biri pazaryeri siparişi değil.",
+  "legal.erasure_marketplace_open":
+    "Bu alıcının henüz gönderilmemiş bir pazaryeri siparişi var; kargoya verilince silin.",
   "orders.unknown": "Sipariş bulunamadı.",
   "paytr.merchant_id_invalid":
     "Mağaza no yalnızca rakamlardan oluşur; PayTR panelinde Destek & Kurulum > Entegrasyon Bilgileri sayfasından kopyalayın.",

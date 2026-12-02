@@ -4,6 +4,9 @@ import {
   createSalesChannelsWorkflow,
   linkSalesChannelsToStockLocationWorkflow,
 } from "@medusajs/medusa/core-flows"
+import type { RemoteOrder } from "../../lib/marketplaces/adapter"
+import { isAbroad } from "../../lib/marketplaces/invoice"
+import { PICKED_STAGES } from "../../lib/marketplaces/stages"
 import { marketplaceMarkOf, SUBSCRIBER_POLICY } from "../../lib/marketplaces/subscriber-policy"
 import type { PolicySubscriber } from "../../lib/marketplaces/subscriber-policy"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
@@ -118,17 +121,26 @@ export async function isMarketplaceOrder(container: Container, orderId: string):
   return rows.length > 0
 }
 
-/** The channel's invoices are ours (T-P7b's `invoice_by`); out until the shop chooses so. */
+/**
+ * The channel's invoices are ours (T-P7b's `invoice_by`); out until the
+ * shop chooses so. An order abroad is invoiced elsewhere whatever the
+ * setting (owner, 2026-12-01).
+ */
 async function invoicesOurs(container: Container, orderId: string): Promise<boolean> {
   const { data } = await graph(container).graph({
     entity: "order",
-    fields: ["metadata"],
+    fields: ["metadata", "currency_code", "shipping_address.country_code"],
     filters: { id: orderId },
   })
-  const mark = marketplaceMarkOf(
-    (data[0] as { metadata?: Record<string, unknown> } | undefined)?.metadata
-  )
-  if (!mark) {
+  const order = data[0] as
+    | {
+        metadata?: Record<string, unknown>
+        currency_code?: string | null
+        shipping_address?: { country_code?: string | null } | null
+      }
+    | undefined
+  const mark = marketplaceMarkOf(order?.metadata)
+  if (!mark || !order || isAbroad(order)) {
     return false
   }
   const [row] = await marketplaceOf(container).listMarketplaceChannels(
@@ -136,7 +148,57 @@ async function invoicesOurs(container: Container, orderId: string): Promise<bool
     { take: 1, select: ["listing_settings"] }
   )
   const settings = row?.listing_settings as Record<string, unknown> | null | undefined
-  return settings?.["invoice_by"] === "ours"
+  return settings?.["invoice_by"] === "ours" && !(await invoicedElsewhere(container, orderId))
+}
+
+/**
+ * A package of the order carries a number typed by the shop (one our
+ * e-invoice did not give: no `invoice_id`): the order was invoiced
+ * elsewhere, before the channel was switched to ours or by hand. Ours
+ * must not issue a second one (PR #648 review O1).
+ */
+async function invoicedElsewhere(container: Container, orderId: string): Promise<boolean> {
+  const marketplace = marketplaceOf(container)
+  const [row] = await marketplace.listMarketplaceOrders(
+    { order_id: orderId },
+    { select: ["id"], take: 1 }
+  )
+  if (!row) {
+    return false
+  }
+  const typed = await marketplace.listMarketplacePackages(
+    { marketplace_order_id: row.id, invoice_number: { $ne: null }, invoice_id: null },
+    { select: ["id"], take: 1 }
+  )
+  return typed.length > 0
+}
+
+/**
+ * A marketplace order's invoice waits for its package to be picked
+ * (T-P7b, O6): till then the buyer may still cancel a line, and the
+ * order is edited to match; an invoice queued earlier would fix the old
+ * lines (an order with an invoice cannot be edited, adr/0033 §8). False
+ * for any other order. The fulfillment job queues it once picked.
+ */
+export async function marketplaceInvoiceWaits(
+  container: Container,
+  orderId: string
+): Promise<boolean> {
+  const marketplace = marketplaceOf(container)
+  const [row] = await marketplace.listMarketplaceOrders(
+    { order_id: orderId },
+    { select: ["id"], take: 1 }
+  )
+  if (!row) {
+    return false
+  }
+  const packages = await marketplace.listMarketplacePackages(
+    { marketplace_order_id: row.id, superseded_by: null },
+    { select: ["stage", "last_pushed_status"] }
+  )
+  return !packages.some(
+    (pkg) => pkg.last_pushed_status !== null || PICKED_STAGES.has(pkg.stage as RemoteOrder["stage"])
+  )
 }
 
 /**

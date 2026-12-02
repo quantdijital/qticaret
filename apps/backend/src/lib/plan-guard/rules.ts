@@ -42,6 +42,7 @@ export const PLAN_OPEN: readonly Rule[] = [
     "/admin/orders/:id/marketplace-packages/picking",
     "/admin/orders/:id/marketplace-packages/invoice",
     "/admin/orders/:id/marketplace-packages/retry",
+    "/admin/orders/:id/marketplace-packages/invoice-file",
     "/admin/orders/:id/fulfillments",
     "/admin/orders/:id/fulfillments/:fulfillment_id/cancel",
     "/admin/orders/:id/fulfillments/:fulfillment_id/mark-as-delivered",
@@ -140,6 +141,9 @@ export const PLAN_OPEN: readonly Rule[] = [
     // A traveler's own KVKK request: their rows found, copied and deleted (adr/0076 Ek D6b)
     "/admin/booking-travelers/search",
     "/admin/booking-travelers/erase",
+    // A marketplace buyer's own KVKK request: their orders found and erased (D6)
+    "/admin/marketplace-buyers/search",
+    "/admin/marketplace-buyers/erase",
     // A contact form message marked answered: the shop still answers its customers
     "/admin/contact-messages/:id",
   ]),

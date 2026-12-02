@@ -3,7 +3,11 @@ import { validateAndTransformBody } from "@medusajs/framework/http"
 import { ConflictError } from "../../lib/errors"
 import { isMarketplaceOrder } from "../../workflows/marketplace/orders-channel"
 import { AdminPostMarketplaceInvoice } from "../admin/orders/[id]/marketplace-packages/validators"
+import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { requireUserActor } from "./actor"
+import { rateLimit } from "./rate-limit"
+
+const invoiceLinkLimit = rateLimit(() => RATE_LIMIT_PROFILES.webhook)
 
 /**
  * T-P7a: a marketplace order's packages on its screen (their status, the
@@ -77,6 +81,19 @@ export const MARKETPLACE_PACKAGE_ROUTES = [
     matcher: "/admin/orders/:id/marketplace-packages/retry",
     methods: ["POST" as const],
     middlewares: [requireUserActor],
+  },
+  // T-P7b: the PDF of an invoice made elsewhere, sent as it is
+  {
+    matcher: "/admin/orders/:id/marketplace-packages/invoice-file",
+    methods: ["POST" as const],
+    bodyParser: false as const,
+    middlewares: [requireUserActor],
+  },
+  // T-P7b: our invoice's lasting link, opened by the marketplace and its buyer (the token is the key)
+  {
+    matcher: "/marketplace-invoices/:token",
+    methods: ["GET" as const],
+    middlewares: [invoiceLinkLimit],
   },
   // No `methods`: a method-scoped middleware may sort after the core route
   { matcher: "/admin/orders/:id/fulfillments", middlewares: [refuseMedusaFulfillment] },

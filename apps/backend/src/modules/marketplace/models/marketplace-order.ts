@@ -76,11 +76,28 @@ export const MarketplacePackage = model
     push_error: model.text().nullable(),
     /** The agreed carrier's label kept on the parcel (its fulfillment's data). */
     label_stored_at: model.dateTime().nullable(),
+    /**
+     * T-P7b: our e-invoice the package carries (`invoice_by: ours`), the PDF
+     * the shop gave for one made elsewhere (private store), the document
+     * waiting to go (`link`/`file`; sent: `invoice_link_sent_at`) and the
+     * invoice's date as the marketplace takes it.
+     */
+    invoice_id: model.text().nullable(),
+    invoice_file_id: model.text().nullable(),
+    invoice_doc: model.text().nullable(),
+    invoice_issued_at: model.dateTime().nullable(),
+    /** The public invoice link closed: the buyer's data erased (KVKK, PR #648 review D1). */
+    invoice_link_revoked_at: model.dateTime().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "remote_package_id"], unique: true, where: "deleted_at IS NULL" },
     { on: ["marketplace_order_id"], where: "deleted_at IS NULL" },
     { on: ["channel", "push_target"], where: "push_target IS NOT NULL AND deleted_at IS NULL" },
+    {
+      name: "IDX_marketplace_package_invoice_doc",
+      on: ["channel"],
+      where: "invoice_doc IS NOT NULL AND invoice_link_sent_at IS NULL AND deleted_at IS NULL",
+    },
   ])
 
 /**

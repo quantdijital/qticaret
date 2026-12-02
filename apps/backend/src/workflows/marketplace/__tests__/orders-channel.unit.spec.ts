@@ -17,6 +17,10 @@ interface Shape {
   metadata?: Record<string, unknown> | null
   sales_channel_id?: string | null
   invoice_by?: string
+  currency_code?: string
+  country_code?: string
+  /** A package carries a number the shop typed (no invoice of ours). */
+  typed?: boolean
   channelOf?: string[]
 }
 
@@ -29,6 +33,8 @@ function containerOf(shape: Shape) {
           id: "order_1",
           metadata: shape.metadata ?? null,
           sales_channel_id: shape.sales_channel_id ?? null,
+          currency_code: shape.currency_code ?? "try",
+          shipping_address: { country_code: shape.country_code ?? "tr" },
         },
       ],
     })
@@ -43,8 +49,13 @@ function containerOf(shape: Shape) {
           : []
     )
   )
+  const listMarketplaceOrders = jest.fn(() => Promise.resolve([{ id: "mpo_1" }]))
+  const listMarketplacePackages = jest.fn(() =>
+    Promise.resolve(shape.typed ? [{ id: "mpkg_1" }] : [])
+  )
+  const marketplace = { listMarketplaceChannels, listMarketplaceOrders, listMarketplacePackages }
   return {
-    resolve: (key: string) => (key === "query" ? { graph } : { listMarketplaceChannels }),
+    resolve: (key: string) => (key === "query" ? { graph } : marketplace),
   } as never
 }
 
@@ -80,6 +91,20 @@ describe("skipsMarketplaceOrder", () => {
   it("invoices a marketplace order only where the shop chose its invoices to be ours", async () => {
     const ours = containerOf({ metadata: MARK, invoice_by: "ours" })
     expect(await skipsMarketplaceOrder(ours, "einvoice-queue", "order_1")).toBe(false)
+    const external = containerOf({ metadata: MARK })
+    expect(await skipsMarketplaceOrder(external, "einvoice-queue", "order_1")).toBe(true)
+  })
+
+  it("leaves an order already invoiced elsewhere to it: a number typed, not ours (review O1)", async () => {
+    const typed = containerOf({ metadata: MARK, invoice_by: "ours", typed: true })
+    expect(await skipsMarketplaceOrder(typed, "einvoice-queue", "order_1")).toBe(true)
+  })
+
+  it("leaves an order abroad to be invoiced elsewhere whatever the setting", async () => {
+    const euro = containerOf({ metadata: MARK, invoice_by: "ours", currency_code: "eur" })
+    expect(await skipsMarketplaceOrder(euro, "einvoice-queue", "order_1")).toBe(true)
+    const germany = containerOf({ metadata: MARK, invoice_by: "ours", country_code: "de" })
+    expect(await skipsMarketplaceOrder(germany, "einvoice-queue", "order_1")).toBe(true)
   })
 })
 

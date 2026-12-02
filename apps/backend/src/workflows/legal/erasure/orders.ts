@@ -162,6 +162,21 @@ async function eraseHistory(orders: IOrderModuleService, orderIds: string[]): Pr
  * methods are used instead. Run again, it changes nothing more.
  */
 export async function eraseOrders(container: Container, customerId: string, now: Date) {
+  return eraseOrderRecords(container, { customer_id: customerId }, erasedEmail(customerId), now)
+}
+
+/**
+ * The orders a filter finds, erased as `eraseOrders` says; the e-mail
+ * left on them is `email` (a customer's erased address, or a marketplace
+ * order's own, D6). Shared by a customer's request and a marketplace
+ * buyer's (`erasure/marketplace-buyer.ts`).
+ */
+export async function eraseOrderRecords(
+  container: Container,
+  filters: Record<string, unknown>,
+  email: string,
+  now: Date
+) {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "order",
     fields: [
@@ -174,7 +189,7 @@ export async function eraseOrders(container: Container, customerId: string, now:
       "fulfillments.data",
       "fulfillments.delivery_address.id",
     ],
-    filters: { customer_id: customerId },
+    filters,
   })
   const rows = data as OrderRow[]
   if (rows.length === 0) {
@@ -182,7 +197,6 @@ export async function eraseOrders(container: Container, customerId: string, now:
   }
   const orderIds = rows.map((row) => row.id)
   const orders = container.resolve<IOrderModuleService>(Modules.ORDER)
-  const email = erasedEmail(customerId)
   for (const id of orderIds) {
     await orders.updateOrders(id, { email })
   }

@@ -33,7 +33,8 @@ export const TRENDYOL_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   orderHistoryDays: 30,
   marketplaceLabel: true,
   ownCarrier: "with_tracking",
-  invoice: "link",
+  // A link (seller-invoice-links) or the PDF itself (seller-invoice-file), T-P7b
+  invoice: "link_file",
   claims: "approve_reject",
   questions: true,
   currencies: ["TRY"],
@@ -68,6 +69,7 @@ export function createTrendyolAdapter(
     getOrderPackages: (_market, orderNumber) => orders.getOrderPackages(orderNumber),
     acknowledge: (_market, pkg) => fulfillment.acknowledge(pkg),
     markInvoiced: (_market, pkg, invoiceNumber) => fulfillment.markInvoiced(pkg, invoiceNumber),
+    sendInvoice: (_market, pkg, invoice) => fulfillment.sendInvoice(pkg, invoice),
     setTracking: (_market, pkg, _carrier, trackingNo) => fulfillment.setTracking(pkg, trackingNo),
     marketplaceLabel: (_market, _pkg, trackingNo) => fulfillment.label(trackingNo),
     capabilities: () => ({ ...TRENDYOL_CAPABILITIES }),

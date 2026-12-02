@@ -11,7 +11,7 @@ import {
 } from "../../lib/invoicing"
 import type { InvoiceMoment, InvoiceOrderRow } from "../../lib/invoicing"
 import { errorSummary, logger } from "../../lib/logging"
-import { skipsMarketplaceOrder } from "../marketplace/orders-channel"
+import { marketplaceInvoiceWaits, skipsMarketplaceOrder } from "../marketplace/orders-channel"
 import { birfaturaShips } from "../../lib/shipping/manager"
 import { EINVOICE_MODULE } from "../../modules/einvoice"
 import type EinvoiceModuleService from "../../modules/einvoice/service"
@@ -82,6 +82,10 @@ export async function queueSaleInvoice(
   // A marketplace order is ours to invoice only where the shop chose so (adr/0092 §9)
   if (await skipsMarketplaceOrder(container, "einvoice-queue", orderId)) {
     return "off"
+  }
+  // Ours, but not before its package is picked: a line cancelled till then edits the order (O6)
+  if (await marketplaceInvoiceWaits(container, orderId)) {
+    return "not_due"
   }
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "order",
