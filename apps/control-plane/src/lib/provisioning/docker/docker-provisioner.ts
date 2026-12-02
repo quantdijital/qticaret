@@ -228,8 +228,7 @@ export class DockerProvisioner implements TenantProvisioner {
 
   /** Its owner role beside the runtime role (shop-roles.ts), before anything of it runs. */
   private async ensureShopRoles(shop: DockerShop): Promise<void> {
-    const limit = this.roleLimits().connection_limit
-    await this.roles.ensure(this.options.adminUrl, shop.database, shop.tenant_id, limit)
+    await this.roles.ensure(this.options.adminUrl, shop.database, shop.tenant_id, this.roleLimits())
   }
 
   /**

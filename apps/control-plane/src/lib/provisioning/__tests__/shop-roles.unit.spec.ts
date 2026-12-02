@@ -1,6 +1,8 @@
 import { ownerDatabaseUrl } from "../docker/command-run"
+import { PRODUCTION_ROLE_LIMITS } from "../role-limits"
 import {
   databaseStatements,
+  ensureShopRoles,
   ownerRoleOf,
   reassignStatement,
   serverStatements,
@@ -59,5 +61,15 @@ describe("a Docker shop's owner and runtime roles (docs/08 Rol sınırları)", (
     expect(ownerDatabaseUrl(stored, { user: OWNER, password: "a/b@c" }, false)).toBe(
       `postgres://${OWNER}:a%2Fb%40c@postgres:5432/${DB}?sslmode=disable`
     )
+  })
+
+  it("refuses limits it cannot vouch for before it connects anywhere", async () => {
+    // No server at that address: a connection would fail with another code
+    await expect(
+      ensureShopRoles("postgres://qt_provisioner:pw@postgres:5432/postgres", DB, TENANT, {
+        ...PRODUCTION_ROLE_LIMITS,
+        statement_timeout_ms: -1,
+      })
+    ).rejects.toMatchObject({ code: "provisioning.role_limits_invalid" })
   })
 })

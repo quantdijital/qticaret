@@ -95,10 +95,12 @@ describe("a Docker shop's owner and runtime roles", () => {
     })
     // Twice, with the setup's own step between (a retried setup): the same end
     for (let i = 0; i < 2; i++) {
-      expect(await ensureShopRoles(adminUrl, name, tenantId, 12)).toEqual({ owner: i === 0 })
+      expect(await ensureShopRoles(adminUrl, name, tenantId, PRODUCTION_ROLE_LIMITS)).toEqual({
+        owner: i === 0,
+      })
       await ensureDatabase(adminUrl, name, password, tenantId, PRODUCTION_ROLE_LIMITS)
     }
-    await ensureShopRoles(adminUrl, name, tenantId, 12)
+    await ensureShopRoles(adminUrl, name, tenantId, PRODUCTION_ROLE_LIMITS)
     expect(await ownerOf("old_rows")).toBe(owner)
     expect(await outcome(runtimeUrl, "INSERT INTO old_rows (v) VALUES ('new')")).toBe("ok")
     expect(await outcome(runtimeUrl, "UPDATE old_rows SET v = 'x' WHERE id = 1")).toBe("ok")
@@ -122,6 +124,22 @@ describe("a Docker shop's owner and runtime roles", () => {
     ).toBe("ok")
   })
 
+  it("puts back the runtime role's own defaults, which the role may change itself", async () => {
+    // Postgres 16 lets an ordinary role set its own session defaults
+    expect(await outcome(runtimeUrl, `ALTER ROLE ${name} SET statement_timeout = 0`)).toBe("ok")
+    const config = () =>
+      withConnection(adminUrl, async (sql) => {
+        const { rows } = await sql.raw("SELECT rolconfig FROM pg_roles WHERE rolname = ?", [name])
+        return rows[0]?.["rolconfig"]
+      })
+    expect(await config()).toContain("statement_timeout=0")
+    await ensureShopRoles(adminUrl, name, tenantId, PRODUCTION_ROLE_LIMITS)
+    expect(await config()).toEqual([
+      "statement_timeout=30000",
+      "idle_in_transaction_session_timeout=60000",
+    ])
+  })
+
   it("opens the owner for one command only; what it makes the runtime role may use", async () => {
     const opened = await withOwner(adminUrl, name, tenantId, async (login) => {
       expect(await canLogin()).toBe(true)
@@ -139,7 +157,9 @@ describe("a Docker shop's owner and runtime roles", () => {
   })
 
   it("refuses another shop's owner and drops both roles with the shop", async () => {
-    await expect(ensureShopRoles(adminUrl, name, "ten_01SOMEONEELSE", 12)).rejects.toMatchObject({
+    await expect(
+      ensureShopRoles(adminUrl, name, "ten_01SOMEONEELSE", PRODUCTION_ROLE_LIMITS)
+    ).rejects.toMatchObject({
       code: "provisioning.foreign_shop",
     })
     await dropDatabase(adminUrl, name, tenantId)

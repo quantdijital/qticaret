@@ -5,8 +5,8 @@ export const FAKE_OWNER = { user: "qt_tenant_s482913_owner", password: "fake-own
 
 export function fakeShopRoles(calls: string[] = []): ShopRoles {
   return {
-    ensure: (_admin, database, _tenant, limit) => {
-      calls.push(`ensure ${database} ${String(limit)}`)
+    ensure: (_admin, database, _tenant, limits) => {
+      calls.push(`ensure ${database} ${String(limits.connection_limit)}`)
       return Promise.resolve({ owner: false })
     },
     withOwner: async (_admin, database, _tenant, work) => {

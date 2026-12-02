@@ -11,6 +11,8 @@ import {
   withAdmin,
 } from "../local/database"
 import { SCRAM_VERIFIER, scramVerifier } from "../local/scram"
+import { roleSettingsSql } from "../role-limits"
+import type { RoleLimits } from "../role-limits"
 
 /**
  * A Docker shop's two database roles (docs/08 "Rol sınırları", the finding
@@ -116,18 +118,18 @@ const PROVISIONER_SESSION = "SET lock_timeout = '10s'"
 /**
  * The owner role (made `NOLOGIN` when missing, another shop's refused), the
  * database and its objects in its hands, the runtime role's rights. The
- * owner's connection limit is the runtime role's (a migration's pool).
+ * owner's connection limit is the runtime role's (a migration's pool); the
+ * runtime role's limits and timeouts are applied again.
  */
 export async function ensureShopRoles(
   adminUrl: string,
   database: string,
   tenantId: string,
-  connectionLimit: number
+  limits: RoleLimits
 ): Promise<{ owner: boolean }> {
   const owner = ownerRoleOf(database)
-  if (!Number.isSafeInteger(connectionLimit) || connectionLimit < 4 || connectionLimit > 500) {
-    throw new ProvisioningError("provisioning.role_limits_invalid")
-  }
+  // Checked here (the statements are DDL without bind parameters); refused before any connection
+  const runtimeSettings = roleSettingsSql(quoted(database), limits)
   const made = await withAdmin(adminUrl, async (sql) => {
     await sql.raw(PROVISIONER_SESSION)
     const role = await found(sql, "role", owner)
@@ -143,7 +145,13 @@ export async function ensureShopRoles(
       )
     }
     await assertPlainRole(sql, owner)
-    await sql.raw(`ALTER ROLE ${quoted(owner)} CONNECTION LIMIT ${String(connectionLimit)}`)
+    await sql.raw(`ALTER ROLE ${quoted(owner)} CONNECTION LIMIT ${String(limits.connection_limit)}`)
+    // The runtime role's own defaults back to the platform's: the role may change them itself
+    // (Postgres 16: "ordinary roles can only set defaults for themselves"). A second layer
+    // only, from the next server connection on; the watchdog is the limit it cannot lift
+    for (const statement of runtimeSettings) {
+      await sql.raw(statement)
+    }
     for (const statement of serverStatements(database, owner, tenantId)) {
       await sql.raw(statement)
     }
