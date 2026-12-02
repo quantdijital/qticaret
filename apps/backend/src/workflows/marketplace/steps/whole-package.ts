@@ -1,7 +1,7 @@
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { ConflictError } from "../../../lib/errors"
 import { isMarketplaceOrder } from "../orders-channel"
-import { hasShippingOption } from "../orders-shipping"
+import { hasShippingOption, marketplaceShippingOptionId } from "../orders-shipping"
 
 /**
  * No part shipments on a marketplace order (pazaryeri.md §5 "Kısmi
@@ -11,22 +11,37 @@ import { hasShippingOption } from "../orders-shipping"
  * offer it on such an order.
  *
  * A marketplace order without a shipping option (one imported before
- * T-P7a, or whose system option could not be made) is refused too, 409
- * `marketplaces.ship_no_method`: Medusa would otherwise pack it with an
- * option it found by no id. Never a silent parcel.
+ * T-P7a, or whose system option could not be made then) ships on the
+ * shop's system option ("Pazaryeri kargosu", made on first need): its id
+ * goes to Medusa's fulfillment, which would otherwise look an option up
+ * by no id. The order itself is not changed. When the system option
+ * cannot be made either (no warehouse or profile), 409
+ * `marketplaces.ship_no_method`. Never a silent parcel.
  */
+export async function wholePackagePlan(
+  container: Parameters<typeof isMarketplaceOrder>[0] &
+    Parameters<typeof marketplaceShippingOptionId>[0],
+  input: { order_id: string; partial: boolean }
+): Promise<{ shipping_option_id: string | null }> {
+  if (!(await isMarketplaceOrder(container, input.order_id))) {
+    return { shipping_option_id: null }
+  }
+  if (input.partial) {
+    throw new ConflictError("marketplaces.ship_whole_package")
+  }
+  if (await hasShippingOption(container, input.order_id)) {
+    return { shipping_option_id: null }
+  }
+  // T-P7a follow-up: an older order goes on the system option
+  const optionId = await marketplaceShippingOptionId(container).catch(() => null)
+  if (!optionId) {
+    throw new ConflictError("marketplaces.ship_no_method")
+  }
+  return { shipping_option_id: optionId }
+}
+
 export const assertWholePackageStep = createStep(
   "marketplace-assert-whole-package",
-  async (input: { order_id: string; partial: boolean }, { container }) => {
-    if (!(await isMarketplaceOrder(container, input.order_id))) {
-      return new StepResponse(null)
-    }
-    if (input.partial) {
-      throw new ConflictError("marketplaces.ship_whole_package")
-    }
-    if (!(await hasShippingOption(container, input.order_id))) {
-      throw new ConflictError("marketplaces.ship_no_method")
-    }
-    return new StepResponse(null)
-  }
+  async (input: { order_id: string; partial: boolean }, { container }) =>
+    new StepResponse(await wholePackagePlan(container, input))
 )

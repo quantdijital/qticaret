@@ -12,6 +12,7 @@ import { CLAIM_REJECT_TEXT_MAX } from "../claims"
 import type { RemoteId } from "../types"
 import type { TrendyolApi } from "./client"
 import type { TrendyolCredentials } from "./credentials"
+import { rowsOf } from "./rows"
 
 /**
  * Trendyol's claims and the seller's cancel (T-P8; pazaryeri.md §3,
@@ -56,25 +57,37 @@ const claimItemSchema = z.object({
   autoAccepted: z.boolean().nullish(),
 })
 
-const claimSchema = z.object({
-  id: idText,
-  orderNumber: idText,
-  claimDate: z.number().nullish(),
-  lastModifiedDate: z.number().nullish(),
-  items: z
-    .array(
-      z.object({
-        orderLine: z.object({ id: idText }),
-        claimItems: z.array(claimItemSchema).max(500),
-      })
-    )
-    .max(500),
-})
+// A claim with no date at all is not taken (T-P8 follow-up): never dated "now" by us
+const claimSchema = z
+  .object({
+    id: idText,
+    orderNumber: idText,
+    claimDate: z.number().nullish(),
+    lastModifiedDate: z.number().nullish(),
+    items: z
+      .array(
+        z.object({
+          orderLine: z.object({ id: idText }),
+          claimItems: z.array(claimItemSchema).max(500),
+        })
+      )
+      .max(500),
+  })
+  .refine((claim) => typeof (claim.claimDate ?? claim.lastModifiedDate) === "number", {
+    message: "a claim without a date",
+  })
 
 const claimsPageSchema = z.object({
   totalPages: z.number().nullish(),
   page: z.number().nullish(),
   content: z.array(claimSchema).max(500),
+})
+
+/** The window's page: rows checked one by one, an undated or odd one skipped and counted. */
+const claimsWindowSchema = z.object({
+  totalPages: z.number().nullish(),
+  page: z.number().nullish(),
+  content: z.array(z.unknown()).max(500),
 })
 
 const reasonsSchema = z.array(z.object({ id: idText, name: z.string().max(300) })).max(500)
@@ -146,7 +159,8 @@ export function remoteClaimOfTrendyol(claim: TrendyolClaim): RemoteClaim {
   return {
     remoteClaimId: claim.id,
     remoteOrderNumber: claim.orderNumber,
-    claimedAt: new Date(claim.claimDate ?? claim.lastModifiedDate ?? Date.now()),
+    // The schema refuses a claim with neither date
+    claimedAt: new Date(claim.claimDate ?? claim.lastModifiedDate ?? 0),
     updatedAt: claim.lastModifiedDate ? new Date(claim.lastModifiedDate) : null,
     items,
   }
@@ -176,13 +190,15 @@ export function trendyolClaims(api: TrendyolApi, credentials: TrendyolCredential
       method: "GET",
       path: [...base, "claims"],
       query: { startDate: start, endDate: end, page, size: PAGE_SIZE },
-      schema: claimsPageSchema,
+      schema: claimsWindowSchema,
     })
+    const { rows, skipped } = rowsOf(claimSchema, body.content)
     const pages = body.totalPages ?? (body.content.length === PAGE_SIZE ? page + 2 : 1)
     const more = page + 1 < pages
     const next = more && page + 1 < MAX_PAGES ? String(page + 1) : undefined
     return {
-      items: body.content.map(remoteClaimOfTrendyol),
+      items: rows.map(remoteClaimOfTrendyol),
+      skipped,
       ...(next ? { cursor: next } : {}),
       truncated: cut || (more && next === undefined),
     }

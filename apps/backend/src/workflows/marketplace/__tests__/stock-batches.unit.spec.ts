@@ -95,3 +95,30 @@ it("gives a first send refused no price at all (nothing stood before)", async ()
   expect(updates[0]).toMatchObject({ last_sent_stock: null, last_sent_price: null })
   expect(prices.mock.calls[0]?.[2]).toEqual([])
 })
+
+it("reads each batch whole, after finding the batches from the sent lines (PR #645 D4)", async () => {
+  // Two batches; the scan of sent lines sees batch-2 only by one of its lines
+  const lines = [
+    { ...row("a", "A"), stock_batch_ref: "batch-1" },
+    { ...row("b", "B"), stock_batch_ref: "batch-2" },
+    { ...row("c", "C"), stock_batch_ref: "batch-2" },
+  ]
+  service.listMarketplaceListings.mockImplementation((filter: { stock_batch_ref: unknown }) =>
+    Promise.resolve(
+      typeof filter.stock_batch_ref === "string"
+        ? lines.filter((line) => line.stock_batch_ref === filter.stock_batch_ref)
+        : lines.slice(0, 2)
+    )
+  )
+  const adapter = adapterWith([
+    { key: "A", ok: true },
+    { key: "B", ok: true },
+    { key: "C", ok: false },
+  ])
+  const poll = (adapter as unknown as { pollStockPrice: jest.Mock }).pollStockPrice
+  const result = await readStockBatches({ resolve: jest.fn() }, "trendyol", adapter, at)
+  expect(poll).toHaveBeenCalledTimes(2)
+  expect(result).toEqual({ refused: 1 })
+  const second = service.updateMarketplaceListings.mock.calls[1]?.[0] ?? []
+  expect(second.map((update) => update["id"])).toEqual(["b", "c"])
+})

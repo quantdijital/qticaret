@@ -14,7 +14,7 @@ type Container = Pick<MedusaContainer, "resolve">
 export async function reportSkippedRows(
   container: Container,
   channel: MarketplaceChannelName,
-  job: "questions" | "settlements",
+  job: "questions" | "settlements" | "claims",
   skipped: number,
   at: Date
 ): Promise<void> {

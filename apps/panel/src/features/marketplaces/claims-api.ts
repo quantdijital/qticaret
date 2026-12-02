@@ -17,6 +17,9 @@ export type ClaimStatus =
 export interface ClaimItem {
   remote_item_id: string
   line_item_id: string | null
+  /** The unit's product and variant name from its order line; null while unbound. */
+  product_title?: string | null
+  variant_title?: string | null
   stage: string
   remote_status: string
   reason: string

@@ -195,10 +195,12 @@ export async function pushChannelPackages(
         })
       })
     }
+    // A package with the shop's cancel waiting is not moved on (T-P8 follow-up): an
+    // Invoiced sent first would make the marketplace refuse the cancel
     const pushes = await duePackages(
       container,
       channel,
-      { push_target: { $ne: null }, ...only },
+      { push_target: { $ne: null }, cancel_request: null, ...only },
       at
     )
     for (const row of pushes) {
