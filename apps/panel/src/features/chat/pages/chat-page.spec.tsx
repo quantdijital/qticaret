@@ -276,6 +276,24 @@ describe("the chat page", () => {
     expect(screen.queryByRole("alert")).toBeNull()
   })
 
+  it("offers a new chat, not a retry, when the conversation is full", async () => {
+    fetchMock.mockReturnValueOnce(
+      answer(400, { code: "ai.chat_conversation_full", message: "ai.chat_conversation_full" })
+    )
+    route.id = "c1"
+    renderPage()
+    await screen.findByText("İyi geçti.")
+    await userEvent.type(screen.getByRole("textbox"), "Bir soru daha{Enter}")
+    const alert = await screen.findByRole("alert")
+    expect(alert).toHaveTextContent("Bu konuşma doldu, yeni sohbet başlatın.")
+    expect(within(alert).queryByRole("button", { name: "Yeniden dene" })).toBeNull()
+    await userEvent.click(within(alert).getByRole("button", { name: "Yeni sohbet" }))
+    expect(route.id).toBeNull()
+    expect(
+      await screen.findByRole("heading", { name: "Mağazanız hakkında sorun" })
+    ).toBeInTheDocument()
+  })
+
   it("gives up on a turn with no answer after 90 seconds", async () => {
     vi.useFakeTimers()
     fetchMock.mockImplementationOnce(

@@ -75,6 +75,10 @@ function ChatWorkspace() {
       }}
     />
   )
+  const startNew = () => {
+    turn.forget()
+    open(null)
+  }
   const fresh = openId === null && !turn.pending && !turn.failed
   const title = openId === null ? t("ai.chat.newChat") : (detail.data?.conversation.title ?? "")
 
@@ -161,6 +165,7 @@ function ChatWorkspace() {
               pending={turn.pending}
               failed={turn.failed}
               onRetry={turn.retry}
+              onNew={startNew}
             />
           )}
         </div>

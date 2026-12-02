@@ -16235,6 +16235,7 @@
       "log": "Messages",
       "retry": "Try again",
       "timeout": "No answer came in 90 seconds. Try again.",
+      "full": "This chat is full; start a new one.",
       "csv": "Download CSV",
       "showTable": "Show table",
       "hideTable": "Hide table",

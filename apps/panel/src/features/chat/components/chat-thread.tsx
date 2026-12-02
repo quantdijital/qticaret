@@ -1,14 +1,18 @@
-import { RotateCw } from "lucide-react"
+import { RotateCw, SquarePen } from "lucide-react"
 import { useEffect, useRef } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import type { AiFailure } from "@/features/ai/api/suggestions"
 import { AiTryOthers } from "@/features/ai/components/ai-try-others"
+import { failureCodeOf } from "@/features/ai/failure-text"
 import { assistantFailureText } from "@/features/assistant/failure-text"
 import { ChatTimeoutError } from "../api/chat"
 import type { ChatMessage } from "../api/types"
 import type { FailedTurn, Turn } from "../use-chat-turn"
 import { ChatMessageView, UserBubble } from "./chat-message"
+
+/** The backend's key for a conversation that holds all the messages it can. */
+const CONVERSATION_FULL = "ai.chat_conversation_full"
 
 interface ChatThreadProps {
   messages: ChatMessage[]
@@ -16,17 +20,29 @@ interface ChatThreadProps {
   failed: FailedTurn | null
   /** Sends the failed words again, with another service when one is picked. */
   onRetry: (service?: string) => void
+  /** "Yeni sohbet": where a conversation that took all it can sends the person. */
+  onNew: () => void
 }
 
 /** A failed turn under the person's words: what went wrong, "Yeniden dene", and the other services. */
 function TurnFailure({
   failed,
   onRetry,
-}: {
-  failed: FailedTurn
-  onRetry: ChatThreadProps["onRetry"]
-}) {
+  onNew,
+}: Pick<ChatThreadProps, "onRetry" | "onNew"> & { failed: FailedTurn }) {
   const { t } = useTranslation()
+  // A conversation at its message limit: sending again cannot help, a new chat can
+  if (failureCodeOf(failed.error) === CONVERSATION_FULL) {
+    return (
+      <div role="alert" className="flex flex-col items-end gap-2">
+        <p className="text-right text-sm text-destructive-text">{t("ai.chat.full")}</p>
+        <Button type="button" variant="outline" size="sm" onClick={onNew}>
+          <SquarePen aria-hidden="true" />
+          {t("ai.chat.newChat")}
+        </Button>
+      </div>
+    )
+  }
   const text =
     failed.error instanceof ChatTimeoutError
       ? t("ai.chat.timeout")
@@ -61,7 +77,7 @@ function TurnFailure({
  * ("Düşünüyor…") or the one that failed. New messages are read out
  * politely; the thread follows its last line.
  */
-export function ChatThread({ messages, pending, failed, onRetry }: ChatThreadProps) {
+export function ChatThread({ messages, pending, failed, onRetry, onNew }: ChatThreadProps) {
   const { t } = useTranslation()
   const end = useRef<HTMLDivElement>(null)
 
@@ -90,7 +106,7 @@ export function ChatThread({ messages, pending, failed, onRetry }: ChatThreadPro
       {failed && !pending ? (
         <div className="flex flex-col gap-2">
           <UserBubble text={failed.text} />
-          <TurnFailure failed={failed} onRetry={onRetry} />
+          <TurnFailure failed={failed} onRetry={onRetry} onNew={onNew} />
         </div>
       ) : null}
       <div ref={end} />
