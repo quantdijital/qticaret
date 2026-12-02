@@ -1,8 +1,9 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
-import { FormSection } from "@qticaret/admin-ui/patterns/form-section"
+import { Field, FormSection } from "@qticaret/admin-ui/patterns/form-section"
 import { LeaveGuard } from "@qticaret/admin-ui/patterns/leave-guard"
+import { Input } from "@qticaret/admin-ui/ui/input"
 import { useAccountActions } from "@/features/settings/account-actions"
 import {
   AccountAlert,
@@ -23,7 +24,8 @@ const A = `${NS}.n11.account`
 /**
  * The shop's own N11 account, as n11 Satıcı Paneli > Hesabım > API
  * Hesapları shows it: the app key and the app secret. N11 is asked with
- * them before anything is saved; neither is shown again.
+ * them before anything is saved; neither is shown again. With them, what
+ * every listing takes: the shipment template's name and the days to ship.
  */
 export function N11AccountForm({
   account,
@@ -37,7 +39,7 @@ export function N11AccountForm({
   const actions = useAccountActions("n11", name, NS)
   const form = useForm<N11FormValues>({
     resolver: zodResolver(n11FormSchema(account)),
-    defaultValues: n11FormValues(),
+    defaultValues: n11FormValues(account),
   })
   const { errors, isDirty } = form.formState
   const state = account?.state ?? "not_configured"
@@ -74,6 +76,35 @@ export function N11AccountForm({
             error={message(errors.app_secret?.message)}
             registration={form.register("app_secret")}
           />
+          <Field
+            label={t(`${A}.shipmentTemplate`)}
+            htmlFor="n11-shipment-template"
+            hint={t(`${A}.shipmentTemplateHint`)}
+            error={message(errors.shipment_template?.message)}
+          >
+            <Input
+              id="n11-shipment-template"
+              autoComplete="off"
+              maxLength={100}
+              placeholder={t(`${A}.shipmentTemplatePlaceholder`)}
+              {...form.register("shipment_template")}
+            />
+          </Field>
+          <Field
+            label={t(`${A}.preparingDays`)}
+            htmlFor="n11-preparing-days"
+            hint={t(`${A}.preparingDaysHint`)}
+            error={message(errors.preparing_days?.message)}
+          >
+            <Input
+              id="n11-preparing-days"
+              autoComplete="off"
+              inputMode="numeric"
+              maxLength={2}
+              placeholder="3"
+              {...form.register("preparing_days")}
+            />
+          </Field>
         </fieldset>
       </FormSection>
       <AccountFooter

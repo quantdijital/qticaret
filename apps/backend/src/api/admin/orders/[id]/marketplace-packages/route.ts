@@ -4,7 +4,7 @@ import { orderPackages } from "../../../../../workflows/marketplace/fulfillment-
 import { listingSettings } from "../../../../../workflows/marketplace/listings-context"
 import { invoiceIsOurs } from "../../../../../workflows/marketplace/invoice-file"
 import { invoiceDocsOf } from "../../../../../lib/marketplaces/invoice"
-import { CHANNEL_CAPABILITIES } from "../../../../../lib/marketplaces/registry"
+import { CHANNEL_CAPABILITIES, pushAbilityOf } from "../../../../../lib/marketplaces/registry"
 import { marketplaceOf } from "../../../../../workflows/marketplace/listings-context"
 import { CANCELLABLE_STAGES } from "../../../../../workflows/marketplace/seller-cancel"
 
@@ -57,7 +57,7 @@ export async function GET(req: MedusaRequest, res: MedusaResponse): Promise<void
         stage: row.stage,
         last_pushed_status: row.last_pushed_status,
         // What is still to be told; null when nothing waits
-        waiting: nextPushStep(row),
+        waiting: nextPushStep(row, pushAbilityOf(found.channel)),
         push_error: row.push_error,
         // Stopped until the shop retries (a refusal, or too many failures; review D1)
         parked: isPushParked(row.push_retry_after),

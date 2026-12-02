@@ -28,7 +28,6 @@ import { QuestionsTab } from "@/features/marketplaces/components/questions-tab"
 import { SettlementsTab } from "@/features/marketplaces/components/settlements-tab"
 import { StatusLine } from "@/features/marketplaces/components/status-line"
 import { TrendyolAccountForm } from "@/features/marketplaces/components/trendyol-account-form"
-import type { N11Account } from "@/features/marketplaces/account-n11"
 import { statusQuery } from "@/features/marketplaces/listings-api"
 import { marketplaceSearch } from "@/features/marketplaces/page-search"
 import { useFeatureState } from "@/features/settings/api/features"
@@ -46,6 +45,8 @@ interface ChannelPage {
   listings: boolean
   /** Customer questions and the settlement statement are read here (T-P9). */
   finance: boolean
+  /** Returns are decided here (T-P8). */
+  claims: boolean
 }
 
 /** Each channel's own parts of the page; the rest is shared, its texts under `marketplaces.<channel>`. */
@@ -53,6 +54,7 @@ const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
   trendyol: {
     listings: true,
     finance: true,
+    claims: true,
     accountForm: (account, keyConfigured) => (
       <TrendyolAccountForm
         key={accountKey(account)}
@@ -62,14 +64,11 @@ const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
     ),
   },
   n11: {
-    listings: false,
+    listings: true,
     finance: false,
+    claims: false,
     accountForm: (account, keyConfigured) => (
-      <N11AccountForm
-        key={accountKey(account)}
-        account={account as N11Account | undefined}
-        keyConfigured={keyConfigured}
-      />
+      <N11AccountForm key={accountKey(account)} account={account} keyConfigured={keyConfigured} />
     ),
   },
 }
@@ -98,7 +97,7 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
   const status = useQuery({ ...statusQuery(channel), enabled: on === true })
   const canTurnOn = useCan("settings")
   // T-P8: the claims are the order handlers' (read-only does not see them); Trendyol only for now
-  const canSeeClaims = useCan("orders") && page?.listings === true
+  const canSeeClaims = useCan("orders") && page?.claims === true
   // The statement is private like the plan (owner and admin); the audit probe is the same roles
   const canSeeMoney = useCan("audit")
   const account = accounts.data?.accounts.find((each) => each.provider === channel)

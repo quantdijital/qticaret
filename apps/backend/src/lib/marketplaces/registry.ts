@@ -37,3 +37,10 @@ export function createAdapter(account: ResolvedAccount): MarketplaceAdapter {
   }
   return factory(account)
 }
+
+/** What a package push may tell on the channel (`nextPushStep`'s `can`). */
+export const pushAbilityOf = (
+  channel: MarketplaceChannelName
+): Pick<Capabilities, "packageInvoiced"> => ({
+  packageInvoiced: CHANNEL_CAPABILITIES[channel]?.packageInvoiced ?? true,
+})

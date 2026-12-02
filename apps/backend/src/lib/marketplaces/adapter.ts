@@ -56,6 +56,12 @@ export interface Capabilities {
   orderHistoryDays: number
   marketplaceLabel: boolean
   ownCarrier: "with_tracking" | "status_only" | "none"
+  /**
+   * Whether the marketplace takes an "invoiced" package status with the
+   * invoice's number (Trendyol Invoiced). Absent: it does. N11's REST takes
+   * Picking only, so a package there stops after it (`nextPushStep`).
+   */
+  packageInvoiced?: boolean
   /** The invoice document the marketplace takes: a link, a file, either (`link_file`), or none (T-P7b). */
   invoice: "link" | "file" | "link_file" | "none"
   claims: "approve_reject" | "read_only" | "none"
@@ -260,12 +266,14 @@ export interface MarketplaceReader {
   /**
    * The orders CHANGED in the window (not only those created in it: an old
    * order's cancel must show). `truncated` when the marketplace's ceiling
-   * cut the answer: the job splits the window.
+   * cut the answer: the job splits the window. `readUntil` where the
+   * adapter cut a too-long window and read it to its last page: the next
+   * read starts there (PR #652 review O3).
    */
   fetchOrders?(
     market: MarketRef,
     window: { since: Date; until: Date; cursor?: string }
-  ): Promise<{ items: RemoteOrder[]; cursor?: string; truncated: boolean }>
+  ): Promise<{ items: RemoteOrder[]; cursor?: string; truncated: boolean; readUntil?: Date }>
   getOrder?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder | null>
   /** Every package of the order, latest changed first (a split read whole; review O1). */
   getOrderPackages?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder[]>

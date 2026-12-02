@@ -17179,7 +17179,7 @@
     "channels": "Pazaryerleri",
     "n11": {
       "title": "N11",
-      "description": "N11 hesabınızı bağlayın, N11'in kategori listesini alın ve kendi kategorilerinizi onunkilerle eşleyin. N11'e ürün gönderimi sonraki adımda gelecek.",
+      "description": "N11 hesabınızı bağlayın, kategorilerinizi N11'inkilerle eşleyin; ürünleri, stok ve fiyatı N11'e gönderin, siparişleri buraya alın. Fatura, iade ve soru-cevap N11 Satıcı Paneli'nden yapılır.",
       "off": "N11 pazaryeri entegrasyonu paketinizde yok. Paketinizi Abonelik sayfasından görebilirsiniz.",
       "seePlan": "Paketimi gör",
       "rejected": "N11 kayıtlı bilgileri kabul etmedi. API Hesapları sayfasından uygulama anahtarını ve gizli anahtarı yeniden girin.",
@@ -17191,7 +17191,14 @@
         "title": "Hesap bilgileri",
         "description": "n11 Satıcı Paneli > Hesabım > API Hesapları'nda yazan uygulama anahtarı (app key) ve gizli anahtar (app secret). Kaydetmeden önce N11'e sorulur. N11'in deneme ortamı yok; sınama canlı hesapta yalnız okuma yapar.",
         "appKey": "Uygulama anahtarı (app key)",
-        "appSecret": "Gizli anahtar (app secret)"
+        "appSecret": "Gizli anahtar (app secret)",
+        "shipmentTemplate": "Kargo şablonu adı",
+        "shipmentTemplateHint": "n11 Satıcı Paneli > Kargo Ayarları'ndaki şablonun adı, yazıldığı gibi. N11'e gönderilen her üründe kullanılır.",
+        "shipmentTemplatePlaceholder": "Örn. Standart Kargo",
+        "templateInvalid": "Kargo şablonunun adını girin (en çok 100 karakter).",
+        "preparingDays": "Hazırlık süresi (gün)",
+        "preparingDaysHint": "Siparişi kargoya vermeniz için gereken gün sayısı (1–30).",
+        "daysInvalid": "1 ile 30 arasında bir gün sayısı girin."
       },
       "catalog": {
         "title": "N11 kategorileri",
@@ -17274,7 +17281,7 @@
         }
       },
       "approvalDelay": "N11 yeni ilanları inceler; onay süresi N11'e göre değişir. Bu sürede ürün \"Onayda\" görünür. İçerik kendiliğinden gitmez: değişen ürünü siz gönderirsiniz.",
-      "cargoHint": "N11 Satıcı Paneli'nde kargo ayarlarınızda yazan numara."
+      "cargoHint": "N11 bu alanı kullanmaz: N11 ilanları Hesap bilgilerindeki kargo şablonuyla gönderilir."
     },
     "tabs": {
       "label": "{{name}} bölümleri",

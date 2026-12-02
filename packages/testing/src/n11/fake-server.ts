@@ -3,6 +3,8 @@ import { createServer } from "node:http"
 import type { AddressInfo, Socket } from "node:net"
 import { fakeN11Catalog, n11CatalogAnswer } from "./catalog"
 import type { FakeN11Catalog } from "./catalog"
+import { fakeN11Products, n11ProductQuery, n11TaskAnswer, n11TaskDetail } from "./products"
+import type { FakeN11Products } from "./products"
 
 /**
  * A stand-in for N11's seller REST API (developer.n11.com), the read half
@@ -39,6 +41,9 @@ export interface FakeN11Line {
   barcode: string | null
   quantity: number
   price: number
+  productName?: string
+  commissionRate?: number
+  orderItemLineItemStatusName?: string
 }
 
 /** A package as N11 lists it (the fields the adapter reads; personal data left out). */
@@ -51,6 +56,11 @@ export interface FakeN11Package {
   orderDate: number
   lastModifiedDate: number
   lines: FakeN11Line[]
+  /** Made-up test data only; N11's field names to be confirmed (F16). */
+  shippingAddress?: Record<string, string>
+  billingAddress?: Record<string, string>
+  cargoTrackingNumber?: string
+  cargoProviderName?: string
 }
 
 export interface FakeN11Options {
@@ -68,6 +78,10 @@ export interface FakeN11 {
   catalog: FakeN11Catalog
   /** The packages the order list answers from; a test may add or change them. */
   packages: FakeN11Package[]
+  /** Products, tasks and SKUs set to fail (product tasks, price-stock, product query). */
+  products: FakeN11Products
+  /** The request bodies of the write calls, in order (no headers kept). */
+  bodies: { path: string; body: unknown }[]
   queue: (...replies: FakeN11Reply[]) => void
   close: () => Promise<void>
 }
@@ -132,6 +146,54 @@ function packagesAnswer(
   ]
 }
 
+const TASK_PATH = /^\/ms\/product\/tasks\/(product-create|product-update|price-stock-update)$/
+
+/** The order line update: Picking only (siparis-kalemlerini-guncelleme-servisi). */
+function lineUpdate(packages: FakeN11Package[], body: unknown): [number, unknown] {
+  const input = body as { lines?: { lineId?: unknown }[]; status?: unknown } | null
+  if (input?.status !== "Picking" || !Array.isArray(input.lines) || input.lines.length === 0) {
+    return [400, failure("status Picking and lines are required")]
+  }
+  const ids = new Set(input.lines.map((line) => Number(line.lineId)))
+  const hit = packages.filter((pkg) => pkg.lines.some((line) => ids.has(line.orderLineId)))
+  if (hit.length === 0) {
+    return [400, failure("lines not found")]
+  }
+  for (const pkg of hit) {
+    if (pkg.shipmentPackageStatus !== "Created" && pkg.shipmentPackageStatus !== "Picking") {
+      return [400, failure("package is not Created")]
+    }
+    pkg.shipmentPackageStatus = "Picking"
+    pkg.lastModifiedDate = Date.now()
+  }
+  return [200, { status: "SUCCESS" }]
+}
+
+/** The write calls and the product query; undefined for any other path. */
+function writeAnswer(
+  products: FakeN11Products,
+  packages: FakeN11Package[],
+  method: string,
+  url: URL,
+  query: Record<string, string>,
+  body: unknown
+): [number, unknown] | undefined {
+  const task = TASK_PATH.exec(url.pathname)
+  if (method === "POST" && task) {
+    return n11TaskAnswer(products, task[1] ?? "", body)
+  }
+  if (method === "POST" && url.pathname === "/ms/product/task-details/page-query") {
+    return n11TaskDetail(products, body)
+  }
+  if (method === "GET" && url.pathname === "/ms/product-query") {
+    return n11ProductQuery(products, query)
+  }
+  if (method === "PUT" && url.pathname === "/rest/order/v1/update") {
+    return lineUpdate(packages, body)
+  }
+  return undefined
+}
+
 export async function startFakeN11(
   account: FakeN11Account = fakeN11Account(),
   options: FakeN11Options = {}
@@ -141,10 +203,13 @@ export async function startFakeN11(
   const queued: FakeN11Reply[] = []
   const catalog = fakeN11Catalog()
   const packages: FakeN11Package[] = []
+  const products = fakeN11Products()
+  const bodies: { path: string; body: unknown }[] = []
   const sockets = new Set<Socket>()
 
   const server = createServer((req, res) => {
-    req.resume()
+    const chunks: Buffer[] = []
+    req.on("data", (chunk: Buffer) => chunks.push(chunk))
     req.on("end", () => {
       const reply = (status: number, body: unknown, headers: Record<string, string> = {}) => {
         res
@@ -166,6 +231,22 @@ export async function startFakeN11(
       }
       if (!authorized) {
         reply(401, failure("Unauthorized"))
+        return
+      }
+      const raw = Buffer.concat(chunks).toString("utf8")
+      let body: unknown
+      try {
+        body = raw === "" ? null : JSON.parse(raw)
+      } catch {
+        reply(400, failure("invalid json"))
+        return
+      }
+      if (req.method !== "GET") {
+        bodies.push({ path: url.pathname, body })
+      }
+      const written = writeAnswer(products, packages, req.method ?? "", url, query, body)
+      if (written) {
+        reply(written[0], written[1])
         return
       }
       if (req.method === "GET" && url.pathname === "/rest/delivery/v1/shipmentPackages") {
@@ -194,6 +275,8 @@ export async function startFakeN11(
     requests,
     catalog,
     packages,
+    products,
+    bodies,
     queue: (...replies) => {
       queued.push(...replies)
     },

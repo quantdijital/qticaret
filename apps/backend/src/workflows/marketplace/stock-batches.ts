@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { errorSummary, logger } from "../../lib/logging"
 import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
-import { BATCH_RESULT_TTL_MS } from "../../lib/marketplaces/listing"
+import { BATCH_RESULT_TTL_MS, outcomeOf } from "../../lib/marketplaces/listing"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import type { IssueInput } from "../../modules/marketplace/sql-core"
@@ -93,7 +93,7 @@ export async function readStockBatches(
     const issues: IssueInput[] = []
     const refused = new Set<string>()
     for (const row of listings) {
-      const line = outcomes.get(row.remote_key ?? "")
+      const line = outcomeOf(outcomes, poll, row.remote_key ?? "")
       if (line && !line.ok) {
         refused.add(row.id)
         for (const issue of line.issues) {

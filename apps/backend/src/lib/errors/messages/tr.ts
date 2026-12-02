@@ -1080,6 +1080,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "PTT barkod aralığınız bitti; gönderi yüklenemiyor. PTT'den yeni aralık isteyin ve Ayarlar > Kargo > PTT Kargo'ya ekleyin.",
   "ptt.barcode_range_invalid": "Aralığın iki ucunu da kontrol hanesi olmadan 12 hane olarak girin.",
   "ptt.barcode_range_reversed": "Aralığın bitiş numarası başlangıçtan küçük olamaz.",
+  "n11.shipment_template_invalid":
+    "n11 Satıcı Paneli'ndeki bir kargo şablonunun adını girin (en çok 100 karakter).",
   "trendyol.seller_id_invalid":
     "Trendyol satıcı numaranızı yalnız rakamla girin. Satıcı Paneli'nde Hesap Bilgilerim > Entegrasyon Bilgileri'nde yazar.",
   "trendyol.merchant_invalid":

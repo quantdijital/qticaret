@@ -3,24 +3,30 @@ import { ValidationError } from "../../errors"
 import { fetchN11CategoryAttributes, fetchN11CategoryTree } from "./catalog"
 import { n11Api } from "./client"
 import type { N11Api } from "./client"
-import { n11CredentialsOf } from "./credentials"
-import { fetchN11Orders, getN11Order } from "./orders"
+import { n11CredentialsOf, n11ListingDefaultsOf } from "./credentials"
+import { n11Fulfillment } from "./fulfillment"
+import { N11_LISTING_RULES, n11Listings } from "./listings"
+import { fetchN11Orders, getN11Order, getN11OrderPackages } from "./orders"
+import { n11StockPrice } from "./stock-price"
+import { pollN11Task } from "./tasks"
 
 /**
- * N11 on the shared contract, its read half (S1; docs/entegrasyonlar/
- * pazaryeri-standardi.md §1, §6). Every value below is from
- * developer.n11.com (2026-12-01):
+ * N11 on the shared contract, over REST only (owner's decision,
+ * 2026-12-02: no SOAP; docs/entegrasyonlar/pazaryeri-standardi.md §1, §6).
+ * Every value below is from developer.n11.com (2026-12-01):
  * - its own listings or a catalogue match (catalogId/barcode), approval,
- *   tasks of at most 1000 SKUs, the stock code as the key;
+ *   tasks of at most 1000 SKUs, the stock code as the key (`listings.ts`;
+ *   our barcode is sent as N11's stock code);
+ * - stock and price as a task (`stock-price.ts`), read back like a product
+ *   task (`tasks.ts`);
  * - the brand is attribute 1, free text; no brand search;
- * - no order webhook (polling by `lastModifiedDate`), one status per call;
- * - no test environment;
- * - shipping: N11's contracted carriers only (campaign code). Sending the
- *   shop's own carrier's tracking number has no REST endpoint; SOAP
- *   `MakeOrderItemShipment` is in the WSDL, undocumented and unverified.
- *   No label (ZPL/PDF) either;
- * - invoice link, claims and questions are SOAP only: `none` until a SOAP
- *   client is written and verified.
+ * - no order webhook (polling by `lastModifiedDate`), 15 days, pages of 100;
+ * - shipping: N11's contracted carriers only (campaign code); the one REST
+ *   package status is Picking (`fulfillment.ts`). No own carrier, no label,
+ *   no invoiced status;
+ * - invoice link, claims and questions are SOAP only: done in N11's panel,
+ *   `none` here;
+ * - no test environment.
  */
 export const N11_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   listing: "both",
@@ -39,6 +45,7 @@ export const N11_CAPABILITIES: Readonly<Capabilities> = Object.freeze({
   orderHistoryDays: 15,
   marketplaceLabel: false,
   ownCarrier: "none",
+  packageInvoiced: false,
   invoice: "none",
   claims: "none",
   questions: false,
@@ -55,6 +62,9 @@ export function createN11Adapter(
   if (!credentials) {
     throw new ValidationError("marketplaces.n11_not_connected")
   }
+  const listings = n11Listings(api, credentials, n11ListingDefaultsOf(account))
+  const stockPrice = n11StockPrice(api, credentials)
+  const fulfillment = n11Fulfillment(api, credentials)
   return {
     key: "n11",
     capabilities: () => ({ ...N11_CAPABILITIES }),
@@ -62,8 +72,16 @@ export function createN11Adapter(
     listCategories: () => fetchN11CategoryTree(api, credentials),
     categoryAttributes: (_market, categoryId) =>
       fetchN11CategoryAttributes(api, credentials, categoryId),
+    listingRules: N11_LISTING_RULES,
+    pushListings: (_market, items) => listings.push(items),
+    pollListings: (_market, ref) => pollN11Task(api, credentials, ref),
+    readListings: (_market, query) => listings.read(query),
+    pushStockPrice: (_market, items) => stockPrice.push(items),
+    pollStockPrice: (_market, ref) => pollN11Task(api, credentials, ref),
     fetchOrders: (_market, window) => fetchN11Orders(api, credentials, window),
     getOrder: (_market, orderNumber) => getN11Order(api, credentials, orderNumber),
+    getOrderPackages: (_market, orderNumber) => getN11OrderPackages(api, credentials, orderNumber),
+    acknowledge: (_market, pkg) => fulfillment.acknowledge(pkg),
     rateLimits: Object.entries(api.limits).map(([group, perMinute]) => ({ group, perMinute })),
   }
 }

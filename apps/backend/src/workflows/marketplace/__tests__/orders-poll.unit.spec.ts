@@ -25,6 +25,7 @@ const service = {
   ),
   updateMarketplaceChannels: jest.fn(),
   noteOrderAttempt: jest.fn(() => Promise.resolve(1)),
+  listAndCountMarketplacePackages: jest.fn(() => Promise.resolve([[], 0])),
 }
 jest.mock("../listings-context", () => ({ marketplaceOf: () => service }))
 

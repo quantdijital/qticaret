@@ -77,9 +77,14 @@ export interface PackagePushState {
  * awaiting one is not yet the shop's to prepare. Each step is sent once
  * (`last_pushed_status`); a stage the marketplace already shows counts as
  * sent. `invoiced` waits for its number and `tracking` for the shop's own
- * carrier's: without them the package stops at the step before.
+ * carrier's: without them the package stops at the step before. A channel
+ * without an invoiced status (`can.packageInvoiced` false, N11) stops after
+ * Picking.
  */
-export function nextPushStep(state: PackagePushState): PushStep | null {
+export function nextPushStep(
+  state: PackagePushState,
+  can: Pick<Capabilities, "packageInvoiced"> = {}
+): PushStep | null {
   const stage = state.stage as PackageStage
   if (state.superseded_by || CLOSED_STAGES.has(stage) || stage === "awaiting") {
     return null
@@ -97,7 +102,7 @@ export function nextPushStep(state: PackagePushState): PushStep | null {
   if (done < 1) {
     return "picking"
   }
-  if (target >= 2 && done < 2 && state.invoice_number) {
+  if (target >= 2 && done < 2 && state.invoice_number && can.packageInvoiced !== false) {
     return "invoiced"
   }
   if (

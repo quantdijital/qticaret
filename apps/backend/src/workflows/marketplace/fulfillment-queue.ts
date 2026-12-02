@@ -3,6 +3,7 @@ import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/util
 import { ConflictError, ValidationError } from "../../lib/errors"
 import { higherStep, isFulfillmentMode, nextPushStep } from "../../lib/marketplaces/fulfillment"
 import type { PushStep } from "../../lib/marketplaces/fulfillment"
+import { pushAbilityOf } from "../../lib/marketplaces/registry"
 import { CLOSED_STAGES } from "../../lib/marketplaces/stages"
 import { marketplaceChannelSchema } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
@@ -228,11 +229,14 @@ export async function queueFromPanel(
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.order_not_found")
   }
   const open = found.packages.filter((row) => {
-    const next = nextPushStep({
-      ...row,
-      push_target: step,
-      invoice_number: invoiceNumber ?? row.invoice_number,
-    })
+    const next = nextPushStep(
+      {
+        ...row,
+        push_target: step,
+        invoice_number: invoiceNumber ?? row.invoice_number,
+      },
+      pushAbilityOf(found.channel)
+    )
     return next !== null || row.push_target !== null
   })
   if (open.length === 0) {
