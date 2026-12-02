@@ -1,9 +1,10 @@
-# The single entry: https://panel.${QT_DOMAIN} (adr/0091 §3.2). A static
-# page asks for the Mağaza No and sends the browser to
-# https://<no>.panel.${QT_DOMAIN}: the control-plane panel build's
-# /shop-entry route, built with VITE_SHOP_PANEL_URL_TEMPLATE. It asks
-# nothing of any backend; only that route and its assets are served here
-# (no other screen of that build, no API).
+# The redirect page: https://panel.${QT_DOMAIN} (adr/0091 §3.2, addendum
+# 2026-12-02 §1). A static page asks for the shop and sends the browser to
+# its panel, https://<code>.${QT_DOMAIN}: the control-plane panel build's
+# /shop-entry route, built with VITE_SHOP_PANEL_URL_TEMPLATE (it asks for
+# the code from adr/0091 addendum PR 4 on). An exact name: it wins over the
+# shops' wildcard (40-shop-panel.conf). It asks nothing of any backend; only
+# that route and its assets are served here (no other screen, no API).
 server {
     listen 443 ssl;
     http2 on;

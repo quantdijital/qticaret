@@ -2,7 +2,7 @@
 
 > Tarih: 2026-11-27. Durum: **taslak**. Sahibin kararlarıyla kesinleşir.
 > Kaynaklar: `docs/03-yol-haritasi.md` (F16), `docs/08-devops.md`, `docs/04-guvenlik.md`, `docs/12-kod-disi-gereksinimler.md`, `docs/entegrasyonlar/*.md`, `docs/runbooks/*`, `adr/0003`, `adr/0061` ("F16'ya kalanlar"), `PROGRESS.md`, `progress/deniz.md`, `progress/oguzhan.md`, `apps/backend/env.example`, `apps/backend/src/lib/env.ts`, `apps/control-plane/env.example`, `apps/storefront/env.example`.
-> Canlı mimari, panel adresi (`<mağaza-no>.panel.<platform>`, Mağaza No ile giriş) ve sunucu boyutu: adr/0091 (sahip, 2026-11-29); aşağıdaki `panel.mylarte.com` önerisinin yerini alır.
+> Canlı mimari ve sunucu boyutu: adr/0091 (sahip, 2026-11-29); adres yapısı adr/0091 eki 2026-12-02: mağaza paneli `<mağaza-kodu>.<platform>`, yedek vitrin `<mağaza-kodu>.<vitrin-alan-adı>` (ara durumda `<mağaza-kodu>-vitrin.<platform>`); aşağıdaki `panel.mylarte.com` önerisinin yerini alır. Canlı öncesi: vitrin alan adı seçilir, `QT_STOREFRONT_DOMAIN` / `STOREFRONT_DOMAIN` ve sertifikası (`tls/storefront.*`) ilk dış mağazadan önce ayarlanır (infra/nginx/README.md).
 > Hedef sunucu: sahibin aaPanel VPS'i (Hosting Dünyam, İstanbul). Ubuntu 22.04, 4 çekirdek, 15 GB RAM (boş olan ~8 GB), 45 GB boş disk. Sunucuda PostgreSQL 16 ve Redis 7.4 yalnız yerelde çalışıyor; ayrıca Postfix ve 14 site daha var. Docker kurulu değil (`progress/deniz.md` 2026-11-10).
 
 ---
