@@ -13,6 +13,8 @@ export const CART_FIX_ERRORS = [
   "cart.max_quantity",
   // A payment link's code on another cart (adr/0051): taken off in the cart
   "cart.payment_link_code_misused",
+  // A code limited in uses whose last one went while this checkout ran: taken off in the cart
+  "promotions.limit_reached",
   // A dated line's hold or departure (adr/0076 §10): picked again from the cart
   "booking.hold_expired",
   "booking.hold_mismatch",
