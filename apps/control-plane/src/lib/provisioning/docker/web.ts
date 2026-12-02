@@ -165,7 +165,7 @@ export interface WebStart {
   image: string
   /** The backend's base URL on the platform network (`apiBaseUrl`). */
   backendBase: string
-  /** `s<no>-web.<zone>` first (its health is asked there), then `<code>.v.<zone>`. */
+  /** `s<no>-web.<zone>`, `<code>.v.<zone>`: its health is asked under each. */
   aliases: readonly string[]
   settings: WebSettings
   statusOf: StatusOf
@@ -205,9 +205,12 @@ export async function startWeb(
     if (answer.code !== 0) {
       throw new ProvisioningError("provisioning.start_failed")
     }
-    const health = `http://${run.aliases[0] ?? ""}:${String(WEB_PORT)}/icon.svg`
-    if (!(await answers(run.statusOf, health, run.webWaitMs))) {
-      throw new ProvisioningError("provisioning.storefront_unhealthy")
+    // Under every name it was given: the code's (nginx's fallback host) as well as the number's
+    for (const alias of run.aliases) {
+      const health = `http://${alias}:${String(WEB_PORT)}/icon.svg`
+      if (!(await answers(run.statusOf, health, run.webWaitMs))) {
+        throw new ProvisioningError("provisioning.storefront_unhealthy")
+      }
     }
   } catch (error) {
     await rollBack(rt, shop)

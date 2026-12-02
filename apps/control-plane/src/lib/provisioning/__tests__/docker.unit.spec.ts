@@ -17,6 +17,7 @@ import {
   codeAliasOf,
   codeWebAliasOf,
   commandContainerName,
+  containerName,
   dockerShopOf,
   imageRefProblem,
   labelsOf,
@@ -84,8 +85,10 @@ describe("the Docker provisioner's names (F16.4)", () => {
     expect(codeAliasOf(coded, "tenants.internal")).not.toBe(
       aliasOf(dockerShopOf({ ...target, shop_no: "100001" }), "tenants.internal")
     )
-    const { code: _code, ...internal } = shop
-    expect(JSON.stringify(internal)).not.toContain("atolye")
+    // Every internal name: the number's, never the code's
+    for (const name of [shop.database, shop.network, shop.host, containerName(shop, "web")]) {
+      expect(name).not.toContain("atolye")
+    }
     expect(commandContainerName(shop, "0a1b2c3d4e5f")).toBe("qt-s482913-cmd-0a1b2c3d4e5f")
     expect(labelsOf(shop, "command")).toEqual({
       "com.quantticaret.managed-by": "qt-control-plane",
@@ -111,6 +114,8 @@ describe("the Docker provisioner's names (F16.4)", () => {
     [{ ...target, slug: "atolye-" }, "provisioning.slug_invalid"],
     [{ ...target, slug: "atolye\n" }, "provisioning.slug_invalid"],
     [{ ...target, slug: "atolye-vitrin" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "files" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "panel" }, "provisioning.slug_invalid"],
   ])("refuses %j", (bad, code) => {
     expect(codeOf(() => dockerShopOf(bad))).toBe(code)
   })
@@ -193,7 +198,7 @@ describe("the Docker shop's env (F16.4)", () => {
       STORE_CORS: "https://atolye-bicak.vitrin.example",
       STOREFRONT_ORIGIN: "https://atolye-bicak.vitrin.example",
     })
-    for (const bad of ["vitrin", "vitrin.example/x", "Vitrin.example", "-x.example"]) {
+    for (const bad of ["", "vitrin", "vitrin.example/x", "Vitrin.example", "-x.example"]) {
       expect(codeOf(() => storefrontOrigin(shop, "platform.example", bad))).toBe(
         "provisioning.docker_settings_invalid"
       )

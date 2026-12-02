@@ -204,12 +204,19 @@ check "deeper name over a storefront: closed" "$(req visitor abc.$SA /)" "000 [5
 check "the fallback storefront's path is internal" "$(req visitor $PA /_qt_vitrin/x)" "404 0"
 check "a shop with its own domain: frame-src has it too" "$(req visitor shop-four.$D /) $(hdr visitor content-security-policy)" "200 0 *https://shop-four-vitrin.$D https://own-four.test;*"
 
+check "upper-case host: the same shop" "$(req visitor SHOP-A.$D /admin/x) $(body visitor)" "200 0 UPSTREAM backend *"
+check "port in Host: the same shop" "$(req visitor $PA /admin/x -H "Host: $PA:443") $(body visitor)" "200 0 UPSTREAM backend *"
+check "Host of another domain over the platform's SNI: closed" "$(req visitor $PA /admin/x -H "Host: shop-a.$SD")" "000 [59]2"
+check "absolute request line wins over the Host header" "$(req visitor $PA /admin/x --request-target "https://nosuch.$D/admin/x" -H "Host: $PA") $(body visitor)" "503 0 *unavailable*"
+
 echo "--- <code> and <code>-vitrin under the platform's domain"
 check "x is the panel" "$(req visitor $PA /urun/x) $(body visitor)" "200 0 PANEL-INDEX"
 check "x-vitrin is the storefront" "$(req visitor $SA /admin/x) $(body visitor)" "200 0 UPSTREAM web GET /admin/x"
 check "the storefront gets the request as sent" "$(req visitor $SA '/urun/a%20b?x=1&y=2') $(body visitor)" "200 0 UPSTREAM web GET /urun/a%20b?x=1&y=2"
 check "an encoded path is the storefront's own business" "$(req visitor $SA '/a%2Fb') $(body visitor)" "200 0 UPSTREAM web GET /a%2Fb"
 check "the storefront gets no panel headers" "$(hdr visitor x-frame-options)" ""
+check "an encoded ? reaches it as sent" "$(req visitor $SA '/a%3Fb?c=1') $(body visitor)" "200 0 UPSTREAM web GET /a%3Fb?c=1"
+check "the internal path sent on a storefront host is the storefront's" "$(req visitor $SA /_qt_vitrin/x) $(body visitor)" "200 0 UPSTREAM web GET /_qt_vitrin/x"
 
 echo "--- the entry page"
 check "entry root: to /shop-entry" "$(req visitor panel.$D /) $(hdr visitor location)" "302 0 */shop-entry"
@@ -269,7 +276,18 @@ check "the storefront domain itself: no handshake" "$(req visitor $SD /)" "000 3
 check "the panel is unchanged" "$(req visitor $PA /admin/x) $(body visitor)" "200 0 UPSTREAM backend *"
 check "panel frame-src: the storefront domain's name" "$(req visitor $PA /) $(hdr visitor content-security-policy)" "200 0 *https://shop-a.$SD ; worker-src*"
 check "cp is still its own" "$(req visitor cp.$D /) $(body visitor)" "200 0 CP-INDEX"
+check "a shop with its own domain: frame-src has both" "$(req visitor shop-four.$D /) $(hdr visitor content-security-policy)" "200 0 *https://shop-four.$SD https://own-four.test;*"
+req visitor shop-a.$SD /onizleme/SD-PREVIEW-TOKEN > /dev/null
+sdlogs=$(docker logs "$P-nginx-sd" 2>&1)
+check "storefront domain: preview token masked in the log" "$(grep -c 'SD-PREVIEW-TOKEN' <<< "$sdlogs" || true)" "0"
 unset EDGE
+# A storefront domain that is not a host name, or is the platform's own: nginx does not start
+for bad in 'x.test;' "$D" "shop.$D"; do
+  docker run --rm -e QT_DOMAIN=$D -e "QT_STOREFRONT_DOMAIN=$bad" \
+    -v "$here/entrypoint/40-qt-storefront-domain.sh:/docker-entrypoint.d/40-qt-storefront-domain.sh:ro" \
+    "$NGINX_IMAGE" nginx -v > /dev/null 2>&1 && got=started || got=refused
+  check "storefront domain '$bad': refused at start" "$got" "refused"
+done
 
 echo "--- the object store"
 check "public file" "$(req visitor files.$D /qticaret/a.png) $(body visitor)" "200 0 UPSTREAM s3 *"
@@ -314,7 +332,7 @@ check "preview token masked in the log" "$(grep -c 'SECRET-PREVIEW-TOKEN' <<< "$
 check "payment link token masked in the log" "$(grep -c 'SECRET-PAY-TOKEN' <<< "$logs" || true)" "0"
 check "presigned query not in the log" "$(grep -c 'LOGGED-SIGNATURE' <<< "$logs" || true)" "0"
 check "the log has the masked path" "$(grep -c '/onizleme/-' <<< "$logs" || true)" "[1-9]*"
-check "the log has the storefront's own path, not the internal one" "$(grep -c '_qt_vitrin' <<< "$logs" || true)" "0"
+check "the log has the storefront's own path, not the internal one" "$(grep -c '"GET shop-a-vitrin.$D /_qt_vitrin' <<< "$logs" || true)" "0"
 limited=$(docker exec "$P-other" sh -c "for i in \$(seq 1 80); do curl -sk -o /dev/null -w '%{http_code}\n' --resolve panel.$D:443:$NGX https://panel.$D/shop-entry; done | grep -c 429" || true)
 check "entry page rate limit (80 at once)" "$limited" "[1-9]*"
 

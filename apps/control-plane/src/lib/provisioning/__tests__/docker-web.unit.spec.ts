@@ -206,6 +206,7 @@ describe("a Docker shop's storefront with a stand-in docker CLI (F16)", () => {
     expect(asked).toEqual([
       "http://s482913.tenants.internal:9000/health",
       "http://s482913-web.tenants.internal:8000/icon.svg",
+      "http://atolye.v.tenants.internal:8000/icon.svg",
     ])
     const made = await calls()
     expect(made).toMatch(/--memory 384m --memory-swap 384m --cpus 1 --pids-limit 128/)

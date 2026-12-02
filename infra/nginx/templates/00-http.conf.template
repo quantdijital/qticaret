@@ -126,10 +126,11 @@ map $ssl_server_name $qt_custom_cert {
 
 # Logs: the path without its query (presigned links, tokens) and with a
 # preview's token masked (docs/04, docs/25 A4)
-map $uri $qt_log_path {
-    "~^(?:/_qt_vitrin)?(?<p>/(?:en/preview|onizleme|en/pay|ode))/" "$p/-";
-    # A fallback storefront's path as the visitor asked it (40-shop-panel.conf)
-    "~^/_qt_vitrin(?<r>/.*)$" $r;
+map "$qt_vitrin_code|$uri" $qt_log_path {
+    "~^[^|]*\|(?:/_qt_vitrin)?(?<p>/(?:en/preview|onizleme|en/pay|ode))/" "$p/-";
+    # A fallback storefront's path as the visitor asked it (40-shop-panel.conf);
+    # the internal prefix is dropped only on such a host
+    "~(?s)^[a-z][^|]*\|/_qt_vitrin(?<r>/.*)$" $r;
     default $uri;
 }
 log_format qt_main '$remote_addr [$time_iso8601] "$request_method $host $qt_log_path" '

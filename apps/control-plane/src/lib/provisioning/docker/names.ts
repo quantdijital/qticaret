@@ -1,9 +1,4 @@
-import {
-  SHOP_CODE_PATTERN,
-  SHOP_NO_PATTERN,
-  STOREFRONT_FALLBACK_SUFFIX,
-  tenantIdSchema,
-} from "@qticaret/types/control-plane"
+import { SHOP_NO_PATTERN, shopCodeProblem, tenantIdSchema } from "@qticaret/types/control-plane"
 import { ProvisioningError } from "../provisioner"
 import type { ProvisionTarget } from "../provisioner"
 
@@ -77,8 +72,9 @@ export function dockerShopOf(
   if (no === undefined || !SHOP_NO_PATTERN.test(no)) {
     throw new ProvisioningError("provisioning.shop_no_invalid")
   }
-  // A code that ends in the fallback storefront's suffix would be another shop's storefront name
-  if (!SHOP_CODE_PATTERN.test(t.slug) || t.slug.endsWith(STOREFRONT_FALLBACK_SUFFIX)) {
+  // The code's own rules (pattern, reserved platform names, no `-vitrin` ending): a
+  // reserved one would make a platform host (`files.`, `panel.`) the shop's origin
+  if (shopCodeProblem(t.slug) !== null) {
     throw new ProvisioningError("provisioning.slug_invalid")
   }
   const database = `qt_tenant_s${no}`
