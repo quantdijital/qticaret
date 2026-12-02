@@ -3,6 +3,7 @@ import { ensureAdminLayouts } from "./admin-layout"
 import { ensureDefaultLocation } from "./location"
 import { ensureLocationCarriers } from "./location-carriers"
 import { ensureTrRegion } from "./region"
+import { ensureSalesChannelName } from "./sales-channel"
 import { ensureStoreDefaults } from "./store"
 import { ensureVatRates } from "./tax"
 
@@ -17,6 +18,7 @@ export async function bootstrapTenant(
 ): Promise<{ regionId: string; locationId: string }> {
   const regionId = await ensureTrRegion(container)
   await ensureStoreDefaults(container, regionId)
+  await ensureSalesChannelName(container)
   const locationId = await ensureDefaultLocation(container)
   await ensureLocationCarriers(container)
   await ensureVatRates(container)

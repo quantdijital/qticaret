@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { parseEnv, storefrontOrigin } from "../../lib/env"
 import type { Env } from "../../lib/env"
+import { ownStoreName } from "../../lib/shop/store-name"
 import { namesSvg } from "../../lib/media/svg-use"
 import type { Brand } from "../../lib/messaging/templates"
 import { MEDIA_MODULE } from "../../modules/media"
@@ -17,10 +18,8 @@ import type {
 
 type BrandEnv = Pick<Env, "NODE_ENV" | "STOREFRONT_ORIGIN">
 
-const shopNameOf = (store: { name?: string } | undefined): string => {
-  const name = store?.name?.trim() ?? ""
-  return name === "" ? "Mağaza" : name
-}
+const shopNameOf = (store: { name?: string } | undefined): string =>
+  ownStoreName(store?.name) ?? "Mağaza"
 
 // A developer's machine, where the storefront and Mailpit run beside the
 // backend; tests keep the deployed rule, so they check what a live shop does
@@ -80,7 +79,7 @@ export async function mailLogoSource(
   return mailPngOf(asset?.derivatives)?.url ?? null
 }
 
-/** The shop's name alone (Medusa's store name, else "Mağaza"): its replies under reviews sign with it. */
+/** The shop's name alone (the store's own name, else "Mağaza"): its replies under reviews sign with it. */
 export async function shopNameRead(container: Pick<MedusaContainer, "resolve">): Promise<string> {
   const { data } = await container
     .resolve(ContainerRegistrationKeys.QUERY)

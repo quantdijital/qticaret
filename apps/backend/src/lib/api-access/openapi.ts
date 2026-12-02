@@ -79,7 +79,7 @@ function operation(route: ScopedRoute) {
         }
       : {}),
     responses: {
-      "200": { description: "Medusa'nın yanıtı" },
+      "200": { description: "Başarılı yanıt" },
       "401": { description: "Anahtar yok, yanlış ya da iptal edilmiş" },
       "400": { description: "Gövde ya da sorgu geçersiz; `fields` gönderildi" },
       "403": { description: "Bu uç anahtarın kapsamında değil" },
