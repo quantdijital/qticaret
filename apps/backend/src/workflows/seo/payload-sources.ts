@@ -5,6 +5,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { isSearchIndexingOn, parseEnv } from "../../lib/env"
 import { hreflangLocales } from "../../lib/seo/hreflang"
+import { ownStoreName } from "../../lib/shop/store-name"
 import { gatedPathsOf } from "./locale-gate"
 import type { SeoOverrides, SeoShop, SeoSubject } from "../../lib/seo/resolve"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
@@ -64,7 +65,7 @@ export async function shopOf(container: MedusaContainer): Promise<SeoShop> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity: "store", fields: ["name"] })
   return {
-    name: (data[0] as { name?: string | null } | undefined)?.name ?? "",
+    name: ownStoreName((data[0] as { name?: string | null } | undefined)?.name) ?? "",
     canonicalHost: seo.canonical_host,
     indexing: (indexing ??= isSearchIndexingOn(parseEnv())),
     titleTemplates: seo.title_templates,

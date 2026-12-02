@@ -6,6 +6,8 @@ export const TRY_CURRENCY_CODE = "try"
 export const TR_REGION_NAME = "Türkiye"
 /** The warehouse every tenant starts with (F3.7); renamed and addressed in the panel. */
 export const DEFAULT_STOCK_LOCATION_NAME = "Ana Depo"
+/** The store's own sales channel (the storefront's), in place of the engine's English name. */
+export const DEFAULT_SALES_CHANNEL_NAME = "Web mağazası"
 
 /** Providers registered by Medusa's default config. */
 export const SYSTEM_PAYMENT_PROVIDER_ID = "pp_system_default"

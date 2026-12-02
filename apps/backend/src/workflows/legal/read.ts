@@ -4,6 +4,7 @@ import type { Block, ContentDoc } from "../../lib/content"
 import { renderDoc } from "../../lib/content"
 import { LEGAL_KINDS, fillLegalDoc, orderLegalValues, shopTokenValues } from "../../lib/legal"
 import type { LegalKind, LegalLocale, OrderLegalValues, ShopToken } from "../../lib/legal"
+import { ownStoreName } from "../../lib/shop/store-name"
 import { LEGAL_MODULE } from "../../modules/legal"
 import type LegalModuleService from "../../modules/legal/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
@@ -38,7 +39,7 @@ export async function shopLegalValues(
   return shopTokenValues(
     {
       ...identity,
-      store_name: (stores[0] as { name?: string } | undefined)?.name,
+      store_name: ownStoreName((stores[0] as { name?: string } | undefined)?.name),
       storefront_url: storefrontUrlOf(seo.canonical_host),
       withdrawal_days: policy.withdrawal_days,
       handling_days: { min: shipping.handling_days_min, max: shipping.handling_days_max },
