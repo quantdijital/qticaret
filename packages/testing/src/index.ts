@@ -123,6 +123,8 @@ export type {
 } from "./n11/fake-server"
 export { FAKE_N11_BRAND, FAKE_N11_COLOR, FAKE_N11_SIZE, fakeN11Catalog } from "./n11/catalog"
 export type { FakeN11Attribute, FakeN11Catalog, FakeN11Category } from "./n11/catalog"
+export { fakeN11Products } from "./n11/products"
+export type { FakeN11Product, FakeN11Products, FakeN11Task, FakeN11TaskLine } from "./n11/products"
 export { fakeAppleAccount, startFakeApple } from "./apple/fake-server"
 export type { FakeApple, FakeAppleAccount, FakeAppleSignIn } from "./apple/fake-server"
 export { startFakeGoogle } from "./google/fake-server"
