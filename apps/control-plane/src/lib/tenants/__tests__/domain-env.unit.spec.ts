@@ -1,5 +1,5 @@
 import { EnvValidationError, parseEnv } from "../../env"
-import { checkShopDomainsEnv, shopDomainsOf } from "../domain-env"
+import { checkShopDomainsEnv, registeredDomain, shopDomainsOf } from "../domain-env"
 
 const issuesOf = (env: {
   NODE_ENV: string
@@ -39,6 +39,24 @@ describe("the platform's two domains (adr/0091 addendum 2026-12-02 §1)", () => 
     ).toEqual([
       "STOREFRONT_DOMAIN: must be apart from PLATFORM_DOMAIN (not the same, neither under the other)",
     ])
+  })
+
+  it.each([
+    ["ticaret.example.com", "vitrin.example.com"],
+    ["ticaret.example.com.tr", "vitrin.example.com.tr"],
+  ])("refuses siblings under one registered domain: %s and %s", (platform, storefront) => {
+    expect(
+      issuesOf({ NODE_ENV: "production", PLATFORM_DOMAIN: platform, STOREFRONT_DOMAIN: storefront })
+    ).toEqual([
+      "STOREFRONT_DOMAIN: must be a registered domain of its own, apart from PLATFORM_DOMAIN's",
+    ])
+  })
+
+  it("reads the registered domain, a country's second level included", () => {
+    expect(registeredDomain("a.b.example.com")).toBe("example.com")
+    expect(registeredDomain("a.example.com.tr")).toBe("example.com.tr")
+    expect(registeredDomain("a.example.tr")).toBe("example.tr")
+    expect(registeredDomain("localhost")).toBe("localhost")
   })
 
   it("keeps a sibling name apart (no false match on a shared ending)", () => {

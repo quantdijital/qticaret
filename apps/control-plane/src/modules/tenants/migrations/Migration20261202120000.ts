@@ -9,7 +9,9 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations"
  *    Should a live shop already share its slug with a deleted row, the
  *    migration stops and names the slugs rather than pick a winner: nothing
  *    is renamed behind the owners' back (development data only; nothing is
- *    live).
+ *    live). A slug ending in `-vitrin` (now refused: it is another shop's
+ *    storefront name) stops it the same way. A slug that only became a
+ *    reserved name stays: adding a name never moves a shop.
  * 2. `<slug>.<platform>` becomes the shop's panel, so the recorded
  *    `platform_subdomain` domain moves to the fallback storefront's host
  *    with no storefront domain set: `<slug>-vitrin.<platform>`. Only rows
@@ -35,6 +37,10 @@ export class Migration20261202120000 extends Migration {
         ) AS twice;
         IF reused IS NOT NULL THEN
           RAISE EXCEPTION 'tenant slugs used by more than one row (a deleted shop''s too): %; resolve by hand before IDX_tenant_slug_ever', reused;
+        END IF;
+        SELECT string_agg(slug, ', ' ORDER BY slug) INTO reused FROM "tenant" WHERE slug LIKE '%-vitrin';
+        IF reused IS NOT NULL THEN
+          RAISE EXCEPTION 'tenant slugs ending in -vitrin (another shop''s storefront name): %; resolve by hand', reused;
         END IF;
       END $$;
     `)
@@ -63,14 +69,15 @@ export class Migration20261202120000 extends Migration {
          SET hostname = t.slug || '-vitrin.' || substr(d.hostname, length(t.slug) + 2),
              updated_at = now()
         FROM "tenant" t
-       WHERE t.id = d.tenant_id AND d.kind = 'platform_subdomain'
+       WHERE t.id = d.tenant_id AND d.kind = 'platform_subdomain' AND d.deleted_at IS NULL
          AND starts_with(d.hostname, t.slug || '.');
     `)
   }
 
   /**
    * Undone, the index goes and the hosts return to `<slug>.<platform>`
-   * (the previous release's form), only those in the new form.
+   * (the previous release's form), only those in the `-vitrin` form; a
+   * host under a storefront domain set later is that work's to undo.
    */
   override async down(): Promise<void> {
     this.addSql(`drop index if exists "IDX_tenant_slug_ever";`)
@@ -79,7 +86,7 @@ export class Migration20261202120000 extends Migration {
          SET hostname = t.slug || '.' || substr(d.hostname, length(t.slug) + 9),
              updated_at = now()
         FROM "tenant" t
-       WHERE t.id = d.tenant_id AND d.kind = 'platform_subdomain'
+       WHERE t.id = d.tenant_id AND d.kind = 'platform_subdomain' AND d.deleted_at IS NULL
          AND starts_with(d.hostname, t.slug || '-vitrin.');
     `)
   }

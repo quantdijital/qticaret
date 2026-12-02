@@ -27,10 +27,25 @@ interface DomainsEnv {
   STOREFRONT_DOMAIN?: string | undefined
 }
 
+// Second-level labels registered under a country code (`com.tr`): the
+// registered name is one label longer there. Enough for the names the
+// owners may choose; not the Public Suffix List (addendum §4.1 point 3)
+const SECOND_LEVELS = new Set(["co", "com", "net", "org", "gen", "web", "biz", "info", "av", "bel"])
+
+/** The registered name a host belongs to (`a.b.example.com.tr` → `example.com.tr`). */
+export function registeredDomain(hostname: string): string {
+  const labels = hostname.split(".")
+  const top = labels[labels.length - 1] ?? ""
+  const second = labels[labels.length - 2] ?? ""
+  const length = top.length === 2 && SECOND_LEVELS.has(second) ? 3 : 2
+  return labels.slice(-length).join(".")
+}
+
 /**
  * Once deployed both must be public names; and the storefront domain is
- * apart from the platform's (neither the same nor one under the other):
- * a storefront's scripts must never be the panels' siblings (§4.1).
+ * a separate registered domain (not the same, not under the other, not a
+ * sibling under one registered name): a storefront's scripts must never
+ * set cookies the panels receive (§4.1).
  */
 export function checkShopDomainsEnv(
   env: DomainsEnv,
@@ -53,6 +68,11 @@ export function checkShopDomainsEnv(
     issue(
       "STOREFRONT_DOMAIN",
       "must be apart from PLATFORM_DOMAIN (not the same, neither under the other)"
+    )
+  } else if (registeredDomain(storefront) === registeredDomain(env.PLATFORM_DOMAIN)) {
+    issue(
+      "STOREFRONT_DOMAIN",
+      "must be a registered domain of its own, apart from PLATFORM_DOMAIN's"
     )
   }
 }
