@@ -7,6 +7,7 @@ import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { enqueueAsyncJobWorkflow } from "../async-job/enqueue-async-job"
 import type { MarketplaceListingsInput } from "../async-job/types/marketplace-listings"
 import { marketplaceOf } from "./listings-context"
+import { productEconomics } from "./settlements-reads"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -127,6 +128,11 @@ export async function listProducts(
       )
     ).map((state) => [state.product_id, state])
   )
+  const economics = await productEconomics(
+    container,
+    channel,
+    products.map((product) => product.id)
+  )
   return {
     products: products.map((product) => ({
       id: product.id,
@@ -135,6 +141,7 @@ export async function listProducts(
       status: product.status,
       variant_count: product.variants?.length ?? 0,
       listing: states.get(product.id) ?? null,
+      economics: economics.get(product.id) ?? null,
     })),
     count: metadata?.count ?? products.length,
   }

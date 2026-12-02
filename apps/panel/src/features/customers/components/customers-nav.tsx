@@ -26,7 +26,14 @@ export function CustomersNav() {
           : []),
         { to: "/customers/contact-messages", label: t("customers.sectionContact") },
         ...(travelers
-          ? [{ to: "/customers/travelers", label: t("customers.sectionTravelers") }]
+          ? [
+              { to: "/customers/travelers", label: t("customers.sectionTravelers") },
+              // A marketplace buyer's own KVKK request (D6): owner and admin as well
+              {
+                to: "/customers/marketplace-buyers",
+                label: t("customers.sectionMarketplaceBuyers"),
+              },
+            ]
           : []),
       ]}
     />

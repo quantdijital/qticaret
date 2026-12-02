@@ -6811,7 +6811,21 @@
       "mode": {
         "marketplace_label": "Pazaryerinin anlaşmalı kargosuyla gider.",
         "own_carrier": "Kendi kargo anlaşmanızla gider."
-      }
+      },
+      "invoiceBy": {
+        "ours": "Faturayı e-fatura modülümüz keser; numara ve belge pazaryerine kendiliğinden gider.",
+        "external": "Fatura dışarıda kesilir; numarayı girin, isterseniz PDF'ini yükleyin."
+      },
+      "invoiceState": {
+        "sent": "Fatura belgesi pazaryerine gönderildi.",
+        "waiting": "Fatura belgesi gönderilmeyi bekliyor.",
+        "file": "Fatura PDF'i yüklendi."
+      },
+      "invoicePdf": "Fatura PDF'i",
+      "uploadPdf": "Fatura PDF'i yükle",
+      "pdfHint": "Yalnız PDF, en çok 5 MB. Pazaryerine dosya olarak gider.",
+      "pdfOnly": "Yalnız PDF dosyası yükleyebilirsiniz.",
+      "pdfTooLarge": "Dosya 5 MB'tan büyük olamaz."
     },
     "origin": {
       "title": "Sipariş kaynağı",
@@ -7263,6 +7277,46 @@
       "next": "Sonraki sepet"
     },
     "sectionTravelers": "Katılımcı başvuruları",
+    "sectionMarketplaceBuyers": "Pazaryeri alıcısı",
+    "marketplaceBuyers": {
+      "title": "Pazaryeri alıcısı başvurusu",
+      "description": "Pazaryerinden gelen siparişin alıcısının müşteri kaydı yoktur. KVKK silme talebinde siparişlerini buradan bulup kişisel verilerini silersiniz; fatura yasal saklama için kalır.",
+      "notAllowed": "Bu ekranı yalnız mağaza sahibi ve yönetici açabilir.",
+      "hint": "Telefon numarasıyla ya da ad soyad ile sipariş numarasını (bizim ya da pazaryerinin) birlikte arayın.",
+      "fields": {
+        "phone": "Telefon",
+        "phoneHint": "Son 10 hane karşılaştırılır.",
+        "name": "Ad soyad",
+        "order_number": "Sipariş numarası"
+      },
+      "placeholders": {
+        "phone": "0532 123 45 67",
+        "name": "Ayşe Yılmaz",
+        "order_number": "Örn. 10234 ya da 3456789012"
+      },
+      "invalid": "Telefon (en az 10 hane) ya da ad soyad ile sipariş numarasını birlikte girin.",
+      "search": "Ara",
+      "noneFound": "Bu bilgilerle pazaryeri siparişi bulunamadı.",
+      "found_one": "{{count}} sipariş bulundu. Başvuranın siparişlerini işaretleyin.",
+      "found_other": "{{count}} sipariş bulundu. Başvuranın siparişlerini işaretleyin.",
+      "erase": "Kişisel verileri sil",
+      "pick": "Seç",
+      "pickOne": "{{order}} siparişini seç",
+      "columns": {
+        "order": "Sipariş",
+        "remote": "Pazaryeri siparişi",
+        "name": "Alıcı",
+        "date": "Tarih"
+      },
+      "erasedRow": "Silinmiş",
+      "eraseTitle_one": "{{count}} siparişin alıcı verileri silinsin mi?",
+      "eraseTitle_other": "{{count}} siparişin alıcı verileri silinsin mi?",
+      "eraseText": "Adres, telefon, notlar ve kargo bilgileri kalıcı olarak silinir; fatura kalır. Gönderilmemiş paketi olan sipariş silinemez. Bu işlem geri alınamaz.",
+      "eraseConfirm": "Kalıcı olarak sil",
+      "eraseList": "Silinecek siparişler",
+      "erased_one": "{{count}} siparişin alıcı verileri silindi.",
+      "erased_other": "{{count}} siparişin alıcı verileri silindi."
+    },
     "travelerRequests": {
       "title": "Katılımcı başvuruları",
       "description": "Rezervasyonda adı geçen kişinin KVKK başvurusu: kayıtlarını bulun, dökümünü verin ya da silin.",
@@ -9416,7 +9470,9 @@
       "import_gap": "{{channel}} siparişlerinde boşluk olabilir",
       "sync_stalled": "{{channel}} eşitlemesi durdu",
       "other": "{{channel}} sorunu",
-      "description": "Ayrıntısı ve pazaryerinin açıklaması Sorunlar sekmesinde."
+      "description": "Ayrıntısı ve pazaryerinin açıklaması Sorunlar sekmesinde.",
+      "question_new": "{{channel}}: {{count}} yeni müşteri sorusu",
+      "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi"
     }
   },
   "content": {
@@ -17203,7 +17259,9 @@
       "general": "Genel",
       "products": "Ürünler",
       "issues": "Sorunlar",
-      "mapping": "Eşleme"
+      "mapping": "Eşleme",
+      "questions": "Sorular",
+      "settlements": "Hakediş"
     },
     "status": {
       "states": {
@@ -17281,7 +17339,8 @@
       "columns": {
         "product": "Ürün",
         "state": "Durum",
-        "action": "İşlem"
+        "action": "İşlem",
+        "net": "Komisyon sonrası net"
       },
       "variants": "{{count}} varyant",
       "notPublished": "sitede yayında değil",
@@ -17307,7 +17366,12 @@
       "failed": "Gönderim tamamlanamadı. Sorunlar sekmesine bakın.",
       "done": "Gönderildi: {{sent}} · eşlendi: {{matched}} · değişmeyen: {{unchanged}} · denetimde kalan: {{invalid}}",
       "price": "Fiyat",
-      "priceFor": "Fiyat: {{title}}"
+      "priceFor": "Fiyat: {{title}}",
+      "net": {
+        "loss": "Zarar",
+        "hint": "KDV hariç net · komisyon %{{rate}} · maliyet (KDV hariç) {{cost}}",
+        "noCost": "girilmemiş"
+      }
     },
     "issues": {
       "columns": {
@@ -17321,7 +17385,8 @@
         "order": "Sipariş",
         "package": "Paket",
         "account": "Hesap",
-        "job": "Eşitleme"
+        "job": "Eşitleme",
+        "question": "Soru"
       },
       "triggers": {
         "listing_rejected": "İlan reddedildi",
@@ -17343,7 +17408,9 @@
         "webhook_inactive": "Webhook pasif",
         "rate_limited_long": "Uzun süre bekletildi",
         "import_gap": "Sipariş penceresi kaçtı",
-        "sync_stalled": "Eşitleme durdu"
+        "sync_stalled": "Eşitleme durdu",
+        "question_new": "Yeni müşteri sorusu",
+        "question_answer_rejected": "Soru yanıtı reddedildi"
       },
       "remoteText": "Pazaryerinin açıklaması",
       "firstSeen": "İlk: {{date}}",
@@ -17402,6 +17469,31 @@
       },
       "unsupported": "Bu pazaryeri henüz bu yolu desteklemiyor.",
       "saved": "Kargo yöntemi kaydedildi."
+    },
+    "invoiceSettings": {
+      "title": "Fatura",
+      "description": "Bu pazaryerinin siparişlerinin faturasını kim keser.",
+      "by": {
+        "external": "Dışarıda keserim",
+        "ours": "E-fatura modülümüzle kesilsin"
+      },
+      "byHints": {
+        "external": "Fatura numarasını sipariş ekranından girersiniz; isterseniz PDF'ini de yüklersiniz.",
+        "ours": "Paket toplanınca e-fatura modülümüz keser; numara ve belge pazaryerine gider."
+      },
+      "delivery": "Belge nasıl gitsin",
+      "deliveries": {
+        "link": "Kalıcı bağlantı",
+        "file": "PDF dosyası"
+      },
+      "deliveryHints": {
+        "link": "Pazaryerine faturanın PDF'ine kalıcı bir bağlantı gider.",
+        "file": "Faturanın PDF'i pazaryerine dosya olarak gönderilir."
+      },
+      "unsupported": "Bu pazaryeri henüz bu yolu desteklemiyor.",
+      "linkNotReady": "Bağlantı için mağaza adresinin https olması gerekir.",
+      "abroad": "Yurt dışına giden (ya da TL dışı) siparişlerin faturası bu ayardan bağımsız olarak dışarıda kesilir.",
+      "saved": "Fatura ayarı kaydedildi."
     },
     "priceRule": {
       "title": "Fiyat kuralı ve stok tamponu",
@@ -17480,6 +17572,83 @@
       "remove": "Kanal kuralına dön",
       "none": "Bu ürünün bu pazaryerinde ilanı yok.",
       "saved": "İlanın fiyatı kaydedildi; pazaryerine birkaç dakika içinde gider."
+    },
+    "questions": {
+      "intro": "Trendyol'daki müşteri soruları 15 dakikada bir okunur. Yanıtınızı buradan ya da Trendyol panelinden yazabilirsiniz; Trendyol yanıtı inceleyip yayımlar. Sorular vitrinde gösterilmez.",
+      "search": "Soruda ya da ürün adında ara",
+      "filterLabel": "Soru durumu",
+      "filters": {
+        "open": "Yanıt bekleyen",
+        "answered": "Yanıtlanan",
+        "all": "Tümü"
+      },
+      "columns": {
+        "question": "Soru",
+        "status": "Durum",
+        "waited": "Bekleme",
+        "action": "İşlem"
+      },
+      "status": {
+        "waiting": "Yanıt bekliyor",
+        "pending_approval": "Onayda",
+        "answered": "Yanıtlandı",
+        "rejected": "Yanıt reddedildi",
+        "reported": "Bildirildi",
+        "unknown": "Bilinmiyor"
+      },
+      "sending": "Gönderiliyor",
+      "hours_one": "{{count}} saat",
+      "hours_other": "{{count}} saat",
+      "answer": "Yanıtla",
+      "answerTitle": "Soruyu yanıtla",
+      "answerLabel": "Yanıtınız",
+      "answerPlaceholder": "Ör. Merhaba, ürünümüz bulaşık makinesinde yıkanabilir; elde yıkamanızı öneririz.",
+      "length": "{{count}} karakter (en az {{min}}, en çok {{max}})",
+      "contactWarning": "Yanıtta {{kinds}} var. Pazaryerleri alıcıyı dışarı yönlendirmeyi yasaklar; yanıt reddedilebilir.",
+      "contact": {
+        "phone": "telefon",
+        "email": "e-posta",
+        "url": "bağlantı"
+      },
+      "reviewNote": "Gönderilen yanıt düzeltilemez; Trendyol inceledikten sonra yayımlanır.",
+      "send": "Gönder",
+      "sent": "Yanıt gönderildi; Trendyol'un onayında.",
+      "pending": "Yanıtın sonucu henüz belli değil; birkaç dakika içinde soruların okunmasıyla netleşir.",
+      "ourAnswer": "Yanıtımız",
+      "answeredThere": "Pazaryerinde yanıtlandı",
+      "marketplaceSaid": "Pazaryerinin açıklaması: {{text}}",
+      "answerUnknown": "Yanıtın pazaryerine ulaşıp ulaşmadığı bilinmiyor. Pazaryerinin panelinde soruya bakın; yanıt yoksa yeniden yazın.",
+      "erased": "(Kişisel veri talebiyle silindi)",
+      "erase": "Soruyu sil",
+      "eraseTitle": "Sorunun metni silinsin mi?",
+      "eraseDescription": "Soru metni, maskeli ad ve yanıt kalıcı olarak silinir (KVKK talebi). Soru pazaryerinde kalır.",
+      "erasedToast": "Soru metni silindi.",
+      "empty": "Bu filtrede soru yok."
+    },
+    "settlements": {
+      "intro": "Trendyol cari hesap ekstresinden okunur (her gün ve Yenile ile). Komisyon ve net tutar pazaryerinin kendi rakamlarıdır; muhasebe kaydınıza yazılmaz.",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "refresh": "Yenile",
+      "refreshed": "Hakediş ekstresi okundu.",
+      "syncedAt": "Son okuma: {{at}}",
+      "neverSynced": "Ekstre henüz okunmadı.",
+      "truncated": "Dönem çok kalabalık; yalnız son 5.000 satır toplandı. Dönemi daraltın.",
+      "totals": {
+        "sales": "Satış",
+        "returns": "İade",
+        "discounts": "İndirim",
+        "commission": "Komisyon",
+        "net": "Net hakediş"
+      },
+      "columns": {
+        "order": "Sipariş",
+        "payment": "Ödeme tarihi"
+      },
+      "package": "Paket {{id}}",
+      "notPaid": "Bekliyor",
+      "empty": "Bu dönemde hakediş satırı yok.",
+      "moreOrders": "{{count}} siparişten ilk {{shown}} tanesi gösteriliyor."
     }
   }
 }

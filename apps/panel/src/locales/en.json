@@ -6808,6 +6808,20 @@
       "retry": "Try again",
       "parked": "Stopped; fix it and try again.",
       "queued": "Queued; the marketplace is told within a few minutes.",
+      "invoiceBy": {
+        "ours": "Our e-invoice module issues the invoice; its number and document go to the marketplace on their own.",
+        "external": "The invoice is issued elsewhere; enter its number and, if you like, upload its PDF."
+      },
+      "invoiceState": {
+        "sent": "The invoice document was sent to the marketplace.",
+        "waiting": "The invoice document is waiting to be sent.",
+        "file": "The invoice PDF was uploaded."
+      },
+      "invoicePdf": "Invoice PDF",
+      "uploadPdf": "Upload invoice PDF",
+      "pdfHint": "PDF only, at most 5 MB. It goes to the marketplace as a file.",
+      "pdfOnly": "You can upload a PDF file only.",
+      "pdfTooLarge": "The file cannot be larger than 5 MB.",
       "mode": {
         "marketplace_label": "Goes with the marketplace's contracted carrier.",
         "own_carrier": "Goes with your own carrier contract."
@@ -7263,6 +7277,46 @@
       "next": "Next cart"
     },
     "sectionTravelers": "Traveler requests",
+    "sectionMarketplaceBuyers": "Marketplace buyer",
+    "marketplaceBuyers": {
+      "title": "Marketplace buyer request",
+      "description": "The buyer of a marketplace order has no customer record. On a KVKK erasure request, find their orders here and erase their personal data; the invoice stays for legal retention.",
+      "notAllowed": "Only the shop owner and admins can open this screen.",
+      "hint": "Search by phone number, or by full name together with the order number (ours or the marketplace's).",
+      "fields": {
+        "phone": "Phone",
+        "phoneHint": "The last 10 digits are compared.",
+        "name": "Full name",
+        "order_number": "Order number"
+      },
+      "placeholders": {
+        "phone": "0532 123 45 67",
+        "name": "Jane Doe",
+        "order_number": "E.g. 10234 or 3456789012"
+      },
+      "invalid": "Enter a phone (at least 10 digits), or a full name together with an order number.",
+      "search": "Search",
+      "noneFound": "No marketplace order found with these details.",
+      "found_one": "{{count}} order found. Tick the orders of the person asking.",
+      "found_other": "{{count}} orders found. Tick the orders of the person asking.",
+      "erase": "Erase personal data",
+      "pick": "Pick",
+      "pickOne": "Pick order {{order}}",
+      "columns": {
+        "order": "Order",
+        "remote": "Marketplace order",
+        "name": "Buyer",
+        "date": "Date"
+      },
+      "erasedRow": "Erased",
+      "eraseTitle_one": "Erase the buyer data of {{count}} order?",
+      "eraseTitle_other": "Erase the buyer data of {{count}} orders?",
+      "eraseText": "Addresses, phone, notes and parcel details are erased for good; the invoice stays. An order with a package not yet shipped cannot be erased. This cannot be undone.",
+      "eraseConfirm": "Erase for good",
+      "eraseList": "Orders to erase",
+      "erased_one": "The buyer data of {{count}} order was erased.",
+      "erased_other": "The buyer data of {{count}} orders were erased."
+    },
     "travelerRequests": {
       "title": "Traveler requests",
       "description": "A KVKK request from a person named in a booking: find their records, give them a copy or delete them.",
@@ -9416,7 +9470,9 @@
       "import_gap": "{{channel}} orders may have a gap",
       "sync_stalled": "{{channel}} sync stalled",
       "other": "{{channel}} issue",
-      "description": "Details and the marketplace's message are on the Issues tab."
+      "description": "Details and the marketplace's message are on the Issues tab.",
+      "question_new": "{{channel}}: {{count}} new customer questions",
+      "question_answer_rejected": "{{channel}}: an answer was rejected"
     }
   },
   "content": {
@@ -17203,7 +17259,9 @@
       "general": "General",
       "products": "Products",
       "issues": "Issues",
-      "mapping": "Mapping"
+      "mapping": "Mapping",
+      "questions": "Questions",
+      "settlements": "Settlements"
     },
     "status": {
       "states": {
@@ -17281,7 +17339,8 @@
       "columns": {
         "product": "Product",
         "state": "State",
-        "action": "Action"
+        "action": "Action",
+        "net": "Net after commission"
       },
       "variants": "{{count}} variants",
       "notPublished": "not published on the site",
@@ -17307,7 +17366,12 @@
       "failed": "Sending could not finish. See the Issues tab.",
       "done": "Sent: {{sent}} · matched: {{matched}} · unchanged: {{unchanged}} · stopped by checks: {{invalid}}",
       "price": "Price",
-      "priceFor": "Price: {{title}}"
+      "priceFor": "Price: {{title}}",
+      "net": {
+        "loss": "Loss",
+        "hint": "Net excl. VAT · commission {{rate}}% · cost (excl. VAT) {{cost}}",
+        "noCost": "not entered"
+      }
     },
     "issues": {
       "columns": {
@@ -17321,7 +17385,8 @@
         "order": "Order",
         "package": "Package",
         "account": "Account",
-        "job": "Sync"
+        "job": "Sync",
+        "question": "Question"
       },
       "triggers": {
         "listing_rejected": "Listing rejected",
@@ -17343,7 +17408,9 @@
         "webhook_inactive": "Webhook inactive",
         "rate_limited_long": "Held back for long",
         "import_gap": "Order window missed",
-        "sync_stalled": "Sync stalled"
+        "sync_stalled": "Sync stalled",
+        "question_new": "New customer question",
+        "question_answer_rejected": "Answer rejected"
       },
       "remoteText": "Marketplace's message",
       "firstSeen": "First: {{date}}",
@@ -17402,6 +17469,31 @@
       },
       "unsupported": "This marketplace does not support this way yet.",
       "saved": "Shipping method saved."
+    },
+    "invoiceSettings": {
+      "title": "Invoice",
+      "description": "Who issues the invoices of this marketplace's orders.",
+      "by": {
+        "external": "I issue it elsewhere",
+        "ours": "Issue it with our e-invoice"
+      },
+      "byHints": {
+        "external": "Enter the invoice number on the order screen; you can also upload its PDF.",
+        "ours": "Our e-invoice module issues it once the package is picked; its number and document go to the marketplace."
+      },
+      "delivery": "How the document goes",
+      "deliveries": {
+        "link": "Lasting link",
+        "file": "PDF file"
+      },
+      "deliveryHints": {
+        "link": "The marketplace gets a lasting link to the invoice's PDF.",
+        "file": "The invoice's PDF is sent to the marketplace as a file."
+      },
+      "unsupported": "This marketplace does not take this way yet.",
+      "linkNotReady": "A link needs the shop's address on https.",
+      "abroad": "Orders shipped abroad (or not in TRY) are always invoiced elsewhere, whatever this says.",
+      "saved": "Invoice setting saved."
     },
     "priceRule": {
       "title": "Price rule and stock buffer",
@@ -17480,6 +17572,83 @@
       "remove": "Back to the channel's rule",
       "none": "This product has no listing on this marketplace.",
       "saved": "Listing price saved; it goes to the marketplace within a few minutes."
+    },
+    "questions": {
+      "intro": "Customer questions on Trendyol are read every 15 minutes. Answer here or on Trendyol's panel; Trendyol reviews an answer before it shows. Questions never appear on the storefront.",
+      "search": "Search the question or product name",
+      "filterLabel": "Question state",
+      "filters": {
+        "open": "To answer",
+        "answered": "Answered",
+        "all": "All"
+      },
+      "columns": {
+        "question": "Question",
+        "status": "Status",
+        "waited": "Waited",
+        "action": "Action"
+      },
+      "status": {
+        "waiting": "Awaiting answer",
+        "pending_approval": "In review",
+        "answered": "Answered",
+        "rejected": "Answer rejected",
+        "reported": "Reported",
+        "unknown": "Unknown"
+      },
+      "sending": "Sending",
+      "hours_one": "{{count}} hour",
+      "hours_other": "{{count}} hours",
+      "answer": "Answer",
+      "answerTitle": "Answer the question",
+      "answerLabel": "Your answer",
+      "answerPlaceholder": "E.g. Hello, it is dishwasher safe; we recommend washing by hand.",
+      "length": "{{count}} characters (at least {{min}}, at most {{max}})",
+      "contactWarning": "The answer contains {{kinds}}. Marketplaces forbid sending buyers elsewhere; it may be rejected.",
+      "contact": {
+        "phone": "a phone number",
+        "email": "an e-mail",
+        "url": "a link"
+      },
+      "reviewNote": "A sent answer cannot be edited; Trendyol publishes it after review.",
+      "send": "Send",
+      "sent": "Answer sent; awaiting Trendyol's review.",
+      "pending": "The answer's outcome is not known yet; the next read of the questions settles it.",
+      "ourAnswer": "Our answer",
+      "answeredThere": "Answered on the marketplace",
+      "marketplaceSaid": "The marketplace said: {{text}}",
+      "answerUnknown": "Whether the answer reached the marketplace is unknown. Check the question on the marketplace's own panel; write again if it has no answer.",
+      "erased": "(Erased on a personal data request)",
+      "erase": "Erase question",
+      "eraseTitle": "Erase the question's text?",
+      "eraseDescription": "The question's text, masked name and answer are erased for good (KVKK request). The question stays on the marketplace.",
+      "erasedToast": "Question text erased.",
+      "empty": "No questions in this filter."
+    },
+    "settlements": {
+      "intro": "Read from Trendyol's settlement statement (daily and with Refresh). The commission and net are the marketplace's own figures; nothing is written to your books.",
+      "from": "From",
+      "to": "To",
+      "refresh": "Refresh",
+      "refreshed": "Settlement statement read.",
+      "syncedAt": "Last read: {{at}}",
+      "neverSynced": "The statement has not been read yet.",
+      "truncated": "The period is too busy; only the last 5,000 rows were summed. Narrow it.",
+      "totals": {
+        "sales": "Sales",
+        "returns": "Returns",
+        "discounts": "Discounts",
+        "commission": "Commission",
+        "net": "Net payout"
+      },
+      "columns": {
+        "order": "Order",
+        "payment": "Payment date"
+      },
+      "package": "Package {{id}}",
+      "notPaid": "Pending",
+      "empty": "No settlement rows in this period.",
+      "moreOrders": "Showing the first {{shown}} of {{count}} orders."
     }
   }
 }
