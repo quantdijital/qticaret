@@ -250,12 +250,7 @@
       "ends_at": null,
       "variant": "ledger",
       "social": "text",
-      "payment_badges": [
-        "visa",
-        "mastercard",
-        "troy",
-        "bank_transfer"
-      ],
+      "payment_badges": ["visa", "mastercard", "troy", "bank_transfer"],
       "back_to_top": false,
       "back_to_top_side": "right",
       "back_to_top_shape": "square",

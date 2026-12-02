@@ -325,6 +325,7 @@ describe("the tezgah presets (adr/0063; docs/tema/tezgah-tasarim-dili.md)", () =
     expect(CODES.map((code) => read(code).version)).toEqual([12, 12, 12])
     expect(sectorPack("cutlery")?.presets.map((preset) => preset.code)).toEqual([
       "katalog",
+      "sergi",
       ...CODES,
     ])
   })
