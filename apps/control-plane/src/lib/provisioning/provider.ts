@@ -34,8 +34,9 @@ export function provisioner(): TenantProvisioner {
     env.CP_ESCROW_RECIPIENTS,
     env.CP_LOCAL_PG_POOLER,
     env.CP_LOCAL_SHOP_SPLIT,
-    // The Docker shops' panel and storefront domain (review L1)
+    // The Docker shops' panel and storefront domains (review L1)
     env.PLATFORM_DOMAIN,
+    env.STOREFRONT_DOMAIN,
     JSON.stringify(roleLimitsOf(env)),
     JSON.stringify(Object.entries(env).filter(([name]) => name.startsWith("CP_DOCKER_"))),
   ].join("|")
@@ -90,8 +91,10 @@ function dockerProvisioner(env: ReturnType<typeof parseEnv>): DockerProvisioner 
     network: required(env.CP_DOCKER_NETWORK),
     stateDir: required(env.CP_DOCKER_STATE_DIR),
     zone: env.CP_DOCKER_TENANT_ZONE ?? "tenants.internal",
-    // The platform's one domain (adr/0091 §3): the shops' panels and storefronts under it
+    // The shops' panels under the platform's domain, their fallback storefronts under
+    // STOREFRONT_DOMAIN when set (adr/0091 addendum 2026-12-02 §1)
     publicDomain: env.PLATFORM_DOMAIN,
+    storefrontDomain: env.STOREFRONT_DOMAIN ?? null,
     controlPlaneUrl: new URL(required(env.CP_DOCKER_CONTROL_PLANE_URL)).origin,
     sharedEnvFile: env.CP_DOCKER_SHOP_ENV_FILE ?? null,
     pgTls: env.CP_DOCKER_PG_TLS !== "off",

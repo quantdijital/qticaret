@@ -6,6 +6,7 @@ import type { HttpClient, HttpResponse } from "../helpers/http"
 import { settle } from "../helpers/http"
 import type { Storefront } from "../helpers/storefront"
 import { createStorefront } from "../helpers/storefront"
+import { sessionCookie as sessionCookieName } from "../../src/lib/session-cookie"
 
 jest.setTimeout(120 * 1000)
 
@@ -21,7 +22,7 @@ interface LoginResponse {
 function sessionCookie(response: HttpResponse<unknown>): string {
   const header = response.headers["set-cookie"]
   const cookies = Array.isArray(header) ? header : header ? [header] : []
-  const cookie = cookies.find((value) => value.startsWith("connect.sid="))
+  const cookie = cookies.find((value) => value.startsWith(`${sessionCookieName()}=`))
   if (!cookie) {
     throw new Error("no session cookie was set")
   }
@@ -90,7 +91,7 @@ medusaIntegrationTestRunner({
     it.each([
       ["no credentials", {}],
       ["a forged bearer token", { authorization: "Bearer not.a.token" }],
-      ["an unknown session cookie", { cookie: "connect.sid=s%3Aforged.signature" }],
+      ["an unknown session cookie", { cookie: `${sessionCookieName()}=s%3Aforged.signature` }],
     ])("rejects %s with 401", async (_case, headers) => {
       expect((await me({ ...storefront.headers, ...headers })).status).toBe(401)
     })

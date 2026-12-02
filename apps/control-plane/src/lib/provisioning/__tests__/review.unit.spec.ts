@@ -22,24 +22,29 @@ describe("the owner's link (review M1, I1)", () => {
   const token = "eyJhbGciOiJIUzI1NiJ9.eyJpZCI6Imludml0ZSJ9.c2lnbmF0dXJl"
 
   it("builds the link from the shop panel's known origin, never from the shop", () => {
-    expect(shopPanelOrigin("local", target, () => "quantticaret.com")).toBe(
+    expect(shopPanelOrigin("local", target, () => "platform.example")).toBe(
       "http://localhost:10231"
     )
     expect(ownerInviteLink("http://localhost:10231", token)).toBe(
       `http://localhost:10231/invite#token=${token}`
     )
-    // Docker (adr/0091 §3): the shop's number under the platform's one domain, whatever
-    // domains the shop has; the same origin as its BACKEND_URL
+    // Docker (adr/0091 addendum 2026-12-02 §1): the shop's code under the platform's
+    // domain, whatever domains the shop has; the same origin as its BACKEND_URL
     const shop = { ...target, tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V", shop_no: "482913" }
-    expect(shopPanelOrigin("docker", shop, () => "quantticaret.com")).toBe(
-      "https://482913.panel.quantticaret.com"
+    expect(shopPanelOrigin("docker", shop, () => "platform.example")).toBe(
+      "https://atolye-bicak.platform.example"
     )
-    expect(codeOf(() => shopPanelOrigin("docker", target, () => "quantticaret.com"))).toBe(
+    expect(
+      codeOf(() =>
+        shopPanelOrigin("docker", { ...shop, slug: "x.evil.example/" }, () => "platform.example")
+      )
+    ).toBe("provisioning.slug_invalid")
+    expect(codeOf(() => shopPanelOrigin("docker", target, () => "platform.example"))).toBe(
       "provisioning.no_panel_host"
     )
     expect(
       codeOf(() =>
-        shopPanelOrigin("docker", { ...shop, shop_no: "1/../x" }, () => "quantticaret.com")
+        shopPanelOrigin("docker", { ...shop, shop_no: "1/../x" }, () => "platform.example")
       )
     ).toBe("provisioning.shop_no_invalid")
   })

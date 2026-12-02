@@ -3,7 +3,11 @@ import { logger } from "../../logging"
 import type { SafeFetchOptions, SafeFetchResponse } from "../../security/safe-fetch"
 import { toolConnectorFor } from "../connector-of"
 import { fakeToolConnector } from "../connectors/fake-tools"
-import { openAiCompatibleTools, readToolCompletion } from "../connectors/openai-tools"
+import {
+  MAX_SIGNATURE_CHARS,
+  openAiCompatibleTools,
+  readToolCompletion,
+} from "../connectors/openai-tools"
 import type { ConverseRequest } from "../connectors/types"
 import { aiServices, findAiService, verifiedToolCalls } from "../registry/services"
 import type { AiService, OpenAiCompatibleTarget } from "../registry/services"
@@ -144,6 +148,84 @@ describe("tool calling connector (adr/0079 §2)", () => {
     await expect(connector.converse(REQUEST)).resolves.toEqual({ text: "Tamam.", usage: {} })
     const body = JSON.parse(String(calls[0]?.options.body)) as Record<string, unknown>
     expect(body["tool_choice"]).toBe("auto")
+  })
+
+  // Gemini refuses the next request (400) when a call comes back without its signature
+  it("keeps a call's thought signature and sends it back only to the service that signs", async () => {
+    const signed = {
+      choices: [
+        {
+          finish_reason: "tool_calls",
+          message: {
+            role: "assistant",
+            tool_calls: [
+              {
+                id: "call_1",
+                type: "function",
+                extra_content: { google: { thought_signature: "c2lnbmVk" } },
+                function: { name: "find_screen", arguments: '{"query":"kargo"}' },
+              },
+              { id: "call_2", type: "function", function: { name: "find_screen" } },
+            ],
+          },
+        },
+      ],
+    }
+    const first = connectorFor("gemini", [answer(200, signed)])
+    const asked = await first.connector.converse({ ...REQUEST, messages: [] })
+    expect(asked.toolCalls).toEqual([
+      { id: "call_1", name: "find_screen", arguments: '{"query":"kargo"}', signature: "c2lnbmVk" },
+      { id: "call_2", name: "find_screen", arguments: "{}" },
+    ])
+
+    const next: ConverseRequest = {
+      ...REQUEST,
+      messages: [{ role: "assistant", content: null, toolCalls: asked.toolCalls ?? [] }],
+    }
+    const callsSent = async (id: string) => {
+      const { connector, calls } = connectorFor(id, [
+        answer(200, { choices: [{ message: { content: "Tamam." } }] }),
+      ])
+      await connector.converse(next)
+      const body = JSON.parse(String(calls[0]?.options.body)) as {
+        messages: { tool_calls: Record<string, unknown>[] }[]
+      }
+      return body.messages[0]?.tool_calls ?? []
+    }
+    const gemini = await callsSent("gemini")
+    expect(gemini[0]?.["extra_content"]).toEqual({ google: { thought_signature: "c2lnbmVk" } })
+    expect(gemini[1]).not.toHaveProperty("extra_content")
+    expect(JSON.stringify(await callsSent("deepseek"))).not.toContain("c2lnbmVk")
+  })
+
+  it("does not keep a signature that is not a short text", () => {
+    const read = (signature: unknown) =>
+      readToolCompletion(
+        Buffer.from(
+          JSON.stringify({
+            choices: [
+              {
+                message: {
+                  tool_calls: [
+                    {
+                      id: "c",
+                      function: { name: "find_screen" },
+                      extra_content: { google: { thought_signature: signature } },
+                    },
+                  ],
+                },
+              },
+            ],
+          })
+        )
+      )
+    for (const signature of [7, "", "x".repeat(MAX_SIGNATURE_CHARS + 1)]) {
+      expect(read(signature)).toMatchObject({
+        ok: true,
+        result: { toolCalls: [{ id: "c", name: "find_screen", arguments: "{}" }] },
+      })
+      expect(JSON.stringify(read(signature))).not.toContain("signature")
+    }
   })
 
   it("never calls a service whose tool calling is not verified", async () => {

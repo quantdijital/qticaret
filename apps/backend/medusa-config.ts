@@ -4,12 +4,14 @@ import {
   defineConfig,
   loadEnv,
 } from "@medusajs/framework/utils"
+import { assertSessionCookie } from "@qticaret/server-kit"
 import { customerAuthProviders } from "./src/lib/auth/providers"
 import { assertCompiledPackages } from "./src/lib/control-plane/compiled-packages"
 import { assertControlPlaneConfigured } from "./src/lib/control-plane/env"
 import { backendUrl, isLocalEnv, parseEnv, s3Settings, sharedFileOrigins } from "./src/lib/env"
 import { s3FileProvider } from "./src/lib/file-storage"
 import { assertTurnstileConfigured } from "./src/lib/security/turnstile/env"
+import { sessionCookie } from "./src/lib/session-cookie"
 import { warnFakeProviders } from "./src/lib/fake-providers"
 import { DEFAULT_LOG_LEVEL, MedusaPinoLogger, baseLogger, logger } from "./src/lib/logging"
 import {
@@ -63,6 +65,21 @@ if (sharing.length > 0) {
 if (env.NODE_ENV !== "test") {
   warnFakeProviders(env)
 }
+// Customer web sessions: never readable by scripts, sent on top-level
+// navigation only, HTTPS-only unless explicitly local (adr/0004; CSRF in
+// F2.10). Session lifetime is Medusa's default, stated explicitly: 10
+// hours, shorter than the 1-day bearer token. Deployed, the cookie is
+// `__Host-connect.sid`: host-only, Secure, Path=/, no Domain, so no sibling
+// subdomain can plant one (adr/0091 Ek 2026-12-02 §4.1); a configuration
+// breaking that stops the boot. No session is written before a sign-in
+// (Medusa's default, stated)
+const cookieOptions = { httpOnly: true, sameSite: "lax" as const, secure: !isLocalEnv(env) }
+const sessionOptions = {
+  name: sessionCookie(env),
+  ttl: 10 * 60 * 60 * 1000,
+  saveUninitialized: false,
+}
+assertSessionCookie(env, { cookieOptions, sessionOptions })
 
 module.exports = defineConfig({
   // adr/0022 §3: the shop works in our panel; Medusa's own admin is off
@@ -84,12 +101,9 @@ module.exports = defineConfig({
     ...(env.REDIS_URL ? { redisUrl: env.REDIS_URL, redisOptions: SHARED_REDIS_OPTIONS } : {}),
     // Deployed, session keys under the shop's namespace on the shared Redis
     ...(sessionPrefix ? { redisPrefix: sessionPrefix } : {}),
-    // Customer web sessions: never readable by scripts, sent on top-level
-    // navigation only, HTTPS-only unless explicitly local (adr/0004; CSRF in
-    // F2.10). Session lifetime is Medusa's default, stated explicitly: 10
-    // hours, shorter than the 1-day bearer token.
-    cookieOptions: { httpOnly: true, sameSite: "lax", secure: !isLocalEnv(env) },
-    sessionOptions: { ttl: 10 * 60 * 60 * 1000 },
+    // Session cookie: see `cookieOptions` above
+    cookieOptions,
+    sessionOptions,
     http: {
       storeCors: env.STORE_CORS,
       adminCors: env.ADMIN_CORS,

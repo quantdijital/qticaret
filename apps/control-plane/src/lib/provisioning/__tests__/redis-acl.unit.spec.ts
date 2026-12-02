@@ -12,8 +12,16 @@ import {
 } from "../docker/redis-acl"
 import type { AdminRedis } from "../docker/redis-acl"
 
-const A = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V", shop_no: "482913" })
-const B = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0W", shop_no: "551204" })
+const A = dockerShopOf({
+  tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V",
+  shop_no: "482913",
+  slug: "atolye",
+})
+const B = dockerShopOf({
+  tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0W",
+  shop_no: "551204",
+  slug: "atolye",
+})
 const PASSWORD = "a".repeat(64)
 const ADMIN = "redis://qt-provisioner:adminpw@redis:6379"
 
