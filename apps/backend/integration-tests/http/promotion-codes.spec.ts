@@ -219,9 +219,7 @@ medusaIntegrationTestRunner({
       }
     })
 
-    // TEMPORARY (PR #676): the race run 20 times, removed before merge
-    for (const round of Array.from({ length: 20 }, (_, index) => index))
-    it(`lets a code limited to one use be used once, however many checkouts race (KK) #${String(round)}`, async () => {
+    it("lets a code limited to one use be used once, however many checkouts race (KK)", async () => {
       const { id } = await promotion("TEK", { limit: 1 })
       const order = () =>
         placeOrder(getContainer(), {
