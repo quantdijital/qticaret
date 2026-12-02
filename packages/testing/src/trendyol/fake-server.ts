@@ -7,6 +7,8 @@ import { fakeTrendyolListings, listingsAnswer } from "./listings"
 import type { FakeTrendyolListings } from "./listings"
 import { fakeTrendyolOrders, ordersAnswer } from "./orders"
 import type { FakeTrendyolOrders } from "./orders"
+import { fakeTrendyolFinance, financeAnswer } from "./finance"
+import type { FakeTrendyolFinance } from "./finance"
 import { invoicesAnswer } from "./invoices"
 import type { FakeInvoiceWrite } from "./invoices"
 import { packagesAnswer } from "./packages"
@@ -66,6 +68,8 @@ export interface FakeTrendyol {
   invoiceWrites: FakeInvoiceWrite[]
   /** Stock and price lines sent and their knobs (T-P4). */
   stock: FakeTrendyolStock
+  /** Customer questions, answers and the settlement statement (T-P9). */
+  finance: FakeTrendyolFinance
   /** The next requests answer these instead, in order. */
   queue: (...replies: FakeTrendyolReply[]) => void
   close: () => Promise<void>
@@ -97,6 +101,7 @@ export async function startFakeTrendyol(
   const listings = fakeTrendyolListings()
   const orders = fakeTrendyolOrders()
   const stock = fakeTrendyolStock()
+  const finance = fakeTrendyolFinance()
   const packageWrites: FakePackageWrite[] = []
   const invoiceWrites: FakeInvoiceWrite[] = []
   const sockets = new Set<Socket>()
@@ -173,6 +178,17 @@ export async function startFakeTrendyol(
         reply(fromOrders.status, fromOrders.body)
         return
       }
+      const fromFinance = financeAnswer(
+        finance,
+        req.method ?? "",
+        new URL(req.url ?? "/", "http://fake"),
+        body,
+        account.sellerId
+      )
+      if (fromFinance !== undefined) {
+        reply(fromFinance.status, fromFinance.body)
+        return
+      }
       const fromInvoices = invoicesAnswer(
         orders,
         invoiceWrites,
@@ -240,6 +256,7 @@ export async function startFakeTrendyol(
     packageWrites,
     invoiceWrites,
     stock,
+    finance,
     queue: (...replies) => {
       queued.push(...replies)
     },

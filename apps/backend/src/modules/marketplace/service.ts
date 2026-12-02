@@ -18,6 +18,8 @@ import {
   MarketplacePackage,
 } from "./models/marketplace-order"
 import { MarketplacePriceHistory } from "./models/marketplace-price-history"
+import { MarketplaceQuestion } from "./models/marketplace-question"
+import { MarketplaceSettlement } from "./models/marketplace-settlement"
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
@@ -83,6 +85,8 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceOrder,
   MarketplacePackage,
   MarketplaceOrderLine,
+  MarketplaceQuestion,
+  MarketplaceSettlement,
 }) {
   /** The channel's catalogue state; nothing read yet reads as never refreshed. */
   @InjectManager()

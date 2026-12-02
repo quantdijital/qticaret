@@ -14,6 +14,7 @@ import { formatCount } from "@qticaret/admin-ui/lib/format"
 import { useCan } from "@/features/auth/api/staff"
 import type { MarketplaceChannel } from "@/features/marketplaces/channels"
 import { ListingBadge } from "@/features/marketplaces/components/listing-badge"
+import { NetCell } from "@/features/marketplaces/components/net-cell"
 import { PriceOverrideDialog } from "@/features/marketplaces/components/price-override-dialog"
 import { canSend, waitingIds } from "@/features/marketplaces/listing-state"
 import {
@@ -83,6 +84,13 @@ export function ProductsTab({
         ) : (
           <span className="text-sm text-muted-foreground">{t(`${P}.notListed`)}</span>
         ),
+    },
+    {
+      key: "net",
+      header: t(`${P}.columns.net`),
+      align: "right",
+      className: "hidden md:table-cell",
+      cell: (row) => <NetCell economics={row.economics} />,
     },
     ...(writable
       ? [

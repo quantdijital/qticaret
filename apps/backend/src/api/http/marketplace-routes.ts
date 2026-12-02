@@ -18,6 +18,7 @@ import {
   AdminPostMarketplaceMapping,
 } from "../admin/marketplaces/[channel]/validators"
 import { requireUserActor } from "./actor"
+import { financeRoutes } from "./marketplace-finance-routes"
 import { listingRoutes } from "./marketplace-listing-routes"
 import { rateLimit } from "./rate-limit"
 import { answerAsMissing, requireFeature } from "./require-feature"
@@ -142,4 +143,5 @@ export const MARKETPLACE_ROUTES = [
     middlewares: gated(),
   },
   ...listingRoutes(requireChannel),
+  ...financeRoutes(requireChannel),
 ]

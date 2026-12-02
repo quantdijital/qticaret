@@ -9469,7 +9469,9 @@
       "import_gap": "{{channel}} siparişlerinde boşluk olabilir",
       "sync_stalled": "{{channel}} eşitlemesi durdu",
       "other": "{{channel}} sorunu",
-      "description": "Ayrıntısı ve pazaryerinin açıklaması Sorunlar sekmesinde."
+      "description": "Ayrıntısı ve pazaryerinin açıklaması Sorunlar sekmesinde.",
+      "question_new": "{{channel}}: {{count}} yeni müşteri sorusu",
+      "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi"
     }
   },
   "content": {
@@ -17256,7 +17258,9 @@
       "general": "Genel",
       "products": "Ürünler",
       "issues": "Sorunlar",
-      "mapping": "Eşleme"
+      "mapping": "Eşleme",
+      "questions": "Sorular",
+      "settlements": "Hakediş"
     },
     "status": {
       "states": {
@@ -17334,7 +17338,8 @@
       "columns": {
         "product": "Ürün",
         "state": "Durum",
-        "action": "İşlem"
+        "action": "İşlem",
+        "net": "Komisyon sonrası net"
       },
       "variants": "{{count}} varyant",
       "notPublished": "sitede yayında değil",
@@ -17360,7 +17365,12 @@
       "failed": "Gönderim tamamlanamadı. Sorunlar sekmesine bakın.",
       "done": "Gönderildi: {{sent}} · eşlendi: {{matched}} · değişmeyen: {{unchanged}} · denetimde kalan: {{invalid}}",
       "price": "Fiyat",
-      "priceFor": "Fiyat: {{title}}"
+      "priceFor": "Fiyat: {{title}}",
+      "net": {
+        "loss": "Zarar",
+        "hint": "KDV hariç net · komisyon %{{rate}} · maliyet (KDV hariç) {{cost}}",
+        "noCost": "girilmemiş"
+      }
     },
     "issues": {
       "columns": {
@@ -17374,7 +17384,8 @@
         "order": "Sipariş",
         "package": "Paket",
         "account": "Hesap",
-        "job": "Eşitleme"
+        "job": "Eşitleme",
+        "question": "Soru"
       },
       "triggers": {
         "listing_rejected": "İlan reddedildi",
@@ -17395,7 +17406,9 @@
         "webhook_inactive": "Webhook pasif",
         "rate_limited_long": "Uzun süre bekletildi",
         "import_gap": "Sipariş penceresi kaçtı",
-        "sync_stalled": "Eşitleme durdu"
+        "sync_stalled": "Eşitleme durdu",
+        "question_new": "Yeni müşteri sorusu",
+        "question_answer_rejected": "Soru yanıtı reddedildi"
       },
       "remoteText": "Pazaryerinin açıklaması",
       "firstSeen": "İlk: {{date}}",
@@ -17557,6 +17570,83 @@
       "remove": "Kanal kuralına dön",
       "none": "Bu ürünün bu pazaryerinde ilanı yok.",
       "saved": "İlanın fiyatı kaydedildi; pazaryerine birkaç dakika içinde gider."
+    },
+    "questions": {
+      "intro": "Trendyol'daki müşteri soruları 15 dakikada bir okunur. Yanıtınızı buradan ya da Trendyol panelinden yazabilirsiniz; Trendyol yanıtı inceleyip yayımlar. Sorular vitrinde gösterilmez.",
+      "search": "Soruda ya da ürün adında ara",
+      "filterLabel": "Soru durumu",
+      "filters": {
+        "open": "Yanıt bekleyen",
+        "answered": "Yanıtlanan",
+        "all": "Tümü"
+      },
+      "columns": {
+        "question": "Soru",
+        "status": "Durum",
+        "waited": "Bekleme",
+        "action": "İşlem"
+      },
+      "status": {
+        "waiting": "Yanıt bekliyor",
+        "pending_approval": "Onayda",
+        "answered": "Yanıtlandı",
+        "rejected": "Yanıt reddedildi",
+        "reported": "Bildirildi",
+        "unknown": "Bilinmiyor"
+      },
+      "sending": "Gönderiliyor",
+      "hours_one": "{{count}} saat",
+      "hours_other": "{{count}} saat",
+      "answer": "Yanıtla",
+      "answerTitle": "Soruyu yanıtla",
+      "answerLabel": "Yanıtınız",
+      "answerPlaceholder": "Ör. Merhaba, ürünümüz bulaşık makinesinde yıkanabilir; elde yıkamanızı öneririz.",
+      "length": "{{count}} karakter (en az {{min}}, en çok {{max}})",
+      "contactWarning": "Yanıtta {{kinds}} var. Pazaryerleri alıcıyı dışarı yönlendirmeyi yasaklar; yanıt reddedilebilir.",
+      "contact": {
+        "phone": "telefon",
+        "email": "e-posta",
+        "url": "bağlantı"
+      },
+      "reviewNote": "Gönderilen yanıt düzeltilemez; Trendyol inceledikten sonra yayımlanır.",
+      "send": "Gönder",
+      "sent": "Yanıt gönderildi; Trendyol'un onayında.",
+      "pending": "Yanıtın sonucu henüz belli değil; birkaç dakika içinde soruların okunmasıyla netleşir.",
+      "ourAnswer": "Yanıtımız",
+      "answeredThere": "Pazaryerinde yanıtlandı",
+      "marketplaceSaid": "Pazaryerinin açıklaması: {{text}}",
+      "answerUnknown": "Yanıtın pazaryerine ulaşıp ulaşmadığı bilinmiyor. Pazaryerinin panelinde soruya bakın; yanıt yoksa yeniden yazın.",
+      "erased": "(Kişisel veri talebiyle silindi)",
+      "erase": "Soruyu sil",
+      "eraseTitle": "Sorunun metni silinsin mi?",
+      "eraseDescription": "Soru metni, maskeli ad ve yanıt kalıcı olarak silinir (KVKK talebi). Soru pazaryerinde kalır.",
+      "erasedToast": "Soru metni silindi.",
+      "empty": "Bu filtrede soru yok."
+    },
+    "settlements": {
+      "intro": "Trendyol cari hesap ekstresinden okunur (her gün ve Yenile ile). Komisyon ve net tutar pazaryerinin kendi rakamlarıdır; muhasebe kaydınıza yazılmaz.",
+      "from": "Başlangıç",
+      "to": "Bitiş",
+      "refresh": "Yenile",
+      "refreshed": "Hakediş ekstresi okundu.",
+      "syncedAt": "Son okuma: {{at}}",
+      "neverSynced": "Ekstre henüz okunmadı.",
+      "truncated": "Dönem çok kalabalık; yalnız son 5.000 satır toplandı. Dönemi daraltın.",
+      "totals": {
+        "sales": "Satış",
+        "returns": "İade",
+        "discounts": "İndirim",
+        "commission": "Komisyon",
+        "net": "Net hakediş"
+      },
+      "columns": {
+        "order": "Sipariş",
+        "payment": "Ödeme tarihi"
+      },
+      "package": "Paket {{id}}",
+      "notPaid": "Bekliyor",
+      "empty": "Bu dönemde hakediş satırı yok.",
+      "moreOrders": "{{count}} siparişten ilk {{shown}} tanesi gösteriliyor."
     }
   }
 }

@@ -1148,6 +1148,16 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.package_not_open":
     "This order's package no longer takes this step (shipped, cancelled, or the step was already sent).",
   "marketplaces.order_not_found": "This order is not a marketplace order.",
+  "marketplaces.question_not_found": "This question was not found.",
+  "marketplaces.question_answer_length": "The answer must be 10 to 2000 characters long.",
+  "marketplaces.question_not_answerable":
+    "This question cannot be answered now: its answer is being sent, awaits the marketplace's approval, or it is answered.",
+  "marketplaces.question_answer_refused": "The marketplace refused the answer: {{text}}",
+  "marketplaces.questions_busy":
+    "This channel's questions are being read. Try again in a few seconds.",
+  "marketplaces.settlements_busy":
+    "This channel's settlement statement is being read. Try again in a few seconds.",
+  "marketplaces.settlement_period": "A period is at most 93 days and must start before it ends.",
   "marketplaces.invoice_number_invalid":
     "The invoice number takes letters, digits and - _ / (at most 50 characters).",
   "marketplaces.fulfillment_mode_unsupported":

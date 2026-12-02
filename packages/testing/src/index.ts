@@ -100,6 +100,12 @@ export type {
   FakeTrendyolOrders,
   FakeTrendyolPackage,
 } from "./trendyol/orders"
+export { fakeTrendyolFinance, financeAnswer } from "./trendyol/finance"
+export type {
+  FakeTrendyolFinance,
+  FakeTrendyolQuestion,
+  FakeTrendyolSettlement,
+} from "./trendyol/finance"
 export { packagesAnswer } from "./trendyol/packages"
 export type { FakePackageWrite } from "./trendyol/packages"
 export { invoicesAnswer, multipartParts } from "./trendyol/invoices"
