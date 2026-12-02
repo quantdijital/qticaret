@@ -24,6 +24,8 @@ const EN_LABELS: Readonly<Record<IssueTrigger, string>> = {
   rate_limited_long: "Marketplace limiting calls for long",
   import_gap: "A period's orders could not be imported",
   sync_stalled: "Sync stopped",
+  question_new: "New customer question",
+  question_answer_rejected: "Answer to a question rejected by the marketplace",
 }
 
 const textsOf = (labels: Readonly<Record<IssueTrigger, string>>, description: string) =>

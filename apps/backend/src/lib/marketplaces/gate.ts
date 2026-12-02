@@ -20,7 +20,15 @@ import { shopNamespace } from "../redis"
  * changes the identity: the channels are connected again once.
  */
 
-export type ChannelWork = "catalog" | "listings" | "stock" | "orders" | "fulfillment" | "webhook"
+export type ChannelWork =
+  | "catalog"
+  | "listings"
+  | "stock"
+  | "orders"
+  | "fulfillment"
+  | "webhook"
+  | "questions"
+  | "settlements"
 
 export type GateRefusal = "instance_unbound" | "not_connected" | "paused" | "suspended_auth"
 
@@ -38,6 +46,9 @@ const RUNS_WHEN_PAUSED: ReadonlySet<ChannelWork> = new Set([
   "fulfillment",
   "webhook",
   "catalog",
+  // Reads and the shop's answers to its buyers (T-P9): a paused channel still sells what it sold
+  "questions",
+  "settlements",
 ])
 
 /**

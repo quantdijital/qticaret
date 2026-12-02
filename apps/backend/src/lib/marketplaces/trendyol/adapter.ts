@@ -7,6 +7,8 @@ import { trendyolCredentialsOf } from "./credentials"
 import { trendyolFulfillment } from "./fulfillment"
 import { TRENDYOL_LISTING_RULES, trendyolListings } from "./listings"
 import { trendyolOrders } from "./orders"
+import { trendyolQuestions } from "./qna"
+import { trendyolSettlements } from "./settlements"
 import { trendyolStockPrice } from "./stock-price"
 
 /**
@@ -54,6 +56,8 @@ export function createTrendyolAdapter(
   const orders = trendyolOrders(api, credentials)
   const stockPrice = trendyolStockPrice(api, credentials)
   const fulfillment = trendyolFulfillment(api, credentials)
+  const qna = trendyolQuestions(api, credentials)
+  const settlements = trendyolSettlements(api, credentials)
   return {
     key: "trendyol",
     listingRules: TRENDYOL_LISTING_RULES,
@@ -72,6 +76,9 @@ export function createTrendyolAdapter(
     sendInvoice: (_market, pkg, invoice) => fulfillment.sendInvoice(pkg, invoice),
     setTracking: (_market, pkg, _carrier, trackingNo) => fulfillment.setTracking(pkg, trackingNo),
     marketplaceLabel: (_market, _pkg, trackingNo) => fulfillment.label(trackingNo),
+    fetchQuestions: (_market, window) => qna.fetch(window),
+    answerQuestion: (_market, remoteId, text) => qna.answer(remoteId, text),
+    fetchSettlements: (_market, window) => settlements(window),
     capabilities: () => ({ ...TRENDYOL_CAPABILITIES }),
     checkAccount: async () => ({ status: await api.checkCredentials(credentials) }),
     listCategories: () => fetchCategoryTree(api, credentials),

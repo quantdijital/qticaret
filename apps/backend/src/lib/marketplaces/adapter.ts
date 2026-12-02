@@ -2,6 +2,8 @@ import type { MarketplaceIssue } from "./issues"
 import type { BatchPoll, ListingPayload, SubmitResult } from "./listing"
 import type { ListingRules } from "./listing-build"
 import type { RateGroup } from "./rate-limit"
+import type { RemoteQuestion } from "./questions"
+import type { RemoteSettlement } from "./settlements"
 import type {
   CategoryRow,
   MarketplaceChannelName,
@@ -266,6 +268,16 @@ export interface MarketplaceReader {
   getOrder?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder | null>
   /** Every package of the order, latest changed first (a split read whole; review O1). */
   getOrderPackages?(market: MarketRef, remoteOrderNumber: RemoteId): Promise<RemoteOrder[]>
+  /** One page of the customer questions changed in the window (questions: true). */
+  fetchQuestions?(
+    market: MarketRef,
+    window: { since: Date; until: Date; page: number }
+  ): Promise<{ items: RemoteQuestion[]; pages: number }>
+  /** The settlement statement of a window, whole or thrown (Trendyol: fifteen days at most). */
+  fetchSettlements?(
+    market: MarketRef,
+    window: { since: Date; until: Date }
+  ): Promise<RemoteSettlement[]>
   /** Groups and their calls a minute; the shared Redis bucket spends them. */
   rateLimits: RateGroup[]
 }
@@ -307,6 +319,8 @@ export interface MarketplaceWriter {
     pkg: PackageRef,
     trackingNo: string
   ): Promise<LabelResult | null>
+  /** An answer to a customer question; the marketplace reviews it before it shows (no edit call). */
+  answerQuestion?(market: MarketRef, remoteId: RemoteId, text: string): Promise<void>
   cancelLines?(
     market: MarketRef,
     pkg: RemoteId,
