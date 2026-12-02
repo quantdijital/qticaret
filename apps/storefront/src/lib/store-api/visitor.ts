@@ -20,8 +20,11 @@ export function signClientIp(secret: string, ip: string, unixSeconds: number): s
 
 /**
  * The address the request came from: X-Forwarded-For read from the right,
- * past the proxies we trust to append to it (F16 sets how many), so a
+ * past `trustedHops` entries our own proxies put after the visitor's, so a
  * value the browser wrote itself is never taken. Null when there is none.
+ * Deployed, the platform's nginx writes the header as the visitor's address
+ * alone (never appends): one entry, nothing to skip, `trustedHops` 0
+ * (infra/nginx/README.md).
  */
 export function visitorIp(headers: Headers, trustedHops = 0): string | null {
   const forwarded = (headers.get("x-forwarded-for") ?? "")

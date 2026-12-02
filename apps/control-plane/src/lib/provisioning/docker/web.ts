@@ -132,8 +132,9 @@ export function webEnv(
     STOREFRONT_ORIGIN: storefrontOrigin(shop, settings.publicDomain),
     STOREFRONT_PUBLISHABLE_KEY: settings.key,
     STOREFRONT_IP_SECRET: ipSecret,
-    // The platform's nginx in front (infra/nginx README)
-    STOREFRONT_TRUSTED_PROXY_HOPS: "1",
+    // The platform's nginx in front writes X-Forwarded-For as the visitor's
+    // address alone (infra/nginx/snippets/proxy-common.conf): no entry to skip
+    STOREFRONT_TRUSTED_PROXY_HOPS: "0",
     // The theme editor's preview frame, and `/yonetim`'s target (adr/0091 §3.2)
     PANEL_ORIGIN: panelOrigin(shop, settings.publicDomain),
     PANEL_ENTRY_URL: `https://panel.${settings.publicDomain}/shop-entry`,

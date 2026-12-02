@@ -36,7 +36,7 @@ ssl_session_tickets off;
 # direct visitor's address is the connection's. From here on $remote_addr
 # is the visitor, and the only X-Forwarded-For an upstream sees is the one
 # written in snippets/proxy-common.conf: the backend's `trust proxy = 1` and
-# the storefront's STOREFRONT_TRUSTED_PROXY_HOPS=1 read it.
+# the storefront's STOREFRONT_TRUSTED_PROXY_HOPS=0 read it.
 include /etc/nginx/qt/realip-cloudflare.conf;
 real_ip_header CF-Connecting-IP;
 real_ip_recursive off;

@@ -95,7 +95,8 @@
 - [ ] ⛔ **Vekil güvenilirliği:**
   - `X-Forwarded-For` başlığını yalnız kenar yazar, istemcinin gönderdiğini siler.
   - Backend'in güveni `trust proxy = 1` (docs/04:183). Önde Cloudflare ve nginx iki sekmeyse ya `TRUST_CF_CONNECTING_IP=on` açılır ve origin yalnız Cloudflare IP'lerine açılır, ya da sekme sayısı düzeltilir.
-  - Vitrinde `STOREFRONT_TRUSTED_PROXY_HOPS` gerçek vekil sayısına eşit olur.
+  - Vitrinde `STOREFRONT_TRUSTED_PROXY_HOPS`, ziyaretçinin adresinden sonra bizim vekillerimizin başlığa yazdığı girdi sayısıdır: platform nginx'i başlığı tek girdiyle yazdığı için **0** (provisioner `webEnv`). `1` olursa vitrin hiç adres okumaz ve mağazanın bütün alışverişçileri tek hız sınırı kovasını paylaşır (2026-12-02 yük denemesi).
+  - Canlı sunucuda iki farklı ağdan vitrine birkaç istek atılır; ortak Redis'te `qt:rl:<ns>:storefront_default:ip:<adres>` anahtarları iki ayrı ziyaretçi adresiyle görünür, `ip:unknown` ya da vitrin kapsayıcısının adresi görünmez. Sahte `X-Forwarded-For` gönderen istek kovayı değiştirmez.
   - Üst panelde `trust proxy` doğrulanır (docs/08:84).
 - [ ] ⛔ **Güvenlik başlıkları vekilde eklenir.** Medusa'nın kendi yanıtları (401, CORS ön isteği, `/static`) ve panelin HTML'i uygulamanın başlıklarını almaz. Panele `frame-ancestors 'none'`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer` ve panel CSP'si konur (docs/04:198–199). e2e denetimiyle doğrulanır.
 - [ ] ⚠ `/onizleme/<jeton>` yolu vekil ve CDN günlüklerinde maskelenir (docs/04:200).

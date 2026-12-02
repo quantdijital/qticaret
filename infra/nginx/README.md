@@ -49,7 +49,8 @@ Cloudflare API belirteci yalnız o bölgenin DNS düzenleme yetkisiyle açılır
 `snippets/realip-cloudflare.conf`: `CF-Connecting-IP`'ye yalnız Cloudflare'in adreslerinden gelen bağlantıda güvenilir; ondan sonra `$remote_addr` ziyaretçidir. Yukarı akışa giden `X-Forwarded-For` **yazılır, eklenmez**: yalnız bu adres. Ziyaretçinin gönderdiği `X-Forwarded-For`, `CF-Connecting-IP`, `Forwarded` ve `X-Qt-Client-*` silinir. Bu yüzden:
 
 - backend: `trust proxy = 1` olduğu gibi doğru; **`TRUST_CF_CONNECTING_IP` kapalı kalır** (başlık zaten silinir),
-- vitrin: `STOREFRONT_TRUSTED_PROXY_HOPS=1`,
+- vitrin: `STOREFRONT_TRUSTED_PROXY_HOPS=0`: başlıkta tek girdi var ve o ziyaretçinin adresi; sağında bizim yazdığımız başka girdi yok (provisioner `webEnv`). `1` bu tek girdili başlıktan hiç adres okumaz: vitrin backend'e "bilinmiyor" imzalar, backend her alışverişçiyi vitrin kapsayıcısının adresiyle sayar ve mağazanın bütün ziyaretçileri tek hız sınırı kovasını paylaşır (2026-12-02 yük denemesi: dakikada 240'lık `card_facts` 28 sn'de doldu, sayfaların yarısı 503),
+- vitrine nginx'i atlayarak ulaşılamaz: kapsayıcı port yayınlamaz, yalnız platform ağında (nginx; mağazadan mağazaya trafik kapalı) ve mağazanın kendi iç ağında (yalnız kendi backend'i) durur,
 - liste ayda bir ve canlıya çıkmadan önce `cloudflare-ips.sh` ile yenilenir (bu ortamdan Cloudflare'e erişilemediği için 2026-11-30'da canlı listeyle karşılaştırılamadı).
 
 Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare aralıklarına daraltmak) ancak bütün özel alan adları da Cloudflare'in arkasındaysa olur; değilse doğrudan gelen ziyaretçi kesilir. Sahip kararı.
@@ -70,7 +71,7 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 
 ## Vitrin
 
-Provisioner her mağazanın vitrinini `qt-s<no>-web` kapsayıcısı olarak açar (docs/08 "DockerProvisioner", rol `web`): platform ağında `s<no>-web.<bölge>` takma adı (bu şablonun beklediği ad), port 8000. Platform ağında mağazadan mağazaya trafik kapalı olduğu için (vitrin ve backend ikisi de mağaza aralığında) vitrin kendi iç ağına (`qt-s<no>-web`: yalnız vitrin ve backend'in HTTP süreci; mağazanın olay Redis'inin ağı değil) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`, ayrık düzende `-server`). `STOREFRONT_TRUSTED_PROXY_HOPS=1`. Ödeme origin'leri varsayılanda (PayTR, iyzico).
+Provisioner her mağazanın vitrinini `qt-s<no>-web` kapsayıcısı olarak açar (docs/08 "DockerProvisioner", rol `web`): platform ağında `s<no>-web.<bölge>` takma adı (bu şablonun beklediği ad), port 8000. Platform ağında mağazadan mağazaya trafik kapalı olduğu için (vitrin ve backend ikisi de mağaza aralığında) vitrin kendi iç ağına (`qt-s<no>-web`: yalnız vitrin ve backend'in HTTP süreci; mağazanın olay Redis'inin ağı değil) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`, ayrık düzende `-server`). `STOREFRONT_TRUSTED_PROXY_HOPS=0` (yukarıda "Cloudflare ve ziyaretçi adresi"). Ödeme origin'leri varsayılanda (PayTR, iyzico).
 
 ## Deneme
 

@@ -63,7 +63,7 @@ describe("a Docker shop's storefront: its settings (F16)", () => {
       STOREFRONT_ORIGIN: "https://482913.shop.quantticaret.com",
       STOREFRONT_PUBLISHABLE_KEY: KEY,
       STOREFRONT_IP_SECRET: "s".repeat(40),
-      STOREFRONT_TRUSTED_PROXY_HOPS: "1",
+      STOREFRONT_TRUSTED_PROXY_HOPS: "0",
       PANEL_ORIGIN: "https://482913.panel.quantticaret.com",
       PANEL_ENTRY_URL: "https://panel.quantticaret.com/shop-entry",
       NODE_OPTIONS: "--max-old-space-size=256",
