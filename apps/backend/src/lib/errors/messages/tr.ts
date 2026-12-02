@@ -1252,6 +1252,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "audit_log.forget_too_recent":
     "Denetim kaydındaki istemci bilgisi bu kadar yeni kayıtlarda silinemez.",
   "legal.title_invalid": "Başlık görünmeyen kontrol karakterleri içeremez.",
+  "legal.marketplace_search_invalid":
+    "Alıcıyı telefonuyla (en az 10 hane) ya da adıyla birlikte sipariş numarasıyla arayın.",
+  "legal.erasure_not_marketplace": "Seçilen siparişlerden biri pazaryeri siparişi değil.",
+  "legal.erasure_marketplace_open":
+    "Bu alıcının henüz gönderilmemiş bir pazaryeri siparişi var; kargoya verilince silin.",
   "orders.unknown": "Sipariş bulunamadı.",
   "paytr.merchant_id_invalid":
     "Mağaza no yalnızca rakamlardan oluşur; PayTR panelinde Destek & Kurulum > Entegrasyon Bilgileri sayfasından kopyalayın.",

@@ -141,6 +141,9 @@ export const PLAN_OPEN: readonly Rule[] = [
     // A traveler's own KVKK request: their rows found, copied and deleted (adr/0076 Ek D6b)
     "/admin/booking-travelers/search",
     "/admin/booking-travelers/erase",
+    // A marketplace buyer's own KVKK request: their orders found and erased (D6)
+    "/admin/marketplace-buyers/search",
+    "/admin/marketplace-buyers/erase",
     // A contact form message marked answered: the shop still answers its customers
     "/admin/contact-messages/:id",
   ]),

@@ -101,6 +101,8 @@ describe("listing settings", () => {
       price_rounding: "none",
       stock_buffer: 4,
       fulfillment_mode: "marketplace_label",
+      invoice_by: "external",
+      invoice_delivery: "link",
     })
   })
 
@@ -121,5 +123,10 @@ describe("listing settings", () => {
     expect(listingSettingsInputSchema.safeParse({ stock_buffer: -1 }).success).toBe(false)
     expect(listingSettingsInputSchema.safeParse({ price_rounding: "x95" }).success).toBe(false)
     expect(listingSettingsInputSchema.safeParse({ price_percent: 12.5 }).success).toBe(true)
+    expect(listingSettingsInputSchema.safeParse({ invoice_by: "mine" }).success).toBe(false)
+    expect(listingSettingsInputSchema.safeParse({ invoice_delivery: "fax" }).success).toBe(false)
+    expect(
+      listingSettingsInputSchema.safeParse({ invoice_by: "ours", invoice_delivery: "file" }).success
+    ).toBe(true)
   })
 })

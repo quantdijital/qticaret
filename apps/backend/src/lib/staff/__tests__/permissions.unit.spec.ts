@@ -989,6 +989,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   // adr/0076 Ek D7b: a voucher's code checked at a departure, a read of the order
   "POST /admin/booking-vouchers/check": true,
   "POST /admin/booking-travelers/erase": false,
+  // D6: a marketplace buyer's own KVKK request, owner and admin only
+  "POST /admin/marketplace-buyers/search": false,
+  "POST /admin/marketplace-buyers/erase": false,
   // docs/24 C7: AI translation drafts and their approval are the catalogue editors'
   "POST /admin/translations/ai": false,
   "POST /admin/translations/approve": false,

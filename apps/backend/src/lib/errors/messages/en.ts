@@ -1252,6 +1252,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "audit_log.forget_too_recent":
     "The audit log's client details cannot be cleared on entries this recent.",
   "legal.title_invalid": "The title cannot contain invisible control characters.",
+  "legal.marketplace_search_invalid":
+    "Search the buyer by phone (at least 10 digits), or by name together with an order number.",
+  "legal.erasure_not_marketplace": "One of the selected orders is not a marketplace order.",
+  "legal.erasure_marketplace_open":
+    "This buyer has a marketplace order not shipped yet; erase once it has been handed to the carrier.",
   "orders.unknown": "Order not found.",
   "paytr.merchant_id_invalid":
     "The merchant number is digits only; copy it from Destek & Kurulum > Entegrasyon Bilgileri in the PayTR panel.",

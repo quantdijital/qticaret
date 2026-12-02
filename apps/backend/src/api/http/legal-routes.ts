@@ -7,6 +7,10 @@ import {
   AdminPostPrivacyRequestEmpty,
 } from "../admin/privacy-requests/validators"
 import {
+  AdminPostMarketplaceBuyerErase,
+  AdminPostMarketplaceBuyerSearch,
+} from "../admin/marketplace-buyers/validators"
+import {
   AdminPostLegalDraft,
   AdminPostLegalDraftReset,
   AdminPostLegalPreview,
@@ -179,6 +183,22 @@ export const LEGAL_ROUTES = [
     matcher: "/admin/privacy-requests/:id/close",
     methods: ["POST" as const],
     middlewares: [requireUserActor, validateAndTransformBody(AdminPostPrivacyRequestClose)],
+  },
+  // D6: a marketplace buyer's KVKK request (no customer record): their orders found by
+  // phone, or name and order number (a POST: none of it in the URL), and erased, proved again
+  {
+    matcher: "/admin/marketplace-buyers/search",
+    methods: ["POST" as const],
+    middlewares: [requireUserActor, validateAndTransformBody(AdminPostMarketplaceBuyerSearch)],
+  },
+  {
+    matcher: "/admin/marketplace-buyers/erase",
+    methods: ["POST" as const],
+    middlewares: [
+      requireUserActor,
+      requireReauth(),
+      validateAndTransformBody(AdminPostMarketplaceBuyerErase),
+    ],
   },
   ...["/admin/orders/:id/legal", "/admin/orders/:id/legal/:kind"].map((matcher) => ({
     matcher,

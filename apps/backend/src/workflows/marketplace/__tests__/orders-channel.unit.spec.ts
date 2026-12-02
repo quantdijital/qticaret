@@ -17,6 +17,8 @@ interface Shape {
   metadata?: Record<string, unknown> | null
   sales_channel_id?: string | null
   invoice_by?: string
+  currency_code?: string
+  country_code?: string
   channelOf?: string[]
 }
 
@@ -29,6 +31,8 @@ function containerOf(shape: Shape) {
           id: "order_1",
           metadata: shape.metadata ?? null,
           sales_channel_id: shape.sales_channel_id ?? null,
+          currency_code: shape.currency_code ?? "try",
+          shipping_address: { country_code: shape.country_code ?? "tr" },
         },
       ],
     })
@@ -80,6 +84,15 @@ describe("skipsMarketplaceOrder", () => {
   it("invoices a marketplace order only where the shop chose its invoices to be ours", async () => {
     const ours = containerOf({ metadata: MARK, invoice_by: "ours" })
     expect(await skipsMarketplaceOrder(ours, "einvoice-queue", "order_1")).toBe(false)
+    const external = containerOf({ metadata: MARK })
+    expect(await skipsMarketplaceOrder(external, "einvoice-queue", "order_1")).toBe(true)
+  })
+
+  it("leaves an order abroad to be invoiced elsewhere whatever the setting", async () => {
+    const euro = containerOf({ metadata: MARK, invoice_by: "ours", currency_code: "eur" })
+    expect(await skipsMarketplaceOrder(euro, "einvoice-queue", "order_1")).toBe(true)
+    const germany = containerOf({ metadata: MARK, invoice_by: "ours", country_code: "de" })
+    expect(await skipsMarketplaceOrder(germany, "einvoice-queue", "order_1")).toBe(true)
   })
 })
 
