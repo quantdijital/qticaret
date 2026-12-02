@@ -28,8 +28,8 @@ export interface N11FormValues {
 export const n11FormValues = (account?: N11Account): N11FormValues => ({
   app_key: "",
   app_secret: "",
-  shipment_template: account?.settings.shipment_template ?? "",
-  preparing_days: String(account?.settings.preparing_days ?? N11_DEFAULT_PREPARING_DAYS),
+  shipment_template: account?.settings?.shipment_template ?? "",
+  preparing_days: String(account?.settings?.preparing_days ?? N11_DEFAULT_PREPARING_DAYS),
 })
 
 /** Both secrets on the first save; afterwards an empty field keeps the stored one. */
