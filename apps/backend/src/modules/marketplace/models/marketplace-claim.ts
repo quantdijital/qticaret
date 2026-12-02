@@ -47,6 +47,9 @@ export const MarketplaceClaim = model
     decision_retry_after: model.dateTime().nullable(),
     /** The last failure's `IssueCode` (send or record); null after a success. */
     decision_error: model.text().nullable(),
+    /** When the decision last went out: not sent again while it may still show (T-P8 follow-up). */
+    decision_sent_at: model.dateTime().nullable(),
+    /** `pending` → `done`; `unbound` waits for its order or lines; `failed`, `skipped`. */
     record_state: model.text().nullable(),
     record_attempts: model.number().default(0),
     record_retry_after: model.dateTime().nullable(),

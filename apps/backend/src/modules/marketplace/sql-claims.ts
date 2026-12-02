@@ -18,6 +18,7 @@ export const CLAIM_MOVE_COLUMNS = new Set([
   "decision_attempts",
   "decision_retry_after",
   "decision_error",
+  "decision_sent_at",
   "record_state",
   "record_attempts",
   "record_retry_after",
