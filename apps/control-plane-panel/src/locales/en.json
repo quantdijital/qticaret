@@ -1001,7 +1001,17 @@
       "object_store_key_conflict": "The shop's key name or bucket on the object store belongs to another identity; left alone. Check the server.",
       "redis_cleanup_incomplete": "Not every key of the shop on the shared Redis could be removed; try again.",
       "redis_version_unsupported": "The shared Redis is too old; the shop's user was not made. Update Redis (docs/08).",
-      "start_rollback_incomplete": "The shop did not start and the rollback did not complete; one of its containers may be left. Check the server."
+      "start_rollback_incomplete": "The shop did not start and the rollback did not complete; one of its containers may be left. Check the server.",
+      "image_invalid": "The image name is not valid.",
+      "image_missing": "A required image is not on this server and could not be pulled.",
+      "images_not_recorded": "The shop runs, but the image it runs could not be recorded; the next start records it.",
+      "images_unsupported": "Shops do not run from images here; no image action is possible.",
+      "no_previous_images": "There is no previous image to go back to: the shop was not upgraded, or it was rolled back already.",
+      "rollback_failed": "The previous image did not come up and the shop is not running. Try Start on the Setup tab.",
+      "rollback_reverted": "The previous image did not come up; the shop runs again on the image it ran before the rollback.",
+      "shop_unhealthy": "The shop runs but does not answer its health check; fix that first.",
+      "upgrade_rollback_failed": "The new image did not come up, nor could the previous one be started: the shop is not running. Start on the Setup tab tries the previous image again.",
+      "upgrade_rolled_back": "The new image did not come up healthy; the shop runs again on the previous image. The database stays on the new release's schema (backward compatible)."
     },
     "support": {
       "thread_full": "This request has reached its message limit; the shop should open a new one.",
@@ -1320,7 +1330,8 @@
       "invite": "Sending the invitation again.",
       "apply_pack": "The sector pack is being applied.",
       "backup": "Taking a backup.",
-      "upgrade": "Upgrade started; follow the steps on the Setup tab."
+      "upgrade": "Upgrade started; follow the steps on the Setup tab.",
+      "rollback": "Rolling back to the previous image; follow the steps on the Setup tab."
     },
     "reasons": {
       "loading": "Reading the setup.",
@@ -1344,7 +1355,8 @@
       "upgrade": "Version upgrade",
       "close": "Closing",
       "remove": "Setup removal",
-      "purge": "Permanent deletion"
+      "purge": "Permanent deletion",
+      "rollback": "Rollback to the previous image"
     },
     "runStatus": {
       "running": "In progress",
@@ -1390,7 +1402,11 @@
       "remove_email": "Remove e-mail sender",
       "remove_mailboxes": "Delete mailboxes",
       "remove_records": "Clean records",
-      "order_count": "Order count"
+      "order_count": "Order count",
+      "upgrade_migrate": "Database schema (new image)",
+      "record_images": "Image record",
+      "rollback_check": "Previous image check",
+      "rollback_switch": "Switch to the previous image"
     },
     "output": {
       "port": "Port {{port}}",
@@ -1425,7 +1441,16 @@
       "retainUntil": "Data kept until {{date}}",
       "orders_one": "{{count}} order",
       "orders_other": "{{count}} orders",
-      "ordersUnknown": "Order count could not be read"
+      "ordersUnknown": "Order count could not be read",
+      "keptRunning": "The old release kept running meanwhile",
+      "alreadyOnImages": "The shop already ran these images",
+      "downtime": "Outage {{seconds}} s",
+      "images": {
+        "first": "First image record",
+        "same": "Same images",
+        "upgraded": "New images recorded; the previous ones kept",
+        "rolled_back": "Back on the previous images"
+      }
     },
     "columns": {
       "kind": "Run",
@@ -2099,7 +2124,21 @@
     "onTarget": "The shop runs its target version.",
     "steps": "Follow the steps on the Setup tab.",
     "confirmTitle": "Upgrade the version?",
-    "confirmText": "The shop moves to version {{to}}. After the backup it is down for a few minutes. If a step fails the run stops, says why and the shop stays stopped; restore the backup taken or start the shop from the Setup tab."
+    "confirmText": "The shop moves to version {{to}}. After the backup it is down for a few minutes. If a step fails the run stops, says why and the shop stays stopped; restore the backup taken or start the shop from the Setup tab.",
+    "textImages": "A backup is taken first; the database is migrated with the new image while the shop keeps running the old release. The shop then starts on the new image; if it does not come up healthy, it goes back to the previous image by itself.",
+    "confirmTextImages": "The shop moves to version {{to}}. A backup is taken and the database migrated; the switch causes an outage of a few seconds. If the new image does not come up, the shop restarts on the previous image and says why. The database is never restored automatically."
+  },
+  "images": {
+    "current": "Running image",
+    "storefront": "Storefront image",
+    "previous": "Previous image",
+    "none": "None",
+    "unknownVersion": "version unknown",
+    "rollback": "Roll back to previous image",
+    "noPrevious": "There is no previous image to go back to.",
+    "hint": "Only the images change; no data is restored.",
+    "confirmTitle": "Roll back to the previous image?",
+    "confirmText": "The shop's server and storefront restart on the images of version {{version}}, with an outage of a few seconds. Only the images change: the database is not restored, and the schema and data changes of the newer release stay. To bring the data back to a backup, follow the restore runbook (docs/runbooks/yedek-ve-geri-yukleme.md) instead."
   },
   "closure": {
     "title": "Closing",

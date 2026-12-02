@@ -48,9 +48,11 @@ export function lastKnownRunning(state: ProvisioningState): boolean | null {
   const last = state.runs.find(
     (run) =>
       run.status === "succeeded" &&
-      ["create", "start", "stop", "upgrade", "close", "remove", "purge"].includes(run.kind)
+      ["create", "start", "stop", "upgrade", "rollback", "close", "remove", "purge"].includes(
+        run.kind
+      )
   )
-  return last ? ["create", "start", "upgrade"].includes(last.kind) : null
+  return last ? ["create", "start", "upgrade", "rollback"].includes(last.kind) : null
 }
 
 export function actionRules(
@@ -68,6 +70,7 @@ export function actionRules(
     apply_pack: rule,
     backup: rule,
     upgrade: rule,
+    rollback: rule,
     createLabel,
   })
   if (!state) {
@@ -98,6 +101,8 @@ export function actionRules(
     apply_pack: needsSetUp.enabled ? needsLive(yes) : needsSetUp,
     backup: needsSetUp.enabled ? inStatus(BACKED_UP) : needsSetUp,
     upgrade: needsSetUp.enabled ? inStatus(UPGRADABLE) : needsSetUp,
+    // F16: as an upgrade (its target, the previous images, is `rollbackRule`'s)
+    rollback: needsSetUp.enabled ? inStatus(UPGRADABLE) : needsSetUp,
     createLabel,
   }
 }
@@ -119,4 +124,16 @@ export function upgradeRule(state: ProvisioningState | undefined, shop: TenantDe
     return { enabled: false, reason: "upgrade.onTarget" }
   }
   return rule
+}
+
+/**
+ * Whether "Önceki imaja dön" can start (F16): the upgrade's rules, and
+ * images the shop ran before its last upgrade (a rollback empties them).
+ */
+export function rollbackRule(state: ProvisioningState | undefined, shop: TenantDetail): ActionRule {
+  const rule = actionRules(state, shop.tenant.status).rollback
+  if (!rule.enabled) {
+    return rule
+  }
+  return state?.images?.previous ? rule : { enabled: false, reason: "images.noPrevious" }
 }

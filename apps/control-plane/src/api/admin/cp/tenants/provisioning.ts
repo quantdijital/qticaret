@@ -2,7 +2,12 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { MedusaError } from "@medusajs/framework/utils"
 import { ProvisioningError } from "../../../../lib/provisioning/provisioner"
 import { startRun } from "../../../../lib/provisioning/runs"
-import type { RunView, StepView } from "../../../../modules/provisioning/service"
+import type {
+  RecordedRelease,
+  RunView,
+  ShopImagesView,
+  StepView,
+} from "../../../../modules/provisioning/service"
 import type { RunKind } from "../../../../workflows/provisioning/workflows"
 import { noteAuditChanges } from "../../../http/audit"
 import { actorOf, tenantParam } from "./params"
@@ -38,6 +43,21 @@ export const runView = (run: RunView) => ({
   ...(run.steps
     ? { steps: [...run.steps].sort((a, b) => a.position - b.position).map(stepView) }
     : {}),
+})
+
+const releaseView = (release: RecordedRelease) => ({
+  backend: release.backend,
+  storefront: release.storefront,
+  version: release.version,
+  commit: release.commit,
+})
+
+/** F16: what the shop runs and ran before (image references and ids: no secret). */
+export const imagesView = (images: ShopImagesView) => ({
+  current: releaseView(images.current),
+  previous: images.previous ? releaseView(images.previous) : null,
+  started_at: images.started_at,
+  run_id: images.run_id,
 })
 
 /**

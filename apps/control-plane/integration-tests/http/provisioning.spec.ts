@@ -176,6 +176,8 @@ medusaIntegrationTestRunner({
         plan_document: "succeeded",
         start: "succeeded",
         health: "succeeded",
+        // F16: shops of images only (the fake is no such provisioner here)
+        record_images: "skipped",
         api_url: "succeeded",
         owner_invite: "succeeded",
         activate: "succeeded",
@@ -313,6 +315,7 @@ medusaIntegrationTestRunner({
       expect(statusOf(started)).toEqual({
         start: "succeeded",
         health: "succeeded",
+        record_images: "skipped",
         api_url: "skipped",
       })
 

@@ -180,7 +180,7 @@ medusaIntegrationTestRunner({
       expect(rows.some((row) => JSON.stringify(row).includes("/provisioning/backup"))).toBe(true)
     })
 
-    it("upgrades a shop to its target: checked, backed up, stopped, migrated, started, healthy", async () => {
+    it("upgrades a shop to its target: checked, backed up, stopped, migrated, started, healthy (local)", async () => {
       const shop = await liveShop()
       await reportAt(container(), shop.id, new Date(), { version: "0.0.0", commit: "1111111" })
       const before = fakeState().calls.length
@@ -191,9 +191,11 @@ medusaIntegrationTestRunner({
         release: "succeeded",
         backup: "succeeded",
         upgrade_stop: "succeeded",
-        migrate: "succeeded",
+        upgrade_migrate: "succeeded",
         upgrade_start: "succeeded",
         health: "succeeded",
+        // F16: shops of images only
+        record_images: "skipped",
       })
       expect(run.steps?.find((step) => step.name === "release")?.output).toMatchObject({
         from: "0.0.0",
@@ -235,7 +237,7 @@ medusaIntegrationTestRunner({
       expect(fakeState().shops.get(shop.id)).toMatchObject({ running: true, backups: [] })
     })
 
-    it("stops at a failed migration, leaves the shop stopped and keeps the backup", async () => {
+    it("stops at a failed migration, leaves the shop stopped and keeps the backup (local)", async () => {
       const shop = await liveShop()
       await target(shop.id, "0.0.0")
       fakeState().failOn = "runTenantCommand:migrate"
@@ -245,9 +247,10 @@ medusaIntegrationTestRunner({
         release: "succeeded",
         backup: "succeeded",
         upgrade_stop: "succeeded",
-        migrate: "failed",
+        upgrade_migrate: "failed",
         upgrade_start: "pending",
         health: "pending",
+        record_images: "pending",
       })
       // Review M2: never the new code on a half-migrated database
       expect(fakeState().shops.get(shop.id)).toMatchObject({ running: false })

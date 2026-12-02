@@ -118,7 +118,23 @@ sed -i 's#^CP_DOCKER_IMAGE=.*#CP_DOCKER_IMAGE=qticaret-backend:deneme2#' ~/qt-de
 ./ust-panel.sh once ./src/scripts/surucu.js upgrade kahve-duragi
 ```
 
-Sıra: `release → backup → upgrade_stop → migrate → upgrade_start → health`.
+Sıra: `release → backup → upgrade_stop (atlanır) → upgrade_migrate → upgrade_start → health → record_images`. Migration yeni imajla, eski kapsayıcılar çalışırken koşar; geçişin kesintisi `upgrade_start`'ın çıktısında (`down_ms`). Yeni imaj açılmazsa çalışma `provisioning.upgrade_rolled_back` ile biter ve mağaza önceki imajla çalışır (veritabanı geri yüklenmez; docs/08 "Kendiliğinden geri dönüş").
+
+Mağaza başlatmada **kayıtlı** imajıyla açılır: `CP_DOCKER_IMAGE` değişse de yalnız yükseltme onu yeni imaja geçirir. Kayıt:
+
+```bash
+docker exec qtd-pg psql -U postgres -d qticaret_cp -c "select version, substr(backend_image_id,8,12), previous_version from provisioning_shop_image"
+```
+
+Önceki imaja dönmek (yalnız imaj; veri için `docs/runbooks/yedek-ve-geri-yukleme.md`):
+
+```bash
+./ust-panel.sh once ./src/scripts/surucu.js rollback kahve-duragi   # rollback_check → rollback_switch → health → record_images
+```
+
+Üst panelde aynısı: mağaza sayfası → "Sürüm ve yedek" → "Sürüm yükseltme" kartı → "Önceki imaja dön".
+
+**Uçtan uca deneme (yükseltme, açılmayan imajda kendiliğinden dönüş, elle dönüş, kesinti ölçümü):** `guncelleme-deneme.sh` (bu klasörde) kendi `qt-f16upg-*` servislerini (nesne deposu TLS önüyle, e-posta ayarları dahil) kurar, sonunda siler; PASS/FAIL satırları ve `guncelleme-deneme.log` bırakır. Önce imajlar (betiğin başındaki açıklama). Ölçümler aşağıdaki tabloda.
 
 ## 5. Süre sınırı (komutun zaman aşımı)
 
@@ -180,6 +196,10 @@ rm -rf ~/qt-deneme
 | Durdurma | 0,4 sn |
 | Başlatma + sağlık | 4,5 sn (vitrinle: 9,6–9,9 sn; anahtar komutu + backend + vitrin) |
 | Yükseltme | 15,8 sn (`migrate` 10 sn) |
+| Yükseltme, imajla (2026-12-01, `guncelleme-deneme.sh`) | 22,4 sn (`upgrade_migrate` 10,3 sn eski sürüm çalışırken, geçiş 9,6 sn); kesinti backend 4,2 sn, vitrin 5,0 sn (`down_ms` 5863) |
+| Açılmayan imaj → kendiliğinden dönüş | 206,9 sn; kesinti ~189 sn (backend sağlık beklemesi 180 sn + eski imajın açılışı) |
+| Elle geri alma (önceki imaja) | 11,8 sn; kesinti backend 4,2 sn, vitrin 5,0 sn (`down_ms` 5923) |
+| Aynı deneme, mağaza başına iki rolle (#639: sahip rolüyle migration, PgBouncer'dan çalışma rolü, bekçi açık; 2026-12-02, 32/32) | yükseltme 23,3 sn, kesinti 4,2 / 4,9 sn; açılmayan imaj 210,4 sn (~191 sn kesinti); elle geri alma 11,9 sn, kesinti 3,7 / 5,5 sn |
 | Kapatma (kilitsiz) | 4,4 sn |
 | Kalıcı silme | 0,5 sn |
 

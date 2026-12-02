@@ -14,13 +14,16 @@ import { codeText } from "@/features/provisioning/words"
 import type { TenantDetail } from "@/features/tenants/api"
 import { errorText } from "@/lib/errors"
 import { isStepUpCancelled } from "@/lib/step-up"
+import { imageRows } from "./image-rows"
+import { RollbackAction } from "./rollback-action"
 import { RunStatusBadge } from "./run-card"
 
 /**
  * The shop's "Sürüm yükseltme" card (audit 3.1), for who runs shops: its
  * last upgrade (how it went, why it stopped) and "Sürümü yükselt", asked
- * first (the shop goes down for a few minutes) and behind a step-up. The
- * run's steps are on the "Kurulum" tab.
+ * first and behind a step-up. F16, a shop of images: the images it runs
+ * and ran before, and "Önceki imaja dön". The run's steps are on the
+ * "Kurulum" tab.
  */
 export function UpgradeCard({ shop }: { shop: TenantDetail }) {
   const { t } = useTranslation()
@@ -31,7 +34,10 @@ export function UpgradeCard({ shop }: { shop: TenantDetail }) {
   const [failure, setFailure] = useState<string | null>(null)
   const rule = upgradeRule(runs.data, shop)
   const last = runs.data?.runs.find((each) => each.kind === "upgrade") ?? null
-  const rows: [string, ReactNode][] = last
+  const images = runs.data?.images ?? null
+  // Where shops run from images, the old release keeps running through the migrations
+  const ofImages = runs.data?.provisioner === "docker" || images !== null
+  const upgrades: [string, ReactNode][] = last
     ? [
         [
           t("upgrade.last"),
@@ -45,8 +51,12 @@ export function UpgradeCard({ shop }: { shop: TenantDetail }) {
           : []),
       ]
     : [[t("upgrade.last"), t("upgrade.never")]]
+  const rows = images ? [...imageRows(t, images), ...upgrades] : upgrades
   return (
-    <SectionCard title={t("upgrade.title")} description={t("upgrade.text")}>
+    <SectionCard
+      title={t("upgrade.title")}
+      description={t(ofImages ? "upgrade.textImages" : "upgrade.text")}
+    >
       <div className="flex flex-col gap-4">
         <Facts rows={rows} />
         <div className="flex flex-col gap-2">
@@ -69,12 +79,15 @@ export function UpgradeCard({ shop }: { shop: TenantDetail }) {
             </p>
           ) : null}
         </div>
+        {images ? <RollbackAction shop={shop} state={runs.data} /> : null}
       </div>
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
         title={t("upgrade.confirmTitle")}
-        description={t("upgrade.confirmText", { to: shop.version.target?.version ?? "" })}
+        description={t(ofImages ? "upgrade.confirmTextImages" : "upgrade.confirmText", {
+          to: shop.version.target?.version ?? "",
+        })}
         confirmLabel={t("upgrade.action")}
         onConfirm={() => {
           setAsking(false)

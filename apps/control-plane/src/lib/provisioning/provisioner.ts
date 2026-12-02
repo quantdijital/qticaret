@@ -21,6 +21,55 @@ export interface ProvisionTarget {
   port: number
   /** `CONTROL_PLANE_PUBLIC_KEYS`: the control plane's published keys, comma-separated. */
   public_keys: string
+  /**
+   * The images the shop's processes and commands run (F16, its record in
+   * the control plane; an upgrade's migration and switch hand the new
+   * ones). Absent: the provisioner's configured images. Ignored by a
+   * provisioner without images (local).
+   */
+  images?: ShopImages
+}
+
+/** An image as asked for (`ref`) and as this host holds it (`id`, `sha256:` and 64 hex). */
+export interface ImageRef {
+  ref: string
+  id: string
+}
+
+/** A shop's two images: its backend's processes and commands, and its storefront. */
+export interface ShopImages {
+  backend: ImageRef
+  storefront: ImageRef
+}
+
+/** Images found on this host, with the backend image's release (its OCI labels). */
+export interface ResolvedImages extends ShopImages {
+  release: BuiltRelease | null
+}
+
+/**
+ * A provisioner that runs shops from images (Docker; the tests' fake when
+ * told): what a shop runs, and switching it to other images. The upgrade
+ * and the rollback are built on it (F16, adr/0091 §5).
+ */
+export interface ImageControl {
+  /**
+   * The control plane's configured images on this host (a digest-pinned
+   * one absent is pulled); `provisioning.image_missing` otherwise.
+   */
+  configured(): Promise<ResolvedImages>
+  /** These images on this host (pulled as `configured`), or `provisioning.image_missing`. */
+  resolve(images: ShopImages): Promise<ResolvedImages>
+  /** What the shop's running processes and storefront run; null unless all of them run. */
+  running(t: ProvisionTarget): Promise<ShopImages | null>
+  /**
+   * The shop's processes and storefront replaced by ones of `images`, the
+   * backend's `/health` and the storefront's answer awaited (the start's
+   * waits). Its own events Redis stays. `down_ms`: from the old processes'
+   * stop to the new storefront's answer. A failure leaves nothing of the
+   * shop running but its events Redis' volume (the start's rollback).
+   */
+  switchTo(t: ProvisionTarget, images: ShopImages): Promise<{ down_ms: number }>
 }
 
 /**
@@ -120,6 +169,8 @@ export interface TenantProvisioner {
    * each shop a port of its own on this machine (local, fake).
    */
   readonly fixedPort: number | null
+  /** Shops from images (Docker): what each runs and its switch; absent where shops are no images (local). */
+  readonly images?: ImageControl | undefined
   /** The shop's database and its least-privileged role; `created` when this call made the database. */
   ensureDatabase(t: ProvisionTarget): Promise<{ created: boolean }>
   /**

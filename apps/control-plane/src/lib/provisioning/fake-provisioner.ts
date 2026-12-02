@@ -9,7 +9,9 @@ import type {
   BuiltRelease,
   CommandResult,
   HealthResult,
+  ImageControl,
   ProvisionTarget,
+  ShopImages,
   TenantCommand,
   TenantProvisioner,
 } from "./provisioner"
@@ -42,6 +44,20 @@ export interface FakeShop {
   backups: BackupSummary[]
   /** F16.11: the orders `order-count` answers. */
   orders: number
+  /** F16: the images it runs (when the fake runs shops from images), and its migrations' backend image ids. */
+  images: ShopImages | null
+  migrated: string[]
+}
+
+/**
+ * F16: the fake as a provisioner of images (Docker's `ImageControl`): the
+ * configured images, the ids on this host, and the ones that never
+ * become healthy. Null (the default): a provisioner without images (local).
+ */
+export interface FakeImages {
+  configured: ShopImages
+  present: string[]
+  broken: string[]
 }
 
 export interface FakeState {
@@ -51,13 +67,14 @@ export interface FakeState {
   calls: string[]
   /** Audit 3.1: the release a shop would start on (null: unknown). */
   built: BuiltRelease | null
+  images: FakeImages | null
 }
 
 const KEY = Symbol.for("qticaret.control-plane.fake-provisioner")
 
 export function fakeState(): FakeState {
   const holder = globalThis as unknown as Record<symbol, FakeState | undefined>
-  holder[KEY] ??= { shops: new Map(), failOn: null, calls: [], built: null }
+  holder[KEY] ??= { shops: new Map(), failOn: null, calls: [], built: null, images: null }
   return holder[KEY]
 }
 
@@ -96,6 +113,8 @@ export class FakeProvisioner implements TenantProvisioner {
         profiles: [],
         backups: [],
         orders: 0,
+        images: null,
+        migrated: [],
       }
       shops.set(t.tenant_id, shop)
     }
@@ -236,6 +255,8 @@ export class FakeProvisioner implements TenantProvisioner {
           ok({ status: "ready", publishable_key: "pk_fakeshopstorefront" })
         )
       case "migrate":
+        shop.migrated.push(t.images?.backend.id ?? fakeState().images?.configured.backend.id ?? "")
+        return await Promise.resolve(ok())
       case "bootstrap":
         return await Promise.resolve(ok())
     }
@@ -243,10 +264,66 @@ export class FakeProvisioner implements TenantProvisioner {
 
   async start(t: ProvisionTarget) {
     this.call("start")
+    await this.boot(t, t.images ?? fakeState().images?.configured ?? null)
+  }
+
+  /** As Docker's start: images on this host, all up and healthy, or nothing running. */
+  private async boot(t: ProvisionTarget, images: ShopImages | null) {
     const shop = this.shop(t)
+    const fake = fakeState().images
+    if (fake && images) {
+      for (const id of [images.backend.id, images.storefront.id]) {
+        if (!fake.present.includes(id)) {
+          throw new ProvisioningError("provisioning.image_missing")
+        }
+      }
+      if (fake.broken.includes(images.backend.id)) {
+        shop.running = false
+        shop.healthy = false
+        shop.images = null
+        throw new ProvisioningError("provisioning.health_timeout")
+      }
+    }
     shop.running = true
     shop.healthy = true
+    shop.images = fake ? images : null
     await Promise.resolve()
+  }
+
+  /** F16: present only when the test said so (`fakeState().images`). */
+  get images(): ImageControl | undefined {
+    if (!fakeState().images) {
+      return undefined
+    }
+    const here = (images: ShopImages) => {
+      const present = fakeState().images?.present ?? []
+      if (!present.includes(images.backend.id) || !present.includes(images.storefront.id)) {
+        throw new ProvisioningError("provisioning.image_missing")
+      }
+    }
+    return {
+      configured: async () => {
+        const configured = fakeState().images?.configured
+        if (!configured) {
+          throw new ProvisioningError("provisioning.image_missing")
+        }
+        here(configured)
+        return await Promise.resolve({ ...configured, release: fakeState().built })
+      },
+      resolve: async (images) => {
+        here(images)
+        return await Promise.resolve({ ...images, release: fakeState().built })
+      },
+      running: async (t) => {
+        const shop = this.shop(t)
+        return await Promise.resolve(shop.running ? shop.images : null)
+      },
+      switchTo: async (t, images) => {
+        this.call("switchTo")
+        await this.boot(t, images)
+        return { down_ms: 5 }
+      },
+    }
   }
 
   async stop(t: ProvisionTarget) {

@@ -2,6 +2,7 @@ import type { Context } from "@medusajs/framework/types"
 import { InjectManager, MedusaContext, MedusaService } from "@medusajs/framework/utils"
 import { ProvisioningRun } from "./models/provisioning-run"
 import { ProvisioningStep } from "./models/provisioning-step"
+import { ProvisioningShopImage } from "./models/shop-image"
 
 interface Reader {
   execute: (sql: string, params: unknown[]) => Promise<unknown>
@@ -29,7 +30,11 @@ const placeholders = (values: readonly unknown[]) => values.map(() => "?").join(
 const CHUNK = 1_000
 
 /** The provisioning module's reads across runs (the run's own reads are the service's). */
-export class ProvisioningReads extends MedusaService({ ProvisioningRun, ProvisioningStep }) {
+export class ProvisioningReads extends MedusaService({
+  ProvisioningRun,
+  ProvisioningStep,
+  ProvisioningShopImage,
+}) {
   /** Whether an earlier run mailed the shop's owner invitation (a setup run again sends none). */
   @InjectManager()
   async ownerInvited(

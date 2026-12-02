@@ -2,23 +2,26 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { parseEnv } from "../../../../../../lib/env"
 import { provisioningIn } from "../../../../../../workflows/modules"
 import { tenantParam } from "../../params"
-import { runView, startFromRequest } from "../../provisioning"
+import { imagesView, runView, startFromRequest } from "../../provisioning"
 
 /**
  * GET /admin/cp/tenants/:id/provisioning (owner, operator): the shop's
- * setup runs, newest first, the latest with its steps, and which
- * provisioner this control plane has (null: none, nothing can be started).
+ * setup runs, newest first, the latest with its steps, which
+ * provisioner this control plane has (null: none, nothing can be started)
+ * and, F16, the images the shop runs and ran before (null: not recorded).
  */
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   const tenant = await tenantParam(req)
   const runs = provisioningIn(req.scope)
   const list = await runs.runsOf(tenant.id)
   const latest = list[0] ? await runs.runOf(tenant.id, list[0].id) : null
+  const images = await runs.imagesOf(tenant.id)
   res.setHeader("Cache-Control", "no-store")
   res.json({
     provisioner: parseEnv().CP_PROVISIONER ?? null,
     latest: latest ? runView(latest) : null,
     runs: list.map(runView),
+    images: images ? imagesView(images) : null,
   })
 }
 

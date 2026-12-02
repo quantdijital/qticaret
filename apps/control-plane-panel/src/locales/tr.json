@@ -1001,7 +1001,17 @@
       "object_store_key_conflict": "Mağazanın nesne deposundaki anahtar adı ya da klasörü başka bir kimlikte; dokunulmadı. Sunucuda denetlenmeli.",
       "redis_cleanup_incomplete": "Mağazanın paylaşılan Redis'teki anahtarlarının hepsi silinemedi; işlem yeniden denenmeli.",
       "redis_version_unsupported": "Paylaşılan Redis'in sürümü eski; mağaza kullanıcısı açılmadı. Redis güncellenmeli (docs/08).",
-      "start_rollback_incomplete": "Mağaza başlatılamadı ve geri alma tamamlanamadı; mağazanın kapsayıcılarından biri kalmış olabilir. Sunucuda denetlenmeli."
+      "start_rollback_incomplete": "Mağaza başlatılamadı ve geri alma tamamlanamadı; mağazanın kapsayıcılarından biri kalmış olabilir. Sunucuda denetlenmeli.",
+      "image_invalid": "İmaj adı geçersiz.",
+      "image_missing": "Gereken imaj bu sunucuda yok ve indirilemedi.",
+      "images_not_recorded": "Mağaza çalışıyor ama çalıştırdığı imaj kaydedilemedi; bir sonraki başlatmada kaydedilir.",
+      "images_unsupported": "Bu ortamda mağazalar imajdan çalışmıyor; imaj işlemi yapılamaz.",
+      "no_previous_images": "Dönülecek önceki imaj yok: mağaza yükseltilmedi ya da önceki imaja zaten dönüldü.",
+      "rollback_failed": "Önceki imaj açılmadı ve mağaza çalışmıyor. Kurulum sekmesinden Başlat ile yeniden deneyin.",
+      "rollback_reverted": "Önceki imaj açılmadı; mağaza dönüşten önceki imajla yeniden çalışıyor.",
+      "shop_unhealthy": "Mağaza çalışıyor ama sağlık denetimine yanıt vermiyor; önce sorun giderilmeli.",
+      "upgrade_rollback_failed": "Yeni imaj açılmadı, önceki imaj da başlatılamadı: mağaza çalışmıyor. Kurulum sekmesindeki Başlat önceki imajı yeniden dener.",
+      "upgrade_rolled_back": "Yeni imaj sağlıklı açılmadı; mağaza önceki imajla yeniden çalışıyor. Veritabanı yeni sürümün şemasında kaldı (geri uyumlu)."
     },
     "support": {
       "thread_full": "Bu talepte mesaj sınırına ulaşıldı; mağaza yeni bir talep açmalı.",
@@ -1320,7 +1330,8 @@
       "invite": "Davet yeniden gönderiliyor.",
       "apply_pack": "Sektör paketi uygulanıyor.",
       "backup": "Yedek alınıyor.",
-      "upgrade": "Sürüm yükseltme başladı; adımlar Kurulum sekmesinde."
+      "upgrade": "Sürüm yükseltme başladı; adımlar Kurulum sekmesinde.",
+      "rollback": "Önceki imaja dönülüyor; adımlar Kurulum sekmesinde."
     },
     "reasons": {
       "loading": "Kurulum bilgisi okunuyor.",
@@ -1344,7 +1355,8 @@
       "upgrade": "Sürüm yükseltme",
       "close": "Kapatma",
       "remove": "Kurulumu kaldırma",
-      "purge": "Kalıcı silme"
+      "purge": "Kalıcı silme",
+      "rollback": "Önceki imaja dönüş"
     },
     "runStatus": {
       "running": "Sürüyor",
@@ -1390,7 +1402,11 @@
       "remove_email": "E-posta göndericisini kaldırma",
       "remove_mailboxes": "Posta kutularını silme",
       "remove_records": "Kayıt temizliği",
-      "order_count": "Sipariş sayımı"
+      "order_count": "Sipariş sayımı",
+      "upgrade_migrate": "Veritabanı şeması (yeni imajla)",
+      "record_images": "İmaj kaydı",
+      "rollback_check": "Önceki imaj denetimi",
+      "rollback_switch": "Önceki imaja geçiş"
     },
     "output": {
       "port": "Port {{port}}",
@@ -1425,7 +1441,16 @@
       "retainUntil": "Veriler {{date}} tarihine kadar saklanır",
       "orders_one": "{{count}} sipariş",
       "orders_other": "{{count}} sipariş",
-      "ordersUnknown": "Sipariş sayısı okunamadı"
+      "ordersUnknown": "Sipariş sayısı okunamadı",
+      "keptRunning": "Eski sürüm bu sırada çalışmaya devam etti",
+      "alreadyOnImages": "Mağaza zaten bu imajlarla çalışıyordu",
+      "downtime": "Kesinti {{seconds}} sn",
+      "images": {
+        "first": "İlk imaj kaydı",
+        "same": "Aynı imajlar",
+        "upgraded": "Yeni imajlar kaydedildi; öncekiler saklandı",
+        "rolled_back": "Önceki imajlara dönüldü"
+      }
     },
     "columns": {
       "kind": "Çalışma",
@@ -2099,7 +2124,21 @@
     "onTarget": "Mağaza hedef sürümü çalıştırıyor.",
     "steps": "Adımlar Kurulum sekmesinde izlenir.",
     "confirmTitle": "Sürüm yükseltilsin mi?",
-    "confirmText": "Mağaza {{to}} sürümüne geçecek. Yedek alındıktan sonra birkaç dakika kapalı kalır. Bir adım başarısız olursa çalışma durur, nedeni yazılır ve mağaza kapalı kalır; alınan yedekten geri dönülebilir ya da mağaza Kurulum sekmesinden başlatılır."
+    "confirmText": "Mağaza {{to}} sürümüne geçecek. Yedek alındıktan sonra birkaç dakika kapalı kalır. Bir adım başarısız olursa çalışma durur, nedeni yazılır ve mağaza kapalı kalır; alınan yedekten geri dönülebilir ya da mağaza Kurulum sekmesinden başlatılır.",
+    "textImages": "Önce yedek alınır; veritabanı yeni imajla güncellenirken mağaza eski sürümle çalışmaya devam eder. Sonra mağaza yeni imajla başlatılır; sağlıklı açılmazsa kendiliğinden önceki imaja döner.",
+    "confirmTextImages": "Mağaza {{to}} sürümüne geçecek. Yedek alınır ve veritabanı güncellenir; geçişte birkaç saniyelik kesinti olur. Yeni imaj açılmazsa mağaza önceki imajla yeniden başlatılır ve nedeni yazılır. Veritabanı kendiliğinden geri yüklenmez."
+  },
+  "images": {
+    "current": "Çalışan imaj",
+    "storefront": "Vitrin imajı",
+    "previous": "Önceki imaj",
+    "none": "Yok",
+    "unknownVersion": "sürümü bilinmiyor",
+    "rollback": "Önceki imaja dön",
+    "noPrevious": "Dönülecek önceki imaj yok.",
+    "hint": "Yalnız imaj değişir; veri geri yüklenmez.",
+    "confirmTitle": "Önceki imaja dönülsün mü?",
+    "confirmText": "Mağazanın sunucusu ve vitrini {{version}} sürümünün imajlarıyla yeniden başlatılır; birkaç saniyelik kesinti olur. Yalnız imajlar değişir: veritabanı geri yüklenmez, yeni sürümün yaptığı şema ve veri değişiklikleri yerinde kalır. Veriyi bir yedeğe döndürmek gerekiyorsa bu işlem değil, yedekten geri yükleme kılavuzu (docs/runbooks/yedek-ve-geri-yukleme.md) izlenir."
   },
   "closure": {
     "title": "Kapatma",

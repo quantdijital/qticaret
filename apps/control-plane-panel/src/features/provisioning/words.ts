@@ -34,6 +34,11 @@ export const STEP_NAMES = [
   "backup",
   "upgrade_stop",
   "upgrade_start",
+  // F16: the image upgrade's and the rollback's
+  "upgrade_migrate",
+  "record_images",
+  "rollback_check",
+  "rollback_switch",
   // F16.11: the closing's, the removal's and the deletion's
   "order_count",
   "close_stop",
@@ -59,6 +64,7 @@ export const RUN_KINDS = [
   "apply_pack",
   "backup",
   "upgrade",
+  "rollback",
   "close",
   "remove",
   "purge",
@@ -222,6 +228,35 @@ export function outputText(t: TFunction, step: RunStep): string[] {
   }
   if ((step.name === "start" || step.name === "upgrade_start") && output["running"] === true) {
     lines.push(t("setup.output.alreadyRunning"))
+  }
+  lines.push(...imageLines(t, step))
+  return lines
+}
+
+const IMAGE_CHANGES = ["first", "same", "upgraded", "rolled_back"] as const
+
+/** F16: the image switch's outage, the old release kept running, what was recorded. */
+function imageLines(t: TFunction, step: RunStep): string[] {
+  const output = step.output ?? {}
+  const lines: string[] = []
+  if (output["kept_running"] === true) {
+    lines.push(t("setup.output.keptRunning"))
+  }
+  if (output["already"] === true) {
+    lines.push(t("setup.output.alreadyOnImages"))
+  }
+  if (typeof output["down_ms"] === "number") {
+    lines.push(
+      t("setup.output.downtime", {
+        seconds: new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 1 }).format(
+          output["down_ms"] / 1000
+        ),
+      })
+    )
+  }
+  const change = output["change"]
+  if (step.name === "record_images" && known(IMAGE_CHANGES, change as string | undefined)) {
+    lines.push(t(`setup.output.images.${change as string}`))
   }
   return lines
 }

@@ -11,7 +11,9 @@ import type {
   BuiltRelease,
   CommandResult,
   HealthResult,
+  ImageControl,
   ProvisionTarget,
+  ShopImages,
   TenantCommand,
   TenantProvisioner,
 } from "../provisioner"
@@ -26,6 +28,7 @@ import { DEFAULT_LIMITS } from "./limits"
 import type { ShopLimits } from "./limits"
 import { releaseOfLabels, runShopCommand } from "./command-run"
 import { docker, dockerOk } from "./docker-cli"
+import { dockerImageControl, heldImage, registryOf, runningImages } from "./images"
 import {
   LABELS,
   MANAGED_BY,
@@ -138,6 +141,10 @@ export class DockerProvisioner implements TenantProvisioner {
   private readonly objectStore: ShopObjectStore
   private readonly roles: ShopRoles
   private daemonChecked = false
+  /** What each shop runs, by image, and its switch (images.ts; the upgrade's and rollback's). */
+  readonly images: ImageControl
+  /** Where a recorded image may be pulled from again: the configured images' registries. */
+  private readonly registries: ReadonlySet<string>
 
   constructor(private readonly options: DockerProvisionerOptions) {
     const problems = [
@@ -171,6 +178,16 @@ export class DockerProvisioner implements TenantProvisioner {
       pooler: options.pooler,
       limits: options.limits ?? DEFAULT_LIMITS,
     }
+    this.registries = new Set([options.image, options.storefrontImage].map(registryOf))
+    this.images = dockerImageControl({
+      bin: this.bin,
+      configured: { backend: options.image, storefront: options.storefrontImage },
+      running: (t) => {
+        const shop = this.shop(t)
+        return runningImages(this.rt, shop, this.layoutOf(shop))
+      },
+      switchTo: (t, images) => this.startOn({ ...t, images }),
+    })
   }
 
   /**
@@ -327,8 +344,13 @@ export class DockerProvisioner implements TenantProvisioner {
       await this.ensureRedisUser(shop, env)
       await this.ensureObjectStore(shop, env, false)
       await ensureEventsRedis(this.rt, shop)
+      // The recorded image checked before anything of the shop is touched
+      const image = t.images
+        ? (await heldImage(this.bin, t.images.backend, this.registries)).id
+        : this.options.image
       await this.ensureShopRoles(shop)
-      // The owner's login lives for this command only (shop-roles.ts)
+      // The owner's login lives for this command only (shop-roles.ts); an upgrade's migration
+      // with the new image goes this way too (`t.images` the new ones)
       return await this.roles.withOwner(
         this.options.adminUrl,
         shop.database,
@@ -336,7 +358,7 @@ export class DockerProvisioner implements TenantProvisioner {
         (owner) =>
           runShopCommand({
             bin: this.bin,
-            image: this.options.image,
+            image,
             network: this.options.network,
             events: { network: shop.network, redisUrl: eventsRedisUrl(shop) },
             shop,
@@ -364,21 +386,34 @@ export class DockerProvisioner implements TenantProvisioner {
    * The shop's events Redis and its process(es), then its storefront
    * (web.ts) with the key `storefront-key` answers now: all together or
    * none (runtime.ts). The key is asked first, so a shop without one
-   * starts nothing.
+   * starts nothing. On its recorded images (`t.images`, by id) when it has
+   * them, else on the configured ones.
    */
   async start(t: ProvisionTarget): Promise<void> {
+    await this.startOn(t)
+  }
+
+  /**
+   * `start`, timed: what was running is stopped only once the key is
+   * answered on the images it starts (images.ts `switchTo`'s `down_ms`).
+   */
+  private async startOn(t: ProvisionTarget): Promise<{ down_ms: number }> {
     const shop = this.shop(t)
-    await withShopLock(shop.shop_no, async () => {
+    return await withShopLock(shop.shop_no, async () => {
+      const images = await this.imageIds(t.images)
+      const rt = { ...this.rt, image: images.backend }
       const env = await this.store.env(shop)
       await this.assertDaemonQuiet()
       await this.ensureRedisUser(shop, env)
       await this.ensureObjectStore(shop, env, false)
       await this.ensureShopRoles(shop)
-      const key = await askStorefrontKey(this.rt, shop, env, this.options.stateDir)
+      // On the images it starts (the runtime role, through PgBouncer: web.ts)
+      const key = await askStorefrontKey(rt, shop, env, this.options.stateDir)
       const layout = this.layoutOf(shop)
-      await startShop(this.rt, shop, layout, env, aliasOf(shop, this.options.zone))
-      await startWeb(this.rt, shop, layout, env, {
-        image: this.options.storefrontImage,
+      const down = Date.now()
+      await startShop(rt, shop, layout, env, aliasOf(shop, this.options.zone))
+      await startWeb(rt, shop, layout, env, {
+        image: images.storefront,
         backendBase: this.apiBaseUrl(t),
         alias: webAliasOf(shop, this.options.zone),
         settings: { publicDomain: this.options.publicDomain, key },
@@ -386,7 +421,18 @@ export class DockerProvisioner implements TenantProvisioner {
         backendWaitMs: this.options.waits?.backendMs ?? BACKEND_WAIT_MS,
         webWaitMs: this.options.waits?.webMs ?? WEB_WAIT_MS,
       })
+      return { down_ms: Date.now() - down }
     })
+  }
+
+  /** The recorded images' ids (checked here), or the configured references. */
+  private async imageIds(images: ShopImages | undefined) {
+    if (!images) {
+      return { backend: this.options.image, storefront: this.options.storefrontImage }
+    }
+    const backend = await heldImage(this.bin, images.backend, this.registries)
+    const storefront = await heldImage(this.bin, images.storefront, this.registries)
+    return { backend: backend.id, storefront: storefront.id }
   }
 
   /**
