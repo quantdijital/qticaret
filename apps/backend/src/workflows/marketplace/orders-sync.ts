@@ -1,6 +1,6 @@
 import type { RemoteOrder } from "../../lib/marketplaces/adapter"
 import { remoteTotalOf } from "../../lib/marketplaces/order-plan"
-import { CLOSED_STAGES, PICKED_STAGES } from "../../lib/marketplaces/stages"
+import { CLOSED_STAGES, PICKED_STAGES, allPackagesClosed } from "../../lib/marketplaces/stages"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { IssueInput } from "../../modules/marketplace/sql-core"
 import { reportIssues } from "./issues"
@@ -238,7 +238,7 @@ export async function applyOrder(
   const live = packages.some(isLive)
   const awaiting = packages.filter((pkg) => pkg.stage === "awaiting")
   // A status word we do not know is neither live nor closed: nothing moves, the shop is told (review O3)
-  const allClosed = packages.every((pkg) => CLOSED_STAGES.has(pkg.stage))
+  const allClosed = allPackagesClosed(packages)
   await noteUnknown(context, number, packages)
   if (!row) {
     if (allClosed || (!live && awaiting.length === 0)) {

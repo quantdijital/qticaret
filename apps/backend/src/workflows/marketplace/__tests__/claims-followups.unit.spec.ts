@@ -16,6 +16,7 @@ const service = {
   listMarketplaceClaims: jest.fn(),
   listMarketplaceOrders: jest.fn(),
   listMarketplaceOrderLines: jest.fn(),
+  listMarketplacePackages: jest.fn(),
   updateMarketplaceClaims: jest.fn(),
   moveClaim: jest.fn(),
 }
@@ -147,7 +148,10 @@ describe("an approved claim not bound yet", () => {
     ])
     service.listMarketplaceOrders.mockResolvedValue([{ id: "mpord_9", order_id: "order_9" }])
     service.listMarketplaceOrderLines.mockResolvedValue([
-      { remote_line_id: "L1", line_item_id: "ordli_9" },
+      { remote_line_id: "L1", line_item_id: "ordli_9", marketplace_package_id: "mppkg_9" },
+    ])
+    service.listMarketplacePackages.mockResolvedValue([
+      { id: "mppkg_9", marketplace_order_id: "mpord_9" },
     ])
     expect(await bindUnboundClaims(context())).toBe(1)
     expect(service.updateMarketplaceClaims).toHaveBeenCalledWith(
