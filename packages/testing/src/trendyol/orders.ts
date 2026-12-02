@@ -62,6 +62,8 @@ export interface FakeTrendyolOrders {
   split: (packageId: number, lineIds: number[]) => FakeTrendyolPackage
   setStatus: (packageId: number, status: string) => void
   cancel: (packageId: number) => void
+  /** Some lines cancelled while the rest still ships (a part cancel, T-P7b O6). */
+  cancelLines: (packageId: number, lineIds: number[]) => void
   /** The agreed carrier's tracking number given to the package (Trendyol makes it). */
   assignTracking: (packageId: number, trackingNumber: number) => void
   /** Moves the package's last change on (a write the fake took). */
@@ -181,6 +183,15 @@ export function fakeTrendyolOrders(): FakeTrendyolOrders {
         line.orderLineItemStatusName = "Cancelled"
       }
       pkg.lastModifiedDate = tick()
+    },
+    cancelLines: (packageId, lineIds) => {
+      const pkg = find(packageId)
+      for (const line of pkg.lines) {
+        if (lineIds.includes(line.id)) {
+          line.orderLineItemStatusName = "Cancelled"
+        }
+      }
+      touch(pkg)
     },
     assignTracking: (packageId, trackingNumber) => {
       const pkg = find(packageId)

@@ -2,6 +2,11 @@
 
 > Yalnız Oğuzhan'ın oturumlarının notları; en yeni en üstte. Ortak durum `PROGRESS.md`'de.
 
+## 2026-12-05: pazaryeri T-P7b (arka uç), Trendyol fatura + O6 kısmi iptal + D6 KVKK
+
+- **Dal:** `oguzhan/pazaryeri-t-p7b`. Kanal ayarı `invoice_by` (`external` varsayılan / `ours`) ve `invoice_delivery` (`link`/`file`); yurt dışı sipariş hep dışarıda. Dışarıda: numara + `POST .../marketplace-packages/invoice-file` (ham PDF) → dosya olarak Trendyol'a. Bizim: paket toplanınca e-fatura, numara Invoiced, belge kalıcı HMAC link ya da PDF. O6: pazaryerinde iptal edilen satır Medusa siparişinden düzenlemeyle düşer. D6: `POST /admin/marketplace-buyers/search|erase`. Sahte Trendyol'da fatura uçları; HTTP `marketplace-invoice.spec.ts`. Ayrıntı `docs/entegrasyonlar/pazaryeri.md` §6.
+- **Açık:** panel (fatura kartı, PDF yükleme, KVKK ekranı) ayrı PR; `security-reviewer`; F16 doğrulamaları; kurumsal alıcı (VKN) ve matrah alanı; pazaryeri alıcısı için KVKK talep kaydı açılmıyor (iz denetim kaydı).
+
 ## 2026-12-04: pazaryeri T-P7a, Trendyol paket durumu ve kargo
 
 - **Dal:** `oguzhan/pazaryeri-t-p7a`. Picking / Invoiced (fatura no) / kendi taşıyıcı takip no / anlaşmalı kargo etiketi; kanal ayarı `fulfillment_mode`; kısmi gönderim reddi; 2 dakikalık gönderim işi, geri çekilme, hata sorun servisine; sahte Trendyol uçları; panelde paket kartı, kargo yöntemi kartı, kargo penceresinde bütün paket.
