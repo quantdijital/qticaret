@@ -13,6 +13,7 @@ import type { MarketplaceChannel } from "@/features/marketplaces/api"
 import { CHANNEL_NAMES } from "@/features/marketplaces/channels"
 import { BrandsCard } from "@/features/marketplaces/components/brands-card"
 import { CatalogCard } from "@/features/marketplaces/components/catalog-card"
+import { ClaimsTab } from "@/features/marketplaces/components/claims-tab"
 import { IssuesTab } from "@/features/marketplaces/components/issues-tab"
 import { FulfillmentModeCard } from "@/features/marketplaces/components/fulfillment-mode-card"
 import { InvoiceSettingsCard } from "@/features/marketplaces/components/invoice-settings-card"
@@ -96,6 +97,8 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
   const overview = useQuery({ ...overviewQuery(channel), enabled: on === true })
   const status = useQuery({ ...statusQuery(channel), enabled: on === true })
   const canTurnOn = useCan("settings")
+  // T-P8: the claims are the order handlers' (read-only does not see them); Trendyol only for now
+  const canSeeClaims = useCan("orders") && page?.listings === true
   // The statement is private like the plan (owner and admin); the audit probe is the same roles
   const canSeeMoney = useCan("audit")
   const account = accounts.data?.accounts.find((each) => each.provider === channel)
@@ -197,6 +200,15 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
             count: status.data?.open_issues,
             content: <IssuesTab channel={channel} trigger={search.trigger ?? null} />,
           },
+          ...(canSeeClaims
+            ? [
+                {
+                  key: "claims",
+                  label: t(`${T}.claims`),
+                  content: <ClaimsTab channel={channel} />,
+                },
+              ]
+            : []),
           {
             key: "mapping",
             label: t(`${T}.mapping`),

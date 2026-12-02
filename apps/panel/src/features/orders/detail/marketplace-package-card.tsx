@@ -17,8 +17,10 @@ import {
   InvoicePdfForm,
   InvoiceStatus,
 } from "@/features/orders/detail/marketplace-invoice"
+import { MarketplaceCancelLines } from "@/features/orders/detail/marketplace-cancel"
 
 const M = "orders.marketplace"
+const NO_TITLES: Readonly<Record<string, string>> = {}
 
 const RANK: Readonly<Record<PushStep, number>> = { picking: 1, invoiced: 2, tracking: 3 }
 const reached = (pkg: MarketplacePackage, step: PushStep) =>
@@ -28,7 +30,15 @@ const reached = (pkg: MarketplacePackage, step: PushStep) =>
   ) >= RANK[step]
 
 /** One package: what the marketplace was told, what waits, its last refusal. */
-function PackageRow({ pkg }: { pkg: MarketplacePackage }) {
+function PackageRow({
+  orderId,
+  pkg,
+  titles,
+}: {
+  orderId: string
+  pkg: MarketplacePackage
+  titles: Readonly<Record<string, string>>
+}) {
   const { t } = useTranslation()
   const tracking = pkg.own_tracking_number ?? pkg.cargo_tracking_number
   return (
@@ -54,6 +64,7 @@ function PackageRow({ pkg }: { pkg: MarketplacePackage }) {
           {t(`${M}.invoiceNumber`)}: {pkg.invoice_number}
         </p>
       ) : null}
+      <MarketplaceCancelLines orderId={orderId} pkg={pkg} titles={titles} />
       <InvoiceStatus pkg={pkg} />
       {pkg.push_error ? (
         <p className="text-xs text-destructive-text" data-testid="marketplace-package-error">
@@ -75,7 +86,14 @@ function PackageRow({ pkg }: { pkg: MarketplacePackage }) {
  * for the worker, its last refusal; "Hazırlamaya başla" and the invoice
  * number. Hidden for any other order.
  */
-export function MarketplacePackageCard({ orderId }: { orderId: string }) {
+export function MarketplacePackageCard({
+  orderId,
+  titles = NO_TITLES,
+}: {
+  orderId: string
+  /** The order lines' titles by id, to name a package's lines (T-P8). */
+  titles?: Readonly<Record<string, string>>
+}) {
   const { t } = useTranslation()
   const { data } = useQuery(orderMarketplaceQuery(orderId))
   const picking = useStartPicking(orderId)
@@ -103,7 +121,7 @@ export function MarketplacePackageCard({ orderId }: { orderId: string }) {
       </p>
       <ul className="flex flex-col divide-y">
         {data.packages.map((pkg) => (
-          <PackageRow key={pkg.id} pkg={pkg} />
+          <PackageRow key={pkg.id} orderId={orderId} pkg={pkg} titles={titles} />
         ))}
       </ul>
       {form === "number" ? (

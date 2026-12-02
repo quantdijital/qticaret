@@ -19,5 +19,5 @@ export function marketplaceSearch(search: Record<string, unknown>): MarketplaceS
   }
 }
 
-export const MARKETPLACE_TABS = ["general", "products", "issues", "mapping"] as const
+export const MARKETPLACE_TABS = ["general", "products", "issues", "claims", "mapping"] as const
 export type MarketplaceTab = (typeof MARKETPLACE_TABS)[number]
