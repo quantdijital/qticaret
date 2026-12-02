@@ -49,6 +49,14 @@ describe("GA4's cookies on a fallback storefront (adr/0091 addendum 2026-12-02 Â
     expect(config(win)).toEqual({ send_page_view: false })
   })
 
+  it("forgets them on the host alone once withdrawn, never on the platform's domain", () => {
+    const { written } = fakeBrowser("https://atolye-vitrin.platform.example/")
+    client.configureAnalytics({ ...tags, platformDomains }, undefined)
+    client.configureAnalytics({ ...tags, ga4: null, platformDomains }, undefined)
+    expect(written).toContain("_ga=; max-age=0; path=/")
+    expect(written.some((each) => each.startsWith("_ga") && each.includes("domain="))).toBe(false)
+  })
+
   it("knows a host under a domain from one that only ends like it", () => {
     expect(client.cookieHostOnly("a.platform.example", ["platform.example"])).toBe(true)
     expect(client.cookieHostOnly("A.Platform.Example.", ["platform.example"])).toBe(true)

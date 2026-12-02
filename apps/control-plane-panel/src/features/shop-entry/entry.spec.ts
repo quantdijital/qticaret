@@ -34,6 +34,14 @@ describe("the redirect page (adr/0091 addendum 2026-12-02)", () => {
     expect(templateUrl("https://{shop_no}.panel.platform.example", "atolye")).toBeNull()
   })
 
+  it("never asks a server from a deployed build that lacks its template", async () => {
+    const fetcher = answer(200, { url: "http://localhost:10201/" })
+    expect(await resolveEntry("atolye", { template: undefined, local: false, fetcher })).toEqual({
+      kind: "failed",
+    })
+    expect(fetcher).not.toHaveBeenCalled()
+  })
+
   it("shows what follows the code in the template's host", () => {
     expect(templateSuffix(TEMPLATE)).toBe(".platform.example")
     expect(templateSuffix(undefined)).toBeNull()
@@ -77,6 +85,8 @@ describe("the redirect page (adr/0091 addendum 2026-12-02)", () => {
     // Only an http(s) address is followed
     expect(await outcome(answer(200, { url: "javascript:alert(1)" }))).toBe("failed")
     expect(await outcome(answer(200, { url: "not a url" }))).toBe("failed")
+    // Only this machine: the lookup exists for local shops alone
+    expect(await outcome(answer(200, { url: "https://elsewhere.example/" }))).toBe("failed")
     expect(await outcome(vi.fn(async () => Promise.reject(new Error("down"))))).toBe("failed")
   })
 

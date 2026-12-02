@@ -99,12 +99,11 @@ function send(event: AnalyticsEvent, own: boolean): void {
  */
 export function configureAnalytics(tags: AllowedTags, nonce: string | undefined): void {
   const wasMeasuring = (loaded.ga4 ?? loaded.meta) !== null && measuring()
+  const hostOnly = cookieHostOnly(window.location.hostname, tags.platformDomains ?? [])
   if (tags.ga4) {
-    startGa4(tags.ga4, tags.adSignals, nonce, {
-      hostOnly: cookieHostOnly(window.location.hostname, tags.platformDomains ?? []),
-    })
+    startGa4(tags.ga4, tags.adSignals, nonce, { hostOnly })
   } else if (loaded.ga4) {
-    stopGa4(loaded.ga4)
+    stopGa4(loaded.ga4, { hostOnly })
   }
   if (tags.meta) {
     startMeta(tags.meta, nonce)

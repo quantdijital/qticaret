@@ -45,7 +45,7 @@ export function ShopEntryPage({
     // Whatever happens, the button comes back (only leaving the page keeps it pressed)
     let leaving = false
     try {
-      const outcome = await resolveEntry(typed, { template: TEMPLATE })
+      const outcome = await resolveEntry(typed, { template: TEMPLATE, local: import.meta.env.DEV })
       if (outcome.kind === "go") {
         rememberCode(typed)
         go(outcome.url)

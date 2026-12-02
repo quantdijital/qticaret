@@ -70,14 +70,20 @@ export function templateSuffix(template: string | undefined): string | null {
   return match?.[1]?.toLowerCase() ?? null
 }
 
-/** A URL the control plane answered, held to http(s); null otherwise. */
+/** A URL the local control plane answered: held to http(s) on this machine; null otherwise. */
 function safeUrl(value: unknown): string | null {
-  return httpUrl(value)?.href ?? null
+  const url = httpUrl(value)
+  return url && (url.hostname === "localhost" || url.hostname === "127.0.0.1") ? url.href : null
 }
 
 export async function resolveEntry(
   typed: string,
-  options: { template: string | undefined; fetcher?: typeof fetch }
+  options: {
+    template: string | undefined
+    /** Whether the local lookup may be asked (a development build); a deployed build never asks. */
+    local?: boolean
+    fetcher?: typeof fetch
+  }
 ): Promise<EntryOutcome> {
   const code = normalizeCode(typed)
   const problem = codeProblem(code)
@@ -87,6 +93,10 @@ export async function resolveEntry(
   if (options.template) {
     const url = templateUrl(options.template, code)
     return url ? { kind: "go", url } : { kind: "failed" }
+  }
+  // A production build without its template is misbuilt: it says so, never asks a server
+  if (options.local === false) {
+    return { kind: "failed" }
   }
   try {
     const response = await (options.fetcher ?? fetch)(`/public/shop-entry/${code}`, {
