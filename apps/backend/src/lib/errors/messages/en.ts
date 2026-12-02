@@ -33,6 +33,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "payments.return_urls_required": "Card payments need return addresses.",
   "payments.return_urls_unexpected": "This way to pay takes no return addresses.",
   "cart.metadata_reserved": "This line detail is set by the shop only.",
+  "cart.sales_channel_refused": "This cart cannot be completed in this storefront.",
   "bank_transfer.not_this_order": "This order was not paid by bank transfer.",
   "bank_transfer.order_canceled": "A cancelled order's transfer cannot be confirmed.",
   "notifications.read_target": "Choose the notifications to mark read, or mark them all.",

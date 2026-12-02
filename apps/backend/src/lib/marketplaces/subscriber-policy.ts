@@ -1,7 +1,3 @@
-import { MARKETPLACE_ORDER_KEY } from "./order-plan"
-import type { MarketplaceOrderMark } from "./order-plan"
-import { MARKETPLACE_CHANNELS } from "./types"
-
 /**
  * Which subscribers act on a marketplace's order (adr/0092 §9). The buyer
  * bought on the marketplace: no message, SMS, contract, consent,
@@ -48,18 +44,3 @@ export const SUBSCRIBER_POLICY = {
 } as const satisfies Record<string, SubscriberPolicy>
 
 export type PolicySubscriber = keyof typeof SUBSCRIBER_POLICY
-
-/** The order's marketplace, from the mark the import writes; null for any other order. */
-export function marketplaceMarkOf(
-  metadata: Record<string, unknown> | null | undefined
-): MarketplaceOrderMark | null {
-  const mark = metadata?.[MARKETPLACE_ORDER_KEY]
-  if (!mark || typeof mark !== "object") {
-    return null
-  }
-  const channel = (mark as Record<string, unknown>)["channel"]
-  return typeof channel === "string" &&
-    (MARKETPLACE_CHANNELS as readonly string[]).includes(channel)
-    ? (mark as MarketplaceOrderMark)
-    : null
-}

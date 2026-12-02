@@ -13,6 +13,7 @@ import { isFeeLine } from "../../lib/payments/cod"
 import type { FeeCart } from "../../lib/payments/cod"
 import { recordCheckoutLocale } from "./cart-locale"
 import { keepReservedMetadata, refuseReservedMetadata } from "./cart-metadata"
+import { refuseForeignSalesChannel } from "./cart-sales-channel"
 import { guardCheckout, guardPaymentStart } from "./checkout-guard"
 import { holdFloodingCheckoutSms } from "./checkout-sms"
 import { requireMailDomain } from "./mail-domain"
@@ -163,7 +164,12 @@ export const PAYMENT_ROUTES = [
   },
   {
     matcher: "/store/carts/:id",
-    middlewares: [refuseReservedMetadata, keepReservedMetadata, requireMailDomain()],
+    middlewares: [
+      refuseReservedMetadata,
+      refuseForeignSalesChannel,
+      keepReservedMetadata,
+      requireMailDomain(),
+    ],
   },
   // F6 W3: which ways to pay a cart can take (cash on delivery by its cart)
   {

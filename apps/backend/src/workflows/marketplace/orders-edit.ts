@@ -5,6 +5,8 @@ import { isValidationError } from "../../lib/errors"
 import { errorSummary, logger } from "../../lib/logging"
 import type { IssueInput } from "../../modules/marketplace/sql-core"
 import { editOrder, previewOrderEdit } from "../orders/edit-order"
+import { foreignPaymentIssue } from "./orders-cancel"
+import { hasForeignPayment } from "./order-payments"
 import { orderIssue } from "./orders-import"
 import type { OrderContext } from "./orders-import"
 import type { LineRow, OrderRow } from "./orders-rows"
@@ -24,7 +26,8 @@ import type { LineRow, OrderRow } from "./orders-rows"
  * same key (a run that died before it was read again) is not made twice.
  * Before the invoice: ours waits for the package to be picked
  * (`marketplaceInvoiceWaits`). An order the edit refuses (packed,
- * invoiced, a balance open) is the shop's to settle: an issue says so.
+ * invoiced, a balance open) is the shop's to settle: an issue says so;
+ * so is one paid other than by the system provider, left unedited (M3).
  */
 
 export const MARKETPLACE_EDITOR = "marketplace"
@@ -90,6 +93,10 @@ export async function matchCancelledLines(
   const changes = editChanges(items, shippingByItem(lines))
   if (changes.length === 0) {
     return null
+  }
+  if (await hasForeignPayment(context.container, row.order_id)) {
+    // Not edited nor refunded here: a payment other than the import's own (M3)
+    return foreignPaymentIssue(row)
   }
   const container = context.container as MedusaContainer
   const input = {

@@ -131,4 +131,19 @@ describe("the part cancel's edit (O6)", () => {
       trigger: "order_import_failed",
     })
   })
+
+  it("leaves an order paid other than by the system provider unedited and unrefunded (M3)", async () => {
+    const paid = {
+      ...ORDER,
+      payment_collections: [{ payments: [{ provider_id: "pp_iyzico_iyzico" }] }],
+    }
+    const lines = [line({ quantity: 3, cancelled_quantity: 1 })]
+    expect(await matchCancelledLines(contextOf(paid), ROW, lines)).toMatchObject({
+      subject_id: "TY-9",
+      trigger: "order_import_failed",
+      issue: { code: "state_conflict" },
+    })
+    expect(previewOrderEdit).not.toHaveBeenCalled()
+    expect(editOrder).not.toHaveBeenCalled()
+  })
 })

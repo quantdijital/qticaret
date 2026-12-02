@@ -1,4 +1,4 @@
-import { marketplaceMarkOf } from "../../../lib/marketplaces/subscriber-policy"
+import { isMarketplaceOrder } from "../../marketplace/orders-channel"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { ParcelVars } from "../../../lib/messaging/templates"
@@ -39,6 +39,7 @@ interface FulfillmentRow {
   labels: ({ tracking_number?: string | null; tracking_url?: string | null } | null)[] | null
   items: ({ title?: string | null; quantity: unknown; line_item_id?: string | null } | null)[]
   order: {
+    id: string
     display_id: number
     email: string | null
     customer_id: string | null
@@ -72,7 +73,7 @@ export async function loadParcelMessage(
     !row ||
     !order ||
     row.metadata?.["qt_notify"] === false ||
-    marketplaceMarkOf(order.metadata)
+    (await isMarketplaceOrder(container, order.id))
   ) {
     return null
   }

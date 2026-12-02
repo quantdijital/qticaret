@@ -1,4 +1,4 @@
-import { marketplaceMarkOf } from "../../../lib/marketplaces/subscriber-policy"
+import { isMarketplaceOrder } from "../../marketplace/orders-channel"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { logger } from "../../../lib/logging"
@@ -157,7 +157,7 @@ export async function loadOrderMessage(
     .graph({ entity: "order", fields: ORDER_FIELDS, filters: { id: orderId } })
   const order = data[0] as OrderRow | undefined
   // A marketplace order: its buyer hears from the marketplace only (adr/0092 §9)
-  if (!order || marketplaceMarkOf(order.metadata)) {
+  if (!order || (await isMarketplaceOrder(container, orderId))) {
     return null
   }
   const sessions = (order.payment_collections ?? []).flatMap(

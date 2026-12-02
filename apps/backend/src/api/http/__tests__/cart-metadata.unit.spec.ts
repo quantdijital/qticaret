@@ -59,6 +59,25 @@ describe("refuseReservedMetadata", () => {
     expect(refused({ billing_address: { metadata: { qt_x: 1 } } })).toBe("cart.metadata_reserved")
   })
 
+  it("refuses the server's plain keys an order reads as facts (security review 2026-12-02)", () => {
+    const mark = { channel: "trendyol", market: "default", remote_order_number: "1" }
+    expect(refused({ metadata: { marketplace: mark } })).toBe("cart.metadata_reserved")
+    expect(refused({ metadata: { marketplace: "" } })).toBe("cart.metadata_reserved")
+    expect(refused({ metadata: { stock_short: { lines: [], at: "x" } } })).toBe(
+      "cart.metadata_reserved"
+    )
+    expect(refused({ metadata: { marketplace_line_id: "1" } })).toBe("cart.metadata_reserved")
+    expect(refused({ items: [{ metadata: { marketplace_line_id: "1" } }] })).toBe(
+      "cart.metadata_reserved"
+    )
+    expect(refused({ shipping_address: { metadata: { marketplace: mark } } })).toBe(
+      "cart.metadata_reserved"
+    )
+    // A key that merely starts alike is the storefront's own
+    expect(refused({ metadata: { marketplace_note: "x" } })).toBeUndefined()
+    expect(clearedMetadata({ marketplace: mark, foo: 1 })).toEqual({ foo: "" })
+  })
+
   it("lets the storefront's own keys, null and other methods through", () => {
     expect(refused({ metadata: { foo: 1 }, shipping_address: { metadata: null } })).toBeUndefined()
     expect(refused({ metadata: null, items: [null] })).toBeUndefined()

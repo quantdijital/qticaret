@@ -1,12 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs"
 import { join } from "node:path"
-import { marketplaceMarkOf, SUBSCRIBER_POLICY } from "../subscriber-policy"
+import { SUBSCRIBER_POLICY } from "../subscriber-policy"
 
 /**
  * adr/0092 §9: every `order.placed` subscriber is in the policy table (a new
  * one fails here until its author decides), and every one that must not act
  * on a marketplace order checks it first. The messages that answer other
- * events (a parcel, a return) are held in their loaders by the order's mark.
+ * events (a parcel, a return) are held in their loaders by `isMarketplaceOrder`
+ * (the order's sales channel, never the metadata mark a cart can carry).
  */
 
 const SUBSCRIBERS = join(__dirname, "../../../subscribers")
@@ -55,7 +56,7 @@ describe("order.placed subscriber policy", () => {
   it.each(["order.ts", "parcel.ts", "return-request.ts"])(
     "the %s message loader sends nothing for a marketplace order",
     (file) => {
-      expect(read(LOADERS, file)).toContain("marketplaceMarkOf(order.metadata)")
+      expect(read(LOADERS, file)).toContain("await isMarketplaceOrder(container, ")
     }
   )
 })
@@ -85,15 +86,5 @@ describe("order, payment and parcel event subscriber policy", () => {
     expect(read(SUBSCRIBERS, "refund-conversions.ts")).toContain(
       'skipsMarketplaceOrder(container, "refund-conversions"'
     )
-  })
-})
-
-describe("marketplaceMarkOf", () => {
-  it("reads the import's mark, nothing else", () => {
-    const mark = { channel: "trendyol", market: "default", remote_order_number: "1" }
-    expect(marketplaceMarkOf({ marketplace: mark })).toEqual(mark)
-    expect(marketplaceMarkOf({ marketplace: { channel: "ebay" } })).toBeNull()
-    expect(marketplaceMarkOf({ marketplace: "trendyol" })).toBeNull()
-    expect(marketplaceMarkOf(null)).toBeNull()
   })
 })
