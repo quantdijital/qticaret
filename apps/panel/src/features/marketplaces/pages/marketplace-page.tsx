@@ -24,7 +24,6 @@ import { N11AccountForm } from "@/features/marketplaces/components/n11-account-f
 import { ProductsTab } from "@/features/marketplaces/components/products-tab"
 import { StatusLine } from "@/features/marketplaces/components/status-line"
 import { TrendyolAccountForm } from "@/features/marketplaces/components/trendyol-account-form"
-import type { N11Account } from "@/features/marketplaces/account-n11"
 import { statusQuery } from "@/features/marketplaces/listings-api"
 import { marketplaceSearch } from "@/features/marketplaces/page-search"
 import { useFeatureState } from "@/features/settings/api/features"
@@ -55,13 +54,9 @@ const CHANNEL_PAGES: Partial<Record<MarketplaceChannel, ChannelPage>> = {
     ),
   },
   n11: {
-    listings: false,
+    listings: true,
     accountForm: (account, keyConfigured) => (
-      <N11AccountForm
-        key={accountKey(account)}
-        account={account as N11Account | undefined}
-        keyConfigured={keyConfigured}
-      />
+      <N11AccountForm key={accountKey(account)} account={account} keyConfigured={keyConfigured} />
     ),
   },
 }

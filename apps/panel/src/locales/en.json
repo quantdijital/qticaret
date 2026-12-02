@@ -17100,7 +17100,7 @@
     "channels": "Marketplaces",
     "n11": {
       "title": "N11",
-      "description": "Connect your N11 account, fetch N11's category list and map your categories to it. Sending products to N11 comes in a later step.",
+      "description": "Connect your N11 account, map your categories to N11's, send products, stock and price to N11 and bring its orders here. Invoices, returns and questions are handled in the N11 Seller Panel.",
       "off": "Your plan does not include the N11 marketplace integration. You can see your plan on the Subscription page.",
       "seePlan": "See my plan",
       "rejected": "N11 did not accept the stored details. Enter the app key and app secret again from the API Accounts page.",
@@ -17112,7 +17112,14 @@
         "title": "Account details",
         "description": "The app key and app secret shown under n11 Seller Panel > My Account > API Accounts. N11 is asked before saving. N11 has no test environment; the check only reads from the live account.",
         "appKey": "App key",
-        "appSecret": "App secret"
+        "appSecret": "App secret",
+        "shipmentTemplate": "Shipment template name",
+        "shipmentTemplateHint": "The template's name under Shipping Settings in the n11 Seller Panel, exactly as written. Every product sent to N11 uses it.",
+        "shipmentTemplatePlaceholder": "E.g. Standard Shipping",
+        "templateInvalid": "Enter the shipment template's name (up to 100 characters).",
+        "preparingDays": "Preparation time (days)",
+        "preparingDaysHint": "Days you need to hand an order to the carrier (1–30).",
+        "daysInvalid": "Enter a number of days between 1 and 30."
       },
       "catalog": {
         "title": "N11 categories",
@@ -17195,7 +17202,7 @@
         }
       },
       "approvalDelay": "N11 reviews new listings; how long it takes depends on N11. Meanwhile the product shows \"In review\". Content never leaves on its own: you send a changed product.",
-      "cargoHint": "The number in your carrier settings on the N11 Seller Panel."
+      "cargoHint": "N11 does not use this field: N11 listings go with the shipment template in the account details."
     },
     "tabs": {
       "label": "{{name}} sections",
