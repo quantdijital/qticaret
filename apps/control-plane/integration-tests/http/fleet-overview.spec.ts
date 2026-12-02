@@ -186,12 +186,12 @@ medusaIntegrationTestRunner({
       expect(answer.days.at(-1)).toEqual({ day: day(0), succeeded: 0, failed: 1 })
 
       // The list's views and order; each row its overdue flag and its run under way
-      const listOf = async (query: string) =>
-        (await call.get(`/admin/cp/tenants?${query}`, readonly)).data as {
+      const listOf = async (query: string, as: Member = readonly) =>
+        (await call.get(`/admin/cp/tenants?${query}`, as)).data as {
           tenants: {
             id: string
             overdue: boolean
-            operation: { kind: string; step: string | null } | null
+            operation: { run_id: string | null; kind: string; step: string | null } | null
           }[]
           count: number
         }
@@ -199,10 +199,13 @@ medusaIntegrationTestRunner({
       expect((await listOf("view=off_target")).tenants.map((row) => row.id)).toEqual([b.id])
       const overdue = await listOf("view=overdue")
       expect(overdue.tenants.map((row) => [row.id, row.overdue])).toEqual([[a.id, true]])
-      const operating = await listOf("view=operating")
+      const operating = await listOf("view=operating", operator)
       expect(operating.tenants.map((row) => row.id)).toEqual([c.id])
       expect(operating.tenants[0]?.overdue).toBe(false)
       expect(operating.tenants[0]?.operation).toMatchObject({ kind: "create", step: "migrate" })
+      // A role that may not read runs learns that one runs, not which or at which step
+      const seen = (await listOf("view=operating")).tenants[0]?.operation
+      expect(seen).toMatchObject({ run_id: null, kind: "create", step: null })
       expect((await listOf("sort=name")).tenants.map((row) => row.id)).toEqual([a.id, b.id, c.id])
       expect((await listOf("sort=-name")).tenants.map((row) => row.id)).toEqual([c.id, b.id, a.id])
       expect((await call.get("/admin/cp/tenants?view=nope", readonly)).status).toBe(400)

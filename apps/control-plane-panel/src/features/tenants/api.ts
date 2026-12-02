@@ -49,7 +49,12 @@ export interface TenantRow {
   /** Audit 3.2: its latest backup. */
   backup: LastBackup | null
   /** Its run under way and the step it is on; an older control plane sends none. */
-  operation?: { run_id: string; kind: string; step: string | null; started_at: string } | null
+  operation?: {
+    run_id: string | null
+    kind: string
+    step: string | null
+    started_at: string
+  } | null
   /** A payment of it is past its day; an older control plane sends none. */
   overdue?: boolean
 }

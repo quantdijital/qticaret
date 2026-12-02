@@ -150,10 +150,10 @@ packages/admin-ui/                # @qticaret/admin-ui; kaynak TS olarak alını
 │   ├── patterns/                 # PageHeader, PageGrid, PageTabs, DataTable, FilterTabs, SearchInput, SearchPicker, Pagination,
 │   │                             # Wizard, Stepper, CardForm, SectionCard, CollapsibleSection, FormSection, FormDialog, DetailDialog,
 │   │                             # DialogHeading, RecordStepper, ConfirmDialog, LeaveGuard, useDiscardGuard, NumberField, ChipInput,
-│   │                             # StatusBadge, EmptyRow, LoadingRows/ErrorState/EmptyState (states), KpiTile, StatCard, DeltaBadge,
+│   │                             # StatusBadge, EmptyRow, LoadingRows/ErrorState/EmptyState (states), KpiTile, StatCard, DeltaBadge, DistributionBar (§10),
 │   │                             # PeriodPicker, DayRangeFilter, SectionNav, Toaster                → …/patterns/<ad>
 │   ├── charts/                   # Sparkline, TrendChart, StepChart, StackedBar, BarList              → …/charts/<ad>
-│   ├── hooks/                    # useIsMobile, useRecordWalk, useSectionOpen (+ SectionOwner), useOpenPart, useHoldStep, useTwoWaySticky
+│   ├── hooks/                    # useIsMobile, useRecordWalk, useSectionOpen (+ SectionOwner), useOpenPart, useHoldStep, useTwoWaySticky, useNow (§10)
 │   ├── lib/                      # cn (utils), format (para, tarih, tr), money-input, number-step, days, forms, input-mode, page-spans
 │   ├── theme/                    # tokens.css, engine.ts, color.ts, charts.ts, sidebar.ts, apply.ts  → @qticaret/admin-ui/theme
 │   ├── locales/                  # tr.json, en.json: `admin-ui` ad alanı                              → @qticaret/admin-ui/i18n
@@ -290,3 +290,38 @@ Bölüm panelinin gövdesi `SettingsLayout`'tur (`features/storefront/editor/set
 - [ ] Diyalog içeriği kadar; sabit boy yalnız `pane="fixed"` ile (§2). Metnin yanındaki ikon ilk satıra hizalı (`h-lh`), uyarının düğmeleri `AlertAction`'da.
 
 Testle korunanlar (F12 Y12): sabit renk, hex ve px köşe yasağı, TR/EN anahtar eşleşmesi ve Türkçe metinde ünlem yok, her metin alanında placeholder (gizli, işaret, dosya, renk, tarih, saat, şifre alanları ve salt okunur alanlar hariç) (panelde `src/theme/house-rules.spec.ts`, ortak pakette `packages/admin-ui/src/house-rules.spec.ts`; bilinçli istisnalar gerekçesiyle listede). Geliştirmede bulunmayan çeviri anahtarı konsola yazılır, e2e koruyucusu bunu hata sayar. Bütün ekranlar açık ve koyu modda axe'tan (`e2e/a11y.e2e.ts`), 375 px'te taşma denetiminden (`e2e/phone.e2e.ts`, listelerin ilk kaydı dahil) ve denge ölçümünden (`e2e/layout.e2e.ts`) geçer; ekran listesi `e2e/support/screens.ts`. Tailwind'in gölge ölçeği (`shadow-xs` ile `shadow-xl` arası) tema gölgelerine bağlıdır (`--shadow-card`, `--shadow-overlay`). Yana kayan tablo kutusu yalnızca kaydığında klavyeyle odaklanır.
+
+---
+
+## 10. Üst panel: yönetim merkezi dili (2026-12-02, aşama 1)
+
+> Sahip: "Üst panelin arayüzü çok basit, yönetim merkezi gibi durmuyor; tema yaklaşımı iyi, AI slop gibi değil." Karakter süslemeden değil bilgi tasarımından gelir: yoğunluk ve hiyerarşi, bir bakışta okunan durum, canlı işlemler, zaman. §3 kara listesi aynen geçerli. Aşama 2 (mağaza sayfası, arama) ve 3 (destek, denetim kaydı) bu dili izler.
+
+**Yapı taşları ve ne zaman:**
+
+| Parça | Yer | Ne zaman |
+| --- | --- | --- |
+| `DistributionBar` | `@qticaret/admin-ui/patterns/distribution-bar` | Bir bütünün durumlara dağılımı (mağazalar durum ve sağlığa göre). İnce parçalı çubuk + her durum için nokta, ad, sayı; pasta grafik yok. Renk durum tokenından (`StatusTone`), sayı her zaman yazılı; sıfır parçalar sessiz kalır, sıra değişmez. Lejant öğesi `wrap` ile süzülmüş listeye bağlantı olur |
+| `useNow` | `@qticaret/admin-ui/hooks/use-now` | Süren bir şeyin geçen süresi saniye saniye (yalnız sayı değişir, animasyon yok) |
+| `FormDialog destructive` | `@qticaret/admin-ui/patterns/form-dialog` | Gerekçe isteyen ve geri alınması zor işlemlerde dolu kırmızı gönder düğmesi (askıya al, kapat, kurulumu kaldır, kalıcı sil). Varsayılan kapalı |
+| `RunTimeline` + `RunFacts` | `features/provisioning/components/run-timeline.tsx`, `run-card.tsx` | Her çalışma türü (kurulum, yükseltme, geri dönüş, yedek, kapatma) için tek görünüm: başlıkta tür, başlatan, başlangıç, toplam süre, n/m adım; dikey zaman çizgisinde adım durumu sözle, başlangıç saati ve süre; süren adımın süresi işler; geri alınan adım "Geri alındı" ve geri ok; başarısız adım açılır |
+| `RunFailure` | `run-failure.tsx`, kurallar `run-rules.ts` | Başarısız adımın kutusu: Ne oldu / Mağaza ne durumda / Ne yapmalı, teknik kod en altta küçük satırda. Teknik kod hiçbir zaman başlık değildir |
+| `OperationStrip` | `operation-strip.tsx` | Süren işlem tek satırda: tür, adım, n/m, geçen süre, "Ayrıntılar" (Altyapı sekmesine). Mağaza sayfasının başlığı altında (`ShopOperation`; aşama 2 başlığa taşır), üst çubuğun işlem listesinde, Genel bakış'ta. Sessiz kalmış çalışma uyarı renginde |
+| `OperationsMenu` | `components/layout/operations-menu.tsx` | Üst çubukta "n işlem sürüyor": filodaki süren işlemler ve son başarısızlar. Yalnız çalışmaları okuyan roller (sahip, operasyon) |
+| Filo tablosu | `features/tenants/components/fleet-*.tsx` | Çok mağazayı taramak için: durum (+ süren işlem), sağlık, sürüm (+ hedef), son yedek, kurulum çubuğu, plan ve ödeme tek hücrede. Dar ekranda sütunlar sağdan düşer, durum ve sağlık adın altına iner. "Bakılacaklar" görünümleri (sağlıksız, hedef sürümde değil, kurulum eksik, ödemesi gecikmiş, işlem sürüyor) sayılarıyla, birer basışla; sıralama seçicisi |
+
+**Kurallar:**
+
+- Her sayı bir bağlantıdır: sayının ardındaki süzülmüş listeye (`/tenants?view=…`, `?status=…`, ödemeler, destek). Bağlantısı olmayan sayı yalnız gerçekten listesi olmayan şeydir (yedek hatası, rapor gelmeyen).
+- Veri dürüstlüğü: ekrandaki her sayı API'den gelir; tarayıcıda kesik listeden toplam çıkarılmaz. Gereken toplam yoksa sunucuya küçük, salt okunur, personel korumalı bir uç eklenir (`GET /admin/cp/fleet-overview`, `GET /admin/cp/operations`). Geçmişi olan şey çizilir (son 14 günün işlemleri), olmayana sahte grafik çizilmez.
+- Yoğunluk: liste satırı iki satırı geçmez; hücrede ikinci satır küçük ve sessiz (`text-xs text-muted-foreground`), uyarı ise durum renginde metin. Sayılar `tabular`. Tarih `formatDate`, saat `clockText` (İstanbul), süre `durationText` ("3 dk 12 sn", "1 sa 5 dk"), yaş `formatRelative`.
+- Durum yalnız renkle söylenmez: nokta + söz + sayı. Renkler yalnız durum tokenları (`success`, `warning`, `destructive`, `info`, nötr); vurgu rengi yalnız birincil eylemde.
+- Dikkat listesi nedene göre gruplanır, en acili üstte (sağlık, başarısız işlem, rapor yok, gecikmiş ödeme, yedek hatası, hedef dışı sürüm, kurulum eksik); her grupta sayı, "Listede gör", ilk üç mağaza ve nedeni sözle.
+- "Her şey yolunda" tasarlanmış bir durumdur: sakin tek kutu, neyin denetlendiği ve saati. Boş filo: tek cümle + tek eylem.
+- Dört eş KPI kartı yok: rakamlar kendi bölümlerinin içinde, bağlamıyla durur. Genel bakış iki sütun: solda Filo + Dikkat isteyenler, sağda İşlemler + Gelir + Destek; sütunlar aynı çizgide biter (`PageGrid`).
+- Menü personelin düşündüğü gibi gruplanır (Mağazalar, Gelir, Yayın, Yönetim); canlı sayılar yalnız anlamı olan yerde (okunmamış destek, sağlığı iyi olmayan mağaza). Hesap yalnız üst çubuktaki menüde.
+- Üst çubuk: solda menü düğmesi ve ortam (`VITE_CP_ENVIRONMENT`: `production` "Canlı", `staging` "Hazırlık"; geliştirmede hiçbir şey), ortada aşama 2'nin mağaza araması için yer (`data-slot="search"`), sağda işlemler ve hesap.
+- Sözlük: abonelik planı "Plan", sektör paketi "Sektör şablonu", yapay zekâ kredisi paketi "Kredi paketi"; mağazanın altyapı sekmesi "Altyapı" (`?part=setup` korunur), mağazanın kendi listesi "Kurulum durumu"; görünen "imaj" yerine "sürüm paketi", "Commit" yerine "kod kimliği"; ad sırası her yerde "Quant Ticaret / Üst panel". Geri yükleme panelden yapılmaz: panel bunu bir mühendisin işi olarak söyler, dış bağlantı vermez.
+- Her metin alanında örnek (`common.placeholder.*`); `src/theme/house-rules.spec.ts` üst panel için de denetler.
+
+**Görerek çalışmak (fixture düzeneği):** `apps/control-plane-panel/e2e/look/` üst paneli kontrol düzlemi olmadan, örnek bir filoyla çizer (`page.route`; ~40 mağaza, süren yükseltme, yedek ve kurulum, zaman aşımıyla düşen kurulum, geri dönen yükseltme; `busy`, `healthy`, `empty`). Pakete girmez, hiçbir yere yazmaz. `pnpm --filter @qticaret/control-plane-panel look` her ekranı 1440/1280/1024/820/768/390'da ana kopyanın `.playwright-mcp/` klasörüne `ustpanel-<etiket>-<ekran>-<genişlik>.png` olarak çeker; `LOOK_TAG`, `LOOK_ONLY=overview-busy,shops`, `LOOK_WIDTHS=1440,390`, `LOOK_PORT` (varsayılan 5190), `LOOK_OUT`. Yeni bir ekran `screens.look.ts`'teki listeye, yeni bir API yanıtı `mock.ts`'e eklenir.

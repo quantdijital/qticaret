@@ -148,7 +148,10 @@ export class ProvisioningReads extends MedusaService({
     return rows
   }
 
-  /** These shops' runs under way, each with the step it is on (null between two steps). */
+  /**
+   * These shops' runs under way, each with the step it is on (null between two
+   * steps). One statement: for a list's page (at most 100 shops), not the fleet.
+   */
   @InjectManager()
   async runningOf(
     tenantIds: readonly string[],

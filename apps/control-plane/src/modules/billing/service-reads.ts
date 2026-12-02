@@ -118,13 +118,19 @@ export class BillingReads extends MedusaService({
   @InjectManager()
   async overdueTenants(
     today: string,
+    /** Only these shops (a list's page); every shop when absent. */
+    tenantIds?: readonly string[],
     @MedusaContext() sharedContext: Context = {}
   ): Promise<Set<string>> {
+    if (tenantIds?.length === 0) {
+      return new Set()
+    }
+    const only = tenantIds ? `AND c.tenant_id IN (${tenantIds.map(() => "?").join(", ")})` : ""
     const rows = (await (sharedContext.manager as Executor).execute(
       `SELECT DISTINCT c.tenant_id FROM charge c
          JOIN subscription s ON s.id = c.subscription_id AND s.deleted_at IS NULL
-        WHERE c.deleted_at IS NULL AND c.status = 'open' AND c.due_on < ?`,
-      [today]
+        WHERE c.deleted_at IS NULL AND c.status = 'open' AND c.due_on < ? ${only}`,
+      [today, ...(tenantIds ?? [])]
     )) as { tenant_id: string }[]
     return new Set(rows.map((row) => row.tenant_id))
   }

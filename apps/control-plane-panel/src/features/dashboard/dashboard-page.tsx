@@ -96,7 +96,11 @@ export function DashboardPage() {
               checkedAt={checkedAt ? t("overview.attention.checkedAt", { time: checkedAt }) : null}
             />
           </PageColumn>
-          <PageColumn span={4}>
+          {/* Stacked under the left column below xl: revenue and support side by side there */}
+          <PageColumn
+            span={4}
+            className="md:max-xl:grid md:max-xl:grid-cols-2 md:max-xl:[&>:first-child:not(:last-child):nth-last-child(3)]:col-span-2"
+          >
             {manager ? (
               operations.data ? (
                 <OperationsCard operations={operations.data} />

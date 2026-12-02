@@ -11,6 +11,7 @@ import type { HealthTarget } from "../../../../modules/fleet/models/health"
 import { billingIn, fleetIn, provisioningIn } from "../../../../workflows/modules"
 import { createTenantWorkflow } from "../../../../workflows/tenants/create-tenant"
 import { noteAuditChanges, noteAuditResource } from "../../../http/audit"
+import { cpStaff } from "../../../http/caller"
 import { actorOf, plansOf, tenantsOf } from "./params"
 import type { GetTenantsType, PostTenantType } from "./validators"
 
@@ -123,9 +124,25 @@ export async function GET(
   )
   // Stage one: the run under way of each, with the step it is on, and the overdue ones
   const running = await provisioningIn(req.scope).runningOf(rows.map((row) => row.id))
-  const overdue = await billingIn(req.scope).overdueTenants(istanbulDay(new Date()))
+  // Security review L1: the run's id and step are who reads runs' (owner, operator); others see it runs
+  const readsRuns = ["owner", "operator"].includes((await cpStaff(req).roleOf(actorOf(req))) ?? "")
+  const operationOf = (id: string) => {
+    const run = running.get(id)
+    if (!run) {
+      return null
+    }
+    return readsRuns
+      ? run
+      : { run_id: null, kind: run.kind, step: null, started_at: run.started_at }
+  }
+  // Security review L2: this page's shops only
+  const overdue = await billingIn(req.scope).overdueTenants(
+    istanbulDay(new Date()),
+    rows.map((row) => row.id)
+  )
   const healthOf = (id: string, target: HealthTarget) =>
     standings.find((each) => each.tenant_id === id && each.target === target)?.state ?? null
+  res.setHeader("Cache-Control", "no-store")
   res.json({
     tenants: rows.map((row) => {
       const chosen = byId.get(plans.get(row.id) ?? "")
@@ -147,7 +164,7 @@ export async function GET(
         version: versions.get(row.id) ?? { reported: null, target: null, drift: false },
         setup: setups.get(row.id)?.setup ?? null,
         backup: backups.get(row.id) ?? null,
-        operation: running.get(row.id) ?? null,
+        operation: operationOf(row.id),
         overdue: overdue.has(row.id),
       }
     }),

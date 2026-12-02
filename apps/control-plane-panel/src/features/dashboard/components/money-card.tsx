@@ -32,7 +32,7 @@ function Fact({
   return (
     <div className="flex flex-col gap-0.5 py-2.5 first:pt-0 last:pb-0">
       <div className="flex items-baseline justify-between gap-3 text-sm">
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0">{label}</span>
         <span
           className={cn(
             "tabular shrink-0 font-semibold",

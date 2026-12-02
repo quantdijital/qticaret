@@ -79,7 +79,7 @@ export async function fleetFacts(container: Container, now: Date): Promise<Fleet
     fleet.targetsOf(ids),
     fleet.latestSetups(ids),
     provisioningIn(container).latestBackups(ids),
-    billingIn(container).overdueTenants(istanbulDay(now)),
+    billingIn(container).overdueTenants(istanbulDay(now), undefined),
     provisioningIn(container).runningTenants(),
   ])
   const setupIncomplete = new Set(
