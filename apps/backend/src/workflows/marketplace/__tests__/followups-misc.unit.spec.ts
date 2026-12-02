@@ -1,5 +1,5 @@
 import type { MarketplaceAdapter } from "../../../lib/marketplaces/adapter"
-import { stageOf } from "../../../lib/marketplaces/stages"
+import { allPackagesClosed, stageOf } from "../../../lib/marketplaces/stages"
 import { claimLineTitles } from "../claims-titles"
 import { pushChannelPackages } from "../fulfillment-run"
 import { wholePackagePlan } from "../steps/whole-package"
@@ -76,11 +76,19 @@ describe("a waiting seller cancel holds the package's pushes (T-P8 follow-up)", 
 })
 
 describe("N11's status words (N11 follow-up)", () => {
-  it("reads UnPicked as new again, keeps Split unknown until a real account shows it", () => {
+  it("reads UnPicked as new again and Split as a divided package (PR #655 low)", () => {
     expect(stageOf("UnPicked")).toBe("created")
     expect(stageOf("UnSupplied")).toBe("unsupplied")
     expect(stageOf("Unpacked")).toBe("unpacked")
-    expect(stageOf("Split")).toBe("unknown")
+    expect(stageOf("Split")).toBe("unpacked")
+    expect(stageOf("Bogus")).toBe("unknown")
+  })
+
+  it("keeps an order read only as split packages open; a cancel among them closes it", () => {
+    expect(allPackagesClosed([{ stage: stageOf("Split") }, { stage: "unpacked" }])).toBe(false)
+    expect(allPackagesClosed([{ stage: stageOf("Split") }, { stage: "cancelled" }])).toBe(true)
+    expect(allPackagesClosed([{ stage: "cancelled" }])).toBe(true)
+    expect(allPackagesClosed([{ stage: stageOf("Split") }, { stage: "created" }])).toBe(false)
   })
 })
 

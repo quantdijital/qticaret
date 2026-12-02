@@ -8,6 +8,7 @@ import { RETURN_REQUESTS_MODULE } from "../../modules/return-requests"
 import type ReturnRequestsModuleService from "../../modules/return-requests/service"
 import { approveReturnWorkflow } from "../returns/approve-return"
 import { receiveReturnWorkflow, refundReturn } from "../returns/receive-return"
+import { assertClaimLines } from "./claims-lines"
 import { CLAIM_FIELDS, MAX_CLAIM_ATTEMPTS, claimRetryAfter, returnLinesOf } from "./claims-rows"
 import type { ClaimRow } from "./claims-rows"
 import type { ClaimContext } from "./claims-sync"
@@ -84,7 +85,11 @@ export async function assertSystemPayments(
   const providers = (order?.payment_collections ?? []).flatMap((collection) =>
     (collection?.payments ?? []).map((payment) => payment?.provider_id ?? null)
   )
-  if (providers.some((provider) => provider !== SYSTEM_PAYMENT_PROVIDER)) {
+  // No payment at all is not proof of the import's own payment either (PR #655 low)
+  if (
+    providers.length === 0 ||
+    providers.some((provider) => provider !== SYSTEM_PAYMENT_PROVIDER)
+  ) {
     throw new ConflictError("marketplaces.claim_refund_provider")
   }
 }
@@ -102,6 +107,10 @@ export async function recordClaimReturn(
   await assertSystemPayments(container, row.order_id)
   const service = container.resolve<ReturnRequestsModuleService>(RETURN_REQUESTS_MODULE)
   let request = await requestOf(container, row)
+  if (!request) {
+    // Written straight to the module: the checks `requestReturn` would make on its lines
+    await assertClaimLines(container, row.order_id, lines)
+  }
   request ??= await service.createReturnRequests({
     order_id: row.order_id,
     customer_id: null,

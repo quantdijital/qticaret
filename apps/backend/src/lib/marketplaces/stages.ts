@@ -24,9 +24,11 @@ const STAGES: Readonly<Record<string, PackageStage>> = {
   unpacked: "unpacked",
   // N11 (T-P8 follow-up; developer.n11.com lists Created, Picking, Shipped, Cancelled,
   // Delivered, Unpacked, UnSupplied): a picking taken back is new again (F16: confirm).
-  // `Split` stays unknown on purpose until a real account shows it: read as closed, an
-  // order whose split packages are not in the same read would be cancelled here
   unpicked: "created",
+  // N11 `Split`: the package was divided, its lines went on in new packages, as
+  // Trendyol's `UnPacked`. The order stays open: a read of split packages only is never
+  // taken as all closed (`allPackagesClosed`), the new packages come in a later read
+  split: "unpacked",
 }
 
 export function stageOf(word: string | null | undefined): PackageStage {
@@ -39,6 +41,17 @@ export const CLOSED_STAGES: ReadonlySet<PackageStage> = new Set([
   "unsupplied",
   "unpacked",
 ])
+
+/**
+ * Every package closed, the order with them (PR #655 low): split packages
+ * alone are not, their lines live on in packages not read yet.
+ */
+export function allPackagesClosed(packages: readonly { stage: PackageStage }[]): boolean {
+  return (
+    packages.every((pkg) => CLOSED_STAGES.has(pkg.stage)) &&
+    packages.some((pkg) => pkg.stage !== "unpacked")
+  )
+}
 
 /** Picking or later: a cancel now may meet a package being packed (`order_cancelled_after_pick`). */
 export const PICKED_STAGES: ReadonlySet<PackageStage> = new Set([

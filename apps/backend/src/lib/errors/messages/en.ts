@@ -1162,6 +1162,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.claim_decision_invalid": "An approval carries no rejection reason or description.",
   "marketplaces.claim_refund_provider":
     "The marketplace order is not paid on the system provider; the return was not recorded.",
+  "marketplaces.claim_lines_invalid":
+    "The claim's lines do not fit the order (another order's line or more than is left); the return was not recorded.",
   "marketplaces.claims_busy": "Return claims are syncing; try again shortly.",
   "marketplaces.order_not_found": "This order is not a marketplace order.",
   "marketplaces.question_not_found": "This question was not found.",

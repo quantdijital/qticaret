@@ -78,7 +78,7 @@ export async function readStockBatches(
     if (at.getTime() - sentAt > BATCH_RESULT_TTL_MS) {
       // Unread past four hours: taken as in force (its lower price only lowers the reference);
       // the listings reconcile reads the real values and clears a differing hash
-      await settle(container, channel, listings, new Set())
+      await settle(container, channel, ref, listings, new Set())
       continue
     }
     if (read >= BATCHES_A_RUN) {
@@ -117,7 +117,7 @@ export async function readStockBatches(
       }
     }
     outcome.refused += refused.size
-    await settle(container, channel, listings, refused)
+    await settle(container, channel, ref, listings, refused)
     await reportIssues(container, channel, issues, at)
   }
   return outcome
@@ -144,22 +144,27 @@ interface BatchRow {
 async function settle(
   container: Container,
   channel: MarketplaceChannelName,
+  ref: string,
   listings: readonly BatchRow[],
   refused: ReadonlySet<string>
 ): Promise<void> {
   const cleared = { stock_batch_ref: null, stock_prev_stock: null, stock_prev_price: null }
-  await marketplaceOf(container).updateMarketplaceListings(
-    listings.map((row) =>
-      refused.has(row.id)
-        ? {
-            id: row.id,
-            ...cleared,
-            // Not sent again on its own: when its values change, or from "tekrar dene"
-            stock_price_hash: refusedHash(row.stock_price_hash),
-            last_sent_stock: row.stock_prev_stock,
-            last_sent_price: storedKurus(row.stock_prev_price),
-          }
-        : { id: row.id, ...cleared }
+  // Only the lines still in this batch: one a newer batch took keeps it (PR #655 low)
+  const settled = new Set(
+    await marketplaceOf(container).settleStockBatch(
+      ref,
+      listings.map((row) =>
+        refused.has(row.id)
+          ? {
+              id: row.id,
+              ...cleared,
+              // Not sent again on its own: when its values change, or from "tekrar dene"
+              stock_price_hash: refusedHash(row.stock_price_hash),
+              last_sent_stock: row.stock_prev_stock,
+              last_sent_price: storedKurus(row.stock_prev_price),
+            }
+          : { id: row.id, ...cleared }
+      )
     )
   )
   await recordPricesInForce(
@@ -167,7 +172,7 @@ async function settle(
     channel,
     listings.flatMap((row) => {
       const price = storedKurus(row.last_sent_price)
-      if (refused.has(row.id) || price === null || !row.stock_sent_at) {
+      if (!settled.has(row.id) || refused.has(row.id) || price === null || !row.stock_sent_at) {
         return []
       }
       return [

@@ -11,7 +11,10 @@ import { readStockBatches } from "../stock-batches"
 
 const service = {
   listMarketplaceListings: jest.fn(),
-  updateMarketplaceListings: jest.fn<Promise<void>, [Record<string, unknown>[]]>(),
+  settleStockBatch: jest.fn<
+    Promise<string[]>,
+    [string, ({ id: string } & Record<string, unknown>)[]]
+  >(),
 }
 jest.mock("../listings-context", () => ({ marketplaceOf: () => service }))
 jest.mock("../issues", () => ({ reportIssues: jest.fn() }))
@@ -50,6 +53,9 @@ const adapterWith = (items: { key: string; ok: boolean }[]) =>
 beforeEach(() => {
   jest.clearAllMocks()
   prices.mockResolvedValue()
+  service.settleStockBatch.mockImplementation((_ref, updates) =>
+    Promise.resolve(updates.map((update) => update.id))
+  )
 })
 
 it("puts back a refused line's stock and price, and records only the accepted price", async () => {
@@ -64,7 +70,7 @@ it("puts back a refused line's stock and price, and records only the accepted pr
     at
   )
   expect(result).toEqual({ refused: 1 })
-  const [updates] = service.updateMarketplaceListings.mock.calls[0] ?? [[]]
+  const [, updates] = service.settleStockBatch.mock.calls[0] ?? ["", []]
   const cleared = { stock_batch_ref: null, stock_prev_stock: null, stock_prev_price: null }
   expect(updates).toEqual([
     {
@@ -91,7 +97,7 @@ it("gives a first send refused no price at all (nothing stood before)", async ()
     adapterWith([{ key: "C", ok: false }]),
     at
   )
-  const [updates] = service.updateMarketplaceListings.mock.calls[0] ?? [[]]
+  const [, updates] = service.settleStockBatch.mock.calls[0] ?? ["", []]
   expect(updates[0]).toMatchObject({ last_sent_stock: null, last_sent_price: null })
   expect(prices.mock.calls[0]?.[2]).toEqual([])
 })
@@ -119,6 +125,23 @@ it("reads each batch whole, after finding the batches from the sent lines (PR #6
   const result = await readStockBatches({ resolve: jest.fn() }, "trendyol", adapter, at)
   expect(poll).toHaveBeenCalledTimes(2)
   expect(result).toEqual({ refused: 1 })
-  const second = service.updateMarketplaceListings.mock.calls[1]?.[0] ?? []
-  expect(second.map((update) => update["id"])).toEqual(["b", "c"])
+  const second = service.settleStockBatch.mock.calls[1]?.[1] ?? []
+  expect(second.map((update) => update.id)).toEqual(["b", "c"])
+})
+
+it("settles only the lines still in the batch; a line a newer batch took is left (PR #655 low)", async () => {
+  service.listMarketplaceListings.mockResolvedValue([row("a", "A"), row("b", "B")])
+  // "b" was sent again in a newer batch between the read and the settle
+  service.settleStockBatch.mockResolvedValue(["a"])
+  await readStockBatches(
+    { resolve: jest.fn() },
+    "trendyol",
+    adapterWith([
+      { key: "A", ok: true },
+      { key: "B", ok: true },
+    ]),
+    at
+  )
+  expect(service.settleStockBatch.mock.calls[0]?.[0]).toBe("batch-1")
+  expect(prices.mock.calls[0]?.[2].map((price) => price.listing_id)).toEqual(["a"])
 })

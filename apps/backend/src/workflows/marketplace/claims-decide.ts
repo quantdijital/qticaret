@@ -12,6 +12,7 @@ import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
 import { stripBuyerData } from "../../lib/marketplaces/buyer-redact"
 import type { ClaimDecision } from "../../lib/marketplaces/claims"
 import { issueOf } from "../../lib/marketplaces/issues"
+import type { MarketplaceIssue } from "../../lib/marketplaces/issues"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { openAdapter } from "./adapters"
@@ -199,13 +200,25 @@ export function sentLately(row: Pick<ClaimRow, "decision_sent_at">, at: Date): b
   )
 }
 
+/**
+ * Whether a failed or unseen decision stops here (PR #655 low): a refusal
+ * at once; otherwise the fifth counted attempt (`attempts` is the count
+ * after this one), so the row never waits past the cap.
+ */
+export function decisionStops(
+  issue: Pick<MarketplaceIssue, "transient" | "code">,
+  attempts: number
+): boolean {
+  return (!issue.transient && issue.code !== "unknown") || attempts >= MAX_CLAIM_ATTEMPTS
+}
+
 async function notSeen(context: ClaimContext, row: ClaimRow, error: unknown): Promise<void> {
   const issue = issueOf(error)
   const attempts = row.decision_attempts + 1
-  const stop = (!issue.transient && issue.code !== "unknown") || attempts >= MAX_CLAIM_ATTEMPTS
+  const stop = decisionStops(issue, attempts)
   const marketplace = marketplaceOf(context.container)
   await noteCallFailed(context.container, context.channel, error, context.at)
-  await marketplace.moveClaim(
+  const moved = await marketplace.moveClaim(
     row.id,
     [row.status],
     stop
@@ -222,7 +235,8 @@ async function notSeen(context: ClaimContext, row: ClaimRow, error: unknown): Pr
           decision_error: issue.code,
         }
   )
-  if (stop) {
+  // Said only by the run whose move took: a claim moved meanwhile is not told twice
+  if (stop && moved) {
     await reportIssues(
       context.container,
       context.channel,

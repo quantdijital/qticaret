@@ -24,6 +24,7 @@ import { MarketplaceSettlement } from "./models/marketplace-settlement"
 import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import { moveClaim, requestPackageCancel } from "./sql-claims"
+import { releaseStockBatch } from "./sql-listings"
 import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
 import type { ClaimedOrder, RetryRow } from "./sql-orders"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
@@ -369,6 +370,30 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() ctx: Context = {}
   ): Promise<{ id: string } | null> {
     return requestPackageCancel(ctx.transactionManager as Executor, id, request)
+  }
+
+  /**
+   * T-P4: a batch's lines settled, only those still in `ref` (a line a newer
+   * batch took is left alone); the ids settled. One transaction.
+   */
+  @InjectTransactionManager()
+  async settleStockBatch(
+    ref: string,
+    updates: readonly ({ id: string } & Record<string, unknown>)[],
+    @MedusaContext() ctx: Context = {}
+  ): Promise<string[]> {
+    const taken = new Set(
+      await releaseStockBatch(
+        ctx.transactionManager as Executor,
+        ref,
+        updates.map((update) => update.id)
+      )
+    )
+    const settled = updates.filter((update) => taken.has(update.id))
+    if (settled.length > 0) {
+      await this.updateMarketplaceListings(settled, ctx)
+    }
+    return [...taken]
   }
 }
 
