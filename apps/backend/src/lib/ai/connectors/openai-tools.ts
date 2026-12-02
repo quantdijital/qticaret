@@ -27,8 +27,22 @@ const MAX_CALL_ID = 128
 const MAX_TOOL_NAME = 64
 /** A call's arguments as JSON text; the tools take a few short fields. */
 export const MAX_ARGUMENTS_CHARS = 4_000
+/** A call's signature is a few hundred characters; a longer one is not kept. */
+export const MAX_SIGNATURE_CHARS = 16_000
 
-function messageOf(message: ConverseMessage): Record<string, unknown> {
+/** A call's signature where the service gives one: `extra_content.google.thought_signature`. */
+function signatureOf(value: Record<string, unknown>): string | null {
+  const extra = value["extra_content"]
+  const google = isRecord(extra) ? extra["google"] : undefined
+  const signature = isRecord(google) ? google["thought_signature"] : undefined
+  return typeof signature === "string" &&
+    signature !== "" &&
+    signature.length <= MAX_SIGNATURE_CHARS
+    ? signature
+    : null
+}
+
+function messageOf(message: ConverseMessage, signed: boolean): Record<string, unknown> {
   if (message.role === "tool") {
     return { role: "tool", tool_call_id: message.toolCallId, content: message.content }
   }
@@ -44,6 +58,10 @@ function messageOf(message: ConverseMessage): Record<string, unknown> {
               id: call.id,
               type: "function",
               function: { name: call.name, arguments: call.arguments },
+              // Only to a service that signs its calls: another's body keeps its documented shape
+              ...(signed && call.signature !== undefined
+                ? { extra_content: { google: { thought_signature: call.signature } } }
+                : {}),
             })),
           }),
     }
@@ -55,7 +73,9 @@ export function converseBodyOf(target: OpenAiCompatibleTarget, request: Converse
   return JSON.stringify({
     ...target.body,
     model: target.model,
-    messages: request.messages.map(messageOf),
+    messages: request.messages.map((message) =>
+      messageOf(message, target.toolCalls?.thoughtSignature === true)
+    ),
     tools: request.tools.map((tool) => ({
       type: "function",
       function: { name: tool.name, description: tool.description, parameters: tool.parameters },
@@ -87,7 +107,8 @@ function callOf(value: unknown): ToolCall | null {
   if (typeof text !== "string" || text.length > MAX_ARGUMENTS_CHARS) {
     return null
   }
-  return { id, name, arguments: text }
+  const signature = signatureOf(value)
+  return { id, name, arguments: text, ...(signature === null ? {} : { signature }) }
 }
 
 /** The text and the tool calls of a successful answer, or why it is not one. */
