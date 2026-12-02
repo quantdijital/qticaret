@@ -153,8 +153,8 @@ medusaIntegrationTestRunner({
           fields: ["id", "total", "metadata", "email"],
           filters: { id: String(orders[0]?.order_id) },
         })
-      const order = data[0] as { total: number; metadata: Record<string, unknown> | null }
-      expect(Math.round(order.total * 100)).toBe(19_990)
+      const order = data[0] as { total: unknown; metadata: Record<string, unknown> | null }
+      expect(Math.round(Number(order.total) * 100)).toBe(19_990)
       expect(order.metadata?.["marketplace"]).toMatchObject({ channel: "n11" })
       const [line] = await marketplace().listMarketplaceOrderLines({
         remote_line_id: String(770_000 + serial),
