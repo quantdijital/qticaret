@@ -138,11 +138,16 @@ export function ImportProgressStep({
         open={reviewing && stockWaiting > 0}
         onOpenChange={setReviewing}
       />
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <StatCard label={t(`${M}.created`)} value={formatCount(counts.created_products)} />
         <StatCard label={t(`${M}.linked`)} value={formatCount(counts.linked_products)} />
         <StatCard label={t(`${M}.failed`)} value={formatCount(counts.failed)} />
         <StatCard label={t(`${M}.waiting`)} value={formatCount(counts.unresolved)} />
+        {/* The scan's skips and the seller's (walk UX: "Atlanacak 0" after skipping some) */}
+        <StatCard
+          label={t(`${M}.skipped`)}
+          value={formatCount(counts.by_action?.skip ?? counts.skip)}
+        />
       </div>
       {bar}
       {counts.image_failures > 0 ? (

@@ -17477,6 +17477,7 @@
       },
       "dirty": "Changed",
       "remoteDiffers": "Differs on marketplace",
+      "stockWaiting": "Waiting for stock choice",
       "lastIssue": "Last issue: {{issue}}"
     },
     "issueFields": {
@@ -17978,6 +17979,7 @@
         "no_match": "None of its variants is in your store; a new product is created.",
         "all_matched": "All its variants matched one of your products by barcode or stock code; only the listing is linked, your product is unchanged.",
         "already_linked": "These listings are already linked to your products.",
+        "already_imported": "This product was imported before. Listings of variants without a barcode cannot be linked; add a barcode on the marketplace and scan again.",
         "remote_archived": "Archived on the marketplace; you can still import it.",
         "partial_match": "Some variants matched your product, others did not.",
         "cross_product": "Its variants match more than one of your products.",
@@ -18011,13 +18013,15 @@
         "other": "This product has a warning.",
         "stock_mismatch": "Your stock is lower than the marketplace's. Sync waits for your choice; the marketplace listing has not changed.",
         "stock_resolved": "Your stock choice was applied; sync has started.",
+        "listing_unlinked": "Some variants have no barcode on the marketplace (no stock code on N11); the product was created but their listings could not be linked. Stock and price are not sent to them.",
         "enterPrice": "Enter a price",
         "badges": {
           "stock_mismatch": "Stock difference",
           "price_missing": "No price",
           "stock_skipped": "No stock imported",
           "image_failed": "Images missing",
-          "stock_resolved": "Stock synced"
+          "stock_resolved": "Stock synced",
+          "listing_unlinked": "Listing not linked"
         }
       },
       "review": {
@@ -18038,6 +18042,7 @@
           "conflictHint": "Needs your choice",
           "skip": "To skip",
           "skipHint": "Already linked or archived",
+          "skipChosen": "Skipped by you: {{count}}",
           "waiting": "{{count}} waiting for your choice"
         },
         "untitled": "(Untitled)",
@@ -18165,6 +18170,7 @@
         "created": "Products created",
         "linked": "Products linked",
         "waiting": "Waiting for a choice",
+        "skipped": "Skipped",
         "imageNote": "Some images of {{count}} products could not be fetched. The products were created; you can add images on the product page.",
         "toProducts": "Go to products",
         "reviewWaiting": "Review waiting ({{count}})",

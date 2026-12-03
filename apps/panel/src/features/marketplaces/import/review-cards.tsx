@@ -17,6 +17,10 @@ const TONES: Readonly<Record<ReviewCard, string>> = {
   skip: "bg-muted-foreground/35",
 }
 
+/** Items the seller set to skip beyond the scan's own skips (the card counts the scan's). */
+export const chosenSkips = (counts: ImportRunCounts): number =>
+  Math.max(0, (counts.by_action?.skip ?? counts.skip) - counts.skip)
+
 /**
  * The scan's four counts as cards that narrow the list: Yeni ürün, Zaten
  * var (bağlanacak), Çakışma (with how many still wait), Atlanacak. The
@@ -63,7 +67,9 @@ export function ReviewCards({
             <span className="text-xs leading-4 text-muted-foreground">
               {card === "conflict" && counts.unresolved > 0
                 ? t(`${M}.cards.waiting`, { count: counts.unresolved })
-                : t(`${M}.cards.${card}Hint`)}
+                : card === "skip" && chosenSkips(counts) > 0
+                  ? t(`${M}.cards.skipChosen`, { count: chosenSkips(counts) })
+                  : t(`${M}.cards.${card}Hint`)}
             </span>
           </button>
         )
