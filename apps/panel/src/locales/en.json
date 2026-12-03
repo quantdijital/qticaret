@@ -234,6 +234,43 @@
       "empty": "No sales in this period yet. The chart builds up as orders come in.",
       "table": "Chart data"
     },
+    "insights": {
+      "title": "Highlights",
+      "description": "What changed in the last 7 days, against the 7 before",
+      "ask": "Ask in chat",
+      "hide": "Hide this week",
+      "open": {
+        "report": "Open report",
+        "product": "Open product"
+      },
+      "severity": {
+        "warn": "Attention",
+        "good": "Good news",
+        "info": "Note"
+      },
+      "rows": {
+        "sales_up": "Revenue rose {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "sales_down": "Revenue fell {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "orders_up": "Orders rose {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "orders_down": "Orders fell {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "basket_up": "The average basket grew {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "basket_down": "The average basket shrank {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "product_surge": "Sales of {{title}} rose {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "product_drop": "Sales of {{title}} fell {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "stock_cover_one": "At this pace {{product}} runs out in about {{count}} day: {{available}} in stock, about {{perDay}} sold a day.",
+        "stock_cover_other": "At this pace {{product}} runs out in about {{count}} days: {{available}} in stock, about {{perDay}} sold a day.",
+        "idle_stock_one": "Stock unsold for {{days}} days: {{count}} item worth {{value}}, {{share}} of the stock's value.",
+        "idle_stock_other": "Stock unsold for {{days}} days: {{count}} items worth {{value}}, {{share}} of the stock's value.",
+        "returns_up_one": "{{count}} return request in the last {{days}} days: {{rate}} per order, against {{norm}} in the {{weeks}} weeks before.",
+        "returns_up_other": "{{count}} return requests in the last {{days}} days: {{rate}} per order, against {{norm}} in the {{weeks}} weeks before.",
+        "search_zero_one": "{{count}} search found nothing in the last {{days}} days. Most searched: {{terms}}.",
+        "search_zero_other": "{{count}} searches found nothing in the last {{days}} days. Most searched: {{terms}}.",
+        "payment_shift": "{{name}}'s share of orders changed: {{previous}} → {{share}}.",
+        "source_shift": "The share of orders from {{name}} changed: {{previous}} → {{share}}.",
+        "returning_up": "The share of returning customers rose: {{previous}} → {{share}}.",
+        "new_buyers_up": "The share of first-time customers rose: {{previous}} → {{share}}."
+      }
+    },
     "tasks": {
       "title": "Waiting for you",
       "description": "What is next in line",
@@ -16226,6 +16263,23 @@
         "payments": "Which payment method was used most this month?",
         "returns": "What is my return rate?",
         "customers": "How many new customers came this month?"
+      },
+      "asks": {
+        "sales_up": "Why did my revenue rise in the last 7 days, and which products drove it?",
+        "sales_down": "Why did my revenue fall in the last 7 days, and which products drove it?",
+        "orders_up": "Why did my order count rise in the last 7 days?",
+        "orders_down": "Why did my order count fall in the last 7 days?",
+        "basket_up": "Why did my average basket grow in the last 7 days?",
+        "basket_down": "Why did my average basket shrink in the last 7 days?",
+        "product_surge": "Which products' sales rose most in the last 7 days, against the week before?",
+        "product_drop": "Which products' sales fell most in the last 7 days, against the week before?",
+        "stock_cover": "Which of my best sellers will run out of stock soon?",
+        "idle_stock": "Which of my stock has not sold for a long time, and what is it worth?",
+        "returns_up": "Why have return requests risen lately, and on which products?",
+        "search_zero": "Which searches found nothing in the last 7 days, and what should I add?",
+        "payment_shift": "How did the payment methods' shares change in the last 7 days?",
+        "source_shift": "Where did my orders come from in the last 7 days, against the week before?",
+        "buyers_shift": "How did the share of new and returning customers change in the last 7 days?"
       },
       "placeholder": "Ask a question about your shop",
       "send": "Send",
