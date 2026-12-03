@@ -78,6 +78,11 @@ export interface SummaryFacts {
   insights: readonly Insight[]
   /** `YYYY-MM-DD`: an order to ship created up to this day is late. */
   late_before: string
+  /**
+   * A part the mail cannot do without (sales, the waiting counts, the
+   * tasks) could not be read: a period's send waits for a later run.
+   */
+  incomplete: boolean
 }
 
 const allowed = (role: StaffRole, route: string) => decide(role, "GET", route).allowed

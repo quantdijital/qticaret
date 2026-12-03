@@ -12,6 +12,8 @@ import { logger } from "../../../lib/logging"
 import { localeOf, subscribedOf } from "../../../lib/messaging/summary/recipients"
 import { userOfSummaryToken } from "../../../lib/messaging/summary/token"
 import type { StaffRole } from "../../../lib/staff/permissions"
+import { AUDIT_LOG_MODULE } from "../../../modules/audit-log"
+import type AuditLogModuleService from "../../../modules/audit-log/service"
 import { MESSAGING_MODULE } from "../../../modules/messaging"
 import type MessagingModuleService from "../../../modules/messaging/service"
 import type { SummaryPrefRow } from "../../../modules/messaging/summary-prefs"
@@ -112,6 +114,17 @@ const turnOffStep = createStep(
     await container
       .resolve<MessagingModuleService>(MESSAGING_MODULE)
       .saveSummaryPref(userId, { subscribed: false })
+    // Who turned it off is whoever held the member's link: kept as such
+    await container.resolve<AuditLogModuleService>(AUDIT_LOG_MODULE).record({
+      kind: "mutation",
+      action: "messaging.summary_off_by_link",
+      actor_type: "link",
+      actor_id: userId,
+      resource_type: "staff_summary_pref",
+      resource_id: userId,
+      outcome: 200,
+      changes: { subscribed: false },
+    })
     // The member's id only: the link names nobody else and nothing more
     logger.info({ event: "messaging.summary_off_by_link", user_id: userId })
     return new StepResponse(true)

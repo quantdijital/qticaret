@@ -178,5 +178,7 @@ export async function readSummaryFacts(
     marketplace: marketplace ?? [],
     insights: insights?.insights ?? [],
     late_before: turkishDay(before),
+    // Without these the mail would say "nothing waiting" for want of reading it
+    incomplete: sales === null || pending === null || tasks === null,
   }
 }

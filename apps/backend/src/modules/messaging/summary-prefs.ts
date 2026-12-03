@@ -63,6 +63,17 @@ export class SummaryPrefs extends ConsentRecords {
     return { ...(row as unknown as SummaryPrefRow), ...values }
   }
 
+  /** A member off the team: their row goes for good (docs/kvkk-envanter.md §4). */
+  async forgetSummaryPref(userId: string): Promise<void> {
+    const rows = await this.listStaffSummaryPrefs(
+      { user_id: userId },
+      { select: ["id"], take: null, withDeleted: true }
+    )
+    if (rows.length > 0) {
+      await this.deleteStaffSummaryPrefs(rows.map((row) => row.id))
+    }
+  }
+
   /** The rows of these members; a member without one is not in the map. */
   async summaryPrefsOf(userIds: readonly string[]): Promise<Map<string, SummaryPrefRow>> {
     if (userIds.length === 0) {

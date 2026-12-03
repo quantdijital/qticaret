@@ -32,6 +32,9 @@ type Container = Pick<MedusaContainer, "resolve">
 export const summaryResourceId = (kind: SummaryKind, period: string, userId: string): string =>
   `${kind}:${period}:${userId}`
 
+/** The shop's numbers could not all be read: the period is given back, not sent. */
+class SummaryIncomplete extends Error {}
+
 /** Outcomes that give the period back for the next run (within the late window). */
 const RETRIED: ReadonlySet<SendOutcome | undefined> = new Set(["failed", "over_quota", undefined])
 
@@ -141,6 +144,12 @@ export async function sendDueSummaries(
       let outcome: SendOutcome | undefined
       try {
         facts ??= await readSummaryFacts(container, period, now)
+        if (facts.incomplete) {
+          // Not "nothing waiting" for want of reading it: the period goes back, a
+          // later run within the late window tries again; past it nothing goes
+          logger.warn({ event: "messaging.summary_incomplete", kind: period.kind })
+          throw new SummaryIncomplete()
+        }
         const vars = varsFor(facts, recipient, period, {
           sample: false,
           tip: tipWanted(period.kind, settings, now),
@@ -157,11 +166,13 @@ export async function sendDueSummaries(
           vars
         )
       } catch (error) {
-        logger.warn({
-          event: "messaging.summary_failed",
-          kind: period.kind,
-          err: errorSummary(error),
-        })
+        if (!(error instanceof SummaryIncomplete)) {
+          logger.warn({
+            event: "messaging.summary_failed",
+            kind: period.kind,
+            err: errorSummary(error),
+          })
+        }
       }
       if (RETRIED.has(outcome)) {
         tally.failed += 1

@@ -1,5 +1,9 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { summaryOffToken } from "../../src/lib/messaging/summary/token"
+import { AUDIT_LOG_MODULE } from "../../src/modules/audit-log"
+import type AuditLogModuleService from "../../src/modules/audit-log/service"
+import { MESSAGING_MODULE } from "../../src/modules/messaging"
+import type MessagingModuleService from "../../src/modules/messaging/service"
 import { createAdminUser } from "../helpers/admin"
 import type { HttpClient, RequestConfig } from "../helpers/http"
 import { settle } from "../helpers/http"
@@ -147,6 +151,34 @@ medusaIntegrationTestRunner({
       expect(again.status).toBe(200)
       expect(after.data.summary).toMatchObject({ subscribed: false, chosen: false })
       expect(otherAfter.data.summary.subscribed).toBe(true)
+    })
+
+    it("forgets a member's summary row when they leave the team, and audits the link", async () => {
+      const owner = await createAdminUser(http, getContainer(), "owner")
+      const leaver = await createAdminUser(http, getContainer(), "admin")
+      const messaging = getContainer().resolve<MessagingModuleService>(MESSAGING_MODULE)
+      await call(leaver.plain).post("/admin/staff/me/summary-email", { subscribed: true })
+      await settle(
+        http.post<string>(`/summary-email/off?t=${summaryOffToken(leaver.userId)}`, "", {
+          ...FORM,
+          ...TEXT,
+        })
+      )
+      const audited = await getContainer()
+        .resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)
+        .listAuditEntries({ action: "messaging.summary_off_by_link", actor_id: leaver.userId })
+      const before = await messaging.summaryPrefsOf([leaver.userId])
+
+      const removed = await settle(
+        http.delete(`/admin/staff/members/${leaver.userId}`, { headers: owner.headers })
+      )
+      const after = await messaging.summaryPrefsOf([leaver.userId])
+
+      expect(audited).toHaveLength(1)
+      expect(audited[0]).toMatchObject({ actor_type: "link", resource_id: leaver.userId })
+      expect(before.has(leaver.userId)).toBe(true)
+      expect(removed.status).toBeLessThan(300)
+      expect(after.size).toBe(0)
     })
 
     it("refuses a link once its member is off the team, saying nothing more", async () => {

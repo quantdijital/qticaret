@@ -52,6 +52,7 @@ const facts: SummaryFacts = {
   ],
   insights: [insight("search_zero", { zero_results: 7 })],
   late_before: "2026-11-30",
+  incomplete: false,
 }
 
 afterEach(() => decideMock.mockImplementation(realDecide))

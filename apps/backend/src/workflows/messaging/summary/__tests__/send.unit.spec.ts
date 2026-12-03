@@ -52,6 +52,7 @@ const busyFacts: SummaryFacts = {
   marketplace: [],
   insights: [],
   late_before: "2026-12-03",
+  incomplete: false,
 }
 
 const quietFacts: SummaryFacts = {
@@ -59,6 +60,9 @@ const quietFacts: SummaryFacts = {
   sales: busyFacts.sales && { ...busyFacts.sales, orders: 0 },
   counts: {},
 }
+
+// The waiting counts could not be read: the mail would wrongly say nothing waits
+const unreadFacts: SummaryFacts = { ...quietFacts, sales: null, incomplete: true }
 
 function containerWith(settings: Record<string, unknown>) {
   // The last period sent, per member and kind, as the table keeps it
@@ -194,6 +198,34 @@ describe("sendDueSummaries", () => {
     expect(await sendDueSummaries(container, MONDAY)).toEqual({ sent: 0, quiet: 2, failed: 0 })
     expect(deliverMock).not.toHaveBeenCalled()
     expect(messaging.releaseSummaryPeriod).not.toHaveBeenCalled()
+  })
+
+  it("sends nothing while a needed part cannot be read, and tries again in the late window", async () => {
+    const { container, messaging } = containerWith({ summary_mode: "daily" })
+    readMock.mockResolvedValue(unreadFacts)
+    expect(await sendDueSummaries(container, MONDAY)).toEqual({ sent: 0, quiet: 0, failed: 2 })
+    expect(deliverMock).not.toHaveBeenCalled()
+    expect(messaging.releaseSummaryPeriod).toHaveBeenCalledTimes(2)
+    // Read once for the period, not once per member
+    expect(readMock).toHaveBeenCalledTimes(1)
+
+    readMock.mockResolvedValue(busyFacts)
+    expect((await sendDueSummaries(container, new Date("2026-12-07T07:05:00Z"))).sent).toBe(2)
+  })
+
+  it("sends nothing at all when the numbers stay unread to the end of the window", async () => {
+    const { container } = containerWith({ summary_mode: "daily" })
+    readMock.mockResolvedValue(unreadFacts)
+    await sendDueSummaries(container, MONDAY)
+    await sendDueSummaries(container, new Date("2026-12-07T08:55:00Z"))
+    readMock.mockResolvedValue(busyFacts)
+    // 12:00 in Turkey: past the window, the period is let go
+    expect(await sendDueSummaries(container, new Date("2026-12-07T09:05:00Z"))).toEqual({
+      sent: 0,
+      quiet: 0,
+      failed: 0,
+    })
+    expect(deliverMock).not.toHaveBeenCalled()
   })
 
   it("sends a quiet period when the shop wants it anyway", async () => {
