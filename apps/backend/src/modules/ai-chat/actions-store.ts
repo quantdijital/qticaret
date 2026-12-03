@@ -216,7 +216,7 @@ export class AiChatActionStore extends MedusaService({
       `UPDATE ai_chat_action
           SET status = 'failed', error_code = 'ai.action_interrupted',
               undo_until = CASE WHEN status = 'confirmed' AND revert_at IS NOT NULL
-                THEN NULL ELSE ? END,
+                THEN NULL ELSE CAST(? AS timestamptz) END,
               revert_at = CASE WHEN status = 'undoing' THEN NULL ELSE revert_at END
         WHERE id = ? AND user_id = ? AND deleted_at IS NULL
           AND status IN ('confirmed', 'undoing') AND updated_at <= ?
