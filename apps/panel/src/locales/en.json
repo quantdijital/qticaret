@@ -9403,6 +9403,36 @@
       "reminder": {
         "title": "Runs in about an hour: {{title}}",
         "description": "Cancel it in Chat > Planned if you no longer want it."
+      },
+      "cancelled": {
+        "title": "Your plan was cancelled: {{title}}",
+        "description": "A manager cancelled your planned change; nothing changed."
+      },
+      "revertCancelled": {
+        "title": "Your planned return was cancelled: {{title}}",
+        "description": "A manager cancelled the planned return; the change stays."
+      },
+      "interrupted": {
+        "title": "Planned change broke off: {{title}}",
+        "description": "The server stopped while it ran. Anything written is taken back with Undo or at the planned return."
+      }
+    },
+    "aiActionTeam": {
+      "cancelled": {
+        "title": "Plan cancelled (its approver left the team): {{title}}",
+        "description": "Nothing changed."
+      },
+      "reverted": {
+        "title": "Ownerless plan put back: {{title}}",
+        "description": "Its approver left the team, so the outcome is reported to you."
+      },
+      "revertFailed": {
+        "title": "Planned return not made: {{title}}",
+        "description": "The change (or part of it) stays; fix it on its screen by hand."
+      },
+      "interrupted": {
+        "title": "Planned change broke off: {{title}}",
+        "description": "Anything written can be taken back at the planned return or with Undo."
       }
     },
     "einvoiceStopped": {
@@ -16283,6 +16313,9 @@
       "deleteText": "\"{{title}}\" and its messages are deleted for good.",
       "deleteConfirm": "Delete chat",
       "deleteError": "The chat could not be deleted.",
+      "hasPlansTitle": "The chat was not deleted",
+      "hasPlansText": "This conversation has a planned action. Cancel the plan first or wait for it to finish.",
+      "hasPlansOpen": "Open Planned",
       "loadMore": "Show more",
       "listEmpty": "No chats yet.",
       "listError": "Chats could not be loaded.",
@@ -16374,6 +16407,7 @@
         "askAgain": "Ask again",
         "expired": "The approval time ran out; nothing changed. You can ask again.",
         "cancelled": "You cancelled; nothing changed.",
+        "planCancelled": "The plan was cancelled; nothing changed.",
         "stale": "The records changed after the preview; nothing was written. Ask again for fresh data.",
         "failed": "The change could not be applied.",
         "undone": "The change was undone.",
@@ -16435,7 +16469,8 @@
           "rateLimited": "Tried too often. Wait a moment and try again.",
           "generic": "The change could not be made right now. Try again shortly.",
           "schedulePassed": "The planned time has passed or is too close; nothing was planned. Ask again with a new time.",
-          "scheduleForbidden": "A support session cannot plan a change for a later time."
+          "scheduleForbidden": "A support session cannot plan a change for a later time.",
+          "cancelRevertForbidden": "Your role no longer allows this kind of change; the shop owner or an admin can cancel the planned return."
         }
       },
       "planned": {
@@ -16447,6 +16482,7 @@
         "upcoming": "Upcoming",
         "recent": "Last 7 days",
         "by": "Approved by {{name}}",
+        "orphaned": "Its approver left the team",
         "open": "Go to the chat",
         "empty": "No planned changes. Ask for one in the chat with a time.",
         "loading": "Loading planned changes",

@@ -108,7 +108,7 @@ function Pending({ card }: { card: Card }) {
 function Running({ card }: { card: Card }) {
   const { t } = useTranslation()
   // A planned return whose time came reads as taking back
-  const undoing = card.view === "undoing" || (card.due && card.view === "done")
+  const undoing = card.view === "undoing" || (card.due && card.view !== "scheduled")
   if (card.gaveUp) {
     return (
       <div className="flex flex-col items-start gap-2">
@@ -198,7 +198,10 @@ export function ActionFooter({
   const undid = action.undo_result?.text ?? ""
   const closed =
     view === "cancelled" ? (
-      <p className={NOTE}>{t("ai.chat.action.cancelled")}</p>
+      // A plan taken off by a manager or when its approver left says why (the server's sentence)
+      <p className={NOTE}>
+        {said || t(runsLater(action) ? "ai.chat.action.planCancelled" : "ai.chat.action.cancelled")}
+      </p>
     ) : view === "missing" ? (
       <p className={NOTE}>{t("ai.chat.action.missing")}</p>
     ) : view === "undone" ? (
@@ -219,13 +222,15 @@ export function ActionFooter({
       {view === "confirmed" || view === "undoing" || card.due ? <Running card={card} /> : null}
       {view === "done" && !card.due ? <Done card={card} /> : null}
       {closed}
-      {again === null ? null : (
+      {again === null || card.due ? null : (
         <div className="flex flex-col items-start gap-2">
           <p className={NOTE}>{again}</p>
           {/* A run that broke off half way keeps what it wrote: its undo stays on offer */}
           <div className="flex flex-wrap items-center gap-2">
             <AskAgain request={request} onAsk={onAsk} />
             {view === "failed" ? <Undo card={card} /> : null}
+            {/* A run that wrote part of it keeps its planned return (contract change 4 §4) */}
+            {view === "failed" ? <RevertPlanned card={card} /> : null}
           </div>
         </div>
       )}

@@ -78,7 +78,7 @@ const passed = (iso: string | null | undefined, now: number): boolean =>
  */
 export const plannedDue = (action: ActionBlock, now: number): boolean =>
   (action.status === "scheduled" && passed(action.schedule?.run_at, now)) ||
-  (action.status === "done" &&
+  ((action.status === "done" || action.status === "failed") &&
     action.can_cancel_revert === true &&
     passed(action.schedule?.revert_at, now))
 
@@ -134,8 +134,12 @@ const ERRORS: Record<string, string> = {
 }
 
 /** A failed click in words: our sentence for the key, the wait for a 429, a general line otherwise. */
-export function actionFailureText(t: TFunction, failure: unknown): string {
+export function actionFailureText(t: TFunction, failure: unknown, op?: string): string {
   const code = failureCodeOf(failure)
+  // A planned return kept by someone whose role no longer allows the kind: a manager may take it off
+  if (op === "cancel-revert" && code === "ai.action_forbidden") {
+    return t("ai.chat.action.errors.cancelRevertForbidden")
+  }
   const own = code === null ? undefined : ERRORS[code]
   if (own !== undefined) {
     return t(`ai.chat.action.errors.${own}`)

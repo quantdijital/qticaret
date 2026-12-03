@@ -1,4 +1,4 @@
-import { CalendarCheck, CalendarClock, CalendarX2, Undo2 } from "lucide-react"
+import { CalendarCheck, CalendarClock, CalendarX2, CircleAlert, Undo2 } from "lucide-react"
 import { describe, expect, it } from "vitest"
 import { i18next } from "@/lib/i18n"
 import { aiActionAlert } from "./ai-action-alert"
@@ -40,6 +40,36 @@ describe('a planned chat action in the bell (adr/0093 Ek "Planlı eylemler")', (
     const alert = aiActionAlert(tr, data(event))
     expect(alert?.title).toBe(title)
     expect(alert?.Icon).toBe(Icon)
+  })
+
+  it.each([
+    ["cancelled", "Planınız iptal edildi: Fiyat güncelleme"],
+    ["revert_cancelled", "Dönüş planınız iptal edildi: Fiyat güncelleme"],
+    ["interrupted", "Planlı işlem yarıda kaldı: Fiyat güncelleme"],
+  ])("words the approver's %s", (event, title) => {
+    expect(aiActionAlert(tr, data(event))?.title).toBe(title)
+  })
+
+  it.each([
+    ["cancelled", "Plan iptal edildi (onaylayan ekipten çıktı): Fiyat güncelleme", CalendarX2],
+    ["reverted", "Sahipsiz plan eski haline döndü: Fiyat güncelleme", Undo2],
+    ["revert_failed", "Eski haline dönüş yapılamadı: Fiyat güncelleme", CalendarX2],
+    ["interrupted", "Planlı işlem yarıda kaldı: Fiyat güncelleme", CircleAlert],
+  ])("words the team's %s for owners and admins, opening the chat page", (event, title, Icon) => {
+    const alert = aiActionAlert(tr, {
+      kind: "ai_action_team",
+      event,
+      action_id: "aiact_01JABCDEFGHJKMNPQRSTVW",
+      action_kind: "products.update_prices",
+      summary: "6 ürünün fiyatı %10 azalacak.",
+    })
+    expect(alert?.title).toBe(title)
+    expect(alert?.Icon).toBe(Icon)
+    expect(alert?.link).toEqual({ to: "/chat", search: {}, params: {} })
+  })
+
+  it("leaves a team event it does not know", () => {
+    expect(aiActionAlert(tr, { kind: "ai_action_team", event: "reminder" })).toBeNull()
   })
 
   it("speaks the panel's language", () => {

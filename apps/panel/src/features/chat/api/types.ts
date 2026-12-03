@@ -159,8 +159,10 @@ export interface PlannedAction {
   ran_at: string | null
   error: { code: string; message: string } | null
   mine: boolean
-  /** Another's: who approved it; null for one's own. */
+  /** Another's: who approved it; null for one's own and an orphaned one. */
   by: string | null
+  /** Its approver is no longer on the team: an owner or an admin sees and may cancel it. */
+  orphaned: boolean
   /** One's own only: another's conversation is not linked. */
   conversation_id: string | null
   can_cancel: boolean

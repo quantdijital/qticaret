@@ -71,6 +71,38 @@ describe("the chat page: managing conversations", () => {
     expect(reads).toHaveLength(1)
   })
 
+  it("keeps a conversation that holds a plan, says why and opens Planlananlar", async () => {
+    route.id = "c1"
+    const served = sdkFetch.getMockImplementation()
+    sdkFetch.mockImplementation((path: string, options?: { method?: string }) =>
+      options?.method === "DELETE"
+        ? Promise.reject(
+            Object.assign(new Error("ai.chat_conversation_has_plans"), { status: 409 })
+          )
+        : path === "/admin/ai/chat/scheduled"
+          ? Promise.resolve({ scope: "own", actions: [] })
+          : (served?.(path, options) as Promise<unknown>)
+    )
+    renderPage()
+    expect(await screen.findByText("İyi geçti.")).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Kasım satışları: işlemler" }))
+    await userEvent.click(await screen.findByRole("menuitem", { name: "Sil" }))
+    const dialog = await screen.findByRole("alertdialog")
+    await userEvent.click(within(dialog).getByRole("button", { name: "Sohbeti sil" }))
+    const held = await screen.findByRole("alertdialog", { name: "Sohbet silinemedi" })
+    expect(held).toHaveTextContent("Bu sohbette planlanmış bir eylem var.")
+    // The conversation stays, open again
+    expect(route.id).toBe("c1")
+    // Behind the open dialog, the list still holds it
+    expect(
+      within(screen.getByRole("navigation", { name: "Sohbetler", hidden: true })).getByText(
+        "Kasım satışları"
+      )
+    ).toBeInTheDocument()
+    await userEvent.click(within(held).getByRole("button", { name: "Planlananları aç" }))
+    expect(await screen.findByRole("dialog", { name: "Planlananlar" })).toBeInTheDocument()
+  })
+
   it("searches the loaded chats, names the tab, copies a reply and asks its question again", async () => {
     fetchMock.mockReturnValueOnce(
       streamed([

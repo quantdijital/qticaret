@@ -65,6 +65,7 @@ const row = (over: Partial<PlannedAction> = {}): PlannedAction => ({
   error: null,
   mine: true,
   by: null,
+  orphaned: false,
   conversation_id: "aichat_01JABCDEFGHJKMNPQRSTVW",
   can_cancel: true,
   can_cancel_revert: false,
@@ -146,6 +147,33 @@ describe("Planlananlar", () => {
     expect(within(upcoming).getAllByRole("button", { name: "Planı iptal et" })).toHaveLength(2)
     expect(within(recent).getByText("Planlanan saat kaçırıldı.")).toBeInTheDocument()
     expect(within(recent).queryByRole("button")).toBeNull()
+  })
+
+  it("marks a plan whose approver left the team, cancellable by an owner", async () => {
+    serve((_method, url) =>
+      url === LIST
+        ? answer(200, {
+            scope: "all",
+            actions: [
+              row({
+                status: "done",
+                mine: false,
+                orphaned: true,
+                conversation_id: null,
+                can_cancel: false,
+                can_run_now: false,
+                can_cancel_revert: true,
+              }),
+            ],
+          })
+        : undefined
+    )
+    renderWith(<PlannedButton compact={false} />)
+    const dialog = await openDialog()
+    expect(within(dialog).getByText("Onaylayan ekipten çıkarıldı")).toBeInTheDocument()
+    expect(within(dialog).queryByText(/Onaylayan:/)).toBeNull()
+    expect(within(dialog).queryByRole("link")).toBeNull()
+    expect(within(dialog).getByRole("button", { name: "Geri dönüşü iptal et" })).toBeInTheDocument()
   })
 
   it("cancels a row and reads the list again", async () => {

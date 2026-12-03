@@ -54,6 +54,7 @@ function plannedOf(value: unknown): PlannedAction | null {
     error: errorOf(row["error"]),
     mine: row["mine"] === true,
     by: by === "" ? null : by,
+    orphaned: row["orphaned"] === true,
     conversation_id: CONVERSATION_ID.test(conversation) ? conversation : null,
     can_cancel: row["can_cancel"] === true,
     can_cancel_revert: row["can_cancel_revert"] === true,
@@ -81,6 +82,22 @@ export const plannedQuery = () =>
     staleTime: 30_000,
     retry: false,
   })
+
+export const HAS_PLANS = "ai.chat_conversation_has_plans"
+
+/**
+ * A conversation's delete refused because a plan still waits in it
+ * (409 `ai.chat_conversation_has_plans`): the SDK's error keeps the status
+ * and the server's key or sentence in its message; that route's only 409.
+ */
+export function hasPlans(failure: unknown): boolean {
+  const { status, message, code } = (failure ?? {}) as {
+    status?: unknown
+    message?: unknown
+    code?: unknown
+  }
+  return status === 409 || message === HAS_PLANS || code === HAS_PLANS
+}
 
 /** Still ahead: to run, or done with its return to come. */
 export const isUpcoming = (item: PlannedAction): boolean =>

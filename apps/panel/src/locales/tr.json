@@ -9403,6 +9403,36 @@
       "reminder": {
         "title": "Yaklaşık bir saat sonra uygulanacak: {{title}}",
         "description": "İstemiyorsanız Sohbet > Planlananlar'dan iptal edin."
+      },
+      "cancelled": {
+        "title": "Planınız iptal edildi: {{title}}",
+        "description": "Bir yönetici planlı işleminizi iptal etti; hiçbir şey değişmedi."
+      },
+      "revertCancelled": {
+        "title": "Dönüş planınız iptal edildi: {{title}}",
+        "description": "Bir yönetici eski haline dönüş planını iptal etti; değişiklik yerinde kalır."
+      },
+      "interrupted": {
+        "title": "Planlı işlem yarıda kaldı: {{title}}",
+        "description": "Sunucu çalışma sırasında durdu. Yazılan kısım varsa Geri al ile ya da planlanan dönüşte geri alınır."
+      }
+    },
+    "aiActionTeam": {
+      "cancelled": {
+        "title": "Plan iptal edildi (onaylayan ekipten çıktı): {{title}}",
+        "description": "Hiçbir şey değişmedi."
+      },
+      "reverted": {
+        "title": "Sahipsiz plan eski haline döndü: {{title}}",
+        "description": "Onaylayan ekipten çıktığı için sonucu size bildiriliyor."
+      },
+      "revertFailed": {
+        "title": "Eski haline dönüş yapılamadı: {{title}}",
+        "description": "Değişiklik (ya da bir kısmı) yerinde kaldı; ilgili ekrandan elle düzeltin."
+      },
+      "interrupted": {
+        "title": "Planlı işlem yarıda kaldı: {{title}}",
+        "description": "Yazılan kısım planlanan dönüşte ya da Geri al ile geri alınabilir."
       }
     },
     "einvoiceStopped": {
@@ -16283,6 +16313,9 @@
       "deleteText": "\"{{title}}\" ve mesajları kalıcı olarak silinir.",
       "deleteConfirm": "Sohbeti sil",
       "deleteError": "Sohbet silinemedi.",
+      "hasPlansTitle": "Sohbet silinemedi",
+      "hasPlansText": "Bu sohbette planlanmış bir eylem var. Önce planı iptal edin ya da bitmesini bekleyin.",
+      "hasPlansOpen": "Planlananları aç",
       "loadMore": "Daha fazla göster",
       "listEmpty": "Henüz sohbet yok.",
       "listError": "Sohbetler yüklenemedi.",
@@ -16374,6 +16407,7 @@
         "askAgain": "Yeniden iste",
         "expired": "Onay süresi doldu; hiçbir şey değişmedi. İsterseniz yeniden isteyin.",
         "cancelled": "Vazgeçtiniz; hiçbir şey değişmedi.",
+        "planCancelled": "Plan iptal edildi; hiçbir şey değişmedi.",
         "stale": "Önizlemeden sonra kayıtlar değişti; hiçbir şey yazılmadı. Güncel veriyle yeniden isteyin.",
         "failed": "İşlem uygulanamadı.",
         "undone": "Değişiklik geri alındı.",
@@ -16435,7 +16469,8 @@
           "rateLimited": "Çok sık denendi. Biraz bekleyip yeniden deneyin.",
           "generic": "İşlem şu an yapılamadı. Biraz sonra yeniden deneyin.",
           "schedulePassed": "Planlanan saat geçti ya da çok yaklaştı; hiçbir şey planlanmadı. Yeni bir saatle yeniden isteyin.",
-          "scheduleForbidden": "Destek oturumunda işlem ileri bir saate planlanamaz."
+          "scheduleForbidden": "Destek oturumunda işlem ileri bir saate planlanamaz.",
+          "cancelRevertForbidden": "Rolünüz artık bu türde değişikliğe izin vermiyor; dönüş planını mağaza sahibi ya da bir yönetici iptal edebilir."
         }
       },
       "planned": {
@@ -16447,6 +16482,7 @@
         "upcoming": "Yaklaşan",
         "recent": "Son 7 gün",
         "by": "Onaylayan: {{name}}",
+        "orphaned": "Onaylayan ekipten çıkarıldı",
         "open": "Sohbete git",
         "empty": "Planlanmış bir değişiklik yok. Sohbette bir saat vererek isteyebilirsiniz.",
         "loading": "Planlananlar yükleniyor",

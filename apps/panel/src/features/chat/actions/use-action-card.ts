@@ -152,7 +152,7 @@ export function useActionCard(block: ActionBlock) {
       })
       return
     }
-    setNotice(actionFailureText(t, failure))
+    setNotice(actionFailureText(t, failure, op))
     if (code === "ai.action_undo_unavailable") {
       refresh()
     }

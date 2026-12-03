@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { CalendarClock, CalendarX2, CircleAlert, MessageSquare, Play } from "lucide-react"
+import { CalendarClock, CalendarX2, CircleAlert, MessageSquare, Play, UserX } from "lucide-react"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
@@ -43,7 +43,7 @@ export function PlannedRow({ item, onLeave }: { item: PlannedAction; onLeave: ()
         }
       })
       .catch((failure: unknown) => {
-        setNotice(actionFailureText(t, failure))
+        setNotice(actionFailureText(t, failure, op))
       })
       .finally(() => {
         clicking.current = false
@@ -74,7 +74,12 @@ export function PlannedRow({ item, onLeave }: { item: PlannedAction; onLeave: ()
           <span className="min-w-0 text-pretty">{item.schedule_text}</span>
         </p>
       )}
-      {item.by === null ? null : (
+      {item.orphaned ? (
+        <p className="flex items-center gap-1.5 text-xs leading-5 text-warning-text">
+          <UserX aria-hidden="true" className="size-3.5 shrink-0" />
+          {t("ai.chat.planned.orphaned")}
+        </p>
+      ) : item.by === null ? null : (
         <p className="text-xs leading-5 text-muted-foreground">
           {t("ai.chat.planned.by", { name: item.by })}
         </p>

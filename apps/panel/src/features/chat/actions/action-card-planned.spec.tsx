@@ -160,6 +160,46 @@ describe("a planned action card once it ran", () => {
     expect(await within(card()).findByRole("button", { name: "Geri al" })).toBeInTheDocument()
   })
 
+  it("says clearly when the role no longer allows cancelling the return", async () => {
+    serve((method) => (method === "POST" ? refusal(403, "ai.action_forbidden") : undefined))
+    renderCard(done({ undo_until: null, schedule: plan("… uygulandı"), can_cancel_revert: true }))
+    await userEvent.click(within(card()).getByRole("button", { name: "Geri dönüşü iptal et" }))
+    expect(await within(card()).findByRole("alert")).toHaveTextContent(
+      "Rolünüz artık bu türde değişikliğe izin vermiyor; dönüş planını mağaza sahibi ya da bir yönetici iptal edebilir."
+    )
+  })
+
+  it("keeps the planned return on a run that wrote part of it", () => {
+    renderCard(
+      planned({
+        status: "failed",
+        error: { code: "ai.action_interrupted", message: "İşlem yarıda kaldı." },
+        can_cancel_revert: true,
+      })
+    )
+    expect(within(card()).getByText("İşlem yarıda kaldı.")).toBeInTheDocument()
+    expect(within(card()).getByRole("button", { name: "Geri dönüşü iptal et" })).toBeInTheDocument()
+    expect(within(card()).getByText(/6 gün sonra/)).toBeInTheDocument()
+  })
+
+  it("says why a plan was taken off when the server gives a reason, else that it was cancelled", () => {
+    const { unmount } = renderCard(
+      planned({
+        status: "cancelled",
+        error: {
+          code: "ai.action_approver_removed",
+          message: "Onaylayan kişi ekipten çıkarıldığı için plan iptal edildi.",
+        },
+      })
+    )
+    expect(
+      within(card()).getByText("Onaylayan kişi ekipten çıkarıldığı için plan iptal edildi.")
+    ).toBeInTheDocument()
+    unmount()
+    renderCard(planned({ status: "cancelled" }))
+    expect(within(card()).getByText("Plan iptal edildi; hiçbir şey değişmedi.")).toBeInTheDocument()
+  })
+
   it("reads its count ahead while waiting", () => {
     renderCard(planned())
     expect(
