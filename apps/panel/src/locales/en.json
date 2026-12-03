@@ -2241,6 +2241,47 @@
           }
         }
       },
+      "summary": {
+        "title": "Summary e-mail",
+        "description": "Get yesterday's (or last week's) orders, revenue and what is waiting in a short e-mail every morning. It uses no AI and spends no credits.",
+        "mode": "Sending",
+        "modeHint": "While off, it goes to no one.",
+        "modes": {
+          "off": "Off",
+          "daily": "Daily",
+          "weekly": "Weekly",
+          "both": "Daily and weekly"
+        },
+        "hour": "Time",
+        "hourHint": "Turkey time.",
+        "weekday": "Weekly summary day",
+        "weekdays": {
+          "1": "Monday",
+          "2": "Tuesday",
+          "3": "Wednesday",
+          "4": "Thursday",
+          "5": "Friday",
+          "6": "Saturday",
+          "7": "Sunday"
+        },
+        "skipEmpty": "Skip quiet days",
+        "skipEmptyHint": "No e-mail when there are no orders and nothing is waiting.",
+        "recipients": "Shop owners get the summary by default; other members turn it on under Settings > Security > My account. Everyone sees only the parts their role can read; the e-mail carries no customer details.",
+        "saved": "Summary settings saved.",
+        "sample": "Send a sample now",
+        "sampleSent": "A sample summary was sent to your e-mail address.",
+        "mineTitle": "My summary e-mail",
+        "mineDescription": "Get the shop's daily or weekly summary by e-mail.",
+        "mineSwitch": "Send me the summary",
+        "mineSaved": "Your summary preference was saved.",
+        "shopOff": "The summary e-mail is off for the shop; the owner can turn it on under Settings > Messages > Staff.",
+        "shopOn": "{{mode}}, at {{hour}}.",
+        "locale": "Summary language",
+        "locales": {
+          "tr": "Türkçe",
+          "en": "English"
+        }
+      },
       "templates": {
         "title": "Messages to your team",
         "description": "How the alerts your team gets look, with sample values in your shop's name, logo and colour; nothing is sent.",
@@ -2302,7 +2343,8 @@
             "account_changed": "Team: password or e-mail changed",
             "sign_in_locked": "Team: sign-in paused after failed attempts",
             "smtp_rejections": "Team: mail server refusing recipients",
-            "support_access": "Team: platform support signed in"
+            "support_access": "Team: platform support signed in",
+            "summary": "Staff: daily and weekly summary"
           },
           "stock": {
             "alert_confirm": "Stock alert confirmation",

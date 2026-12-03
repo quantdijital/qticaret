@@ -53,6 +53,9 @@ export const OWN: readonly Rule[] = [
   { methods: ["POST"], path: "/admin/staff/me/email/confirm" },
   { methods: ["GET"], path: "/admin/staff/me/sessions" },
   { methods: ["POST"], path: "/admin/staff/me/sessions/end-others" },
+  // The summary e-mail (Özet e-postası): one's own switch, and a sample to oneself
+  { methods: ["GET", "POST"], path: "/admin/staff/me/summary-email" },
+  { methods: ["POST"], path: "/admin/staff/me/summary-email/test" },
 ]
 
 /**

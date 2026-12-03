@@ -25,3 +25,19 @@ export const AI_STALE_RELEASE_PAGES = 10
  * moves, each in the ledger).
  */
 export const AI_CREDIT_MOVE_MAX = 1_000_000
+
+/** What one credit sells for until the owner sets it: 0.01 USD, in millionths of a dollar. */
+export const AI_CREDIT_VALUE_MICROS_DEFAULT = 10_000
+
+/** The most a credit's value may be set to: 10 USD (a typo of zeros is refused). */
+export const AI_CREDIT_VALUE_MICROS_MAX = 10_000_000
+
+/**
+ * The month's grant a package without its own would give (the setting's
+ * first value). Not applied yet: a package's stored 0 reads the same as
+ * one never set, so the platform cannot tell which packages it would fill.
+ */
+export const AI_DEFAULT_MONTHLY_ALLOWANCE = 500
+
+/** A usage statement reaches back at most this many months before the current one. */
+export const AI_USAGE_MONTHS_BACK = 24

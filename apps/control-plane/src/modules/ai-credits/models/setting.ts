@@ -22,6 +22,16 @@ export const AiCreditSetting = model
     routing: model.json(),
     /** The marketing e-mail packs (docs/27 M2); null: `EMAIL_PACK_DEFAULT` alone. */
     email_packs: model.json().nullable(),
+    /**
+     * What one credit sells for, in millionths of a US dollar (the usage
+     * statement's margin against the providers' estimated cost, K12).
+     */
+    credit_value_micros: model.number().default(10_000),
+    /**
+     * The month's grant a package without one of its own would give. Kept,
+     * not applied yet: a package's stored 0 cannot be told from "never set".
+     */
+    default_monthly_allowance: model.number().default(500),
     /** The platform user who saved it last. */
     updated_by: model.text().nullable(),
   })

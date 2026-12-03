@@ -2358,6 +2358,73 @@ Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönd
 }
 `;
 
+exports[`Turkish staff.summary renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "460f93188d0aa86f94c559db8343a3942bb1063c1e4bb79fa1e7dadfee55c379",
+    "subject": "Dün: 14 sipariş, 18.450 TL",
+    "text": "Günlük özet · 2 Aralık Çarşamba
+
+Bu bir örnek gönderimdir.
+
+Ciro: 18.450 TL (geçen haftanın aynı gününe göre +%12)
+Sipariş: 14 (geçen haftanın aynı gününe göre +%17)
+Ortalama sepet: 1.318 TL
+Yeni müşteri: 3
+
+En çok satanlar
+1. Örnek ürün A: 5 adet, 4.250 TL
+2. Örnek ürün B: 3 adet, 2.970 TL
+3. Örnek ürün C: 2 adet, 1.800 TL
+
+Dikkat isteyenler
+
+• Stoğu biten ürün: 3 (https://magaza.example/inventory?view=out)
+• Karar bekleyen iade talebi: 2 (https://magaza.example/orders/returns?view=requested)
+
+Raporu aç: https://magaza.example/reports
+
+Saati, günü ve kimin alacağını panelden değiştirebilirsiniz: Özet ayarları (https://magaza.example/settings/notifications?part=staff)
+
+—
+
+Bu özeti, Örnek Mağaza panelinde özet e-postası açık olduğu ve ekipte olduğunuz için aldınız.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample=false": {
+    "html_sha256": "2b0927c4d51749e4e58812287420aed44593bccc327ebd48d76984ddfde67e95",
+    "subject": "Dün: 14 sipariş, 18.450 TL",
+    "text": "Günlük özet · 2 Aralık Çarşamba
+
+Ciro: 18.450 TL (geçen haftanın aynı gününe göre +%12)
+Sipariş: 14 (geçen haftanın aynı gününe göre +%17)
+Ortalama sepet: 1.318 TL
+Yeni müşteri: 3
+
+En çok satanlar
+1. Örnek ürün A: 5 adet, 4.250 TL
+2. Örnek ürün B: 3 adet, 2.970 TL
+3. Örnek ürün C: 2 adet, 1.800 TL
+
+Dikkat isteyenler
+
+• Stoğu biten ürün: 3 (https://magaza.example/inventory?view=out)
+• Karar bekleyen iade talebi: 2 (https://magaza.example/orders/returns?view=requested)
+
+Raporu aç: https://magaza.example/reports
+
+Saati, günü ve kimin alacağını panelden değiştirebilirsiniz: Özet ayarları (https://magaza.example/settings/notifications?part=staff)
+
+—
+
+Bu özeti, Örnek Mağaza panelinde özet e-postası açık olduğu ve ekipte olduğunuz için aldınız.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
 exports[`Turkish staff.support_access renders as it did before English came in 1`] = `
 {
   "sample": {

@@ -349,6 +349,8 @@ describe("staff roles", () => {
         "/admin/staff/me/email/cancel",
         "/admin/staff/me/email/confirm",
         "/admin/staff/me/sessions/end-others",
+        "/admin/staff/me/summary-email",
+        "/admin/staff/me/summary-email/test",
       ]) {
         expect(allowed(role, "POST", path)).toBe(true)
       }
@@ -966,6 +968,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/staff/me/email/cancel": true,
   "POST /admin/staff/me/email/confirm": true,
   "POST /admin/staff/me/sessions/end-others": true,
+  // One's own summary e-mail and a sample of it to oneself
+  "POST /admin/staff/me/summary-email": true,
+  "POST /admin/staff/me/summary-email/test": true,
   "POST /admin/stock-items/:id/watch": true,
   "POST /admin/warehouses/:id/default": false,
   "POST /admin/warehouses/:id": false,

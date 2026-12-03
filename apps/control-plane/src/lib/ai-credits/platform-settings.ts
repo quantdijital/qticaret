@@ -34,6 +34,10 @@ export interface AiCreditPlatformSettings {
   routing: AiRouting
   /** docs/27 M2: the marketing e-mail packs (`EMAIL_PACK_DEFAULT` while none were saved). */
   emailPacks: AiPackSetting[]
+  /** What one credit sells for, millionths of a US dollar (the usage statement's margin). */
+  creditValueMicros: number
+  /** The month's grant a package without its own would give (kept, not applied yet). */
+  defaultMonthlyAllowance: number
   updatedAt: Date | null
   updatedBy: string | null
 }
@@ -54,6 +58,8 @@ export interface AiSettingsChange {
   packs?: readonly AiPackInput[] | undefined
   routing?: Readonly<Record<string, AiRoute | null>> | undefined
   email_packs?: readonly AiPackInput[] | undefined
+  credit_value_micros?: number | undefined
+  default_monthly_allowance?: number | undefined
 }
 
 function storedPacks(value: unknown): AiPackSetting[] {
@@ -76,6 +82,8 @@ const settingsOf = (row: AiCreditSettingRow): AiCreditPlatformSettings => ({
     row.email_packs === null || row.email_packs === undefined
       ? [{ ...EMAIL_PACK_DEFAULT, active: true }]
       : storedPacks(row.email_packs),
+  creditValueMicros: row.credit_value_micros,
+  defaultMonthlyAllowance: row.default_monthly_allowance,
   updatedAt: row.updated_at,
   updatedBy: row.updated_by,
 })
@@ -165,6 +173,8 @@ export async function saveAiCreditSettings(
         change.email_packs === undefined
           ? storedEmailPacks(row)
           : checkedPacks(change.email_packs, kept.emailPacks),
+      credit_value_micros: change.credit_value_micros ?? kept.creditValueMicros,
+      default_monthly_allowance: change.default_monthly_allowance ?? kept.defaultMonthlyAllowance,
     }
   }, actor)
   return { before: settingsOf(before), after: settingsOf(after) }
@@ -202,6 +212,8 @@ export async function unrouteService(
       packs: current.packs,
       routing,
       email_packs: storedEmailPacks(row),
+      credit_value_micros: current.creditValueMicros,
+      default_monthly_allowance: current.defaultMonthlyAllowance,
     }
   }, actor)
   return removed

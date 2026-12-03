@@ -49,6 +49,7 @@ import { staffSupportAccess } from "./staff-support-access"
 import { staffSupportReply } from "./staff-support-reply"
 import { staffAiCredits } from "./staff-ai-credits"
 import { staffStockShort } from "./staff-stock-short"
+import { staffSummary } from "./staff-summary"
 
 export type { MigrationInviteVars, ResetVars, VerifyVars } from "./account"
 export type { AnnouncementVars } from "./marketing"
@@ -99,6 +100,7 @@ export type {
 export type { StaffPaymentIssueVars } from "./staff-payment-issue"
 export type { StaffMarketplaceIssuesVars } from "./staff-marketplace-issues"
 export type { StaffStockShortVars } from "./staff-stock-short"
+export type { StaffSummaryVars } from "./staff-summary"
 export type { StaffSupportAccessVars } from "./staff-support-access"
 export type { Brand, EmailContent, EmailContext, MessageKind, MessageTemplate } from "./types"
 
@@ -146,6 +148,7 @@ export const MESSAGE_TEMPLATES = {
   "staff.low_stock": staffLowStock,
   // adr/0026 Ek 2026-11-06: a paid order placed short of stock
   "staff.stock_short": staffStockShort,
+  "staff.summary": staffSummary,
   // Security review 2026-11-09: a paid cart stuck, refunded before its order, a raise lowered back
   "staff.payment_issue": staffPaymentIssue,
   // docs/entegrasyonlar/pazaryeri-standardi.md §3: a channel's trouble, grouped by the hour or a day
