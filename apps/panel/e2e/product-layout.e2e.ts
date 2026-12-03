@@ -4,8 +4,9 @@ import { expect, pageHeading, test } from "./support/guard"
 /**
  * The product page laid out by the shop (docs/06 "Ürün sayfası", the owner
  * 2026-11-25): "Sayfayı düzenle" hides a part and moves another, the layout
- * outlives a reload; a hidden part is still reached (the advisor's "Alana
- * git", "Göster" under the page); the narrow column's cards are edited in
+ * outlives a reload, for the whole shop or for the person alone (kept in
+ * this browser, "Mağaza düzenine dön" drops it); a hidden part is still
+ * reached (the advisor's "Alana git", "Göster" under the page); the narrow column's cards are edited in
  * place. The shop's layout is put back as it was at the end; the organize
  * card is saved unchanged, so no product changes.
  */
@@ -107,6 +108,39 @@ test.describe("product page layout", () => {
         .locator('main [data-part="advanced"]')
         .getByText("Gizlenen bölüm: bu ziyaret için gösteriliyor.")
     ).toBeVisible()
+    await guard.assertHealthy()
+  })
+
+  test("keeps a layout for the person alone, then goes back to the shop's", async ({
+    page,
+    guard,
+  }) => {
+    await openProduct(page, productId)
+    await page.getByRole("button", { name: "Diğer işlemler" }).click()
+    await page.getByRole("menuitem", { name: "Sayfayı düzenle" }).click()
+    const sheet = page.getByRole("dialog", { name: "Ürün sayfasını düzenle" })
+    // No layout of their own yet: the shop's is what they see, so chosen
+    await expect(sheet.getByRole("radio", { name: "Tüm mağaza için" })).toBeChecked()
+    await sheet.getByRole("radio", { name: "Yalnız benim için" }).click()
+    await sheet
+      .getByRole("switch", { name: "Gelişmiş (ek seçenekler, fiyat geçmişi): göster" })
+      .click()
+    await sheet.getByRole("button", { name: "Kaydet" }).click()
+    await expect(sheet).toBeHidden()
+    // The shop's layout is untouched
+    expect((await storedLayout(page)).hidden).not.toContain("advanced")
+
+    await page.reload()
+    await expect(page.locator('main [data-part="general"]')).toBeAttached()
+    await expect(page.locator('main [data-part="advanced"]')).toHaveCount(0)
+
+    await page.getByRole("button", { name: "Diğer işlemler" }).click()
+    await page.getByRole("menuitem", { name: "Sayfayı düzenle" }).click()
+    await expect(sheet.getByRole("radio", { name: "Yalnız benim için" })).toBeChecked()
+    await expect(sheet.getByText(/kendi düzeninizle görüyorsunuz/)).toBeVisible()
+    await sheet.getByRole("button", { name: "Mağaza düzenine dön" }).click()
+    await expect(sheet).toBeHidden()
+    await expect(page.locator('main [data-part="advanced"]')).toBeAttached()
     await guard.assertHealthy()
   })
 

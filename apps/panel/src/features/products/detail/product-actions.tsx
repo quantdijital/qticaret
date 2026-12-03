@@ -36,21 +36,19 @@ import { errorText } from "@/lib/errors"
  * düzenle", copy and delete, deleting behind a question (docs/06 §6). The
  * status stays beside the title. The server holds the publish rules (the
  * SEO gate; measures are optional, adr/0054), so a refusal comes back as
- * its sentence. "Sayfayı düzenle" (`onCustomize`, for a role that may
- * change the shop's settings) lays the page out for the whole team.
+ * its sentence. "Sayfayı düzenle" (`onCustomize`) lays the page out, for
+ * the person alone or, for a role that may change the shop's settings,
+ * for the whole team.
  */
 export function ProductActions({
   product,
   onCustomize,
   save,
-  view,
 }: {
   product: ProductDetail
   onCustomize?: (() => void) | undefined
   /** The page's save (`HeaderSaveActions`), before the menu. */
   save?: ReactNode
-  /** The person's own view of the page ("Görünüm"), before the save. */
-  view?: ReactNode
 }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -83,7 +81,6 @@ export function ProductActions({
   return (
     <>
       <StorefrontButton product={product} />
-      {view}
       {save}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
