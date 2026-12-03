@@ -2,6 +2,7 @@ import { z } from "@medusajs/framework/zod"
 import type { AssistantLocale } from "../../../../lib/ai/assistant/tools/types"
 import { STATUS_WORDS, columnOf, label, warning } from "../../../../lib/ai/chat/actions/texts"
 import type { ActionKindDef } from "../../../../lib/ai/chat/actions/types"
+import type { Cell } from "../../../../lib/ai/chat/blocks"
 import type { BulkChange } from "../../../catalog/bulk-edit/change"
 import { MAX_TAG_LENGTH } from "../../../catalog/bulk-edit/change"
 import { ProductTarget } from "../targets"
@@ -66,7 +67,7 @@ export const updateStockAction: ActionKindDef<z.infer<typeof Stock>> = bulkKind(
       columnOf("state", "text", locale),
       columnOf("note", "text", locale),
     ],
-    rows: planned.flatMap((each) => {
+    rows: planned.flatMap((each): Record<string, Cell>[] => {
       if (each.plan.kind !== "write") {
         return [{ ...productRow(each, locale), variant: null, before: null, after: null }]
       }

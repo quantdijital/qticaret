@@ -110,7 +110,7 @@ export const actionClaimStep = createStep(
 export interface ActionRunResult {
   outcome: ActionOutcome | null
   undo: Record<string, unknown> | null
-  target: ExecOutcome["target"] | null
+  target: NonNullable<ExecOutcome["target"]> | null
   /** A server message key when nothing (or not all) could run. */
   error: string | null
 }

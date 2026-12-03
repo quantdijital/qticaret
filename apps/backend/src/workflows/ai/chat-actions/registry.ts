@@ -5,6 +5,7 @@ import { assignAction, setStatusAction, updateStockAction } from "./kinds/catalo
 import { updateFieldsAction } from "./kinds/fields"
 import { addOrderNoteAction, createDraftAction } from "./kinds/content-note"
 import { updatePricesAction } from "./kinds/prices"
+import { createCodeAction } from "./kinds/promotion"
 
 /**
  * The chat's actions (adr/0093 Ek 2026-12-04): a closed list in code. A
@@ -18,7 +19,7 @@ export const ACTION_DEFS: Readonly<Partial<Record<ActionKind, ActionKindDef<neve
   "products.set_status": setStatusAction as ActionKindDef<never>,
   "products.update_fields": updateFieldsAction as ActionKindDef<never>,
   "products.assign": assignAction as ActionKindDef<never>,
-  // TODO(devir): promotions.create_code (kinds/promotion.ts, createPromotionsWorkflow status draft)
+  "promotions.create_code": createCodeAction as ActionKindDef<never>,
   "content.create_draft": createDraftAction as ActionKindDef<never>,
   "orders.add_note": addOrderNoteAction as ActionKindDef<never>,
 }
