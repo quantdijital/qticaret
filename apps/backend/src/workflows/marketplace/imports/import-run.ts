@@ -58,8 +58,9 @@ async function madeBefore(work: WorkContext, item: ItemRow): Promise<string | nu
  * Its listing keys all on the channel already, on one product of ours:
  * made by an earlier try. `held`: those listings wait for the shop's
  * stock choice still (the earlier try's warning is said again).
+ * Exported for its unit test.
  */
-async function alreadyAdopted(
+export async function alreadyAdopted(
   work: WorkContext,
   item: ItemRow
 ): Promise<{ product_id: string; held: boolean } | null> {
