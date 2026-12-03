@@ -5,6 +5,7 @@ import type { ActionStatus } from "../../../../lib/ai/chat/actions/types"
 import type { StaffRole } from "../../../../lib/staff/permissions"
 import { AI_CHAT_MODULE } from "../../../../modules/ai-chat"
 import { AUDIT_LOG_MODULE } from "../../../../modules/audit-log"
+import { PLATFORM_SETTINGS_MODULE } from "../../../../modules/platform-settings"
 import type { ActionOp } from "../steps"
 import { chatActionWorkflow } from "../workflow"
 
@@ -185,6 +186,11 @@ export const audit = { record: jest.fn(() => Promise.resolve(undefined)) }
 /** The bell's writes (a planned action's outcome to its approver). */
 export const notifications = { createNotifications: jest.fn(() => Promise.resolve([])) }
 
+/** The platform settings a planned run reads: the assistant feature. */
+export function platformSettings(on: boolean) {
+  return { isFeatureEnabled: jest.fn(() => Promise.resolve(on)) }
+}
+
 export function run(
   store: ReturnType<typeof fakeStore>,
   op: ActionOp,
@@ -193,12 +199,15 @@ export function run(
     role?: StaffRole | null
     by?: "person" | "scheduler"
     manager?: boolean
+    /** The shop's assistant on (the default) or off at run time. */
+    feature?: boolean
   } = {}
 ) {
   const container = createMedusaContainer()
   container.register(AI_CHAT_MODULE, asValue(store))
   container.register(AUDIT_LOG_MODULE, asValue(audit))
   container.register(Modules.NOTIFICATION, asValue(notifications))
+  container.register(PLATFORM_SETTINGS_MODULE, asValue(platformSettings(who.feature ?? true)))
   return chatActionWorkflow(container)
     .run({
       input: {
