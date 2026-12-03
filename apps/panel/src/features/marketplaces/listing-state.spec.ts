@@ -135,6 +135,9 @@ describe("the issues' filters", () => {
     expect(isRetryable(issue())).toBe(true)
     expect(isRetryable(issue({ subject_type: "order" }))).toBe(false)
     expect(isRetryable(issue({ resolved_at: "2026-12-01T12:00:00Z" }))).toBe(false)
+    // A product import's failed item is queued again; a waiting conflict is decided instead
+    expect(isRetryable(issue({ subject_type: "import", code: "import_failed" }))).toBe(true)
+    expect(isRetryable(issue({ subject_type: "import", code: "import_conflict" }))).toBe(false)
   })
 
   it("keeps the tab and a word-like kind from the address, nothing else", () => {

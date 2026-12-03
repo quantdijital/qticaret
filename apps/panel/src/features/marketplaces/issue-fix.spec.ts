@@ -34,6 +34,14 @@ describe("issueFixOf (the Issues tab's Düzelt)", () => {
     }
   })
 
+  it("opens the import screen for a product import's item", () => {
+    expect(
+      issueFixOf(
+        issue({ subject_type: "import", code: "import_conflict", trigger_type: "import_failed" })
+      )
+    ).toEqual({ kind: "import" })
+  })
+
   it("opens the Genel tab for the account's keys", () => {
     expect(issueFixOf(issue({ subject_type: "account", code: "auth", product_id: null }))).toEqual({
       kind: "tab",

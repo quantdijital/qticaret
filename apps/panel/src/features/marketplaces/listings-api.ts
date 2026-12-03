@@ -70,7 +70,7 @@ export interface MarketplaceProductRow {
 
 export interface MarketplaceIssue {
   id: string
-  subject_type: "listing" | "order" | "package" | "account" | "job" | "question"
+  subject_type: "listing" | "order" | "package" | "account" | "job" | "question" | "import"
   subject_id: string
   code: string
   trigger_type: string

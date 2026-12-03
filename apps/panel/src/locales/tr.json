@@ -9542,7 +9542,11 @@
       "other": "{{channel}} sorunu",
       "description": "Ayrıntısı ve pazaryerinin açıklaması Sorunlar sekmesinde.",
       "question_new": "{{channel}}: {{count}} yeni müşteri sorusu",
-      "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi"
+      "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi",
+      "import_failed": "{{channel}}: {{count}} ürün aktarılamadı ya da kararınızı bekliyor",
+      "import_finished": "{{channel}}: {{count}} ürün aktarıldı",
+      "importFinishedDescription": "{{failed}} hatalı, {{waiting}} ürün kararınızı bekliyor.",
+      "importStockWaiting": "{{count}} üründe stok farkı kararınızı bekliyor."
     }
   },
   "content": {
@@ -17496,7 +17500,10 @@
       "oversold": "Stoktan fazla satış",
       "no_try_price": "TL fiyatı yok",
       "price_reference_capped": "İndirim öncesi fiyat sınırlandı",
-      "unknown": "Bilinmeyen sorun"
+      "unknown": "Bilinmeyen sorun",
+      "import_failed": "Ürün aktarılamadı",
+      "import_conflict": "Ürün kararınızı bekliyor",
+      "import_image_failed": "Ürün görseli alınamadı"
     },
     "products": {
       "columns": {
@@ -17549,7 +17556,8 @@
         "package": "Paket",
         "account": "Hesap",
         "job": "Eşitleme",
-        "question": "Soru"
+        "question": "Soru",
+        "import": "Ürün aktarımı"
       },
       "triggers": {
         "listing_rejected": "İlan reddedildi",
@@ -17573,7 +17581,9 @@
         "import_gap": "Sipariş penceresi kaçtı",
         "sync_stalled": "Eşitleme durdu",
         "question_new": "Yeni müşteri sorusu",
-        "question_answer_rejected": "Soru yanıtı reddedildi"
+        "question_answer_rejected": "Soru yanıtı reddedildi",
+        "import_failed": "Ürün aktarılamadı",
+        "import_finished": "Ürün aktarımı bitti"
       },
       "remoteText": "Pazaryerinin açıklaması",
       "firstSeen": "İlk: {{date}}",
@@ -17597,7 +17607,8 @@
         "mapping": "Eşleme sekmesini aç",
         "general": "Genel sekmesinde hesabı aç"
       },
-      "subjectLabel": "Konu"
+      "subjectLabel": "Konu",
+      "importStalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Aktarma ekranından kalanları yeniden deneyebilirsiniz."
     },
     "brands": {
       "title": "Marka eşleme",
@@ -17860,6 +17871,351 @@
       "notPaid": "Bekliyor",
       "empty": "Bu dönemde hakediş satırı yok.",
       "moreOrders": "{{count}} siparişten ilk {{shown}} tanesi gösteriliyor."
+    },
+    "import": {
+      "title": "Pazaryerinden ürün çek",
+      "description": "{{name}} mağazanızdaki ürünleri kataloğunuza alın. Siz onaylamadan hiçbir şey yazılmaz.",
+      "back": "{{name}} sayfasına dön",
+      "readOnly": "Ürün çekmeyi yalnız mağaza sahibi ve yöneticiler başlatabilir; siz durumu görebilirsiniz.",
+      "notConnected": "{{name}} hesabınız bağlı değil. Ürün çekmek için önce Genel sekmesinde hesabınızı bağlayın.",
+      "openAccount": "Hesabı bağla",
+      "steps": {
+        "scan": "Tara",
+        "review": "İncele",
+        "import": "Aktar"
+      },
+      "scan": {
+        "title": "Ürünlerinizi tarayın",
+        "hint": "{{name}} mağazanızdaki ürünler okunur ve kataloğunuzla karşılaştırılır.",
+        "points": {
+          "read": "{{name}} mağazanızdaki bütün ürünler okunur.",
+          "sort": "Her ürün için ne olacağı belirlenir: yeni ürün açılır, var olan ürününüze bağlanır, atlanır ya da kararınızı bekler.",
+          "nothingWritten": "Siz inceleyip onaylamadan kataloğunuza hiçbir şey yazılmaz."
+        },
+        "archived": "Arşivdeki ürünleri de tara",
+        "archivedHint": "Pazaryerinde arşive kaldırdığınız ürünler de listeye gelir.",
+        "start": "Taramayı başlat",
+        "again": "Yeniden tara",
+        "cancelled": "Önceki tarama durduruldu.",
+        "runningTitle": "Ürünleriniz okunuyor",
+        "runningHint": "Bu sırada kataloğunuza hiçbir şey yazılmaz; sayfadan ayrılabilirsiniz.",
+        "queued": "Sırada, birazdan başlar…",
+        "progress": "{{pages}} sayfa okundu · {{products}} ürün, {{variants}} varyant bulundu",
+        "stop": "Durdur",
+        "stopping": "Durduruluyor…"
+      },
+      "serverErrors": {
+        "import_active": "Bu pazaryeri için bir tarama ya da aktarım zaten sürüyor.",
+        "not_connected": "{{name}} hesabı bağlı değil; önce Genel sekmesinde bağlayın.",
+        "channel_suspended": "{{name}} bağlantısı askıda ya da yetki hatası veriyor. Genel sekmesinde hesabı kontrol edin.",
+        "import_scan_failed": "Tarama tamamlanamadı. Biraz sonra yeniden deneyin; sürerse Sorunlar sekmesine bakın.",
+        "import_failed": "Aktarım yarıda kaldı. Hatalı ürünleri yeniden deneyebilirsiniz.",
+        "import_not_ready": "Bu tarama aktarmaya hazır değil. Sayfayı yenileyin.",
+        "import_nothing_selected": "Aktarılacak ürün yok. İncele adımında ürün seçin.",
+        "import_percent_required": "Yüzde farkı girin.",
+        "import_plan_limit": "Paketinizin ürün sınırı aşılıyor.",
+        "import_not_found": "Bu tarama bulunamadı.",
+        "import_finished": "Bu tarama zaten bitmiş.",
+        "import_not_editable": "Bu ürünün kararı artık değiştirilemez.",
+        "import_not_retryable": "Bu aktarım şu anda yeniden denenemez.",
+        "import_nothing_failed": "Yeniden denenecek hatalı ürün yok.",
+        "unknown": "Bir şey ters gitti. Biraz sonra yeniden deneyin.",
+        "import_stalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Kalanları yeniden deneyebilirsiniz.",
+        "import_stock_not_held": "Bu ürünlerin stoku artık beklemiyor; liste yenilendi.",
+        "import_no_location": "Pazaryerindeki stoku yazacak depo bulunamadı.",
+        "imports_busy": "Şu anda başka bir aktarma işlemi sürüyor. Biraz sonra yeniden deneyin."
+      },
+      "decisions": {
+        "create": "Yeni ürün",
+        "link": "Bağlanacak",
+        "skip": "Atlanacak",
+        "conflict": "Çakışma"
+      },
+      "remoteStates": {
+        "on_sale": "Satışta",
+        "off_sale": "Satışta değil",
+        "pending": "Onay bekliyor",
+        "rejected": "Reddedildi",
+        "archived": "Arşivde",
+        "locked": "Kilitli",
+        "unknown": "Bilinmiyor"
+      },
+      "outcome": {
+        "done": {
+          "create": "Ürün açıldı",
+          "link": "Ürününüze bağlandı"
+        },
+        "create": "Yeni ürün olarak açılacak",
+        "link": "Var olan ürününüze bağlanacak",
+        "linkChosen": "Seçtiğiniz ürüne bağlanacak",
+        "skip": "Atlanacak",
+        "waiting": "Karar bekliyor"
+      },
+      "reasons": {
+        "no_match": "Hiçbir varyantı mağazanızda yok; yeni ürün olarak açılır.",
+        "all_matched": "Bütün varyantları barkod ya da stok koduyla bir ürününüzle eşleşti; yalnız ilan bağlanır, ürününüz değişmez.",
+        "already_linked": "Bu ilanlar zaten ürünlerinize bağlı.",
+        "remote_archived": "Pazaryerinde arşivde; isterseniz yine de aktarabilirsiniz.",
+        "partial_match": "Bazı varyantlar ürününüzle eşleşti, bazıları eşleşmedi.",
+        "cross_product": "Varyantları mağazanızda birden çok farklı ürüne denk geliyor.",
+        "duplicate_barcode": "Aynı barkod pazaryerinde birden çok varyantta ya da üründe kullanılmış.",
+        "missing_identifiers": "Barkod da stok kodu da yok; hangi ürününüz olduğu anlaşılamıyor.",
+        "sku_taken": "Stok kodu mağazanızda başka bir ürünün stok kodu (SKU) olarak kayıtlı; barkod eşleşmedi.",
+        "invalid_data": "Fiyat, adet ya da başlık geçersiz (eksi değer, sınır dışı ya da boş başlık).",
+        "unknown": "Sınıflanamadı; ayrıntıya bakın."
+      },
+      "itemErrors": {
+        "plan_limit": "Paketinizin ürün sınırına ulaşıldı.",
+        "handle_taken": "Bu ürün adresi (handle) başka bir üründe kullanılıyor.",
+        "create_failed": "Ürün açılamadı.",
+        "link_taken": "İlan bu arada başka bir varyanta bağlandı.",
+        "target_not_found": "Seçilen ürün artık yok.",
+        "variant_unmatched": "Seçilen üründe hiçbir varyant eşleşmedi.",
+        "invalid_price": "Fiyat kuralı geçersiz bir fiyat verdi.",
+        "remote_missing": "Aktarma sırasında ürün pazaryerinden okunamadı.",
+        "attempts_exhausted": "Birkaç kez denendi, olmadı.",
+        "unknown": "Bilinmeyen bir hata oluştu."
+      },
+      "warnings": {
+        "image_failed": "Bazı görseller alınamadı; ürün eksik görselle açıldı.",
+        "category_created": "Kategori yoktu; pazaryerindeki adıyla açıldı.",
+        "brand_created": "Marka yoktu; pazaryerindeki adıyla açıldı.",
+        "variant_unmatched": "Bazı pazaryeri varyantları ürününüzde eşleşmedi; bunlar bağlanmadı.",
+        "price_missing": "Fiyat yoktu ya da 0'dı. Ürün, fiyat girilene kadar taslak kalır.",
+        "stock_skipped": "Stok adetleri alınmadı: ayar kapalıydı ya da stoku yazacak depo yoktu.",
+        "description_trimmed": "Açıklama sınırı aştığı için kısaltıldı.",
+        "codes_dropped": "Ürünlerinizde zaten kullanılan barkod ve stok kodları yeni üründe boş bırakıldı.",
+        "other": "Bu ürünün bir uyarısı var.",
+        "stock_mismatch": "Mağazanızdaki stok pazaryerindekinden az. Eşitleme kararınızı bekliyor; pazaryerindeki ilan değişmedi.",
+        "stock_resolved": "Stok kararınız uygulandı; eşitleme başladı.",
+        "enterPrice": "Fiyat gir",
+        "badges": {
+          "stock_mismatch": "Stok farkı",
+          "price_missing": "Fiyat yok",
+          "stock_skipped": "Stok alınmadı",
+          "image_failed": "Görsel eksik",
+          "stock_resolved": "Stok eşitlendi"
+        }
+      },
+      "review": {
+        "columns": {
+          "product": "Ürün",
+          "variants": "Varyant",
+          "remote": "Pazaryerinde",
+          "decision": "Tarama",
+          "outcome": "Ne olacak",
+          "action": "İşlem"
+        },
+        "cards": {
+          "create": "Yeni ürün",
+          "createHint": "Mağazanızda yok; yeni ürün açılır",
+          "link": "Zaten var, bağlanacak",
+          "linkHint": "Ürününüz değişmez; ilan bağlanır",
+          "conflict": "Çakışma",
+          "conflictHint": "Kararınız gerekiyor",
+          "skip": "Atlanacak",
+          "skipHint": "Zaten bağlı ya da arşivde",
+          "waiting": "{{count}} ürün karar bekliyor"
+        },
+        "untitled": "(Başlıksız)",
+        "resolve": "Çöz",
+        "change": "Değiştir",
+        "resolveFor": "Çöz: {{title}}",
+        "detail": "Ayrıntı",
+        "detailFor": "Ayrıntı: {{title}}",
+        "waiting": "{{count}} ürün karar bekliyor. Bunlar aktarılmaz; diğerlerini şimdi aktarabilir, bunlara sonra dönebilirsiniz.",
+        "showWaiting": "Bekleyenleri göster",
+        "search": "Başlık, barkod ya da stok kodu",
+        "skipSelected": "Atla ({{count}})",
+        "importSelected": "Aktar ({{count}})",
+        "importSelectedHint": "Seçilenleri aktarır: taramada eşleşenler bağlanır, diğerleri yeni ürün olarak açılır.",
+        "decided": {
+          "import": "{{formatted}} ürün aktarılacak olarak işaretlendi.",
+          "skip": "{{formatted}} ürün atlanacak.",
+          "left": "{{count}} ürün zaten bağlı olduğu için değişmedi."
+        },
+        "empty": "Bu süzgece uyan ürün yok.",
+        "readyCount": "{{count}} ürün aktarılmaya hazır.",
+        "nothingReady": "Aktarılacak ürün yok. Ürün seçip Aktar deyin ya da çakışmaları çözün.",
+        "next": "Aktarma ayarlarına geç"
+      },
+      "item": {
+        "decision": "Tarama",
+        "outcome": "Ne olacak",
+        "remoteState": "Pazaryerinde",
+        "category": "Kategori",
+        "images": "Görsel",
+        "ourProduct": "Ürününüz",
+        "openProduct": "Ürünü aç",
+        "alreadyLinked": "Zaten bağlı",
+        "noMatch": "Eşleşme yok",
+        "matchedBy": {
+          "barcode": "Barkodla eşleşti",
+          "sku": "Stok koduyla eşleşti"
+        },
+        "vat": "KDV %{{rate}}",
+        "columns": {
+          "barcode": "Barkod",
+          "stockCode": "Stok kodu",
+          "options": "Seçenekler",
+          "price": "Satış fiyatı",
+          "stock": "Stok",
+          "match": "Mağazanızda"
+        },
+        "ourStock": "Mağazanızda: {{count}}"
+      },
+      "conflict": {
+        "title": "Çakışmayı çöz",
+        "choiceLabel": "Ne yapılsın",
+        "link": "Ürünüme bağla",
+        "linkHint": "Varyantlar barkod, stok kodu ve seçenek değerleriyle eşlenir; eşleşmeyen varyant bağlanmaz.",
+        "suggested": "Eşleşenler:",
+        "target": "Bağlanacak ürün",
+        "targetPlaceholder": "Ürün adıyla arayın",
+        "noProducts": "Ürün bulunamadı.",
+        "create": "Yeni ürün olarak aç",
+        "createHint": "Ayrı bir ürün açılır; ürünlerinizde zaten kullanılan barkod ve stok kodları yeni üründe boş bırakılır.",
+        "skip": "Atla",
+        "skipHint": "Bu ürün aktarılmaz; pazaryerindeki ilanına dokunulmaz.",
+        "submit": "Kaydet",
+        "saved": {
+          "link": "Ürün seçtiğiniz ürüne bağlanacak.",
+          "create": "Ürün yeni ürün olarak açılacak.",
+          "skip": "Ürün atlanacak."
+        }
+      },
+      "options": {
+        "title": "Aktarma ayarları",
+        "description": "Güvenli varsayılanlar seçili; değiştirmeniz gerekmez.",
+        "draft": "Taslak olarak aç",
+        "draftHint": "Yeni ürünler vitrinde görünmez, kontrol edip siz yayımlarsınız. Kapatırsanız hemen yayımlanır.",
+        "stock": "Stok adetlerini al",
+        "stockHint": "Pazaryerindeki adetler varsayılan deponuza yazılır.",
+        "keepPrices": "Pazaryeri fiyatlarını koru",
+        "keepPricesHint": "Ürünlerin {{name}} ilanları bugünkü satış fiyatıyla kalır; kapatırsanız kanalın fiyat kuralı uygulanır.",
+        "price": "Mağaza fiyatı",
+        "priceHint": "Yeni açılan ürünlerin sitenizdeki fiyatı. Bağlanan ürünlerinizin fiyatı değişmez.",
+        "rules": {
+          "same": "Pazaryeriyle aynı",
+          "sameHint": "Pazaryerindeki satış fiyatı",
+          "percent": "Yüzde farkla",
+          "percentHint": "Eksi değer daha ucuz, artı değer daha pahalı",
+          "none": "Fiyat yazma",
+          "noneHint": "Ürünler fiyatsız açılır, fiyatı siz girersiniz"
+        },
+        "percentPlaceholder": "Örn. -10",
+        "percentErrors": {
+          "required": "Yüzde farkı girin.",
+          "range": "{{min}} ile {{max}} arasında bir sayı girin."
+        },
+        "example": "Pazaryerinde {{remote}} olan ürün mağazanızda {{ours}} olur.",
+        "exampleNone": "Yeni ürünler fiyatsız açılır.",
+        "exampleWaiting": "Yüzdeyi yazınca örnek fiyat burada görünür.",
+        "planLimit": "Paketinizin ürün sınırı aşılıyor: {{count}} yeni ürün açılacaktı. Bir kısmını atlayın ya da ürününüze bağlayın; paketinizi de büyütebilirsiniz.",
+        "seePlan": "Paketimi gör",
+        "back": "İncelemeye dön",
+        "start": "Aktarmayı başlat",
+        "confirmTitle": "Aktarma başlasın mı",
+        "confirmDraft": "Yeni ürünler taslak olarak açılır; vitrinde siz yayımlayınca görünür.",
+        "confirmPublished": "Yeni ürünler hemen yayımlanır.",
+        "confirm": "Aktarmayı başlat",
+        "summary": {
+          "create": "{{formatted}} yeni ürün açılacak",
+          "link": "{{formatted}} ürün var olan ürününüze bağlanacak",
+          "skip": "{{formatted}} ürün atlanacak",
+          "waiting": "{{count}} ürün karar bekliyor; aktarılmayacak"
+        },
+        "stockRule": "Bağlanan ilanlarda stok farkı varsa eşitleme sizin kararınızı bekler."
+      },
+      "progress": {
+        "barLabel": "Aktarım",
+        "done": "Aktarıldı",
+        "failed": "Hatalı",
+        "pending": "Sırada",
+        "runningTitle": "Ürünler aktarılıyor",
+        "runningHint": "Sayfadan ayrılabilirsiniz; bitince zil bildirimi gelir.",
+        "counter": "{{done}} / {{total}} ürün işlendi",
+        "stop": "Durdur",
+        "stopping": "Durduruluyor…",
+        "stopHint": "Aktarılanlar kalır; sıradakiler aktarılmaz.",
+        "cancelled": "Aktarım durduruldu. Aktarılan ürünler kaldı; sıradakileri sürdürebilirsiniz.",
+        "created": "Açılan ürün",
+        "linked": "Bağlanan ürün",
+        "waiting": "Karar bekleyen",
+        "imageNote": "{{count}} ürünün bazı görselleri alınamadı. Ürünler açıldı; görselleri ürün sayfasından ekleyebilirsiniz.",
+        "toProducts": "Ürünlere git",
+        "reviewWaiting": "Bekleyenleri incele ({{count}})",
+        "rescan": "Yeniden tara",
+        "issuesPointer": "Hatalı ve karar bekleyen ürünler Sorunlar sekmesinde de listelenir.",
+        "issuesLink": "Sorunlar sekmesini aç",
+        "resume": "Kalanları aktar ({{count}})"
+      },
+      "failed": {
+        "title": "Aktarılamayanlar ({{count}})",
+        "hint": "Neden aktarılamadığı her ürünün altında yazar.",
+        "columns": {
+          "product": "Ürün",
+          "attempts": "Deneme",
+          "action": "İşlem"
+        },
+        "retry": "Yeniden dene",
+        "retryFor": "Yeniden dene: {{title}}",
+        "retryAll": "Tümünü yeniden dene ({{count}})",
+        "retried": "Hatalı ürünler yeniden sıraya alındı.",
+        "planLimit": "Paketinizin ürün sınırı dolduğu için açılamayan ürünler var.",
+        "seePlan": "Paketimi gör",
+        "empty": "Hatalı ürün yok."
+      },
+      "entry": {
+        "action": "Pazaryerinden ürün çek",
+        "hint": "{{name}} mağazanızdaki ürünleri kataloğunuza alabilirsiniz.",
+        "inviteTitle": "{{name}} mağazanızdaki ürünleri buraya alın",
+        "inviteText": "Ürünleriniz okunur, kataloğunuzla karşılaştırılır ve size bir liste sunulur. Siz onaylamadan hiçbir şey yazılmaz.",
+        "runTitle": "Pazaryerinden ürün çekme",
+        "scanning": "Tarama sürüyor: şimdiye kadar {{formatted}} ürün bulundu.",
+        "ready": "{{formatted}} ürün bulundu, incelemenizi bekliyor.",
+        "importing": "Aktarım sürüyor: {{done}} / {{total}}.",
+        "done": "Son aktarım: {{created}} ürün açıldı, {{linked}} ürün bağlandı, {{failed}} hatalı, {{waiting}} karar bekliyor.",
+        "failed": "Son aktarım yarıda kaldı.",
+        "continue": "Devam et",
+        "open": "Aç"
+      },
+      "scanNotes": {
+        "truncated": "Katalog kısmen okundu: tarama 50.000 varyant sınırında durdu.",
+        "skipped": "Pazaryerinin yanıtında {{count}} satır okunamadı; bunlar listede yok."
+      },
+      "stock": {
+        "waiting": "{{count}} üründe stok farkı var. Eşitleme bekletiliyor; pazaryerindeki ilanlarınız değişmedi.",
+        "open": "Stok farkını incele",
+        "title": "Stok farkı",
+        "description": "Bu ürünlerin {{name}} ilanları bekletiliyor. Hangi adedin geçerli olacağını seçin.",
+        "columns": {
+          "product": "Ürün",
+          "action": "Seçim"
+        },
+        "quantities": "Mağazanızda: {{ours}} · Pazaryerinde: {{theirs}}",
+        "moreVariants": "+{{count}} varyant daha",
+        "recommended": "(önerilen)",
+        "useMarketplace": "Pazaryerindeki stoku al",
+        "useMarketplaceHint": "Pazaryerindeki adet mağaza deponuza yazılır, sonra eşitleme başlar. Pazaryerindeki ilan değişmez.",
+        "useMarketplaceFor": "Pazaryerindeki stoku al: {{title}}",
+        "useMarketplaceSelected": "Pazaryerindeki stoku al ({{count}})",
+        "useOurs": "Mağaza stokunu gönder",
+        "useOursHint": "Pazaryerindeki ilanın stoku mağazanızdaki adet olur.",
+        "useOursFor": "Mağaza stokunu gönder: {{title}}",
+        "useOursSelected": "Mağaza stokunu gönder ({{count}})",
+        "zeroTitle": "Mağaza stoku gönderilsin mi",
+        "zeroText": "Seçtiklerinizden {{count}} üründe mağaza stoku 0. Gönderirseniz bu ilanlar {{name}} üzerinde stoksuz kalır ve satılamaz.",
+        "zeroConfirm": "Stoku gönder",
+        "noLocation": "Pazaryerindeki stoku yazacak depo bulunamadı. Depolar sayfasında bir depo ekleyin ve {{name}} satış kanalına bağlı olduğunu kontrol edin; ya da mağaza stokunu gönderin.",
+        "openLocations": "Depoları aç",
+        "kitNote": "{{count}} ürün set (birden çok parçadan oluşan) ürün olduğu için değişmedi. Stokunu ürün sayfasından girin.",
+        "done": {
+          "marketplace": "{{count}} ürünün stoku pazaryerinden alındı; eşitleme başladı.",
+          "ours": "{{count}} ürünün mağaza stoku gönderiliyor."
+        },
+        "empty": "Stok farkı bekleyen ürün yok."
+      }
     }
   },
   "signInLockout": {

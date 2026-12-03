@@ -137,6 +137,7 @@ import { Route as AuthWholesaleTiersIdRouteImport } from "./routes/_auth/wholesa
 import { Route as AuthCustomersWholesaleTiersIndexRouteImport } from "./routes/_auth/customers/wholesale/tiers/index"
 import { Route as AuthCustomersWholesaleTiersIdRouteImport } from "./routes/_auth/customers/wholesale/tiers/$id"
 import { Route as AuthSettingsAttributesAddonTemplatesIdRouteImport } from "./routes/_auth/settings/attributes/addon-templates/$id"
+import { Route as AuthSettingsMarketplacesChannelImportRouteImport } from "./routes/_auth/settings/marketplaces/$channel.import"
 
 const AuthRoute = AuthRouteImport.update({
   id: "/_auth",
@@ -777,6 +778,12 @@ const AuthSettingsAttributesAddonTemplatesIdRoute =
     path: "/attributes/addon-templates/$id",
     getParentRoute: () => AuthSettingsRoute,
   } as any)
+const AuthSettingsMarketplacesChannelImportRoute =
+  AuthSettingsMarketplacesChannelImportRouteImport.update({
+    id: "/marketplaces/$channel/import",
+    path: "/marketplaces/$channel/import",
+    getParentRoute: () => AuthSettingsRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   "/": typeof AuthIndexRoute
@@ -904,6 +911,7 @@ export interface FileRoutesByFullPath {
   "/wholesale/tiers/": typeof AuthWholesaleTiersIndexRoute
   "/customers/wholesale/tiers/$id": typeof AuthCustomersWholesaleTiersIdRoute
   "/settings/attributes/addon-templates/$id": typeof AuthSettingsAttributesAddonTemplatesIdRoute
+  "/settings/marketplaces/$channel/import": typeof AuthSettingsMarketplacesChannelImportRoute
   "/customers/wholesale/tiers/": typeof AuthCustomersWholesaleTiersIndexRoute
 }
 export interface FileRoutesByTo {
@@ -1029,6 +1037,7 @@ export interface FileRoutesByTo {
   "/wholesale/tiers": typeof AuthWholesaleTiersIndexRoute
   "/customers/wholesale/tiers/$id": typeof AuthCustomersWholesaleTiersIdRoute
   "/settings/attributes/addon-templates/$id": typeof AuthSettingsAttributesAddonTemplatesIdRoute
+  "/settings/marketplaces/$channel/import": typeof AuthSettingsMarketplacesChannelImportRoute
   "/customers/wholesale/tiers": typeof AuthCustomersWholesaleTiersIndexRoute
 }
 export interface FileRoutesById {
@@ -1160,6 +1169,7 @@ export interface FileRoutesById {
   "/_auth/wholesale/tiers/": typeof AuthWholesaleTiersIndexRoute
   "/_auth/customers/wholesale/tiers/$id": typeof AuthCustomersWholesaleTiersIdRoute
   "/_auth/settings/attributes/addon-templates/$id": typeof AuthSettingsAttributesAddonTemplatesIdRoute
+  "/_auth/settings/marketplaces/$channel/import": typeof AuthSettingsMarketplacesChannelImportRoute
   "/_auth/customers/wholesale/tiers/": typeof AuthCustomersWholesaleTiersIndexRoute
 }
 export interface FileRouteTypes {
@@ -1290,6 +1300,7 @@ export interface FileRouteTypes {
     | "/wholesale/tiers/"
     | "/customers/wholesale/tiers/$id"
     | "/settings/attributes/addon-templates/$id"
+    | "/settings/marketplaces/$channel/import"
     | "/customers/wholesale/tiers/"
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -1415,6 +1426,7 @@ export interface FileRouteTypes {
     | "/wholesale/tiers"
     | "/customers/wholesale/tiers/$id"
     | "/settings/attributes/addon-templates/$id"
+    | "/settings/marketplaces/$channel/import"
     | "/customers/wholesale/tiers"
   id:
     | "__root__"
@@ -1545,6 +1557,7 @@ export interface FileRouteTypes {
     | "/_auth/wholesale/tiers/"
     | "/_auth/customers/wholesale/tiers/$id"
     | "/_auth/settings/attributes/addon-templates/$id"
+    | "/_auth/settings/marketplaces/$channel/import"
     | "/_auth/customers/wholesale/tiers/"
   fileRoutesById: FileRoutesById
 }
@@ -2457,6 +2470,13 @@ declare module "@tanstack/react-router" {
       preLoaderRoute: typeof AuthSettingsAttributesAddonTemplatesIdRouteImport
       parentRoute: typeof AuthSettingsRoute
     }
+    "/_auth/settings/marketplaces/$channel/import": {
+      id: "/_auth/settings/marketplaces/$channel/import"
+      path: "/marketplaces/$channel/import"
+      fullPath: "/settings/marketplaces/$channel/import"
+      preLoaderRoute: typeof AuthSettingsMarketplacesChannelImportRouteImport
+      parentRoute: typeof AuthSettingsRoute
+    }
   }
 }
 
@@ -2540,6 +2560,7 @@ interface AuthSettingsRouteChildren {
   AuthSettingsSmsIndexRoute: typeof AuthSettingsSmsIndexRoute
   AuthSettingsSupportIndexRoute: typeof AuthSettingsSupportIndexRoute
   AuthSettingsAttributesAddonTemplatesIdRoute: typeof AuthSettingsAttributesAddonTemplatesIdRoute
+  AuthSettingsMarketplacesChannelImportRoute: typeof AuthSettingsMarketplacesChannelImportRoute
 }
 
 const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
@@ -2582,6 +2603,7 @@ const AuthSettingsRouteChildren: AuthSettingsRouteChildren = {
   AuthSettingsSmsIndexRoute: AuthSettingsSmsIndexRoute,
   AuthSettingsSupportIndexRoute: AuthSettingsSupportIndexRoute,
   AuthSettingsAttributesAddonTemplatesIdRoute: AuthSettingsAttributesAddonTemplatesIdRoute,
+  AuthSettingsMarketplacesChannelImportRoute: AuthSettingsMarketplacesChannelImportRoute,
 }
 
 const AuthSettingsRouteWithChildren = AuthSettingsRoute._addFileChildren(AuthSettingsRouteChildren)

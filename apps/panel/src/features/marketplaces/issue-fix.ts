@@ -32,14 +32,28 @@ export const ISSUE_TRIGGERS = [
   "sync_stalled",
   "question_new",
   "question_answer_rejected",
+  // The product import (adr/0092 Ek 2026-12-03): an item not made or waiting; the run finished
+  "import_failed",
+  "import_finished",
 ] as const
 
-export const ISSUE_SUBJECTS = ["listing", "order", "package", "account", "job", "question"] as const
+export const ISSUE_SUBJECTS = [
+  "listing",
+  "order",
+  "package",
+  "account",
+  "job",
+  "question",
+  "import",
+] as const
 
 export const ISSUE_STATES = ["open", "resolved", "all"] as const
 
 export type IssueFix =
-  { kind: "product"; productId: string } | { kind: "tab"; tab: "mapping" | "general" } | null
+  | { kind: "product"; productId: string }
+  | { kind: "tab"; tab: "mapping" | "general" }
+  | { kind: "import" }
+  | null
 
 /** Fixed by a map on the Eşleme tab: the category, its attributes, the brand. */
 const MAPPING_CODES: ReadonlySet<string> = new Set([
@@ -64,6 +78,10 @@ const PASSING_CODES: ReadonlySet<string> = new Set([
 export function issueFixOf(issue: MarketplaceIssue): IssueFix {
   if (issue.resolved_at) {
     return null
+  }
+  // An import's item is decided or tried again on the import screen
+  if (issue.subject_type === "import") {
+    return { kind: "import" }
   }
   if (issue.subject_type === "account" || ACCOUNT_CODES.has(issue.code)) {
     return { kind: "tab", tab: "general" }
