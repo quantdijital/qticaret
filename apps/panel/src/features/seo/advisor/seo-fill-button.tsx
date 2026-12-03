@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
-import { Sparkles } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { aiServicesQuery } from "@/features/ai/api/ai"
 import { seoFillCountQuery } from "@/features/seo/api/seo-fill"
@@ -40,7 +40,7 @@ export function SeoFillButton() {
           setOpen(true)
         }}
       >
-        <Sparkles />
+        <AiSparkle />
         {t("seo.aiFill.open", { count: pages })}
       </Button>
       <SeoFillDialog open={open} onOpenChange={setOpen} usable={usable} remembered={remembered} />
