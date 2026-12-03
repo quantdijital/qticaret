@@ -1141,6 +1141,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.listings_running":
     "Products are being sent to this channel. The tab updates itself when it is done.",
   "marketplaces.listings_none": "Choose at least one product to send.",
+  "marketplaces.listing_waits_stock_choice":
+    "This listing waits for your stock choice. Settle the stock difference first.",
   "marketplaces.vat_rate_unknown": "The VAT rate must be 0, 1, 10 or 20.",
   "marketplaces.retry_not_supported":
     "This issue cannot be tried again; it closes itself once its cause is fixed.",

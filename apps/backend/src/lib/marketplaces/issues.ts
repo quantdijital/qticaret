@@ -42,6 +42,10 @@ export const ISSUE_CODES = [
   "no_try_price",
   // T-P4: the struck-through price cut to the channel's ten-day lowest
   "price_reference_capped",
+  // The product import (adr/0092 Ek 2026-12-03): an item not made, one waiting for the shop, a picture
+  "import_failed",
+  "import_conflict",
+  "import_image_failed",
   "unknown",
 ] as const
 export type IssueCode = (typeof ISSUE_CODES)[number]
@@ -139,6 +143,10 @@ export const ISSUE_TRIGGERS = [
   "question_new",
   /** The marketplace refused our answer after its review (T-P9). */
   "question_answer_rejected",
+  /** A product import's item not made or waiting for the shop (adr/0092 Ek 2026-12-03). */
+  "import_failed",
+  /** A product import finished: the bell, once a run; no issue row. */
+  "import_finished",
 ] as const
 export type IssueTrigger = (typeof ISSUE_TRIGGERS)[number]
 
@@ -153,7 +161,16 @@ export const ALWAYS_INSTANT: ReadonlySet<IssueTrigger> = new Set([
   "oversold",
 ])
 
-export const ISSUE_SUBJECTS = ["listing", "order", "package", "account", "job", "question"] as const
+export const ISSUE_SUBJECTS = [
+  "listing",
+  "order",
+  "package",
+  "account",
+  "job",
+  "question",
+  // A product import's item (adr/0092 Ek 2026-12-03)
+  "import",
+] as const
 export type IssueSubject = (typeof ISSUE_SUBJECTS)[number]
 
 const HOUR_MS = 60 * 60 * 1000

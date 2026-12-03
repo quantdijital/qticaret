@@ -1,3 +1,6 @@
+import { catalogVariants } from "../marketplace-catalog"
+import type { FakeCatalogProduct } from "../marketplace-catalog"
+
 /**
  * The fake Trendyol's listings (T-P3, docs/entegrasyonlar/pazaryeri.md
  * §11): product V2 batches (create, update), their results, the seller's
@@ -20,6 +23,8 @@ export interface FakeTrendyolListing {
   quantity: number
   salePrice: number
   reasons: string[]
+  /** The import's read (adr/0092 Ek 2026-12-03): the rest of filterProducts' line. */
+  details?: Record<string, unknown>
 }
 
 export interface FakeTrendyolBatchItem {
@@ -44,6 +49,8 @@ export interface FakeTrendyolListings {
   approve: (barcode: string) => void
   reject: (barcode: string, reasons: string[]) => void
   delist: (barcode: string) => void
+  /** The seller's catalogue as listings (the product import), pictures on `origin`. */
+  seedCatalog: (products: readonly FakeCatalogProduct[], origin: string) => void
 }
 
 export function fakeTrendyolListings(): FakeTrendyolListings {
@@ -77,6 +84,45 @@ export function fakeTrendyolListings(): FakeTrendyolListings {
     },
     delist: (barcode) => {
       state.products.delete(barcode)
+    },
+    seedCatalog: (products, origin) => {
+      for (const [product, variant] of catalogVariants(products)) {
+        const key = variant.barcode ?? `nobarcode:${variant.stockCode ?? String(nextId)}`
+        const row: FakeTrendyolListing = {
+          id: nextId++,
+          barcode: variant.barcode ?? "",
+          productMainId: product.productMainId,
+          title: product.title,
+          approved: product.state === "on_sale" || product.state === "archived",
+          rejected: product.state === "rejected",
+          archived: product.state === "archived",
+          onSale: product.state === "on_sale",
+          quantity: variant.quantity,
+          salePrice: variant.salePrice,
+          reasons: product.state === "rejected" ? ["Görsel kalitesi yetersiz"] : [],
+          details: {
+            stockCode: variant.stockCode,
+            description: product.description,
+            brand: product.brand,
+            brandId: product.brandId,
+            categoryName: product.categoryName,
+            pimCategoryId: product.categoryId,
+            images: product.images.map((path) => ({ url: `${origin}${path}` })),
+            attributes: product.attributes.map((each, index) => ({
+              attributeId: 9000 + index,
+              attributeName: each.name,
+              attributeValue: each.value,
+            })),
+            ...(variant.color ? { color: variant.color } : {}),
+            ...(variant.size ? { size: variant.size } : {}),
+            listPrice: variant.listPrice,
+            vatRate: product.vatRate,
+            locked: false,
+            dimensionalWeight: 2,
+          },
+        }
+        state.products.set(state.products.has(key) ? `${key}:${String(row.id)}` : key, row)
+      }
     },
   }
   return state
@@ -166,12 +212,14 @@ export function listingsAnswer(
   if (method === "GET" && path === `${root}/products`) {
     const barcode = url.searchParams.get("barcode")
     const approved = url.searchParams.get("approved")
+    const archived = url.searchParams.get("archived")
     const page = Number(url.searchParams.get("page") ?? "0")
     const size = Math.max(1, Number(url.searchParams.get("size") ?? "50"))
     const rows = [...state.products.values()].filter(
       (row) =>
         (barcode === null || row.barcode === barcode) &&
-        (approved === null || String(row.approved) === approved)
+        (approved === null || String(row.approved) === approved) &&
+        (archived === null || String(row.archived) === archived)
     )
     return {
       status: 200,
@@ -181,6 +229,7 @@ export function listingsAnswer(
         totalElements: rows.length,
         totalPages: Math.ceil(rows.length / size),
         content: rows.slice(page * size, (page + 1) * size).map((row) => ({
+          ...row.details,
           id: row.id,
           barcode: row.barcode,
           productMainId: row.productMainId,

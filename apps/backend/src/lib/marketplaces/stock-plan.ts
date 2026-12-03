@@ -27,6 +27,10 @@ export interface PlanInput {
     price_override: unknown
     /** Kuruş. */
     last_sent_price: number | null
+    /** Units; null before a stock went (or after the marketplace refused the first). */
+    last_sent_stock?: number | null
+    /** Adopted by the product import: no 0 before a stock went once or the shop chose. */
+    zero_guard?: boolean | null
   }
   /** Undefined: the variant is gone. */
   variant:
@@ -69,10 +73,21 @@ const done = (
   clipped: boolean
 ): PlanOutcome => ({ ok: true, values, hash: stockPriceHash(values), capped, clipped })
 
+/**
+ * A listing the product import adopted, live on the marketplace with the
+ * seller's stock, that no stock of ours reached yet and the shop did not
+ * release: a 0 would take it off sale unasked (PR #683 review C2). The
+ * shop's own channel pause (`zero`) is its choice and goes.
+ */
+export const awaitsFirstStock = (input: Pick<PlanInput, "listing" | "zero">): boolean =>
+  input.zero !== true &&
+  input.listing.zero_guard === true &&
+  (input.listing.last_sent_stock ?? null) === null
+
 /** 0 at the price it last had (a price is part of the call); nothing if never sent. */
 function offSale(input: PlanInput, issue: MarketplaceIssue | null): PlanOutcome {
   const price = input.listing.last_sent_price
-  if (price === null) {
+  if (price === null || awaitsFirstStock(input)) {
     return { ok: false, issue }
   }
   const line = done(
@@ -113,6 +128,9 @@ export function planListing(input: PlanInput): PlanOutcome {
   const stock = input.zero
     ? { quantity: 0, clipped: false }
     : channelQuantity(variant.sellable, terms.buffer, input.maxStock)
+  if (stock.quantity === 0 && awaitsFirstStock(input)) {
+    return { ok: false, issue: null }
+  }
   return done(
     { quantity: stock.quantity, salePrice: sale, listPrice: list.list, currency },
     list.capped ? { desired: Math.max(sale, desiredList), reference } : null,

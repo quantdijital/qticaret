@@ -6,7 +6,9 @@ import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { enqueueAsyncJobWorkflow } from "../async-job/enqueue-async-job"
 import type { MarketplaceListingsInput } from "../async-job/types/marketplace-listings"
+import { retryImportItems } from "./imports/issue-retry"
 import { marketplaceOf } from "./listings-context"
+import { assertNotHeld } from "./listings-push-checks"
 import { productEconomics } from "./settlements-reads"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -147,12 +149,19 @@ export async function listProducts(
   }
 }
 
-/** The channel's listings job queued; one at a time: 409 `marketplaces.listings_running`. */
+/**
+ * The channel's listings job queued; one at a time: 409
+ * `marketplaces.listings_running`. One product whose listings wait for the
+ * import's stock choice: 409 `marketplaces.listing_waits_stock_choice`.
+ */
 export async function queueListingsJob(
   container: Container,
   input: MarketplaceListingsInput,
   requestedBy: string | null
 ): Promise<{ id: string }> {
+  if (input.action === "push") {
+    await assertNotHeld(container, input.channel, input.product_ids, input.variant_ids)
+  }
   try {
     const { result } = await enqueueAsyncJobWorkflow(container as MedusaContainer).run({
       input: { type: LISTINGS_JOB, input, requested_by: requestedBy },
@@ -170,7 +179,8 @@ export async function queueListingsJob(
  * The issues' "tekrar dene" (standard §3): listing issues send their
  * variants again (forced: the same content after a fix elsewhere, a
  * mapping, a brand); other subjects are not retried here (their jobs try
- * again on their own). Unknown or closed ids: 400.
+ * again on their own); import items are worked again by their run.
+ * Unknown or closed ids: 400.
  */
 export async function retryIssues(
   container: Container,
@@ -184,6 +194,15 @@ export async function retryIssues(
   )
   if (issues.length !== new Set(ids).size) {
     throw new ValidationError("marketplaces.issue_unknown", { field: "ids" })
+  }
+  // A product import's items are worked again by their run (adr/0092 Ek 2026-12-03)
+  if (issues.length > 0 && issues.every((issue) => issue.subject_type === "import")) {
+    return retryImportItems(
+      container,
+      channel,
+      issues.map((issue) => issue.subject_id),
+      requestedBy
+    )
   }
   if (issues.some((issue) => issue.subject_type !== "listing")) {
     throw new ValidationError("marketplaces.retry_not_supported", { field: "ids" })

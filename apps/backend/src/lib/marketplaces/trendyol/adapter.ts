@@ -8,6 +8,7 @@ import { trendyolCredentialsOf } from "./credentials"
 import { trendyolFulfillment } from "./fulfillment"
 import { TRENDYOL_LISTING_RULES, trendyolListings } from "./listings"
 import { trendyolOrders } from "./orders"
+import { readTrendyolProducts } from "./products"
 import { trendyolQuestions } from "./qna"
 import { trendyolSettlements } from "./settlements"
 import { trendyolStockPrice } from "./stock-price"
@@ -66,6 +67,7 @@ export function createTrendyolAdapter(
     pushListings: (_market, items) => listings.push(items),
     pollListings: (_market, ref) => listings.poll(ref),
     readListings: (_market, query) => listings.read(query),
+    readRemoteProducts: (_market, query) => readTrendyolProducts(api, credentials, query),
     pushStockPrice: (_market, items) => stockPrice.push(items),
     // A stock-price batch is read where a listing batch is (D, F16)
     pollStockPrice: (_market, ref) => listings.poll(ref),

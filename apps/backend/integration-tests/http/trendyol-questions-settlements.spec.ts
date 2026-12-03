@@ -212,6 +212,8 @@ medusaIntegrationTestRunner({
         barcode,
         status: "active",
         last_sent_price: 12000,
+        // A stock-price run that happens to send meanwhile keeps the 120 ₺ (not the 100 ₺ product's)
+        price_override: { sale_price: 12000 },
       })
       const costed = await settle(
         http.post(
