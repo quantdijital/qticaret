@@ -161,7 +161,7 @@ describe("propose_action", () => {
     expect(prices && mayRun("owner", prices)).toBe(true)
     expect(prices && mayRun("readonly", prices)).toBe(false)
     expect(promotion && mayRun("readonly", promotion)).toBe(false)
-    expect(Object.keys(ACTION_DEFS)).toHaveLength(8)
+    expect(Object.keys(ACTION_DEFS)).toHaveLength(12)
   })
 })
 

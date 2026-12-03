@@ -186,6 +186,8 @@ export async function applyOps(
       if (!link.ok) {
         return link
       }
+      // A working id, so a later step may name it (a sub-link under it); never saved
+      link.value.id = `new:${String(rows.length)}`
       if (op.parent === undefined) {
         after.items.splice(indexOf(op.position, after.items.length), 0, {
           ...link.value,
