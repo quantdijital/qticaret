@@ -2780,7 +2780,11 @@
             "merchant_invalid": "Meta bu piksel numarasını tanımıyor ya da anahtar bu piksele erişemiyor.",
             "secret_invalid": "Meta bu erişim anahtarını kabul etmedi."
           },
-          "rejected": "Meta kayıtlı anahtarı artık kabul etmiyor; olaylar gönderilemiyor. Yeni bir anahtar girin."
+          "rejected": "Meta kayıtlı anahtarı artık kabul etmiyor; olaylar gönderilemiyor. Yeni bir anahtar girin.",
+          "ownDomain": {
+            "title": "Meta pikseli için kendi alan adınızı bağlayın",
+            "description": "Piksel, mağazanız kendi alan adından açılınca çalışmaya başlar."
+          }
         },
         "ga4": {
           "keys": {
@@ -17165,13 +17169,16 @@
       "description": "Platform ekibinin yanıtını Ayarlar > Destek'te okuyun."
     }
   },
-  "shopNo": {
-    "label": "Mağaza No",
-    "hint": "Panele girişte bu numarayı yazarsınız.",
-    "copy": "Mağaza No'yu kopyala",
-    "copied": "Mağaza No kopyalandı.",
-    "copyFailed": "Kopyalanamadı; numarayı seçip kopyalayın.",
-    "line": "Mağaza No: {{no}}"
+  "supportNo": {
+    "label": "Destek numarası",
+    "hint": "Destekle konuşurken bu numarayı söyleyin.",
+    "copy": "Destek numarasını kopyala",
+    "copied": "Destek numarası kopyalandı.",
+    "copyFailed": "Kopyalanamadı; değeri seçip kopyalayın.",
+    "address": "Panel adresi",
+    "addressHint": "Panelinize her zaman bu adresten girersiniz; yer imlerinize ekleyin.",
+    "addressCopy": "Panel adresini kopyala",
+    "addressCopied": "Panel adresi kopyalandı."
   },
   "emailMetrics": {
     "rate": "Oran: {{rate}}",

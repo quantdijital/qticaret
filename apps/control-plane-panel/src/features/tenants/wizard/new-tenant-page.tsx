@@ -14,7 +14,14 @@ import { codeOf } from "@/lib/api"
 import { errorText } from "@/lib/errors"
 import { isStepUpCancelled } from "@/lib/step-up"
 import { setupCalls } from "./calls"
-import { WIZARD_STEPS, emptyDraft, firstStepWithProblems, isDirty, stepProblems } from "./draft"
+import {
+  WIZARD_STEPS,
+  emptyDraft,
+  firstStepWithProblems,
+  isDirty,
+  stepProblems,
+  storefrontHostOf,
+} from "./draft"
 import type { ShopDraft, WizardStep } from "./draft"
 import { DraftSummary } from "./draft-summary"
 import { WizardFooter } from "./footer"
@@ -193,6 +200,7 @@ export function NewTenantPage({ calls = setupCalls }: { calls?: SetupCalls }) {
                   draft={draft}
                   plan={plan}
                   platformDomain={platformDomain}
+                  storefrontHost={storefrontHostOf(draft, checks)}
                   progress={progress}
                   onEdit={
                     made
