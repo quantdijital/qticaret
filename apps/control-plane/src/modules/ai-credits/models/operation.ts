@@ -36,4 +36,6 @@ export const AiCreditOperation = model
   .indexes([
     { on: ["tenant_id", "operation_id"], unique: true, where: "deleted_at IS NULL" },
     { on: ["status", "created_at"], where: "deleted_at IS NULL" },
+    // The usage statement and the fleet's month read a shop's (or every shop's) month by time
+    { on: ["tenant_id", "created_at"], where: "deleted_at IS NULL" },
   ])
