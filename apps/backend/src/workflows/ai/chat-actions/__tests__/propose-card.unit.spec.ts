@@ -61,6 +61,29 @@ describe("propose_action", () => {
     expect(turn.actions[0]?.payload).toMatchObject({ title: "Bıçak bakımı" })
   })
 
+  it("prepares as the person asking, and takes no time on a kind that runs only on approval", async () => {
+    const def = ACTION_DEFS["content.create_draft"]
+    if (def === undefined) {
+      throw new Error("content.create_draft is registered")
+    }
+    const propose = jest.spyOn(def, "propose")
+
+    await proposeActionTool.run(contextOf("owner"), draft)
+    const timed = await proposeActionTool.run(contextOf("owner"), {
+      ...draft,
+      run_at: "2030-01-01T09:00",
+    })
+
+    // Ek "Planlı eylemler": the actor's own id, as their click would write (no longer "")
+    expect(propose).toHaveBeenCalledWith(
+      expect.objectContaining({ user_id: "user_1" }),
+      expect.anything()
+    )
+    expect(propose).toHaveBeenCalledTimes(1)
+    expect(modelOf(timed)["error"]).toBe("schedule_not_supported")
+    propose.mockRestore()
+  })
+
   it("never prepares what the chat does not do, and says where it is done", async () => {
     const turn = new TurnData()
 
