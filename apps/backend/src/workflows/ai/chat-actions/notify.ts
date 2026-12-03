@@ -149,6 +149,10 @@ export async function tellOutcome(
   if (input.actor === null || input.actor === row.user_id) {
     return
   }
+  // A manager's click on a plan whose approver left writes nothing to that person (review Y3)
+  if (!(await isUser(container, row.user_id))) {
+    return
+  }
   if (input.op === "cancel" && row.status === "cancelled") {
     await approver("cancelled")
   } else if (input.op === "cancel_revert") {
@@ -156,15 +160,35 @@ export async function tellOutcome(
   }
 }
 
-/** A run cut short that had a planned time: its approver and the team told (review O3). */
+/** Whether the person is still a user here; unread counts as gone (nothing is written to them). */
+async function isUser(container: Pick<MedusaContainer, "resolve">, userId: string) {
+  try {
+    const users = await container
+      .resolve(Modules.USER)
+      .listUsers({ id: userId }, { select: ["id"], take: 1 })
+    return users.length > 0
+  } catch (error) {
+    logger.warn({ event: "ai.action_approver_unread", err: errorSummary(error) })
+    return false
+  }
+}
+
+/**
+ * A run or a return cut short that had a planned time: its approver and
+ * the team told (review O3). A return cut short is told as a return not
+ * made (review Y2): its plan ended with it, so no later return mends it.
+ */
 export async function tellInterrupted(
   container: Pick<MedusaContainer, "resolve">,
   row: Row & Pick<ActionRow, "error_code">,
   /** The approver still on the team (a removed one is not written to). */
-  approverHere: boolean
+  approverHere: boolean,
+  /** What was cut short. */
+  was: "run" | "revert"
 ): Promise<void> {
+  const event = was === "revert" ? "revert_failed" : "interrupted"
   if (approverHere) {
-    await notifyApprover(container, row, "interrupted", { error_code: row.error_code })
+    await notifyApprover(container, row, event, { error_code: row.error_code })
   }
-  await notifyTeam(container, row, "interrupted", { error_code: row.error_code })
+  await notifyTeam(container, row, event, { error_code: row.error_code })
 }

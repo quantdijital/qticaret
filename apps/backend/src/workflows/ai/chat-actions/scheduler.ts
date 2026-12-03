@@ -118,7 +118,12 @@ async function closeStuck(container: MedusaContainer, now: Date): Promise<string
       })
       if (failed !== null) {
         const role = await approverRole(container, row.user_id)
-        await tellInterrupted(container, failed, role !== null)
+        await tellInterrupted(
+          container,
+          failed,
+          role !== null,
+          row.status === "undoing" ? "revert" : "run"
+        )
         closed.push(row.id)
       }
     } catch (error) {

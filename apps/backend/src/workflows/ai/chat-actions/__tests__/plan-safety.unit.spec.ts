@@ -237,6 +237,21 @@ describe("cancelling a planned return (review O2)", () => {
     expect(alerts()).toEqual([["ai.action_revert_cancelled", "user_1"]])
   })
 
+  it("writes nothing to an approver who left the team (review Y3)", async () => {
+    const store = fakeStore([ahead()])
+
+    const { error } = await run(store, "cancel_revert", {
+      user_id: "user_2",
+      role: "admin",
+      manager: true,
+      approverLeft: true,
+    })
+
+    expect(error).toBeNull()
+    expect(store.byId.get(ACTION_ID)?.revert_at).toBeNull()
+    expect(alerts()).toEqual([])
+  })
+
   it("is no one else's", async () => {
     const store = fakeStore([ahead()])
 
