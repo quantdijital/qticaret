@@ -21,7 +21,7 @@ Sağdaki yardımcı (adr/0079 Y1) yalnız ekran bulur: iki `navigate` aracı, 1.
 
 ## Kapsam dışı (ayrı iş)
 
-- Akış (streaming): cevap tek parça döner.
+- Akış (streaming): cevap tek parça döner (Ek 2026-12-03: turun adımları canlı gösterilir, cevap metni yine tek parça).
 - Yazan araçlar ve onay kartı (adr/0079 Y3).
 - Sohbet için ayrı, daha güçlü model sınıfı ve değerlendirme seti.
 - Yıl-yıl karşılaştırma, ürün görüntülenme ve kâr raporu (okuyucusu yok).
@@ -31,3 +31,14 @@ Sağdaki yardımcı (adr/0079 Y1) yalnız ekran bulur: iki `navigate` aracı, 1.
 - Sohbet metni mağaza verisi ve personelin kendi cümlelerini içerir; envanter satırı `docs/kvkk-envanter.md` §4'tedir.
 - Platform kredisi ağ geçidinde `assistant` işinin çıktı sınırı 1.000'den 4.000 token'a çıkar (tur ücreti değişmez).
 - Yeni rapor okuyucusu eklendikçe araç listesine bir kayıt eklenir; rol kuralı uçtan gelir.
+
+## Ek 2026-12-03: canlı adımlar, sonraki sorular, cevap biçimi
+
+Sahip isteği (2026-12-03): sayfa bir dakikayı aşan turlarda yalnız "Düşünüyor…" gösteriyordu; cevaptan sonra sorulabilecek soruları önermesi istendi.
+
+1. **Akışlı tur.** `POST /admin/ai/chat/turns/stream` aynı gövdeyi alır ve `/turns` ile aynı korumaların arkasındadır (bayrak, yalnız kişi, `ai_assistant` hız sınırı, gövde doğrulaması: tek ortak ara katman listesi; rol kuralı ve plan kapısı da aynı). Cevap `text/event-stream`'dir: `step` `{ kind: "thinking" | "tool", tool?, label, done? }` model çağrılırken ve bir araç başlarken; `done` `/turns`'ün döndürdüğü JSON'un aynısı; `error` `/turns`'ün hata gövdesi ve `http_status` (panel aynı biçimde okur). 15 saniyede bir yorum satırı (`: keep-alive`) aradaki vekil bağlantıyı ölü saymasın diye; `Cache-Control: no-store`, `X-Accel-Buffering: no`; CORS değişmez. Eski `/turns` aynen kalır; panel akış isteği hiç olay gelmeden düşerse onu çağırır.
+2. **Adımların taşınması.** Medusa adımı yanıta yazamaz; rota sunucuda rastgele bir kimlik (UUID; istemciden alınmaz) üretir, bu süreçte bir dinleyiciyi o kimlikle kaydeder ve workflow girdisinde yalnız kimliği verir. Döngü (`runAssistantLoop` `onProgress`) model çağrısında ve listedeki bir araç başlarken haber verir; olay yalnız aracın kimliğini taşır. Etiketi rota kapalı bir haritadan kurar ("Satış raporu okunuyor…", "Grafik hazırlanıyor…"; tr/en); haritada olmayan ad yansıtılmaz, genel "Veri okunuyor…" gider. Kişinin sözleri, modelin metni ve araç argümanları olaya, `workflow_execution`'a ve loga girmez; kalıcılık ve Redis yok. Dinleyici istek bitince (başarı, hata, kopma) `finally` içinde silinir; başka süreçte koşan adımın olayı düşer, tur yine `done` ile biter.
+3. **Cevap metni parça parça akmaz.** Metin kişiye ancak bütün olarak kapıdan (`lib/ai/gate.ts`, adr/0079 §4; bu ADR §7) geçtikten sonra gösterilir: kapı reddederse cevabın yerine sabit cümle konur ve bloklar gösterilmez; parça parça akan metin reddedilecek bir cevabın bir kısmını çoktan göstermiş olurdu. Bu yüzden akış yalnız adımları taşır, cevap `done` ile tek parça gelir.
+4. **Kopma.** Kişi sayfadan ayrılırsa ya da bağlantı koparsa tur durdurulmaz: biter, saklanır ve ücretlendirilir (düz `/turns` gibi); kişi konuşmayı yeniden açınca cevabı görür. Panel 90 saniye hiç olay gelmezse (her olayda sayaç yeniden başlar) ya da toplam 180 saniyede bekleyişi bırakır.
+5. **Sonraki sorular.** Model cevabın sonunda `suggest_followups({ questions: 1–3 })` sunum aracını çağırabilir (sistem talimatı: yalnız doğal bir sonraki soru varsa, kişinin dilinde, okuyabildiği mağaza verisi hakkında). Her soru tek satır, en çok 80 karakter, temizlikten değişmeden geçmeli (etiket, adres, iletişim deseni, işaret yok), ortak kapıdan geçmeli ve turun müşteri takma adını içermemeli; geçmeyen sessizce düşer, en çok üç tutulur. Araç kapanış aracıdır: cevap metniyle aynı yanıtta çağrılırsa tur orada biter, sonucuna ek model çağrısı harcanmaz; tablo ya da grafik sayılmaz. Sorular `message.suggestions` olarak döner ve iletiyle saklanır (`ai_chat_message.suggestions`, boş olabilir jsonb); panel yalnız son cevabın altında düğme olarak gösterir, tıklanınca kişinin iletisi olarak gönderir. Kapının reddettiği cevap soru önermez.
+6. **Cevap biçimi.** Sistem talimatına: önce bir iki cümlede doğrudan cevap, sonra kanıt (tablo/grafik), en çok bir kısa çıkarım ya da çekince; dönem ve para birimi her zaman; araç önceki dönemi veriyorsa karşılaştırma; dolgu yok. Model yalnız tablo/grafik gösterip metin yazmazsa sunucu özet uydurmaz: blokların üstüne sabit "Sonuçlar aşağıda." konur; model çağrı sınırına blok göstermiş olarak ulaşırsa tur hata değil, o bloklarla aynı cümleyle cevaplanır.
