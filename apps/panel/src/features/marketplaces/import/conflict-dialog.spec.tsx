@@ -83,6 +83,22 @@ describe("ConflictDialog", () => {
     })
   })
 
+  it("saves the proposed choice of an undecided conflict without choosing it again", async () => {
+    const user = userEvent.setup()
+    const base = crossItem()
+    // Nothing of ours matched: a new product is proposed
+    renderDialog({
+      ...base,
+      reason_code: "duplicate_barcode",
+      variants: base.variants.map((variant) => ({ ...variant, match: null })),
+    })
+    expect(screen.getByRole("radio", { name: /Yeni ürün olarak aç/ })).toBeChecked()
+    await user.click(screen.getByRole("button", { name: "Kaydet" }))
+    await waitFor(() => {
+      expect(sentBody(postMock.mock.calls[0] ?? [])).toEqual({ ids: ["c1"], action: "create" })
+    })
+  })
+
   it("keeps the dialog open with the server's sentence when the choice is refused", async () => {
     const user = userEvent.setup()
     postMock.mockResolvedValue(

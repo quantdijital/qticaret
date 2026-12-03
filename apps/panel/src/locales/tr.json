@@ -9543,7 +9543,7 @@
       "description": "Ayrıntısı ve pazaryerinin açıklaması Sorunlar sekmesinde.",
       "question_new": "{{channel}}: {{count}} yeni müşteri sorusu",
       "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi",
-      "import_failed": "{{channel}}: {{count}} ürün aktarılamadı ya da kararınızı bekliyor",
+      "import_failed": "{{channel}}: {{count}} üründe aktarım sorunu var",
       "import_finished": "{{channel}}: {{count}} ürün aktarıldı",
       "importFinishedDescription": "{{failed}} hatalı, {{waiting}} ürün kararınızı bekliyor.",
       "importStockWaiting": "{{count}} üründe stok farkı kararınızı bekliyor."

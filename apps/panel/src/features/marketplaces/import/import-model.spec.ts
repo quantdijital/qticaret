@@ -4,6 +4,7 @@ import {
   examplePrice,
   formOf,
   importActionOf,
+  importIssueReasonKey,
   matchedProducts,
   percentProblem,
   readPercent,
@@ -112,5 +113,24 @@ describe("the items", () => {
       "marketplaces.import.serverErrors.import_scan_failed"
     )
     expect(serverErrorKey(null)).toBe("marketplaces.import.serverErrors.unknown")
+  })
+})
+
+describe("importIssueReasonKey", () => {
+  it("says why an import item is on the Sorunlar tab, and nothing for other issues", () => {
+    const issue = (code: string, remote_code: string | null, subject_type = "import") => ({
+      code,
+      remote_code,
+      subject_type,
+    })
+    expect(importIssueReasonKey(issue("import_failed", "variant_unmatched"))).toBe(
+      "marketplaces.import.itemErrors.variant_unmatched"
+    )
+    expect(importIssueReasonKey(issue("import_conflict", "duplicate_barcode"))).toBe(
+      "marketplaces.import.reasons.duplicate_barcode"
+    )
+    expect(importIssueReasonKey(issue("import_failed", "import_stalled"))).toBeNull()
+    expect(importIssueReasonKey(issue("import_image_failed", null))).toBeNull()
+    expect(importIssueReasonKey(issue("listing_rejected", "x", "listing"))).toBeNull()
   })
 })

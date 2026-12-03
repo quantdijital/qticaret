@@ -9543,7 +9543,7 @@
       "description": "Details and the marketplace's message are on the Issues tab.",
       "question_new": "{{channel}}: {{count}} new customer questions",
       "question_answer_rejected": "{{channel}}: an answer was rejected",
-      "import_failed": "{{channel}}: {{count}} products not imported or waiting for your choice",
+      "import_failed": "{{channel}}: {{count}} products have an import problem",
       "import_finished": "{{channel}}: {{count}} products imported",
       "importFinishedDescription": "{{failed}} failed, {{waiting}} waiting for your choice.",
       "importStockWaiting": "{{count}} products have a stock difference waiting for your choice."

@@ -149,6 +149,18 @@ medusaIntegrationTestRunner({
       throw new Error("import run did not finish")
     }
 
+    /** The run's finish bell, written after the run reads `done` (report.ts); none after 10 s is none. */
+    const reported = async (runId: string) => {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const bells = await getContainer()
+          .resolve(Modules.NOTIFICATION)
+          .listNotifications({ trigger_type: "marketplaces.import_finished", resource_id: runId })
+        if (bells.length > 0) return bells
+        await new Promise((resolve) => setTimeout(resolve, 200))
+      }
+      return []
+    }
+
     const scan = async (channel: string): Promise<Run> => {
       const started = await call(channel).post("/imports", {})
       expect(started.status).toBe(202)
@@ -284,12 +296,11 @@ medusaIntegrationTestRunner({
         our_quantity: 0,
       })
 
+      // The run is `done` before its report (issues, then the bell) is written: wait for the bell
+      const bells = await reported(run.id)
+      expect(bells.length).toBeGreaterThanOrEqual(1)
       const issues = await call("trendyol").get("/issues")
       expect(JSON.stringify(issues.data)).toContain("import_image_failed")
-      const bells = await getContainer()
-        .resolve(Modules.NOTIFICATION)
-        .listNotifications({ trigger_type: "marketplaces.import_finished" })
-      expect(bells.length).toBeGreaterThanOrEqual(1)
 
       // Again: what was made or linked is linked now, nothing is made twice
       const listingsBefore = (await marketplace().listMarketplaceListings({ channel: "trendyol" }))

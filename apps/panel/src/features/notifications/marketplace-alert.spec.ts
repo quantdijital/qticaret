@@ -56,6 +56,27 @@ describe("a marketplace issue in the bell (standard §3)", () => {
     })
   })
 
+  it("words the finished import the server rings as its own kind, leading to the run", () => {
+    const alert = marketplaceIssueAlert(t, {
+      kind: "marketplace_import",
+      channel: "trendyol",
+      trigger: "import_finished",
+      count: 24,
+      failed: 0,
+      waiting: 0,
+      stock_waiting: 2,
+    })
+    expect(alert?.title).toBe("Trendyol: 24 ürün aktarıldı")
+    expect(alert?.description).toBe(
+      "0 hatalı, 0 ürün kararınızı bekliyor. 2 üründe stok farkı kararınızı bekliyor."
+    )
+    expect(alert?.link).toEqual({
+      to: "/settings/marketplaces/$channel/import",
+      search: {},
+      params: { channel: "trendyol" },
+    })
+  })
+
   it("adds the listings that wait for a stock choice and stays amber", () => {
     const alert = marketplaceIssueAlert(t, {
       kind: "marketplace_issue",
