@@ -121,6 +121,10 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
   if (!stocked && adopted.length > 0) {
     warnings.add("stock_mismatch")
   }
+  // No key there to link a listing by: the product is ours, the listing stays the marketplace's
+  if (adopted.length < variants.length) {
+    warnings.add("listing_unlinked")
+  }
   const { plan, problems } = planImport(sheet, refs)
   if (!plan) {
     const keys = problems.map((problem) => problem.key)

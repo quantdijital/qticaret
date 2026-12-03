@@ -67,8 +67,10 @@ export async function alreadyAdopted(
   const raw = itemVariants(item.variants).flatMap((each) => each.listing_key ?? [])
   const keys = new Set(raw.flatMap((each) => codeKey(each) ?? []))
   if (keys.size === 0) {
-    const made = item.action === "create" ? await madeBefore(work, item) : null
-    return made ? { product_id: made, held: false } : null
+    // A link to the very product an earlier import made of it is that product (walk defect 3)
+    const made = await madeBefore(work, item)
+    const same = item.action === "create" || (made !== null && made === item.target_product_id)
+    return made && same ? { product_id: made, held: false } : null
   }
   const found = await marketplaceOf(work.container).listMarketplaceListings(
     {
@@ -95,9 +97,13 @@ export async function alreadyAdopted(
 async function workItem(work: WorkContext, item: ItemRow): Promise<ItemOutcome> {
   const earlier = await alreadyAdopted(work, item)
   if (earlier) {
+    const keyless = itemVariants(item.variants).some((each) => codeKey(each.listing_key) === null)
     return {
       product_id: earlier.product_id,
-      warnings: earlier.held ? ["stock_mismatch"] : [],
+      warnings: [
+        ...(earlier.held ? ["stock_mismatch" as const] : []),
+        ...(keyless ? ["listing_unlinked" as const] : []),
+      ],
     }
   }
   return item.action === "create" ? createFromItem(work, item) : linkFromItem(work, item)

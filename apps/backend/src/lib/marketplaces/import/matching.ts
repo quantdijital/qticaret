@@ -49,6 +49,8 @@ export interface OurCatalog {
   linkedKeys: ReadonlyMap<string, { variant_id: string; product_id: string }>
   /** Our variants with a listing on this channel (any key). */
   linkedVariants: ReadonlySet<string>
+  /** Remote group keys (the first 200 characters) an import of this channel made a product of. */
+  importedGroups?: ReadonlySet<string>
 }
 
 export interface Classified {
@@ -261,6 +263,15 @@ export function classify(
   })
   if (outcomes.every((outcome) => outcome.kind === "linked")) {
     return result("skip", "already_linked", variants)
+  }
+  // Made by an earlier import; what is not linked has no key to link it by (walk defect 3)
+  const keyless = product.variants.map((each) => codeKey(each.listingKey) === null)
+  if (
+    keyless.some(Boolean) &&
+    outcomes.every((outcome, index) => outcome.kind === "linked" || keyless[index]) &&
+    ours.importedGroups?.has(product.groupKey.slice(0, 200)) === true
+  ) {
+    return result("skip", "already_imported", variants)
   }
   if (product.title.trim() === "" || !product.variants.every(validVariant)) {
     return result("conflict", "invalid_data", variants)

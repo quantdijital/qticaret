@@ -122,6 +122,12 @@ export const IMPORT_REASONS = [
   "missing_identifiers",
   "sku_taken",
   "invalid_data",
+  /**
+   * An earlier import made our product of this group; its variants without
+   * the channel's listing key (Trendyol barcode, N11 stock code) cannot be
+   * linked, the rest are linked already (walk defect 3).
+   */
+  "already_imported",
 ] as const
 export type ImportReason = (typeof IMPORT_REASONS)[number]
 
@@ -156,6 +162,12 @@ export const IMPORT_WARNINGS = [
   "stock_mismatch",
   /** The shop chose (`stock_mismatch` cleared): the listings went live. */
   "stock_resolved",
+  /**
+   * A variant has no listing key on the marketplace (Trendyol barcode, N11
+   * stock code): the product is ours, but no listing of it could be linked
+   * (stock, price and orders go by that key there).
+   */
+  "listing_unlinked",
 ] as const
 export type ImportWarning = (typeof IMPORT_WARNINGS)[number]
 

@@ -73,8 +73,19 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
     keys
   )
   const { pairs, unmatched } = linkPairs(variants, { product_id: targetId, variants: ours }, taken)
-  const warnings: ImportWarning[] = unmatched > 0 ? ["variant_unmatched"] : []
+  // A variant with no listing key there is never paired: said apart from one we did not find
+  const keyless = variants.filter(
+    (variant) => !variant.already_linked && codeKey(variant.listing_key) === null
+  ).length
+  const warnings: ImportWarning[] = [
+    ...(unmatched > keyless ? ["variant_unmatched" as const] : []),
+    ...(keyless > 0 ? ["listing_unlinked" as const] : []),
+  ]
   if (pairs.length === 0) {
+    // Nothing to adopt, nothing failed: the item is our product already (walk defect 3)
+    if (keyless > 0 && unmatched === keyless) {
+      return { product_id: targetId, warnings }
+    }
     throw new ItemFailure("variant_unmatched")
   }
   // Ours below the marketplace's on any variant (0 included): the listings wait (review C2)
