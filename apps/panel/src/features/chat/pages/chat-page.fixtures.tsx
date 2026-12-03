@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { render } from "@testing-library/react"
 import { vi } from "vitest"
+import { CURRENT_USER_KEY } from "@/features/auth/api/me"
 import { featuresQuery } from "@/features/settings/api/features"
 import { ChatPage } from "./chat-page"
 import { route, sdkFetch } from "./chat-page.mocks"
@@ -70,6 +71,8 @@ export function serve(saved = SAVED, messages: () => unknown[] = () => SAVED_MES
 
 export function renderPage(on = true, ask: { ask?: string; onAsked?: () => void } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  // Signed in: the auth guard has read who, so the page asks no one
+  client.setQueryData(CURRENT_USER_KEY, { id: "user_1", email: "user_1@example.com" })
   client.setQueryData(featuresQuery().queryKey, [
     { key: "ai.assistant", default: false, owner: "tenant", enabled: on },
   ])
