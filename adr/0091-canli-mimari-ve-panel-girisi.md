@@ -9,8 +9,8 @@
 - **Ekip ve öncelik:** iki geliştirici. Sahibin üç ölçütü: güvenlik, düşük bakım maliyeti, verimlilik.
 - **Medusa tek mağaza ve tek veritabanı varsayar** (adr/0001). Modüllerin sorgularında mağaza süzgeci yoktur; birden çok mağazayı tek veritabanında tutmak çekirdeği değiştirmeyi gerektirir.
 - **Bugünkü durum (`dev`, 2026-11-30):**
-  - Mağaza = kendi Medusa süreci (`@medusajs/medusa` 2.22.7, exact sabit) + kendi veritabanı. Üst panel yerelde mağazayı `LocalProvisioner` ile kurar (docs/08); üretim provisioner'ı yazılmadı (docs/25 §0).
-  - `medusa-config.ts` `workerMode` ayarlamıyor: tek süreç hem API'yi hem 59 zamanlanmış işi koşuyor (docs/25 §0.2). Workflow engine ve event bus Redis'li modüllerle yapılandırılmamış (bellek içi); kilitler ve sürümlü önbellek Redis'te, mağaza ad alanıyla.
+  - Mağaza = kendi Medusa süreci (`@medusajs/medusa` 2.22.7, exact sabit) + kendi veritabanı. Üst panel yerelde mağazayı `LocalProvisioner` ile kurar (docs/08); üretim provisioner'ı yazılmadı.
+  - `medusa-config.ts` `workerMode` ayarlamıyor: tek süreç hem API'yi hem 59 zamanlanmış işi koşuyor. Workflow engine ve event bus Redis'li modüllerle yapılandırılmamış (bellek içi); kilitler ve sürümlü önbellek Redis'te, mağaza ad alanıyla.
   - Panel statik bir derlemedir ve backend'le aynı origin'den sunulur (adr/0022 §4): CORS yok, giriş oturum çereziyle.
   - Geliştirmede her yerel mağazanın paneli ve vitrini kendi portundadır (PR #554).
 - **Çözülmesi gereken:** mağaza sahibi paneline hangi adresten girer; canlıda neler mağaza başına, neler ortak; filo nasıl güncellenir; bir sunucu kaç mağaza taşır.
@@ -147,7 +147,7 @@ Destek talepleri (sahip, 2026-11-29) ayrı iştir, bu sıraya bağlı değildir.
 ## Açık sorular
 
 1. **Platform alan adı:** `<platform>` ne olacak (ör. `quantticaret.com`)? Joker DNS ve joker SSL bunun üzerine kurulur. Sahipten beklenir.
-2. **Sunucu kararı:** ayrı VPS mi, mevcut aaPanel VPS'ine RAM eklemek mi (docs/25 A0)? §8'in 16 GB / 4 çekirdek varsayımı buna bağlı. Sahipten beklenir.
+2. **Sunucu kararı:** ayrı VPS mi, mevcut aaPanel VPS'ine RAM eklemek mi? §8'in 16 GB / 4 çekirdek varsayımı buna bağlı. Sahipten beklenir.
 3. **Panel kısa yolunun adı:** `/yonetim` mağaza başına değiştirilebilir mi (ör. `/panel`, `/giris`)? Öneri: varsayılan `/yonetim`, ayar olarak değiştirilebilir; güvenlik kazancı yoktur (yalnız yönlendirme), yalnız alışkanlık içindir.
 4. **Oturum çerezi:** Medusa oturum ayarlarıyla `__Host-` önekli, host'a bağlı çerez verilebiliyor mu? Mağaza No işinde Context7 ile doğrulanır; verilemiyorsa host'a bağlı çerez (`Domain` yok) yeterli sayılır, çünkü kardeş alt alan adlarının hepsi bizim panelimizdir.
 

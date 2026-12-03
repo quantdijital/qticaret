@@ -1,6 +1,6 @@
 # infra/nginx
 
-Platformun tek kenar sunucusu (adr/0091 §3 ve eki 2026-12-02, docs/04, docs/25 A4). `infra/docker/compose.prod.yml`'deki `nginx` servisi bu klasörü kullanır. Alan adları iki değişkendir: `QT_DOMAIN` (platform; örneklerde `platform.example`) ve `QT_STOREFRONT_DOMAIN` (yedek vitrinlerin ayrı kayıtlı alan adı; henüz seçilmedi, boş olabilir; örneklerde `storefront.example`). Üst paneldeki `PLATFORM_DOMAIN` ve `STOREFRONT_DOMAIN` ile aynı değerlerdir. Mağaza kodu üst paneldeki `slug`'dır (`packages/types` `shop-code.ts`).
+Platformun tek kenar sunucusu (adr/0091 §3 ve eki 2026-12-02, docs/04, docs/25 §2.1). `infra/docker/compose.prod.yml`'deki `nginx` servisi bu klasörü kullanır. Alan adları iki değişkendir: `QT_DOMAIN` (platform; örneklerde `platform.example`) ve `QT_STOREFRONT_DOMAIN` (yedek vitrinlerin ayrı kayıtlı alan adı; henüz seçilmedi, boş olabilir; örneklerde `storefront.example`). Üst paneldeki `PLATFORM_DOMAIN` ve `STOREFRONT_DOMAIN` ile aynı değerlerdir. Mağaza kodu üst paneldeki `slug`'dır (`packages/types` `shop-code.ts`).
 
 | Ad | Ne | Nereye |
 | --- | --- | --- |
