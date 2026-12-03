@@ -9,7 +9,15 @@ import {
 import type { ActionKind, ProposeResult } from "../../../lib/ai/chat/actions/types"
 import type { ToolOutput } from "../../../lib/ai/assistant/tools"
 import type { ChatTool } from "../../../lib/ai/chat/tools/types"
-import { ACTION_DEFS, REFUSED_KINDS, actionDefOf, mayRun } from "../chat-actions/registry"
+import {
+  ACTION_DEFS,
+  ACTION_SCHEDULES,
+  REFUSED_KINDS,
+  actionDefOf,
+  mayRun,
+} from "../chat-actions/registry"
+import { choiceForModel, offerChoices } from "../../../lib/ai/chat/actions/choices"
+import { plannedTimes } from "../../../lib/ai/chat/actions/schedule"
 
 /**
  * `propose_action` (adr/0093 Ek 2026-12-04): the model asks for a change;
@@ -38,6 +46,20 @@ const Input = z
     params: z
       .record(z.string(), z.unknown())
       .describe("The kind's parameters (see the description)."),
+    run_at: z
+      .string()
+      .max(40)
+      .optional()
+      .describe(
+        'When it runs once approved, the shop\'s wall clock "YYYY-MM-DDTHH:mm"; leave out to run on approval.'
+      ),
+    revert_at: z
+      .string()
+      .max(40)
+      .optional()
+      .describe(
+        'When it is put back by itself (prices, publishing status), "YYYY-MM-DDTHH:mm"; after run_at.'
+      ),
   })
   .strict()
 
@@ -82,6 +104,10 @@ export const proposeActionTool: ChatTool<z.infer<typeof Input>> = {
         hint: "The person's role cannot do this in the panel either; say so.",
       })
     }
+    const times = plannedTimes(input, context.zone, ACTION_SCHEDULES[def.kind], new Date())
+    if ("error" in times) {
+      return fail(times.error, { hint: times.hint })
+    }
     const params = def.params.safeParse(input.params)
     if (!params.success) {
       return fail("invalid_params", {
@@ -98,7 +124,7 @@ export const proposeActionTool: ChatTool<z.infer<typeof Input>> = {
           container: context.scope,
           role: context.role,
           locale: context.locale,
-          user_id: "",
+          user_id: context.user_id,
           action_id: null,
         },
         params.data
@@ -115,9 +141,12 @@ export const proposeActionTool: ChatTool<z.infer<typeof Input>> = {
       })
     }
     if (!made.ok) {
+      // Several records fit a name: offered to the person as choices, never picked here
+      offerChoices(context.turn, made.choices ?? [])
       return fail(made.error, {
         ...(made.hint === undefined ? {} : { hint: made.hint }),
         ...(made.candidates === undefined ? {} : { candidates: made.candidates }),
+        ...(made.choices === undefined ? {} : { candidates: made.choices.map(choiceForModel) }),
         ...(made.count === undefined ? {} : { count: made.count }),
       })
     }
@@ -130,13 +159,17 @@ export const proposeActionTool: ChatTool<z.infer<typeof Input>> = {
       })
     }
     const id = generateEntityId(undefined, "aiact")
+    const planned = times.run_at !== null || times.revert_at !== null
     context.turn.actions.push({
       id,
       kind: def.kind,
       locale: context.locale,
       payload: made.proposal.payload,
-      preview: made.proposal.preview,
+      // The zone its times are written in on the card, kept with them
+      preview: planned ? { ...made.proposal.preview, zone: context.zone } : made.proposal.preview,
       expires_at: new Date(Date.now() + ACTION_TTL_MS),
+      run_at: times.run_at,
+      revert_at: times.revert_at,
     })
     const { preview } = made.proposal
     return {
@@ -145,7 +178,11 @@ export const proposeActionTool: ChatTool<z.infer<typeof Input>> = {
         summary: preview.summary,
         counts: preview.counts,
         warnings: preview.warnings.map((each) => each.code),
-        hint: "The card is shown under your words. Say in one sentence what it will do once approved, mention any warning; do not say it is done.",
+        ...(times.run_at === null ? {} : { run_at: times.run_at.toISOString() }),
+        ...(times.revert_at === null ? {} : { revert_at: times.revert_at.toISOString() }),
+        hint: planned
+          ? "The card is shown under your words with its times. Say in one sentence what it will do and when, once approved; do not say it is planned or done."
+          : "The card is shown under your words. Say in one sentence what it will do once approved, mention any warning; do not say it is done.",
       },
       ui: null,
       screens: [],

@@ -1009,6 +1009,13 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.action_forbidden": "Rolünüz bu işlemi yapmaya yetmiyor.",
   "ai.action_failed": "İşlem uygulanırken bir hata oluştu; hiçbir kayıt ya da bir kısmı değişmedi.",
   "ai.action_interrupted": "İşlem yarıda kaldı; yazılanlar Geri al ile geri alınabilir.",
+  "ai.action_forbidden_at_run":
+    "Planlanan saatte çalıştırılmadı: onaylayan kişi artık ekipte değil ya da rolü bu değişikliğe izin vermiyor.",
+  "ai.action_missed":
+    "Planlanan saat kaçırıldı (sunucu o sırada kapalıydı); geç uygulanmadı. Gerekirse yeniden isteyin.",
+  "ai.action_schedule_passed":
+    "Planlanan saat geçti ya da çok yaklaştı; hiçbir şey planlanmadı. İşlemi yeni bir saatle yeniden isteyin.",
+  "ai.action_schedule_forbidden": "Destek oturumunda işlem ileri bir saate planlanamaz.",
   "ai.action_undo_unavailable":
     "Bu işlem geri alınamıyor: süresi geçti, geri alınamayan bir işlem ya da kayıt o arada değişti.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",

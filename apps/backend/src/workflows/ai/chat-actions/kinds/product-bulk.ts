@@ -134,7 +134,14 @@ export async function auditProduct(
       actor_id: context.user_id,
       resource_type: "product",
       resource_id: productId,
-      changes: { via: "assistant", action_id: context.action_id, kind, diff },
+      changes: {
+        via: "assistant",
+        action_id: context.action_id,
+        kind,
+        diff,
+        // Run at its planned time by the minute job, in the approver's name
+        ...(context.scheduled === true ? { executed_by: "scheduler" } : {}),
+      },
     })
   } catch (error) {
     // A change written stays written: its audit entry failing is logged, not undone

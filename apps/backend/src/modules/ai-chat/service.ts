@@ -5,8 +5,9 @@ import {
   MedusaContext,
   generateEntityId,
 } from "@medusajs/framework/utils"
-import { AiChatActionStore, insertAction, managerOf } from "./actions-store"
+import { insertAction, managerOf } from "./actions-store"
 import type { NewAction } from "./actions-store"
+import { AiChatScheduleStore } from "./schedule-store"
 
 export interface ChatConversationRow {
   id: string
@@ -63,7 +64,7 @@ const MESSAGE_COLUMNS = "id, conversation_id, role, blocks, model_context, sugge
  * itself, so a conversation is never reached by its id alone. Rows are
  * deleted for good; nothing here is soft-deleted.
  */
-class AiChatModuleService extends AiChatActionStore {
+class AiChatModuleService extends AiChatScheduleStore {
   /** The person's conversations, the latest touched first. */
   @InjectManager()
   async listFor(

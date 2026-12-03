@@ -30,6 +30,8 @@ const contextOf = (role: StaffRole, turn = new TurnData()): ChatToolContext => (
   scope: { resolve: () => ({}) } as unknown as MedusaContainer,
   turn,
   resultBudget: 10_000,
+  user_id: "user_1",
+  zone: "Europe/Istanbul",
 })
 
 const draft = {
@@ -167,6 +169,11 @@ const rowOf = (fields: Partial<ActionRow> = {}): ActionRow => ({
   error_code: null,
   expires_at: new Date(Date.now() + 10 * MINUTE),
   undo_until: null,
+  run_at: null,
+  revert_at: null,
+  ran_at: null,
+  reminded_at: null,
+  approved_at: null,
   created_at: new Date(),
   updated_at: new Date(),
   ...fields,

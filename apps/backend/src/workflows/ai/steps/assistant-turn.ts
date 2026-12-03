@@ -34,6 +34,7 @@ import { chargeTally } from "../charge-tally"
 import type { ChargeTally } from "../charge-tally"
 import { transportFor } from "../transport-for"
 import type { AiRoute } from "../transport-for"
+import { DEFAULT_ZONE } from "../../../lib/ai/chat/actions/schedule"
 
 /**
  * The assistant's turn, step by step (adr/0079 §2, adr/0071 §8): who
@@ -185,6 +186,9 @@ export const assistantRunStep = createStep(
       scope: container,
       turn: new TurnData(),
       resultBudget: RESULT_BUDGET,
+      user_id: input.user_id,
+      // The side assistant proposes nothing: no planned time is read here
+      zone: DEFAULT_ZONE,
     }
     const loop = await runAssistantLoop<ChatToolContext>({
       connector,

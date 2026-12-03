@@ -15,6 +15,7 @@ import { actionNotFound } from "../../../../../workflows/ai/chat-actions/steps"
 import { MedusaError } from "@medusajs/framework/utils"
 import { auditContext } from "../../../../http/audit/context"
 import { staffRoleOf } from "../../../../http/staff-guard"
+import type { StaffRole } from "../../../../../lib/staff/permissions"
 
 /**
  * The action routes' shared parts (adr/0093 Ek 2026-12-04): an id that
@@ -70,14 +71,17 @@ export async function answerClick(
 ): Promise<void> {
   const id = actionIdOf(req)
   const role = await staffRoleOf(req)
+  const userId = req.auth_context.actor_id
   const { result } = await chatActionWorkflow(req.scope).run({
     input: {
-      user_id: req.auth_context.actor_id,
+      user_id: userId,
       role: role ?? null,
       action_id: id,
       op,
       audit: auditContext(req),
-      route: `POST /admin/ai/chat/actions/:id/${op}`,
+      route: `POST /admin/ai/chat/actions/:id/${ROUTE_OPS[op]}`,
+      // An owner or admin may take another's plan off from the list ("Planlananlar"), never run it
+      manager: (op === "cancel" || op === "cancel_revert") && isManager(role ?? null),
     },
   })
   // Nothing written: the card moved since it was shown; it says so and offers to prepare again
@@ -85,6 +89,21 @@ export async function answerClick(
     throw new MedusaError(MedusaError.Types.CONFLICT, "ai.action_stale")
   }
   // A run that started and failed (an undo too) is answered with its card and reply: the
-  // card carries the error, the reply is in the conversation; a click refused is a 409 above
-  res.json({ action: cardOf(result.row), message: result.message })
+  // card carries the error, the reply is in the conversation; a click refused is a 409 above.
+  // Another's plan taken off: its conversation's reply is theirs, not shown here
+  const own = result.row.user_id === userId
+  res.json({ action: cardOf(result.row), message: own ? result.message : null })
 }
+
+/** The path each click is on (`run`: "Şimdi uygula"). */
+const ROUTE_OPS: Readonly<Record<ActionOp, string>> = {
+  confirm: "confirm",
+  cancel: "cancel",
+  undo: "undo",
+  run: "run-now",
+  revert: "revert",
+  cancel_revert: "cancel-revert",
+}
+
+/** Whoever sees and may cancel every planned action of the shop. */
+export const isManager = (role: StaffRole | null): boolean => role === "owner" || role === "admin"

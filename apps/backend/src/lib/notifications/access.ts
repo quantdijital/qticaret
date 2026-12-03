@@ -64,6 +64,13 @@ export const OPEN_ALERTS: readonly string[] = [
   "messaging.email_credits_exhausted",
   "messaging.email_fair_use",
   "campaigns.paused_complaints",
+  // A planned chat action's outcome (adr/0093 Ek "Planlı eylemler"): its approver's alone, by
+  // `receiver_id` (feed.ts `mine`), whatever their role
+  "ai.action_ran",
+  "ai.action_failed",
+  "ai.action_reverted",
+  "ai.action_revert_failed",
+  "ai.action_reminder",
 ]
 
 /**

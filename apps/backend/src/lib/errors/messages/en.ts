@@ -1009,6 +1009,13 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.action_failed": "Something went wrong while applying it; none or only some records changed.",
   "ai.action_interrupted":
     "The action stopped half way; what was written can be taken back with Undo.",
+  "ai.action_forbidden_at_run":
+    "Not run at its time: the person who approved it is no longer on the team, or their role no longer allows this change.",
+  "ai.action_missed":
+    "Its time was missed (the server was down then); it was not run late. Ask for it again if needed.",
+  "ai.action_schedule_passed":
+    "Its planned time has passed or is too near; nothing was planned. Ask for it again with a new time.",
+  "ai.action_schedule_forbidden": "A support session cannot plan a change for later.",
   "ai.action_undo_unavailable":
     "This cannot be undone: its time is up, it is not undoable, or the records changed meanwhile.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",

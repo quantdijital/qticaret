@@ -1,4 +1,5 @@
 import type { MessageLocale } from "../errors/messages"
+import { AI_ACTION_ALERTS } from "./ai-action-alerts"
 import { MARKETPLACE_ALERTS } from "./marketplace-alerts"
 
 /**
@@ -21,6 +22,7 @@ export const NOTIFICATION_MESSAGES: Readonly<
 > = {
   tr: {
     ...MARKETPLACE_ALERTS.tr,
+    ...AI_ACTION_ALERTS.tr,
     "contact.message_received": {
       title: "Yeni iletişim mesajı: {{subject}}",
       description: "Müşteriler > İletişim mesajları'nda okuyun.",
@@ -262,6 +264,7 @@ export const NOTIFICATION_MESSAGES: Readonly<
   },
   en: {
     ...MARKETPLACE_ALERTS.en,
+    ...AI_ACTION_ALERTS.en,
     "contact.message_received": {
       title: "New contact message: {{subject}}",
       description: "Read it under Customers > Contact messages.",

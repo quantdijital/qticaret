@@ -22,11 +22,11 @@ export const managerOf = (context: Context): Executor =>
 /** An action as a turn keeps it, beside its reply (its id made before the card was). */
 export type NewAction = Pick<
   ActionRow,
-  "id" | "kind" | "locale" | "payload" | "preview" | "expires_at"
+  "id" | "kind" | "locale" | "payload" | "preview" | "expires_at" | "run_at" | "revert_at"
 >
 
 export const ACTION_COLUMNS =
-  "id, user_id, conversation_id, message_id, kind, locale, payload, preview, status, result, error_code, expires_at, undo_until, created_at, updated_at"
+  "id, user_id, conversation_id, message_id, kind, locale, payload, preview, status, result, error_code, expires_at, undo_until, run_at, revert_at, ran_at, reminded_at, approved_at, created_at, updated_at"
 
 /**
  * The columns with the preview's table cut to the card's first rows and
@@ -50,6 +50,10 @@ export interface ActionSettle {
   result?: ActionRow["result"]
   error_code?: string | null
   undo_until?: Date | null
+  /** When it ran (a run's settle); left as it is when absent. */
+  ran_at?: Date
+  /** The planned return: null takes it off (it ran, failed or was cancelled); absent keeps it. */
+  revert_at?: null
 }
 
 /** Writes an action's row in the manager's transaction (the turn's own). */
@@ -62,8 +66,8 @@ export async function insertAction(
   await manager.execute(
     `INSERT INTO ai_chat_action
        (id, user_id, conversation_id, message_id, kind, locale, payload, preview, status,
-        expires_at, created_at, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, 'proposed', ?, ?, ?)`,
+        expires_at, run_at, revert_at, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?::jsonb, ?::jsonb, 'proposed', ?, ?, ?, ?, ?)`,
     [
       action.id,
       owner.user_id,
@@ -74,6 +78,8 @@ export async function insertAction(
       JSON.stringify(action.payload),
       JSON.stringify(action.preview),
       new Date(action.expires_at),
+      action.run_at === null ? null : new Date(action.run_at),
+      action.revert_at === null ? null : new Date(action.revert_at),
       at,
       at,
     ]
@@ -138,12 +144,15 @@ export class AiChatActionStore extends MedusaService({
       now: Date
       unexpired?: boolean
       undoOpen?: boolean
+      /** The person's approval (a confirm, now or for later): its time kept. */
+      approve?: boolean
     },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<ActionRow | null> {
     const from: readonly ActionStatus[] = typeof move.from === "string" ? [move.from] : move.from
     const [row] = await managerOf(sharedContext).execute<ActionRow[]>(
       `UPDATE ai_chat_action SET status = ?, updated_at = ?
+          ${move.approve === true ? ", approved_at = ?" : ""}
         WHERE id = ? AND user_id = ? AND deleted_at IS NULL
           AND status IN (${from.map(() => "?").join(", ")})
           ${move.unexpired === true ? "AND expires_at > ?" : ""}
@@ -152,6 +161,7 @@ export class AiChatActionStore extends MedusaService({
       [
         move.to,
         move.now,
+        ...(move.approve === true ? [move.now] : []),
         id,
         userId,
         ...from,
@@ -221,7 +231,8 @@ export class AiChatActionStore extends MedusaService({
     const [row] = await managerOf(sharedContext).execute<ActionRow[]>(
       `UPDATE ai_chat_action
           SET status = ?, result = COALESCE(?::jsonb, result), error_code = ?,
-              undo_until = ?, updated_at = ?
+              undo_until = ?, ran_at = COALESCE(?, ran_at),
+              revert_at = CASE WHEN ? THEN NULL ELSE revert_at END, updated_at = ?
         WHERE id = ? RETURNING ${ACTION_COLUMNS}`,
       [
         settle.status,
@@ -230,6 +241,8 @@ export class AiChatActionStore extends MedusaService({
           : JSON.stringify(settle.result),
         settle.error_code ?? null,
         settle.undo_until ?? null,
+        settle.ran_at ?? null,
+        settle.revert_at === null,
         new Date(),
         id,
       ]

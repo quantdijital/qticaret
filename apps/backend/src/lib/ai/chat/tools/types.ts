@@ -19,6 +19,10 @@ export interface ChatToolContext extends ToolContext {
   turn: TurnData
   /** Characters a read tool's datasets may take of its result. */
   resultBudget: number
+  /** The staff member whose turn it is: who a proposed action is kept for. */
+  user_id: string
+  /** The shop's time zone (adr/0093 Ek "Planlı eylemler"): planned times are read in it. */
+  zone: string
 }
 
 export type ChatTool<Input = unknown> = AssistantTool<Input, ChatToolContext> & {

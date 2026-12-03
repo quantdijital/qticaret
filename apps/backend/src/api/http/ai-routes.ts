@@ -225,7 +225,12 @@ export const AI_ROUTES = [
   },
   // The chat's approved actions (adr/0093 Ek 2026-12-04): one's own card read (and its
   // rows); a click within its own budget, its body empty: what runs is the stored payload
-  ...["/admin/ai/chat/actions/:id", "/admin/ai/chat/actions/:id/rows"].map((matcher) => ({
+  ...[
+    "/admin/ai/chat/actions/:id",
+    "/admin/ai/chat/actions/:id/rows",
+    // adr/0093 Ek "Planlı eylemler": the planned list (one's own; a manager's, the shop's)
+    "/admin/ai/chat/scheduled",
+  ].map((matcher) => ({
     matcher,
     methods: ["GET" as const],
     middlewares: [
@@ -234,7 +239,7 @@ export const AI_ROUTES = [
       ...(matcher.endsWith("/rows") ? [validateAndTransformQuery(AdminGetChatActionRows, {})] : []),
     ],
   })),
-  ...["confirm", "cancel", "undo"].map((click) => ({
+  ...["confirm", "cancel", "undo", "run-now", "cancel-revert"].map((click) => ({
     matcher: `/admin/ai/chat/actions/:id/${click}`,
     methods: ["POST" as const],
     middlewares: [
