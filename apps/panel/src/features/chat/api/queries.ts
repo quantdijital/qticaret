@@ -6,7 +6,14 @@ import {
 } from "@tanstack/react-query"
 import type { InfiniteData, QueryClient } from "@tanstack/react-query"
 import { deleteConversation, getConversation, listConversations, renameConversation } from "./chat"
-import type { ChatTurnAnswer, Conversation, ConversationDetail, ConversationPage } from "./types"
+import type {
+  ActionBlock,
+  ChatMessage,
+  ChatTurnAnswer,
+  Conversation,
+  ConversationDetail,
+  ConversationPage,
+} from "./types"
 
 const LIST_KEY = ["ai-chat", "conversations"] as const
 const detailKey = (id: string) => ["ai-chat", "conversation", id] as const
@@ -85,6 +92,39 @@ export function applyTurn(client: QueryClient, answer: ChatTurnAnswer): void {
 export function landDetail(client: QueryClient, detail: ConversationDetail): void {
   client.setQueryData<ConversationDetail>(detailKey(detail.conversation.id), detail)
   void client.invalidateQueries({ queryKey: LIST_KEY })
+}
+
+/**
+ * An action card moved (a click, a poll): its block in the conversation
+ * takes the new state, the outcome's reply joins the end, and the
+ * conversation is read again so what the server added is all there.
+ */
+export function applyAction(
+  client: QueryClient,
+  conversationId: string,
+  action: ActionBlock,
+  message: ChatMessage | null
+): void {
+  client.setQueryData<ConversationDetail>(detailKey(conversationId), (data) => {
+    if (!data) {
+      return data
+    }
+    const messages = data.messages.map((each) =>
+      each.blocks.some((block) => block.type === "action" && block.action_id === action.action_id)
+        ? {
+            ...each,
+            blocks: each.blocks.map((block) =>
+              block.type === "action" && block.action_id === action.action_id ? action : block
+            ),
+          }
+        : each
+    )
+    const added = message !== null && !messages.some((each) => each.id === message.id)
+    return { ...data, messages: added ? [...messages, message] : messages }
+  })
+  if (message !== null) {
+    void client.invalidateQueries({ queryKey: detailKey(conversationId) })
+  }
 }
 
 export function useRenameConversation() {

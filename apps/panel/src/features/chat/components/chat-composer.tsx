@@ -19,17 +19,42 @@ interface ChatComposerProps {
   onSend: (text: string) => void
   /** Changes with the open conversation: the box takes the caret again. */
   focusKey: string
+  /** Words put in the box from elsewhere ("Yeniden iste", an example); a new object each time. */
+  prefill?: { text: string } | null
   /** A question handed from the side assistant: the box starts with it, unsent. */
   initialDraft?: string | undefined
 }
 
 /** The box at the thread's foot: Enter sends, Shift+Enter breaks the line, 4000 characters at most. */
-export function ChatComposer({ waiting, onSend, focusKey, initialDraft }: ChatComposerProps) {
+export function ChatComposer({
+  waiting,
+  onSend,
+  focusKey,
+  prefill = null,
+  initialDraft,
+}: ChatComposerProps) {
   const { t } = useTranslation()
   const [draft, setDraft] = useState(initialDraft ?? "")
   const hintId = useId()
   const box = useRef<HTMLTextAreaElement>(null)
   const aura = useAiAuraState(waiting)
+
+  // Words handed in replace the draft; nothing is sent until the person does
+  const [handed, setHanded] = useState<{ text: string } | null>(null)
+  if (handed !== prefill) {
+    setHanded(prefill)
+    if (prefill !== null) {
+      setDraft(prefill.text.slice(0, MESSAGE_MAX))
+    }
+  }
+  useEffect(() => {
+    const field = box.current
+    if (prefill === null || field === null) {
+      return
+    }
+    field.focus()
+    field.setSelectionRange(field.value.length, field.value.length)
+  }, [prefill])
 
   // The caret is back in the box once the answer lands, as on opening a conversation;
   // not on a touch screen, where it would pull the keyboard up over the reply

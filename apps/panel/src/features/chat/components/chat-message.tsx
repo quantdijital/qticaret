@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { ScreenChip } from "@/features/assistant/screen-chip"
+import { ActionCard } from "../actions/action-card"
 import type { Block, ChatMessage } from "../api/types"
 import { ChartBlockView } from "../blocks/chart-block"
 import { TableBlockView } from "../blocks/table-block"
@@ -8,12 +9,23 @@ import { placeStyle, replyPlan, stepStyle } from "../blocks/reveal"
 import { TextBlockView } from "../blocks/text-block"
 
 /** A reply's block by its kind; one the page does not know was dropped on reading. */
-export function BlockView({ block, revealFrom }: { block: Block; revealFrom?: number }) {
+export function BlockView({
+  block,
+  revealFrom,
+  request = "",
+}: {
+  block: Block
+  revealFrom?: number
+  /** The person's words the reply answers (an action card's "Yeniden iste"). */
+  request?: string
+}) {
   if (block.type === "text") {
     return <TextBlockView text={block.text} {...(revealFrom === undefined ? {} : { revealFrom })} />
   }
   const card =
-    block.type === "table" ? (
+    block.type === "action" ? (
+      <ActionCard block={block} request={request} fresh={revealFrom !== undefined} />
+    ) : block.type === "table" ? (
       <TableBlockView
         title={block.title}
         columns={block.columns}
@@ -61,9 +73,12 @@ export function UserBubble({ text }: { text: string }) {
 export function ChatMessageView({
   message,
   reveal = false,
+  request = "",
 }: {
   message: ChatMessage
   reveal?: boolean
+  /** The person's words this reply answers. */
+  request?: string
 }) {
   const { t } = useTranslation()
   if (message.role === "user") {
@@ -82,6 +97,7 @@ export function ChatMessageView({
         <BlockView
           key={index}
           block={block}
+          request={request}
           {...(plan ? { revealFrom: plan.starts[index] ?? 0 } : {})}
         />
       ))}
