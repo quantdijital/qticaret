@@ -11,6 +11,7 @@ import { noReply, replyOf } from "../../../lib/ai/assistant/reply"
 import type { Reply } from "../../../lib/ai/assistant/reply"
 import { visibleScreens } from "../../../lib/ai/assistant/screens"
 import { assistantSystem, screenContextBlock } from "../../../lib/ai/assistant/system"
+import { readShopNotes, withShopNotes } from "../../../lib/ai/notes/prompt"
 import { OFFER_CHAT_TOOL, openInChatOf } from "../../../lib/ai/assistant/open-in-chat"
 import type { OpenInChat } from "../../../lib/ai/assistant/open-in-chat"
 import { forgetReadResults } from "../../../lib/ai/assistant/forget-reads"
@@ -94,6 +95,8 @@ export interface AssistantRunOutput {
   tool_counts: Record<string, number>
   /** What personal data the tools read (`customer`): written to the audit trail on save. */
   sensitive: string[]
+  /** How many shop notes the model was given (adr/0093 Ek 2026-12-06); 0: none. */
+  notes_used: number
 }
 
 /** The loop's model calls, as `ai_usage` rows read them. */
@@ -141,6 +144,8 @@ export const assistantRunStep = createStep(
             ...(input.screen.record ? { record: input.screen.record } : {}),
           }
         : null
+    // adr/0093 Ek 2026-12-06: the shop's notes, after the fixed instruction as data
+    const notes = await readShopNotes(container, "assistant")
     const userText = redactPersonalData(input.message)
     const base = {
       conversation_id: conversationId,
@@ -150,6 +155,7 @@ export const assistantRunStep = createStep(
       user_text: userText,
       model: textTargetOf(input.service, "text")?.target.model ?? "",
       sensitive: [],
+      notes_used: notes.count,
     }
     let route: AiRoute
     const tally = chargeTally()
@@ -192,7 +198,7 @@ export const assistantRunStep = createStep(
     }
     const loop = await runAssistantLoop<ChatToolContext>({
       connector,
-      system: assistantSystem(input.locale, turkishDay(new Date())),
+      system: withShopNotes(assistantSystem(input.locale, turkishDay(new Date())), notes),
       screen: screenContextBlock(open),
       history: existing?.messages ?? [],
       message: userText,

@@ -1026,6 +1026,15 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Yapay zekâ yardımcısı kapalı olduğu için planlanan işlem çalıştırılmadı.",
   "ai.chat_conversation_has_plans":
     "Bu sohbette planlanmış bir eylem var. Önce planı iptal edin ya da bitmesini bekleyin.",
+  // adr/0093 Ek 2026-12-06: "Mağaza notları"
+  "ai.note_text_invalid": "Not boş olamaz ve görünmeyen karakter içeremez.",
+  "ai.note_too_long": "Bir not en çok 300 karakter olabilir.",
+  "ai.note_personal_data":
+    "Not kaydedilmedi: e-posta, telefon, IBAN, kart ya da kimlik numarasına benzeyen bir bilgi var. Notlara kişisel veri yazılmaz.",
+  "ai.notes_full": "En çok 30 not tutulabilir. Yeni not için önce birini silin.",
+  "ai.notes_total_full":
+    "Notların toplamı 4.000 karakteri geçemez. Notları kısaltın ya da birini silin.",
+  "ai.note_not_found": "Not bulunamadı; silinmiş olabilir.",
   "ai.action_undo_unavailable":
     "Bu işlem geri alınamıyor: süresi geçti, geri alınamayan bir işlem ya da kayıt o arada değişti.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",

@@ -1,6 +1,7 @@
 import { offerChatTool } from "../../../lib/ai/assistant/open-in-chat"
 import { explainScreenTool, findScreenTool } from "../../../lib/ai/assistant/tools/navigate"
 import { suggestFollowupsTool } from "../../../lib/ai/chat/tools/followups"
+import { suggestNoteTool } from "../../../lib/ai/chat/tools/suggest-note"
 import { showChartTool, showTableTool } from "../../../lib/ai/chat/tools/show"
 import type { ChatTool } from "../../../lib/ai/chat/tools/types"
 import { decide } from "../../../lib/staff/permissions"
@@ -48,6 +49,8 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   findScreenTool,
   explainScreenTool,
   suggestFollowupsTool,
+  // adr/0093 Ek 2026-12-06: a lasting preference offered as a note; kept only on a click
+  suggestNoteTool,
   // adr/0093 Ek 2026-12-04: prepares a card; nothing is written until the person approves it
   proposeActionTool,
 ]

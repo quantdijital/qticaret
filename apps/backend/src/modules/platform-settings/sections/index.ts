@@ -1,5 +1,6 @@
 import { accountingSection } from "./accounting"
 import { aiCreditsSection } from "./ai-credits"
+import { aiNotesSection } from "./ai-notes"
 import { aiGuidanceSection } from "./ai-guidance"
 import { aiScenesSection } from "./ai-scenes"
 import { appearanceSection } from "./appearance"
@@ -105,6 +106,8 @@ export const SECTIONS = {
   // "Kredi azalınca haber ver": the low-credit warning
   ai_credits: aiCreditsSection,
   ai_guidance: aiGuidanceSection,
+  // adr/0093 Ek 2026-12-06: "Mağaza notları"' two switches
+  ai_notes: aiNotesSection,
   catalog: catalogSection,
   booking: bookingFlowSection,
   product_badges: productBadgesSection,

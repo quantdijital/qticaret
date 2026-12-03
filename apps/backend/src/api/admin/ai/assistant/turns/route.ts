@@ -31,5 +31,9 @@ export async function POST(
   if (result.error !== null) {
     throw turnError(result.service, result.error)
   }
-  res.json({ conversation_id: result.conversation_id, messages: result.messages })
+  res.json({
+    conversation_id: result.conversation_id,
+    messages: result.messages,
+    notes_used: result.notes_used,
+  })
 }

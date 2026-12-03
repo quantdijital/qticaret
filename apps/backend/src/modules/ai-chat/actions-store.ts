@@ -13,6 +13,7 @@ import type { ActionStatus } from "../../lib/ai/chat/actions/types"
 import { AiChatAction } from "./models/ai-chat-action"
 import { AiChatConversation } from "./models/ai-chat-conversation"
 import { AiChatMessage } from "./models/ai-chat-message"
+import { AiShopNote } from "./models/ai-shop-note"
 
 type Executor = Pick<EntityManager, "execute">
 
@@ -96,6 +97,8 @@ export class AiChatActionStore extends MedusaService({
   AiChatConversation,
   AiChatMessage,
   AiChatAction,
+  // adr/0093 Ek 2026-12-06: "Mağaza notları" (`notes-store.ts`)
+  AiShopNote,
 }) {
   /** The person's own action; null when it is another's or none. */
   @InjectManager()

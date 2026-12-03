@@ -30,6 +30,7 @@ const SECTION_VALIDATORS = {
   payment_links: validateAndTransformBody(SECTIONS.payment_links.patch),
   ai_scenes: validateAndTransformBody(SECTIONS.ai_scenes.patch),
   ai_credits: validateAndTransformBody(SECTIONS.ai_credits.patch),
+  ai_notes: validateAndTransformBody(SECTIONS.ai_notes.patch),
   ai_guidance: validateAndTransformBody(SECTIONS.ai_guidance.patch),
   catalog: validateAndTransformBody(SECTIONS.catalog.patch),
   booking: validateAndTransformBody(SECTIONS.booking.patch),
