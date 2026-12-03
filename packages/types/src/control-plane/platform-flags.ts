@@ -21,10 +21,12 @@ export const PLATFORM_FLAGS: readonly PlatformFlagDefinition[] = Object.freeze([
   // Product videos (adr/0069 §12), the first business flag: on unless a package turns it off.
   // Added to the shops first, then offered by the control plane (docs/08 "Ekleme")
   { key: "catalog.product_videos", default: true },
-  // AI with the shop's own service key (adr/0071 §6): on unless a package turns it off
-  { key: "ai.own_keys", default: true },
-  // AI paid with the platform's credits (adr/0085): off until a package turns it on
-  { key: "ai.platform_credits", default: false },
+  // AI with the shop's own service key (adr/0071 §6): a privilege the platform grants a
+  // shop (adr/0085 Ek 2026-12-03), off unless a package or the shop's exception turns it on
+  { key: "ai.own_keys", default: false },
+  // AI paid with the platform's credits (adr/0085): the default way since 2026-12-03 (Ek),
+  // on unless a package turns it off
+  { key: "ai.platform_credits", default: true },
   // Selling abroad in a foreign currency (docs/24 D1): the platform says the legal
   // preconditions are met (English contracts E1, lawyer and accountant answers); off until then
   { key: "sales.international_ready", default: false },

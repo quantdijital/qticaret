@@ -275,15 +275,15 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     labelKey: "qticaret.features.catalog_product_videos.label",
     descriptionKey: "qticaret.features.catalog_product_videos.description",
   },
-  // adr/0071 §6: a package's feature, on by default; off, AI services can be neither
-  // connected nor checked, and stored keys stay but are not used
+  // adr/0071 §6, adr/0085 Ek 2026-12-03: a privilege the platform grants a shop (its package
+  // or its own exception), off by default; off, AI services can be neither connected nor
+  // checked, and stored keys stay but are not used
   [AI_OWN_KEYS]: {
-    default: true,
+    default: false,
     owner: "platform",
     labelKey: "qticaret.features.ai_own_keys.label",
     descriptionKey: "qticaret.features.ai_own_keys.description",
   },
-  // adr/0085: a package's feature, off by default; no key of the shop's needed
   // docs/24 D1: off until the platform admin acknowledges the legal preconditions
   [INTERNATIONAL_SALES_READY]: {
     default: false,
@@ -298,8 +298,10 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     labelKey: "qticaret.features.exchange_rates_accept_rate_jump.label",
     descriptionKey: "qticaret.features.exchange_rates_accept_rate_jump.description",
   },
+  // adr/0085 Ek 2026-12-03: the default way AI is paid, on unless a package turns it off;
+  // usable only once a control plane is configured and its status says so
   [AI_PLATFORM_CREDITS]: {
-    default: false,
+    default: true,
     owner: "platform",
     labelKey: "qticaret.features.ai_platform_credits.label",
     descriptionKey: "qticaret.features.ai_platform_credits.description",

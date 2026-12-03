@@ -19,6 +19,11 @@ if (process.env.TEST_TYPE?.startsWith("integration")) {
   // Staff sign in with a password alone, as before 2FA; the 2FA suite turns
   // it on (adr/0040). Locally only: ignored where the shop runs
   process.env.ADMIN_MFA ??= "off"
+  // An unmanaged test shop keeps AI on its own key, as before own keys became a
+  // privilege (adr/0085 Ek 2026-12-03, default off): the AI suites connect the
+  // fake service. A managed shop takes its document's value; the default itself
+  // is held by unit tests (features.unit.spec, select.unit.spec)
+  process.env.DEV_PLATFORM_FLAGS ??= "ai.own_keys"
   // No connect to [::1]:55432, which can connect a socket to itself, and a
   // connect left unanswered is opened again (integration-tests/database.js)
   require("./database").setUpTestDatabaseConnections()

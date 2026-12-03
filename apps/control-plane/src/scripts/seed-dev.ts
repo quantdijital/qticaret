@@ -43,6 +43,8 @@ const PACKAGES: CreatePackageInput[] = [
       custom_domains: 1,
       email_marketing_monthly: 5_000,
       mailboxes_included: 3,
+      // adr/0085 Ek 2026-12-03: AI runs on the platform's credits by default (docs/23)
+      ai_free_credits_per_month: 500,
     },
   },
   {
@@ -61,6 +63,7 @@ const PACKAGES: CreatePackageInput[] = [
       custom_domains: 3,
       email_marketing_monthly: 20_000,
       mailboxes_included: 3,
+      ai_free_credits_per_month: 1_500,
     },
   },
 ]
