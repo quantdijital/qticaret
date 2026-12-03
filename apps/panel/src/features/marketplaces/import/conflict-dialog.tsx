@@ -90,7 +90,8 @@ export function ConflictDialog({
       }}
       title={t(`${M}.title`)}
       description={item?.title ?? ""}
-      dirty={touched}
+      // An undecided conflict's preselected choice is a proposal the shop may save as it is
+      dirty={touched || item?.action === null}
       saving={decide.isPending}
       canSubmit={choice !== "link" || target !== null}
       submitLabel={t(`${M}.submit`)}

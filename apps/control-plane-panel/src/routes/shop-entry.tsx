@@ -1,17 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { z } from "zod"
+import { SHOP_CODE_PATTERN } from "@qticaret/types/control-plane"
 import { ShopEntryPage } from "@/features/shop-entry/shop-entry-page"
 
-// The storefront's `/yonetim` shortcut fills the number in; anything else in it is dropped
+// A link may fill the shop code in (`?code=`); anything else in it, an old `?no=` too, is dropped
 const searchSchema = z.object({
-  no: z
-    .string()
-    .regex(/^[1-9][0-9]{5,6}$/)
-    .optional()
-    .catch(undefined),
+  code: z.string().regex(SHOP_CODE_PATTERN).optional().catch(undefined),
 })
 
-/** The panel entry for shop owners (owner decision 2026-11-29): public, no session asked. */
+/** The redirect page for shop owners (adr/0091 addendum 2026-12-02): public, no session asked. */
 export const Route = createFileRoute("/shop-entry")({
   validateSearch: searchSchema,
   component: () => <ShopEntryPage />,

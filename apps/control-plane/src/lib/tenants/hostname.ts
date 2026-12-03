@@ -17,6 +17,10 @@ export interface ShopDomains {
   storefrontDomain?: string | undefined
 }
 
+/** The shop's panel host, `<slug>.<platform domain>` (addendum §1): its code, never its Mağaza No. */
+export const panelHostname = (slug: string, platformDomain: string): string =>
+  `${slug}.${platformDomain}`
+
 /**
  * The fallback storefront's host, recorded as the shop's `platform_subdomain`
  * domain: `<slug>.<storefront domain>` once that is set, else

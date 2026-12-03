@@ -36,7 +36,7 @@ cp-allow.conf                             ör. "allow 203.0.113.10;" (boşsa üs
 
 Üç dosya da var olmalıdır (boş olabilir); biri eksikse nginx açılmaz. `domains.map` ve `primary.map`'e satır yazan (bugün elle, ileride üst panel) yalnız doğrulanmış değer yazar: alan adı küçük harf punycode `^[a-z0-9-]+(\.[a-z0-9-]+)+$`, `domains.map`'te değer Mağaza No `^[1-9][0-9]{5,6}$`, `primary.map`'te anahtar mağaza kodu `^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$`; sonra `nginx -t`, başarısızsa geri alınır (bu dosyalar nginx yapılandırmasıdır: `;`, `}` ya da `$` taşıyan bir değer yapılandırmaya kod ekler).
 
-Statik derlemeler `QT_WEB_DIR`'de: `panel/` (`pnpm --filter panel build` çıktısı) ve `cp-panel/` (`pnpm --filter control-plane-panel build`; yönlendirme sayfasının adres şablonu `VITE_SHOP_PANEL_URL_TEMPLATE` adr/0091 ekinin 4. PR'ında koda göre değişir, o zamana kadar sayfa eski `<no>.panel.` adına gönderir ve o ad artık sunulmaz).
+Statik derlemeler `QT_WEB_DIR`'de: `panel/` (`pnpm --filter panel build` çıktısı) ve `cp-panel/` (`pnpm --filter control-plane-panel build`; yönlendirme sayfası derlemede `VITE_SHOP_PANEL_URL_TEMPLATE=https://{code}.<domain>` ile kurulur: mağaza kodunu sorar ve `{code}` yerine yazıp oraya gönderir; değişken boşsa sayfa yerel geliştirmedeki gibi üst panele sorar, canlıda o yol 404 döner).
 
 ## Sertifika (sahada; burada denenemez)
 

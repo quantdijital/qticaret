@@ -71,7 +71,10 @@ export function FailedItems({
             <span className="truncate font-medium" title={item.title}>
               {item.title}
             </span>
-            <span className="text-[13px] text-destructive-text" data-testid="failed-item-error">
+            <span
+              className="text-[13px] whitespace-normal text-destructive-text"
+              data-testid="failed-item-error"
+            >
               {t(itemErrorKey(item.error_code))}
             </span>
           </div>

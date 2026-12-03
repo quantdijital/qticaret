@@ -21,7 +21,17 @@ vi.mock("../../store-api/requests", () => ({
   siteSeo: () => Promise.resolve({ tracking: shop.tracking }),
 }))
 
+vi.mock("../../env", () => ({
+  storefrontEnv: () => ({ PLATFORM_DOMAINS: ["platform.example"] }),
+}))
+
 const { analyticsTags } = await import("../tags")
+
+describe("analyticsTags' platform domains", () => {
+  it("passes the setting on, so a fallback storefront keeps GA4's cookies on its host", async () => {
+    expect((await analyticsTags()).platformDomains).toEqual(["platform.example"])
+  })
+})
 
 /** ADR-0068 slice 5 review L1: the server never says "amounts" for a wholesaler. */
 describe("analyticsTags' amounts", () => {
