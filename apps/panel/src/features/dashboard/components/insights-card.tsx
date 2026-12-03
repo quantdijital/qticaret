@@ -12,6 +12,7 @@ import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
 import { insightsQuery } from "@/features/dashboard/api/insights"
 import type { Insight, InsightSeverity } from "@/features/dashboard/api/insights"
 import { describeInsight } from "@/features/dashboard/insights/describe"
+import type { DescribedInsight } from "@/features/dashboard/insights/describe"
 import { hiddenThisWeek, hideThisWeek } from "@/features/dashboard/insights/dismissed"
 import { isAskable } from "@/features/chat/questions"
 import { useFeatureState } from "@/features/settings/api/features"
@@ -24,18 +25,16 @@ const LOOK: Record<InsightSeverity, { icon: LucideIcon; tone: string }> = {
 
 function InsightRow({
   insight,
+  described,
   chat,
   onHide,
 }: {
   insight: Insight
+  described: DescribedInsight
   chat: boolean
   onHide: () => void
 }) {
   const { t } = useTranslation()
-  const described = describeInsight(insight, t)
-  if (!described) {
-    return null
-  }
   const look = LOOK[insight.severity]
   const { link } = described
   return (
@@ -105,7 +104,11 @@ export function InsightsCard({ className }: { className?: string }) {
       </SectionCard>
     )
   }
-  const shown = (query.data?.insights ?? []).filter((insight) => !hidden.has(insight.key))
+  // A key this panel has no words for (a newer server) is left out
+  const shown = (query.data?.insights ?? []).flatMap((insight) => {
+    const described = hidden.has(insight.key) ? null : describeInsight(insight, t)
+    return described ? [{ insight, described }] : []
+  })
   if (shown.length === 0) {
     return null
   }
@@ -117,10 +120,11 @@ export function InsightsCard({ className }: { className?: string }) {
       className={className}
     >
       <ul className="flex flex-col">
-        {shown.map((insight) => (
+        {shown.map(({ insight, described }) => (
           <InsightRow
             key={insight.key}
             insight={insight}
+            described={described}
             chat={chat}
             onHide={() => {
               hideThisWeek(insight.key)

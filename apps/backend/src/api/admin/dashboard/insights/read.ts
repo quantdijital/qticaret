@@ -58,3 +58,9 @@ export async function readInsights(
   const oldest = held.reduce((at, [, entry]) => Math.min(at, entry.at), Date.now())
   return { insights: insightsOf(input), generated_at: new Date(oldest).toISOString() }
 }
+
+/** Tests start from empty caches. */
+export function clearInsightsCache(): void {
+  weeksCache.clear()
+  partsCache.clear()
+}

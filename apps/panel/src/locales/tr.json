@@ -236,7 +236,7 @@
     },
     "insights": {
       "title": "Öne çıkanlar",
-      "description": "Son 7 günde değişenler, önceki 7 günle karşılaştırılarak",
+      "description": "Son 7 günde değişen ve göze çarpanlar",
       "ask": "Sohbette sor",
       "hide": "Bu hafta gösterme",
       "open": {

@@ -236,7 +236,7 @@
     },
     "insights": {
       "title": "Highlights",
-      "description": "What changed in the last 7 days, against the 7 before",
+      "description": "What changed or stands out in the last 7 days",
       "ask": "Ask in chat",
       "hide": "Hide this week",
       "open": {

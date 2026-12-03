@@ -77,6 +77,7 @@ exports[`every admin route decided for a support session reaches only the listed
   "GET /admin/customers/:id/messages",
   "GET /admin/customers/:id/note",
   "GET /admin/dashboard/catalog-health",
+  "GET /admin/dashboard/insights",
   "GET /admin/dashboard/overview",
   "GET /admin/dashboard/pending",
   "GET /admin/dashboard/recent-orders",

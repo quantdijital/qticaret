@@ -74,8 +74,7 @@ interface VariantRow {
     | ({
         inventory?: {
           location_levels?:
-            | ({ stocked_quantity?: number | null; reserved_quantity?: number | null } | null)[]
-            | null
+            ({ stocked_quantity?: unknown; reserved_quantity?: unknown } | null)[] | null
         } | null
       } | null)[]
     | null
@@ -88,7 +87,7 @@ async function coverOf(scope: MedusaContainer, digest: OrderDigest): Promise<Var
     return []
   }
   const { data } = await scope.resolve(ContainerRegistrationKeys.QUERY).graph({
-    entity: "variant",
+    entity: "product_variant",
     fields: [
       "id",
       "title",
@@ -106,7 +105,9 @@ async function coverOf(scope: MedusaContainer, digest: OrderDigest): Promise<Var
       return []
     }
     const available = (item.inventory.location_levels ?? []).reduce(
-      (sum, level) => sum + (level?.stocked_quantity ?? 0) - (level?.reserved_quantity ?? 0),
+      // A level's quantities may come back as big-number values
+      (sum, level) =>
+        sum + Number(level?.stocked_quantity ?? 0) - Number(level?.reserved_quantity ?? 0),
       0
     )
     return [
