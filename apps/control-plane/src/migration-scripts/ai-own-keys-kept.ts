@@ -34,6 +34,12 @@ export function shopsKeepingOwnKeys(input: {
   return kept.sort()
 }
 
+/** An exception in force at `now`, as the plan document reads it (`plan-content.ts`). */
+const holdsAt = (override: { expires_at?: Date | string | null }, now: Date): boolean =>
+  override.expires_at === null ||
+  override.expires_at === undefined ||
+  new Date(override.expires_at).getTime() > now.getTime()
+
 /**
  * Own keys become a privilege on 2026-12-03 (`ai.own_keys` default off):
  * a shop that has them open today must not lose its AI silently at the
@@ -43,14 +49,19 @@ export function shopsKeepingOwnKeys(input: {
  * on the `db:migrate` that brings the new default; plan documents follow
  * at the shop's next reissue (they say "on" already). Returns the shops.
  */
-export async function keepOwnKeys(container: Pick<MedusaContainer, "resolve">): Promise<string[]> {
+export async function keepOwnKeys(
+  container: Pick<MedusaContainer, "resolve">,
+  now: Date = new Date()
+): Promise<string[]> {
   const plans = plansIn(container)
   const assigned = await plans.plansOf({})
   const packages = await plans.packages()
   const overridden = new Set<string>()
   for (const tenantId of assigned.keys()) {
     const overrides = await plans.featureOverridesOf(tenantId)
-    if (overrides.some((each) => each.key === OWN_KEYS_FLAG)) {
+    // Only an exception that still holds keeps the shop's word; an expired one already
+    // fell back to the old default (on), so that shop is kept like the others
+    if (overrides.some((each) => each.key === OWN_KEYS_FLAG && holdsAt(each, now))) {
       overridden.add(tenantId)
     }
   }

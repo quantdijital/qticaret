@@ -36,9 +36,13 @@ describe("own AI keys kept for the shops that had them (adr/0085 Ek 2026-12-03)"
   })
 
   it("writes one exception per kept shop, with the reason, and audits it", async () => {
-    const overrides: Record<string, { key: string }[]> = {
+    const now = new Date("2026-12-03T12:00:00Z")
+    const overrides: Record<string, { key: string; expires_at: Date | null }[]> = {
       t_a: [],
-      t_b: [{ key: OWN_KEYS_FLAG }],
+      t_b: [{ key: OWN_KEYS_FLAG, expires_at: null }],
+      // Expired: the shop had fallen back to the old default (on), so it is kept too
+      t_c: [{ key: OWN_KEYS_FLAG, expires_at: new Date("2026-11-01T00:00:00Z") }],
+      t_d: [{ key: OWN_KEYS_FLAG, expires_at: new Date("2027-01-01T00:00:00Z") }],
     }
     const set = jest.fn().mockResolvedValue({ before: null })
     const record = jest.fn().mockResolvedValue({})
@@ -47,6 +51,8 @@ describe("own AI keys kept for the shops that had them (adr/0085 Ek 2026-12-03)"
         new Map([
           ["t_a", "p1"],
           ["t_b", "p1"],
+          ["t_c", "p1"],
+          ["t_d", "p1"],
         ])
       ),
       packages: jest.fn().mockResolvedValue([{ id: "p1", features: {} }]),
@@ -58,8 +64,8 @@ describe("own AI keys kept for the shops that had them (adr/0085 Ek 2026-12-03)"
         key === PLANS_MODULE ? plans : key === CP_AUDIT_MODULE ? { record } : null,
     }
 
-    expect(await keepOwnKeys(container as never)).toEqual(["t_a"])
-    expect(set).toHaveBeenCalledTimes(1)
+    expect(await keepOwnKeys(container as never, now)).toEqual(["t_a", "t_c"])
+    expect(set).toHaveBeenCalledTimes(2)
     expect(set).toHaveBeenCalledWith(
       "t_a",
       OWN_KEYS_FLAG,
