@@ -35,7 +35,8 @@ const openInChatOf = (value: unknown): { question: string } | null => {
     return null
   }
   const text = question.trim()
-  return text === "" || text.length > OPEN_IN_CHAT_MAX ? null : { question: text }
+  // Counted in characters (code points), as the server caps it
+  return text === "" || Array.from(text).length > OPEN_IN_CHAT_MAX ? null : { question: text }
 }
 
 export interface AssistantTurnAnswer {
