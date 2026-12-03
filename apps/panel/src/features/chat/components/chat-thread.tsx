@@ -8,6 +8,7 @@ import { assistantFailureText } from "@/features/assistant/failure-text"
 import { ChatTimeoutError } from "../api/chat"
 import type { ChatMessage } from "../api/types"
 import type { FailedTurn, PendingTurn } from "../use-chat-turn"
+import { CREDITS_EXHAUSTED, ChatCreditsOut } from "./chat-credits-out"
 import { ChatMessageView, UserBubble } from "./chat-message"
 import { FollowupChips } from "./followup-chips"
 import { MessageActions } from "./message-actions"
@@ -61,6 +62,10 @@ function TurnFailure({
         </Button>
       </div>
     )
+  }
+  // Out of credits: the top-up in place, not a retry that cannot help
+  if (failureCodeOf(failed.error) === CREDITS_EXHAUSTED) {
+    return <ChatCreditsOut className={FAILURE} textClassName={FAILURE_TEXT} />
   }
   const text =
     failed.error instanceof ChatTimeoutError

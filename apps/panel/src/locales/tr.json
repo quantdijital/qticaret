@@ -16380,6 +16380,16 @@
         "confirmWhere": "Metin nereye gider: personelin yazdığı metin yapay zekâ servisine gider (platform kredisinde platformun anlaştığı servis); servis yurt dışında olabilir. Müşteri adı, telefon gibi kişisel bilgi yazılmamalıdır.",
         "confirmKeep": "Saklama: sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir. Yazılan metin veritabanına ve kayıtlara yazılmaz.",
         "confirmAction": "Yardımcıyı aç"
+      },
+      "offer": {
+        "title": "Yapay zekâ sohbeti",
+        "text": "Mağazanızın satışlarını, siparişlerini ve ürünlerini sorarsınız; cevap metin, tablo ya da grafik olarak gelir. Yardımcı da aradığınız ekranı açar. Yazılan soru yapay zekâ servisine gider, bu yüzden müşteri adı gibi kişisel bilgi yazmayın. Her soru platform kredisinden düşer; ayrıntılar Ayarlar > Yapay zekâ'da.",
+        "enable": "Yapay zekâyı aç",
+        "settings": "Ayarlar",
+        "blocked": "Şu an sohbeti çalıştırabilecek bir yapay zekâ servisi yok.",
+        "close": "Kapat",
+        "enabled": "Yapay zekâ sohbeti açıldı.",
+        "notOn": "Sohbet açık değil; mağaza sahibi açabilir."
       }
     },
     "title": "Yapay zekâ",
@@ -16892,7 +16902,9 @@
         "submit": "Talep gönder",
         "refresh": "Listeyi yenile"
       },
-      "chatTurn": "Sohbette ve Yardımcı'da her soru {{credits}} kredi."
+      "chatTurn": "Sohbette ve Yardımcı'da her soru {{credits}} kredi.",
+      "left": "{{credits}} kredi",
+      "leftLabel": "Kalan yapay zekâ kredisi: {{credits}}"
     },
     "noCredits": "Yapay zekâ şu an kullanılamıyor: platform kredisi mağazanıza açık değil."
   },

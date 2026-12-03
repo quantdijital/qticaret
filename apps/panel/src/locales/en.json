@@ -16380,6 +16380,16 @@
         "confirmWhere": "Where the text goes: what staff write goes to the AI service (on platform credits, the service the platform contracts); it may be abroad. Do not write personal data such as a customer's name or phone.",
         "confirmKeep": "Keeping: a conversation is kept for 24 hours at most; New chat or signing out deletes it at once. What is typed is not written to the database or the logs.",
         "confirmAction": "Turn on the assistant"
+      },
+      "offer": {
+        "title": "AI chat",
+        "text": "Ask about your shop's sales, orders and products; answers come as text, tables or charts. The Assistant also opens the screen you look for. Questions go to the AI service, so do not write personal data such as a customer's name. Each question uses platform credits; details are under Settings > AI.",
+        "enable": "Turn on AI",
+        "settings": "Settings",
+        "blocked": "No AI service can run the chat right now.",
+        "close": "Close",
+        "enabled": "AI chat is on.",
+        "notOn": "Chat is not on; the store owner can turn it on."
       }
     },
     "title": "AI",
@@ -16892,7 +16902,9 @@
         "submit": "Send request",
         "refresh": "Refresh the list"
       },
-      "chatTurn": "Each question in Chat and the Assistant costs {{credits}} credits."
+      "chatTurn": "Each question in Chat and the Assistant costs {{credits}} credits.",
+      "left": "{{credits}} credits",
+      "leftLabel": "AI credits left: {{credits}}"
     },
     "noCredits": "AI is not available now: platform credits are not open to your shop."
   },
