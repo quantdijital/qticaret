@@ -1,5 +1,5 @@
 import { PRICE_MAX_KURUS } from "../stock-price"
-import { GROUP_IMAGES_MAX } from "./types"
+import { GROUP_IMAGES_MAX, REMOTE_QUANTITY_MAX } from "./types"
 import type {
   ImportAction,
   ImportDecision,
@@ -158,7 +158,7 @@ export function validVariant(variant: RemoteVariant): boolean {
     validAmount(variant.listPrice) &&
     Number.isInteger(variant.quantity) &&
     variant.quantity >= 0 &&
-    variant.quantity <= 1_000_000 &&
+    variant.quantity <= REMOTE_QUANTITY_MAX &&
     (variant.vatRate === null || (variant.vatRate >= 0 && variant.vatRate <= 100))
   )
 }

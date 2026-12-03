@@ -21,6 +21,7 @@ import {
   assertStillOpen,
   DUPLICATE_BARCODE,
   duplicateKeys,
+  heldByImport,
   PUSH_BUDGET_MS,
   PUSH_LOCK_SECONDS,
   remoteByKey,
@@ -49,6 +50,8 @@ export interface PushSummary {
   unchanged: number
   /** Left for the next push: the budget ran out before their batch. */
   deferred: number
+  /** Skipped: adopted by the product import, they wait for the shop's stock choice. */
+  held: number
 }
 
 interface Writer {
@@ -148,14 +151,22 @@ async function pushLocked(
   const lines = await linesOf(container, channel, input)
   const overrides = lines.flatMap(({ row }) => row.remote_category_override ?? [])
   const shared = await buildContextOf(container, channel, overrides)
-  const summary: PushSummary = { sent: 0, matched: 0, invalid: 0, unchanged: 0, deferred: 0 }
+  const summary: PushSummary = {
+    sent: 0,
+    matched: 0,
+    invalid: 0,
+    unchanged: 0,
+    deferred: 0,
+    held: lines.filter((line) => heldByImport(line.row)).length,
+  }
   const invalid: IssueInput[] = []
   const ready: { line: Line; payload: ListingPayload; hash: string }[] = []
   const updates: Record<string, unknown>[] = []
   const started = Date.now()
   const budget = input.budgetMs ?? PUSH_BUDGET_MS
   const progress = input.progress ?? (() => Promise.resolve())
-  const live = lines.filter((line) => line.row.status !== "paused")
+  // A held line waits for the stock choice (review C2): nothing sent, no issue
+  const live = lines.filter((line) => line.row.status !== "paused" && !heldByImport(line.row))
   const dupes = await duplicateKeys(
     container,
     channel,
@@ -275,7 +286,9 @@ async function pushLocked(
     await progress(5 + Math.floor((90 * (index + 1)) / chunks.length))
   }
   await flush(container, updates)
-  const cleared = lines.filter((line) => !invalid.some((i) => i.subject_id === line.variant.id))
+  const cleared = lines.filter(
+    (line) => !heldByImport(line.row) && !invalid.some((i) => i.subject_id === line.variant.id)
+  )
   for (const [at, line] of cleared.entries()) {
     if (at % 200 === 199) {
       await progress(96)

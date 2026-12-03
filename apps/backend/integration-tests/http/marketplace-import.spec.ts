@@ -454,6 +454,21 @@ medusaIntegrationTestRunner({
       const counted = (await call("trendyol").get(`/imports/${run.id}`)).data["run"] as Run
       expect(counted.counts["stock_mismatch"]).toBe(waiting.data["count"])
 
+      // No content push for a held listing before the choice: it would go live with ours
+      const pushed = await call("trendyol").post("/listings", { product_ids: [below.product] })
+      expect([pushed.status, pushed.data.message]).toEqual([
+        409,
+        "marketplaces.listing_waits_stock_choice",
+      ])
+      expect(await listingOf(below.product)).toMatchObject({ status: "draft", zero_guard: true })
+
+      // A unit reserved there meanwhile: the marketplace's 3 stays AVAILABLE, not 2
+      await getContainer()
+        .resolve(Modules.INVENTORY)
+        .createReservationItems([
+          { inventory_item_id: below.item, location_id: location, quantity: 1 },
+        ])
+
       // The marketplace's number written to the channel's warehouse, then live
       const fromThere = await call("trendyol").post(`/imports/${run.id}/stock`, {
         item_ids: [heldA.id],
@@ -464,7 +479,8 @@ medusaIntegrationTestRunner({
       const levels = await getContainer()
         .resolve(Modules.INVENTORY)
         .listInventoryLevels({ inventory_item_id: below.item, location_id: location })
-      expect(levels[0]?.stocked_quantity).toBe(3)
+      expect(levels[0]?.stocked_quantity).toBe(4)
+      expect(Number(levels[0]?.stocked_quantity) - Number(levels[0]?.reserved_quantity)).toBe(3)
       // Ours as it is (0): the shop said so
       const asOurs = await call("trendyol").post(`/imports/${run.id}/stock`, {
         item_ids: [heldC.id],

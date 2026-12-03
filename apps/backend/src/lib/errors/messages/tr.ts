@@ -1139,6 +1139,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.listings_running":
     "Bu kanala ürün gönderimi sürüyor. Bitince durum sekmede kendiliğinden güncellenir.",
   "marketplaces.listings_none": "Göndermek için en az bir ürün seçin.",
+  "marketplaces.listing_waits_stock_choice":
+    "Bu ilan stok kararınızı bekliyor. Önce stok farkını çözün.",
   "marketplaces.vat_rate_unknown": "KDV oranı 0, 1, 10 ya da 20 olmalı.",
   "marketplaces.retry_not_supported":
     "Bu sorun yeniden denenemez; kaynağını düzeltince kendiliğinden kapanır.",

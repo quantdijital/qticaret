@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { ValidationError } from "../../lib/errors"
+import { ConflictError, ValidationError } from "../../lib/errors"
 import type { MarketplaceAdapter, RemoteListingState } from "../../lib/marketplaces/adapter"
 import { channelFlag } from "../../lib/marketplaces/channels"
 import type { MarketplaceIssue } from "../../lib/marketplaces/issues"
@@ -8,7 +8,8 @@ import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
 import type PlatformSettingsModuleService from "../../modules/platform-settings/service"
 import { assertRunnable } from "./core"
-import { listingRows } from "./listings-context"
+import { listingRows, marketplaceOf } from "./listings-context"
+import type { ListingRow } from "./listings-context"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -41,6 +42,46 @@ export async function assertStillOpen(
     throw new ValidationError(`marketplaces.${channel}_not_in_plan`)
   }
   await assertRunnable(container, channel, "listings")
+}
+
+/**
+ * A listing the product import adopted that waits for the shop's stock
+ * choice (PR #683 review C2: `draft` with its zero guard, as the import
+ * holds it and the choice releases it). No content goes for it: a sent
+ * line would go live with our lower stock before the shop chose.
+ */
+export const heldByImport = (row: Pick<ListingRow, "status" | "zero_guard">): boolean =>
+  row.status === "draft" && row.zero_guard === true
+
+/**
+ * One product's "gönder" (or "tekrar dene") refused at once while any of
+ * its listings waits for the stock choice: 409
+ * `marketplaces.listing_waits_stock_choice`. A push of many products skips
+ * the held lines instead (`held` in its summary).
+ */
+export async function assertNotHeld(
+  container: Container,
+  channel: MarketplaceChannelName,
+  productIds: readonly string[],
+  variantIds?: readonly string[]
+): Promise<void> {
+  if (productIds.length !== 1) {
+    return
+  }
+  const [held] = await marketplaceOf(container).listMarketplaceListings(
+    {
+      channel,
+      market: DEFAULT_MARKET,
+      product_id: [...productIds],
+      status: "draft",
+      zero_guard: true,
+      ...(variantIds ? { variant_id: [...variantIds] } : {}),
+    },
+    { select: ["id", "status", "zero_guard"], take: 1 }
+  )
+  if (held && heldByImport(held)) {
+    throw new ConflictError("marketplaces.listing_waits_stock_choice")
+  }
 }
 
 /**

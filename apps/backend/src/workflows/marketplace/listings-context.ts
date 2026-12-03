@@ -37,6 +37,8 @@ export interface ListingRow {
   last_sent_stock?: number | null
   last_sent_price?: unknown
   stock_batch_ref?: string | null
+  /** Adopted by the product import; with `draft`, it waits for the shop's stock choice. */
+  zero_guard?: boolean | null
 }
 
 export const LISTING_FIELDS = [
@@ -57,6 +59,7 @@ export const LISTING_FIELDS = [
   "last_sent_stock",
   "last_sent_price",
   "stock_batch_ref",
+  "zero_guard",
 ] as const
 
 export async function listingRows(

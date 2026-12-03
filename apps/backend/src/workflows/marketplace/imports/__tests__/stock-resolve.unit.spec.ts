@@ -1,7 +1,7 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { AUDIT_LOG_MODULE } from "../../../../modules/audit-log"
 import type * as WriteLevels from "../../../stock/write-levels"
-import { resolveStock } from "../stock-resolve"
+import { resolveLockSeconds, resolveStock } from "../stock-resolve"
 
 /**
  * PR #683 review C2: the shop's choice on an item whose listings wait for
@@ -77,10 +77,14 @@ const container = {
   },
 }
 
-const level = (stocked: number) => ({
+const level = (stocked: number, reserved = 0) => ({
   inventory_item_id: "iitem_1",
   required_quantity: 1,
-  inventory: { location_levels: [{ location_id: "sloc_1", stocked_quantity: stocked }] },
+  inventory: {
+    location_levels: [
+      { location_id: "sloc_1", stocked_quantity: stocked, reserved_quantity: reserved },
+    ],
+  },
 })
 
 const choose = (use: "marketplace" | "ours") =>
@@ -121,6 +125,47 @@ describe("the shop's stock choice (review C2)", () => {
       changes: { use: "marketplace", items: ["mpimi_1"], levels: 1 },
     })
     expect(answer).toMatchObject({ updated: 1, kept: [] })
+  })
+
+  it("keeps what is reserved on top: the available number is the marketplace's", async () => {
+    levels = [level(1, 2)]
+    await choose("marketplace")
+    const input = (writeRun.mock.calls[0]?.[0] as { input: { update: unknown[] } }).input
+    // 3 on the marketplace, 2 reserved here: 5 stocked, 3 available (never below it)
+    expect(input.update).toEqual([
+      { inventory_item_id: "iitem_1", location_id: "sloc_1", stocked_quantity: 5 },
+    ])
+  })
+
+  it("writes nothing when the level already makes the marketplace's number available", async () => {
+    levels = [level(5, 2)]
+    await choose("marketplace")
+    expect(writeRun).not.toHaveBeenCalled()
+    expect(record.mock.calls[0]?.[0]).toMatchObject({ changes: { levels: 0 } })
+  })
+
+  it("logs each item's choice as its stock is written, before the listings go live", async () => {
+    items = [heldItem, { ...heldItem, id: "mpimi_2" }]
+    updateListings.mockResolvedValueOnce([]).mockRejectedValueOnce(new Error("db down"))
+    await expect(
+      resolveStock(
+        container,
+        "trendyol",
+        "mpimr_1",
+        { item_ids: ["mpimi_1", "mpimi_2"], use: "marketplace" },
+        "user_1"
+      )
+    ).rejects.toThrow("db down")
+    expect(writeRun).toHaveBeenCalledTimes(2)
+    expect(record.mock.calls.map((call) => (call[0] as { changes: unknown }).changes)).toEqual([
+      expect.objectContaining({ items: ["mpimi_1"], levels: 1 }),
+      expect.objectContaining({ items: ["mpimi_2"], levels: 1 }),
+    ])
+  })
+
+  it("sizes the choice's lock to its batch", () => {
+    expect(resolveLockSeconds(1)).toBeGreaterThanOrEqual(60)
+    expect(resolveLockSeconds(200)).toBeGreaterThanOrEqual(600)
   })
 
   it("makes the level where the item has none at the warehouse", async () => {

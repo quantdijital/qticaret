@@ -4,6 +4,7 @@ import { ConflictError } from "../../../lib/errors"
 import { codeKey, codeSpellings } from "../../../lib/marketplaces/import/matching"
 import { remoteQuantityOf, resolvedWarnings } from "../../../lib/marketplaces/import/stock-check"
 import type { StockUse } from "../../../lib/marketplaces/import/stock-check"
+import { REMOTE_QUANTITY_MAX } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { AUDIT_LOG_MODULE } from "../../../modules/audit-log"
@@ -46,7 +47,13 @@ interface VariantStock {
         inventory_item_id: string
         required_quantity?: number | null
         inventory?: {
-          location_levels?: ({ location_id: string; stocked_quantity: unknown } | null)[] | null
+          location_levels?:
+            | ({
+                location_id: string
+                stocked_quantity: unknown
+                reserved_quantity?: unknown
+              } | null)[]
+            | null
         } | null
       } | null)[]
     | null
@@ -89,15 +96,24 @@ async function variantStocks(container: Container, ids: readonly string[]) {
       "inventory_items.required_quantity",
       "inventory_items.inventory.location_levels.location_id",
       "inventory_items.inventory.location_levels.stocked_quantity",
+      "inventory_items.inventory.location_levels.reserved_quantity",
     ],
     filters: { id: [...ids] },
   })
   return new Map((data as VariantStock[]).map((row) => [row.id, row]))
 }
 
+/** A level's count as a whole non-negative number (a bigNumber comes as a string or an object). */
+const countOf = (value: unknown): number => {
+  const number = Number(value ?? 0)
+  return Number.isFinite(number) && number > 0 ? Math.floor(number) : 0
+}
+
 /**
  * The levels that make our stock the marketplace's for one item; null
- * when a variant's stock is a kit's (not one number to write).
+ * when a variant's stock is a kit's (not one number to write). What is
+ * reserved at the warehouse stays on top (review C2): the AVAILABLE
+ * number, the one the stock run sends, is the marketplace's.
  */
 function levelsFor(
   item: ItemRow,
@@ -121,19 +137,23 @@ function levelsFor(
       return null
     }
     const level = only.inventory?.location_levels?.find((each) => each?.location_id === locationId)
+    const wanted = Math.min(countOf(quantity), REMOTE_QUANTITY_MAX)
     const row = {
       inventory_item_id: only.inventory_item_id,
       location_id: locationId,
-      stocked_quantity: quantity,
+      stocked_quantity: level ? wanted + countOf(level.reserved_quantity) : wanted,
     }
     if (!level) {
       create.push(row)
-    } else if (Number(level.stocked_quantity) !== quantity) {
+    } else if (Number(level.stocked_quantity) !== row.stocked_quantity) {
       update.push(row)
     }
   }
   return { create, update }
 }
+
+/** The choice's key outlives its batch: a stock write and its listings per item (200 at most). */
+export const resolveLockSeconds = (items: number): number => 60 + 3 * items
 
 export async function resolveStock(
   container: Container,
@@ -171,10 +191,10 @@ export async function resolveStock(
         throw new ConflictError("marketplaces.import_no_location")
       }
       const done: ItemRow[] = []
-      let listingCount = 0
-      let levelCount = 0
+      const audit = container.resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)
       for (const item of held) {
         const listings = await itemListings(container, channel, item)
+        let levelCount = 0
         if (locationId) {
           const stocks = await variantStocks(
             container,
@@ -189,30 +209,14 @@ export async function resolveStock(
             await writeStockLevelsWorkflow(container as MedusaContainer).run({
               input: { ...levels, reason: "import", reference: runId, actor_id: actorId },
             })
-            levelCount += levels.create.length + levels.update.length
+            levelCount = levels.create.length + levels.update.length
           }
         }
         // Live as the marketplace has them; the guard lifted: the shop chose
         const status = adoptedStatus(remoteStateOf(item.remote_state), false)
         const waiting = listings.filter((row) => row.status === "draft")
-        if (listings.length > 0) {
-          await marketplace.updateMarketplaceListings(
-            listings.map((row) => ({
-              id: row.id,
-              zero_guard: false,
-              ...(row.status === "draft" ? { status } : {}),
-            }))
-          )
-        }
-        listingCount += waiting.length
-        await marketplace.updateMarketplaceImportItems({
-          id: item.id,
-          warnings: resolvedWarnings(item.warnings as string[]),
-        } as never)
-        done.push(item)
-      }
-      if (done.length > 0) {
-        await container.resolve<AuditLogModuleService>(AUDIT_LOG_MODULE).record({
+        // Each item's choice in the log as its stock is written: a later failure leaves none unsaid
+        await audit.record({
           kind: "mutation",
           action: "marketplaces.import_stock_resolved",
           actor_type: "user",
@@ -223,11 +227,25 @@ export async function resolveStock(
           changes: {
             channel,
             use: choice.use,
-            items: done.map((item) => item.id),
-            listings: listingCount,
+            items: [item.id],
+            listings: waiting.length,
             levels: levelCount,
           },
         })
+        if (listings.length > 0) {
+          await marketplace.updateMarketplaceListings(
+            listings.map((row) => ({
+              id: row.id,
+              zero_guard: false,
+              ...(row.status === "draft" ? { status } : {}),
+            }))
+          )
+        }
+        await marketplace.updateMarketplaceImportItems({
+          id: item.id,
+          warnings: resolvedWarnings(item.warnings as string[]),
+        } as never)
+        done.push(item)
       }
       const changed = done.length
         ? ((await marketplace.listMarketplaceImportItems(
@@ -238,6 +256,6 @@ export async function resolveStock(
       return { updated: changed.length, items: changed.map(itemView), kept }
     },
     5,
-    120
+    resolveLockSeconds(new Set(choice.item_ids).size)
   )
 }

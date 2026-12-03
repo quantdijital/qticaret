@@ -220,6 +220,8 @@ export const SCAN_MAX_PAGES = Math.ceil(SCAN_MAX_ROWS / 50) + 10
 export const SCAN_CONTENT_BUDGET = 60_000_000
 /** Pictures kept a product (the marketplaces allow 8–12). */
 export const GROUP_IMAGES_MAX = 20
+/** A variant's marketplace quantity the readers keep (their schemas' bound); one past it is refused. */
+export const REMOTE_QUANTITY_MAX = 1_000_000
 /** How often the recovery job resumes a silent run before it is `failed` (review O3). */
 export const RUN_RECOVERIES_MAX = 3
 /** How often an item is tried before it is `attempts_exhausted`. */
