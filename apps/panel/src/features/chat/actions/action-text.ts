@@ -16,6 +16,7 @@ export const STALE = "ai.action_stale"
 
 export const TONES: Record<CardView, StatusTone> = {
   proposed: "info",
+  scheduled: "info",
   confirmed: "info",
   undoing: "info",
   done: "success",
@@ -60,6 +61,48 @@ export const undoOpen = (action: ActionBlock, now: number): boolean =>
   action.reversible &&
   minutesLeft(action.undo_until, now) > 0
 
+/** The states whose change has been made (it may since have been taken back): counts read past. */
+const RAN: ReadonlySet<CardView> = new Set(["done", "undoing", "undone"])
+export const hasRun = (view: CardView): boolean => RAN.has(view)
+
+/** A card that runs at a later time once approved: its button reads "Planla". */
+export const runsLater = (action: ActionBlock): boolean =>
+  action.schedule !== null && action.schedule !== undefined && action.schedule.run_at !== null
+
+const passed = (iso: string | null | undefined, now: number): boolean =>
+  typeof iso === "string" && new Date(iso).getTime() <= now
+
+/**
+ * A planned run (or its planned return) whose time has come: the server's
+ * minute job runs it, the card asks where it stands until it settles.
+ */
+export const plannedDue = (action: ActionBlock, now: number): boolean =>
+  (action.status === "scheduled" && passed(action.schedule?.run_at, now)) ||
+  (action.status === "done" &&
+    action.can_cancel_revert === true &&
+    passed(action.schedule?.revert_at, now))
+
+/**
+ * "2 gün sonra", "45 dakika sonra": how far a planned time is, in the
+ * person's language; null once it is past.
+ */
+export function timeUntil(iso: string | null, now: number, language: string): string | null {
+  if (iso === null) {
+    return null
+  }
+  const left = new Date(iso).getTime() - now
+  if (!(left > 0)) {
+    return null
+  }
+  const minutes = Math.ceil(left / 60_000)
+  const words = new Intl.RelativeTimeFormat(language, { numeric: "auto" })
+  if (minutes < 60) {
+    return words.format(minutes, "minute")
+  }
+  const hours = Math.round(minutes / 60)
+  return hours < 48 ? words.format(hours, "hour") : words.format(Math.round(hours / 24), "day")
+}
+
 // The warnings a backend without `second_confirm` marks a wide change with
 const WIDE = new Set(["large_change", "all_products"])
 
@@ -86,6 +129,8 @@ const ERRORS: Record<string, string> = {
   "ai.action_stale": "stale",
   "ai.action_not_open": "notOpen",
   "ai.action_undo_unavailable": "undoUnavailable",
+  "ai.action_schedule_passed": "schedulePassed",
+  "ai.action_schedule_forbidden": "scheduleForbidden",
 }
 
 /** A failed click in words: our sentence for the key, the wait for a 429, a general line otherwise. */

@@ -25,7 +25,7 @@ import type {
  * not one of ours, drops the card rather than offering a button on it.
  */
 
-const KINDS = new Set<ActionKind>([
+export const KINDS: ReadonlySet<ActionKind> = new Set<ActionKind>([
   "products.update_prices",
   "products.update_stock",
   "products.set_status",
@@ -35,8 +35,9 @@ const KINDS = new Set<ActionKind>([
   "content.create_draft",
   "orders.add_note",
 ])
-const STATUSES = new Set<ActionStatus>([
+export const STATUSES: ReadonlySet<ActionStatus> = new Set<ActionStatus>([
   "proposed",
+  "scheduled",
   "confirmed",
   "done",
   "failed",
@@ -53,7 +54,7 @@ const MAX_FIELDS = 12
 const MAX_WARNINGS = 8
 const BODY_CHARS = 2000
 
-const timeOf = (value: unknown): string | null =>
+export const timeOf = (value: unknown): string | null =>
   typeof value === "string" && !Number.isNaN(new Date(value).getTime()) ? value : null
 
 function outcomeOf(value: unknown): ActionOutcome | null {
@@ -173,7 +174,37 @@ export function actionOf(value: unknown): ActionBlock | null {
     screen: screenOf(block["screen"]),
     target: targetOf(block["target"]),
     ...secondConfirmOf(block),
+    ...plannedOf(block),
   }
+}
+
+/**
+ * The planned times and their buttons (adr/0093 Ek "Planlı eylemler"):
+ * kept when the server sends them, left out from a backend before them.
+ */
+function plannedOf(
+  block: Record<string, unknown>
+): Pick<ActionBlock, "schedule" | "can_run_now" | "can_cancel_revert"> {
+  const planned: Pick<ActionBlock, "schedule" | "can_run_now" | "can_cancel_revert"> = {}
+  if ("schedule" in block) {
+    const schedule = bagOf(block["schedule"])
+    const text = textOf(schedule?.["text"])
+    planned.schedule =
+      schedule && text !== ""
+        ? {
+            run_at: timeOf(schedule["run_at"]),
+            revert_at: timeOf(schedule["revert_at"]),
+            text,
+          }
+        : null
+  }
+  if ("can_run_now" in block) {
+    planned.can_run_now = block["can_run_now"] === true
+  }
+  if ("can_cancel_revert" in block) {
+    planned.can_cancel_revert = block["can_cancel_revert"] === true
+  }
+  return planned
 }
 
 /** The server's second question: kept when it is one, null when it says none, left out when absent. */

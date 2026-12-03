@@ -1,3 +1,4 @@
+import { areChoices } from "../choices"
 import { actionOf } from "./read-action"
 import {
   SCREEN_KEY,
@@ -96,6 +97,8 @@ export function conversationOf(value: unknown): Conversation | null {
 }
 
 const MAX_SUGGESTIONS = 3
+/** The records one reply offers to pick from at most (backend `choices.ts` `MAX_CHOICES`). */
+const MAX_CHOICES = 6
 const SUGGESTION_CHARS = 120
 const STEP_LABEL_CHARS = 80
 
@@ -106,10 +109,11 @@ export function messageOf(value: unknown): ChatMessage | null {
   if ((role !== "user" && role !== "assistant") || typeof id !== "string") {
     return null
   }
-  const suggestions = listOf(message?.["suggestions"])
+  const lines = listOf(message?.["suggestions"])
     .filter((each): each is string => typeof each === "string" && each.trim() !== "")
-    .slice(0, MAX_SUGGESTIONS)
     .map((each) => each.slice(0, SUGGESTION_CHARS))
+  // The records a name fitted are offered whole (six at most); questions three
+  const suggestions = lines.slice(0, areChoices(lines) ? MAX_CHOICES : MAX_SUGGESTIONS)
   return {
     id,
     role,

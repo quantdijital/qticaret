@@ -15,7 +15,11 @@ import type { ActionBlock, ChatMessage } from "./types"
 /** Rows a page of "Tümünü gör" asks for; the route takes at most 100. */
 export const ROWS_PAGE = 50
 
-export type ActionOp = "confirm" | "cancel" | "undo"
+/**
+ * A click's path: `run-now` ("Şimdi uygula" on a planned card) and
+ * `cancel-revert` (its planned return taken off) are adr/0093 Ek "Planlı eylemler".
+ */
+export type ActionOp = "confirm" | "cancel" | "undo" | "run-now" | "cancel-revert"
 
 export interface ActionAnswer {
   action: ActionBlock
@@ -26,7 +30,7 @@ export interface ActionAnswer {
 const path = (id: string) => `${BASE}/actions/${encodeURIComponent(id)}`
 
 /** A GET that keeps the key of a failure, as `postAi` does for a POST. */
-async function read(url: string): Promise<unknown> {
+export async function read(url: string): Promise<unknown> {
   const response = await fetch(url, {
     credentials: "same-origin",
     headers: { accept: "application/json" },
@@ -57,7 +61,7 @@ export async function getActionRows(id: string, offset: number): Promise<ActionR
   return rowsPageOf(await read(`${path(id)}/rows?offset=${offset}&limit=${ROWS_PAGE}`))
 }
 
-/** `POST …/actions/:id/{confirm,cancel,undo}`: one click, its body empty. */
+/** `POST …/actions/:id/{confirm,cancel,undo,run-now,cancel-revert}`: one click, its body empty. */
 export async function postActionOp(id: string, op: ActionOp): Promise<ActionAnswer> {
   return answerOf(await postAi(`${path(id)}/${op}`, {}))
 }

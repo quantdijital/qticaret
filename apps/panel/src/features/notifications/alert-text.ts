@@ -17,6 +17,7 @@ import {
   CHANNEL_PATHS,
   isMarketplaceChannel,
 } from "@/features/marketplaces/channels"
+import { aiActionAlert } from "@/features/notifications/ai-action-alert"
 import { marketplaceIssueAlert } from "@/features/notifications/marketplace-alert"
 import { paymentIssueAlert } from "@/features/notifications/payment-issue-alert"
 import { returnRefundAlert } from "@/features/notifications/return-alert"
@@ -45,7 +46,8 @@ export function useAlertText(data: Record<string, unknown>) {
     orderAlert(t, data) ??
     lowStockAlert(t, data) ??
     supportReplyAlert(t, data) ??
-    marketplaceIssueAlert(t, data)
+    marketplaceIssueAlert(t, data) ??
+    aiActionAlert(t, data)
   if (alert) {
     return alert
   }

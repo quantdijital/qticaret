@@ -9383,6 +9383,28 @@
       "title": "The {{host}} webhook subscription was turned off",
       "description": "Eight deliveries in a row failed; turn it on again in Settings > External API."
     },
+    "aiAction": {
+      "ran": {
+        "title": "Planned change made: {{title}}",
+        "description": "The outcome is in your chat."
+      },
+      "failed": {
+        "title": "Planned change not made: {{title}}",
+        "description": "Nothing, or only part of it, changed. The reason is in your chat."
+      },
+      "reverted": {
+        "title": "Planned change put back: {{title}}",
+        "description": "The change was taken back at the time you planned."
+      },
+      "revertFailed": {
+        "title": "Planned return not made: {{title}}",
+        "description": "The change stays. The reason is in your chat; fix it on its screen by hand."
+      },
+      "reminder": {
+        "title": "Runs in about an hour: {{title}}",
+        "description": "Cancel it in Chat > Planned if you no longer want it."
+      }
+    },
     "einvoiceStopped": {
       "title": "Order #{{order}}'s invoice could not be issued",
       "description": "It will not be tried again on its own; see the invoice card on the order's page."
@@ -16326,6 +16348,7 @@
         "serverNote": "The system worked out this preview from your shop's data. Nothing changes until you approve.",
         "status": {
           "proposed": "Awaiting approval",
+          "scheduled": "Planned",
           "confirmed": "Applying",
           "undoing": "Undoing",
           "done": "Applied",
@@ -16358,7 +16381,32 @@
         "counts": {
           "changed": "{{changed}} of {{targets}} records will change",
           "unchanged": "{{count}} already match",
-          "skipped": "{{count}} will be skipped (reason in the table)"
+          "skipped": "{{count}} will be skipped (reason in the table)",
+          "past": {
+            "changed": "{{changed}} of {{targets}} records changed",
+            "unchanged": "{{count}} already matched",
+            "skipped": "{{count}} were skipped (reason in the table)"
+          }
+        },
+        "plan": "Plan",
+        "planTitle": "Plan this change?",
+        "planApply": "Yes, plan it",
+        "runNow": "Apply now",
+        "runNowTitle": "Apply it now?",
+        "runNowText": "It is applied now, without waiting for the planned time. {{summary}}",
+        "runNowConfirm": "Yes, apply now",
+        "cancelPlan": "Cancel the plan",
+        "cancelRevert": "Cancel the return",
+        "ranPlanned": "Planned with your approval; the system applied the change.",
+        "kinds": {
+          "products.update_prices": "Price update",
+          "products.update_stock": "Stock update",
+          "products.set_status": "Publishing status",
+          "products.update_fields": "Product text edit",
+          "products.assign": "Category, tag or brand",
+          "promotions.create_code": "Discount code (draft)",
+          "content.create_draft": "Content draft",
+          "orders.add_note": "Order note"
         },
         "warnings": "Warnings",
         "bodyLabel": "Draft preview",
@@ -16372,7 +16420,8 @@
         "examplesLabel": "Things it can do",
         "examples": {
           "draft": "Move out-of-stock products to draft",
-          "raise": "Raise prices in a category by 10%"
+          "raise": "Raise prices in a category by 10%",
+          "schedule": "Cut prices in a category by 10% on Friday at 09:00 and put them back on Monday at 09:00"
         },
         "examplesHint": "It shows what will change first; nothing changes until you approve. Clicking an example puts it in the box to edit and send.",
         "errors": {
@@ -16384,7 +16433,33 @@
           "notOpen": "This change is no longer open.",
           "undoUnavailable": "Could not undo: the time ran out or the records changed meanwhile.",
           "rateLimited": "Tried too often. Wait a moment and try again.",
-          "generic": "The change could not be made right now. Try again shortly."
+          "generic": "The change could not be made right now. Try again shortly.",
+          "schedulePassed": "The planned time has passed or is too close; nothing was planned. Ask again with a new time.",
+          "scheduleForbidden": "A support session cannot plan a change for a later time."
+        }
+      },
+      "planned": {
+        "title": "Planned",
+        "buttonCount_one": "Planned, {{count}} upcoming",
+        "buttonCount_other": "Planned, {{count}} upcoming",
+        "textOwn": "Planned changes you approved: upcoming and the last 7 days.",
+        "textAll": "Every planned change in the shop: upcoming and the last 7 days.",
+        "upcoming": "Upcoming",
+        "recent": "Last 7 days",
+        "by": "Approved by {{name}}",
+        "open": "Go to the chat",
+        "empty": "No planned changes. Ask for one in the chat with a time.",
+        "loading": "Loading planned changes",
+        "error": "The planned changes could not be loaded."
+      },
+      "choices": {
+        "label": "This name matches more than one record. Which one did you mean?",
+        "types": {
+          "category": "Category",
+          "collection": "Collection",
+          "tag": "Tag",
+          "brand": "Brand",
+          "product": "Product"
         }
       }
     },

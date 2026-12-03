@@ -9383,6 +9383,28 @@
       "title": "{{host}} webhook aboneliği kapatıldı",
       "description": "Arka arkaya 8 teslim başarısız oldu; Ayarlar > Dış API'den açabilirsiniz."
     },
+    "aiAction": {
+      "ran": {
+        "title": "Planlı işlem uygulandı: {{title}}",
+        "description": "Sonuç sohbetinizde yazılı."
+      },
+      "failed": {
+        "title": "Planlı işlem uygulanamadı: {{title}}",
+        "description": "Hiçbir şey değişmedi ya da yalnız bir kısmı değişti. Nedeni sohbetinizde yazılı."
+      },
+      "reverted": {
+        "title": "Planlı işlem eski haline döndü: {{title}}",
+        "description": "Planladığınız saatte değişiklik geri alındı."
+      },
+      "revertFailed": {
+        "title": "Eski haline dönüş yapılamadı: {{title}}",
+        "description": "Değişiklik yerinde kaldı. Nedeni sohbetinizde yazılı; ilgili ekrandan elle düzeltebilirsiniz."
+      },
+      "reminder": {
+        "title": "Yaklaşık bir saat sonra uygulanacak: {{title}}",
+        "description": "İstemiyorsanız Sohbet > Planlananlar'dan iptal edin."
+      }
+    },
     "einvoiceStopped": {
       "title": "#{{order}} siparişinin faturası kesilemedi",
       "description": "Kendiliğinden yeniden denenmeyecek; sipariş sayfasındaki fatura kartından bakın."
@@ -16326,6 +16348,7 @@
         "serverNote": "Bu önizlemeyi sistem mağaza verisinden hesapladı. Siz onaylamadan hiçbir şey değişmez.",
         "status": {
           "proposed": "Onay bekliyor",
+          "scheduled": "Planlandı",
           "confirmed": "Uygulanıyor",
           "undoing": "Geri alınıyor",
           "done": "Uygulandı",
@@ -16358,7 +16381,32 @@
         "counts": {
           "changed": "{{targets}} kayıttan {{changed}} tanesi değişecek",
           "unchanged": "{{count}} tanesi zaten öyle",
-          "skipped": "{{count}} tanesi atlanacak (nedeni tabloda)"
+          "skipped": "{{count}} tanesi atlanacak (nedeni tabloda)",
+          "past": {
+            "changed": "{{targets}} kayıttan {{changed}} tanesi değişti",
+            "unchanged": "{{count}} tanesi zaten öyleydi",
+            "skipped": "{{count}} tanesi atlandı (nedeni tabloda)"
+          }
+        },
+        "plan": "Planla",
+        "planTitle": "Bu değişiklik planlansın mı?",
+        "planApply": "Evet, planla",
+        "runNow": "Şimdi uygula",
+        "runNowTitle": "Şimdi uygulansın mı?",
+        "runNowText": "Planlanan saat beklenmeden şimdi uygulanır. {{summary}}",
+        "runNowConfirm": "Evet, şimdi uygula",
+        "cancelPlan": "Planı iptal et",
+        "cancelRevert": "Geri dönüşü iptal et",
+        "ranPlanned": "Sizin onayınızla planlandı; değişikliği sistem uyguladı.",
+        "kinds": {
+          "products.update_prices": "Fiyat güncelleme",
+          "products.update_stock": "Stok güncelleme",
+          "products.set_status": "Yayın durumu",
+          "products.update_fields": "Ürün metni düzenleme",
+          "products.assign": "Kategori, etiket ya da marka",
+          "promotions.create_code": "İndirim kodu (taslak)",
+          "content.create_draft": "İçerik taslağı",
+          "orders.add_note": "Siparişe not"
         },
         "warnings": "Uyarılar",
         "bodyLabel": "Taslak önizlemesi",
@@ -16372,7 +16420,8 @@
         "examplesLabel": "Yapabileceği işler",
         "examples": {
           "draft": "Stoku biten ürünleri taslağa al",
-          "raise": "Bir kategorideki ürünlere %10 zam yap"
+          "raise": "Bir kategorideki ürünlere %10 zam yap",
+          "schedule": "Cuma 09:00'da bir kategorideki ürünlerin fiyatını %10 indir, pazartesi 09:00'da eski haline getir"
         },
         "examplesHint": "Önce ne değişeceğini gösterir; siz onaylamadan hiçbir şey değişmez. Örneğe tıklayınca metin kutuya gelir, düzenleyip gönderin.",
         "errors": {
@@ -16384,7 +16433,33 @@
           "notOpen": "Bu işlem artık açık değil.",
           "undoUnavailable": "Geri alınamadı: süre doldu ya da kayıtlar o arada değişti.",
           "rateLimited": "Çok sık denendi. Biraz bekleyip yeniden deneyin.",
-          "generic": "İşlem şu an yapılamadı. Biraz sonra yeniden deneyin."
+          "generic": "İşlem şu an yapılamadı. Biraz sonra yeniden deneyin.",
+          "schedulePassed": "Planlanan saat geçti ya da çok yaklaştı; hiçbir şey planlanmadı. Yeni bir saatle yeniden isteyin.",
+          "scheduleForbidden": "Destek oturumunda işlem ileri bir saate planlanamaz."
+        }
+      },
+      "planned": {
+        "title": "Planlananlar",
+        "buttonCount_one": "Planlananlar, {{count}} yaklaşan",
+        "buttonCount_other": "Planlananlar, {{count}} yaklaşan",
+        "textOwn": "Onayladığınız planlı değişiklikler: yaklaşanlar ve son 7 gün.",
+        "textAll": "Mağazadaki bütün planlı değişiklikler: yaklaşanlar ve son 7 gün.",
+        "upcoming": "Yaklaşan",
+        "recent": "Son 7 gün",
+        "by": "Onaylayan: {{name}}",
+        "open": "Sohbete git",
+        "empty": "Planlanmış bir değişiklik yok. Sohbette bir saat vererek isteyebilirsiniz.",
+        "loading": "Planlananlar yükleniyor",
+        "error": "Planlananlar yüklenemedi."
+      },
+      "choices": {
+        "label": "Bu ad birden çok kayda uyuyor. Hangisini kastettiniz?",
+        "types": {
+          "category": "Kategori",
+          "collection": "Koleksiyon",
+          "tag": "Etiket",
+          "brand": "Marka",
+          "product": "Ürün"
         }
       }
     },
