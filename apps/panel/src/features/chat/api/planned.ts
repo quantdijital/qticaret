@@ -1,6 +1,6 @@
 import { queryOptions } from "@tanstack/react-query"
 import type { QueryClient } from "@tanstack/react-query"
-import { read } from "./actions"
+import { sdk } from "@/lib/sdk"
 import { BASE } from "./chat"
 import { ACTION_ID, KINDS, STATUSES, timeOf } from "./read-action"
 import { bagOf, listOf, textOf } from "./read-parts"
@@ -71,7 +71,7 @@ export function plannedListOf(value: unknown): PlannedList {
 }
 
 export async function getPlanned(): Promise<PlannedList> {
-  return plannedListOf(await read(`${BASE}/scheduled`))
+  return plannedListOf(await sdk.client.fetch(`${BASE}/scheduled`))
 }
 
 export const plannedQuery = () =>

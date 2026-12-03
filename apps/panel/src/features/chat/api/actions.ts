@@ -30,7 +30,7 @@ export interface ActionAnswer {
 const path = (id: string) => `${BASE}/actions/${encodeURIComponent(id)}`
 
 /** A GET that keeps the key of a failure, as `postAi` does for a POST. */
-export async function read(url: string): Promise<unknown> {
+async function read(url: string): Promise<unknown> {
   const response = await fetch(url, {
     credentials: "same-origin",
     headers: { accept: "application/json" },
