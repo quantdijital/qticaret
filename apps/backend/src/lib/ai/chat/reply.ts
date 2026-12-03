@@ -206,6 +206,9 @@ export function chatReplyOf(
   )
     .replace(/[ \t]+([.,;:!?])/g, "$1")
     .replace(/[ \t]{2,}/g, " ")
+    // Once more on the cleaned lines: a note in backticks or tags reads as one only now
+    .replace(ECHOED_NOTE, "")
+    .replace(/\n{3,}/g, "\n\n")
     .trim()
   // A reply of blocks alone still says something; the gate reads the words without their marks
   const words = text.replace(/\*/g, "")
@@ -223,6 +226,10 @@ export function chatReplyOf(
       : turn.blocks.length > 0
         ? pointsBelow(text)
         : withoutBlockPointers(text)
+  // Every sentence pointed at a block not shown: no empty bubble, the fixed sentence
+  if (said === "" && turn.blocks.length === 0 && screens.length === 0) {
+    return noChatReply(locale, ["empty"])
+  }
   const blocks: Block[] = [
     ...(said === "" ? [] : [{ type: "text" as const, text: said }]),
     ...turn.blocks,

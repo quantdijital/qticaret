@@ -64,6 +64,17 @@ describe("the notes of what was shown", () => {
     )
     expect(reply.blocks).toEqual([{ type: "text", text: "Stoğu azalan 13 ürün var." }])
   })
+
+  it("are taken out when wrapped in backticks or tags, once the line is cleaned", () => {
+    const reply = chatReplyOf(
+      "Stoğu azalan 13 ürün var.\n`[shown table of stock_items: product; 13 rows]`\n<i>(Server note: a table of x was shown under this answer.)</i>",
+      new TurnData(),
+      [],
+      "tr"
+    )
+    expect(reply.blocks).toEqual([{ type: "text", text: "Stoğu azalan 13 ürün var." }])
+    expect(reply.context.text).not.toContain("[shown")
+  })
 })
 
 describe("words that promise a block not shown", () => {
@@ -78,6 +89,14 @@ describe("words that promise a block not shown", () => {
       "tr"
     )
     expect(reply.blocks).toEqual([{ type: "text", text: "2 sipariş iptal edildi." }])
+  })
+
+  it("answer the fixed sentence, not an empty bubble, when every sentence pointed at one", () => {
+    const reply = chatReplyOf("Detaylar aşağıdaki tabloda.", new TurnData(), [], "tr")
+    expect(reply.problems).toEqual(["empty"])
+    expect(reply.blocks).toEqual([
+      { type: "text", text: "Yanıt veremedim. Sorunuzu başka sözcüklerle yazmayı deneyin." },
+    ])
   })
 
   it("take out a tool call written as text instead of refusing the answer", () => {

@@ -9,6 +9,7 @@ import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
 import { AiWorking } from "@qticaret/admin-ui/ui/ai-working"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
+import { useCurrentUser } from "@/features/auth/api/me"
 import { handOffQuestion } from "@/features/chat/prefill"
 import { AssistantMessageView } from "./assistant-message"
 import { useAssistant } from "./assistant-state"
@@ -34,6 +35,7 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
   const { t } = useTranslation()
   const assistant = useAssistant()
   const navigate = useNavigate()
+  const userId = useCurrentUser()?.id ?? null
   const { messages, pending, error, draft, setDraft, send } = assistant
   const hintId = useId()
   const end = useRef<HTMLDivElement>(null)
@@ -62,7 +64,7 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
 
   // "Sohbette aç": the question waits in the chat page's box; the person sends it
   const openInChat = (question: string) => {
-    handOffQuestion(question)
+    handOffQuestion(question, userId)
     assistant.setOpen(false)
     void navigate({ to: "/chat" })
   }

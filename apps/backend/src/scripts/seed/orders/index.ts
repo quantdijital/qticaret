@@ -74,17 +74,23 @@ async function context(container: MedusaContainer) {
  * only on a database without orders, unless `append` says otherwise. The dates are moved into the past
  * with an UPDATE, which no workflow offers, and the order marked as demo
  * (`DEMO_ORDER_METADATA`); demo data only. `demo:remove` takes them out.
+ * `ownCatalog`: the shop's own products when the demo ones are not there
+ * (catalog-pick.ts).
  */
 export async function seedDemoOrders(
   container: MedusaContainer,
-  { append = false, days = DAYS }: { append?: boolean; days?: number } = {}
+  {
+    append = false,
+    days = DAYS,
+    ownCatalog = false,
+  }: { append?: boolean; days?: number; ownCatalog?: boolean } = {}
 ): Promise<number> {
   if (!append && (await first(container, "order", ["id"])).length > 0) {
     logger.info({ event: "seed.orders_kept" }, "orders exist, keeping them")
     return 0
   }
   const [destinations, ctx] = await Promise.all([places(container), context(container)])
-  const { source, variants } = await demoCatalog(container, ctx)
+  const { source, variants } = await demoCatalog(container, ctx, { ownCatalog })
   logger.info(
     { event: "seed.orders_catalog", source, variants: variants.length },
     "demo orders catalog"

@@ -65,4 +65,24 @@ describe("forgetReadResults", () => {
     expect(kept[3]).toEqual({ ...added[3], content: null })
     expect(kept[2]?.content).toBe(FORGOTTEN_READ)
   })
+
+  it("keeps no words of any message that carries a tool call, not only the last", () => {
+    const added: StoredMessage[] = [
+      { role: "user", content: "Satışlar?" },
+      {
+        role: "assistant",
+        content: "Toplam 5 görünüyor.",
+        toolCalls: [call("c1", "sales_report")],
+      },
+      { role: "tool", toolCallId: "c1", content: '{"untrusted":true,"data":{"total":5}}' },
+      { role: "assistant", content: "Ekranı arıyorum.", toolCalls: [call("c2", "find_screen")] },
+      { role: "tool", toolCallId: "c2", content: '{"untrusted":true,"data":["reports.sales"]}' },
+      { role: "assistant", content: "Toplam 5." },
+    ]
+    const kept = forgetReadResults(added, reads)
+
+    expect(kept[1]).toEqual({ ...added[1], content: null })
+    expect(kept[3]).toEqual({ ...added[3], content: null })
+    expect(JSON.stringify(kept)).not.toContain("Toplam 5 görünüyor")
+  })
 })

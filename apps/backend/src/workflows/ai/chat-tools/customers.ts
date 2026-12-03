@@ -29,7 +29,7 @@ export const customersReportTool: ChatTool<z.infer<typeof CustomersInput>> = {
   kind: "read",
   route: "/admin/reports/customers",
   description:
-    'The shop\'s customers over a period: new customers against the period before (registered and guest), new customers per day, how many buyers had bought before (returning rate), average spend per buyer, and the ten customers who spent most. Customers are named by an alias (e.g. "Müşteri 3FA9"); write the alias as it is, the person is shown the real name.',
+    'The shop\'s customers over a period: new customers against the period before (registered and guest), new customers per day, how many buyers had bought before (returning rate), average spend per buyer, and the ten customers who spent most. Customers are named by an alias (e.g. "Müşteri 3FA9"); write the alias exactly as it is and never guess a name (where the panel can, it puts the real name in).',
   input: CustomersInput,
   run: async (context, input) => {
     const range = rangeOfInput(input)

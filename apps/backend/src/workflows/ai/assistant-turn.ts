@@ -1,6 +1,7 @@
 import { WorkflowResponse, createWorkflow, transform } from "@medusajs/framework/workflows-sdk"
 import type { AssistantLocale } from "../../lib/ai/assistant/tools"
 import { assistantRecordStep } from "./steps/assistant-record"
+import type { AuditWho } from "./steps/assistant-save"
 import { assistantAccessStep, assistantRunStep, assistantSaveStep } from "./steps/assistant-turn"
 
 export interface AssistantTurnInput {
@@ -13,6 +14,8 @@ export interface AssistantTurnInput {
   /** The screen open in the panel: a key of the map, a record's type and id at most. */
   screen?: { key: string; record?: { type: string; id: string } | undefined } | null | undefined
   service?: string | null | undefined
+  /** Who asks and from where, for the audit trail when the turn reads customers. */
+  audit?: AuditWho | undefined
 }
 
 /**
@@ -61,9 +64,12 @@ export const assistantTurnWorkflow = createWorkflow(
       }))
     )
     assistantSaveStep(
-      transform({ run, recorded }, ({ run }) => ({
+      transform({ input, run, recorded }, ({ input, run }) => ({
         conversation_id: run.conversation_id,
         record: run.record,
+        sensitive: run.sensitive,
+        audit: input.audit ?? {},
+        action: "POST /admin/ai/assistant/turns",
       }))
     )
     return new WorkflowResponse(

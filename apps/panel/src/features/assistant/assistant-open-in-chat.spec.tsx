@@ -85,7 +85,9 @@ describe("Sohbette aç under a side assistant's reply", () => {
     await user.click(await within(panel).findByRole("button", { name: "Sohbette aç" }))
 
     expect(navigate).toHaveBeenCalledWith({ to: "/chat" })
-    expect(peekHandedQuestion()).toBe(QUESTION)
+    // Kept for the person who asked; nobody else reads it
+    expect(peekHandedQuestion("user_1")).toBe(QUESTION)
+    expect(peekHandedQuestion("user_2")).toBeNull()
     // Only the assistant's own turn was posted: the chat sends nothing by itself
     expect(fetchMock).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole("complementary")).toBeNull()
@@ -112,5 +114,9 @@ describe("Sohbette aç under a side assistant's reply", () => {
       of({ role: "assistant", text: "x", open_in_chat: { question: "y".repeat(501) } })
     ).toBeUndefined()
     expect(of({ role: "assistant", text: "x", open_in_chat: { question: 3 } })).toBeUndefined()
+    // Counted in characters, as the server caps it: 500 emoji are 1,000 code units
+    expect(
+      of({ role: "assistant", text: "x", open_in_chat: { question: "😀".repeat(500) } })
+    ).toEqual({ question: "😀".repeat(500) })
   })
 })

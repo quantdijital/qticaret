@@ -17,11 +17,13 @@ function candidate(handle: string, variantId: string, extra: Partial<VariantCand
     shippable: true,
     giftCard: false,
     available: 10,
+    onMarketplace: false,
     ...extra,
   }
 }
 
 const demo = { handles: ["kupa", "havlu"], popularity: { kupa: 3 } }
+const own = { ownCatalog: true }
 
 describe("orderable", () => {
   it("needs published, sales channel, price, profile, stock and no gift card", () => {
@@ -57,14 +59,17 @@ describe("pickDemoCatalog", () => {
     expect(picked.variants.find((variant) => variant.id === "h0")?.weight).toBeCloseTo(0.25)
   })
 
-  it("falls back to the shop's own orderable products when the demo ones are not published", () => {
+  it("orders the shop's own products only when asked, never one on a marketplace", () => {
     const candidates = [
       candidate("kupa", "k0", { published: false }),
       candidate("own-a", "a1"),
       candidate("own-b", "b1", { available: 0 }),
       candidate("own-c", "c1", { hasPrice: false }),
+      candidate("own-d", "d1", { onMarketplace: true }),
     ]
-    const picked = pickDemoCatalog(candidates, demo)
+    expect(() => pickDemoCatalog(candidates, demo)).toThrow(/own-catalog/)
+
+    const picked = pickDemoCatalog(candidates, demo, own)
 
     expect(picked.source).toBe("shop")
     expect(picked.variants.map((variant) => variant.id)).toEqual(["a1"])
@@ -74,8 +79,8 @@ describe("pickDemoCatalog", () => {
     const candidates = Array.from({ length: 30 }, (_, p) =>
       Array.from({ length: 5 }, (_, v) => candidate(`p${String(p)}`, `p${String(p)}-v${String(v)}`))
     ).flat()
-    const first = pickDemoCatalog(candidates, demo)
-    const second = pickDemoCatalog([...candidates].reverse(), demo)
+    const first = pickDemoCatalog(candidates, demo, own)
+    const second = pickDemoCatalog([...candidates].reverse(), demo, own)
 
     expect(first.variants).toHaveLength(MAX_VARIANTS)
     expect(second).toEqual(first)
@@ -90,9 +95,12 @@ describe("pickDemoCatalog", () => {
   })
 
   it("says clearly when nothing can be ordered", () => {
-    expect(() => pickDemoCatalog([candidate("a", "v1", { published: false })], demo)).toThrow(
+    expect(() => pickDemoCatalog([candidate("a", "v1", { published: false })], demo, own)).toThrow(
       /nothing to order/
     )
+    expect(() =>
+      pickDemoCatalog([candidate("a", "v1", { onMarketplace: true })], demo, own)
+    ).toThrow(/nothing to order/)
   })
 })
 
