@@ -1,26 +1,24 @@
 import { createHash } from "node:crypto"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { z } from "@medusajs/framework/zod"
-import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { suggestionProblems } from "../../../../lib/ai/gate"
 import { findAiTask } from "../../../../lib/ai/registry/tasks"
 import { titleProblems } from "../../../../lib/ai/chat/reply"
 import { columnOf, label, sentence } from "../../../../lib/ai/chat/actions/texts"
 import { STALE } from "../../../../lib/ai/chat/actions/types"
 import type { ActionContext, ActionKindDef } from "../../../../lib/ai/chat/actions/types"
-import { errorSummary, logger } from "../../../../lib/logging"
-import { upsertSeoMetaWorkflow } from "../../../seo/upsert-seo-meta"
+import { TEXT_FIELDS, writeAll } from "./fields-write"
+import type { FieldChange, TextField } from "./fields-write"
 
 /**
  * `products.update_fields` (adr/0093 Ek 2026-12-04): a product's name and
  * its search result title and description, in words the model wrote,
  * each through the gate the AI core holds that field to. Written as the
- * panel writes them: the name through Medusa's product update, the SEO
- * texts through the SEO save. Shown field by field, before and after.
+ * panel writes them (`fields-write.ts`). Shown field by field, before and after.
  */
 
-export const TEXT_FIELDS = ["title", "seo_title", "seo_description"] as const
-type TextField = (typeof TEXT_FIELDS)[number]
+export { TEXT_FIELDS }
+export type { FieldChange }
 const MAX_PRODUCTS = 20
 
 const Params = z
@@ -72,14 +70,6 @@ async function readCurrent(
   return new Map((data as unknown as Current[]).map((row) => [row.id, row]))
 }
 
-export interface FieldChange {
-  product_id: string
-  product: string
-  field: TextField
-  before: string | null
-  after: string
-}
-
 const digestOf = (changes: readonly FieldChange[]) =>
   createHash("sha256")
     .update(JSON.stringify(changes.map((each) => [each.product_id, each.field, each.before])))
@@ -91,29 +81,6 @@ const FIELD_WORDS: Record<TextField, { tr: string; en: string }> = {
   seo_description: { tr: "SEO açıklaması", en: "SEO description" },
 }
 
-async function writeChange(
-  context: ActionContext,
-  productId: string,
-  changes: readonly { field: TextField; value: string | null }[]
-) {
-  const title = changes.find((each) => each.field === "title")
-  if (title !== undefined && title.value !== null) {
-    await updateProductsWorkflow(context.container).run({
-      input: { selector: { id: productId }, update: { title: title.value } },
-    })
-  }
-  const seo = changes.filter((each) => each.field !== "title")
-  if (seo.length > 0) {
-    await upsertSeoMetaWorkflow(context.container).run({
-      input: {
-        entity_type: "product",
-        entity_id: productId,
-        values: Object.fromEntries(seo.map((each) => [each.field, each.value])),
-      },
-    })
-  }
-}
-
 const ChangeList = z.array(
   z.object({
     product_id: z.string(),
@@ -123,32 +90,6 @@ const ChangeList = z.array(
     after: z.string(),
   })
 )
-
-/** Writes each product's fields to `pick`'s values; counts the products written and failed. */
-async function writeAll(
-  context: ActionContext,
-  changes: readonly FieldChange[],
-  pick: (each: FieldChange) => string | null
-) {
-  let changed = 0
-  let failed = 0
-  for (const id of [...new Set(changes.map((each) => each.product_id))]) {
-    try {
-      await writeChange(
-        context,
-        id,
-        changes
-          .filter((each) => each.product_id === id)
-          .map((each) => ({ field: each.field, value: pick(each) }))
-      )
-      changed += 1
-    } catch (error) {
-      failed += 1
-      logger.warn({ event: "ai.chat_action_write_failed", productId: id, err: errorSummary(error) })
-    }
-  }
-  return { changed, failed }
-}
 
 export const updateFieldsAction: ActionKindDef<Params> = {
   kind: "products.update_fields",
@@ -263,7 +204,7 @@ export const updateFieldsAction: ActionKindDef<Params> = {
     if (digestOf(now) !== payload["digest"]) {
       return STALE
     }
-    const done = await writeAll(context, changes, (each) => each.after)
+    const done = await writeAll(context, changes, "after")
     return {
       ...done,
       text: sentence(
@@ -289,7 +230,7 @@ export const updateFieldsAction: ActionKindDef<Params> = {
         (each.field !== "title" || each.before !== null)
       )
     })
-    const done = await writeAll(context, still, (each) => each.before)
+    const done = await writeAll(context, still, "before")
     return {
       changed: done.changed,
       failed: done.failed + (changes.length - still.length),

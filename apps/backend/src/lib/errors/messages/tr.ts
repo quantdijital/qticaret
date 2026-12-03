@@ -1008,6 +1008,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Kayıtlar önizlemeden sonra değişti; hiçbir şey uygulanmadı. İşlemi yeniden hazırlatın.",
   "ai.action_forbidden": "Rolünüz bu işlemi yapmaya yetmiyor.",
   "ai.action_failed": "İşlem uygulanırken bir hata oluştu; hiçbir kayıt ya da bir kısmı değişmedi.",
+  "ai.action_interrupted": "İşlem yarıda kaldı; yazılanlar Geri al ile geri alınabilir.",
   "ai.action_undo_unavailable":
     "Bu işlem geri alınamıyor: süresi geçti, geri alınamayan bir işlem ya da kayıt o arada değişti.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",

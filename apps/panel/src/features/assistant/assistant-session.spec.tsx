@@ -134,9 +134,9 @@ describe("⌘K's 'Yardımcıya sor' (O2)", () => {
 
     await user.click(item)
 
-    expect(screen.getByRole("textbox", { name: "Ne yapmak istiyorsunuz?" })).toHaveValue(
-      "Ayşe Yılmaz"
-    )
+    expect(
+      screen.getByRole("textbox", { name: "Ne yapmak ya da öğrenmek istiyorsunuz?" })
+    ).toHaveValue("Ayşe Yılmaz")
     expect(screen.getByText(/kişisel bilgi yazmayın/)).toBeInTheDocument()
     expect(fetchMock).not.toHaveBeenCalled()
   })

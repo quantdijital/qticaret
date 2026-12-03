@@ -1007,6 +1007,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The records changed after the preview; nothing was applied. Ask for it again.",
   "ai.action_forbidden": "Your role cannot make this change.",
   "ai.action_failed": "Something went wrong while applying it; none or only some records changed.",
+  "ai.action_interrupted":
+    "The action stopped half way; what was written can be taken back with Undo.",
   "ai.action_undo_unavailable":
     "This cannot be undone: its time is up, it is not undoable, or the records changed meanwhile.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",

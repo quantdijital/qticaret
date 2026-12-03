@@ -13,7 +13,8 @@ import type { ChatTool, ChatToolContext } from "./types"
  * (`data_ref`), the columns and a title; the server builds the block from
  * the data, real names and all. Nothing the model writes becomes a cell.
  * A ref or a column that is not there is answered with what is, so the
- * model can ask again; a third chart in one reply is refused. The title
+ * model can ask again; a third chart in one reply is refused, and so is
+ * a chart of fewer than two points (`too_few_points`). The title
  * is the one thing the model writes into a block: it is held to the
  * reply's own gate (`titleProblems`) and refused with `invalid_title`.
  */
@@ -24,6 +25,8 @@ const REF = z
   .describe('A data_ref a read tool returned this turn, e.g. "d1".')
 const COLUMN = z.string().regex(/^[a-z][a-z0-9_]{0,60}$/)
 const TITLE = z.string().trim().min(1).max(CHAT_CAPS.title)
+/** Fewer points than this (one pie slice, one bar) are said in words, not drawn. */
+const MIN_CHART_POINTS = 2
 
 const fail = (error: string, detail: Record<string, unknown> = {}): ToolOutput => ({
   model: { error, ...detail },
@@ -149,14 +152,17 @@ export const showChartTool: ChatTool<z.infer<typeof ChartInput>> = {
         hint: "A reply shows at most 2 charts. Use show_table or say it in words.",
       })
     }
-    return shown(
-      context,
+    const built = buildChart(
       dataset,
-      buildChart(
-        dataset,
-        { chart: input.chart, title: input.title, x: input.x, series: input.series },
-        context.locale
-      )
+      { chart: input.chart, title: input.title, x: input.x, series: input.series },
+      context.locale
     )
+    if (built.ok && built.block.rows.length < MIN_CHART_POINTS) {
+      return fail("too_few_points", {
+        points: built.block.rows.length,
+        hint: "A chart of one value says nothing (a pie needs at least 2 slices). Say it in a sentence instead.",
+      })
+    }
+    return shown(context, dataset, built)
   },
 }

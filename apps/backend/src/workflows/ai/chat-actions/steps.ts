@@ -1,10 +1,15 @@
 import { MedusaError } from "@medusajs/framework/utils"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { errorSummary, logger } from "../../../lib/logging"
-import { statusNow } from "../../../lib/ai/chat/actions/block"
+import { isStuck, statusNow, undoOpenOf, undoUntilOf } from "../../../lib/ai/chat/actions/block"
 import type { ActionRow } from "../../../lib/ai/chat/actions/block"
-import { UNDO_TTL_MS } from "../../../lib/ai/chat/actions/types"
-import type { ActionContext, ActionOutcome, ExecOutcome } from "../../../lib/ai/chat/actions/types"
+import { STUCK_MS, UNDO_TTL_MS } from "../../../lib/ai/chat/actions/types"
+import type {
+  ActionContext,
+  ActionOutcome,
+  ActionStatus,
+  ExecOutcome,
+} from "../../../lib/ai/chat/actions/types"
 import type { StaffRole } from "../../../lib/staff/permissions"
 import { AI_CHAT_MODULE } from "../../../modules/ai-chat"
 import type AiChatModuleService from "../../../modules/ai-chat/service"
@@ -32,7 +37,12 @@ export interface ActionClaimed {
   row: ActionRow
   /** A repeated confirm of a done action, or undo of an undone one: nothing runs. */
   repeat: boolean
+  /** The status before the claim: an undo that fails goes back to it. */
+  was: ActionStatus
 }
+
+/** An undo takes a done action, or a failed one that kept what it wrote. */
+const UNDO_FROM: readonly ActionStatus[] = ["done", "failed"]
 
 const conflict = (key: string) => new MedusaError(MedusaError.Types.CONFLICT, key)
 export const actionNotFound = () =>
@@ -40,7 +50,7 @@ export const actionNotFound = () =>
 
 /** Why a click cannot take an action in this state; null when it can. */
 export function refusalOf(
-  row: Pick<ActionRow, "status" | "expires_at" | "undo_until">,
+  row: Pick<ActionRow, "status" | "expires_at" | "updated_at" | "undo_until" | "result">,
   op: ActionOp,
   now: Date
 ): string | null {
@@ -49,11 +59,7 @@ export function refusalOf(
     if (status === "undoing") {
       return "ai.action_in_progress"
     }
-    const open =
-      status === "done" &&
-      row.undo_until !== null &&
-      new Date(row.undo_until).getTime() > now.getTime()
-    return open ? null : "ai.action_undo_unavailable"
+    return undoOpenOf(row, now) ? null : "ai.action_undo_unavailable"
   }
   if (status === "expired") {
     return "ai.action_expired"
@@ -68,17 +74,24 @@ export const actionClaimStep = createStep(
   "ai-chat-action-claim",
   async (input: ActionClaimInput, { container }) => {
     const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
-    const row = await store.actionFor(input.user_id, input.action_id)
-    if (row === null) {
+    const read = await store.actionFor(input.user_id, input.action_id)
+    if (read === null) {
       throw actionNotFound()
     }
     const now = new Date()
+    // A run cut short is written as failed first (its undo window as the card showed it)
+    const row = isStuck(read, now)
+      ? ((await store.failStuck(input.user_id, read.id, {
+          cutoff: new Date(now.getTime() - STUCK_MS),
+          undo_until: undoUntilOf(read, now),
+        })) ?? read)
+      : read
     // Clicked twice: the first click's outcome, nothing run again
     if (
       (input.op === "confirm" && row.status === "done") ||
       (input.op === "undo" && row.status === "undone")
     ) {
-      return new StepResponse<ActionClaimed>({ row, repeat: true })
+      return new StepResponse<ActionClaimed>({ row, repeat: true, was: row.status })
     }
     const def = actionDefOf(row.kind)
     // Asked again now: a role taken away since the card was made runs nothing
@@ -97,13 +110,14 @@ export const actionClaimStep = createStep(
         ? { from: "proposed" as const, to: "confirmed" as const, now, unexpired: true }
         : input.op === "cancel"
           ? { from: "proposed" as const, to: "cancelled" as const, now }
-          : { from: "done" as const, to: "undoing" as const, now, undoOpen: true }
+          : { from: UNDO_FROM, to: "undoing" as const, now, undoOpen: true }
+    const was = row.status
     const claimed = await store.claimAction(input.user_id, input.action_id, move)
     if (claimed === null) {
       // Another click took it between the read and the claim
       throw conflict("ai.action_in_progress")
     }
-    return new StepResponse<ActionClaimed>({ row: claimed, repeat: false })
+    return new StepResponse<ActionClaimed>({ row: claimed, repeat: false, was })
   }
 )
 
@@ -131,12 +145,22 @@ export const actionRunStep = createStep(
     if (def === null || input.role === null) {
       return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_forbidden" })
     }
+    const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
+    // What a confirm wrote so far, kept on the row as it goes: a failure mid-way stays undoable
+    let saved: Record<string, unknown> | null = null
     const context: ActionContext = {
       container,
       role: input.role,
       locale: row.locale,
       user_id: input.user_id,
       action_id: row.id,
+      progress:
+        input.op === "undo"
+          ? () => store.touchAction(row.id)
+          : async (undo) => {
+              saved = undo
+              await store.saveProgress(row.id, undo)
+            },
     }
     try {
       if (input.op === "undo") {
@@ -169,7 +193,7 @@ export const actionRunStep = createStep(
         op: input.op,
         err: errorSummary(error),
       })
-      return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_failed" })
+      return new StepResponse<ActionRunResult>({ ...SKIP, undo: saved, error: "ai.action_failed" })
     }
   }
 )

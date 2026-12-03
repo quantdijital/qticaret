@@ -1,3 +1,4 @@
+import { offerChatTool } from "../../../lib/ai/assistant/open-in-chat"
 import { explainScreenTool, findScreenTool } from "../../../lib/ai/assistant/tools/navigate"
 import { suggestFollowupsTool } from "../../../lib/ai/chat/tools/followups"
 import { showChartTool, showTableTool } from "../../../lib/ai/chat/tools/show"
@@ -50,6 +51,25 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   // adr/0093 Ek 2026-12-04: prepares a card; nothing is written until the person approves it
   proposeActionTool,
 ]
+
+/**
+ * The side assistant's tools (adr/0079 Ek 2026-12-03): its two screen
+ * tools, the chat's read tools (the same records, so the same role
+ * rule) and "Sohbette aç". No table, chart or follow-up tool: its reply
+ * is short plain text, and what needs a table goes to the chat page.
+ */
+export const ASSISTANT_DATA_TOOLS: readonly ChatTool[] = [
+  ...CHAT_READ_TOOLS,
+  findScreenTool,
+  explainScreenTool,
+  offerChatTool,
+]
+
+/** The side assistant's tools for this person: `chatToolsFor` over its own list. */
+export const assistantToolsFor = (
+  role: StaffRole,
+  enabledFeatures: ReadonlySet<string>
+): ChatTool[] => chatToolsFor(role, enabledFeatures, ASSISTANT_DATA_TOOLS)
 
 /**
  * The tools this person's model may see this turn. A read tool is theirs

@@ -16394,14 +16394,15 @@
       "close": "Yardımcıyı kapat",
       "newChat": "Yeni sohbet",
       "resize": "Yardımcının genişliği",
-      "placeholder": "Ne yapmak istiyorsunuz?",
+      "placeholder": "Ne yapmak ya da öğrenmek istiyorsunuz?",
       "send": "Gönder",
       "hint": "Müşteri adı, telefon gibi kişisel bilgi yazmayın; sipariş numarasıyla sorun.",
       "thinking": "Bakıyorum…",
-      "emptyTitle": "Panelde aradığınızı sorun",
-      "emptyText": "Ne yapmak istediğinizi yazın; yardımcı işin yapıldığı ekranı gösterir.",
+      "emptyTitle": "Panelde aradığınızı ya da mağazanızın verisini sorun",
+      "emptyText": "Ne yapmak istediğinizi yazın, yardımcı işin yapıldığı ekranı gösterir; satış, sipariş, stok gibi bir soruyu kısaca cevaplar. Tablo ya da grafik gereken soruyu sohbet sayfasında açar.",
       "examplesLabel": "Örnek sorular",
       "go": "Götür: {{name}}",
+      "openInChat": "Sohbette aç",
       "you": "Siz",
       "log": "Sohbet",
       "examples": {
@@ -16411,12 +16412,12 @@
           "three": "Yeni ürünü nasıl eklerim?"
         },
         "orders": {
-          "one": "Kargoya verilecek siparişler nerede?",
+          "one": "Bugün kaç sipariş geldi?",
           "two": "İade talepleri nerede?",
           "three": "Fatura sağlayıcısını nereden bağlarım?"
         },
         "products": {
-          "one": "Stoğu azalan ürünleri nerede görürüm?",
+          "one": "Stoğu bitmek üzere olan ürün var mı?",
           "two": "Ürünlere toplu indirim nasıl yapılır?",
           "three": "Ürünün arama başlığını nereden düzenlerim?"
         },
@@ -16426,7 +16427,7 @@
           "three": "Kapıda ödemeyi nereden açarım?"
         },
         "reports": {
-          "one": "En çok satan ürünler hangi raporda?",
+          "one": "Son 30 günde satışlar nasıl gitti?",
           "two": "Stok raporu nerede?",
           "three": "Raporu Excel olarak nasıl indiririm?"
         }
@@ -16440,8 +16441,8 @@
       },
       "setting": {
         "title": "Yardımcı",
-        "description": "Panelin sağında açılan yardımcı: ne yapmak istediğinizi yazınca işin yapıldığı ekranı gösterir. Kısayolu ⌘J / Ctrl+J.",
-        "detail": "Personelin yazdığı metin mağazanın bağlı yapay zekâ servisine gider. Sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir.",
+        "description": "Panelin sağında açılan yardımcı: ne yapmak istediğinizi yazınca işin yapıldığı ekranı gösterir, satış, sipariş, stok gibi kısa soruları mağazanın verisinden cevaplar. Kısayolu ⌘J / Ctrl+J.",
+        "detail": "Personelin yazdığı metin ve sorulan raporların özeti (müşteri adı olmadan) mağazanın bağlı yapay zekâ servisine gider. Sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir.",
         "ownerOnly": "Personelin yazdığı metin dış servise gittiği için bu ayarı yalnız mağaza sahibi açıp kapatabilir.",
         "connect": "Yapay zekâyı bağla: yukarıdaki listeden araç çağırmayı destekleyen bir servis bağlayınca açılabilir.",
         "confirmTitle": "Yardımcı açılsın mı?",

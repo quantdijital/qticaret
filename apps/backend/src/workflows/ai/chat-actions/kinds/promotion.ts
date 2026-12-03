@@ -242,6 +242,8 @@ export const createCodeAction: ActionKindDef<PromotionParams> = {
     if (id === undefined) {
       throw new Error("promotion not created")
     }
+    // Kept at once: a run cut short after this still offers to delete the draft
+    await context.progress?.({ id })
     return {
       changed: 1,
       failed: 0,

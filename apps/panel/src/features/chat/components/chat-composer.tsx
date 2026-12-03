@@ -21,12 +21,20 @@ interface ChatComposerProps {
   focusKey: string
   /** Words put in the box from elsewhere ("Yeniden iste", an example); a new object each time. */
   prefill?: { text: string } | null
+  /** A question handed from the side assistant: the box starts with it, unsent. */
+  initialDraft?: string | undefined
 }
 
 /** The box at the thread's foot: Enter sends, Shift+Enter breaks the line, 4000 characters at most. */
-export function ChatComposer({ waiting, onSend, focusKey, prefill = null }: ChatComposerProps) {
+export function ChatComposer({
+  waiting,
+  onSend,
+  focusKey,
+  prefill = null,
+  initialDraft,
+}: ChatComposerProps) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState("")
+  const [draft, setDraft] = useState(initialDraft ?? "")
   const hintId = useId()
   const box = useRef<HTMLTextAreaElement>(null)
   const aura = useAiAuraState(waiting)

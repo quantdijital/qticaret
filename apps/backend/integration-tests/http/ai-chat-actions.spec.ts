@@ -1,3 +1,4 @@
+import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { fakeSecret } from "@qticaret/testing"
@@ -224,6 +225,48 @@ medusaIntegrationTestRunner({
         expires_at: new Date(Date.now() - 60_000),
       })
       expect((await click(card.action_id, "confirm")).status).toBe(409)
+      expect(await priceOf(productId)).toBe(100)
+    })
+
+    it("reads its cards trimmed in a conversation, and a run with no sign of life as interrupted", async () => {
+      const card = await proposeRise()
+      const row = await chat().actionFor(owner.userId, card.action_id)
+      if (row === null) {
+        throw new Error("the action was not kept")
+      }
+      const conversation = await settle(
+        http.get<{ messages: Message[] }>(`/admin/ai/chat/conversations/${row.conversation_id}`, {
+          headers: owner.headers,
+        })
+      )
+      expect(conversation.status).toBe(200)
+      const shown = conversation.data.messages
+        .flatMap((message) => message.blocks)
+        .find((block): block is ActionCard => block.type === "action")
+      expect(shown).toMatchObject({ action_id: card.action_id, table: { total_rows: 1 } })
+      expect(shown?.table?.rows).toHaveLength(1)
+
+      // The server stopped mid-click eleven minutes ago: no sign of life since
+      await getContainer()
+        .resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+        .raw(
+          `UPDATE ai_chat_action SET status = 'confirmed', updated_at = now() - interval '11 minutes'
+            WHERE id = ?`,
+          [card.action_id]
+        )
+      const read = await settle(
+        http.get<{ action: ActionCard & { error: { code: string } | null } }>(
+          `/admin/ai/chat/actions/${card.action_id}`,
+          { headers: owner.headers }
+        )
+      )
+      expect(read.data.action).toMatchObject({
+        status: "failed",
+        error: { code: "ai.action_interrupted" },
+        undo_until: null,
+      })
+      expect((await click(card.action_id, "confirm")).status).toBe(409)
+      expect((await click(card.action_id, "undo")).status).toBe(409)
       expect(await priceOf(productId)).toBe(100)
     })
 

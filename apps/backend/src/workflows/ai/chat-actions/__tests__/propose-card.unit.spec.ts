@@ -2,6 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { actionBlockOf, withActionStates } from "../../../../lib/ai/chat/actions/block"
 import type { ActionRow } from "../../../../lib/ai/chat/actions/block"
 import { withActions } from "../../../../lib/ai/chat/actions/reply"
+import { MAX_PREVIEW_ROWS } from "../../../../lib/ai/chat/actions/types"
 import { TurnData } from "../../../../lib/ai/chat/datasets"
 import type { ChatToolContext } from "../../../../lib/ai/chat/tools/types"
 import type { StaffRole } from "../../../../lib/staff/permissions"
@@ -97,6 +98,37 @@ describe("propose_action", () => {
     expect(turn.actions).toHaveLength(2)
   })
 
+  it("keeps no card wider than the row cap, and tells the model to narrow it", async () => {
+    const def = ACTION_DEFS["content.create_draft"]
+    if (def === undefined) {
+      throw new Error("content.create_draft is not defined")
+    }
+    const rows = Array.from({ length: MAX_PREVIEW_ROWS + 1 }, () => ({ product: "Ürün" }))
+    jest.spyOn(def, "propose").mockResolvedValueOnce({
+      ok: true,
+      proposal: {
+        payload: {},
+        preview: {
+          summary: "",
+          fields: [],
+          table: { columns: [{ key: "product", label: "Ürün", format: "text" }], rows },
+          counts: { targets: 1, changed: 1, unchanged: 0, skipped: 0 },
+          warnings: [],
+          body: null,
+          reversible: true,
+          screen: null,
+          target: null,
+        },
+      },
+    })
+    const turn = new TurnData()
+
+    const output = await proposeActionTool.run(contextOf("owner", turn), draft)
+
+    expect(modelOf(output)).toMatchObject({ error: "too_many_rows", count: MAX_PREVIEW_ROWS + 1 })
+    expect(turn.actions).toEqual([])
+  })
+
   it("asks each kind's panel route of the role", () => {
     const prices = ACTION_DEFS["products.update_prices"]
     const promotion = ACTION_DEFS["promotions.create_code"]
@@ -136,6 +168,7 @@ const rowOf = (fields: Partial<ActionRow> = {}): ActionRow => ({
   expires_at: new Date(Date.now() + 10 * MINUTE),
   undo_until: null,
   created_at: new Date(),
+  updated_at: new Date(),
   ...fields,
 })
 

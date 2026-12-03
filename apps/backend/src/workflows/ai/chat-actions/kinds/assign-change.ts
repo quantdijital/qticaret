@@ -1,6 +1,8 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { AssistantLocale } from "../../../../lib/ai/assistant/tools/types"
 import type { ProposalRefusal } from "../../../../lib/ai/chat/actions/types"
+import { suggestionProblems } from "../../../../lib/ai/gate"
+import { CHAT_TASK } from "../../../../lib/ai/registry/assistant-tasks"
 import type { BulkChange } from "../../../catalog/bulk-edit/change"
 import { brandNamed, isNamed, named } from "../targets"
 import type { Written } from "./bulk-kind"
@@ -52,6 +54,10 @@ export async function assignChange(
     if (!isNamed(found)) {
       // A tag still to be made: `add` makes it on confirm, as the bulk edit does
       if (params.operation === "add" && !found.ok && found.error === "tag_not_found") {
+        // The model's words become a tag on the shop: through the chat's gate first
+        if (suggestionProblems(CHAT_TASK, params.tag).length > 0) {
+          return { error: "text_refused", hint: "Name the tag with plain words only." }
+        }
         return {
           change: { action: "tag", mode: "add", value: params.tag },
           name: params.tag,

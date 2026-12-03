@@ -3,7 +3,7 @@ import type { PanelScreen } from "../../assistant/screens"
 import type { AssistantLocale } from "../../assistant/tools/types"
 import type { Block } from "../blocks"
 import { ACTION_TITLES, SECOND_CONFIRM, sentence } from "./texts"
-import { ACTION_STATUSES, CARD_ROWS } from "./types"
+import { ACTION_STATUSES, CARD_ROWS, STUCK_MS, UNDO_TTL_MS } from "./types"
 import type { ActionBlock, ActionKind, ActionOutcome, ActionPreview, ActionStatus } from "./types"
 
 /**
@@ -34,15 +34,55 @@ export interface ActionRow {
   expires_at: Date | string
   undo_until: Date | string | null
   created_at: Date | string
+  /** Moves with every state change and every product a click writes: its sign of life. */
+  updated_at: Date | string
 }
 
 const iso = (value: Date | string): string => new Date(value).toISOString()
 
-/** The status as it stands now: a proposal past its time is expired. */
-export function statusNow(row: Pick<ActionRow, "status" | "expires_at">, now: Date): ActionStatus {
+/** A click's run with no sign of life for `STUCK_MS`: the server stopped mid-way. */
+export const isStuck = (row: Pick<ActionRow, "status" | "updated_at">, now: Date): boolean =>
+  (row.status === "confirmed" || row.status === "undoing") &&
+  new Date(row.updated_at).getTime() + STUCK_MS <= now.getTime()
+
+/**
+ * Until when "Geri al" stands, now: the row's own, or for a run cut short
+ * that kept what it wrote, the window opened when it became stuck (the
+ * same however late it is read or claimed).
+ */
+export function undoUntilOf(
+  row: Pick<ActionRow, "status" | "updated_at" | "undo_until" | "result">,
+  now: Date
+): Date | null {
+  if (isStuck(row, now)) {
+    return row.result?.undo === undefined || row.result.undo === null
+      ? null
+      : new Date(new Date(row.updated_at).getTime() + STUCK_MS + UNDO_TTL_MS)
+  }
+  return row.undo_until === null ? null : new Date(row.undo_until)
+}
+
+/** The status as it stands now: a proposal past its time is expired, a stuck run failed. */
+export function statusNow(
+  row: Pick<ActionRow, "status" | "expires_at" | "updated_at">,
+  now: Date
+): ActionStatus {
+  if (isStuck(row, now)) {
+    return "failed"
+  }
   return row.status === "proposed" && new Date(row.expires_at).getTime() <= now.getTime()
     ? "expired"
     : row.status
+}
+
+/** "Geri al" is open: done (or failed with what it wrote kept) and in its window. */
+export function undoOpenOf(
+  row: Pick<ActionRow, "status" | "expires_at" | "updated_at" | "undo_until" | "result">,
+  now: Date
+): boolean {
+  const status = statusNow(row, now)
+  const until = undoUntilOf(row, now)
+  return (status === "done" || status === "failed") && until !== null && until > now
 }
 
 export const isActionStatus = (value: unknown): value is ActionStatus =>
@@ -57,10 +97,9 @@ export function actionBlockOf(
   const preview = row.preview
   const screen =
     preview.screen === null ? undefined : screens.find((each) => each.key === preview.screen)
-  const undoOpen =
-    status === "done" &&
-    row.undo_until !== null &&
-    new Date(row.undo_until).getTime() > now.getTime()
+  const undoUntil = undoOpenOf(row, now) ? undoUntilOf(row, now) : null
+  const errorCode =
+    row.error_code ?? (status === "failed" && isStuck(row, now) ? "ai.action_interrupted" : null)
   return {
     type: "action",
     action_id: row.id,
@@ -83,13 +122,13 @@ export function actionBlockOf(
     body: preview.body,
     reversible: preview.reversible,
     expires_at: iso(row.expires_at),
-    undo_until: undoOpen && row.undo_until !== null ? iso(row.undo_until) : null,
+    undo_until: undoUntil === null ? null : iso(undoUntil),
     result: row.result?.outcome ?? null,
     undo_result: row.result?.undo_outcome ?? null,
     error:
-      row.error_code === null
+      errorCode === null
         ? null
-        : { code: row.error_code, message: serverErrorMessage(row.error_code, row.locale) },
+        : { code: errorCode, message: serverErrorMessage(errorCode, row.locale) },
     screen: screen === undefined ? null : { key: screen.key, label: screen.label },
     target: row.result?.target ?? preview.target,
     second_confirm: secondConfirmOf(preview, row.locale),
