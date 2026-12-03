@@ -195,6 +195,16 @@ function OverrideFields({
         <dt className="text-muted-foreground">{t(`${P}.sentPrice`)}</dt>
         <dd className="tabular text-right">{price(listing.price)}</dd>
       </dl>
+      {/* The marketplace's struck-through price the import kept, while it lasts (review D4) */}
+      {typeof listing.marketplace_list_price === "number" &&
+      typeof listing.marketplace_list_days_left === "number" ? (
+        <p className="text-[13px] text-muted-foreground" data-testid="kept-list-price">
+          {t(`${P}.keptListPrice`, {
+            price: price(listing.marketplace_list_price),
+            count: listing.marketplace_list_days_left,
+          })}
+        </p>
+      ) : null}
       <RadioGroup
         aria-label={t(`${P}.modeLabel`)}
         value={form.mode}

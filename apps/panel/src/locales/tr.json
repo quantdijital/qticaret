@@ -17753,6 +17753,8 @@
       "variant": "Varyant",
       "ourPrice": "Sitedeki fiyat",
       "sentPrice": "Pazaryerine giden fiyat",
+      "keptListPrice_one": "Pazaryerindeki liste fiyatı korunuyor ({{price}}, {{count}} gün daha).",
+      "keptListPrice_other": "Pazaryerindeki liste fiyatı korunuyor ({{price}}, {{count}} gün daha).",
       "modeLabel": "Fiyat nasıl belirlensin",
       "modes": {
         "channel": "Kanalın fiyat kuralı",

@@ -2,6 +2,7 @@ import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { codeKey } from "../../../lib/marketplaces/import/matching"
+import type { ImportedGroup } from "../../../lib/marketplaces/import/imported"
 import type { OurCatalog, OurVariant } from "../../../lib/marketplaces/import/matching"
 import type { RemoteProduct } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
@@ -114,16 +115,31 @@ export async function ourVariants(
 async function importedGroups(
   container: Container,
   channel: MarketplaceChannelName
-): Promise<Set<string>> {
+): Promise<Map<string, ImportedGroup>> {
   const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
-  const found = await knex.raw<{ rows: { group_key: string | null }[] }>(
-    `SELECT DISTINCT metadata -> 'marketplace_import' ->> 'group_key' AS group_key
+  const found = await knex.raw<{ rows: { id: string; group_key: string | null }[] }>(
+    `SELECT id, metadata -> 'marketplace_import' ->> 'group_key' AS group_key
        FROM product
       WHERE deleted_at IS NULL
         AND metadata -> 'marketplace_import' ->> 'channel' = ?`,
     [channel]
   )
-  return new Set(found.rows.flatMap((row) => row.group_key ?? []))
+  const rows = found.rows.flatMap((row) =>
+    row.group_key ? [{ ...row, group_key: row.group_key }] : []
+  )
+  // Each product's variants' option values: a keyless variant added there since is not hidden (D3)
+  const options = new Map<string, Record<string, string>[]>()
+  for (let at = 0; at < rows.length; at += CHUNK) {
+    for (const variant of await productVariants(
+      container,
+      rows.slice(at, at + CHUNK).map((row) => row.id)
+    )) {
+      options.set(variant.product_id, [...(options.get(variant.product_id) ?? []), variant.options])
+    }
+  }
+  return new Map(
+    rows.map((row) => [row.group_key, { product_id: row.id, options: options.get(row.id) ?? [] }])
+  )
 }
 
 /** The channel's listings now: by key, and the variants that have one. */
@@ -153,7 +169,7 @@ export async function channelListings(
 }
 
 /** A product's variants with their codes and options (a link to the shop's chosen product). */
-export async function productVariants(container: Container, productId: string) {
+export async function productVariants(container: Container, productId: string | string[]) {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "product_variant",
     fields: [

@@ -17753,6 +17753,8 @@
       "variant": "Variant",
       "ourPrice": "Price on the site",
       "sentPrice": "Price sent to the marketplace",
+      "keptListPrice_one": "The marketplace list price is kept ({{price}}, {{count}} more day).",
+      "keptListPrice_other": "The marketplace list price is kept ({{price}}, {{count}} more days).",
       "modeLabel": "How the price is set",
       "modes": {
         "channel": "The channel's price rule",

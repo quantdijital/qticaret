@@ -59,28 +59,6 @@ async function baselineOf(container: Container, productId: string): Promise<stri
 }
 
 /**
- * The listings the product import adopted start from our product as the
- * import left it (walk defect 1): called after the import's last write,
- * it also clears a "değişiklik var" the import's own events set already.
- */
-export async function setContentBaseline(
-  container: Container,
-  productId: string,
-  listingIds: readonly string[]
-): Promise<void> {
-  if (listingIds.length === 0) {
-    return
-  }
-  const baseline = await baselineOf(container, productId)
-  if (!baseline) {
-    return
-  }
-  await marketplaceOf(container).updateMarketplaceListings(
-    listingIds.map((id) => ({ id, content_hash: baseline, content_dirty_at: null }))
-  )
-}
-
-/**
  * A product's own remote category over the mapping (standard §4,
  * `remote_category_override`), on every variant's row; the product's
  * variants get their draft rows if they had none. Null clears it.

@@ -11,7 +11,7 @@ import type { ImportOptions, ImportWarning } from "../../../lib/marketplaces/imp
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { setProductCatalogWorkflow } from "../../catalog/set-product-catalog"
 import { planImport } from "../../catalog/import/plan"
-import { setContentBaseline } from "../listings-changes"
+import { productSnapshot, setContentBaseline } from "./baseline"
 import { importReferences } from "../../catalog/import/references"
 import { attachImages } from "./images"
 import {
@@ -206,6 +206,8 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
     throw new ItemFailure("create_failed", [...warnings])
   }
   // The product is made: from here nothing fails the item (a retry would make it twice)
+  // As made, before the import's own pictures and description: the content baseline's base (D1)
+  const made = await productSnapshot(container, productId).catch(() => null)
   try {
     const images = await attachImages(
       container,
@@ -242,7 +244,7 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
   }
   // The marketplace's content made ours is no change of ours (walk defect 1)
   try {
-    await setContentBaseline(container, productId, listingIds)
+    await setContentBaseline(container, productId, listingIds, made)
   } catch (error) {
     logger.warn({
       event: "marketplaces.import_baseline_failed",

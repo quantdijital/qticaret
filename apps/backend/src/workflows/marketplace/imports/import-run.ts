@@ -14,6 +14,7 @@ import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { productAllowance } from "../../../lib/plan-limits"
 import { marketplaceOf } from "../listings-context"
+import { resumeContentBaseline } from "./baseline"
 import { createFromItem } from "./create"
 import type { WorkContext } from "./create"
 import { linkFromItem } from "./link"
@@ -97,6 +98,17 @@ export async function alreadyAdopted(
 async function workItem(work: WorkContext, item: ItemRow): Promise<ItemOutcome> {
   const earlier = await alreadyAdopted(work, item)
   if (earlier) {
+    // Stopped after its product was made, before its baseline: the listings get it now (D2)
+    await resumeContentBaseline(work.container, work.channel, earlier.product_id).catch(
+      (error: unknown) => {
+        logger.warn({
+          event: "marketplaces.import_baseline_failed",
+          channel: work.channel,
+          item: item.id,
+          err: errorSummary(error),
+        })
+      }
+    )
     const keyless = itemVariants(item.variants).some((each) => codeKey(each.listing_key) === null)
     return {
       product_id: earlier.product_id,

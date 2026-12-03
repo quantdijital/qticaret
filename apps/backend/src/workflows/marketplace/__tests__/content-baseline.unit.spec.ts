@@ -1,7 +1,8 @@
 import { contentBaseline, isBaseline } from "../../../lib/marketplaces/content-baseline"
 import type { ProductSnapshot } from "../../../lib/marketplaces/listing-build"
 import { turkeyDay } from "../../../lib/marketplaces/price-reference"
-import { markProductChanged, setContentBaseline, setPriceOverride } from "../listings-changes"
+import { resumeContentBaseline, setContentBaseline } from "../imports/baseline"
+import { markProductChanged, setPriceOverride } from "../listings-changes"
 import { loadSnapshots } from "../listings-data"
 
 jest.mock("../listings-data", () => ({ loadSnapshots: jest.fn() }))
@@ -73,6 +74,36 @@ describe("the content baseline", () => {
     await setContentBaseline(container, "prod_1", ["mplst_1"])
     expect(service.updateMarketplaceListings).toHaveBeenCalledWith([
       { id: "mplst_1", content_hash: contentBaseline(product()), content_dirty_at: null },
+    ])
+  })
+
+  it("takes the import's own pictures and description, and keeps a shop's edit meanwhile (D1)", async () => {
+    const made = product({ images: [], description: "" })
+    const at = new Date("2026-12-20T10:00:00Z")
+    // The import added its pictures and description: no change of ours
+    loaded.mockResolvedValue([product()])
+    await setContentBaseline(container, "prod_1", ["mplst_1"], made, at)
+    expect(service.updateMarketplaceListings).toHaveBeenLastCalledWith([
+      { id: "mplst_1", content_hash: contentBaseline(product()), content_dirty_at: null },
+    ])
+    // The shop retitled it while the import worked: the baseline is the import's, the edit shows
+    loaded.mockResolvedValue([product({ title: "Satıcının başlığı" })])
+    await setContentBaseline(container, "prod_1", ["mplst_1"], made, at)
+    expect(service.updateMarketplaceListings).toHaveBeenLastCalledWith([
+      { id: "mplst_1", content_hash: contentBaseline(product()), content_dirty_at: at },
+    ])
+  })
+
+  it("is written on a resumed item's listings that never had one, and no others (D2)", async () => {
+    loaded.mockResolvedValue([product()])
+    service.listMarketplaceListings.mockResolvedValue([{ id: "mplst_new" }])
+    await resumeContentBaseline(container, "trendyol", "prod_1")
+    expect(service.listMarketplaceListings).toHaveBeenCalledWith(
+      expect.objectContaining({ channel: "trendyol", product_id: "prod_1", content_hash: null }),
+      expect.anything()
+    )
+    expect(service.updateMarketplaceListings).toHaveBeenLastCalledWith([
+      { id: "mplst_new", content_hash: contentBaseline(product()), content_dirty_at: null },
     ])
   })
 })

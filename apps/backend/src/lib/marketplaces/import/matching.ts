@@ -1,12 +1,15 @@
 import { PRICE_MAX_KURUS } from "../stock-price"
-import { GROUP_IMAGES_MAX, REMOTE_QUANTITY_MAX } from "./types"
+import { importedVerdict } from "./imported"
+import type { ImportedGroup } from "./imported"
+import { REMOTE_QUANTITY_MAX } from "./types"
+
+export { foldRows, groupRows } from "./rows"
 import type {
   ImportAction,
   ImportDecision,
   ImportReason,
   ItemVariant,
   RemoteProduct,
-  RemoteProductRow,
   RemoteVariant,
   VariantMatch,
 } from "./types"
@@ -49,8 +52,8 @@ export interface OurCatalog {
   linkedKeys: ReadonlyMap<string, { variant_id: string; product_id: string }>
   /** Our variants with a listing on this channel (any key). */
   linkedVariants: ReadonlySet<string>
-  /** Remote group keys (the first 200 characters) an import of this channel made a product of. */
-  importedGroups?: ReadonlySet<string>
+  /** Remote group key (the first 200 characters) → the product an import of this channel made of it. */
+  importedGroups?: ReadonlyMap<string, ImportedGroup>
 }
 
 export interface Classified {
@@ -60,75 +63,6 @@ export interface Classified {
   /** The product `link` goes to. */
   target_product_id: string | null
   variants: ItemVariant[]
-}
-
-/** The characters a row's heavy content holds (description, attributes, picture addresses). */
-const contentSize = (row: Pick<RemoteProductRow, "description" | "attributes" | "images">) =>
-  (row.description?.length ?? 0) +
-  Object.entries(row.attributes).reduce((sum, [key, value]) => sum + key.length + value.length, 0) +
-  row.images.reduce((sum, url) => sum + url.length, 0)
-
-/**
- * Rows folded into their groups as a page comes (review O3: a scan holds
- * the groups, never every row): a group's first row gives its shared
- * fields and heavy content, a later one only its variant and new pictures
- * (up to `GROUP_IMAGES_MAX`). The heavy content kept, in characters.
- */
-export function foldRows(
-  groups: Map<string, RemoteProduct>,
-  rows: readonly RemoteProductRow[]
-): number {
-  let added = 0
-  for (const row of rows) {
-    const variant: RemoteVariant = {
-      listingKey: row.listingKey,
-      barcode: row.barcode,
-      stockCode: row.stockCode,
-      remoteListingId: row.remoteListingId,
-      options: row.options,
-      quantity: row.quantity,
-      salePrice: row.salePrice,
-      listPrice: row.listPrice,
-      vatRate: row.vatRate,
-      state: row.state,
-    }
-    const group = groups.get(row.groupKey)
-    if (group) {
-      group.variants.push(variant)
-      for (const url of row.images) {
-        if (group.images.length < GROUP_IMAGES_MAX && !group.images.includes(url)) {
-          group.images.push(url)
-          added += url.length
-        }
-      }
-      // A group is archived only when every variant is
-      if (group.state === "archived" && row.state !== "archived") {
-        group.state = row.state
-      }
-      continue
-    }
-    groups.set(row.groupKey, {
-      groupKey: row.groupKey,
-      title: row.title,
-      description: row.description,
-      brand: row.brand,
-      category: row.category,
-      attributes: row.attributes,
-      images: [...new Set(row.images)].slice(0, GROUP_IMAGES_MAX),
-      state: row.state,
-      dimensionalWeight: row.dimensionalWeight,
-      variants: [variant],
-    })
-    added += contentSize(row)
-  }
-  return added
-}
-
-/** Rows grouped by their group key, in the order met; a group's first row gives its shared fields. */
-export function groupRows(rows: readonly RemoteProductRow[]): RemoteProduct[] {
-  const groups = new Map<string, RemoteProduct>()
-  foldRows(groups, rows)
-  return [...groups.values()]
 }
 
 /** Barcodes (`codeKey`) met on more than one remote variant across the whole catalogue. */
@@ -266,12 +200,20 @@ export function classify(
   }
   // Made by an earlier import; what is not linked has no key to link it by (walk defect 3)
   const keyless = product.variants.map((each) => codeKey(each.listingKey) === null)
+  const made = ours.importedGroups?.get(product.groupKey.slice(0, 200))
   if (
+    made &&
     keyless.some(Boolean) &&
-    outcomes.every((outcome, index) => outcome.kind === "linked" || keyless[index]) &&
-    ours.importedGroups?.has(product.groupKey.slice(0, 200)) === true
+    outcomes.every((outcome, index) => outcome.kind === "linked" || keyless[index])
   ) {
-    return result("skip", "already_imported", variants)
+    // A keyless variant our product does not have was added there since: not hidden (D3)
+    const verdict = importedVerdict(
+      made,
+      product.variants.filter((_, index) => keyless[index])
+    )
+    return verdict === "already_imported"
+      ? result("skip", "already_imported", variants)
+      : result("conflict", "partial_match", variants, made.product_id)
   }
   if (product.title.trim() === "" || !product.variants.every(validVariant)) {
     return result("conflict", "invalid_data", variants)
