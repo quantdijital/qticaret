@@ -311,7 +311,18 @@ export interface NotificationSettings {
   sms_daily_limit: number
   /** E-mails the shop sends a day at most (F10 M9): a guard on bounces from made-up addresses. */
   email_daily_limit: number
+  /** The summary e-mail to the owners and the staff who ask for it; off by default. */
+  summary_mode: SummaryMode
+  /** Its hour, Turkey time (0–23). */
+  summary_hour: number
+  /** The weekly one's day, ISO (1 Monday … 7 Sunday). */
+  summary_weekday: number
+  /** A day without orders or waiting work sends nothing. */
+  summary_skip_empty: boolean
 }
+
+export const SUMMARY_MODES = ["off", "daily", "weekly", "both"] as const
+export type SummaryMode = (typeof SUMMARY_MODES)[number]
 
 /** Settings > Marketing (F10). */
 export interface MarketingSettings {

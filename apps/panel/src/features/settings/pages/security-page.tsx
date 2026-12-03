@@ -9,6 +9,7 @@ import { spanOf } from "@qticaret/admin-ui/lib/page-spans"
 import { MyMfaCard } from "@/features/settings/components/my-mfa-card"
 import { MyProfileCard } from "@/features/settings/components/my-profile-card"
 import { MySignInCard } from "@/features/settings/components/my-sign-in-card"
+import { MySummaryEmailCard } from "@/features/settings/components/my-summary-email-card"
 import { SupportAccessCard } from "@/features/settings/components/support-access-card"
 import { TeamMfaCard } from "@/features/settings/components/team-mfa-card"
 import { TeamSection } from "@/features/settings/components/team-section"
@@ -48,6 +49,7 @@ export function SecurityPage() {
                       <MyProfileCard className={spanOf(12)} />
                       <MySignInCard className={spanOf(6)} />
                       <MyMfaCard className={spanOf(6)} />
+                      <MySummaryEmailCard className={spanOf(12)} />
                     </PageGrid>
                   ),
                 },
