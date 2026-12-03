@@ -72,18 +72,24 @@ describe("useAiReveal", () => {
 
 describe("useFreshFrom", () => {
   it("counts what was there at first as history, what comes after as fresh", () => {
-    const { result, rerender } = renderHook(({ count, head }) => useFreshFrom(count, head), {
-      initialProps: { count: 4, head: "m1" },
-    })
+    const { result, rerender } = renderHook<number, { count: number; head: string | undefined }>(
+      ({ count, head }) => useFreshFrom(count, head),
+      {
+        initialProps: { count: 4, head: "m1" },
+      }
+    )
     expect(result.current).toBe(4)
     rerender({ count: 6, head: "m1" })
     expect(result.current).toBe(4)
   })
 
   it("takes another conversation as history, a new chat's first answer as fresh", () => {
-    const { result, rerender } = renderHook(({ count, head }) => useFreshFrom(count, head), {
-      initialProps: { count: 2, head: "m1" },
-    })
+    const { result, rerender } = renderHook<number, { count: number; head: string | undefined }>(
+      ({ count, head }) => useFreshFrom(count, head),
+      {
+        initialProps: { count: 2, head: "m1" },
+      }
+    )
     rerender({ count: 8, head: "other" })
     expect(result.current).toBe(8)
     // "Yeni sohbet": the list empties, what comes next is fresh
