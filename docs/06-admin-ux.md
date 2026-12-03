@@ -191,6 +191,13 @@ Dashboard, Siparişler (aşama sekmeleri + detay: kargoya ver, teslim edildi, ta
 - Toplu içe aktarmada dosya seçilir seçilmez ön değerlendirme özeti ("%40 üründe görsel yok").
 - Her bulguda "neden önemli" kısa, Türkçe, sektör nötr; terim sözlüğüne uyar.
 
+## Sohbetten değişiklik: onay kartı (2026-12-04, adr/0093 Ek 2026-12-04)
+- Kişi sohbette bir değişiklik ister ("Bıçak kategorisine %10 zam"); cevabın altında sunucunun kurduğu **onay kartı** çıkar: başlık, tek cümle özet, alanlar, önce/sonra tablosu (ilk 20 satır + "Tümünü gör"), sayılar, uyarılar. Kart kendi başına hiçbir şey yapmaz.
+- Düğmeler: birincil **Onayla**, kırmızı **Vazgeç**; bittiğinde (geri alınabilir türde, 15 dk) **Geri al**; süresi dolan ya da kayıtları değişen kartta **Yeniden hazırla** (kişinin önceki iletisini yeniden gönderir).
+- Durum rozeti: Onay bekliyor / Uygulanıyor… / Uygulandı / Uygulanamadı / Vazgeçildi / Süresi doldu / Geri alındı. Sonuç ayrı bir asistan iletisi olarak konuşmaya eklenir; kart her açılışta güncel durumu gösterir.
+- Taslak türlerinde (indirim kodu, blog yazısı/sayfa) kart "Taslak olarak oluşturulur" der; açmak/yayımlamak ilgili ekrandan yapılır (kartta ekran düğmesi).
+- Salt okunur rolde kart hiç önerilmez; model silme, iade, müşteri verisi gibi işleri hazırlamaz, ekranı gösterir.
+
 ## Kontrol listesi (her panel PR'ı)
 - [ ] docs/18 §9 listesi: yalnızca token, kara liste yok, tek birincil eylem, üç durum, sözlük, klavye/axe, mobil, açık/koyu
 - [ ] Rol kontrolü hem UI'da hem API'de: API `lib/staff/permissions.ts` (yeni yazma ucu birim testindeki listeye eklenir), UI `useCan`/`needs` (adr/0040)

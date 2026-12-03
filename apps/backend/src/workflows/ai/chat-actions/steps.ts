@@ -145,6 +145,10 @@ export const actionRunStep = createStep(
           return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_undo_unavailable" })
         }
         const outcome = await def.undo(context, row.payload, undo)
+        // Nothing could be taken back (the record moved on): the action stays done, no undo left
+        if (outcome.changed === 0 && outcome.failed > 0) {
+          return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_undo_unavailable" })
+        }
         return new StepResponse<ActionRunResult>({ ...SKIP, outcome })
       }
       const ran = await def.execute(context, row.payload)
