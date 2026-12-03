@@ -10,7 +10,7 @@ import {
   stateWord,
   warning,
 } from "../../../../lib/ai/chat/actions/texts"
-import { STALE } from "../../../../lib/ai/chat/actions/types"
+import { MAX_ACTION_TARGETS, STALE } from "../../../../lib/ai/chat/actions/types"
 import type {
   ActionContext,
   ActionKindDef,
@@ -102,7 +102,8 @@ function previewOf(
   params: Params,
   lines: PriceLine[],
   scope: string[],
-  products: number
+  products: number,
+  wide = false
 ): ActionPreview {
   const { locale } = context
   const changed = lines.filter((line) => line.state === "change")
@@ -154,6 +155,7 @@ function previewOf(
     },
     counts: { targets: products, changed: changedProducts, unchanged, skipped },
     warnings: [
+      ...(wide ? [warning("all_products", locale)] : []),
       ...(belowCost > 0 ? [warning("below_cost", locale, belowCost)] : []),
       ...(large ? [warning("large_change", locale)] : []),
       ...(skipped > 0 ? [warning("skipped_some", locale, skipped)] : []),
@@ -174,7 +176,12 @@ export const updatePricesAction: ActionKindDef<Params> = {
   permission: ["POST", "/admin/products/:id"],
   undoable: true,
   async propose(context, params) {
-    const found = await resolveProducts(context.container, params.target)
+    const found = await resolveProducts(
+      context.container,
+      params.target,
+      MAX_ACTION_TARGETS,
+      context.locale
+    )
     if (!found.ok) {
       return found
     }
@@ -196,7 +203,7 @@ export const updatePricesAction: ActionKindDef<Params> = {
           rounding: params.rounding ?? "none",
           digest: digestOf(lines),
         },
-        preview: previewOf(context, params, lines, found.scope, products.length),
+        preview: previewOf(context, params, lines, found.scope, products.length, found.wide),
       },
     }
   },

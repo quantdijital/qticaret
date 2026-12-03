@@ -209,6 +209,8 @@ medusaIntegrationTestRunner({
         ).status
       ).toBe(404)
 
+      // A shop keeps an owner: a second one lets the proposer's role be taken away
+      await createAdminUser(http, getContainer(), "owner")
       await getContainer()
         .resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE)
         .setRole(owner.userId, "readonly", null)

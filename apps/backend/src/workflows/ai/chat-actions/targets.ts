@@ -4,6 +4,9 @@ import { z } from "@medusajs/framework/zod"
 import { readProductBoard } from "../../../api/admin/product-board/read"
 import { PRODUCT_BOARD_MAX } from "../../../api/admin/product-board/validators"
 import { STOCK_FILTERS } from "../../../lib/catalog/product-board"
+import type { AssistantLocale } from "../../../lib/ai/assistant/tools/types"
+import { suggestionProblems } from "../../../lib/ai/gate"
+import { CHAT_TASK } from "../../../lib/ai/registry/assistant-tasks"
 import { MAX_ACTION_TARGETS } from "../../../lib/ai/chat/actions/types"
 import { BRANDS_MODULE } from "../../../modules/brands"
 import type BrandsModuleService from "../../../modules/brands/service"
@@ -42,7 +45,8 @@ export const ProductTarget = z
 export type ProductTarget = z.infer<typeof ProductTarget>
 
 export type TargetResult =
-  | { ok: true; ids: string[]; scope: string[] }
+  /** `wide`: every product of the shop (the card asks to confirm twice). */
+  | { ok: true; ids: string[]; scope: string[]; wide: boolean }
   | { ok: false; error: string; hint?: string; candidates?: string[]; count?: number }
 
 const fold = (text: string): string => text.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim()
@@ -102,25 +106,52 @@ export async function brandNamed(container: MedusaContainer, wanted: string) {
   )
 }
 
-/** Products linked to a collection or carrying a tag. */
+/** Products linked to a collection or carrying a tag, with how many there are in all. */
 async function linkedIds(
   container: MedusaContainer,
   filters: Record<string, unknown>
-): Promise<Set<string>> {
-  const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+): Promise<{ ids: Set<string>; count: number }> {
+  const { data, metadata } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "product",
     fields: ["id"],
     filters,
     pagination: { take: PRODUCT_BOARD_MAX, skip: 0 },
   })
-  return new Set((data as { id: string }[]).map((row) => row.id))
+  const ids = new Set((data as { id: string }[]).map((row) => row.id))
+  return { ids, count: Math.max(ids.size, metadata?.count ?? 0) }
 }
 
-/** The products a target means, at most `cap`; refused past it with the count. */
+const tooMany = (count: number, cap: number): TargetResult => ({
+  ok: false,
+  error: "too_many_products",
+  count,
+  hint: `At most ${String(cap)} products in one action; narrow it down, or point to the bulk edit on the products screen.`,
+})
+
+const WORDS = {
+  all: { tr: "Tüm ürünler", en: "All products" },
+  picked: { tr: "Seçilen {n} ürün", en: "{n} chosen products" },
+  published: { tr: "Yayında olanlar", en: "Published ones" },
+  draft: { tr: "Taslaklar", en: "Drafts" },
+  in: { tr: "Stokta olanlar", en: "In stock" },
+  low: { tr: "Stoğu azalanlar", en: "Running low" },
+  out: { tr: "Stoğu bitenler", en: "Out of stock" },
+} as const
+const word = (key: string, locale: AssistantLocale): string =>
+  Object.hasOwn(WORDS, key) ? WORDS[key as keyof typeof WORDS][locale] : key
+
+/**
+ * The products a target means, at most `cap`; refused past it with the
+ * count. A selection read only in part (a collection or tag wider than
+ * one page of the list) is refused too: the card never holds a silently
+ * partial set. The model's search words pass the chat's gate before they
+ * reach the card.
+ */
 export async function resolveProducts(
   container: MedusaContainer,
   target: ProductTarget,
-  cap: number = MAX_ACTION_TARGETS
+  cap: number = MAX_ACTION_TARGETS,
+  locale: AssistantLocale = "tr"
 ): Promise<TargetResult> {
   const keys = Object.keys(target)
   if (keys.length === 0) {
@@ -130,9 +161,18 @@ export async function resolveProducts(
     if (keys.length > 1) {
       return { ok: false, error: "ids_with_filters", hint: "Give either product_ids or filters." }
     }
-    return { ok: true, ids: [...new Set(target.product_ids)], scope: [] }
+    const ids = [...new Set(target.product_ids)]
+    return {
+      ok: true,
+      ids,
+      scope: [word("picked", locale).replace("{n}", String(ids.length))],
+      wide: false,
+    }
   }
-  const scope: string[] = []
+  if (target.search !== undefined && suggestionProblems(CHAT_TASK, target.search).length > 0) {
+    return { ok: false, error: "text_refused", hint: "Search with plain words only." }
+  }
+  const scope: string[] = target.all === true && keys.length === 1 ? [word("all", locale)] : []
   let categoryId: string | undefined
   let brandId: string | undefined
   const narrow: Set<string>[] = []
@@ -157,7 +197,11 @@ export async function resolveProducts(
     if (!isNamed(found)) {
       return found
     }
-    narrow.push(await linkedIds(container, { collection_id: [found.id] }))
+    const linked = await linkedIds(container, { collection_id: [found.id] })
+    if (linked.count > linked.ids.size) {
+      return tooMany(linked.count, cap)
+    }
+    narrow.push(linked.ids)
     scope.push(found.label)
   }
   if (target.tag !== undefined) {
@@ -165,11 +209,21 @@ export async function resolveProducts(
     if (!isNamed(found)) {
       return found
     }
-    narrow.push(await linkedIds(container, { tags: { id: [found.id] } }))
+    const linked = await linkedIds(container, { tags: { id: [found.id] } })
+    if (linked.count > linked.ids.size) {
+      return tooMany(linked.count, cap)
+    }
+    narrow.push(linked.ids)
     scope.push(`#${found.label}`)
   }
   if (target.search !== undefined) {
     scope.push(`“${target.search}”`)
+  }
+  if (target.status !== undefined) {
+    scope.push(word(target.status, locale))
+  }
+  if (target.stock !== undefined) {
+    scope.push(word(target.stock, locale))
   }
   const board = await readProductBoard(container, {
     ...(target.search === undefined ? {} : { q: target.search }),
@@ -181,18 +235,22 @@ export async function resolveProducts(
     offset: 0,
     limit: PRODUCT_BOARD_MAX,
   })
+  // The list read in part: an intersection with it could miss products, so it is not made
+  if (narrow.length > 0 && board.count > board.ids.length) {
+    return tooMany(board.count, cap)
+  }
   const ids = board.ids.filter((id) => narrow.every((set) => set.has(id)))
   const count = narrow.length === 0 ? board.count : ids.length
   if (count === 0) {
     return { ok: false, error: "no_products", hint: "No product matches; say so to the person." }
   }
   if (count > cap) {
-    return {
-      ok: false,
-      error: "too_many_products",
-      count,
-      hint: `At most ${String(cap)} products in one action; narrow it down, or point to the bulk edit on the products screen.`,
-    }
+    return tooMany(count, cap)
   }
-  return { ok: true, ids: ids.slice(0, cap), scope }
+  return {
+    ok: true,
+    ids: ids.slice(0, cap),
+    scope,
+    wide: target.all === true && keys.length === 1,
+  }
 }

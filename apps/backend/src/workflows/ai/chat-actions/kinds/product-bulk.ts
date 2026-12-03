@@ -181,7 +181,12 @@ export async function writePlanned(
   const tally: WriteTally = { changed: 0, failed: 0, written: [] }
   for (const each of planned) {
     if (each.plan.kind === "write" && !each.blocked) {
+      const before = tally.changed
       await writeOne(context, kind, each.product.id, each.plan.write, each.plan.diff, tally)
+      // Kept on the row after each product: a run cut short stays undoable for what it wrote
+      if (tally.changed > before) {
+        await context.progress?.({ written: tally.written })
+      }
     }
   }
   return tally

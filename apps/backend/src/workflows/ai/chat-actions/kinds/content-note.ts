@@ -191,9 +191,10 @@ export const addOrderNoteAction: ActionKindDef<z.infer<typeof Note>> = {
     const { data } = await context.container.resolve(ContainerRegistrationKeys.QUERY).graph({
       entity: "order",
       fields: ["id", "display_id"],
-      filters: { display_id: params.order_number },
+      // Typed as text in the filter; the column is a number
+      filters: { display_id: String(params.order_number) },
     })
-    const order = (data as { id: string; display_id: number }[])[0]
+    const order = (data as unknown as { id: string; display_id: number }[])[0]
     if (order === undefined) {
       return { ok: false, error: "order_not_found", hint: "No order has this number." }
     }

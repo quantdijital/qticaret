@@ -2,7 +2,7 @@ import { serverErrorMessage } from "../../../errors/messages"
 import type { PanelScreen } from "../../assistant/screens"
 import type { AssistantLocale } from "../../assistant/tools/types"
 import type { Block } from "../blocks"
-import { ACTION_TITLES } from "./texts"
+import { ACTION_TITLES, SECOND_CONFIRM, sentence } from "./texts"
 import { ACTION_STATUSES, CARD_ROWS } from "./types"
 import type { ActionBlock, ActionKind, ActionOutcome, ActionPreview, ActionStatus } from "./types"
 
@@ -75,7 +75,7 @@ export function actionBlockOf(
         : {
             columns: preview.table.columns,
             rows: preview.table.rows.slice(0, CARD_ROWS),
-            total_rows: preview.table.rows.length,
+            total_rows: preview.table.total_rows ?? preview.table.rows.length,
             ...(preview.table.currency === undefined ? {} : { currency: preview.table.currency }),
           },
     counts: preview.counts,
@@ -92,7 +92,20 @@ export function actionBlockOf(
         : { code: row.error_code, message: serverErrorMessage(row.error_code, row.locale) },
     screen: screen === undefined ? null : { key: screen.key, label: screen.label },
     target: row.result?.target ?? preview.target,
+    second_confirm: secondConfirmOf(preview, row.locale),
   }
+}
+
+/** Warnings that make the panel ask a second time with the server's sentence. */
+const SECOND_CONFIRM_WARNINGS: ReadonlySet<string> = new Set(["large_change", "all_products"])
+
+export function secondConfirmOf(
+  preview: Pick<ActionPreview, "summary" | "warnings">,
+  locale: AssistantLocale
+): ActionBlock["second_confirm"] {
+  return preview.warnings.some((each) => SECOND_CONFIRM_WARNINGS.has(each.code))
+    ? { text: sentence(SECOND_CONFIRM, locale, { summary: preview.summary }) }
+    : null
 }
 
 /**

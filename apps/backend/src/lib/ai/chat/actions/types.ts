@@ -45,6 +45,13 @@ export const MAX_ACTION_TARGETS = 200
 export const CARD_ROWS = 20
 /** Proposals one turn may make; one card a turn is the rule the prompt gives. */
 export const MAX_PROPOSALS_PER_TURN = 2
+/** Preview rows one action may keep (variants, fields); a wider one is refused. */
+export const MAX_PREVIEW_ROWS = 2_000
+/**
+ * How long a click may run without a sign of life (each product written
+ * is one); past it the action reads as failed, interrupted.
+ */
+export const STUCK_MS = 10 * 60_000
 
 export interface ActionTable {
   columns: Column[]
@@ -80,6 +87,11 @@ export interface ActionBlock {
   error: { code: string; message: string } | null
   screen: { key: string; label: string } | null
   target: { type: "product" | "promotion" | "content" | "order"; id: string } | null
+  /**
+   * A wide or large change (every product, over 50%): the panel asks once
+   * more with this server text before it confirms; null for none.
+   */
+  second_confirm: { text: string } | null
 }
 
 /** What a kind's proposal shows; the block is made of it with the action's id and times. */
@@ -87,7 +99,13 @@ export interface ActionPreview {
   summary: string
   fields: { label: string; value: string }[]
   /** Every row (at most `MAX_ACTION_TARGETS` products' worth); the card takes the first. */
-  table: { columns: Column[]; rows: Record<string, Cell>[]; currency?: string } | null
+  table: {
+    columns: Column[]
+    rows: Record<string, Cell>[]
+    currency?: string
+    /** Set when the rows were read trimmed (a conversation read takes the first only). */
+    total_rows?: number
+  } | null
   counts: ActionBlock["counts"]
   warnings: ActionBlock["warnings"]
   body: string | null
@@ -103,6 +121,11 @@ export interface ActionContext {
   user_id: string
   /** The action's id once kept (confirm and undo); null while proposing. */
   action_id: string | null
+  /**
+   * While confirming: keeps what is written so far (the undo it needs) on
+   * the action's row, so a run cut short can still be undone.
+   */
+  progress?: (undo: Record<string, unknown>) => Promise<void>
 }
 
 /** A proposal made this turn, its id made before its card; kept with the reply. */

@@ -166,7 +166,8 @@ export const findOrderTool: ChatTool<z.infer<typeof OrderInput>> = {
         "created_at",
         "items.id",
       ],
-      filters: { display_id: input.order_number },
+      // Typed as text in the filter; the column is a number
+      filters: { display_id: String(input.order_number) },
     })
     const order = (data as Record<string, unknown>[])[0]
     if (order === undefined) {
