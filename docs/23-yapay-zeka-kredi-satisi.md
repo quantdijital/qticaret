@@ -1,6 +1,6 @@
 # Yapay zekâ kredi satışı: kararlar, sağlayıcı şartları, sözleşme taslağı
 
-> adr/0085'in kod dışı yarısı. Bayrak `ai.platform_credits` bu belgedeki "Satıştan önce" listesi bitmeden hiçbir pakette açılmaz.
+> adr/0085'in kod dışı yarısı. 2026-12-03'ten beri (adr/0085 Ek 2026-12-03) yapay zekâ varsayılan olarak platform kredisiyle çalışır (`ai.platform_credits` varsayılanı açık); kendi anahtar (`ai.own_keys`) platformun seçtiği mağazalara verilen ayrıcalıktır. "Satıştan önce" listesi sahibin işi olarak sürer.
 > Sağlayıcı şartları 2026-11-25'te sağlayıcıların kendi sayfalarından okundu; okuma özetidir, hukuki görüş değildir.
 
 ## 1. Sahibin kararları (2026-11-25)
@@ -85,7 +85,7 @@ X.9. **Kabul edilebilir kullanım.** Mağaza, yapay zekâ özelliklerini hukuka 
 
 X.10. **Alt işleyenler ve yurt dışına aktarım.** Yapay zekâ işlemleri için Mağaza'nın gönderdiği içerik (ürün adı, açıklaması, nitelikleri, ürün görselleri ve Mağaza'nın yazdığı talimat) Platform'un seçtiği servis sağlayıcılara iletilir. Güncel sağlayıcı listesi ve verinin işlendiği ülkeler [adres]'te yayımlanır; liste değiştiğinde Mağaza bilgilendirilir. Bu sağlayıcılar yurt dışındadır. Platform, alıcı müşterilere ait kişisel verileri bu servislere göndermeyecek teknik önlemleri alır; Mağaza da talimat ve içerik alanlarına kişisel veri yazmamayı kabul eder.
 
-X.11. **Kendi anahtarını kullanma.** Paket izin veriyorsa Mağaza kendi servis hesabının anahtarını bağlayabilir. Bu durumda işlem Mağaza'nın o sağlayıcıyla yaptığı sözleşmeye tabidir, ücreti sağlayıcı Mağaza'dan alır ve platform kredisi düşülmez.
+X.11. **Kendi anahtarını kullanma.** Yapay zekâ varsayılan olarak platform kredisiyle çalışır. Platform yazılı olarak izin verirse Mağaza kendi servis hesabının anahtarını bağlayabilir; Platform bu izni bildirerek kaldırabilir. Bu durumda işlem Mağaza'nın o sağlayıcıyla yaptığı sözleşmeye tabidir, ücreti sağlayıcı Mağaza'dan alır ve platform kredisi düşülmez.
 
 X.12. **Hizmetin değişmesi.** Platform, arkadaki servis sağlayıcıyı ve modeli, benzer nitelikte sonuç vermek kaydıyla, önceden bildirmeksizin değiştirebilir.
 
@@ -100,4 +100,21 @@ X.12. **Hizmetin değişmesi.** Platform, arkadaki servis sağlayıcıyı ve mod
 7. **Mali müşavir teyidi:** satışta tam tutarlı fatura; süresi dolan kredi; 12 ay ömür.
 8. **Hukukçu:** §4 maddeleri; KVKK yurt dışı aktarım dayanağı (standart sözleşme, aydınlatma metni); alt işleyen listesinin yayımlanacağı sayfa.
 9. **Üst panel ayarları:** paket limiti `ai_free_credits_per_month` (500 / 1.500), kredi paketleri (ad, kredi, TL), yönlendirme.
-10. Bayrak `ai.platform_credits` önce tek bir deneme mağazasında açılır.
+10. ~~Bayrak `ai.platform_credits` önce tek bir deneme mağazasında açılır.~~ 2026-12-03: varsayılanı açık (adr/0085 Ek 2026-12-03).
+
+## 6. Varsayılan kredi ve kendi anahtar ayrıcalığı (2026-12-03)
+
+| Konu | Durum |
+|---|---|
+| Varsayılan yol | Platform kredisi. Değer yazmayan paketler açık alır; mağaza panelinde Ayarlar › Yapay zekâ önce krediyi gösterir. |
+| Kendi anahtar | Ayrıcalık: üst panelde Mağazalar › mağaza › özellik istisnası "Yapay zekâ: kendi anahtarı (ayrıcalık, BYOK)" açılır (gerekçe zorunlu). Kapalıyken anahtar bağlanamaz, kayıtlı anahtar kullanılmaz. |
+| Eski mağazalar | Üst panelin tek seferlik göç betiği, paketi bu bayrağı yazmayan her mağazaya süresiz "açık" istisnası yazar; kaldırmak elle yapılır. |
+| Aylık hak (var olan planlar) | Üst panel › Planlar › plan › "Aylık ücretsiz yapay zekâ kredisi": Başlangıç 500, Profesyonel 1.500. Yalnız yeni geliştirme tohumu bunu kendisi yazar. |
+| Sohbet | Sahip panoda, "Sohbet" menüsünde ve "Yardımcı" düğmesinde tek adımda açar (Ayarlar'daki aydınlatma onayı yine sorulur); her soru 3 kredi (ayarlardaki kredi kartında yazar). |
+| Üst panele bağlı olmayan mağaza | Kendi anahtar hakkı açık sayılır (kredi yolu orada yok); adr/0085 Ek 2026-12-03. |
+
+### Kalite karşılaştırması (iki yol)
+
+- **Hangi model:** kendi anahtarda bağlanan servisin modeli (DeepSeek `deepseek-flash`, Gemini `gemini-4-hydrogen`, MiniMax `MiniMax-M3.1-Flash`, Qwen `qwen3.8-flash`); kredide üst panel yönlendirmesi: metin DeepSeek, MiniMax ya da Qwen (Gemini metni kredide kapalı), sohbet yalnız DeepSeek ya da Qwen (araç çağırması doğrulanmış).
+- **Nasıl koşulur:** `AI_EVAL_SERVICE=<gemini|deepseek|qwen|platform> pnpm --filter backend ai:eval` (yalnız yerel mağaza, `NODE_ENV` development ya da test; yönetilmeyen mağazada kendi anahtar zaten açık, ücretsiz katmanda `AI_EVAL_PAUSE_MS=20000`). Aynı 8 soruyu sorar, `apps/backend/.ai-eval/ai-eval-<servis>.md` raporunu yazar (git yok sayar; cevaplar mağaza verisinden gelir, müşteri adı içerebilir, paylaşmadan önce okuyun).
+- **Kredi yolunu yerelde açmak için eksikler:** (1) üst panelin veritabanı güncel göçlerle (`pnpm --filter control-plane medusa db:migrate`); (2) üst panelde en az bir metin sağlayıcı anahtarı (Qwen önerilir; Ayarlar › Anahtarlar) ve `text` yönlendirmesi (Yapay zekâ ayarları); (3) üst panel çalışır (`pnpm --filter control-plane dev`, 9100) ve geliştirme mağazası ona bağlı (`pnpm --filter control-plane medusa exec ./src/scripts/link-local.ts`, mağazanın ortamında `CONTROL_PLANE_URL`, `CONTROL_PLANE_PUBLIC_KEYS`, `TENANT_ID`, `TENANT_SIGNING_KEY`); (4) mağazanın planında aylık hak ya da elle yüklenmiş kredi. Sonra `AI_EVAL_SERVICE=platform`.

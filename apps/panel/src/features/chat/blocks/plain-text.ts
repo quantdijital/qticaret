@@ -35,6 +35,9 @@ export function plainText(blocks: readonly Block[]): string {
       if (block.type === "chart") {
         return [rowsText(block.title, [block.x, ...block.series], block.rows, block.currency)]
       }
+      if (block.type === "action") {
+        return [[block.title, block.summary].filter((each) => each !== "").join("\n")]
+      }
       return []
     })
     .join("\n\n")

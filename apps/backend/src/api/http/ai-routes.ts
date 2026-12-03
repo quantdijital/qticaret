@@ -18,6 +18,7 @@ import {
   AdminPatchChatConversation,
   AdminPostChatTurn,
 } from "../admin/ai/chat/validators"
+import { AdminGetChatActionRows, AdminPostChatAction } from "../admin/ai/chat/actions/validators"
 import { AI_ASSISTANT, AI_PLATFORM_CREDITS } from "../../modules/platform-settings/features"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
@@ -222,4 +223,27 @@ export const AI_ROUTES = [
       validateAndTransformBody(AdminPatchChatConversation),
     ],
   },
+  // The chat's approved actions (adr/0093 Ek 2026-12-04): one's own card read (and its
+  // rows); a click within its own budget, its body empty: what runs is the stored payload
+  ...["/admin/ai/chat/actions/:id", "/admin/ai/chat/actions/:id/rows"].map((matcher) => ({
+    matcher,
+    methods: ["GET" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      ...(matcher.endsWith("/rows") ? [validateAndTransformQuery(AdminGetChatActionRows, {})] : []),
+    ],
+  })),
+  ...["confirm", "cancel", "undo"].map((click) => ({
+    matcher: `/admin/ai/chat/actions/:id/${click}`,
+    methods: ["POST" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      rateLimit(() => RATE_LIMIT_PROFILES.ai_action, {
+        identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+      }),
+      validateAndTransformBody(AdminPostChatAction),
+    ],
+  })),
 ]

@@ -257,6 +257,11 @@ const ASSISTANT: readonly Rule[] = [
   { methods: ["POST"], path: "/admin/ai/chat/turns" },
   { methods: ["POST"], path: "/admin/ai/chat/turns/stream" },
   { methods: ["PATCH", "DELETE"], path: "/admin/ai/chat/conversations/:id" },
+  // adr/0093 Ek 2026-12-04: a click on one's own action card; the action's own panel route
+  // is asked again inside (`mayRun`), so a role runs only what it may run in the panel
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/confirm" },
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/cancel" },
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/undo" },
 ]
 
 /** What `operations` writes: the day's orders, parcels, returns, stock and moderation. */

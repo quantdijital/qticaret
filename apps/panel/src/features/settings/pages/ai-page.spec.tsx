@@ -113,7 +113,7 @@ describe("AiPage", () => {
     // Only the connected one has a menu; the others are a Bağla each
     expect(screen.getByRole("button", { name: "DeepSeek işlemleri" })).toBeInTheDocument()
     expect(screen.getAllByRole("button", { name: "Bağla" })).toHaveLength(2)
-    expect(screen.queryByText(/Paketiniz kendi anahtarınızla/)).toBeNull()
+    expect(screen.queryByText(/Kendi anahtarınızla kullanım/)).toBeNull()
     // The credits off (this stand-in answers no wallet): no trace of them
     expect(screen.queryByRole("heading", { name: "Platform kredisi" })).toBeNull()
   })
@@ -206,13 +206,35 @@ describe("AiPage", () => {
     }
   })
 
-  it("says when the package leaves the shop's own key out", async () => {
+  it("own keys not granted, a key stored from before: the table to remove it, one line", async () => {
     serve(false)
     renderPage()
-    expect(await screen.findByText(/Paketiniz kendi anahtarınızla/)).toBeInTheDocument()
+    expect(
+      await screen.findByText(/Kendi anahtarınızla kullanım mağazanıza açık değil/)
+    ).toBeInTheDocument()
     for (const connect of screen.getAllByRole("button", { name: "Bağla" })) {
       expect(connect).toBeDisabled()
     }
+  })
+
+  it("own keys not granted, none stored: no key table; no credits either: says so once", async () => {
+    serve(false)
+    const base = fetchMock.getMockImplementation() as (url: string) => Promise<unknown>
+    fetchMock.mockImplementation((url: string) => {
+      if (url === "/admin/ai/services") {
+        const answer = services(false)
+        answer.services = answer.services.map((service) => ({
+          ...service,
+          status: "not_connected",
+        }))
+        return Promise.resolve(answer)
+      }
+      return base(url)
+    })
+    renderPage()
+    expect(await screen.findByText(/platform kredisi mağazanıza açık değil/)).toBeInTheDocument()
+    expect(screen.queryByRole("table", { name: "Servisler" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Bağla" })).toBeNull()
   })
 
   it("says once, above the table, when the server cannot keep a key", async () => {

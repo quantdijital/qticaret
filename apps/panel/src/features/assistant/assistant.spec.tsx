@@ -17,6 +17,9 @@ const navigate = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const location = vi.hoisted(() => ({ pathname: "/products/x", search: {} }))
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: sdkFetch } } }))
+// The top bar's button asks the role: staff other than the owner, who get no enable offer
+// with the flag off (the owner's offer: assistant-offer.spec.tsx); known here, no request
+vi.mock("@/features/auth/api/staff", () => ({ useStaff: () => ({ role: "admin" }) }))
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
   useRouterState: ({ select }: { select: (state: unknown) => unknown }) => select({ location }),

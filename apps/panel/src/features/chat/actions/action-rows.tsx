@@ -1,0 +1,167 @@
+import { keepPreviousData, useQuery } from "@tanstack/react-query"
+import { useState } from "react"
+import { useTranslation } from "react-i18next"
+import { cn } from "@qticaret/admin-ui/lib/utils"
+import { DetailDialog } from "@qticaret/admin-ui/patterns/detail-dialog"
+import { Pagination } from "@qticaret/admin-ui/patterns/pagination"
+import { ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@qticaret/admin-ui/ui/table"
+import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
+import { ROWS_PAGE, getActionRows } from "../api/actions"
+import type { Column, Row } from "../api/types"
+import { formatCell, isNumeric } from "../blocks/format"
+
+/**
+ * A card's rows: every cell the server's, drawn in its column's format.
+ * Where a row has a `before` and an `after`, the change reads at a glance:
+ * the old value struck through and muted, the new one in weight; a row
+ * that does not change is muted as a whole, its `note` saying why.
+ */
+
+const changes = (row: Row): boolean =>
+  "before" in row && "after" in row && (row["before"] ?? null) !== (row["after"] ?? null)
+
+function cellClass(column: Column, row: Row): string {
+  const numeric = isNumeric(column.format)
+  if (!changes(row)) {
+    return cn(numeric && "tabular text-right")
+  }
+  return cn(
+    numeric && "tabular text-right",
+    column.key === "before" && "text-muted-foreground line-through decoration-muted-foreground/60",
+    column.key === "after" && "font-semibold text-foreground"
+  )
+}
+
+interface ActionRowsTableProps {
+  label: string
+  columns: Column[]
+  rows: Row[]
+  currency?: string | undefined
+}
+
+export function ActionRowsTable({ label, columns, rows, currency }: ActionRowsTableProps) {
+  const { t } = useTranslation()
+  return (
+    <Table aria-label={label}>
+      <TableHeader>
+        <TableRow className="hover:bg-transparent">
+          {columns.map((column) => (
+            <TableHead
+              key={column.key}
+              scope="col"
+              className={cn(
+                "px-3 text-[13px] text-muted-foreground",
+                isNumeric(column.format) && "text-right"
+              )}
+            >
+              {column.label}
+            </TableHead>
+          ))}
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {rows.length === 0 ? (
+          <TableRow className="hover:bg-transparent">
+            <TableCell colSpan={columns.length} className="px-3 text-muted-foreground">
+              {t("ai.chat.tableEmpty")}
+            </TableCell>
+          </TableRow>
+        ) : null}
+        {rows.map((row, index) => (
+          <TableRow
+            key={index}
+            data-changes={changes(row) ? "" : undefined}
+            className={cn(!changes(row) && "before" in row && "text-muted-foreground")}
+          >
+            {columns.map((column) => (
+              <TableCell key={column.key} className={cn("px-3", cellClass(column, row))}>
+                {formatCell(row[column.key] ?? null, column.format, currency)}
+              </TableCell>
+            ))}
+          </TableRow>
+        ))}
+      </TableBody>
+    </Table>
+  )
+}
+
+interface ActionRowsDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  actionId: string
+  title: string
+  /** The rows the card holds in all, as it says; the route's count wins once read. */
+  total: number
+}
+
+/** "Tümünü gör": every row of the card, a page of 50 at a time from the rows route. */
+export function ActionRowsDialog({
+  open,
+  onOpenChange,
+  actionId,
+  title,
+  total,
+}: ActionRowsDialogProps) {
+  const { t } = useTranslation()
+  const [page, setPage] = useState(0)
+  const rows = useQuery({
+    queryKey: ["ai-chat", "action-rows", actionId, page],
+    queryFn: () => getActionRows(actionId, page * ROWS_PAGE),
+    enabled: open,
+    staleTime: 60_000,
+    placeholderData: keepPreviousData,
+    retry: false,
+  })
+  const count = rows.data?.count ?? total
+  return (
+    <DetailDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={t("ai.chat.action.rowsTitle", { title })}
+      size="xl"
+      pane
+    >
+      <DialogBody list>
+        {rows.isPending ? (
+          <div role="status" aria-label={t("ai.chat.action.rowsLoading")}>
+            <LoadingRows rows={5} />
+          </div>
+        ) : rows.isError ? (
+          <ErrorState
+            text={t("ai.chat.action.rowsError")}
+            onRetry={() => {
+              void rows.refetch()
+            }}
+          />
+        ) : (
+          <div className="overflow-hidden rounded-md border">
+            <ActionRowsTable
+              label={title}
+              columns={rows.data.columns}
+              rows={rows.data.rows}
+              currency={rows.data.currency}
+            />
+            {count > ROWS_PAGE ? (
+              <Pagination
+                page={page}
+                pageSize={ROWS_PAGE}
+                count={count}
+                onPageChange={(next) => {
+                  setPage(Math.max(0, Math.min(next, Math.ceil(count / ROWS_PAGE) - 1)))
+                }}
+              />
+            ) : null}
+          </div>
+        )}
+      </DialogBody>
+    </DetailDialog>
+  )
+}

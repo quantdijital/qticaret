@@ -1,13 +1,21 @@
+import { actionOf } from "./read-action"
+import {
+  SCREEN_KEY,
+  bagOf,
+  columnOf,
+  columnsOf,
+  currencyOf,
+  listOf,
+  rowsOf,
+  textOf,
+} from "./read-parts"
 import type {
   Block,
-  CellFormat,
   ChatMessage,
   ChatStep,
-  Column,
   Conversation,
   ConversationDetail,
   ConversationPage,
-  Row,
 } from "./types"
 
 /**
@@ -16,70 +24,15 @@ import type {
  * is skipped rather than drawn wrong.
  */
 
-type Bag = Record<string, unknown>
-
-const FORMATS = new Set<CellFormat>(["text", "number", "money", "percent", "date"])
 const CHARTS = new Set(["line", "bar", "pie"])
-// Our own map's keys only, as the side assistant keeps them
-const SCREEN_KEY = /^[A-Za-z0-9._-]{1,100}$/
-const CURRENCY = /^[A-Za-z]{3}$/
-const MAX_ROWS = 100
-const MAX_COLUMNS = 8
-
-const bagOf = (value: unknown): Bag | null =>
-  typeof value === "object" && value !== null && !Array.isArray(value) ? (value as Bag) : null
-
-const listOf = (value: unknown): unknown[] => (Array.isArray(value) ? value : [])
-
-const textOf = (value: unknown): string => (typeof value === "string" ? value : "")
-
-function columnOf(value: unknown): Column | null {
-  const column = bagOf(value)
-  const key = column?.["key"]
-  if (typeof key !== "string" || key === "") {
-    return null
-  }
-  const format = column?.["format"]
-  return {
-    key,
-    label: textOf(column?.["label"]) || key,
-    format: FORMATS.has(format as CellFormat) ? (format as CellFormat) : "text",
-  }
-}
-
-const columnsOf = (value: unknown): Column[] =>
-  listOf(value)
-    .flatMap((each) => columnOf(each) ?? [])
-    .slice(0, MAX_COLUMNS)
-
-function rowsOf(value: unknown): Row[] {
-  return listOf(value)
-    .slice(0, MAX_ROWS)
-    .flatMap((each): Row[] => {
-      const row = bagOf(each)
-      if (!row) {
-        return []
-      }
-      return [
-        Object.fromEntries(
-          Object.entries(row).map(([key, cell]) => [
-            key,
-            typeof cell === "string" || (typeof cell === "number" && Number.isFinite(cell))
-              ? cell
-              : null,
-          ])
-        ),
-      ]
-    })
-}
-
-const currencyOf = (value: unknown): { currency?: string } =>
-  typeof value === "string" && CURRENCY.test(value) ? { currency: value.toUpperCase() } : {}
 
 function blockOf(value: unknown): Block | null {
   const block = bagOf(value)
   if (!block) {
     return null
+  }
+  if (block["type"] === "action") {
+    return actionOf(block)
   }
   if (block["type"] === "text") {
     const text = textOf(block["text"])

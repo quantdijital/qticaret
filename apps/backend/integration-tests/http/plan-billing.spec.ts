@@ -89,9 +89,9 @@ medusaIntegrationTestRunner({
       // so each takes its default
       expect(summary.features).toEqual([
         { key: "catalog.product_videos", enabled: true },
-        { key: "ai.own_keys", enabled: true },
-        // adr/0085: off by default
-        { key: "ai.platform_credits", enabled: false },
+        // adr/0085 Ek 2026-12-03: own keys a privilege, the platform's credits the default
+        { key: "ai.own_keys", enabled: false },
+        { key: "ai.platform_credits", enabled: true },
         // docs/24 D1: off until the platform admin says so
         { key: "sales.international_ready", enabled: false },
         { key: "exchange_rates.accept_rate_jump", enabled: false },

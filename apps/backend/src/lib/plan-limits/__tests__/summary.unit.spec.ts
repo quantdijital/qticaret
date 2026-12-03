@@ -210,9 +210,9 @@ describe("readPlanSummary (Settings > Abonelik, adr/0061 Ek C14)", () => {
     // A flag the document does not name takes its default (on)
     expect(summary.features).toEqual([
       { key: "catalog.product_videos", enabled: false },
-      { key: "ai.own_keys", enabled: true },
-      // adr/0085: off by default
-      { key: "ai.platform_credits", enabled: false },
+      { key: "ai.own_keys", enabled: false },
+      // adr/0085 Ek 2026-12-03: own keys a privilege, the platform's credits the default
+      { key: "ai.platform_credits", enabled: true },
       // docs/24 D1: off until the platform admin says so
       { key: "sales.international_ready", enabled: false },
       { key: "exchange_rates.accept_rate_jump", enabled: false },

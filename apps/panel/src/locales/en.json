@@ -881,8 +881,8 @@
           },
           "own_keys": {
             "label": "Your own AI key",
-            "summary": "AI services are connected with the shop's own key.",
-            "description": "AI services are connected with the key of the shop's own account; the service bills the shop directly. Connections are under Settings > AI."
+            "summary": "A shop the platform allows connects AI with its own key.",
+            "description": "A shop the platform allows connects AI services with its own account's key; the service bills the shop directly. Connections are under Settings > AI."
           },
           "platform_credits": {
             "label": "Platform credits",
@@ -16320,7 +16320,73 @@
       "tableEmpty": "No records.",
       "openInChat": "Open in the chat page",
       "toBottom": "Jump to the latest",
-      "loading": "Loading the chat"
+      "loading": "Loading the chat",
+      "action": {
+        "said": "{{title}}: {{status}}",
+        "serverNote": "The system worked out this preview from your shop's data. Nothing changes until you approve.",
+        "status": {
+          "proposed": "Awaiting approval",
+          "confirmed": "Applying",
+          "undoing": "Undoing",
+          "done": "Applied",
+          "undone": "Undone",
+          "cancelled": "Cancelled",
+          "expired": "Expired",
+          "failed": "Not applied",
+          "stale": "Records changed",
+          "missing": "Not found"
+        },
+        "confirm": "Approve",
+        "cancel": "Cancel",
+        "undo": "Undo",
+        "deleteDraft": "Delete draft",
+        "expiresIn": "Approve within {{count}} min",
+        "expiresSoon": "Less than a minute left to approve",
+        "undoIn": "You can undo within {{count}} min",
+        "undoSoon": "Less than a minute left to undo",
+        "running": "Applying…",
+        "undoing": "Undoing…",
+        "slow": "Still in progress. You can refresh the status in a moment.",
+        "refresh": "Refresh status",
+        "askAgain": "Ask again",
+        "expired": "The approval time ran out; nothing changed. You can ask again.",
+        "cancelled": "You cancelled; nothing changed.",
+        "stale": "The records changed after the preview; nothing was written. Ask again for fresh data.",
+        "failed": "The change could not be applied.",
+        "undone": "The change was undone.",
+        "missing": "This change was not found.",
+        "counts": {
+          "changed": "{{changed}} of {{targets}} records will change",
+          "unchanged": "{{count}} already match",
+          "skipped": "{{count}} will be skipped (reason in the table)"
+        },
+        "warnings": "Warnings",
+        "bodyLabel": "Draft preview",
+        "seeAll": "See all ({{count}})",
+        "rowsTitle": "{{title}}: all rows",
+        "rowsLoading": "Loading rows",
+        "rowsError": "The rows could not be loaded.",
+        "confirmTitle": "Apply this change?",
+        "confirmQuestion": "{{summary}} Do you approve?",
+        "confirmApply": "Yes, apply",
+        "examplesLabel": "Things it can do",
+        "examples": {
+          "draft": "Move out-of-stock products to draft",
+          "raise": "Raise prices in a category by 10%"
+        },
+        "examplesHint": "It shows what will change first; nothing changes until you approve. Clicking an example puts it in the box to edit and send.",
+        "errors": {
+          "forbidden": "Your role cannot make this change.",
+          "notFound": "This change was not found.",
+          "inProgress": "The change is already in progress.",
+          "expired": "The approval time ran out.",
+          "stale": "The records changed after the preview; nothing was written.",
+          "notOpen": "This change is no longer open.",
+          "undoUnavailable": "Could not undo: the time ran out or the records changed meanwhile.",
+          "rateLimited": "Tried too often. Wait a moment and try again.",
+          "generic": "The change could not be made right now. Try again shortly."
+        }
+      }
     },
     "assistant": {
       "title": "Assistant",
@@ -16376,20 +16442,31 @@
       "setting": {
         "title": "Assistant",
         "description": "An assistant that opens on the right of the panel: write what you want to do and it shows the screen where it is done; it answers short questions about sales, orders or stock from the shop's data. Shortcut ⌘J / Ctrl+J.",
-        "detail": "What staff write, and a summary of the reports asked about (without customers' names), goes to the shop's connected AI service. A conversation is kept for 24 hours at most; New chat or signing out deletes it at once.",
+        "detail": "What staff write, and a summary of the reports asked about (without customers' names), goes to the AI service. A conversation is kept for 24 hours at most; New chat or signing out deletes it at once.",
         "ownerOnly": "What staff write goes to an outside service, so only the shop's owner can turn this on or off.",
-        "connect": "Connect AI: it can be turned on once a service that supports tool calling is connected in the list above.",
+        "connect": "No AI service can run the chat right now; see Settings > AI.",
         "confirmTitle": "Turn on the assistant?",
         "confirmDescription": "Before turning it on, read what the assistant does and where the text goes.",
         "confirmWhat": "What it does: it shows the panel's screen for a staff member's question. It changes nothing by itself.",
-        "confirmWhere": "Where the text goes: what staff write goes to the shop's connected AI service under the shop's own agreement with it; the service may be abroad. Personal details such as a customer's name or phone should not be typed.",
+        "confirmWhere": "Where the text goes: what staff write goes to the AI service (on platform credits, the service the platform contracts); it may be abroad. Do not write personal data such as a customer's name or phone.",
         "confirmKeep": "Keeping: a conversation is kept for 24 hours at most; New chat or signing out deletes it at once. What is typed is not written to the database or the logs.",
         "confirmAction": "Turn on the assistant"
+      },
+      "offer": {
+        "title": "AI chat",
+        "text": "Ask about your shop's sales, orders and products; answers come as text, tables or charts. The Assistant also opens the screen you look for. Questions go to the AI service, so do not write personal data such as a customer's name.",
+        "credits": "Each question uses platform credits; details are under Settings > AI.",
+        "enable": "Turn on AI",
+        "settings": "Settings",
+        "blocked": "No AI service can run the chat right now.",
+        "close": "Close",
+        "enabled": "AI chat is on.",
+        "notOn": "Chat is not on; the store owner can turn it on."
       }
     },
     "title": "AI",
-    "description": "Services you connect with your own key draft product texts and images.",
-    "notInPlan": "Your plan does not include using AI with your own key. Stored keys are kept and work again once your plan changes.",
+    "description": "AI drafts product texts and images; it runs on platform credits.",
+    "notInPlan": "Using your own key is not open to your shop; stored keys are not used, and you can remove them.",
     "capabilities": {
       "text": "Writing text",
       "vision": "Understanding images",
@@ -16597,7 +16674,7 @@
     "errors": {
       "no_service": "No connected AI service can do this.",
       "service_unavailable": "The chosen service can no longer do this. Pick another one from the list.",
-      "own_keys_not_in_plan": "Your plan does not include AI with your own key.",
+      "own_keys_not_in_plan": "Connecting your own AI key is not open to your shop; AI runs on platform credits.",
       "key_rejected": "{{name}} did not accept the key. Change it under Settings › AI.",
       "provider_balance": "The {{name}} account has no balance or quota left.",
       "provider_busy": "{{name}} is busy right now. Try again shortly.",
@@ -16866,7 +16943,7 @@
     },
     "credits": {
       "title": "Platform credits",
-      "description": "AI work runs on these credits, with no key of your own.",
+      "description": "AI work runs on these credits; your plan gives credits every month.",
       "plan": "{{remaining}} credits left this month",
       "planRenews": "Renews on {{date}}",
       "planUsedUp": "This month's credits are used up; they renew on {{date}}.",
@@ -16896,8 +16973,12 @@
         "packCredits": "{{credits}} credits",
         "submit": "Send request",
         "refresh": "Refresh the list"
-      }
-    }
+      },
+      "chatTurn": "Each question in Chat and the Assistant costs {{credits}} credits.",
+      "left": "{{credits}} credits",
+      "leftLabel": "AI credits left: {{credits}}"
+    },
+    "noCredits": "AI is not available now: platform credits are not open to your shop."
   },
   "sampleCatalog": {
     "badge": "Sample",

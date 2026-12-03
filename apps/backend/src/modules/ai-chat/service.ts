@@ -1,19 +1,12 @@
-import type { EntityManager } from "@medusajs/framework/mikro-orm/knex"
 import type { Context } from "@medusajs/framework/types"
 import {
   InjectManager,
   InjectTransactionManager,
   MedusaContext,
-  MedusaService,
   generateEntityId,
 } from "@medusajs/framework/utils"
-import { AiChatConversation } from "./models/ai-chat-conversation"
-import { AiChatMessage } from "./models/ai-chat-message"
-
-type Executor = Pick<EntityManager, "execute">
-
-const managerOf = (context: Context): Executor =>
-  (context.transactionManager ?? context.manager) as Executor
+import { AiChatActionStore, insertAction, managerOf } from "./actions-store"
+import type { NewAction } from "./actions-store"
 
 export interface ChatConversationRow {
   id: string
@@ -49,6 +42,8 @@ export interface AppendTurnInput {
   title: string
   user: ChatMessageInput
   assistant: ChatMessageInput
+  /** The actions the reply proposes (adr/0093 Ek 2026-12-04), kept with it. */
+  actions?: readonly NewAction[] | undefined
 }
 
 export interface AppendedTurn {
@@ -68,7 +63,7 @@ const MESSAGE_COLUMNS = "id, conversation_id, role, blocks, model_context, sugge
  * itself, so a conversation is never reached by its id alone. Rows are
  * deleted for good; nothing here is soft-deleted.
  */
-class AiChatModuleService extends MedusaService({ AiChatConversation, AiChatMessage }) {
+class AiChatModuleService extends AiChatActionStore {
   /** The person's conversations, the latest touched first. */
   @InjectManager()
   async listFor(
@@ -191,6 +186,14 @@ class AiChatModuleService extends MedusaService({ AiChatConversation, AiChatMess
     // A millisecond apart, so the reply always reads after the message it answers
     const userMessage = await insert("user", input.user, now)
     const message = await insert("assistant", input.assistant, new Date(now.getTime() + 1))
+    const owner = {
+      user_id: input.user_id,
+      conversation_id: conversation.id,
+      message_id: message.id,
+    }
+    for (const action of input.actions ?? []) {
+      await insertAction(manager, owner, action, now)
+    }
     return { conversation, user_message: userMessage, message, created }
   }
 
@@ -202,6 +205,7 @@ class AiChatModuleService extends MedusaService({ AiChatConversation, AiChatMess
   ): Promise<void> {
     const manager = managerOf(sharedContext)
     for (const id of turn.message_ids) {
+      await manager.execute(`DELETE FROM ai_chat_action WHERE message_id = ?`, [id])
       await manager.execute(`DELETE FROM ai_chat_message WHERE id = ? AND conversation_id = ?`, [
         id,
         turn.conversation_id,
@@ -245,6 +249,7 @@ class AiChatModuleService extends MedusaService({ AiChatConversation, AiChatMess
       return false
     }
     await manager.execute(`DELETE FROM ai_chat_message WHERE conversation_id = ?`, [id])
+    await manager.execute(`DELETE FROM ai_chat_action WHERE conversation_id = ?`, [id])
     return true
   }
 
@@ -252,6 +257,7 @@ class AiChatModuleService extends MedusaService({ AiChatConversation, AiChatMess
   @InjectTransactionManager()
   async forgetStaff(userId: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
     const manager = managerOf(sharedContext)
+    await manager.execute(`DELETE FROM ai_chat_action WHERE user_id = ?`, [userId])
     await manager.execute(
       `DELETE FROM ai_chat_message WHERE conversation_id IN
          (SELECT id FROM ai_chat_conversation WHERE user_id = ?)`,
@@ -264,6 +270,11 @@ class AiChatModuleService extends MedusaService({ AiChatConversation, AiChatMess
   @InjectTransactionManager()
   async prune(before: Date, @MedusaContext() sharedContext: Context = {}): Promise<number> {
     const manager = managerOf(sharedContext)
+    await manager.execute(
+      `DELETE FROM ai_chat_action WHERE conversation_id IN
+         (SELECT id FROM ai_chat_conversation WHERE updated_at < ?)`,
+      [before]
+    )
     await manager.execute(
       `DELETE FROM ai_chat_message WHERE conversation_id IN
          (SELECT id FROM ai_chat_conversation WHERE updated_at < ?)`,

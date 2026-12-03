@@ -881,7 +881,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.service_unavailable":
     "Seçilen servis bağlı değil ya da bu işi yapamıyor. Listeden başka bir servis seçin.",
   "ai.own_keys_not_in_plan":
-    "Paketiniz kendi servis anahtarınızla (BYOK) yapay zekâ kullanımını kapsamıyor.",
+    "Kendi yapay zekâ anahtarınızı bağlamak mağazanıza açık değil; yapay zekâ platform kredisiyle çalışır.",
   "ai.key_rejected":
     "Servis anahtarı (API key) kabul etmedi. Ayarlar > Yapay zekâ sayfasından anahtarı kontrol edin.",
   "ai.provider_balance":
@@ -999,6 +999,18 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.assistant_conversation_gone": "Bu sohbet artık yok; yeni bir sohbet başlatın.",
   "ai.chat_conversation_full": "Bu sohbet çok uzadı. Devam etmek için yeni bir sohbet başlatın.",
   "ai.chat_turn_in_progress": "Bu mesaj zaten gönderildi; cevabı sohbette görünecek.",
+  // adr/0093 Ek 2026-12-04: the chat's approved actions
+  "ai.action_not_found": "Bu işlem bulunamadı.",
+  "ai.action_expired": "Bu işlemin onay süresi doldu. Yeniden hazırlatabilirsiniz.",
+  "ai.action_not_open": "Bu işlem artık onay beklemiyor.",
+  "ai.action_in_progress": "Bu işlem şu anda uygulanıyor.",
+  "ai.action_stale":
+    "Kayıtlar önizlemeden sonra değişti; hiçbir şey uygulanmadı. İşlemi yeniden hazırlatın.",
+  "ai.action_forbidden": "Rolünüz bu işlemi yapmaya yetmiyor.",
+  "ai.action_failed": "İşlem uygulanırken bir hata oluştu; hiçbir kayıt ya da bir kısmı değişmedi.",
+  "ai.action_interrupted": "İşlem yarıda kaldı; yazılanlar Geri al ile geri alınabilir.",
+  "ai.action_undo_unavailable":
+    "Bu işlem geri alınamıyor: süresi geçti, geri alınamayan bir işlem ya da kayıt o arada değişti.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",
   // Aşama 9: reviews and questions
   "ai.reviews_off":
