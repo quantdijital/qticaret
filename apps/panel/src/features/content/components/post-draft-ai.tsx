@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
-import { Sparkles } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import {
   Dialog,
@@ -86,6 +87,11 @@ export function PostDraftAi({ postId, empty, onUse }: PostDraftAiProps) {
   const [confirming, setConfirming] = useState(false)
   const [hintGone, setHintGone] = useState(hintClosed)
   const suggestion = useAiSuggestion(TASK, { type: "post", id: postId })
+  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  const aura = useAiAuraState(
+    suggestion.state.status === "loading",
+    suggestion.state.status === "suggestion"
+  )
   const { state } = suggestion
 
   if (!view?.allowed || (usable.length === 0 && hintGone)) {
@@ -138,85 +144,87 @@ export function PostDraftAi({ postId, empty, onUse }: PostDraftAiProps) {
           onOpenChange(true)
         }}
       >
-        <Sparkles />
+        <AiSparkle />
         {t("content.postDraft.button")}
       </Button>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent size="xl" pane>
-          <DialogHeader>
-            <DialogTitle>{t("content.postDraft.title")}</DialogTitle>
-            <DialogDescription>{t("content.postDraft.description")}</DialogDescription>
-          </DialogHeader>
-          <DialogBody className="flex flex-col gap-3">
-            {usable.length === 0 ? (
-              <AiConnectHint
-                onClose={() => {
-                  setOpen(false)
-                  setHintGone(true)
-                }}
-              />
-            ) : confirming ? (
-              <div
-                role="alert"
-                className="flex flex-col gap-3 rounded-md border border-destructive/40 p-3"
-              >
-                <p className="text-sm">{t("content.postDraft.replaceWarning")}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button type="button" size="sm" onClick={() => void use()}>
-                    {t("content.postDraft.replace")}
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="cancel"
-                    onClick={() => {
-                      setConfirming(false)
-                    }}
-                  >
-                    {t("content.postDraft.back")}
-                  </Button>
+        <AiAura asChild state={aura}>
+          <DialogContent size="xl" pane>
+            <DialogHeader>
+              <DialogTitle>{t("content.postDraft.title")}</DialogTitle>
+              <DialogDescription>{t("content.postDraft.description")}</DialogDescription>
+            </DialogHeader>
+            <DialogBody className="flex flex-col gap-3">
+              {usable.length === 0 ? (
+                <AiConnectHint
+                  onClose={() => {
+                    setOpen(false)
+                    setHintGone(true)
+                  }}
+                />
+              ) : confirming ? (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-3 rounded-md border border-destructive/40 p-3"
+                >
+                  <p className="text-sm">{t("content.postDraft.replaceWarning")}</p>
+                  <div className="flex flex-wrap gap-2">
+                    <Button type="button" size="sm" onClick={() => void use()}>
+                      {t("content.postDraft.replace")}
+                    </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="cancel"
+                      onClick={() => {
+                        setConfirming(false)
+                      }}
+                    >
+                      {t("content.postDraft.back")}
+                    </Button>
+                  </div>
                 </div>
-              </div>
-            ) : (
-              <>
-                <AiServicePicker
-                  services={usable}
-                  value={service}
-                  disabled={state.status === "loading"}
-                  onChange={(id) => {
-                    setPicked(id)
-                    ask({ service: id, option })
-                  }}
-                />
-                <AiSuggestionBox
-                  state={state}
-                  options={view.options}
-                  option={option}
-                  onOption={(next) => {
-                    setOption(next)
-                    ask({ option: next })
-                  }}
-                  onUse={() => void use()}
-                  onRetry={() => {
-                    ask({ option })
-                  }}
-                  onTryWith={(id) => {
-                    if (usable.includes(id)) {
+              ) : (
+                <>
+                  <AiServicePicker
+                    services={usable}
+                    value={service}
+                    disabled={state.status === "loading"}
+                    onChange={(id) => {
                       setPicked(id)
+                      ask({ service: id, option })
+                    }}
+                  />
+                  <AiSuggestionBox
+                    state={state}
+                    options={view.options}
+                    option={option}
+                    onOption={(next) => {
+                      setOption(next)
+                      ask({ option: next })
+                    }}
+                    onUse={() => void use()}
+                    onRetry={() => {
+                      ask({ option })
+                    }}
+                    onTryWith={(id) => {
+                      if (usable.includes(id)) {
+                        setPicked(id)
+                      }
+                      void suggestion.tryWith(id)
+                    }}
+                    onDismiss={() => {
+                      onOpenChange(false)
+                    }}
+                    preview={
+                      draft ? <PostDraftPreview draft={draft} /> : <p>{t("ai.suggest.refused")}</p>
                     }
-                    void suggestion.tryWith(id)
-                  }}
-                  onDismiss={() => {
-                    onOpenChange(false)
-                  }}
-                  preview={
-                    draft ? <PostDraftPreview draft={draft} /> : <p>{t("ai.suggest.refused")}</p>
-                  }
-                />
-              </>
-            )}
-          </DialogBody>
-        </DialogContent>
+                  />
+                </>
+              )}
+            </DialogBody>
+          </DialogContent>
+        </AiAura>
       </Dialog>
     </>
   )

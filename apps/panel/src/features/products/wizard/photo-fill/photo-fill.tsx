@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query"
-import { ImagePlus, Loader2, Sparkles } from "lucide-react"
+import { ImagePlus, Loader2 } from "lucide-react"
 import { useRef, useState } from "react"
 import { useFormContext } from "react-hook-form"
 import { useTranslation } from "react-i18next"
+import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { toast } from "sonner"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import {
@@ -83,6 +85,8 @@ function PhotoFillDialog(props: {
   const service = picked && usable.includes(picked) ? picked : (remembered ?? usable[0] ?? "")
   const { state } = suggestion
   const busy = uploading || state.status === "loading"
+  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  const aura = useAiAuraState(state.status === "loading", state.status === "suggestion")
   const definitions = productDefinitions(template)
 
   const ask = (mediaId: string, chosen: string = service) => {
@@ -147,100 +151,102 @@ function PhotoFillDialog(props: {
         }
       }}
     >
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{t(`${P}.title`)}</DialogTitle>
-          <DialogDescription>{t(`${P}.description`)}</DialogDescription>
-        </DialogHeader>
-        {usable.length === 0 ? (
-          <AiConnectHint
-            words={`${P}.hint`}
-            onClose={() => {
-              onHintClosed()
-              onClose()
-            }}
-          />
-        ) : (
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              {photo ? (
-                <img
-                  src={photo.url}
-                  alt={t(`${P}.photoAlt`)}
-                  className="size-20 rounded-md border object-cover"
-                />
-              ) : null}
-              <input
-                ref={input}
-                type="file"
-                accept={ACCEPT}
-                className="sr-only"
-                tabIndex={-1}
-                aria-hidden
-                onChange={(event) => {
-                  void choose(event.target.files?.[0])
-                  event.target.value = ""
-                }}
-              />
-              <Button
-                type="button"
-                variant="outline"
-                disabled={busy}
-                onClick={() => input.current?.click()}
-              >
-                {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
-                {uploading ? t(`${P}.uploading`) : t(photo ? `${P}.change` : `${P}.pick`)}
-              </Button>
-              <div className="min-w-48 flex-1">
-                <AiServicePicker
-                  services={usable}
-                  value={service}
-                  disabled={busy}
-                  onChange={(id) => {
-                    setPicked(id)
-                    if (photo) {
-                      ask(photo.mediaId, id)
-                    }
+      <AiAura asChild state={aura}>
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>{t(`${P}.title`)}</DialogTitle>
+            <DialogDescription>{t(`${P}.description`)}</DialogDescription>
+          </DialogHeader>
+          {usable.length === 0 ? (
+            <AiConnectHint
+              words={`${P}.hint`}
+              onClose={() => {
+                onHintClosed()
+                onClose()
+              }}
+            />
+          ) : (
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                {photo ? (
+                  <img
+                    src={photo.url}
+                    alt={t(`${P}.photoAlt`)}
+                    className="size-20 rounded-md border object-cover"
+                  />
+                ) : null}
+                <input
+                  ref={input}
+                  type="file"
+                  accept={ACCEPT}
+                  className="sr-only"
+                  tabIndex={-1}
+                  aria-hidden
+                  onChange={(event) => {
+                    void choose(event.target.files?.[0])
+                    event.target.value = ""
                   }}
                 />
+                <Button
+                  type="button"
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => input.current?.click()}
+                >
+                  {uploading ? <Loader2 className="animate-spin" /> : <ImagePlus />}
+                  {uploading ? t(`${P}.uploading`) : t(photo ? `${P}.change` : `${P}.pick`)}
+                </Button>
+                <div className="min-w-48 flex-1">
+                  <AiServicePicker
+                    services={usable}
+                    value={service}
+                    disabled={busy}
+                    onChange={(id) => {
+                      setPicked(id)
+                      if (photo) {
+                        ask(photo.mediaId, id)
+                      }
+                    }}
+                  />
+                </div>
               </div>
-            </div>
-            <p className="text-xs text-muted-foreground">
-              {t(`${P}.note`, { name: serviceName(t, service) })}
-            </p>
-            {photo && state.status !== "idle" ? (
-              <AiSuggestionBox
-                state={state}
-                preview={
-                  card ? (
-                    <PhotoCardPreview
-                      card={card}
-                      categoryName={categoryName(card.category_id)}
-                      definitions={definitions}
-                    />
-                  ) : undefined
-                }
-                onUse={() => void use()}
-                onRetry={() => void suggestion.retry()}
-                onTryWith={(id) => {
-                  if (usable.includes(id)) {
-                    setPicked(id)
+              <p className="text-xs text-muted-foreground">
+                {t(`${P}.note`, { name: serviceName(t, service) })}
+              </p>
+              {photo && state.status !== "idle" ? (
+                <AiSuggestionBox
+                  state={state}
+                  preview={
+                    card ? (
+                      <PhotoCardPreview
+                        card={card}
+                        categoryName={categoryName(card.category_id)}
+                        definitions={definitions}
+                      />
+                    ) : undefined
                   }
-                  void suggestion.tryWith(id)
-                }}
-                onDismiss={close}
-              />
-            ) : null}
-          </div>
-        )}
-        {photo && state.status !== "idle" && usable.length > 0 ? null : (
-          <DialogFooter>
-            <Button type="button" variant="cancel" onClick={close}>
-              {t("ai.suggest.dismiss")}
-            </Button>
-          </DialogFooter>
-        )}
-      </DialogContent>
+                  onUse={() => void use()}
+                  onRetry={() => void suggestion.retry()}
+                  onTryWith={(id) => {
+                    if (usable.includes(id)) {
+                      setPicked(id)
+                    }
+                    void suggestion.tryWith(id)
+                  }}
+                  onDismiss={close}
+                />
+              ) : null}
+            </div>
+          )}
+          {photo && state.status !== "idle" && usable.length > 0 ? null : (
+            <DialogFooter>
+              <Button type="button" variant="cancel" onClick={close}>
+                {t("ai.suggest.dismiss")}
+              </Button>
+            </DialogFooter>
+          )}
+        </DialogContent>
+      </AiAura>
     </Dialog>
   )
 }
@@ -272,7 +278,7 @@ export function PhotoFillButton() {
           setOpen(true)
         }}
       >
-        <Sparkles />
+        <AiSparkle />
         {t(`${P}.button`)}
       </Button>
       {open ? (

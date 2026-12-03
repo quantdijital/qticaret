@@ -97,7 +97,7 @@
 }
 
 /* A field AI answers (the chat's box): the caret in it wakes the palette */
-[data-ai-aura].ai-field:has(:focus-visible) {
+[data-ai-aura].ai-field:is(:focus-visible, :has(:focus-visible)) {
   --ai-mix: 100%;
   --ai-aura-glow: 0 0 0 3px var(--ai-wash);
 }
@@ -215,6 +215,19 @@
   animation: none;
 }
 
+/* Where AI's words will be: a muted bar a light in the palette passes over */
+.ai-skeleton {
+  background-image: linear-gradient(
+    100deg,
+    var(--muted) 0 32%,
+    color-mix(in oklch, var(--ai-2) 16%, var(--muted)) 46%,
+    color-mix(in oklch, var(--ai-3) 14%, var(--muted)) 54%,
+    var(--muted) 68% 100%
+  );
+  background-size: 250% 100%;
+  animation: ai-shimmer var(--duration-ai-shimmer) linear infinite;
+}
+
 /* A few large words in the palette (the chat's greeting): large text only, 3:1 holds */
 .ai-gradient-text {
   color: transparent;
@@ -287,6 +300,7 @@
   .ai-orb::before,
   .ai-sparkle path,
   .ai-shimmer-text,
+  .ai-skeleton,
   .ai-reveal-seg,
   .ai-reveal-block {
     animation: none !important;

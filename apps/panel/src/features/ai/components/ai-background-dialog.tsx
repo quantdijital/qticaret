@@ -1,6 +1,7 @@
 import type { TFunction } from "i18next"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import {
   Dialog,
@@ -94,6 +95,8 @@ export function AiBackgroundDialog({
   const job = useAiBackground(source.id, current.task)
   const { state } = job
   const running = state.status === "running"
+  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  const aura = useAiAuraState(running, state.status === "ready")
 
   const close = () => {
     job.dismiss()
@@ -168,127 +171,133 @@ export function AiBackgroundDialog({
         }
       }}
     >
-      <DialogContent size="lg">
-        <DialogHeader>
-          <DialogTitle>{t(`${B}.dialog`)}</DialogTitle>
-          <DialogDescription>{t(`${P}.description`)}</DialogDescription>
-        </DialogHeader>
-        {sceneOffered ? (
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            size="sm"
-            className="self-start"
-            value={mode}
-            disabled={running}
-            aria-label={t(`${S}.mode`)}
-            onValueChange={(next) => {
-              if (next === "background" || next === "scene") {
-                switchMode(next)
-              }
-            }}
-          >
-            <ToggleGroupItem value="background">{t(`${B}.title`)}</ToggleGroupItem>
-            <ToggleGroupItem value="scene">{t(`${S}.title`)}</ToggleGroupItem>
-          </ToggleGroup>
-        ) : null}
-        {usable.length === 0 ? (
-          <AiConnectHint onClose={close} words={`${P}.hint`} />
-        ) : (
-          <div className="flex min-w-0 flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-3">
-              {offered.length > 1 || scene ? (
-                <ToggleGroup
-                  type="single"
+      <AiAura asChild state={aura}>
+        <DialogContent size="lg">
+          <DialogHeader>
+            <DialogTitle>{t(`${B}.dialog`)}</DialogTitle>
+            <DialogDescription>{t(`${P}.description`)}</DialogDescription>
+          </DialogHeader>
+          {sceneOffered ? (
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              size="sm"
+              className="self-start"
+              value={mode}
+              disabled={running}
+              aria-label={t(`${S}.mode`)}
+              onValueChange={(next) => {
+                if (next === "background" || next === "scene") {
+                  switchMode(next)
+                }
+              }}
+            >
+              <ToggleGroupItem value="background">{t(`${B}.title`)}</ToggleGroupItem>
+              <ToggleGroupItem value="scene">{t(`${S}.title`)}</ToggleGroupItem>
+            </ToggleGroup>
+          ) : null}
+          {usable.length === 0 ? (
+            <AiConnectHint onClose={close} words={`${P}.hint`} />
+          ) : (
+            <div className="flex min-w-0 flex-col gap-4">
+              <div className="flex flex-wrap items-center gap-3">
+                {offered.length > 1 || scene ? (
+                  <ToggleGroup
+                    type="single"
+                    variant="outline"
+                    size="sm"
+                    // Scenes are chips apart that wrap: twelve of the shop's own and "Özel"
+                    spacing={scene ? 1.5 : 0}
+                    className={scene ? "flex-wrap" : undefined}
+                    value={option}
+                    disabled={running}
+                    aria-label={t(`${P}.option`)}
+                    onValueChange={(next) => {
+                      if (next) {
+                        setChosen(next)
+                      }
+                    }}
+                  >
+                    {offered.map((id) => (
+                      <ToggleGroupItem key={id} value={id}>
+                        {labelOf(id)}
+                      </ToggleGroupItem>
+                    ))}
+                  </ToggleGroup>
+                ) : (
+                  <p className="text-xs text-muted-foreground">
+                    {t(`${P}.onlyOption`, {
+                      name: serviceName(t, service),
+                      option: current.labelOf(option),
+                    })}
+                  </p>
+                )}
+                <div className="min-w-48 flex-1">
+                  <AiServicePicker
+                    services={usable}
+                    value={service}
+                    disabled={running}
+                    onChange={setPicked}
+                  />
+                </div>
+              </div>
+              {typing ? <AiSceneCustom scene={custom} disabled={running || custom.saving} /> : null}
+              <AiBackgroundCompare
+                before={source.url}
+                state={state}
+                transparent={mode === "background" && ranWith === "transparent"}
+                afterAlt={t(`${P}.afterAlt`)}
+              />
+              {state.status === "error" ? (
+                <p className="text-sm text-destructive" role="alert">
+                  {failureText(t, state.failure, state.service)}
+                </p>
+              ) : null}
+              <AiTryOthers services={others} onTryWith={tryWith} reveal />
+              <AiCreditCost tasks={[current.task]} service={service} />
+              <p className="text-xs text-muted-foreground">
+                {state.status === "ready"
+                  ? (blocked ?? useNote)
+                  : t(`${P}.note`, { name: serviceName(t, service) })}
+              </p>
+            </div>
+          )}
+          <DialogFooter>
+            <Button type="button" variant="cancel" onClick={close}>
+              {t("ai.suggest.dismiss")}
+            </Button>
+            {usable.length === 0 ? null : state.status === "ready" ? (
+              <>
+                <Button
+                  type="button"
                   variant="outline"
-                  size="sm"
-                  // Scenes are chips apart that wrap: twelve of the shop's own and "Özel"
-                  spacing={scene ? 1.5 : 0}
-                  className={scene ? "flex-wrap" : undefined}
-                  value={option}
-                  disabled={running}
-                  aria-label={t(`${P}.option`)}
-                  onValueChange={(next) => {
-                    if (next) {
-                      setChosen(next)
-                    }
+                  onClick={() => {
+                    job.dismiss()
+                    start()
                   }}
                 >
-                  {offered.map((id) => (
-                    <ToggleGroupItem key={id} value={id}>
-                      {labelOf(id)}
-                    </ToggleGroupItem>
-                  ))}
-                </ToggleGroup>
-              ) : (
-                <p className="text-xs text-muted-foreground">
-                  {t(`${P}.onlyOption`, {
-                    name: serviceName(t, service),
-                    option: current.labelOf(option),
-                  })}
-                </p>
-              )}
-              <div className="min-w-48 flex-1">
-                <AiServicePicker
-                  services={usable}
-                  value={service}
-                  disabled={running}
-                  onChange={setPicked}
-                />
-              </div>
-            </div>
-            {typing ? <AiSceneCustom scene={custom} disabled={running || custom.saving} /> : null}
-            <AiBackgroundCompare
-              before={source.url}
-              state={state}
-              transparent={mode === "background" && ranWith === "transparent"}
-              afterAlt={t(`${P}.afterAlt`)}
-            />
-            {state.status === "error" ? (
-              <p className="text-sm text-destructive" role="alert">
-                {failureText(t, state.failure, state.service)}
-              </p>
-            ) : null}
-            <AiTryOthers services={others} onTryWith={tryWith} reveal />
-            <AiCreditCost tasks={[current.task]} service={service} />
-            <p className="text-xs text-muted-foreground">
-              {state.status === "ready"
-                ? (blocked ?? useNote)
-                : t(`${P}.note`, { name: serviceName(t, service) })}
-            </p>
-          </div>
-        )}
-        <DialogFooter>
-          <Button type="button" variant="cancel" onClick={close}>
-            {t("ai.suggest.dismiss")}
-          </Button>
-          {usable.length === 0 ? null : state.status === "ready" ? (
-            <>
+                  {t("ai.suggest.retry")}
+                </Button>
+                <Button
+                  type="button"
+                  disabled={blocked !== null || using}
+                  onClick={() => void use()}
+                >
+                  {t("ai.suggest.use")}
+                </Button>
+              </>
+            ) : (
               <Button
                 type="button"
-                variant="outline"
-                onClick={() => {
-                  job.dismiss()
-                  start()
-                }}
+                disabled={running || option === "" || (typing && (!custom.ready || custom.saving))}
+                onClick={start}
               >
-                {t("ai.suggest.retry")}
+                {state.status === "error" ? t("ai.suggest.retry") : t(`${P}.start`)}
               </Button>
-              <Button type="button" disabled={blocked !== null || using} onClick={() => void use()}>
-                {t("ai.suggest.use")}
-              </Button>
-            </>
-          ) : (
-            <Button
-              type="button"
-              disabled={running || option === "" || (typing && (!custom.ready || custom.saving))}
-              onClick={start}
-            >
-              {state.status === "error" ? t("ai.suggest.retry") : t(`${P}.start`)}
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
+            )}
+          </DialogFooter>
+        </DialogContent>
+      </AiAura>
     </Dialog>
   )
 }

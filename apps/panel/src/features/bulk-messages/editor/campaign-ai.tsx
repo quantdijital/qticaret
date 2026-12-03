@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
-import { Sparkles } from "lucide-react"
 import { useState } from "react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import {
   Dialog,
@@ -63,6 +64,11 @@ export function CampaignAi(props: CampaignAiProps) {
   const [confirming, setConfirming] = useState<{ candidate: string | undefined } | null>(null)
   const [hintGone, setHintGone] = useState(hintClosed)
   const suggestion = useAiSuggestion(task, entity)
+  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  const aura = useAiAuraState(
+    suggestion.state.status === "loading",
+    suggestion.state.status === "suggestion"
+  )
   const { state } = suggestion
 
   if (!view?.allowed || (usable.length === 0 && hintGone)) {
@@ -114,7 +120,7 @@ export function CampaignAi(props: CampaignAiProps) {
           setOpen(true)
         }}
       >
-        <Sparkles />
+        <AiSparkle />
         {copy?.button ?? t(`${A}.button`)}
       </Button>
       <Dialog
@@ -125,139 +131,143 @@ export function CampaignAi(props: CampaignAiProps) {
           }
         }}
       >
-        <DialogContent size="lg">
-          <DialogHeader>
-            <DialogTitle>{copy?.title ?? t(`${A}.${task}.title`)}</DialogTitle>
-            <DialogDescription>
-              {copy?.description ?? t(`${A}.${task}.description`)}
-            </DialogDescription>
-          </DialogHeader>
-          <DialogBody className="flex flex-col gap-3">
-            {dirty ? <p className="text-xs text-warning-text">{t(`${A}.dirty`)}</p> : null}
-            {usable.length === 0 ? (
-              <AiConnectHint
-                onClose={() => {
-                  setOpen(false)
-                  setHintGone(true)
-                }}
-              />
-            ) : confirming ? (
-              <div
-                role="alert"
-                className="flex flex-col gap-3 rounded-md border border-destructive/40 p-3"
-              >
-                <p className="text-sm">{confirm.text}</p>
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => void take(confirming.candidate, true)}
-                  >
-                    {confirm.replace}
-                  </Button>
-                  {confirm.keep ? (
+        <AiAura asChild state={aura}>
+          <DialogContent size="lg">
+            <DialogHeader>
+              <DialogTitle>{copy?.title ?? t(`${A}.${task}.title`)}</DialogTitle>
+              <DialogDescription>
+                {copy?.description ?? t(`${A}.${task}.description`)}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogBody className="flex flex-col gap-3">
+              {dirty ? <p className="text-xs text-warning-text">{t(`${A}.dirty`)}</p> : null}
+              {usable.length === 0 ? (
+                <AiConnectHint
+                  onClose={() => {
+                    setOpen(false)
+                    setHintGone(true)
+                  }}
+                />
+              ) : confirming ? (
+                <div
+                  role="alert"
+                  className="flex flex-col gap-3 rounded-md border border-destructive/40 p-3"
+                >
+                  <p className="text-sm">{confirm.text}</p>
+                  <div className="flex flex-wrap gap-2">
                     <Button
                       type="button"
                       size="sm"
-                      variant="outline"
-                      onClick={() => void take(confirming.candidate, false)}
+                      onClick={() => void take(confirming.candidate, true)}
                     >
-                      {confirm.keep}
+                      {confirm.replace}
                     </Button>
-                  ) : null}
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="cancel"
-                    onClick={() => {
-                      setConfirming(null)
-                    }}
-                  >
-                    {t(`${A}.back`)}
-                  </Button>
-                </div>
-              </div>
-            ) : !started ? (
-              <div className="flex flex-col gap-3">
-                {view.options.length > 0 ? (
-                  <div className="flex flex-col gap-1.5">
-                    <span id={`${task}-purpose`} className="text-sm font-medium">
-                      {t(`${A}.purpose`)}
-                    </span>
-                    <ToggleGroup
-                      type="single"
-                      variant="outline"
+                    {confirm.keep ? (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void take(confirming.candidate, false)}
+                      >
+                        {confirm.keep}
+                      </Button>
+                    ) : null}
+                    <Button
+                      type="button"
                       size="sm"
-                      value={option ?? ""}
-                      aria-labelledby={`${task}-purpose`}
-                      onValueChange={(next) => {
-                        setOption(next === "" ? undefined : next)
+                      variant="cancel"
+                      onClick={() => {
+                        setConfirming(null)
                       }}
-                      className="w-full flex-wrap"
                     >
-                      {view.options.map((each) => (
-                        <ToggleGroupItem key={each} value={each} className="flex-1">
-                          {t(`ai.options.${each}`, { defaultValue: each })}
-                        </ToggleGroupItem>
-                      ))}
-                    </ToggleGroup>
-                    <p className="text-xs text-muted-foreground">{t(`${A}.purposeHint`)}</p>
+                      {t(`${A}.back`)}
+                    </Button>
                   </div>
-                ) : null}
-                <div className="flex flex-wrap gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={() => {
+                </div>
+              ) : !started ? (
+                <div className="flex flex-col gap-3">
+                  {view.options.length > 0 ? (
+                    <div className="flex flex-col gap-1.5">
+                      <span id={`${task}-purpose`} className="text-sm font-medium">
+                        {t(`${A}.purpose`)}
+                      </span>
+                      <ToggleGroup
+                        type="single"
+                        variant="outline"
+                        size="sm"
+                        value={option ?? ""}
+                        aria-labelledby={`${task}-purpose`}
+                        onValueChange={(next) => {
+                          setOption(next === "" ? undefined : next)
+                        }}
+                        className="w-full flex-wrap"
+                      >
+                        {view.options.map((each) => (
+                          <ToggleGroupItem key={each} value={each} className="flex-1">
+                            {t(`ai.options.${each}`, { defaultValue: each })}
+                          </ToggleGroupItem>
+                        ))}
+                      </ToggleGroup>
+                      <p className="text-xs text-muted-foreground">{t(`${A}.purposeHint`)}</p>
+                    </div>
+                  ) : null}
+                  <div className="flex flex-wrap gap-2">
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => {
+                        ask({ option })
+                      }}
+                    >
+                      <AiSparkle />
+                      {t(`${A}.ask`)}
+                    </Button>
+                    <Button type="button" size="sm" variant="cancel" onClick={close}>
+                      {t("ai.suggest.dismiss")}
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <AiServicePicker
+                    services={usable}
+                    value={service}
+                    disabled={state.status === "loading"}
+                    onChange={(id) => {
+                      setPicked(id)
+                      ask({ service: id, option })
+                    }}
+                  />
+                  <AiSuggestionBox
+                    state={state}
+                    options={view.options}
+                    option={option}
+                    onOption={(next) => {
+                      setOption(next)
+                      ask({ option: next })
+                    }}
+                    onUse={use}
+                    onRetry={() => {
                       ask({ option })
                     }}
-                  >
-                    <Sparkles />
-                    {t(`${A}.ask`)}
-                  </Button>
-                  <Button type="button" size="sm" variant="cancel" onClick={close}>
-                    {t("ai.suggest.dismiss")}
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <>
-                <AiServicePicker
-                  services={usable}
-                  value={service}
-                  disabled={state.status === "loading"}
-                  onChange={(id) => {
-                    setPicked(id)
-                    ask({ service: id, option })
-                  }}
-                />
-                <AiSuggestionBox
-                  state={state}
-                  options={view.options}
-                  option={option}
-                  onOption={(next) => {
-                    setOption(next)
-                    ask({ option: next })
-                  }}
-                  onUse={use}
-                  onRetry={() => {
-                    ask({ option })
-                  }}
-                  onTryWith={(id) => {
-                    if (usable.includes(id)) {
-                      setPicked(id)
+                    onTryWith={(id) => {
+                      if (usable.includes(id)) {
+                        setPicked(id)
+                      }
+                      void suggestion.tryWith(id)
+                    }}
+                    onDismiss={close}
+                    preview={
+                      preview && state.status === "suggestion"
+                        ? preview(state.suggestion)
+                        : undefined
                     }
-                    void suggestion.tryWith(id)
-                  }}
-                  onDismiss={close}
-                  preview={
-                    preview && state.status === "suggestion" ? preview(state.suggestion) : undefined
-                  }
-                />
-              </>
-            )}
-          </DialogBody>
-        </DialogContent>
+                  />
+                </>
+              )}
+            </DialogBody>
+          </DialogContent>
+        </AiAura>
       </Dialog>
     </>
   )

@@ -1,14 +1,17 @@
 import { useState } from "react"
-import type { ReactNode } from "react"
+import type { CSSProperties, ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
-import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
+import { AiSkeletonLines } from "@qticaret/admin-ui/ui/ai-working"
 import { ToggleGroup, ToggleGroupItem } from "@qticaret/admin-ui/ui/toggle-group"
 import { AiCandidates } from "@/features/ai/components/ai-candidates"
 import { AiTryOthers } from "@/features/ai/components/ai-try-others"
 import { AiCreditsExhausted } from "@/features/ai/components/ai-credits-exhausted"
 import { aiFailureText, failureCodeOf, serviceName } from "@/features/ai/failure-text"
 import type { AiSuggestionState } from "@/features/ai/use-ai-suggestion"
+
+const placeStyle = (at: number) => ({ "--ai-i": Math.min(at, 12) }) as CSSProperties
 
 export interface AiSuggestionBoxProps {
   state: AiSuggestionState
@@ -94,13 +97,14 @@ export function AiSuggestionBox(props: AiSuggestionBoxProps) {
         {state.status === "loading" || state.status === "idle" ? (
           <>
             <span className="sr-only">{t("ai.suggest.loading")}</span>
-            <Skeleton className="h-4 w-full" />
-            <Skeleton className="h-4 w-4/5" />
+            {/* The words to come: bars a light in the AI palette passes over */}
+            <AiSkeletonLines />
           </>
         ) : null}
         {state.status === "suggestion" ? (
           <>
-            <p className="text-xs text-muted-foreground">
+            <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+              <AiSparkle className="size-3.5" />
               {t("ai.suggest.from", { name: serviceName(t, state.suggestion.service) })}
             </p>
             {/* A long text (a product description) scrolls inside, reachable by keyboard;
@@ -108,7 +112,7 @@ export function AiSuggestionBox(props: AiSuggestionBoxProps) {
             <div
               tabIndex={0}
               data-scroll-area="y"
-              className="flex max-h-[40vh] flex-col gap-2 overflow-x-hidden overflow-y-auto rounded-md border bg-muted/40 px-3 py-2 text-sm break-words focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="ai-reveal-block flex max-h-[40vh] flex-col gap-2 overflow-x-hidden overflow-y-auto rounded-md border bg-muted/40 px-3 py-2 text-sm break-words focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
             >
               {several ? (
                 <AiCandidates
@@ -120,7 +124,12 @@ export function AiSuggestionBox(props: AiSuggestionBoxProps) {
                 />
               ) : (
                 (preview ??
-                state.suggestion.text.split("\n").map((line, index) => <p key={index}>{line}</p>))
+                state.suggestion.text.split("\n").map((line, index) => (
+                  // The lines come in one after another as the box opens (docs/18 §4.6)
+                  <p key={index} className="ai-reveal-seg" style={placeStyle(index)}>
+                    {line}
+                  </p>
+                )))
               )}
             </div>
             <p className="text-xs text-muted-foreground">{t("ai.suggest.note")}</p>

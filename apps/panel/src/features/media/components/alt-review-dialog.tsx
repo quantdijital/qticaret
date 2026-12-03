@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
 import { toast } from "sonner"
 import { ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -66,6 +67,8 @@ export function AltReviewDialog({ open, onOpenChange }: AltReviewDialogProps) {
   })
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
+  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  const aura = useAiAuraState(running || busy.size > 0, true)
   const [starting, setStarting] = useState(false)
   const [all, setAll] = useState(false)
 
@@ -169,61 +172,63 @@ export function AltReviewDialog({ open, onOpenChange }: AltReviewDialogProps) {
   return (
     <Dialog open={open} onOpenChange={onClose}>
       {open ? (
-        <DialogContent size="lg" pane>
-          <DialogHeader>
-            <DialogTitle>{t(`${R}.title`)}</DialogTitle>
-            <DialogDescription>{t(`${R}.description`)}</DialogDescription>
-          </DialogHeader>
-          <DialogBody list className="flex flex-col gap-4">
-            <AltReviewStart
-              usable={usable}
-              service={service}
-              onService={setPicked}
-              job={job}
-              starting={starting}
-              onStart={() => void start()}
-            />
-            {list.isError ? (
-              <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />
-            ) : list.isPending ? (
-              <Skeleton className="h-24 w-full" aria-label={t("common.loading")} />
-            ) : suggestions.length === 0 ? (
-              <p className="py-6 text-center text-sm text-muted-foreground">{t(`${R}.empty`)}</p>
-            ) : (
-              <section aria-label={t(`${R}.listLabel`)} className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-medium">
-                    {t(`${R}.waiting`, { count: suggestions.length })}
-                  </p>
-                  <Button
-                    type="button"
-                    size="sm"
-                    disabled={all || busy.size > 0}
-                    onClick={() => void applyAll()}
-                  >
-                    {t(`${R}.useAll`)}
-                  </Button>
-                </div>
-                <p className="text-xs text-muted-foreground">{t(`${R}.note`)}</p>
-                <ul className="flex flex-col divide-y">
-                  {suggestions.map((each) => (
-                    <AltReviewRow
-                      key={each.id}
-                      suggestion={each}
-                      text={textOf(each)}
-                      busy={all || busy.has(each.id)}
-                      onText={(text) => {
-                        setEdits((previous) => ({ ...previous, [each.id]: text }))
-                      }}
-                      onUse={() => void applySingle(each)}
-                      onDismiss={() => void dismissOne(each)}
-                    />
-                  ))}
-                </ul>
-              </section>
-            )}
-          </DialogBody>
-        </DialogContent>
+        <AiAura asChild state={aura}>
+          <DialogContent size="lg" pane>
+            <DialogHeader>
+              <DialogTitle>{t(`${R}.title`)}</DialogTitle>
+              <DialogDescription>{t(`${R}.description`)}</DialogDescription>
+            </DialogHeader>
+            <DialogBody list className="flex flex-col gap-4">
+              <AltReviewStart
+                usable={usable}
+                service={service}
+                onService={setPicked}
+                job={job}
+                starting={starting}
+                onStart={() => void start()}
+              />
+              {list.isError ? (
+                <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />
+              ) : list.isPending ? (
+                <Skeleton className="h-24 w-full" aria-label={t("common.loading")} />
+              ) : suggestions.length === 0 ? (
+                <p className="py-6 text-center text-sm text-muted-foreground">{t(`${R}.empty`)}</p>
+              ) : (
+                <section aria-label={t(`${R}.listLabel`)} className="flex flex-col gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-sm font-medium">
+                      {t(`${R}.waiting`, { count: suggestions.length })}
+                    </p>
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={all || busy.size > 0}
+                      onClick={() => void applyAll()}
+                    >
+                      {t(`${R}.useAll`)}
+                    </Button>
+                  </div>
+                  <p className="text-xs text-muted-foreground">{t(`${R}.note`)}</p>
+                  <ul className="flex flex-col divide-y">
+                    {suggestions.map((each) => (
+                      <AltReviewRow
+                        key={each.id}
+                        suggestion={each}
+                        text={textOf(each)}
+                        busy={all || busy.has(each.id)}
+                        onText={(text) => {
+                          setEdits((previous) => ({ ...previous, [each.id]: text }))
+                        }}
+                        onUse={() => void applySingle(each)}
+                        onDismiss={() => void dismissOne(each)}
+                      />
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </DialogBody>
+          </DialogContent>
+        </AiAura>
       ) : null}
     </Dialog>
   )
