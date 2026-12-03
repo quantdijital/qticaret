@@ -18,6 +18,9 @@ const URGENT: ReadonlySet<string> = new Set([
   "access_forbidden",
 ])
 
+/** The product import's kinds: their alert opens the import screen. */
+const IMPORT_TRIGGERS: ReadonlySet<string> = new Set(["import_failed", "import_finished"])
+
 /**
  * The bell's words for a marketplace's trouble (standard §3, grouped by
  * channel, kind and hour): "Trendyol 3 ürünü reddetti", leading to the
@@ -41,10 +44,13 @@ export function marketplaceIssueAlert(t: TFunction, data: Record<string, unknown
     tone: URGENT.has(trigger)
       ? "bg-destructive-soft text-destructive-text"
       : "bg-warning-soft text-warning-text",
-    link: {
-      to: CHANNEL_PATHS[channel],
-      search: { part: "issues", ...(/^[a-z_]{1,40}$/.test(trigger) ? { trigger } : {}) },
-      params: {},
-    },
+    // A product import's alert opens its run, where its items are decided or tried again
+    link: IMPORT_TRIGGERS.has(trigger)
+      ? { to: "/settings/marketplaces/$channel/import" as const, search: {}, params: { channel } }
+      : {
+          to: CHANNEL_PATHS[channel],
+          search: { part: "issues", ...(/^[a-z_]{1,40}$/.test(trigger) ? { trigger } : {}) },
+          params: {},
+        },
   }
 }

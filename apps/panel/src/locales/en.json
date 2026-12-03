@@ -9536,7 +9536,9 @@
       "other": "{{channel}} issue",
       "description": "Details and the marketplace's message are on the Issues tab.",
       "question_new": "{{channel}}: {{count}} new customer questions",
-      "question_answer_rejected": "{{channel}}: an answer was rejected"
+      "question_answer_rejected": "{{channel}}: an answer was rejected",
+      "import_failed": "{{channel}}: {{count}} products not imported or waiting for your choice",
+      "import_finished": "{{channel}} product import finished"
     }
   },
   "content": {
@@ -17490,7 +17492,10 @@
       "oversold": "Oversold",
       "no_try_price": "No TRY price",
       "price_reference_capped": "Price before discount capped",
-      "unknown": "Unknown issue"
+      "unknown": "Unknown issue",
+      "import_failed": "Product not imported",
+      "import_conflict": "Product waiting for your choice",
+      "import_image_failed": "Product image not fetched"
     },
     "products": {
       "columns": {
@@ -17543,7 +17548,8 @@
         "package": "Package",
         "account": "Account",
         "job": "Sync",
-        "question": "Question"
+        "question": "Question",
+        "import": "Product import"
       },
       "triggers": {
         "listing_rejected": "Listing rejected",
@@ -17567,7 +17573,9 @@
         "import_gap": "Order window missed",
         "sync_stalled": "Sync stalled",
         "question_new": "New customer question",
-        "question_answer_rejected": "Answer rejected"
+        "question_answer_rejected": "Answer rejected",
+        "import_failed": "Product not imported",
+        "import_finished": "Product import finished"
       },
       "remoteText": "Marketplace's message",
       "firstSeen": "First: {{date}}",
@@ -17854,6 +17862,298 @@
       "notPaid": "Pending",
       "empty": "No settlement rows in this period.",
       "moreOrders": "Showing the first {{shown}} of {{count}} orders."
+    },
+    "import": {
+      "title": "Import products from the marketplace",
+      "description": "Bring the products of your {{name}} store into your catalogue. Nothing is written until you approve.",
+      "back": "Back to {{name}}",
+      "readOnly": "Only the owner and admins can import products; you can follow the progress.",
+      "notConnected": "Your {{name}} account is not connected. Connect it on the General tab first.",
+      "openAccount": "Connect the account",
+      "steps": {
+        "scan": "Scan",
+        "review": "Review",
+        "import": "Import"
+      },
+      "scan": {
+        "title": "Scan your products",
+        "hint": "The products of your {{name}} store are read and compared with your catalogue.",
+        "points": {
+          "read": "Every product in your {{name}} store is read.",
+          "sort": "Each product gets a plan: a new product, a link to one of yours, skipped, or waiting for your choice.",
+          "nothingWritten": "Nothing is written to your catalogue until you review and approve."
+        },
+        "archived": "Scan archived products too",
+        "archivedHint": "Products you archived on the marketplace are listed as well.",
+        "start": "Start scanning",
+        "again": "Scan again",
+        "cancelled": "The previous scan was stopped.",
+        "runningTitle": "Reading your products",
+        "runningHint": "Nothing is written to your catalogue meanwhile; you can leave this page.",
+        "queued": "Queued, starting shortly…",
+        "progress": "{{pages}} pages read · {{products}} products, {{variants}} variants found",
+        "stop": "Stop",
+        "stopping": "Stopping…"
+      },
+      "serverErrors": {
+        "import_active": "A scan or an import is already running for this marketplace.",
+        "not_connected": "The {{name}} account is not connected; connect it on the General tab first.",
+        "channel_suspended": "The {{name}} connection is suspended or refused. Check the account on the General tab.",
+        "import_scan_failed": "The scan could not finish. Try again shortly; if it persists, see the Issues tab.",
+        "import_failed": "The import stopped halfway. You can retry the failed products.",
+        "import_not_ready": "This scan is not ready to import. Reload the page.",
+        "import_nothing_selected": "There is nothing to import. Pick products in the Review step.",
+        "import_percent_required": "Enter the percentage.",
+        "import_plan_limit": "This goes over your plan's product limit.",
+        "import_not_found": "This scan was not found.",
+        "import_finished": "This scan has already finished.",
+        "import_not_editable": "This product's choice can no longer be changed.",
+        "import_not_retryable": "This import cannot be retried right now.",
+        "import_nothing_failed": "There are no failed products to retry.",
+        "unknown": "Something went wrong. Try again shortly."
+      },
+      "decisions": {
+        "create": "New product",
+        "link": "To link",
+        "skip": "To skip",
+        "conflict": "Conflict"
+      },
+      "remoteStates": {
+        "on_sale": "On sale",
+        "off_sale": "Not on sale",
+        "pending": "Awaiting approval",
+        "rejected": "Rejected",
+        "archived": "Archived",
+        "locked": "Locked",
+        "unknown": "Unknown"
+      },
+      "outcome": {
+        "done": {
+          "create": "Product created",
+          "link": "Linked to your product"
+        },
+        "create": "Will be created as a new product",
+        "link": "Will be linked to your existing product",
+        "linkChosen": "Will be linked to the product you chose",
+        "skip": "Will be skipped",
+        "waiting": "Waiting for your choice"
+      },
+      "reasons": {
+        "no_match": "None of its variants is in your store; a new product is created.",
+        "all_matched": "All its variants matched one of your products by barcode or stock code; only the listing is linked, your product is unchanged.",
+        "already_linked": "These listings are already linked to your products.",
+        "remote_archived": "Archived on the marketplace; you can still import it.",
+        "partial_match": "Some variants matched your product, others did not.",
+        "cross_product": "Its variants match more than one of your products.",
+        "duplicate_barcode": "The same barcode is used on several variants or products on the marketplace.",
+        "missing_identifiers": "It has neither a barcode nor a stock code, so it cannot be matched.",
+        "sku_taken": "Its stock code is another product's SKU in your store; the barcode did not match.",
+        "invalid_data": "The price, quantity or title is invalid (negative, out of range or an empty title).",
+        "unknown": "Could not be classified; see the details."
+      },
+      "itemErrors": {
+        "plan_limit": "Your plan's product limit was reached.",
+        "handle_taken": "This product address (handle) is used by another product.",
+        "create_failed": "The product could not be created.",
+        "link_taken": "The listing was linked to another variant meanwhile.",
+        "target_not_found": "The chosen product no longer exists.",
+        "variant_unmatched": "No variant of the chosen product matched.",
+        "invalid_price": "The price rule gave an invalid price.",
+        "remote_missing": "The product could not be read from the marketplace during the import.",
+        "attempts_exhausted": "Tried several times without success.",
+        "unknown": "An unknown error occurred."
+      },
+      "warnings": {
+        "image_failed": "Some images could not be fetched; the product was created with fewer images.",
+        "category_created": "The category did not exist; it was created with the marketplace's name.",
+        "brand_created": "The brand did not exist; it was created with the marketplace's name.",
+        "variant_unmatched": "Some marketplace variants did not match your product and were not linked.",
+        "price_missing": "There was no price; the product was created without one.",
+        "stock_skipped": "Stock quantities were not imported.",
+        "description_trimmed": "The description was shortened to fit the limit.",
+        "codes_dropped": "Barcodes and stock codes already used by your products were left empty on the new product.",
+        "other": "This product has a warning."
+      },
+      "review": {
+        "columns": {
+          "product": "Product",
+          "variants": "Variants",
+          "remote": "On the marketplace",
+          "decision": "Scan",
+          "outcome": "What happens",
+          "action": "Action"
+        },
+        "cards": {
+          "create": "New product",
+          "createHint": "Not in your store; a new product is created",
+          "link": "Already there, to link",
+          "linkHint": "Your product is unchanged; the listing is linked",
+          "conflict": "Conflict",
+          "conflictHint": "Needs your choice",
+          "skip": "To skip",
+          "skipHint": "Already linked or archived",
+          "waiting": "{{count}} waiting for your choice"
+        },
+        "untitled": "(Untitled)",
+        "resolve": "Resolve",
+        "change": "Change",
+        "resolveFor": "Resolve: {{title}}",
+        "detail": "Details",
+        "detailFor": "Details: {{title}}",
+        "waiting": "{{count}} products are waiting for your choice. They are not imported; you can import the rest now and come back to them later.",
+        "showWaiting": "Show waiting",
+        "search": "Title, barcode or stock code",
+        "skipSelected": "Skip ({{count}})",
+        "importSelected": "Import ({{count}})",
+        "importSelectedHint": "Imports the selected: matched ones are linked, the others created as new products.",
+        "decided": {
+          "import": "{{formatted}} products marked for import.",
+          "skip": "{{formatted}} products will be skipped.",
+          "left": "{{count}} products were already linked and left as they are."
+        },
+        "empty": "No products match this filter.",
+        "readyCount": "{{count}} products are ready to import.",
+        "nothingReady": "Nothing to import. Select products and choose Import, or resolve the conflicts.",
+        "next": "Go to import settings"
+      },
+      "item": {
+        "decision": "Scan",
+        "outcome": "What happens",
+        "remoteState": "On the marketplace",
+        "category": "Category",
+        "images": "Images",
+        "ourProduct": "Your product",
+        "openProduct": "Open the product",
+        "alreadyLinked": "Already linked",
+        "noMatch": "No match",
+        "matchedBy": {
+          "barcode": "Matched by barcode",
+          "sku": "Matched by stock code"
+        },
+        "vat": "VAT {{rate}}%",
+        "columns": {
+          "barcode": "Barcode",
+          "stockCode": "Stock code",
+          "options": "Options",
+          "price": "Sale price",
+          "stock": "Stock",
+          "match": "In your store"
+        }
+      },
+      "conflict": {
+        "title": "Resolve the conflict",
+        "choiceLabel": "What to do",
+        "link": "Link to my product",
+        "linkHint": "Variants are matched by barcode, stock code and option values; a variant without a match is not linked.",
+        "suggested": "Matches:",
+        "target": "Product to link",
+        "targetPlaceholder": "Search by product name",
+        "noProducts": "No products found.",
+        "create": "Create as a new product",
+        "createHint": "A separate product is created; barcodes and stock codes already used by your products are left empty on it.",
+        "skip": "Skip",
+        "skipHint": "This product is not imported; its listing is left alone.",
+        "submit": "Save",
+        "saved": {
+          "link": "The product will be linked to the one you chose.",
+          "create": "The product will be created as a new product.",
+          "skip": "The product will be skipped."
+        }
+      },
+      "options": {
+        "title": "Import settings",
+        "description": "Safe defaults are selected; you need not change anything.",
+        "draft": "Create as drafts",
+        "draftHint": "New products stay off the storefront until you publish them. Turned off, they are published right away.",
+        "stock": "Import stock quantities",
+        "stockHint": "The marketplace quantities are written to your default location.",
+        "keepPrices": "Keep the marketplace prices",
+        "keepPricesHint": "The products' {{name}} listings keep today's sale price; turned off, the channel's price rule applies.",
+        "price": "Store price",
+        "priceHint": "The price of new products on your site. Linked products keep their price.",
+        "rules": {
+          "same": "Same as the marketplace",
+          "sameHint": "The marketplace sale price",
+          "percent": "With a percentage",
+          "percentHint": "Negative is cheaper, positive is dearer",
+          "none": "Do not write a price",
+          "noneHint": "Products are created without a price; you enter it"
+        },
+        "percentPlaceholder": "E.g. -10",
+        "percentErrors": {
+          "required": "Enter the percentage.",
+          "range": "Enter a number between {{min}} and {{max}}."
+        },
+        "example": "A product at {{remote}} on the marketplace costs {{ours}} in your store.",
+        "exampleNone": "New products are created without a price.",
+        "exampleWaiting": "Type the percentage to see an example price here.",
+        "planLimit": "This goes over your plan's product limit: {{count}} new products would be created. Skip some or link them to your products; you can also upgrade your plan.",
+        "seePlan": "See my plan",
+        "back": "Back to review",
+        "start": "Start importing",
+        "confirmTitle": "Start the import?",
+        "confirmDraft": "New products are created as drafts; they show on the storefront once you publish them.",
+        "confirmPublished": "New products are published right away.",
+        "confirm": "Start importing",
+        "summary": {
+          "create": "{{formatted}} new products will be created",
+          "link": "{{formatted}} products will be linked to your existing products",
+          "skip": "{{formatted}} products will be skipped",
+          "waiting": "{{count}} products are waiting for your choice and will not be imported"
+        }
+      },
+      "progress": {
+        "barLabel": "Import",
+        "done": "Imported",
+        "failed": "Failed",
+        "pending": "Queued",
+        "runningTitle": "Importing products",
+        "runningHint": "You can leave this page; the bell tells you when it is done.",
+        "counter": "{{done}} / {{total}} products processed",
+        "stop": "Stop",
+        "stopping": "Stopping…",
+        "stopHint": "Imported products stay; queued ones are not imported.",
+        "cancelled": "The import was stopped. Imported products stay; scan again for the rest.",
+        "created": "Products created",
+        "linked": "Products linked",
+        "waiting": "Waiting for a choice",
+        "imageNote": "Some images of {{count}} products could not be fetched. The products were created; you can add images on the product page.",
+        "toProducts": "Go to products",
+        "reviewWaiting": "Review waiting ({{count}})",
+        "rescan": "Scan again",
+        "issuesPointer": "Failed and waiting products are also listed on the Issues tab.",
+        "issuesLink": "Open the Issues tab"
+      },
+      "failed": {
+        "title": "Not imported ({{count}})",
+        "hint": "Each product says why it was not imported.",
+        "columns": {
+          "product": "Product",
+          "attempts": "Attempts",
+          "action": "Action"
+        },
+        "retry": "Retry",
+        "retryFor": "Retry: {{title}}",
+        "retryAll": "Retry all ({{count}})",
+        "retried": "The failed products were queued again.",
+        "planLimit": "Some products were not created because your plan's product limit was reached.",
+        "seePlan": "See my plan",
+        "empty": "No failed products."
+      },
+      "entry": {
+        "action": "Import from the marketplace",
+        "hint": "You can bring the products of your {{name}} store into your catalogue.",
+        "inviteTitle": "Bring your {{name}} products here",
+        "inviteText": "Your products are read, compared with your catalogue and listed for you. Nothing is written until you approve.",
+        "runTitle": "Product import from the marketplace",
+        "scanning": "Scanning: {{formatted}} products found so far.",
+        "ready": "{{formatted}} products found, waiting for your review.",
+        "importing": "Importing: {{done}} / {{total}}.",
+        "done": "Last import: {{created}} created, {{linked}} linked, {{failed}} failed, {{waiting}} waiting for a choice.",
+        "failed": "The last import stopped halfway.",
+        "continue": "Continue",
+        "open": "Open"
+      }
     }
   }
 }

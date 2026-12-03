@@ -30,7 +30,7 @@ const I = "marketplaces.issues"
 type Subject = (typeof ISSUE_SUBJECTS)[number]
 
 /** "Düzelt": the product's page, or this page's Eşleme or Genel tab. */
-function FixLink({ issue }: { issue: MarketplaceIssue }) {
+function FixLink({ issue, channel }: { issue: MarketplaceIssue; channel: MarketplaceChannel }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const fix = issueFixOf(issue)
@@ -42,6 +42,16 @@ function FixLink({ issue }: { issue: MarketplaceIssue }) {
     return (
       <Button asChild size="sm" variant="outline">
         <Link to="/products/$id" params={{ id: fix.productId }}>
+          {icon}
+          {t(`${I}.fix`)}
+        </Link>
+      </Button>
+    )
+  }
+  if (fix.kind === "import") {
+    return (
+      <Button asChild size="sm" variant="outline">
+        <Link to="/settings/marketplaces/$channel/import" params={{ channel }}>
           {icon}
           {t(`${I}.fix`)}
         </Link>
@@ -195,7 +205,7 @@ export function IssuesTab({
       align: "right",
       cell: (issue) => (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <FixLink issue={issue} />
+          <FixLink issue={issue} channel={channel} />
           {isRetryable(issue) ? (
             <Button
               type="button"
