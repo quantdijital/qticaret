@@ -162,13 +162,27 @@ export const optionsOf = (stored: unknown): ImportOptions =>
 
 const iso = (value: Date | null) => (value ? new Date(value).toISOString() : null)
 
+/** The counts as the panel reads them: the choices grouped under `by_action`. */
+function countsView(counts: ImportCountsRow) {
+  const { action_create, action_link, action_skip, action_unresolved, ...rest } = counts
+  return {
+    ...rest,
+    by_action: {
+      create: action_create,
+      link: action_link,
+      skip: action_skip,
+      unresolved: action_unresolved,
+    },
+  }
+}
+
 export function runView(run: RunRow, counts: ImportCountsRow) {
   return {
     id: run.id,
     channel: run.channel,
     status: run.status,
     options: run.options ? optionsOf(run.options) : null,
-    counts,
+    counts: countsView(counts),
     include_archived: run.include_archived,
     scanned_pages: run.scanned_pages,
     scanned_rows: run.scanned_rows,

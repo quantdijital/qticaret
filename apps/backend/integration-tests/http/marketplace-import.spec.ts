@@ -230,6 +230,13 @@ medusaIntegrationTestRunner({
         "marketplaces.import_target_single",
       ])
       await keepCreates("trendyol", run.id, list, [`${p}001-MAIN`, `${p}X5-MAIN`])
+      // The confirm dialog's numbers: by the filter's count and in the run's counts
+      const creating = await call("trendyol").get(`/imports/${run.id}/items?action=create&limit=1`)
+      expect(creating.data["count"]).toBe(2)
+      const reviewed = (await call("trendyol").get(`/imports/${run.id}`)).data["run"] as Run & {
+        counts: { by_action: Record<string, number> }
+      }
+      expect(reviewed.counts.by_action).toMatchObject({ create: 2, link: 2 })
 
       const started = await call("trendyol").post(`/imports/${run.id}/start`, {})
       expect(started.status).toBe(202)

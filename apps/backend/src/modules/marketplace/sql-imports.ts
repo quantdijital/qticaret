@@ -53,6 +53,11 @@ export interface ImportCountsRow {
   created_products: number
   linked_products: number
   image_failures: number
+  /** Items by the shop's choice, whatever their status (the confirm dialog's numbers). */
+  action_create: number
+  action_link: number
+  action_skip: number
+  action_unresolved: number
 }
 
 /** A run's counts, every one from its items. */
@@ -72,7 +77,11 @@ export async function importCounts(m: Executor, runId: string): Promise<ImportCo
             count(*) FILTER (WHERE status = 'pending')::int AS pending,
             count(*) FILTER (WHERE status = 'done' AND action = 'create')::int AS created_products,
             count(*) FILTER (WHERE status = 'done' AND action = 'link')::int AS linked_products,
-            count(*) FILTER (WHERE warnings @> '["image_failed"]'::jsonb)::int AS image_failures
+            count(*) FILTER (WHERE warnings @> '["image_failed"]'::jsonb)::int AS image_failures,
+            count(*) FILTER (WHERE action = 'create')::int AS action_create,
+            count(*) FILTER (WHERE action = 'link')::int AS action_link,
+            count(*) FILTER (WHERE action = 'skip')::int AS action_skip,
+            count(*) FILTER (WHERE action IS NULL)::int AS action_unresolved
        FROM marketplace_import_item
       WHERE run_id = ? AND deleted_at IS NULL`,
     [runId]
