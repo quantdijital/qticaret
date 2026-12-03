@@ -16322,7 +16322,7 @@
       "toBottom": "Jump to the latest",
       "loading": "Loading the chat",
       "action": {
-        "label": "Change preview",
+        "said": "{{title}}: {{status}}",
         "serverNote": "The system worked out this preview from your shop's data. Nothing changes until you approve.",
         "status": {
           "proposed": "Awaiting approval",

@@ -32,7 +32,7 @@ export function ChatComposer({ waiting, onSend, focusKey, prefill = null }: Chat
   const aura = useAiAuraState(waiting)
 
   // Words handed in replace the draft; nothing is sent until the person does
-  const [handed, setHanded] = useState(prefill)
+  const [handed, setHanded] = useState<{ text: string } | null>(null)
   if (handed !== prefill) {
     setHanded(prefill)
     if (prefill !== null) {

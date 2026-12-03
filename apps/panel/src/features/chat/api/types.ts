@@ -111,6 +111,11 @@ export interface ActionBlock {
   error: { code: string; message: string } | null
   screen: { key: string; label: string } | null
   target: { type: "product" | "promotion" | "content" | "order"; id: string } | null
+  /**
+   * The server's question asked once more before a wide change ("Bu geniş kapsamlı bir
+   * değişiklik: … Onaylıyor musunuz?"); null: none. Absent from a backend before it.
+   */
+  second_confirm?: { text: string } | null
 }
 
 export type Block = TextBlock | TableBlock | ChartBlock | ScreensBlock | ActionBlock

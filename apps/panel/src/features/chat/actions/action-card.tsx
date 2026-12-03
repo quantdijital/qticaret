@@ -39,13 +39,13 @@ function CountsLine({ counts }: { counts: ActionBlock["counts"] }) {
 }
 
 /** The card's state in words for a screen reader, said only when it changes on the page. */
-function useSaidState(view: CardView): string {
+function useSaidState(view: CardView, title: string): string {
   const { t } = useTranslation()
   const [shown, setShown] = useState(view)
   const [said, setSaid] = useState("")
   if (shown !== view) {
     setShown(view)
-    setSaid(t(`ai.chat.action.status.${view}`))
+    setSaid(t("ai.chat.action.said", { title, status: t(`ai.chat.action.status.${view}`) }))
   }
   return said
 }
@@ -74,7 +74,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
   const [all, setAll] = useState(false)
   const running = view === "confirmed" || view === "undoing"
   const settled = useAiAuraState(running)
-  const said = useSaidState(view)
+  const said = useSaidState(view, action.title)
 
   // A card that just landed takes the keyboard, so Onayla is one Tab away
   useEffect(() => {

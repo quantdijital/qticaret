@@ -16322,7 +16322,7 @@
       "toBottom": "En alta in",
       "loading": "Sohbet yükleniyor",
       "action": {
-        "label": "İşlem önizlemesi",
+        "said": "{{title}}: {{status}}",
         "serverNote": "Bu önizlemeyi sistem mağaza verisinden hesapladı. Siz onaylamadan hiçbir şey değişmez.",
         "status": {
           "proposed": "Onay bekliyor",

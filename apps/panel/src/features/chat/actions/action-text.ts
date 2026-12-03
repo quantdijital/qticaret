@@ -50,18 +50,32 @@ export function minutesLeft(iso: string | null, now: number): number {
   return left <= 0 ? 0 : Math.ceil(left / 60_000)
 }
 
-/** Whether "Geri al" is offered now: a reversible card, done, inside its window. */
+/**
+ * Whether "Geri al" is offered now: a reversible card inside its window,
+ * done or failed (a run that failed or broke off half way keeps what it
+ * wrote, and its undo).
+ */
 export const undoOpen = (action: ActionBlock, now: number): boolean =>
-  action.status === "done" && action.reversible && minutesLeft(action.undo_until, now) > 0
+  (action.status === "done" || action.status === "failed") &&
+  action.reversible &&
+  minutesLeft(action.undo_until, now) > 0
+
+// The warnings a backend without `second_confirm` marks a wide change with
+const WIDE = new Set(["large_change", "all_products"])
 
 /**
- * Asked twice before it runs: a change the server marks as large, or one
- * that reaches many records (a wide scope, every product).
+ * The question asked once more before a wide change: the server's own
+ * (`second_confirm`); from a backend before it, ours with the summary when
+ * a warning marks the change wide. Null: Onayla runs at once.
  */
-export const LARGE_COUNT = 50
-export const needsSecondConfirm = (action: ActionBlock): boolean =>
-  action.warnings.some((warning) => warning.code === "large_change") ||
-  action.counts.changed >= LARGE_COUNT
+export function secondConfirmText(t: TFunction, action: ActionBlock): string | null {
+  if (action.second_confirm !== undefined) {
+    return action.second_confirm?.text ?? null
+  }
+  return action.warnings.some((warning) => WIDE.has(warning.code))
+    ? t("ai.chat.action.confirmQuestion", { summary: action.summary })
+    : null
+}
 
 // The backend's keys a click may meet, by the words the panel says for them
 const ERRORS: Record<string, string> = {

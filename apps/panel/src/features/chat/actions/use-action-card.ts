@@ -1,7 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { useNow } from "@qticaret/admin-ui/hooks/use-now"
 import { failureCodeOf } from "@/features/ai/failure-text"
 import { getAction, postActionOp } from "../api/actions"
 import type { ActionOp } from "../api/actions"
@@ -14,6 +13,30 @@ import { useChatActions } from "./chat-actions-context"
 /** How often a running card asks where it stands, and for how long before it stops asking. */
 export const POLL_MS = 2_000
 export const POLL_MAX_MS = 60_000
+
+/**
+ * The time, read again every second while `deadline` names one (the
+ * status whose deadline is on the card) and at once when it changes, so a
+ * card that has just turned done counts "Geri al"'s minutes from now.
+ */
+function useClock(deadline: string | null): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (deadline === null) {
+      return undefined
+    }
+    const tick = () => {
+      setNow(Date.now())
+    }
+    const first = window.setTimeout(tick, 0)
+    const timer = window.setInterval(tick, 1_000)
+    return () => {
+      window.clearTimeout(first)
+      window.clearInterval(timer)
+    }
+  }, [deadline])
+  return now
+}
 
 const statusOf = (failure: unknown): number | undefined => {
   const status = (failure as { status?: unknown } | null)?.status
@@ -51,8 +74,9 @@ export function useActionCard(block: ActionBlock) {
   // Ticks while a deadline is on the card: the waiting one's, or "Geri al"'s
   const ticking =
     !missing &&
-    (action.status === "proposed" || (action.status === "done" && action.undo_until !== null))
-  const now = useNow(ticking, 1_000).getTime()
+    (action.status === "proposed" ||
+      ((action.status === "done" || action.status === "failed") && action.undo_until !== null))
+  const now = useClock(ticking ? action.status : null)
   const view: CardView = viewOf(action, now, missing)
 
   const land = (next: ActionBlock, message: ChatMessage | null = null) => {

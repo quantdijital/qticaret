@@ -172,7 +172,17 @@ export function actionOf(value: unknown): ActionBlock | null {
     error: errorOf(block["error"]),
     screen: screenOf(block["screen"]),
     target: targetOf(block["target"]),
+    ...secondConfirmOf(block),
   }
+}
+
+/** The server's second question: kept when it is one, null when it says none, left out when absent. */
+function secondConfirmOf(block: Record<string, unknown>): Pick<ActionBlock, "second_confirm"> {
+  if (!("second_confirm" in block)) {
+    return {}
+  }
+  const text = textOf(bagOf(block["second_confirm"])?.["text"])
+  return { second_confirm: text === "" ? null : { text } }
 }
 
 export interface ActionRowsPage {
