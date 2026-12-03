@@ -174,6 +174,9 @@ describe("staff roles", () => {
       expect(allowed(role, "GET", "/admin/ai/chat/conversations")).toBe(true)
       expect(allowed(role, "PATCH", "/admin/ai/chat/conversations/aichat_1")).toBe(true)
       expect(allowed(role, "DELETE", "/admin/ai/chat/conversations/aichat_1")).toBe(true)
+      // adr/0093 Ek 2026-12-04: the click route is every role's; what it runs is asked again
+      expect(allowed(role, "POST", "/admin/ai/chat/actions/aiact_1/confirm")).toBe(true)
+      expect(allowed(role, "GET", "/admin/ai/chat/actions/aiact_1")).toBe(true)
       expect(allowed(role, "POST", "/admin/features/ai.assistant")).toBe(role === "owner")
     }
   })
@@ -700,6 +703,10 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/ai/chat/turns/stream": true,
   "PATCH /admin/ai/chat/conversations/:id": true,
   "DELETE /admin/ai/chat/conversations/:id": true,
+  // adr/0093 Ek 2026-12-04: a click on one's own card; the action's panel route is asked inside
+  "POST /admin/ai/chat/actions/:id/confirm": true,
+  "POST /admin/ai/chat/actions/:id/cancel": true,
+  "POST /admin/ai/chat/actions/:id/undo": true,
   "POST /admin/content/:id": false,
   "DELETE /admin/content/:id": false,
   "POST /admin/content": false,
