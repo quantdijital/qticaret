@@ -1,4 +1,5 @@
-import { ArrowUp, MessageSquarePlus, Sparkles, X } from "lucide-react"
+import { useNavigate } from "@tanstack/react-router"
+import { ArrowUp, MessageSquarePlus, MessagesSquare, Sparkles, X } from "lucide-react"
 import { useEffect, useId, useRef } from "react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
@@ -27,6 +28,7 @@ interface AssistantChatProps {
 export function AssistantChat({ titleId, title }: AssistantChatProps) {
   const { t } = useTranslation()
   const assistant = useAssistant()
+  const navigate = useNavigate()
   const { messages, pending, error, draft, setDraft, send } = assistant
   const hintId = useId()
   const end = useRef<HTMLDivElement>(null)
@@ -54,11 +56,25 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
             {t("ai.assistant.title")}
           </h2>
         )}
+        {/* The full-page chat about the shop's data: the same flag, a page of its own */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="ml-auto"
+          aria-label={t("ai.chat.openInChat")}
+          title={t("ai.chat.openInChat")}
+          onClick={() => {
+            assistant.setOpen(false)
+            void navigate({ to: "/chat" })
+          }}
+        >
+          <MessagesSquare aria-hidden="true" />
+        </Button>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="ml-auto"
           disabled={messages.length === 0 && !pending}
           onClick={assistant.reset}
         >

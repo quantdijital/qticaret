@@ -168,6 +168,8 @@ describe("the panel's house rules (docs/18 §9)", () => {
       "features/storefront/editor/editor-shell.tsx",
       "features/storefront/editor/revisions-sheet.tsx",
       "features/assistant/assistant-panel.tsx",
+      // the chat page on a phone: its list of conversations slides in like the menu (no record)
+      "features/chat/pages/chat-page.tsx",
       "features/products/layout/layout-sheet.tsx",
     ])
     expect(breaches(/from "@qticaret\/admin-ui\/ui\/sheet"/g, (file) => drawers.has(file))).toEqual(
