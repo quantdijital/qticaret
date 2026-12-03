@@ -26,6 +26,8 @@ import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import { moveClaim, requestPackageCancel } from "./sql-claims"
 import { releaseStockBatch } from "./sql-listings"
+import { claimImportItem, importCounts } from "./sql-imports"
+import type { ClaimedItem, ImportCountsRow } from "./sql-imports"
 import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
 import type { ClaimedOrder, RetryRow } from "./sql-orders"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
@@ -322,6 +324,22 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() ctx: Context = {}
   ): Promise<void> {
     await core.noteSync(ctx.transactionManager as Executor, { ...run, market: MARKET }, outcome, at)
+  }
+
+  /** The product import's next item, claimed for one job (adr/0092 Ek 2026-12-03); null when none. */
+  @InjectTransactionManager()
+  async claimImportItem(
+    runId: string,
+    staleBefore: Date,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<ClaimedItem | null> {
+    return claimImportItem(ctx.transactionManager as Executor, runId, staleBefore)
+  }
+
+  /** A product import run's counts, from its items. */
+  @InjectManager()
+  async importCounts(runId: string, @MedusaContext() ctx: Context = {}): Promise<ImportCountsRow> {
+    return importCounts(ctx.manager as Executor, runId)
   }
 
   /** One run's claim on an order row's import (`importing`): the row now, null when not ours. */
