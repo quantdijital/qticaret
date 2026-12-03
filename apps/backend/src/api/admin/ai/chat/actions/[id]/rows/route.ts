@@ -1,4 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { statusNow } from "../../../../../../../lib/ai/chat/actions/block"
+import { tensed } from "../../../../../../../lib/ai/chat/actions/tense"
 import type { AdminGetChatActionRowsType } from "../../validators"
 import { ownAction } from "../../view"
 
@@ -16,7 +18,13 @@ export async function GET(
   const { offset, limit } = req.validatedQuery
   res.json({
     columns: table?.columns ?? [],
-    rows: (table?.rows ?? []).slice(offset, offset + limit),
+    // In the tense the card's state calls for ("Değişti" once it ran)
+    rows: tensed(
+      statusNow(row, new Date()),
+      row.locale,
+      "",
+      (table?.rows ?? []).slice(offset, offset + limit)
+    ).rows,
     count: table?.rows.length ?? 0,
     ...(table?.currency === undefined ? {} : { currency: table.currency }),
   })

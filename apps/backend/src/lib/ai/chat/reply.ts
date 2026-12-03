@@ -123,7 +123,8 @@ export const noChatReply = (locale: AssistantLocale, problems: string[] = []): C
  * A history note the model wrote back as its own words (`history.ts`
  * `asServerNotes`; evaluation 2026-12-03): taken out, never shown.
  */
-const ECHOED_NOTE = /^[ \t]*(?:\[shown [^\]\n]{0,300}\]|\(Server note:[^)\n]{0,300}\))[ \t]*$/gim
+const ECHOED_NOTE =
+  /^[ \t]*(?:\[shown [^\]\n]{0,300}\]|\[choices offered: [^\]\n]{0,800}\]|\(Server note:[^)\n]{0,900}\))[ \t]*$/gim
 
 /**
  * A tool call the model wrote as text instead of making it (a smaller model

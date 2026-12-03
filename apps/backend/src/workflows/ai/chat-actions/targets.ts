@@ -8,8 +8,9 @@ import type { AssistantLocale } from "../../../lib/ai/assistant/tools/types"
 import { suggestionProblems } from "../../../lib/ai/gate"
 import { CHAT_TASK } from "../../../lib/ai/registry/assistant-tasks"
 import { MAX_ACTION_TARGETS } from "../../../lib/ai/chat/actions/types"
-import { BRANDS_MODULE } from "../../../modules/brands"
-import type BrandsModuleService from "../../../modules/brands/service"
+import type { Choice } from "../../../lib/ai/chat/actions/choices"
+import { nameOf, scopeLine } from "./ambiguity"
+import type { Named, NamedType } from "./ambiguity"
 
 /**
  * Which products an action (or `find_products`) means (adr/0093 Ek
@@ -33,10 +34,14 @@ export const ProductTarget = z
       .optional()
       .describe("Products by id, as find_products returned them."),
     search: z.string().trim().min(1).max(100).optional().describe("Words in the name or SKU."),
-    category: name.optional().describe("A category's name; the categories below it count too."),
-    brand: name.optional().describe("A brand's name."),
-    collection: name.optional().describe("A collection's name."),
-    tag: name.optional().describe("A tag's name."),
+    category: name
+      .optional()
+      .describe(
+        "A category's name (or its pcat_ id from the choices); the categories below it count too."
+      ),
+    brand: name.optional().describe("A brand's name (or its brand_ id from the choices)."),
+    collection: name.optional().describe("A collection's name (or its pcol_ id from the choices)."),
+    tag: name.optional().describe("A tag's name (or its ptag_ id from the choices)."),
     status: z.enum(["published", "draft"]).optional(),
     stock: z.enum(STOCK_FILTERS).optional().describe("in: in stock; low: running low; out: none."),
     all: z.literal(true).optional().describe("Every product; only when the person said so."),
@@ -47,63 +52,44 @@ export type ProductTarget = z.infer<typeof ProductTarget>
 export type TargetResult =
   /** `wide`: every product of the shop (the card asks to confirm twice). */
   | { ok: true; ids: string[]; scope: string[]; wide: boolean }
-  | { ok: false; error: string; hint?: string; candidates?: string[]; count?: number }
+  | {
+      ok: false
+      error: string
+      hint?: string
+      candidates?: string[]
+      choices?: Choice[]
+      count?: number
+    }
 
-const fold = (text: string): string => text.toLocaleLowerCase("tr").replace(/\s+/g, " ").trim()
-
-export interface Named {
-  id: string
-  label: string
-}
-
-/** The one row whose name is this (exactly, then as a part); an error when none or several. */
-function pick(rows: readonly Named[], wanted: string, what: string): Named | TargetResult {
-  const exact = rows.filter((row) => fold(row.label) === fold(wanted))
-  const found =
-    exact.length > 0 ? exact : rows.filter((row) => fold(row.label).includes(fold(wanted)))
-  if (found.length === 1 && found[0] !== undefined) {
-    return found[0]
-  }
-  return found.length === 0
-    ? { ok: false, error: `${what}_not_found`, hint: `No ${what} is named so.` }
-    : {
-        ok: false,
-        error: `${what}_ambiguous`,
-        hint: `Several ${what}s match; ask the person which one.`,
-        candidates: found.slice(0, 8).map((row) => row.label),
-      }
-}
+export type { Named }
 
 export const isNamed = (value: Named | TargetResult): value is Named => "id" in value
 
+const ENTITY_TYPES = {
+  product_category: "category",
+  product_collection: "collection",
+  product_tag: "tag",
+} as const
+
+/** A category, collection or tag by its name or its id (`ambiguity.ts`). */
 export async function named(
   container: MedusaContainer,
-  entity: "product_category" | "product_collection" | "product_tag",
-  field: "name" | "title" | "value",
-  wanted: string
+  entity: keyof typeof ENTITY_TYPES,
+  _field: "name" | "title" | "value",
+  wanted: string,
+  options: { across?: boolean; locale?: AssistantLocale } = {}
 ): Promise<Named | TargetResult> {
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
-  const { data } = await query.graph({
-    entity,
-    fields: ["id", field],
-    pagination: { take: 2000, skip: 0 },
-  })
-  const rows = (data as Record<string, unknown>[]).map((row) => ({
-    id: String(row["id"]),
-    label: typeof row[field] === "string" ? row[field] : "",
-  }))
-  return pick(rows, wanted, entity.replace("product_", ""))
+  const found = await nameOf(container, ENTITY_TYPES[entity], wanted, options)
+  return found.ok ? found.named : found
 }
 
-export async function brandNamed(container: MedusaContainer, wanted: string) {
-  const brands = await container
-    .resolve<BrandsModuleService>(BRANDS_MODULE)
-    .listBrands({}, { take: 2000, select: ["id", "name"] })
-  return pick(
-    brands.map((brand) => ({ id: brand.id, label: brand.name })),
-    wanted,
-    "brand"
-  )
+export async function brandNamed(
+  container: MedusaContainer,
+  wanted: string,
+  options: { across?: boolean; locale?: AssistantLocale } = {}
+): Promise<Named | TargetResult> {
+  const found = await nameOf(container, "brand", wanted, options)
+  return found.ok ? found.named : found
 }
 
 /** Products linked to a collection or carrying a tag, with how many there are in all. */
@@ -173,27 +159,31 @@ export async function resolveProducts(
     return { ok: false, error: "text_refused", hint: "Search with plain words only." }
   }
   const scope: string[] = target.all === true && keys.length === 1 ? [word("all", locale)] : []
+  const across = { across: true, locale }
+  // The card names each record with its kind and its products: "Kategori: Çakı (42 ürün)"
+  const scoped = async (type: NamedType, found: Named) =>
+    scope.push(await scopeLine(container, type, found, locale))
   let categoryId: string | undefined
   let brandId: string | undefined
   const narrow: Set<string>[] = []
   if (target.category !== undefined) {
-    const found = await named(container, "product_category", "name", target.category)
+    const found = await named(container, "product_category", "name", target.category, across)
     if (!isNamed(found)) {
       return found
     }
     categoryId = found.id
-    scope.push(found.label)
+    await scoped("category", found)
   }
   if (target.brand !== undefined) {
-    const found = await brandNamed(container, target.brand)
+    const found = await brandNamed(container, target.brand, across)
     if (!isNamed(found)) {
       return found
     }
     brandId = found.id
-    scope.push(found.label)
+    await scoped("brand", found)
   }
   if (target.collection !== undefined) {
-    const found = await named(container, "product_collection", "title", target.collection)
+    const found = await named(container, "product_collection", "title", target.collection, across)
     if (!isNamed(found)) {
       return found
     }
@@ -202,10 +192,10 @@ export async function resolveProducts(
       return tooMany(linked.count, cap)
     }
     narrow.push(linked.ids)
-    scope.push(found.label)
+    await scoped("collection", found)
   }
   if (target.tag !== undefined) {
-    const found = await named(container, "product_tag", "value", target.tag)
+    const found = await named(container, "product_tag", "value", target.tag, across)
     if (!isNamed(found)) {
       return found
     }
@@ -214,7 +204,7 @@ export async function resolveProducts(
       return tooMany(linked.count, cap)
     }
     narrow.push(linked.ids)
-    scope.push(`#${found.label}`)
+    await scoped("tag", found)
   }
   if (target.search !== undefined) {
     scope.push(`“${target.search}”`)

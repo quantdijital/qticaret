@@ -719,6 +719,8 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/ai/chat/actions/:id/confirm": true,
   "POST /admin/ai/chat/actions/:id/cancel": true,
   "POST /admin/ai/chat/actions/:id/undo": true,
+  "POST /admin/ai/chat/actions/:id/run-now": true,
+  "POST /admin/ai/chat/actions/:id/cancel-revert": true,
   "POST /admin/content/:id": false,
   "DELETE /admin/content/:id": false,
   "POST /admin/content": false,

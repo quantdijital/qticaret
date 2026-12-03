@@ -27,6 +27,23 @@ export const ACTION_DEFS: Readonly<Partial<Record<ActionKind, ActionKindDef<neve
 export const actionDefOf = (kind: string): ActionKindDef<never> | null =>
   Object.hasOwn(ACTION_DEFS, kind) ? (ACTION_DEFS[kind as ActionKind] ?? null) : null
 
+/**
+ * What may be planned (adr/0093 Ek "Planlı eylemler"): `run` a later
+ * time, `revert` a planned return (the kept undo run at that time; only
+ * where putting it back later is what a person means: a sale's prices,
+ * a product shown for a while). A draft text or a note runs on approval.
+ */
+export const ACTION_SCHEDULES: Readonly<Record<ActionKind, { run: boolean; revert: boolean }>> = {
+  "products.update_prices": { run: true, revert: true },
+  "products.set_status": { run: true, revert: true },
+  "products.update_stock": { run: true, revert: false },
+  "products.update_fields": { run: true, revert: false },
+  "products.assign": { run: true, revert: false },
+  "promotions.create_code": { run: true, revert: false },
+  "content.create_draft": { run: false, revert: false },
+  "orders.add_note": { run: false, revert: false },
+}
+
 /** Whether this role may make the panel write the action stands for. */
 export const mayRun = (role: StaffRole, def: Pick<ActionKindDef, "permission">): boolean =>
   decide(role, def.permission[0], def.permission[1]).allowed

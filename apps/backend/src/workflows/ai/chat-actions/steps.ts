@@ -1,125 +1,28 @@
-import { MedusaError } from "@medusajs/framework/utils"
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { errorSummary, logger } from "../../../lib/logging"
-import { isStuck, statusNow, undoOpenOf, undoUntilOf } from "../../../lib/ai/chat/actions/block"
 import type { ActionRow } from "../../../lib/ai/chat/actions/block"
-import { STUCK_MS, UNDO_TTL_MS } from "../../../lib/ai/chat/actions/types"
-import type {
-  ActionContext,
-  ActionOutcome,
-  ActionStatus,
-  ExecOutcome,
-} from "../../../lib/ai/chat/actions/types"
+import { REVERT_LATE_MS, SCHEDULE_GRACE_MS, UNDO_TTL_MS } from "../../../lib/ai/chat/actions/types"
+import type { ActionContext, ActionOutcome, ExecOutcome } from "../../../lib/ai/chat/actions/types"
 import type { StaffRole } from "../../../lib/staff/permissions"
 import { AI_CHAT_MODULE } from "../../../modules/ai-chat"
 import type AiChatModuleService from "../../../modules/ai-chat/service"
+import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
+import { AI_ASSISTANT } from "../../../modules/platform-settings/features"
+import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
+import type { ActionBy, ActionClaimed, ActionOp } from "./claim"
 import { actionDefOf, mayRun } from "./registry"
 
 /**
- * The steps of an action's click (adr/0093 Ek 2026-12-04): the action
- * taken by one statement (its person's, not past its time, in the state
- * the click needs) after the role is asked again; then the stored payload
- * run (never anything the click sent). A second click on a done action is
- * answered with what it did; nothing runs twice.
+ * The run of a claimed action (adr/0093 Ek 2026-12-04, Ek "Planlı
+ * eylemler"): its stored payload run (never anything the click sent), or
+ * its kept undo. A planned run is asked again at its time, nobody at the
+ * screen: its approver's role now, and whether its time is not long gone
+ * (the server was down); either failing runs nothing and settles failed.
  */
 
-export type ActionOp = "confirm" | "cancel" | "undo"
-
-export interface ActionClaimInput {
-  user_id: string
-  /** The person's role now, as the panel's own guard reads it. */
-  role: StaffRole | null
-  action_id: string
-  op: ActionOp
-}
-
-export interface ActionClaimed {
-  row: ActionRow
-  /** A repeated confirm of a done action, or undo of an undone one: nothing runs. */
-  repeat: boolean
-  /** The status before the claim: an undo that fails goes back to it. */
-  was: ActionStatus
-}
-
-/** An undo takes a done action, or a failed one that kept what it wrote. */
-const UNDO_FROM: readonly ActionStatus[] = ["done", "failed"]
-
-const conflict = (key: string) => new MedusaError(MedusaError.Types.CONFLICT, key)
-export const actionNotFound = () =>
-  new MedusaError(MedusaError.Types.NOT_FOUND, "ai.action_not_found")
-
-/** Why a click cannot take an action in this state; null when it can. */
-export function refusalOf(
-  row: Pick<ActionRow, "status" | "expires_at" | "updated_at" | "undo_until" | "result">,
-  op: ActionOp,
-  now: Date
-): string | null {
-  const status = statusNow(row, now)
-  if (op === "undo") {
-    if (status === "undoing") {
-      return "ai.action_in_progress"
-    }
-    return undoOpenOf(row, now) ? null : "ai.action_undo_unavailable"
-  }
-  if (status === "expired") {
-    return "ai.action_expired"
-  }
-  if (status === "confirmed") {
-    return "ai.action_in_progress"
-  }
-  return status === "proposed" ? null : "ai.action_not_open"
-}
-
-export const actionClaimStep = createStep(
-  "ai-chat-action-claim",
-  async (input: ActionClaimInput, { container }) => {
-    const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
-    const read = await store.actionFor(input.user_id, input.action_id)
-    if (read === null) {
-      throw actionNotFound()
-    }
-    const now = new Date()
-    // A run cut short is written as failed first (its undo window as the card showed it)
-    const row = isStuck(read, now)
-      ? ((await store.failStuck(input.user_id, read.id, {
-          cutoff: new Date(now.getTime() - STUCK_MS),
-          undo_until: undoUntilOf(read, now),
-        })) ?? read)
-      : read
-    // Clicked twice: the first click's outcome, nothing run again
-    if (
-      (input.op === "confirm" && row.status === "done") ||
-      (input.op === "undo" && row.status === "undone")
-    ) {
-      return new StepResponse<ActionClaimed>({ row, repeat: true, was: row.status })
-    }
-    const def = actionDefOf(row.kind)
-    // Asked again now: a role taken away since the card was made runs nothing
-    if (
-      input.op !== "cancel" &&
-      (def === null || input.role === null || !mayRun(input.role, def))
-    ) {
-      throw new MedusaError(MedusaError.Types.FORBIDDEN, "ai.action_forbidden")
-    }
-    const refusal = refusalOf(row, input.op, now)
-    if (refusal !== null) {
-      throw conflict(refusal)
-    }
-    const move =
-      input.op === "confirm"
-        ? { from: "proposed" as const, to: "confirmed" as const, now, unexpired: true }
-        : input.op === "cancel"
-          ? { from: "proposed" as const, to: "cancelled" as const, now }
-          : { from: UNDO_FROM, to: "undoing" as const, now, undoOpen: true }
-    const was = row.status
-    const claimed = await store.claimAction(input.user_id, input.action_id, move)
-    if (claimed === null) {
-      // Another click took it between the read and the claim
-      throw conflict("ai.action_in_progress")
-    }
-    return new StepResponse<ActionClaimed>({ row: claimed, repeat: false, was })
-  }
-)
+export { actionClaimStep, actionNotFound, refusalOf } from "./claim"
+export type { ActionBy, ActionClaimInput, ActionClaimed, ActionOp } from "./claim"
 
 export interface ActionRunResult {
   outcome: ActionOutcome | null
@@ -131,39 +34,95 @@ export interface ActionRunResult {
 
 const SKIP: ActionRunResult = { outcome: null, undo: null, target: null, error: null }
 
+/** Whether this op runs nothing: a cancel, a planned return taken off, an approval for later. */
+export const runsNothing = (op: ActionOp, row: Pick<ActionRow, "status">): boolean =>
+  op === "cancel" || op === "cancel_revert" || (op === "confirm" && row.status === "scheduled")
+
+/**
+ * A planned time missed (the server was down). A run is not made more
+ * than the grace late, nor once its own return is due (it would be put
+ * back at once: PR #697 review D2); a return, the safe way, is made late
+ * up to `REVERT_LATE_MS` (review O1).
+ */
+export function missedTime(row: Pick<ActionRow, "run_at" | "revert_at">, op: ActionOp, now: Date) {
+  const past = (at: Date | string | null, grace: number) =>
+    at !== null && new Date(at).getTime() + grace < now.getTime()
+  if (op === "revert") {
+    return past(row.revert_at, REVERT_LATE_MS)
+  }
+  if (op === "run") {
+    return past(row.run_at, SCHEDULE_GRACE_MS) || past(row.revert_at, 0)
+  }
+  return false
+}
+
+/** Whether the shop's assistant is on now: a planned run waits for it (review D3). */
+async function assistantOn(container: Pick<MedusaContainer, "resolve">): Promise<boolean> {
+  try {
+    return await container
+      .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+      .isFeatureEnabled(AI_ASSISTANT)
+  } catch {
+    // Unread: a forward run in doubt does not run
+    return false
+  }
+}
+
 export const actionRunStep = createStep(
   "ai-chat-action-run",
   async (
-    input: { claimed: ActionClaimed; op: ActionOp; user_id: string; role: StaffRole | null },
+    input: {
+      claimed: ActionClaimed
+      op: ActionOp
+      by: ActionBy
+      user_id: string
+      role: StaffRole | null
+    },
     { container }
   ) => {
     const { row, repeat } = input.claimed
-    if (repeat || input.op === "cancel") {
+    if (repeat || runsNothing(input.op, row)) {
       return new StepResponse<ActionRunResult>(SKIP)
     }
     const def = actionDefOf(row.kind)
-    if (def === null || input.role === null) {
-      return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_forbidden" })
+    // A planned return is the safe way (PR #697 review O1): made whoever approved it and
+    // whatever their role now, so a temporary change never silently stays
+    const plannedReturn = input.by === "scheduler" && input.op === "revert"
+    if (def === null || (!plannedReturn && (input.role === null || !mayRun(input.role, def)))) {
+      // The approver gone, or their role no longer making this change: the plan runs nothing
+      return new StepResponse<ActionRunResult>({
+        ...SKIP,
+        error: input.by === "scheduler" ? "ai.action_forbidden_at_run" : "ai.action_forbidden",
+      })
+    }
+    if (input.by === "scheduler" && missedTime(row, input.op, new Date())) {
+      return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_missed" })
+    }
+    if (input.by === "scheduler" && input.op === "run" && !(await assistantOn(container))) {
+      return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_feature_off" })
     }
     const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
-    // What a confirm wrote so far, kept on the row as it goes: a failure mid-way stays undoable
+    const backwards = input.op === "undo" || input.op === "revert"
+    // What a run wrote so far, kept on the row as it goes: a failure mid-way stays undoable
     let saved: Record<string, unknown> | null = null
     const context: ActionContext = {
       container,
-      role: input.role,
+      // A planned return runs with no role asked (review O1); the kinds read none
+      role: input.role ?? "readonly",
       locale: row.locale,
-      user_id: input.user_id,
+      // The approver's: each record written names them, as their click would
+      user_id: row.user_id,
       action_id: row.id,
-      progress:
-        input.op === "undo"
-          ? () => store.touchAction(row.id)
-          : async (undo) => {
-              saved = undo
-              await store.saveProgress(row.id, undo)
-            },
+      scheduled: input.by === "scheduler",
+      progress: backwards
+        ? () => store.touchAction(row.id)
+        : async (undo) => {
+            saved = undo
+            await store.saveProgress(row.id, undo)
+          },
     }
     try {
-      if (input.op === "undo") {
+      if (backwards) {
         const undo = row.result?.undo ?? null
         if (def.undo === undefined || undo === null) {
           return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_undo_unavailable" })

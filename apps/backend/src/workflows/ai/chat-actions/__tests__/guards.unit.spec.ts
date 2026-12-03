@@ -31,8 +31,10 @@ function containerOf(answers: Record<string, { data: unknown[]; count?: number }
       metadata: { count: answer.count ?? answer.data.length },
     })
   })
+  // Brands are read from their module (a name is checked against every kind: Ek "Belirsiz adlar")
+  const brands = { listBrands: jest.fn(() => Promise.resolve(answers["brand"]?.data ?? [])) }
   const container = {
-    resolve: (key: string) => (key === ContainerRegistrationKeys.QUERY ? { graph } : {}),
+    resolve: (key: string) => (key === ContainerRegistrationKeys.QUERY ? { graph } : brands),
   } as unknown as MedusaContainer
   return { container, graph }
 }
@@ -78,7 +80,12 @@ describe("a target read only in part (O3)", () => {
 
     const found = await resolveProducts(container, { tag: "yeni" })
 
-    expect(found).toEqual({ ok: true, ids: ["prod_0", "prod_1"], scope: ["#yeni"], wide: false })
+    expect(found).toEqual({
+      ok: true,
+      ids: ["prod_0", "prod_1"],
+      scope: ["Etiket: yeni (3 ürün)"],
+      wide: false,
+    })
   })
 
   it("marks every product as wide, and names the scope", async () => {

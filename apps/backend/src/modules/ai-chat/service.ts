@@ -3,10 +3,13 @@ import {
   InjectManager,
   InjectTransactionManager,
   MedusaContext,
+  MedusaError,
   generateEntityId,
 } from "@medusajs/framework/utils"
-import { AiChatActionStore, insertAction, managerOf } from "./actions-store"
+import type { ActionRow } from "../../lib/ai/chat/actions/block"
+import { ACTION_COLUMNS, insertAction, managerOf } from "./actions-store"
 import type { NewAction } from "./actions-store"
+import { AiChatScheduleStore, KEPT_ACTION } from "./schedule-store"
 
 export interface ChatConversationRow {
   id: string
@@ -63,7 +66,7 @@ const MESSAGE_COLUMNS = "id, conversation_id, role, blocks, model_context, sugge
  * itself, so a conversation is never reached by its id alone. Rows are
  * deleted for good; nothing here is soft-deleted.
  */
-class AiChatModuleService extends AiChatActionStore {
+class AiChatModuleService extends AiChatScheduleStore {
   /** The person's conversations, the latest touched first. */
   @InjectManager()
   async listFor(
@@ -241,6 +244,17 @@ class AiChatModuleService extends AiChatActionStore {
     @MedusaContext() sharedContext: Context = {}
   ): Promise<boolean> {
     const manager = managerOf(sharedContext)
+    // A plan still ahead, or a run in flight, keeps its conversation (PR #697 review C1, Y1):
+    // cancelled or finished first. Locked, so the row cannot move between the check and the delete
+    const pending = await manager.execute<{ id: string }[]>(
+      `SELECT id FROM ai_chat_action
+        WHERE conversation_id = ? AND user_id = ? AND deleted_at IS NULL AND ${KEPT_ACTION}
+        LIMIT 1 FOR UPDATE`,
+      [id, userId]
+    )
+    if (pending.length > 0) {
+      throw new MedusaError(MedusaError.Types.CONFLICT, "ai.chat_conversation_has_plans")
+    }
     const rows = await manager.execute<{ id: string }[]>(
       `DELETE FROM ai_chat_conversation WHERE id = ? AND user_id = ? RETURNING id`,
       [id, userId]
@@ -249,21 +263,45 @@ class AiChatModuleService extends AiChatActionStore {
       return false
     }
     await manager.execute(`DELETE FROM ai_chat_message WHERE conversation_id = ?`, [id])
-    await manager.execute(`DELETE FROM ai_chat_action WHERE conversation_id = ?`, [id])
+    // An approval that slipped in after the check keeps its row: cut from its
+    // conversation it still runs, and its return is still made (review Y1)
+    await manager.execute(
+      `DELETE FROM ai_chat_action WHERE conversation_id = ? AND NOT ${KEPT_ACTION}`,
+      [id]
+    )
     return true
   }
 
-  /** A staff member left (docs/kvkk-envanter.md §4): every conversation of theirs goes. */
+  /**
+   * A staff member left (docs/kvkk-envanter.md §4): every conversation of
+   * theirs goes. Their plans not yet run are cancelled and given back (to
+   * tell the team and audit); a return still to make stays (PR #697 review
+   * C1): its row, cut from the deleted conversation, is run by the job and
+   * its outcome told to the team.
+   */
   @InjectTransactionManager()
-  async forgetStaff(userId: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
+  async forgetStaff(
+    userId: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ cancelled: ActionRow[] }> {
     const manager = managerOf(sharedContext)
-    await manager.execute(`DELETE FROM ai_chat_action WHERE user_id = ?`, [userId])
+    const cancelled = await manager.execute<ActionRow[]>(
+      `UPDATE ai_chat_action
+          SET status = 'cancelled', error_code = 'ai.action_approver_removed', updated_at = now()
+        WHERE user_id = ? AND status = 'scheduled' AND deleted_at IS NULL
+        RETURNING ${ACTION_COLUMNS}`,
+      [userId]
+    )
+    await manager.execute(`DELETE FROM ai_chat_action WHERE user_id = ? AND NOT ${KEPT_ACTION}`, [
+      userId,
+    ])
     await manager.execute(
       `DELETE FROM ai_chat_message WHERE conversation_id IN
          (SELECT id FROM ai_chat_conversation WHERE user_id = ?)`,
       [userId]
     )
     await manager.execute(`DELETE FROM ai_chat_conversation WHERE user_id = ?`, [userId])
+    return { cancelled }
   }
 
   /** Conversations last touched before `before` go, with their messages; how many went. */
@@ -272,7 +310,16 @@ class AiChatModuleService extends AiChatActionStore {
     const manager = managerOf(sharedContext)
     await manager.execute(
       `DELETE FROM ai_chat_action WHERE conversation_id IN
-         (SELECT id FROM ai_chat_conversation WHERE updated_at < ?)`,
+         (SELECT id FROM ai_chat_conversation WHERE updated_at < ?) AND NOT ${KEPT_ACTION}`,
+      [before]
+    )
+    // Rows kept past their conversation or their person (a return to make, a run in
+    // flight) go once that is over: nothing of a removed person stays for good
+    await manager.execute(
+      `DELETE FROM ai_chat_action
+        WHERE updated_at < ? AND NOT ${KEPT_ACTION}
+          AND NOT EXISTS (SELECT 1 FROM ai_chat_conversation AS conversation
+                           WHERE conversation.id = ai_chat_action.conversation_id)`,
       [before]
     )
     await manager.execute(

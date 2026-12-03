@@ -2,6 +2,8 @@ import { serverErrorMessage } from "../../../errors/messages"
 import type { PanelScreen } from "../../assistant/screens"
 import type { AssistantLocale } from "../../assistant/tools/types"
 import type { Block } from "../blocks"
+import { DEFAULT_ZONE, scheduleText } from "./schedule"
+import { tensed } from "./tense"
 import { ACTION_TITLES, SECOND_CONFIRM, sentence } from "./texts"
 import { ACTION_STATUSES, CARD_ROWS, STUCK_MS, UNDO_TTL_MS } from "./types"
 import type { ActionBlock, ActionKind, ActionOutcome, ActionPreview, ActionStatus } from "./types"
@@ -33,6 +35,12 @@ export interface ActionRow {
   error_code: string | null
   expires_at: Date | string
   undo_until: Date | string | null
+  /** adr/0093 Ek "Planlı eylemler": planned run and return, when it ran, the reminder sent. */
+  run_at: Date | string | null
+  revert_at: Date | string | null
+  ran_at: Date | string | null
+  reminded_at: Date | string | null
+  approved_at: Date | string | null
   created_at: Date | string
   /** Moves with every state change and every product a click writes: its sign of life. */
   updated_at: Date | string
@@ -100,20 +108,28 @@ export function actionBlockOf(
   const undoUntil = undoOpenOf(row, now) ? undoUntilOf(row, now) : null
   const errorCode =
     row.error_code ?? (status === "failed" && isStuck(row, now) ? "ai.action_interrupted" : null)
+  const words = tensed(
+    status,
+    row.locale,
+    preview.summary,
+    preview.table?.rows.slice(0, CARD_ROWS) ?? []
+  )
+  const zone = preview.zone ?? DEFAULT_ZONE
+  const planned = scheduleText({ ...row, status }, zone, row.locale, now)
   return {
     type: "action",
     action_id: row.id,
     kind: row.kind,
     status,
     title: ACTION_TITLES[row.kind][row.locale],
-    summary: preview.summary,
+    summary: words.summary,
     fields: preview.fields,
     table:
       preview.table === null
         ? null
         : {
             columns: preview.table.columns,
-            rows: preview.table.rows.slice(0, CARD_ROWS),
+            rows: words.rows,
             total_rows: preview.table.total_rows ?? preview.table.rows.length,
             ...(preview.table.currency === undefined ? {} : { currency: preview.table.currency }),
           },
@@ -132,8 +148,28 @@ export function actionBlockOf(
     screen: screen === undefined ? null : { key: screen.key, label: screen.label },
     target: row.result?.target ?? preview.target,
     second_confirm: secondConfirmOf(preview, row.locale),
+    schedule:
+      planned === null
+        ? null
+        : {
+            run_at: row.run_at === null ? null : iso(row.run_at),
+            revert_at: row.revert_at === null ? null : iso(row.revert_at),
+            text: planned,
+          },
+    can_run_now: status === "scheduled",
+    can_cancel_revert: revertPending(row, status),
   }
 }
+
+/** A planned return still ahead: done, its undo kept, its time set. */
+export const revertPending = (
+  row: Pick<ActionRow, "revert_at" | "result">,
+  status: ActionStatus
+): boolean =>
+  (status === "done" || status === "failed") &&
+  row.revert_at !== null &&
+  row.result?.undo !== undefined &&
+  row.result.undo !== null
 
 /** Warnings that make the panel ask a second time with the server's sentence. */
 const SECOND_CONFIRM_WARNINGS: ReadonlySet<string> = new Set(["large_change", "all_products"])

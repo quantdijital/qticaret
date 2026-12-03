@@ -266,6 +266,10 @@ const ASSISTANT: readonly Rule[] = [
   { methods: ["POST"], path: "/admin/ai/chat/actions/:id/confirm" },
   { methods: ["POST"], path: "/admin/ai/chat/actions/:id/cancel" },
   { methods: ["POST"], path: "/admin/ai/chat/actions/:id/undo" },
+  // Ek "Planlı eylemler": "Şimdi uygula" and a planned return taken off; the claim asks the
+  // action's own route again (run) and lets a manager reach another's plan (cancel)
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/run-now" },
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/cancel-revert" },
 ]
 
 /** What `operations` writes: the day's orders, parcels, returns, stock and moderation. */

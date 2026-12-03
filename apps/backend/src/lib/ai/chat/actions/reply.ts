@@ -38,12 +38,27 @@ export const proposedRow = (action: ProposedAction, userId: string, now: Date): 
   error_code: null,
   expires_at: action.expires_at,
   undo_until: null,
+  run_at: action.run_at,
+  revert_at: action.revert_at,
+  ran_at: null,
+  reminded_at: null,
+  approved_at: null,
   created_at: now,
   updated_at: now,
 })
 
-export const actionContextLine = (action: Pick<ProposedAction, "kind" | "locale" | "preview">) =>
-  `[${ACTION_TITLES[action.kind].en} proposed, waiting for the person's approval: ${action.preview.summary}]`
+const planOf = (action: Pick<ProposedAction, "run_at" | "revert_at">): string =>
+  [
+    action.run_at === null
+      ? ""
+      : ` runs at ${new Date(action.run_at).toISOString()} once approved;`,
+    action.revert_at === null ? "" : ` put back at ${new Date(action.revert_at).toISOString()};`,
+  ].join("")
+
+export const actionContextLine = (
+  action: Pick<ProposedAction, "kind" | "locale" | "preview" | "run_at" | "revert_at">
+) =>
+  `[${ACTION_TITLES[action.kind].en} proposed, waiting for the person's approval:${planOf(action)} ${action.preview.summary}]`
 
 export function withActions(
   reply: ChatReply,

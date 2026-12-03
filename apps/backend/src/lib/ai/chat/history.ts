@@ -31,17 +31,26 @@ const textOf = (context: unknown): string | null => {
 /** A kept line of what was shown (`present.ts` `shownLine`). */
 const SHOWN_LINE = /^\[shown ([a-z ]{1,20}) of ([a-z_]{1,60}): [^\]\n]{0,300}\]$/gm
 
+/** A kept line of the choices a name fitted (`actions/choices.ts` `choicesLine`). */
+const CHOICES_LINE = /^\[choices offered: ([^\]()\n]{1,800})\]$/gm
+
 /**
  * The kept "[shown table of x: …]" lines as notes the model reads as the
  * server's, not as words of its own to repeat (evaluation 2026-12-03:
  * a model copied the line into its answer in place of showing a table).
  */
 export const asServerNotes = (text: string): string =>
-  text.replace(
-    SHOWN_LINE,
-    (_line, kind: string, name: string) =>
-      `(Server note: a ${kind} of ${name} was shown under this answer.)`
-  )
+  text
+    .replace(
+      SHOWN_LINE,
+      (_line, kind: string, name: string) =>
+        `(Server note: a ${kind} of ${name} was shown under this answer.)`
+    )
+    .replace(
+      CHOICES_LINE,
+      (_line, choices: string) =>
+        `(Server note: these choices were offered as buttons, each line = its id: ${choices}. When the person picks one, use its id.)`
+    )
 
 export function historyOf(
   messages: readonly KeptMessage[],

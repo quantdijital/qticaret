@@ -6,6 +6,8 @@ import { PRODUCT_BOARD_MAX } from "../../../api/admin/product-board/validators"
 import { baseTryOf, pricesOf, PRICE_FIELDS } from "../../catalog/prices"
 import type { PriceRow } from "../../catalog/prices"
 import { ProductTarget, resolveProducts } from "../chat-actions/targets"
+import { sameTitles } from "../chat-actions/ambiguity"
+import { choiceForModel, offerChoices } from "../../../lib/ai/chat/actions/choices"
 
 /**
  * The read tools an action needs to aim (adr/0093 Ek 2026-12-04):
@@ -33,6 +35,7 @@ interface FoundProduct {
   status: string
   variants?:
     | {
+        sku?: string | null
         prices?: PriceRow[] | null
         inventory_items?:
           | {
@@ -68,7 +71,13 @@ export const findProductsTool: ChatTool<z.infer<typeof FindInput>> = {
       PRODUCT_BOARD_MAX
     )
     if (!found.ok) {
-      return fail(found.error, { ...found })
+      // A name several records carry: offered to the person, never picked (adr/0093 Ek)
+      offerChoices(context.turn, found.choices ?? [])
+      const { choices, ...rest } = found
+      return fail(found.error, {
+        ...rest,
+        ...(choices === undefined ? {} : { candidates: choices.map(choiceForModel) }),
+      })
     }
     const ids = found.ids.slice(0, 200)
     const { data } = await context.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -77,6 +86,7 @@ export const findProductsTool: ChatTool<z.infer<typeof FindInput>> = {
         "id",
         "title",
         "status",
+        "variants.sku",
         ...PRICE_FIELDS,
         "variants.inventory_items.inventory.location_levels.stocked_quantity",
       ],
@@ -114,15 +124,28 @@ export const findProductsTool: ChatTool<z.infer<typeof FindInput>> = {
           id: product.id,
           title: product.title.slice(0, 120),
           status: product.status,
+          sku: (product.variants ?? []).find((variant) => variant.sku)?.sku ?? null,
           price,
           stock,
         },
       ]
     })
+    const twins = sameTitles(rows.slice(0, MAX_FOUND), context.locale)
+    // Every product found carries one title: the person meant one of them, so they choose
+    if (twins.only) {
+      offerChoices(context.turn, twins.choices)
+    }
     return {
       model: {
         count: min_price === undefined && max_price === undefined ? found.ids.length : rows.length,
         products: rows.slice(0, MAX_FOUND),
+        ...(twins.choices.length === 0
+          ? {}
+          : {
+              ambiguous: twins.choices.map(choiceForModel),
+              ambiguous_hint:
+                "Several products share a title. If the person meant one product, do not pick: ask which one in one short sentence (they see them as buttons); then use its id.",
+            }),
         ...(found.ids.length > 200
           ? { note: "Price filter read the first 200 matches only." }
           : {}),

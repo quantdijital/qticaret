@@ -3,6 +3,7 @@ import type { z } from "@medusajs/framework/zod"
 import type { StaffRole } from "../../../staff/permissions"
 import type { AssistantLocale } from "../../assistant/tools/types"
 import type { Cell, Column } from "../blocks"
+import type { Choice } from "./choices"
 
 /**
  * The chat's approved actions (adr/0093 Ek 2026-12-04): the model proposes,
@@ -26,6 +27,8 @@ export type ActionKind = (typeof ACTION_KINDS)[number]
 
 export const ACTION_STATUSES = [
   "proposed",
+  /** Approved to run at its `run_at` (adr/0093 Ek "Planlı eylemler"): the minute job runs it. */
+  "scheduled",
   "confirmed",
   "done",
   "failed",
@@ -52,6 +55,31 @@ export const MAX_PREVIEW_ROWS = 2_000
  * is one); past it the action reads as failed, interrupted.
  */
 export const STUCK_MS = 10 * 60_000
+
+/**
+ * Planned actions (adr/0093 Ek "Planlı eylemler"): how soon a time may be
+ * (the card waits for its click meanwhile), how far ahead, how long after
+ * its time a run missed (the server was down) still goes, how long before
+ * a wide change its person is reminded, and the shortest gap between a
+ * run and its planned return.
+ */
+export const SCHEDULE_MIN_LEAD_MS = 5 * 60_000
+export const SCHEDULE_HORIZON_MS = 90 * 24 * 60 * 60_000
+export const SCHEDULE_GRACE_MS = 6 * 60 * 60_000
+/** How late a planned return is still made (the safe way: PR #697 review O1). */
+export const REVERT_LATE_MS = 7 * 24 * 60 * 60_000
+export const SCHEDULE_REMIND_MS = 60 * 60_000
+export const REVERT_MIN_GAP_MS = 5 * 60_000
+
+/** The card's planned times; null for an action that runs on its click and stays. */
+export interface ActionSchedule {
+  /** When it runs; null: on the click. */
+  run_at: string | null
+  /** When the kept undo runs by itself; null: none planned. */
+  revert_at: string | null
+  /** The server's sentence, its tense following the state ("…uygulanacak · …eski haline dönecek"). */
+  text: string
+}
 
 export interface ActionTable {
   columns: Column[]
@@ -92,6 +120,12 @@ export interface ActionBlock {
    * more with this server text before it confirms; null for none.
    */
   second_confirm: { text: string } | null
+  /** Its planned times (adr/0093 Ek "Planlı eylemler"); null when it has none. */
+  schedule: ActionSchedule | null
+  /** "Şimdi uygula" is offered: a planned action not yet run (its person's own card). */
+  can_run_now: boolean
+  /** "Planı iptal et" on the planned return is offered: done, its return still ahead. */
+  can_cancel_revert: boolean
 }
 
 /** What a kind's proposal shows; the block is made of it with the action's id and times. */
@@ -112,6 +146,8 @@ export interface ActionPreview {
   reversible: boolean
   screen: string | null
   target: ActionBlock["target"]
+  /** The shop's time zone its planned times are written in (set when it has any). */
+  zone?: string
 }
 
 export interface ActionContext {
@@ -126,6 +162,8 @@ export interface ActionContext {
    * the action's row, so a run cut short can still be undone.
    */
   progress?: (undo: Record<string, unknown>) => Promise<void>
+  /** Run by the minute job, nobody at the screen: its audit entries say so. */
+  scheduled?: boolean
 }
 
 /** A proposal made this turn, its id made before its card; kept with the reply. */
@@ -136,6 +174,10 @@ export interface ProposedAction {
   payload: Record<string, unknown>
   preview: ActionPreview
   expires_at: Date
+  /** When it is to run once approved; null: on the click. */
+  run_at: Date | null
+  /** When its undo is to run by itself; null: none. */
+  revert_at: Date | null
 }
 
 /** A proposal: what is kept and executed, and what the card shows. */
@@ -151,6 +193,8 @@ export interface ProposalRefusal {
   hint?: string
   /** Names that fit when one was asked for (a category, a brand…). */
   candidates?: string[]
+  /** Records a name fits, more than one (`ambiguous`): offered to the person, never picked. */
+  choices?: Choice[]
   /** How many records a too wide selection held. */
   count?: number
 }

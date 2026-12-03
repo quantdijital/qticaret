@@ -87,6 +87,13 @@ const TEMPLATED: Record<string, string[]> = {
   "`booking.${alert}`": unionOf("workflows/booking/confirm-alert.ts", "BookingAlert").map(
     (alert) => `booking.${alert}`
   ),
+  // adr/0093 Ek "Planlı eylemler": a planned chat action's outcome, its approver's alone
+  "`ai.action_${event}`": unionOf("workflows/ai/chat-actions/notify.ts", "AiActionAlert").map(
+    (event) => `ai.action_${event}`
+  ),
+  "`ai.action_team_${event}`": unionOf("workflows/ai/chat-actions/notify.ts", "AiTeamAlert").map(
+    (event) => `ai.action_team_${event}`
+  ),
   // workflows/ai/credit-alert.ts: the low-credit warning, low and none left
   "`ai.credits_${level}`": unionOf("workflows/ai/credit-alert.ts", "CreditAlertLevel").map(
     (level) => `ai.credits_${level}`
@@ -163,6 +170,21 @@ describe("which roles get which alerts (adr/0040)", () => {
     for (const trigger of kinds) {
       const gets = visible === null || visible.includes(trigger)
       expect([trigger, gets]).toEqual([trigger, !closedTo[role]?.includes(trigger)])
+    }
+  })
+
+  it("gives a planned action's team alerts to owners and admins only; its own to everyone (PR #697)", () => {
+    const team = [
+      "ai.action_team_cancelled",
+      "ai.action_team_reverted",
+      "ai.action_team_revert_failed",
+      "ai.action_team_interrupted",
+    ]
+    expect(visibleTriggers("admin")).toEqual(expect.arrayContaining(team))
+    for (const role of ["operations", "readonly"] as const) {
+      const visible = visibleTriggers(role) ?? []
+      expect(team.filter((kind) => visible.includes(kind))).toEqual([])
+      expect(visible).toEqual(expect.arrayContaining(["ai.action_ran", "ai.action_interrupted"]))
     }
   })
 

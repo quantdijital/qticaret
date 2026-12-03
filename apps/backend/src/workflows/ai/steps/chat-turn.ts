@@ -38,6 +38,8 @@ import { claimAssistantCall, releaseAssistantCall } from "./assistant-claims"
 import type { AssistantClaim } from "./assistant-claims"
 import { callRecords } from "./assistant-turn"
 import type { CallRecord } from "./assistant-turn"
+import { nowLine, shopZone } from "../chat-actions/zone"
+import { withChoices } from "../../../lib/ai/chat/actions/choices"
 
 /**
  * A chat turn's run (adr/0093): the person's own conversation read back
@@ -156,6 +158,7 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
   }
   const claims: AssistantClaim[] = []
   const refused: { by: "daily_limit" | "credits" | null } = { by: null }
+  const zone = await shopZone(container)
   const context: ChatToolContext = {
     role: input.role,
     locale: input.locale,
@@ -163,10 +166,12 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
     scope: container,
     turn,
     resultBudget: RESULT_BUDGET,
+    user_id: input.user_id,
+    zone,
   }
   const loop = await runAssistantLoop<ChatToolContext>({
     connector,
-    system: chatSystem(input.locale, turkishDay(new Date())),
+    system: chatSystem(input.locale, turkishDay(new Date()), nowLine(zone, new Date())),
     history,
     message: userText,
     tools: chatToolsFor(input.role, features),
@@ -227,13 +232,15 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
     new Date()
   )
   const passed = reply.problems.length === 0
+  // adr/0093 Ek "Belirsiz adlar": the records a name fitted, offered in the questions' place
+  const offered = withChoices(reply.context, turn, input.locale)
   return new StepResponse<ChatRunOutput>({
     ...base,
     assistant: {
       blocks: reply.blocks,
-      model_context: reply.context,
+      model_context: passed ? offered.context : reply.context,
       // A reply the gate turned down offers nothing to ask next
-      suggestions: passed ? turn.suggestions : [],
+      suggestions: passed ? offered.suggestions : [],
       actions,
     },
     error: null,
