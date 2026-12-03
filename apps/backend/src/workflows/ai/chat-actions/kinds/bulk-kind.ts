@@ -1,7 +1,7 @@
 import { z } from "@medusajs/framework/zod"
 import type { AssistantLocale } from "../../../../lib/ai/assistant/tools/types"
-import { sentence } from "../../../../lib/ai/chat/actions/texts"
-import { STALE } from "../../../../lib/ai/chat/actions/types"
+import { sentence, warning } from "../../../../lib/ai/chat/actions/texts"
+import { MAX_ACTION_TARGETS, STALE } from "../../../../lib/ai/chat/actions/types"
 import type {
   ActionContext,
   ActionKind,
@@ -12,6 +12,7 @@ import type {
 } from "../../../../lib/ai/chat/actions/types"
 import { BulkChange } from "../../../catalog/bulk-edit/change"
 import type { BulkDiff } from "../../../catalog/bulk-edit/plan"
+import type { BulkProduct } from "../../../catalog/bulk-edit/products"
 import { planContext } from "../../../catalog/bulk-edit/context"
 import { resolveProducts } from "../targets"
 import type { ProductTarget } from "../targets"
@@ -61,6 +62,20 @@ export interface BulkKindSpec<Params extends { target: ProductTarget }> {
 
 const isRefusal = (value: object): value is ProposalRefusal => "error" in value
 
+/**
+ * Whether a product still holds what the action wrote in its one-valued
+ * fields (brand, main category); a field the action did not write passes.
+ */
+export function stillAsWritten(product: BulkProduct, diff: BulkDiff): boolean {
+  const now: Readonly<Record<string, unknown>> = {
+    brand_id: product.brand?.id ?? null,
+    primary_category_id: product.product_extension?.primary_category_id ?? null,
+  }
+  return Object.entries(diff).every(
+    ([key, value]) => !Object.hasOwn(now, key) || (value.after ?? null) === now[key]
+  )
+}
+
 const WrittenList = z.array(
   z.object({
     id: z.string(),
@@ -81,7 +96,12 @@ export function bulkKind<Params extends { target: ProductTarget }>(
       if (isRefusal(made)) {
         return { ok: false, ...made }
       }
-      const found = await resolveProducts(context.container, params.target)
+      const found = await resolveProducts(
+        context.container,
+        params.target,
+        MAX_ACTION_TARGETS,
+        context.locale
+      )
       if (!found.ok) {
         return found
       }
@@ -120,6 +140,7 @@ export function bulkKind<Params extends { target: ProductTarget }>(
             table: spec.table(planned, context.locale),
             counts,
             warnings: [
+              ...(found.wide ? [warning("all_products", context.locale)] : []),
               ...(made.warnings ?? []),
               ...commonWarnings(counts, context.locale, blocked),
             ],
@@ -152,6 +173,7 @@ export function bulkKind<Params extends { target: ProductTarget }>(
         return await spec.undo(context, payload, written)
       }
       const change = BulkChange.parse(payload["change"])
+      const diffs = new Map(written.map((each) => [each.id, each.diff]))
       let changed = 0
       let failed = 0
       for (const group of spec.inverse(change, written)) {
@@ -161,10 +183,16 @@ export function bulkKind<Params extends { target: ProductTarget }>(
           group.change,
           await planContext(context.container, group.change, true)
         )
-        const tally = await writePlanned(context, `${spec.kind}.undo`, planned)
+        // A brand or main category someone set since stays theirs: only what we left goes back
+        const kept = planned.filter((each) =>
+          stillAsWritten(each.product, diffs.get(each.product.id) ?? {})
+        )
+        const tally = await writePlanned(context, `${spec.kind}.undo`, kept)
         changed += tally.changed
         failed +=
-          tally.failed + planned.filter((each) => each.plan.kind !== "write" || each.blocked).length
+          tally.failed +
+          (planned.length - kept.length) +
+          kept.filter((each) => each.plan.kind !== "write" || each.blocked).length
       }
       return { changed, failed, text: sentence(spec.undone, context.locale, { n: changed }) }
     },

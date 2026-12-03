@@ -101,6 +101,10 @@ const WARNINGS = {
     tr: "Not ekip içidir; müşteriye gönderilmez.",
     en: "The note is internal; the customer is not sent it.",
   },
+  all_products: {
+    tr: "Mağazadaki tüm ürünler etkilenir.",
+    en: "Every product of the shop is affected.",
+  },
   new_tag: {
     tr: "Bu adla bir etiket yok; onaylanınca oluşturulur.",
     en: "No tag has this name; it is made when approved.",
@@ -125,6 +129,15 @@ export function sentence(
     (text, [key, value]) => text.replaceAll(`{${key}}`, String(value)),
     template[locale]
   )
+}
+
+/**
+ * The second question a wide or large change asks before it runs (D7):
+ * the server's own words around the server's summary, never the model's.
+ */
+export const SECOND_CONFIRM: Words = {
+  tr: "Bu geniş kapsamlı bir değişiklik: {summary} Onaylıyor musunuz?",
+  en: "This is a wide change: {summary} Do you confirm?",
 }
 
 export const STATUS_WORDS: Readonly<Record<"published" | "draft", Words>> = {
