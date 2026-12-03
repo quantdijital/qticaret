@@ -21,7 +21,7 @@ export function AssistantButton() {
       <Popover>
         <PopoverTrigger asChild>
           <Button type="button" variant="outline" className="h-9">
-            <Sparkles aria-hidden="true" />
+            <AiSparkle />
             <span className="sr-only sm:not-sr-only">{t("ai.assistant.open")}</span>
           </Button>
         </PopoverTrigger>

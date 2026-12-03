@@ -1,7 +1,8 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
-import { Sparkles, X } from "lucide-react"
+import { X } from "lucide-react"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -66,7 +67,7 @@ export function AssistantEnableCard({ onClose, className }: AssistantEnableCardP
       )}
     >
       <div className="flex items-start gap-2">
-        <Sparkles aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-primary-text" />
+        <AiSparkle className="mt-0.5 size-4 shrink-0" />
         <h2
           id="assistant-offer-title"
           className="min-w-0 flex-1 text-[15px] leading-6 font-semibold"
