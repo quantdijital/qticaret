@@ -23,11 +23,21 @@ jest.mock("../../../../links/product-brand", () => ({
 
 const MINUTE = 60_000
 
-const contextOf = (role: StaffRole, turn = new TurnData()): ChatToolContext => ({
+const contextOf = (
+  role: StaffRole,
+  turn = new TurnData(),
+  plan: "active" | "restricted" | "suspended" | null = null
+): ChatToolContext => ({
   role,
   locale: "tr",
   screens: [],
-  scope: { resolve: () => ({}) } as unknown as MedusaContainer,
+  // The control plane read by the plan check: unmanaged (open) unless a status is given
+  scope: {
+    resolve: () => ({
+      planState: () =>
+        Promise.resolve(plan === null ? { managed: false } : { managed: true, status: plan }),
+    }),
+  } as unknown as MedusaContainer,
   turn,
   resultBudget: 10_000,
   user_id: "user_1",
@@ -110,6 +120,19 @@ describe("propose_action", () => {
     expect(modelOf(unknown)["error"]).toBe("unknown_kind")
     expect(modelOf(bad)["error"]).toBe("invalid_params")
     expect(modelOf(role)["error"]).toBe("not_allowed_for_role")
+  })
+
+  it("prepares no card a restricted or suspended shop could not run (adr/0061 §5.5)", async () => {
+    const turn = new TurnData()
+
+    const restricted = await proposeActionTool.run(contextOf("owner", turn, "restricted"), draft)
+    const suspended = await proposeActionTool.run(contextOf("owner", turn, "suspended"), draft)
+    const active = await proposeActionTool.run(contextOf("owner", turn, "active"), draft)
+
+    expect(modelOf(restricted)["error"]).toBe("plan_restricted")
+    expect(modelOf(suspended)["error"]).toBe("plan_restricted")
+    expect(modelOf(active)["prepared"]).toBe("content.create_draft")
+    expect(turn.actions).toHaveLength(1)
   })
 
   it("prepares at most two cards a turn", async () => {

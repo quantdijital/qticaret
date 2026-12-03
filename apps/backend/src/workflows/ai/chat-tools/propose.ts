@@ -15,6 +15,7 @@ import {
   REFUSED_KINDS,
   actionDefOf,
   kindFlagOn,
+  kindPlanRefusal,
   mayRun,
 } from "../chat-actions/registry"
 import { choiceForModel, offerChoices } from "../../../lib/ai/chat/actions/choices"
@@ -112,6 +113,14 @@ export const proposeActionTool: ChatTool<z.infer<typeof Input>> = {
     if (!(await kindFlagOn(context.scope, def))) {
       return fail("feature_off", {
         hint: "This screen is off in the shop's package; say so, nothing can be prepared.",
+      })
+    }
+    // The chat's routes are closed to a restricted shop already; asked here too so a card
+    // the shop cannot run is never made (the run asks again: the status may change)
+    const planRefusal = await kindPlanRefusal(context.scope, def)
+    if (planRefusal !== null) {
+      return fail("plan_restricted", {
+        hint: "The shop's subscription is restricted, so this change is closed; say so and point to Settings > Subscription.",
       })
     }
     const times = plannedTimes(input, context.zone, ACTION_SCHEDULES[def.kind], new Date())

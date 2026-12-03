@@ -5,6 +5,7 @@ import type { ActionStatus } from "../../../../lib/ai/chat/actions/types"
 import type { StaffRole } from "../../../../lib/staff/permissions"
 import { AI_CHAT_MODULE } from "../../../../modules/ai-chat"
 import { AUDIT_LOG_MODULE } from "../../../../modules/audit-log"
+import { CONTROL_PLANE_MODULE } from "../../../../modules/control-plane"
 import { PLATFORM_SETTINGS_MODULE } from "../../../../modules/platform-settings"
 import type { ActionOp } from "../steps"
 import { chatActionWorkflow } from "../workflow"
@@ -195,6 +196,15 @@ export function platformSettings(on: boolean) {
   return { isFeatureEnabled: jest.fn(() => Promise.resolve(on)) }
 }
 
+/** The control plane a run asks the shop's status of: unmanaged (open) when null. */
+export function controlPlane(status: "active" | "restricted" | "suspended" | null) {
+  return {
+    planState: jest.fn(() =>
+      Promise.resolve(status === null ? { managed: false } : { managed: true, status })
+    ),
+  }
+}
+
 export function run(
   store: ReturnType<typeof fakeStore>,
   op: ActionOp,
@@ -207,6 +217,8 @@ export function run(
     feature?: boolean
     /** The action's approver was removed from the team. */
     approverLeft?: boolean
+    /** The shop's plan status at run time (unmanaged, open, by default). */
+    plan?: "active" | "restricted" | "suspended" | null
   } = {}
 ) {
   const container = createMedusaContainer()
@@ -222,6 +234,7 @@ export function run(
   container.register(AUDIT_LOG_MODULE, asValue(audit))
   container.register(Modules.NOTIFICATION, asValue(notifications))
   container.register(PLATFORM_SETTINGS_MODULE, asValue(platformSettings(who.feature ?? true)))
+  container.register(CONTROL_PLANE_MODULE, asValue(controlPlane(who.plan ?? null)))
   return chatActionWorkflow(container)
     .run({
       input: {

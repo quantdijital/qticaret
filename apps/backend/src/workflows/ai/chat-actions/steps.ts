@@ -12,7 +12,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
 import { AI_ASSISTANT } from "../../../modules/platform-settings/features"
 import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 import type { ActionBy, ActionClaimed, ActionOp } from "./claim"
-import { actionDefOf, kindFlagOn, mayRun } from "./registry"
+import { actionDefOf, kindFlagOn, kindPlanRefusal, mayRun } from "./registry"
 
 /**
  * The run of a claimed action (adr/0093 Ek 2026-12-04, Ek "Planlı
@@ -107,6 +107,14 @@ export const actionRunStep = createStep(
     // The kind's own screen turned off since the card (a forward run only; a return still goes)
     if (!backwardsOp(input.op) && !(await kindFlagOn(container, def))) {
       return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.feature_off" })
+    }
+    // The shop restricted since the card (a planned run passes no route guard): forward
+    // runs wait for the plan; a return still goes, so a temporary change never stays (#697)
+    if (!backwardsOp(input.op)) {
+      const refusal = await kindPlanRefusal(container, def)
+      if (refusal !== null) {
+        return new StepResponse<ActionRunResult>({ ...SKIP, error: refusal })
+      }
     }
     const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
     const backwards = backwardsOp(input.op)

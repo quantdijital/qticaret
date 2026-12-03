@@ -1,5 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { ActionKind, ActionKindDef } from "../../../lib/ai/chat/actions/types"
+import { PLAN_RESTRICTED_MESSAGE, decidePlanWrite, planModeFor } from "../../../lib/plan-guard"
+import type { PlanMode } from "../../../lib/plan-guard"
 import { decide } from "../../../lib/staff/permissions"
 import type { StaffRole } from "../../../lib/staff/permissions"
 import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
@@ -84,6 +86,30 @@ export async function kindFlagOn(
   } catch {
     return false
   }
+}
+
+/**
+ * Whether the shop's plan status still lets it make the kind's write
+ * (adr/0061 §5.5): the chat's routes are closed to a restricted shop, but
+ * a planned run is made by the minute job, past the route guard, so the
+ * kind asks the guard's own rule for the panel write it stands for. Null
+ * when open; else the refusal key the panel's route would answer with.
+ * A status unread closes (a write in doubt waits).
+ */
+export async function kindPlanRefusal(
+  container: Pick<MedusaContainer, "resolve">,
+  def: Pick<ActionKindDef, "permission">
+): Promise<string | null> {
+  let mode: PlanMode
+  try {
+    mode = await planModeFor(container)
+  } catch {
+    return PLAN_RESTRICTED_MESSAGE
+  }
+  if (mode === "open" || decidePlanWrite(def.permission[0], def.permission[1]).allowed) {
+    return null
+  }
+  return mode === "suspended" ? "plan.restricted_suspended" : PLAN_RESTRICTED_MESSAGE
 }
 
 /**
