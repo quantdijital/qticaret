@@ -1,0 +1,340 @@
+/*
+ * AI identity (docs/18 §4.4): where an AI service works, its box wears the
+ * AI palette as a ring; the panel stays calm otherwise. The ring is the
+ * box's own border painted with a gradient (no extra element, nothing to
+ * clip inside a dialog that scrolls), its angle a registered property.
+ *
+ *   data-ai-aura="idle"    a quiet hairline, the palette folded into the border
+ *   data-ai-aura="active"  the full palette turning slowly, a soft glow
+ *   data-ai-aura="done"    one sweep, then it settles to the idle hairline
+ *
+ * Unlayered on purpose: it wins over the box's own `bg-*` and `border-*`
+ * utilities. Reduced motion: no turning, no sweep, no reveal; the colours stay.
+ */
+
+@property --ai-angle {
+  syntax: "<angle>";
+  inherits: false;
+  initial-value: 200deg;
+}
+
+/* How much of the palette the ring shows (the rest is the border's colour) */
+@property --ai-mix {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 45%;
+}
+
+/* The bright arc travelling round the ring while AI works: 0% gone */
+@property --ai-comet {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@keyframes ai-aura-spin {
+  from {
+    --ai-angle: 200deg;
+  }
+  to {
+    --ai-angle: 560deg;
+  }
+}
+
+/* Once round, the arc fading and the palette folding back into the hairline */
+@keyframes ai-aura-sweep {
+  from {
+    --ai-angle: 200deg;
+    --ai-mix: 75%;
+    --ai-comet: 100%;
+  }
+  60% {
+    --ai-comet: 100%;
+  }
+  to {
+    --ai-angle: 560deg;
+  }
+}
+
+[data-ai-aura] {
+  --ai-aura-fill: var(--background);
+  --ai-aura-base: var(--shadow-overlay);
+  --ai-aura-glow: 0 0 transparent;
+  --ai-mix: var(--ai-hairline);
+  --ai-comet: 0%;
+  border-style: solid;
+  border-width: max(var(--border-width), 1.5px);
+  border-color: transparent;
+  background:
+    linear-gradient(var(--ai-aura-fill), var(--ai-aura-fill)) padding-box,
+    conic-gradient(
+        from var(--ai-angle),
+        transparent 0 50%,
+        color-mix(in oklch, var(--ai-1) var(--ai-comet), transparent) 64%,
+        color-mix(in oklch, var(--ai-2) var(--ai-comet), transparent) 76%,
+        color-mix(in oklch, var(--ai-3) var(--ai-comet), transparent) 88%,
+        color-mix(in oklch, var(--ai-4) var(--ai-comet), transparent) 97%,
+        transparent
+      )
+      border-box,
+    conic-gradient(
+        from calc(var(--ai-angle) * -1),
+        color-mix(in oklch, var(--ai-1) var(--ai-mix), var(--border)),
+        color-mix(in oklch, var(--ai-2) var(--ai-mix), var(--border)),
+        color-mix(in oklch, var(--ai-3) var(--ai-mix), var(--border)),
+        color-mix(in oklch, var(--ai-4) var(--ai-mix), var(--border)),
+        color-mix(in oklch, var(--ai-1) var(--ai-mix), var(--border))
+      )
+      border-box;
+  box-shadow: var(--ai-aura-base), var(--ai-aura-glow);
+  transition: box-shadow var(--duration-ai-sweep) var(--ease-ai);
+}
+
+[data-ai-fill="popover"] {
+  --ai-aura-fill: var(--popover);
+}
+[data-ai-fill="card"] {
+  --ai-aura-fill: var(--card);
+}
+[data-ai-lift="card"] {
+  --ai-aura-base: var(--shadow-card);
+}
+[data-ai-lift="none"] {
+  --ai-aura-base: 0 0 transparent;
+}
+
+/* At work: the palette full, the arc going round, a glow in its colours */
+[data-ai-aura="active"] {
+  --ai-mix: 70%;
+  --ai-comet: 100%;
+  --ai-aura-glow:
+    -20px -8px 56px -14px var(--ai-glow-a), 20px 12px 56px -14px var(--ai-glow-b),
+    0 0 0 4px var(--ai-wash);
+  animation: ai-aura-spin var(--duration-ai-spin) linear infinite;
+  transition-duration: var(--duration-base);
+}
+
+/* Ends on the box's own idle look (a focused field's included): the last frame is not held */
+[data-ai-aura="done"] {
+  animation: ai-aura-sweep var(--duration-ai-sweep) var(--ease-ai) 1 backwards;
+}
+
+/* A field AI answers (the chat's box): dark, lifted a little off the card as a field is */
+.dark [data-ai-aura].ai-field {
+  --ai-aura-fill: color-mix(in oklch, var(--input) 30%, var(--card));
+}
+
+/* The caret in it wakes the palette */
+[data-ai-aura].ai-field:is(:focus-visible, :has(:focus-visible)) {
+  --ai-mix: 100%;
+  --ai-aura-glow: 0 0 0 3px var(--ai-wash);
+}
+
+/* Off the screen or the tab hidden: nothing turns (`AiAura` sets it) */
+[data-ai-aura][data-ai-paused] {
+  animation-play-state: paused;
+}
+
+/*
+ * The AI mark: a gradient star (`AiSparkle`). `twinkle` while AI works:
+ * the big star breathes, the small one blinks after it.
+ */
+@keyframes ai-twinkle-main {
+  0%,
+  100% {
+    transform: scale(0.86) rotate(0deg);
+  }
+  50% {
+    transform: scale(1.06) rotate(45deg);
+  }
+}
+@keyframes ai-twinkle-small {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.6);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.1);
+  }
+}
+
+.ai-sparkle path {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform var(--duration-base) var(--ease-ai);
+}
+.ai-sparkle[data-twinkle] [data-star="main"] {
+  animation: ai-twinkle-main var(--duration-ai-twinkle) var(--ease-ai) infinite;
+}
+.ai-sparkle[data-twinkle] [data-star="small"] {
+  animation: ai-twinkle-small var(--duration-ai-twinkle) ease-in-out infinite;
+}
+/* Hovered: the stars turn a little toward the pointer, once */
+:where(button, a, [role="button"]):hover > .ai-sparkle:not([data-twinkle]) [data-star="main"] {
+  transform: rotate(45deg) scale(1.08);
+}
+:where(button, a, [role="button"]):hover > .ai-sparkle:not([data-twinkle]) [data-star="small"] {
+  transform: scale(1.25);
+}
+
+/* Words AI is working on ("Düşünüyor…"): a light passing over them */
+@keyframes ai-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+.ai-shimmer-text {
+  --ai-shimmer-base: var(--muted-foreground);
+  color: transparent;
+  background-image: linear-gradient(
+    100deg,
+    var(--ai-shimmer-base) 0 38%,
+    var(--ai-text) 46%,
+    var(--ai-3) 50%,
+    var(--ai-text) 54%,
+    var(--ai-shimmer-base) 62% 100%
+  );
+  background-size: 250% 100%;
+  background-clip: text;
+  -webkit-background-clip: text;
+  animation: ai-shimmer var(--duration-ai-shimmer) linear infinite;
+}
+
+/*
+ * A fresh answer comes in by sentence (`ai-reveal-seg`, `--ai-i` its place)
+ * and its cards rise in after (`ai-reveal-block`). `data-ai-reveal="done"`
+ * on any parent (a scroll, a click, a key) shows the rest at once.
+ */
+@keyframes ai-reveal-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@keyframes ai-reveal-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ai-reveal-seg {
+  animation: ai-reveal-in var(--duration-ai-reveal) var(--ease-ai) both;
+  animation-delay: calc(var(--ai-i, 0) * var(--ai-step, 60ms));
+}
+.ai-reveal-block {
+  animation: ai-reveal-up var(--duration-ai-reveal) var(--ease-ai) both;
+  animation-delay: calc(var(--ai-i, 0) * var(--ai-step, 60ms));
+}
+[data-ai-reveal="done"] :is(.ai-reveal-seg, .ai-reveal-block),
+[data-ai-reveal="done"]:is(.ai-reveal-seg, .ai-reveal-block) {
+  animation: none;
+}
+
+/* Where AI's words will be: a muted bar a light in the palette passes over */
+.ai-skeleton {
+  background-image: linear-gradient(
+    100deg,
+    var(--muted) 0 32%,
+    color-mix(in oklch, var(--ai-2) 16%, var(--muted)) 46%,
+    color-mix(in oklch, var(--ai-3) 14%, var(--muted)) 54%,
+    var(--muted) 68% 100%
+  );
+  background-size: 250% 100%;
+  animation: ai-shimmer var(--duration-ai-shimmer) linear infinite;
+}
+
+/* A few large words in the palette (the chat's greeting): large text only, 3:1 holds */
+.ai-gradient-text {
+  color: transparent;
+  background-image: linear-gradient(100deg, var(--ai-1), var(--ai-2) 45%, var(--ai-3));
+  background-clip: text;
+  -webkit-background-clip: text;
+}
+
+/*
+ * The chat's greeting mark: the palette as a soft orb behind the star,
+ * turning twice as the page opens, then still.
+ */
+.ai-orb {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  border-radius: 9999px;
+}
+.ai-orb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--ai-angle),
+    var(--ai-1),
+    var(--ai-2),
+    var(--ai-3),
+    var(--ai-4),
+    var(--ai-1)
+  );
+  filter: blur(14px);
+  opacity: 0.45;
+  animation: ai-aura-spin calc(var(--duration-ai-spin) * 2) var(--ease-ai) 2;
+}
+.ai-orb::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--background);
+  opacity: 0.7;
+}
+
+/* Things AI offers (an example question, a follow-up): the calm hairline, warmer on hover */
+.ai-chip {
+  --ai-aura-fill: var(--card);
+  border: max(var(--border-width), 1px) solid transparent;
+  background:
+    linear-gradient(var(--ai-aura-fill), var(--ai-aura-fill)) padding-box,
+    linear-gradient(
+        120deg,
+        color-mix(in oklch, var(--ai-1) 30%, var(--border)),
+        color-mix(in oklch, var(--ai-2) 30%, var(--border)),
+        color-mix(in oklch, var(--ai-3) 30%, var(--border))
+      )
+      border-box;
+  transition: box-shadow var(--duration-base) var(--ease-out);
+}
+.ai-chip:hover:not(:disabled) {
+  --ai-aura-fill: color-mix(in oklch, var(--ai-2) 6%, var(--card));
+  box-shadow: 0 2px 12px -6px var(--ai-glow-a);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ai-aura],
+  .ai-orb::before,
+  .ai-sparkle path,
+  .ai-shimmer-text,
+  .ai-skeleton,
+  .ai-reveal-seg,
+  .ai-reveal-block {
+    animation: none !important;
+  }
+  /* Working, it still wears the full palette, standing still */
+  [data-ai-aura="active"] {
+    --ai-mix: 100%;
+  }
+}

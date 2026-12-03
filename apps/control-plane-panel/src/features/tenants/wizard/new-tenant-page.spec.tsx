@@ -176,6 +176,12 @@ describe("NewTenantPage: the new shop wizard (C11)", () => {
     expect(screen.getByLabelText("Platform adresi")).toHaveValue("bicak-atolyesi")
     expect(await screen.findByText("Bu adres kullanılabilir.")).toBeInTheDocument()
     expect(screen.getAllByText("bicak-atolyesi.localhost").length).toBeGreaterThan(0)
+    // The code makes the panel's address; the fallback storefront's is the control plane's answer
+    expect(screen.getByTestId("wizard-panel-address")).toHaveTextContent("bicak-atolyesi.localhost")
+    expect(screen.getAllByText("Panel adresi").length).toBeGreaterThan(0)
+    expect(screen.getByTestId("wizard-storefront-address")).toHaveTextContent(
+      "bicak-atolyesi-vitrin.localhost"
+    )
     await userEvent.clear(screen.getByLabelText("Platform adresi"))
     await userEvent.type(screen.getByLabelText("Platform adresi"), "kalem")
 

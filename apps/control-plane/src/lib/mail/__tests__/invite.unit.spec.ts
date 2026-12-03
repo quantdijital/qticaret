@@ -1,4 +1,4 @@
-import { enrolmentEmail, enrolmentLink, inviteEmail, inviteLink } from "../invite"
+import { enrolmentEmail, enrolmentLink, inviteEmail, inviteLink, ownerInviteEmail } from "../invite"
 import { headerText } from "../transport"
 
 describe("invitation e-mail", () => {
@@ -24,6 +24,23 @@ describe("invitation e-mail", () => {
     expect(link).toBe("https://ust.example.com/enrol#token=tok-1")
     expect(email.text).toContain(link)
     expect(email.template).toBe("cp.staff_enrol")
+  })
+
+  it("gives a new shop's owner the link and the panel's address, never a Mağaza No", () => {
+    const link = "https://atolye.platform.example/invite#token=tok-1"
+    const email = ownerInviteEmail(
+      "sahip@atolye.example",
+      "Atölye <Bıçak>",
+      link,
+      "https://atolye.platform.example"
+    )
+
+    expect(email.subject).toBe("Atölye <Bıçak> mağazanız hazır: yönetim paneline giriş")
+    expect(email.text).toContain(link)
+    expect(email.text).toContain("Yönetim panelinizin adresi: https://atolye.platform.example.")
+    expect(email.text).not.toMatch(/Mağaza No|numara/)
+    expect(email.html).toContain("Atölye &lt;Bıçak&gt;")
+    expect(email.template).toBe("cp.owner_invite")
   })
 
   it("keeps a header on one line, without invisible characters", () => {

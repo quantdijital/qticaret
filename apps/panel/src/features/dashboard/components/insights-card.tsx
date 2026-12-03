@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronRight, Lightbulb, MessageCircle, TrendingUp, TriangleAlert, X } from "lucide-react"
+import { ChevronRight, Lightbulb, TrendingUp, TriangleAlert, X } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { cn } from "@qticaret/admin-ui/lib/utils"
@@ -59,9 +60,9 @@ function InsightRow({
           </Button>
         ) : null}
         {chat && isAskable(insight.question_key) ? (
-          <Button asChild size="xs" variant="outline">
+          <Button asChild size="xs" variant="outline" className="ai-chip">
             <Link to="/chat" search={{ q: insight.question_key }}>
-              <MessageCircle aria-hidden="true" />
+              <AiSparkle className="size-3.5" />
               {t("dashboard.insights.ask")}
             </Link>
           </Button>

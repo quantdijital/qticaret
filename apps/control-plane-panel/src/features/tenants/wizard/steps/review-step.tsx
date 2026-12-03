@@ -59,12 +59,15 @@ export function ReviewStep({
   draft,
   plan,
   platformDomain,
+  storefrontHost = null,
   progress,
   onEdit,
 }: {
   draft: ShopDraft
   plan: Plan | null
   platformDomain: string | null
+  /** The fallback storefront's host the control plane answered for the code; null while unknown. */
+  storefrontHost?: string | null
   progress: SetupProgress | null
   /** Null once the record is made: nothing before it can change. */
   onEdit: ((step: WizardStep) => void) | null
@@ -181,6 +184,7 @@ export function ReviewStep({
                 t("wizard.address.result"),
                 platformDomain ? `${slugOf(draft)}.${platformDomain}` : slugOf(draft),
               ],
+              [t("wizard.address.storefront"), storefrontHost ?? ""],
               [t("wizard.address.custom"), domainOf(draft)],
               [
                 t("wizard.steps.sector.title"),

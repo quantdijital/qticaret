@@ -1,33 +1,41 @@
 import { useTranslation } from "react-i18next"
+import { cn } from "@qticaret/admin-ui/lib/utils"
 import { ScreenChip } from "@/features/assistant/screen-chip"
 import type { Block, ChatMessage } from "../api/types"
 import { ChartBlockView } from "../blocks/chart-block"
 import { TableBlockView } from "../blocks/table-block"
+import { placeStyle, replyPlan, stepStyle } from "../blocks/reveal"
 import { TextBlockView } from "../blocks/text-block"
 
 /** A reply's block by its kind; one the page does not know was dropped on reading. */
-export function BlockView({ block }: { block: Block }) {
+export function BlockView({ block, revealFrom }: { block: Block; revealFrom?: number }) {
   if (block.type === "text") {
-    return <TextBlockView text={block.text} />
+    return <TextBlockView text={block.text} {...(revealFrom === undefined ? {} : { revealFrom })} />
   }
-  if (block.type === "table") {
-    return (
+  const card =
+    block.type === "table" ? (
       <TableBlockView
         title={block.title}
         columns={block.columns}
         rows={block.rows}
         currency={block.currency}
       />
+    ) : block.type === "chart" ? (
+      <ChartBlockView block={block} />
+    ) : (
+      <div className="flex flex-wrap gap-1.5">
+        {block.screens.map((screen) => (
+          <ScreenChip key={screen.key} screenKey={screen.key} className="mx-0" />
+        ))}
+      </div>
     )
-  }
-  if (block.type === "chart") {
-    return <ChartBlockView block={block} />
-  }
+  // The same box either way: a click that ends the reveal still lands on the card's own button
   return (
-    <div className="flex flex-wrap gap-1.5">
-      {block.screens.map((screen) => (
-        <ScreenChip key={screen.key} screenKey={screen.key} className="mx-0" />
-      ))}
+    <div
+      className={cn("min-w-0", revealFrom !== undefined && "ai-reveal-block")}
+      style={revealFrom === undefined ? undefined : placeStyle(revealFrom)}
+    >
+      {card}
     </div>
   )
 }
@@ -45,18 +53,37 @@ export function UserBubble({ text }: { text: string }) {
   )
 }
 
-/** One message of the thread: the person's bubble, or the reply's blocks in order across the width. */
-export function ChatMessageView({ message }: { message: ChatMessage }) {
+/**
+ * One message of the thread: the person's bubble, or the reply's blocks in
+ * order across the width. `reveal`: a reply that just landed comes in
+ * sentence by sentence (docs/18 §4.4); one read from history never does.
+ */
+export function ChatMessageView({
+  message,
+  reveal = false,
+}: {
+  message: ChatMessage
+  reveal?: boolean
+}) {
   const { t } = useTranslation()
   if (message.role === "user") {
     const text = message.blocks.flatMap((block) => (block.type === "text" ? [block.text] : []))
     return <UserBubble text={text.join("\n\n")} />
   }
+  const plan = reveal ? replyPlan(message.blocks) : null
   return (
-    <article className="flex min-w-0 flex-col gap-4">
+    <article
+      className="flex min-w-0 flex-col gap-4"
+      data-ai-revealing={plan ? "" : undefined}
+      style={plan ? stepStyle(plan.step) : undefined}
+    >
       <span className="sr-only">{t("ai.chat.assistant")}: </span>
       {message.blocks.map((block, index) => (
-        <BlockView key={index} block={block} />
+        <BlockView
+          key={index}
+          block={block}
+          {...(plan ? { revealFrom: plan.starts[index] ?? 0 } : {})}
+        />
       ))}
     </article>
   )

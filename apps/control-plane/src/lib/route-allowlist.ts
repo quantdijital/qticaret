@@ -3,7 +3,7 @@ export const SES_EVENTS_PATH = "/hooks/ses"
 /** SES's receipt notifications for forwarding (SNS), docs/27 M6. */
 export const SES_INBOUND_PATH = "/hooks/ses-inbound"
 
-/** The local panel entry's one public question (owner decision 2026-11-29; development and test only). */
+/** The local redirect page's one public question (adr/0091 addendum 2026-12-02; development and test only). */
 export const SHOP_ENTRY_PATH = "/public/shop-entry"
 
 /**
@@ -32,10 +32,10 @@ export const SHOP_ENTRY_PATH = "/public/shop-entry"
  *   signature checked by its route (docs/27 M1)
  * - `/hooks/ses-inbound` (exact): SES's receipt notifications for
  *   forwarding, checked the same way (docs/27 M6); nothing else under `/hooks`
- * - `/public/shop-entry/*`: a Mağaza No's local panel address, for the
- *   panel entry on a developer's machine (owner decision 2026-11-29,
- *   adr/0091); its route answers 404 to everything once deployed. Nothing
- *   else under `/public`
+ * - `/public/shop-entry/*`: a shop code's local panel address, for the
+ *   redirect page on a developer's machine (adr/0091 addendum
+ *   2026-12-02); its route answers 404 to everything once deployed.
+ *   Nothing else under `/public`
  */
 export const ALLOWED_EXACT: readonly string[] = [
   "/health",

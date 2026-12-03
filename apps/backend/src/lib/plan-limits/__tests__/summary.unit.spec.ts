@@ -13,6 +13,7 @@ function shop(managed: boolean) {
     // A verified document has a serial; managed without one there is none to trust
     serial: managed ? 7 : null,
     package_code: managed ? "standart" : null,
+    shop_no: managed ? "482913" : null,
     limits: { ...NO_LIMITS, products: 50, orders_per_month: 10, staff: 3, storage_mb: 100 },
     billing: managed
       ? {
@@ -55,6 +56,8 @@ describe("readPlanSummary (Settings > Abonelik, adr/0061 Ek C14)", () => {
       warning_ratio: 0.8,
       payment_instruction: null,
       billing: { status: "active", amount: null },
+      // The support number Settings shows, read signed in (adr/0091 addendum §6)
+      shop_no: "482913",
     })
     expect(summary.limits).toEqual([
       { key: "products", kind: "block", unit: "count", monthly: false, used: 41, max: 50 },
@@ -260,7 +263,7 @@ describe("readPlanSummary (Settings > Abonelik, adr/0061 Ek C14)", () => {
     const summary = await readPlanSummary(shop(false).container)
     expect(summary.managed).toBe(false)
     expect(summary.billing).toBeNull()
-    expect(summary).toMatchObject({ package_name: null, payment_instruction: null })
+    expect(summary).toMatchObject({ package_name: null, payment_instruction: null, shop_no: null })
     // No limit, and no grant: free credits come only from a package
     expect(summary.limits.map((limit) => limit.max)).toEqual(
       LIMIT_KEYS.map((key) => (isGrantLimit(key) ? 0 : null))

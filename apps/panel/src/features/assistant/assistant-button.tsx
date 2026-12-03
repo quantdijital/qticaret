@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Kbd, KbdGroup } from "@qticaret/admin-ui/ui/kbd"
@@ -40,7 +40,7 @@ export function AssistantButton() {
       aria-keyshortcuts="Meta+J Control+J"
       onClick={assistant.toggle}
     >
-      <Sparkles aria-hidden="true" />
+      <AiSparkle />
       <span className="sr-only sm:not-sr-only">{t("ai.assistant.open")}</span>
       <KbdGroup className="hidden lg:inline-flex" aria-hidden="true">
         <Kbd>⌘</Kbd>
