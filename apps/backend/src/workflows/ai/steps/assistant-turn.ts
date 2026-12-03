@@ -1,10 +1,8 @@
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import {
-  conversationKey,
   conversationStore,
   loadConversation,
   newConversationId,
-  saveConversation,
 } from "../../../lib/ai/assistant/conversation"
 import type { ConversationRecord } from "../../../lib/ai/assistant/conversation"
 import { runAssistantLoop } from "../../../lib/ai/assistant/loop"
@@ -53,6 +51,7 @@ const READ_TOOLS: ReadonlySet<string> = new Set(CHAT_READ_TOOLS.map((tool) => to
 
 // Who asks and which service runs the turn: its own file, here for the workflow
 export { assistantAccessStep } from "./assistant-access"
+export { assistantSaveStep } from "./assistant-save"
 
 export interface AssistantRunInput {
   user_id: string
@@ -92,6 +91,8 @@ export interface AssistantRunOutput {
   model: string
   calls: CallRecord[]
   tool_counts: Record<string, number>
+  /** What personal data the tools read (`customer`): written to the audit trail on save. */
+  sensitive: string[]
 }
 
 /** The loop's model calls, as `ai_usage` rows read them. */
@@ -147,6 +148,7 @@ export const assistantRunStep = createStep(
       open_in_chat: null,
       user_text: userText,
       model: textTargetOf(input.service, "text")?.target.model ?? "",
+      sensitive: [],
     }
     let route: AiRoute
     const tally = chargeTally()
@@ -259,37 +261,9 @@ export const assistantRunStep = createStep(
       error: null,
       calls: callRecords(loop, reply, tally),
       tool_counts: loop.toolCounts,
+      // Read whatever the gate said of the words: the audit trail keeps it (KVKK)
+      sensitive: [...context.turn.sensitive],
     })
-  }
-)
-
-/**
- * Keeps the conversation under the person's key. Undone by putting back
- * what was there before (or nothing), so a failed turn leaves the
- * conversation as it was.
- */
-export const assistantSaveStep = createStep(
-  "ai-assistant-save",
-  async (input: { conversation_id: string; record: ConversationRecord | null }) => {
-    if (input.record === null) {
-      return new StepResponse(false, null)
-    }
-    const store = conversationStore()
-    const key = conversationKey(input.record.user_id, input.conversation_id)
-    const previous = await store.get(key)
-    await saveConversation(store, input.conversation_id, input.record)
-    return new StepResponse(true, { key, id: input.conversation_id, previous })
-  },
-  async (undo) => {
-    if (!undo) {
-      return
-    }
-    const store = conversationStore()
-    if (undo.previous === null) {
-      await store.remove(undo.key)
-      return
-    }
-    await saveConversation(store, undo.id, undo.previous)
   }
 )
 

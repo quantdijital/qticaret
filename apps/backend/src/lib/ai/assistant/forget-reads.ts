@@ -23,17 +23,17 @@ export function forgetReadResults(
   const last = added[added.length - 1]
   const plainAnswer = last?.role === "assistant" && (last.toolCalls?.length ?? 0) === 0
   const steps = plainAnswer ? added.slice(0, -1) : [...added]
-  // Words beside a closing tool are the answer too: the reply after them keeps them once
-  const closing = plainAnswer ? -1 : steps.findLastIndex((message) => message.role === "assistant")
   const reads = new Set<string>()
-  return steps.map((message, index) => {
+  return steps.map((message) => {
     if (message.role === "assistant") {
       for (const call of message.toolCalls ?? []) {
         if (readTools.has(call.name)) {
           reads.add(call.id)
         }
       }
-      return index === closing ? { ...message, content: null } : message
+      // Words beside any tool call go too: a closing tool's are the reply, kept once
+      // after them; an earlier one's may repeat the data the read returned
+      return { ...message, content: null }
     }
     if (message.role === "tool" && reads.has(message.toolCallId)) {
       return { ...message, content: FORGOTTEN_READ }

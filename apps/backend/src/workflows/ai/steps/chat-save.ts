@@ -3,9 +3,8 @@ import type { Block } from "../../../lib/ai/chat/blocks"
 import { AI_CHAT_MODULE } from "../../../modules/ai-chat"
 import type AiChatModuleService from "../../../modules/ai-chat/service"
 import type { ChatConversationRow, ChatMessageRow } from "../../../modules/ai-chat/service"
-import { AUDIT_LOG_MODULE } from "../../../modules/audit-log"
-import type AuditLogModuleService from "../../../modules/audit-log/service"
-import type { AuditEntryInput } from "../../../modules/audit-log/service"
+import { recordSensitiveReads } from "./assistant-save"
+import type { AuditWho } from "./assistant-save"
 import { chatConversationGone } from "./chat-turn"
 
 /** A kept message's blocks, as JSON, at most; tables and charts past it are left out. */
@@ -26,10 +25,8 @@ export function storedBlocks(blocks: readonly Block[]): Block[] {
   return kept
 }
 
-export type AuditWho = Pick<
-  AuditEntryInput,
-  "actor_type" | "actor_id" | "request_id" | "ip" | "user_agent"
->
+// Shared with the side assistant's save (`assistant-save.ts`)
+export type { AuditWho } from "./assistant-save"
 
 export interface ChatSaveInput {
   user_id: string
@@ -95,19 +92,7 @@ export const chatSaveStep = createStep(
     if (input.assistant === null) {
       return new StepResponse<ChatSaved | null, ChatUndo | null>(null, null)
     }
-    if (input.sensitive.length > 0) {
-      const audit = container.resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)
-      for (const kind of input.sensitive) {
-        await audit.record({
-          kind: "sensitive_read",
-          action: input.action,
-          resource_type: kind,
-          resource_id: null,
-          changes: { tool: "customers_report" },
-          ...input.audit,
-        })
-      }
-    }
+    await recordSensitiveReads(container, input)
     const chat = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
     const turn = await chat.appendTurn({
       user_id: input.user_id,

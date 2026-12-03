@@ -1,5 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, getVariantAvailability } from "@medusajs/framework/utils"
+import { MARKETPLACE_MODULE } from "../../../modules/marketplace"
+import type MarketplaceModuleService from "../../../modules/marketplace/service"
 import { DEMO_PRODUCTS } from "../data"
 import { pickDemoCatalog } from "./catalog-pick"
 import type { PickedVariant, VariantCandidate } from "./catalog-pick"
@@ -19,6 +21,7 @@ const POPULARITY: Record<string, number> = {
 }
 
 interface ProductRow {
+  id: string
   handle: string
   status: string
   is_giftcard: boolean
@@ -41,12 +44,14 @@ interface ProductRow {
  */
 export async function demoCatalog(
   container: MedusaContainer,
-  ctx: { salesChannelId: string; shippingProfileId: string }
+  ctx: { salesChannelId: string; shippingProfileId: string },
+  { ownCatalog = false }: { ownCatalog?: boolean } = {}
 ): Promise<{ source: "demo" | "shop"; variants: PickedVariant[] }> {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({
     entity: "product",
     fields: [
+      "id",
       "handle",
       "status",
       "is_giftcard",
@@ -70,6 +75,7 @@ export async function demoCatalog(
           sales_channel_id: ctx.salesChannelId,
         })
       : {}
+  const listed = ownCatalog ? await listedProducts(container, products) : new Set<string>()
   const candidates: VariantCandidate[] = products.flatMap((product) =>
     (product.variants ?? []).flatMap((variant) => {
       if (!variant) {
@@ -88,12 +94,30 @@ export async function demoCatalog(
           shippable: product.shipping_profile?.id === ctx.shippingProfileId,
           giftCard: product.is_giftcard,
           available: unlimited ? null : (availability[variant.id]?.availability ?? 0),
+          onMarketplace: listed.has(product.id),
         },
       ]
     })
   )
-  return pickDemoCatalog(candidates, {
-    handles: DEMO_PRODUCTS.map((product) => product.handle),
-    popularity: POPULARITY,
-  })
+  return pickDemoCatalog(
+    candidates,
+    { handles: DEMO_PRODUCTS.map((product) => product.handle), popularity: POPULARITY },
+    { ownCatalog }
+  )
+}
+
+/** The products with a marketplace listing (any channel): their stock is the channel's too. */
+async function listedProducts(
+  container: MedusaContainer,
+  products: ProductRow[]
+): Promise<Set<string>> {
+  if (products.length === 0) {
+    return new Set()
+  }
+  const marketplace = container.resolve<MarketplaceModuleService>(MARKETPLACE_MODULE)
+  const listings = await marketplace.listMarketplaceListings(
+    { product_id: products.map((product) => product.id) },
+    { select: ["product_id"] }
+  )
+  return new Set(listings.map((listing) => listing.product_id))
 }

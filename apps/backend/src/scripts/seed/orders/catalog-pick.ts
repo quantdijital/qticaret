@@ -1,12 +1,18 @@
 /**
  * Which variants the demo orders buy (pure, unit-tested). The demo
- * catalog's products when enough of them can be ordered; otherwise the
- * shop's own published products, so the seed works on any catalog. A
- * variant is only offered when a cart can take it: its product is
- * published and in the store's sales channel, ships with the shipping
- * option the orders use, it has a price in the order currency and stock
- * (or no stock tracking, or backorders allowed).
+ * catalog's products when enough of them can be ordered; otherwise, only
+ * when asked (`own-catalog`), the shop's own published products: orders
+ * shipped from them lower real stock and `demo:remove` does not put it
+ * back, so the shop's products are never used unasked, and a product sold
+ * on a marketplace never (its stock is the channel's too). A variant is
+ * only offered when a cart can take it: its product is published and in
+ * the store's sales channel, ships with the shipping option the orders
+ * use, it has a price in the order currency and stock (or no stock
+ * tracking, or backorders allowed).
  */
+
+/** The argument that lets the seed order the shop's own products. */
+export const OWN_CATALOG_ARG = "own-catalog"
 
 export interface VariantCandidate {
   handle: string
@@ -19,6 +25,8 @@ export interface VariantCandidate {
   giftCard: boolean
   /** Units a cart can take; null when unlimited (not tracked or backorders allowed). */
   available: number | null
+  /** The product has a marketplace listing: never ordered from the shop's own catalog. */
+  onMarketplace: boolean
 }
 
 export interface PickedVariant {
@@ -75,7 +83,8 @@ function spread(variants: VariantCandidate[], weight: number): PickedVariant[] {
 
 export function pickDemoCatalog(
   candidates: VariantCandidate[],
-  demo: { handles: string[]; popularity: Record<string, number> }
+  demo: { handles: string[]; popularity: Record<string, number> },
+  { ownCatalog = false }: { ownCatalog?: boolean } = {}
 ): { source: "demo" | "shop"; variants: PickedVariant[] } {
   const usable = candidates.filter(orderable)
   const handles = new Set(demo.handles)
@@ -86,11 +95,15 @@ export function pickDemoCatalog(
     )
     return { source: "demo", variants }
   }
+  if (!ownCatalog) {
+    throw new Error(
+      `seed: fewer than ${String(MIN_DEMO_VARIANTS)} demo variants can be ordered; run seed:demo, or pass ${OWN_CATALOG_ARG} to order the shop's own products (their stock goes down and demo:remove does not put it back)`
+    )
+  }
   // The shop's own products, in a fixed shuffled order: the first sell
   // best (weight 3 falling to 0.5), so the best-seller list has a shape
-  const products = [...byProduct(usable)].sort(
-    ([a], [b]) => hash(a) - hash(b) || a.localeCompare(b)
-  )
+  const own = usable.filter((candidate) => !candidate.onMarketplace)
+  const products = [...byProduct(own)].sort(([a], [b]) => hash(a) - hash(b) || a.localeCompare(b))
   const variants: PickedVariant[] = []
   for (const [rank, [, group]] of products.entries()) {
     const room = MAX_VARIANTS - variants.length
@@ -102,7 +115,7 @@ export function pickDemoCatalog(
   }
   if (variants.length === 0) {
     throw new Error(
-      "seed: nothing to order: no published product in the store's sales channel has a TRY price, stock and the demo shipping profile"
+      "seed: nothing to order: no published product in the store's sales channel has a TRY price, stock and the demo shipping profile, and no marketplace listing"
     )
   }
   return { source: "shop", variants }
