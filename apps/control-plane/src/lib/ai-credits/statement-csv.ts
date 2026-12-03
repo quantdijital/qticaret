@@ -31,8 +31,11 @@ export function csvCell(value: Cell): string {
 
 const line = (cells: readonly Cell[]) => cells.map(csvCell).join(",")
 
-/** Micros as US dollars with six decimals (1 USD = 1,000,000 micros). */
-export const usd = (micros: number): string => (micros / 1_000_000).toFixed(6)
+/**
+ * Micros as US dollars, to six decimals (1 USD = 1,000,000 micros): a
+ * number, so a loss's minus sign is never taken for a formula's.
+ */
+export const usd = (micros: number): number => Number((micros / 1_000_000).toFixed(6))
 
 const HEADER = [
   "section",
