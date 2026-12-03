@@ -11,6 +11,7 @@ import type { ImportOptions, ImportWarning } from "../../../lib/marketplaces/imp
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { setProductCatalogWorkflow } from "../../catalog/set-product-catalog"
 import { planImport } from "../../catalog/import/plan"
+import { setContentBaseline } from "../listings-changes"
 import { importReferences } from "../../catalog/import/references"
 import { attachImages } from "./images"
 import { ItemFailure, keptSalePrice, payloadOf, remoteStateOf } from "./outcome"
@@ -139,6 +140,7 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
     },
   }
   let productId: string
+  let listingIds: string[]
   try {
     const { result } = await importMarketplaceProductWorkflow(container as MedusaContainer).run({
       input: {
@@ -172,6 +174,7 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
       },
     })
     productId = result.product_id
+    listingIds = result.listing_ids
   } catch (error) {
     if (isPlanLimitError(error)) {
       throw new ItemFailure("plan_limit", [...warnings])
@@ -218,6 +221,17 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
       })
       warnings.add("description_trimmed")
     }
+  }
+  // The marketplace's content made ours is no change of ours (walk defect 1)
+  try {
+    await setContentBaseline(container, productId, listingIds)
+  } catch (error) {
+    logger.warn({
+      event: "marketplaces.import_baseline_failed",
+      channel,
+      item: item.id,
+      err: errorSummary(error),
+    })
   }
   return {
     product_id: productId,

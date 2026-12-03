@@ -1,11 +1,13 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
+import { contentBaseline, isBaseline } from "../../lib/marketplaces/content-baseline"
 import { mergedListingSettings } from "../../lib/marketplaces/listing-settings"
 import type { ListingSettings, ListingSettingsInput } from "../../lib/marketplaces/listing-settings"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName, RemoteId } from "../../lib/marketplaces/types"
 import { listingSettings, marketplaceOf } from "./listings-context"
+import { loadSnapshots } from "./listings-data"
 import { markStockDirty } from "./stock-dirty"
 import type { ListingOverride } from "../../lib/marketplaces/stock-price"
 
@@ -24,10 +26,19 @@ export async function markProductChanged(
   const marketplace = marketplaceOf(container)
   const rows = await marketplace.listMarketplaceListings(
     { product_id: productId, ...(change === "edited" ? { status: SENT } : {}) },
-    { select: ["id", "status", "content_dirty_at"] }
+    { select: ["id", "status", "content_dirty_at", "content_hash"] }
   )
+  // An adopted listing's content is our product as the import left it: unchanged, no change
+  const current =
+    change === "edited" && rows.some((row) => !row.content_dirty_at && isBaseline(row.content_hash))
+      ? await baselineOf(container, productId)
+      : null
   const updates = rows
-    .filter((row) => (change === "deleted" ? row.status !== "paused" : !row.content_dirty_at))
+    .filter((row) =>
+      change === "deleted"
+        ? row.status !== "paused"
+        : !row.content_dirty_at && !(isBaseline(row.content_hash) && row.content_hash === current)
+    )
     .map((row) =>
       change === "deleted"
         ? { id: row.id, status: "paused" as const }
@@ -36,6 +47,34 @@ export async function markProductChanged(
   if (updates.length > 0) {
     await marketplace.updateMarketplaceListings(updates)
   }
+}
+
+/** Our product's content digest now; null when it is gone. */
+async function baselineOf(container: Container, productId: string): Promise<string | null> {
+  const [product] = await loadSnapshots(container, [productId])
+  return product ? contentBaseline(product) : null
+}
+
+/**
+ * The listings the product import adopted start from our product as the
+ * import left it (walk defect 1): called after the import's last write,
+ * it also clears a "değişiklik var" the import's own events set already.
+ */
+export async function setContentBaseline(
+  container: Container,
+  productId: string,
+  listingIds: readonly string[]
+): Promise<void> {
+  if (listingIds.length === 0) {
+    return
+  }
+  const baseline = await baselineOf(container, productId)
+  if (!baseline) {
+    return
+  }
+  await marketplaceOf(container).updateMarketplaceListings(
+    listingIds.map((id) => ({ id, content_hash: baseline, content_dirty_at: null }))
+  )
 }
 
 /**
