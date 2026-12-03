@@ -46,6 +46,19 @@ describe("Meta's pixel on a fallback storefront (adr/0091 addendum, owner decisi
     expect(metaCalls(win).at(-1)?.[1]).toBe("ViewContent")
   })
 
+  it.each([
+    ["the platform's domains set", platformDomains],
+    ["no platform domain (development)", []],
+  ])("loads it on localhost as before, with %s", (_, domains) => {
+    const { scripts, win } = fakeBrowser("http://localhost:8000/urun/gomlek")
+    client.configureAnalytics({ ...tags, platformDomains: domains }, undefined)
+    client.track(view)
+    expect(scripts.map((script) => script.src)).toEqual([
+      "https://connect.facebook.net/en_US/fbevents.js",
+    ])
+    expect(metaCalls(win).at(-1)?.[1]).toBe("ViewContent")
+  })
+
   it("still measures with GA4 on the fallback host when both are connected", () => {
     const { scripts, win } = fakeBrowser("https://atolye-vitrin.platform.example/urun/gomlek")
     client.configureAnalytics({ ...tags, ga4: "G-ABC123", platformDomains }, undefined)
