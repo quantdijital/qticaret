@@ -1016,6 +1016,10 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.action_schedule_passed":
     "Its planned time has passed or is too near; nothing was planned. Ask for it again with a new time.",
   "ai.action_schedule_forbidden": "A support session cannot plan a change for later.",
+  "ai.action_approver_removed": "The plan was cancelled because its approver left the team.",
+  "ai.action_feature_off": "The planned change did not run because the AI assistant is off.",
+  "ai.chat_conversation_has_plans":
+    "This conversation has a planned action. Cancel the plan first or wait for it to finish.",
   "ai.action_undo_unavailable":
     "This cannot be undone: its time is up, it is not undoable, or the records changed meanwhile.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",

@@ -1,11 +1,15 @@
+import type { MedusaContainer } from "@medusajs/framework/types"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { errorSummary, logger } from "../../../lib/logging"
 import type { ActionRow } from "../../../lib/ai/chat/actions/block"
-import { SCHEDULE_GRACE_MS, UNDO_TTL_MS } from "../../../lib/ai/chat/actions/types"
+import { REVERT_LATE_MS, SCHEDULE_GRACE_MS, UNDO_TTL_MS } from "../../../lib/ai/chat/actions/types"
 import type { ActionContext, ActionOutcome, ExecOutcome } from "../../../lib/ai/chat/actions/types"
 import type { StaffRole } from "../../../lib/staff/permissions"
 import { AI_CHAT_MODULE } from "../../../modules/ai-chat"
 import type AiChatModuleService from "../../../modules/ai-chat/service"
+import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
+import { AI_ASSISTANT } from "../../../modules/platform-settings/features"
+import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 import type { ActionBy, ActionClaimed, ActionOp } from "./claim"
 import { actionDefOf, mayRun } from "./registry"
 
@@ -34,10 +38,34 @@ const SKIP: ActionRunResult = { outcome: null, undo: null, target: null, error: 
 export const runsNothing = (op: ActionOp, row: Pick<ActionRow, "status">): boolean =>
   op === "cancel" || op === "cancel_revert" || (op === "confirm" && row.status === "scheduled")
 
-/** A planned time missed by more than the grace (the server was down): not run late. */
+/**
+ * A planned time missed (the server was down). A run is not made more
+ * than the grace late, nor once its own return is due (it would be put
+ * back at once: PR #697 review D2); a return, the safe way, is made late
+ * up to `REVERT_LATE_MS` (review O1).
+ */
 export function missedTime(row: Pick<ActionRow, "run_at" | "revert_at">, op: ActionOp, now: Date) {
-  const at = op === "revert" ? row.revert_at : op === "run" ? row.run_at : null
-  return at !== null && new Date(at).getTime() + SCHEDULE_GRACE_MS < now.getTime()
+  const past = (at: Date | string | null, grace: number) =>
+    at !== null && new Date(at).getTime() + grace < now.getTime()
+  if (op === "revert") {
+    return past(row.revert_at, REVERT_LATE_MS)
+  }
+  if (op === "run") {
+    return past(row.run_at, SCHEDULE_GRACE_MS) || past(row.revert_at, 0)
+  }
+  return false
+}
+
+/** Whether the shop's assistant is on now: a planned run waits for it (review D3). */
+async function assistantOn(container: Pick<MedusaContainer, "resolve">): Promise<boolean> {
+  try {
+    return await container
+      .resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+      .isFeatureEnabled(AI_ASSISTANT)
+  } catch {
+    // Unread: a forward run in doubt does not run
+    return false
+  }
 }
 
 export const actionRunStep = createStep(
@@ -57,7 +85,10 @@ export const actionRunStep = createStep(
       return new StepResponse<ActionRunResult>(SKIP)
     }
     const def = actionDefOf(row.kind)
-    if (def === null || input.role === null || !mayRun(input.role, def)) {
+    // A planned return is the safe way (PR #697 review O1): made whoever approved it and
+    // whatever their role now, so a temporary change never silently stays
+    const plannedReturn = input.by === "scheduler" && input.op === "revert"
+    if (def === null || (!plannedReturn && (input.role === null || !mayRun(input.role, def)))) {
       // The approver gone, or their role no longer making this change: the plan runs nothing
       return new StepResponse<ActionRunResult>({
         ...SKIP,
@@ -67,13 +98,17 @@ export const actionRunStep = createStep(
     if (input.by === "scheduler" && missedTime(row, input.op, new Date())) {
       return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_missed" })
     }
+    if (input.by === "scheduler" && input.op === "run" && !(await assistantOn(container))) {
+      return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_feature_off" })
+    }
     const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
     const backwards = input.op === "undo" || input.op === "revert"
     // What a run wrote so far, kept on the row as it goes: a failure mid-way stays undoable
     let saved: Record<string, unknown> | null = null
     const context: ActionContext = {
       container,
-      role: input.role,
+      // A planned return runs with no role asked (review O1); the kinds read none
+      role: input.role ?? "readonly",
       locale: row.locale,
       // The approver's: each record written names them, as their click would
       user_id: row.user_id,

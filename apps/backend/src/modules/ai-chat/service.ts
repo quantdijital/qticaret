@@ -3,11 +3,13 @@ import {
   InjectManager,
   InjectTransactionManager,
   MedusaContext,
+  MedusaError,
   generateEntityId,
 } from "@medusajs/framework/utils"
-import { insertAction, managerOf } from "./actions-store"
+import type { ActionRow } from "../../lib/ai/chat/actions/block"
+import { ACTION_COLUMNS, insertAction, managerOf } from "./actions-store"
 import type { NewAction } from "./actions-store"
-import { AiChatScheduleStore } from "./schedule-store"
+import { AiChatScheduleStore, PENDING_PLAN } from "./schedule-store"
 
 export interface ChatConversationRow {
   id: string
@@ -242,6 +244,17 @@ class AiChatModuleService extends AiChatScheduleStore {
     @MedusaContext() sharedContext: Context = {}
   ): Promise<boolean> {
     const manager = managerOf(sharedContext)
+    // A plan still ahead keeps its conversation (PR #697 review C1): cancelled or finished first.
+    // Locked, so an approval cannot slip in between the check and the delete
+    const pending = await manager.execute<{ id: string }[]>(
+      `SELECT id FROM ai_chat_action
+        WHERE conversation_id = ? AND user_id = ? AND deleted_at IS NULL AND ${PENDING_PLAN}
+        LIMIT 1 FOR UPDATE`,
+      [id, userId]
+    )
+    if (pending.length > 0) {
+      throw new MedusaError(MedusaError.Types.CONFLICT, "ai.chat_conversation_has_plans")
+    }
     const rows = await manager.execute<{ id: string }[]>(
       `DELETE FROM ai_chat_conversation WHERE id = ? AND user_id = ? RETURNING id`,
       [id, userId]
@@ -254,17 +267,36 @@ class AiChatModuleService extends AiChatScheduleStore {
     return true
   }
 
-  /** A staff member left (docs/kvkk-envanter.md §4): every conversation of theirs goes. */
+  /**
+   * A staff member left (docs/kvkk-envanter.md §4): every conversation of
+   * theirs goes. Their plans not yet run are cancelled and given back (to
+   * tell the team and audit); a return still to make stays (PR #697 review
+   * C1): its row, cut from the deleted conversation, is run by the job and
+   * its outcome told to the team.
+   */
   @InjectTransactionManager()
-  async forgetStaff(userId: string, @MedusaContext() sharedContext: Context = {}): Promise<void> {
+  async forgetStaff(
+    userId: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ cancelled: ActionRow[] }> {
     const manager = managerOf(sharedContext)
-    await manager.execute(`DELETE FROM ai_chat_action WHERE user_id = ?`, [userId])
+    const cancelled = await manager.execute<ActionRow[]>(
+      `UPDATE ai_chat_action
+          SET status = 'cancelled', error_code = 'ai.action_approver_removed', updated_at = now()
+        WHERE user_id = ? AND status = 'scheduled' AND deleted_at IS NULL
+        RETURNING ${ACTION_COLUMNS}`,
+      [userId]
+    )
+    await manager.execute(`DELETE FROM ai_chat_action WHERE user_id = ? AND NOT ${PENDING_PLAN}`, [
+      userId,
+    ])
     await manager.execute(
       `DELETE FROM ai_chat_message WHERE conversation_id IN
          (SELECT id FROM ai_chat_conversation WHERE user_id = ?)`,
       [userId]
     )
     await manager.execute(`DELETE FROM ai_chat_conversation WHERE user_id = ?`, [userId])
+    return { cancelled }
   }
 
   /** Conversations last touched before `before` go, with their messages; how many went. */
@@ -273,7 +305,7 @@ class AiChatModuleService extends AiChatScheduleStore {
     const manager = managerOf(sharedContext)
     await manager.execute(
       `DELETE FROM ai_chat_action WHERE conversation_id IN
-         (SELECT id FROM ai_chat_conversation WHERE updated_at < ?)`,
+         (SELECT id FROM ai_chat_conversation WHERE updated_at < ?) AND NOT ${PENDING_PLAN}`,
       [before]
     )
     await manager.execute(

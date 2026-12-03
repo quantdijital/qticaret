@@ -24,6 +24,14 @@ export interface ScheduledRow {
   updated_at: Date | string
 }
 
+/**
+ * A plan still ahead, as SQL: to run, or a return to make (done, or a run
+ * failed mid-way that kept what it wrote). Such a row is never deleted
+ * with its conversation or its person (PR #697 review C1).
+ */
+export const PENDING_PLAN = `(status = 'scheduled' OR (status IN ('done', 'failed')
+  AND revert_at IS NOT NULL AND jsonb_typeof(result->'undo') = 'object'))`
+
 /** How long a planned action that ran, failed or was cancelled stays on the list. */
 export const SCHEDULED_RECENT_MS = 7 * 24 * 60 * 60_000
 
@@ -64,7 +72,7 @@ export class AiChatScheduleStore extends AiChatActionStore {
             WHERE status = 'scheduled' AND run_at <= ? AND deleted_at IS NULL
             ORDER BY run_at LIMIT ?`
         : `SELECT id, user_id FROM ai_chat_action
-            WHERE status = 'done' AND revert_at <= ? AND deleted_at IS NULL
+            WHERE status IN ('done', 'failed') AND revert_at <= ? AND jsonb_typeof(result->'undo') = 'object' AND deleted_at IS NULL
             ORDER BY revert_at LIMIT ?`,
       [now, limit]
     )
@@ -88,7 +96,7 @@ export class AiChatScheduleStore extends AiChatActionStore {
             WHERE id = ? AND status = 'scheduled' AND run_at <= ? AND deleted_at IS NULL
             RETURNING ${ACTION_COLUMNS}`
         : `UPDATE ai_chat_action SET status = 'undoing', updated_at = ?
-            WHERE id = ? AND status = 'done' AND revert_at <= ? AND deleted_at IS NULL
+            WHERE id = ? AND status IN ('done', 'failed') AND revert_at <= ? AND deleted_at IS NULL
             RETURNING ${ACTION_COLUMNS}`,
       [now, id, now]
     )
@@ -144,7 +152,7 @@ export class AiChatScheduleStore extends AiChatActionStore {
           SET revert_at = NULL, updated_at = ?,
               undo_until = CASE WHEN ran_at + (? * interval '1 millisecond') > ?
                                 THEN ran_at + (? * interval '1 millisecond') ELSE NULL END
-        WHERE id = ? AND status = 'done' AND revert_at IS NOT NULL AND deleted_at IS NULL
+        WHERE id = ? AND status IN ('done', 'failed') AND revert_at IS NOT NULL AND deleted_at IS NULL
           ${userId === null ? "" : "AND user_id = ?"}
         RETURNING ${ACTION_COLUMNS}`,
       [now, UNDO_TTL_MS, now, UNDO_TTL_MS, id, ...(userId === null ? [] : [userId])]
@@ -169,9 +177,9 @@ export class AiChatScheduleStore extends AiChatActionStore {
         WHERE deleted_at IS NULL AND (run_at IS NOT NULL OR revert_at IS NOT NULL)
           ${userId === null ? "" : "AND user_id = ?"}
           AND approved_at IS NOT NULL
-          AND (status = 'scheduled' OR (status = 'done' AND revert_at IS NOT NULL)
+          AND (${PENDING_PLAN}
                OR updated_at >= ?)
-        ORDER BY CASE WHEN status = 'scheduled' OR (status = 'done' AND revert_at IS NOT NULL)
+        ORDER BY CASE WHEN ${PENDING_PLAN}
                       THEN 0 ELSE 1 END,
                  CASE WHEN status = 'scheduled' THEN run_at ELSE revert_at END ASC NULLS LAST,
                  updated_at DESC

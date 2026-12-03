@@ -14,8 +14,7 @@ import type AiChatModuleService from "../../../modules/ai-chat/service"
 import { AUDIT_LOG_MODULE } from "../../../modules/audit-log"
 import type AuditLogModuleService from "../../../modules/audit-log/service"
 import type { AuditWho } from "../steps/chat-save"
-import { notifyApprover } from "./notify"
-import type { AiActionAlert } from "./notify"
+import { tellOutcome } from "./notify"
 import { replyOf, settleOf } from "./settle"
 import { actionClaimStep, actionRunStep, runsNothing } from "./steps"
 import type { ActionBy, ActionClaimed, ActionOp, ActionRunResult } from "./steps"
@@ -65,17 +64,6 @@ export const undoSummaryOf = (undo: Record<string, unknown>): Record<string, unk
 const auditOp = (op: ActionOp, row: ActionRow): string =>
   op === "confirm" && row.status === "scheduled" ? "schedule" : op
 
-/** The approver's alert for a run the job made; null when it says nothing new. */
-function alertOf(op: ActionOp, row: ActionRow): AiActionAlert | null {
-  if (op === "revert") {
-    return row.status === "undone" ? "reverted" : "revert_failed"
-  }
-  if (op === "run") {
-    return row.status === "done" ? "ran" : "failed"
-  }
-  return null
-}
-
 export const actionSettleStep = createStep(
   "ai-chat-action-settle",
   async (
@@ -86,6 +74,8 @@ export const actionSettleStep = createStep(
       by: ActionBy
       audit: AuditWho
       route: string
+      /** The approver's role as the job read it (null: gone); the clicker's for a click. */
+      role: StaffRole | null
     },
     { container }
   ) => {
@@ -110,10 +100,14 @@ export const actionSettleStep = createStep(
           created_at: kept.created_at.toISOString(),
         }
       }
-      const alert = input.by === "scheduler" ? alertOf(input.op, row) : null
-      if (alert !== null) {
-        await notifyApprover(container, row, alert, { error_code: row.error_code })
-      }
+      await tellOutcome(container, {
+        op: input.op,
+        by: input.by,
+        row,
+        undone: input.ran.outcome,
+        approverGone: input.by === "scheduler" && input.role === null,
+        actor: input.audit.actor_id ?? null,
+      })
       try {
         await container.resolve<AuditLogModuleService>(AUDIT_LOG_MODULE).record({
           ...input.audit,
@@ -181,6 +175,7 @@ export const chatActionWorkflow = createWorkflow("ai-chat-action", (input: ChatA
       by: input.by ?? ("person" as const),
       audit: input.audit,
       route: input.route,
+      role: input.role,
     }))
   )
   return new WorkflowResponse(settled)

@@ -1,5 +1,5 @@
 import { asValue } from "@medusajs/framework/awilix"
-import { createMedusaContainer } from "@medusajs/framework/utils"
+import { Modules, createMedusaContainer } from "@medusajs/framework/utils"
 import type { ActionRow } from "../../../../lib/ai/chat/actions/block"
 import type { ActionStatus } from "../../../../lib/ai/chat/actions/types"
 import type { StaffRole } from "../../../../lib/staff/permissions"
@@ -59,7 +59,11 @@ interface Move {
   now: Date
   unexpired?: boolean
   undoOpen?: boolean
+  approve?: boolean
 }
+
+const due = (at: Date | string | null, now: Date) =>
+  at !== null && new Date(at).getTime() <= now.getTime()
 
 export function fakeStore(rows: ActionRow[]) {
   const byId = new Map(rows.map((row) => [row.id, { ...row }]))
@@ -84,6 +88,42 @@ export function fakeStore(rows: ActionRow[]) {
       }
       row.status = move.to
       row.updated_at = move.now
+      if (move.approve === true) {
+        row.approved_at = move.now
+      }
+      return Promise.resolve({ ...row })
+    }),
+    // Ek "Planlı eylemler": by id alone (the job, a manager's cancel), the job's claim, a return off
+    actionById: jest.fn((id: string) => {
+      const row = byId.get(id)
+      return Promise.resolve(row === undefined ? null : { ...row })
+    }),
+    claimDue: jest.fn((id: string, kind: "run" | "revert", now: Date) => {
+      const row = byId.get(id)
+      const open =
+        row !== undefined &&
+        (kind === "run"
+          ? row.status === "scheduled" && due(row.run_at, now)
+          : row.status === "done" && due(row.revert_at, now))
+      if (row === undefined || !open) {
+        return Promise.resolve(null)
+      }
+      row.status = kind === "run" ? "confirmed" : "undoing"
+      row.updated_at = now
+      return Promise.resolve({ ...row })
+    }),
+    dropRevert: jest.fn((id: string, userId: string | null, now: Date) => {
+      const row = byId.get(id)
+      if (
+        row?.status !== "done" ||
+        row.revert_at === null ||
+        (userId !== null && row.user_id !== userId)
+      ) {
+        return Promise.resolve(null)
+      }
+      row.revert_at = null
+      const until = row.ran_at === null ? 0 : new Date(row.ran_at).getTime() + 15 * MINUTE
+      row.undo_until = until > now.getTime() ? new Date(until) : null
       return Promise.resolve({ ...row })
     }),
     settleAction: jest.fn(
@@ -94,6 +134,8 @@ export function fakeStore(rows: ActionRow[]) {
           result?: ActionRow["result"]
           error_code?: string | null
           undo_until?: Date | null
+          ran_at?: Date
+          revert_at?: null
         }
       ) => {
         const row = byId.get(id)
@@ -104,6 +146,8 @@ export function fakeStore(rows: ActionRow[]) {
         row.result = settle.result ?? row.result
         row.error_code = settle.error_code ?? null
         row.undo_until = settle.undo_until ?? null
+        row.ran_at = settle.ran_at ?? row.ran_at
+        row.revert_at = settle.revert_at === undefined ? row.revert_at : null
         return Promise.resolve({ ...row })
       }
     ),
@@ -138,14 +182,23 @@ export function fakeStore(rows: ActionRow[]) {
 
 export const audit = { record: jest.fn(() => Promise.resolve(undefined)) }
 
+/** The bell's writes (a planned action's outcome to its approver). */
+export const notifications = { createNotifications: jest.fn(() => Promise.resolve([])) }
+
 export function run(
   store: ReturnType<typeof fakeStore>,
   op: ActionOp,
-  who: { user_id?: string; role?: StaffRole | null } = {}
+  who: {
+    user_id?: string
+    role?: StaffRole | null
+    by?: "person" | "scheduler"
+    manager?: boolean
+  } = {}
 ) {
   const container = createMedusaContainer()
   container.register(AI_CHAT_MODULE, asValue(store))
   container.register(AUDIT_LOG_MODULE, asValue(audit))
+  container.register(Modules.NOTIFICATION, asValue(notifications))
   return chatActionWorkflow(container)
     .run({
       input: {
@@ -155,6 +208,8 @@ export function run(
         op,
         audit: { actor_type: "user", actor_id: who.user_id ?? "user_1" },
         route: `POST /admin/ai/chat/actions/:id/${op}`,
+        ...(who.by === undefined ? {} : { by: who.by }),
+        ...(who.manager === undefined ? {} : { manager: who.manager }),
       },
       throwOnError: true,
     })
