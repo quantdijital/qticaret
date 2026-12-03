@@ -87,16 +87,6 @@ export function landDetail(client: QueryClient, detail: ConversationDetail): voi
   void client.invalidateQueries({ queryKey: LIST_KEY })
 }
 
-/** How many messages the page holds of a conversation; null when it has not read it. */
-export const cachedMessageCount = (client: QueryClient, id: string): number | null =>
-  client.getQueryData<ConversationDetail>(detailKey(id))?.messages.length ?? null
-
-/** The conversations the page has listed; null when it has not read the list. */
-export function cachedConversationIds(client: QueryClient): Set<string> | null {
-  const data = client.getQueryData<ListData>(LIST_KEY)
-  return data === undefined ? null : new Set(loadedConversations(data).map((each) => each.id))
-}
-
 export function useRenameConversation() {
   const client = useQueryClient()
   return useMutation({

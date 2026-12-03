@@ -5,6 +5,7 @@ import {
   createMemoryTurnClaimStore,
   createRedisTurnClaimStore,
   finishTurn,
+  readTurn,
   releaseTurn,
 } from "../turn-claim"
 
@@ -84,5 +85,46 @@ describe("a chat turn's claim (adr/0093 Ek 2026-12-03)", () => {
     expect(await claimTurn(store, "user_1", TURN)).toMatchObject({ state: "done" })
     await releaseTurn(store, "user_1", TURN)
     expect(values.size).toBe(0)
+  })
+})
+
+describe("a chat turn read while the page waits (GET …/turns/:turn_id)", () => {
+  it("answers running, then the conversation, without claiming it", async () => {
+    const store = createMemoryTurnClaimStore()
+    expect(await readTurn(store, "user_1", TURN)).toEqual({ status: "unknown" })
+    // Reading claims nothing: the turn is still the first sender's to run
+    expect(await claimTurn(store, "user_1", TURN)).toEqual({ state: "claimed" })
+    expect(await readTurn(store, "user_1", TURN)).toEqual({ status: "running" })
+    await finishTurn(store, "user_1", TURN, CONVERSATION)
+    expect(await readTurn(store, "user_1", TURN)).toEqual({
+      status: "done",
+      conversation_id: CONVERSATION,
+    })
+  })
+
+  it("is unknown for another person's turn, a failed one and a lapsed one", async () => {
+    let now = 1_000
+    const store = createMemoryTurnClaimStore(() => now)
+    await claimTurn(store, "user_1", TURN)
+    await finishTurn(store, "user_1", TURN, CONVERSATION)
+    expect(await readTurn(store, "user_2", TURN)).toEqual({ status: "unknown" })
+    now += TURN_CLAIM_TTL_MS
+    expect(await readTurn(store, "user_1", TURN)).toEqual({ status: "unknown" })
+    await claimTurn(store, "user_1", TURN)
+    await releaseTurn(store, "user_1", TURN)
+    expect(await readTurn(store, "user_1", TURN)).toEqual({ status: "unknown" })
+  })
+
+  it("reads the person's key with GET in Redis and sets nothing", async () => {
+    const set = jest.fn()
+    const get = jest.fn(() => Promise.resolve(`done:${CONVERSATION}`))
+    const redis = { set, get, del: jest.fn() } as unknown as Redis
+    const store = createRedisTurnClaimStore(redis, "qt:aichatturn:shop:")
+    expect(await readTurn(store, "user_1", TURN)).toEqual({
+      status: "done",
+      conversation_id: CONVERSATION,
+    })
+    expect(get).toHaveBeenCalledWith(`qt:aichatturn:shop:user_1:${TURN}`)
+    expect(set).not.toHaveBeenCalled()
   })
 })

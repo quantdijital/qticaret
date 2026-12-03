@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query"
 import { useTranslation } from "react-i18next"
 import { cn } from "@qticaret/admin-ui/lib/utils"
+import { useCurrentUser } from "@/features/auth/api/me"
 import { insightsQuery } from "@/features/dashboard/api/insights"
 import { hiddenThisWeek } from "@/features/dashboard/insights/dismissed"
 import { isAskable } from "../questions"
@@ -13,7 +14,8 @@ const FROM_INSIGHTS = 2
 /** The questions of this week's insights not hidden here, at most FROM_INSIGHTS, each once. */
 function useInsightQuestions(): string[] {
   const { data } = useQuery(insightsQuery())
-  const hidden = hiddenThisWeek()
+  const userId = useCurrentUser()?.id
+  const hidden = userId === undefined ? new Set<string>() : hiddenThisWeek(userId)
   const keys = (data?.insights ?? [])
     .filter((insight) => !hidden.has(insight.key))
     .map((insight) => insight.question_key)

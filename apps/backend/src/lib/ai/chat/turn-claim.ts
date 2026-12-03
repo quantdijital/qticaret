@@ -24,6 +24,8 @@ export interface TurnClaimStore {
   /** Sets the value when the key is free; else answers the value there (null: it was set). */
   claim: (key: string, value: string, ttlMs: number) => Promise<string | null>
   put: (key: string, value: string, ttlMs: number) => Promise<void>
+  /** The value there, null when the key is free; nothing is set. */
+  peek: (key: string) => Promise<string | null>
   remove: (key: string) => Promise<void>
 }
 
@@ -40,12 +42,36 @@ export async function claimTurn(
   turnId: string
 ): Promise<TurnClaim> {
   const found = await store.claim(keyOf(userId, turnId), RUNNING, TURN_CLAIM_TTL_MS)
-  if (found === null) {
-    return { state: "claimed" }
-  }
-  return found.startsWith(DONE) && found.length > DONE.length
+  return found === null ? { state: "claimed" } : stateOf(found)
+}
+
+const stateOf = (found: string): Exclude<TurnClaim, { state: "claimed" }> =>
+  found.startsWith(DONE) && found.length > DONE.length
     ? { state: "done", conversation_id: found.slice(DONE.length) }
     : { state: "running" }
+
+/** Where the person's turn stands, read without claiming it; `unknown` when none is held. */
+export type TurnStatus =
+  { status: "running" } | { status: "done"; conversation_id: string } | { status: "unknown" }
+
+/**
+ * The person's turn as a page waiting on it reads it (`GET …/turns/:turn_id`):
+ * still running, answered into a conversation, or not held (failed, lapsed,
+ * never sent, or another person's).
+ */
+export async function readTurn(
+  store: TurnClaimStore,
+  userId: string,
+  turnId: string
+): Promise<TurnStatus> {
+  const found = await store.peek(keyOf(userId, turnId))
+  if (found === null) {
+    return { status: "unknown" }
+  }
+  const state = stateOf(found)
+  return state.state === "done"
+    ? { status: "done", conversation_id: state.conversation_id }
+    : { status: "running" }
 }
 
 /** The turn answered: a repeat of it is told the conversation it went to. */
@@ -81,6 +107,7 @@ export function createRedisTurnClaimStore(redis: Redis, prefix: string): TurnCla
     put: async (id, value, ttlMs) => {
       await redis.set(key(id), value, "PX", ttlMs)
     },
+    peek: (id) => redis.get(key(id)),
     remove: async (id) => {
       await redis.del(key(id))
     },
@@ -110,6 +137,7 @@ export function createMemoryTurnClaimStore(now: () => number = Date.now): TurnCl
       values.set(id, { value, until: now() + ttlMs })
       return Promise.resolve()
     },
+    peek: (id) => Promise.resolve(live(id)?.value ?? null),
     remove: (id) => {
       values.delete(id)
       return Promise.resolve()

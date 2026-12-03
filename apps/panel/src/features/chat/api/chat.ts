@@ -82,6 +82,23 @@ export async function listConversations(offset: number): Promise<ConversationPag
   )
 }
 
+/** Where a turn sent before stands: running, answered into a conversation, or not held. */
+export type TurnStatus =
+  { status: "running" } | { status: "done"; conversationId: string } | { status: "unknown" }
+
+/** `GET …/turns/:turn_id`: one's own turn, read without running it; anything else is unknown. */
+export async function getTurnStatus(turnId: string): Promise<TurnStatus> {
+  const data = await sdk.client.fetch<{ status?: unknown; conversation_id?: unknown }>(
+    `${BASE}/turns/${encodeURIComponent(turnId)}`
+  )
+  if (data.status === "running") {
+    return { status: "running" }
+  }
+  return data.status === "done" && typeof data.conversation_id === "string"
+    ? { status: "done", conversationId: data.conversation_id }
+    : { status: "unknown" }
+}
+
 /** `GET …/conversations/:id`: a conversation with its messages; another person's is a 404. */
 export async function getConversation(id: string): Promise<ConversationDetail> {
   return detailOf(await sdk.client.fetch(`${BASE}/conversations/${encodeURIComponent(id)}`))
