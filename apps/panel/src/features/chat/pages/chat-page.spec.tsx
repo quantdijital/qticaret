@@ -309,8 +309,9 @@ describe("the chat page", () => {
     ).toBeNull()
     // Its messages were asked for once, on opening: not again once it was gone
     const reads = sdkFetch.mock.calls.filter(
-      ([path, options]: [string, { method?: string } | undefined]) =>
-        path === "/admin/ai/chat/conversations/c1" && options?.method === undefined
+      (call: unknown[]) =>
+        call[0] === "/admin/ai/chat/conversations/c1" &&
+        (call[1] as { method?: string } | undefined)?.method === undefined
     )
     expect(reads).toHaveLength(1)
   })
