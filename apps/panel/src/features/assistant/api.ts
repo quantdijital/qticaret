@@ -19,6 +19,23 @@ export interface AssistantMessage {
   role: "user" | "assistant"
   text: string
   screens?: AssistantScreenRef[]
+  /**
+   * "Sohbette aç" under a reply that would need a table or a chart: the
+   * person's own question, which the chat page puts in its composer unsent.
+   */
+  open_in_chat?: { question: string }
+}
+
+/** The longest question "Sohbette aç" carries (the server's `OPEN_IN_CHAT_MAX_CHARS`). */
+export const OPEN_IN_CHAT_MAX = 500
+
+const openInChatOf = (value: unknown): { question: string } | null => {
+  const question = (value as { question?: unknown } | null)?.question
+  if (typeof question !== "string") {
+    return null
+  }
+  const text = question.trim()
+  return text === "" || text.length > OPEN_IN_CHAT_MAX ? null : { question: text }
 }
 
 export interface AssistantTurnAnswer {
@@ -59,10 +76,12 @@ export function messageOf(value: unknown): AssistantMessage | null {
     return null
   }
   const screens = screensOf(message.screens)
+  const chat = message.role === "assistant" ? openInChatOf(message.open_in_chat) : null
   return {
     role: message.role,
     text: message.text,
     ...(message.role === "assistant" && screens.length > 0 ? { screens } : {}),
+    ...(chat === null ? {} : { open_in_chat: chat }),
   }
 }
 
@@ -70,11 +89,11 @@ export const isConversationId = (value: unknown): value is string =>
   typeof value === "string" && CONVERSATION_ID.test(value)
 
 /**
- * How long the panel waits for a turn: the server ends one at 60 s
+ * How long the panel waits for a turn: the server ends one at 90 s
  * (adr/0079 §2), so past this no answer is coming (a server restarted, a
  * connection left open) and the wait must end by itself.
  */
-export const TURN_WAIT_MS = 90_000
+export const TURN_WAIT_MS = 120_000
 
 // By its name: a `DOMException` is not everywhere an `Error`
 const isTimeout = (failure: unknown): boolean => {

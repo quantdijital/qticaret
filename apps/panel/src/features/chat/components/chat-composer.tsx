@@ -19,12 +19,14 @@ interface ChatComposerProps {
   onSend: (text: string) => void
   /** Changes with the open conversation: the box takes the caret again. */
   focusKey: string
+  /** A question handed from the side assistant: the box starts with it, unsent. */
+  initialDraft?: string | undefined
 }
 
 /** The box at the thread's foot: Enter sends, Shift+Enter breaks the line, 4000 characters at most. */
-export function ChatComposer({ waiting, onSend, focusKey }: ChatComposerProps) {
+export function ChatComposer({ waiting, onSend, focusKey, initialDraft }: ChatComposerProps) {
   const { t } = useTranslation()
-  const [draft, setDraft] = useState("")
+  const [draft, setDraft] = useState(initialDraft ?? "")
   const hintId = useId()
   const box = useRef<HTMLTextAreaElement>(null)
   const aura = useAiAuraState(waiting)

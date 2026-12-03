@@ -80,6 +80,8 @@ export const assistantTurnWorkflow = createWorkflow(
                   role: "assistant" as const,
                   text: run.reply.text,
                   screens: run.reply.screens,
+                  // "Sohbette aç": the person's own question, never the model's words
+                  ...(run.open_in_chat === null ? {} : { open_in_chat: run.open_in_chat }),
                 },
               ],
       }))

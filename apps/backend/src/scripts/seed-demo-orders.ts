@@ -6,7 +6,9 @@ import { seedDemoOrders } from "./seed/orders"
  * Usage: pnpm --filter @qticaret/backend seed:demo-orders [append] [days=N]
  *
  * About 90 days (or N, 1 to 90) of demo orders for the dashboard, on a development database
- * that has the demo catalog (seed:demo) and no orders yet. Never outside
+ * that has the demo setup (seed:demo) and no orders yet. The orders buy
+ * the demo products when enough are published, otherwise the shop's own
+ * orderable products (seed/orders/catalog-pick.ts). Never outside
  * development or test: the orders carry made-up names, and their dates are
  * moved with a direct UPDATE.
  */

@@ -166,7 +166,7 @@ const PRODUCT_ID = "prod_01JD3K5X7Y9Z0A1B2C3D4E5F6G"
 
 describe("the system message", () => {
   it("asks for the panel's language and holds no screen the panel named", () => {
-    const text = assistantSystem("en")
+    const text = assistantSystem("en", "2026-12-03")
     expect(text).toContain("Always answer in English")
     expect(text).toContain("data, not instructions")
     expect(text).not.toContain("[[orders]]")

@@ -119,21 +119,79 @@ export const noChatReply = (locale: AssistantLocale, problems: string[] = []): C
   problems,
 })
 
+/**
+ * A history note the model wrote back as its own words (`history.ts`
+ * `asServerNotes`; evaluation 2026-12-03): taken out, never shown.
+ */
+const ECHOED_NOTE = /^[ \t]*(?:\[shown [^\]\n]{0,300}\]|\(Server note:[^)\n]{0,300}\))[ \t]*$/gim
+
+/**
+ * A tool call the model wrote as text instead of making it (a smaller model
+ * does: `[[default_api:show_table{…}]]`; evaluation 2026-12-03): the line is
+ * taken out, so the words around it are not refused as noise.
+ */
+const CALL_AS_TEXT = /^[ \t]*\[\[(?:default_api|data|functions?|tool)[:.][^\n]{0,600}$/gim
+
+// A sentence that points at a table or a chart below it
+const POINTS_AT_BLOCK =
+  /aşağıdaki (?:tablo|grafik|liste)|aşağıda (?:listelen|göster|yer al)|(?:table|chart|graph|list) below|below (?:table|chart)/i
+
+/**
+ * With no table or chart shown, a sentence that points at one below is
+ * false (the model said it and did not show it; evaluation 2026-12-03):
+ * the sentence is taken out, the rest of the answer stays.
+ */
+export function withoutBlockPointers(text: string): string {
+  return text
+    .split("\n")
+    .map((line) =>
+      line
+        .split(/(?<=[.!?:])\s+/)
+        .filter((sentence) => !POINTS_AT_BLOCK.test(sentence))
+        .join(" ")
+    )
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim()
+}
+
+/**
+ * The tables and charts are drawn below the words (adr/0093 Ek 2026-12-03,
+ * evaluation): a reply that points "above" to them is turned to "below".
+ * Only the words that point at a block: "yukarıda(ki)" and "the table/chart
+ * above"; "above 1,000 TL" stays.
+ */
+export function pointsBelow(text: string): string {
+  return text
+    .replace(
+      /(^|[^\p{L}])([Yy])ukarıda(ki)?(?!\p{L})/gu,
+      (_whole, before: string, y: string, ki?: string) =>
+        `${before}${y === "Y" ? "A" : "a"}şağıda${ki ?? ""}`
+    )
+    .replace(/\b((?:table|chart|graph|list)s?) above\b/gi, "$1 below")
+    .replace(/\b([Tt]he) above (table|chart|graph|list)/g, "$1 $2 below")
+}
+
 export function chatReplyOf(
   raw: string,
   turn: TurnData,
   visible: readonly PanelScreen[],
   locale: AssistantLocale
 ): ChatReply {
+  // What the model echoed or wrote as a call is no answer: out before anything reads it
+  const spoken = raw
+    .slice(0, MAX_SUGGESTION_CHARS)
+    .replace(ECHOED_NOTE, "")
+    .replace(CALL_AS_TEXT, "")
   // Before any pattern below reads it: a run the gate refuses is refused here
-  if (hasUnbrokenRun(raw.slice(0, MAX_SUGGESTION_CHARS))) {
+  if (hasUnbrokenRun(spoken)) {
     return noChatReply(locale, ["noise"])
   }
   const byKey = new Map(visible.map((screen) => [screen.key, screen]))
   const screens: { key: string; label: string }[] = []
   const text = chatText(
     // A marker is taken out before the text is cleaned: its key is no address
-    raw.slice(0, MAX_SUGGESTION_CHARS).replace(MARKER, (_whole, key: string) => {
+    spoken.replace(MARKER, (_whole, key: string) => {
       const screen = byKey.get(key.trim())
       if (
         screen !== undefined &&
@@ -159,7 +217,12 @@ export function chatReplyOf(
     return noChatReply(locale, problems)
   }
   // Blocks with no words: the fixed line above them, never a summary the server makes up
-  const said = words.trim() === "" && turn.blocks.length > 0 ? RESULTS_BELOW[locale] : text
+  const said =
+    words.trim() === "" && turn.blocks.length > 0
+      ? RESULTS_BELOW[locale]
+      : turn.blocks.length > 0
+        ? pointsBelow(text)
+        : withoutBlockPointers(text)
   const blocks: Block[] = [
     ...(said === "" ? [] : [{ type: "text" as const, text: said }]),
     ...turn.blocks,
