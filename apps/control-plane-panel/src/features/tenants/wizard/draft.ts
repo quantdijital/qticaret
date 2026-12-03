@@ -117,7 +117,13 @@ export interface AddressCheck {
   problem: string | null
   /** An existing code this free one may be mistaken for: a warning, never a problem. */
   lookalike?: string | null
+  /** A code's fallback storefront host, by the control plane's own rule (adr/0091 addendum §1). */
+  storefront?: string
 }
+
+/** The typed code's fallback storefront host as the control plane answered it, or null. */
+export const storefrontHostOf = (draft: ShopDraft, checks: AddressChecks): string | null =>
+  checks.slug?.value === slugOf(draft) ? (checks.slug.storefront ?? null) : null
 
 export interface AddressChecks {
   slug: AddressCheck | null

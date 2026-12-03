@@ -67,14 +67,15 @@ export const inviteEmail = (to: string, role: CpStaffRole, link: string): Outgoi
 /**
  * A new shop's owner invitation (adr/0061 §6.2, Ek C10): the link the shop
  * made for its first owner, sent under the platform's name; it is not
- * kept anywhere. With it the shop's Mağaza No, which the owner types at the
- * panel entry from then on (owner decision 2026-11-29).
+ * kept anywhere. With it the shop's panel address (`<code>.<platform>`,
+ * adr/0091 addendum 2026-12-02 §6), where the owner signs in from then on;
+ * the same origin the link is built on, never the Mağaza No.
  */
 export const ownerInviteEmail = (
   to: string,
   shop: string,
   link: string,
-  shopNo: string
+  panel: string
 ): OutgoingEmail =>
   linkEmail(
     to,
@@ -86,7 +87,7 @@ export const ownerInviteEmail = (
         format("owner_invite.intro", { shop }),
         format("owner_invite.action"),
         format("owner_invite.expiry"),
-        format("owner_invite.shop_no", { shop_no: shopNo }),
+        format("owner_invite.panel", { panel }),
         format("owner_invite.ignore"),
       ],
     },

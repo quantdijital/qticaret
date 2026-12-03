@@ -23,8 +23,8 @@ export const MAIL_MESSAGES_TR = {
   "owner_invite.action": "Hesabınızı oluşturmak için bağlantıyı açın:",
   "owner_invite.expiry":
     "Bağlantı yalnızca bir kez kullanılır. Süresi dolarsa platform ekibinden yeni bağlantı isteyin.",
-  "owner_invite.shop_no":
-    "Mağaza No'nuz: {shop_no}. Yönetim paneline daha sonra girerken önce bu numarayı, sonra e-posta adresinizi ve şifrenizi yazarsınız.",
+  "owner_invite.panel":
+    "Yönetim panelinizin adresi: {panel}. Hesabınızı oluşturduktan sonra panele her zaman bu adresten, e-posta adresiniz ve şifrenizle girersiniz; adresi yer imlerinize ekleyin.",
   "owner_invite.ignore": "Bu e-postayı beklemiyorsanız yok sayın.",
   "billing_reminder.subject.before": "{shop} aboneliği: ödeme günü {date}",
   "billing_reminder.subject.due": "{shop} aboneliği: ödeme günü bugün",

@@ -8,12 +8,10 @@ import type { StaffGate } from "../api/gated-post"
 
 /**
  * The sign-in pages' public settings, asked before a session (adr/0044 Ek
- * 2026-11-24): Turnstile's site key, and the shop's Mağaza No (owner
- * decision 2026-11-29; null while the shop has none, absent from an older backend).
+ * 2026-11-24): Turnstile's site key, nothing of the shop.
  */
 export interface PublicConfig {
   turnstile: TurnstilePublic
-  shop_no?: string | null
 }
 
 export const publicConfigQuery = () =>

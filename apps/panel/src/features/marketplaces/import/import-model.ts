@@ -151,3 +151,22 @@ export const itemErrorKey = (code: string | null) =>
 /** A reason code as its key under `marketplaces.import.reasons`. */
 export const reasonKey = (code: string) =>
   `marketplaces.import.reasons.${/^[a-z_]{1,40}$/.test(code) ? code : "unknown"}`
+
+/**
+ * Why an import item is on the Sorunlar tab, as a key: a failed one by its
+ * error, an undecided one by its reason (report.ts puts the code in
+ * `remote_code`); null for any other issue.
+ */
+export function importIssueReasonKey(issue: {
+  subject_type: string
+  code: string
+  remote_code: string | null
+}): string | null {
+  if (issue.subject_type !== "import" || !issue.remote_code) {
+    return null
+  }
+  if (issue.code === "import_failed" && issue.remote_code !== "import_stalled") {
+    return itemErrorKey(issue.remote_code)
+  }
+  return issue.code === "import_conflict" ? reasonKey(issue.remote_code) : null
+}
