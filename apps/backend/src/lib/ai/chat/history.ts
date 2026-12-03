@@ -28,6 +28,21 @@ const textOf = (context: unknown): string | null => {
   return typeof text === "string" && text !== "" ? text : null
 }
 
+/** A kept line of what was shown (`present.ts` `shownLine`). */
+const SHOWN_LINE = /^\[shown ([a-z ]{1,20}) of ([a-z_]{1,60}): [^\]\n]{0,300}\]$/gm
+
+/**
+ * The kept "[shown table of x: …]" lines as notes the model reads as the
+ * server's, not as words of its own to repeat (evaluation 2026-12-03:
+ * a model copied the line into its answer in place of showing a table).
+ */
+export const asServerNotes = (text: string): string =>
+  text.replace(
+    SHOWN_LINE,
+    (_line, kind: string, name: string) =>
+      `(Server note: a ${kind} of ${name} was shown under this answer.)`
+  )
+
 export function historyOf(
   messages: readonly KeptMessage[],
   limits: { messages: number; chars: number } = {
@@ -46,7 +61,10 @@ export function historyOf(
       break
     }
     room -= text.length
-    kept.unshift({ role: message.role, content: text })
+    kept.unshift({
+      role: message.role,
+      content: message.role === "assistant" ? asServerNotes(text) : text,
+    })
   }
   const start = kept.findIndex((message) => message.role === "user")
   return start === -1 ? [] : kept.slice(start)

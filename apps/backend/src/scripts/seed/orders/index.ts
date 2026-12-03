@@ -4,51 +4,23 @@ import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import { logger } from "../../../lib/logging"
 import { TR_ADDRESS_MODULE } from "../../../modules/tr-address"
 import type TrAddressModuleService from "../../../modules/tr-address/service"
-import {
-  DEMO_ORDER_ADDRESS_1,
-  DEMO_ORDER_METADATA,
-  DEMO_PRODUCTS,
-  DEMO_SHIPPING_OPTIONS,
-} from "../data"
+import { DEMO_ORDER_ADDRESS_1, DEMO_ORDER_METADATA, DEMO_SHIPPING_OPTIONS } from "../data"
 import { advanceOrder } from "./advance"
+import { demoCatalog } from "./catalog"
+import { fitToStock } from "./catalog-pick"
 import { placeOrder } from "./place"
 import { planDemoOrders } from "./plan"
 
 const DAYS = 90
-// Some products sell better: the best-seller list should have a shape
-const POPULARITY: Record<string, number> = {
-  "seramik-kupa": 3,
-  "pamuklu-tisort": 2.6,
-  "el-dokuma-havlu": 2.2,
-  "yun-bere": 1.8,
-  "keten-gomlek": 1.5,
-  "bambu-kesme-tahtasi": 1.4,
-  "cam-saklama-kabi-seti": 1.2,
-  "keten-masa-ortusu": 1,
-  "organik-tam-bugday-unu-1-kg": 0.9,
-  "manuel-kahve-degirmeni": 0.7,
-}
 // Where parcels go: the biggest provinces, by plate code
 const PROVINCE_CODES = ["34", "06", "35", "16", "07", "42", "01", "41", "26", "61"]
 
-type Row = Record<string, string | undefined> & { variants?: ({ id: string } | null)[] }
+type Row = Record<string, string | undefined>
 
 async function first(container: MedusaContainer, entity: string, fields: string[], filters = {}) {
   const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const { data } = await query.graph({ entity, fields, filters })
   return data as Row[]
-}
-
-async function catalog(container: MedusaContainer) {
-  const handles = DEMO_PRODUCTS.map((product) => product.handle)
-  const products = await first(container, "product", ["handle", "variants.id"], { handle: handles })
-  return products.flatMap((product) => {
-    const variants = product.variants ?? []
-    const weight = POPULARITY[product["handle"] ?? ""] ?? 1
-    return variants.flatMap((variant) =>
-      variant ? [{ id: variant.id, weight: weight / variants.length }] : []
-    )
-  })
 }
 
 // Real il/ilçe pairs from the reference data, so the TR address rules pass;
@@ -70,11 +42,13 @@ async function context(container: MedusaContainer) {
   const [regions, stores, options] = await Promise.all([
     first(container, "region", ["id"], { currency_code: "try" }),
     first(container, "store", ["default_sales_channel_id"]),
-    first(container, "shipping_option", ["id", "name"], {
+    first(container, "shipping_option", ["id", "name", "shipping_profile_id"], {
       name: DEMO_SHIPPING_OPTIONS.map((option) => option.name),
     }),
   ])
   const optionId = (name: string) => options.find((option) => option["name"] === name)?.["id"] ?? ""
+  const profileOf = (id: string) =>
+    options.find((option) => option["id"] === id)?.["shipping_profile_id"] ?? ""
   const regionId = regions[0]?.["id"] ?? ""
   const salesChannelId = stores[0]?.["default_sales_channel_id"] ?? ""
   const standard = optionId(DEMO_SHIPPING_OPTIONS[0].name)
@@ -85,7 +59,12 @@ async function context(container: MedusaContainer) {
     regionId,
     salesChannelId,
     standard,
-    express: optionId(DEMO_SHIPPING_OPTIONS[1].name) || standard,
+    shippingProfileId: profileOf(standard),
+    // The express option only when it ships the same profile
+    express:
+      profileOf(optionId(DEMO_SHIPPING_OPTIONS[1].name)) === profileOf(standard)
+        ? optionId(DEMO_SHIPPING_OPTIONS[1].name)
+        : standard,
   }
 }
 
@@ -104,11 +83,12 @@ export async function seedDemoOrders(
     logger.info({ event: "seed.orders_kept" }, "orders exist, keeping them")
     return 0
   }
-  const [variants, destinations, ctx] = await Promise.all([
-    catalog(container),
-    places(container),
-    context(container),
-  ])
+  const [destinations, ctx] = await Promise.all([places(container), context(container)])
+  const { source, variants } = await demoCatalog(container, ctx)
+  logger.info(
+    { event: "seed.orders_catalog", source, variants: variants.length },
+    "demo orders catalog"
+  )
   const plan = planDemoOrders({
     now: new Date(),
     days,
@@ -116,13 +96,20 @@ export async function seedDemoOrders(
     places: destinations.length,
   })
   const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+  // What earlier orders used, so no cart asks for more than the stock
+  const left = new Map<number, number>()
+  let placed = 0
   for (const [index, order] of plan.entries()) {
+    const lines = fitToStock(order.lines, variants, left)
+    if (lines.length === 0) {
+      continue
+    }
     const place = destinations[order.place]
     const orderId = await placeOrder(container, {
       regionId: ctx.regionId,
       salesChannelId: ctx.salesChannelId,
       shippingOptionId: order.express ? ctx.express : ctx.standard,
-      items: order.lines.map((line) => ({
+      items: lines.map((line) => ({
         variant_id: variants[line.variant]?.id ?? "",
         quantity: line.quantity,
       })),
@@ -133,6 +120,7 @@ export async function seedDemoOrders(
       },
     })
     await advanceOrder(container, orderId, order.stage)
+    placed += 1
     // Marked as demo in the same write, so `demo:remove` finds it
     await knex("order")
       .where({ id: orderId })
@@ -149,6 +137,6 @@ export async function seedDemoOrders(
       )
     }
   }
-  logger.info({ event: "seed.orders_created", count: plan.length }, "created demo orders")
-  return plan.length
+  logger.info({ event: "seed.orders_created", count: placed }, "created demo orders")
+  return placed
 }

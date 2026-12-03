@@ -16328,14 +16328,15 @@
       "close": "Close the assistant",
       "newChat": "New chat",
       "resize": "Width of the assistant",
-      "placeholder": "What do you want to do?",
+      "placeholder": "What do you want to do or know?",
       "send": "Send",
       "hint": "Do not type personal details such as a customer's name or phone; ask by order number.",
       "thinking": "Looking…",
-      "emptyTitle": "Ask what you are looking for in the panel",
-      "emptyText": "Write what you want to do; the assistant shows the screen where it is done.",
+      "emptyTitle": "Ask what you are looking for in the panel, or about your shop's data",
+      "emptyText": "Write what you want to do and the assistant shows the screen where it is done; a question about sales, orders or stock gets a short answer. A question that needs a table or a chart opens in the chat page.",
       "examplesLabel": "Example questions",
       "go": "Go to: {{name}}",
+      "openInChat": "Open in chat",
       "you": "You",
       "log": "Conversation",
       "examples": {
@@ -16345,12 +16346,12 @@
           "three": "How do I add a new product?"
         },
         "orders": {
-          "one": "Where are the orders to ship?",
+          "one": "How many orders came in today?",
           "two": "Where are the return requests?",
           "three": "Where do I connect the invoice provider?"
         },
         "products": {
-          "one": "Where do I see the products running low?",
+          "one": "Is any product about to run out of stock?",
           "two": "How do I put several products on sale?",
           "three": "Where do I edit a product's search title?"
         },
@@ -16360,7 +16361,7 @@
           "three": "Where do I turn on cash on delivery?"
         },
         "reports": {
-          "one": "Which report shows the best sellers?",
+          "one": "How did sales go in the last 30 days?",
           "two": "Where is the stock report?",
           "three": "How do I download a report as Excel?"
         }
@@ -16374,8 +16375,8 @@
       },
       "setting": {
         "title": "Assistant",
-        "description": "An assistant that opens on the right of the panel: write what you want to do and it shows the screen where it is done. Shortcut ⌘J / Ctrl+J.",
-        "detail": "What staff write goes to the AI service. A chat is kept for 24 hours at most; New chat or signing out deletes it at once.",
+        "description": "An assistant that opens on the right of the panel: write what you want to do and it shows the screen where it is done; it answers short questions about sales, orders or stock from the shop's data. Shortcut ⌘J / Ctrl+J.",
+        "detail": "What staff write, and a summary of the reports asked about (without customers' names), goes to the AI service. A conversation is kept for 24 hours at most; New chat or signing out deletes it at once.",
         "ownerOnly": "What staff write goes to an outside service, so only the shop's owner can turn this on or off.",
         "connect": "No AI service can run the chat right now; see Settings > AI.",
         "confirmTitle": "Turn on the assistant?",
