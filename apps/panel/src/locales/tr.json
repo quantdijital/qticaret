@@ -16203,6 +16203,7 @@
       "rename": "Yeniden adlandır",
       "renameTitle": "Sohbeti yeniden adlandır",
       "renameField": "Başlık",
+      "renameExample": "Kasım satış özeti",
       "renameError": "Başlık kaydedilemedi.",
       "delete": "Sil",
       "deleteTitle": "Sohbet silinsin mi?",

@@ -54,6 +54,7 @@ export function RenameConversationDialog({ conversation, onClose }: DialogProps)
             id={fieldId}
             value={title}
             maxLength={TITLE_MAX}
+            placeholder={t("ai.chat.renameExample")}
             autoComplete="off"
             onChange={(event) => {
               setTitle(event.target.value)

@@ -16203,6 +16203,7 @@
       "rename": "Rename",
       "renameTitle": "Rename chat",
       "renameField": "Title",
+      "renameExample": "November sales summary",
       "renameError": "The title could not be saved.",
       "delete": "Delete",
       "deleteTitle": "Delete this chat?",
