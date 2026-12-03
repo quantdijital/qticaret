@@ -275,8 +275,14 @@ medusaIntegrationTestRunner({
       expect(byKey(after, `${p}X5-MAIN`).warnings).toContain("image_failed")
       const linked = await marketplace().listMarketplaceListings({ product_id: [knife, camp] })
       expect(linked.map((row) => row.remote_key).sort()).toEqual([`${p}00200`, `${p}00300`])
-      // Our variants keep no stock: nothing to compare, live at once, still guarded against a 0
-      expect(linked.every((row) => row.status === "active" && row.zero_guard)).toBe(true)
+      // Our variants are tracked with no stock (Medusa's default), below the marketplace's 3
+      // and 10: the linked listings wait for the shop's choice, nothing sent (C2)
+      expect(linked.every((row) => row.status === "draft" && row.zero_guard)).toBe(true)
+      expect(byKey(after, `${p}003-MAIN`).warnings).toContain("stock_mismatch")
+      expect(byKey(after, `${p}003-MAIN`).variants[0]).toMatchObject({
+        quantity: 3,
+        our_quantity: 0,
+      })
 
       const issues = await call("trendyol").get("/issues")
       expect(JSON.stringify(issues.data)).toContain("import_image_failed")
@@ -377,16 +383,18 @@ medusaIntegrationTestRunner({
       await linkSalesChannelsToStockLocationWorkflow(getContainer()).run({
         input: { id: location, add: [sales.sales_channel_id] },
       })
-      const below = await stocked(`below-${s}`, `${s}00300`, 1, location)
-      const above = await stocked(`above-${s}`, `${s}00900`, 5, location)
-      const none = await stocked(`none-${s}`, `${s}01500`, 0, location)
+      // A handle is lower case (Medusa refuses capitals)
+      const h = s.toLowerCase()
+      const below = await stocked(`below-${h}`, `${s}00300`, 1, location)
+      const above = await stocked(`above-${h}`, `${s}00900`, 5, location)
+      const none = await stocked(`none-${h}`, `${s}01500`, 0, location)
       // A SKU of ours that differs only in its letters' case is the same code (O2)
       const { result: skuOurs } = await createProductsWorkflow(getContainer()).run({
         input: {
           products: [
             {
-              title: `sku-${s}`,
-              handle: `sku-${s}`,
+              title: `sku-${h}`,
+              handle: `sku-${h}`,
               status: "published",
               options: [{ title: "Boy", values: ["Tek"] }],
               variants: [
