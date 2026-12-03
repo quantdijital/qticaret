@@ -72,12 +72,13 @@ export interface AdoptInput {
 export function keptPrices(
   sale: number | null,
   list: number | null | undefined,
-  at: Date
+  at: Date | string
 ): { price_override?: { sale_price: number }; marketplace_prices?: KeptPrices } {
   if (sale === null) {
     return {}
   }
-  const pair = keptPairFor(sale, list, turkeyDay(at))
+  // A step's input crosses the workflow engine as JSON: the date arrives as its ISO string
+  const pair = keptPairFor(sale, list, turkeyDay(new Date(at)))
   return pair
     ? { price_override: { sale_price: sale }, marketplace_prices: pair }
     : { price_override: { sale_price: sale } }

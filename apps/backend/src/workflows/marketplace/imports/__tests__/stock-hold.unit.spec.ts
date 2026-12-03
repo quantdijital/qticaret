@@ -243,6 +243,10 @@ describe("the pair an adopted listing keeps (review C1/O1)", () => {
     })
   })
 
+  it("reads the date a workflow step gets as its ISO string", () => {
+    expect(keptPrices(129_950, 149_900, at.toISOString())).toEqual(keptPrices(129_950, 149_900, at))
+  })
+
   it("is only the sale price with no discount or a list price too high, nothing without one", () => {
     expect(keptPrices(129_950, null, at)).toEqual({ price_override: { sale_price: 129_950 } })
     expect(keptPrices(10_000, 100_001, at)).toEqual({ price_override: { sale_price: 10_000 } })
