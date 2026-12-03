@@ -1028,6 +1028,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu sohbette planlanmış bir eylem var. Önce planı iptal edin ya da bitmesini bekleyin.",
   "ai.action_undo_unavailable":
     "Bu işlem geri alınamıyor: süresi geçti, geri alınamayan bir işlem ya da kayıt o arada değişti.",
+  // adr/0093 Ek 2026-12-06: the search texts' fill stopped on the package's monthly AI operations
+  "ai.action_ai_quota": "Paketinizin bu ayki yapay zekâ işlem hakkı doldu; hiçbir metin yazılmadı.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",
   // Aşama 9: reviews and questions
   "ai.reviews_off":

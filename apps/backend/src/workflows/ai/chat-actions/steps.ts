@@ -3,6 +3,7 @@ import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { errorSummary, logger } from "../../../lib/logging"
 import type { ActionRow } from "../../../lib/ai/chat/actions/block"
 import { REVERT_LATE_MS, SCHEDULE_GRACE_MS, UNDO_TTL_MS } from "../../../lib/ai/chat/actions/types"
+import { ActionRunError } from "../../../lib/ai/chat/actions/types"
 import type { ActionContext, ActionOutcome, ExecOutcome } from "../../../lib/ai/chat/actions/types"
 import type { StaffRole } from "../../../lib/staff/permissions"
 import { AI_CHAT_MODULE } from "../../../modules/ai-chat"
@@ -11,7 +12,7 @@ import { PLATFORM_SETTINGS_MODULE } from "../../../modules/platform-settings"
 import { AI_ASSISTANT } from "../../../modules/platform-settings/features"
 import type PlatformSettingsModuleService from "../../../modules/platform-settings/service"
 import type { ActionBy, ActionClaimed, ActionOp } from "./claim"
-import { actionDefOf, mayRun } from "./registry"
+import { actionDefOf, kindFlagOn, mayRun } from "./registry"
 
 /**
  * The run of a claimed action (adr/0093 Ek 2026-12-04, Ek "Planlı
@@ -68,6 +69,8 @@ async function assistantOn(container: Pick<MedusaContainer, "resolve">): Promise
   }
 }
 
+const backwardsOp = (op: ActionOp): boolean => op === "undo" || op === "revert"
+
 export const actionRunStep = createStep(
   "ai-chat-action-run",
   async (
@@ -101,8 +104,12 @@ export const actionRunStep = createStep(
     if (input.by === "scheduler" && input.op === "run" && !(await assistantOn(container))) {
       return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.action_feature_off" })
     }
+    // The kind's own screen turned off since the card (a forward run only; a return still goes)
+    if (!backwardsOp(input.op) && !(await kindFlagOn(container, def))) {
+      return new StepResponse<ActionRunResult>({ ...SKIP, error: "ai.feature_off" })
+    }
     const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
-    const backwards = input.op === "undo" || input.op === "revert"
+    const backwards = backwardsOp(input.op)
     // What a run wrote so far, kept on the row as it goes: a failure mid-way stays undoable
     let saved: Record<string, unknown> | null = null
     const context: ActionContext = {
@@ -152,7 +159,9 @@ export const actionRunStep = createStep(
         op: input.op,
         err: errorSummary(error),
       })
-      return new StepResponse<ActionRunResult>({ ...SKIP, undo: saved, error: "ai.action_failed" })
+      // A reason the person reads as it is (the day's AI limit, the credits run out)
+      const code = error instanceof ActionRunError ? error.code : "ai.action_failed"
+      return new StepResponse<ActionRunResult>({ ...SKIP, undo: saved, error: code })
     }
   }
 )

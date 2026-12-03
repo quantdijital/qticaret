@@ -22,6 +22,11 @@ export const ACTION_KINDS = [
   "promotions.create_code",
   "content.create_draft",
   "orders.add_note",
+  // adr/0093 Ek 2026-12-06: new kinds
+  "seo.fill_missing",
+  "campaigns.create_draft",
+  "menus.edit",
+  "content.update_draft",
 ] as const
 export type ActionKind = (typeof ACTION_KINDS)[number]
 
@@ -114,7 +119,10 @@ export interface ActionBlock {
   undo_result: ActionOutcome | null
   error: { code: string; message: string } | null
   screen: { key: string; label: string } | null
-  target: { type: "product" | "promotion" | "content" | "order"; id: string } | null
+  target: {
+    type: "product" | "promotion" | "content" | "order" | "campaign" | "menu"
+    id: string
+  } | null
   /**
    * A wide or large change (every product, over 50%): the panel asks once
    * more with this server text before it confirms; null for none.
@@ -210,6 +218,18 @@ export interface ExecOutcome extends ActionOutcome {
 /** The targets changed since the card: nothing was written. */
 export const STALE = { stale: true } as const
 export type Stale = typeof STALE
+
+/**
+ * A run that wrote nothing for a reason the person should read as it is
+ * (the day's AI limit, the credits run out): the action fails with this
+ * server message key instead of the generic `ai.action_failed`.
+ */
+export class ActionRunError extends Error {
+  constructor(readonly code: string) {
+    super(code)
+    this.name = "ActionRunError"
+  }
+}
 
 export interface ActionKindDef<Params = unknown> {
   kind: ActionKind

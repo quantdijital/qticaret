@@ -14,6 +14,7 @@ import {
   ACTION_SCHEDULES,
   REFUSED_KINDS,
   actionDefOf,
+  kindFlagOn,
   mayRun,
 } from "../chat-actions/registry"
 import { choiceForModel, offerChoices } from "../../../lib/ai/chat/actions/choices"
@@ -74,6 +75,10 @@ const DESCRIPTION = [
   "- promotions.create_code: { code, type: percentage|fixed, value, minimum_basket?, starts_on?, ends_on? (YYYY-MM-DD), usage_limit? } (made as a draft)",
   "- content.create_draft: { kind: post|page, title, paragraphs: [text], excerpt? } (made as a draft; you write the text)",
   "- orders.add_note: { order_number, note } (internal team note)",
+  "- seo.fill_missing: { entity_type: product|category|page, ids?: [id], fields?: [seo_title|seo_description] } (AI writes ONLY empty search texts after approval, costs credits; without ids the server picks up to 50 with empty ones; never write the texts yourself)",
+  "- campaigns.create_draft: { channel: email|sms, name, subject?, preheader?, paragraphs? (email), sms_text? (sms), audience? (a saved segment's or customer group's name or id; leave out if unsure) } (a DRAFT only: never sent nor scheduled; you write the text)",
+  "- menus.edit: { menu: main|top|<footer menu title or id>, ops: [{ op: add, link: { kind: category|collection|brand|page|post, name } | { kind: product, id } | { kind: system, target } | { kind: url, url }, label?, parent?, position? } | { op: rename, item, label } | { op: remove, item } | { op: move, item, position }] } (item: the link's label as shown or its id; live on approval)",
+  "- content.update_draft: { kind: post|page, entry: title or id, title?, paragraphs: [text], excerpt? } (a DRAFT's text only; never a published one; its address stays; for a new page use content.create_draft)",
   "target: { product_ids } from find_products, or filters { search?, category?, brand?, collection?, tag?, status?, stock? } by name, or { all: true } only when the person said every product. At most 200 products.",
   "One card a turn. Never use it for what the person did not ask.",
 ].join("\n")
@@ -102,6 +107,11 @@ export const proposeActionTool: ChatTool<z.infer<typeof Input>> = {
     if (!mayRun(context.role, def)) {
       return fail("not_allowed_for_role", {
         hint: "The person's role cannot do this in the panel either; say so.",
+      })
+    }
+    if (!(await kindFlagOn(context.scope, def))) {
+      return fail("feature_off", {
+        hint: "This screen is off in the shop's package; say so, nothing can be prepared.",
       })
     }
     const times = plannedTimes(input, context.zone, ACTION_SCHEDULES[def.kind], new Date())
