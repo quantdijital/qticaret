@@ -24,6 +24,9 @@ const DECISIONS: Record<string, Decision> = {
   // Unsubscribing is the shopper's right whatever the shop's plan (İYS)
   "GET /unsubscribe": "open",
   "POST /unsubscribe": "open",
+  // A staff member's own summary e-mail turned off from its link: a way out stays open
+  "GET /summary-email/off": "open",
+  "POST /summary-email/off": "open",
   // docs/27 M5: a sent e-mail's pixel and links; a link must lead on whatever the plan
   "GET /email-track/open": "open",
   "GET /email-track/click": "open",

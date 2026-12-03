@@ -327,6 +327,11 @@ export const RATE_LIMIT_PROFILES = {
     name: "staff_email_request",
     perIdentityAnyIp: { max: 5, windowMs: 24 * HOUR },
   },
+  // A sample summary e-mail to oneself: each reads the shop's numbers and sends a mail
+  summary_sample: {
+    name: "summary_sample",
+    perIdentityAnyIp: { max: 3, windowMs: 15 * MINUTE },
+  },
   // The link to a new address confirmed, by the member signed in
   staff_email_confirm: {
     name: "staff_email_confirm",

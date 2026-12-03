@@ -2241,6 +2241,47 @@
           }
         }
       },
+      "summary": {
+        "title": "Özet e-postası",
+        "description": "Her sabah dünün (ya da geçen haftanın) siparişleri, cirosu ve bekleyen işler kısa bir e-postayla gelsin. Yapay zekâ kullanmaz, kredi harcamaz.",
+        "mode": "Gönderim",
+        "modeHint": "Kapalıyken kimseye gitmez.",
+        "modes": {
+          "off": "Kapalı",
+          "daily": "Günlük",
+          "weekly": "Haftalık",
+          "both": "Günlük ve haftalık"
+        },
+        "hour": "Saat",
+        "hourHint": "Türkiye saatiyle.",
+        "weekday": "Haftalık özet günü",
+        "weekdays": {
+          "1": "Pazartesi",
+          "2": "Salı",
+          "3": "Çarşamba",
+          "4": "Perşembe",
+          "5": "Cuma",
+          "6": "Cumartesi",
+          "7": "Pazar"
+        },
+        "skipEmpty": "Boş günlerde gönderme",
+        "skipEmptyHint": "Sipariş ve bekleyen iş yoksa e-posta gitmez.",
+        "recipients": "Mağaza sahipleri özeti kendiliğinden alır; ekipten isteyen Ayarlar > Güvenlik > Hesabım'dan açar. Herkes yalnız rolünün görebildiği bölümleri görür; e-postada müşteri bilgisi yer almaz.",
+        "saved": "Özet ayarları kaydedildi.",
+        "sample": "Şimdi bir örnek gönder",
+        "sampleSent": "Örnek özet e-posta adresinize gönderildi.",
+        "mineTitle": "Özet e-postam",
+        "mineDescription": "Mağazanın günlük ya da haftalık özetini e-postayla alın.",
+        "mineSwitch": "Özeti bana gönder",
+        "mineSaved": "Özet tercihiniz kaydedildi.",
+        "shopOff": "Mağazada özet e-postası şu an kapalı; sahibi Ayarlar > Mesajlar > Ekip'ten açabilir.",
+        "shopOn": "{{mode}} gönderiliyor, saat {{hour}}.",
+        "locale": "Özetin dili",
+        "locales": {
+          "tr": "Türkçe",
+          "en": "English"
+        }
+      },
       "templates": {
         "title": "Ekibe giden iletiler",
         "description": "Ekibinize giden uyarıların nasıl göründüğü. Örnek değerlerle, mağazanızın adı, logosu ve rengiyle gösterilir; hiçbir şey gönderilmez.",
@@ -2302,7 +2343,8 @@
             "account_changed": "Ekip: şifre ya da e-posta değişti",
             "sign_in_locked": "Ekip: hatalı girişler nedeniyle giriş durduruldu",
             "smtp_rejections": "Ekip: e-posta sunucusu alıcıları reddediyor",
-            "support_access": "Ekip: platform desteği giriş yaptı"
+            "support_access": "Ekip: platform desteği giriş yaptı",
+            "summary": "Ekip: günlük ve haftalık özet"
           },
           "stock": {
             "alert_confirm": "Stok bildirimi onayı",
