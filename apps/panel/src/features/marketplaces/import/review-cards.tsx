@@ -18,7 +18,7 @@ const TONES: Readonly<Record<ReviewCard, string>> = {
 }
 
 /** Items the seller set to skip beyond the scan's own skips (the card counts the scan's). */
-export const chosenSkips = (counts: ImportRunCounts): number =>
+const chosenSkips = (counts: ImportRunCounts): number =>
   Math.max(0, (counts.by_action?.skip ?? counts.skip) - counts.skip)
 
 /**

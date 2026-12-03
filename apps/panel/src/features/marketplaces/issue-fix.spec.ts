@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { issueFixOf } from "./issue-fix"
+import { issueFieldKey, issueFixOf } from "./issue-fix"
 import type { MarketplaceIssue } from "./listings-api"
 
 const issue = (changes: Partial<MarketplaceIssue> = {}): MarketplaceIssue => ({
@@ -54,5 +54,17 @@ describe("issueFixOf (the Issues tab's Düzelt)", () => {
     expect(issueFixOf(issue({ code: "unavailable" }))).toBeNull()
     expect(issueFixOf(issue({ resolved_at: "2026-12-01T11:00:00Z" }))).toBeNull()
     expect(issueFixOf(issue({ product_id: null }))).toBeNull()
+  })
+})
+
+describe("issueFieldKey (walk defect 4: no code name on the Issues tab)", () => {
+  it("names a known field, its id part aside", () => {
+    expect(issueFieldKey("prices")).toBe("marketplaces.issueFields.prices")
+    expect(issueFieldKey("attributes.47")).toBe("marketplaces.issueFields.attributes")
+  })
+
+  it("shows nothing for an unknown or missing field", () => {
+    expect(issueFieldKey("ids")).toBeNull()
+    expect(issueFieldKey(null)).toBeNull()
   })
 })

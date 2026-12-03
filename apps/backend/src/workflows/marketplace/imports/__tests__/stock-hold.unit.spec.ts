@@ -200,4 +200,48 @@ describe("a linked product's listings (review C2)", () => {
     expect(adoptedOf(linkRun)[0]?.hold).toBe(false)
     expect(outcome.variants?.[0]).toMatchObject({ our_quantity: null })
   })
+
+  it("keep the marketplace's list price beside its sale price (walk defect 2)", async () => {
+    ourStock.mockResolvedValue(new Map([["v1", 9]]))
+    await linkFromItem(
+      work(),
+      item({
+        ...linked(),
+        variants: [variant({ sale_price: 129_950, list_price: 149_900 })],
+      })
+    )
+    expect(adoptedOf(linkRun)[0]).toMatchObject({
+      keep_sale_price: 129_950,
+      keep_list_price: 149_900,
+    })
+  })
+})
+
+describe("a variant without the channel's listing key (walk defect 3)", () => {
+  it("makes the product and says its listing is not linked", async () => {
+    const outcome = await createFromItem(
+      work(),
+      item({ variants: [variant({ listing_key: null, barcode: null })] })
+    )
+    expect(outcome.warnings).toContain("listing_unlinked")
+    expect(adoptedOf(createRun)).toEqual([])
+  })
+
+  it("is done on a link with nothing to adopt, not failed", async () => {
+    productVariants.mockResolvedValue([
+      { variant_id: "v1", product_id: "p1", barcode: null, sku: "S1", options: {} },
+    ])
+    const outcome = await linkFromItem(
+      work(),
+      item({
+        decision: "link",
+        reason_code: "all_matched",
+        action: "link",
+        target_product_id: "p1",
+        variants: [variant({ listing_key: null, barcode: null })],
+      })
+    )
+    expect(outcome).toEqual({ product_id: "p1", warnings: ["listing_unlinked"] })
+    expect(linkRun).not.toHaveBeenCalled()
+  })
 })

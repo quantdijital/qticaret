@@ -1,3 +1,4 @@
+import { CONTENT_CLOSABLE_CODES } from "../../../lib/marketplaces/issues"
 import { assertNotHeld, heldByImport } from "../listings-push-checks"
 import { pollBatches } from "../listings-poll"
 import { pushListings } from "../listings-push"
@@ -151,9 +152,12 @@ describe("a listing held for the stock choice (review C2)", () => {
     expect(push.mock.calls[0]?.[1].map((item) => item.key)).toEqual(["B2"])
     expect(touched()).not.toContain("mplst_held")
     expect(touched()).toContain("mplst_live")
+    // The stock sync's own issues stay open: closed only when its line goes (walk defect 4)
     expect(resolveIssues.mock.calls.map((call) => call[1])).toEqual([
-      { subject_type: "listing", subject_id: "v2" },
+      { subject_type: "listing", subject_id: "v2", codes: CONTENT_CLOSABLE_CODES },
     ])
+    expect(CONTENT_CLOSABLE_CODES).not.toContain("no_try_price")
+    expect(CONTENT_CLOSABLE_CODES).toContain("rejected")
     expect(reportIssues).toHaveBeenCalledWith(container, "trendyol", [], expect.any(Date))
   })
 
