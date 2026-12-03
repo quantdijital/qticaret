@@ -159,7 +159,11 @@ export function ChatThread({
               revealing && index === last ? stepStyle(replyPlan(message.blocks).step) : undefined
             }
           >
-            <ChatMessageView message={message} reveal={revealing && index === last} />
+            <ChatMessageView
+              message={message}
+              reveal={revealing && index === last}
+              request={messages[index - 1]?.role === "user" ? userText(messages[index - 1]) : ""}
+            />
             <Afterwards at={revealing && index === last ? replyPlan(message.blocks).total : null}>
               <MessageActions
                 message={message}

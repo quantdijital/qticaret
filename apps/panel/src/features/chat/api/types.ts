@@ -53,7 +53,67 @@ export interface ScreensBlock {
   screens: { key: string; label: string }[]
 }
 
-export type Block = TextBlock | TableBlock | ChartBlock | ScreensBlock
+export type ActionKind =
+  | "products.update_prices"
+  | "products.update_stock"
+  | "products.set_status"
+  | "products.update_fields"
+  | "products.assign"
+  | "promotions.create_code"
+  | "content.create_draft"
+  | "orders.add_note"
+
+export type ActionStatus =
+  "proposed" | "confirmed" | "done" | "failed" | "cancelled" | "expired" | "undoing" | "undone"
+
+export interface ActionTable {
+  columns: Column[]
+  rows: Row[]
+  /** Every row the action holds; more than `rows`: "Tümünü gör" reads the rest. */
+  total_rows: number
+  currency?: string
+}
+
+export interface ActionOutcome {
+  text: string
+  changed: number
+  failed: number
+}
+
+export interface ActionWarning {
+  code: string
+  text: string
+  count?: number
+}
+
+/**
+ * A change the chat prepared and the server worked out (adr/0093 Ek
+ * 2026-12-04): every word and number here is the server's, built from the
+ * stored action, never the model's. Nothing is written until "Onayla".
+ */
+export interface ActionBlock {
+  type: "action"
+  action_id: string
+  kind: ActionKind
+  status: ActionStatus
+  title: string
+  summary: string
+  fields: { label: string; value: string }[]
+  table: ActionTable | null
+  counts: { targets: number; changed: number; unchanged: number; skipped: number }
+  warnings: ActionWarning[]
+  body: string | null
+  reversible: boolean
+  expires_at: string
+  undo_until: string | null
+  result: ActionOutcome | null
+  undo_result: ActionOutcome | null
+  error: { code: string; message: string } | null
+  screen: { key: string; label: string } | null
+  target: { type: "product" | "promotion" | "content" | "order"; id: string } | null
+}
+
+export type Block = TextBlock | TableBlock | ChartBlock | ScreensBlock | ActionBlock
 
 export interface ChatMessage {
   id: string

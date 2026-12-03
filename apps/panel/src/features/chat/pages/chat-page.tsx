@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { ArrowDown, PanelLeft, SquarePen } from "lucide-react"
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
@@ -10,6 +10,7 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@qticaret/admin-ui/ui/sheet"
 import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
 import { useFeatureState } from "@/features/settings/api/features"
+import { ChatActionsContext } from "../actions/chat-actions-context"
 import { conversationQuery, conversationsQuery, loadedConversations } from "../api/queries"
 import { ChatComposer } from "../components/chat-composer"
 import { ChatEmpty } from "../components/chat-empty"
@@ -62,6 +63,17 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
   const openId = params.conversationId ?? null
   const mobile = useIsMobile()
   const [drawer, setDrawer] = useState(false)
+  // Words a card or an example hands to the box; a new object each time, so the same words twice count
+  const [prefill, setPrefill] = useState<{ text: string } | null>(null)
+  const actions = useMemo(
+    () => ({
+      conversationId: openId,
+      prefill: (text: string) => {
+        setPrefill({ text })
+      },
+    }),
+    [openId]
+  )
 
   const open = (id: string | null) => {
     setDrawer(false)
@@ -169,7 +181,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         <div className="relative flex min-h-0 flex-1 flex-col">
           <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
             {fresh ? (
-              <ChatEmpty onAsk={turn.send} />
+              <ChatEmpty onAsk={turn.send} onDraft={actions.prefill} />
             ) : openId !== null && detail.isPending ? (
               <ThreadSkeleton />
             ) : openId !== null && detail.isError ? (
@@ -199,15 +211,17 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
                 )}
               </div>
             ) : (
-              <ChatThread
-                messages={detail.data?.messages ?? []}
-                pending={turn.pending}
-                failed={turn.failed}
-                onRetry={turn.retry}
-                onNew={startNew}
-                waiting={turn.waiting}
-                onAsk={turn.send}
-              />
+              <ChatActionsContext.Provider value={actions}>
+                <ChatThread
+                  messages={detail.data?.messages ?? []}
+                  pending={turn.pending}
+                  failed={turn.failed}
+                  onRetry={turn.retry}
+                  onNew={startNew}
+                  waiting={turn.waiting}
+                  onAsk={turn.send}
+                />
+              </ChatActionsContext.Provider>
             )}
           </div>
           {away ? (
@@ -227,6 +241,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
           <ChatComposer
             waiting={turn.waiting}
             focusKey={openId ?? "new"}
+            prefill={prefill}
             onSend={(text) => {
               turn.send(text)
             }}
