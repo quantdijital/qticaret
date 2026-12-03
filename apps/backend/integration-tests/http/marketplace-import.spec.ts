@@ -193,23 +193,25 @@ medusaIntegrationTestRunner({
     })
 
     it("scans, resolves, imports and sees the import again as linked", async () => {
+      // A retried test seeds anew: its own codes, the earlier ones only more to skip
+      const p = `T${String(Date.now()).slice(-6)}`
       await connectTrendyol()
-      trendyol.listings.seedCatalog(fakeMarketplaceCatalog("IMT"), new URL(trendyol.url).origin)
-      const knife = await ours("our-knife", ["IMT00300"])
-      const camp = await ours("our-camp", ["IMT00200"])
+      trendyol.listings.seedCatalog(fakeMarketplaceCatalog(p), new URL(trendyol.url).origin)
+      const knife = await ours("our-knife", [`${p}00300`])
+      const camp = await ours("our-camp", [`${p}00200`])
 
       const run = await scan("trendyol")
       expect(run.skipped_rows).toBeGreaterThanOrEqual(1)
       expect(await marketplace().listMarketplaceListings({ channel: "trendyol" })).toHaveLength(0)
       const list = await items("trendyol", run.id)
-      expect(byKey(list, "IMT003-MAIN")).toMatchObject({
+      expect(byKey(list, `${p}003-MAIN`)).toMatchObject({
         decision: "link",
         reason_code: "all_matched",
         target_product_id: knife,
       })
-      const partial = byKey(list, "IMT002-MAIN")
+      const partial = byKey(list, `${p}002-MAIN`)
       expect(partial).toMatchObject({ decision: "conflict", reason_code: "partial_match" })
-      expect(byKey(list, "IMTX2-MAIN").reason_code).toBe("missing_identifiers")
+      expect(byKey(list, `${p}X2-MAIN`).reason_code).toBe("missing_identifiers")
 
       // The conflict solved by naming the product; two to make; the rest left
       const solved = await call("trendyol").post(`/imports/${run.id}/items`, {
@@ -219,7 +221,7 @@ medusaIntegrationTestRunner({
       })
       expect(solved.status).toBe(200)
       const tooMany = await call("trendyol").post(`/imports/${run.id}/items`, {
-        ids: [partial.id, byKey(list, "IMT003-MAIN").id],
+        ids: [partial.id, byKey(list, `${p}003-MAIN`).id],
         action: "link",
         target_product_id: camp,
       })
@@ -227,7 +229,7 @@ medusaIntegrationTestRunner({
         400,
         "marketplaces.import_target_single",
       ])
-      await keepCreates("trendyol", run.id, list, ["IMT001-MAIN", "IMTX5-MAIN"])
+      await keepCreates("trendyol", run.id, list, [`${p}001-MAIN`, `${p}X5-MAIN`])
 
       const started = await call("trendyol").post(`/imports/${run.id}/start`, {})
       expect(started.status).toBe(202)
@@ -235,7 +237,7 @@ medusaIntegrationTestRunner({
       expect(done.status).toBe("done")
 
       const after = await items("trendyol", run.id)
-      const shirt = byKey(after, "IMT001-MAIN")
+      const shirt = byKey(after, `${p}001-MAIN`)
       expect(shirt.status).toBe("done")
       const made = await getContainer()
         .resolve(Modules.PRODUCT)
@@ -244,15 +246,15 @@ medusaIntegrationTestRunner({
       expect(made.variants).toHaveLength(6)
       const adopted = await marketplace().listMarketplaceListings({ product_id: made.id })
       expect(adopted).toHaveLength(6)
-      expect(adopted[0]).toMatchObject({ remote_group_id: "IMT001-MAIN" })
+      expect(adopted[0]).toMatchObject({ remote_group_id: `${p}001-MAIN` })
       expect(adopted[0]?.price_override).toEqual({ sale_price: 24_990 })
 
-      expect(byKey(after, "IMT003-MAIN")).toMatchObject({ status: "done", product_id: knife })
-      expect(byKey(after, "IMT002-MAIN")).toMatchObject({ status: "done", product_id: camp })
-      expect(byKey(after, "IMT002-MAIN").warnings).toContain("variant_unmatched")
-      expect(byKey(after, "IMTX5-MAIN").warnings).toContain("image_failed")
+      expect(byKey(after, `${p}003-MAIN`)).toMatchObject({ status: "done", product_id: knife })
+      expect(byKey(after, `${p}002-MAIN`)).toMatchObject({ status: "done", product_id: camp })
+      expect(byKey(after, `${p}002-MAIN`).warnings).toContain("variant_unmatched")
+      expect(byKey(after, `${p}X5-MAIN`).warnings).toContain("image_failed")
       const linked = await marketplace().listMarketplaceListings({ product_id: [knife, camp] })
-      expect(linked.map((row) => row.remote_key).sort()).toEqual(["IMT00200", "IMT00300"])
+      expect(linked.map((row) => row.remote_key).sort()).toEqual([`${p}00200`, `${p}00300`])
 
       const issues = await call("trendyol").get("/issues")
       expect(JSON.stringify(issues.data)).toContain("import_image_failed")
@@ -266,11 +268,11 @@ medusaIntegrationTestRunner({
         .length
       const second = await scan("trendyol")
       const seen = await items("trendyol", second.id)
-      expect(byKey(seen, "IMT001-MAIN")).toMatchObject({
+      expect(byKey(seen, `${p}001-MAIN`)).toMatchObject({
         decision: "skip",
         reason_code: "already_linked",
       })
-      expect(byKey(seen, "IMT003-MAIN").reason_code).toBe("already_linked")
+      expect(byKey(seen, `${p}003-MAIN`).reason_code).toBe("already_linked")
       await keepCreates("trendyol", second.id, seen, [])
       const nothing = await call("trendyol").post(`/imports/${second.id}/start`, {})
       expect([nothing.status, nothing.data.message]).toEqual([
@@ -283,11 +285,12 @@ medusaIntegrationTestRunner({
     })
 
     it("refuses a start past the package's product limit", async () => {
+      const q = `L${String(Date.now()).slice(-6)}`
       await connectTrendyol(1)
-      trendyol.listings.seedCatalog(fakeMarketplaceCatalog("IML"), new URL(trendyol.url).origin)
+      trendyol.listings.seedCatalog(fakeMarketplaceCatalog(q), new URL(trendyol.url).origin)
       const run = await scan("trendyol")
       const list = await items("trendyol", run.id)
-      await keepCreates("trendyol", run.id, list, ["IML003-MAIN", "IML009-MAIN"])
+      await keepCreates("trendyol", run.id, list, [`${q}003-MAIN`, `${q}009-MAIN`])
       const refused = await call("trendyol").post(`/imports/${run.id}/start`, {})
       expect([refused.status, refused.data.message]).toEqual([
         403,

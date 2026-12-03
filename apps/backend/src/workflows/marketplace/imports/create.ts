@@ -93,6 +93,13 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
   if (sheet.fields.vat && !vatRateOf(sheet.fields.vat, refs.vatRates).ok) {
     delete sheet.fields.vat
   }
+  // No warehouse to count it in: the product comes without its stock, and says so
+  if (!refs.shop.locationId && sheet.variants.some((each) => each.stock !== undefined)) {
+    for (const variant of sheet.variants) {
+      delete variant.stock
+    }
+    warnings.add("stock_skipped")
+  }
   // A stock code another product holds as its SKU is not written again here
   for (const variant of sheet.variants) {
     if (variant.sku && refs.skus.has(variant.sku.toLowerCase())) {
