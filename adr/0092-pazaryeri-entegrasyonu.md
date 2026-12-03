@@ -62,3 +62,16 @@
 - **Pazaryeri siparişinde paneldeki iade, iptal, talep, değişim, iade kaydı ve sipariş düzenleme 409 `marketplaces.order_managed` alır.** Ödeme yalnız "pazaryeri tahsil etti" kaydıdır; burada iade yazmak para hareketi olmadan muhasebeye "iade edildi" düşürürdü. İptal ve iade pazaryerinden gelir (T-P6, T-P8).
 - Satıra ürün ve varyant adı, SKU ve görsel yazılır (paketleme ve fatura için). Kargo yöntemi siparişe T-P7a'da eklendi (0 tutarlı, gizli sistem seçeneği; pazaryeri.md §6). Para birimine uyan bölge yoksa sipariş bölgesiz açılır.
 - Ertelenenler: kısmi iptalde sipariş ve tahsilat düzeltmesi (O6) ve KVKK silme aramasındaki sınır (D6) T-P7b'de kapanır (`docs/entegrasyonlar/pazaryeri-standardi.md` §6). Trendyol indirim alanının birimi (D2) F16'da doğrulanır.
+
+## Ek (2026-12-03): pazaryerinden ürün aktarma
+
+Satıcının Trendyol/N11'deki ürünleri kataloğumuza alınır (ayrıntı: `docs/entegrasyonlar/pazaryeri.md` §14). Kararlar:
+
+- **İki aşama.** Tarama kataloğa yazmaz (`marketplace_import_run`, `marketplace_import_item`); satıcı inceleyip seçer, aktarma ayrı başlar. Kanal başına tek etkin koşu (kanal kilidi + kısmi tekil indeks).
+- **İlan yeniden yaratılmaz, benimsenir.** Pazaryerindeki ilan anahtarı (`remote_key`) ve grup anahtarı (`remote_group_id`) ilan satırına yazılır; güncellemede pazaryerinin grup anahtarı korunur (bizim ürün kimliğiyle değiştirilmez).
+- **Yeni ürün katalog içe aktarmanın kendi yoluyla açılır** (plan, `importProductWorkflow`, paket ürün sınırı kancası); ilanlar aynı workflow'da yazılır, telafi ikisini birlikte geri alır. Görseller ürün açıldıktan sonra migration indiricisiyle (SSRF, boyut, tür); başarısız ürün görsel indirmez.
+- **Çakışma kendiliğinden çözülmez.** Varyantlar ürünlerimiz arasında bölünüyorsa, kodlar çelişiyorsa ya da eksikse kalem satıcıyı bekler; hedef ürünü satıcı seçer, başka ürünümüze denk gelen varyant bağlanmaz.
+- **Fiyat.** Varsayılan: bizim fiyat = pazaryeri satış fiyatı, benimsenen ilan pazaryeri fiyatını sabit fiyat olarak korur (`keep_marketplace_prices`). Stok alınmazsa yeni ilan `draft` bekler. Tutarlar kuruş, negatif ya da güvenli tamsayı dışı değer kalemi çakışmaya düşürür.
+- **Varsayılan taslak**, SEO alanları boş (kopya içerik; şablonlar doldurur). Özellikler eşleme yokken `metadata.marketplace_attributes`'te.
+- **Yeniden çalıştırma tekildir:** ilan anahtarı tekil indeksli; kalemin anahtarları zaten bağlıysa önceki denemenin ürünü kabul edilir. Kalem en çok üç kez denenir; sessiz koşuyu kurtarma işi sürdürür.
+- Uzak metinler (başlık, marka, kategori, özellik, açıklama) uzunlukla kesilir; açıklama HTML'i içerik belgesine çevrilir; uzak yük loga yazılmaz.

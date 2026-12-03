@@ -35,7 +35,9 @@ Ortak çekirdek ilk beş satırdır; MVP bu çekirdeği kapsar. ikas'ın "satı�
 
 **Sonra:** iade reddi (dosya zorunlu), soru-cevap, cari/hakediş, pazaryerine özel ad/açıklama, kanala daha az stok, Trendyol Luxe/Go, kısmi gönderim, set ürün. Hepsiburada, Amazon, Etsy şirket kurulunca (standart §7).
 
-**Kapsam dışı:** pazaryerinden bizim kataloğa ürün aktarmak, XML ile senkron, pazaryeri reklam ve kampanya yönetimi.
+**Pazaryerinden ürün çekme** (2026-12-03, §14): satıcının Trendyol/N11'deki ürünleri kataloğumuza alınır, ilanları bağlı kalır.
+
+**Kapsam dışı:** XML ile senkron, pazaryeri reklam ve kampanya yönetimi.
 
 ## 3. Trendyol API özeti (resmi belge, 2026-12-01)
 
@@ -214,3 +216,41 @@ Süre: Trendyol T-P3–T-P8 ~18–22, N11 kalan ~8–10 iş günü (standart §6
 7. **Sıra:** §12; ADR 0092.
 
 Hiçbir anahtar ya da secret belgeye, koda, loga ya da sohbete yazılmaz; yalnızca panelden girilir.
+
+## 14. Pazaryerinden ürün çekme (2026-12-03, adr/0092 Ek 2026-12-03)
+
+Satıcı Trendyol ya da N11'de satıyor, bizim kataloğumuz boş ya da eksik: ürünler kataloğa alınır, pazaryerindeki ilanlar **yeniden listelenmeden** bağlanır. Trendyol ve N11 aynı altyapıyı kullanır (adaptörün `readRemoteProducts` okuması, gerisi ortak).
+
+**Akış (üç adım):**
+1. **Tara** (`POST /admin/marketplaces/:channel/imports`): arka plan işi (`marketplaces.import`, `phase: scan`) bütün ürünleri sayfa sayfa okur (en çok 50.000 varyant; fazlası "eksik okundu" der), grup anahtarıyla (Trendyol `productMainId`; N11 `productMainId`, yoksa stok kodu) toplar, kataloğumuzla karşılaştırır ve kalemleri yazar. Kataloğa hiçbir şey yazılmaz.
+2. **İncele:** satıcı kalemleri süzer, toplu karar verir (aktar / bağla / atla; çakışmayı hedef ürün seçerek çözer).
+3. **Aktar** (`POST .../:run_id/start`): seçili kalemler sırayla işlenir; bitince Sorunlar sekmesine kalem başına kayıt ve tek zil bildirimi.
+
+Kanal başına tek etkin koşu (`queued|scanning|importing`; kanalın `imports` kilidi + kısmi tekil indeks). Panel sözleşmesi uçları, tipleri ve hata anahtarlarını tanımlar.
+
+**Eşleme kuralları** (`lib/marketplaces/import/matching.ts`, saf):
+- Uzak varyant önce kanaldaki ilan anahtarıyla (zaten bağlı mı), sonra **barkodla** (bizde ean/barcode/upc), sonra **stok kodu = SKU** ile aranır. Kodlar boşluksuz, büyük harfle karşılaştırılır.
+- Hiçbiri eşleşmezse **yeni ürün** (`create/no_match`); hepsi tek ürünümüze eşleşirse **bağla** (`link/all_matched`); hepsi bağlıysa **atla** (`already_linked`); arşivdekiler atlanır (`remote_archived`, satıcı aktar diyebilir).
+- **Çakışma** (satıcı karar verir, kendiliğinden bağlanmaz): kısmi eşleşme, varyantların farklı ürünlerimize düşmesi, aynı barkodun pazaryerinde tekrarı, kodsuz varyant, SKU'muzun başka barkod taşıması (`sku_taken`), geçersiz fiyat/adet/başlık.
+- **Ürünler arası bağ asla kendiliğinden kurulmaz.** Satıcı hedef ürün seçince varyantlar o ürün içinde barkod → SKU → seçenek değerleriyle eşlenir; kodu başka ürünümüze denk gelen uzak varyant bağlanmaz (`variant_unmatched` uyarısı). Tek varyantlı iki ürün doğrudan eşlenir.
+- "Yine de yeni ürün aç" çakışmada eşleşen barkod/SKU yeni üründe boş bırakılır (`codes_dropped`); başka ürünün SKU'su da yazılmaz.
+
+**Yeni ürün** katalog içe aktarmanın kendi yolu ile açılır (SheetProduct → plan → `importProductWorkflow`); ilanlar aynı workflow'da benimsenir (telafi: ürün ve ilan satırları birlikte geri alınır). Marka ve kategori adla bulunur ya da açılır, kanal eşlemesine yazılır. Handle başlıktan, doluysa grup anahtarıyla. KDV oranı mağazanın oranlarında yoksa varsayılan. Görseller ürün açıldıktan sonra migration indiricisiyle (SSRF kuralları, boyut ve tür denetimi, EXIF temizliği; en çok 12): reddedilen görsel uyarıdır, ürünü düşürmez. Açıklama HTML'i içerik belgesine çevrilir (etiketler yalnız eşlenir ya da atılır). Özellikler eşleme yokken `metadata.marketplace_attributes`'te durur (şablon eşlemesi sonraki iş). SEO alanları boş kalır; ürün varsayılan **taslak** (kopya içerik).
+
+**Seçenekler** (start gövdesi):
+| Alan | Varsayılan | Anlamı |
+|---|---|---|
+| `publish` | false | Taslak açılır; açıkken bile fiyatı olmayan varyant varsa taslak kalır |
+| `import_stock` | true | Stok varsayılan depoya yazılır; kapalıysa yeni ürünün ilanları `draft` bekler (stok 0 gidip ilanı satıştan düşürmesin) |
+| `price_rule` | same | Bizim fiyat = pazaryeri satış fiyatı; `percent` ile ±% (−90…200); `none` fiyatsız |
+| `keep_marketplace_prices` | true | Benimsenen ilan pazaryerindeki satış fiyatını sabit fiyat olarak korur; kapalıysa kanalın fiyat kuralı bizim fiyata uygulanır |
+
+**Dayanıklılık:** kalem sahiplenilerek işlenir (`FOR UPDATE SKIP LOCKED`), en çok 3 deneme (`attempts_exhausted`); ilan anahtarları zaten bağlıysa kalem önceki denemenin ürünüyle tamamlanır (yeniden çalıştırma ikinci ürün açmaz; ilan anahtarı tekil indeksli). Paketin ürün sınırı başlatırken (403 `marketplaces.import_plan_limit`) ve her yeni üründe denetlenir (`plan_limit`). İptal elindeki üründen sonra durur. Sessiz kalan koşuyu 5 dakikalık kurtarma işi yeni işle sürdürür. Sorunlar sekmesindeki "tekrar dene" hatalı kalemleri koşusuyla yeniden işler.
+
+**Düzeltilen hata:** benimsenen ilan güncellenirken Trendyol `productMainId` bizim ürün kimliğine dönüyordu; artık güncellemede ilanın kayıtlı `remote_group_id`'si gider.
+
+**Yalnız sahte sunucuyla doğrulandı. F16'da gerçek hesapla doğrulanacaklar:**
+- Trendyol `filterProducts`: sayfa boyu üst sınırı, `archived` filtresi, alan adları (`productMainId`, `stockCode`, `salePrice`/`listPrice` birimi, `vatRate`, `attributes` içinde beden/renk eksenleri, `images[].url`, `approved/rejected/archived/locked`).
+- N11 `ms/product-query`: `barcode`, `description`, `listPrice`, `vatRate`, kategori, görseller, özellikler ve markanın özellik 1 olarak gelmesi; silinmiş SKU'ların okunması.
+- Görsel CDN'lerinin indiriciden geçmesi (yönlendirme, boyut, tür).
+- Benimsenen ilanda ilk stok-fiyat eşitlemesi: fiyat koruma ve `draft` bekletmenin pazaryerinde beklenen sonucu vermesi.
