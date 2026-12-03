@@ -995,6 +995,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.assistant_daily_limit":
     "Yardımcının bugünkü kullanım sınırına ulaşıldı. Yarın yeniden deneyin.",
   "ai.assistant_conversation_gone": "Bu sohbet artık yok; yeni bir sohbet başlatın.",
+  "ai.chat_conversation_full": "Bu sohbet çok uzadı. Devam etmek için yeni bir sohbet başlatın.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",
   // Aşama 9: reviews and questions
   "ai.reviews_off":
@@ -1450,6 +1451,10 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "promotions.one_code":
     "Sepette tek bir indirim kodu kullanılabilir; önce eklediğiniz kodu çıkarın.",
   "promotions.wholesale_no_code": "Toptan siparişlerde indirim kodu kullanılamaz.",
+  "promotions.limit_reached":
+    "Bu indirim kodunun kullanım hakkı doldu. Kodu sepetten kaldırıp yeniden deneyin.",
+  "promotions.code_busy":
+    "Bu indirim kodu şu an başka bir siparişte kullanılıyor; birkaç saniye sonra yeniden deneyin.",
   "promotions.customer_group_login": "Bu kod üyelere özel; kullanmak için hesabınıza giriş yapın.",
   "promotions.customer_group_only":
     "Bu kod yalnızca belirli müşterilere özel; hesabınız için geçerli değil.",

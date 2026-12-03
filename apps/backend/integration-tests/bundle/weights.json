@@ -17,6 +17,7 @@
   "ai-assistant.spec.ts": 6,
   "ai-campaign.spec.ts": 18,
   "ai-catalog-tasks.spec.ts": 30,
+  "ai-chat.spec.ts": 25,
   "ai-craft.spec.ts": 34,
   "ai-credentials.spec.ts": 7,
   "ai-credits-admin.spec.ts": 18,

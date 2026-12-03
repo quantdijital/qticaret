@@ -17,6 +17,7 @@ import {
   tierRecords,
   wholesaleApi,
 } from "../helpers/wholesale"
+import { sessionCookie as sessionCookieName } from "../../src/lib/session-cookie"
 
 jest.setTimeout(240 * 1000)
 
@@ -34,7 +35,7 @@ const message = (answer: { data: unknown }) => (answer.data as { message?: strin
 function sessionCookieOf(response: HttpResponse<unknown>): string {
   const header = response.headers["set-cookie"]
   const cookies = Array.isArray(header) ? header : header ? [header] : []
-  const cookie = cookies.find((value) => value.startsWith("connect.sid="))
+  const cookie = cookies.find((value) => value.startsWith(`${sessionCookieName()}=`))
   if (!cookie) {
     throw new Error("no session cookie was set")
   }

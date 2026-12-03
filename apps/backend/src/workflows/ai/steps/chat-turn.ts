@@ -1,0 +1,209 @@
+import { MedusaError } from "@medusajs/framework/utils"
+import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
+import { runAssistantLoop } from "../../../lib/ai/assistant/loop"
+import { visibleScreens } from "../../../lib/ai/assistant/screens"
+import type { AssistantLocale } from "../../../lib/ai/assistant/tools"
+import { withAiBreaker } from "../../../lib/ai/breaker"
+import { conversationTitle } from "../../../lib/ai/chat/blocks"
+import type { Block } from "../../../lib/ai/chat/blocks"
+import { TurnData } from "../../../lib/ai/chat/datasets"
+import {
+  MAX_CONVERSATION_MESSAGES,
+  HISTORY_MESSAGES,
+  historyOf,
+} from "../../../lib/ai/chat/history"
+import { chatReplyOf, noChatReply } from "../../../lib/ai/chat/reply"
+import type { ChatReply } from "../../../lib/ai/chat/reply"
+import { chatSystem } from "../../../lib/ai/chat/system"
+import type { ChatToolContext } from "../../../lib/ai/chat/tools/types"
+import { textTargetOf, toolConnectorWith } from "../../../lib/ai/connector-of"
+import type { ToolConnector } from "../../../lib/ai/connectors/types"
+import { aiValidationError } from "../../../lib/ai/errors"
+import type { AiErrorKey } from "../../../lib/ai/errors"
+import { failureOf, notTakenByService } from "../../../lib/ai/outcome"
+import { CHAT_LOOP_LIMITS, CHAT_TASK } from "../../../lib/ai/registry/assistant-tasks"
+import { redactPersonalData } from "../../../lib/ai/redact"
+import { turkishDay } from "../../../lib/dashboard"
+import type { StaffRole } from "../../../lib/staff/permissions"
+import { AI_CHAT_MODULE } from "../../../modules/ai-chat"
+import type AiChatModuleService from "../../../modules/ai-chat/service"
+import { chargeTally } from "../charge-tally"
+import { chatToolsFor } from "../chat-tools"
+import { transportFor } from "../transport-for"
+import type { AiRoute } from "../transport-for"
+import { claimAssistantCall, releaseAssistantCall } from "./assistant-claims"
+import type { AssistantClaim } from "./assistant-claims"
+import { callRecords } from "./assistant-turn"
+import type { CallRecord } from "./assistant-turn"
+
+/**
+ * A chat turn's run (adr/0093): the person's own conversation read back
+ * as the model's history, the assistant's loop with the read tools their
+ * role allows, and the reply assembled as blocks. Nothing is kept here:
+ * the calls are recorded and the turn saved by the steps after it.
+ */
+
+/** A chat turn waits for its answer at most this long (adr/0093 §6). */
+export const CHAT_TURN_TIMEOUT_MS = 180_000
+/** Characters a read tool's datasets may take; the rest of a result is its totals. */
+const RESULT_BUDGET = CHAT_LOOP_LIMITS.toolResultChars - 2_500
+
+export const chatConversationGone = () =>
+  new MedusaError(MedusaError.Types.NOT_FOUND, "ai.assistant_conversation_gone")
+
+export interface ChatRunInput {
+  user_id: string
+  role: StaffRole
+  service: string
+  operation?: string | null | undefined
+  features: string[]
+  conversation_id: string | null
+  message: string
+  locale: AssistantLocale
+}
+
+export interface ChatRunOutput {
+  conversation_id: string | null
+  /** The title a conversation this turn opens gets. */
+  title: string
+  user: { blocks: Block[]; model_context: { text: string } }
+  /** The reply to keep; null when the turn did not answer. */
+  assistant: { blocks: Block[]; model_context: ChatReply["context"] } | null
+  error: { kind: "provider" | "refused"; key: AiErrorKey; code: string } | null
+  model: string
+  calls: CallRecord[]
+  tool_counts: Record<string, number>
+  /** The kinds of personal data the turn's tools read (`customer`), for the audit trail. */
+  sensitive: string[]
+}
+
+export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput, { container }) => {
+  const chat = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
+  if (input.conversation_id !== null) {
+    // The person's own only: another's reads as none (IDOR)
+    const own = await chat.findFor(input.user_id, input.conversation_id)
+    if (own === null) {
+      throw chatConversationGone()
+    }
+    if ((await chat.countMessages(own.id)) >= MAX_CONVERSATION_MESSAGES) {
+      throw aiValidationError("ai.chat_conversation_full")
+    }
+  }
+  const history =
+    input.conversation_id === null
+      ? []
+      : historyOf(await chat.messagesOf(input.conversation_id, HISTORY_MESSAGES))
+  const features = new Set(input.features)
+  const screens = visibleScreens(input.role, features)
+  const userText = redactPersonalData(input.message)
+  const turn = new TurnData()
+  const base = {
+    conversation_id: input.conversation_id,
+    title: conversationTitle(userText),
+    user: {
+      blocks: [{ type: "text" as const, text: userText }],
+      model_context: { text: userText },
+    },
+    assistant: null,
+    model: textTargetOf(input.service, "text")?.target.model ?? "",
+  }
+  const stopped = (
+    error: NonNullable<ChatRunOutput["error"]>,
+    calls: CallRecord[],
+    counts: Record<string, number>
+  ) =>
+    new StepResponse<ChatRunOutput>({
+      ...base,
+      error,
+      calls,
+      tool_counts: counts,
+      sensitive: [...turn.sensitive],
+    })
+  let route: AiRoute
+  const tally = chargeTally()
+  try {
+    route = await transportFor(container, {
+      service: input.service,
+      capability: "text",
+      task: CHAT_TASK.id,
+      operation: input.operation,
+      onCharge: tally.onCharge,
+    })
+  } catch (caught) {
+    const failure = failureOf(caught)
+    return stopped({ kind: "provider", key: failure.key, code: failure.code }, [], {})
+  }
+  const monthly = route.transport.funding === "own_key"
+  const inner = toolConnectorWith(route.service.id, route.transport)
+  const connector: ToolConnector = {
+    converse: (request) =>
+      withAiBreaker({ service: input.service, capability: "text" }, () => inner.converse(request)),
+  }
+  const claims: AssistantClaim[] = []
+  const refused: { by: "daily_limit" | "credits" | null } = { by: null }
+  const context: ChatToolContext = {
+    role: input.role,
+    locale: input.locale,
+    screens,
+    scope: container,
+    turn,
+    resultBudget: RESULT_BUDGET,
+  }
+  const loop = await runAssistantLoop<ChatToolContext>({
+    connector,
+    system: chatSystem(input.locale, turkishDay(new Date())),
+    history,
+    message: userText,
+    tools: chatToolsFor(input.role, features),
+    context,
+    limits: CHAT_LOOP_LIMITS,
+    claim: async () => {
+      const claimed = await claimAssistantCall(container, input.user_id, new Date(), monthly)
+      if (!claimed.ok) {
+        refused.by = claimed.reason
+        return false
+      }
+      claims.push(claimed.claim)
+      return true
+    },
+    signal: AbortSignal.timeout(CHAT_TURN_TIMEOUT_MS),
+  })
+  const lastClaim = claims[claims.length - 1]
+  if (loop.status === "failed") {
+    const failure = failureOf(loop.error)
+    if (lastClaim && notTakenByService(failure.key, failure.code)) {
+      await releaseAssistantCall(container, input.user_id, lastClaim)
+    }
+    return stopped(
+      { kind: "provider", key: failure.key, code: failure.code },
+      callRecords(loop, null, tally),
+      loop.toolCounts
+    )
+  }
+  if (loop.status !== "answered") {
+    const key: AiErrorKey =
+      loop.status === "turn_limit"
+        ? "ai.assistant_turn_limit"
+        : refused.by === "credits"
+          ? "ai.credits_exhausted"
+          : "ai.assistant_daily_limit"
+    return stopped(
+      { kind: "refused", key, code: loop.status },
+      callRecords(loop, null, tally),
+      loop.toolCounts
+    )
+  }
+  const reply: ChatReply =
+    loop.text === null
+      ? noChatReply(input.locale)
+      : chatReplyOf(loop.text, turn, screens, input.locale)
+  return new StepResponse<ChatRunOutput>({
+    ...base,
+    assistant: { blocks: reply.blocks, model_context: reply.context },
+    error: null,
+    calls: callRecords(loop, reply, tally),
+    tool_counts: loop.toolCounts,
+    // A reply the gate turned down shows no block: nothing personal was shown
+    sensitive: reply.problems.length > 0 ? [] : [...turn.sensitive],
+  })
+})

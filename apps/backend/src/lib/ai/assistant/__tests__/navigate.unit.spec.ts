@@ -12,8 +12,8 @@ import { explainScreenTool, findScreenTool } from "../tools/navigate"
 const owner = { role: "owner" as const, locale: "tr" as const, screens: PANEL_SCREENS }
 
 describe("find_screen", () => {
-  it("finds the shipping rates for everyday words, at most five", () => {
-    const out = findScreenTool.run(owner, { query: "kargo ücretini nereden değiştiririm" })
+  it("finds the shipping rates for everyday words, at most five", async () => {
+    const out = await findScreenTool.run(owner, { query: "kargo ücretini nereden değiştiririm" })
     expect(out.screens[0]).toBe("settings.shipping.options")
     expect(out.screens.length).toBeLessThanOrEqual(5)
     const model = out.model as { screens: { key: string; label: string; help: string }[] }
@@ -31,17 +31,16 @@ describe("find_screen", () => {
     expect(searchScreens("   ", PANEL_SCREENS)).toEqual([])
   })
 
-  it("never names a screen the role does not see", () => {
+  it("never names a screen the role does not see", async () => {
     const readonly = {
       ...owner,
       role: "readonly" as const,
       screens: visibleScreens("readonly", new Set()),
     }
-    const out = findScreenTool.run(readonly, { query: "kargo ücreti" })
+    const out = await findScreenTool.run(readonly, { query: "kargo ücreti" })
     expect(out.screens).not.toContain("settings.shipping.options")
-    expect(explainScreenTool.run(readonly, { key: "settings.shipping.options" }).model).toEqual({
-      error: "unknown_screen",
-    })
+    const explained = await explainScreenTool.run(readonly, { key: "settings.shipping.options" })
+    expect(explained.model).toEqual({ error: "unknown_screen" })
   })
 
   it("hides a screen whose flag is off", () => {
@@ -51,8 +50,8 @@ describe("find_screen", () => {
     expect(on.some((screen) => screen.key === "paymentLinks")).toBe(true)
   })
 
-  it("explains a screen in the panel's language", () => {
-    const en = explainScreenTool.run({ ...owner, locale: "en" }, { key: "settings.shipping" })
+  it("explains a screen in the panel's language", async () => {
+    const en = await explainScreenTool.run({ ...owner, locale: "en" }, { key: "settings.shipping" })
     expect(en.model).toMatchObject({
       key: "settings.shipping",
       help: expect.stringMatching(/Carriers/) as string,

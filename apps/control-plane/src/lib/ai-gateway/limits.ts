@@ -50,8 +50,9 @@ export const AI_TASK_LIMITS: Readonly<Record<AiCreditTask, AiTaskLimits>> = Obje
   translation: text(12_000),
   image_alt_text: seeing(250),
   product_from_photo: seeing(8_000),
-  // apps/backend lib/ai/registry/assistant-tasks.ts `maxTokens`
-  assistant: text(1_000),
+  // apps/backend lib/ai/registry/assistant-tasks.ts `maxTokens`: the chat page's turn (adr/0093)
+  // runs as this task and asks for the larger of the two
+  assistant: text(4_000),
   image_background: { maxOutputTokens: null, maxImages: 1 },
   image_scene: { maxOutputTokens: null, maxImages: 1 },
 })

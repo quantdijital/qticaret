@@ -1,5 +1,7 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { hasCookie } from "@qticaret/server-kit"
 import { parseEnv } from "../../lib/env"
+import { sessionCookie } from "../../lib/session-cookie"
 import { rejectRequest } from "./reject"
 import { routePath } from "./request-path"
 
@@ -25,8 +27,6 @@ import { routePath } from "./request-path"
  */
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"])
-// Medusa's default session cookie name (sessionOptions.name is not set)
-const SESSION_COOKIE = "connect.sid"
 // Admin routes that take files as multipart: uploads (Medusa's product import is closed, F3.9)
 // and a product's video (adr/0069 §3)
 const MULTIPART_PATH = /^\/admin\/(uploads(\/|$)|products\/[^/]+\/videos$)/
@@ -69,8 +69,9 @@ const areaOf = (path: string): Area | null => {
   return first === "store" || first === "admin" || first === "auth" ? first : null
 }
 
+// The name medusa-config gives the session cookie (`__Host-` once deployed)
 const hasSessionCookie = (req: MedusaRequest): boolean =>
-  (req.headers.cookie ?? "").split(";").some((part) => part.trim().startsWith(`${SESSION_COOKIE}=`))
+  hasCookie(req.headers.cookie, sessionCookie())
 
 function originOf(value: string | undefined): string | null {
   if (value === undefined || value === "null" || !URL.canParse(value)) {

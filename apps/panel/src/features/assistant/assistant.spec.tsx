@@ -199,6 +199,19 @@ describe("the panel assistant", () => {
     expect(screen.getByRole("textbox")).toHaveValue("kargo")
   })
 
+  it("stops waiting for a turn never answered: says so and gives the words back", async () => {
+    fetchMock.mockImplementation((_url: string, init: RequestInit) => {
+      // The wait is bounded: the request carries a signal that ends it
+      expect(init.signal).toBeInstanceOf(AbortSignal)
+      return Promise.reject(new DOMException("The operation timed out.", "TimeoutError"))
+    })
+    renderAssistant()
+    await ask("kargo")
+    expect(await screen.findByText(/zamanında yanıt vermedi/)).toBeInTheDocument()
+    expect(screen.queryByText("Bakıyorum…")).toBeNull()
+    expect(screen.getByRole("textbox")).toHaveValue("kargo")
+  })
+
   it("keeps its width without storage, and remembers a new one when it can", async () => {
     vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
       throw new Error("denied")

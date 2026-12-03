@@ -33,6 +33,8 @@ import {
   LABELS,
   MANAGED_BY,
   aliasOf,
+  codeAliasOf,
+  codeWebAliasOf,
   dockerShopOf,
   webAliasOf,
   imageRefProblem,
@@ -93,8 +95,10 @@ export interface DockerProvisionerOptions {
   stateDir: string
   /** The shops' aliases' zone (`tenants.internal`, `CP_TENANT_API_HOSTS`). */
   zone: string
-  /** The platform's domain (adr/0091 §3). */
+  /** The platform's domain: the shops' panels at `<code>.<domain>` (adr/0091 addendum §1). */
   publicDomain: string
+  /** `STOREFRONT_DOMAIN`: the fallback storefronts' own domain; null while not chosen. */
+  storefrontDomain: string | null
   controlPlaneUrl: string
   /** The platform's settings for every shop (shop-env.ts); null: none. */
   sharedEnvFile: string | null
@@ -156,6 +160,7 @@ export class DockerProvisioner implements TenantProvisioner {
       networkNameProblem(options.network),
       zoneProblem(options.zone),
       publicDomainProblem(options.publicDomain),
+      options.storefrontDomain === null ? null : publicDomainProblem(options.storefrontDomain),
       isAbsolute(options.stateDir) ? null : "state folder",
       isAbsolute(options.backupScript) ? null : "backup script",
       options.sharedEnvFile === null || isAbsolute(options.sharedEnvFile) ? null : "shared env",
@@ -299,6 +304,7 @@ export class DockerProvisioner implements TenantProvisioner {
       pg_tls: this.options.pgTls,
       control_plane_url: this.options.controlPlaneUrl,
       public_domain: this.options.publicDomain,
+      storefront_domain: this.options.storefrontDomain,
       redis_admin_url: this.options.redisAdminUrl,
     }
     await withShopLock(shop.shop_no, () =>
@@ -411,12 +417,17 @@ export class DockerProvisioner implements TenantProvisioner {
       const key = await askStorefrontKey(rt, shop, env, this.options.stateDir)
       const layout = this.layoutOf(shop)
       const down = Date.now()
-      await startShop(rt, shop, layout, env, aliasOf(shop, this.options.zone))
+      const zone = this.options.zone
+      await startShop(rt, shop, layout, env, [aliasOf(shop, zone), codeAliasOf(shop, zone)])
       await startWeb(rt, shop, layout, env, {
         image: images.storefront,
         backendBase: this.apiBaseUrl(t),
-        alias: webAliasOf(shop, this.options.zone),
-        settings: { publicDomain: this.options.publicDomain, key },
+        aliases: [webAliasOf(shop, zone), codeWebAliasOf(shop, zone)],
+        settings: {
+          publicDomain: this.options.publicDomain,
+          storefrontDomain: this.options.storefrontDomain,
+          key,
+        },
         statusOf: this.options.statusOf ?? httpStatus,
         backendWaitMs: this.options.waits?.backendMs ?? BACKEND_WAIT_MS,
         webWaitMs: this.options.waits?.webMs ?? WEB_WAIT_MS,

@@ -18,6 +18,8 @@ export const SUBSCRIBER_POLICY = {
   "staff-order-alerts": "run",
   "stock-short-alerts": "run",
   "order-exchange-rate": "run",
+  // A placed order lets go of its codes' holds; a marketplace order holds none
+  "promotion-usage-release": "run",
   "accounting-queue": "run",
   "tenant-webhooks-queue": "run",
   "einvoice-queue": "invoice_ours",

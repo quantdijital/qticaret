@@ -69,15 +69,40 @@ export function messageOf(value: unknown): AssistantMessage | null {
 export const isConversationId = (value: unknown): value is string =>
   typeof value === "string" && CONVERSATION_ID.test(value)
 
-/** `POST /admin/ai/assistant/turns`: a failure keeps the backend's `ai.*` key (`AiFailure`). */
+/**
+ * How long the panel waits for a turn: the server ends one at 60 s
+ * (adr/0079 §2), so past this no answer is coming (a server restarted, a
+ * connection left open) and the wait must end by itself.
+ */
+export const TURN_WAIT_MS = 90_000
+
+// By its name: a `DOMException` is not everywhere an `Error`
+const isTimeout = (failure: unknown): boolean => {
+  const name = (failure as { name?: unknown } | null)?.name
+  return name === "TimeoutError" || name === "AbortError"
+}
+
+/**
+ * `POST /admin/ai/assistant/turns`: a failure keeps the backend's `ai.*`
+ * key (`AiFailure`); a turn never answered fails as `ai.timeout`.
+ */
 export async function postAssistantTurn(
   request: AssistantTurnRequest
 ): Promise<AssistantTurnAnswer> {
-  const data = (await postAi("/admin/ai/assistant/turns", {
-    ...(request.conversationId === null ? {} : { conversation_id: request.conversationId }),
-    message: request.message,
-    ...(request.screen === null ? {} : { screen: request.screen }),
-    locale: request.locale,
+  const data = (await postAi(
+    "/admin/ai/assistant/turns",
+    {
+      ...(request.conversationId === null ? {} : { conversation_id: request.conversationId }),
+      message: request.message,
+      ...(request.screen === null ? {} : { screen: request.screen }),
+      locale: request.locale,
+    },
+    AbortSignal.timeout(TURN_WAIT_MS)
+  ).catch((failure: unknown) => {
+    if (isTimeout(failure)) {
+      throw Object.assign(new Error("assistant: no answer in time"), { code: "ai.timeout" })
+    }
+    throw failure
   })) as { conversation_id?: unknown; messages?: unknown } | null
   const messages = Array.isArray(data?.messages)
     ? data.messages.flatMap((each) => messageOf(each) ?? [])

@@ -103,7 +103,7 @@ export async function postAi(path: string, body: unknown, signal?: AbortSignal):
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(body),
-    ...(signal ? { signal } : {}),
+    ...(signal === undefined ? {} : { signal }),
   })
   const data = (await response.json().catch(() => null)) as Record<string, unknown> | null
   if (response.ok) {

@@ -1,3 +1,5 @@
+import { storefrontHostname } from "../../tenants/hostname"
+import type { ShopDomains } from "../../tenants/hostname"
 import type { RuntimeSecrets } from "../../vault/tenant-secrets"
 import { ProvisioningError } from "../provisioner"
 import type { ProvisionTarget } from "../provisioner"
@@ -38,8 +40,10 @@ export interface DockerShopSettings {
   /** false: the internal Postgres speaks no TLS (`sslmode=disable` on every URL). */
   pg_tls: boolean
   control_plane_url: string
-  /** The platform's domain: the shop's panel is `https://<no>.panel.<domain>` (adr/0091 §3). */
+  /** The platform's domain: the shop's panel is `https://<code>.<domain>` (adr/0091 addendum §1). */
   public_domain: string
+  /** `STOREFRONT_DOMAIN`: the fallback storefronts' own domain; null while not chosen. */
+  storefront_domain: string | null
   /** `CP_DOCKER_REDIS_ADMIN_URL`: the shared Redis's server; the shop gets its own user there. */
   redis_admin_url: string
 }
@@ -51,21 +55,41 @@ export function publicDomainProblem(domain: string): string | null {
   return DOMAIN.test(domain) && domain.length <= 200 ? null : "must be a domain name"
 }
 
-/** The shop's panel origin (adr/0091 §3.1): backend and panel on one origin. */
+/**
+ * The shop's panel origin (adr/0091 §3.1, addendum 2026-12-02 §1):
+ * `https://<code>.<platform>`, backend and panel on one origin.
+ */
 export function panelOrigin(shop: DockerShop, domain: string): string {
   // Checked here too: the support grant reaches this without a provisioner (review L2)
   if (publicDomainProblem(domain)) {
     throw new ProvisioningError("provisioning.docker_settings_invalid")
   }
-  return `https://${shop.shop_no}.panel.${domain}`
+  return `https://${shop.code}.${domain}`
 }
 
 /**
- * The shop's storefront origin until its own domain is bound (nginx, DNS
- * and custom domains are later F16 work): a name under the platform's.
+ * The shop's fallback storefront origin (addendum §1), the host the control
+ * plane records as its `platform_subdomain` (tenants/hostname.ts):
+ * `https://<code>.<storefront domain>`, or `https://<code>-vitrin.<platform>`
+ * while no storefront domain is set. A bound own domain answers too (nginx,
+ * 10-default); this name then 301s to it.
  */
-export function storefrontOrigin(shop: DockerShop, domain: string): string {
-  return `https://${shop.shop_no}.shop.${domain}`
+export function storefrontOrigin(
+  shop: DockerShop,
+  domain: string,
+  storefrontDomain: string | null
+): string {
+  const domains: ShopDomains = {
+    platformDomain: domain,
+    storefrontDomain: storefrontDomain ?? undefined,
+  }
+  if (
+    publicDomainProblem(domain) ||
+    (storefrontDomain !== null && publicDomainProblem(storefrontDomain))
+  ) {
+    throw new ProvisioningError("provisioning.docker_settings_invalid")
+  }
+  return `https://${storefrontHostname(shop.code, domains)}`
 }
 
 /**
@@ -99,7 +123,7 @@ export function composeDockerStore(
     throw new ProvisioningError("provisioning.docker_settings_invalid")
   }
   const panel = panelOrigin(shop, settings.public_domain)
-  const storefront = storefrontOrigin(shop, settings.public_domain)
+  const storefront = storefrontOrigin(shop, settings.public_domain, settings.storefront_domain)
   return {
     NODE_ENV: "production",
     // The direct URL; the running shop's and a command's are derived from it (below)

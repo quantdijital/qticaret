@@ -59,7 +59,8 @@ const isCall = (value: unknown): value is ToolCall =>
   isRecord(value) &&
   typeof value["id"] === "string" &&
   typeof value["name"] === "string" &&
-  typeof value["arguments"] === "string"
+  typeof value["arguments"] === "string" &&
+  (value["signature"] === undefined || typeof value["signature"] === "string")
 
 function isMessage(value: unknown): value is StoredMessage {
   if (!isRecord(value)) {

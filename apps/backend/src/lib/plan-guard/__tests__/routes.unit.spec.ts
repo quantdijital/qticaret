@@ -175,6 +175,8 @@ describe("the plan guard's allow-list", () => {
     "DELETE /admin/wholesale/accounts/:id",
     // adr/0079 §6: an assistant conversation dropped, the person's words forgotten
     "DELETE /admin/ai/assistant/conversations/:id",
+    // adr/0093 §5: a chat conversation deleted, the person's words forgotten
+    "DELETE /admin/ai/chat/conversations/:id",
   ])("keeps %s open", (route) => {
     expect(decisionOf(route)).toEqual({ allowed: true, reason: "open" })
   })
@@ -230,6 +232,9 @@ describe("the plan guard's allow-list", () => {
     "POST /admin/wholesale/tiers",
     // adr/0079 §8: an assistant turn spends credits as any AI task
     "POST /admin/ai/assistant/turns",
+    // adr/0093: a chat turn spends credits the same; a rename is a write like any
+    "POST /admin/ai/chat/turns",
+    "PATCH /admin/ai/chat/conversations/:id",
   ])("closes %s", (route) => {
     expect(decisionOf(route)).toEqual({ allowed: false, reason: "closed" })
   })

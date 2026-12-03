@@ -39,7 +39,24 @@ export interface ModelCall {
   error: unknown
 }
 
-export interface LoopInput {
+/** A turn's ceilings; the side assistant's are the defaults, the chat page names its own (adr/0093 §6). */
+export interface LoopLimits {
+  modelCalls: number
+  toolRuns: number
+  toolResultChars: number
+  contextMessages: number
+  maxTokens: number
+}
+
+export const ASSISTANT_LOOP_LIMITS: LoopLimits = {
+  modelCalls: MAX_MODEL_CALLS,
+  toolRuns: MAX_TOOL_RUNS,
+  toolResultChars: MAX_TOOL_RESULT_CHARS,
+  contextMessages: CONTEXT_MESSAGES,
+  maxTokens: ASSISTANT_MAX_TOKENS,
+}
+
+export interface LoopInput<Context extends ToolContext = ToolContext> {
   connector: ToolConnector
   system: string
   /** The conversation so far, as kept on the server. */
@@ -51,8 +68,10 @@ export interface LoopInput {
    * the person's message for the service only, never kept.
    */
   screen?: string | null
-  tools: readonly AssistantTool[]
-  context: ToolContext
+  tools: readonly AssistantTool<unknown, Context>[]
+  context: Context
+  /** Left out: the side assistant's (`ASSISTANT_LOOP_LIMITS`). */
+  limits?: LoopLimits
   /** Claims the next model call; false ends the turn before it is made. */
   claim: () => Promise<boolean>
   signal?: AbortSignal
@@ -71,19 +90,17 @@ export interface LoopResult {
 }
 
 /** A tool's result as the model is given it: marked untrusted, never over the limit. */
-export function wrapResult(data: unknown): string {
+export function wrapResult(data: unknown, max: number = MAX_TOOL_RESULT_CHARS): string {
   const whole = JSON.stringify({ untrusted: true, data })
-  if (whole.length <= MAX_TOOL_RESULT_CHARS) {
+  if (whole.length <= max) {
     return whole
   }
   const json = JSON.stringify(data)
-  let room = MAX_TOOL_RESULT_CHARS - 200
+  let room = max - 200
   for (;;) {
     const cut = JSON.stringify({ untrusted: true, truncated: true, data: json.slice(0, room) })
-    if (cut.length <= MAX_TOOL_RESULT_CHARS || room <= 0) {
-      return cut.length <= MAX_TOOL_RESULT_CHARS
-        ? cut
-        : JSON.stringify({ untrusted: true, truncated: true })
+    if (cut.length <= max || room <= 0) {
+      return cut.length <= max ? cut : JSON.stringify({ untrusted: true, truncated: true })
     }
     room -= 500
   }
@@ -105,11 +122,11 @@ const forService = (messages: readonly StoredMessage[]): ConverseMessage[] =>
       : { role: "system", content: message.content }
   })
 
-function runCall(
+async function runCall<Context extends ToolContext>(
   call: ToolCall,
-  tools: ReadonlyMap<string, AssistantTool>,
-  context: ToolContext
-): { data: unknown; count: string } {
+  tools: ReadonlyMap<string, AssistantTool<unknown, Context>>,
+  context: Context
+): Promise<{ data: unknown; count: string }> {
   const tool = tools.get(call.name)
   if (tool === undefined) {
     return { data: { error: "unknown_tool" }, count: "unknown_tool" }
@@ -125,7 +142,7 @@ function runCall(
     return { data: { error: "invalid_arguments" }, count: "invalid_arguments" }
   }
   try {
-    return { data: tool.run(context, parsed.data).model, count: tool.id }
+    return { data: (await tool.run(context, parsed.data)).model, count: tool.id }
   } catch {
     return { data: { error: "tool_failed" }, count: "tool_failed" }
   }
@@ -137,7 +154,10 @@ const withScreen = (message: ConverseMessage, screen: string | null): ConverseMe
     ? message
     : { role: "user", content: `${screen}\n\n${message.content}` }
 
-export async function runAssistantLoop(input: LoopInput): Promise<LoopResult> {
+export async function runAssistantLoop<Context extends ToolContext = ToolContext>(
+  input: LoopInput<Context>
+): Promise<LoopResult> {
+  const limits = input.limits ?? ASSISTANT_LOOP_LIMITS
   const tools = new Map(input.tools.map((tool) => [tool.id, tool]))
   const specs = input.tools.map(specOf)
   const added: StoredMessage[] = [{ role: "user", content: input.message }]
@@ -155,12 +175,12 @@ export async function runAssistantLoop(input: LoopInput): Promise<LoopResult> {
     error,
   })
   let runs = 0
-  for (let round = 0; round < MAX_MODEL_CALLS; round++) {
+  for (let round = 0; round < limits.modelCalls; round++) {
     if (!(await input.claim())) {
       return result("not_claimed", null)
     }
     // This turn whole, and as much of the earlier conversation as the window holds
-    const room = Math.max(0, CONTEXT_MESSAGES - added.length)
+    const room = Math.max(0, limits.contextMessages - added.length)
     const [own, ...steps] = forService(added)
     const messages: ConverseMessage[] = [
       { role: "system", content: input.system },
@@ -174,7 +194,7 @@ export async function runAssistantLoop(input: LoopInput): Promise<LoopResult> {
       answer = await input.connector.converse({
         messages,
         tools: specs,
-        maxTokens: ASSISTANT_MAX_TOKENS,
+        maxTokens: limits.maxTokens,
         ...(input.signal === undefined ? {} : { signal: input.signal }),
       })
     } catch (error) {
@@ -193,14 +213,18 @@ export async function runAssistantLoop(input: LoopInput): Promise<LoopResult> {
     // turn's runs, the answer is the limit
     for (const call of asked) {
       let outcome: { data: unknown; count: string }
-      if (runs >= MAX_TOOL_RUNS) {
+      if (runs >= limits.toolRuns) {
         outcome = { data: { error: "tool_limit" }, count: "tool_limit" }
       } else {
         runs += 1
-        outcome = runCall(call, tools, input.context)
+        outcome = await runCall(call, tools, input.context)
       }
       count(outcome.count)
-      added.push({ role: "tool", toolCallId: call.id, content: wrapResult(outcome.data) })
+      added.push({
+        role: "tool",
+        toolCallId: call.id,
+        content: wrapResult(outcome.data, limits.toolResultChars),
+      })
     }
   }
   return result("turn_limit", null)

@@ -1,43 +1,52 @@
 # infra/nginx
 
-Platformun tek kenar sunucusu (adr/0091 §3, docs/04, docs/25 A4). `infra/docker/compose.prod.yml`'deki `nginx` servisi bu klasörü kullanır. Alan adı tek değişkendir: `QT_DOMAIN` (örneklerde `platform.example`).
+Platformun tek kenar sunucusu (adr/0091 §3 ve eki 2026-12-02, docs/04, docs/25 A4). `infra/docker/compose.prod.yml`'deki `nginx` servisi bu klasörü kullanır. Alan adları iki değişkendir: `QT_DOMAIN` (platform; örneklerde `platform.example`) ve `QT_STOREFRONT_DOMAIN` (yedek vitrinlerin ayrı kayıtlı alan adı; henüz seçilmedi, boş olabilir; örneklerde `storefront.example`). Üst paneldeki `PLATFORM_DOMAIN` ve `STOREFRONT_DOMAIN` ile aynı değerlerdir. Mağaza kodu üst paneldeki `slug`'dır (`packages/types` `shop-code.ts`).
 
 | Ad | Ne | Nereye |
 | --- | --- | --- |
 | `cp.<domain>` (`QT_CP_HOST`) | Üst panel (statik) + API'si (`/auth`, `/admin/cp`, `/health`, `/hooks/ses*`) | `/srv/web/cp-panel`, `control-plane:9100`; yalnız `cp-allow.conf`'taki adresler (SES kancası hariç) |
-| `panel.<domain>` | Giriş kapısı: `/` → `/shop-entry` | Üst panel derlemesinin yalnız `/shop-entry` sayfası ve `assets/`; başka ekran ve API yok |
-| `<no>.panel.<domain>` | Mağaza paneli | Kök: ortak panel derlemesi (`/srv/web/panel`); `/admin`, `/auth`, `/store`, `/static`, `/health`, `/google`, `/hooks`, `/.well-known/security.txt` → `s<no>.<bölge>:9000` |
-| `<no>.shop.<domain>` | Mağazanın platform vitrin adı | `s<no>-web.<bölge>:8000`; özel alan adı bağlıysa 301 |
-| Mağazanın kendi alan adı | Vitrin | `domains.map`'teki mağazanın vitrini |
+| `panel.<domain>` | Yönlendirme sayfası: `/` → `/shop-entry` | Üst panel derlemesinin yalnız `/shop-entry` sayfası ve `assets/`; başka ekran ve API yok |
+| `<kod>.<domain>` | Mağaza paneli | Kök: ortak panel derlemesi (`/srv/web/panel`); `/admin`, `/auth`, `/store`, `/static`, `/health`, `/google`, `/hooks`, `/.well-known/security.txt` → `<kod>.k.<bölge>:9000` |
+| `<kod>-vitrin.<domain>` | Yedek vitrin, vitrin alan adı yokken (ara durum) | `<kod>.v.<bölge>:8000`; birincil özel alan adı varsa oraya, vitrin alan adı ayarlıysa `<kod>.<vitrin-alan-adı>`'na 301 |
+| `<kod>.<vitrin-alan-adı>` | Yedek vitrin, `QT_STOREFRONT_DOMAIN` ayarlıyken | `<kod>.v.<bölge>:8000`; birincil özel alan adı varsa 301 |
+| Mağazanın kendi alan adı | Vitrin | `domains.map`'teki mağazanın vitrini: `s<no>-web.<bölge>:8000` |
 | `files.<domain>` | Nesne deposu (ayrı origin) | `seaweedfs:8333`; dışarıdan yalnız GET/HEAD |
+| `*.<domain>` altında başka ad | — | Kod biçimindeyse (`www`, `yanlis`) panel sunucusu: "Mağaza bulunamadı"; biçim dışı ya da daha derin ad (`a.b.<domain>`): 444 |
 | Diğer her ad | — | http: bağlantı kapatılır (444); https: el sıkışma olmaz |
 
 ## Karar: tek joker sunucu + Docker DNS, mağaza başına dosya yok
 
-Mağaza numarası adın kendisinden okunur (`map $host`), backend adı ondan kurulur (`s<no>.<bölge>`) ve istek anında Docker'ın DNS'inden çözülür (`resolver 127.0.0.11`). Yeni mağaza için nginx'e dokunulmaz, yeniden yüklenmez. Olmayan ya da durmuş mağazanın adı çözülmez: panel sayfası istenmeden önce mağazanın `/health`'i yoklanır (`auth_request`), cevap yoksa "Mağaza bulunamadı" sayfası (404), API yollarında 503 JSON. ADR'deki "provisioner nginx haritası yazar" ihtiyacı böylece ortadan kalkar.
+Mağaza kodu adın ilk etiketinden okunur (tek `map $host`, `00-http`: önce `-vitrin` son eki, sonra kod; ikisi de mağaza kodunun deseniyle, `^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$`). Desene uymayan hiçbir etiket yukarı akış adına girmez; sunucu ayrıca adın tamamını yeniden karşılaştırır (daha derin ad, başka alan adı: 444). Yukarı akış adı koddan kurulur ve istek anında Docker'ın DNS'inden çözülür (`resolver 127.0.0.11`): provisioner her mağazanın backend'ine numaralı takma adın yanında `<kod>.k.<bölge>`, vitrinine `<kod>.v.<bölge>` takma adını verir (`apps/control-plane/src/lib/provisioning/docker/names.ts`). Düz `<kod>.<bölge>` değil: `s123456` geçerli bir koddur ve başka mağazanın `s<no>` adıyla çakışırdı. İç adlar (kapsayıcı, ağ, veritabanı, depo) numarada kalır. Yeni mağaza için nginx'e dokunulmaz, yeniden yüklenmez. Olmayan ya da durmuş mağazanın adı çözülmez: panel sayfası istenmeden önce mağazanın `/health`'i yoklanır (`auth_request`), cevap yoksa "Mağaza bulunamadı" sayfası (404), API yollarında 503 JSON.
 
-Dosya yalnız **özel alan adı** için gerekir, çünkü onun adı numarayı taşımaz ve kendi sertifikası vardır: `domains.map` (`mylarte.com 482913;`), `primary.map` (`482913 mylarte.com;`, platform vitrin adı buraya 301 verir) ve `tls/custom/<alan-adı>.crt|.key`. Alan adı bağlanınca (seyrek) `nginx -s reload` (bağlantıları düşürmez).
+Panel adları ve ara durumdaki `-vitrin` adları aynı jokere düşer (`*.<domain>`); bir ad iki joker sunucuya bölünemediği için tek sunucudur (`40-shop-panel`): `-vitrin` adı sunucu düzeyinde iç bir yola (`/_qt_vitrin/`, `internal`) yeniden yazılır ve vitrine ziyaretçinin gönderdiği istek (`$request_uri`) gider; logda ziyaretçinin yolu görünür. Sabit platform adları (`cp.`, `files.`, `panel.`) tam addır ve jokerden önce eşleşir; sonradan açılacak her platform adı (ör. `api.`) de tam adla tanımlanmalıdır, yoksa mağaza paneli sunucusu cevaplar ("mağaza bulunamadı").
+
+**Vitrin alan adı** (`QT_STOREFRONT_DOMAIN`) ayarlıyken yedek vitrinlerin kendi joker sunucusu vardır (`50-storefront`, kendi sertifikası `tls/storefront.crt`); boşken bu dosya açılışta düşürülür (`entrypoint/40-qt-storefront-domain.sh`, nginx imajının `docker-entrypoint.d`'sinde). Ayarlıyken `<kod>-vitrin.<domain>` adı sunulmaz, `<kod>.<vitrin-alan-adı>`'na 301 verir (kalıcı taşıma; dizine girmiş adlar yeni adreslerine geçer). Değeri değiştirmek üst panelde `STOREFRONT_DOMAIN`'i de değiştirmektir; var olan mağazaların depolarındaki `STORE_CORS`/`STOREFRONT_ORIGIN` yeniden yazılmadan eski adda kalır (docs/08).
+
+Dosya yalnız **özel alan adı** için gerekir, çünkü onun adı mağazayı taşımaz ve kendi sertifikası vardır: `domains.map` (alan adı → Mağaza No, `mylarte.com 482913;`: vitrini numaralı takma addan, `s<no>-web.<bölge>`), `primary.map` (mağaza kodu → birincil alan adı, `mylarte mylarte.com;`: yedek vitrin adı buraya 301 verir, panelin `frame-src`'si onu da sayar; host kodu taşıdığı için koda göre) ve `tls/custom/<alan-adı>.crt|.key`. Alan adı bağlanınca (seyrek) `nginx -s reload` (bağlantıları düşürmez).
 
 ## Sunucudaki dosyalar (`QT_CONFIG_DIR/nginx`, salt okunur bağlanır)
 
 ```
-tls/platform.crt, tls/platform.key        joker sertifika (aşağıda)
+tls/platform.crt, tls/platform.key        platformun joker sertifikası (aşağıda)
+tls/storefront.crt, tls/storefront.key    vitrin alan adınınki (yalnız QT_STOREFRONT_DOMAIN ayarlıysa)
 tls/custom/<alan-adı>.crt|.key            bağlı özel alan adları
 domains.map, primary.map                  boş olabilir
 cp-allow.conf                             ör. "allow 203.0.113.10;" (boşsa üst panel kimseye açılmaz)
 ```
 
-Üç dosya da var olmalıdır (boş olabilir); biri eksikse nginx açılmaz. `domains.map` ve `primary.map`'e satır yazan (bugün elle, ileride üst panel) yalnız doğrulanmış değer yazar: alan adı küçük harf punycode `^[a-z0-9-]+(\.[a-z0-9-]+)+$`, Mağaza No `^[1-9][0-9]{5,6}$`; sonra `nginx -t`, başarısızsa geri alınır (bu dosyalar nginx yapılandırmasıdır: `;`, `}` ya da `$` taşıyan bir değer yapılandırmaya kod ekler).
+Üç dosya da var olmalıdır (boş olabilir); biri eksikse nginx açılmaz. `domains.map` ve `primary.map`'e satır yazan (bugün elle, ileride üst panel) yalnız doğrulanmış değer yazar: alan adı küçük harf punycode `^[a-z0-9-]+(\.[a-z0-9-]+)+$`, `domains.map`'te değer Mağaza No `^[1-9][0-9]{5,6}$`, `primary.map`'te anahtar mağaza kodu `^[a-z](?:[a-z0-9]|-(?=[a-z0-9])){2,29}$`; sonra `nginx -t`, başarısızsa geri alınır (bu dosyalar nginx yapılandırmasıdır: `;`, `}` ya da `$` taşıyan bir değer yapılandırmaya kod ekler).
 
-Statik derlemeler `QT_WEB_DIR`'de: `panel/` (`pnpm --filter panel build` çıktısı) ve `cp-panel/` (`VITE_SHOP_PANEL_URL_TEMPLATE=https://{shop_no}.panel.<domain> pnpm --filter control-plane-panel build`).
+Statik derlemeler `QT_WEB_DIR`'de: `panel/` (`pnpm --filter panel build` çıktısı) ve `cp-panel/` (`pnpm --filter control-plane-panel build`; yönlendirme sayfasının adres şablonu `VITE_SHOP_PANEL_URL_TEMPLATE` adr/0091 ekinin 4. PR'ında koda göre değişir, o zamana kadar sayfa eski `<no>.panel.` adına gönderir ve o ad artık sunulmaz).
 
 ## Sertifika (sahada; burada denenemez)
 
-Joker sertifika tek dosyada şu adları taşır: `<domain>`, `*.<domain>`, `*.panel.<domain>`, `*.shop.<domain>` (bir joker yalnız bir seviyeyi kapsar). Joker için yalnız DNS-01 olur:
+Platformun joker sertifikası iki ad taşır: `<domain>`, `*.<domain>` (bir joker yalnız bir seviyeyi kapsar; bütün platform adları tek seviyedir, Cloudflare'in ücretsiz Universal SSL'i de yeter). Vitrin alan adı ayarlıysa ikinci sertifika: `<vitrin-alan-adı>`, `*.<vitrin-alan-adı>` (`tls/storefront.*`). Joker için yalnız DNS-01 olur:
 
 ```sh
 certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/qticaret/cloudflare.ini \
-  -d platform.example -d '*.platform.example' -d '*.panel.platform.example' -d '*.shop.platform.example'
+  -d platform.example -d '*.platform.example'
+certbot certonly --dns-cloudflare --dns-cloudflare-credentials /etc/qticaret/cloudflare.ini \
+  -d storefront.example -d '*.storefront.example'
 ```
 
 Cloudflare API belirteci yalnız o bölgenin DNS düzenleme yetkisiyle açılır. Yenilemeden sonra dosyalar `tls/`'ye kopyalanır ve `nginx -s reload`. Cloudflare önde ve "Full (strict)" ise Cloudflare Origin CA sertifikası da kullanılabilir (yalnız Cloudflare'in tanıdığı bir sertifikadır; Cloudflare kapatılırsa tarayıcılar reddeder).
@@ -57,7 +66,7 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 
 ## Başlıklar, sınırlar
 
-- Panel: HSTS, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'` ve panel CSP'si (Turnstile; tema düzenleyicinin önizlemesi için mağazanın vitrin adları `frame-src`'de). Backend yanıtlarında uygulamanın başlıkları gizlenip tek kopya yazılır, Medusa'nın kendi 401'i de alır.
+- Panel: HSTS, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `frame-ancestors 'none'` ve panel CSP'si (Turnstile; tema düzenleyicinin önizlemesi için `frame-src`'de mağazanın yedek vitrin adı, iki durumdan hangisi geçerliyse, ve `primary.map`'teki birincil alan adı). Backend yanıtlarında uygulamanın başlıkları gizlenip tek kopya yazılır, Medusa'nın kendi 401'i de alır.
 - Depo: `nosniff`, `default-src 'none'; style-src 'unsafe-inline'; sandbox`, HTML/XML/JS `attachment`, imzalı bağlantıda `private, no-store`; liste ve yazma yalnız platform ağından. SVG `<img>` içinde görünür, doğrudan açılınca kum havuzunda.
 - Gövde: varsayılan 2 MB; `/admin/uploads` 26 MB, ürün videosu 53 MB, WordPress paketi 51 MB, müşteri içe aktarma 26 MB, katalog / Search Console / fatura PDF'i 11 MB (uygulamanın sınırları + pay; akışla iletilir, uygulama keser). Sıkıştırılmış istek gövdesi 415.
 - Hız: adres başına saniyede 10 istek (anlık 100–200), giriş kapısında 2; `/hooks` (ödeme, kargo, fatura sağlayıcıları bütün mağazalara aynı adresten gelir) adres + ad başına 50.
@@ -71,8 +80,8 @@ Kaynağı yalnız Cloudflare'e açmak (güvenlik duvarında 443'ü Cloudflare ar
 
 ## Vitrin
 
-Provisioner her mağazanın vitrinini `qt-s<no>-web` kapsayıcısı olarak açar (docs/08 "DockerProvisioner", rol `web`): platform ağında `s<no>-web.<bölge>` takma adı (bu şablonun beklediği ad), port 8000. Platform ağında mağazadan mağazaya trafik kapalı olduğu için (vitrin ve backend ikisi de mağaza aralığında) vitrin kendi iç ağına (`qt-s<no>-web`: yalnız vitrin ve backend'in HTTP süreci; mağazanın olay Redis'inin ağı değil) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`, ayrık düzende `-server`). `STOREFRONT_TRUSTED_PROXY_HOPS=0` (yukarıda "Cloudflare ve ziyaretçi adresi"). Ödeme origin'leri varsayılanda (PayTR, iyzico).
+Provisioner her mağazanın vitrinini `qt-s<no>-web` kapsayıcısı olarak açar (docs/08 "DockerProvisioner", rol `web`): platform ağında `s<no>-web.<bölge>` (özel alan adının yukarı akışı) ve `<kod>.v.<bölge>` (yedek vitrin adınınki) takma adları, port 8000. Platform ağında mağazadan mağazaya trafik kapalı olduğu için (vitrin ve backend ikisi de mağaza aralığında) vitrin kendi iç ağına (`qt-s<no>-web`: yalnız vitrin ve backend'in HTTP süreci; mağazanın olay Redis'inin ağı değil) da girer ve backend'e oradan bağlanır (`MEDUSA_BACKEND_URL=http://qt-s<no>-shared:9000`, ayrık düzende `-server`). `STOREFRONT_TRUSTED_PROXY_HOPS=0` (yukarıda "Cloudflare ve ziyaretçi adresi"). Ödeme origin'leri varsayılanda (PayTR, iyzico).
 
 ## Deneme
 
-`test/test-nginx.sh`: nginx'i kendinden imzalı sertifikalar ve sahte yukarı akışlarla geçici bir kapsayıcıda açar, her adı ve yolu curl ile dener, sonra her şeyi siler. Yalnız Docker gerekir.
+`test/test-nginx.sh`: nginx'i kendinden imzalı sertifikalar ve sahte yukarı akışlarla iki geçici kapsayıcıda açar (vitrin alan adı boş ve ayarlı), her adı ve yolu curl ile dener, sonra her şeyi siler. Yalnız Docker gerekir.

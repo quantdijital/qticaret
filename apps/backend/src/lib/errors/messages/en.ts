@@ -994,6 +994,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.assistant_daily_limit":
     "The assistant's limit for today has been reached. Try again tomorrow.",
   "ai.assistant_conversation_gone": "This conversation is gone; start a new one.",
+  "ai.chat_conversation_full": "This conversation has grown too long. Start a new one to go on.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",
   // Aşama 9: reviews and questions
   "ai.reviews_off": "AI on reviews and questions is off. You can turn it on under Settings > AI.",
@@ -1447,6 +1448,10 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Single-use codes can only be made from a standard promotion with a code.",
   "promotions.one_code": "A cart takes one discount code; remove the one you added first.",
   "promotions.wholesale_no_code": "Discount codes cannot be used on wholesale orders.",
+  "promotions.limit_reached":
+    "This discount code has no uses left. Remove it from your cart and try again.",
+  "promotions.code_busy":
+    "This discount code is being used by another order; try again in a few seconds.",
   "promotions.customer_group_login": "This code is for members; log in to your account to use it.",
   "promotions.customer_group_only":
     "This code is for certain customers only; it is not valid for your account.",
