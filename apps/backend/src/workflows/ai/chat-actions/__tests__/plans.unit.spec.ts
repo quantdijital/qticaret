@@ -118,7 +118,7 @@ describe("stock undo", () => {
 
 describe("assignment undo", () => {
   it("takes an added tag off and puts a removed one back", () => {
-    const tag = { action: "tag" as const, mode: "add" as const, tag_id: "ptag_1" }
+    const tag = { action: "tag" as const, mode: "add" as const, value: "Kamp" }
     expect(assignInverse(tag, [{ id: "prod_1", diff: {} }])).toEqual([
       { change: { ...tag, mode: "remove" }, ids: ["prod_1"] },
     ])
