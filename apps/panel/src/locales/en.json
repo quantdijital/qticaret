@@ -16249,7 +16249,9 @@
       "hideTable": "Hide table",
       "chartLabel": "Chart: {{title}}",
       "tableEmpty": "No records.",
-      "openInChat": "Open in the chat page"
+      "openInChat": "Open in the chat page",
+      "toBottom": "Jump to the latest",
+      "loading": "Loading the chat"
     },
     "assistant": {
       "title": "Assistant",

@@ -307,6 +307,12 @@ describe("the chat page", () => {
     expect(
       within(screen.getByRole("navigation", { name: "Sohbetler" })).queryByText("Kasım satışları")
     ).toBeNull()
+    // Its messages were asked for once, on opening: not again once it was gone
+    const reads = sdkFetch.mock.calls.filter(
+      ([path, options]: [string, { method?: string } | undefined]) =>
+        path === "/admin/ai/chat/conversations/c1" && options?.method === undefined
+    )
+    expect(reads).toHaveLength(1)
   })
 
   it("keeps a failed message with its error, 'Yeniden dene' and the other services", async () => {
@@ -412,9 +418,9 @@ describe("the chat page", () => {
     const box = await screen.findByRole("textbox")
     await userEvent.click(box)
     await userEvent.paste("a".repeat(3500))
-    expect(screen.queryByText(/\/ 4000/)).toBeNull()
+    expect(screen.queryByText(/\/ 4.000/)).toBeNull()
     await userEvent.paste("b")
-    expect(screen.getByText("3501 / 4000")).toBeInTheDocument()
+    expect(screen.getByText("3.501 / 4.000")).toBeInTheDocument()
   })
 
   it("gives up on a turn with no answer after 90 seconds", async () => {

@@ -105,6 +105,10 @@ export function useDeleteConversation() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (id: string) => deleteConversation(id),
+    // Nothing asks for its messages while it is deleted, nor after (a 404 in the console)
+    onMutate: async (id) => {
+      await client.cancelQueries({ queryKey: detailKey(id) })
+    },
     onSuccess: (_, id) => {
       changeList(client, (pages) => without(pages, id, -1))
       client.removeQueries({ queryKey: detailKey(id) })

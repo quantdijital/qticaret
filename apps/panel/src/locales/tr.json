@@ -16249,7 +16249,9 @@
       "hideTable": "Tabloyu gizle",
       "chartLabel": "Grafik: {{title}}",
       "tableEmpty": "Kayıt yok.",
-      "openInChat": "Sohbet sayfasında aç"
+      "openInChat": "Sohbet sayfasında aç",
+      "toBottom": "En alta in",
+      "loading": "Sohbet yükleniyor"
     },
     "assistant": {
       "title": "Yardımcı",

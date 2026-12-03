@@ -1,21 +1,23 @@
-import { useQuery } from "@tanstack/react-query"
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useNavigate, useParams } from "@tanstack/react-router"
-import { PanelLeft, SquarePen } from "lucide-react"
+import { ArrowDown, PanelLeft, SquarePen } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
-import { EmptyState, ErrorState, LoadingRows } from "@qticaret/admin-ui/patterns/states"
+import { EmptyState, ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@qticaret/admin-ui/ui/sheet"
 import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
 import { useFeatureState } from "@/features/settings/api/features"
-import { conversationQuery } from "../api/queries"
+import { conversationQuery, conversationsQuery, loadedConversations } from "../api/queries"
 import { ChatComposer } from "../components/chat-composer"
 import { ChatEmpty } from "../components/chat-empty"
 import { ChatThread } from "../components/chat-thread"
 import { ConversationList } from "../components/conversation-list"
+import { ThreadSkeleton } from "../components/thread-skeleton"
 import { useChatTurn } from "../use-chat-turn"
+import { useThreadScroll } from "../use-thread-scroll"
 
 const isNotFound = (error: unknown) => (error as { status?: unknown } | null)?.status === 404
 
@@ -69,7 +71,7 @@ function ChatWorkspace() {
         turn.forget()
         open(null)
       }}
-      onDeleted={(id) => {
+      onDeleting={(id) => {
         if (id === openId) {
           open(null)
         }
@@ -81,9 +83,27 @@ function ChatWorkspace() {
     open(null)
   }
   const fresh = openId === null && !turn.pending && !turn.failed
-  const title = openId === null ? t("ai.chat.newChat") : (detail.data?.conversation.title ?? "")
+  // While the conversation loads, its title as the list has it
+  const listed = useInfiniteQuery(conversationsQuery())
+  const named =
+    openId === null
+      ? ""
+      : (detail.data?.conversation.title ??
+        loadedConversations(listed.data).find((each) => each.id === openId)?.title ??
+        "")
+  const title = openId === null ? t("ai.chat.newChat") : named
+  const {
+    ref: scrollRef,
+    away,
+    toBottom,
+  } = useThreadScroll({
+    threadKey: openId,
+    count: detail.data?.messages.length ?? 0,
+    pending: turn.pending !== null,
+    failed: turn.failed !== null,
+    steps: turn.pending?.steps.length ?? 0,
+  })
   // The tab names the open conversation: "Kasım satışları · Sohbet · Mağaza"
-  const named = openId === null ? "" : (detail.data?.conversation.title ?? "")
   useDocumentTitle(named === "" ? t("ai.chat.title") : `${named} · ${t("ai.chat.title")}`)
 
   return (
@@ -130,50 +150,62 @@ function ChatWorkspace() {
             </Button>
           ) : null}
         </header>
-        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
-          {fresh ? (
-            <ChatEmpty onAsk={turn.send} />
-          ) : openId !== null && detail.isPending ? (
-            <div className="mx-auto w-full max-w-3xl px-4 py-6">
-              <LoadingRows rows={4} />
-            </div>
-          ) : openId !== null && detail.isError ? (
-            <div className="mx-auto w-full max-w-3xl px-4 py-6">
-              {isNotFound(detail.error) ? (
-                <EmptyState
-                  text={t("ai.chat.notFound")}
-                  action={
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => {
-                        open(null)
-                      }}
-                    >
-                      {t("ai.chat.newChat")}
-                    </Button>
-                  }
-                />
-              ) : (
-                <ErrorState
-                  text={t("ai.chat.loadError")}
-                  onRetry={() => {
-                    void detail.refetch()
-                  }}
-                />
-              )}
-            </div>
-          ) : (
-            <ChatThread
-              messages={detail.data?.messages ?? []}
-              pending={turn.pending}
-              failed={turn.failed}
-              onRetry={turn.retry}
-              onNew={startNew}
-              waiting={turn.waiting}
-              onAsk={turn.send}
-            />
-          )}
+        <div className="relative flex min-h-0 flex-1 flex-col">
+          <div ref={scrollRef} className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+            {fresh ? (
+              <ChatEmpty onAsk={turn.send} />
+            ) : openId !== null && detail.isPending ? (
+              <ThreadSkeleton />
+            ) : openId !== null && detail.isError ? (
+              <div className="mx-auto w-full max-w-3xl px-4 py-6">
+                {isNotFound(detail.error) ? (
+                  <EmptyState
+                    text={t("ai.chat.notFound")}
+                    action={
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => {
+                          open(null)
+                        }}
+                      >
+                        {t("ai.chat.newChat")}
+                      </Button>
+                    }
+                  />
+                ) : (
+                  <ErrorState
+                    text={t("ai.chat.loadError")}
+                    onRetry={() => {
+                      void detail.refetch()
+                    }}
+                  />
+                )}
+              </div>
+            ) : (
+              <ChatThread
+                messages={detail.data?.messages ?? []}
+                pending={turn.pending}
+                failed={turn.failed}
+                onRetry={turn.retry}
+                onNew={startNew}
+                waiting={turn.waiting}
+                onAsk={turn.send}
+              />
+            )}
+          </div>
+          {away ? (
+            <Button
+              type="button"
+              variant="outline"
+              size="icon-sm"
+              aria-label={t("ai.chat.toBottom")}
+              className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full bg-background shadow-md"
+              onClick={toBottom}
+            >
+              <ArrowDown aria-hidden="true" />
+            </Button>
+          ) : null}
         </div>
         {openId !== null && detail.isError ? null : (
           <ChatComposer
