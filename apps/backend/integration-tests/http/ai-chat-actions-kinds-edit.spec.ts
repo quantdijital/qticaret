@@ -1,0 +1,226 @@
+import type { Knex } from "@medusajs/framework/mikro-orm/knex"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { fakeSecret } from "@qticaret/testing"
+import { resetAiBreakers } from "../../src/lib/ai/breaker"
+import { PLATFORM_SETTINGS_MODULE } from "../../src/modules/platform-settings"
+import { AI_ASSISTANT } from "../../src/modules/platform-settings/features"
+import type PlatformSettingsModuleService from "../../src/modules/platform-settings/service"
+import { runDueActions } from "../../src/workflows/ai/chat-actions/scheduler"
+import { createAdminUser } from "../helpers/admin"
+import { connectFake, pushPlan } from "../helpers/ai"
+import { chatClient } from "../helpers/ai-chat"
+import { managedForThisFile } from "../helpers/control-plane"
+import type { HttpClient } from "../helpers/http"
+import { settle } from "../helpers/http"
+import { setPlanStatus } from "../helpers/plan-limits"
+
+jest.setTimeout(240 * 1000)
+
+interface MenuLink {
+  id: string
+  kind: string
+  target: string | null
+  label: string | null
+  children: MenuLink[]
+}
+
+interface Menu {
+  id: string
+  title: string
+  location: string
+  items: MenuLink[]
+}
+
+interface Entry {
+  id: string
+  title: string
+  status: string
+  excerpt: string | null
+}
+
+const HOUR = 60 * 60_000
+
+/**
+ * adr/0093 Ek 2026-12-06: `menus.edit` and `content.update_draft` end to
+ * end, and the plan guard on the chat's planned runs (adr/0061 §5.5): a
+ * shop restricted after the approval runs nothing forward, but a planned
+ * return is still made.
+ */
+medusaIntegrationTestRunner({
+  testSuite: ({ api, getContainer }) => {
+    const http = api as HttpClient
+    const chat = chatClient(http)
+    // Plainly fake, fresh per run (docs/04)
+    const key = `test-key-${fakeSecret()}`
+    let owner: { headers: Record<string, string>; userId: string }
+    let menuId: string
+    const settings = () =>
+      getContainer().resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+
+    const mainMenu = async (): Promise<Menu | undefined> =>
+      (
+        await settle(
+          http.get<{ menus: Menu[] }>("/admin/storefront-menus", { headers: owner.headers })
+        )
+      ).data.menus.find((menu) => menu.id === menuId)
+    const targets = async () => (await mainMenu())?.items.map((item) => item.target) ?? []
+
+    const entry = async (id: string): Promise<Entry> =>
+      (await settle(http.get<{ entry: Entry }>(`/admin/content/${id}`, { headers: owner.headers })))
+        .data.entry
+    const page = async (title: string, status: "draft" | "published") =>
+      (
+        await settle(
+          http.post<{ entry: Entry }>(
+            "/admin/content",
+            { kind: "page", title, status },
+            { headers: owner.headers }
+          )
+        )
+      ).data.entry
+
+    /** The clock moved on: the plan's (or its return's) time has come. */
+    const dueNow = (id: string, column: "run_at" | "revert_at") =>
+      getContainer()
+        .resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+        .raw(`UPDATE ai_chat_action SET ${column} = now() - interval '1 minute' WHERE id = ?`, [id])
+
+    /** The shop's status set, and its one-second cache let go. */
+    async function planStatus(status: "active" | "restricted"): Promise<void> {
+      await setPlanStatus(getContainer(), status)
+      await new Promise((resolve) => setTimeout(resolve, 1_100))
+    }
+
+    const addCart = { op: "add", link: { kind: "system", target: "cart" }, label: "Sepetim" }
+
+    managedForThisFile()
+
+    beforeEach(async () => {
+      resetAiBreakers()
+      await pushPlan(http, true)
+      owner = await createAdminUser(http, getContainer())
+      await settings().setFeature(AI_ASSISTANT, true, null)
+      await connectFake(http, owner.headers, key)
+      const made = await settle(
+        http.post<{ menu: { id: string } }>(
+          "/admin/storefront-menus",
+          {
+            title: "Ana menü",
+            location: "main",
+            items: [{ link: { kind: "system", target: "home", label: null }, children: [] }],
+          },
+          { headers: owner.headers }
+        )
+      )
+      expect(made.status).toBe(201)
+      menuId = made.data.menu.id
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    describe("menus.edit", () => {
+      it("changes nothing on the card; the click adds the link, and undo puts the menu back", async () => {
+        const card = await chat.proposed(owner.headers, "menus.edit", {
+          menu: "main",
+          ops: [addCart],
+        })
+        expect(await targets()).toEqual(["home"])
+
+        const confirmed = await chat.click(card.action_id, "confirm", owner.headers)
+
+        expect(confirmed.data.action).toMatchObject({ status: "done", result: { changed: 1 } })
+        expect(await targets()).toEqual(["home", "cart"])
+
+        const undone = await chat.click(card.action_id, "undo", owner.headers)
+
+        expect(undone.data.action.status).toBe("undone")
+        expect(await targets()).toEqual(["home"])
+      })
+
+      it("runs no planned change once the shop is restricted, but still makes a planned return", async () => {
+        const later = await chat.proposed(
+          owner.headers,
+          "menus.edit",
+          { menu: "main", ops: [addCart] },
+          { run_at: new Date(Date.now() + HOUR).toISOString() }
+        )
+        expect((await chat.click(later.action_id, "confirm", owner.headers)).status).toBe(200)
+        const home = (await mainMenu())?.items[0]?.id ?? ""
+        const back = await chat.proposed(
+          owner.headers,
+          "menus.edit",
+          { menu: "main", ops: [{ op: "rename", item: home, label: "Anasayfa" }] },
+          { revert_at: new Date(Date.now() + HOUR).toISOString() }
+        )
+        expect(
+          (await chat.click(back.action_id, "confirm", owner.headers)).data.action.status
+        ).toBe("done")
+        expect((await mainMenu())?.items[0]?.label).toBe("Anasayfa")
+
+        await planStatus("restricted")
+        await dueNow(later.action_id, "run_at")
+        await dueNow(back.action_id, "revert_at")
+        const ran = await runDueActions(getContainer())
+        await planStatus("active")
+
+        expect(ran.reverted).toEqual([back.action_id])
+        expect(await targets()).toEqual(["home"])
+        expect((await mainMenu())?.items[0]?.label).toBeNull()
+        const failed = await chat.read(later.action_id, owner.headers)
+        expect(failed.data.action).toMatchObject({
+          status: "failed",
+          error: { code: "plan.restricted" },
+        })
+      })
+    })
+
+    describe("content.update_draft", () => {
+      it("rewrites a draft page's text on the click and undoes it", async () => {
+        const draft = await page("Hakkımızda", "draft")
+
+        const card = await chat.proposed(owner.headers, "content.update_draft", {
+          kind: "page",
+          entry: draft.id,
+          title: "Hakkımızda: Atölyemiz",
+          paragraphs: ["Atölyemizde her ürün elde bitirilir.", "Siparişler iki günde kargoda."],
+          excerpt: "Atölyemizi tanıyın.",
+        })
+        expect((await entry(draft.id)).title).toBe("Hakkımızda")
+
+        const confirmed = await chat.click(card.action_id, "confirm", owner.headers)
+
+        expect(confirmed.data.action).toMatchObject({
+          status: "done",
+          target: { type: "content", id: draft.id },
+        })
+        expect(await entry(draft.id)).toMatchObject({
+          title: "Hakkımızda: Atölyemiz",
+          status: "draft",
+          excerpt: "Atölyemizi tanıyın.",
+        })
+
+        const undone = await chat.click(card.action_id, "undo", owner.headers)
+
+        expect(undone.data.action.status).toBe("undone")
+        expect((await entry(draft.id)).title).toBe("Hakkımızda")
+      })
+
+      it("prepares nothing for a published page", async () => {
+        const live = await page("İletişim", "published")
+
+        const { card, requests } = await chat.propose(owner.headers, "content.update_draft", {
+          kind: "page",
+          entry: live.id,
+          paragraphs: ["Bize yazın."],
+        })
+
+        expect(card).toBeUndefined()
+        expect(JSON.stringify(requests[1]?.messages)).toContain("entry_published")
+        expect((await entry(live.id)).status).toBe("published")
+      })
+    })
+  },
+})
