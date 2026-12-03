@@ -43,9 +43,12 @@ describe("a marketplace issue in the bell (standard §3)", () => {
       kind: "marketplace_issue",
       channel: "n11",
       trigger: "import_finished",
-      count: 1,
+      count: 120,
+      failed: 0,
+      waiting: 4,
     })
-    expect(alert?.title).toBe("N11 ürün aktarımı bitti")
+    expect(alert?.title).toBe("N11: 120 ürün aktarıldı")
+    expect(alert?.description).toBe("0 hatalı, 4 ürün kararınızı bekliyor.")
     expect(alert?.link).toEqual({
       to: "/settings/marketplaces/$channel/import",
       search: {},

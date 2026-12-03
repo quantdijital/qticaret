@@ -9538,7 +9538,8 @@
       "question_new": "{{channel}}: {{count}} new customer questions",
       "question_answer_rejected": "{{channel}}: an answer was rejected",
       "import_failed": "{{channel}}: {{count}} products not imported or waiting for your choice",
-      "import_finished": "{{channel}} product import finished"
+      "import_finished": "{{channel}}: {{count}} products imported",
+      "importFinishedDescription": "{{failed}} failed, {{waiting}} waiting for your choice."
     }
   },
   "content": {
@@ -18113,7 +18114,7 @@
         "stop": "Stop",
         "stopping": "Stopping…",
         "stopHint": "Imported products stay; queued ones are not imported.",
-        "cancelled": "The import was stopped. Imported products stay; scan again for the rest.",
+        "cancelled": "The import was stopped. Imported products stay; you can resume the queued ones.",
         "created": "Products created",
         "linked": "Products linked",
         "waiting": "Waiting for a choice",
@@ -18122,7 +18123,8 @@
         "reviewWaiting": "Review waiting ({{count}})",
         "rescan": "Scan again",
         "issuesPointer": "Failed and waiting products are also listed on the Issues tab.",
-        "issuesLink": "Open the Issues tab"
+        "issuesLink": "Open the Issues tab",
+        "resume": "Import the rest ({{count}})"
       },
       "failed": {
         "title": "Not imported ({{count}})",
@@ -18153,6 +18155,10 @@
         "failed": "The last import stopped halfway.",
         "continue": "Continue",
         "open": "Open"
+      },
+      "scanNotes": {
+        "truncated": "The catalogue was read in part: the scan stopped at the 50,000-variant limit.",
+        "skipped": "{{count}} rows of the marketplace's answer could not be read; they are not listed."
       }
     }
   }

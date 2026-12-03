@@ -212,6 +212,28 @@ describe("ImportPage", () => {
     ).toBeVisible()
   })
 
+  it("resumes a stopped import's queued items", async () => {
+    const user = userEvent.setup()
+    postMock.mockImplementation(() => Promise.resolve(answer({ run: runOf("importing") }, 202)))
+    server.run = runOf("cancelled", {
+      import_started_at: "2026-12-03T10:00:00Z",
+      counts: { done: 3, failed: 0, selected: 2 },
+    })
+    renderPage()
+    await user.click(await screen.findByRole("button", { name: "Kalanları aktar (2)" }))
+    await waitFor(() => {
+      expect(sentBody(posted("/retry")[0] ?? [])).toEqual({})
+    })
+  })
+
+  it("says what the scan could not read", async () => {
+    server.run = { ...runOf("ready"), skipped_rows: 3, truncated: true }
+    renderPage()
+    expect(await screen.findByTestId("import-scan-notes")).toHaveTextContent(
+      "Katalog kısmen okundu: tarama 50.000 varyant sınırında durdu. Pazaryerinin yanıtında 3 satır okunamadı"
+    )
+  })
+
   it("explains a failed scan and offers it again", async () => {
     server.run = runOf("failed", { last_error: "marketplaces.import_scan_failed" })
     renderPage()

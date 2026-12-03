@@ -21,6 +21,7 @@ import { importActionOf } from "@/features/marketplaces/import/import-model"
 import { ConflictDialog } from "@/features/marketplaces/import/conflict-dialog"
 import { ItemDialog } from "@/features/marketplaces/import/item-dialog"
 import { ReviewCards } from "@/features/marketplaces/import/review-cards"
+import { ScanNotes } from "@/features/marketplaces/import/import-parts"
 import type { ReviewFilter } from "@/features/marketplaces/import/review-cards"
 import { reviewColumns } from "@/features/marketplaces/import/review-columns"
 import { errorText } from "@/lib/errors"
@@ -140,6 +141,7 @@ export function ReviewStep({
   return (
     <div className="flex flex-col gap-4">
       <ReviewCards counts={run.counts} value={card} onChange={narrow} />
+      <ScanNotes run={run} />
       {run.counts.unresolved > 0 ? (
         <Alert data-testid="import-waiting">
           <Hourglass aria-hidden="true" />

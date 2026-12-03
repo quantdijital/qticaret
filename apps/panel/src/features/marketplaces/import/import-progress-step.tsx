@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router"
-import { CircleAlert, ImageOff, Loader2, Package, ScanSearch } from "lucide-react"
+import { CircleAlert, ImageOff, Loader2, Package, Play, ScanSearch } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { DistributionBar } from "@qticaret/admin-ui/patterns/distribution-bar"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
@@ -9,7 +9,11 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 import { CHANNEL_PATHS } from "@/features/marketplaces/channels"
 import type { MarketplaceChannel } from "@/features/marketplaces/channels"
-import { useCancelRun, useStartScan } from "@/features/marketplaces/import/import-api"
+import {
+  useCancelRun,
+  useRetryFailed,
+  useStartScan,
+} from "@/features/marketplaces/import/import-api"
 import type { ImportRun } from "@/features/marketplaces/import/import-api"
 import { serverErrorKey } from "@/features/marketplaces/import/import-model"
 import { FailedItems } from "@/features/marketplaces/import/failed-items"
@@ -37,6 +41,7 @@ export function ImportProgressStep({
   const { t } = useTranslation()
   const cancel = useCancelRun(channel)
   const rescan = useStartScan(channel)
+  const resume = useRetryFailed(channel)
   const { counts } = run
   const bar = (
     <DistributionBar
@@ -124,6 +129,20 @@ export function ImportProgressStep({
             {t(`${M}.toProducts`)}
           </Link>
         </Button>
+        {/* A stopped import's queued items go on with "retry" (contract change 2) */}
+        {run.status === "cancelled" && counts.failed === 0 && counts.selected > 0 ? (
+          <Button
+            type="button"
+            variant="outline"
+            disabled={!writable || resume.isPending}
+            onClick={() => {
+              resume.mutate({ runId: run.id })
+            }}
+          >
+            <Play />
+            {t(`${M}.resume`, { count: counts.selected })}
+          </Button>
+        ) : null}
         {run.status === "done" && counts.unresolved > 0 ? (
           <Button type="button" variant="outline" onClick={onReview}>
             {t(`${M}.reviewWaiting`, { count: counts.unresolved })}
@@ -141,8 +160,10 @@ export function ImportProgressStep({
           {t(`${M}.rescan`)}
         </Button>
       </div>
-      {rescan.isError ? (
-        <p className="text-sm text-destructive-text">{errorText(t, rescan.error)}</p>
+      {rescan.isError || resume.isError ? (
+        <p className="text-sm text-destructive-text">
+          {errorText(t, rescan.error ?? resume.error)}
+        </p>
       ) : null}
       {counts.failed > 0 ? <FailedItems channel={channel} run={run} writable={writable} /> : null}
       <p className="text-sm text-muted-foreground">

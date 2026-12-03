@@ -60,6 +60,13 @@ export interface ImportRun {
   cancel_requested: boolean
   last_error: string | null
   created_at: string
+  /** Contract change 2 (absent from an older server): what the scan read and could not. */
+  include_archived?: boolean
+  scanned_rows?: number
+  /** Rows of the marketplace's answer that could not be read. */
+  skipped_rows?: number
+  /** The scan stopped at the variant limit: the catalogue was read in part. */
+  truncated?: boolean
 }
 
 export interface ImportVariantMatch {

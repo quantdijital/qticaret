@@ -1,11 +1,15 @@
-import { ImageOff } from "lucide-react"
+import { FileWarning, ImageOff } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
 import type { StatusTone } from "@qticaret/admin-ui/patterns/status-badge"
 import { Label } from "@qticaret/admin-ui/ui/label"
 import { Switch } from "@qticaret/admin-ui/ui/switch"
 import { cn } from "@qticaret/admin-ui/lib/utils"
-import type { ImportDecision, ImportItem } from "@/features/marketplaces/import/import-api"
+import type {
+  ImportDecision,
+  ImportItem,
+  ImportRun,
+} from "@/features/marketplaces/import/import-api"
 import { itemErrorKey, reasonKey } from "@/features/marketplaces/import/import-model"
 
 const M = "marketplaces.import"
@@ -123,5 +127,34 @@ export function ItemOutcome({ item }: { item: ImportItem }) {
         `${M}.outcome.${item.action}${item.action === "link" && item.decision === "conflict" ? "Chosen" : ""}`
       )}
     </span>
+  )
+}
+
+/**
+ * What the scan could not read (contract change 2): rows of the
+ * marketplace's answer it skipped, and a catalogue cut at the variant
+ * limit. Nothing when it read everything.
+ */
+export function ScanNotes({ run }: { run: ImportRun }) {
+  const { t } = useTranslation()
+  const skipped = run.skipped_rows ?? 0
+  if (skipped === 0 && !run.truncated) {
+    return null
+  }
+  return (
+    <p
+      className="flex items-start gap-2 text-sm text-muted-foreground"
+      data-testid="import-scan-notes"
+    >
+      <FileWarning className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      <span>
+        {[
+          run.truncated ? t(`${M}.scanNotes.truncated`) : null,
+          skipped > 0 ? t(`${M}.scanNotes.skipped`, { count: skipped }) : null,
+        ]
+          .filter(Boolean)
+          .join(" ")}
+      </span>
+    </p>
   )
 }

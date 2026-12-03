@@ -34,16 +34,24 @@ export function marketplaceIssueAlert(t: TFunction, data: Record<string, unknown
   const trigger = text(data["trigger"])
   const count = typeof data["count"] === "number" ? data["count"] : 1
   const values = { channel: CHANNEL_NAMES[channel], count }
+  // A finished import (contract change 2): how many came, how many failed or wait for the shop
+  const finished = trigger === "import_finished"
+  const failed = typeof data["failed"] === "number" ? data["failed"] : 0
+  const waiting = typeof data["waiting"] === "number" ? data["waiting"] : 0
   return {
     title: t(`notifications.marketplaceIssue.${trigger}`, {
       ...values,
       defaultValue: t("notifications.marketplaceIssue.other", values),
     }),
-    description: t("notifications.marketplaceIssue.description", values),
+    description: finished
+      ? t("notifications.marketplaceIssue.importFinishedDescription", { failed, waiting })
+      : t("notifications.marketplaceIssue.description", values),
     Icon: Store,
     tone: URGENT.has(trigger)
       ? "bg-destructive-soft text-destructive-text"
-      : "bg-warning-soft text-warning-text",
+      : finished && failed + waiting === 0
+        ? "bg-success-soft text-success-text"
+        : "bg-warning-soft text-warning-text",
     // A product import's alert opens its run, where its items are decided or tried again
     link: IMPORT_TRIGGERS.has(trigger)
       ? { to: "/settings/marketplaces/$channel/import" as const, search: {}, params: { channel } }

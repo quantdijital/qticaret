@@ -9538,7 +9538,8 @@
       "question_new": "{{channel}}: {{count}} yeni müşteri sorusu",
       "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi",
       "import_failed": "{{channel}}: {{count}} ürün aktarılamadı ya da kararınızı bekliyor",
-      "import_finished": "{{channel}} ürün aktarımı bitti"
+      "import_finished": "{{channel}}: {{count}} ürün aktarıldı",
+      "importFinishedDescription": "{{failed}} hatalı, {{waiting}} ürün kararınızı bekliyor."
     }
   },
   "content": {
@@ -18113,7 +18114,7 @@
         "stop": "Durdur",
         "stopping": "Durduruluyor…",
         "stopHint": "Aktarılanlar kalır; sıradakiler aktarılmaz.",
-        "cancelled": "Aktarım durduruldu. Aktarılan ürünler kaldı; kalanlar için yeniden tarayın.",
+        "cancelled": "Aktarım durduruldu. Aktarılan ürünler kaldı; sıradakileri sürdürebilirsiniz.",
         "created": "Açılan ürün",
         "linked": "Bağlanan ürün",
         "waiting": "Karar bekleyen",
@@ -18122,7 +18123,8 @@
         "reviewWaiting": "Bekleyenleri incele ({{count}})",
         "rescan": "Yeniden tara",
         "issuesPointer": "Hatalı ve karar bekleyen ürünler Sorunlar sekmesinde de listelenir.",
-        "issuesLink": "Sorunlar sekmesini aç"
+        "issuesLink": "Sorunlar sekmesini aç",
+        "resume": "Kalanları aktar ({{count}})"
       },
       "failed": {
         "title": "Aktarılamayanlar ({{count}})",
@@ -18153,6 +18155,10 @@
         "failed": "Son aktarım yarıda kaldı.",
         "continue": "Devam et",
         "open": "Aç"
+      },
+      "scanNotes": {
+        "truncated": "Katalog kısmen okundu: tarama 50.000 varyant sınırında durdu.",
+        "skipped": "Pazaryerinin yanıtında {{count}} satır okunamadı; bunlar listede yok."
       }
     }
   }
