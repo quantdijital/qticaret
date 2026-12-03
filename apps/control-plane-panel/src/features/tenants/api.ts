@@ -30,7 +30,7 @@ export type ContactRole = "owner" | "billing" | "technical"
 export interface TenantRow {
   id: string
   slug: string
-  /** Its Mağaza No (owner decision 2026-11-29): what its owner types at the panel entry. */
+  /** Its Mağaza No (owner decision 2026-11-29): its support number, the staff's to search by. */
   shop_no: string
   name: string
   status: TenantStatus
@@ -193,6 +193,8 @@ export interface TenantDetail {
     id: string
     slug: string
     shop_no: string
+    /** `<code>.<platform>`, where its owner signs in (adr/0091 addendum); absent from an older control plane. */
+    panel_hostname?: string
     name: string
     status: TenantStatus
     status_changed_at: string

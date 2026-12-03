@@ -28,7 +28,12 @@ const IMPORT_TRIGGERS: ReadonlySet<string> = new Set(["import_failed", "import_f
  */
 export function marketplaceIssueAlert(t: TFunction, data: Record<string, unknown>) {
   const channel = data["channel"]
-  if (data["kind"] !== "marketplace_issue" || !isMarketplaceChannel(channel)) {
+  // A finished import rings as its own kind (report.ts `marketplace_import`), worded here too
+  const kind = data["kind"]
+  if (
+    (kind !== "marketplace_issue" && kind !== "marketplace_import") ||
+    !isMarketplaceChannel(channel)
+  ) {
     return null
   }
   const trigger = text(data["trigger"])

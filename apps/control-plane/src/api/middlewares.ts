@@ -200,7 +200,7 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: 300 * 1024 },
       middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
     },
-    // The panel entry (owner decision 2026-11-29): per address, before any read
+    // The local redirect page's lookup (adr/0091 addendum): per address, before any read
     {
       matcher: `${SHOP_ENTRY_PATH}/*`,
       methods: ["GET"],

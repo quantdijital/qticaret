@@ -2780,7 +2780,11 @@
             "merchant_invalid": "Meta does not know this pixel, or the token cannot reach it.",
             "secret_invalid": "Meta did not accept this access token."
           },
-          "rejected": "Meta no longer accepts the stored token; events cannot be sent. Enter a new one."
+          "rejected": "Meta no longer accepts the stored token; events cannot be sent. Enter a new one.",
+          "ownDomain": {
+            "title": "Connect your own domain for the Meta pixel",
+            "description": "The pixel starts working once your shop opens on its own domain."
+          }
         },
         "ga4": {
           "keys": {
@@ -9543,7 +9547,7 @@
       "description": "Details and the marketplace's message are on the Issues tab.",
       "question_new": "{{channel}}: {{count}} new customer questions",
       "question_answer_rejected": "{{channel}}: an answer was rejected",
-      "import_failed": "{{channel}}: {{count}} products not imported or waiting for your choice",
+      "import_failed": "{{channel}}: {{count}} products have an import problem",
       "import_finished": "{{channel}}: {{count}} products imported",
       "importFinishedDescription": "{{failed}} failed, {{waiting}} waiting for your choice.",
       "importStockWaiting": "{{count}} products have a stock difference waiting for your choice."
@@ -17166,13 +17170,16 @@
       "description": "Read the platform team's reply under Settings > Support."
     }
   },
-  "shopNo": {
-    "label": "Shop No",
-    "hint": "You type this number when you sign in to the panel.",
-    "copy": "Copy the Shop No",
-    "copied": "Shop No copied.",
-    "copyFailed": "Could not copy; select the number and copy it.",
-    "line": "Shop No: {{no}}"
+  "supportNo": {
+    "label": "Support number",
+    "hint": "Give this number when you talk to support.",
+    "copy": "Copy the support number",
+    "copied": "Support number copied.",
+    "copyFailed": "Could not copy; select the value and copy it.",
+    "address": "Panel address",
+    "addressHint": "You always sign in to your panel at this address; bookmark it.",
+    "addressCopy": "Copy the panel address",
+    "addressCopied": "Panel address copied."
   },
   "emailMetrics": {
     "rate": "Rate: {{rate}}",

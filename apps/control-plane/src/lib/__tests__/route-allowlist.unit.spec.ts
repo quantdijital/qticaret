@@ -15,7 +15,7 @@ describe("isAllowedRoute", () => {
     "/tenant-api/v1/plan",
     "/hooks/ses",
     "/hooks/ses-inbound",
-    "/public/shop-entry/482913",
+    "/public/shop-entry/atolye",
     "/ADMIN/CP/Tenants/",
     "/health?probe=1",
   ])("lets %s through", (target) => {
@@ -54,7 +54,7 @@ describe("isAllowedRoute", () => {
     "/hooks/ses-inboundx",
     "/public",
     "/public/other",
-    "/public/shop-entryx/482913",
+    "/public/shop-entryx/atolye",
     "/static/file.png",
     "/healthz",
     "/tenant-apix",

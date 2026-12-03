@@ -85,7 +85,7 @@ export function reviewColumns(
       header: t(`${M}.columns.outcome`),
       className: "hidden md:table-cell",
       cell: (item) => (
-        <div className="flex max-w-72 flex-col gap-1 text-[13px] leading-5">
+        <div className="flex max-w-72 flex-col gap-1 text-[13px] leading-5 whitespace-normal">
           <ItemOutcome item={item} />
           <WarningBadges item={item} />
         </div>

@@ -17,6 +17,20 @@ const origins = z.string().transform((value, ctx) => {
   return parsed.flatMap((url) => (url ? [url.origin] : []))
 })
 
+const DOMAIN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*$/
+
+const domains = z.string().transform((value, ctx) => {
+  const listed = value
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter((each) => each !== "")
+  if (listed.some((each) => !DOMAIN.test(each))) {
+    ctx.addIssue({ code: "custom", message: "must be domain names" })
+    return z.NEVER
+  }
+  return listed
+})
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   MEDUSA_BACKEND_URL: origin,
@@ -39,9 +53,11 @@ const schema = z.object({
   // adr/0049: the panel whose theme editor frames the storefront's preview
   // pages (CSP frame-ancestors on /onizleme only); the dev panel when unset
   PANEL_ORIGIN: origin.optional(),
-  // The platform's panel entry (owner decision 2026-11-29): `/yonetim` and `/admin` send the
-  // shop's owner there, the shop's Mağaza No filled in; unset, both are a 404
-  PANEL_ENTRY_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // adr/0091 addendum 2026-12-02 §4.1: the platform's domains (its own and the fallback
+  // storefronts' one), space- or comma-separated. On a host under one (a fallback storefront,
+  // whose siblings are other shops) the tags keep their cookies on the host; elsewhere (the
+  // shop's own domain) as before. Unset: no host is a fallback one
+  PLATFORM_DOMAINS: domains.optional(),
 })
 
 export type StorefrontEnv = z.infer<typeof schema>
@@ -85,11 +101,6 @@ export function parseStorefrontEnv(
     if (env.PANEL_ORIGIN?.startsWith("http:")) {
       throw new StorefrontEnvError(
         "Invalid storefront configuration:\n  - PANEL_ORIGIN: must be https in production"
-      )
-    }
-    if (env.PANEL_ENTRY_URL?.startsWith("http:")) {
-      throw new StorefrontEnvError(
-        "Invalid storefront configuration:\n  - PANEL_ENTRY_URL: must be https in production"
       )
     }
   }

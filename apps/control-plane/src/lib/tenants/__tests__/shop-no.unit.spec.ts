@@ -54,8 +54,8 @@ describe("a shop's Mağaza No (owner decision 2026-11-29)", () => {
   })
 })
 
-describe("the local panel entry's address (adr/0091)", () => {
-  const open = { shop_no: "482913", status: "active" as const, port: 9201 }
+describe("the local redirect page's address (adr/0091 addendum 2026-12-02)", () => {
+  const open = { slug: "atolye", status: "active" as const, port: 9201 }
 
   it("is a local shop's panel, its backend port + 1000", () => {
     expect(shopEntryUrl(open, "local")).toBe("http://localhost:10201/")
@@ -69,7 +69,7 @@ describe("the local panel entry's address (adr/0091)", () => {
   })
 
   it.each(["provisioning", "closing", "closed"] as const)(
-    "answers a %s shop as an unknown number",
+    "answers a %s shop as an unknown code",
     (status) => {
       expect(shopEntryUrl({ ...open, status }, "local")).toBeNull()
     }
@@ -80,7 +80,7 @@ describe("the local panel entry's address (adr/0091)", () => {
       expect(shopEntryUrl({ ...open, status }, "local")).not.toBeNull()
     }
     expect(shopEntryUrl(null, "local")).toBeNull()
-    expect(shopEntryUrl({ ...open, shop_no: "012345" }, "local")).toBeNull()
+    expect(shopEntryUrl({ ...open, slug: "482913" }, "local")).toBeNull()
   })
 })
 

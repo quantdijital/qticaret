@@ -138,10 +138,12 @@ export function webEnv(
     // The platform's nginx in front writes X-Forwarded-For as the visitor's
     // address alone (infra/nginx/snippets/proxy-common.conf): no entry to skip
     STOREFRONT_TRUSTED_PROXY_HOPS: "0",
-    // The theme editor's preview frame, and `/yonetim`'s target (adr/0091 §3.2)
+    // The theme editor's preview frame, and `/yonetim`'s target (adr/0091 addendum §4.5)
     PANEL_ORIGIN: panelOrigin(shop, settings.publicDomain),
-    // `/yonetim` still sends to the entry page; adr/0091 addendum PR 4 sends it to PANEL_ORIGIN
-    PANEL_ENTRY_URL: `https://panel.${settings.publicDomain}/shop-entry`,
+    // A host under these is a fallback storefront: GA4's cookies stay on it (addendum §4.1)
+    PLATFORM_DOMAINS: [settings.publicDomain, settings.storefrontDomain]
+      .filter((domain): domain is string => typeof domain === "string" && domain !== "")
+      .join(" "),
     NODE_OPTIONS: webNodeOptions(rt.limits.web),
   }
 }
