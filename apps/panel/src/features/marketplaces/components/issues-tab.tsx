@@ -172,6 +172,10 @@ export function IssuesTab({
           <span className="text-xs text-muted-foreground">
             {t(`${I}.subjects.${issue.subject_type}`)} · {triggerLabel(issue.trigger_type)}
           </span>
+          {/* A whole import run that stalled (contract change 4) has no product title */}
+          {!issue.text && issue.remote_code === "import_stalled" ? (
+            <span className="text-[13px] text-muted-foreground">{t(`${I}.importStalled`)}</span>
+          ) : null}
           {issue.text ? (
             <blockquote className="border-l-2 pl-2 text-[13px] break-words whitespace-pre-wrap">
               <span className="sr-only">{t(`${I}.remoteText`)}: </span>

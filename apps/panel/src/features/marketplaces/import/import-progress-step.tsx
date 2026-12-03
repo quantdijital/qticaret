@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
 import { CircleAlert, ImageOff, Loader2, Package, Play, ScanSearch } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { DistributionBar } from "@qticaret/admin-ui/patterns/distribution-bar"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
@@ -17,6 +18,9 @@ import {
 import type { ImportRun } from "@/features/marketplaces/import/import-api"
 import { serverErrorKey } from "@/features/marketplaces/import/import-model"
 import { FailedItems } from "@/features/marketplaces/import/failed-items"
+import { StockReviewDialog } from "@/features/marketplaces/import/stock-review-dialog"
+import { stockWaitingOf } from "@/features/marketplaces/import/stock-review-api"
+import { StockWaitingAlert } from "@/features/marketplaces/import/stock-waiting"
 import { errorText } from "@/lib/errors"
 
 const M = "marketplaces.import.progress"
@@ -32,13 +36,18 @@ export function ImportProgressStep({
   run,
   writable,
   onReview,
+  stockReview = false,
 }: {
   channel: MarketplaceChannel
   run: ImportRun
   writable: boolean
   onReview: () => void
+  /** Open the stock review at once (the address asked for it). */
+  stockReview?: boolean
 }) {
   const { t } = useTranslation()
+  const stockWaiting = stockWaitingOf(run)
+  const [reviewing, setReviewing] = useState(stockReview)
   const cancel = useCancelRun(channel)
   const rescan = useStartScan(channel)
   const resume = useRetryFailed(channel)
@@ -106,6 +115,29 @@ export function ImportProgressStep({
       {run.status === "cancelled" ? (
         <p className="text-sm text-muted-foreground">{t(`${M}.cancelled`)}</p>
       ) : null}
+      {stockWaiting > 0 ? (
+        <StockWaitingAlert
+          count={stockWaiting}
+          action={
+            <Button
+              type="button"
+              size="sm"
+              onClick={() => {
+                setReviewing(true)
+              }}
+            >
+              {t("marketplaces.import.stock.open")}
+            </Button>
+          }
+        />
+      ) : null}
+      <StockReviewDialog
+        channel={channel}
+        run={run}
+        writable={writable}
+        open={reviewing && stockWaiting > 0}
+        onOpenChange={setReviewing}
+      />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatCard label={t(`${M}.created`)} value={formatCount(counts.created_products)} />
         <StatCard label={t(`${M}.linked`)} value={formatCount(counts.linked_products)} />

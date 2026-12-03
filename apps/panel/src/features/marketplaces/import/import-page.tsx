@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link, useParams } from "@tanstack/react-router"
+import { Link, useParams, useSearch } from "@tanstack/react-router"
 import { Lock, PlugZap } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
@@ -49,7 +49,14 @@ const signatureOf = (run: ImportRun) =>
  * seconds while the tab is visible. Those who cannot change settings see
  * it all with the buttons off.
  */
-export function ImportPage({ channel }: { channel: MarketplaceChannel }) {
+export function ImportPage({
+  channel,
+  stockReview = false,
+}: {
+  channel: MarketplaceChannel
+  /** Open the result's stock review at once (`?stock=1`). */
+  stockReview?: boolean
+}) {
   const { t } = useTranslation()
   const client = useQueryClient()
   const name = CHANNEL_NAMES[channel]
@@ -193,6 +200,7 @@ export function ImportPage({ channel }: { channel: MarketplaceChannel }) {
           channel={channel}
           run={run}
           writable={writable}
+          stockReview={stockReview}
           onReview={() => {
             choose("review")
           }}
@@ -205,5 +213,8 @@ export function ImportPage({ channel }: { channel: MarketplaceChannel }) {
 /** The route's page: its channel from the address (the route turned any other away). */
 export function ImportRoute() {
   const { channel } = useParams({ from: "/_auth/settings/marketplaces/$channel/import" })
-  return isMarketplaceChannel(channel) ? <ImportPage key={channel} channel={channel} /> : null
+  const { stock } = useSearch({ from: "/_auth/settings/marketplaces/$channel/import" })
+  return isMarketplaceChannel(channel) ? (
+    <ImportPage key={channel} channel={channel} stockReview={stock === true} />
+  ) : null
 }

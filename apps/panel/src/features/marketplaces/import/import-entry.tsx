@@ -10,6 +10,8 @@ import { CHANNEL_NAMES } from "@/features/marketplaces/channels"
 import type { MarketplaceChannel } from "@/features/marketplaces/channels"
 import { currentRunQuery, isActive } from "@/features/marketplaces/import/import-api"
 import type { ImportRun } from "@/features/marketplaces/import/import-api"
+import { stockWaitingOf } from "@/features/marketplaces/import/stock-review-api"
+import { StockWaitingAlert } from "@/features/marketplaces/import/stock-waiting"
 import { productsQuery } from "@/features/marketplaces/listings-api"
 
 const M = "marketplaces.import.entry"
@@ -48,7 +50,7 @@ function runLine(t: TFunction, run: ImportRun): string | null {
  * and a run's state (scanning, waiting for review, importing, the last
  * result) with a way back to it.
  */
-export function ImportEntry({ channel }: { channel: MarketplaceChannel }) {
+function EntryState({ channel }: { channel: MarketplaceChannel }) {
   const { t } = useTranslation()
   const name = CHANNEL_NAMES[channel]
   const current = useQuery(currentRunQuery(channel, false))
@@ -105,6 +107,39 @@ export function ImportEntry({ channel }: { channel: MarketplaceChannel }) {
     <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3">
       <p className="text-sm text-muted-foreground">{t(`${M}.hint`, { name })}</p>
       {go(t(`${M}.action`))}
+    </div>
+  )
+}
+
+/**
+ * The entry, and above it the call to the stock review when listings of
+ * a finished run wait for the seller's stock choice (contract change 4).
+ */
+export function ImportEntry({ channel }: { channel: MarketplaceChannel }) {
+  const { t } = useTranslation()
+  const current = useQuery(currentRunQuery(channel, false))
+  const run = current.data ?? null
+  const waiting = run && !isActive(run) ? stockWaitingOf(run) : 0
+  if (waiting === 0) {
+    return <EntryState channel={channel} />
+  }
+  return (
+    <div className="flex flex-col gap-3">
+      <StockWaitingAlert
+        count={waiting}
+        action={
+          <Button asChild size="sm">
+            <Link
+              to="/settings/marketplaces/$channel/import"
+              params={{ channel }}
+              search={{ stock: true }}
+            >
+              {t("marketplaces.import.stock.open")}
+            </Link>
+          </Button>
+        }
+      />
+      <EntryState channel={channel} />
     </div>
   )
 }

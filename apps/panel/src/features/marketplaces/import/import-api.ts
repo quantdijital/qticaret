@@ -44,6 +44,10 @@ export interface ImportRunCounts {
   created_products: number
   linked_products: number
   image_failures: number
+  /** Contract change 3: items by the seller's choice, whatever their state. */
+  by_action?: { create: number; link: number; skip: number; unresolved: number }
+  /** Contract change 4: items whose listings wait for the seller's stock choice. */
+  stock_mismatch?: number
 }
 
 export interface ImportRun {
@@ -85,6 +89,8 @@ export interface ImportItemVariant {
   vat_rate: number | null
   match: ImportVariantMatch | null
   already_linked: boolean
+  /** Contract change 4: our sellable stock when the listing was adopted (`quantity` is the marketplace's). */
+  our_quantity?: number | null
 }
 
 export type RemoteState =
@@ -119,6 +125,8 @@ export interface ItemsFilter {
   status?: ImportItemStatus | undefined
   action?: ImportAction | "unresolved" | undefined
   q?: string | undefined
+  /** Contract change 4: items carrying a warning (`stock_mismatch`). */
+  warning?: string | undefined
   page: number
 }
 
@@ -139,7 +147,7 @@ export const ACTIVE_STATUSES: ReadonlySet<ImportRunStatus> = new Set([
 export const isActive = (run: ImportRun | null | undefined): boolean =>
   run ? ACTIVE_STATUSES.has(run.status) : false
 
-const rootOf = (channel: MarketplaceChannel) => `/admin/marketplaces/${channel}/imports`
+export const rootOf = (channel: MarketplaceChannel) => `/admin/marketplaces/${channel}/imports`
 export const importsKeyOf = (channel: MarketplaceChannel) =>
   [...listingsKeyOf(channel), "imports"] as const
 
@@ -165,6 +173,7 @@ export const itemsQuery = (channel: MarketplaceChannel, runId: string, filter: I
             ...(filter.status ? { status: filter.status } : {}),
             ...(filter.action ? { action: filter.action } : {}),
             ...(filter.q?.trim() ? { q: filter.q.trim().slice(0, 100) } : {}),
+            ...(filter.warning ? { warning: filter.warning } : {}),
             limit: IMPORT_PAGE_SIZE,
             offset: filter.page * IMPORT_PAGE_SIZE,
           },
@@ -203,7 +212,7 @@ export const itemCountQuery = (
  * screens need the key beside it (`code`, adr/0021) to explain a plan
  * limit or a missing account in their own words.
  */
-async function post<T>(path: string, body: unknown): Promise<T> {
+export async function post<T>(path: string, body: unknown): Promise<T> {
   const response = await fetch(path, {
     method: "POST",
     credentials: "same-origin",

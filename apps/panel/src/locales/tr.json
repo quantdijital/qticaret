@@ -9539,7 +9539,8 @@
       "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi",
       "import_failed": "{{channel}}: {{count}} ürün aktarılamadı ya da kararınızı bekliyor",
       "import_finished": "{{channel}}: {{count}} ürün aktarıldı",
-      "importFinishedDescription": "{{failed}} hatalı, {{waiting}} ürün kararınızı bekliyor."
+      "importFinishedDescription": "{{failed}} hatalı, {{waiting}} ürün kararınızı bekliyor.",
+      "importStockWaiting": "{{count}} üründe stok farkı kararınızı bekliyor."
     }
   },
   "content": {
@@ -17600,7 +17601,8 @@
         "mapping": "Eşleme sekmesini aç",
         "general": "Genel sekmesinde hesabı aç"
       },
-      "subjectLabel": "Konu"
+      "subjectLabel": "Konu",
+      "importStalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Aktarma ekranından kalanları yeniden deneyebilirsiniz."
     },
     "brands": {
       "title": "Marka eşleme",
@@ -17911,7 +17913,11 @@
         "import_not_editable": "Bu ürünün kararı artık değiştirilemez.",
         "import_not_retryable": "Bu aktarım şu anda yeniden denenemez.",
         "import_nothing_failed": "Yeniden denenecek hatalı ürün yok.",
-        "unknown": "Bir şey ters gitti. Biraz sonra yeniden deneyin."
+        "unknown": "Bir şey ters gitti. Biraz sonra yeniden deneyin.",
+        "import_stalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Kalanları yeniden deneyebilirsiniz.",
+        "import_stock_not_held": "Bu ürünlerin stoku artık beklemiyor; liste yenilendi.",
+        "import_no_location": "Pazaryerindeki stoku yazacak depo bulunamadı.",
+        "imports_busy": "Şu anda başka bir aktarma işlemi sürüyor. Biraz sonra yeniden deneyin."
       },
       "decisions": {
         "create": "Yeni ürün",
@@ -17969,11 +17975,21 @@
         "category_created": "Kategori yoktu; pazaryerindeki adıyla açıldı.",
         "brand_created": "Marka yoktu; pazaryerindeki adıyla açıldı.",
         "variant_unmatched": "Bazı pazaryeri varyantları ürününüzde eşleşmedi; bunlar bağlanmadı.",
-        "price_missing": "Fiyat yoktu; ürün fiyatsız açıldı.",
-        "stock_skipped": "Stok adetleri alınmadı.",
+        "price_missing": "Fiyat yoktu ya da 0'dı. Ürün, fiyat girilene kadar taslak kalır.",
+        "stock_skipped": "Stok adetleri alınmadı: ayar kapalıydı ya da stoku yazacak depo yoktu.",
         "description_trimmed": "Açıklama sınırı aştığı için kısaltıldı.",
         "codes_dropped": "Ürünlerinizde zaten kullanılan barkod ve stok kodları yeni üründe boş bırakıldı.",
-        "other": "Bu ürünün bir uyarısı var."
+        "other": "Bu ürünün bir uyarısı var.",
+        "stock_mismatch": "Mağazanızdaki stok pazaryerindekinden az. Eşitleme kararınızı bekliyor; pazaryerindeki ilan değişmedi.",
+        "stock_resolved": "Stok kararınız uygulandı; eşitleme başladı.",
+        "enterPrice": "Fiyat gir",
+        "badges": {
+          "stock_mismatch": "Stok farkı",
+          "price_missing": "Fiyat yok",
+          "stock_skipped": "Stok alınmadı",
+          "image_failed": "Görsel eksik",
+          "stock_resolved": "Stok eşitlendi"
+        }
       },
       "review": {
         "columns": {
@@ -18039,7 +18055,8 @@
           "price": "Satış fiyatı",
           "stock": "Stok",
           "match": "Mağazanızda"
-        }
+        },
+        "ourStock": "Mağazanızda: {{count}}"
       },
       "conflict": {
         "title": "Çakışmayı çöz",
@@ -18101,7 +18118,8 @@
           "link": "{{formatted}} ürün var olan ürününüze bağlanacak",
           "skip": "{{formatted}} ürün atlanacak",
           "waiting": "{{count}} ürün karar bekliyor; aktarılmayacak"
-        }
+        },
+        "stockRule": "Bağlanan ilanlarda stok farkı varsa eşitleme sizin kararınızı bekler."
       },
       "progress": {
         "barLabel": "Aktarım",
@@ -18159,6 +18177,38 @@
       "scanNotes": {
         "truncated": "Katalog kısmen okundu: tarama 50.000 varyant sınırında durdu.",
         "skipped": "Pazaryerinin yanıtında {{count}} satır okunamadı; bunlar listede yok."
+      },
+      "stock": {
+        "waiting": "{{count}} üründe stok farkı var. Eşitleme bekletiliyor; pazaryerindeki ilanlarınız değişmedi.",
+        "open": "Stok farkını incele",
+        "title": "Stok farkı",
+        "description": "Bu ürünlerin {{name}} ilanları bekletiliyor. Hangi adedin geçerli olacağını seçin.",
+        "columns": {
+          "product": "Ürün",
+          "action": "Seçim"
+        },
+        "quantities": "Mağazanızda: {{ours}} · Pazaryerinde: {{theirs}}",
+        "moreVariants": "+{{count}} varyant daha",
+        "recommended": "(önerilen)",
+        "useMarketplace": "Pazaryerindeki stoku al",
+        "useMarketplaceHint": "Pazaryerindeki adet mağaza deponuza yazılır, sonra eşitleme başlar. Pazaryerindeki ilan değişmez.",
+        "useMarketplaceFor": "Pazaryerindeki stoku al: {{title}}",
+        "useMarketplaceSelected": "Pazaryerindeki stoku al ({{count}})",
+        "useOurs": "Mağaza stokunu gönder",
+        "useOursHint": "Pazaryerindeki ilanın stoku mağazanızdaki adet olur.",
+        "useOursFor": "Mağaza stokunu gönder: {{title}}",
+        "useOursSelected": "Mağaza stokunu gönder ({{count}})",
+        "zeroTitle": "Mağaza stoku gönderilsin mi",
+        "zeroText": "Seçtiklerinizden {{count}} üründe mağaza stoku 0. Gönderirseniz bu ilanlar {{name}} üzerinde stoksuz kalır ve satılamaz.",
+        "zeroConfirm": "Stoku gönder",
+        "noLocation": "Pazaryerindeki stoku yazacak depo bulunamadı. Depolar sayfasında bir depo ekleyin ve {{name}} satış kanalına bağlı olduğunu kontrol edin; ya da mağaza stokunu gönderin.",
+        "openLocations": "Depoları aç",
+        "kitNote": "{{count}} ürün set (birden çok parçadan oluşan) ürün olduğu için değişmedi. Stokunu ürün sayfasından girin.",
+        "done": {
+          "marketplace": "{{count}} ürünün stoku pazaryerinden alındı; eşitleme başladı.",
+          "ours": "{{count}} ürünün mağaza stoku gönderiliyor."
+        },
+        "empty": "Stok farkı bekleyen ürün yok."
       }
     }
   }

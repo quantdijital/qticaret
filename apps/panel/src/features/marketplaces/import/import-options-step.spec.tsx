@@ -17,16 +17,11 @@ vi.mock("@tanstack/react-router", () => ({
 
 const postMock = vi.fn()
 
-function renderStep(writable = true) {
+function renderStep(writable = true, run = runOf("ready")) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(
     <QueryClientProvider client={client}>
-      <ImportOptionsStep
-        channel="trendyol"
-        run={runOf("ready")}
-        writable={writable}
-        onBack={vi.fn()}
-      />
+      <ImportOptionsStep channel="trendyol" run={run} writable={writable} onBack={vi.fn()} />
     </QueryClientProvider>
   )
 }
@@ -131,5 +126,23 @@ describe("ImportOptionsStep", () => {
     renderStep(false)
     expect(screen.getByRole("button", { name: "Aktarmayı başlat" })).toBeDisabled()
     expect(screen.getByRole("switch", { name: "Taslak olarak aç" })).toBeDisabled()
+  })
+
+  it("takes a ready run's counts by choice without reading the items, and says the stock rule", async () => {
+    const user = userEvent.setup()
+    renderStep(
+      true,
+      runOf("ready", {
+        counts: { by_action: { create: 7, link: 5, skip: 1, unresolved: 0 } },
+      })
+    )
+    expect(screen.getByText(/stok farkı varsa eşitleme sizin kararınızı bekler/)).toBeVisible()
+    await user.click(screen.getByRole("button", { name: "Aktarmayı başlat" }))
+    const summary = within(await screen.findByRole("alertdialog")).getByTestId(
+      "import-confirm-summary"
+    )
+    expect(summary).toHaveTextContent("7 yeni ürün açılacak")
+    expect(summary).toHaveTextContent("5 ürün var olan ürününüze bağlanacak")
+    expect(sdkFetch).not.toHaveBeenCalled()
   })
 })

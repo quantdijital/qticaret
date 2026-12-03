@@ -38,18 +38,24 @@ export function marketplaceIssueAlert(t: TFunction, data: Record<string, unknown
   const finished = trigger === "import_finished"
   const failed = typeof data["failed"] === "number" ? data["failed"] : 0
   const waiting = typeof data["waiting"] === "number" ? data["waiting"] : 0
+  // Contract change 4: listings held until the shop picks which stock stands
+  const stock = typeof data["stock_waiting"] === "number" ? data["stock_waiting"] : 0
+  const finishedText = [
+    t("notifications.marketplaceIssue.importFinishedDescription", { failed, waiting }),
+    stock > 0 ? t("notifications.marketplaceIssue.importStockWaiting", { count: stock }) : "",
+  ]
+    .filter(Boolean)
+    .join(" ")
   return {
     title: t(`notifications.marketplaceIssue.${trigger}`, {
       ...values,
       defaultValue: t("notifications.marketplaceIssue.other", values),
     }),
-    description: finished
-      ? t("notifications.marketplaceIssue.importFinishedDescription", { failed, waiting })
-      : t("notifications.marketplaceIssue.description", values),
+    description: finished ? finishedText : t("notifications.marketplaceIssue.description", values),
     Icon: Store,
     tone: URGENT.has(trigger)
       ? "bg-destructive-soft text-destructive-text"
-      : finished && failed + waiting === 0
+      : finished && failed + waiting + stock === 0
         ? "bg-success-soft text-success-text"
         : "bg-warning-soft text-warning-text",
     // A product import's alert opens its run, where its items are decided or tried again

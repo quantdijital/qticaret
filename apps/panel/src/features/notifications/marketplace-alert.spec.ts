@@ -55,4 +55,20 @@ describe("a marketplace issue in the bell (standard §3)", () => {
       params: { channel: "n11" },
     })
   })
+
+  it("adds the listings that wait for a stock choice and stays amber", () => {
+    const alert = marketplaceIssueAlert(t, {
+      kind: "marketplace_issue",
+      channel: "trendyol",
+      trigger: "import_finished",
+      count: 10,
+      failed: 0,
+      waiting: 0,
+      stock_waiting: 3,
+    })
+    expect(alert?.description).toBe(
+      "0 hatalı, 0 ürün kararınızı bekliyor. 3 üründe stok farkı kararınızı bekliyor."
+    )
+    expect(alert?.tone).toContain("warning")
+  })
 })

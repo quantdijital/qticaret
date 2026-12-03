@@ -8,6 +8,7 @@ import {
   ItemOutcome,
   RemoteThumb,
 } from "@/features/marketplaces/import/import-parts"
+import { WarningBadges } from "@/features/marketplaces/import/warning-badges"
 
 const M = "marketplaces.import.review"
 
@@ -84,8 +85,9 @@ export function reviewColumns(
       header: t(`${M}.columns.outcome`),
       className: "hidden md:table-cell",
       cell: (item) => (
-        <div className="max-w-72 text-[13px] leading-5">
+        <div className="flex max-w-72 flex-col gap-1 text-[13px] leading-5">
           <ItemOutcome item={item} />
+          <WarningBadges item={item} />
         </div>
       ),
     },

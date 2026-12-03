@@ -226,6 +226,24 @@ describe("ImportPage", () => {
     })
   })
 
+  it("calls calmly to the stock review when listings wait, and opens it", async () => {
+    const user = userEvent.setup()
+    server.run = runOf("done", {
+      import_started_at: "2026-12-03T10:00:00Z",
+      counts: { done: 3, stock_mismatch: 2 },
+    })
+    server.items = [itemOf("s1", { status: "done", warnings: ["stock_mismatch"] })]
+    renderPage()
+    expect(await screen.findByTestId("import-stock-waiting")).toHaveTextContent(
+      "2 üründe stok farkı var. Eşitleme bekletiliyor; pazaryerindeki ilanlarınız değişmedi."
+    )
+    await user.click(screen.getByRole("button", { name: "Stok farkını incele" }))
+    const dialog = await screen.findByRole("dialog")
+    expect(
+      await within(dialog).findByRole("button", { name: "Pazaryerindeki stoku al: Ürün s1" })
+    ).toBeVisible()
+  })
+
   it("says what the scan could not read", async () => {
     server.run = { ...runOf("ready"), skipped_rows: 3, truncated: true }
     renderPage()

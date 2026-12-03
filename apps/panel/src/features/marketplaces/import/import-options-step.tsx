@@ -61,9 +61,25 @@ export function ImportOptionsStep({
   const [touched, setTouched] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const start = useStartImport(channel)
-  const creates = useQuery(itemCountQuery(channel, run.id, { action: "create", status: "pending" }))
-  const links = useQuery(itemCountQuery(channel, run.id, { action: "link", status: "pending" }))
-  const skips = useQuery(itemCountQuery(channel, run.id, { action: "skip" }))
+  // The run's own counts by choice (contract change 3) hold while nothing is imported yet;
+  // after an import they count done items too, so the pending ones are read one row each
+  const byAction = run.status === "ready" ? run.counts.by_action : undefined
+  const counting = byAction === undefined
+  const creates = useQuery({
+    ...itemCountQuery(channel, run.id, { action: "create", status: "pending" }),
+    enabled: counting,
+  })
+  const links = useQuery({
+    ...itemCountQuery(channel, run.id, { action: "link", status: "pending" }),
+    enabled: counting,
+  })
+  const skips = useQuery({
+    ...itemCountQuery(channel, run.id, { action: "skip" }),
+    enabled: counting,
+  })
+  const toCreate = byAction?.create ?? creates.data ?? 0
+  const toLink = byAction?.link ?? links.data ?? 0
+  const toSkip = byAction?.skip ?? skips.data ?? 0
   const problem = percentProblem(form)
   const body = startBodyOf(form)
   const change = (next: Partial<OptionsForm>) => {
@@ -89,7 +105,7 @@ export function ImportOptionsStep({
           <SwitchRow
             id="import-stock"
             label={t(`${M}.stock`)}
-            hint={t(`${M}.stockHint`)}
+            hint={`${t(`${M}.stockHint`)} ${t(`${M}.stockRule`)}`}
             checked={form.importStock}
             onChange={(importStock) => {
               change({ importStock })
@@ -179,7 +195,7 @@ export function ImportOptionsStep({
           <CircleAlert aria-hidden="true" />
           <AlertDescription>
             {code === PLAN_LIMIT
-              ? t(`${M}.planLimit`, { count: creates.data ?? 0 })
+              ? t(`${M}.planLimit`, { count: toCreate })
               : code?.startsWith("marketplaces.import_")
                 ? t(serverErrorKey(code), { defaultValue: errorText(t, start.error) })
                 : errorText(t, start.error)}
@@ -227,20 +243,20 @@ export function ImportOptionsStep({
         <ul className="flex flex-col gap-1 text-sm" data-testid="import-confirm-summary">
           <li>
             {t(`${M}.summary.create`, {
-              count: creates.data ?? 0,
-              formatted: formatCount(creates.data ?? 0),
+              count: toCreate,
+              formatted: formatCount(toCreate),
             })}
           </li>
           <li>
             {t(`${M}.summary.link`, {
-              count: links.data ?? 0,
-              formatted: formatCount(links.data ?? 0),
+              count: toLink,
+              formatted: formatCount(toLink),
             })}
           </li>
           <li>
             {t(`${M}.summary.skip`, {
-              count: skips.data ?? 0,
-              formatted: formatCount(skips.data ?? 0),
+              count: toSkip,
+              formatted: formatCount(toSkip),
             })}
           </li>
           {run.counts.unresolved > 0 ? (

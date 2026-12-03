@@ -9539,7 +9539,8 @@
       "question_answer_rejected": "{{channel}}: an answer was rejected",
       "import_failed": "{{channel}}: {{count}} products not imported or waiting for your choice",
       "import_finished": "{{channel}}: {{count}} products imported",
-      "importFinishedDescription": "{{failed}} failed, {{waiting}} waiting for your choice."
+      "importFinishedDescription": "{{failed}} failed, {{waiting}} waiting for your choice.",
+      "importStockWaiting": "{{count}} products have a stock difference waiting for your choice."
     }
   },
   "content": {
@@ -17600,7 +17601,8 @@
         "mapping": "Open the Mapping tab",
         "general": "Open the account on the General tab"
       },
-      "subjectLabel": "Subject"
+      "subjectLabel": "Subject",
+      "importStalled": "The import made no progress for a long time and was stopped. You can retry the rest on the import screen."
     },
     "brands": {
       "title": "Brand mapping",
@@ -17911,7 +17913,11 @@
         "import_not_editable": "This product's choice can no longer be changed.",
         "import_not_retryable": "This import cannot be retried right now.",
         "import_nothing_failed": "There are no failed products to retry.",
-        "unknown": "Something went wrong. Try again shortly."
+        "unknown": "Something went wrong. Try again shortly.",
+        "import_stalled": "The import made no progress for a long time and was stopped. You can retry the rest.",
+        "import_stock_not_held": "These products no longer wait for stock; the list was refreshed.",
+        "import_no_location": "No warehouse was found to write the marketplace's stock to.",
+        "imports_busy": "Another import task is running. Try again shortly."
       },
       "decisions": {
         "create": "New product",
@@ -17969,11 +17975,21 @@
         "category_created": "The category did not exist; it was created with the marketplace's name.",
         "brand_created": "The brand did not exist; it was created with the marketplace's name.",
         "variant_unmatched": "Some marketplace variants did not match your product and were not linked.",
-        "price_missing": "There was no price; the product was created without one.",
-        "stock_skipped": "Stock quantities were not imported.",
+        "price_missing": "There was no price, or it was 0. The product stays a draft until a price is entered.",
+        "stock_skipped": "Stock quantities were not imported: the setting was off or there was no warehouse to write them to.",
         "description_trimmed": "The description was shortened to fit the limit.",
         "codes_dropped": "Barcodes and stock codes already used by your products were left empty on the new product.",
-        "other": "This product has a warning."
+        "other": "This product has a warning.",
+        "stock_mismatch": "Your stock is lower than the marketplace's. Sync waits for your choice; the marketplace listing has not changed.",
+        "stock_resolved": "Your stock choice was applied; sync has started.",
+        "enterPrice": "Enter a price",
+        "badges": {
+          "stock_mismatch": "Stock difference",
+          "price_missing": "No price",
+          "stock_skipped": "No stock imported",
+          "image_failed": "Images missing",
+          "stock_resolved": "Stock synced"
+        }
       },
       "review": {
         "columns": {
@@ -18039,7 +18055,8 @@
           "price": "Sale price",
           "stock": "Stock",
           "match": "In your store"
-        }
+        },
+        "ourStock": "In your store: {{count}}"
       },
       "conflict": {
         "title": "Resolve the conflict",
@@ -18101,7 +18118,8 @@
           "link": "{{formatted}} products will be linked to your existing products",
           "skip": "{{formatted}} products will be skipped",
           "waiting": "{{count}} products are waiting for your choice and will not be imported"
-        }
+        },
+        "stockRule": "If a linked listing's stock differs, sync waits for your choice."
       },
       "progress": {
         "barLabel": "Import",
@@ -18159,6 +18177,38 @@
       "scanNotes": {
         "truncated": "The catalogue was read in part: the scan stopped at the 50,000-variant limit.",
         "skipped": "{{count}} rows of the marketplace's answer could not be read; they are not listed."
+      },
+      "stock": {
+        "waiting": "{{count}} products have a stock difference. Sync is on hold; your marketplace listings have not changed.",
+        "open": "Review stock differences",
+        "title": "Stock difference",
+        "description": "These products' {{name}} listings are on hold. Choose which quantity stands.",
+        "columns": {
+          "product": "Product",
+          "action": "Choice"
+        },
+        "quantities": "In your store: {{ours}} · On the marketplace: {{theirs}}",
+        "moreVariants": "+{{count}} more variants",
+        "recommended": "(recommended)",
+        "useMarketplace": "Use the marketplace stock",
+        "useMarketplaceHint": "The marketplace quantity is written to your store's warehouse, then sync starts. The marketplace listing does not change.",
+        "useMarketplaceFor": "Use the marketplace stock: {{title}}",
+        "useMarketplaceSelected": "Use the marketplace stock ({{count}})",
+        "useOurs": "Send the store stock",
+        "useOursHint": "The marketplace listing's stock becomes your store's quantity.",
+        "useOursFor": "Send the store stock: {{title}}",
+        "useOursSelected": "Send the store stock ({{count}})",
+        "zeroTitle": "Send the store stock?",
+        "zeroText": "{{count}} of the selected products have 0 in your store. If you send it, these listings go out of stock on {{name}} and cannot be sold.",
+        "zeroConfirm": "Send stock",
+        "noLocation": "No warehouse was found to write the marketplace's stock to. Add a warehouse on the Warehouses page and check it is linked to the {{name}} sales channel, or send the store stock.",
+        "openLocations": "Open warehouses",
+        "kitNote": "{{count}} products are bundles (made of several items) and were not changed. Enter their stock on the product page.",
+        "done": {
+          "marketplace": "Took the marketplace stock for {{count}} products; sync has started.",
+          "ours": "Sending the store stock for {{count}} products."
+        },
+        "empty": "No products wait for a stock choice."
       }
     }
   }

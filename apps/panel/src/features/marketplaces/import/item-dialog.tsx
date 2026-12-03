@@ -9,6 +9,7 @@ import {
   ItemOutcome,
   RemoteThumb,
 } from "@/features/marketplaces/import/import-parts"
+import { WarningList } from "@/features/marketplaces/import/warning-badges"
 import { formatLira } from "@/features/marketplaces/price-rule"
 
 const M = "marketplaces.import.item"
@@ -93,17 +94,7 @@ export function ItemDialog({ item, onClose }: { item: ImportItem | null; onClose
               ) : null}
             </dl>
           </div>
-          {item.warnings.length > 0 ? (
-            <ul className="flex flex-col gap-1 rounded-md bg-warning-soft px-3 py-2 text-[13px] text-warning-text">
-              {item.warnings.map((warning) => (
-                <li key={warning}>
-                  {t(`marketplaces.import.warnings.${warning}`, {
-                    defaultValue: t("marketplaces.import.warnings.other"),
-                  })}
-                </li>
-              ))}
-            </ul>
-          ) : null}
+          <WarningList item={item} />
           <div className="overflow-x-auto rounded-md border">
             <table className="w-full min-w-[40rem] text-[13px]">
               <thead className="bg-muted/50 text-left text-muted-foreground">
@@ -142,6 +133,13 @@ export function ItemDialog({ item, onClose }: { item: ImportItem | null; onClose
                     </td>
                     <td className="px-3 py-2 text-right tabular-nums">
                       {formatCount(variant.quantity)}
+                      {variant.our_quantity !== undefined &&
+                      variant.our_quantity !== null &&
+                      variant.our_quantity !== variant.quantity ? (
+                        <span className="block text-xs text-warning-text">
+                          {t(`${M}.ourStock`, { count: variant.our_quantity })}
+                        </span>
+                      ) : null}
                     </td>
                     <td className="px-3 py-2">
                       <MatchCell variant={variant} />
