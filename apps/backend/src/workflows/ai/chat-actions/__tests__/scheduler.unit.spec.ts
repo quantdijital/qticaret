@@ -202,6 +202,28 @@ describe("planned work cut short (review O3)", () => {
     ])
   })
 
+  it("a return cut short is told as a return not made: no later return mends it (review Y2)", async () => {
+    const stuckReturn = rowOf({
+      id: "aiact_stuck",
+      status: "undoing",
+      revert_at: new Date(now.getTime() - 60 * MINUTE),
+      updated_at: new Date(now.getTime() - 60 * MINUTE),
+    })
+    const { container, notifications } = containerOf({ stuck: [stuckReturn] })
+
+    await runDueActions(container, now)
+
+    const sent = (
+      notifications.createNotifications.mock.calls as unknown as [
+        { trigger_type: string; receiver_id?: string | null },
+      ][]
+    ).map(([each]) => [each.trigger_type, each.receiver_id ?? null])
+    expect(sent).toEqual([
+      ["ai.action_revert_failed", "user_1"],
+      ["ai.action_team_revert_failed", null],
+    ])
+  })
+
   it("tells only the team when its approver left", async () => {
     const { container, notifications } = containerOf({ stuck: [stuckRun], users: [] })
 

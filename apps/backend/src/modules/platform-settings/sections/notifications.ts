@@ -20,7 +20,22 @@ export interface NotificationSettings {
   sms_daily_limit: number
   /** E-mails the shop sends a day at most (F10 M9): a guard on the sender's reputation; staff hear at 80%. */
   email_daily_limit: number
+  /**
+   * The summary e-mail (Özet e-postası) to the owners and the staff who
+   * asked for it: yesterday's or last week's numbers and what waits. Off
+   * until the owner turns it on; on by default is this default's one line.
+   */
+  summary_mode: SummaryMode
+  /** The hour it goes, Turkey time (0–23). */
+  summary_hour: number
+  /** The weekly one's day, ISO (1 Monday … 7 Sunday). */
+  summary_weekday: number
+  /** A day without orders sends nothing. */
+  summary_skip_empty: boolean
 }
+
+export const SUMMARY_MODES = ["off", "daily", "weekly", "both"] as const
+export type SummaryMode = (typeof SUMMARY_MODES)[number]
 
 /** Who on the staff hears of what by e-mail (F9.7, adr/0036); the bell shows alerts anyway. */
 export const notificationsSection = defineSection<NotificationSettings>(
@@ -43,6 +58,10 @@ export const notificationsSection = defineSection<NotificationSettings>(
     alert_marketplace_issues: z.enum(ISSUE_EMAIL_MODES),
     sms_daily_limit: z.number().int().min(1).max(100_000),
     email_daily_limit: z.number().int().min(100).max(200_000),
+    summary_mode: z.enum(SUMMARY_MODES),
+    summary_hour: z.number().int().min(0).max(23),
+    summary_weekday: z.number().int().min(1).max(7),
+    summary_skip_empty: z.boolean(),
   },
   {
     staff_emails: [],
@@ -54,5 +73,10 @@ export const notificationsSection = defineSection<NotificationSettings>(
     alert_marketplace_issues: "instant",
     sms_daily_limit: 500,
     email_daily_limit: 5000,
+    // Off: the owner turns it on (setting it to "daily" here is all "on by default" takes)
+    summary_mode: "off",
+    summary_hour: 8,
+    summary_weekday: 1,
+    summary_skip_empty: true,
   }
 )

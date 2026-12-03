@@ -205,9 +205,19 @@ export function run(
     manager?: boolean
     /** The shop's assistant on (the default) or off at run time. */
     feature?: boolean
+    /** The action's approver was removed from the team. */
+    approverLeft?: boolean
   } = {}
 ) {
   const container = createMedusaContainer()
+  container.register(
+    Modules.USER,
+    asValue({
+      listUsers: jest.fn((filter: { id: string }) =>
+        Promise.resolve(who.approverLeft === true ? [] : [{ id: filter.id }])
+      ),
+    })
+  )
   container.register(AI_CHAT_MODULE, asValue(store))
   container.register(AUDIT_LOG_MODULE, asValue(audit))
   container.register(Modules.NOTIFICATION, asValue(notifications))

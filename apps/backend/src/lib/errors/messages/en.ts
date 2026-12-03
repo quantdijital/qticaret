@@ -760,6 +760,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The address cannot point inside the shop's network or to a local server.",
   "webhook.url_invalid": "The address is not valid.",
   "webhook.url_port": "The address can use port 443 only.",
+  "summary_email.nothing_to_save": "There is nothing to save.",
+  "summary_email.not_sent": "The sample summary could not be sent; check the e-mail settings.",
   "staff.no_role": "Your account has no role in this shop; ask the shop's owner.",
   "staff.unknown": "No such team member.",
   "staff.remove_self": "You cannot remove yourself from the team.",
@@ -897,6 +899,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.credits_order_open":
     "You already have a credit top-up request waiting. You can open a new one once it is settled.",
   "ai.credits_pack_unknown": "This credit pack is no longer offered. Pick another from the list.",
+  "ai.usage_range_invalid":
+    "The date range is not valid: the start cannot be after the end, nor the end after today.",
+  "ai.usage_range_too_old": "Usage is shown for up to 12 months back.",
   "email_credits.order_open":
     "You already have an e-mail pack request waiting. You can open a new one once it is settled.",
   "email_credits.pack_unknown":

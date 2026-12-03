@@ -8,11 +8,12 @@ import { formatEstimate } from "@/features/ai/format"
 import { AiPage } from "./ai-page"
 
 const fetchMock = vi.hoisted(() => vi.fn())
+const staff = vi.hoisted(() => ({ role: "owner" }))
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("@/features/auth/api/staff", () => ({
   useCan: () => true,
-  useStaff: () => ({ role: "owner" }),
+  useStaff: () => staff,
 }))
 vi.mock("@tanstack/react-router", () => ({
   // The page's first tab (the services) opens; the writing guidance is the second
@@ -247,6 +248,21 @@ describe("AiPage", () => {
       }
     })
     expect(screen.getAllByText(/şifreleme anahtarı tanımlı değil/)).toHaveLength(1)
+  })
+
+  it("shows the usage tab, staff named, to the owner and admin only", async () => {
+    serve(true)
+    const owner = renderPage()
+    expect(await screen.findByRole("tab", { name: "Kullanım" })).toBeInTheDocument()
+    owner.unmount()
+    staff.role = "operations"
+    try {
+      renderPage()
+      await screen.findByRole("tab", { name: "Servisler" })
+      expect(screen.queryByRole("tab", { name: "Kullanım" })).toBeNull()
+    } finally {
+      staff.role = "owner"
+    }
   })
 })
 

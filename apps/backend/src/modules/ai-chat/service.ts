@@ -9,7 +9,7 @@ import {
 import type { ActionRow } from "../../lib/ai/chat/actions/block"
 import { ACTION_COLUMNS, insertAction, managerOf } from "./actions-store"
 import type { NewAction } from "./actions-store"
-import { AiChatScheduleStore, PENDING_PLAN } from "./schedule-store"
+import { AiChatScheduleStore, KEPT_ACTION } from "./schedule-store"
 
 export interface ChatConversationRow {
   id: string
@@ -244,11 +244,11 @@ class AiChatModuleService extends AiChatScheduleStore {
     @MedusaContext() sharedContext: Context = {}
   ): Promise<boolean> {
     const manager = managerOf(sharedContext)
-    // A plan still ahead keeps its conversation (PR #697 review C1): cancelled or finished first.
-    // Locked, so an approval cannot slip in between the check and the delete
+    // A plan still ahead, or a run in flight, keeps its conversation (PR #697 review C1, Y1):
+    // cancelled or finished first. Locked, so the row cannot move between the check and the delete
     const pending = await manager.execute<{ id: string }[]>(
       `SELECT id FROM ai_chat_action
-        WHERE conversation_id = ? AND user_id = ? AND deleted_at IS NULL AND ${PENDING_PLAN}
+        WHERE conversation_id = ? AND user_id = ? AND deleted_at IS NULL AND ${KEPT_ACTION}
         LIMIT 1 FOR UPDATE`,
       [id, userId]
     )
@@ -263,7 +263,12 @@ class AiChatModuleService extends AiChatScheduleStore {
       return false
     }
     await manager.execute(`DELETE FROM ai_chat_message WHERE conversation_id = ?`, [id])
-    await manager.execute(`DELETE FROM ai_chat_action WHERE conversation_id = ?`, [id])
+    // An approval that slipped in after the check keeps its row: cut from its
+    // conversation it still runs, and its return is still made (review Y1)
+    await manager.execute(
+      `DELETE FROM ai_chat_action WHERE conversation_id = ? AND NOT ${KEPT_ACTION}`,
+      [id]
+    )
     return true
   }
 
@@ -287,7 +292,7 @@ class AiChatModuleService extends AiChatScheduleStore {
         RETURNING ${ACTION_COLUMNS}`,
       [userId]
     )
-    await manager.execute(`DELETE FROM ai_chat_action WHERE user_id = ? AND NOT ${PENDING_PLAN}`, [
+    await manager.execute(`DELETE FROM ai_chat_action WHERE user_id = ? AND NOT ${KEPT_ACTION}`, [
       userId,
     ])
     await manager.execute(
@@ -305,7 +310,16 @@ class AiChatModuleService extends AiChatScheduleStore {
     const manager = managerOf(sharedContext)
     await manager.execute(
       `DELETE FROM ai_chat_action WHERE conversation_id IN
-         (SELECT id FROM ai_chat_conversation WHERE updated_at < ?) AND NOT ${PENDING_PLAN}`,
+         (SELECT id FROM ai_chat_conversation WHERE updated_at < ?) AND NOT ${KEPT_ACTION}`,
+      [before]
+    )
+    // Rows kept past their conversation or their person (a return to make, a run in
+    // flight) go once that is over: nothing of a removed person stays for good
+    await manager.execute(
+      `DELETE FROM ai_chat_action
+        WHERE updated_at < ? AND NOT ${KEPT_ACTION}
+          AND NOT EXISTS (SELECT 1 FROM ai_chat_conversation AS conversation
+                           WHERE conversation.id = ai_chat_action.conversation_id)`,
       [before]
     )
     await manager.execute(

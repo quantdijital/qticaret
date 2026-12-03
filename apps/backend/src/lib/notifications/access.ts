@@ -106,6 +106,9 @@ export const ALERT_ACCESS: Readonly<Record<string, readonly [Method, string]>> =
   "accounting.sync_stopped": ["POST", "/admin/accounting/syncs/:id/retry"],
   // A provider's statement not matching the orders: the money's (the `money` capability's route)
   "payments.statement_mismatch": ["POST", "/admin/orders/:id/refunds"],
+  // The platform's AI credits low or gone ("Kredi azalınca haber ver"): who reads the wallet
+  "ai.credits_low": ["GET", "/admin/ai/credits"],
+  "ai.credits_empty": ["GET", "/admin/ai/credits"],
   // Today's exchange rate not taken (docs/24 D1-2): the international settings (the owner's)
   "exchange_rates.refresh_failed": ["POST", "/admin/platform-settings/international"],
   // A marketplace channel's trouble (pazaryeri-standardi §3): whoever sees the channel's page

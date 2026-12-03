@@ -56,11 +56,15 @@ export async function afterStaffLeft(
   }
   try {
     const rows = container.resolve(Modules.NOTIFICATION) as unknown as NotificationRows
-    const own = await rows.listNotifications(
-      { receiver_id: userId, channel: "feed" },
-      { select: ["id"], take: 1000 }
-    )
-    if (own.length > 0) {
+    // In pages until none is left (review Y3); bounded, so a delete that does nothing ends
+    for (let page = 0; page < 50; page += 1) {
+      const own = await rows.listNotifications(
+        { receiver_id: userId, channel: "feed" },
+        { select: ["id"], take: 1000 }
+      )
+      if (own.length === 0) {
+        break
+      }
       await rows.deleteNotifications(own.map((row) => row.id))
     }
   } catch (error) {

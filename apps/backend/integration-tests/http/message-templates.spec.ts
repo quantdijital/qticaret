@@ -48,7 +48,9 @@ medusaIntegrationTestRunner({
       // adr/0061 Ek "Destek talepleri": the owners told platform support answered
       // pazaryeri-standardi §3: the staff told of a marketplace channel's issues
       // adr/0091 Ek 2026-12-02 §4.3: a staff member told their login was locked
-      expect(list.data.templates).toHaveLength(48)
+      // "Kredi azalınca haber ver": the owners told the AI credits ran low or out
+      // docs/27 §4 (2026-12-03): the staff's daily and weekly summary
+      expect(list.data.templates).toHaveLength(50)
       const names = list.data.templates.map((template) => template.name)
       expect(names).not.toContain("account.wholesale_invite")
       expect(names).not.toContain("account.wholesale_enabled")

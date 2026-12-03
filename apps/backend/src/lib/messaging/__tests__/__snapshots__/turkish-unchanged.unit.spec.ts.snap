@@ -1910,6 +1910,26 @@ Bu e-posta, Örnek Mağaza yönetim panelindeki hesabınızın güvenliği için
 }
 `;
 
+exports[`Turkish staff.ai_credits renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "99bbdaf77230450301d4a1da39a477f63983fb67784c69a39e39a0199fc210d9",
+    "subject": "Örnek Mağaza: yapay zekâ krediniz azaldı",
+    "text": "Yapay zekâ krediniz azaldı
+
+Örnek Mağaza mağazasının yapay zekâ kredisinden 42 kredi kaldı (uyarı eşiği 100). Kredi bitince yapay zekâ özellikleri ek kredi alınana ya da yeni dönem başlayana kadar durur.
+
+Kredi yüklemek ya da bu uyarıyı kapatmak için yönetim panelinde Ayarlar > Yapay zekâ'yı açın.
+
+—
+
+Bu e-posta, Örnek Mağaza için yapay zekâ kredisi uyarısı açık olduğundan mağaza sahibi olarak size gönderildi. Ayarlar > Yapay zekâ > Kredi azalınca haber ver'den kapatabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
 exports[`Turkish staff.bank_transfer renders as it did before English came in 1`] = `
 {
   "payment=bank_transfer": {
@@ -2332,6 +2352,73 @@ Siparişi aç: https://magaza.example/orders/order_ornek
 —
 
 Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
+exports[`Turkish staff.summary renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "460f93188d0aa86f94c559db8343a3942bb1063c1e4bb79fa1e7dadfee55c379",
+    "subject": "Dün: 14 sipariş, 18.450 TL",
+    "text": "Günlük özet · 2 Aralık Çarşamba
+
+Bu bir örnek gönderimdir.
+
+Ciro: 18.450 TL (geçen haftanın aynı gününe göre +%12)
+Sipariş: 14 (geçen haftanın aynı gününe göre +%17)
+Ortalama sepet: 1.318 TL
+Yeni müşteri: 3
+
+En çok satanlar
+1. Örnek ürün A: 5 adet, 4.250 TL
+2. Örnek ürün B: 3 adet, 2.970 TL
+3. Örnek ürün C: 2 adet, 1.800 TL
+
+Dikkat isteyenler
+
+• Stoğu biten ürün: 3 (https://magaza.example/inventory?view=out)
+• Karar bekleyen iade talebi: 2 (https://magaza.example/orders/returns?view=requested)
+
+Raporu aç: https://magaza.example/reports
+
+Saati, günü ve kimin alacağını panelden değiştirebilirsiniz: Özet ayarları (https://magaza.example/settings/notifications?part=staff)
+
+—
+
+Bu özeti, Örnek Mağaza panelinde özet e-postası açık olduğu ve ekipte olduğunuz için aldınız.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+  "sample=false": {
+    "html_sha256": "2b0927c4d51749e4e58812287420aed44593bccc327ebd48d76984ddfde67e95",
+    "subject": "Dün: 14 sipariş, 18.450 TL",
+    "text": "Günlük özet · 2 Aralık Çarşamba
+
+Ciro: 18.450 TL (geçen haftanın aynı gününe göre +%12)
+Sipariş: 14 (geçen haftanın aynı gününe göre +%17)
+Ortalama sepet: 1.318 TL
+Yeni müşteri: 3
+
+En çok satanlar
+1. Örnek ürün A: 5 adet, 4.250 TL
+2. Örnek ürün B: 3 adet, 2.970 TL
+3. Örnek ürün C: 2 adet, 1.800 TL
+
+Dikkat isteyenler
+
+• Stoğu biten ürün: 3 (https://magaza.example/inventory?view=out)
+• Karar bekleyen iade talebi: 2 (https://magaza.example/orders/returns?view=requested)
+
+Raporu aç: https://magaza.example/reports
+
+Saati, günü ve kimin alacağını panelden değiştirebilirsiniz: Özet ayarları (https://magaza.example/settings/notifications?part=staff)
+
+—
+
+Bu özeti, Örnek Mağaza panelinde özet e-postası açık olduğu ve ekipte olduğunuz için aldınız.
 
 Örnek Mağaza · destek@magaza.example · +905321234567",
   },

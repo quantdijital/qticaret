@@ -11,9 +11,11 @@ import { AI_MODULE } from "../../modules/ai"
 import type AiModuleService from "../../modules/ai/service"
 import { AI_CHAT_MODULE } from "../../modules/ai-chat"
 import type AiChatModuleService from "../../modules/ai-chat/service"
-import { afterStaffLeft } from "../ai/chat-actions/staff-left"
+import { MESSAGING_MODULE } from "../../modules/messaging"
+import type MessagingModuleService from "../../modules/messaging/service"
 import { STAFF_ROLES_MODULE } from "../../modules/staff-roles"
 import type StaffRolesModuleService from "../../modules/staff-roles/service"
+import { afterStaffLeft } from "../ai/chat-actions/staff-left"
 
 interface Previous {
   user_id: string
@@ -59,6 +61,8 @@ const forgetAiStaffStep = createStep("staff-forget-ai", async (userId: string, {
     .forgetStaff(userId)
   // Their plans not yet run were cancelled: the team is told; their own alerts go (PR #697 C1, D6)
   await afterStaffLeft(container, userId, cancelled)
+  // Their own word on the summary e-mail and the periods it went for
+  await container.resolve<MessagingModuleService>(MESSAGING_MODULE).forgetSummaryPref(userId)
   return new StepResponse(undefined)
 })
 

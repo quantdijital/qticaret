@@ -317,6 +317,28 @@ medusaIntegrationTestRunner({
       expect((await remove()).status).toBe(200)
     })
 
+    it("keeps a conversation whose plan is running from being deleted (PR #697 review Y1)", async () => {
+      const card = await planRise(false)
+      const conversation = (await planned(owner.headers)).data.actions[0]?.conversation_id ?? ""
+      const pg = getContainer().resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+      // The job took it and is writing: its row takes the undo and the planned return
+      await pg.raw(
+        `UPDATE ai_chat_action SET status = 'confirmed', updated_at = now() WHERE id = ?`,
+        [card.action_id]
+      )
+
+      const removed = await settle(
+        http.delete(`/admin/ai/chat/conversations/${conversation}`, { headers: owner.headers })
+      )
+
+      expect(removed.status).toBe(409)
+      const kept = await pg.raw<{ rows: { id: string }[] }>(
+        `SELECT id FROM ai_chat_action WHERE id = ?`,
+        [card.action_id]
+      )
+      expect(kept.rows).toHaveLength(1)
+    })
+
     it("cancels a removed member's plans, keeps their return and makes it, the team told (C1)", async () => {
       const staff = await createAdminUser(http, getContainer(), "admin")
       const waiting = await planRise(false, staff.headers)

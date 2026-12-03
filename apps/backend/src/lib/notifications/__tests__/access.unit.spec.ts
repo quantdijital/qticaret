@@ -94,6 +94,10 @@ const TEMPLATED: Record<string, string[]> = {
   "`ai.action_team_${event}`": unionOf("workflows/ai/chat-actions/notify.ts", "AiTeamAlert").map(
     (event) => `ai.action_team_${event}`
   ),
+  // workflows/ai/credit-alert.ts: the low-credit warning, low and none left
+  "`ai.credits_${level}`": unionOf("workflows/ai/credit-alert.ts", "CreditAlertLevel").map(
+    (level) => `ai.credits_${level}`
+  ),
 }
 
 describe("every alert kind is named, open or closed (adr/0020)", () => {

@@ -2,10 +2,12 @@ import { z } from "@medusajs/framework/zod"
 import {
   AI_CREDIT_ORDER_STATUSES,
   AI_TARGET_CAPABILITIES,
+  GRANT_LIMIT_MAX,
   PAYMENT_METHODS,
 } from "@qticaret/types/control-plane"
+import { FLEET_USAGE_FILTERS, FLEET_USAGE_SORTS } from "../../../../lib/ai-credits/fleet-usage"
 import { AI_PACKS_MAX } from "../../../../lib/ai-credits/platform-settings"
-import { AI_CREDIT_MOVE_MAX } from "../../../../lib/ai-credits/settings"
+import { AI_CREDIT_MOVE_MAX, AI_CREDIT_VALUE_MICROS_MAX } from "../../../../lib/ai-credits/settings"
 import { CLEAN, CLEAN_TEXT } from "../../../../lib/clean-text"
 import { DAILY_CAP_MAX } from "../../../../modules/ai-credits/service-settings"
 
@@ -46,6 +48,10 @@ export const PostAiSettings = z
     routing: z.partialRecord(z.enum(AI_TARGET_CAPABILITIES), route.nullable()).optional(),
     /** docs/27 M2: the marketing e-mail packs, the same shape as the AI ones. */
     email_packs: z.array(pack).max(AI_PACKS_MAX, "cp.ai_packs_too_many").optional(),
+    /** What one credit sells for, millionths of a US dollar (the usage statement's margin). */
+    credit_value_micros: whole(0, AI_CREDIT_VALUE_MICROS_MAX).optional(),
+    /** The month's grant a package without its own would give (kept, not applied yet). */
+    default_monthly_allowance: whole(0, GRANT_LIMIT_MAX).optional(),
   })
   .strict()
   .refine((body) => Object.keys(body).length > 0, "cp.nothing_to_save")
@@ -76,6 +82,28 @@ const page = (max: number) => ({
 /** A shop's ledger, 50 rows a page at most. */
 export const GetAiWallet = z.object(page(50)).strict()
 export type GetAiWalletType = z.infer<typeof GetAiWallet>
+
+/** An Istanbul month, `YYYY-MM`; its reach (24 months back, none ahead) is the lib's. */
+const period = z
+  .string()
+  .regex(/^\d{4}-(0[1-9]|1[0-2])$/, "cp.ai_usage_period_invalid")
+  .optional()
+
+/** A shop's usage statement (and its CSV): one month, the current one by default. */
+export const GetAiStatement = z.object({ period }).strict()
+export type GetAiStatementType = z.infer<typeof GetAiStatement>
+
+/** Every shop's month: sorted, one filter at most, 100 shops a page. */
+export const GetAiFleetUsage = z
+  .object({
+    period,
+    sort: z.enum(FLEET_USAGE_SORTS).default("credits"),
+    order: z.enum(["asc", "desc"]).default("desc"),
+    filter: z.enum(FLEET_USAGE_FILTERS).optional(),
+    ...page(100),
+  })
+  .strict()
+export type GetAiFleetUsageType = z.infer<typeof GetAiFleetUsage>
 
 /** The requests, optionally by status. */
 export const GetAiOrders = z

@@ -770,6 +770,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "webhook.url_internal": "Adres mağazanın iç ağına ya da yerel bir sunucuya gidemez.",
   "webhook.url_invalid": "Adres geçersiz.",
   "webhook.url_port": "Adres yalnızca 443 numaralı bağlantı noktasını kullanabilir.",
+  "summary_email.nothing_to_save": "Kaydedilecek bir değişiklik yok.",
+  "summary_email.not_sent": "Örnek özet gönderilemedi; e-posta ayarlarını kontrol edin.",
   "staff.no_role": "Hesabınızın bu mağazada bir rolü yok; mağaza sahibine başvurun.",
   "staff.unknown": "Ekip üyesi bulunamadı.",
   "staff.remove_self": "Kendinizi ekipten çıkaramazsınız.",
@@ -904,6 +906,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.credits_order_open":
     "Bekleyen bir kredi yükleme talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "ai.credits_pack_unknown": "Bu kredi paketi artık sunulmuyor. Listeden başka bir paket seçin.",
+  "ai.usage_range_invalid":
+    "Tarih aralığı geçersiz: başlangıç bitişten sonra olamaz, bitiş bugünü geçemez.",
+  "ai.usage_range_too_old": "Kullanım en fazla 12 ay geriye kadar gösterilir.",
   "email_credits.order_open":
     "Bekleyen bir e-posta paketi talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "email_credits.pack_unknown":

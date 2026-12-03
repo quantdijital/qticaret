@@ -32,6 +32,18 @@ export interface ScheduledRow {
 export const PENDING_PLAN = `(status = 'scheduled' OR (status IN ('done', 'failed')
   AND revert_at IS NOT NULL AND jsonb_typeof(result->'undo') = 'object'))`
 
+/**
+ * A run or a return in flight, as SQL: its row takes what it writes (its
+ * undo, its planned return), so nothing deletes it under the write (PR
+ * #697 review Y1). One with a planned time is closed by the job when cut
+ * short; one without is kept an hour, then is an old row like any other.
+ */
+export const IN_FLIGHT = `(status IN ('confirmed', 'undoing') AND (run_at IS NOT NULL
+  OR revert_at IS NOT NULL OR updated_at > now() - interval '1 hour'))`
+
+/** Rows no delete takes: a plan still ahead, or a write in flight. */
+export const KEPT_ACTION = `(${PENDING_PLAN} OR ${IN_FLIGHT})`
+
 /** How long a planned action that ran, failed or was cancelled stays on the list. */
 export const SCHEDULED_RECENT_MS = 7 * 24 * 60 * 60_000
 
