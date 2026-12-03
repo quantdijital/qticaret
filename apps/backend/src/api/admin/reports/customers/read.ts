@@ -16,7 +16,7 @@ const PAGE = 1000
 // New customers read per report; past this the counts cover the first and say so
 const MAX_NEW_CUSTOMERS = 50_000
 // Buyers asked about at once whether they bought before the period
-const BUYER_BATCH = 500
+export const BUYER_BATCH = 500
 
 async function pagedRows(
   scope: MedusaContainer,

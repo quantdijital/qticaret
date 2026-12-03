@@ -68,14 +68,14 @@ export function serve(saved = SAVED, messages: () => unknown[] = () => SAVED_MES
   })
 }
 
-export function renderPage(on = true) {
+export function renderPage(on = true, ask: { ask?: string; onAsked?: () => void } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   client.setQueryData(featuresQuery().queryKey, [
     { key: "ai.assistant", default: false, owner: "tenant", enabled: on },
   ])
   render(
     <QueryClientProvider client={client}>
-      <ChatPage />
+      <ChatPage {...ask} />
     </QueryClientProvider>
   )
 }

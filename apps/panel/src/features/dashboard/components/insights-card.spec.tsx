@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
 import type { DashboardInsights, Insight } from "@/features/dashboard/api/insights"
+import { CURRENT_USER_KEY } from "@/features/auth/api/me"
 import { featuresQuery } from "@/features/settings/api/features"
 import { InsightsCard } from "./insights-card"
 
@@ -55,9 +56,10 @@ const PRODUCT_SURGE: Insight = {
   question_key: "product_surge",
 }
 
-function renderCard(answer: Promise<DashboardInsights>, assistant = true) {
+function renderCard(answer: Promise<DashboardInsights>, assistant = true, userId = "user_1") {
   fetchMock.mockImplementation(() => answer)
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  client.setQueryData(CURRENT_USER_KEY, { id: userId, email: `${userId}@example.com` })
   client.setQueryData(featuresQuery().queryKey, [
     { key: "ai.assistant", default: false, owner: "tenant", enabled: assistant },
   ])
@@ -126,7 +128,7 @@ describe("the dashboard's insights card", () => {
     const hide = await screen.findAllByRole("button", { name: "Bu hafta gösterme" })
     await user.click(nth(hide, 0))
     expect(screen.getAllByRole("listitem")).toHaveLength(1)
-    expect(window.localStorage.getItem("qticaret.dashboard.insights.hidden")).toMatch(
+    expect(window.localStorage.getItem("qticaret.dashboard.insights.hidden.user_1")).toMatch(
       /^\["sales_down@\d{4}-W\d{2}"\]$/
     )
     unmount()
@@ -136,6 +138,20 @@ describe("the dashboard's insights card", () => {
     expect(rows).toHaveLength(1)
     await user.click(screen.getByRole("button", { name: "Bu hafta gösterme" }))
     expect(screen.queryByText("Öne çıkanlar")).toBeNull()
+  })
+
+  it("keeps each person's hidden rows apart on the same browser", async () => {
+    const user = userEvent.setup()
+    // The shared list of before is not read any more, and goes on the next hide
+    window.localStorage.setItem("qticaret.dashboard.insights.hidden", '["search_zero@2099-W01"]')
+    const { unmount } = renderCard(answer([SALES_DOWN, SEARCH_ZERO]), true, "user_1")
+    await user.click(nth(await screen.findAllByRole("button", { name: "Bu hafta gösterme" }), 0))
+    expect(window.localStorage.getItem("qticaret.dashboard.insights.hidden")).toBeNull()
+    unmount()
+
+    renderCard(answer([SALES_DOWN, SEARCH_ZERO]), true, "user_2")
+    expect(await screen.findAllByRole("listitem")).toHaveLength(2)
+    expect(window.localStorage.getItem("qticaret.dashboard.insights.hidden.user_2")).toBeNull()
   })
 
   it("leaves the card out when there is nothing to say or the read fails", async () => {
