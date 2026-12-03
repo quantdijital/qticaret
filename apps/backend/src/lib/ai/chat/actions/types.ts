@@ -66,6 +66,8 @@ export const STUCK_MS = 10 * 60_000
 export const SCHEDULE_MIN_LEAD_MS = 5 * 60_000
 export const SCHEDULE_HORIZON_MS = 90 * 24 * 60 * 60_000
 export const SCHEDULE_GRACE_MS = 6 * 60 * 60_000
+/** How late a planned return is still made (the safe way: PR #697 review O1). */
+export const REVERT_LATE_MS = 7 * 24 * 60 * 60_000
 export const SCHEDULE_REMIND_MS = 60 * 60_000
 export const REVERT_MIN_GAP_MS = 5 * 60_000
 

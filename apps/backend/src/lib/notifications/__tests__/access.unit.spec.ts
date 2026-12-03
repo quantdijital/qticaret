@@ -91,6 +91,9 @@ const TEMPLATED: Record<string, string[]> = {
   "`ai.action_${event}`": unionOf("workflows/ai/chat-actions/notify.ts", "AiActionAlert").map(
     (event) => `ai.action_${event}`
   ),
+  "`ai.action_team_${event}`": unionOf("workflows/ai/chat-actions/notify.ts", "AiTeamAlert").map(
+    (event) => `ai.action_team_${event}`
+  ),
 }
 
 describe("every alert kind is named, open or closed (adr/0020)", () => {

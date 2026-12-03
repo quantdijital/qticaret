@@ -166,7 +166,7 @@ export const revertPending = (
   row: Pick<ActionRow, "revert_at" | "result">,
   status: ActionStatus
 ): boolean =>
-  status === "done" &&
+  (status === "done" || status === "failed") &&
   row.revert_at !== null &&
   row.result?.undo !== undefined &&
   row.result.undo !== null

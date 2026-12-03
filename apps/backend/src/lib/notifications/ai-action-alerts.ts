@@ -28,6 +28,36 @@ export const AI_ACTION_ALERTS = {
       title: "Yaklaşık bir saat sonra uygulanacak: {{title}}",
       description: "{{summary}} İstemiyorsanız Sohbet > Planlananlar'dan iptal edin.",
     },
+    "ai.action_cancelled": {
+      title: "Planınız iptal edildi: {{title}}",
+      description: "Bir yönetici planlı işleminizi iptal etti; hiçbir şey değişmedi.",
+    },
+    "ai.action_revert_cancelled": {
+      title: "Dönüş planınız iptal edildi: {{title}}",
+      description: "Bir yönetici eski haline dönüş planını iptal etti; değişiklik yerinde kalır.",
+    },
+    "ai.action_interrupted": {
+      title: "Planlı işlem yarıda kaldı: {{title}}",
+      description:
+        "Sunucu çalışma sırasında durdu. Yazılan kısım varsa Geri al ile ya da planlanan dönüşte geri alınır.",
+    },
+    "ai.action_team_cancelled": {
+      title: "Plan iptal edildi (onaylayan ekipten çıktı): {{title}}",
+      description: "{{summary}} Hiçbir şey değişmedi.",
+    },
+    "ai.action_team_reverted": {
+      title: "Sahipsiz plan eski haline döndü: {{title}}",
+      description: "Onaylayan ekipten çıktığı için sonucu size bildiriliyor.",
+    },
+    "ai.action_team_revert_failed": {
+      title: "Eski haline dönüş yapılamadı: {{title}}",
+      description:
+        "{{summary}} Değişiklik (ya da bir kısmı) yerinde kaldı; ilgili ekrandan elle düzeltin.",
+    },
+    "ai.action_team_interrupted": {
+      title: "Planlı işlem yarıda kaldı: {{title}}",
+      description: "{{summary}} Yazılan kısım planlanan dönüşte ya da Geri al ile geri alınabilir.",
+    },
   },
   en: {
     "ai.action_ran": {
@@ -49,6 +79,36 @@ export const AI_ACTION_ALERTS = {
     "ai.action_reminder": {
       title: "Runs in about an hour: {{title}}",
       description: "{{summary}} Cancel it in Chat > Planned if you no longer want it.",
+    },
+    "ai.action_cancelled": {
+      title: "Your plan was cancelled: {{title}}",
+      description: "A manager cancelled your planned change; nothing changed.",
+    },
+    "ai.action_revert_cancelled": {
+      title: "Your planned return was cancelled: {{title}}",
+      description: "A manager cancelled the planned return; the change stays.",
+    },
+    "ai.action_interrupted": {
+      title: "Planned change cut short: {{title}}",
+      description:
+        "The server stopped while it ran. What was written can be taken back with Undo or at the planned return.",
+    },
+    "ai.action_team_cancelled": {
+      title: "Plan cancelled (its approver left): {{title}}",
+      description: "{{summary}} Nothing changed.",
+    },
+    "ai.action_team_reverted": {
+      title: "A plan without its approver was put back: {{title}}",
+      description: "Its approver left the team, so you are told the outcome.",
+    },
+    "ai.action_team_revert_failed": {
+      title: "Planned return not made: {{title}}",
+      description: "{{summary}} The change (or part of it) stays; fix it on its screen by hand.",
+    },
+    "ai.action_team_interrupted": {
+      title: "Planned change cut short: {{title}}",
+      description:
+        "{{summary}} What was written can be taken back at the planned return or with Undo.",
     },
   },
 } as const

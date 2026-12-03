@@ -71,6 +71,9 @@ export const OPEN_ALERTS: readonly string[] = [
   "ai.action_reverted",
   "ai.action_revert_failed",
   "ai.action_reminder",
+  "ai.action_cancelled",
+  "ai.action_revert_cancelled",
+  "ai.action_interrupted",
 ]
 
 /**
@@ -91,6 +94,12 @@ export const ALERT_ACCESS: Readonly<Record<string, readonly [Method, string]>> =
   "migration.not_found_seen": ["POST", "/admin/migrations"],
   // The platform's support signed in (adr/0061 Ek "Destek erişimi"): the owner's alone, as its page
   "support_access.started": ["GET", "/admin/support-access"],
+  // A planned chat action the shop must not lose (adr/0093 Ek 2026-12-05, PR #697 review C1, O1,
+  // O3): the team's owners and admins, as the team's page
+  "ai.action_team_cancelled": ["GET", "/admin/users"],
+  "ai.action_team_reverted": ["GET", "/admin/users"],
+  "ai.action_team_revert_failed": ["GET", "/admin/users"],
+  "ai.action_team_interrupted": ["GET", "/admin/users"],
   // adr/0061 Ek "Destek talepleri": the platform answered a request, the owner's alone
   "support.reply": ["GET", "/admin/support-requests"],
   // The accounting program refusing records: sending them again

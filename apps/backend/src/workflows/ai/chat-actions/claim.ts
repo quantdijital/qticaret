@@ -198,6 +198,12 @@ export const actionClaimStep = createStep(
     if (asks && (def === null || input.role === null || !mayRun(input.role, def))) {
       throw new MedusaError(MedusaError.Types.FORBIDDEN, "ai.action_forbidden")
     }
+    // Taking a return off makes a temporary change stay (PR #697 review O2): an owner or admin,
+    // or its own person while their role still makes this change
+    const keeps = input.op === "cancel_revert" && !input.manager
+    if (keeps && (def === null || input.role === null || !mayRun(input.role, def))) {
+      throw new MedusaError(MedusaError.Types.FORBIDDEN, "ai.action_forbidden")
+    }
     // A platform support session plans nothing: no one would be there when it runs
     if (
       input.op === "confirm" &&
