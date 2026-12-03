@@ -11,6 +11,7 @@ import { checkContent } from "../../../campaigns/content"
 import { createCampaignWorkflow, deleteCampaignWorkflow } from "../../../campaigns/save"
 import { saveContentWorkflow } from "../../../content/workflows"
 import { createCampaignDraftAction } from "../kinds/campaign"
+import { createDraftAction } from "../kinds/content-note"
 import { updateDraftAction } from "../kinds/page-draft"
 import { kindFlagOn, mayRun } from "../registry"
 
@@ -190,7 +191,7 @@ describe("campaigns.create_draft", () => {
 
 const draftEntry = {
   id: "cnt_01JDRAFTAAAAAAAAAAAAAAAAAA",
-  kind: "page",
+  kind: "post",
   title: "Hakkımızda",
   handle: "hakkimizda",
   status: "draft",
@@ -227,7 +228,7 @@ describe("content.update_draft", () => {
 
   it("shows before and after, keeps the address, and never takes a published page", async () => {
     const made = await proposeDraft({
-      kind: "page",
+      kind: "post",
       entry: "hakkımızda",
       paragraphs: ["Yeni metin."],
     })
@@ -241,7 +242,7 @@ describe("content.update_draft", () => {
       after: "Yeni metin.",
     })
     expect(
-      await proposeDraft({ kind: "page", entry: "İade koşulları", paragraphs: ["x y"] })
+      await proposeDraft({ kind: "post", entry: "İade koşulları", paragraphs: ["x y"] })
     ).toMatchObject({
       ok: false,
       error: "entry_published",
@@ -250,7 +251,7 @@ describe("content.update_draft", () => {
 
   it("saves with no handle against the time it read, stale when changed since", async () => {
     const made = await proposeDraft({
-      kind: "page",
+      kind: "post",
       entry: draftEntry.id,
       paragraphs: ["Yeni metin."],
     })
@@ -269,9 +270,53 @@ describe("content.update_draft", () => {
     expect(await updateDraftAction.execute(context, made.proposal.payload)).toBe(STALE)
   })
 
-  it("puts the old text back only while nobody changed it after", async () => {
+  it("never offers a page's text: it is its sections' in the theme editor", async () => {
+    const pageWithText = await proposeDraft({
+      kind: "page",
+      entry: draftEntry.id,
+      paragraphs: ["Yeni metin."],
+    })
+    const created = await createDraftAction.propose(
+      context,
+      createDraftAction.params.parse({ kind: "page", title: "Hakkımızda", paragraphs: ["Metin."] })
+    )
+    const postWithout = await createDraftAction.propose(
+      context,
+      createDraftAction.params.parse({ kind: "post", title: "Bıçak bakımı" })
+    )
+
+    expect(pageWithText).toMatchObject({ ok: false, error: "page_text_in_editor" })
+    expect(created).toMatchObject({ ok: false, error: "page_text_in_editor" })
+    expect(postWithout).toMatchObject({ ok: false, error: "paragraphs_required" })
+    expect(await proposeDraft({ kind: "page", entry: draftEntry.id })).toMatchObject({
+      ok: false,
+      error: "nothing_to_change",
+    })
+  })
+
+  it("renames a draft page without its body, and its undo writes no body either", async () => {
     const made = await proposeDraft({
       kind: "page",
+      entry: draftEntry.id,
+      title: "Hakkımızda: Atölyemiz",
+      excerpt: "Atölyemizi tanıyın.",
+    })
+    if (!made.ok) throw new Error(made.error)
+    const done = await updateDraftAction.execute(context, made.proposal.payload)
+    if ("stale" in done || done.undo === null) throw new Error("no undo")
+    await updateDraftAction.undo?.(context, made.proposal.payload, done.undo)
+
+    const values = (saveRun.mock.calls as unknown as [{ input: { values: object } }][]).map(
+      ([call]) => call.input.values
+    )
+    expect(values[0]).toMatchObject({ title: "Hakkımızda: Atölyemiz" })
+    expect(values.every((each) => !("body" in each))).toBe(true)
+    expect(made.proposal.preview.body).toBeNull()
+  })
+
+  it("puts the old text back only while nobody changed it after", async () => {
+    const made = await proposeDraft({
+      kind: "post",
       entry: draftEntry.id,
       paragraphs: ["Yeni metin."],
     })

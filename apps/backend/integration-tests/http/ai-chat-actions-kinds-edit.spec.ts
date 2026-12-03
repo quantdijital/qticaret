@@ -37,6 +37,7 @@ interface Entry {
   title: string
   status: string
   excerpt: string | null
+  body: unknown
 }
 
 const HOUR = 60 * 60_000
@@ -69,12 +70,16 @@ medusaIntegrationTestRunner({
     const entry = async (id: string): Promise<Entry> =>
       (await settle(http.get<{ entry: Entry }>(`/admin/content/${id}`, { headers: owner.headers })))
         .data.entry
-    const page = async (title: string, status: "draft" | "published") =>
+    const page = async (
+      title: string,
+      status: "draft" | "published",
+      kind: "page" | "post" = "page"
+    ) =>
       (
         await settle(
           http.post<{ entry: Entry }>(
             "/admin/content",
-            { kind: "page", title, status },
+            { kind, title, status },
             { headers: owner.headers }
           )
         )
@@ -178,14 +183,13 @@ medusaIntegrationTestRunner({
     })
 
     describe("content.update_draft", () => {
-      it("rewrites a draft page's text on the click and undoes it", async () => {
+      it("renames a draft page on the click (its text is the editor's) and undoes it", async () => {
         const draft = await page("Hakkımızda", "draft")
 
         const card = await chat.proposed(owner.headers, "content.update_draft", {
           kind: "page",
           entry: draft.id,
           title: "Hakkımızda: Atölyemiz",
-          paragraphs: ["Atölyemizde her ürün elde bitirilir.", "Siparişler iki günde kargoda."],
           excerpt: "Atölyemizi tanıyın.",
         })
         expect((await entry(draft.id)).title).toBe("Hakkımızda")
@@ -208,13 +212,32 @@ medusaIntegrationTestRunner({
         expect((await entry(draft.id)).title).toBe("Hakkımızda")
       })
 
+      it("rewrites a draft post's text on the click and undoes it", async () => {
+        const post = await page("Bıçak bakımı", "draft", "post")
+
+        const card = await chat.proposed(owner.headers, "content.update_draft", {
+          kind: "post",
+          entry: post.id,
+          paragraphs: ["Bıçağı kuru ve temiz tutun.", "Bilemeyi ayda bir yapın."],
+        })
+        const confirmed = await chat.click(card.action_id, "confirm", owner.headers)
+
+        expect(confirmed.data.action.status).toBe("done")
+        expect(JSON.stringify((await entry(post.id)).body)).toContain("Bilemeyi ayda bir yapın.")
+
+        const undone = await chat.click(card.action_id, "undo", owner.headers)
+
+        expect(undone.data.action.status).toBe("undone")
+        expect(JSON.stringify((await entry(post.id)).body)).not.toContain("Bilemeyi")
+      })
+
       it("prepares nothing for a published page", async () => {
         const live = await page("İletişim", "published")
 
         const { card, requests } = await chat.propose(owner.headers, "content.update_draft", {
           kind: "page",
           entry: live.id,
-          paragraphs: ["Bize yazın."],
+          title: "Bize ulaşın",
         })
 
         expect(card).toBeUndefined()

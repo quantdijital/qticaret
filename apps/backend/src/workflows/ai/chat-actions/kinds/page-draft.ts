@@ -6,7 +6,7 @@ import type { ActionContext, ActionKindDef } from "../../../../lib/ai/chat/actio
 import { CONTENT_MODULE } from "../../../../modules/content"
 import type ContentModuleService from "../../../../modules/content/service"
 import { saveContentWorkflow } from "../../../content/workflows"
-import { docOf, draftProblems } from "./content-note"
+import { docOf, draftProblems, pageTextRefusal } from "./content-note"
 import { auditRecord, pickNamed } from "./records"
 
 /**
@@ -30,7 +30,12 @@ const Params = z
     kind: z.enum(["post", "page"]),
     entry: z.string().trim().min(1).max(200),
     title: z.string().trim().min(2).max(120).optional(),
-    paragraphs: z.array(z.string().trim().min(1).max(PARAGRAPH_CHARS)).min(1).max(MAX_PARAGRAPHS),
+    // A post's text only: a page's is its sections' (`pageTextRefusal`)
+    paragraphs: z
+      .array(z.string().trim().min(1).max(PARAGRAPH_CHARS))
+      .min(1)
+      .max(MAX_PARAGRAPHS)
+      .optional(),
     excerpt: z.string().trim().min(1).max(300).optional(),
   })
   .strict()
@@ -43,7 +48,8 @@ const Payload = z
     handle: z.string(),
     updated_at: z.string(),
     title: z.string(),
-    paragraphs: z.array(z.string()),
+    // Null: the text is not touched (a page's, or a post's title only)
+    paragraphs: z.array(z.string()).nullable(),
     excerpt: z.string().nullable(),
   })
   .strict()
@@ -54,6 +60,12 @@ const Previous = z.object({
   excerpt: z.string().nullable(),
   body: z.unknown(),
 })
+
+/** Whether the action wrote the text (a post's paragraphs): only then does its undo put it back. */
+const textWritten = (stored: unknown): boolean => {
+  const parsed = Payload.safeParse(stored)
+  return parsed.success && parsed.data.paragraphs !== null
+}
 
 interface Entry {
   id: string
@@ -115,10 +127,21 @@ export const updateDraftAction: ActionKindDef<Params> = {
   permission: ["POST", "/admin/content/:id"],
   undoable: true,
   async propose(context, params) {
+    const refused = pageTextRefusal(params.kind, params.paragraphs, false)
+    if (refused !== null) {
+      return refused
+    }
+    if (
+      params.title === undefined &&
+      params.paragraphs === undefined &&
+      params.excerpt === undefined
+    ) {
+      return { ok: false, error: "nothing_to_change", hint: "Give a title, an excerpt or text." }
+    }
     const problem = draftProblems({
       kind: params.kind,
       title: params.title ?? "Taslak",
-      paragraphs: params.paragraphs,
+      ...(params.paragraphs === undefined ? {} : { paragraphs: params.paragraphs }),
       ...(params.excerpt === undefined ? {} : { excerpt: params.excerpt }),
     })
     if (problem !== null) {
@@ -159,17 +182,20 @@ export const updateDraftAction: ActionKindDef<Params> = {
     const { locale } = context
     const title = params.title ?? entry.title
     const excerpt = params.excerpt ?? entry.excerpt
-    const after = params.paragraphs.join(" ")
     const rowsOfTable = [
       { field: label("title", locale), before: entry.title, after: title },
       ...(params.excerpt === undefined
         ? []
         : [{ field: label("excerpt", locale), before: entry.excerpt, after: params.excerpt }]),
-      {
-        field: locale === "tr" ? "Metin" : "Text",
-        before: plainOf(entry.body),
-        after: plainOf({ text: after }),
-      },
+      ...(params.paragraphs === undefined
+        ? []
+        : [
+            {
+              field: locale === "tr" ? "Metin" : "Text",
+              before: plainOf(entry.body),
+              after: plainOf({ text: params.paragraphs.join(" ") }),
+            },
+          ]),
     ]
     return {
       ok: true,
@@ -180,7 +206,7 @@ export const updateDraftAction: ActionKindDef<Params> = {
           handle: entry.handle,
           updated_at: iso(entry.updated_at),
           title,
-          paragraphs: params.paragraphs,
+          paragraphs: params.paragraphs ?? null,
           excerpt,
         },
         preview: {
@@ -207,7 +233,7 @@ export const updateDraftAction: ActionKindDef<Params> = {
           },
           counts: { targets: 1, changed: 1, unchanged: 0, skipped: 0 },
           warnings: [warning("draft_only", locale), warning("address_kept", locale)],
-          body: params.paragraphs.join("\n\n"),
+          body: params.paragraphs?.join("\n\n") ?? null,
           reversible: true,
           screen: params.kind === "post" ? "content" : "pages",
           target: { type: "content", id: entry.id },
@@ -229,7 +255,7 @@ export const updateDraftAction: ActionKindDef<Params> = {
           // No handle, no status: the address and the draft state stay
           values: {
             title: payload.title,
-            body: docOf(payload.paragraphs),
+            ...(payload.paragraphs === null ? {} : { body: docOf(payload.paragraphs) }),
             excerpt: payload.excerpt,
           },
           expected_updated_at: payload.updated_at,
@@ -268,7 +294,7 @@ export const updateDraftAction: ActionKindDef<Params> = {
       target: { type: "content", id: payload.id },
     }
   },
-  async undo(context, _payload, undo) {
+  async undo(context, stored, undo) {
     const id = z.string().parse(undo["id"])
     const at = z
       .string()
@@ -291,7 +317,7 @@ export const updateDraftAction: ActionKindDef<Params> = {
           id,
           values: {
             title: previous.title,
-            body: previous.body,
+            ...(textWritten(stored) ? { body: previous.body } : {}),
             excerpt: previous.excerpt,
           },
           expected_updated_at: at,

@@ -134,6 +134,12 @@ medusaIntegrationTestRunner({
           ids,
           fields: ["seo_title"],
         })
+        // A second card made now: once the month is used up no chat turn is answered either
+        const again = await chat.proposed(owner.headers, "seo.fill_missing", {
+          entity_type: "product",
+          ids,
+          fields: ["seo_title"],
+        })
         const drafts = getContainer().resolve<ContentDraftsModuleService>(CONTENT_DRAFTS_MODULE)
         // One ask left this month
         await pushPlan(http, true, { llm_credits_per_month: (await drafts.usedThisMonth()) + 1 })
@@ -149,11 +155,6 @@ medusaIntegrationTestRunner({
         expect(titles.filter((title) => title === TITLE)).toHaveLength(1)
 
         // None left: nothing written, and the card names the AI quota
-        const again = await chat.proposed(owner.headers, "seo.fill_missing", {
-          entity_type: "product",
-          ids,
-          fields: ["seo_title"],
-        })
         await pushPlan(http, true, { llm_credits_per_month: await drafts.usedThisMonth() })
         const refused = await chat.click(again.action_id, "confirm", owner.headers)
 
