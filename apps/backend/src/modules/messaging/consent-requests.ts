@@ -3,7 +3,7 @@ import type { EntityManager } from "@medusajs/framework/mikro-orm/knex"
 import type { Context } from "@medusajs/framework/types"
 import { InjectManager, InjectTransactionManager, MedusaContext } from "@medusajs/framework/utils"
 import type { MessageChannel } from "../../lib/messaging/recipients"
-import { ConsentRecords } from "./consent-records"
+import { SummaryPrefs } from "./summary-prefs"
 import type { ConsentEvidence, ConsentStatus } from "./types"
 
 /** A confirmation link opens for this long; after it, the consent is asked for again. */
@@ -26,7 +26,7 @@ export interface ConsentRequestInput {
  * request and returns the link's token, for the message only;
  * `confirmConsentRequest` records it, once, within the week.
  */
-export class ConsentRequests extends ConsentRecords {
+export class ConsentRequests extends SummaryPrefs {
   @InjectTransactionManager()
   async requestConsent(
     input: ConsentRequestInput,

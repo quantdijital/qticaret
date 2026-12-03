@@ -2241,6 +2241,47 @@
           }
         }
       },
+      "summary": {
+        "title": "Özet e-postası",
+        "description": "Her sabah dünün (ya da geçen haftanın) siparişleri, cirosu ve bekleyen işler kısa bir e-postayla gelsin. Yapay zekâ kullanmaz, kredi harcamaz.",
+        "mode": "Gönderim",
+        "modeHint": "Kapalıyken kimseye gitmez.",
+        "modes": {
+          "off": "Kapalı",
+          "daily": "Günlük",
+          "weekly": "Haftalık",
+          "both": "Günlük ve haftalık"
+        },
+        "hour": "Saat",
+        "hourHint": "Türkiye saatiyle.",
+        "weekday": "Haftalık özet günü",
+        "weekdays": {
+          "1": "Pazartesi",
+          "2": "Salı",
+          "3": "Çarşamba",
+          "4": "Perşembe",
+          "5": "Cuma",
+          "6": "Cumartesi",
+          "7": "Pazar"
+        },
+        "skipEmpty": "Boş günlerde gönderme",
+        "skipEmptyHint": "Sipariş ve bekleyen iş yoksa e-posta gitmez.",
+        "recipients": "Mağaza sahipleri özeti kendiliğinden alır; ekipten isteyen Ayarlar > Güvenlik > Hesabım'dan açar. Herkes yalnız rolünün görebildiği bölümleri görür; e-postada müşteri bilgisi yer almaz.",
+        "saved": "Özet ayarları kaydedildi.",
+        "sample": "Şimdi bir örnek gönder",
+        "sampleSent": "Örnek özet e-posta adresinize gönderildi.",
+        "mineTitle": "Özet e-postam",
+        "mineDescription": "Mağazanın günlük ya da haftalık özetini e-postayla alın.",
+        "mineSwitch": "Özeti bana gönder",
+        "mineSaved": "Özet tercihiniz kaydedildi.",
+        "shopOff": "Mağazada özet e-postası şu an kapalı; sahibi Ayarlar > Mesajlar > Ekip'ten açabilir.",
+        "shopOn": "{{mode}} gönderiliyor, saat {{hour}}.",
+        "locale": "Özetin dili",
+        "locales": {
+          "tr": "Türkçe",
+          "en": "English"
+        }
+      },
       "templates": {
         "title": "Ekibe giden iletiler",
         "description": "Ekibinize giden uyarıların nasıl göründüğü. Örnek değerlerle, mağazanızın adı, logosu ve rengiyle gösterilir; hiçbir şey gönderilmez.",
@@ -2302,7 +2343,8 @@
             "account_changed": "Ekip: şifre ya da e-posta değişti",
             "sign_in_locked": "Ekip: hatalı girişler nedeniyle giriş durduruldu",
             "smtp_rejections": "Ekip: e-posta sunucusu alıcıları reddediyor",
-            "support_access": "Ekip: platform desteği giriş yaptı"
+            "support_access": "Ekip: platform desteği giriş yaptı",
+            "summary": "Ekip: günlük ve haftalık özet"
           },
           "stock": {
             "alert_confirm": "Stok bildirimi onayı",
@@ -16647,6 +16689,60 @@
       "platformCredits_one": "Bu ay platform kredisinden {{amount}} kredi harcandı.",
       "platformCredits_other": "Bu ay platform kredisinden {{amount}} kredi harcandı."
     },
+    "usageReport": {
+      "title": "Yapay zekâ kullanımı",
+      "notAllowed": "Yapay zekâ kullanımını yalnız mağaza sahibi ve yöneticiler görür.",
+      "empty": "Bu dönemde yapay zekâ kullanılmadı.",
+      "calls": "Kullanım",
+      "creditsSpent": "Harcanan kredi",
+      "succeeded": "Başarılı",
+      "notUsedTile": "Sonuç vermeyen",
+      "notUsedHint": "{{refused}} reddedildi, {{failed}} hata verdi",
+      "byTask": "İşe göre",
+      "byStaff": "Çalışana göre",
+      "byDay": "Günlük kullanım",
+      "byDayLabel": "Seçilen dönemde günlük yapay zekâ kullanımı ve harcanan kredi",
+      "byFunding": "Ödeme yoluna göre",
+      "task": "İş",
+      "who": "Kim",
+      "credits": "Kredi",
+      "tokens": "Token (kendi anahtar)",
+      "notUsed_one": "{{count}} tanesi sonuç vermedi",
+      "notUsed_other": "{{count}} tanesi sonuç vermedi",
+      "creditsValue_one": "{{amount}} kredi",
+      "creditsValue_other": "{{amount}} kredi",
+      "storefront": "Vitrin araması",
+      "system": "Sistem / toplu iş",
+      "formerStaff": "Ayrılmış çalışan",
+      "platform": "Platform kredisi",
+      "platformLine": "{{calls}} kullanım · {{credits}} kredi",
+      "ownKey": "Kendi anahtarınız",
+      "ownKeyLine": "{{calls}} kullanım · {{tokens}} token",
+      "top_one": "Bu dönem en çok kredi harcayan iş: {{names}}.",
+      "top_other": "Bu dönem en çok kredi harcayan {{count}} iş: {{names}}.",
+      "topItem": "{{name}} ({{credits}} kredi)",
+      "tips": {
+        "product_description": "İpucu: toplu açıklama üretimini yalnız açıklaması boş ya da zayıf ürünlerle sınırlamak krediyi korur.",
+        "translation": "İpucu: çeviriyi önce satan ürünlere yaptırın; yayımlanmayan kayıtları sonraya bırakın.",
+        "image_scene": "İpucu: sahneye yerleştirme en pahalı iştir; çoğu ürün için arka plan silme yeterli olabilir.",
+        "assistant": "İpucu: sohbette her soru kredi harcar; birkaç soruyu tek mesajda sormak daha az harcar.",
+        "seo_title": "İpucu: arama başlıklarını toplu doldurmayı yalnız boş olanlarla çalıştırın.",
+        "general": "İpucu: toplu işleri yalnız gereken kayıtlarla çalıştırmak krediyi en çok koruyan yoldur."
+      },
+      "creditTable": "Kredi tablosu",
+      "creditTableHint": "Her işin bir kez çalışması kaç kredi harcar; sonuç vermeyen iş kredi harcamaz.",
+      "creditTableShow_one": "{{count}} işin kredisini göster",
+      "creditTableShow_other": "{{count}} işin kredisini göster",
+      "range": {
+        "this_month": "Bu ay",
+        "last_month": "Geçen ay",
+        "last_7_days": "Son 7 gün",
+        "hint": "Türkiye saatiyle; en çok 12 ay geriye."
+      },
+      "taskNames": {
+        "assistant": "Sohbet ve yardımcı"
+      }
+    },
     "suggest": {
       "button": "Yapay zekâ ile öner",
       "imageNote": "Görsel, önerinin yazılması için servise gönderilir. Görselde kişi varsa bunu göz önünde bulundurun.",
@@ -16834,7 +16930,8 @@
     },
     "tabs": {
       "services": "Servisler",
-      "writing": "Yazım yönergesi"
+      "writing": "Yazım yönergesi",
+      "usage": "Kullanım"
     },
     "guidance": {
       "title": "Yazım yönergesi",
@@ -16976,7 +17073,29 @@
       },
       "chatTurn": "Sohbette ve Yardımcı'da her soru {{credits}} kredi.",
       "left": "{{credits}} kredi",
-      "leftLabel": "Kalan yapay zekâ kredisi: {{credits}}"
+      "leftLabel": "Kalan yapay zekâ kredisi: {{credits}}",
+      "low": {
+        "hide": "Uyarıyı gizle",
+        "low": {
+          "title": "Yapay zekâ krediniz azaldı",
+          "text": "{{left}} kredi kaldı (uyarı eşiği {{threshold}}). Kredi bitince yapay zekâ özellikleri durur.",
+          "bell": "{{left}} kredi kaldı (uyarı eşiği {{threshold}})."
+        },
+        "empty": {
+          "title": "Yapay zekâ krediniz bitti",
+          "text": "Metin önerileri, çeviriler, görsel düzenleme ve sohbet ek kredi alınana ya da yeni dönem başlayana kadar çalışmaz.",
+          "bell": "Yapay zekâ özellikleri kredi yüklenene kadar çalışmaz."
+        }
+      },
+      "alert": {
+        "title": "Kredi azalınca haber ver",
+        "hint": "Kalan kredi eşiğin altına inince ve kredi bitince size bir kez haber veririz: panelde uyarı, bildirim ve mağaza sahibine e-posta. Kredi yüklenince yeniden kurulur.",
+        "threshold": "Uyarı eşiği",
+        "unit": "kredi",
+        "auto": "Otomatik ({{value}})",
+        "thresholdHint": "Boş bırakırsanız eşik, aylık kredinizin %20'si ya da 50 krediden büyük olanıdır.",
+        "saved": "Kaydedildi."
+      }
     },
     "noCredits": "Yapay zekâ şu an kullanılamıyor: platform kredisi mağazanıza açık değil."
   },

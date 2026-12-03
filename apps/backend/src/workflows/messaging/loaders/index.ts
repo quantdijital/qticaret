@@ -35,7 +35,9 @@ import { loadStaffMarketplaceIssues } from "./marketplace-issues"
 import { loadStaffSmtpRejections } from "./smtp-rejections"
 import { loadStaffSupportAccess } from "./support-access"
 import { loadStaffSupportReply } from "./support-reply"
+import { loadStaffAiCredits } from "./ai-credits"
 import { loadStaffStockShort } from "./stock-short"
+import { loadStaffSummary } from "./summary"
 import { loadStockAlert } from "./stock"
 import type { Loaded } from "./types"
 
@@ -92,6 +94,7 @@ export const MESSAGE_LOADERS: { readonly [N in MessageTemplateName]: Loader<N> }
   "staff.bank_transfer": (container, id) => loadStaffOrder(container, id),
   "staff.low_stock": loadStaffStock,
   "staff.stock_short": (container, id) => loadStaffStockShort(container, id),
+  "staff.summary": (container, id) => loadStaffSummary(container, id),
   "staff.payment_issue": loadStaffPaymentIssue,
   "staff.marketplace_issues": loadStaffMarketplaceIssues,
   "staff.smtp_rejections": loadStaffSmtpRejections,
@@ -102,6 +105,7 @@ export const MESSAGE_LOADERS: { readonly [N in MessageTemplateName]: Loader<N> }
   "staff.mfa_changed": loadStaffMfaChanged,
   "staff.support_access": loadStaffSupportAccess,
   "staff.support_reply": loadStaffSupportReply,
+  "staff.ai_credits": loadStaffAiCredits,
   "staff.email_confirm": loadStaffEmailConfirm,
   "staff.account_changed": loadStaffAccountChanged,
   "staff.sign_in_locked": loadStaffSignInLocked,

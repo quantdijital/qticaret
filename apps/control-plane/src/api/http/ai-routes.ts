@@ -5,7 +5,9 @@ import { NoBody, NoQuery } from "../admin/cp/validators"
 import { userIdOf } from "./caller"
 import { rateLimit } from "./rate-limit"
 import {
+  GetAiFleetUsage,
   GetAiOrders,
+  GetAiStatement,
   GetAiWallet,
   PostAiAdjust,
   PostAiDailyCap,
@@ -45,6 +47,19 @@ const query = (
   middlewares: [validateAndTransformQuery(schema, {})],
 })
 
+// docs/23: a month's aggregates read per call; per staff member, every address together
+const report = (
+  matcher: string,
+  schema: Parameters<typeof validateAndTransformQuery>[0]
+): MiddlewareRoute => ({
+  matcher,
+  methods: ["GET"],
+  middlewares: [
+    rateLimit(() => CP_RATE_LIMIT_PROFILES.ai_usage_report, { identity: userIdOf }),
+    validateAndTransformQuery(schema, {}),
+  ],
+})
+
 export const AI_ROUTE_MIDDLEWARES: MiddlewareRoute[] = [
   query(`${A}/settings`, NoQuery),
   body(`${A}/settings`, PostAiSettings),
@@ -61,6 +76,9 @@ export const AI_ROUTE_MIDDLEWARES: MiddlewareRoute[] = [
     ],
   },
   query(W, GetAiWallet),
+  report(`${W}/statement`, GetAiStatement),
+  report(`${W}/statement/export`, GetAiStatement),
+  report(`${A}/usage`, GetAiFleetUsage),
   body(`${W}/adjust`, PostAiAdjust),
   body(`${W}/daily-cap`, PostAiDailyCap),
   query(`${A}/orders`, GetAiOrders),

@@ -5,6 +5,7 @@ import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import {
   AdminGetAiSuggestions,
   AdminGetAiUsage,
+  AdminGetAiUsageReport,
   AdminPostAiCreditOrder,
   AdminPostAiAccept,
   AdminPostAiFaq,
@@ -86,6 +87,12 @@ export const AI_ROUTES = [
     matcher: "/admin/ai/usage",
     methods: ["GET" as const],
     middlewares: [requireUserActor, validateAndTransformQuery(AdminGetAiUsage, {})],
+  },
+  // "Yapay zekâ kullanımı": a period's sums, added up in the database (admin_default's limit)
+  {
+    matcher: "/admin/ai/usage/report",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor, validateAndTransformQuery(AdminGetAiUsageReport, {})],
   },
   {
     matcher: "/admin/ai/suggestions",

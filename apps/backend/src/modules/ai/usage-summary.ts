@@ -99,7 +99,9 @@ function add(lines: Map<string, AiUsageLine>, id: string, row: SummaryRow): void
   } else {
     line.failed += count
   }
-  const cost = Number(row.cost ?? 0)
+  // On the platform's credits the service's cost is the platform's margin data, never the
+  // shop's: those rows count in calls and credits only
+  const cost = row.funding === "platform_credit" ? 0 : Number(row.cost ?? 0)
   if (row.currency !== null && cost > 0) {
     line.estimated_cost_micros[row.currency] =
       (line.estimated_cost_micros[row.currency] ?? 0) + cost

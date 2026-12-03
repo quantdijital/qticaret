@@ -3,6 +3,7 @@ import { aiAltText } from "./ai-alt-text"
 import { aiImageEdit } from "./ai-image-edit"
 import { aiSeoFill } from "./ai-seo-fill"
 import { aiTranslation } from "./ai-translation"
+import { aiUsageExport } from "./ai-usage-export"
 import { auditLogExport } from "./audit-log-export"
 import { catalogBulkEdit } from "./catalog-bulk-edit"
 import { catalogDescriptionFacts } from "./catalog-description-facts"
@@ -44,6 +45,7 @@ const JOB_TYPES: Readonly<Record<string, JobType>> = Object.freeze({
   "ai.image_edit": erase(aiImageEdit),
   "ai.seo_fill": erase(aiSeoFill),
   "ai.translation": erase(aiTranslation),
+  "ai_usage.export": erase(aiUsageExport),
   "audit_log.export": erase(auditLogExport),
   "catalog.bulk_edit": erase(catalogBulkEdit),
   "catalog.description_facts": erase(catalogDescriptionFacts),
