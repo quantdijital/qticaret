@@ -186,24 +186,63 @@ export function momentText(
   }
 }
 
-type Phase = "ahead" | "ran" | "cancelled"
+/**
+ * Where a planned run stands: still ahead (proposed, planned, running),
+ * made, never approved (`expired`), taken off (`cancelled`) or not made
+ * (`failed`: refused at its time, missed, or failed mid-way).
+ */
+export type Phase = "ahead" | "ran" | "expired" | "cancelled" | "failed"
 
 const RUN_WORDS: Readonly<Record<AssistantLocale, Readonly<Record<Phase, string>>>> = {
   tr: {
     ahead: "{when}'{loc} uygulanacak",
     ran: "{when}'{loc} uygulandı",
+    expired: "{when} için önerilmişti; onaylanmadı",
     cancelled: "{when} için planlanmıştı; plan iptal edildi",
+    failed: "{when} için planlanmıştı; uygulanamadı",
   },
   en: {
     ahead: "Runs on {when}",
     ran: "Ran on {when}",
+    expired: "Was proposed for {when}; not approved",
     cancelled: "Was planned for {when}; the plan was cancelled",
+    failed: "Was planned for {when}; it was not made",
   },
 }
 
-const NOW_WORDS: Readonly<Record<AssistantLocale, Readonly<Record<"ahead" | "ran", string>>>> = {
-  tr: { ahead: "Onaylayınca hemen uygulanacak", ran: "Uygulandı" },
-  en: { ahead: "Runs as soon as you approve", ran: "Done" },
+const NOW_WORDS: Readonly<Record<AssistantLocale, Readonly<Record<Phase, string>>>> = {
+  tr: {
+    ahead: "Onaylayınca hemen uygulanacak",
+    ran: "Uygulandı",
+    expired: "Onaylanmadı",
+    cancelled: "İptal edildi",
+    failed: "Uygulanamadı",
+  },
+  en: {
+    ahead: "Runs as soon as you approve",
+    ran: "Done",
+    expired: "Not approved",
+    cancelled: "Cancelled",
+    failed: "Not made",
+  },
+}
+
+/** The phase a state puts a planned run in. */
+export function phaseOf(status: ActionStatus): Phase {
+  switch (status) {
+    case "proposed":
+    case "scheduled":
+    case "confirmed":
+      return "ahead"
+    case "expired":
+    case "cancelled":
+    case "failed":
+      return status
+    case "done":
+    case "undoing":
+    case "undone":
+      return "ran"
+  }
 }
 
 const REVERT_WORDS: Readonly<Record<AssistantLocale, Readonly<Record<"ahead" | "done", string>>>> =
@@ -214,9 +253,6 @@ const REVERT_WORDS: Readonly<Record<AssistantLocale, Readonly<Record<"ahead" | "
 
 const fill = (text: string, when: ReturnType<typeof momentText>) =>
   text.replace("{when}", when.text).replace("{loc}", locativeOf(when.hour, when.minute))
-
-/** The states a planned run has not yet gone through. */
-const AHEAD: ReadonlySet<ActionStatus> = new Set(["proposed", "scheduled", "expired"])
 
 /**
  * The card's line for its planned times, the tense following the state:
@@ -238,15 +274,15 @@ export function scheduleText(
     return null
   }
   const parts: string[] = []
-  const phase: Phase =
-    row.status === "cancelled" ? "cancelled" : AHEAD.has(row.status) ? "ahead" : "ran"
+  const phase = phaseOf(row.status)
   if (row.run_at !== null) {
     const at = phase === "ran" && row.ran_at !== null ? row.ran_at : row.run_at
     parts.push(fill(RUN_WORDS[locale][phase], momentText(new Date(at), zone, locale, now)))
   } else {
-    parts.push(NOW_WORDS[locale][phase === "ran" ? "ran" : "ahead"])
+    parts.push(NOW_WORDS[locale][phase])
   }
-  if (row.revert_at !== null && phase !== "cancelled") {
+  // A return is told while it may still come, and once made
+  if (row.revert_at !== null && (phase === "ahead" || phase === "ran")) {
     const when = momentText(new Date(row.revert_at), zone, locale, now)
     parts.push(fill(REVERT_WORDS[locale][row.status === "undone" ? "done" : "ahead"], when))
   }

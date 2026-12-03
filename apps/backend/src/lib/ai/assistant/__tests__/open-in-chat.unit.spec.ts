@@ -1,6 +1,7 @@
 import { FORGOTTEN_READ, forgetReadResults } from "../forget-reads"
 import type { StoredMessage } from "../conversation"
 import { OPEN_IN_CHAT_MAX_CHARS, offerChatTool, openInChatOf } from "../open-in-chat"
+import { assistantSystem } from "../system"
 
 describe("openInChatOf", () => {
   const base = { offered: true, replyPassed: true, question: "Son 30 günün satışları?" }
@@ -27,6 +28,15 @@ describe("openInChatOf", () => {
     expect(offerChatTool.input.safeParse({ reason: "chart" }).success).toBe(true)
     expect(offerChatTool.input.safeParse({ reason: "chart", question: "x" }).success).toBe(false)
     expect(offerChatTool.input.safeParse({ reason: "anything" }).success).toBe(false)
+  })
+
+  it("takes a request for a change as a reason, and the side rules send it there in a sentence", () => {
+    expect(offerChatTool.input.safeParse({ reason: "action" }).success).toBe(true)
+    const rules = assistantSystem("tr", "2026-12-03")
+
+    expect(rules).toContain("call offer_chat with reason action")
+    expect(rules).toContain("answer in one sentence")
+    expect(rules).toContain("Never say it is done or will be done.")
   })
 })
 

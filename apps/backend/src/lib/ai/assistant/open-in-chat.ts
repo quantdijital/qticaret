@@ -36,11 +36,17 @@ export function openInChatOf(input: {
   return question === "" ? null : { question }
 }
 
+/**
+ * Why the chat page answers better: a closed list. `action` (adr/0093 Ek
+ * "Planlı eylemler"): the person asked for a change; the side assistant
+ * changes nothing, the chat page prepares it as a card to approve (now or
+ * at a time), with the role asked again there.
+ */
+export const OFFER_CHAT_REASONS = ["table", "chart", "long_list", "names", "action"] as const
+
 const OfferChatInput = z
   .object({
-    reason: z
-      .enum(["table", "chart", "long_list", "names"])
-      .describe("Why the chat page answers this better."),
+    reason: z.enum(OFFER_CHAT_REASONS).describe("Why the chat page answers this better."),
   })
   .strict()
 
@@ -49,7 +55,7 @@ export const offerChatTool: AssistantTool<z.infer<typeof OfferChatInput>> = {
   kind: "navigate",
   final: true,
   description:
-    "Offer a button under your answer that opens the full chat page with the person's question, where tables, charts and customers' names are shown. Call it in the same response as your short answer when a table, a chart, a list longer than five items or customers' names would answer the question better.",
+    "Offer a button under your answer that opens the full chat page with the person's question, where tables, charts and customers' names are shown and changes are prepared for approval. Call it in the same response as your short answer when a table, a chart, a list longer than five items or customers' names would answer the question better, or (reason action) when the person asks you to change something.",
   input: OfferChatInput,
   run: () => ({
     model: {
