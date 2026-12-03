@@ -59,7 +59,9 @@ afterEach(() => decideMock.mockImplementation(realDecide))
 /** A role closed to the routes given, otherwise as the real rules say. */
 const closing = (...routes: string[]) =>
   decideMock.mockImplementation((role, method, path) =>
-    routes.some((route) => path === route) ? { allowed: false } : realDecide(role, method, path)
+    routes.some((route) => path === route)
+      ? { allowed: false, reason: "private" }
+      : realDecide(role, method, path)
   )
 
 describe("summaryFor", () => {
