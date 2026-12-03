@@ -1,12 +1,17 @@
 import { ArrowUp } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { formatCount } from "@qticaret/admin-ui/lib/format"
+import { cn } from "@qticaret/admin-ui/lib/utils"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import { MESSAGE_MAX } from "../api/types"
 
 /** The character count shows from here on, under the 4000 limit. */
 const COUNTER_FROM = 3500
+
+const touchScreen = () =>
+  typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches
 
 interface ChatComposerProps {
   /** A turn is on its way: nothing more is sent until it lands. */
@@ -23,9 +28,10 @@ export function ChatComposer({ waiting, onSend, focusKey }: ChatComposerProps) {
   const hintId = useId()
   const box = useRef<HTMLTextAreaElement>(null)
 
-  // The caret is back in the box once the answer lands, as on opening a conversation
+  // The caret is back in the box once the answer lands, as on opening a conversation;
+  // not on a touch screen, where it would pull the keyboard up over the reply
   useEffect(() => {
-    if (!waiting) {
+    if (!waiting && !touchScreen()) {
       box.current?.focus()
     }
   }, [focusKey, waiting])
@@ -47,17 +53,24 @@ export function ChatComposer({ waiting, onSend, focusKey }: ChatComposerProps) {
         submit()
       }}
     >
-      <div className="flex items-end gap-2">
+      {/* One rounded box with the send button inside, lifted a little off the thread */}
+      <div
+        className={cn(
+          "flex items-end gap-2 rounded-2xl border bg-background p-2 pl-1 shadow-sm transition-[box-shadow,border-color]",
+          "focus-within:border-ring/70 focus-within:ring-2 focus-within:ring-ring/15 dark:bg-input/30",
+          waiting && "opacity-70"
+        )}
+      >
         <Textarea
           ref={box}
           value={draft}
-          rows={2}
+          rows={1}
           maxLength={MESSAGE_MAX}
           disabled={waiting}
           aria-label={t("ai.chat.placeholder")}
           aria-describedby={hintId}
           placeholder={t("ai.chat.placeholder")}
-          className="max-h-48 min-h-12 resize-none"
+          className="max-h-48 min-h-9 resize-none border-0 bg-transparent py-1.5 text-[15px] shadow-none focus-visible:ring-0 disabled:opacity-100 md:text-[15px] dark:bg-transparent"
           onChange={(event) => {
             setDraft(event.target.value)
           }}
@@ -70,21 +83,23 @@ export function ChatComposer({ waiting, onSend, focusKey }: ChatComposerProps) {
         />
         <Button
           type="submit"
-          size="icon"
+          size="icon-sm"
+          className="shrink-0 rounded-full"
           aria-label={t("ai.chat.send")}
           disabled={waiting || draft.trim() === ""}
         >
           <ArrowUp aria-hidden="true" />
         </Button>
       </div>
-      <div className="flex gap-3 text-xs leading-4 text-muted-foreground">
-        <p id={hintId} className="flex-1">
+      <div className="flex gap-3 px-1 text-xs leading-4 text-muted-foreground">
+        {/* No Shift on a phone's keyboard: the hint is for a keyboard only */}
+        <p id={hintId} className="flex-1 max-md:sr-only">
           {t("ai.chat.hint")}
         </p>
         {/* The limit only once it is near */}
         {draft.length > COUNTER_FROM ? (
-          <p className="tabular" aria-live="polite">
-            {draft.length} / {MESSAGE_MAX}
+          <p className="tabular ml-auto" aria-live="polite">
+            {formatCount(draft.length)} / {formatCount(MESSAGE_MAX)}
           </p>
         ) : null}
       </div>

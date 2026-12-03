@@ -1,9 +1,18 @@
 import { Check, Copy, RotateCw } from "lucide-react"
 import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { formatDateTime } from "@qticaret/admin-ui/lib/format"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import type { ChatMessage } from "../api/types"
 import { plainText } from "../blocks/plain-text"
+
+const clock = new Intl.DateTimeFormat("tr-TR", { hour: "2-digit", minute: "2-digit" })
+
+/** "14:32" of a message's moment; nothing for one without a readable time. */
+const clockTime = (value: string): string => {
+  const at = new Date(value)
+  return value === "" || Number.isNaN(at.getTime()) ? "" : clock.format(at)
+}
 
 interface MessageActionsProps {
   message: ChatMessage
@@ -17,6 +26,7 @@ interface MessageActionsProps {
 export function MessageActions({ message, onRegenerate, waiting }: MessageActionsProps) {
   const { t } = useTranslation()
   const [copied, setCopied] = useState(false)
+  const time = clockTime(message.created_at)
 
   useEffect(() => {
     if (!copied) {
@@ -61,6 +71,16 @@ export function MessageActions({ message, onRegenerate, waiting }: MessageAction
           <RotateCw aria-hidden="true" />
           {t("ai.chat.regenerate")}
         </Button>
+      ) : null}
+      {/* When it was said, as a chat shows it: on hover or focus, quietly */}
+      {time ? (
+        <time
+          dateTime={message.created_at}
+          title={formatDateTime(message.created_at)}
+          className="ml-1 text-xs text-muted-foreground opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100"
+        >
+          {time}
+        </time>
       ) : null}
     </div>
   )

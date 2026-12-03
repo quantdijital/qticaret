@@ -16,6 +16,8 @@ interface ShareChartProps {
   formatValue: (value: number) => string
   /** What the chart shows, for assistive tech; the numbers are in the legend. */
   label: string
+  /** The share column beside each value; off when the values are already shares (%62,4 beside %62). */
+  share?: boolean
   className?: string
 }
 
@@ -24,7 +26,13 @@ interface ShareChartProps {
  * each part and carries its value and share, so colour never carries it
  * alone. Parts of zero or less are left out of the ring, kept in the legend.
  */
-export function ShareChart({ slices, formatValue, label, className }: ShareChartProps) {
+export function ShareChart({
+  slices,
+  formatValue,
+  label,
+  share = true,
+  className,
+}: ShareChartProps) {
   const total = slices.reduce((sum, slice) => sum + Math.max(slice.value, 0), 0)
   const data = slices.map((slice, index) => ({
     name: slice.label,
@@ -81,9 +89,11 @@ export function ShareChart({ slices, formatValue, label, className }: ShareChart
             />
             <span className="min-w-0 flex-1 truncate">{slice.name}</span>
             <span className="tabular font-medium">{formatValue(slices[index]?.value ?? 0)}</span>
-            <span className="tabular w-12 text-right text-muted-foreground">
-              {total > 0 ? formatPercent(slice.value / total) : "–"}
-            </span>
+            {share ? (
+              <span className="tabular w-12 text-right text-muted-foreground">
+                {total > 0 ? formatPercent(slice.value / total) : "–"}
+              </span>
+            ) : null}
           </li>
         ))}
       </ul>

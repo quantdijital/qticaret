@@ -36,8 +36,8 @@ export function BlockView({ block }: { block: Block }) {
 export function UserBubble({ text }: { text: string }) {
   const { t } = useTranslation()
   return (
-    <div className="flex justify-end">
-      <p className="max-w-[85%] rounded-lg bg-muted px-3.5 py-2 text-sm leading-6 break-words whitespace-pre-wrap">
+    <div data-chat-user="" className="flex justify-end">
+      <p className="max-w-[85%] rounded-2xl bg-muted px-4 py-2.5 text-[15px] leading-6 break-words whitespace-pre-wrap">
         <span className="sr-only">{t("ai.chat.you")}: </span>
         {text}
       </p>

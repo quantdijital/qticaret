@@ -331,9 +331,9 @@ describe("the chat page", () => {
     const box = await screen.findByRole("textbox")
     await userEvent.click(box)
     await userEvent.paste("a".repeat(3500))
-    expect(screen.queryByText(/\/ 4000/)).toBeNull()
+    expect(screen.queryByText(/\/ 4.000/)).toBeNull()
     await userEvent.paste("b")
-    expect(screen.getByText("3501 / 4000")).toBeInTheDocument()
+    expect(screen.getByText("3.501 / 4.000")).toBeInTheDocument()
   })
 
   it("gives up on a turn with no answer after 90 seconds", async () => {

@@ -21,7 +21,7 @@ function InlineText({ parts }: { parts: Inline[] }) {
 /** A reply's words: paragraphs, bullet lines and bold, all as text nodes (never markup). */
 export function TextBlockView({ text }: { text: string }) {
   return (
-    <div className="flex flex-col gap-3 text-sm leading-6 break-words">
+    <div className="flex flex-col gap-3 text-[15px] leading-7 break-words">
       {textParts(text).map((part, index) =>
         part.kind === "list" ? (
           <ul key={index} className="flex list-disc flex-col gap-1 pl-5">
