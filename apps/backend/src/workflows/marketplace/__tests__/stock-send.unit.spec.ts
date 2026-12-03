@@ -33,6 +33,7 @@ const line: Outgoing = {
     last_sent_price: 10_000,
     last_sent_stock: 4,
     price_override: null,
+    marketplace_prices: null,
     zero_guard: false,
   },
   values: { quantity: 3, salePrice: 15_000, listPrice: 15_000, currency: "TRY" },
