@@ -13,6 +13,11 @@ import {
 } from "../admin/ai/validators"
 import { AdminPostSeoFill } from "../admin/ai/seo-fill/validators"
 import { AdminPostAssistantTurn } from "../admin/ai/assistant/validators"
+import {
+  AdminGetChatConversations,
+  AdminPatchChatConversation,
+  AdminPostChatTurn,
+} from "../admin/ai/chat/validators"
 import { AI_ASSISTANT, AI_PLATFORM_CREDITS } from "../../modules/platform-settings/features"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
@@ -169,5 +174,42 @@ export const AI_ROUTES = [
     matcher: "/admin/ai/assistant/conversations/:id",
     methods: ["GET" as const, "DELETE" as const],
     middlewares: [requireFeature(AI_ASSISTANT), requireUserActor],
+  },
+  // The chat page (adr/0093): the assistant's flag, people only, a turn within the
+  // assistant's budget; one's own conversations listed, read, renamed and deleted
+  {
+    matcher: "/admin/ai/chat/turns",
+    methods: ["POST" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      rateLimit(() => RATE_LIMIT_PROFILES.ai_assistant, {
+        identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+      }),
+      validateAndTransformBody(AdminPostChatTurn),
+    ],
+  },
+  {
+    matcher: "/admin/ai/chat/conversations",
+    methods: ["GET" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      validateAndTransformQuery(AdminGetChatConversations, {}),
+    ],
+  },
+  {
+    matcher: "/admin/ai/chat/conversations/:id",
+    methods: ["GET" as const, "DELETE" as const],
+    middlewares: [requireFeature(AI_ASSISTANT), requireUserActor],
+  },
+  {
+    matcher: "/admin/ai/chat/conversations/:id",
+    methods: ["PATCH" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      validateAndTransformBody(AdminPatchChatConversation),
+    ],
   },
 ]

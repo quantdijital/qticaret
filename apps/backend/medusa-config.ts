@@ -304,6 +304,8 @@ module.exports = defineConfig({
     { resolve: "./src/modules/content-drafts" },
     // adr/0071 §5: the AI core's calls, chosen services and daily ceiling
     { resolve: "./src/modules/ai" },
+    // adr/0093 §5: the chat page's stored conversations and messages
+    { resolve: "./src/modules/ai-chat" },
     // F10.11 (docs/13 §10): what Search Console and CrUX say of the shop
     { resolve: "./src/modules/seo-insights" },
     // F10.9 (adr/0038 §4): measurement consent per cart and order, and the events sent

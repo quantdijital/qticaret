@@ -66,6 +66,8 @@ export const AI_ERROR_KEYS = [
   "ai.assistant_turn_limit",
   "ai.assistant_daily_limit",
   "ai.assistant_conversation_gone",
+  // adr/0093 §6: a chat conversation holds no more messages
+  "ai.chat_conversation_full",
 ] as const
 
 export type AiErrorKey = (typeof AI_ERROR_KEYS)[number]

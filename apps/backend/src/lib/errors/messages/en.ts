@@ -994,6 +994,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.assistant_daily_limit":
     "The assistant's limit for today has been reached. Try again tomorrow.",
   "ai.assistant_conversation_gone": "This conversation is gone; start a new one.",
+  "ai.chat_conversation_full": "This conversation has grown too long. Start a new one to go on.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",
   // Aşama 9: reviews and questions
   "ai.reviews_off": "AI on reviews and questions is off. You can turn it on under Settings > AI.",

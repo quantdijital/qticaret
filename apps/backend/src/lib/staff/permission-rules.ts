@@ -252,6 +252,10 @@ const voucherCheck: Rule = { methods: ["POST"], path: "/admin/booking-vouchers/c
 const ASSISTANT: readonly Rule[] = [
   { methods: ["POST"], path: "/admin/ai/assistant/turns" },
   { methods: ["DELETE"], path: "/admin/ai/assistant/conversations/:id" },
+  // The chat page (adr/0093): a turn, and one's own conversation renamed or deleted; its
+  // read tools are narrowed by role (`chatToolsFor`)
+  { methods: ["POST"], path: "/admin/ai/chat/turns" },
+  { methods: ["PATCH", "DELETE"], path: "/admin/ai/chat/conversations/:id" },
 ]
 
 /** What `operations` writes: the day's orders, parcels, returns, stock and moderation. */

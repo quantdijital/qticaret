@@ -24,3 +24,32 @@ export const ASSISTANT_TASK: AiTask = {
   flag: AI_ASSISTANT,
   keepData: false,
 }
+
+/**
+ * The chat page's turn (adr/0093): the assistant's task run with the
+ * read tools and a longer answer. The same id on purpose: one flag
+ * (`ai.assistant`), one daily group (`assistant`), one usage name, and
+ * the platform's gateway knows the turn by it (each model call one
+ * credit on the shop's own key; a turn's charge on the platform's
+ * credits is the gateway's). Not one of `aiTasks()` either: only
+ * `POST /admin/ai/chat/turns` runs it. `keepData: true` says what it
+ * differs in: its turns are kept (`ai_chat_message`: the person's words,
+ * the reply's blocks), the person's own to read and delete; the usage
+ * rows still hold no text.
+ */
+export const CHAT_TASK: AiTask = {
+  ...ASSISTANT_TASK,
+  maxLength: 6_000,
+  maxTokens: 4_000,
+  keepData: true,
+}
+
+/** A chat turn's ceilings (adr/0093 §6); the loop takes them in place of the side assistant's. */
+export const CHAT_LOOP_LIMITS = {
+  modelCalls: 8,
+  toolRuns: 14,
+  toolResultChars: 12_000,
+  /** This turn's steps and the earlier messages the model is given, together. */
+  contextMessages: 60,
+  maxTokens: CHAT_TASK.maxTokens ?? 4_000,
+} as const

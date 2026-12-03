@@ -88,7 +88,7 @@ export type CustomersReportAnswer = Omit<CustomersReport, "top"> & {
 }
 
 /** The top customers' names as the customer list shows them; nothing else of theirs. */
-async function namesOf(scope: MedusaContainer, ids: readonly string[]) {
+export async function customerNamesOf(scope: MedusaContainer, ids: readonly string[]) {
   if (ids.length === 0) {
     return new Map<string, string | null>()
   }
@@ -151,7 +151,7 @@ export async function readCustomersReport(
     sales.rows,
     await boughtBefore(scope, buyerIds, window.from)
   )
-  const names = await namesOf(
+  const names = await customerNamesOf(
     scope,
     report.top.map((row) => row.customer_id)
   )

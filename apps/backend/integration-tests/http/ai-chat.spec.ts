@@ -1,0 +1,408 @@
+import type { ICustomerModuleService } from "@medusajs/framework/types"
+import { Modules } from "@medusajs/framework/utils"
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { fakeSecret } from "@qticaret/testing"
+import { resetAiBreakers } from "../../src/lib/ai/breaker"
+import { fakeToolConnector } from "../../src/lib/ai/connectors/fake-tools"
+import type { ConverseRequest, ConverseResult } from "../../src/lib/ai/connectors/types"
+import { AI_CHAT_MODULE } from "../../src/modules/ai-chat"
+import type AiChatModuleService from "../../src/modules/ai-chat/service"
+import { AUDIT_LOG_MODULE } from "../../src/modules/audit-log"
+import type AuditLogModuleService from "../../src/modules/audit-log/service"
+import { PLATFORM_SETTINGS_MODULE } from "../../src/modules/platform-settings"
+import { AI_ASSISTANT } from "../../src/modules/platform-settings/features"
+import type PlatformSettingsModuleService from "../../src/modules/platform-settings/service"
+import { placeOrder } from "../../src/scripts/seed/orders/place"
+import { createAdminUser } from "../helpers/admin"
+import { aiRecords, connectFake, pushPlan } from "../helpers/ai"
+import { managedForThisFile } from "../helpers/control-plane"
+import type { HttpClient } from "../helpers/http"
+import { settle } from "../helpers/http"
+import { stockShop, stockedProduct } from "../helpers/stock"
+
+jest.setTimeout(240 * 1000)
+
+interface Conversation {
+  id: string
+  title: string
+  created_at: string
+  updated_at: string
+}
+
+interface Block {
+  type: "text" | "table" | "chart" | "screens"
+  text?: string
+  title?: string
+  chart?: string
+  x?: { key: string }
+  series?: { key: string; format: string }[]
+  columns?: { key: string }[]
+  rows?: Record<string, string | number | null>[]
+  currency?: string
+}
+
+interface Message {
+  id: string
+  role: "user" | "assistant"
+  created_at: string
+  blocks: Block[]
+}
+
+interface Turn {
+  conversation: Conversation
+  user_message: Message
+  message: Message
+}
+
+interface View {
+  data_ref: string
+  name: string
+  rows: (string | number | null)[][]
+}
+
+type Step = (request: ConverseRequest) => ConverseResult
+
+const USAGE = { inputTokens: 10, outputTokens: 5 }
+const ADDRESS = { first_name: "Ayşe", last_name: "Yılmaz", address_1: "Demo Sokak 1" }
+
+/** The datasets the turn's last tool result names, as the model is shown them. */
+function viewsOf(request: ConverseRequest): View[] {
+  const tool = [...request.messages].reverse().find((each) => each.role === "tool")
+  if (tool === undefined || typeof tool.content !== "string") {
+    return []
+  }
+  const wrapped = JSON.parse(tool.content) as { data?: { datasets?: View[] } }
+  return wrapped.data?.datasets ?? []
+}
+
+const call = (id: string, name: string, args: Record<string, unknown>): ConverseResult => ({
+  toolCalls: [{ id, name, arguments: JSON.stringify(args) }],
+  usage: USAGE,
+})
+
+/**
+ * adr/0093: the chat page's routes end to end on the fake service, whose
+ * answers each test scripts (`converse` replaced). A turn reads a report
+ * with a tool, has the server build a chart or a table from it and
+ * answers in words; the conversation is kept for its asker alone, who
+ * lists, reads, renames and deletes it. Customers' names reach the
+ * person's table and never the service.
+ */
+medusaIntegrationTestRunner({
+  testSuite: ({ api, getContainer }) => {
+    const http = api as HttpClient
+    // Plainly fake, fresh per run (docs/04)
+    const key = `test-key-${fakeSecret()}`
+    let owner: { headers: Record<string, string>; userId: string }
+    const settings = () =>
+      getContainer().resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
+    const turn = (headers: Record<string, string>, body: Record<string, unknown>) =>
+      settle(http.post<Turn>("/admin/ai/chat/turns", body, { headers }))
+    const get = <T>(url: string, headers = owner.headers) => settle(http.get<T>(url, { headers }))
+    const rename = (id: string, title: string, headers = owner.headers) =>
+      settle(
+        http.request<{ conversation: Conversation }>({
+          url: `/admin/ai/chat/conversations/${id}`,
+          method: "PATCH",
+          data: { title },
+          headers,
+        })
+      )
+    const remove = (id: string, headers = owner.headers) =>
+      settle(
+        http.delete<{ id: string; deleted: boolean }>(`/admin/ai/chat/conversations/${id}`, {
+          headers,
+        })
+      )
+
+    /** The fake service answering with these steps in turn; what it was sent is kept. */
+    function script(steps: Step[]): ConverseRequest[] {
+      const requests: ConverseRequest[] = []
+      let index = 0
+      jest.spyOn(fakeToolConnector, "converse").mockImplementation((request) => {
+        requests.push(request)
+        const step = steps[index]
+        index += 1
+        return Promise.resolve(
+          step === undefined ? { text: "Başka bir şey yok.", usage: USAGE } : step(request)
+        )
+      })
+      return requests
+    }
+
+    // Ayşe ordered twice and Mehmet once; Ayşe's customer record carries her name
+    async function orders() {
+      const shop = await stockShop(getContainer())
+      const { variantId } = await stockedProduct(getContainer(), shop, "sohbet-kupa", 50)
+      const order = (email: string) =>
+        placeOrder(getContainer(), {
+          ...shop,
+          items: [{ variant_id: variantId, quantity: 1 }],
+          email,
+          address: ADDRESS,
+        })
+      await order("ayse@example.com")
+      await order("ayse@example.com")
+      await order("mehmet@example.com")
+      const customers = getContainer().resolve<ICustomerModuleService>(Modules.CUSTOMER)
+      const [ayse] = await customers.listCustomers({ email: "ayse@example.com" })
+      if (ayse === undefined) {
+        throw new Error("the order left no customer")
+      }
+      await customers.updateCustomers(ayse.id, { first_name: "Ayşe", last_name: "Yılmaz" })
+    }
+
+    const salesChart: Step[] = [
+      () => call("c1", "sales_report", { period: "7d", sections: ["sales_over_time"] }),
+      (request) =>
+        call("c2", "show_chart", {
+          data_ref: viewsOf(request).find((each) => each.name === "sales_over_time")?.data_ref,
+          chart: "line",
+          title: "Günlük satış",
+          x: "bucket",
+          series: ["sales", "orders"],
+        }),
+      () => ({ text: "Son 7 günün satışları aşağıdaki grafikte.", usage: USAGE }),
+    ]
+
+    managedForThisFile()
+
+    beforeEach(async () => {
+      resetAiBreakers()
+      await pushPlan(http, true)
+      owner = await createAdminUser(http, getContainer())
+    })
+
+    afterEach(() => {
+      jest.restoreAllMocks()
+    })
+
+    it("does not exist while the shop's flag is off", async () => {
+      const converse = jest.spyOn(fakeToolConnector, "converse")
+      const answer = await turn(owner.headers, { message: "bu hafta satışlar nasıl" })
+      const list = await get("/admin/ai/chat/conversations")
+      expect(answer.status).toBe(404)
+      expect(list.status).toBe(404)
+      expect(converse).not.toHaveBeenCalled()
+    })
+
+    it("answers with a chart the server built, keeps both messages and goes on in the same conversation", async () => {
+      await settings().setFeature(AI_ASSISTANT, true, null)
+      await connectFake(http, owner.headers, key)
+      await orders()
+      const requests = script([
+        ...salesChart,
+        () => ({ text: "Evet, önceki döneme göre daha iyi.", usage: USAGE }),
+      ])
+
+      const first = await turn(owner.headers, { message: "bu hafta satışlar nasıl gidiyor" })
+
+      expect(first.status).toBe(200)
+      const { conversation, user_message: mine, message: reply } = first.data
+      expect(conversation.id).toMatch(/^aichat_/)
+      expect(conversation.title).toBe("bu hafta satışlar nasıl gidiyor")
+      expect(mine).toMatchObject({
+        role: "user",
+        blocks: [{ type: "text", text: "bu hafta satışlar nasıl gidiyor" }],
+      })
+      expect(reply.role).toBe("assistant")
+      expect(reply.blocks.map((block) => block.type)).toEqual(["text", "chart"])
+      expect(reply.blocks[0]?.text).toContain("grafikte")
+      const chart = reply.blocks[1]
+      expect(chart).toMatchObject({ type: "chart", chart: "line", title: "Günlük satış" })
+      expect(chart?.x?.key).toBe("bucket")
+      expect(chart?.series?.map((each) => [each.key, each.format])).toEqual([
+        ["sales", "money"],
+        ["orders", "number"],
+      ])
+      expect(typeof chart?.currency).toBe("string")
+      // The numbers are the report's own: three orders in the week
+      const rows = chart?.rows ?? []
+      expect(rows.length).toBeGreaterThan(0)
+      expect(rows.reduce((sum, row) => sum + Number(row["orders"] ?? 0), 0)).toBeGreaterThan(0)
+      expect(rows.reduce((sum, row) => sum + Number(row["sales"] ?? 0), 0)).toBeGreaterThan(0)
+
+      // Three model calls, recorded under the assistant's task with no text
+      const usages = await aiRecords(getContainer()).usages()
+      expect(usages).toHaveLength(3)
+      expect(usages.every((each) => each.task === "assistant")).toBe(true)
+      expect(usages.every((each) => each.requested_by === owner.userId)).toBe(true)
+      expect(JSON.stringify(usages)).not.toMatch(/satışlar nasıl|grafikte/)
+
+      // The same conversation goes on: the model is given what was said, as plain text
+      const second = await turn(owner.headers, {
+        conversation_id: conversation.id,
+        message: "geçen haftadan iyi mi",
+      })
+      expect(second.status).toBe(200)
+      expect(second.data.conversation.id).toBe(conversation.id)
+      const followUp = requests[3]
+      expect(followUp?.messages.map((each) => each.role)).toEqual([
+        "system",
+        "user",
+        "assistant",
+        "user",
+      ])
+      expect(followUp?.messages[1]?.content).toBe("bu hafta satışlar nasıl gidiyor")
+      expect(followUp?.messages[2]?.content).toContain("grafikte")
+      expect(followUp?.messages[3]?.content).toBe("geçen haftadan iyi mi")
+
+      const read = await get<{ conversation: Conversation; messages: Message[] }>(
+        `/admin/ai/chat/conversations/${conversation.id}`
+      )
+      expect(read.status).toBe(200)
+      expect(read.data.conversation.title).toBe("bu hafta satışlar nasıl gidiyor")
+      expect(read.data.messages.map((each) => each.role)).toEqual([
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+      ])
+      expect(read.data.messages[1]?.id).toBe(reply.id)
+      expect(read.data.messages[1]?.blocks.map((block) => block.type)).toEqual(["text", "chart"])
+      expect(read.data.messages[3]?.blocks).toEqual([
+        { type: "text", text: "Evet, önceki döneme göre daha iyi." },
+      ])
+    })
+
+    it("lists, renames and deletes one's own conversations; another's is none of theirs", async () => {
+      await settings().setFeature(AI_ASSISTANT, true, null)
+      await connectFake(http, owner.headers, key)
+      script([() => ({ text: "Bugün sipariş yok.", usage: USAGE })])
+      const opened = await turn(owner.headers, { message: "bugün kaç sipariş var" })
+      expect(opened.status).toBe(200)
+      const id = opened.data.conversation.id
+
+      const list = await get<{ conversations: Conversation[]; count: number }>(
+        "/admin/ai/chat/conversations?limit=10&offset=0"
+      )
+      expect(list.status).toBe(200)
+      expect(list.data.count).toBe(1)
+      expect(list.data.conversations.map((each) => each.id)).toEqual([id])
+
+      const renamed = await rename(id, "Günlük siparişler")
+      expect(renamed.status).toBe(200)
+      expect(renamed.data.conversation).toMatchObject({ id, title: "Günlük siparişler" })
+      expect((await rename(id, "")).status).toBe(400)
+
+      // Another staff member, whatever their role: not listed, not read, not changed
+      const other = await createAdminUser(http, getContainer(), "admin")
+      const theirs = await get<{ conversations: Conversation[]; count: number }>(
+        "/admin/ai/chat/conversations",
+        other.headers
+      )
+      expect(theirs.data).toMatchObject({ conversations: [], count: 0 })
+      expect((await get(`/admin/ai/chat/conversations/${id}`, other.headers)).status).toBe(404)
+      expect((await rename(id, "Benim", other.headers)).status).toBe(404)
+      expect((await remove(id, other.headers)).status).toBe(404)
+      const converse = script([() => ({ text: "Olmaz.", usage: USAGE })])
+      const continued = await turn(other.headers, { conversation_id: id, message: "devam et" })
+      expect(continued.status).toBe(404)
+      expect(converse).toHaveLength(0)
+
+      // Untouched by all that
+      const still = await get<{ conversation: Conversation; messages: Message[] }>(
+        `/admin/ai/chat/conversations/${id}`
+      )
+      expect(still.data.conversation.title).toBe("Günlük siparişler")
+      expect(still.data.messages).toHaveLength(2)
+
+      const removed = await remove(id)
+      expect(removed.status).toBe(200)
+      expect(removed.data).toEqual({ id, deleted: true })
+      expect((await get(`/admin/ai/chat/conversations/${id}`)).status).toBe(404)
+      expect((await remove(id)).status).toBe(404)
+      const after = await get<{ count: number }>("/admin/ai/chat/conversations")
+      expect(after.data.count).toBe(0)
+    })
+
+    it("shows the person their customers' names and the service an alias, and records the read", async () => {
+      await settings().setFeature(AI_ASSISTANT, true, null)
+      await connectFake(http, owner.headers, key)
+      await orders()
+      const top = (request: ConverseRequest) =>
+        viewsOf(request).find((each) => each.name === "top_customers")
+      const requests = script([
+        () => call("c1", "customers_report", { period: "7d" }),
+        (request) =>
+          call("c2", "show_table", {
+            data_ref: top(request)?.data_ref,
+            title: "En çok harcayan müşteriler",
+          }),
+        (request) => {
+          // The alias the model was shown for the first row, written as it is
+          const shown = request.messages.find(
+            (each) => each.role === "tool" && each.content.includes("top_customers")
+          )
+          const alias = /(?:Müşteri|Customer) [0-9A-F]{4}/.exec(shown?.content ?? "")?.[0] ?? ""
+          return { text: `En çok harcayan ${alias} oldu.`, usage: USAGE }
+        },
+      ])
+
+      const answer = await turn(owner.headers, { message: "en çok harcayan müşteriler kim" })
+
+      expect(answer.status).toBe(200)
+      const blocks = answer.data.message.blocks
+      expect(blocks.map((block) => block.type)).toEqual(["text", "table"])
+      const table = blocks[1]
+      expect(table?.title).toBe("En çok harcayan müşteriler")
+      expect(table?.columns?.map((column) => column.key)).toEqual(["customer", "orders", "spent"])
+      expect(table?.rows?.[0]).toMatchObject({ customer: "Ayşe Yılmaz", orders: 2 })
+      // A guest with no name is listed by e-mail, as the customer list does
+      expect(table?.rows?.[1]).toMatchObject({ customer: "mehmet@example.com", orders: 1 })
+      expect(blocks[0]?.text).toBe("En çok harcayan Ayşe Yılmaz oldu.")
+
+      // Nothing the service was sent names a customer
+      expect(requests).toHaveLength(3)
+      const sent = JSON.stringify(requests.map((request) => request.messages))
+      expect(sent).toMatch(/Müşteri [0-9A-F]{4}/)
+      expect(sent).not.toContain("Ayşe")
+      expect(sent).not.toContain("Yılmaz")
+      expect(sent).not.toContain("example.com")
+
+      // What the model is given of this reply on a later turn keeps the alias too
+      const later = script([() => ({ text: "İki sipariş verdi.", usage: USAGE })])
+      await turn(owner.headers, {
+        conversation_id: answer.data.conversation.id,
+        message: "kaç sipariş verdi",
+      })
+      const history = JSON.stringify(later.map((request) => request.messages))
+      expect(history).toMatch(/Müşteri [0-9A-F]{4}/)
+      expect(history).not.toContain("Ayşe")
+      expect(history).not.toContain("example.com")
+
+      // What is kept names no customer: the alias, and whom it stands for by id
+      const kept = await getContainer()
+        .resolve<AiChatModuleService>(AI_CHAT_MODULE)
+        .messagesOf(answer.data.conversation.id, 10)
+      expect(JSON.stringify(kept)).toMatch(/Müşteri [0-9A-F]{4}/)
+      expect(JSON.stringify(kept)).not.toContain("Ayşe")
+      expect(JSON.stringify(kept)).not.toContain("example.com")
+
+      // Read back, the names are the customers' as they are now: one deleted since says so
+      const customers = getContainer().resolve<ICustomerModuleService>(Modules.CUSTOMER)
+      const [ayse] = await customers.listCustomers({ email: "ayse@example.com" })
+      await customers.softDeleteCustomers([ayse?.id ?? ""])
+      const read = await get<{ messages: Message[] }>(
+        `/admin/ai/chat/conversations/${answer.data.conversation.id}`
+      )
+      const reread = read.data.messages[1]?.blocks ?? []
+      expect(reread[0]?.text).toBe("En çok harcayan Silinmiş müşteri oldu.")
+      expect(reread[1]?.rows?.map((row) => row["customer"])).toEqual([
+        "Silinmiş müşteri",
+        "mehmet@example.com",
+      ])
+
+      const audit = await getContainer()
+        .resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)
+        .listAuditEntries({ action: "POST /admin/ai/chat/turns", kind: "sensitive_read" })
+      expect(audit).toEqual([
+        expect.objectContaining({
+          kind: "sensitive_read",
+          resource_type: "customer",
+          actor_id: owner.userId,
+        }),
+      ])
+    })
+  },
+})

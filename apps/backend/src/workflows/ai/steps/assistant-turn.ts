@@ -84,7 +84,11 @@ export interface AssistantRunOutput {
 }
 
 /** The loop's model calls, as `ai_usage` rows read them. */
-function callRecords(loop: LoopResult, reply: Reply | null, tally: ChargeTally): CallRecord[] {
+export function callRecords(
+  loop: LoopResult,
+  reply: Pick<Reply, "problems"> | null,
+  tally: ChargeTally
+): CallRecord[] {
   return loop.calls.map((call, index) => {
     const failed = call.error === null ? null : failureOf(call.error)
     const last = index === loop.calls.length - 1
