@@ -87,6 +87,10 @@ const TEMPLATED: Record<string, string[]> = {
   "`booking.${alert}`": unionOf("workflows/booking/confirm-alert.ts", "BookingAlert").map(
     (alert) => `booking.${alert}`
   ),
+  // adr/0093 Ek "Planlı eylemler": a planned chat action's outcome, its approver's alone
+  "`ai.action_${event}`": unionOf("workflows/ai/chat-actions/notify.ts", "AiActionAlert").map(
+    (event) => `ai.action_${event}`
+  ),
 }
 
 describe("every alert kind is named, open or closed (adr/0020)", () => {

@@ -199,7 +199,11 @@ export const actionClaimStep = createStep(
       throw new MedusaError(MedusaError.Types.FORBIDDEN, "ai.action_forbidden")
     }
     // A platform support session plans nothing: no one would be there when it runs
-    if (input.op === "confirm" && row.run_at !== null && isSupportActor(input.user_id)) {
+    if (
+      input.op === "confirm" &&
+      (row.run_at !== null || row.revert_at !== null) &&
+      isSupportActor(input.user_id)
+    ) {
       throw new MedusaError(MedusaError.Types.FORBIDDEN, "ai.action_schedule_forbidden")
     }
     const refusal = refusalOf(row, input.op, now)
