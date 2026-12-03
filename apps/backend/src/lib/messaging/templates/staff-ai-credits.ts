@@ -29,7 +29,8 @@ export const staffAiCredits: MessageTemplate<StaffAiCreditsVars> = {
         { kind: "paragraph", text: messageText(`staff_ai_credits.${vars.level}.intro`, values) },
         { kind: "note", text: messageText("staff_ai_credits.where") },
       ],
-      footer: messageText("footer.staff", { shop: brand.shopName }),
+      // Turned off where it is set, not under Bildirimler as the other staff mails
+      footer: messageText("staff_ai_credits.footer", { shop: brand.shopName }),
     })
   },
   sample: { level: "low", left: "42", threshold: "100" },

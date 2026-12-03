@@ -1913,7 +1913,7 @@ Bu e-posta, Örnek Mağaza yönetim panelindeki hesabınızın güvenliği için
 exports[`Turkish staff.ai_credits renders as it did before English came in 1`] = `
 {
   "sample": {
-    "html_sha256": "c190be73314c717f9d63a8287d4125e8faa5c939314a03cd2ef2f59b85b458ad",
+    "html_sha256": "99bbdaf77230450301d4a1da39a477f63983fb67784c69a39e39a0199fc210d9",
     "subject": "Örnek Mağaza: yapay zekâ krediniz azaldı",
     "text": "Yapay zekâ krediniz azaldı
 
@@ -1923,7 +1923,7 @@ Kredi yüklemek ya da bu uyarıyı kapatmak için yönetim panelinde Ayarlar > Y
 
 —
 
-Bu e-posta, Örnek Mağaza yöneticisi olarak bildirim aldığınız için gönderildi. Ayarlar > Bildirimler'den değiştirebilirsiniz.
+Bu e-posta, Örnek Mağaza için yapay zekâ kredisi uyarısı açık olduğundan mağaza sahibi olarak size gönderildi. Ayarlar > Yapay zekâ > Kredi azalınca haber ver'den kapatabilirsiniz.
 
 Örnek Mağaza · destek@magaza.example · +905321234567",
   },

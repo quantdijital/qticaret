@@ -258,37 +258,52 @@ class AiModuleService extends MedusaService({
   /**
    * Raises the period's warned level to `level` if it was lower, in one
    * statement so two calls crossing together tell once: the crossing's
-   * number when this call raised it, else null.
+   * number when this call raised it, else null. Keeps the credits left
+   * then, the mark a later top-up is measured against.
    */
   @InjectTransactionManager()
   async raiseCreditAlert(
     period: string,
     level: "low" | "empty",
+    left: number,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<number | null> {
     const rows = await managerOf(sharedContext).execute<{ crossings: number | string }[]>(
-      `INSERT INTO ai_credit_alert (id, period, level, crossings, created_at, updated_at)
-       VALUES (?, ?, ?, 1, now(), now())
+      `INSERT INTO ai_credit_alert (id, period, level, credits_left, crossings, created_at, updated_at)
+       VALUES (?, ?, ?, ?, 1, now(), now())
        ON CONFLICT (period) WHERE deleted_at IS NULL DO UPDATE
-       SET level = excluded.level, crossings = ai_credit_alert.crossings + 1, updated_at = now()
+       SET level = excluded.level, credits_left = excluded.credits_left,
+           crossings = ai_credit_alert.crossings + 1, updated_at = now()
        WHERE ${LEVEL_RANK("ai_credit_alert.level")} < ${LEVEL_RANK("excluded.level")}
        RETURNING crossings`,
-      [generateEntityId(undefined, "aicra"), period, level]
+      [generateEntityId(undefined, "aicra"), period, level, Math.max(0, Math.floor(left))]
     )
     return rows[0] ? Number(rows[0].crossings) : null
   }
 
-  /** Lowers the period's warned level (a top-up): the next fall below it tells again. */
+  /**
+   * The level now, where no new warning goes: lowered to it only when the
+   * credits left went up past the fewest seen (a top-up), so the next fall
+   * tells again; a threshold the owner moved, the balance the same, lowers
+   * nothing and cannot send the period's warning twice. Otherwise only
+   * the fewest seen follows the balance down.
+   */
   @InjectTransactionManager()
-  async lowerCreditAlert(
+  async settleCreditAlert(
     period: string,
-    level: "ok" | "low",
+    level: "ok" | "low" | "empty",
+    left: number,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
+    const up = `${LEVEL_RANK("a.level")} > ${LEVEL_RANK("v.level")} AND v.left_now > a.credits_left`
     await managerOf(sharedContext).execute(
-      `UPDATE ai_credit_alert SET level = ?, updated_at = now()
-       WHERE period = ? AND deleted_at IS NULL AND ${LEVEL_RANK("level")} > ${LEVEL_RANK("?")}`,
-      [level, period, level]
+      `UPDATE ai_credit_alert a
+       SET level = CASE WHEN ${up} THEN v.level ELSE a.level END,
+           credits_left = CASE WHEN ${up} THEN v.left_now ELSE least(a.credits_left, v.left_now) END,
+           updated_at = now()
+       FROM (SELECT ?::text AS level, ?::int AS left_now) v
+       WHERE a.period = ? AND a.deleted_at IS NULL`,
+      [level, Math.max(0, Math.floor(left)), period]
     )
   }
 }

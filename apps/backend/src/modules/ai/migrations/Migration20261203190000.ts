@@ -9,7 +9,7 @@ import { Migration } from "@medusajs/framework/mikro-orm/migrations"
 export class Migration20261203190000 extends Migration {
   override async up(): Promise<void> {
     this.addSql(
-      `create table if not exists "ai_credit_alert" ("id" text not null, "period" text not null, "level" text check ("level" in ('ok', 'low', 'empty')) not null default 'ok', "crossings" integer not null default 0, "created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "ai_credit_alert_pkey" primary key ("id"));`
+      `create table if not exists "ai_credit_alert" ("id" text not null, "period" text not null, "level" text check ("level" in ('ok', 'low', 'empty')) not null default 'ok', "credits_left" integer not null default 0, "crossings" integer not null default 0,"created_at" timestamptz not null default now(), "updated_at" timestamptz not null default now(), "deleted_at" timestamptz null, constraint "ai_credit_alert_pkey" primary key ("id"));`
     )
     this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_ai_credit_alert_deleted_at" ON "ai_credit_alert" ("deleted_at") WHERE deleted_at IS NULL;`

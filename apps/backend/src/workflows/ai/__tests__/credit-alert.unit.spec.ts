@@ -27,28 +27,37 @@ jest.mock("../../messaging/send-message", () => ({
 const RANK = { ok: 0, low: 1, empty: 2 } as const
 type Level = keyof typeof RANK
 
-/** The `ai_credit_alert` table as its two statements treat it: raise if higher, lower if lower. */
+/**
+ * The `ai_credit_alert` table as its two statements treat it: raise if
+ * higher; lower only on more credits than the fewest seen.
+ */
 function fakeAlerts() {
-  const rows = new Map<string, { level: Level; crossings: number }>()
+  const rows = new Map<string, { level: Level; left: number; crossings: number }>()
   return {
     rows,
-    raiseCreditAlert: jest.fn((period: string, level: "low" | "empty") => {
+    raiseCreditAlert: jest.fn((period: string, level: "low" | "empty", left: number) => {
       const row = rows.get(period)
       if (row === undefined) {
-        rows.set(period, { level, crossings: 1 })
+        rows.set(period, { level, left, crossings: 1 })
         return Promise.resolve(1)
       }
       if (RANK[row.level] >= RANK[level]) {
         return Promise.resolve(null)
       }
       row.level = level
+      row.left = left
       row.crossings += 1
       return Promise.resolve(row.crossings)
     }),
-    lowerCreditAlert: jest.fn((period: string, level: "ok" | "low") => {
+    settleCreditAlert: jest.fn((period: string, level: Level, left: number) => {
       const row = rows.get(period)
-      if (row !== undefined && RANK[row.level] > RANK[level]) {
-        row.level = level
+      if (row !== undefined) {
+        if (RANK[row.level] > RANK[level] && left > row.left) {
+          row.level = level
+          row.left = left
+        } else {
+          row.left = Math.min(row.left, left)
+        }
       }
       return Promise.resolve()
     }),
@@ -58,6 +67,7 @@ function fakeAlerts() {
 function shop(settings: { low_alert: boolean; low_threshold: number | null }) {
   const ai = fakeAlerts()
   const notifications: { trigger_type: string; idempotency_key: string; data: unknown }[] = []
+  const bell = { fails: false }
   const container = {
     resolve: (key: string): unknown => {
       switch (key) {
@@ -68,6 +78,9 @@ function shop(settings: { low_alert: boolean; low_threshold: number | null }) {
         case Modules.NOTIFICATION:
           return {
             createNotifications: (input: (typeof notifications)[number]) => {
+              if (bell.fails) {
+                return Promise.reject(new Error("bell down"))
+              }
               notifications.push(input)
               return Promise.resolve([])
             },
@@ -81,7 +94,7 @@ function shop(settings: { low_alert: boolean; low_threshold: number | null }) {
       }
     },
   }
-  return { container, ai, notifications }
+  return { container, ai, notifications, bell, settings }
 }
 
 const wallet = (plan: number, purchased = 0, granted = 1000) => ({
@@ -189,7 +202,7 @@ describe("checkAiCredits: once per crossing per period", () => {
     await checkAiCredits(container, status(150))
     // A pack bought: above the line, lowered silently
     expect(await checkAiCredits(container, status(150, 500))).toBeNull()
-    expect(ai.lowerCreditAlert).toHaveBeenLastCalledWith("2026-12-01", "ok")
+    expect(ai.settleCreditAlert).toHaveBeenLastCalledWith("2026-12-01", "ok", 650)
     expect(ai.rows.get("2026-12-01")?.level).toBe("ok")
     expect(await checkAiCredits(container, status(100))).toBe("low")
     expect(notifications.map((n) => n.idempotency_key)).toEqual([
@@ -237,5 +250,37 @@ describe("checkAiCredits: once per crossing per period", () => {
       },
     }
     await expect(checkAiCredits(noStore, status(10))).resolves.toBeNull()
+  })
+
+  it("mails the owners even when the bell cannot be written", async () => {
+    const { container, bell, notifications } = shop(ON)
+    bell.fails = true
+    expect(await checkAiCredits(container, status(150))).toBe("low")
+    expect(notifications).toEqual([])
+    expect(mails.map((m) => m.resource_id)).toEqual(["user_a", "user_b"])
+  })
+
+  it("never tells twice in a period because the owner moved the threshold", async () => {
+    const own: { low_alert: boolean; low_threshold: number | null } = {
+      low_alert: true,
+      low_threshold: null,
+    }
+    const { container, ai, notifications } = shop(own)
+    expect(await checkAiCredits(container, status(150))).toBe("low")
+    // The line lowered under the balance: fine now, but the balance did not go up
+    own.low_threshold = 100
+    expect(await checkAiCredits(container, status(150))).toBeNull()
+    expect(ai.rows.get("2026-12-01")?.level).toBe("low")
+    // …and back: still the same crossing, no second bell or mail
+    own.low_threshold = null
+    expect(await checkAiCredits(container, status(150))).toBeNull()
+    // Charges after a moved line only follow the balance down
+    own.low_threshold = 100
+    expect(await checkAiCredits(container, status(120))).toBeNull()
+    own.low_threshold = null
+    expect(await checkAiCredits(container, status(120))).toBeNull()
+    expect(notifications).toHaveLength(1)
+    expect(mails).toHaveLength(2)
+    expect(ai.rows.get("2026-12-01")).toMatchObject({ level: "low", left: 120, crossings: 1 })
   })
 })

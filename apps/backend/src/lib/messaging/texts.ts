@@ -249,6 +249,8 @@ const TR: Readonly<Record<string, string>> = {
     "{{shop}} mağazasının yapay zekâ kredisi bitti. Metin önerileri, çeviriler, görsel düzenleme ve sohbet ek kredi alınana ya da yeni dönem başlayana kadar çalışmaz.",
   "staff_ai_credits.where":
     "Kredi yüklemek ya da bu uyarıyı kapatmak için yönetim panelinde Ayarlar > Yapay zekâ'yı açın.",
+  "staff_ai_credits.footer":
+    "Bu e-posta, {{shop}} için yapay zekâ kredisi uyarısı açık olduğundan mağaza sahibi olarak size gönderildi. Ayarlar > Yapay zekâ > Kredi azalınca haber ver'den kapatabilirsiniz.",
   "staff_invite.subject": "{{shop}} ekibine davet edildiniz",
   "staff_invite.preheader": "{{shop}} yönetim paneli için hesabınızı oluşturun.",
   "staff_invite.heading": "{{shop}} yönetim paneline davet",

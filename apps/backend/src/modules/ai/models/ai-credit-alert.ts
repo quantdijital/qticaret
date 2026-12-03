@@ -13,6 +13,11 @@ export const AiCreditAlert = model
     /** `YYYY-MM-DD`: the day the period's grant renews. */
     period: model.text(),
     level: model.enum(["ok", "low", "empty"]).default("ok"),
+    /**
+     * The fewest credits seen left while warned: only a balance above it (a
+     * top-up) lowers the level, never a threshold the owner moved.
+     */
+    credits_left: model.number().default(0),
     crossings: model.number().default(0),
   })
   .indexes([

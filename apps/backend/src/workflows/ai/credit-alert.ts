@@ -106,9 +106,11 @@ async function mailOwners(
  * each charge's answer updates; never a poll of its own) and, while the
  * warning is on, tells once per crossing per period: falling below the
  * threshold, then again at none, each a bell alert and an e-mail to the
- * owners. A top-up lowers the level told without a word, so the next fall
- * tells again. Returns the level told, or null. Never throws: a warning
- * that cannot go is logged and the work that read the wallet goes on.
+ * owners. Only a top-up (more credits left than the fewest seen) lowers
+ * the level told, without a word, so the next fall tells again; a moved
+ * threshold never does. Returns the level told, or null. Never throws: a
+ * warning that cannot go is logged and the work that read the wallet goes
+ * on; a bell that fails does not keep the e-mails back.
  */
 export async function checkAiCredits(
   container: Container,
@@ -124,22 +126,25 @@ export async function checkAiCredits(
       return null
     }
     const period = status.balance.plan.renews_on
+    const left = creditsLeft(status.balance)
     const ai = container.resolve<AiModuleService>(AI_MODULE)
     if (view.level === "ok") {
-      await ai.lowerCreditAlert(period, "ok")
+      await ai.settleCreditAlert(period, "ok", left)
       return null
     }
-    const crossing = await ai.raiseCreditAlert(period, view.level)
+    const crossing = await ai.raiseCreditAlert(period, view.level, left)
     if (crossing === null) {
       // Told already this crossing; bought back from none to low, the level follows silently
-      if (view.level === "low") {
-        await ai.lowerCreditAlert(period, "low")
-      }
+      await ai.settleCreditAlert(period, view.level, left)
       return null
     }
     const key = `${period}:${String(crossing)}`
-    const values = { left: creditsLeft(status.balance), threshold: view.threshold }
-    await ring(container, view.level, key, values)
+    const values = { left, threshold: view.threshold }
+    try {
+      await ring(container, view.level, key, values)
+    } catch (error) {
+      logger.warn({ event: "ai.credit_alert_bell_failed", err: errorSummary(error) })
+    }
     await mailOwners(container, view.level, `${view.level}:${key}`, values)
     return view.level
   } catch (error) {

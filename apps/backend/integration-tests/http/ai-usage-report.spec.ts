@@ -146,33 +146,43 @@ medusaIntegrationTestRunner({
       expect((await settle(http.get("/admin/ai/credits", { headers: owner.headers }))).status).toBe(
         200
       )
-      // The charge's own check is not awaited by the call: give it a moment
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      // Neither the charge's check nor the read's is awaited: wait for the bell, then a beat more
+      const rung = () =>
+        getContainer()
+          .resolve(Modules.NOTIFICATION)
+          .listNotifications({ trigger_type: "ai.credits_low" })
+      for (let attempt = 0; attempt < 40 && (await rung()).length === 0; attempt++) {
+        await new Promise((resolve) => setTimeout(resolve, 250))
+      }
+      await new Promise((resolve) => setTimeout(resolve, 750))
 
       const alerts = await ai().listAiCreditAlerts({})
       expect(alerts.map((row) => [row.period, row.level, row.crossings])).toEqual([
         ["2026-12-01", "low", 1],
       ])
-      const rung = await getContainer()
-        .resolve(Modules.NOTIFICATION)
-        .listNotifications({ trigger_type: "ai.credits_low" })
-      expect(rung).toHaveLength(1)
+      expect(await rung()).toHaveLength(1)
     })
 
-    it("raises a level once when two charges cross together, and again after a top-up", async () => {
+    it("raises a level once when two charges cross together, and again only after a top-up", async () => {
       const both = await Promise.all([
-        ai().raiseCreditAlert("2027-01-01", "low"),
-        ai().raiseCreditAlert("2027-01-01", "low"),
+        ai().raiseCreditAlert("2027-01-01", "low", 40),
+        ai().raiseCreditAlert("2027-01-01", "low", 39),
       ])
       expect(both.filter((crossing) => crossing !== null)).toEqual([1])
-      expect(await ai().raiseCreditAlert("2027-01-01", "low")).toBeNull()
-      await ai().lowerCreditAlert("2027-01-01", "ok")
-      expect(await ai().raiseCreditAlert("2027-01-01", "low")).toBe(2)
-      expect(await ai().raiseCreditAlert("2027-01-01", "empty")).toBe(3)
-      await ai().lowerCreditAlert("2027-01-01", "low")
-      expect(await ai().raiseCreditAlert("2027-01-01", "low")).toBeNull()
+      expect(await ai().raiseCreditAlert("2027-01-01", "low", 38)).toBeNull()
+      // A moved threshold, the balance the same: the level stays, nothing tells again
+      await ai().settleCreditAlert("2027-01-01", "ok", 38)
+      expect(await ai().raiseCreditAlert("2027-01-01", "low", 38)).toBeNull()
+      // A top-up: lowered, the next fall tells
+      await ai().settleCreditAlert("2027-01-01", "ok", 538)
+      expect(await ai().raiseCreditAlert("2027-01-01", "low", 30)).toBe(2)
+      expect(await ai().raiseCreditAlert("2027-01-01", "empty", 0)).toBe(3)
+      await ai().settleCreditAlert("2027-01-01", "low", 20)
+      expect(await ai().raiseCreditAlert("2027-01-01", "low", 20)).toBeNull()
+      const [row] = await ai().listAiCreditAlerts({ period: "2027-01-01" })
+      expect([row?.level, row?.credits_left]).toEqual(["low", 20])
       // Another period starts afresh
-      expect(await ai().raiseCreditAlert("2027-02-01", "low")).toBe(1)
+      expect(await ai().raiseCreditAlert("2027-02-01", "low", 40)).toBe(1)
     })
   },
 })

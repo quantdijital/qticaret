@@ -52,6 +52,22 @@
           "enumItems": ["ok", "low", "empty"],
           "mappedType": "enum"
         },
+        "credits_left": {
+          "name": "credits_left",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
+        },
         "crossings": {
           "name": "crossings",
           "type": "integer",
