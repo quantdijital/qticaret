@@ -252,4 +252,17 @@ describe("a variant of an imported product whose listing was not linked (review 
     await pushListings(container, "trendyol", { product_ids: ["prod_1"] })
     expect(createListings).toHaveBeenCalledTimes(1)
   })
+
+  it("gets none either on a product of ours a link adopted with a keyless variant", async () => {
+    products = [{ id: "prod_1", metadata: { marketplace_link_unlinked: { trendyol: "G1" } } }]
+    await pushListings(container, "trendyol", { product_ids: ["prod_1"] })
+    expect(createListings).not.toHaveBeenCalled()
+    expect(push.mock.calls.flatMap((call) => call[1].map((item) => item.key))).toEqual(["B2"])
+  })
+
+  it("is sent as before when that link mark is another channel's", async () => {
+    products = [{ id: "prod_1", metadata: { marketplace_link_unlinked: { n11: "G1" } } }]
+    await pushListings(container, "trendyol", { product_ids: ["prod_1"] })
+    expect(createListings).toHaveBeenCalledTimes(1)
+  })
 })

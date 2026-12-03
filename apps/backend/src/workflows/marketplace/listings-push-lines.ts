@@ -4,6 +4,7 @@ import type { MarketplaceIssue } from "../../lib/marketplaces/issues"
 import type { ProductSnapshot, VariantSnapshot } from "../../lib/marketplaces/listing-build"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
+import { linkedUnlinkedHere } from "./imports/link-mark"
 import { loadSnapshots } from "./listings-data"
 import { listingRows, marketplaceOf } from "./listings-context"
 import type { ListingRow } from "./listings-context"
@@ -55,11 +56,12 @@ async function importedHere(
     rows
       .filter((row) => {
         const mark = row.metadata?.["marketplace_import"]
-        return (
+        const imported =
           typeof mark === "object" &&
           mark !== null &&
           (mark as Record<string, unknown>)["channel"] === channel
-        )
+        // A product of ours a link adopted with a keyless variant there counts too (O3, linked)
+        return imported || linkedUnlinkedHere(row.metadata, channel)
       })
       .map((row) => row.id)
   )

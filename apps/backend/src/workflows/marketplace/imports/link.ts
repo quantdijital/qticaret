@@ -10,6 +10,7 @@ import { marketplaceOf } from "../listings-context"
 import type { WorkContext } from "./create"
 import { ItemFailure, keptSalePrice, kurus, listPriceNotKept, remoteStateOf } from "./outcome"
 import type { ItemOutcome } from "./outcome"
+import { markLinkUnlinked } from "./link-mark"
 import { productVariants } from "./ours"
 import type { ItemRow } from "./runs"
 import { itemVariants } from "./runs"
@@ -81,12 +82,17 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
     ...(unmatched > keyless ? ["variant_unmatched" as const] : []),
     ...(keyless > 0 ? ["listing_unlinked" as const] : []),
   ]
+  if (pairs.length === 0 && !(keyless > 0 && unmatched === keyless)) {
+    throw new ItemFailure("variant_unmatched")
+  }
+  // A keyless variant there: the content push opens no new listing for this product's
+  // unlinked variants (O3, linked). Marked first, so a failed mark links nothing.
+  if (keyless > 0) {
+    await markLinkUnlinked(work.container, targetId, work.channel, item.remote_key)
+  }
   if (pairs.length === 0) {
     // Nothing to adopt, nothing failed: the item is our product already (walk defect 3)
-    if (keyless > 0 && unmatched === keyless) {
-      return { product_id: targetId, warnings }
-    }
-    throw new ItemFailure("variant_unmatched")
+    return { product_id: targetId, warnings }
   }
   // Ours below the marketplace's on any variant (0 included): the listings wait (review C2)
   const stock = await ourStock(
