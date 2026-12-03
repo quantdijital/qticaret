@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import { getRouteApi, useNavigate } from "@tanstack/react-router"
-import { Sparkles, Upload } from "lucide-react"
+import { Upload } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { toast } from "sonner"
 import { FilterTabs } from "@qticaret/admin-ui/patterns/filter-tabs"
 import { PageHeader } from "@qticaret/admin-ui/patterns/page-header"
@@ -125,7 +126,7 @@ export function MediaPage() {
         setReviewing(true)
       }}
     >
-      <Sparkles />
+      <AiSparkle />
       {t("ai.altReview.open")}
     </Button>
   ) : null

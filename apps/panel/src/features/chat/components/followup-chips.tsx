@@ -28,7 +28,7 @@ export function FollowupChips({ questions, disabled, onAsk }: FollowupChipsProps
             onClick={() => {
               onAsk(question)
             }}
-            className="inline-flex max-w-full items-center gap-1.5 rounded-md border bg-background px-2.5 py-1 text-left text-sm text-foreground transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
+            className="ai-chip inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-left text-sm text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50"
           >
             <CornerDownRight
               aria-hidden="true"

@@ -1,6 +1,7 @@
-import { AlertTriangle, CircleCheck, Loader2, Sparkles } from "lucide-react"
+import { AlertTriangle, CircleCheck } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Progress } from "@qticaret/admin-ui/ui/progress"
 import { AiConnectHint } from "@/features/ai/components/ai-connect-hint"
@@ -111,7 +112,7 @@ export function SeoFillStart({
         disabled={running || starting || pages === 0}
         onClick={onStart}
       >
-        {starting ? <Loader2 className="animate-spin" /> : <Sparkles />}
+        <AiSparkle twinkle={starting} />
         {t(`${R}.start`, { count: pages })}
       </Button>
       <p className="text-xs text-muted-foreground">
@@ -158,7 +159,7 @@ export function SeoFillStart({
         {running ? (
           <div className="flex flex-col gap-2">
             <p className="flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              <AiSparkle twinkle />
               {t(`${R}.working`)}
             </p>
             <Progress value={job?.progress ?? 0} aria-label={t(`${R}.working`)} />
