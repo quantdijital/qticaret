@@ -2,7 +2,12 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { ListingStatus } from "../../lib/marketplaces/listing"
 import type { ListingSettings } from "../../lib/marketplaces/listing-settings"
-import { applyPriceRule, listingOverrideOf, termsOf } from "../../lib/marketplaces/stock-price"
+import {
+  applyPriceRule,
+  keptPricesOf,
+  listingOverrideOf,
+  termsOf,
+} from "../../lib/marketplaces/stock-price"
 import type { ListingOverride } from "../../lib/marketplaces/stock-price"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
@@ -35,6 +40,11 @@ export interface ListingPrice {
   price: number | null
   /** Kuruş: the sale price last sent. */
   last_sent_price: number | null
+  /**
+   * Kuruş: the marketplace's struck-through price the import kept, sent
+   * beside `price` while that is the marketplace's own sale price; null otherwise.
+   */
+  marketplace_list_price: number | null
 }
 
 interface VariantRow {
@@ -122,6 +132,8 @@ export async function productListingPrices(
       base_price: base,
       price: listingPriceOf(settings, row.price_override, base),
       last_sent_price: storedKurus(row.last_sent_price),
+      marketplace_list_price: termsOf(settings, override, keptPricesOf(row.price_override))
+        .keptList,
     }
   })
 }

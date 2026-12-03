@@ -14,7 +14,7 @@ import { planImport } from "../../catalog/import/plan"
 import { setContentBaseline } from "../listings-changes"
 import { importReferences } from "../../catalog/import/references"
 import { attachImages } from "./images"
-import { ItemFailure, keptSalePrice, payloadOf, remoteStateOf } from "./outcome"
+import { ItemFailure, keptSalePrice, kurus, payloadOf, remoteStateOf } from "./outcome"
 import type { ItemOutcome } from "./outcome"
 import type { ItemRow } from "./runs"
 import { itemVariants } from "./runs"
@@ -165,6 +165,7 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
                     keep_sale_price: options.keep_marketplace_prices
                       ? keptSalePrice(variant.sale_price)
                       : null,
+                    keep_list_price: kurus(variant.list_price),
                     hold: !stocked,
                   },
                 ]

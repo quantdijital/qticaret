@@ -45,7 +45,12 @@ it("reads a product's listings with our price, the rule's price and the override
       price_override: { price_percent: 20 },
       last_sent_price: "12000",
     },
-    { variant_id: "variant_2", status: "draft", price_override: null, last_sent_price: null },
+    {
+      variant_id: "variant_2",
+      status: "draft",
+      price_override: { sale_price: 129_950, marketplace_prices: { sale: 129_950, list: 149_900 } },
+      last_sent_price: null,
+    },
   ])
   graph.mockResolvedValue({
     data: [
@@ -73,16 +78,19 @@ it("reads a product's listings with our price, the rule's price and the override
       base_price: 9_000,
       price: 10_800,
       last_sent_price: 12_000,
+      marketplace_list_price: null,
     },
     {
       variant_id: "variant_2",
       title: "Büyük",
       sku: null,
       status: "draft",
-      price_override: null,
+      // The kept pair is the import's, never in the override the panel sends back
+      price_override: { sale_price: 129_950 },
       base_price: null,
-      price: null,
+      price: 129_950,
       last_sent_price: null,
+      marketplace_list_price: 149_900,
     },
   ])
 })

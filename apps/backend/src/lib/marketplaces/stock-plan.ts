@@ -5,6 +5,7 @@ import type { PriceHistoryDay } from "./price-reference"
 import {
   applyPriceRule,
   channelQuantity,
+  keptPricesOf,
   listingOverrideOf,
   stockPriceHash,
   termsOf,
@@ -106,12 +107,16 @@ export function planListing(input: PlanInput): PlanOutcome {
   if (!variant.tracked) {
     return offSale(input, issueOf("inventory_untracked", "manage_inventory"))
   }
-  const terms = termsOf(input.settings, listingOverrideOf(listing.price_override))
+  const terms = termsOf(
+    input.settings,
+    listingOverrideOf(listing.price_override),
+    keptPricesOf(listing.price_override)
+  )
   let sale: number | null
   let desiredList: number | null
   if (terms.fixedSale !== null) {
     sale = terms.fixedSale
-    desiredList = terms.fixedSale
+    desiredList = terms.keptList ?? terms.fixedSale
   } else {
     const current = variant.selling ?? variant.own
     if (current === null) {
@@ -124,7 +129,12 @@ export function planListing(input: PlanInput): PlanOutcome {
     return offSale(input, issueOf("price_out_of_range", "price_rule"))
   }
   const reference = referencePrice(input.history, input.today, listing.last_sent_price, sale)
-  const list = listPriceOf({ sale, desiredList, reference, today: input.today })
+  // The seller's own display on the marketplace, carried unchanged while its sale price stands
+  // (walk defect 2): not a discount we make, so the ten-day cap does not take it away
+  const list =
+    terms.keptList !== null
+      ? { list: terms.keptList, capped: false }
+      : listPriceOf({ sale, desiredList, reference, today: input.today })
   const stock = input.zero
     ? { quantity: 0, clipped: false }
     : channelQuantity(variant.sellable, terms.buffer, input.maxStock)

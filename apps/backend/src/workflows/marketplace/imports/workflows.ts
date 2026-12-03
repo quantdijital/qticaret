@@ -10,6 +10,7 @@ import {
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
 import type { ListingStatus } from "../../../lib/marketplaces/listing"
 import type { RemoteProductState } from "../../../lib/marketplaces/import/types"
+import { KEPT_PRICES_KEY, PRICE_MAX_KURUS } from "../../../lib/marketplaces/stock-price"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { MARKETPLACE_MODULE } from "../../../modules/marketplace"
@@ -40,6 +41,12 @@ export interface AdoptedListing {
   /** Kuruş: the marketplace's sale price kept on the listing (`keep_marketplace_prices`). */
   keep_sale_price: number | null
   /**
+   * Kuruş: the marketplace's struck-through price read with it, kept only
+   * above the kept sale price (walk defect 2: never dropped on the first
+   * stock-price send).
+   */
+  keep_list_price?: number | null
+  /**
    * Our stock is not the marketplace's (none imported, or below it on a
    * linked product): the listing waits (draft) until the shop chooses
    * (`stock_mismatch`, review C2).
@@ -52,6 +59,22 @@ export interface AdoptInput {
   product_id: string
   listings: AdoptedListing[]
   at: Date
+}
+
+/**
+ * An adopted listing's own price: the marketplace's sale price, and its
+ * struck-through price beside it when that is above it (`marketplace_prices`).
+ */
+export function keptOverride(
+  sale: number,
+  list: number | null | undefined
+): Record<string, unknown> {
+  return typeof list === "number" &&
+    Number.isSafeInteger(list) &&
+    list > sale &&
+    list <= PRICE_MAX_KURUS
+    ? { sale_price: sale, [KEPT_PRICES_KEY]: { sale, list } }
+    : { sale_price: sale }
 }
 
 /** The marketplace's state as our listing status (pazaryeri.md §5's table). */
@@ -117,7 +140,7 @@ export const adoptListingsStep = createStep(
           zero_guard: true,
           ...(listing.keep_sale_price === null
             ? {}
-            : { price_override: { sale_price: listing.keep_sale_price } }),
+            : { price_override: keptOverride(listing.keep_sale_price, listing.keep_list_price) }),
         },
       ]
     })

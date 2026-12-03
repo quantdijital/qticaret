@@ -8,7 +8,7 @@ import type { ImportWarning } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import { marketplaceOf } from "../listings-context"
 import type { WorkContext } from "./create"
-import { ItemFailure, keptSalePrice, remoteStateOf } from "./outcome"
+import { ItemFailure, keptSalePrice, kurus, remoteStateOf } from "./outcome"
 import type { ItemOutcome } from "./outcome"
 import { productVariants } from "./ours"
 import type { ItemRow } from "./runs"
@@ -118,6 +118,7 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
               keep_sale_price: work.options.keep_marketplace_prices
                 ? keptSalePrice(variant.sale_price)
                 : null,
+              keep_list_price: kurus(variant.list_price),
               hold,
             },
           ]
