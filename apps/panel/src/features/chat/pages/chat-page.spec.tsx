@@ -40,6 +40,14 @@ describe("the chat page", () => {
     expect(sdkFetch.mock.calls.filter(([path]) => String(path).includes("/ai/chat"))).toEqual([])
   })
 
+  it("takes a link's question out of the address unsent while the flag is off", () => {
+    const onAsked = vi.fn()
+    renderPage(false, { ask: "sales_down", onAsked })
+    expect(onAsked).toHaveBeenCalledTimes(1)
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(sdkFetch.mock.calls.filter(([path]) => String(path).includes("/ai/chat"))).toEqual([])
+  })
+
   it("lists the conversations under their headings and greets with example questions", async () => {
     renderPage()
     const list = screen.getByRole("navigation", { name: "Sohbetler" })

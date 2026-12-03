@@ -17,7 +17,7 @@ import { SEARCH_TERMS_MODULE } from "../../../../modules/search-terms"
 import type SearchTermsModuleService from "../../../../modules/search-terms/service"
 import { TRAFFIC_SOURCES_MODULE } from "../../../../modules/traffic-sources"
 import type TrafficSourcesModuleService from "../../../../modules/traffic-sources/service"
-import { boughtBefore } from "../../reports/customers/read"
+import { BUYER_BATCH, boughtBefore } from "../../reports/customers/read"
 import { readStockReport } from "../../reports/stock/read"
 import { ordersBetween } from "../orders"
 
@@ -183,6 +183,22 @@ async function buyersOf(scope: MedusaContainer, { window, digest }: Weeks) {
   }
 }
 
+/** The carts' traffic sources, asked a batch at a time like the buyers (no 20,000-id `IN`). */
+export async function cartSources(
+  scope: MedusaContainer,
+  cartIds: readonly string[]
+): Promise<Map<string, string>> {
+  const service = scope.resolve<TrafficSourcesModuleService>(TRAFFIC_SOURCES_MODULE)
+  const found = new Map<string, string>()
+  for (let start = 0; start < cartIds.length; start += BUYER_BATCH) {
+    const batch = await service.sourcesOf(cartIds.slice(start, start + BUYER_BATCH))
+    for (const [cartId, source] of batch) {
+      found.set(cartId, source)
+    }
+  }
+  return found
+}
+
 type Loader<P extends InsightPart> = (
   scope: MedusaContainer,
   weeks: Weeks
@@ -204,9 +220,7 @@ export const PART_LOADERS: { [P in InsightPart]: Loader<P> } = {
   sources: async (scope, { digest }) =>
     sourceWeeks(
       digest.carts,
-      await scope
-        .resolve<TrafficSourcesModuleService>(TRAFFIC_SOURCES_MODULE)
-        .sourcesOf([...digest.carts.current, ...digest.carts.previous])
+      await cartSources(scope, [...digest.carts.current, ...digest.carts.previous])
     ),
   buyers: buyersOf,
 }

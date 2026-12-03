@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { useNavigate, useParams } from "@tanstack/react-router"
 import { ArrowDown, PanelLeft, SquarePen } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { useDocumentTitle } from "@qticaret/admin-ui/hooks/use-document-title"
 import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
@@ -38,6 +38,14 @@ const isNotFound = (error: unknown) => (error as { status?: unknown } | null)?.s
 export function ChatPage({ ask, onAsked }: Ask = {}) {
   const { t } = useTranslation()
   const on = useFeatureState(AI_ASSISTANT_FLAG)
+  // Off: a link's question is not sent, and leaves the address all the same
+  useEffect(() => {
+    if (on === false && ask !== undefined) {
+      onAsked?.()
+    }
+    // On the flag's answer and the key's arrival only: `onAsked` is new every render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [on, ask])
   if (on === undefined) {
     return null
   }

@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { createTtlCache } from "../../../../lib/cache"
+import { logger } from "../../../../lib/logging"
 import { INSIGHT_RULES, insightsOf } from "../../../../lib/insights"
 import type { Insight, InsightInput, InsightPart } from "../../../../lib/insights"
 import { PART_LOADERS, readWeeks } from "./parts"
@@ -51,9 +52,16 @@ export async function readInsights(
   allowed: (part: InsightPart) => boolean
 ): Promise<InsightsAnswer> {
   const parts = PARTS.filter(allowed)
-  const held = await Promise.all(
-    parts.map(async (part) => [part, await partOf(scope, part)] as const)
-  )
+  // One part that fails (a module down) leaves the others' insights standing
+  const settled = await Promise.allSettled(parts.map((part) => partOf(scope, part)))
+  const held = parts.flatMap((part, index) => {
+    const result = settled[index]
+    if (result?.status === "fulfilled") {
+      return [[part, result.value] as const]
+    }
+    logger.warn({ event: "dashboard.insights_part_failed", part }, "insights part")
+    return []
+  })
   const input: InsightInput = Object.fromEntries(held.map(([part, entry]) => [part, entry.value]))
   const oldest = held.reduce((at, [, entry]) => Math.min(at, entry.at), Date.now())
   return { insights: insightsOf(input), generated_at: new Date(oldest).toISOString() }
