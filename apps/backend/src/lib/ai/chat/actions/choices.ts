@@ -1,4 +1,6 @@
 import type { AssistantLocale } from "../../assistant/tools/types"
+import { suggestionProblems } from "../../gate"
+import { CHAT_TASK } from "../../registry/assistant-tasks"
 
 /**
  * A name that fits more than one record (adr/0093 Ek "Belirsiz adlar"):
@@ -70,24 +72,28 @@ export function choicesLine(choices: readonly Choice[], locale: AssistantLocale)
 
 /**
  * The reply's buttons and kept text with the turn's choices: the choices
- * in the follow-up questions' place (server lines, so not the questions'
- * gate), the note after the text. Without choices, as they were.
+ * in the follow-up questions' place, the note after the text. A button is
+ * sent as the person's own line, and a label carries a record's name as
+ * stored: each passes the follow-up questions' gate, one that does not is
+ * dropped (PR #697 review D4). Fewer than two left, or none offered: as
+ * they were.
  */
 export function withChoices<Context extends { text: string }>(
   context: Context,
   turn: { choices: readonly Choice[]; suggestions: string[] },
   locale: AssistantLocale
 ): { context: Context; suggestions: string[] } {
-  if (turn.choices.length < 2) {
+  const choices = turn.choices.filter(
+    (choice) => suggestionProblems(CHAT_TASK, choiceLabel(choice, locale)).length === 0
+  )
+  if (choices.length < 2) {
     return { context, suggestions: turn.suggestions }
   }
   return {
     context: {
       ...context,
-      text: [context.text, choicesLine(turn.choices, locale)]
-        .filter((part) => part !== "")
-        .join("\n"),
+      text: [context.text, choicesLine(choices, locale)].filter((part) => part !== "").join("\n"),
     },
-    suggestions: turn.choices.map((choice) => choiceLabel(choice, locale)),
+    suggestions: choices.map((choice) => choiceLabel(choice, locale)),
   }
 }

@@ -159,8 +159,12 @@ export async function tellOutcome(
 /** A run cut short that had a planned time: its approver and the team told (review O3). */
 export async function tellInterrupted(
   container: Pick<MedusaContainer, "resolve">,
-  row: Row & Pick<ActionRow, "error_code">
+  row: Row & Pick<ActionRow, "error_code">,
+  /** The approver still on the team (a removed one is not written to). */
+  approverHere: boolean
 ): Promise<void> {
-  await notifyApprover(container, row, "interrupted", { error_code: row.error_code })
+  if (approverHere) {
+    await notifyApprover(container, row, "interrupted", { error_code: row.error_code })
+  }
   await notifyTeam(container, row, "interrupted", { error_code: row.error_code })
 }
