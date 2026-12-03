@@ -198,6 +198,13 @@ Dashboard, Siparişler (aşama sekmeleri + detay: kargoya ver, teslim edildi, ta
 - Taslak türlerinde (indirim kodu, blog yazısı/sayfa) kart "Taslak olarak oluşturulur" der; açmak/yayımlamak ilgili ekrandan yapılır (kartta ekran düğmesi).
 - Salt okunur rolde kart hiç önerilmez; model silme, iade, müşteri verisi gibi işleri hazırlamaz, ekranı gösterir.
 
+## Sohbetten planlı değişiklik (adr/0093 Ek 2026-12-05)
+- Kişi bir saat verirse ("cuma 09:00'da %10 indirim, pazartesi geri al") kartta sunucunun zaman satırı çıkar: "Cuma 12 Aralık 09:00'da uygulanacak · Pazartesi 15 Aralık 09:00'da eski haline dönecek". Birincil düğme **Onayla ve planla**; onay hiçbir şeyi değiştirmez.
+- Planlı kartta: **Şimdi uygula** ve kırmızı **Planı iptal et**. Uygulandıktan sonra dönüş bekliyorsa kırmızı **Dönüş planını iptal et** (değişiklik kalır). Zaman satırı ve kart özeti durumla zaman kipini değiştirir ("uygulanacak" → "uygulandı"; "değişecek" → "değişti").
+- Sohbet sayfasında **Planlananlar**: sırası gelecekler önce, son 7 günde sonuçlananlar sonra. Owner/admin mağazanın tüm planlarını (onaylayanın adıyla) görür ve iptal edebilir; diğer roller yalnız kendi planlarını.
+- Sonuç zilde yalnız onaylayana gelir (uygulandı / uygulanamadı / eski haline döndü / dönüş yapılamadı; geniş değişiklikte bir saat önce hatırlatma).
+- Bir ad birden çok kayda uyuyorsa yardımcı seçmez, sorar; adaylar cevabın altında düğme olur ("Kategori: Çakı · 42 ürün", "Koleksiyon: Çakı · 8 ürün").
+
 ## Kontrol listesi (her panel PR'ı)
 - [ ] docs/18 §9 listesi: yalnızca token, kara liste yok, tek birincil eylem, üç durum, sözlük, klavye/axe, mobil, açık/koyu
 - [ ] Rol kontrolü hem UI'da hem API'de: API `lib/staff/permissions.ts` (yeni yazma ucu birim testindeki listeye eklenir), UI `useCan`/`needs` (adr/0040)
