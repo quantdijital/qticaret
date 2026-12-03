@@ -773,6 +773,12 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/marketplaces/:channel/questions/:id/answer": false,
   "DELETE /admin/marketplaces/:channel/questions/:id": false,
   "POST /admin/marketplaces/:channel/settlements/refresh": false,
+  // adr/0092 Ek 2026-12-03: the product import, owner and admin
+  "POST /admin/marketplaces/:channel/imports": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/items": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/start": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/cancel": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/retry": false,
   "POST /admin/google/merchant": false,
   "POST /admin/google/merchant/sync": false,
   "DELETE /admin/google": false,

@@ -30,6 +30,8 @@ export interface ListingRow {
   content_dirty_at: Date | null
   sent_title_digest: string | null
   remote_category_override: string | null
+  /** The marketplace's group (Trendyol productMainId) the listing is under; an adopted one keeps the seller's. */
+  remote_group_id?: string | null
   last_read_at: Date | null
   /** T-P4: what was last sent, and a batch still awaited (the remote is not read against it then). */
   last_sent_stock?: number | null
@@ -42,6 +44,7 @@ export const LISTING_FIELDS = [
   "product_id",
   "variant_id",
   "remote_key",
+  "remote_group_id",
   "barcode",
   "status",
   "submit_ref",

@@ -176,6 +176,7 @@ async function pushLocked(
       rules,
       override: line.row.remote_category_override,
       frozenKey: line.row.remote_key,
+      frozenGroupId: line.row.remote_group_id ?? null,
       op,
       now,
     })

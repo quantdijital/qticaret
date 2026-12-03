@@ -102,6 +102,10 @@ export async function runScan(
   beat: () => Promise<void>
 ): Promise<"ready" | "cancelled"> {
   const run = await readRun(container, channel, runId)
+  // Cancelled before the job came to it, or scanned already
+  if (run.status !== "queued" && run.status !== "scanning") {
+    return run.status === "cancelled" ? "cancelled" : "ready"
+  }
   await touchRun(container, runId, { status: "scanning", started_at: new Date(), last_error: null })
   const { rows, cancelled } = await readAll(
     container,
@@ -166,6 +170,11 @@ export async function runScan(
   for (let start = 0; start < items.length; start += WRITE_CHUNK) {
     await marketplace.createMarketplaceImportItems(items.slice(start, start + WRITE_CHUNK) as never)
     await beat()
+  }
+  // Cancelled while the items were written: the run stays cancelled
+  if ((await readRun(container, channel, runId)).cancel_requested) {
+    await touchRun(container, runId, { status: "cancelled", finished_at: new Date() })
+    return "cancelled"
   }
   await touchRun(container, runId, { status: "ready", scanned_at: new Date() })
   return "ready"

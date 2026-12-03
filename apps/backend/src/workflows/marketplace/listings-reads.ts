@@ -6,6 +6,7 @@ import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { enqueueAsyncJobWorkflow } from "../async-job/enqueue-async-job"
 import type { MarketplaceListingsInput } from "../async-job/types/marketplace-listings"
+import { retryImportItems } from "./imports/issue-retry"
 import { marketplaceOf } from "./listings-context"
 import { productEconomics } from "./settlements-reads"
 
@@ -170,7 +171,8 @@ export async function queueListingsJob(
  * The issues' "tekrar dene" (standard §3): listing issues send their
  * variants again (forced: the same content after a fix elsewhere, a
  * mapping, a brand); other subjects are not retried here (their jobs try
- * again on their own). Unknown or closed ids: 400.
+ * again on their own); import items are worked again by their run.
+ * Unknown or closed ids: 400.
  */
 export async function retryIssues(
   container: Container,
@@ -184,6 +186,15 @@ export async function retryIssues(
   )
   if (issues.length !== new Set(ids).size) {
     throw new ValidationError("marketplaces.issue_unknown", { field: "ids" })
+  }
+  // A product import's items are worked again by their run (adr/0092 Ek 2026-12-03)
+  if (issues.length > 0 && issues.every((issue) => issue.subject_type === "import")) {
+    return retryImportItems(
+      container,
+      channel,
+      issues.map((issue) => issue.subject_id),
+      requestedBy
+    )
   }
   if (issues.some((issue) => issue.subject_type !== "listing")) {
     throw new ValidationError("marketplaces.retry_not_supported", { field: "ids" })
