@@ -86,6 +86,28 @@ export {
   scopedProofsLocked,
 } from "./security/proofs"
 export { STEP_UP_TTL_MS, checkStepUpProof, issueStepUpProof, stepUpKey } from "./security/step-up"
+export {
+  SIGN_IN_LOCK_POLICY,
+  applyAttempt,
+  createMemorySignInLockStore,
+  createRedisSignInLockStore,
+  lockFor,
+  withSignInLockFallback,
+} from "./security/sign-in-lock"
+export type {
+  LockRedisClient,
+  SignInAttempt,
+  SignInLockPolicy,
+  SignInLockState,
+  SignInLockStore,
+} from "./security/sign-in-lock"
+export { signInEmailOf, signInLockGuard } from "./security/sign-in-lock-guard"
+export type {
+  FinishingResponse,
+  LockedEvent,
+  SignInIdentity,
+  SignInLockGuardOptions,
+} from "./security/sign-in-lock-guard"
 export type { StepUpCheck } from "./security/step-up"
 export { REDACTED, isSensitiveKey, redactDeep, redactText } from "./logging/redact"
 export { errorSummary } from "./logging/error-summary"
@@ -133,6 +155,7 @@ export { createRedisClient } from "./redis/client"
 export { tenantNamespace } from "./redis/namespace"
 export { TAX_ID_KINDS, detectTaxIdKind, isValidTckn, isValidVkn, maskTaxId } from "./tr/tax-id"
 export type { TaxIdKind } from "./tr/tax-id"
+export { istanbulDateTime } from "./tr/date-time"
 export {
   EnvValidationError,
   NODE_ENVS,

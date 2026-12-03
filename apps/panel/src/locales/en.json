@@ -2300,6 +2300,7 @@
             "mfa_changed": "Team: two-step verification changed",
             "email_confirm": "Team: new e-mail confirmation",
             "account_changed": "Team: password or e-mail changed",
+            "sign_in_locked": "Team: sign-in paused after failed attempts",
             "smtp_rejections": "Team: mail server refusing recipients",
             "support_access": "Team: platform support signed in"
           },
@@ -17860,5 +17861,9 @@
       "empty": "No settlement rows in this period.",
       "moreOrders": "Showing the first {{shown}} of {{count}} orders."
     }
+  },
+  "signInLockout": {
+    "message_one": "Too many failed attempts. Try again in {{count}} minute.",
+    "message_other": "Too many failed attempts. Try again in {{count}} minutes."
   }
 }

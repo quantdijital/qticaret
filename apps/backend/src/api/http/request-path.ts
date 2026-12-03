@@ -55,13 +55,23 @@ export function routePathKeepingCase(req: MedusaRequest): string {
   return routePathKeepingCaseOf(requestPath(req))
 }
 
+/**
+ * An escape in a sign-in path (`/auth/%75ser/emailpass`; security review H2,
+ * 2026-12-03): Express matches a middleware's fixed path against the path as
+ * written but hands a route its parameters decoded, so Medusa's
+ * `/auth/:actor_type/:auth_provider` would sign a staff member in past
+ * Turnstile, the proof of work and the lockout mounted on `/auth/user/emailpass`.
+ * No client escapes anything there: refused.
+ */
+const escapedAuthPath = (path: string): boolean => path.startsWith("/auth/") && path.includes("%")
+
 /** Refuses request targets Express and our path checks could read differently. */
 export function rejectAmbiguousPath(
   req: MedusaRequest,
   res: MedusaResponse,
   next: MedusaNextFunction
 ) {
-  if (isAmbiguousTarget(requestTarget(req))) {
+  if (isAmbiguousTarget(requestTarget(req)) || escapedAuthPath(routePath(req))) {
     rejectRequest(
       req,
       res,

@@ -6,6 +6,8 @@ import type { Credentials, MfaChallenge } from "./me"
 interface LoginAnswer {
   token?: string
   mfa_challenge?: MfaChallenge
+  /** A lockout's wait in seconds (adr/0091 Ek 2026-12-02 §4.3). */
+  retry_after?: number
 }
 
 /**
@@ -25,6 +27,7 @@ export async function signInWithProof(
     throw Object.assign(new Error(answer.body.message ?? ""), {
       status: answer.status,
       code: answerKey(answer.body),
+      retry_after: answer.body.retry_after ?? null,
     })
   }
   await sdk.client.fetch("/auth/session", {

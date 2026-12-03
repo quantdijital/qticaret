@@ -2471,5 +2471,9 @@
       "purge": "Sorun giderilince kalıcı silmeyi yeniden çalıştırın.",
       "other": "Sorun giderilince işlemi yeniden başlatın; sürerse teknik kodla bir mühendise iletin."
     }
+  },
+  "signInLockout": {
+    "message_one": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin.",
+    "message_other": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin."
   }
 }

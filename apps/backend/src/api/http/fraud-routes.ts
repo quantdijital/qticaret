@@ -16,6 +16,7 @@ import {
 } from "../admin/fraud/validators"
 import { challengeAfterAttempts, challengeOver } from "./challenge"
 import { rejectRequest } from "./reject"
+import { guardCustomerSignIn, guardStaffSignIn } from "./sign-in-lock"
 import { clientIp } from "./client-ip"
 
 const MINUTE = 60 * 1000
@@ -113,14 +114,21 @@ export const FRAUD_ROUTES = [
     middlewares: [
       refuseBlocked("sign_in"),
       challengeAfterAttempts({ max: 5, windowMs: 15 * MINUTE }),
+      // The staff lockout's count: the same login answers here (sign-in-lock.ts)
+      guardCustomerSignIn,
     ],
   },
   // A staff login the same (the F15 audit): 2FA stands behind it, but a password
-  // tried from many addresses meets the same proof as a shopper's
+  // tried from many addresses meets the same proof as a shopper's. Then the
+  // lockout per address (adr/0091 Ek 2026-12-02 §4.3): after the proof, so a
+  // try the proof sends back is counted once; before Medusa reads the password
   {
     matcher: "/auth/user/emailpass",
     methods: ["POST" as const],
-    middlewares: [challengeAfterAttempts({ max: 5, windowMs: 15 * MINUTE }, "staff_login")],
+    middlewares: [
+      challengeAfterAttempts({ max: 5, windowMs: 15 * MINUTE }, "staff_login"),
+      guardStaffSignIn,
+    ],
   },
   // An account made after a sign-in elsewhere (Google) names its address here
   {

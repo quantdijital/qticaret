@@ -2471,5 +2471,9 @@
       "purge": "Once fixed run the deletion again.",
       "other": "Once fixed start the operation again; if it persists pass the technical code to an engineer."
     }
+  },
+  "signInLockout": {
+    "message_one": "Too many failed attempts. Try again in {{count}} minute.",
+    "message_other": "Too many failed attempts. Try again in {{count}} minutes."
   }
 }

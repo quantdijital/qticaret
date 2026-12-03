@@ -65,6 +65,12 @@ export const MAIL_MESSAGES_TR = {
   "forward_code.expiry": "Kod 24 saat geçerlidir.",
   "forward_code.ignore":
     "Bu isteği siz yapmadıysanız e-postayı yok sayın; kod girilmedikçe bu adrese hiçbir e-posta yönlendirilmez.",
+  "sign_in_locked.subject": "Quant Ticaret üst paneli: hesabınıza giriş deneniyor",
+  "sign_in_locked.intro":
+    "Üst panel hesabınıza {at} itibarıyla çok sayıda hatalı şifreyle giriş denendi. Bu yüzden hesabınıza giriş {minutes} dakika durduruldu; süre dolunca yeniden giriş yapabilirsiniz. Açık oturumlarınız etkilenmez.",
+  "sign_in_locked.if_you": "Bu denemeleri siz yaptıysanız bir şey yapmanız gerekmez.",
+  "sign_in_locked.not_you":
+    "Siz yapmadıysanız şifrenizi yenileyin, iki adımlı doğrulamanızı kontrol edin ve platform sahibine haber verin.",
   "role.owner": "sahip",
   "role.operator": "operatör",
   "role.finance": "finans",

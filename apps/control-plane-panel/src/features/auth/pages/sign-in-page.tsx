@@ -14,6 +14,7 @@ import { CodeStep } from "@/features/auth/components/code-step"
 import { PasswordInput } from "@/features/auth/components/password-input"
 import { statusOf } from "@/lib/api"
 import { errorText } from "@/lib/errors"
+import { lockoutText } from "@/features/auth/sign-in-lockout"
 
 const schema = z.object({
   email: z.email({ message: "auth.required" }),
@@ -51,9 +52,8 @@ export function SignInPage() {
     })
   })
   const failure = signIn.error
-    ? statusOf(signIn.error) === 401
-      ? t("auth.signIn.failed")
-      : errorText(t, signIn.error)
+    ? (lockoutText(t, signIn.error) ??
+      (statusOf(signIn.error) === 401 ? t("auth.signIn.failed") : errorText(t, signIn.error)))
     : null
 
   return (

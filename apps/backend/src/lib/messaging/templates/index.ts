@@ -41,7 +41,7 @@ import {
   staffPasswordReset,
   staffSeoDigest,
 } from "./staff"
-import { staffAccountChanged, staffEmailConfirm } from "./staff-account"
+import { staffAccountChanged, staffEmailConfirm, staffSignInLocked } from "./staff-account"
 import { staffPaymentIssue } from "./staff-payment-issue"
 import { staffMarketplaceIssues } from "./staff-marketplace-issues"
 import { staffSmtpRejections } from "./staff-smtp-rejections"
@@ -90,7 +90,11 @@ export type {
   StaffSeoVars,
   StaffStockVars,
 } from "./staff"
-export type { StaffAccountVars, StaffEmailConfirmVars } from "./staff-account"
+export type {
+  StaffAccountVars,
+  StaffEmailConfirmVars,
+  StaffSignInLockedVars,
+} from "./staff-account"
 export type { StaffPaymentIssueVars } from "./staff-payment-issue"
 export type { StaffMarketplaceIssuesVars } from "./staff-marketplace-issues"
 export type { StaffStockShortVars } from "./staff-stock-short"
@@ -160,6 +164,8 @@ export const MESSAGE_TEMPLATES = {
   // The owner, 2026-11-06: a staff member's own address confirmed, their password or address changed
   "staff.email_confirm": staffEmailConfirm,
   "staff.account_changed": staffAccountChanged,
+  // adr/0091 Ek 2026-12-02 §4.3: a staff login locked after failed sign-ins
+  "staff.sign_in_locked": staffSignInLocked,
   // adr/0050: a bulk e-mail or SMS, to one consented recipient
   "marketing.campaign": campaignMessage,
   // adr/0051 §7: a payment link staff made, to the customer who asked for the order
