@@ -16238,6 +16238,7 @@
       "log": "Mesajlar",
       "retry": "Yeniden dene",
       "timeout": "Cevap zamanında gelmedi. Yeniden deneyin.",
+      "retryAfter": "{{seconds}} saniye sonra deneyebilirsiniz.",
       "full": "Bu konuşma doldu, yeni sohbet başlatın.",
       "copy": "Kopyala",
       "copied": "Kopyalandı",

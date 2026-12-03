@@ -1,5 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { answerChatTurn } from "../turn"
+import { answerChatTurn, refuseRepeat, repeatOf } from "../turn"
 import type { AdminPostChatTurnType } from "../validators"
 
 /**
@@ -10,11 +10,17 @@ import type { AdminPostChatTurnType } from "../validators"
  * reply as blocks the server built, customers' aliases turned into their
  * names for this answer only (the kept reply holds none). A turn that
  * did not answer is its `ai.*` error and keeps nothing. The same turn
- * with its live steps is `POST …/turns/stream`.
+ * with its live steps is `POST …/turns/stream`. A `turn_id` sent before is
+ * a 409 `ai.chat_turn_in_progress` and runs nothing (`refuseRepeat`).
  */
 export async function POST(
   req: AuthenticatedMedusaRequest<AdminPostChatTurnType>,
   res: MedusaResponse
 ): Promise<void> {
+  const repeat = await repeatOf(req)
+  if (repeat !== null) {
+    refuseRepeat(req, res, repeat)
+    return
+  }
   res.json(await answerChatTurn(req, null))
 }

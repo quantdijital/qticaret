@@ -16,6 +16,8 @@ export interface ChatTurnInput {
   service?: string | null | undefined
   /** Who asks and from where, for the audit trail when the turn reads personal data. */
   audit: AuditWho
+  /** The route the turn came through, for the audit entry; left out: the plain route. */
+  route?: string | undefined
   /**
    * The streaming route's listener for the live steps (`lib/ai/chat/progress.ts`): a
    * random id the route made, never the client's; left out by the plain route.
@@ -75,6 +77,7 @@ export const chatTurnWorkflow = createWorkflow("ai-chat-turn", (input: ChatTurnI
       assistant: run.assistant,
       sensitive: run.sensitive,
       audit: input.audit,
+      action: input.route ?? "POST /admin/ai/chat/turns",
     }))
   )
   return new WorkflowResponse(

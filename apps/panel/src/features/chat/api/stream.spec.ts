@@ -6,7 +6,12 @@ import type { ChatStep } from "./types"
 const fetchMock = vi.fn()
 const encoder = new TextEncoder()
 const HEADERS = { "content-type": "text/event-stream" }
-const REQUEST = { conversationId: null, message: "Satışlar nasıl?", locale: "tr" as const }
+const REQUEST = {
+  conversationId: null,
+  message: "Satışlar nasıl?",
+  locale: "tr" as const,
+  turnId: "6f1c2a5e-8d4b-4c3a-9e2f-1a2b3c4d5e6f",
+}
 const DONE = {
   conversation: { id: "c1", title: "Satışlar", created_at: "x", updated_at: "x" },
   user_message: { id: "m1", role: "user", created_at: "x", blocks: [{ type: "text", text: "a" }] },
@@ -109,11 +114,13 @@ describe("the chat turn's stream", () => {
       ok: false,
       status: 429,
       statusText: "",
+      headers: new Headers({ "retry-after": "12" }),
       json: () => Promise.resolve({ code: "ai.assistant_rate_limited", message: "x" }),
     })
     await expect(sendChatTurn(REQUEST, () => undefined)).rejects.toMatchObject({
       status: 429,
       code: "ai.assistant_rate_limited",
+      retryAfter: 12,
     })
     expect(fetchMock).toHaveBeenCalledTimes(2)
   })
@@ -144,5 +151,43 @@ describe("the chat turn's stream", () => {
     fed.push(sse("step", { kind: "thinking", label: "Düşünüyor…" }))
     await vi.advanceTimersByTimeAsync(TURN_HARD_CAP_MS - 150_000)
     expect(await failure).toBeInstanceOf(ChatTimeoutError)
+  })
+
+  it("takes the server's keep-alive as a sign of life, under the same cap", async () => {
+    vi.useFakeTimers()
+    const fed = handFed()
+    fetchMock.mockImplementationOnce((_: string, init: { signal: AbortSignal }) => {
+      init.signal.addEventListener("abort", () => {
+        fed.fail()
+      })
+      return Promise.resolve(fed.response)
+    })
+    let settled = false
+    const failure = streamChatTurn(REQUEST, () => undefined).catch((error: unknown) => {
+      settled = true
+      return error
+    })
+    // A long tool: no event, only the comment every 15 seconds, past the 90 seconds
+    for (let tick = 1; tick <= 7; tick++) {
+      await vi.advanceTimersByTimeAsync(15_000)
+      fed.push(": keep-alive\n\n")
+    }
+    expect(settled).toBe(false)
+    // 105 seconds in, the comments going on: the cap still ends it
+    for (let tick = 8; tick <= 11; tick++) {
+      await vi.advanceTimersByTimeAsync(15_000)
+      fed.push(": keep-alive\n\n")
+    }
+    await vi.advanceTimersByTimeAsync(TURN_HARD_CAP_MS - 165_000 - 1)
+    expect(settled).toBe(false)
+    await vi.advanceTimersByTimeAsync(1)
+    expect(await failure).toBeInstanceOf(ChatTimeoutError)
+  })
+
+  it("sends the turn's id with the body", async () => {
+    fetchMock.mockResolvedValueOnce(new Response(sse("done", DONE), { headers: HEADERS }))
+    await sendChatTurn(REQUEST, () => undefined)
+    const body = JSON.parse((fetchMock.mock.calls[0]?.[1] as { body: string }).body) as unknown
+    expect(body).toMatchObject({ turn_id: REQUEST.turnId })
   })
 })

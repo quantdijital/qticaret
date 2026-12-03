@@ -30,6 +30,11 @@ export interface ChatTurnRequest {
   /** Only after a failure: the other service picked. */
   service?: string | undefined
   locale: "tr" | "en"
+  /**
+   * One message sent (`crypto.randomUUID`): the same for its stream, the plain
+   * route after it and "Yeniden dene", so the backend runs and charges it once.
+   */
+  turnId: string
 }
 
 /** A turn's body as the routes take it. */
@@ -38,6 +43,7 @@ export const turnBodyOf = (request: ChatTurnRequest) => ({
   message: request.message,
   ...(request.service === undefined ? {} : { service: request.service }),
   locale: request.locale,
+  turn_id: request.turnId,
 })
 
 /** A turn's answer read; a body that is not one is an error. */

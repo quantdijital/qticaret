@@ -81,6 +81,22 @@ export function applyTurn(client: QueryClient, answer: ChatTurnAnswer): void {
   })
 }
 
+/** A conversation read back after a turn the page did not see answered: shown as it is now. */
+export function landDetail(client: QueryClient, detail: ConversationDetail): void {
+  client.setQueryData<ConversationDetail>(detailKey(detail.conversation.id), detail)
+  void client.invalidateQueries({ queryKey: LIST_KEY })
+}
+
+/** How many messages the page holds of a conversation; null when it has not read it. */
+export const cachedMessageCount = (client: QueryClient, id: string): number | null =>
+  client.getQueryData<ConversationDetail>(detailKey(id))?.messages.length ?? null
+
+/** The conversations the page has listed; null when it has not read the list. */
+export function cachedConversationIds(client: QueryClient): Set<string> | null {
+  const data = client.getQueryData<ListData>(LIST_KEY)
+  return data === undefined ? null : new Set(loadedConversations(data).map((each) => each.id))
+}
+
 export function useRenameConversation() {
   const client = useQueryClient()
   return useMutation({

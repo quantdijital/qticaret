@@ -1,4 +1,5 @@
 import { aiFailureOf } from "@/features/ai/api/suggestions"
+import { retryAfterSeconds } from "@/lib/errors"
 import {
   BASE,
   ChatTimeoutError,
@@ -17,8 +18,8 @@ import type { ChatStep, ChatTurnAnswer } from "./types"
  * adr/0093 Ek 2026-12-03): `step` events while the model works, then
  * `done` with the plain route's answer or `error` with its error body.
  * The reply's words come whole in `done`, never piece by piece. Given up
- * on after `TURN_TIMEOUT_MS` with no event (the wait starts again at
- * each one) or `TURN_HARD_CAP_MS` in all. When the stream cannot be had
+ * on after `TURN_TIMEOUT_MS` with nothing heard (the wait starts again at
+ * each event or keep-alive) or `TURN_HARD_CAP_MS` in all. When the stream cannot be had
  * before any event (no connection, a proxy that answers otherwise), the
  * plain route is asked instead.
  */
@@ -93,7 +94,12 @@ export async function streamChatTurn(
     if (!response.ok) {
       // Refused by the route's guards (the flag, the budget, the body): as the plain route's
       const data = bagOf(await response.json().catch(() => null))
-      throw aiFailureOf(response.status, data, response.statusText)
+      const wait = retryAfterSeconds(response.headers.get("retry-after"))
+      throw aiFailureOf(
+        response.status,
+        wait === null ? data : { ...data, retry_after: wait },
+        response.statusText
+      )
     }
     const kind = response.headers.get("content-type") ?? ""
     if (!kind.includes("text/event-stream") || response.body === null) {
@@ -107,6 +113,9 @@ export async function streamChatTurn(
       if (done) {
         break
       }
+      // Anything heard keeps the turn alive: an event, or the server's keep-alive comment
+      clearTimeout(idle)
+      idle = setTimeout(giveUp, TURN_TIMEOUT_MS)
       buffer += decoder.decode(value, { stream: true })
       for (let end = buffer.indexOf("\n\n"); end !== -1; end = buffer.indexOf("\n\n")) {
         const event = eventOf(buffer.slice(0, end))
@@ -115,8 +124,6 @@ export async function streamChatTurn(
           continue
         }
         heard += 1
-        clearTimeout(idle)
-        idle = setTimeout(giveUp, TURN_TIMEOUT_MS)
         if (event.name === "done") {
           void reader.cancel().catch(() => undefined)
           return turnAnswerOf(event.data)

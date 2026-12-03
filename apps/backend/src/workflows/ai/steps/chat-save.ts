@@ -40,6 +40,8 @@ export interface ChatSaveInput {
   assistant: { blocks: Block[]; model_context: unknown; suggestions?: string[] } | null
   sensitive: string[]
   audit: AuditWho
+  /** The route the turn came through, as the audit entry names it (`POST /admin/ai/chat/turns…`). */
+  action: string
 }
 
 /** A conversation and a message as the panel reads them (the contract's types). */
@@ -98,7 +100,7 @@ export const chatSaveStep = createStep(
       for (const kind of input.sensitive) {
         await audit.record({
           kind: "sensitive_read",
-          action: "POST /admin/ai/chat/turns",
+          action: input.action,
           resource_type: kind,
           resource_id: null,
           changes: { tool: "customers_report" },
