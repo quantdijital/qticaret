@@ -17634,7 +17634,8 @@
       },
       "subjectLabel": "Subject",
       "importStalled": "The import made no progress for a long time and was stopped. You can retry the rest on the import screen.",
-      "listingUnlinked": "This variant could not be linked to its listing on the marketplace; add a barcode/stock code there and scan again. No new listing is opened; stock, price and content are not sent."
+      "importScanStale": "The import was stopped because its scan is more than 24 hours old; what was imported stays. Prices and stock may have changed: scan again for the rest.",
+      "listingUnlinked": "This variant is not linked to a listing on the marketplace; no new listing is opened and stock, price and content are not sent. If it has a listing there, add a barcode/stock code on the marketplace and scan again. If it is a variant you added: this product was imported or linked from the marketplace; opening a listing for a new variant is not supported yet."
     },
     "brands": {
       "title": "Brand mapping",

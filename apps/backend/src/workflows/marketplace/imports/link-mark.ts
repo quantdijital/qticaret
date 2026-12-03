@@ -1,5 +1,6 @@
+import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { Modules } from "@medusajs/framework/utils"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -27,29 +28,27 @@ export function linkedUnlinkedHere(
   )
 }
 
-/** Writes the mark, keeping the product's other metadata (and other channels' marks). */
+/**
+ * Writes the mark's one key in a single statement (verification DÜŞÜK-2):
+ * the product's other metadata, other channels' marks and a seller's edit
+ * made meanwhile are not read and written back, so none is lost. A mark
+ * already there for the channel is kept.
+ */
 export async function markLinkUnlinked(
   container: Container,
   productId: string,
   channel: MarketplaceChannelName,
   groupKey: string
 ): Promise<void> {
-  const products = container.resolve(Modules.PRODUCT)
-  const [product] = await products.listProducts({ id: [productId] }, { select: ["id", "metadata"] })
-  if (!product) {
-    return
-  }
-  const metadata: Record<string, unknown> = product.metadata ?? {}
-  if (linkedUnlinkedHere(metadata, channel)) {
-    return
-  }
-  const prior = metadata[LINK_UNLINKED_MARK]
-  const marks =
-    typeof prior === "object" && prior !== null ? (prior as Record<string, unknown>) : {}
-  await products.updateProducts(productId, {
-    metadata: {
-      ...metadata,
-      [LINK_UNLINKED_MARK]: { ...marks, [channel]: groupKey.slice(0, 200) },
-    },
-  })
+  const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+  await knex.raw(
+    `UPDATE product
+        SET metadata = jsonb_set(
+              COALESCE(metadata, '{}'::jsonb),
+              ARRAY[?::text],
+              jsonb_build_object(?::text, ?::text) || COALESCE(metadata -> ?, '{}'::jsonb)
+            )
+      WHERE id = ? AND deleted_at IS NULL`,
+    [LINK_UNLINKED_MARK, channel, groupKey.slice(0, 200), LINK_UNLINKED_MARK, productId]
+  )
 }

@@ -51,6 +51,10 @@ const container = {
     if (key === Modules.PRODUCT) {
       return { listProducts: () => Promise.resolve([]) }
     }
+    if (key === "__pg_connection__") {
+      // The link's keyless mark (`link-mark.ts`)
+      return { raw: () => Promise.resolve({ rows: [] }) }
+    }
     throw new Error(`unexpected ${key}`)
   },
 }

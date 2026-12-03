@@ -17634,7 +17634,8 @@
       },
       "subjectLabel": "Konu",
       "importStalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Aktarma ekranından kalanları yeniden deneyebilirsiniz.",
-      "listingUnlinked": "Bu varyant pazaryerindeki ilanına bağlanamadı; pazaryerinde barkod/stok kodu ekleyip yeniden tarayın. Yeni ilan açılmaz; stok, fiyat ve içerik gönderilmez."
+      "importScanStale": "Tarama 24 saatten eskidiği için aktarım durduruldu; aktarılanlar duruyor. Fiyat ve stoklar değişmiş olabilir: kalanlar için yeniden tarayın.",
+      "listingUnlinked": "Bu varyant pazaryerinde bir ilana bağlı değil; yeni ilan açılmaz, stok, fiyat ve içerik gönderilmez. Pazaryerinde ilanı varsa orada barkod/stok kodu ekleyip yeniden tarayın. Yeni eklediğiniz bir varyantsa: bu ürün pazaryerinden aktarıldı ya da bağlandı; yeni varyant için ilan açma henüz desteklenmiyor."
     },
     "brands": {
       "title": "Marka eşleme",

@@ -1,5 +1,5 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
-import { STOCK_STATUSES } from "../../lib/marketplaces/stock-price"
+import { issueHash, STOCK_STATUSES } from "../../lib/marketplaces/stock-price"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import { marketplaceOf } from "./listings-context"
@@ -9,6 +9,9 @@ type Container = Pick<MedusaContainer, "resolve">
 
 /** The kinds the stock sync raises its own listing issues under (`stock-sync.ts`, `stock-send.ts`). */
 const STOCK_TRIGGERS = ["stock_price_failed", "price_reference_capped"]
+
+/** The hash a listing keeps while a problem of the sync's stops it (`stock-sync.ts`). */
+const ISSUE_PREFIX = issueHash("")
 
 /** Open stock issues read a run at most; the rest close on the next. */
 const OPEN_PAGE = 1000
@@ -64,7 +67,7 @@ export async function closeLeftStockIssues(
   const variants = [...new Set(open.map((issue) => issue.subject_id))]
   const rows = await marketplace.listMarketplaceListings(
     { channel, market: DEFAULT_MARKET, variant_id: variants },
-    { select: ["variant_id", "status", "remote_key"], take: null }
+    { select: ["id", "variant_id", "status", "remote_key", "stock_price_hash"], take: null }
   )
   const planned = new Set(
     rows
@@ -74,6 +77,15 @@ export async function closeLeftStockIssues(
       )
       .map((row) => row.variant_id)
   )
+  // Its `issue:` mark goes with the issue: back in the stock statuses with the cause still
+  // there, the next run sees no mark and opens the issue again (verification ORTA-1)
+  const leftIds = new Set(open.map((issue) => issue.subject_id).filter((id) => !planned.has(id)))
+  const unmark = rows
+    .filter((row) => leftIds.has(row.variant_id) && row.stock_price_hash?.startsWith(ISSUE_PREFIX))
+    .map((row) => ({ id: row.id, stock_price_hash: null }))
+  if (unmark.length > 0) {
+    await marketplace.updateMarketplaceListings(unmark)
+  }
   for (const code of STOCK_ISSUE_CODES) {
     const left = open
       .filter((issue) => issue.code === code && !planned.has(issue.subject_id))
