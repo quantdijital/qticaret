@@ -187,7 +187,8 @@ export const PRIVATE: readonly Rule[] = [
   // A marketplace's settlement statement (T-P9): the shop's revenue and commission, money as the plan
   { methods: "*", path: "/admin/marketplaces/:channel/settlements*" },
   // The AI core's use and estimated cost (adr/0071 §6): owner and admin; the services list is everyone's
-  { methods: "*", path: "/admin/ai/usage" },
+  // and its report by task, day and staff member, named ("Yapay zekâ kullanımı")
+  { methods: "*", path: "/admin/ai/usage*" },
   // How often each task's suggestions are taken (adr/0074 §4): beside the usage, the same roles
   { methods: "*", path: "/admin/ai/acceptance" },
   // The platform's credits: the wallet, the packs, the open top-up (adr/0085 §3); a top-up

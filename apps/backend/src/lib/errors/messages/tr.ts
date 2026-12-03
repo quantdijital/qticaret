@@ -904,6 +904,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.credits_order_open":
     "Bekleyen bir kredi yükleme talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "ai.credits_pack_unknown": "Bu kredi paketi artık sunulmuyor. Listeden başka bir paket seçin.",
+  "ai.usage_range_invalid":
+    "Tarih aralığı geçersiz: başlangıç bitişten sonra olamaz, bitiş bugünü geçemez.",
+  "ai.usage_range_too_old": "Kullanım en fazla 12 ay geriye kadar gösterilir.",
   "email_credits.order_open":
     "Bekleyen bir e-posta paketi talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "email_credits.pack_unknown":

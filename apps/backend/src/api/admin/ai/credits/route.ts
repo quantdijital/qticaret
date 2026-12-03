@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { checkAiCredits } from "../../../../workflows/ai/credit-alert"
 import { aiCreditsView } from "../../../../workflows/ai/credits-view"
 
 /**
@@ -11,5 +12,10 @@ import { aiCreditsView } from "../../../../workflows/ai/credits-view"
  */
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
   res.setHeader("Cache-Control", "no-store")
-  res.json(await aiCreditsView(req.scope))
+  const view = await aiCreditsView(req.scope)
+  // A wallet read is a moment to warn or forget (a top-up): the same kept status, never thrown
+  if (view.available) {
+    await checkAiCredits(req.scope)
+  }
+  res.json(view)
 }

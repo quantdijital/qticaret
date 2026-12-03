@@ -1,4 +1,5 @@
 import { accountingSection } from "./accounting"
+import { aiCreditsSection } from "./ai-credits"
 import { aiGuidanceSection } from "./ai-guidance"
 import { aiScenesSection } from "./ai-scenes"
 import { appearanceSection } from "./appearance"
@@ -33,6 +34,7 @@ import { themeSection } from "./theme"
 export { DEFAULT_ROBOTS_TXT } from "./seo"
 export type { AccountingSettings } from "./accounting"
 export type { AiAddress, AiGuidanceSettings, AiTaskGuidance, AiTone } from "./ai-guidance"
+export type { AiCreditsSettings } from "./ai-credits"
 export type { AiScenesSettings, OwnScene } from "./ai-scenes"
 export type { AppearanceSettings } from "./appearance"
 export type { AutomationSettings } from "./automations"
@@ -99,6 +101,8 @@ export const SECTIONS = {
   theme: themeSection,
   payment_links: paymentLinksSection,
   ai_scenes: aiScenesSection,
+  // "Kredi azalınca haber ver": the low-credit warning
+  ai_credits: aiCreditsSection,
   ai_guidance: aiGuidanceSection,
   catalog: catalogSection,
   booking: bookingFlowSection,

@@ -19,6 +19,8 @@ const DELETE: readonly Method[] = ["DELETE"]
  */
 export const PLAN_OPEN_JOBS: ReadonlySet<string> = new Set([
   "accounting.package",
+  // The AI usage report as a file: counts and credits it already has
+  "ai_usage.export",
   "audit_log.export",
   "catalog.export",
   "customer.data_export",

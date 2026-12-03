@@ -897,6 +897,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.credits_order_open":
     "You already have a credit top-up request waiting. You can open a new one once it is settled.",
   "ai.credits_pack_unknown": "This credit pack is no longer offered. Pick another from the list.",
+  "ai.usage_range_invalid":
+    "The date range is not valid: the start cannot be after the end, nor the end after today.",
+  "ai.usage_range_too_old": "Usage is shown for up to 12 months back.",
   "email_credits.order_open":
     "You already have an e-mail pack request waiting. You can open a new one once it is settled.",
   "email_credits.pack_unknown":

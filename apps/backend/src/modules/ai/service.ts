@@ -9,9 +9,11 @@ import {
 } from "@medusajs/framework/utils"
 import { assistantUserGroup } from "../../lib/ai/limits"
 import type { AiDailyGroup } from "../../lib/ai/limits"
+import { AiCreditAlert } from "./models/ai-credit-alert"
 import { AiDailyUsage } from "./models/ai-daily-usage"
 import { AiPreference } from "./models/ai-preference"
 import { AiUsage } from "./models/ai-usage"
+import type { DayRow, RequesterRow, TaskRow } from "./usage-report"
 import { summaryOf, turkeyDayOf, turkeyMonthBounds } from "./usage-summary"
 import type { AiUsageSummary, SummaryRow } from "./usage-summary"
 
@@ -53,7 +55,12 @@ const managerOf = (sharedContext: Context): EntityManager => {
 }
 
 /** The AI core's records (adr/0071 §5): each call, the services chosen, the day's ceiling. */
-class AiModuleService extends MedusaService({ AiUsage, AiPreference, AiDailyUsage }) {
+class AiModuleService extends MedusaService({
+  AiUsage,
+  AiPreference,
+  AiDailyUsage,
+  AiCreditAlert,
+}) {
   /**
    * Counts one call against the day's ceiling of its group, if there is
    * room: a single statement, so two asks at the last call cannot both
@@ -209,6 +216,85 @@ class AiModuleService extends MedusaService({ AiUsage, AiPreference, AiDailyUsag
     )
     return summaryOf(month, rows)
   }
+
+  /**
+   * The usage report's three sums over `[start, end)`, added up in the
+   * database (the `created_at` index): by task, status and funding; by
+   * requester and funding; by Turkey day. No row is read into memory.
+   */
+  @InjectManager()
+  async usageReportRows(
+    window: { start: Date; end: Date },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ tasks: TaskRow[]; requesters: RequesterRow[]; days: DayRow[] }> {
+    const manager = managerOf(sharedContext)
+    const where = `FROM ai_usage WHERE deleted_at IS NULL AND created_at >= ? AND created_at < ?`
+    const credits = `coalesce(sum(credits) FILTER (WHERE funding = 'platform_credit'), 0)::bigint`
+    const range = [window.start, window.end]
+    const [tasks, requesters, days] = await Promise.all([
+      manager.execute<TaskRow[]>(
+        `SELECT task, status, funding, count(*)::int AS count, ${credits} AS credits,
+                coalesce(sum(input_tokens), 0)::bigint AS input_tokens,
+                coalesce(sum(output_tokens), 0)::bigint AS output_tokens,
+                coalesce(sum(images), 0)::bigint AS images
+         ${where} GROUP BY task, status, funding`,
+        range
+      ),
+      manager.execute<RequesterRow[]>(
+        `SELECT requested_by, funding, count(*)::int AS count, ${credits} AS credits
+         ${where} GROUP BY requested_by, funding`,
+        range
+      ),
+      manager.execute<DayRow[]>(
+        `SELECT to_char(created_at AT TIME ZONE 'Europe/Istanbul', 'YYYY-MM-DD') AS day,
+                count(*)::int AS count, ${credits} AS credits
+         ${where} GROUP BY 1`,
+        range
+      ),
+    ])
+    return { tasks, requesters, days }
+  }
+
+  /**
+   * Raises the period's warned level to `level` if it was lower, in one
+   * statement so two calls crossing together tell once: the crossing's
+   * number when this call raised it, else null.
+   */
+  @InjectTransactionManager()
+  async raiseCreditAlert(
+    period: string,
+    level: "low" | "empty",
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<number | null> {
+    const rows = await managerOf(sharedContext).execute<{ crossings: number | string }[]>(
+      `INSERT INTO ai_credit_alert (id, period, level, crossings, created_at, updated_at)
+       VALUES (?, ?, ?, 1, now(), now())
+       ON CONFLICT (period) WHERE deleted_at IS NULL DO UPDATE
+       SET level = excluded.level, crossings = ai_credit_alert.crossings + 1, updated_at = now()
+       WHERE ${LEVEL_RANK("ai_credit_alert.level")} < ${LEVEL_RANK("excluded.level")}
+       RETURNING crossings`,
+      [generateEntityId(undefined, "aicra"), period, level]
+    )
+    return rows[0] ? Number(rows[0].crossings) : null
+  }
+
+  /** Lowers the period's warned level (a top-up): the next fall below it tells again. */
+  @InjectTransactionManager()
+  async lowerCreditAlert(
+    period: string,
+    level: "ok" | "low",
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await managerOf(sharedContext).execute(
+      `UPDATE ai_credit_alert SET level = ?, updated_at = now()
+       WHERE period = ? AND deleted_at IS NULL AND ${LEVEL_RANK("level")} > ${LEVEL_RANK("?")}`,
+      [level, period, level]
+    )
+  }
 }
+
+/** A warned level's order in SQL: ok, low, empty. */
+const LEVEL_RANK = (column: string): string =>
+  `(CASE ${column} WHEN 'empty' THEN 2 WHEN 'low' THEN 1 ELSE 0 END)`
 
 export default AiModuleService

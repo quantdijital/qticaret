@@ -110,6 +110,8 @@ medusaIntegrationTestRunner({
         tasks: { seo_title: 1, image_scene: 40 },
         packs: [PACK_500],
         pending_order: null,
+        // 40 left is under the default line (the larger of 20% of the grant and 50)
+        alert: { level: "low", threshold: 50 },
       })
       const text = JSON.stringify(view.data)
       for (const hidden of ["services", "deepseek", "video_teaser"]) {

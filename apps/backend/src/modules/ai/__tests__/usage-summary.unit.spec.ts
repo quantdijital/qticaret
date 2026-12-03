@@ -85,4 +85,32 @@ describe("usage summary", () => {
     expect(summary.tasks.find((line) => line.id === "seo_title")?.count).toBe(11)
     expect(summaryOf("2026-11", []).platform_credits).toEqual({ calls: 0, credits: 0, tasks: [] })
   })
+
+  it("never adds a platform call's service cost: that is the platform's margin data", () => {
+    const summary = summaryOf("2026-11", [
+      {
+        service: "platform",
+        task: "seo_title",
+        status: "succeeded",
+        currency: "USD",
+        count: 2,
+        cost: 900,
+        funding: "platform_credit",
+        credits: 2,
+      },
+      {
+        service: "gemini",
+        task: "seo_title",
+        status: "succeeded",
+        currency: "USD",
+        count: 1,
+        cost: 30,
+        funding: "own_key",
+      },
+    ])
+    expect(summary.tasks[0]?.estimated_cost_micros).toEqual({ USD: 30 })
+    expect(summary.services.find((line) => line.id === "platform")?.estimated_cost_micros).toEqual(
+      {}
+    )
+  })
 })

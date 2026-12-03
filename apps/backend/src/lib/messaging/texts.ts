@@ -239,6 +239,16 @@ const TR: Readonly<Record<string, string>> = {
     '{{shop}} mağazasının "{{subject}}" konulu destek talebine (#{{number}}) platform desteğinden yanıt geldi.',
   "staff_support_reply.where":
     "Yanıtı okumak ve cevap yazmak için yönetim panelinde Ayarlar > Destek'i açın.",
+  "staff_ai_credits.low.subject": "{{shop}}: yapay zekâ krediniz azaldı",
+  "staff_ai_credits.low.heading": "Yapay zekâ krediniz azaldı",
+  "staff_ai_credits.low.intro":
+    "{{shop}} mağazasının yapay zekâ kredisinden {{left}} kredi kaldı (uyarı eşiği {{threshold}}). Kredi bitince yapay zekâ özellikleri ek kredi alınana ya da yeni dönem başlayana kadar durur.",
+  "staff_ai_credits.empty.subject": "{{shop}}: yapay zekâ krediniz bitti",
+  "staff_ai_credits.empty.heading": "Yapay zekâ krediniz bitti",
+  "staff_ai_credits.empty.intro":
+    "{{shop}} mağazasının yapay zekâ kredisi bitti. Metin önerileri, çeviriler, görsel düzenleme ve sohbet ek kredi alınana ya da yeni dönem başlayana kadar çalışmaz.",
+  "staff_ai_credits.where":
+    "Kredi yüklemek ya da bu uyarıyı kapatmak için yönetim panelinde Ayarlar > Yapay zekâ'yı açın.",
   "staff_invite.subject": "{{shop}} ekibine davet edildiniz",
   "staff_invite.preheader": "{{shop}} yönetim paneli için hesabınızı oluşturun.",
   "staff_invite.heading": "{{shop}} yönetim paneline davet",
