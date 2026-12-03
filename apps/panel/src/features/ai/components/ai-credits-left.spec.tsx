@@ -4,6 +4,7 @@ import type { ReactNode } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
 import { aiCreditsQuery } from "@/features/ai/api/credits"
+import type { AiCreditsAnswer, AiCreditsWallet } from "@/features/ai/api/credits"
 import { ChatCreditsOut } from "@/features/chat/components/chat-credits-out"
 import { AiCreditsLeft } from "./ai-credits-left"
 
@@ -21,7 +22,7 @@ vi.mock("@tanstack/react-router", () => ({
   ),
 }))
 
-const wallet = (plan: number, purchased: number) => ({
+const wallet = (plan: number, purchased: number): AiCreditsWallet => ({
   available: true,
   plan: { remaining: plan, renews_on: "2027-01-01" },
   purchased: { remaining: purchased, expires_on: null },
@@ -31,7 +32,7 @@ const wallet = (plan: number, purchased: number) => ({
   pending_order: null,
 })
 
-function renderWith(ui: ReactNode, answer: unknown) {
+function renderWith(ui: ReactNode, answer: AiCreditsAnswer) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false, staleTime: Infinity } },
   })

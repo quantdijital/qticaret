@@ -78,7 +78,8 @@ export default async function runAiEval({ container }: ExecArgs): Promise<void> 
         question,
         ms: Date.now() - started,
         error: result.error === null ? null : JSON.stringify(result.error),
-        blocks: (result.turn?.message.blocks ?? []) as EvalBlock[],
+        // Copied as plain records: the report reads them by shape (report.ts `blockLine`)
+        blocks: (result.turn?.message.blocks ?? []).map((block): EvalBlock => ({ ...block })),
       })
     } catch (error) {
       answers.push({
