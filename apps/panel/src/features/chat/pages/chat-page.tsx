@@ -16,8 +16,15 @@ import { ChatEmpty } from "../components/chat-empty"
 import { ChatThread } from "../components/chat-thread"
 import { ConversationList } from "../components/conversation-list"
 import { ThreadSkeleton } from "../components/thread-skeleton"
+import { useAskFromAddress } from "../use-ask-from-address"
 import { useChatTurn } from "../use-chat-turn"
 import { useThreadScroll } from "../use-thread-scroll"
+
+/** A question a link asks once (`?q=`, a key of the closed list), and how it leaves the address. */
+interface Ask {
+  ask?: string | undefined
+  onAsked?: (() => void) | undefined
+}
 
 const isNotFound = (error: unknown) => (error as { status?: unknown } | null)?.status === 404
 
@@ -28,7 +35,7 @@ const isNotFound = (error: unknown) => (error as { status?: unknown } | null)?.s
  * the address to the conversation the server made. Nothing is drawn while
  * the shop's assistant flag is off.
  */
-export function ChatPage() {
+export function ChatPage({ ask, onAsked }: Ask = {}) {
   const { t } = useTranslation()
   const on = useFeatureState(AI_ASSISTANT_FLAG)
   if (on === undefined) {
@@ -37,10 +44,10 @@ export function ChatPage() {
   if (!on) {
     return <EmptyState text={t("ai.chat.off")} />
   }
-  return <ChatWorkspace />
+  return <ChatWorkspace ask={ask} onAsked={onAsked} />
 }
 
-function ChatWorkspace() {
+function ChatWorkspace({ ask, onAsked }: Ask) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const params: { conversationId?: string } = useParams({ strict: false })
@@ -61,6 +68,7 @@ function ChatWorkspace() {
       open(conversation.id)
     },
   })
+  useAskFromAddress(ask, openId, turn.send, onAsked ?? (() => undefined))
   const detail = useQuery({ ...conversationQuery(openId ?? ""), enabled: openId !== null })
 
   const list = (

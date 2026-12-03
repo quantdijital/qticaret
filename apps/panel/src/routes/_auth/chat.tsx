@@ -1,7 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { ChatPage } from "@/features/chat/pages/chat-page"
+import { ChatRoute } from "@/features/chat/pages/chat-route"
+import { chatSearchSchema } from "@/features/chat/questions"
 
 /** The full-page chat: the list and the thread stay mounted while the open conversation changes. */
 export const Route = createFileRoute("/_auth/chat")({
-  component: ChatPage,
+  validateSearch: chatSearchSchema,
+  component: ChatRoute,
 })

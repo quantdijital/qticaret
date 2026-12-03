@@ -5,6 +5,7 @@ import { overviewQuery } from "@/features/dashboard/api/overview"
 import { CatalogHealthCard } from "@/features/dashboard/components/catalog-health-card"
 import { CategorySalesCard } from "@/features/dashboard/components/category-sales-card"
 import { DashboardHeader } from "@/features/dashboard/components/dashboard-header"
+import { InsightsCard } from "@/features/dashboard/components/insights-card"
 import { KpiRow } from "@/features/dashboard/components/kpi-row"
 import { OrderStatusCard } from "@/features/dashboard/components/order-status-card"
 import { RecentOrdersCard } from "@/features/dashboard/components/recent-orders-card"
@@ -24,8 +25,8 @@ interface DashboardPageProps {
 }
 
 /**
- * The shop at a glance (docs/06 Dashboard): the period's numbers, the
- * sales curve, what waits, recent orders, what sells and the SEO score; full width, a
+ * The shop at a glance (docs/06 Dashboard): the period's numbers, what
+ * stands out this week, the sales curve, what waits, recent orders, what sells and the SEO score; full width, a
  * 12-column grid from wide screens down to one column on phones.
  */
 export function DashboardPage({ period, onPeriodChange }: DashboardPageProps) {
@@ -37,6 +38,7 @@ export function DashboardPage({ period, onPeriodChange }: DashboardPageProps) {
       <SetupBanner />
       <KpiRow query={overview} />
       <OtherCurrencies rows={overview.data?.other_currencies} />
+      <InsightsCard />
       <div className="grid grid-cols-1 gap-[var(--grid-gap)] xl:grid-cols-12">
         <SalesChartCard query={overview} className="xl:col-span-8" />
         <TasksCard className="xl:col-span-4" />

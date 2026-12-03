@@ -45,7 +45,7 @@ async function pagedRows(
 }
 
 /** The buyers among `ids` who had a sale before `before`. */
-async function boughtBefore(
+export async function boughtBefore(
   scope: MedusaContainer,
   ids: readonly string[],
   before: Date

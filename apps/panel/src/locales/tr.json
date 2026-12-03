@@ -234,6 +234,43 @@
       "empty": "Bu dönemde satış yok. Siparişler geldikçe grafik burada oluşur.",
       "table": "Grafiğin verisi"
     },
+    "insights": {
+      "title": "Öne çıkanlar",
+      "description": "Son 7 günde değişen ve göze çarpanlar",
+      "ask": "Sohbette sor",
+      "hide": "Bu hafta gösterme",
+      "open": {
+        "report": "Rapora bak",
+        "product": "Ürüne bak"
+      },
+      "severity": {
+        "warn": "Dikkat",
+        "good": "İyi haber",
+        "info": "Bilgi"
+      },
+      "rows": {
+        "sales_up": "Ciro son {{days}} günde {{change}} arttı: {{previous}} → {{current}}.",
+        "sales_down": "Ciro son {{days}} günde {{change}} düştü: {{previous}} → {{current}}.",
+        "orders_up": "Sipariş sayısı son {{days}} günde {{change}} arttı: {{previous}} → {{current}}.",
+        "orders_down": "Sipariş sayısı son {{days}} günde {{change}} azaldı: {{previous}} → {{current}}.",
+        "basket_up": "Ortalama sepet son {{days}} günde {{change}} büyüdü: {{previous}} → {{current}}.",
+        "basket_down": "Ortalama sepet son {{days}} günde {{change}} küçüldü: {{previous}} → {{current}}.",
+        "product_surge": "{{title}} satışları son {{days}} günde {{change}} arttı: {{previous}} → {{current}}.",
+        "product_drop": "{{title}} satışları son {{days}} günde {{change}} düştü: {{previous}} → {{current}}.",
+        "stock_cover_one": "{{product}} bu satış hızıyla yaklaşık {{count}} günde tükenir: stokta {{available}} adet, günde ortalama {{perDay}} satılıyor.",
+        "stock_cover_other": "{{product}} bu satış hızıyla yaklaşık {{count}} günde tükenir: stokta {{available}} adet, günde ortalama {{perDay}} satılıyor.",
+        "idle_stock_one": "{{days}} gündür satılmayan stok: {{count}} kalem, {{value}}; stok değerinin {{share}} kadarı.",
+        "idle_stock_other": "{{days}} gündür satılmayan stok: {{count}} kalem, {{value}}; stok değerinin {{share}} kadarı.",
+        "returns_up_one": "Son {{days}} günde {{count}} iade talebi geldi: sipariş başına {{rate}}, önceki {{weeks}} haftada {{norm}}.",
+        "returns_up_other": "Son {{days}} günde {{count}} iade talebi geldi: sipariş başına {{rate}}, önceki {{weeks}} haftada {{norm}}.",
+        "search_zero_one": "Son {{days}} günde {{count}} arama sonuç bulamadı. En çok aranan: {{terms}}.",
+        "search_zero_other": "Son {{days}} günde {{count}} arama sonuç bulamadı. En çok arananlar: {{terms}}.",
+        "payment_shift": "Siparişlerde {{name}} payı değişti: {{previous}} → {{share}}.",
+        "source_shift": "{{name}} kaynaklı siparişlerin payı değişti: {{previous}} → {{share}}.",
+        "returning_up": "Tekrar alışveriş yapan müşterilerin payı arttı: {{previous}} → {{share}}.",
+        "new_buyers_up": "İlk kez alışveriş yapan müşterilerin payı arttı: {{previous}} → {{share}}."
+      }
+    },
     "tasks": {
       "title": "Bekleyen işler",
       "description": "Sırada sizi bekleyenler",
@@ -16226,6 +16263,23 @@
         "payments": "Bu ay hangi ödeme yöntemi daha çok kullanıldı?",
         "returns": "İade oranım nedir?",
         "customers": "Bu ay kaç yeni müşteri geldi?"
+      },
+      "asks": {
+        "sales_up": "Son 7 günde cirom neden arttı, hangi ürünler etkiledi?",
+        "sales_down": "Son 7 günde cirom neden düştü, hangi ürünler etkiledi?",
+        "orders_up": "Son 7 günde sipariş sayım neden arttı?",
+        "orders_down": "Son 7 günde sipariş sayım neden azaldı?",
+        "basket_up": "Son 7 günde ortalama sepetim neden büyüdü?",
+        "basket_down": "Son 7 günde ortalama sepetim neden küçüldü?",
+        "product_surge": "Son 7 günde satışı en çok artan ürünler hangileri, önceki haftayla karşılaştır.",
+        "product_drop": "Son 7 günde satışı en çok düşen ürünler hangileri, önceki haftayla karşılaştır.",
+        "stock_cover": "Çok satan ürünlerimden hangilerinin stoku yakında biter?",
+        "idle_stock": "Uzun süredir satılmayan stoklarım hangileri, değeri ne kadar?",
+        "returns_up": "Son günlerde iade talepleri neden arttı, hangi ürünlerde?",
+        "search_zero": "Son 7 günde sonuç bulamayan aramalar hangileri, ne eklemeliyim?",
+        "payment_shift": "Son 7 günde ödeme yöntemlerinin payı nasıl değişti?",
+        "source_shift": "Son 7 günde siparişlerim hangi kaynaklardan geldi, önceki haftayla karşılaştır.",
+        "buyers_shift": "Son 7 günde yeni ve tekrar alan müşterilerimin payı nasıl değişti?"
       },
       "placeholder": "Mağazanız hakkında bir soru yazın",
       "send": "Gönder",
