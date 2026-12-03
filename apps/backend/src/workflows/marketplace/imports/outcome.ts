@@ -2,6 +2,7 @@ import { REMOTE_PRODUCT_STATES } from "../../../lib/marketplaces/import/types"
 import type {
   ImportError,
   ImportWarning,
+  ItemVariant,
   RemoteProductState,
 } from "../../../lib/marketplaces/import/types"
 
@@ -14,6 +15,8 @@ import type {
 export interface ItemOutcome {
   product_id: string
   warnings: ImportWarning[]
+  /** The item's variants again, with what the import learned (`our_quantity`). */
+  variants?: ItemVariant[]
 }
 
 export class ItemFailure extends Error {
@@ -83,6 +86,16 @@ export function payloadOf(stored: unknown): ItemPayload {
 /** A kuruş amount kept only when it is one: a non-negative safe integer. */
 export const kurus = (value: number | null | undefined): number | null =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 0 ? value : null
+
+/**
+ * The marketplace's sale price kept on an adopted listing: a whole kuruş
+ * amount of 1 or more (a listing's own price is never 0, review O1); none
+ * otherwise (the channel's rule prices it).
+ */
+export const keptSalePrice = (value: number | null | undefined): number | null => {
+  const amount = kurus(value)
+  return amount !== null && amount >= 1 ? amount : null
+}
 
 export const remoteStateOf = (value: string): RemoteProductState =>
   REMOTE_PRODUCT_STATES.find((state) => state === value) ?? "unknown"

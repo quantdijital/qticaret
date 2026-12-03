@@ -168,6 +168,8 @@ async function begin(
     finished_at: null,
     cancel_requested: false,
     last_error: null,
+    // Resumed afresh: the recovery job's count starts again
+    recoveries: 0,
   })
   await queueImportJob(
     container,

@@ -7,6 +7,7 @@ import {
   AdminPostImportRetry,
   AdminPostImportScan,
   AdminPostImportStart,
+  AdminPostImportStock,
 } from "../admin/marketplaces/[channel]/import-validators"
 import { requireUserActor } from "./actor"
 
@@ -53,6 +54,11 @@ export function importRoutes(requireChannel: Middleware) {
       matcher: `${ROOT}/:run_id/cancel`,
       methods: ["POST" as const],
       middlewares: gated(validateAndTransformBody(AdminPostImportCancel)),
+    },
+    {
+      matcher: `${ROOT}/:run_id/stock`,
+      methods: ["POST" as const],
+      middlewares: gated(validateAndTransformBody(AdminPostImportStock)),
     },
     {
       matcher: `${ROOT}/:run_id/retry`,

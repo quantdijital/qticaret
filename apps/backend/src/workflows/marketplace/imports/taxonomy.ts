@@ -24,6 +24,16 @@ type Container = Pick<MedusaContainer, "resolve">
  */
 
 const nameKey = (name: string) => name.trim().toLocaleLowerCase("tr-TR")
+
+/** The mark on a category the import made (`metadata`). */
+const IMPORT_MARK = "marketplace_import"
+
+/**
+ * A category the import may file a product under: a live one of the shop's
+ * own, or one an import made switched off (made again it would be twice).
+ */
+const importMatchable = (row: KnownCategory): boolean =>
+  isMatchable(row) || (row.metadata?.[IMPORT_MARK] === true && row.metadata["demo"] !== true)
 const NAME_MAX = 200
 
 interface KnownCategory extends CategoryRecord {
@@ -33,6 +43,11 @@ interface KnownCategory extends CategoryRecord {
 
 export interface Taxonomy {
   channel: MarketplaceChannelName
+  /**
+   * Whether a category made here is live: only when the products come
+   * published (review D3: a draft's category is not an empty live page).
+   */
+  liveCategories: boolean
   brands: Map<string, { id: string; handle: string }> | null
   brandMaps: Set<string> | null
   categories: KnownCategory[] | null
@@ -42,8 +57,9 @@ export interface Taxonomy {
   mappedOurs: Set<string> | null
 }
 
-export const newTaxonomy = (channel: MarketplaceChannelName): Taxonomy => ({
+export const newTaxonomy = (channel: MarketplaceChannelName, liveCategories = false): Taxonomy => ({
   channel,
+  liveCategories,
   brands: null,
   brandMaps: null,
   categories: null,
@@ -127,7 +143,8 @@ async function loadCategories(container: Container, taxonomy: Taxonomy) {
 async function categoryByPath(
   container: Container,
   rows: KnownCategory[],
-  path: readonly string[]
+  path: readonly string[],
+  live: boolean
 ): Promise<Found | null> {
   let parent: string | null = null
   let leaf: Found | null = null
@@ -138,7 +155,9 @@ async function categoryByPath(
     }
     const known = rows.find(
       (row) =>
-        isMatchable(row) && row.parent_category_id === parent && nameKey(row.name) === nameKey(name)
+        importMatchable(row) &&
+        row.parent_category_id === parent &&
+        nameKey(row.name) === nameKey(name)
     )
     if (known) {
       leaf = { id: known.id, handle: known.handle, created: false }
@@ -150,7 +169,13 @@ async function categoryByPath(
       const { result } = await createProductCategoriesWorkflow(container as MedusaContainer).run({
         input: {
           product_categories: [
-            { name, handle, is_active: true, ...(parent ? { parent_category_id: parent } : {}) },
+            {
+              name,
+              handle,
+              is_active: live,
+              metadata: { [IMPORT_MARK]: true },
+              ...(parent ? { parent_category_id: parent } : {}),
+            },
           ],
         },
       })
@@ -163,7 +188,8 @@ async function categoryByPath(
         handle: made.handle,
         parent_category_id: parent,
         name,
-        is_active: true,
+        is_active: live,
+        metadata: { [IMPORT_MARK]: true },
       })
       leaf = { id: made.id, handle: made.handle, created: true }
     }
@@ -199,7 +225,7 @@ export async function categoryFor(
   if (path.length === 0) {
     return null
   }
-  const leaf = await categoryByPath(container, rows, path)
+  const leaf = await categoryByPath(container, rows, path, taxonomy.liveCategories)
   if (leaf && remote.id && !taxonomy.mappedOurs?.has(leaf.id)) {
     await marketplaceOf(container).createMarketplaceCategoryMaps({
       channel: taxonomy.channel,

@@ -148,6 +148,14 @@ export const IMPORT_WARNINGS = [
   "stock_skipped",
   "description_trimmed",
   "codes_dropped",
+  /**
+   * Our stock is below the marketplace's on a variant (0 included): the
+   * product's listings wait (draft) until the shop chooses which stock
+   * stands (`POST …/imports/:id/stock`); the variants keep both numbers.
+   */
+  "stock_mismatch",
+  /** The shop chose (`stock_mismatch` cleared): the listings went live. */
+  "stock_resolved",
 ] as const
 export type ImportWarning = (typeof IMPORT_WARNINGS)[number]
 
@@ -192,10 +200,28 @@ export interface ItemVariant {
   vat_rate: number | null
   match: VariantMatch | null
   already_linked: boolean
+  /**
+   * Our sellable stock in the channel's sales channel when the listing was
+   * adopted (0 where the import wrote none); unset before. Compared with
+   * `quantity`, the marketplace's (`stock_mismatch`).
+   */
+  our_quantity?: number | null
 }
 
 /** Variant rows a scan reads at most (a bigger catalogue is read in part and says so). */
 export const SCAN_MAX_ROWS = 50_000
+/** Pages a scan reads at most, whatever their size (a page of 50 rows or more reaches the row cap). */
+export const SCAN_MAX_PAGES = Math.ceil(SCAN_MAX_ROWS / 50) + 10
+/**
+ * The scan's heavy content held at most (descriptions, attributes,
+ * picture addresses; characters): past it the scan stops as `truncated`,
+ * never the worker's memory (review O3).
+ */
+export const SCAN_CONTENT_BUDGET = 60_000_000
+/** Pictures kept a product (the marketplaces allow 8–12). */
+export const GROUP_IMAGES_MAX = 20
+/** How often the recovery job resumes a silent run before it is `failed` (review O3). */
+export const RUN_RECOVERIES_MAX = 3
 /** How often an item is tried before it is `attempts_exhausted`. */
 export const ITEM_ATTEMPTS_MAX = 3
 /** A claimed item older than this is a dead run's: claimed again. */

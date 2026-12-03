@@ -779,6 +779,7 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/marketplaces/:channel/imports/:run_id/start": false,
   "POST /admin/marketplaces/:channel/imports/:run_id/cancel": false,
   "POST /admin/marketplaces/:channel/imports/:run_id/retry": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/stock": false,
   "POST /admin/google/merchant": false,
   "POST /admin/google/merchant/sync": false,
   "DELETE /admin/google": false,

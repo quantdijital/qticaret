@@ -53,6 +53,8 @@ export interface ImportCountsRow {
   created_products: number
   linked_products: number
   image_failures: number
+  /** Items whose listings wait for the shop's stock choice (`stock_mismatch`). */
+  stock_mismatch: number
   /** Items by the shop's choice, whatever their status (the confirm dialog's numbers). */
   action_create: number
   action_link: number
@@ -78,6 +80,7 @@ export async function importCounts(m: Executor, runId: string): Promise<ImportCo
             count(*) FILTER (WHERE status = 'done' AND action = 'create')::int AS created_products,
             count(*) FILTER (WHERE status = 'done' AND action = 'link')::int AS linked_products,
             count(*) FILTER (WHERE warnings @> '["image_failed"]'::jsonb)::int AS image_failures,
+            count(*) FILTER (WHERE warnings @> '["stock_mismatch"]'::jsonb)::int AS stock_mismatch,
             count(*) FILTER (WHERE action = 'create')::int AS action_create,
             count(*) FILTER (WHERE action = 'link')::int AS action_link,
             count(*) FILTER (WHERE action = 'skip')::int AS action_skip,
@@ -91,4 +94,21 @@ export async function importCounts(m: Executor, runId: string): Promise<ImportCo
     throw new Error("marketplace: import counts unreadable")
   }
   return row
+}
+
+/** The run's items carrying a warning (the items list's `warning` filter), at most `cap`. */
+export async function importItemsWithWarning(
+  m: Executor,
+  runId: string,
+  warning: string,
+  cap: number
+): Promise<string[]> {
+  const rows = (await m.execute(
+    `SELECT id FROM marketplace_import_item
+      WHERE run_id = ? AND deleted_at IS NULL AND warnings @> ?::jsonb
+      ORDER BY created_at, id
+      LIMIT ?`,
+    [runId, JSON.stringify([warning]), cap]
+  )) as { id: string }[]
+  return Array.isArray(rows) ? rows.map((row) => row.id) : []
 }

@@ -1,10 +1,12 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { ConflictError, ValidationError } from "../../../lib/errors"
+
 import type {
   ImportAction,
   ImportDecision,
   ImportItemStatus,
+  ImportWarning,
 } from "../../../lib/marketplaces/import/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { marketplaceOf } from "../listings-context"
@@ -25,10 +27,14 @@ export interface ItemQuery {
   decision?: ImportDecision
   status?: ImportItemStatus
   action?: ImportAction | "unresolved"
+  warning?: ImportWarning
   q?: string
   limit: number
   offset: number
 }
+
+/** Items a warning filter reads at most (their ids go into one query). */
+const WARNED_MAX = 20_000
 
 /** `%`, `_` and `\` matched as themselves. */
 const likeOf = (q: string) => `%${q.replace(/[\\%_]/g, (char) => `\\${char}`)}%`
@@ -41,8 +47,16 @@ export async function listItems(
 ) {
   await readRun(container, channel, runId)
   const q = query.q?.trim().toLocaleLowerCase("tr")
+  // A warning is inside the items' JSON: its ids read first (bounded: one query's parameters)
+  const warned = query.warning
+    ? await marketplaceOf(container).importItemsWithWarning(runId, query.warning, WARNED_MAX)
+    : null
+  if (warned !== null && warned.length === 0) {
+    return { items: [], count: 0 }
+  }
   const filters = {
     run_id: runId,
+    ...(warned ? { id: warned } : {}),
     ...(query.decision ? { decision: query.decision } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(query.action === "unresolved"

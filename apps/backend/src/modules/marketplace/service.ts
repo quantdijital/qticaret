@@ -26,7 +26,7 @@ import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import { moveClaim, requestPackageCancel } from "./sql-claims"
 import { releaseStockBatch } from "./sql-listings"
-import { claimImportItem, importCounts } from "./sql-imports"
+import { claimImportItem, importCounts, importItemsWithWarning } from "./sql-imports"
 import type { ClaimedItem, ImportCountsRow } from "./sql-imports"
 import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
 import type { ClaimedOrder, RetryRow } from "./sql-orders"
@@ -340,6 +340,17 @@ class MarketplaceModuleService extends MedusaService({
   @InjectManager()
   async importCounts(runId: string, @MedusaContext() ctx: Context = {}): Promise<ImportCountsRow> {
     return importCounts(ctx.manager as Executor, runId)
+  }
+
+  /** A run's items with a warning, by id (the items list's filter). */
+  @InjectManager()
+  async importItemsWithWarning(
+    runId: string,
+    warning: string,
+    cap: number,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<string[]> {
+    return importItemsWithWarning(ctx.manager as Executor, runId, warning, cap)
   }
 
   /** One run's claim on an order row's import (`importing`): the row now, null when not ours. */

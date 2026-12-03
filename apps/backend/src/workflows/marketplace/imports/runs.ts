@@ -34,6 +34,7 @@ export interface RunRow {
   requested_by: string | null
   job_id: string | null
   heartbeat_at: Date | null
+  recoveries: number
   started_at: Date | null
   scanned_at: Date | null
   import_started_at: Date | null
@@ -56,6 +57,7 @@ export const RUN_FIELDS = [
   "requested_by",
   "job_id",
   "heartbeat_at",
+  "recoveries",
   "started_at",
   "scanned_at",
   "import_started_at",
@@ -218,7 +220,11 @@ export function itemView(item: ItemRow) {
     image_count: item.image_count,
     remote_state: item.remote_state,
     variant_count: item.variant_count,
-    variants: itemVariants(item.variants),
+    // Our number beside the marketplace's (`quantity`) once adopted; none before
+    variants: itemVariants(item.variants).map((variant) => ({
+      ...variant,
+      our_quantity: variant.our_quantity ?? null,
+    })),
     decision: item.decision,
     reason_code: item.reason_code,
     action: item.action,

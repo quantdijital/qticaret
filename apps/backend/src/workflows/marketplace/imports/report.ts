@@ -114,6 +114,7 @@ export async function reportRun(
         linked: counts.linked_products,
         failed: counts.failed,
         waiting: counts.unresolved,
+        stock_waiting: counts.stock_mismatch,
         ...notificationText("marketplaces.import_finished", {
           channel: CHANNEL_NAMES[channel],
           count: counts.done,
@@ -123,6 +124,50 @@ export async function reportRun(
   } catch (error) {
     logger.warn({ event: "marketplaces.import_report_failed", channel, err: errorSummary(error) })
   }
+}
+
+/**
+ * A run the recovery job resumed too often (review O3): `failed` with
+ * its reason, an issue on the run itself, and the run's own report (its
+ * items' issues and the bell). Never throws.
+ */
+export async function giveUpRun(
+  container: Container,
+  channel: MarketplaceChannelName,
+  runId: string,
+  at: Date
+): Promise<void> {
+  try {
+    await marketplaceOf(container).updateMarketplaceImportRuns({
+      id: runId,
+      status: "failed",
+      last_error: "marketplaces.import_stalled",
+      finished_at: at,
+    } as never)
+    await reportIssues(
+      container,
+      channel,
+      [
+        {
+          subject_type: "import",
+          subject_id: runId,
+          trigger: "import_failed",
+          issue: {
+            code: "import_failed",
+            transient: false,
+            remoteCode: "import_stalled",
+            text: "",
+            severity: "error",
+          },
+        },
+      ],
+      at
+    )
+  } catch (error) {
+    logger.warn({ event: "marketplaces.import_give_up_failed", channel, err: errorSummary(error) })
+    return
+  }
+  await reportRun(container, channel, runId, at)
 }
 
 /** A new scan's start: the earlier runs' items are gone from the shop's view, their issues closed. */

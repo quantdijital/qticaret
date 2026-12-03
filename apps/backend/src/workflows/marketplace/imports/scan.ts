@@ -1,8 +1,12 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { MarketplaceAdapter } from "../../../lib/marketplaces/adapter"
-import { classify, groupRows, repeatedBarcodes } from "../../../lib/marketplaces/import/matching"
-import { SCAN_MAX_ROWS } from "../../../lib/marketplaces/import/types"
-import type { RemoteProduct, RemoteProductRow } from "../../../lib/marketplaces/import/types"
+import { classify, foldRows, repeatedBarcodes } from "../../../lib/marketplaces/import/matching"
+import {
+  SCAN_CONTENT_BUDGET,
+  SCAN_MAX_PAGES,
+  SCAN_MAX_ROWS,
+} from "../../../lib/marketplaces/import/types"
+import type { RemoteProduct } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { marketplaceOf } from "../listings-context"
@@ -52,7 +56,11 @@ async function categoryPaths(
   return new Map(rows.map((row) => [row.remote_id, row.path]))
 }
 
-/** Reads every page; false when the run was cancelled meanwhile. */
+/**
+ * Reads every page, folding each into its groups as it comes (review O3);
+ * stops at the row cap, the content budget or the page cap as `truncated`
+ * (the rest is a later run's). `cancelled` when the run was stopped.
+ */
 async function readAll(
   container: Container,
   channel: MarketplaceChannelName,
@@ -60,36 +68,42 @@ async function readAll(
   runId: string,
   includeArchived: boolean,
   beat: () => Promise<void>
-): Promise<{ rows: RemoteProductRow[]; cancelled: boolean }> {
+): Promise<{ products: RemoteProduct[]; cancelled: boolean }> {
   const read = adapter.readRemoteProducts?.bind(adapter)
   if (!read) {
     throw new Error("marketplaces: the channel cannot list its products")
   }
-  const rows: RemoteProductRow[] = []
+  const groups = new Map<string, RemoteProduct>()
   let cursor: string | undefined
   let pages = 0
+  let rows = 0
   let skipped = 0
+  let content = 0
   for (;;) {
     const page = await listingCall(container, channel, new Date(), () =>
       read(MARKET, { ...(cursor === undefined ? {} : { cursor }), archived: includeArchived })
     )
     pages += 1
     skipped += page.skipped
-    rows.push(...page.rows)
+    const taken = page.rows.slice(0, Math.max(0, SCAN_MAX_ROWS - rows))
+    rows += taken.length
+    content += foldRows(groups, taken)
     cursor = page.cursor
-    const truncated = rows.length >= SCAN_MAX_ROWS && cursor !== undefined
+    const more = cursor !== undefined || taken.length < page.rows.length
+    const truncated =
+      more && (rows >= SCAN_MAX_ROWS || content >= SCAN_CONTENT_BUDGET || pages >= SCAN_MAX_PAGES)
     await touchRun(container, runId, {
       scanned_pages: pages,
-      scanned_rows: rows.length,
+      scanned_rows: rows,
       skipped_rows: skipped,
       truncated,
     })
     await beat()
     if ((await readRun(container, channel, runId)).cancel_requested) {
-      return { rows, cancelled: true }
+      return { products: [...groups.values()], cancelled: true }
     }
     if (cursor === undefined || truncated) {
-      return { rows: rows.slice(0, SCAN_MAX_ROWS), cancelled: false }
+      return { products: [...groups.values()], cancelled: false }
     }
   }
 }
@@ -107,7 +121,7 @@ export async function runScan(
     return run.status === "cancelled" ? "cancelled" : "ready"
   }
   await touchRun(container, runId, { status: "scanning", started_at: new Date(), last_error: null })
-  const { rows, cancelled } = await readAll(
+  const { products, cancelled } = await readAll(
     container,
     channel,
     adapter,
@@ -119,7 +133,6 @@ export async function runScan(
     await touchRun(container, runId, { status: "cancelled", finished_at: new Date() })
     return "cancelled"
   }
-  const products = groupRows(rows)
   const ours = {
     ...(await ourVariants(container, products)),
     ...(await channelListings(container, channel)),

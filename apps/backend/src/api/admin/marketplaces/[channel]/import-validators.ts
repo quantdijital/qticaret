@@ -3,8 +3,10 @@ import {
   IMPORT_ACTIONS,
   IMPORT_DECISIONS,
   IMPORT_ITEM_STATUSES,
+  IMPORT_WARNINGS,
   PRICE_RULES,
 } from "../../../../lib/marketplaces/import/types"
+import { STOCK_USES } from "../../../../lib/marketplaces/import/stock-check"
 
 /** The product import's requests (adr/0092 Ek 2026-12-03; the panel contract). */
 
@@ -20,6 +22,7 @@ export const AdminGetImportItems = z
     decision: z.enum(IMPORT_DECISIONS).optional(),
     status: z.enum(IMPORT_ITEM_STATUSES).optional(),
     action: z.enum([...IMPORT_ACTIONS, "unresolved"]).optional(),
+    warning: z.enum(IMPORT_WARNINGS).optional(),
     q: z.string().trim().max(100).optional(),
     limit: z.coerce.number().int().min(1).max(200).default(50),
     offset: z.coerce.number().int().min(0).max(1_000_000).default(0),
@@ -49,6 +52,12 @@ export type AdminPostImportStartType = z.infer<typeof AdminPostImportStart>
 
 export const AdminPostImportCancel = z.object({}).strict()
 export type AdminPostImportCancelType = z.infer<typeof AdminPostImportCancel>
+
+/** The shop's choice on items whose listings wait for stock (`stock_mismatch`). */
+export const AdminPostImportStock = z
+  .object({ item_ids: z.array(id).min(1).max(200), use: z.enum(STOCK_USES) })
+  .strict()
+export type AdminPostImportStockType = z.infer<typeof AdminPostImportStock>
 
 export const AdminPostImportRetry = z
   .object({ ids: z.array(id).min(1).max(500).optional() })

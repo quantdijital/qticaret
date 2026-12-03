@@ -3,15 +3,17 @@ import { uniqueViolationKeys } from "../../../lib/errors"
 import { errorSummary, logger } from "../../../lib/logging"
 import { codeKey, codeSpellings } from "../../../lib/marketplaces/import/matching"
 import { linkPairs } from "../../../lib/marketplaces/import/link-match"
+import { heldForStock, withOurQuantities } from "../../../lib/marketplaces/import/stock-check"
 import type { ImportWarning } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import { marketplaceOf } from "../listings-context"
 import type { WorkContext } from "./create"
-import { ItemFailure, kurus, remoteStateOf } from "./outcome"
+import { ItemFailure, keptSalePrice, remoteStateOf } from "./outcome"
 import type { ItemOutcome } from "./outcome"
 import { productVariants } from "./ours"
 import type { ItemRow } from "./runs"
 import { itemVariants } from "./runs"
+import { ourStock } from "./stock-ours"
 import { linkMarketplaceProductWorkflow } from "./workflows"
 
 /**
@@ -75,6 +77,24 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
   if (pairs.length === 0) {
     throw new ItemFailure("variant_unmatched")
   }
+  // Ours below the marketplace's on any variant (0 included): the listings wait (review C2)
+  const stock = await ourStock(
+    work.container,
+    work.channel,
+    pairs.map((pair) => pair.variant_id)
+  )
+  const quantities = new Map(
+    pairs.map(({ index, variant_id }) => [index, stock.get(variant_id) ?? null])
+  )
+  const hold = heldForStock(
+    pairs.map(({ index }) => ({
+      remote: variants[index]?.quantity ?? 0,
+      ours: quantities.get(index) ?? null,
+    }))
+  )
+  if (hold) {
+    warnings.push("stock_mismatch")
+  }
   try {
     await linkMarketplaceProductWorkflow(work.container as MedusaContainer).run({
       input: {
@@ -96,9 +116,9 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
               remote_group_id: item.remote_key,
               remote_state: remoteStateOf(item.remote_state),
               keep_sale_price: work.options.keep_marketplace_prices
-                ? kurus(variant.sale_price)
+                ? keptSalePrice(variant.sale_price)
                 : null,
-              hold: false,
+              hold,
             },
           ]
         }),
@@ -117,5 +137,5 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
     })
     throw new ItemFailure("unknown", warnings)
   }
-  return { product_id: targetId, warnings }
+  return { product_id: targetId, warnings, variants: withOurQuantities(variants, quantities) }
 }

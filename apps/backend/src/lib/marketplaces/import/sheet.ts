@@ -17,12 +17,16 @@ const OPTION_MAX = 120
 /** When the marketplace's axis values do not tell the variants apart. */
 export const FALLBACK_OPTION = "Seçenek"
 
-/** Our price in kuruş for a variant, by the run's rule; null leaves it without one. */
+/**
+ * Our price in kuruş for a variant, by the run's rule; null leaves it
+ * without one. A marketplace price of 0 is none (review O1): the product
+ * stays a draft without a price (`price_missing`), never a 0 ₺ product.
+ */
 export function ourPrice(
   sale: number | null,
   options: Pick<ImportOptions, "price_rule" | "percent">
 ): number | null {
-  if (sale === null || options.price_rule === "none") {
+  if (sale === null || sale <= 0 || options.price_rule === "none") {
     return null
   }
   if (options.price_rule === "same") {
@@ -78,7 +82,7 @@ export interface SheetInput {
   categoryHandle: string | null
   /** The KDV cell (`vatRateOf` read it already), or none. */
   vat: string | null
-  /** "Create anyway" on a conflict: a code that met ours is not written again on the new product. */
+  /** A code that met ours (`match`) is not written again on the new product (review D1). */
   dropMatchedCodes: boolean
 }
 

@@ -1,6 +1,7 @@
+import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
-import { codeKey, codeSpellings } from "../../../lib/marketplaces/import/matching"
+import { codeKey } from "../../../lib/marketplaces/import/matching"
 import type { OurCatalog, OurVariant } from "../../../lib/marketplaces/import/matching"
 import type { RemoteProduct } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
@@ -11,8 +12,8 @@ type Container = Pick<MedusaContainer, "resolve">
 
 /**
  * Our side of the scan (adr/0092 Ek 2026-12-03 §3): our variants whose
- * barcode or SKU a remote variant names (looked up in its usual
- * spellings: the database compares exactly), and the channel's listings
+ * barcode or SKU a remote variant names (compared trimmed, in any case,
+ * as the scan compares them), and the channel's listings
  * already there. Read in chunks; nothing written.
  */
 
@@ -46,7 +47,27 @@ const add = (map: Map<string, OurVariant[]>, key: string | null, variant: OurVar
   map.set(key, list)
 }
 
-/** Our variants by code, read for the codes the products name. */
+/** A column compared as `codeKey` compares: trimmed, upper case (review O2: any case). */
+const KEYED = (column: string) =>
+  `upper(btrim(${column})) = ANY(ARRAY(SELECT jsonb_array_elements_text(?::jsonb)))`
+
+/** Our live variants one of whose columns, compared by key, is one of `keys`. */
+async function variantsByKey(
+  container: Container,
+  columns: readonly ("sku" | "barcode" | "ean" | "upc")[],
+  keys: readonly string[]
+): Promise<VariantRow[]> {
+  const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+  const list = JSON.stringify(keys)
+  const found = await knex.raw<{ rows: VariantRow[] }>(
+    `SELECT id, product_id, sku, barcode, ean, upc FROM product_variant
+      WHERE deleted_at IS NULL AND (${columns.map(KEYED).join(" OR ")})`,
+    columns.map(() => list)
+  )
+  return found.rows
+}
+
+/** Our variants by code, read for the codes the products name (any case, trimmed). */
 export async function ourVariants(
   container: Container,
   products: readonly RemoteProduct[]
@@ -55,18 +76,14 @@ export async function ourVariants(
   const skus = new Set<string>()
   for (const product of products) {
     for (const variant of product.variants) {
-      for (const spelling of variant.barcode ? codeSpellings(variant.barcode) : []) {
-        barcodes.add(spelling)
-      }
-      for (const spelling of variant.stockCode ? codeSpellings(variant.stockCode) : []) {
-        skus.add(spelling)
-      }
+      const barcode = codeKey(variant.barcode)
+      const sku = codeKey(variant.stockCode)
+      if (barcode) barcodes.add(barcode)
+      if (sku) skus.add(sku)
     }
   }
-  const query = container.resolve(ContainerRegistrationKeys.QUERY)
   const byBarcode = new Map<string, OurVariant[]>()
   const bySku = new Map<string, OurVariant[]>()
-  const fields = ["id", "product_id", "sku", "barcode", "ean", "upc"]
   const keep = (row: VariantRow) => {
     const barcode = row.ean ?? row.barcode ?? row.upc ?? null
     const variant: OurVariant = {
@@ -81,20 +98,10 @@ export async function ourVariants(
     add(bySku, codeKey(row.sku), variant)
   }
   for (const chunk of chunks([...barcodes])) {
-    const { data } = await query.graph({
-      entity: "product_variant",
-      fields,
-      filters: { $or: [{ ean: chunk }, { barcode: chunk }, { upc: chunk }] },
-    })
-    ;(data as VariantRow[]).forEach(keep)
+    ;(await variantsByKey(container, ["ean", "barcode", "upc"], chunk)).forEach(keep)
   }
   for (const chunk of chunks([...skus])) {
-    const { data } = await query.graph({
-      entity: "product_variant",
-      fields,
-      filters: { sku: chunk },
-    })
-    ;(data as VariantRow[]).forEach(keep)
+    ;(await variantsByKey(container, ["sku"], chunk)).forEach(keep)
   }
   return { byBarcode, bySku }
 }

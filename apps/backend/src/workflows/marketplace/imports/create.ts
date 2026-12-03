@@ -6,16 +6,18 @@ import { errorSummary, logger } from "../../../lib/logging"
 import { descriptionOf } from "../../../lib/migration/description"
 import type { FetchPace } from "../../../lib/migration/fetch-pace"
 import { handleCandidates, sheetOf } from "../../../lib/marketplaces/import/sheet"
+import { withOurQuantities } from "../../../lib/marketplaces/import/stock-check"
 import type { ImportOptions, ImportWarning } from "../../../lib/marketplaces/import/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { setProductCatalogWorkflow } from "../../catalog/set-product-catalog"
 import { planImport } from "../../catalog/import/plan"
 import { importReferences } from "../../catalog/import/references"
 import { attachImages } from "./images"
-import { ItemFailure, kurus, payloadOf, remoteStateOf } from "./outcome"
+import { ItemFailure, keptSalePrice, payloadOf, remoteStateOf } from "./outcome"
 import type { ItemOutcome } from "./outcome"
 import type { ItemRow } from "./runs"
 import { itemVariants } from "./runs"
+import { sellsFrom } from "./stock-ours"
 import { brandFor, categoryFor } from "./taxonomy"
 import type { Taxonomy } from "./taxonomy"
 import { importMarketplaceProductWorkflow } from "./workflows"
@@ -84,7 +86,8 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
     brandHandle: brand?.handle ?? null,
     categoryHandle: category?.handle ?? null,
     vat: vatCell(variants.map((each) => each.vat_rate)),
-    dropMatchedCodes: item.decision === "conflict",
+    // A code that met ours stays ours, whatever the scan called the item (review D1)
+    dropMatchedCodes: true,
   })
   built.warnings.forEach((each) => warnings.add(each))
   const { sheet } = built
@@ -106,6 +109,16 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
       delete variant.sku
       warnings.add("codes_dropped")
     }
+  }
+  // Our stock is the marketplace's only when written where the channel sells from;
+  // else the listings wait for the shop's choice (review C1, C2)
+  const stocked =
+    options.import_stock &&
+    !warnings.has("stock_skipped") &&
+    (await sellsFrom(container, channel, refs.shop.locationId))
+  const adopted = variants.flatMap((variant, rank) => (variant.listing_key ? [rank] : []))
+  if (!stocked && adopted.length > 0) {
+    warnings.add("stock_mismatch")
   }
   const { plan, problems } = planImport(sheet, refs)
   if (!plan) {
@@ -148,9 +161,9 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
                     remote_group_id: item.remote_key,
                     remote_state: remoteStateOf(item.remote_state),
                     keep_sale_price: options.keep_marketplace_prices
-                      ? kurus(variant.sale_price)
+                      ? keptSalePrice(variant.sale_price)
                       : null,
-                    hold: !options.import_stock,
+                    hold: !stocked,
                   },
                 ]
               : []
@@ -206,5 +219,12 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
       warnings.add("description_trimmed")
     }
   }
-  return { product_id: productId, warnings: [...warnings] }
+  return {
+    product_id: productId,
+    warnings: [...warnings],
+    variants: withOurQuantities(
+      variants,
+      new Map(adopted.map((rank) => [rank, stocked ? (variants[rank]?.quantity ?? 0) : 0]))
+    ),
+  }
 }

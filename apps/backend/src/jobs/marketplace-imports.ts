@@ -1,7 +1,11 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { channelFlag } from "../lib/marketplaces/channels"
 import { errorSummary, logger } from "../lib/logging"
-import { ACTIVE_RUN_STATUSES, RUN_STALE_MS } from "../lib/marketplaces/import/types"
+import {
+  ACTIVE_RUN_STATUSES,
+  RUN_RECOVERIES_MAX,
+  RUN_STALE_MS,
+} from "../lib/marketplaces/import/types"
 import { DEFAULT_MARKET, marketplaceChannelSchema } from "../lib/marketplaces/types"
 import { planModeFor } from "../lib/plan-guard"
 import { ASYNC_JOB_MODULE } from "../modules/async-job"
@@ -11,6 +15,7 @@ import type MarketplaceModuleService from "../modules/marketplace/service"
 import { PLATFORM_SETTINGS_MODULE } from "../modules/platform-settings"
 import type PlatformSettingsModuleService from "../modules/platform-settings/service"
 import { queueImportJob } from "../workflows/marketplace/imports/control"
+import { giveUpRun } from "../workflows/marketplace/imports/report"
 import { touchRun } from "../workflows/marketplace/imports/runs"
 
 /**
@@ -18,8 +23,10 @@ import { touchRun } from "../workflows/marketplace/imports/runs"
  * scanning or importing with no sign of life for `RUN_STALE_MS`, its job
  * no longer queued or running, gets a new job that takes up where it was
  * (a scan starts over; an import claims its items again, each tried at
- * most three times). A channel whose flag went off is left alone; its run
- * waits for the flag.
+ * most three times). A run resumed `RUN_RECOVERIES_MAX` times that went
+ * silent again is `failed` with an issue (review O3: a run that kills its
+ * worker is not queued for ever); the shop tries it again. A channel whose
+ * flag went off is left alone; its run waits for the flag.
  */
 export default async function marketplaceImportsRecovery(container: MedusaContainer) {
   if ((await planModeFor(container)) === "suspended") {
@@ -32,7 +39,7 @@ export default async function marketplaceImportsRecovery(container: MedusaContai
       status: [...ACTIVE_RUN_STATUSES],
       heartbeat_at: { $lt: new Date(Date.now() - RUN_STALE_MS) },
     },
-    { select: ["id", "channel", "status", "job_id", "requested_by"], take: 20 }
+    { select: ["id", "channel", "status", "job_id", "requested_by", "recoveries"], take: 20 }
   )
   if (runs.length === 0) {
     return
@@ -54,8 +61,12 @@ export default async function marketplaceImportsRecovery(container: MedusaContai
       if (job && (job.status === "queued" || job.status === "running")) {
         continue
       }
+      if (run.recoveries >= RUN_RECOVERIES_MAX) {
+        await giveUpRun(container, channel.data, run.id, new Date())
+        continue
+      }
       // Seen now: the next pass leaves it to the new job
-      await touchRun(container, run.id)
+      await touchRun(container, run.id, { recoveries: run.recoveries + 1 })
       await queueImportJob(
         container,
         {

@@ -33,6 +33,8 @@ export const MarketplaceImportRun = model
     job_id: model.text().nullable(),
     /** The last sign of life of the job working it; the recovery job resumes a silent one. */
     heartbeat_at: model.dateTime().nullable(),
+    /** Times the recovery job resumed it since it was started or tried again (`RUN_RECOVERIES_MAX`). */
+    recoveries: model.number().default(0),
     started_at: model.dateTime().nullable(),
     scanned_at: model.dateTime().nullable(),
     import_started_at: model.dateTime().nullable(),

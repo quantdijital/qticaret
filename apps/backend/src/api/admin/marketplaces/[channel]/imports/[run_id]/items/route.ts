@@ -21,6 +21,7 @@ export async function GET(
     ...(query.decision ? { decision: query.decision } : {}),
     ...(query.status ? { status: query.status } : {}),
     ...(query.action ? { action: query.action } : {}),
+    ...(query.warning ? { warning: query.warning } : {}),
     ...(query.q ? { q: query.q } : {}),
   })
   res.json({ items, count, limit: query.limit, offset: query.offset })

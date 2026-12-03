@@ -1897,6 +1897,22 @@
           "enumItems": [],
           "mappedType": "decimal"
         },
+        "zero_guard": {
+          "name": "zero_guard",
+          "type": "boolean",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "false",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "boolean"
+        },
         "raw_last_sent_price": {
           "name": "raw_last_sent_price",
           "type": "jsonb",
@@ -5589,6 +5605,22 @@
           "comment": null,
           "enumItems": [],
           "mappedType": "datetime"
+        },
+        "recoveries": {
+          "name": "recoveries",
+          "type": "integer",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": false,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": "0",
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "integer"
         },
         "started_at": {
           "name": "started_at",

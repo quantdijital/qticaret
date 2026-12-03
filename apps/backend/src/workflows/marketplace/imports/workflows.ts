@@ -39,7 +39,11 @@ export interface AdoptedListing {
   remote_state: RemoteProductState
   /** Kuruş: the marketplace's sale price kept on the listing (`keep_marketplace_prices`). */
   keep_sale_price: number | null
-  /** No stock imported for a new product: the listing waits (draft) until the shop sends it. */
+  /**
+   * Our stock is not the marketplace's (none imported, or below it on a
+   * linked product): the listing waits (draft) until the shop chooses
+   * (`stock_mismatch`, review C2).
+   */
   hold: boolean
 }
 
@@ -109,6 +113,8 @@ export const adoptListingsStep = createStep(
           status: adoptedStatus(listing.remote_state, listing.hold),
           on_sale: listing.remote_state === "on_sale",
           last_read_at: input.at,
+          // Live there with the seller's stock: never zeroed before a stock of ours went once
+          zero_guard: true,
           ...(listing.keep_sale_price === null
             ? {}
             : { price_override: { sale_price: listing.keep_sale_price } }),

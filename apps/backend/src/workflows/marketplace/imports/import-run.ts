@@ -1,9 +1,15 @@
+import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import type { MedusaContainer } from "@medusajs/framework/types"
+import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../../lib/logging"
 import { FetchPace } from "../../../lib/migration/fetch-pace"
 import { codeKey, codeSpellings } from "../../../lib/marketplaces/import/matching"
 import { ITEM_ATTEMPTS_MAX, ITEM_CLAIM_STALE_MS } from "../../../lib/marketplaces/import/types"
-import type { ImportError, ImportWarning } from "../../../lib/marketplaces/import/types"
+import type {
+  ImportError,
+  ImportWarning,
+  ItemVariant,
+} from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { productAllowance } from "../../../lib/plan-limits"
@@ -29,12 +35,39 @@ type Container = Pick<MedusaContainer, "resolve">
  * issues and the bell.
  */
 
-/** Its listing keys all on the channel already, on one product of ours: made by an earlier try. */
-async function alreadyAdopted(work: WorkContext, item: ItemRow): Promise<string | null> {
+/**
+ * A product of ours an earlier try of this group made (review D2): by its
+ * mark (`metadata.marketplace_import`, the channel and the group's key,
+ * whatever run), for an item with no listing key to find it by.
+ */
+async function madeBefore(work: WorkContext, item: ItemRow): Promise<string | null> {
+  const knex = work.container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+  const found = await knex.raw<{ rows: { id: string }[] }>(
+    `SELECT id FROM product
+      WHERE deleted_at IS NULL
+        AND metadata -> 'marketplace_import' ->> 'channel' = ?
+        AND metadata -> 'marketplace_import' ->> 'group_key' = ?
+      ORDER BY created_at
+      LIMIT 1`,
+    [work.channel, item.remote_key.slice(0, 200)]
+  )
+  return found.rows[0]?.id ?? null
+}
+
+/**
+ * Its listing keys all on the channel already, on one product of ours:
+ * made by an earlier try. `held`: those listings wait for the shop's
+ * stock choice still (the earlier try's warning is said again).
+ */
+async function alreadyAdopted(
+  work: WorkContext,
+  item: ItemRow
+): Promise<{ product_id: string; held: boolean } | null> {
   const raw = itemVariants(item.variants).flatMap((each) => each.listing_key ?? [])
   const keys = new Set(raw.flatMap((each) => codeKey(each) ?? []))
   if (keys.size === 0) {
-    return null
+    const made = item.action === "create" ? await madeBefore(work, item) : null
+    return made ? { product_id: made, held: false } : null
   }
   const found = await marketplaceOf(work.container).listMarketplaceListings(
     {
@@ -42,20 +75,29 @@ async function alreadyAdopted(work: WorkContext, item: ItemRow): Promise<string 
       market: DEFAULT_MARKET,
       remote_key: [...new Set(raw.flatMap((each) => codeSpellings(each)))],
     },
-    { select: ["product_id", "remote_key"], take: null }
+    { select: ["product_id", "remote_key", "status", "zero_guard"], take: null }
   )
   const rows = found.filter((row) => keys.has(codeKey(row.remote_key) ?? ""))
   const products = new Set(rows.map((row) => row.product_id))
   const [only] = products
   // Every key a create writes, or any a link wrote (a link may leave some unmatched)
   const whole = item.action === "create" ? rows.length >= keys.size : rows.length > 0
-  return products.size === 1 && whole && only ? only : null
+  if (products.size !== 1 || !whole || !only) {
+    return null
+  }
+  return {
+    product_id: only,
+    held: rows.some((row) => row.status === "draft" && row.zero_guard),
+  }
 }
 
 async function workItem(work: WorkContext, item: ItemRow): Promise<ItemOutcome> {
   const earlier = await alreadyAdopted(work, item)
   if (earlier) {
-    return { product_id: earlier, warnings: [] }
+    return {
+      product_id: earlier.product_id,
+      warnings: earlier.held ? ["stock_mismatch"] : [],
+    }
   }
   return item.action === "create" ? createFromItem(work, item) : linkFromItem(work, item)
 }
@@ -64,7 +106,7 @@ async function settle(
   container: Container,
   id: string,
   outcome:
-    | { product_id: string; warnings: ImportWarning[] }
+    | { product_id: string; warnings: ImportWarning[]; variants?: ItemVariant[] }
     | { error: ImportError; warnings: ImportWarning[] }
 ) {
   await marketplaceOf(container).updateMarketplaceImportItems({
@@ -77,6 +119,7 @@ async function settle(
           product_id: outcome.product_id,
           error_code: null,
           warnings: outcome.warnings,
+          ...(outcome.variants ? { variants: outcome.variants } : {}),
         }),
   } as never)
 }
@@ -92,11 +135,12 @@ export async function runImport(
   if (run.status !== "importing") {
     return run.status === "cancelled" ? "cancelled" : "done"
   }
+  const options = optionsOf(run.options)
   const work: WorkContext = {
     container,
     channel,
-    options: optionsOf(run.options),
-    taxonomy: newTaxonomy(channel),
+    options,
+    taxonomy: newTaxonomy(channel, options.publish),
     pace: new FetchPace(),
     job_id: origin.job_id,
     actor_id: origin.actor_id,

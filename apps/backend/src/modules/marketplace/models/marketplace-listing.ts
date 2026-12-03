@@ -49,6 +49,12 @@ export const MarketplaceListing = model
     /** What stood before the awaited batch (kuruş, units): put back if the batch refuses the line. */
     stock_prev_stock: model.number().nullable(),
     stock_prev_price: model.bigNumber().nullable(),
+    /**
+     * Adopted from the marketplace by the product import (adr/0092 Ek
+     * 2026-12-03): no 0 stock goes to it before a stock was sent once or
+     * the shop chose (review C2: a live listing is never zeroed unasked).
+     */
+    zero_guard: model.boolean().default(false),
   })
   .indexes([
     { on: ["channel", "market", "variant_id"], unique: true, where: "deleted_at IS NULL" },
