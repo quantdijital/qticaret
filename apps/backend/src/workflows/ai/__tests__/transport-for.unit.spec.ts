@@ -160,6 +160,20 @@ describe("transportFor", () => {
     expect(read).toHaveBeenCalledWith("deepseek")
   })
 
+  it("refuses the shop's own key at the call once the privilege is off, reading no key", async () => {
+    const error: unknown = await transportFor(shop({ ownKeys: false }), {
+      service: "deepseek",
+      capability: "text",
+      task: "seo_title",
+      operation: OPERATION,
+    }).catch((caught: unknown) => caught)
+    expect(isProviderError(error) && [error.providerCode, error.safeMessage]).toEqual([
+      "flag_off",
+      "ai.own_keys_not_in_plan",
+    ])
+    expect(read).not.toHaveBeenCalled()
+  })
+
   it("on the platform reads no key and signs the run's operation to the gateway", async () => {
     const sent: { url: string; init: RequestInit }[] = []
     const fetch = jest.spyOn(globalThis, "fetch").mockImplementation((url, init) => {

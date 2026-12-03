@@ -50,7 +50,17 @@ describe("turning the AI chat on in one step (2026-12-03)", () => {
     await user.click(screen.getByRole("button", { name: "Yardımcı" }))
     expect(await screen.findByText(/kişisel bilgi yazmayın/)).toBeInTheDocument()
     expect(screen.getByRole("link", { name: "Ayarlar" })).toHaveAttribute("href", "/settings/ai")
+    // On credits: the card says each question uses them
+    expect(screen.getByText(/platform kredisinden düşer/)).toBeInTheDocument()
     await user.click(screen.getByRole("button", { name: "Yapay zekâyı aç" }))
+    // The same question as Settings: where the words go, how long they stay; backing out turns nothing on
+    const dialog = await screen.findByRole("alertdialog")
+    expect(dialog).toHaveTextContent("yurt dışında olabilir")
+    expect(dialog).toHaveTextContent("24 saat")
+    await user.click(screen.getByRole("button", { name: "Vazgeç" }))
+    expect(sdkFetch).not.toHaveBeenCalled()
+    await user.click(screen.getByRole("button", { name: "Yapay zekâyı aç" }))
+    await user.click(await screen.findByRole("button", { name: "Yardımcıyı aç" }))
     await waitFor(() => {
       expect(sdkFetch).toHaveBeenCalledWith("/admin/features/ai.assistant", {
         method: "POST",
@@ -73,6 +83,12 @@ describe("turning the AI chat on in one step (2026-12-03)", () => {
       expect(screen.queryByText(/Yapay zekâ sohbeti/)).toBeNull()
     }
   )
+
+  it("on the shop's own key: no word of credits", () => {
+    renderWith(<AssistantInvite />, { services: ["deepseek"] })
+    expect(screen.getByText(/kişisel bilgi yazmayın/)).toBeInTheDocument()
+    expect(screen.queryByText(/platform kredisinden düşer/)).toBeNull()
+  })
 
   it("no service can run the chat: says so, offers no button", () => {
     renderWith(<AssistantInvite />, { services: [] })

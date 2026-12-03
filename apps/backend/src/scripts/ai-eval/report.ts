@@ -60,6 +60,21 @@ export function blockLine(block: EvalBlock): string {
   return `- ${block.type}: ${JSON.stringify(block).slice(0, 200)}`
 }
 
+/** The report's warning: the answers come from the shop's data. */
+export const EVAL_REPORT_NOTICE =
+  "Cevaplar mağazanın verisinden gelir; müşteri adı ve sipariş bilgisi içerebilir. Depoya eklemeyin, paylaşmadan önce gözden geçirin."
+
+/** Where reports go unless `AI_EVAL_OUT` says otherwise: a folder git ignores. */
+export const EVAL_REPORT_DIR = ".ai-eval"
+
+/** Only on a local shop (development or test): never where real data and real money are. */
+export const evalAllowed = (nodeEnv: string | undefined): boolean =>
+  nodeEnv === "development" || nodeEnv === "test"
+
+/** The report's path: `AI_EVAL_OUT`, else `.ai-eval/ai-eval-<service>.md`. */
+export const evalOutPath = (service: string, out: string | undefined): string =>
+  out ?? `${EVAL_REPORT_DIR}/ai-eval-${service}.md`
+
 /** The run as markdown: a summary line, then each question with its answer. */
 export function evalReport(run: EvalRun): string {
   const answered = run.answers.filter((each) => each.error === null).length
@@ -71,6 +86,8 @@ export function evalReport(run: EvalRun): string {
     `- Servis: \`${run.service}\`${run.model ? ` (model \`${run.model}\`)` : ""}`,
     `- Başlangıç: ${run.startedAt}`,
     `- Cevaplanan: ${String(answered)} / ${String(run.answers.length)} · ortalama ${average.toFixed(1)} sn`,
+    "",
+    `> ${EVAL_REPORT_NOTICE}`,
     "",
   ]
   run.answers.forEach((answer, index) => {

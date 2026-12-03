@@ -16383,7 +16383,8 @@
       },
       "offer": {
         "title": "AI chat",
-        "text": "Ask about your shop's sales, orders and products; answers come as text, tables or charts. The Assistant also opens the screen you look for. Questions go to the AI service, so do not write personal data such as a customer's name. Each question uses platform credits; details are under Settings > AI.",
+        "text": "Ask about your shop's sales, orders and products; answers come as text, tables or charts. The Assistant also opens the screen you look for. Questions go to the AI service, so do not write personal data such as a customer's name.",
+        "credits": "Each question uses platform credits; details are under Settings > AI.",
         "enable": "Turn on AI",
         "settings": "Settings",
         "blocked": "No AI service can run the chat right now.",

@@ -1,4 +1,11 @@
-import { AI_EVAL_QUESTIONS, blockLine, evalReport } from "../report"
+import {
+  AI_EVAL_QUESTIONS,
+  EVAL_REPORT_NOTICE,
+  blockLine,
+  evalAllowed,
+  evalOutPath,
+  evalReport,
+} from "../report"
 
 describe("the AI chat's quality report (adr/0085 Ek 2026-12-03)", () => {
   it("asks the same eight Turkish questions on every path", () => {
@@ -32,6 +39,18 @@ describe("the AI chat's quality report (adr/0085 Ek 2026-12-03)", () => {
     expect(report).toContain('- tablo "Ürünler": Ürün · 2 satır')
     expect(report).toContain('- grafik (bar) "Kategori" · 3 nokta')
     expect(report).toContain('- HATA: {"key":"ai.rate_limited"}')
+  })
+
+  it("runs on a local shop only and writes into the git-ignored folder, with the data warning", () => {
+    expect(evalAllowed("development")).toBe(true)
+    expect(evalAllowed("test")).toBe(true)
+    expect(evalAllowed("production")).toBe(false)
+    expect(evalAllowed("staging")).toBe(false)
+    expect(evalAllowed(undefined)).toBe(false)
+    expect(evalOutPath("qwen", undefined)).toBe(".ai-eval/ai-eval-qwen.md")
+    expect(evalOutPath("qwen", "/tmp/x.md")).toBe("/tmp/x.md")
+    const report = evalReport({ service: "qwen", model: null, startedAt: "x", answers: [] })
+    expect(report).toContain(EVAL_REPORT_NOTICE)
   })
 
   it("escapes a table cell's pipe", () => {

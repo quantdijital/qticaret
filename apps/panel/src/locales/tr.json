@@ -16383,7 +16383,8 @@
       },
       "offer": {
         "title": "Yapay zekâ sohbeti",
-        "text": "Mağazanızın satışlarını, siparişlerini ve ürünlerini sorarsınız; cevap metin, tablo ya da grafik olarak gelir. Yardımcı da aradığınız ekranı açar. Yazılan soru yapay zekâ servisine gider, bu yüzden müşteri adı gibi kişisel bilgi yazmayın. Her soru platform kredisinden düşer; ayrıntılar Ayarlar > Yapay zekâ'da.",
+        "text": "Mağazanızın satışlarını, siparişlerini ve ürünlerini sorarsınız; cevap metin, tablo ya da grafik olarak gelir. Yardımcı da aradığınız ekranı açar. Yazılan soru yapay zekâ servisine gider, bu yüzden müşteri adı gibi kişisel bilgi yazmayın.",
+        "credits": "Her soru platform kredisinden düşer; ayrıntılar Ayarlar > Yapay zekâ'da.",
         "enable": "Yapay zekâyı aç",
         "settings": "Ayarlar",
         "blocked": "Şu an sohbeti çalıştırabilecek bir yapay zekâ servisi yok.",

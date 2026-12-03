@@ -6,7 +6,7 @@ import {
   MedusaService,
 } from "@medusajs/framework/utils"
 import { controlPlaneConfig } from "../../lib/control-plane/config"
-import { featureDefinition, featureRegistry } from "./features"
+import { AI_OWN_KEYS, featureDefinition, featureRegistry } from "./features"
 import type { FeatureDefinition } from "./features"
 import { FeatureOverride } from "./models/feature-override"
 import { PlatformFlag } from "./models/platform-flag"
@@ -49,11 +49,24 @@ export function devPlatformFlags(
 }
 
 /**
- * The platform flags in force: the document's while managed; otherwise the
- * defaults, plus any `DEV_PLATFORM_FLAGS` on a development run.
+ * Platform flags on in a shop no control plane manages, whatever their
+ * default (adr/0085 Ek 2026-12-03): own AI keys. Unmanaged, the platform's
+ * credits cannot run (no gateway), so the shop's own key is its only AI;
+ * a shop cannot make itself unmanaged (the env is the platform's).
  */
-export const managedOnly = (platform: Record<string, boolean>): Record<string, boolean> =>
-  controlPlaneConfig().managed ? platform : devPlatformFlags()
+export const UNMANAGED_ON: readonly string[] = Object.freeze([AI_OWN_KEYS])
+
+/**
+ * The platform flags in force: the document's while managed; otherwise the
+ * defaults, with `UNMANAGED_ON` and any `DEV_PLATFORM_FLAGS` (a
+ * development run) turned on. The single place a platform flag resolves.
+ */
+export const managedOnly = (
+  platform: Record<string, boolean>,
+  managed: boolean = controlPlaneConfig().managed,
+  dev: Record<string, boolean> = devPlatformFlags()
+): Record<string, boolean> =>
+  managed ? platform : { ...Object.fromEntries(UNMANAGED_ON.map((key) => [key, true])), ...dev }
 
 /** A sync of the document's platform flags, as `syncPlatformFlags` answers. */
 export interface PlatformFlagSync {
