@@ -40,6 +40,12 @@ export interface AssistantTool<Input = unknown, Context extends ToolContext = To
   /** A tenant flag that must be on for the model to see it. */
   flag?: string
   roles?: readonly StaffRole[]
+  /**
+   * A closing tool (the chat's follow-up questions): called beside the
+   * answer's words, it ends the turn with them; no model call is spent
+   * on its result.
+   */
+  final?: boolean
   /** A read tool (adr/0093) asks the shop's data and answers later; the loop waits for it. */
   run(context: Context, input: Input): ToolOutput | Promise<ToolOutput>
 }

@@ -63,6 +63,9 @@ export const CHAT_CAPS = {
   title: 120,
   /** The longest text a cell keeps. */
   cellText: 200,
+  /** Follow-up questions under a reply, and the longest one. */
+  suggestions: 3,
+  suggestionChars: 80,
 } as const
 
 /** A title as it is kept: one line, trimmed, never over the limit. */

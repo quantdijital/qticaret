@@ -9,10 +9,12 @@ import type { ChatTurnAnswer, Conversation, ConversationDetail, ConversationPage
  * the rest through the SDK.
  */
 
-const BASE = "/admin/ai/chat"
+export const BASE = "/admin/ai/chat"
 export const PAGE_SIZE = 30
-/** A turn with no answer after this long is given up on. */
+/** A turn with no answer after this long is given up on; streamed, with no event this long. */
 export const TURN_TIMEOUT_MS = 90_000
+/** A streamed turn is given up on after this long, events or not (the server's own limit). */
+export const TURN_HARD_CAP_MS = 180_000
 
 /** A turn given up on after `TURN_TIMEOUT_MS`. */
 export class ChatTimeoutError extends Error {
@@ -30,6 +32,26 @@ export interface ChatTurnRequest {
   locale: "tr" | "en"
 }
 
+/** A turn's body as the routes take it. */
+export const turnBodyOf = (request: ChatTurnRequest) => ({
+  ...(request.conversationId === null ? {} : { conversation_id: request.conversationId }),
+  message: request.message,
+  ...(request.service === undefined ? {} : { service: request.service }),
+  locale: request.locale,
+})
+
+/** A turn's answer read; a body that is not one is an error. */
+export function turnAnswerOf(value: unknown): ChatTurnAnswer {
+  const data = (typeof value === "object" && value !== null ? value : {}) as Record<string, unknown>
+  const conversation = conversationOf(data["conversation"])
+  const mine = messageOf(data["user_message"])
+  const reply = messageOf(data["message"])
+  if (!conversation || !mine || !reply) {
+    throw new Error("chat: no answer")
+  }
+  return { conversation, user_message: mine, message: reply }
+}
+
 /** `POST /admin/ai/chat/turns`: the person's message and the reply, saved to the conversation. */
 export async function postChatTurn(request: ChatTurnRequest): Promise<ChatTurnAnswer> {
   const abort = new AbortController()
@@ -37,23 +59,7 @@ export async function postChatTurn(request: ChatTurnRequest): Promise<ChatTurnAn
     abort.abort()
   }, TURN_TIMEOUT_MS)
   try {
-    const data = (await postAi(
-      `${BASE}/turns`,
-      {
-        ...(request.conversationId === null ? {} : { conversation_id: request.conversationId }),
-        message: request.message,
-        ...(request.service === undefined ? {} : { service: request.service }),
-        locale: request.locale,
-      },
-      abort.signal
-    )) as Record<string, unknown> | null
-    const conversation = conversationOf(data?.["conversation"])
-    const mine = messageOf(data?.["user_message"])
-    const reply = messageOf(data?.["message"])
-    if (!conversation || !mine || !reply) {
-      throw new Error("chat: no answer")
-    }
-    return { conversation, user_message: mine, message: reply }
+    return turnAnswerOf(await postAi(`${BASE}/turns`, turnBodyOf(request), abort.signal))
   } catch (failure) {
     throw abort.signal.aborted ? new ChatTimeoutError() : failure
   } finally {

@@ -71,7 +71,7 @@ function ChatWorkspace() {
         turn.forget()
         open(null)
       }}
-      onDeleted={(id) => {
+      onDeleting={(id) => {
         if (id === openId) {
           open(null)
         }
@@ -101,6 +101,7 @@ function ChatWorkspace() {
     count: detail.data?.messages.length ?? 0,
     pending: turn.pending !== null,
     failed: turn.failed !== null,
+    steps: turn.pending?.steps.length ?? 0,
   })
   // The tab names the open conversation: "Kasım satışları · Sohbet · Mağaza"
   useDocumentTitle(named === "" ? t("ai.chat.title") : `${named} · ${t("ai.chat.title")}`)

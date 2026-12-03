@@ -65,6 +65,14 @@ const answer = (status: number, body: unknown) =>
     json: () => Promise.resolve(body),
   })
 
+const encoder = new TextEncoder()
+const STREAM = { "content-type": "text/event-stream; charset=utf-8" }
+const sse = (events: [string, unknown][]) =>
+  events.map(([name, data]) => `event: ${name}\ndata: ${JSON.stringify(data)}\n\n`).join("")
+/** A streamed turn (`…/turns/stream`): its events, then the end. */
+const streamed = (events: [string, unknown][]) =>
+  Promise.resolve(new Response(sse(events), { status: 200, headers: STREAM }))
+
 /** The SDK's calls by method and path; the list holds what the test left in `saved`. */
 function serve(saved = SAVED) {
   sdkFetch.mockImplementation((path: string, options?: { method?: string }) => {
@@ -138,12 +146,19 @@ describe("the chat page", () => {
   })
 
   it("sends a message: shown at once, 'Düşünüyor…', then the answer, the new conversation on top", async () => {
-    let land: (value: unknown) => void = () => undefined
-    fetchMock.mockReturnValueOnce(
-      new Promise((resolve) => {
-        land = resolve
-      })
-    )
+    let push: (chunk: string) => void = () => undefined
+    let end: () => void = () => undefined
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        push = (chunk) => {
+          controller.enqueue(encoder.encode(chunk))
+        }
+        end = () => {
+          controller.close()
+        }
+      },
+    })
+    fetchMock.mockReturnValueOnce(Promise.resolve(new Response(body, { headers: STREAM })))
     renderPage()
     await screen.findByText("Kasım satışları")
     const box = screen.getByRole("textbox")
@@ -153,22 +168,51 @@ describe("the chat page", () => {
     expect(within(log).getByText(/Satışlar nasıl\?\s+Ayrıntılı/)).toBeInTheDocument()
     expect(within(log).getByRole("status")).toHaveTextContent("Düşünüyor…")
     expect(box).toBeDisabled()
-    expect(fetchMock.mock.calls[0]?.[0]).toBe("/admin/ai/chat/turns")
+    expect(fetchMock.mock.calls[0]?.[0]).toBe("/admin/ai/chat/turns/stream")
     expect(turnBody(0)).toEqual({ message: "Satışlar nasıl?\nAyrıntılı", locale: "tr" })
 
-    land(
-      await answer(200, {
-        conversation: conversation("c9", "Satışlar nasıl?"),
-        user_message: text("m8", "user", "Satışlar nasıl?\nAyrıntılı"),
-        message: {
-          ...text("m9", "assistant", "Satışlar **arttı**."),
-          blocks: [
-            { type: "text", text: "Satışlar **arttı**." },
-            { type: "screens", screens: [{ key: "reports", label: "nav.reports" }] },
-          ],
-        },
-      })
+    // The live steps: the one going on, the finished ones above it; a keep-alive is no step
+    push(": keep-alive\n\n")
+    push(
+      sse([
+        ["step", { kind: "thinking", label: "Düşünüyor…" }],
+        [
+          "step",
+          {
+            kind: "tool",
+            tool: "sales_report",
+            label: "Satış raporu okunuyor…",
+            done: "Satış raporu okundu",
+          },
+        ],
+      ])
     )
+    expect(await within(log).findByText("Satış raporu okunuyor…")).toBeInTheDocument()
+    push(sse([["step", { kind: "thinking", label: "Düşünüyor…" }]]))
+    const steps = await within(log).findByRole("list", { name: "Tamamlanan adımlar" })
+    expect(steps).toHaveTextContent("Satış raporu okundu")
+    expect(within(log).getByRole("status")).toHaveTextContent("Düşünüyor…")
+
+    push(
+      sse([
+        [
+          "done",
+          {
+            conversation: conversation("c9", "Satışlar nasıl?"),
+            user_message: text("m8", "user", "Satışlar nasıl?\nAyrıntılı"),
+            message: {
+              ...text("m9", "assistant", "Satışlar **arttı**."),
+              blocks: [
+                { type: "text", text: "Satışlar **arttı**." },
+                { type: "screens", screens: [{ key: "reports", label: "nav.reports" }] },
+              ],
+              suggestions: ["Geçen ayla karşılaştır"],
+            },
+          },
+        ],
+      ])
+    )
+    end()
     expect(await screen.findByText("arttı")).toBeInTheDocument()
     expect(screen.queryByRole("status")).toBeNull()
     expect(route.id).toBe("c9")
@@ -184,15 +228,39 @@ describe("the chat page", () => {
     await waitFor(() => {
       expect(screen.getByRole("textbox")).toBeEnabled()
     })
+    // The last reply's follow-up question asks it with a click
+    fetchMock.mockReturnValueOnce(
+      streamed([
+        [
+          "done",
+          {
+            conversation: conversation("c9", "Satışlar nasıl?"),
+            user_message: text("m10", "user", "Geçen ayla karşılaştır"),
+            message: text("m11", "assistant", "Geçen aydan fazla."),
+          },
+        ],
+      ])
+    )
+    const followups = screen.getByRole("list", { name: "Sonraki sorular" })
+    await userEvent.click(within(followups).getByRole("button", { name: "Geçen ayla karşılaştır" }))
+    expect(await screen.findByText("Geçen aydan fazla.")).toBeInTheDocument()
+    expect(turnBody(1)).toMatchObject({ conversation_id: "c9", message: "Geçen ayla karşılaştır" })
+    // Only under the last reply
+    expect(screen.queryByRole("list", { name: "Sonraki sorular" })).toBeNull()
   })
 
   it("opens a saved conversation and goes on in it", async () => {
     fetchMock.mockReturnValueOnce(
-      answer(200, {
-        conversation: SAVED[0],
-        user_message: text("m3", "user", "Peki Ekim?"),
-        message: text("m4", "assistant", "Ekim daha sakindi."),
-      })
+      streamed([
+        [
+          "done",
+          {
+            conversation: SAVED[0],
+            user_message: text("m3", "user", "Peki Ekim?"),
+            message: text("m4", "assistant", "Ekim daha sakindi."),
+          },
+        ],
+      ])
     )
     renderPage()
     await userEvent.click(
@@ -239,6 +307,13 @@ describe("the chat page", () => {
     expect(
       within(screen.getByRole("navigation", { name: "Sohbetler" })).queryByText("Kasım satışları")
     ).toBeNull()
+    // Its messages were asked for once, on opening: not again once it was gone
+    const reads = sdkFetch.mock.calls.filter(
+      (call: unknown[]) =>
+        call[0] === "/admin/ai/chat/conversations/c1" &&
+        (call[1] as { method?: string } | undefined)?.method === undefined
+    )
+    expect(reads).toHaveLength(1)
   })
 
   it("keeps a failed message with its error, 'Yeniden dene' and the other services", async () => {
@@ -246,13 +321,21 @@ describe("the chat page", () => {
       .mockReturnValueOnce(
         answer(503, { code: "ai.provider_busy", message: "busy", alternatives: ["deepseek"] })
       )
-      .mockReturnValueOnce(answer(503, { code: "ai.provider_busy", message: "busy" }))
+      // A refusal heard on the stream reads as the plain route's
       .mockReturnValueOnce(
-        answer(200, {
-          conversation: conversation("c9", "İade oranım nedir?"),
-          user_message: text("m8", "user", "İade oranım nedir?"),
-          message: text("m9", "assistant", "Yüzde iki."),
-        })
+        streamed([["error", { code: "ai.provider_busy", message: "busy", http_status: 503 }]])
+      )
+      .mockReturnValueOnce(
+        streamed([
+          [
+            "done",
+            {
+              conversation: conversation("c9", "İade oranım nedir?"),
+              user_message: text("m8", "user", "İade oranım nedir?"),
+              message: text("m9", "assistant", "Yüzde iki."),
+            },
+          ],
+        ])
       )
     renderPage()
     await userEvent.click(await screen.findByRole("button", { name: "İade oranım nedir?" }))
@@ -296,11 +379,16 @@ describe("the chat page", () => {
 
   it("searches the loaded chats, names the tab, copies a reply and asks its question again", async () => {
     fetchMock.mockReturnValueOnce(
-      answer(200, {
-        conversation: SAVED[0],
-        user_message: text("m3", "user", "Kasım nasıldı?"),
-        message: text("m4", "assistant", "Yine iyi."),
-      })
+      streamed([
+        [
+          "done",
+          {
+            conversation: SAVED[0],
+            user_message: text("m3", "user", "Kasım nasıldı?"),
+            message: text("m4", "assistant", "Yine iyi."),
+          },
+        ],
+      ])
     )
     route.id = "c1"
     const user = userEvent.setup()

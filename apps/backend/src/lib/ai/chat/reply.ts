@@ -30,6 +30,12 @@ const NO_REPLY: Readonly<Record<AssistantLocale, string>> = {
   en: "I could not answer that. Try asking in other words.",
 }
 
+/** A reply of tables and charts the model wrote no words for: said in one line, nothing made up. */
+export const RESULTS_BELOW: Readonly<Record<AssistantLocale, string>> = {
+  tr: "Sonuçlar aşağıda.",
+  en: "The results are below.",
+}
+
 const MARKER = /\[\[([^[\]\n]{1,100})\]\]/g
 const TAG = /<\/?[a-z][^<>]*>/gi
 const FENCE = /^```[\w-]*$/
@@ -152,12 +158,14 @@ export function chatReplyOf(
   if (problems.length > 0) {
     return noChatReply(locale, problems)
   }
+  // Blocks with no words: the fixed line above them, never a summary the server makes up
+  const said = words.trim() === "" && turn.blocks.length > 0 ? RESULTS_BELOW[locale] : text
   const blocks: Block[] = [
-    ...(text === "" ? [] : [{ type: "text" as const, text }]),
+    ...(said === "" ? [] : [{ type: "text" as const, text: said }]),
     ...turn.blocks,
     ...(screens.length === 0 ? [] : [{ type: "screens" as const, screens }]),
   ]
-  const context = [text, ...turn.shown].filter((part) => part !== "").join("\n")
+  const context = [said, ...turn.shown].filter((part) => part !== "").join("\n")
   const customers = refsIn(blocks, turn.customers)
   return {
     blocks,

@@ -37,7 +37,7 @@ export interface ChatSaveInput {
   title: string
   user: { blocks: Block[]; model_context: unknown }
   /** Null: the turn did not answer and nothing is kept. */
-  assistant: { blocks: Block[]; model_context: unknown } | null
+  assistant: { blocks: Block[]; model_context: unknown; suggestions?: string[] } | null
   sensitive: string[]
   audit: AuditWho
 }
@@ -50,12 +50,23 @@ export const conversationView = (row: ChatConversationRow) => ({
   updated_at: new Date(row.updated_at).toISOString(),
 })
 
-export const messageView = (row: ChatMessageRow) => ({
-  id: row.id,
-  role: row.role,
-  created_at: new Date(row.created_at).toISOString(),
-  blocks: Array.isArray(row.blocks) ? (row.blocks as Block[]) : [],
-})
+/** The follow-up questions a message keeps; none when the column holds no list of words. */
+const suggestionsOf = (value: unknown): string[] =>
+  Array.isArray(value)
+    ? value.filter((each): each is string => typeof each === "string" && each !== "")
+    : []
+
+export const messageView = (row: ChatMessageRow) => {
+  const suggestions = suggestionsOf(row.suggestions)
+  return {
+    id: row.id,
+    role: row.role,
+    created_at: new Date(row.created_at).toISOString(),
+    blocks: Array.isArray(row.blocks) ? (row.blocks as Block[]) : [],
+    // adr/0093 Ek 2026-12-03: only on a reply that offers some
+    ...(suggestions.length === 0 ? {} : { suggestions }),
+  }
+}
 
 interface ChatUndo {
   conversation_id: string
@@ -104,6 +115,7 @@ export const chatSaveStep = createStep(
       assistant: {
         blocks: storedBlocks(input.assistant.blocks),
         model_context: input.assistant.model_context,
+        suggestions: input.assistant.suggestions ?? [],
       },
     })
     if (turn === null) {

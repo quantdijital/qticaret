@@ -234,6 +234,7 @@ describe("the plan guard's allow-list", () => {
     "POST /admin/ai/assistant/turns",
     // adr/0093: a chat turn spends credits the same; a rename is a write like any
     "POST /admin/ai/chat/turns",
+    "POST /admin/ai/chat/turns/stream",
     "PATCH /admin/ai/chat/conversations/:id",
   ])("closes %s", (route) => {
     expect(decisionOf(route)).toEqual({ allowed: false, reason: "closed" })

@@ -75,7 +75,16 @@ export interface LoopInput<Context extends ToolContext = ToolContext> {
   /** Claims the next model call; false ends the turn before it is made. */
   claim: () => Promise<boolean>
   signal?: AbortSignal
+  /**
+   * Told when a model call or a known tool starts (the chat page's live
+   * steps, adr/0093 Ek 2026-12-03): a tool's id only, never words or
+   * arguments. Its failure never stops the turn.
+   */
+  onProgress?: (step: LoopProgress) => void
 }
+
+/** A step of the turn as it starts: the model asked, or one of the turn's own tools run. */
+export type LoopProgress = { kind: "thinking" } | { kind: "tool"; tool: string }
 
 export interface LoopResult {
   status: "answered" | "turn_limit" | "not_claimed" | "failed"
@@ -175,10 +184,39 @@ export async function runAssistantLoop<Context extends ToolContext = ToolContext
     error,
   })
   let runs = 0
+  const progress = (step: LoopProgress) => {
+    try {
+      input.onProgress?.(step)
+    } catch {
+      // Whoever listens, the turn goes on
+    }
+  }
+  /** Runs the asked calls in order, each answered (a service refuses a call left without one). */
+  const answerCalls = async (asked: readonly ToolCall[]) => {
+    for (const call of asked) {
+      let outcome: { data: unknown; count: string }
+      if (runs >= limits.toolRuns) {
+        outcome = { data: { error: "tool_limit" }, count: "tool_limit" }
+      } else {
+        runs += 1
+        if (tools.has(call.name)) {
+          progress({ kind: "tool", tool: call.name })
+        }
+        outcome = await runCall(call, tools, input.context)
+      }
+      count(outcome.count)
+      added.push({
+        role: "tool",
+        toolCallId: call.id,
+        content: wrapResult(outcome.data, limits.toolResultChars),
+      })
+    }
+  }
   for (let round = 0; round < limits.modelCalls; round++) {
     if (!(await input.claim())) {
       return result("not_claimed", null)
     }
+    progress({ kind: "thinking" })
     // This turn whole, and as much of the earlier conversation as the window holds
     const room = Math.max(0, limits.contextMessages - added.length)
     const [own, ...steps] = forService(added)
@@ -209,22 +247,13 @@ export async function runAssistantLoop<Context extends ToolContext = ToolContext
       return result("answered", text)
     }
     added.push({ role: "assistant", content: answer.text ?? null, toolCalls: asked })
-    // Every call gets its answer (a service refuses a call left without one); past the
-    // turn's runs, the answer is the limit
-    for (const call of asked) {
-      let outcome: { data: unknown; count: string }
-      if (runs >= limits.toolRuns) {
-        outcome = { data: { error: "tool_limit" }, count: "tool_limit" }
-      } else {
-        runs += 1
-        outcome = await runCall(call, tools, input.context)
-      }
-      count(outcome.count)
-      added.push({
-        role: "tool",
-        toolCallId: call.id,
-        content: wrapResult(outcome.data, limits.toolResultChars),
-      })
+    // Every call gets its answer; past the turn's runs, the answer is the limit
+    await answerCalls(asked)
+    // Words with closing tools alone (the chat's follow-up questions) are the answer: no call
+    // more is spent on them
+    const words = answer.text ?? ""
+    if (words.trim() !== "" && asked.every((call) => tools.get(call.name)?.final === true)) {
+      return result("answered", words)
     }
   }
   return result("turn_limit", null)

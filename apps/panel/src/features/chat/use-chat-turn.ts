@@ -1,10 +1,10 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
-import { postChatTurn } from "./api/chat"
+import { sendChatTurn } from "./api/stream"
 import { applyTurn } from "./api/queries"
 import { MESSAGE_MAX } from "./api/types"
-import type { Conversation } from "./api/types"
+import type { ChatStep, Conversation } from "./api/types"
 
 /** A message on its way or failed: the conversation it was written in (null: a new one) and its words. */
 export interface Turn {
@@ -16,9 +16,11 @@ export interface FailedTurn extends Turn {
   error: unknown
 }
 
-interface PendingTurn extends Turn {
+export interface PendingTurn extends Turn {
   /** Answered, a new conversation's: kept on the page until the address has moved to it. */
   landed: boolean
+  /** The steps heard so far, the current one last. */
+  steps: ChatStep[]
 }
 
 interface ChatTurnOptions {
@@ -28,11 +30,14 @@ interface ChatTurnOptions {
   onCreated: (conversation: Conversation) => void
 }
 
+/** The steps a turn may list; past it, the oldest go (a turn makes at most 8 calls and 14 tools). */
+const MAX_STEPS = 30
+
 /**
- * One turn at a time: the person's words shown at once, "Düşünüyor…"
- * until the answer lands in the caches, or the failure kept beside the
- * words so they can be sent again (with another service when the backend
- * offers some).
+ * One turn at a time: the person's words shown at once, the turn's live
+ * steps ("Satış raporu okunuyor…") until the answer lands in the caches,
+ * or the failure kept beside the words so they can be sent again (with
+ * another service when the backend offers some).
  */
 export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
   const client = useQueryClient()
@@ -63,18 +68,27 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     const turn: Turn = { conversationId: openId, text }
     busy.current = true
     setFailed(null)
-    setPending({ ...turn, landed: false })
-    postChatTurn({
-      conversationId: turn.conversationId,
-      message: text,
-      service,
-      locale: i18n.language.startsWith("en") ? "en" : "tr",
-    })
+    setPending({ ...turn, landed: false, steps: [] })
+    sendChatTurn(
+      {
+        conversationId: turn.conversationId,
+        message: text,
+        service,
+        locale: i18n.language.startsWith("en") ? "en" : "tr",
+      },
+      (step) => {
+        setPending((now) =>
+          now === null || now.landed
+            ? now
+            : { ...now, steps: [...now.steps, step].slice(-MAX_STEPS) }
+        )
+      }
+    )
       .then((answer) => {
         applyTurn(client, answer)
         if (turn.conversationId === null && open.current === null) {
           // Still shown as waiting until the page is the new conversation's: no empty page between
-          setPending({ ...turn, landed: true })
+          setPending({ ...turn, landed: true, steps: [] })
           onCreated(answer.conversation)
         } else {
           setPending(null)

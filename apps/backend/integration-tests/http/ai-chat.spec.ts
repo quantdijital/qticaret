@@ -46,6 +46,7 @@ interface Message {
   role: "user" | "assistant"
   created_at: string
   blocks: Block[]
+  suggestions?: string[]
 }
 
 interface Turn {
@@ -80,6 +81,21 @@ const call = (id: string, name: string, args: Record<string, unknown>): Converse
   usage: USAGE,
 })
 
+interface StreamEvent {
+  name: string
+  data: Record<string, unknown>
+}
+
+/** A streamed turn's events in order; the keep-alive comments are none. */
+const eventsOf = (body: string): StreamEvent[] =>
+  body.split("\n\n").flatMap((chunk) => {
+    const name = /^event: (.+)$/m.exec(chunk)?.[1]
+    const data = /^data: (.+)$/m.exec(chunk)?.[1]
+    return name === undefined || data === undefined
+      ? []
+      : [{ name, data: JSON.parse(data) as Record<string, unknown> }]
+  })
+
 /**
  * adr/0093: the chat page's routes end to end on the fake service, whose
  * answers each test scripts (`converse` replaced). A turn reads a report
@@ -98,6 +114,10 @@ medusaIntegrationTestRunner({
       getContainer().resolve<PlatformSettingsModuleService>(PLATFORM_SETTINGS_MODULE)
     const turn = (headers: Record<string, string>, body: Record<string, unknown>) =>
       settle(http.post<Turn>("/admin/ai/chat/turns", body, { headers }))
+    const streamed = (headers: Record<string, string>, body: Record<string, unknown>) =>
+      settle(
+        http.post<string>("/admin/ai/chat/turns/stream", body, { headers, responseType: "text" })
+      )
     const get = <T>(url: string, headers = owner.headers) => settle(http.get<T>(url, { headers }))
     const rename = (id: string, title: string, headers = owner.headers) =>
       settle(
@@ -403,6 +423,103 @@ medusaIntegrationTestRunner({
           actor_id: owner.userId,
         }),
       ])
+    })
+
+    it("streams the turn's steps in the server's words, then the answer the plain route gives, with its follow-up questions kept", async () => {
+      await settings().setFeature(AI_ASSISTANT, true, null)
+      await connectFake(http, owner.headers, key)
+      await orders()
+      const requests = script([
+        ...salesChart.slice(0, 2),
+        // The words and the questions in one answer: no call more is made for them
+        () => ({
+          text: "Son 7 günün satışları aşağıdaki grafikte.",
+          toolCalls: [
+            {
+              id: "c3",
+              name: "suggest_followups",
+              arguments: JSON.stringify({
+                questions: ["Geçen haftayla karşılaştırır mısın?", "Bakın: https://example.com"],
+              }),
+            },
+          ],
+          usage: USAGE,
+        }),
+      ])
+
+      const answer = await streamed(owner.headers, { message: "bu hafta satışlar nasıl gidiyor" })
+
+      expect(answer.status).toBe(200)
+      expect(answer.headers["content-type"]).toMatch(/^text\/event-stream/)
+      expect(answer.headers["cache-control"]).toBe("no-store")
+      const events = eventsOf(answer.data)
+      const steps = events.filter((each) => each.name === "step").map((each) => each.data)
+      expect(steps).toEqual([
+        { kind: "thinking", label: "Düşünüyor…" },
+        {
+          kind: "tool",
+          tool: "sales_report",
+          label: "Satış raporu okunuyor…",
+          done: "Satış raporu okundu",
+        },
+        { kind: "thinking", label: "Düşünüyor…" },
+        {
+          kind: "tool",
+          tool: "show_chart",
+          label: "Grafik hazırlanıyor…",
+          done: "Grafik hazırlandı",
+        },
+        { kind: "thinking", label: "Düşünüyor…" },
+        { kind: "tool", tool: "suggest_followups", label: "Sonraki sorular hazırlanıyor…" },
+      ])
+      // Neither the person's words nor the model's are in a step
+      expect(JSON.stringify(steps)).not.toMatch(/satışlar nasıl|grafikte|karşılaştır/)
+      expect(events.map((each) => each.name).slice(-1)).toEqual(["done"])
+      const done = events[events.length - 1]?.data as unknown as Turn
+      expect(done.message.blocks.map((block) => block.type)).toEqual(["text", "chart"])
+      expect(done.message.blocks[0]?.text).toContain("grafikte")
+      // The question with an address was dropped without a word
+      expect(done.message.suggestions).toEqual(["Geçen haftayla karşılaştırır mısın?"])
+      expect(requests).toHaveLength(3)
+      expect(await aiRecords(getContainer()).usages()).toHaveLength(3)
+
+      // Kept with the reply: read back, the questions are there
+      const read = await get<{ messages: Message[] }>(
+        `/admin/ai/chat/conversations/${done.conversation.id}`
+      )
+      expect(read.data.messages[1]?.suggestions).toEqual(["Geçen haftayla karşılaştırır mısın?"])
+      expect(read.data.messages[0]).not.toHaveProperty("suggestions")
+    })
+
+    it("streams a refusal as an error event; the guards answer as they do for the plain route", async () => {
+      // The flag off: no such route, no stream
+      await settings().setFeature(AI_ASSISTANT, false, null)
+      const off = await streamed(owner.headers, { message: "satışlar" })
+      expect(off.status).toBe(404)
+
+      await settings().setFeature(AI_ASSISTANT, true, null)
+      await connectFake(http, owner.headers, key)
+      // A body the route does not take, refused before any stream
+      expect((await streamed(owner.headers, { message: "" })).status).toBe(400)
+      expect((await streamed(owner.headers, { message: "x", history: [] })).status).toBe(400)
+
+      // Another's conversation: the turn's own refusal, sent as the stream's error event
+      script([() => ({ text: "Bugün sipariş yok.", usage: USAGE })])
+      const opened = await turn(owner.headers, { message: "bugün kaç sipariş var" })
+      const other = await createAdminUser(http, getContainer(), "admin")
+      const converse = script([() => ({ text: "Olmaz.", usage: USAGE })])
+      const refused = await streamed(other.headers, {
+        conversation_id: opened.data.conversation.id,
+        message: "devam et",
+      })
+      expect(refused.status).toBe(200)
+      const events = eventsOf(refused.data)
+      expect(events.map((each) => each.name)).toEqual(["error"])
+      expect(events[0]?.data).toMatchObject({
+        http_status: 404,
+        message: "ai.assistant_conversation_gone",
+      })
+      expect(converse).toHaveLength(0)
     })
   },
 })

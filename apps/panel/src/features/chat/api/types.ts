@@ -60,6 +60,20 @@ export interface ChatMessage {
   role: "user" | "assistant"
   created_at: string
   blocks: Block[]
+  /** A reply's follow-up questions, offered as buttons under the last one; left out when none. */
+  suggestions?: string[]
+}
+
+/**
+ * A step of a turn on its way, as the stream sends it: the server's own
+ * words (never the model's), and the finished step's words when it is
+ * worth listing.
+ */
+export interface ChatStep {
+  kind: "thinking" | "tool"
+  tool?: string
+  label: string
+  done?: string
 }
 
 export interface ChatTurnAnswer {

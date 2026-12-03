@@ -23,8 +23,11 @@ interface ConversationListProps {
   openId: string | null
   onOpen: (id: string) => void
   onNew: () => void
-  /** A conversation is gone: the page leaves it if it was the open one. */
-  onDeleted: (id: string) => void
+  /**
+   * A conversation is about to be deleted: the page leaves it first if it is the open one,
+   * so its messages are not asked for again once it is gone.
+   */
+  onDeleting: (id: string) => void
 }
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
@@ -99,7 +102,7 @@ function ConversationRow({
  * under "Bugün / Son 7 gün / Daha eski", each with its menu (rename,
  * delete after asking), and "Daha fazla göster" while the server has more.
  */
-export function ConversationList({ openId, onOpen, onNew, onDeleted }: ConversationListProps) {
+export function ConversationList({ openId, onOpen, onNew, onDeleting }: ConversationListProps) {
   const { t } = useTranslation()
   const list = useInfiniteQuery(conversationsQuery())
   const remove = useDeleteConversation()
@@ -208,10 +211,8 @@ export function ConversationList({ openId, onOpen, onNew, onDeleted }: Conversat
             setDeleting(null)
           }}
           onConfirm={() => {
+            onDeleting(deleting.id)
             remove.mutate(deleting.id, {
-              onSuccess: (_, id) => {
-                onDeleted(id)
-              },
               onError: () => {
                 toast.error(t("ai.chat.deleteError"))
               },

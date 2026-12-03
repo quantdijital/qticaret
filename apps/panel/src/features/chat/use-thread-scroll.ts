@@ -11,6 +11,8 @@ interface ThreadScrollState {
   /** A turn is on its way in this thread. */
   pending: boolean
   failed: boolean
+  /** The live steps the turn on its way has shown: a new one is followed down, if at the foot. */
+  steps?: number
 }
 
 const toBottom = (box: HTMLElement) => {
@@ -25,12 +27,18 @@ const toBottom = (box: HTMLElement) => {
  * reading older messages, except on their own send. Returns the ref for
  * the scrolling box, whether its foot is out of sight and a way back to it.
  */
-export function useThreadScroll({ threadKey, count, pending, failed }: ThreadScrollState) {
+export function useThreadScroll({
+  threadKey,
+  count,
+  pending,
+  failed,
+  steps = 0,
+}: ThreadScrollState) {
   const box = useRef<HTMLDivElement>(null)
   const [away, setAway] = useState(false)
   // A turn went out from this page: its answer is shown from its start
   const awaiting = useRef(false)
-  const seen = useRef<{ key: string | null; count: number } | null>(null)
+  const seen = useRef<{ key: string | null; count: number; steps: number } | null>(null)
 
   useLayoutEffect(() => {
     const element = box.current
@@ -38,7 +46,13 @@ export function useThreadScroll({ threadKey, count, pending, failed }: ThreadScr
       return
     }
     const last = seen.current
-    seen.current = { key: threadKey, count }
+    seen.current = { key: threadKey, count, steps }
+    // A new live step alone: followed only by a person still at the foot, not one reading above
+    const stepOnly =
+      pending && last?.key === threadKey && last.count === count && last.steps !== steps
+    if (stepOnly && element.scrollHeight - element.scrollTop - element.clientHeight > AWAY_PX) {
+      return
+    }
     if (pending || failed) {
       awaiting.current = pending
       toBottom(element)
@@ -62,7 +76,7 @@ export function useThreadScroll({ threadKey, count, pending, failed }: ThreadScr
     if (last?.key !== threadKey || (last.count === 0 && count > 0)) {
       toBottom(element)
     }
-  }, [threadKey, count, pending, failed])
+  }, [threadKey, count, pending, failed, steps])
 
   useEffect(() => {
     const element = box.current

@@ -12,6 +12,7 @@ import {
   HISTORY_MESSAGES,
   historyOf,
 } from "../../../lib/ai/chat/history"
+import { emitProgress } from "../../../lib/ai/chat/progress"
 import { chatReplyOf, noChatReply } from "../../../lib/ai/chat/reply"
 import type { ChatReply } from "../../../lib/ai/chat/reply"
 import { chatSystem } from "../../../lib/ai/chat/system"
@@ -60,6 +61,11 @@ export interface ChatRunInput {
   conversation_id: string | null
   message: string
   locale: AssistantLocale
+  /**
+   * The streaming route's listener for the turn's live steps (`progress.ts`); null for
+   * the plain route. An id only: the steps it hears name tools, never words.
+   */
+  progress_id: string | null
 }
 
 export interface ChatRunOutput {
@@ -68,7 +74,12 @@ export interface ChatRunOutput {
   title: string
   user: { blocks: Block[]; model_context: { text: string } }
   /** The reply to keep; null when the turn did not answer. */
-  assistant: { blocks: Block[]; model_context: ChatReply["context"] } | null
+  assistant: {
+    blocks: Block[]
+    model_context: ChatReply["context"]
+    /** The follow-up questions offered under the reply, gated (`followups.ts`). */
+    suggestions: string[]
+  } | null
   error: { kind: "provider" | "refused"; key: AiErrorKey; code: string } | null
   model: string
   calls: CallRecord[]
@@ -167,6 +178,9 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
       return true
     },
     signal: AbortSignal.timeout(CHAT_TURN_TIMEOUT_MS),
+    onProgress: (step) => {
+      emitProgress(input.progress_id, step)
+    },
   })
   const lastClaim = claims[claims.length - 1]
   if (loop.status === "failed") {
@@ -180,7 +194,9 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
       loop.toolCounts
     )
   }
-  if (loop.status !== "answered") {
+  // Out of calls with tables or charts shown: they are the answer, under a fixed line
+  const shownOnly = loop.status === "turn_limit" && turn.blocks.length > 0
+  if (loop.status !== "answered" && !shownOnly) {
     const key: AiErrorKey =
       loop.status === "turn_limit"
         ? "ai.assistant_turn_limit"
@@ -194,16 +210,22 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
     )
   }
   const reply: ChatReply =
-    loop.text === null
+    loop.text === null && !shownOnly
       ? noChatReply(input.locale)
-      : chatReplyOf(loop.text, turn, screens, input.locale)
+      : chatReplyOf(loop.text ?? "", turn, screens, input.locale)
+  const passed = reply.problems.length === 0
   return new StepResponse<ChatRunOutput>({
     ...base,
-    assistant: { blocks: reply.blocks, model_context: reply.context },
+    assistant: {
+      blocks: reply.blocks,
+      model_context: reply.context,
+      // A reply the gate turned down offers nothing to ask next
+      suggestions: passed ? turn.suggestions : [],
+    },
     error: null,
     calls: callRecords(loop, reply, tally),
     tool_counts: loop.toolCounts,
     // A reply the gate turned down shows no block: nothing personal was shown
-    sensitive: reply.problems.length > 0 ? [] : [...turn.sensitive],
+    sensitive: passed ? [...turn.sensitive] : [],
   })
 })

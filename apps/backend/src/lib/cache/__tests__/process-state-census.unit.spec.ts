@@ -45,6 +45,8 @@ const NEED_NOT_FORGET: ReadonlyMap<string, string> = new Map([
   ["api/http/staff-guard.ts", ENV],
   ["jobs/control-plane-pull.ts", JOB_RHYTHM],
   ["jobs/control-plane-usage.ts", JOB_RHYTHM],
+  // A turn's live steps' listener, removed when its request ends (adr/0093 Ek 2026-12-03)
+  ["lib/ai/chat/progress.ts", IN_FLIGHT],
   ["lib/ai/scenes.ts", "the scene packs shipped with the code"],
   ["lib/control-plane/config.ts", `${ENV} (kept by its raw value)`],
   ["lib/control-plane/release.ts", "the release the process runs"],

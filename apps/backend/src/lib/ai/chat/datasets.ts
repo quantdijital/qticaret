@@ -58,6 +58,8 @@ export class TurnData {
   readonly customers = new Map<string, string>()
   /** The kinds of personal data read this turn (`customer`), for the audit trail. */
   readonly sensitive = new Set<string>()
+  /** The follow-up questions offered under the reply, each through the gate (`followups.ts`). */
+  suggestions: string[] = []
   private readonly sets = new Map<string, Dataset>()
 
   /** Keeps a dataset for the turn; its ref, or null when the turn holds too many. */

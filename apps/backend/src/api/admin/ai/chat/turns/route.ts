@@ -1,9 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { MedusaError } from "@medusajs/framework/utils"
-import { chatTurnWorkflow } from "../../../../../workflows/ai/chat-turn"
-import { turnError } from "../../../../../workflows/ai/steps/assistant-turn"
-import { auditContext } from "../../../../http/audit/context"
-import { namedBlocks } from "../names"
+import { answerChatTurn } from "../turn"
 import type { AdminPostChatTurnType } from "../validators"
 
 /**
@@ -13,30 +9,12 @@ import type { AdminPostChatTurnType } from "../validators"
  * person's message as kept (contact details' patterns taken out) and the
  * reply as blocks the server built, customers' aliases turned into their
  * names for this answer only (the kept reply holds none). A turn that
- * did not answer is its `ai.*` error and keeps nothing.
+ * did not answer is its `ai.*` error and keeps nothing. The same turn
+ * with its live steps is `POST …/turns/stream`.
  */
 export async function POST(
   req: AuthenticatedMedusaRequest<AdminPostChatTurnType>,
   res: MedusaResponse
 ): Promise<void> {
-  const body = req.validatedBody
-  const { result } = await chatTurnWorkflow(req.scope).run({
-    input: {
-      user_id: req.auth_context.actor_id,
-      conversation_id: body.conversation_id ?? null,
-      message: body.message,
-      locale: body.locale ?? "tr",
-      service: body.service ?? null,
-      audit: auditContext(req),
-    },
-  })
-  if (result.error !== null) {
-    throw turnError(result.service, result.error)
-  }
-  if (result.turn === null) {
-    throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "errors.temporarily_unavailable")
-  }
-  const { turn } = result
-  const [blocks] = await namedBlocks(req, [{ blocks: turn.message.blocks, refs: result.customers }])
-  res.json({ ...turn, message: { ...turn.message, blocks: blocks ?? turn.message.blocks } })
+  res.json(await answerChatTurn(req, null))
 }
