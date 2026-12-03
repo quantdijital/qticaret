@@ -56,8 +56,9 @@ export function shopNotesPart(
     if ("error" in checked) {
       continue
     }
-    // The fence is ours alone: a note never closes it
-    const text = checked.text.replace(/<\/?shop_notes>/gi, "")
+    // The fence is ours alone: a note holds no angle bracket (its gate refuses one), so
+    // it never closes it, however the tag is nested or spelled
+    const { text } = checked
     total += Array.from(text).length
     if (kept.length >= NOTE_LIMITS.count || total > NOTE_LIMITS.total) {
       break

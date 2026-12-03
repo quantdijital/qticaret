@@ -39,10 +39,16 @@ export const noteLength = (text: string): number => Array.from(text).length
  * The note as it is kept: its whitespace folded to single spaces, trimmed;
  * or why it is not kept. One line: a note is a sentence or two, and a
  * line break in it would read as a new part of the model's context.
+ *
+ * Read in one form (NFKC: a full-width digit is its digit), with no
+ * invisible format character and no angle bracket (PR #700 review): so
+ * the personal-data patterns see what a reader sees, and a note can
+ * neither close the fence it is given to the model in nor write a tag
+ * of its own.
  */
 export function noteTextOf(raw: string): { text: string } | { error: NoteError } {
-  const text = raw.replace(/\s+/g, " ").trim()
-  if (text === "" || !isCleanText(text)) {
+  const text = raw.normalize("NFKC").replace(/\s+/g, " ").trim()
+  if (text === "" || !isCleanText(text) || /[<>\p{Cf}]/u.test(text)) {
     return { error: NOTE_ERRORS.invalid }
   }
   if (noteLength(text) > NOTE_LIMITS.text) {

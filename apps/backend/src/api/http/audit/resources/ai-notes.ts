@@ -1,3 +1,4 @@
+import { noteTextOf } from "../../../../lib/ai/notes/limits"
 import { AI_CHAT_MODULE } from "../../../../modules/ai-chat"
 import type AiChatModuleService from "../../../../modules/ai-chat/service"
 import type { AuditedResource, Resolver, Snapshot } from "../types"
@@ -25,9 +26,13 @@ async function byText(scope: Resolver, body: unknown): Promise<Snapshot> {
   if (typeof text !== "string") {
     return {}
   }
-  const folded = text.replace(/\s+/g, " ").trim()
+  const folded = noteTextOf(text)
+  if ("error" in folded) {
+    return {}
+  }
+  // Oldest first: of two notes with one text, the one just added is the last
   const rows = await notes(scope).listNotes()
-  return noteSnapshot(rows.find((row) => row.text === folded))
+  return noteSnapshot([...rows].reverse().find((row) => row.text === folded.text))
 }
 
 export const AI_NOTE_RESOURCES: readonly AuditedResource[] = [

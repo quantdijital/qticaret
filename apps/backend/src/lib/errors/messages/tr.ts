@@ -1027,7 +1027,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.chat_conversation_has_plans":
     "Bu sohbette planlanmış bir eylem var. Önce planı iptal edin ya da bitmesini bekleyin.",
   // adr/0093 Ek 2026-12-06: "Mağaza notları"
-  "ai.note_text_invalid": "Not boş olamaz ve görünmeyen karakter içeremez.",
+  "ai.note_text_invalid": "Not boş olamaz; görünmeyen karakter ya da < > işareti içeremez.",
   "ai.note_too_long": "Bir not en çok 300 karakter olabilir.",
   "ai.note_personal_data":
     "Not kaydedilmedi: e-posta, telefon, IBAN, kart ya da kimlik numarasına benzeyen bir bilgi var. Notlara kişisel veri yazılmaz.",

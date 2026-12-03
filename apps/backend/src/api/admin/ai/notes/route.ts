@@ -1,5 +1,6 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { NOTE_LIMITS } from "../../../../lib/ai/notes/limits"
+import { NOTE_SUGGESTIONS_ON } from "../../../../lib/ai/notes/suggestion"
 import { AI_CHAT_MODULE } from "../../../../modules/ai-chat"
 import type AiChatModuleService from "../../../../modules/ai-chat/service"
 import { addShopNoteWorkflow } from "../../../../workflows/ai/shop-notes"
@@ -25,7 +26,8 @@ export async function POST(
   const { result } = await addShopNoteWorkflow(req.scope).run({
     input: {
       text: req.validatedBody.text,
-      source: req.validatedBody.source,
+      // "assistant" only once the chat offers notes: until then no note came from it
+      source: NOTE_SUGGESTIONS_ON ? req.validatedBody.source : "person",
       user_id: req.auth_context.actor_id,
     },
   })

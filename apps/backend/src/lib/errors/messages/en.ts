@@ -1026,7 +1026,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.chat_conversation_has_plans":
     "This conversation has a planned action. Cancel the plan first or wait for it to finish.",
   // adr/0093 Ek 2026-12-06: "Mağaza notları"
-  "ai.note_text_invalid": "A note cannot be empty or hold invisible characters.",
+  "ai.note_text_invalid": "A note cannot be empty, or hold invisible characters or < > signs.",
   "ai.note_too_long": "A note can be at most 300 characters.",
   "ai.note_personal_data":
     "The note was not saved: it holds something like an e-mail, a phone, an IBAN, a card or an ID number. Notes hold no personal data.",
