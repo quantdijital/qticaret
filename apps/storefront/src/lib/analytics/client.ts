@@ -27,7 +27,10 @@ export interface AllowedTags extends TrackingIds {
   /**
    * The platform's domains (`PLATFORM_DOMAINS`, adr/0091 addendum §4.1): on
    * a host under one, a fallback storefront, GA4 keeps its cookies on the
-   * host (`cookieHostOnly`). Absent or empty: the tags' own default.
+   * host (`cookieHostOnly`) and Meta's pixel is not loaded at all: it writes
+   * `_fbp` on the registrable domain, shared by every shop's fallback host,
+   * and has no setting to keep it on the host (owner decision 2026-12-03).
+   * Absent or empty: the tags' own default.
    */
   platformDomains?: readonly string[]
 }
@@ -100,17 +103,19 @@ function send(event: AnalyticsEvent, own: boolean): void {
 export function configureAnalytics(tags: AllowedTags, nonce: string | undefined): void {
   const wasMeasuring = (loaded.ga4 ?? loaded.meta) !== null && measuring()
   const hostOnly = cookieHostOnly(window.location.hostname, tags.platformDomains ?? [])
+  // A fallback storefront gets no pixel: no script, no `fbq`, no `_fbp` (see `platformDomains`)
+  const meta = hostOnly ? null : tags.meta
   if (tags.ga4) {
     startGa4(tags.ga4, tags.adSignals, nonce, { hostOnly })
   } else if (loaded.ga4) {
     stopGa4(loaded.ga4, { hostOnly })
   }
-  if (tags.meta) {
-    startMeta(tags.meta, nonce)
+  if (meta) {
+    startMeta(meta, nonce)
   } else if (loaded.meta) {
     stopMeta()
   }
-  allowed = tags
+  allowed = { ...tags, meta }
   if (wasMeasuring && !measuring()) {
     forgetStored()
     seenCart = undefined

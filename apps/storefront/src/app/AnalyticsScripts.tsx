@@ -46,7 +46,7 @@ export function AnalyticsScripts({
   adSignals: boolean
   /** False in a signed-in wholesaler's session: events go without prices (ADR-0068 §7). */
   amounts: boolean
-  /** On a host under one of these (a fallback storefront) GA4's cookies stay on the host. */
+  /** On a host under one of these (a fallback storefront) GA4's cookies stay on the host and Meta's pixel is not loaded. */
   platformDomains: readonly string[]
   nonce: string | undefined
   cart: CartSnapshot

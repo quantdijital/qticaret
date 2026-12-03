@@ -2741,7 +2741,11 @@
             "merchant_invalid": "Meta bu piksel numarasını tanımıyor ya da anahtar bu piksele erişemiyor.",
             "secret_invalid": "Meta bu erişim anahtarını kabul etmedi."
           },
-          "rejected": "Meta kayıtlı anahtarı artık kabul etmiyor; olaylar gönderilemiyor. Yeni bir anahtar girin."
+          "rejected": "Meta kayıtlı anahtarı artık kabul etmiyor; olaylar gönderilemiyor. Yeni bir anahtar girin.",
+          "ownDomain": {
+            "title": "Meta pikseli için kendi alan adınızı bağlayın",
+            "description": "Piksel, mağazanız kendi alan adından açılınca çalışmaya başlar."
+          }
         },
         "ga4": {
           "keys": {

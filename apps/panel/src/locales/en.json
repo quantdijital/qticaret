@@ -2741,7 +2741,11 @@
             "merchant_invalid": "Meta does not know this pixel, or the token cannot reach it.",
             "secret_invalid": "Meta did not accept this access token."
           },
-          "rejected": "Meta no longer accepts the stored token; events cannot be sent. Enter a new one."
+          "rejected": "Meta no longer accepts the stored token; events cannot be sent. Enter a new one.",
+          "ownDomain": {
+            "title": "Connect your own domain for the Meta pixel",
+            "description": "The pixel starts working once your shop opens on its own domain."
+          }
         },
         "ga4": {
           "keys": {
