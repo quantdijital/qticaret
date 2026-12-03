@@ -2,13 +2,14 @@ import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronRight, Lightbulb, MessageCircle, TrendingUp, TriangleAlert, X } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
+import { useCurrentUser } from "@/features/auth/api/me"
 import { insightsQuery } from "@/features/dashboard/api/insights"
 import type { Insight, InsightSeverity } from "@/features/dashboard/api/insights"
 import { describeInsight } from "@/features/dashboard/insights/describe"
@@ -92,7 +93,14 @@ export function InsightsCard({ className }: { className?: string }) {
   const { t } = useTranslation()
   const query = useQuery(insightsQuery())
   const chat = useFeatureState(AI_ASSISTANT_FLAG) === true
-  const [hidden, setHidden] = useState(() => hiddenThisWeek())
+  // Hidden per person: until who is signed in is read, only this page's hides count
+  const userId = useCurrentUser()?.id ?? null
+  const kept = useMemo(
+    () => (userId === null ? new Set<string>() : hiddenThisWeek(userId)),
+    [userId]
+  )
+  const [hiddenNow, setHiddenNow] = useState<ReadonlySet<string>>(() => new Set())
+  const hidden = new Set([...kept, ...hiddenNow])
   if (query.isPending) {
     return (
       <SectionCard title={t("dashboard.insights.title")} flush className={className}>
@@ -127,8 +135,10 @@ export function InsightsCard({ className }: { className?: string }) {
             described={described}
             chat={chat}
             onHide={() => {
-              hideThisWeek(insight.key)
-              setHidden((now) => new Set([...now, insight.key]))
+              if (userId !== null) {
+                hideThisWeek(userId, insight.key)
+              }
+              setHiddenNow((now) => new Set([...now, insight.key]))
             }}
           />
         ))}

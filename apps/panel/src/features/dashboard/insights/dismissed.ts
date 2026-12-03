@@ -1,11 +1,16 @@
 /**
  * Insights hidden "bu hafta" in this browser: kept in localStorage as
  * `<insight key>@<ISO week>`, so a hidden one comes back next week if it
- * still holds. Nothing is kept on the server; a browser that refuses
- * storage simply shows them all.
+ * still holds. Each signed-in person has their own list (the key holds
+ * their user id), so one hiding a row does not hide it for another on the
+ * same browser; the older shared list is simply never read again. Nothing
+ * is kept on the server; a browser that refuses storage simply shows them
+ * all.
  */
 
-const STORAGE_KEY = "qticaret.dashboard.insights.hidden"
+const STORAGE_PREFIX = "qticaret.dashboard.insights.hidden"
+
+const storageKey = (userId: string) => `${STORAGE_PREFIX}.${userId}`
 
 const DAY_MS = 86_400_000
 
@@ -21,9 +26,9 @@ export function isoWeek(at: Date): string {
 
 const entryOf = (key: string, week: string) => `${key}@${week}`
 
-function stored(): string[] {
+function stored(userId: string): string[] {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY)
+    const raw = window.localStorage.getItem(storageKey(userId))
     const parsed: unknown = raw ? JSON.parse(raw) : []
     return Array.isArray(parsed) ? parsed.filter((entry) => typeof entry === "string") : []
   } catch {
@@ -31,25 +36,27 @@ function stored(): string[] {
   }
 }
 
-/** The insight keys hidden this week. */
-export function hiddenThisWeek(now: Date = new Date()): Set<string> {
+/** The insight keys the person hid this week. */
+export function hiddenThisWeek(userId: string, now: Date = new Date()): Set<string> {
   const suffix = `@${isoWeek(now)}`
   return new Set(
-    stored()
+    stored(userId)
       .filter((entry) => entry.endsWith(suffix))
       .map((entry) => entry.slice(0, -suffix.length))
   )
 }
 
 /** Hides an insight until the week ends; earlier weeks' entries are dropped on the way. */
-export function hideThisWeek(key: string, now: Date = new Date()): void {
+export function hideThisWeek(userId: string, key: string, now: Date = new Date()): void {
   const week = isoWeek(now)
-  const kept = stored().filter((entry) => entry.endsWith(`@${week}`))
+  const kept = stored(userId).filter((entry) => entry.endsWith(`@${week}`))
   try {
     window.localStorage.setItem(
-      STORAGE_KEY,
+      storageKey(userId),
       JSON.stringify([...new Set([...kept, entryOf(key, week)])])
     )
+    // The shared list of before (one key for every person) goes on the way
+    window.localStorage.removeItem(STORAGE_PREFIX)
   } catch {
     // Private mode or a full store: hidden until the page reloads
   }

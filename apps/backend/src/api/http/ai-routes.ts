@@ -193,6 +193,12 @@ export const AI_ROUTES = [
     methods: ["POST" as const],
     middlewares: CHAT_TURN_MIDDLEWARES,
   })),
+  // Where one's own turn stands, polled while a repeated one runs (Ek 2026-12-03)
+  {
+    matcher: "/admin/ai/chat/turns/:turn_id",
+    methods: ["GET" as const],
+    middlewares: [requireFeature(AI_ASSISTANT), requireUserActor],
+  },
   {
     matcher: "/admin/ai/chat/conversations",
     methods: ["GET" as const],

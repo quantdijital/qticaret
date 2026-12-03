@@ -2,8 +2,7 @@ import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { TURN_HARD_CAP_MS } from "./api/chat"
-import { awaitRepeatedTurn, baselineOf, repeatedTurnOf } from "./api/repeat"
-import type { TurnBaseline } from "./api/repeat"
+import { awaitRepeatedTurn, repeatedTurnOf } from "./api/repeat"
 import { sendChatTurn } from "./api/stream"
 import { applyTurn } from "./api/queries"
 import { MESSAGE_MAX } from "./api/types"
@@ -15,8 +14,6 @@ export interface Turn {
   text: string
   /** The message's id for the backend: the same when it is sent again ("Yeniden dene"). */
   turnId: string
-  /** What the page held when it was first sent, to tell its answer by (`api/repeat.ts`). */
-  baseline: TurnBaseline
 }
 
 export interface FailedTurn extends Turn {
@@ -67,7 +64,7 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     }
   }
 
-  /** Sends words; `again` is the failed turn sent again, with its id and baseline. */
+  /** Sends words; `again` is the failed turn sent again, with its id. */
   const send = (raw: string, service?: string, again?: Turn) => {
     const text = raw.trim().slice(0, MESSAGE_MAX)
     if (text === "" || busy.current) {
@@ -77,7 +74,6 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
       conversationId: openId,
       text,
       turnId: crypto.randomUUID(),
-      baseline: baselineOf(client, openId),
     }
     const until = Date.now() + TURN_HARD_CAP_MS
     busy.current = true
@@ -118,7 +114,7 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
         if (repeat === null) {
           throw error
         }
-        return awaitRepeatedTurn(client, repeat, turn.baseline, until).then(landIn)
+        return awaitRepeatedTurn(client, repeat, turn.turnId, until).then(landIn)
       })
       .catch((error: unknown) => {
         setPending(null)
@@ -142,8 +138,8 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     failed: here(failed),
     retry: (service?: string) => {
       if (failed) {
-        const { conversationId, text, turnId, baseline } = failed
-        send(text, service, { conversationId, text, turnId, baseline })
+        const { conversationId, text, turnId } = failed
+        send(text, service, { conversationId, text, turnId })
       }
     },
     /** "Yeni sohbet" and the like: a failure left on the page is forgotten. */

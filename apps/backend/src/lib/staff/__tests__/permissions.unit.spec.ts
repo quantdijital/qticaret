@@ -168,6 +168,9 @@ describe("staff roles", () => {
       // adr/0093: the chat page too
       expect(allowed(role, "POST", "/admin/ai/chat/turns")).toBe(true)
       expect(allowed(role, "POST", "/admin/ai/chat/turns/stream")).toBe(true)
+      expect(
+        allowed(role, "GET", "/admin/ai/chat/turns/6f1c2a5e-8d4b-4c3a-9e2f-1a2b3c4d5e6f")
+      ).toBe(true)
       expect(allowed(role, "GET", "/admin/ai/chat/conversations")).toBe(true)
       expect(allowed(role, "PATCH", "/admin/ai/chat/conversations/aichat_1")).toBe(true)
       expect(allowed(role, "DELETE", "/admin/ai/chat/conversations/aichat_1")).toBe(true)

@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
 import { ChatTimeoutError, TURN_TIMEOUT_MS, postChatTurn } from "../api/chat"
 import {
+  SAVED,
   SAVED_MESSAGES,
   answer,
   conversation,
@@ -165,9 +166,13 @@ describe("the chat page: failed and repeated turns", () => {
     expect(turnBody(1)["turn_id"]).toBe(turnBody(0)["turn_id"])
   })
 
-  it("waits for a repeated turn still running, reading its conversation", async () => {
+  it("waits for a repeated turn still running, reading its own state", async () => {
     let messages: unknown[] = SAVED_MESSAGES
-    serve(undefined, () => messages)
+    const states: unknown[] = [{ status: "running" }, { status: "done", conversation_id: "c1" }]
+    serveTurn(
+      () => states.shift() ?? { status: "unknown" },
+      () => messages
+    )
     fetchMock.mockReturnValueOnce(
       answer(409, { code: "ai.chat_turn_in_progress", message: "Bu mesaj zaten gönderildi." })
     )
@@ -175,12 +180,15 @@ describe("the chat page: failed and repeated turns", () => {
     renderPage()
     await screen.findByText("İyi geçti.")
     await userEvent.type(screen.getByRole("textbox"), "Peki Ekim?{Enter}")
-    // Still running: the thinking state, no error, the conversation read again
+    // Still running: the thinking state, no error, the turn's state read again
     const log = screen.getByRole("log")
     expect(within(log).getByRole("status")).toHaveTextContent("Düşünüyor…")
-    await waitFor(() => {
-      expect(conversationReads()).toBeGreaterThanOrEqual(2)
-    })
+    await waitFor(
+      () => {
+        expect(turnReads()).toHaveLength(1)
+      },
+      { timeout: 5_000 }
+    )
     expect(screen.queryByRole("alert")).toBeNull()
     messages = [
       ...SAVED_MESSAGES,
@@ -190,15 +198,70 @@ describe("the chat page: failed and repeated turns", () => {
     expect(
       await screen.findByText("Ekim daha sakindi.", {}, { timeout: 5_000 })
     ).toBeInTheDocument()
+    expect(turnReads()).toEqual([
+      `/admin/ai/chat/turns/${String(turnBody(0)["turn_id"])}`,
+      expect.any(String),
+    ])
     expect(screen.queryByRole("status")).toBeNull()
     expect(screen.queryByRole("alert")).toBeNull()
+  }, 15_000)
+
+  it("opens a new chat's own conversation, not another made meanwhile in a second tab", async () => {
+    // Another tab's new chat shows first in the list; the turn's state names ours
+    const ours = conversation("c_ours", "İade oranım nedir?")
+    serve([conversation("c_other", "Başka sekme"), ...SAVED])
+    const base = sdkFetch.getMockImplementation()
+    sdkFetch.mockImplementation((path: string, options?: unknown) => {
+      if (path.startsWith("/admin/ai/chat/turns/")) {
+        return Promise.resolve({ status: "done", conversation_id: "c_ours" })
+      }
+      if (path === "/admin/ai/chat/conversations/c_ours") {
+        return Promise.resolve({
+          conversation: ours,
+          messages: [
+            text("m8", "user", "İade oranım nedir?"),
+            text("m9", "assistant", "Yüzde iki."),
+          ],
+        })
+      }
+      return base?.(path, options) as Promise<unknown>
+    })
+    fetchMock.mockReturnValueOnce(
+      answer(409, { code: "ai.chat_turn_in_progress", message: "Bu mesaj zaten gönderildi." })
+    )
+    renderPage()
+    await userEvent.click(await screen.findByRole("button", { name: "İade oranım nedir?" }))
+    expect(await screen.findByText("Yüzde iki.", {}, { timeout: 5_000 })).toBeInTheDocument()
+    expect(route.id).toBe("c_ours")
+    expect(screen.queryByRole("alert")).toBeNull()
+  }, 10_000)
+
+  it("shows a failure to send again when the turn is no longer held", async () => {
+    serveTurn(() => ({ status: "unknown" }))
+    fetchMock.mockReturnValueOnce(
+      answer(409, { code: "ai.chat_turn_in_progress", message: "Bu mesaj zaten gönderildi." })
+    )
+    renderPage()
+    await userEvent.click(await screen.findByRole("button", { name: "İade oranım nedir?" }))
+    const alert = await screen.findByRole("alert", {}, { timeout: 5_000 })
+    expect(within(alert).getByRole("button", { name: "Yeniden dene" })).toBeInTheDocument()
+    expect(route.id).toBeNull()
   }, 10_000)
 })
 
-/** How many times the page read the open conversation's messages. */
-const conversationReads = () =>
-  sdkFetch.mock.calls.filter(
-    (call: unknown[]) =>
-      call[0] === "/admin/ai/chat/conversations/c1" &&
-      (call[1] as { method?: string } | undefined)?.method === undefined
-  ).length
+/** The saved conversations, and the turn's state as `state` answers it each time it is read. */
+function serveTurn(state: () => unknown, messages?: () => unknown[]) {
+  serve(undefined, messages)
+  const base = sdkFetch.getMockImplementation()
+  sdkFetch.mockImplementation((path: string, options?: unknown) =>
+    path.startsWith("/admin/ai/chat/turns/")
+      ? Promise.resolve(state())
+      : (base?.(path, options) as Promise<unknown>)
+  )
+}
+
+/** The turn state reads the page made, by path. */
+const turnReads = () =>
+  sdkFetch.mock.calls
+    .map((call: unknown[]) => String(call[0]))
+    .filter((path) => path.startsWith("/admin/ai/chat/turns/"))
