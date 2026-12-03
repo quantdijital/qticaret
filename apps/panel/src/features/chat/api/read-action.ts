@@ -184,8 +184,8 @@ export function actionOf(value: unknown): ActionBlock | null {
  */
 function plannedOf(
   block: Record<string, unknown>
-): Pick<ActionBlock, "schedule" | "can_run_now" | "can_cancel_revert"> {
-  const planned: Pick<ActionBlock, "schedule" | "can_run_now" | "can_cancel_revert"> = {}
+): Pick<ActionBlock, "schedule" | "can_run_now" | "can_cancel_revert" | "ran_by"> {
+  const planned: Pick<ActionBlock, "schedule" | "can_run_now" | "can_cancel_revert" | "ran_by"> = {}
   if ("schedule" in block) {
     const schedule = bagOf(block["schedule"])
     const text = textOf(schedule?.["text"])
@@ -203,6 +203,10 @@ function plannedOf(
   }
   if ("can_cancel_revert" in block) {
     planned.can_cancel_revert = block["can_cancel_revert"] === true
+  }
+  const ranBy = block["ran_by"]
+  if (ranBy === "person" || ranBy === "scheduler") {
+    planned.ran_by = ranBy
   }
   return planned
 }

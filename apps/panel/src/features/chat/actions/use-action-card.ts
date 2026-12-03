@@ -14,6 +14,14 @@ import { useChatActions } from "./chat-actions-context"
 /** How often a running card asks where it stands, and for how long before it stops asking. */
 export const POLL_MS = 2_000
 export const POLL_MAX_MS = 60_000
+/**
+ * A planned time that came: the server's job runs every minute and may
+ * pick it up a little late, so the card keeps asking longer, every 5 s
+ * (browser walk 2026-12-04: it gave up before the job ran and stayed
+ * "Planlandı" until a reload).
+ */
+export const DUE_POLL_MS = 5_000
+export const DUE_POLL_MAX_MS = 180_000
 
 /**
  * The time, read again every second while `deadline` names one (the
@@ -178,7 +186,9 @@ export function useActionCard(block: ActionBlock) {
       })
   }
 
-  // A running card asks where it stands until it settles; past a minute it stops asking
+  // A running card asks where it stands until it settles; past its time it stops asking.
+  // A window in the background is not asked for (the time still counts)
+  const waiting = due && action.status !== "confirmed" && action.status !== "undoing"
   useEffect(() => {
     if (!running || gaveUp) {
       return undefined
@@ -186,8 +196,18 @@ export function useActionCard(block: ActionBlock) {
     let stopped = false
     let timer: number | undefined
     const started = Date.now()
+    const every = waiting ? DUE_POLL_MS : POLL_MS
+    const most = waiting ? DUE_POLL_MAX_MS : POLL_MAX_MS
     const next = () => {
       timer = window.setTimeout(() => {
+        if (document.visibilityState === "hidden") {
+          if (Date.now() - started >= most) {
+            setGaveUp(true)
+          } else {
+            next()
+          }
+          return
+        }
         getAction(id)
           .then((answer) => {
             if (!stopped) {
@@ -203,13 +223,13 @@ export function useActionCard(block: ActionBlock) {
             if (stopped) {
               return
             }
-            if (Date.now() - started >= POLL_MAX_MS) {
+            if (Date.now() - started >= most) {
               setGaveUp(true)
             } else {
               next()
             }
           })
-      }, POLL_MS)
+      }, every)
     }
     next()
     return () => {
@@ -218,7 +238,7 @@ export function useActionCard(block: ActionBlock) {
     }
     // A new round ("Durumu yenile") or a new state starts it again; `land` is new every render
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [running, gaveUp, id, round])
+  }, [running, gaveUp, id, round, waiting])
 
   return {
     action,

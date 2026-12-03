@@ -55,7 +55,13 @@ export function turnAnswerOf(value: unknown): ChatTurnAnswer {
   if (!conversation || !mine || !reply) {
     throw new Error("chat: no answer")
   }
-  return { conversation, user_message: mine, message: reply }
+  const used = data["notes_used"]
+  const notes = typeof used === "number" && Number.isInteger(used) && used > 0 ? used : 0
+  return {
+    conversation,
+    user_message: mine,
+    message: notes > 0 ? { ...reply, notes_used: notes } : reply,
+  }
 }
 
 /** `POST /admin/ai/chat/turns`: the person's message and the reply, saved to the conversation. */

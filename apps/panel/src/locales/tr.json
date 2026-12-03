@@ -9426,6 +9426,7 @@
       "description": "Arka arkaya 8 teslim başarısız oldu; Ayarlar > Dış API'den açabilirsiniz."
     },
     "aiAction": {
+      "plan": "Plan: {{summary}}",
       "ran": {
         "title": "Planlı işlem uygulandı: {{title}}",
         "description": "Sonuç sohbetinizde yazılı."
@@ -16418,6 +16419,15 @@
       "openInChat": "Sohbet sayfasında aç",
       "toBottom": "En alta in",
       "loading": "Sohbet yükleniyor",
+      "note": {
+        "label": "Mağaza notu önerisi",
+        "question": "Bunu mağaza notlarına ekleyeyim mi?",
+        "save": "Kaydet",
+        "decline": "Hayır",
+        "saved": "Not kaydedildi",
+        "open": "Notları aç",
+        "used": "Mağaza notlarınız kullanıldı"
+      },
       "action": {
         "said": "{{title}}: {{status}}",
         "serverNote": "Bu önizlemeyi sistem mağaza verisinden hesapladı. Siz onaylamadan hiçbir şey değişmez.",
@@ -16474,6 +16484,8 @@
         "cancelPlan": "Planı iptal et",
         "cancelRevert": "Geri dönüşü iptal et",
         "ranPlanned": "Sizin onayınızla planlandı; değişikliği sistem uyguladı.",
+        "ranByPerson": "Planlanmıştı; saatini beklemeden siz uyguladınız.",
+        "ranByScheduler": "Sizin onayınızla planlandı; planlanan saatte uygulandı.",
         "kinds": {
           "products.update_prices": "Fiyat güncelleme",
           "products.update_stock": "Stok güncelleme",

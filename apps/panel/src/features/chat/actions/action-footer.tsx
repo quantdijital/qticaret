@@ -165,7 +165,17 @@ function Done({ card }: { card: Card }) {
   return (
     <div className="flex flex-col gap-3">
       {action.result?.text ? <p className="text-sm leading-6">{action.result.text}</p> : null}
-      {runsLater(action) ? <p className={NOTE}>{t("ai.chat.action.ranPlanned")}</p> : null}
+      {runsLater(action) ? (
+        <p className={NOTE}>
+          {t(
+            action.ran_by === "person"
+              ? "ai.chat.action.ranByPerson"
+              : action.ran_by === "scheduler"
+                ? "ai.chat.action.ranByScheduler"
+                : "ai.chat.action.ranPlanned"
+          )}
+        </p>
+      ) : null}
       {action.error?.message ? (
         <p className="flex items-start gap-2 text-sm leading-6 text-warning-text">
           <CircleAlert aria-hidden="true" className="mt-1 size-4 shrink-0" />

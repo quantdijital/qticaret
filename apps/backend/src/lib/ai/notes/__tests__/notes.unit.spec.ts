@@ -188,14 +188,15 @@ describe("a note the chat offers", () => {
     expect(out).toMatchObject({ model: { offered: true }, ui: null })
   })
 
-  it("is the owner's and admins' tool alone, and offered only once the panel draws it", () => {
+  it("is the owner's and admins' tool alone, offered now that the panel draws its card", () => {
     expect(suggestNoteTool.roles).toEqual(["owner", "admin"])
     for (const role of STAFF_ROLES) {
       const own = chatToolsFor(role, new Set(), [suggestNoteTool]).map((tool) => tool.id)
       expect(own).toEqual(role === "owner" || role === "admin" ? ["suggest_note"] : [])
     }
     const listed = chatToolsFor("owner", new Set()).some((tool) => tool.id === "suggest_note")
-    expect(listed).toBe(NOTE_SUGGESTIONS_ON)
+    expect(NOTE_SUGGESTIONS_ON).toBe(true)
+    expect(listed).toBe(true)
   })
 })
 

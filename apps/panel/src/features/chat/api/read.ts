@@ -26,6 +26,8 @@ import type {
  */
 
 const CHARTS = new Set(["line", "bar", "pie"])
+/** A shop note's longest text (backend `NOTE_LIMITS.text`). */
+const NOTE_CHARS = 300
 
 function blockOf(value: unknown): Block | null {
   const block = bagOf(value)
@@ -77,6 +79,13 @@ function blockOf(value: unknown): Block | null {
         : []
     })
     return screens.length === 0 ? null : { type: "screens", screens }
+  }
+  if (block["type"] === "note_suggestion") {
+    // One line, as the server keeps it (300 at most); one past its limit is not ours
+    const text = textOf(block["text"]).trim()
+    return text === "" || Array.from(text).length > NOTE_CHARS || /[\r\n]/.test(text)
+      ? null
+      : { type: "note_suggestion", text }
   }
   return null
 }
