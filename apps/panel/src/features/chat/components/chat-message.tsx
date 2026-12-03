@@ -56,7 +56,7 @@ export function UserBubble({ text }: { text: string }) {
 /**
  * One message of the thread: the person's bubble, or the reply's blocks in
  * order across the width. `reveal`: a reply that just landed comes in
- * sentence by sentence (docs/18 §4.6); one read from history never does.
+ * sentence by sentence (docs/18 §4.4); one read from history never does.
  */
 export function ChatMessageView({
   message,

@@ -25,7 +25,7 @@ export function TurnProgress({ steps }: { steps: readonly ChatStep[] }) {
           ))}
         </ul>
       ) : null}
-      {/* The AI mark breathing and a light passing over the words (docs/18 §4.6) */}
+      {/* The AI mark breathing and a light passing over the words (docs/18 §4.4) */}
       <p role="status" className="flex items-center gap-2">
         <AiSparkle twinkle className="size-[18px]" />
         {/* A new step's words blur in over the last one's */}

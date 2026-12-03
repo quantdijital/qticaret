@@ -64,7 +64,7 @@ export function CampaignAi(props: CampaignAiProps) {
   const [confirming, setConfirming] = useState<{ candidate: string | undefined } | null>(null)
   const [hintGone, setHintGone] = useState(hintClosed)
   const suggestion = useAiSuggestion(task, entity)
-  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  // The AI ring (docs/18 §4.4): turning while AI works, one sweep as its answer lands
   const aura = useAiAuraState(
     suggestion.state.status === "loading",
     suggestion.state.status === "suggestion"

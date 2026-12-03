@@ -125,7 +125,7 @@ export function AiSuggestionBox(props: AiSuggestionBoxProps) {
               ) : (
                 (preview ??
                 state.suggestion.text.split("\n").map((line, index) => (
-                  // The lines come in one after another as the box opens (docs/18 §4.6)
+                  // The lines come in one after another as the box opens (docs/18 §4.4)
                   <p key={index} className="ai-reveal-seg" style={placeStyle(index)}>
                     {line}
                   </p>

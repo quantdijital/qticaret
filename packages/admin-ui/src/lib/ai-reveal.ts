@@ -1,5 +1,5 @@
 /**
- * How a fresh AI answer comes in (docs/18 §4.6, `theme/ai.css`): its words
+ * How a fresh AI answer comes in (docs/18 §4.4, `theme/ai.css`): its words
  * by sentence, its cards after them, the whole within a couple of seconds
  * however long it is. Only the drawing waits: the words are in the page
  * (and read out) at once.

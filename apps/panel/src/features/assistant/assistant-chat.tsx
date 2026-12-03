@@ -38,7 +38,7 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
   const end = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const set = exampleSetOf(assistant.screen)
-  // The AI's look (docs/18 §4.6): the box's ring turns while a reply is on its way, and a
+  // The AI's look (docs/18 §4.4): the box's ring turns while a reply is on its way, and a
   // reply that lands while the panel is open comes in by sentence (one from before never does)
   const aura = useAiAuraState(pending, !error)
   const freshFrom = useFreshFrom(messages.length, undefined)

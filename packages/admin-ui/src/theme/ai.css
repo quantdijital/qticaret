@@ -1,5 +1,5 @@
 /*
- * AI identity (docs/18 §4.6): where an AI service works, its box wears the
+ * AI identity (docs/18 §4.4): where an AI service works, its box wears the
  * AI palette as a ring; the panel stays calm otherwise. The ring is the
  * box's own border painted with a gradient (no extra element, nothing to
  * clip inside a dialog that scrolls), its angle a registered property.
@@ -18,10 +18,18 @@
   initial-value: 200deg;
 }
 
+/* How much of the palette the ring shows (the rest is the border's colour) */
 @property --ai-mix {
   syntax: "<percentage>";
   inherits: false;
   initial-value: 45%;
+}
+
+/* The bright arc travelling round the ring while AI works: 0% gone */
+@property --ai-comet {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
 }
 
 @keyframes ai-aura-spin {
@@ -33,13 +41,15 @@
   }
 }
 
+/* Once round, the arc fading and the palette folding back into the hairline */
 @keyframes ai-aura-sweep {
   from {
     --ai-angle: 200deg;
-    --ai-mix: 100%;
+    --ai-mix: 75%;
+    --ai-comet: 100%;
   }
-  70% {
-    --ai-mix: 100%;
+  60% {
+    --ai-comet: 100%;
   }
   to {
     --ai-angle: 560deg;
@@ -51,13 +61,24 @@
   --ai-aura-base: var(--shadow-overlay);
   --ai-aura-glow: 0 0 transparent;
   --ai-mix: var(--ai-hairline);
+  --ai-comet: 0%;
   border-style: solid;
-  border-width: max(var(--border-width), 1px);
+  border-width: max(var(--border-width), 1.5px);
   border-color: transparent;
   background:
     linear-gradient(var(--ai-aura-fill), var(--ai-aura-fill)) padding-box,
     conic-gradient(
         from var(--ai-angle),
+        transparent 0 50%,
+        color-mix(in oklch, var(--ai-1) var(--ai-comet), transparent) 64%,
+        color-mix(in oklch, var(--ai-2) var(--ai-comet), transparent) 76%,
+        color-mix(in oklch, var(--ai-3) var(--ai-comet), transparent) 88%,
+        color-mix(in oklch, var(--ai-4) var(--ai-comet), transparent) 97%,
+        transparent
+      )
+      border-box,
+    conic-gradient(
+        from calc(var(--ai-angle) * -1),
         color-mix(in oklch, var(--ai-1) var(--ai-mix), var(--border)),
         color-mix(in oklch, var(--ai-2) var(--ai-mix), var(--border)),
         color-mix(in oklch, var(--ai-3) var(--ai-mix), var(--border)),
@@ -82,11 +103,13 @@
   --ai-aura-base: 0 0 transparent;
 }
 
+/* At work: the palette full, the arc going round, a glow in its colours */
 [data-ai-aura="active"] {
-  --ai-mix: 100%;
+  --ai-mix: 70%;
+  --ai-comet: 100%;
   --ai-aura-glow:
-    -14px 0 36px -14px var(--ai-glow-a), 14px 6px 36px -14px var(--ai-glow-b),
-    0 0 0 3px var(--ai-wash);
+    -20px -8px 56px -14px var(--ai-glow-a), 20px 12px 56px -14px var(--ai-glow-b),
+    0 0 0 4px var(--ai-wash);
   animation: ai-aura-spin var(--duration-ai-spin) linear infinite;
   transition-duration: var(--duration-base);
 }
@@ -96,7 +119,12 @@
   animation: ai-aura-sweep var(--duration-ai-sweep) var(--ease-ai) 1 backwards;
 }
 
-/* A field AI answers (the chat's box): the caret in it wakes the palette */
+/* A field AI answers (the chat's box): dark, lifted a little off the card as a field is */
+.dark [data-ai-aura].ai-field {
+  --ai-aura-fill: color-mix(in oklch, var(--input) 30%, var(--card));
+}
+
+/* The caret in it wakes the palette */
 [data-ai-aura].ai-field:is(:focus-visible, :has(:focus-visible)) {
   --ai-mix: 100%;
   --ai-aura-glow: 0 0 0 3px var(--ai-wash);
@@ -277,7 +305,7 @@
 
 /* Things AI offers (an example question, a follow-up): the calm hairline, warmer on hover */
 .ai-chip {
-  --ai-aura-fill: var(--background);
+  --ai-aura-fill: var(--card);
   border: max(var(--border-width), 1px) solid transparent;
   background:
     linear-gradient(var(--ai-aura-fill), var(--ai-aura-fill)) padding-box,
@@ -291,7 +319,7 @@
   transition: box-shadow var(--duration-base) var(--ease-out);
 }
 .ai-chip:hover:not(:disabled) {
-  --ai-aura-fill: color-mix(in oklch, var(--ai-2) 6%, var(--background));
+  --ai-aura-fill: color-mix(in oklch, var(--ai-2) 6%, var(--card));
   box-shadow: 0 2px 12px -6px var(--ai-glow-a);
 }
 

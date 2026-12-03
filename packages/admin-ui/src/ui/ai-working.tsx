@@ -3,7 +3,7 @@ import { cn } from "../lib/utils"
 import { AiSparkle } from "./ai-sparkle"
 
 /**
- * AI at work, in words (docs/18 §4.6): the AI mark breathing and a light
+ * AI at work, in words (docs/18 §4.4): the AI mark breathing and a light
  * passing over what it is doing ("Düşünüyor…", "Öneri hazırlanıyor…"). The
  * caller decides whether it is a live region.
  */

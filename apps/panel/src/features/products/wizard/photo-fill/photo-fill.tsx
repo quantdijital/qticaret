@@ -85,7 +85,7 @@ function PhotoFillDialog(props: {
   const service = picked && usable.includes(picked) ? picked : (remembered ?? usable[0] ?? "")
   const { state } = suggestion
   const busy = uploading || state.status === "loading"
-  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  // The AI ring (docs/18 §4.4): turning while AI works, one sweep as its answer lands
   const aura = useAiAuraState(state.status === "loading", state.status === "suggestion")
   const definitions = productDefinitions(template)
 

@@ -95,7 +95,7 @@ export function AiBackgroundDialog({
   const job = useAiBackground(source.id, current.task)
   const { state } = job
   const running = state.status === "running"
-  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  // The AI ring (docs/18 §4.4): turning while AI works, one sweep as its answer lands
   const aura = useAiAuraState(running, state.status === "ready")
 
   const close = () => {

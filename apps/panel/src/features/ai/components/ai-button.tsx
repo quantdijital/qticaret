@@ -76,7 +76,7 @@ export function AiButton({
   const suggestion = useAiSuggestion(task, entity)
   const [hintGone, setHintGone] = useState(hintClosed)
   const [topUp, setTopUp] = useState(false)
-  // The AI ring (docs/18 §4.6): turning while the suggestion is asked for, one sweep as it lands
+  // The AI ring (docs/18 §4.4): turning while the suggestion is asked for, one sweep as it lands
   const working = suggestion.state.status === "loading"
   const aura = useAiAuraState(working, suggestion.state.status === "suggestion")
 

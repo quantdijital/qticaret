@@ -4,7 +4,7 @@ import type { Block } from "../api/types"
 import { textParts } from "./text-parts"
 
 /**
- * A fresh reply coming in (docs/18 §4.6): its places in reading order, one
+ * A fresh reply coming in (docs/18 §4.4): its places in reading order, one
  * per sentence or bullet line, a card as two; what follows the reply (its
  * actions, its questions) after the last.
  */

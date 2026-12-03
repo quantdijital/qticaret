@@ -9,7 +9,7 @@ export interface AiSparkleProps extends Omit<React.ComponentProps<"svg">, "child
 }
 
 /**
- * The AI mark (docs/18 §4.6): a large and a small four-pointed star in the
+ * The AI mark (docs/18 §4.4): a large and a small four-pointed star in the
  * AI palette, wherever AI made or will make something. It stands where a
  * lucide icon would (`size-4` by default, `[&_svg]` rules of a button
  * apply). Decorative: the button or the badge carries the words.

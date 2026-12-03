@@ -66,7 +66,7 @@ export function SeoFillDialog({ open, onOpenChange, usable, remembered }: SeoFil
   const [choices, setChoices] = useState<Record<string, number>>({})
   const [edits, setEdits] = useState<Record<string, string>>({})
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set())
-  // The AI ring (docs/18 §4.6): turning while AI works, one sweep as its answer lands
+  // The AI ring (docs/18 §4.4): turning while AI works, one sweep as its answer lands
   const aura = useAiAuraState(running || busy.size > 0, true)
   const [starting, setStarting] = useState(false)
   const [all, setAll] = useState(false)

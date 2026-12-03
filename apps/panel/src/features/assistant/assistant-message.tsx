@@ -20,7 +20,7 @@ export function AssistantMessageView({
   reveal = false,
 }: {
   message: Message
-  /** A reply that just landed: it comes in by sentence (docs/18 §4.6). */
+  /** A reply that just landed: it comes in by sentence (docs/18 §4.4). */
   reveal?: boolean
 }) {
   const { t } = useTranslation()

@@ -37,7 +37,7 @@ export function ChatEmpty({ onAsk }: { onAsk: (question: string) => void }) {
     ...asks.map((key) => t(`ai.chat.asks.${key}`)),
     ...EXAMPLES.slice(asks.length).map((which) => t(`ai.chat.examples.${which}`)),
   ]
-  // The AI's greeting (docs/18 §4.6): its mark on a soft orb that turns as the page opens, the
+  // The AI's greeting (docs/18 §4.4): its mark on a soft orb that turns as the page opens, the
   // words in its palette, the questions rising in one after another, then all still
   return (
     <div

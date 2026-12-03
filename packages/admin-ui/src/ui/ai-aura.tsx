@@ -47,7 +47,7 @@ function useShowing(node: Element | null, watch: boolean): boolean {
 }
 
 /**
- * The AI ring (docs/18 §4.6, `theme/ai.css`): any box where AI works wears
+ * The AI ring (docs/18 §4.4, `theme/ai.css`): any box where AI works wears
  * it, the box's own border painted in the AI palette. Its corners are the
  * box's; it adds no element and moves nothing. Under reduced motion it
  * stands still.
