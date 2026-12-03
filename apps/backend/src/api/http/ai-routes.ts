@@ -46,6 +46,16 @@ export function aiSuggestionProfile(req: MedusaRequest) {
     : RATE_LIMIT_PROFILES.ai_media
 }
 
+/** A chat turn's guards, plain or streamed (adr/0093): one list, so the two cannot drift. */
+const CHAT_TURN_MIDDLEWARES = [
+  requireFeature(AI_ASSISTANT),
+  requireUserActor,
+  rateLimit(() => RATE_LIMIT_PROFILES.ai_assistant, {
+    identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+  }),
+  validateAndTransformBody(AdminPostChatTurn),
+]
+
 export const AI_ROUTES = [
   {
     matcher: "/admin/ai/services",
@@ -176,19 +186,13 @@ export const AI_ROUTES = [
     middlewares: [requireFeature(AI_ASSISTANT), requireUserActor],
   },
   // The chat page (adr/0093): the assistant's flag, people only, a turn within the
-  // assistant's budget; one's own conversations listed, read, renamed and deleted
-  {
-    matcher: "/admin/ai/chat/turns",
+  // assistant's budget; one's own conversations listed, read, renamed and deleted. The
+  // turn with its live steps (Ek 2026-12-03) has the plain turn's guards, the same list
+  ...["/admin/ai/chat/turns", "/admin/ai/chat/turns/stream"].map((matcher) => ({
+    matcher,
     methods: ["POST" as const],
-    middlewares: [
-      requireFeature(AI_ASSISTANT),
-      requireUserActor,
-      rateLimit(() => RATE_LIMIT_PROFILES.ai_assistant, {
-        identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
-      }),
-      validateAndTransformBody(AdminPostChatTurn),
-    ],
-  },
+    middlewares: CHAT_TURN_MIDDLEWARES,
+  })),
   {
     matcher: "/admin/ai/chat/conversations",
     methods: ["GET" as const],

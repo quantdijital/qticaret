@@ -109,19 +109,30 @@ export async function postAi(path: string, body: unknown, signal?: AbortSignal):
   if (response.ok) {
     return data
   }
-  const said = typeof data?.["message"] === "string" ? data["message"] : response.statusText
+  throw aiFailureOf(response.status, data, response.statusText)
+}
+
+/**
+ * An error body of the AI core's routes as an `AiFailure`: from a response, or from
+ * the chat's streamed `error` event, which carries the same body.
+ */
+export function aiFailureOf(
+  status: number,
+  data: Record<string, unknown> | null,
+  fallback = ""
+): AiFailure {
+  const said = typeof data?.["message"] === "string" ? data["message"] : fallback
   // The dashboard client gets the sentence in `message` and the key in `code` (adr/0021);
   // a refusal answered by the route itself has the key in `message`
   const key = [data?.["code"], data?.["message"]].find(
     (each): each is string => typeof each === "string" && KEY.test(each)
   )
-  const failure: AiFailure = Object.assign(new Error(said), {
-    status: response.status,
+  return Object.assign(new Error(said), {
+    status,
     code: key ?? null,
     service: nameOf(data?.["service"]) ?? nameOf(data?.["provider"]),
     alternatives: namesOf(data?.["alternatives"]),
   })
-  throw failure
 }
 
 const suggestionOf = (data: unknown): Record<string, unknown> => {

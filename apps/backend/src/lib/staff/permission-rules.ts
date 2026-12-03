@@ -255,6 +255,7 @@ const ASSISTANT: readonly Rule[] = [
   // The chat page (adr/0093): a turn, and one's own conversation renamed or deleted; its
   // read tools are narrowed by role (`chatToolsFor`)
   { methods: ["POST"], path: "/admin/ai/chat/turns" },
+  { methods: ["POST"], path: "/admin/ai/chat/turns/stream" },
   { methods: ["PATCH", "DELETE"], path: "/admin/ai/chat/conversations/:id" },
 ]
 

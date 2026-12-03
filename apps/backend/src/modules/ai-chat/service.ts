@@ -29,6 +29,8 @@ export interface ChatMessageRow {
   role: "user" | "assistant"
   blocks: unknown
   model_context: unknown
+  /** The follow-up questions offered under a reply (adr/0093 Ek 2026-12-03); null when none. */
+  suggestions: unknown
   created_at: Date
 }
 
@@ -36,6 +38,8 @@ export interface ChatMessageRow {
 export interface ChatMessageInput {
   blocks: unknown
   model_context: unknown
+  /** A reply's follow-up questions; empty or left out, none is kept. */
+  suggestions?: readonly string[] | undefined
 }
 
 export interface AppendTurnInput {
@@ -56,7 +60,7 @@ export interface AppendedTurn {
 }
 
 const CONVERSATION_COLUMNS = "id, user_id, title, created_at, updated_at"
-const MESSAGE_COLUMNS = "id, conversation_id, role, blocks, model_context, created_at"
+const MESSAGE_COLUMNS = "id, conversation_id, role, blocks, model_context, suggestions, created_at"
 
 /**
  * The chat page's conversations (adr/0093 §5). Every method that reads
@@ -164,14 +168,17 @@ class AiChatModuleService extends MedusaService({ AiChatConversation, AiChatMess
     const insert = async (role: "user" | "assistant", message: ChatMessageInput, at: Date) => {
       const [row] = await manager.execute<ChatMessageRow[]>(
         `INSERT INTO ai_chat_message
-           (id, conversation_id, role, blocks, model_context, created_at, updated_at)
-         VALUES (?, ?, ?, ?::jsonb, ?::jsonb, ?, ?) RETURNING ${MESSAGE_COLUMNS}`,
+           (id, conversation_id, role, blocks, model_context, suggestions, created_at, updated_at)
+         VALUES (?, ?, ?, ?::jsonb, ?::jsonb, ?::jsonb, ?, ?) RETURNING ${MESSAGE_COLUMNS}`,
         [
           generateEntityId(undefined, "aimsg"),
           conversation.id,
           role,
           JSON.stringify(message.blocks),
           message.model_context === null ? null : JSON.stringify(message.model_context),
+          message.suggestions === undefined || message.suggestions.length === 0
+            ? null
+            : JSON.stringify(message.suggestions),
           at,
           at,
         ]

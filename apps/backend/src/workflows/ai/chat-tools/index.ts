@@ -1,4 +1,5 @@
 import { explainScreenTool, findScreenTool } from "../../../lib/ai/assistant/tools/navigate"
+import { suggestFollowupsTool } from "../../../lib/ai/chat/tools/followups"
 import { showChartTool, showTableTool } from "../../../lib/ai/chat/tools/show"
 import type { ChatTool } from "../../../lib/ai/chat/tools/types"
 import { decide } from "../../../lib/staff/permissions"
@@ -20,7 +21,7 @@ import {
  * SQL the model wrote, calls an address, reads a file or changes a
  * thing. The two presentation tools build blocks from what the read
  * tools stored; the side assistant's two screen tools stay, so a reply
- * can still point to a screen.
+ * can still point to a screen; the follow-up questions close a reply.
  */
 export const CHAT_READ_TOOLS: readonly ChatTool[] = [
   salesReportTool,
@@ -40,6 +41,7 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   showChartTool,
   findScreenTool,
   explainScreenTool,
+  suggestFollowupsTool,
 ]
 
 /**

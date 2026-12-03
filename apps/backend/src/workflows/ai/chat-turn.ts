@@ -16,6 +16,11 @@ export interface ChatTurnInput {
   service?: string | null | undefined
   /** Who asks and from where, for the audit trail when the turn reads personal data. */
   audit: AuditWho
+  /**
+   * The streaming route's listener for the live steps (`lib/ai/chat/progress.ts`): a
+   * random id the route made, never the client's; left out by the plain route.
+   */
+  progress_id?: string | null | undefined
 }
 
 /**
@@ -46,6 +51,7 @@ export const chatTurnWorkflow = createWorkflow("ai-chat-turn", (input: ChatTurnI
       conversation_id: input.conversation_id ?? null,
       message: input.message,
       locale: input.locale ?? "tr",
+      progress_id: input.progress_id ?? null,
     }))
   )
   // Recorded before the turn is kept: a call made stays in `ai_usage` whatever follows

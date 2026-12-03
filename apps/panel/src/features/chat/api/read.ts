@@ -2,6 +2,7 @@ import type {
   Block,
   CellFormat,
   ChatMessage,
+  ChatStep,
   Column,
   Conversation,
   ConversationDetail,
@@ -141,6 +142,10 @@ export function conversationOf(value: unknown): Conversation | null {
   }
 }
 
+const MAX_SUGGESTIONS = 3
+const SUGGESTION_CHARS = 120
+const STEP_LABEL_CHARS = 80
+
 export function messageOf(value: unknown): ChatMessage | null {
   const message = bagOf(value)
   const role = message?.["role"]
@@ -148,11 +153,34 @@ export function messageOf(value: unknown): ChatMessage | null {
   if ((role !== "user" && role !== "assistant") || typeof id !== "string") {
     return null
   }
+  const suggestions = listOf(message?.["suggestions"])
+    .filter((each): each is string => typeof each === "string" && each.trim() !== "")
+    .slice(0, MAX_SUGGESTIONS)
+    .map((each) => each.slice(0, SUGGESTION_CHARS))
   return {
     id,
     role,
     created_at: textOf(message?.["created_at"]),
     blocks: listOf(message?.["blocks"]).flatMap((each) => blockOf(each) ?? []),
+    ...(suggestions.length === 0 ? {} : { suggestions }),
+  }
+}
+
+/** A streamed step; null when it is not one (the page then keeps the step it shows). */
+export function stepOf(value: unknown): ChatStep | null {
+  const step = bagOf(value)
+  const kind = step?.["kind"]
+  const label = step?.["label"]
+  if ((kind !== "thinking" && kind !== "tool") || typeof label !== "string" || label === "") {
+    return null
+  }
+  const tool = step?.["tool"]
+  const done = step?.["done"]
+  return {
+    kind,
+    ...(typeof tool === "string" ? { tool } : {}),
+    label: label.slice(0, STEP_LABEL_CHARS),
+    ...(typeof done === "string" && done !== "" ? { done: done.slice(0, STEP_LABEL_CHARS) } : {}),
   }
 }
 
