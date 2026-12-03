@@ -44,7 +44,17 @@ export function ConflictDialog({
   const [choice, setChoice] = useState<ImportAction>(
     item?.action ?? (matched.length > 0 ? "link" : "create")
   )
-  const [picked, setPicked] = useState<PickerOption | null>(null)
+  const [picked, setPickedState] = useState<PickerOption | null>(null)
+  // Saving is live once a choice was made here
+  const [touched, setTouched] = useState(false)
+  const choose = (next: ImportAction) => {
+    setChoice(next)
+    setTouched(true)
+  }
+  const setPicked = (next: PickerOption | null) => {
+    setPickedState(next)
+    setTouched(true)
+  }
   const current = item?.target_product_id
     ? names.data?.find((product) => product.id === item.target_product_id)
     : undefined
@@ -80,7 +90,7 @@ export function ConflictDialog({
       }}
       title={t(`${M}.title`)}
       description={item?.title ?? ""}
-      dirty={false}
+      dirty={touched}
       saving={decide.isPending}
       canSubmit={choice !== "link" || target !== null}
       submitLabel={t(`${M}.submit`)}
@@ -98,7 +108,7 @@ export function ConflictDialog({
           <ChoiceList
             label={t(`${M}.choiceLabel`)}
             value={choice}
-            onChange={setChoice}
+            onChange={choose}
             choices={[
               {
                 value: "link",

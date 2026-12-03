@@ -18067,7 +18067,7 @@
         "draftHint": "Yeni ürünler vitrinde görünmez, kontrol edip siz yayımlarsınız. Kapatırsanız hemen yayımlanır.",
         "stock": "Stok adetlerini al",
         "stockHint": "Pazaryerindeki adetler varsayılan deponuza yazılır.",
-        "keepPrices": "Pazaryerindeki fiyatları koru",
+        "keepPrices": "Pazaryeri fiyatlarını koru",
         "keepPricesHint": "Ürünlerin {{name}} ilanları bugünkü satış fiyatıyla kalır; kapatırsanız kanalın fiyat kuralı uygulanır.",
         "price": "Mağaza fiyatı",
         "priceHint": "Yeni açılan ürünlerin sitenizdeki fiyatı. Bağlanan ürünlerinizin fiyatı değişmez.",

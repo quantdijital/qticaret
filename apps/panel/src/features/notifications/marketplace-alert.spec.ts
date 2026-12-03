@@ -37,4 +37,19 @@ describe("a marketplace issue in the bell (standard §3)", () => {
       marketplaceIssueAlert(t, { kind: "marketplace_issue", channel: "amazon", trigger: "x" })
     ).toBeNull()
   })
+
+  it("opens a product import's run, its words its own", () => {
+    const alert = marketplaceIssueAlert(t, {
+      kind: "marketplace_issue",
+      channel: "n11",
+      trigger: "import_finished",
+      count: 1,
+    })
+    expect(alert?.title).toBe("N11 ürün aktarımı bitti")
+    expect(alert?.link).toEqual({
+      to: "/settings/marketplaces/$channel/import",
+      search: {},
+      params: { channel: "n11" },
+    })
+  })
 })
