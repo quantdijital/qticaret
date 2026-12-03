@@ -92,6 +92,19 @@ const TOOL_WORDS: Readonly<Record<string, ToolWords>> = {
   suggest_followups: {
     doing: { tr: "Sonraki sorular hazırlanıyor…", en: "Preparing follow-up questions…" },
   },
+  // adr/0093 Ek 2026-12-04: a card is prepared, nothing changed
+  propose_action: {
+    doing: { tr: "İşlem hazırlanıyor…", en: "Preparing the change…" },
+    done: { tr: "İşlem hazırlandı", en: "Change prepared" },
+  },
+  find_products: {
+    doing: { tr: "Ürünler aranıyor…", en: "Finding products…" },
+    done: { tr: "Ürünler bulundu", en: "Products found" },
+  },
+  find_order: {
+    doing: { tr: "Sipariş aranıyor…", en: "Finding the order…" },
+    done: { tr: "Sipariş bulundu", en: "Order found" },
+  },
 }
 
 const OTHER_TOOL: ToolWords = {

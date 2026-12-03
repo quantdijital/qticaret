@@ -5,6 +5,7 @@ import { AI_CHAT_MODULE } from "../../../../../../modules/ai-chat"
 import type AiChatModuleService from "../../../../../../modules/ai-chat/service"
 import { conversationView, messageView } from "../../../../../../workflows/ai/steps/chat-save"
 import { chatConversationGone } from "../../../../../../workflows/ai/steps/chat-turn"
+import { actionStates } from "../../actions/view"
 import { namedBlocks } from "../../names"
 import { CHAT_CONVERSATION_ID } from "../../validators"
 import type { AdminPatchChatConversationType } from "../../validators"
@@ -44,9 +45,17 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
       refs: customerRefsOf(message.model_context),
     }))
   )
+  // adr/0093 Ek 2026-12-04: each action card as its row stands now
+  const states = await actionStates(
+    req,
+    views.map((view) => view.blocks)
+  )
   res.json({
     conversation: conversationView(conversation),
-    messages: views.map((view, index) => ({ ...view, blocks: named[index] ?? view.blocks })),
+    messages: views.map((view, index) => ({
+      ...view,
+      blocks: states(named[index] ?? view.blocks),
+    })),
   })
 }
 

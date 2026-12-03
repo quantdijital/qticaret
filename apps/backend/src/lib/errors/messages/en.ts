@@ -998,6 +998,19 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.chat_conversation_full": "This conversation has grown too long. Start a new one to go on.",
   "ai.chat_turn_in_progress":
     "This message was already sent; its answer will show in the conversation.",
+  // adr/0093 Ek 2026-12-04: the chat's approved actions
+  "ai.action_not_found": "This action was not found.",
+  "ai.action_expired": "This action waited too long for approval. Ask for it again.",
+  "ai.action_not_open": "This action no longer waits for approval.",
+  "ai.action_in_progress": "This action is being applied right now.",
+  "ai.action_stale":
+    "The records changed after the preview; nothing was applied. Ask for it again.",
+  "ai.action_forbidden": "Your role cannot make this change.",
+  "ai.action_failed": "Something went wrong while applying it; none or only some records changed.",
+  "ai.action_interrupted":
+    "The action stopped half way; what was written can be taken back with Undo.",
+  "ai.action_undo_unavailable":
+    "This cannot be undone: its time is up, it is not undoable, or the records changed meanwhile.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",
   // Aşama 9: reviews and questions
   "ai.reviews_off": "AI on reviews and questions is off. You can turn it on under Settings > AI.",
