@@ -44,6 +44,11 @@ export interface NavItem {
   exact?: boolean
   /** Shown only while this tenant flag is on (adr/0012). */
   feature?: string
+  /**
+   * Shown to the owner while that flag is off too, opening the card that
+   * turns it on (the AI chat, 2026-12-03); anyone else still needs the flag.
+   */
+  offerToOwner?: true
   /** Shown only to a role that may (adr/0040); the API refuses the others anyway. */
   needs?: Capability
 }
@@ -73,8 +78,9 @@ export const NAV_GROUPS: NavGroup[] = [
     key: null,
     items: [
       fromMap("dashboard", LayoutDashboard, { exact: true }),
-      // The full-page chat about the shop's data, while the assistant is on (the owner, 2026-12-02)
-      fromMap("chat", MessagesSquare),
+      // The full-page chat about the shop's data, while the assistant is on (the owner, 2026-12-02);
+      // to the owner also while it is off, to turn it on there (2026-12-03)
+      { ...fromMap("chat", MessagesSquare), offerToOwner: true },
     ],
   },
   {

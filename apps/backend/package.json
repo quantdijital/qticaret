@@ -55,7 +55,8 @@
     "test": "pnpm test:unit",
     "test:unit": "TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent ${TEST_UNIT_WORKERS:+--maxWorkers=}${TEST_UNIT_WORKERS:---runInBand} --forceExit --passWithNoTests",
     "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --maxWorkers=${JEST_WORKERS:-1} --forceExit",
-    "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --maxWorkers=1 --forceExit --passWithNoTests"
+    "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --maxWorkers=1 --forceExit --passWithNoTests",
+    "ai:eval": "medusa exec ./src/scripts/ai-eval/run-ai-eval.ts"
   },
   "dependencies": {
     "@medusajs/admin-shared": "2.22.7",

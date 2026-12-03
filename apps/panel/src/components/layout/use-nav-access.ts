@@ -10,12 +10,15 @@ import type { NavItem } from "./navigation"
  * menu), never asking the API itself.
  */
 export function useNavAccess({ fetch = true }: { fetch?: boolean } = {}): (
-  item: Pick<NavItem, "feature" | "needs">
+  item: Pick<NavItem, "feature" | "needs" | "offerToOwner">
 ) => boolean {
   const features = useQuery({ ...featuresQuery(), enabled: fetch })
   const staff = useQuery({ ...staffQuery(), enabled: fetch })
+  // Offered to the owner with its flag off: once the flags are read, never on a guess
+  const owner = staff.data?.role === "owner" && features.data !== undefined
   return (item) =>
     (!item.feature ||
+      (item.offerToOwner === true && owner) ||
       (features.data?.some((feature) => feature.key === item.feature && feature.enabled) ??
         false)) &&
     (!item.needs || (staff.data?.can[item.needs] ?? false))

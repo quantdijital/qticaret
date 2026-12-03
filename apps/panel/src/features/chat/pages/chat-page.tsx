@@ -8,6 +8,7 @@ import { useIsMobile } from "@qticaret/admin-ui/hooks/use-mobile"
 import { EmptyState, ErrorState } from "@qticaret/admin-ui/patterns/states"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@qticaret/admin-ui/ui/sheet"
+import { AiCreditsLeft } from "@/features/ai/components/ai-credits-left"
 import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
 import { useFeatureState } from "@/features/settings/api/features"
 import { ChatActionsContext } from "../actions/chat-actions-context"
@@ -166,6 +167,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
             </Button>
           ) : null}
           <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
+          <AiCreditsLeft />
           {mobile && openId !== null ? (
             <Button
               type="button"

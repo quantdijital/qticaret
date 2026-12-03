@@ -17,7 +17,7 @@ import { EmailCreditsCard } from "@/features/email-credits/components/email-cred
 import { AiGuidanceTab } from "@/features/settings/components/ai-guidance-tab"
 import { AiReviewsCard } from "@/features/settings/components/ai-reviews-card"
 import { AiScenesCard } from "@/features/settings/components/ai-scenes-card"
-import { hasOwnTextKey } from "@/features/settings/ai-own-key"
+import { hasOwnTextKey, ownKeysShown } from "@/features/settings/ai-own-key"
 import { AiStorefrontSearchCard } from "@/features/settings/components/ai-storefront-search-card"
 import { AiServicesTable } from "@/features/settings/components/ai-services-table"
 import { AiUsageCard } from "@/features/settings/components/ai-usage-card"
@@ -59,8 +59,10 @@ function AiServicesTab() {
   const mayReadAccounts = useCan("accounts")
   const accounts = useQuery({ ...providerAccountsQuery(), enabled: mayReadAccounts })
   const data = services.data
-  const ownKeys = data?.flags.own_keys ?? true
+  const ownKeys = data?.flags.own_keys ?? false
   const keyConfigured = accounts.data?.key_configured ?? true
+  const keyTable = data ? ownKeysShown(data.services, ownKeys) : "hidden"
+  const platform = data?.services.some((service) => service.funding === "platform_credit") ?? false
 
   return (
     <div className="flex flex-col gap-6">
@@ -70,31 +72,40 @@ function AiServicesTab() {
         <LoadingRows />
       ) : (
         <>
-          {ownKeys ? null : (
+          {/* Credits are the way AI runs; neither they nor a key: say so once */}
+          {!platform && !ownKeys ? (
             <Alert role="status" className="border-warning/40 [&>svg]:text-warning-text">
               <Gauge aria-hidden="true" />
-              <AlertDescription className="text-foreground">{t("ai.notInPlan")}</AlertDescription>
+              <AlertDescription className="text-foreground">{t("ai.noCredits")}</AlertDescription>
               <AlertAction>
                 <Button asChild size="sm" variant="outline">
                   <Link to="/settings/subscription">{t("plan.view")}</Link>
                 </Button>
               </AlertAction>
             </Alert>
-          )}
+          ) : null}
+          {keyTable === "stored" ? (
+            <p className="text-sm text-muted-foreground">{t("ai.notInPlan")}</p>
+          ) : null}
           {/* The server cannot seal a key: once for the page, not on every row */}
           {ownKeys && !keyConfigured ? (
             <AccountAlert provider="" state="not_configured" keyConfigured={false} />
           ) : null}
-          <AiServicesTable
-            services={data.services}
-            ownKeys={ownKeys}
-            keyConfigured={keyConfigured}
-          />
+          {keyTable === "hidden" ? null : (
+            <AiServicesTable
+              services={data.services}
+              ownKeys={ownKeys}
+              keyConfigured={keyConfigured}
+            />
+          )}
           <AiCreditsCard />
           <EmailCreditsCard />
           <AiReviewsCard />
           <AssistantSetting />
-          <AiStorefrontSearchCard ownKey={hasOwnTextKey(data.services, ownKeys)} />
+          {/* Only the shop's own key runs it (adr/0077 §7): no key granted, nothing to turn on */}
+          {ownKeys ? (
+            <AiStorefrontSearchCard ownKey={hasOwnTextKey(data.services, ownKeys)} />
+          ) : null}
           <AiScenesCard />
           <AiUsageCard />
           <AiAcceptanceCard />
