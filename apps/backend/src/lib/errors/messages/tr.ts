@@ -881,7 +881,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.service_unavailable":
     "Seçilen servis bağlı değil ya da bu işi yapamıyor. Listeden başka bir servis seçin.",
   "ai.own_keys_not_in_plan":
-    "Paketiniz kendi servis anahtarınızla (BYOK) yapay zekâ kullanımını kapsamıyor.",
+    "Kendi yapay zekâ anahtarınızı bağlamak mağazanıza açık değil; yapay zekâ platform kredisiyle çalışır.",
   "ai.key_rejected":
     "Servis anahtarı (API key) kabul etmedi. Ayarlar > Yapay zekâ sayfasından anahtarı kontrol edin.",
   "ai.provider_balance":

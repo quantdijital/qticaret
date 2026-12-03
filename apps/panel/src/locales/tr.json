@@ -881,8 +881,8 @@
           },
           "own_keys": {
             "label": "Kendi yapay zekâ anahtarınız",
-            "summary": "Yapay zekâ servislerine mağazanın kendi anahtarıyla bağlanılır.",
-            "description": "Yapay zekâ servislerine mağazanın kendi hesabının anahtarıyla bağlanılır; kullanım ücretini servis doğrudan mağazaya yansıtır. Bağlantılar Ayarlar > Yapay zekâ'da."
+            "summary": "Platformun izin verdiği mağaza yapay zekâya kendi anahtarıyla bağlanır.",
+            "description": "Platformun izin verdiği mağaza yapay zekâ servislerine kendi hesabının anahtarıyla bağlanır; kullanım ücretini servis doğrudan mağazaya yansıtır. Bağlantılar Ayarlar > Yapay zekâ'da."
           },
           "platform_credits": {
             "label": "Platform kredisi",
@@ -16371,20 +16371,20 @@
       "setting": {
         "title": "Yardımcı",
         "description": "Panelin sağında açılan yardımcı: ne yapmak istediğinizi yazınca işin yapıldığı ekranı gösterir. Kısayolu ⌘J / Ctrl+J.",
-        "detail": "Personelin yazdığı metin mağazanın bağlı yapay zekâ servisine gider. Sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir.",
+        "detail": "Personelin yazdığı metin yapay zekâ servisine gider. Sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir.",
         "ownerOnly": "Personelin yazdığı metin dış servise gittiği için bu ayarı yalnız mağaza sahibi açıp kapatabilir.",
-        "connect": "Yapay zekâyı bağla: yukarıdaki listeden araç çağırmayı destekleyen bir servis bağlayınca açılabilir.",
+        "connect": "Şu an sohbeti çalıştırabilecek bir yapay zekâ servisi yok; Ayarlar > Yapay zekâ'ya bakın.",
         "confirmTitle": "Yardımcı açılsın mı?",
         "confirmDescription": "Açmadan önce yardımcının ne yaptığını ve metnin nereye gittiğini okuyun.",
         "confirmWhat": "Ne yapar: personelin sorusuna göre paneldeki ilgili ekranı gösterir. Kendiliğinden hiçbir şeyi değiştirmez.",
-        "confirmWhere": "Metin nereye gider: personelin yazdığı metin mağazanın bağlı yapay zekâ servisine, mağazanın o servisle sözleşmesiyle gider; servis yurt dışında olabilir. Müşteri adı, telefon gibi kişisel bilgi yazılmamalıdır.",
+        "confirmWhere": "Metin nereye gider: personelin yazdığı metin yapay zekâ servisine gider (platform kredisinde platformun anlaştığı servis); servis yurt dışında olabilir. Müşteri adı, telefon gibi kişisel bilgi yazılmamalıdır.",
         "confirmKeep": "Saklama: sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir. Yazılan metin veritabanına ve kayıtlara yazılmaz.",
         "confirmAction": "Yardımcıyı aç"
       }
     },
     "title": "Yapay zekâ",
-    "description": "Kendi anahtarınızla bağladığınız servisler ürün metni ve görsel taslakları hazırlar.",
-    "notInPlan": "Paketiniz kendi anahtarınızla yapay zekâ kullanmayı kapsamıyor. Kayıtlı anahtarlar silinmez, paketiniz değişince yeniden çalışır.",
+    "description": "Ürün metinlerini ve görsel taslaklarını yapay zekâ hazırlar; platform kredisiyle çalışır.",
+    "notInPlan": "Kendi anahtarınızla kullanım mağazanıza açık değil; kayıtlı anahtarlar kullanılmıyor, isterseniz silebilirsiniz.",
     "capabilities": {
       "text": "Metin yazma",
       "vision": "Görseli anlama",
@@ -16592,7 +16592,7 @@
     "errors": {
       "no_service": "Bu işi yapabilen bağlı bir yapay zekâ servisi yok.",
       "service_unavailable": "Seçilen servis artık bu işi yapamıyor. Listeden başka bir servis seçin.",
-      "own_keys_not_in_plan": "Paketiniz kendi anahtarınızla yapay zekâ kullanmayı kapsamıyor.",
+      "own_keys_not_in_plan": "Kendi yapay zekâ anahtarınızı bağlamak mağazanıza açık değil; yapay zekâ platform kredisiyle çalışır.",
       "key_rejected": "{{name}} anahtarı kabul etmedi. Anahtarı Ayarlar › Yapay zekâ'dan değiştirin.",
       "provider_balance": "{{name}} hesabında bakiye ya da kota kalmamış.",
       "provider_busy": "{{name}} şu an yoğun. Biraz sonra yeniden deneyin.",
@@ -16861,7 +16861,7 @@
     },
     "credits": {
       "title": "Platform kredisi",
-      "description": "Yapay zekâ işleri kendi anahtarınız olmadan, bu krediyle çalışır.",
+      "description": "Yapay zekâ işleri bu krediyle çalışır; paketiniz her ay kredi verir.",
       "plan": "Bu ay {{remaining}} kredi kaldı",
       "planRenews": "{{date}} tarihinde yenilenir",
       "planUsedUp": "Bu ayın kredisi bitti; {{date}} tarihinde yenilenir.",
@@ -16891,8 +16891,10 @@
         "packCredits": "{{credits}} kredi",
         "submit": "Talep gönder",
         "refresh": "Listeyi yenile"
-      }
-    }
+      },
+      "chatTurn": "Sohbette ve Yardımcı'da her soru {{credits}} kredi."
+    },
+    "noCredits": "Yapay zekâ şu an kullanılamıyor: platform kredisi mağazanıza açık değil."
   },
   "sampleCatalog": {
     "badge": "Örnek",

@@ -873,7 +873,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.service_unavailable":
     "The chosen service is not connected or cannot do this. Pick another service from the list.",
   "ai.own_keys_not_in_plan":
-    "Your plan does not include using AI with your own service key (BYOK).",
+    "Connecting your own AI key is not open to your shop; AI runs on platform credits.",
   "ai.key_rejected": "The service did not accept the API key. Check the key under Settings > AI.",
   "ai.provider_balance":
     "Your account at the service has no balance or quota left. Check your account in the service's own dashboard.",
