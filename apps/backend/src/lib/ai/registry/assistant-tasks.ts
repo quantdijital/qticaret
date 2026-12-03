@@ -53,3 +53,19 @@ export const CHAT_LOOP_LIMITS = {
   contextMessages: 60,
   maxTokens: CHAT_TASK.maxTokens ?? 4_000,
 } as const
+
+/**
+ * The side assistant's ceilings with the read tools (adr/0079 Ek
+ * 2026-12-03): the same 4 model calls and 6 tool runs a turn (so the
+ * same most credits a turn); a read tool's result up to 8,000 characters
+ * (a report's totals and a few rows) and 2,000 output tokens (a model
+ * that reasons before it answers needs the room; the reply itself stays
+ * 2,000 characters, `ASSISTANT_TASK.maxLength`).
+ */
+export const ASSISTANT_DATA_LIMITS = {
+  modelCalls: 4,
+  toolRuns: 6,
+  toolResultChars: 8_000,
+  contextMessages: 12,
+  maxTokens: 2_000,
+} as const

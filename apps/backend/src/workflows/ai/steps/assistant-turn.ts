@@ -13,7 +13,9 @@ import { noReply, replyOf } from "../../../lib/ai/assistant/reply"
 import type { Reply } from "../../../lib/ai/assistant/reply"
 import { visibleScreens } from "../../../lib/ai/assistant/screens"
 import { assistantSystem, screenContextBlock } from "../../../lib/ai/assistant/system"
-import { toolsFor } from "../../../lib/ai/assistant/tools"
+import { OFFER_CHAT_TOOL, openInChatOf } from "../../../lib/ai/assistant/open-in-chat"
+import type { OpenInChat } from "../../../lib/ai/assistant/open-in-chat"
+import { forgetReadResults } from "../../../lib/ai/assistant/forget-reads"
 import type { AssistantLocale } from "../../../lib/ai/assistant/tools"
 import { withAiBreaker } from "../../../lib/ai/breaker"
 import { textTargetOf, toolConnectorWith } from "../../../lib/ai/connector-of"
@@ -21,9 +23,13 @@ import type { ToolConnector } from "../../../lib/ai/connectors/types"
 import { aiProviderError, aiValidationError } from "../../../lib/ai/errors"
 import type { AiErrorKey } from "../../../lib/ai/errors"
 import { failureOf, notTakenByService } from "../../../lib/ai/outcome"
-import { ASSISTANT_TASK } from "../../../lib/ai/registry/assistant-tasks"
+import { TurnData } from "../../../lib/ai/chat/datasets"
+import type { ChatToolContext } from "../../../lib/ai/chat/tools/types"
+import { ASSISTANT_DATA_LIMITS, ASSISTANT_TASK } from "../../../lib/ai/registry/assistant-tasks"
 import { redactPersonalData } from "../../../lib/ai/redact"
+import { turkishDay } from "../../../lib/dashboard"
 import type { StaffRole } from "../../../lib/staff/permissions"
+import { CHAT_READ_TOOLS, assistantToolsFor } from "../chat-tools"
 import { claimAssistantCall, releaseAssistantCall } from "./assistant-claims"
 import type { AssistantClaim } from "./assistant-claims"
 import { chargeTally } from "../charge-tally"
@@ -40,7 +46,10 @@ import type { AiRoute } from "../transport-for"
  */
 
 /** A turn waits for its answer at most this long (adr/0079 §2). */
-export const TURN_TIMEOUT_MS = 60_000
+export const TURN_TIMEOUT_MS = 90_000
+/** Characters a read tool's datasets may take of its result; the rest is its totals. */
+const RESULT_BUDGET = ASSISTANT_DATA_LIMITS.toolResultChars - 2_500
+const READ_TOOLS: ReadonlySet<string> = new Set(CHAT_READ_TOOLS.map((tool) => tool.id))
 
 // Who asks and which service runs the turn: its own file, here for the workflow
 export { assistantAccessStep } from "./assistant-access"
@@ -75,6 +84,8 @@ export interface AssistantRunOutput {
   record: ConversationRecord | null
   /** This turn's messages as the panel shows them. */
   reply: Reply | null
+  /** "Sohbette aç" under the reply: the person's own question (`open-in-chat.ts`). */
+  open_in_chat: OpenInChat | null
   user_text: string
   /** Why the turn did not answer: the route raises it after the calls are recorded. */
   error: { kind: "provider" | "refused"; key: AiErrorKey; code: string } | null
@@ -133,6 +144,7 @@ export const assistantRunStep = createStep(
       conversation_id: conversationId,
       record: null,
       reply: null,
+      open_in_chat: null,
       user_text: userText,
       model: textTargetOf(input.service, "text")?.target.model ?? "",
     }
@@ -164,14 +176,23 @@ export const assistantRunStep = createStep(
     const claims: AssistantClaim[] = []
     // Set inside the claim: an object, so the check after the loop is not narrowed away
     const refused: { by: "daily_limit" | "credits" | null } = { by: null }
-    const loop = await runAssistantLoop({
+    const context: ChatToolContext = {
+      role: input.role,
+      locale: input.locale,
+      screens,
+      scope: container,
+      turn: new TurnData(),
+      resultBudget: RESULT_BUDGET,
+    }
+    const loop = await runAssistantLoop<ChatToolContext>({
       connector,
-      system: assistantSystem(input.locale),
+      system: assistantSystem(input.locale, turkishDay(new Date())),
       screen: screenContextBlock(open),
       history: existing?.messages ?? [],
       message: userText,
-      tools: toolsFor(input.role, features),
-      context: { role: input.role, locale: input.locale, screens },
+      tools: assistantToolsFor(input.role, features),
+      context,
+      limits: ASSISTANT_DATA_LIMITS,
       claim: async () => {
         const claimed = await claimAssistantCall(container, input.user_id, new Date(), monthly)
         if (!claimed.ok) {
@@ -213,8 +234,9 @@ export const assistantRunStep = createStep(
     }
     const reply =
       loop.text === null ? noReply(input.locale) : replyOf(loop.text, screens, input.locale)
-    // The reply is kept as the person saw it, not as the model wrote it
-    const added = loop.added.slice(0, -1)
+    // The reply is kept as the person saw it, not as the model wrote it; a read
+    // tool's result is not kept (the next turn reads again)
+    const added = forgetReadResults(loop.added, READ_TOOLS)
     const record: ConversationRecord = {
       user_id: input.user_id,
       created_at: existing?.created_at ?? now,
@@ -229,6 +251,11 @@ export const assistantRunStep = createStep(
       ...base,
       record,
       reply,
+      open_in_chat: openInChatOf({
+        offered: (loop.toolCounts[OFFER_CHAT_TOOL] ?? 0) > 0,
+        replyPassed: reply.problems.length === 0,
+        question: userText,
+      }),
       error: null,
       calls: callRecords(loop, reply, tally),
       tool_counts: loop.toolCounts,

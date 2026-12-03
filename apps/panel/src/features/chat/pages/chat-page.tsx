@@ -18,6 +18,7 @@ import { ConversationList } from "../components/conversation-list"
 import { ThreadSkeleton } from "../components/thread-skeleton"
 import { useAskFromAddress } from "../use-ask-from-address"
 import { useChatTurn } from "../use-chat-turn"
+import { useHandedQuestion } from "../use-handed-question"
 import { useThreadScroll } from "../use-thread-scroll"
 
 /** A question a link asks once (`?q=`, a key of the closed list), and how it leaves the address. */
@@ -77,6 +78,8 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
     },
   })
   useAskFromAddress(ask, openId, turn.send, onAsked ?? (() => undefined))
+  // The side assistant's "Sohbette aç": its question waits in the box, unsent
+  const handed = useHandedQuestion()
   const detail = useQuery({ ...conversationQuery(openId ?? ""), enabled: openId !== null })
 
   const list = (
@@ -225,6 +228,8 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
         </div>
         {openId !== null && detail.isError ? null : (
           <ChatComposer
+            key={handed?.key ?? 0}
+            initialDraft={handed?.text}
             waiting={turn.waiting}
             focusKey={openId ?? "new"}
             onSend={(text) => {

@@ -5,6 +5,7 @@ import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
+import { handOffQuestion } from "@/features/chat/prefill"
 import { AssistantMessageView } from "./assistant-message"
 import { useAssistant } from "./assistant-state"
 import { assistantFailureText } from "./failure-text"
@@ -45,6 +46,13 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
 
   const submit = () => {
     send(draft)
+  }
+
+  // "Sohbette aç": the question waits in the chat page's box; the person sends it
+  const openInChat = (question: string) => {
+    handOffQuestion(question)
+    assistant.setOpen(false)
+    void navigate({ to: "/chat" })
   }
 
   return (
@@ -134,7 +142,7 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
           </div>
         ) : null}
         {messages.map((message, index) => (
-          <AssistantMessageView key={index} message={message} />
+          <AssistantMessageView key={index} message={message} onOpenInChat={openInChat} />
         ))}
         {pending ? (
           <p className="text-sm text-muted-foreground" role="status">
