@@ -13,6 +13,7 @@ import type PlatformSettingsModuleService from "../../src/modules/platform-setti
 import { STAFF_ROLES_MODULE } from "../../src/modules/staff-roles"
 import type StaffRolesModuleService from "../../src/modules/staff-roles/service"
 import { runDueActions } from "../../src/workflows/ai/chat-actions/scheduler"
+import { removeStaffMemberWorkflow } from "../../src/workflows/staff/remove-member"
 import { createAdminUser } from "../helpers/admin"
 import { connectFake, pushPlan } from "../helpers/ai"
 import { managedForThisFile } from "../helpers/control-plane"
@@ -102,7 +103,7 @@ medusaIntegrationTestRunner({
     }
 
     /** "Run it in an hour, put it back tomorrow": the card, approved, waiting. */
-    async function planRise(revert = true): Promise<ActionCard> {
+    async function planRise(revert = true, headers = owner.headers): Promise<ActionCard> {
       const steps = [
         () =>
           call("propose_action", {
@@ -129,7 +130,7 @@ medusaIntegrationTestRunner({
         http.post<Turn>(
           "/admin/ai/chat/turns",
           { message: "bir saat sonra %10 zam yap, yarın geri al" },
-          { headers: owner.headers }
+          { headers }
         )
       )
       expect(answer.status).toBe(200)
@@ -141,7 +142,7 @@ medusaIntegrationTestRunner({
       }
       expect(card.status).toBe("proposed")
       expect(card.schedule?.text).toContain("uygulanacak")
-      const approved = await click(card.action_id, "confirm")
+      const approved = await click(card.action_id, "confirm", headers)
       expect(approved.status).toBe(200)
       return approved.data.action
     }
@@ -300,6 +301,46 @@ medusaIntegrationTestRunner({
       expect(now.data.action.status).toBe("done")
       expect(await priceOf(productId)).toBe(110)
       expect((await click(card.action_id, "run-now")).status).toBe(409)
+    })
+
+    it("keeps a conversation with a plan ahead from being deleted (PR #697 review C1)", async () => {
+      const card = await planRise(false)
+      const conversation = (await planned(owner.headers)).data.actions[0]?.conversation_id ?? ""
+      expect(conversation).not.toBe("")
+      const remove = () =>
+        settle(
+          http.delete(`/admin/ai/chat/conversations/${conversation}`, { headers: owner.headers })
+        )
+
+      expect((await remove()).status).toBe(409)
+      await click(card.action_id, "cancel")
+      expect((await remove()).status).toBe(200)
+    })
+
+    it("cancels a removed member's plans, keeps their return and makes it, the team told (C1)", async () => {
+      const staff = await createAdminUser(http, getContainer(), "admin")
+      const waiting = await planRise(false, staff.headers)
+      const made = await planRise(true, staff.headers)
+      expect((await click(made.action_id, "run-now", staff.headers)).status).toBe(200)
+      expect(await priceOf(productId)).toBe(110)
+
+      await removeStaffMemberWorkflow(getContainer()).run({ input: { user_id: staff.userId } })
+
+      const team = (trigger: string) =>
+        getContainer().resolve(Modules.NOTIFICATION).listNotifications({ trigger_type: trigger })
+      expect(await team("ai.action_team_cancelled")).toHaveLength(1)
+      const list = (await planned(owner.headers)).data.actions
+      expect(list.map((row) => row.action_id)).not.toContain(waiting.action_id)
+      expect(list.find((row) => row.action_id === made.action_id)).toMatchObject({
+        orphaned: true,
+        by: null,
+        can_cancel_revert: true,
+      })
+
+      await dueNow(made.action_id, "revert_at")
+      expect((await runDueActions(getContainer())).reverted).toEqual([made.action_id])
+      expect(await priceOf(productId)).toBe(100)
+      expect(await team("ai.action_team_reverted")).toHaveLength(1)
     })
   },
 })

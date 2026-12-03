@@ -1,5 +1,6 @@
 import { PANEL_SCREENS } from "../../../lib/ai/assistant/screens"
 import type { AssistantLocale } from "../../../lib/ai/assistant/tools/types"
+import { revertPending } from "../../../lib/ai/chat/actions/block"
 import type { ActionRow } from "../../../lib/ai/chat/actions/block"
 import { DEFAULT_ZONE, scheduleText } from "../../../lib/ai/chat/actions/schedule"
 import { ACTION_TITLES } from "../../../lib/ai/chat/actions/texts"
@@ -17,7 +18,8 @@ import { runsNothing, undoUntil } from "./steps"
  * eylemler"): what its row is written as, and the reply the conversation
  * gets. A planned run ends as a click's would, with when it ran; a planned
  * return as an undo's; a run that may have a planned return offers no
- * "Geri al" (the plan puts it back), and a failed one drops the plan.
+ * "Geri al" (the plan puts it back), and a failed one keeps the plan only
+ * for what it wrote.
  */
 
 const FAILED: Readonly<Record<AssistantLocale, string>> = {
@@ -33,6 +35,11 @@ const PARTLY: Readonly<Record<AssistantLocale, string>> = {
 const HALFWAY: Readonly<Record<AssistantLocale, string>> = {
   tr: " Yazılan kayıtlar Geri al ile geri alınabilir.",
   en: " What was written can be taken back with Undo.",
+}
+
+const HALFWAY_PLANNED: Readonly<Record<AssistantLocale, string>> = {
+  tr: " Yazılan kayıtlar planlanan dönüş saatinde eski haline getirilecek.",
+  en: " What was written goes back at the planned return time.",
 }
 
 const PLANNED: Readonly<Record<AssistantLocale, string>> = {
@@ -83,14 +90,17 @@ export function settleOf(
         }
   }
   if (ran.outcome === null) {
-    // Failed mid-way: what it wrote stays undoable for the usual window; no return is planned
+    // Failed mid-way: what it wrote stays undoable. A planned return is kept for it, so it
+    // still goes back at its time (PR #697 review: a return never silently vanishes); with
+    // none planned, "Geri al" for the usual window
     const partial = undoable && ran.undo !== null
+    const returns = partial && row.revert_at !== null
     return {
       status: "failed",
       error_code: ran.error ?? "ai.action_failed",
-      undo_until: partial ? new Date(now.getTime() + UNDO_TTL_MS) : null,
+      undo_until: partial && !returns ? new Date(now.getTime() + UNDO_TTL_MS) : null,
       ...(partial ? { result: { undo: ran.undo } } : {}),
-      revert_at: null,
+      ...(returns ? {} : { revert_at: null }),
     }
   }
   // A planned return stands for "Geri al"; one that has nothing to put back is dropped
@@ -153,7 +163,13 @@ export function replyOf(
       ? op === "revert"
         ? REVERT_FAILED[locale].replace("{reason}", reason)
         : FAILED[locale].replace("{reason}", reason) +
-          (row.status === "failed" && row.undo_until !== null ? HALFWAY[locale] : "")
+          (row.status !== "failed"
+            ? ""
+            : revertPending(row, row.status)
+              ? HALFWAY_PLANNED[locale]
+              : row.undo_until !== null
+                ? HALFWAY[locale]
+                : "")
       : outcome.text +
         (outcome.failed > 0 ? PARTLY[locale].replace("{n}", String(outcome.failed)) : "")
   const screen = PANEL_SCREENS.find((each) => each.key === row.preview.screen)

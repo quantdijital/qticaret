@@ -31,9 +31,19 @@ async function namesOf(
   )
 }
 
-function itemOf(row: ScheduledRow, mine: boolean, by: string | null, now: Date) {
+function itemOf(
+  row: ScheduledRow,
+  who: { mine: boolean; by: string | null; orphaned: boolean },
+  now: Date
+) {
+  const { mine, by, orphaned } = who
   const status = isStuck(row, now) ? "failed" : row.status
-  const revertAhead = status === "done" && row.revert_at !== null && row.has_undo
+  // Done, or a run failed mid-way that kept what it wrote; a return cut short is over
+  const revertAhead =
+    (status === "done" || status === "failed") &&
+    row.status !== "undoing" &&
+    row.revert_at !== null &&
+    row.has_undo
   const code =
     row.error_code ?? (status === "failed" && isStuck(row, now) ? "ai.action_interrupted" : null)
   return {
@@ -48,8 +58,10 @@ function itemOf(row: ScheduledRow, mine: boolean, by: string | null, now: Date) 
     ran_at: row.ran_at === null ? null : new Date(row.ran_at).toISOString(),
     error: code === null ? null : { code, message: serverErrorMessage(code, row.locale) },
     mine,
-    // Another's: who approved it (their conversation is not linked)
-    by: mine ? null : by,
+    // Another's: who approved it (their conversation is not linked). Orphaned: its approver
+    // left the team; the system still makes its return, a manager may cancel it (review C1)
+    by: mine || orphaned ? null : by,
+    orphaned,
     conversation_id: mine ? row.conversation_id : null,
     can_cancel: status === "scheduled",
     can_cancel_revert: revertAhead,
@@ -72,8 +84,10 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
   const names = await namesOf(req, others)
   res.json({
     scope: all ? "all" : "own",
-    actions: rows.map((row) =>
-      itemOf(row, row.user_id === userId, names.get(row.user_id) ?? null, now)
-    ),
+    actions: rows.map((row) => {
+      const mine = row.user_id === userId
+      const by = names.get(row.user_id) ?? null
+      return itemOf(row, { mine, by, orphaned: !mine && by === null }, now)
+    }),
   })
 }

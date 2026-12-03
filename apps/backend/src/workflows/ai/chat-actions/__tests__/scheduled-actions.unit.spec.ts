@@ -159,7 +159,7 @@ describe("the job at a planned action's time", () => {
     expect(store.byId.get(rowOf().id)?.status).toBe("scheduled")
   })
 
-  it("runs nothing for an approver gone or whose role no longer allows it: failed, told", async () => {
+  it("runs nothing for an approver gone or whose role no longer allows it: failed, told if still here", async () => {
     for (const role of [null, "readonly"] as const) {
       jest.clearAllMocks()
       const store = fakeStore([scheduled()])
@@ -171,6 +171,11 @@ describe("the job at a planned action's time", () => {
         status: "failed",
         error_code: "ai.action_forbidden_at_run",
       })
+      if (role === null) {
+        // Gone: no one to tell
+        expect(notifications.createNotifications).not.toHaveBeenCalled()
+        continue
+      }
       expect(alertOf()).toMatchObject({
         trigger_type: "ai.action_failed",
         receiver_id: "user_1",

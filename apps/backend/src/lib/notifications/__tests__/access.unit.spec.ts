@@ -169,6 +169,21 @@ describe("which roles get which alerts (adr/0040)", () => {
     }
   })
 
+  it("gives a planned action's team alerts to owners and admins only; its own to everyone (PR #697)", () => {
+    const team = [
+      "ai.action_team_cancelled",
+      "ai.action_team_reverted",
+      "ai.action_team_revert_failed",
+      "ai.action_team_interrupted",
+    ]
+    expect(visibleTriggers("admin")).toEqual(expect.arrayContaining(team))
+    for (const role of ["operations", "readonly"] as const) {
+      const visible = visibleTriggers(role) ?? []
+      expect(team.filter((kind) => visible.includes(kind))).toEqual([])
+      expect(visible).toEqual(expect.arrayContaining(["ai.action_ran", "ai.action_interrupted"]))
+    }
+  })
+
   it("gives the owner every kind, the unknown ones too, and anyone else no unknown one", () => {
     expect(visibleTriggers("owner")).toBeNull()
     for (const role of ["admin", "operations", "readonly"] as const) {

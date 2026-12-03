@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
-import { secondConfirmOf } from "../../../lib/ai/chat/actions/block"
-import { SCHEDULE_REMIND_MS } from "../../../lib/ai/chat/actions/types"
+import { secondConfirmOf, undoUntilOf } from "../../../lib/ai/chat/actions/block"
+import { SCHEDULE_REMIND_MS, STUCK_MS } from "../../../lib/ai/chat/actions/types"
 import { errorSummary, logger } from "../../../lib/logging"
 import type { StaffRole } from "../../../lib/staff/permissions"
 import { isSupportActor } from "../../../lib/support-access/session"
@@ -9,7 +9,7 @@ import { AI_CHAT_MODULE } from "../../../modules/ai-chat"
 import type AiChatModuleService from "../../../modules/ai-chat/service"
 import { STAFF_ROLES_MODULE } from "../../../modules/staff-roles"
 import type StaffRolesModuleService from "../../../modules/staff-roles/service"
-import { notifyApprover } from "./notify"
+import { notifyApprover, tellInterrupted } from "./notify"
 import { chatActionWorkflow } from "./workflow"
 
 /**
@@ -34,6 +34,8 @@ export interface SchedulerRun {
   reminded: string[]
   /** Taken by another run (or a click) first, or refused: nothing done by this run. */
   skipped: string[]
+  /** Cut short earlier (the server stopped mid-way): closed as failed, told. */
+  interrupted: string[]
 }
 
 /**
@@ -65,8 +67,9 @@ async function runOne(
   due: { id: string; user_id: string },
   op: "run" | "revert"
 ): Promise<boolean> {
-  const role = await approverRole(container, due.user_id)
   try {
+    // In the try: one approver unread skips one action, not the minute (review D1)
+    const role = await approverRole(container, due.user_id)
     await chatActionWorkflow(container).run({
       input: {
         user_id: due.user_id,
@@ -98,12 +101,44 @@ async function runOne(
   }
 }
 
+/**
+ * Planned runs and returns cut short (the server stopped mid-way) closed
+ * as failed, as a click on them would, and their approver and the team
+ * told (PR #697 review O3): what a run wrote still goes back at its
+ * planned return, or by "Geri al".
+ */
+async function closeStuck(container: MedusaContainer, now: Date): Promise<string[]> {
+  const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
+  const closed: string[] = []
+  for (const row of await store.stuckPlans(new Date(now.getTime() - STUCK_MS), SCHEDULE_BATCH)) {
+    try {
+      const failed = await store.failStuck(row.user_id, row.id, {
+        cutoff: new Date(now.getTime() - STUCK_MS),
+        undo_until: undoUntilOf(row, now),
+      })
+      if (failed !== null) {
+        const role = await approverRole(container, row.user_id)
+        await tellInterrupted(container, failed, role !== null)
+        closed.push(row.id)
+      }
+    } catch (error) {
+      logger.warn({
+        event: "ai.scheduled_action_stuck_unclosed",
+        actionId: row.id,
+        err: errorSummary(error),
+      })
+    }
+  }
+  return closed
+}
+
 export async function runDueActions(
   container: MedusaContainer,
   now: Date = new Date()
 ): Promise<SchedulerRun> {
   const store = container.resolve<AiChatModuleService>(AI_CHAT_MODULE)
-  const result: SchedulerRun = { ran: [], reverted: [], reminded: [], skipped: [] }
+  const result: SchedulerRun = { ran: [], reverted: [], reminded: [], skipped: [], interrupted: [] }
+  result.interrupted = await closeStuck(container, now)
   for (const row of await store.dueReminders(now, SCHEDULE_REMIND_MS, 50)) {
     // Marked for every planned one, told only for a wide change: once each
     if (

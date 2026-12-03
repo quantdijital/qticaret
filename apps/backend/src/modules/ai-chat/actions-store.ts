@@ -211,8 +211,13 @@ export class AiChatActionStore extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<ActionRow | null> {
     const [row] = await managerOf(sharedContext).execute<ActionRow[]>(
+      // A run cut short keeps its planned return for what it wrote (that return stands for
+      // "Geri al"); a return cut short was tried: its plan ends, "Geri al" is left
       `UPDATE ai_chat_action
-          SET status = 'failed', error_code = 'ai.action_interrupted', undo_until = ?
+          SET status = 'failed', error_code = 'ai.action_interrupted',
+              undo_until = CASE WHEN status = 'confirmed' AND revert_at IS NOT NULL
+                THEN NULL ELSE ? END,
+              revert_at = CASE WHEN status = 'undoing' THEN NULL ELSE revert_at END
         WHERE id = ? AND user_id = ? AND deleted_at IS NULL
           AND status IN ('confirmed', 'undoing') AND updated_at <= ?
         RETURNING ${ACTION_COLUMNS}`,

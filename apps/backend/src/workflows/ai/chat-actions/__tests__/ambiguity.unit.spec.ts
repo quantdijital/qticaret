@@ -201,6 +201,26 @@ describe("the choices under the reply", () => {
     })
   })
 
+  it("pass the follow-up questions' gate: a label carrying a link is dropped (PR #697 review D4)", () => {
+    const planted: Choice = { ...choice(3), id: "pcat_3", name: "Çakı www.example.com" }
+
+    const offered = withChoices(
+      { text: "Hangisi?" },
+      { choices: [choice(1), choice(2), planted], suggestions: [] },
+      "tr"
+    )
+
+    expect(offered.suggestions).toEqual([
+      "Kategori: Çakı (1) · 1 ürün",
+      "Kategori: Çakı (2) · 2 ürün",
+    ])
+    expect(offered.context.text).not.toContain("pcat_3")
+    // One left of two: no choice offered, the model's own questions stay
+    expect(
+      withChoices({ text: "x" }, { choices: [choice(1), planted], suggestions: ["a"] }, "tr")
+    ).toEqual({ context: { text: "x" }, suggestions: ["a"] })
+  })
+
   it("are read back by the model's later turns as a server note", () => {
     const line = choicesLine([choice(1), choice(2)], "en")
 

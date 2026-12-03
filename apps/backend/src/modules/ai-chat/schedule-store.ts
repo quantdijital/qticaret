@@ -79,6 +79,25 @@ export class AiChatScheduleStore extends AiChatActionStore {
   }
 
   /**
+   * Planned runs and returns cut short (no sign of life since `cutoff`):
+   * the job closes them as a click would (PR #697 review O3).
+   */
+  @InjectManager()
+  async stuckPlans(
+    cutoff: Date,
+    limit: number,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<ActionRow[]> {
+    return await managerOf(sharedContext).execute<ActionRow[]>(
+      `SELECT ${ACTION_COLUMNS} FROM ai_chat_action
+        WHERE status IN ('confirmed', 'undoing') AND updated_at <= ?
+          AND (run_at IS NOT NULL OR revert_at IS NOT NULL) AND deleted_at IS NULL
+        ORDER BY updated_at LIMIT ?`,
+      [cutoff, limit]
+    )
+  }
+
+  /**
    * Takes a due action for the job in one statement: a planned run
    * scheduled → confirmed, a planned return done → undoing, only while its
    * time has come; null when another run (or a click) took it first.

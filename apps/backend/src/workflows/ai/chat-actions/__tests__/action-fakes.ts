@@ -5,6 +5,7 @@ import type { ActionStatus } from "../../../../lib/ai/chat/actions/types"
 import type { StaffRole } from "../../../../lib/staff/permissions"
 import { AI_CHAT_MODULE } from "../../../../modules/ai-chat"
 import { AUDIT_LOG_MODULE } from "../../../../modules/audit-log"
+import { PLATFORM_SETTINGS_MODULE } from "../../../../modules/platform-settings"
 import type { ActionOp } from "../steps"
 import { chatActionWorkflow } from "../workflow"
 
@@ -104,7 +105,7 @@ export function fakeStore(rows: ActionRow[]) {
         row !== undefined &&
         (kind === "run"
           ? row.status === "scheduled" && due(row.run_at, now)
-          : row.status === "done" && due(row.revert_at, now))
+          : (row.status === "done" || row.status === "failed") && due(row.revert_at, now))
       if (row === undefined || !open) {
         return Promise.resolve(null)
       }
@@ -115,7 +116,8 @@ export function fakeStore(rows: ActionRow[]) {
     dropRevert: jest.fn((id: string, userId: string | null, now: Date) => {
       const row = byId.get(id)
       if (
-        row?.status !== "done" ||
+        row === undefined ||
+        !(row.status === "done" || row.status === "failed") ||
         row.revert_at === null ||
         (userId !== null && row.user_id !== userId)
       ) {
@@ -170,9 +172,12 @@ export function fakeStore(rows: ActionRow[]) {
         ) {
           return Promise.resolve(null)
         }
+        // As the statement: a run cut short keeps its planned return, a return cut short ends
+        row.undo_until =
+          row.status === "confirmed" && row.revert_at !== null ? null : stuck.undo_until
+        row.revert_at = row.status === "undoing" ? null : row.revert_at
         row.status = "failed"
         row.error_code = "ai.action_interrupted"
-        row.undo_until = stuck.undo_until
         return Promise.resolve({ ...row })
       }
     ),
@@ -185,6 +190,11 @@ export const audit = { record: jest.fn(() => Promise.resolve(undefined)) }
 /** The bell's writes (a planned action's outcome to its approver). */
 export const notifications = { createNotifications: jest.fn(() => Promise.resolve([])) }
 
+/** The platform settings a planned run reads: the assistant feature. */
+export function platformSettings(on: boolean) {
+  return { isFeatureEnabled: jest.fn(() => Promise.resolve(on)) }
+}
+
 export function run(
   store: ReturnType<typeof fakeStore>,
   op: ActionOp,
@@ -193,12 +203,15 @@ export function run(
     role?: StaffRole | null
     by?: "person" | "scheduler"
     manager?: boolean
+    /** The shop's assistant on (the default) or off at run time. */
+    feature?: boolean
   } = {}
 ) {
   const container = createMedusaContainer()
   container.register(AI_CHAT_MODULE, asValue(store))
   container.register(AUDIT_LOG_MODULE, asValue(audit))
   container.register(Modules.NOTIFICATION, asValue(notifications))
+  container.register(PLATFORM_SETTINGS_MODULE, asValue(platformSettings(who.feature ?? true)))
   return chatActionWorkflow(container)
     .run({
       input: {
