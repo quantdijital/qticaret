@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto"
 import type { ICustomerModuleService } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
@@ -520,6 +521,59 @@ medusaIntegrationTestRunner({
         message: "ai.assistant_conversation_gone",
       })
       expect(converse).toHaveLength(0)
+    })
+
+    it("runs a turn sent twice once: a repeat is a 409, pointed at its conversation once answered", async () => {
+      await settings().setFeature(AI_ASSISTANT, true, null)
+      await connectFake(http, owner.headers, key)
+      // The service holds its answer until the repeat has been heard
+      let answer: () => void = () => undefined
+      const held = new Promise<void>((resolve) => {
+        answer = resolve
+      })
+      const converse = jest.spyOn(fakeToolConnector, "converse").mockImplementation(async () => {
+        await held
+        return { text: "Bugün iki sipariş var.", usage: USAGE }
+      })
+      const body = { message: "bugün kaç sipariş var", turn_id: randomUUID() }
+
+      const first = turn(owner.headers, body)
+      for (let wait = 0; converse.mock.calls.length === 0 && wait < 100; wait++) {
+        await new Promise((resolve) => setTimeout(resolve, 50))
+      }
+      expect(converse).toHaveBeenCalledTimes(1)
+      // While it runs: refused, nothing asked of the service, no conversation named
+      const during = await turn(owner.headers, body)
+      expect(during.status).toBe(409)
+      expect(during.data).toMatchObject({ message: "ai.chat_turn_in_progress" })
+      expect(during.data).not.toHaveProperty("conversation_id")
+      answer()
+      const answered = await first
+      expect(answered.status).toBe(200)
+
+      // Once answered: the plain route and the stream point at the conversation, run nothing
+      const after = await turn(owner.headers, body)
+      expect(after.status).toBe(409)
+      expect(after.data).toMatchObject({
+        message: "ai.chat_turn_in_progress",
+        conversation_id: answered.data.conversation.id,
+      })
+      const streamedAfter = await streamed(owner.headers, body)
+      expect(streamedAfter.status).toBe(409)
+      expect(JSON.parse(streamedAfter.data) as unknown).toMatchObject({
+        conversation_id: answered.data.conversation.id,
+      })
+      expect(converse).toHaveBeenCalledTimes(1)
+      expect(await aiRecords(getContainer()).usages()).toHaveLength(1)
+      const read = await get<{ messages: Message[] }>(
+        `/admin/ai/chat/conversations/${answered.data.conversation.id}`
+      )
+      expect(read.data.messages).toHaveLength(2)
+
+      // Another person's turn with the same id is theirs; an id that is no UUID is refused
+      const other = await createAdminUser(http, getContainer(), "admin")
+      expect((await turn(other.headers, body)).status).toBe(200)
+      expect((await turn(owner.headers, { message: "x", turn_id: "abc" })).status).toBe(400)
     })
   },
 })

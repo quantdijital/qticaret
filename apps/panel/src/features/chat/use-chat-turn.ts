@@ -1,6 +1,9 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { TURN_HARD_CAP_MS } from "./api/chat"
+import { awaitRepeatedTurn, baselineOf, repeatedTurnOf } from "./api/repeat"
+import type { TurnBaseline } from "./api/repeat"
 import { sendChatTurn } from "./api/stream"
 import { applyTurn } from "./api/queries"
 import { MESSAGE_MAX } from "./api/types"
@@ -10,6 +13,10 @@ import type { ChatStep, Conversation } from "./api/types"
 export interface Turn {
   conversationId: string | null
   text: string
+  /** The message's id for the backend: the same when it is sent again ("Yeniden dene"). */
+  turnId: string
+  /** What the page held when it was first sent, to tell its answer by (`api/repeat.ts`). */
+  baseline: TurnBaseline
 }
 
 export interface FailedTurn extends Turn {
@@ -60,21 +67,38 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     }
   }
 
-  const send = (raw: string, service?: string) => {
+  /** Sends words; `again` is the failed turn sent again, with its id and baseline. */
+  const send = (raw: string, service?: string, again?: Turn) => {
     const text = raw.trim().slice(0, MESSAGE_MAX)
     if (text === "" || busy.current) {
       return
     }
-    const turn: Turn = { conversationId: openId, text }
+    const turn: Turn = again ?? {
+      conversationId: openId,
+      text,
+      turnId: crypto.randomUUID(),
+      baseline: baselineOf(client, openId),
+    }
+    const until = Date.now() + TURN_HARD_CAP_MS
     busy.current = true
     setFailed(null)
     setPending({ ...turn, landed: false, steps: [] })
+    // Answered: a new conversation's turn waits on the page until the address has moved
+    const landIn = (conversation: Conversation) => {
+      if (turn.conversationId === null && open.current === null) {
+        setPending({ ...turn, landed: true, steps: [] })
+        onCreated(conversation)
+      } else {
+        setPending(null)
+      }
+    }
     sendChatTurn(
       {
         conversationId: turn.conversationId,
-        message: text,
+        message: turn.text,
         service,
         locale: i18n.language.startsWith("en") ? "en" : "tr",
+        turnId: turn.turnId,
       },
       (step) => {
         setPending((now) =>
@@ -86,13 +110,15 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     )
       .then((answer) => {
         applyTurn(client, answer)
-        if (turn.conversationId === null && open.current === null) {
-          // Still shown as waiting until the page is the new conversation's: no empty page between
-          setPending({ ...turn, landed: true, steps: [] })
-          onCreated(answer.conversation)
-        } else {
-          setPending(null)
+        landIn(answer.conversation)
+      })
+      .catch((error: unknown) => {
+        // Sent before (the backend ran it once): what it answered is read, not an error
+        const repeat = repeatedTurnOf(error)
+        if (repeat === null) {
+          throw error
         }
+        return awaitRepeatedTurn(client, repeat, turn.baseline, until).then(landIn)
       })
       .catch((error: unknown) => {
         setPending(null)
@@ -116,7 +142,8 @@ export function useChatTurn({ openId, onCreated }: ChatTurnOptions) {
     failed: here(failed),
     retry: (service?: string) => {
       if (failed) {
-        send(failed.text, service)
+        const { conversationId, text, turnId, baseline } = failed
+        send(text, service, { conversationId, text, turnId, baseline })
       }
     },
     /** "Yeni sohbet" and the like: a failure left on the page is forgotten. */

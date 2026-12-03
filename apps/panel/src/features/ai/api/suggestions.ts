@@ -71,6 +71,10 @@ export interface AiFailure extends Error {
   service: string | null
   /** The usable services but the failed one; empty: nothing else to offer. */
   alternatives: string[]
+  /** Seconds to wait before trying again: a chat refusal's `retry_after` or `Retry-After`. */
+  retryAfter?: number
+  /** A chat turn sent before and answered (`ai.chat_turn_in_progress`): its conversation. */
+  conversationId?: string
 }
 
 export interface AiSuggestionRequest {
@@ -112,6 +116,9 @@ export async function postAi(path: string, body: unknown, signal?: AbortSignal):
   throw aiFailureOf(response.status, data, response.statusText)
 }
 
+// A conversation's id as the backend makes it (`aichat_` and a ULID)
+const CONVERSATION_ID = /^aichat_[0-9A-Za-z]{20,40}$/
+
 /**
  * An error body of the AI core's routes as an `AiFailure`: from a response, or from
  * the chat's streamed `error` event, which carries the same body.
@@ -127,11 +134,17 @@ export function aiFailureOf(
   const key = [data?.["code"], data?.["message"]].find(
     (each): each is string => typeof each === "string" && KEY.test(each)
   )
+  const wait = data?.["retry_after"]
+  const conversation = data?.["conversation_id"]
   return Object.assign(new Error(said), {
     status,
     code: key ?? null,
     service: nameOf(data?.["service"]) ?? nameOf(data?.["provider"]),
     alternatives: namesOf(data?.["alternatives"]),
+    ...(typeof wait === "number" && Number.isInteger(wait) && wait > 0 ? { retryAfter: wait } : {}),
+    ...(typeof conversation === "string" && CONVERSATION_ID.test(conversation)
+      ? { conversationId: conversation }
+      : {}),
   })
 }
 

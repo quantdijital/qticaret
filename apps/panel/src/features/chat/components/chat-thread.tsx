@@ -66,12 +66,15 @@ function TurnFailure({
     failed.error instanceof ChatTimeoutError
       ? t("ai.chat.timeout")
       : assistantFailureText(t, failed.error)
-  const alternatives = (failed.error as Partial<AiFailure> | null)?.alternatives
+  const { alternatives, retryAfter } = (failed.error ?? {}) as Partial<AiFailure>
   return (
     <div role="alert" className={FAILURE}>
       <p className={FAILURE_TEXT}>
         <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-        {text}
+        <span>
+          {text}
+          {retryAfter === undefined ? null : ` ${t("ai.chat.retryAfter", { seconds: retryAfter })}`}
+        </span>
       </p>
       <Button
         type="button"

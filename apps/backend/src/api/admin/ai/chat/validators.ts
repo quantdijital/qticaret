@@ -20,6 +20,9 @@ export const AdminPostChatTurn = z
     message: z.string().trim().min(1).max(CHAT_MESSAGE_MAX),
     service: z.string().max(50).nullish(),
     locale: z.enum(["tr", "en"]).optional(),
+    // The panel's id for one message sent, the same when it is sent again (Ek 2026-12-03):
+    // a repeat is not run twice (`lib/ai/chat/turn-claim.ts`); left out by older panels
+    turn_id: z.uuid().optional(),
   })
   .strict()
 export type AdminPostChatTurnType = z.infer<typeof AdminPostChatTurn>

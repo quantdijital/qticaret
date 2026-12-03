@@ -2,7 +2,7 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { listenProgress, newProgressId, stepEvent } from "../../../../../../lib/ai/chat/progress"
 import { streamedErrorOf } from "../../../../../http/error-handler"
 import { ensureRequestId } from "../../../../../http/request-id"
-import { answerChatTurn } from "../../turn"
+import { answerChatTurn, refuseRepeat, repeatOf } from "../../turn"
 import type { AdminPostChatTurnType } from "../../validators"
 
 /** A comment line this often, so no proxy between takes a long tool for a dead connection. */
@@ -16,7 +16,9 @@ export const HEARTBEAT_MS = 15_000
  *   tool starts; the words are the server's own, from a closed map;
  * - `done` with the plain route's JSON, once the reply has passed the
  *   gate whole (its words are never sent piece by piece);
- * - `error` with the plain route's error body and its `http_status`.
+ * - `error` with the plain route's error body, its `http_status` and,
+ *   when the plain route would send `Retry-After`, `retry_after` (seconds);
+ * a `turn_id` sent before is the plain route's 409, before the stream opens.
  * The steps are heard through an id made here (`progress.ts`), never one
  * the client sent, and the listener goes when the request ends. A person
  * who leaves does not stop the turn: it is answered, kept and charged as
@@ -26,6 +28,12 @@ export async function POST(
   req: AuthenticatedMedusaRequest<AdminPostChatTurnType>,
   res: MedusaResponse
 ): Promise<void> {
+  // A repeat is refused before the stream opens: a plain 409, as the plain route's
+  const repeat = await repeatOf(req)
+  if (repeat !== null) {
+    refuseRepeat(req, res, repeat)
+    return
+  }
   const requestId = ensureRequestId(req, res)
   const locale = req.validatedBody.locale ?? "tr"
   let open = true

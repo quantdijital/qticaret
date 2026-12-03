@@ -230,7 +230,7 @@ export function streamedErrorOf(
   error: unknown,
   req: MedusaRequest,
   requestId: string
-): ErrorBody & { http_status: number; request_id: string } {
+): ErrorBody & { http_status: number; request_id: string; retry_after?: number } {
   try {
     const resolved = resolveError(error, req.path)
     logError(error, resolved, req, requestId)
@@ -238,6 +238,10 @@ export function streamedErrorOf(
       ...forDashboard(req, resolved.body),
       http_status: resolved.status,
       request_id: requestId,
+      // What the plain route sends as `Retry-After`: a header the stream has already sent
+      ...(resolved.retryAfterSeconds === undefined
+        ? {}
+        : { retry_after: resolved.retryAfterSeconds }),
     }
   } catch (handlerError) {
     logger.error(
