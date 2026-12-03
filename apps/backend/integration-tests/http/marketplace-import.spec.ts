@@ -1,6 +1,11 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { Modules } from "@medusajs/framework/utils"
-import { createProductsWorkflow } from "@medusajs/medusa/core-flows"
+import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
+import {
+  createInventoryLevelsWorkflow,
+  createProductsWorkflow,
+  createStockLocationsWorkflow,
+  linkSalesChannelsToStockLocationWorkflow,
+} from "@medusajs/medusa/core-flows"
 import {
   fakeMarketplaceCatalog,
   seedN11Catalog,
@@ -8,6 +13,8 @@ import {
   startFakeTrendyol,
 } from "@qticaret/testing"
 import type { FakeN11, FakeTrendyol } from "@qticaret/testing"
+import { AUDIT_LOG_MODULE } from "../../src/modules/audit-log"
+import type AuditLogModuleService from "../../src/modules/audit-log/service"
 import { NO_LIMITS } from "../../src/modules/control-plane/types"
 import { MARKETPLACE_MODULE } from "../../src/modules/marketplace"
 import type MarketplaceModuleService from "../../src/modules/marketplace/service"
@@ -15,6 +22,7 @@ import {
   MARKETPLACES_N11,
   MARKETPLACES_TRENDYOL,
 } from "../../src/modules/platform-settings/features"
+import { ensureSalesChannel } from "../../src/workflows/marketplace/orders-channel"
 import { createAdminUser } from "../helpers/admin"
 import { doc, managedForThisFile, signed } from "../helpers/control-plane"
 import type { HttpClient } from "../helpers/http"
@@ -45,6 +53,7 @@ interface Item {
   product_id: string | null
   target_product_id: string | null
   warnings: string[]
+  variants: { quantity: number; our_quantity: number | null }[]
 }
 
 const ACTIVE = ["queued", "scanning", "importing"]
@@ -255,6 +264,10 @@ medusaIntegrationTestRunner({
       expect(adopted).toHaveLength(6)
       expect(adopted[0]).toMatchObject({ remote_group_id: `${p}001-MAIN` })
       expect(adopted[0]?.price_override).toEqual({ sale_price: 24_990 })
+      // No warehouse in this database: no stock came, the listings wait, nothing is sent (C1)
+      expect(shirt.warnings).toEqual(expect.arrayContaining(["stock_skipped", "stock_mismatch"]))
+      expect(adopted.every((row) => row.status === "draft" && row.zero_guard)).toBe(true)
+      expect(shirt.variants[0]).toMatchObject({ our_quantity: 0 })
 
       expect(byKey(after, `${p}003-MAIN`)).toMatchObject({ status: "done", product_id: knife })
       expect(byKey(after, `${p}002-MAIN`)).toMatchObject({ status: "done", product_id: camp })
@@ -262,6 +275,8 @@ medusaIntegrationTestRunner({
       expect(byKey(after, `${p}X5-MAIN`).warnings).toContain("image_failed")
       const linked = await marketplace().listMarketplaceListings({ product_id: [knife, camp] })
       expect(linked.map((row) => row.remote_key).sort()).toEqual([`${p}00200`, `${p}00300`])
+      // Our variants keep no stock: nothing to compare, live at once, still guarded against a 0
+      expect(linked.every((row) => row.status === "active" && row.zero_guard)).toBe(true)
 
       const issues = await call("trendyol").get("/issues")
       expect(JSON.stringify(issues.data)).toContain("import_image_failed")
@@ -289,6 +304,181 @@ medusaIntegrationTestRunner({
       expect(await marketplace().listMarketplaceListings({ channel: "trendyol" })).toHaveLength(
         listingsBefore
       )
+    })
+
+    /** A product of ours whose one variant keeps `quantity` at `location`. */
+    const stocked = async (handle: string, barcode: string, quantity: number, location: string) => {
+      const container = getContainer()
+      const { result } = await createProductsWorkflow(container).run({
+        input: {
+          products: [
+            {
+              title: handle,
+              handle,
+              status: "published",
+              options: [{ title: "Boy", values: ["Tek"] }],
+              variants: [
+                {
+                  title: barcode,
+                  sku: `OURS-${barcode}`,
+                  barcode,
+                  manage_inventory: true,
+                  options: { Boy: "Tek" },
+                  prices: [{ currency_code: "try", amount: 100 }],
+                },
+              ],
+            },
+          ],
+        },
+      })
+      const product = result[0]
+      if (!product) throw new Error("no product")
+      const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
+        entity: "product_variant",
+        fields: ["inventory_items.inventory_item_id"],
+        filters: { id: product.variants[0]?.id ?? "" },
+      })
+      const itemId =
+        (data[0] as { inventory_items: { inventory_item_id: string }[] }).inventory_items[0]
+          ?.inventory_item_id ?? ""
+      await createInventoryLevelsWorkflow(container).run({
+        input: {
+          inventory_levels: [
+            { inventory_item_id: itemId, location_id: location, stocked_quantity: quantity },
+          ],
+        },
+      })
+      return { product: product.id, item: itemId }
+    }
+
+    it("holds a link below the marketplace's stock until the shop chooses (C2, O1, O2)", async () => {
+      const s = `S${String(Date.now()).slice(-6)}`
+      await connectTrendyol()
+      const catalog = fakeMarketplaceCatalog(s)
+      const base = catalog.find((each) => each.productMainId === `${s}X1-MAIN`)
+      const first = base?.variants[0]
+      if (!base || !first) throw new Error("no base product")
+      // A price of 0 on the marketplace: no price here, a draft even with publish on
+      catalog.push({
+        ...base,
+        productMainId: `${s}ZERO-MAIN`,
+        title: "Sıfır fiyatlı ürün",
+        variants: [
+          { ...first, barcode: `${s}ZERO`, stockCode: `${s}-ZERO`, salePrice: 0, listPrice: 0 },
+        ],
+      })
+      trendyol.listings.seedCatalog(catalog, new URL(trendyol.url).origin)
+      // The channel sells from one warehouse; ours: below, above and none of the marketplace's
+      const sales = await ensureSalesChannel(getContainer(), "trendyol")
+      const { result: locations } = await createStockLocationsWorkflow(getContainer()).run({
+        input: { locations: [{ name: `Depo ${s}` }] },
+      })
+      const location = locations[0]?.id ?? ""
+      await linkSalesChannelsToStockLocationWorkflow(getContainer()).run({
+        input: { id: location, add: [sales.sales_channel_id] },
+      })
+      const below = await stocked(`below-${s}`, `${s}00300`, 1, location)
+      const above = await stocked(`above-${s}`, `${s}00900`, 5, location)
+      const none = await stocked(`none-${s}`, `${s}01500`, 0, location)
+      // A SKU of ours that differs only in its letters' case is the same code (O2)
+      const { result: skuOurs } = await createProductsWorkflow(getContainer()).run({
+        input: {
+          products: [
+            {
+              title: `sku-${s}`,
+              handle: `sku-${s}`,
+              status: "published",
+              options: [{ title: "Boy", values: ["Tek"] }],
+              variants: [
+                {
+                  title: "Tek",
+                  sku: `${s}-nobarcode`,
+                  options: { Boy: "Tek" },
+                  prices: [{ currency_code: "try", amount: 100 }],
+                },
+              ],
+            },
+          ],
+        },
+      })
+
+      const run = await scan("trendyol")
+      const list = await items("trendyol", run.id)
+      expect(byKey(list, `${s}X1-MAIN`)).toMatchObject({
+        decision: "link",
+        target_product_id: skuOurs[0]?.id,
+      })
+      await keepCreates("trendyol", run.id, list, [`${s}ZERO-MAIN`])
+      const started = await call("trendyol").post(`/imports/${run.id}/start`, { publish: true })
+      expect(started.status).toBe(202)
+      expect((await finished("trendyol", run.id)).status).toBe("done")
+
+      const after = await items("trendyol", run.id)
+      const zero = byKey(after, `${s}ZERO-MAIN`)
+      expect(zero.warnings).toContain("price_missing")
+      const zeroProduct = await getContainer()
+        .resolve(Modules.PRODUCT)
+        .retrieveProduct(zero.product_id ?? "")
+      expect(zeroProduct.status).toBe("draft")
+
+      const listingOf = async (product: string) => {
+        const [row] = await marketplace().listMarketplaceListings({
+          channel: "trendyol",
+          product_id: product,
+        })
+        if (!row) throw new Error("no listing")
+        return row
+      }
+      const heldA = byKey(after, `${s}003-MAIN`)
+      expect(heldA.warnings).toContain("stock_mismatch")
+      expect(heldA.variants[0]).toMatchObject({ quantity: 3, our_quantity: 1 })
+      expect(await listingOf(below.product)).toMatchObject({ status: "draft", zero_guard: true })
+      const live = byKey(after, `${s}009-MAIN`)
+      expect(live.warnings).not.toContain("stock_mismatch")
+      expect(await listingOf(above.product)).toMatchObject({ status: "active", zero_guard: true })
+      const heldC = byKey(after, `${s}015-MAIN`)
+      expect(heldC.variants[0]).toMatchObject({ quantity: 3, our_quantity: 0 })
+
+      // The waiting ones, by the filter and in the counts
+      const waiting = await call("trendyol").get(`/imports/${run.id}/items?warning=stock_mismatch`)
+      const waitingIds = (waiting.data["items"] as Item[]).map((item) => item.id)
+      expect(waitingIds).toEqual(expect.arrayContaining([heldA.id, heldC.id]))
+      const counted = (await call("trendyol").get(`/imports/${run.id}`)).data["run"] as Run
+      expect(counted.counts["stock_mismatch"]).toBe(waiting.data["count"])
+
+      // The marketplace's number written to the channel's warehouse, then live
+      const fromThere = await call("trendyol").post(`/imports/${run.id}/stock`, {
+        item_ids: [heldA.id],
+        use: "marketplace",
+      })
+      expect(fromThere.status).toBe(200)
+      expect(await listingOf(below.product)).toMatchObject({ status: "active", zero_guard: false })
+      const levels = await getContainer()
+        .resolve(Modules.INVENTORY)
+        .listInventoryLevels({ inventory_item_id: below.item, location_id: location })
+      expect(levels[0]?.stocked_quantity).toBe(3)
+      // Ours as it is (0): the shop said so
+      const asOurs = await call("trendyol").post(`/imports/${run.id}/stock`, {
+        item_ids: [heldC.id],
+        use: "ours",
+      })
+      expect(asOurs.status).toBe(200)
+      expect(await listingOf(none.product)).toMatchObject({ status: "active", zero_guard: false })
+      expect(byKey(await items("trendyol", run.id), `${s}015-MAIN`).warnings).toContain(
+        "stock_resolved"
+      )
+      const again = await call("trendyol").post(`/imports/${run.id}/stock`, {
+        item_ids: [heldC.id],
+        use: "ours",
+      })
+      expect([again.status, again.data.message]).toEqual([
+        409,
+        "marketplaces.import_stock_not_held",
+      ])
+      const audited = await getContainer()
+        .resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)
+        .listAuditEntries({ action: "marketplaces.import_stock_resolved", resource_id: run.id })
+      expect(audited).toHaveLength(2)
     })
 
     it("refuses a start past the package's product limit", async () => {

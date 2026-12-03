@@ -125,4 +125,15 @@ describe("product import sheet", () => {
     ])
     expect(handleCandidates("!!!", "X")[0]).toBe("urun")
   })
+
+  it("reads a 0 price as none: a draft without a price, even with publish on (review O1)", () => {
+    expect(ourPrice(0, { price_rule: "same", percent: null })).toBeNull()
+    expect(ourPrice(0, { price_rule: "percent", percent: 10 })).toBeNull()
+    const zero = sheetOf(
+      input({ options: { ...defaults, publish: true }, variants: [variant({ sale_price: 0 })] })
+    )
+    expect(zero.sheet.fields.status).toBe("draft")
+    expect(zero.sheet.variants[0]).not.toHaveProperty("price")
+    expect(zero.warnings).toContain("price_missing")
+  })
 })

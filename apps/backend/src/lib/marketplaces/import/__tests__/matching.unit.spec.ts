@@ -1,13 +1,15 @@
 import {
   classify,
   codeKey,
+  foldRows,
   groupRows,
   matchVariant,
   repeatedBarcodes,
   validVariant,
 } from "../matching"
 import type { OurCatalog, OurVariant } from "../matching"
-import type { RemoteProductRow, RemoteVariant } from "../types"
+import { GROUP_IMAGES_MAX } from "../types"
+import type { RemoteProduct, RemoteProductRow, RemoteVariant } from "../types"
 
 const row = (over: Partial<RemoteProductRow> = {}): RemoteProductRow => ({
   groupKey: "G1",
@@ -226,6 +228,44 @@ describe("product import matching", () => {
     it("names a SKU of ours that carries another barcode", () => {
       const catalog = ours({ bySku: new Map([["SK-1", [variant("v2", "p2", "111", "SK-1")]]]) })
       expect(classify(one([row()]), catalog, new Set(), false).reason).toBe("sku_taken")
+    })
+  })
+
+  describe("foldRows (review O3)", () => {
+    it("keeps a group's heavy content once and counts it, pictures capped", () => {
+      const groups = new Map<string, RemoteProduct>()
+      const images = Array.from(
+        { length: 30 },
+        (_, index) => `https://cdn.example/${String(index)}.jpg`
+      )
+      const first = foldRows(groups, [row({ images })])
+      const again = foldRows(groups, [
+        row({ barcode: "2", listingKey: "2", description: "<p>long</p>".repeat(100), images }),
+      ])
+      const [product] = [...groups.values()]
+      expect(product?.variants).toHaveLength(2)
+      expect(product?.images).toHaveLength(GROUP_IMAGES_MAX)
+      expect(product?.description).toBe("<p>Keskin</p>")
+      expect(first).toBeGreaterThan(0)
+      // The later row's description is not kept, and no picture past the cap
+      expect(again).toBe(0)
+    })
+  })
+
+  it("compares SKUs and barcodes in any case, trimmed (review O2)", () => {
+    expect(codeKey(" abc-1 ")).toBe(codeKey("ABC-1"))
+    const catalog = ours({
+      bySku: new Map([
+        [codeKey("t123-nobarcode") ?? "", [variant("v1", "p1", null, "t123-nobarcode")]],
+      ]),
+    })
+    const [product] = groupRows([
+      row({ barcode: null, listingKey: null, stockCode: "T123-NOBARCODE" }),
+    ])
+    if (!product) throw new Error("no product")
+    expect(classify(product, catalog, new Set(), false)).toMatchObject({
+      decision: "link",
+      target_product_id: "p1",
     })
   })
 })
