@@ -1,5 +1,4 @@
-import { RotateCw, SquarePen } from "lucide-react"
-import { useEffect, useRef } from "react"
+import { CircleAlert, RotateCw, SquarePen } from "lucide-react"
 import { useTranslation } from "react-i18next"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import type { AiFailure } from "@/features/ai/api/suggestions"
@@ -34,6 +33,11 @@ const userText = (message: ChatMessage | undefined): string =>
     .flatMap((block) => (block.type === "text" ? [block.text] : []))
     .join("\n\n")
 
+// Where the reply would be: a quiet card on the reply's side, not red words under the question
+const FAILURE =
+  "flex w-fit max-w-xl flex-col items-start gap-3 rounded-lg border border-destructive/30 bg-destructive/5 p-3"
+const FAILURE_TEXT = "flex items-start gap-2 text-sm leading-6 text-destructive-text"
+
 /** A failed turn under the person's words: what went wrong, "Yeniden dene", and the other services. */
 function TurnFailure({
   failed,
@@ -44,8 +48,11 @@ function TurnFailure({
   // A conversation at its message limit: sending again cannot help, a new chat can
   if (failureCodeOf(failed.error) === CONVERSATION_FULL) {
     return (
-      <div role="alert" className="flex flex-col items-end gap-2">
-        <p className="text-right text-sm text-destructive-text">{t("ai.chat.full")}</p>
+      <div role="alert" className={FAILURE}>
+        <p className={FAILURE_TEXT}>
+          <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+          {t("ai.chat.full")}
+        </p>
         <Button type="button" variant="outline" size="sm" onClick={onNew}>
           <SquarePen aria-hidden="true" />
           {t("ai.chat.newChat")}
@@ -59,8 +66,11 @@ function TurnFailure({
       : assistantFailureText(t, failed.error)
   const alternatives = (failed.error as Partial<AiFailure> | null)?.alternatives
   return (
-    <div role="alert" className="flex flex-col items-end gap-2">
-      <p className="text-right text-sm text-destructive-text">{text}</p>
+    <div role="alert" className={FAILURE}>
+      <p className={FAILURE_TEXT}>
+        <CircleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+        {text}
+      </p>
       <Button
         type="button"
         variant="outline"
@@ -75,7 +85,6 @@ function TurnFailure({
       <AiTryOthers
         services={Array.isArray(alternatives) ? alternatives : []}
         onTryWith={onRetry}
-        className="items-end"
         reveal
       />
     </div>
@@ -97,13 +106,8 @@ export function ChatThread({
   onAsk,
 }: ChatThreadProps) {
   const { t } = useTranslation()
-  const end = useRef<HTMLDivElement>(null)
   // "Yeniden üret" asks the last question again
   const question = userText(messages.findLast((message) => message.role === "user"))
-
-  useEffect(() => {
-    end.current?.scrollIntoView({ block: "end" })
-  }, [messages.length, pending, failed])
 
   return (
     <div
@@ -114,7 +118,7 @@ export function ChatThread({
     >
       {messages.map((message, index) =>
         message.role === "assistant" ? (
-          <div key={message.id} className="flex min-w-0 flex-col gap-2">
+          <div key={message.id} className="group/message flex min-w-0 flex-col gap-2">
             <ChatMessageView message={message} />
             <MessageActions
               message={message}
@@ -146,7 +150,6 @@ export function ChatThread({
           <TurnFailure failed={failed} onRetry={onRetry} onNew={onNew} />
         </div>
       ) : null}
-      <div ref={end} />
     </div>
   )
 }

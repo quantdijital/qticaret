@@ -145,6 +145,44 @@ describe("a reply's chart", () => {
       "true"
     )
   })
+
+  it("draws bars of named things as a ranked list, every name and value written out", () => {
+    render(
+      <BlockView
+        block={{
+          ...chart("bar"),
+          title: "En çok satanlar",
+          x: { key: "name", label: "Ürün", format: "text" },
+          series: [{ key: "sold", label: "Adet", format: "number" }],
+          rows: [
+            { name: "Şef Bıçağı 21 cm Paslanmaz", sold: 184 },
+            { name: "Bileme Taşı", sold: 1250 },
+          ],
+        }}
+      />
+    )
+    const list = screen.getByRole("figure", { name: "Grafik: En çok satanlar" })
+    expect(within(list).getByText("Şef Bıçağı 21 cm Paslanmaz")).toBeInTheDocument()
+    expect(within(list).getByText("1.250")).toBeInTheDocument()
+  })
+
+  it("leaves out the share beside values that are already shares", () => {
+    render(
+      <BlockView
+        block={{
+          ...chart("pie"),
+          x: { key: "way", label: "Yöntem", format: "text" },
+          series: [{ key: "share", label: "Pay", format: "percent" }],
+          rows: [
+            { way: "Kredi kartı", share: 62.4 },
+            { way: "Havale", share: 37.6 },
+          ],
+        }}
+      />
+    )
+    const items = screen.getAllByRole("listitem").map((item) => nbsp(item.textContent))
+    expect(items).toEqual(["Kredi kartı%62,4", "Havale%37,6"])
+  })
 })
 
 describe("a reply's screens", () => {

@@ -12,6 +12,7 @@ import {
 } from "@qticaret/admin-ui/ui/table"
 import { downloadCsv } from "@/lib/csv"
 import type { Column, Row } from "../api/types"
+import { BlockCard } from "./block-card"
 import { csvName, csvRows, formatCell, isNumeric } from "./format"
 
 interface DataTableProps {
@@ -22,10 +23,16 @@ interface DataTableProps {
 }
 
 /** The rows alone: numbers to the right in tabular figures, the table scrolling sideways in its box. */
-export function BlockRows({ title, columns, rows, currency }: DataTableProps) {
+export function BlockRows({
+  title,
+  columns,
+  rows,
+  currency,
+  bare = false,
+}: DataTableProps & { bare?: boolean }) {
   const { t } = useTranslation()
   return (
-    <div className="rounded-md border">
+    <div className={cn(!bare && "rounded-md border")}>
       <Table aria-label={title}>
         <TableHeader>
           <TableRow className="hover:bg-transparent">
@@ -92,12 +99,12 @@ export function CsvButton({ title, columns, rows }: Omit<DataTableProps, "curren
 /** A table of a reply: its title, its rows, and the CSV of them. */
 export function TableBlockView({ title, columns, rows, currency }: DataTableProps) {
   return (
-    <section className="flex min-w-0 flex-col gap-2">
-      <div className="flex items-center gap-2">
-        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h3>
-        <CsvButton title={title} columns={columns} rows={rows} />
-      </div>
-      <BlockRows title={title} columns={columns} rows={rows} currency={currency} />
-    </section>
+    <BlockCard
+      title={title}
+      flush
+      actions={<CsvButton title={title} columns={columns} rows={rows} />}
+    >
+      <BlockRows title={title} columns={columns} rows={rows} currency={currency} bare />
+    </BlockCard>
   )
 }
