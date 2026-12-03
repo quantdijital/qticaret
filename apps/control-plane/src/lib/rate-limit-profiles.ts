@@ -71,6 +71,11 @@ export const CP_RATE_LIMIT_PROFILES = {
     name: "cp_ai_provider_check",
     perIdentityAnyIp: { max: 6, windowMs: MINUTE },
   },
+  // docs/23: the AI usage statement, its CSV and the fleet's month, each a month of aggregates
+  ai_usage_report: {
+    name: "cp_ai_usage_report",
+    perIdentityAnyIp: { max: 60, windowMs: MINUTE },
+  },
   // A sole proprietor's TCKN shown: per staff member from every address (C7 review L1)
   tckn_reveal: { name: "cp_tckn_reveal", perIdentityAnyIp: { max: 20, windowMs: HOUR } },
   // A support grant into a shop's panel (adr/0061 Ek 2026-11-28): per staff member, every address;

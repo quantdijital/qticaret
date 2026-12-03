@@ -6,7 +6,12 @@ import {
   MedusaError,
   generateEntityId,
 } from "@medusajs/framework/utils"
-import { AI_DAILY_CAP_DEFAULT, AI_PURCHASED_LIFETIME_MONTHS } from "../../lib/ai-credits/settings"
+import {
+  AI_CREDIT_VALUE_MICROS_DEFAULT,
+  AI_DAILY_CAP_DEFAULT,
+  AI_DEFAULT_MONTHLY_ALLOWANCE,
+  AI_PURCHASED_LIFETIME_MONTHS,
+} from "../../lib/ai-credits/settings"
 import { ID_MAX, requiredLine } from "./inputs"
 import { STALE, isStale, platformValues, rowsOf } from "./sql"
 import type { Executor, PlatformValues, Stale, WalletClock } from "./sql"
@@ -20,6 +25,10 @@ export interface AiCreditSettingRow {
   routing: unknown
   /** docs/27 M2: null while the owner saved none (the default pack). */
   email_packs: unknown
+  /** What one credit sells for, millionths of a US dollar (the usage statement's margin). */
+  credit_value_micros: number
+  /** The month's grant a package without its own would give (kept, not applied yet). */
+  default_monthly_allowance: number
   updated_by: string | null
   updated_at: Date | null
 }
@@ -31,10 +40,13 @@ export interface AiCreditSettingValues {
   packs: readonly unknown[]
   routing: Readonly<Record<string, unknown>>
   email_packs: readonly unknown[] | null
+  credit_value_micros: number
+  default_monthly_allowance: number
 }
 
 const SETTING_COLUMNS =
-  "daily_cap, purchased_lifetime_months, packs, routing, email_packs, updated_by, updated_at"
+  "daily_cap, purchased_lifetime_months, packs, routing, email_packs, credit_value_micros, " +
+  "default_monthly_allowance, updated_by, updated_at"
 
 /** The highest day's cap a wallet or the platform may set (the migration's check too). */
 export const DAILY_CAP_MAX = 1_000_000
@@ -45,6 +57,8 @@ const DEFAULT_ROW: AiCreditSettingRow = Object.freeze({
   packs: [],
   routing: {},
   email_packs: null,
+  credit_value_micros: AI_CREDIT_VALUE_MICROS_DEFAULT,
+  default_monthly_allowance: AI_DEFAULT_MONTHLY_ALLOWANCE,
   updated_by: null,
   updated_at: null,
 })
@@ -111,7 +125,8 @@ export class AiCreditSettings extends AiCreditOrders {
       manager,
       `UPDATE ai_credit_setting
           SET daily_cap = ?, purchased_lifetime_months = ?, packs = ?::jsonb, routing = ?::jsonb,
-              email_packs = ?::jsonb, updated_by = ?, updated_at = now()
+              email_packs = ?::jsonb, credit_value_micros = ?, default_monthly_allowance = ?,
+              updated_by = ?, updated_at = now()
         WHERE key = 'platform' AND deleted_at IS NULL
         RETURNING ${SETTING_COLUMNS}`,
       [
@@ -120,6 +135,8 @@ export class AiCreditSettings extends AiCreditOrders {
         JSON.stringify(next.packs),
         JSON.stringify(next.routing),
         next.email_packs === null ? null : JSON.stringify(next.email_packs),
+        next.credit_value_micros,
+        next.default_monthly_allowance,
         by,
       ]
     )
