@@ -32,9 +32,17 @@ function containerOf(input: {
   revert?: { id: string; user_id: string }[]
   remind?: (typeof wide)[]
   users?: string[]
+  stuck?: (typeof wide)[]
 }) {
   const reminded = new Set<string>()
   const store = {
+    stuckPlans: jest.fn(() => Promise.resolve(input.stuck ?? [])),
+    failStuck: jest.fn((_userId: string, id: string) => {
+      const row = (input.stuck ?? []).find((each) => each.id === id)
+      return Promise.resolve(
+        row === undefined ? null : { ...row, status: "failed", error_code: "ai.action_interrupted" }
+      )
+    }),
     dueReminders: jest.fn(() => Promise.resolve(input.remind ?? [])),
     markReminded: jest.fn((id: string) => {
       const first = !reminded.has(id)
@@ -54,7 +62,9 @@ function containerOf(input: {
     Modules.USER,
     asValue({
       listUsers: jest.fn((filter: { id: string }) =>
-        Promise.resolve(users.includes(filter.id) ? [{ id: filter.id }] : [])
+        filter.id === "user_unread"
+          ? Promise.reject(new Error("users unread"))
+          : Promise.resolve(users.includes(filter.id) ? [{ id: filter.id }] : [])
       ),
     })
   )
@@ -84,7 +94,13 @@ describe("the minute job", () => {
 
     const result = await runDueActions(container, now)
 
-    expect(result).toEqual({ ran: ["aiact_1"], reverted: ["aiact_2"], reminded: [], skipped: [] })
+    expect(result).toEqual({
+      ran: ["aiact_1"],
+      reverted: ["aiact_2"],
+      reminded: [],
+      skipped: [],
+      interrupted: [],
+    })
     expect(mockRun).toHaveBeenCalledWith({
       input: expect.objectContaining({
         action_id: "aiact_1",
@@ -137,6 +153,63 @@ describe("the minute job", () => {
           run_at: new Date(wide.run_at as Date).toISOString(),
         }) as unknown,
       })
+    )
+  })
+
+  it("goes on past one approver it cannot read: that action skipped, the next run (review D1)", async () => {
+    const { container } = containerOf({
+      run: [
+        { id: "aiact_1", user_id: "user_unread" },
+        { id: "aiact_3", user_id: "user_1" },
+      ],
+    })
+
+    const result = await runDueActions(container, now)
+
+    expect(result.skipped).toEqual(["aiact_1"])
+    expect(result.ran).toEqual(["aiact_3"])
+  })
+})
+
+describe("planned work cut short (review O3)", () => {
+  const stuckRun = rowOf({
+    id: "aiact_stuck",
+    status: "confirmed",
+    run_at: new Date(now.getTime() - 60 * MINUTE),
+    revert_at: new Date(now.getTime() + 60 * MINUTE),
+    updated_at: new Date(now.getTime() - 60 * MINUTE),
+  })
+
+  it("is closed as failed, its approver and the team told", async () => {
+    const { container, store, notifications } = containerOf({ stuck: [stuckRun] })
+
+    const result = await runDueActions(container, now)
+
+    expect(result.interrupted).toEqual(["aiact_stuck"])
+    expect(store.failStuck).toHaveBeenCalledWith(
+      "user_1",
+      "aiact_stuck",
+      expect.objectContaining({ cutoff: expect.any(Date) as unknown }) as unknown
+    )
+    const sent = (
+      notifications.createNotifications.mock.calls as unknown as [
+        { trigger_type: string; receiver_id?: string | null },
+      ][]
+    ).map(([each]) => [each.trigger_type, each.receiver_id ?? null])
+    expect(sent).toEqual([
+      ["ai.action_interrupted", "user_1"],
+      ["ai.action_team_interrupted", null],
+    ])
+  })
+
+  it("tells only the team when its approver left", async () => {
+    const { container, notifications } = containerOf({ stuck: [stuckRun], users: [] })
+
+    await runDueActions(container, now)
+
+    expect(notifications.createNotifications).toHaveBeenCalledTimes(1)
+    expect(notifications.createNotifications).toHaveBeenCalledWith(
+      expect.objectContaining({ trigger_type: "ai.action_team_interrupted" })
     )
   })
 })

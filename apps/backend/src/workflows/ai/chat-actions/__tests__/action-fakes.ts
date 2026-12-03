@@ -105,7 +105,7 @@ export function fakeStore(rows: ActionRow[]) {
         row !== undefined &&
         (kind === "run"
           ? row.status === "scheduled" && due(row.run_at, now)
-          : row.status === "done" && due(row.revert_at, now))
+          : (row.status === "done" || row.status === "failed") && due(row.revert_at, now))
       if (row === undefined || !open) {
         return Promise.resolve(null)
       }
@@ -116,7 +116,8 @@ export function fakeStore(rows: ActionRow[]) {
     dropRevert: jest.fn((id: string, userId: string | null, now: Date) => {
       const row = byId.get(id)
       if (
-        row?.status !== "done" ||
+        row === undefined ||
+        !(row.status === "done" || row.status === "failed") ||
         row.revert_at === null ||
         (userId !== null && row.user_id !== userId)
       ) {
@@ -171,9 +172,12 @@ export function fakeStore(rows: ActionRow[]) {
         ) {
           return Promise.resolve(null)
         }
+        // As the statement: a run cut short keeps its planned return, a return cut short ends
+        row.undo_until =
+          row.status === "confirmed" && row.revert_at !== null ? null : stuck.undo_until
+        row.revert_at = row.status === "undoing" ? null : row.revert_at
         row.status = "failed"
         row.error_code = "ai.action_interrupted"
-        row.undo_until = stuck.undo_until
         return Promise.resolve({ ...row })
       }
     ),
