@@ -1,5 +1,6 @@
 import { contentBaseline, isBaseline } from "../../../lib/marketplaces/content-baseline"
 import type { ProductSnapshot } from "../../../lib/marketplaces/listing-build"
+import { turkeyDay } from "../../../lib/marketplaces/price-reference"
 import { markProductChanged, setContentBaseline, setPriceOverride } from "../listings-changes"
 import { loadSnapshots } from "../listings-data"
 
@@ -112,15 +113,13 @@ describe("a product event on an adopted listing", () => {
   })
 })
 
-describe("the shop's own price on an adopted listing (walk defect 2)", () => {
-  const pair = { sale: 129_950, list: 149_900 }
+describe("the shop's own price on an adopted listing (walk defect 2, review C1/O1)", () => {
+  const pair = { sale: 129_950, list: 149_900, adopted_on: turkeyDay(new Date()) }
   beforeEach(() => {
-    service.listMarketplaceListings.mockResolvedValue([
-      { id: "mplst_1", price_override: { sale_price: 129_950, marketplace_prices: pair } },
-    ])
+    service.listMarketplaceListings.mockResolvedValue([{ id: "mplst_1", marketplace_prices: pair }])
   })
 
-  it("keeps the marketplace's pair while the sale price is its own", async () => {
+  it("keeps the marketplace's pair, in its own column, while the sale price is its own", async () => {
     const saved = await setPriceOverride(container, "trendyol", "variant_1", {
       sale_price: 129_950,
       stock_buffer: 2,
@@ -128,7 +127,7 @@ describe("the shop's own price on an adopted listing (walk defect 2)", () => {
     expect(saved).toEqual({ sale_price: 129_950, stock_buffer: 2 })
     expect(service.updateMarketplaceListings).toHaveBeenCalledWith({
       id: "mplst_1",
-      price_override: { sale_price: 129_950, stock_buffer: 2, marketplace_prices: pair },
+      price_override: { sale_price: 129_950, stock_buffer: 2 },
     })
   })
 
@@ -137,11 +136,25 @@ describe("the shop's own price on an adopted listing (walk defect 2)", () => {
     expect(service.updateMarketplaceListings).toHaveBeenLastCalledWith({
       id: "mplst_1",
       price_override: { sale_price: 119_900 },
+      marketplace_prices: null,
     })
     await setPriceOverride(container, "trendyol", "variant_1", null)
     expect(service.updateMarketplaceListings).toHaveBeenLastCalledWith({
       id: "mplst_1",
       price_override: null,
+      marketplace_prices: null,
+    })
+  })
+
+  it("drops a pair past its days whatever the price", async () => {
+    service.listMarketplaceListings.mockResolvedValue([
+      { id: "mplst_1", marketplace_prices: { ...pair, adopted_on: "2026-01-01" } },
+    ])
+    await setPriceOverride(container, "trendyol", "variant_1", { sale_price: 129_950 })
+    expect(service.updateMarketplaceListings).toHaveBeenLastCalledWith({
+      id: "mplst_1",
+      price_override: { sale_price: 129_950 },
+      marketplace_prices: null,
     })
   })
 })

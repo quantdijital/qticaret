@@ -42,41 +42,9 @@ export const listingOverrideSchema = z
 
 export type ListingOverride = z.infer<typeof listingOverrideSchema>
 
-/**
- * The marketplace's own sale and struck-through price (kuruş) as the
- * product import read them on a listing it adopted (walk defect 2), kept
- * beside the override under `marketplace_prices`. Written only by the
- * import, never taken from a request; not part of the override the panel
- * reads and sends back.
- */
-export const KEPT_PRICES_KEY = "marketplace_prices"
-
-const keptPricesSchema = z
-  .object({
-    sale: z.number().int().min(1).max(PRICE_MAX_KURUS),
-    list: z.number().int().min(1).max(PRICE_MAX_KURUS),
-  })
-  .strict()
-
-export type KeptPrices = z.infer<typeof keptPricesSchema>
-
-const storedObject = (stored: unknown): Record<string, unknown> =>
-  typeof stored === "object" && stored !== null && !Array.isArray(stored)
-    ? (stored as Record<string, unknown>)
-    : {}
-
-/** The kept pair; none unless its list price is above its sale price (a discount shown there). */
-export function keptPricesOf(stored: unknown): KeptPrices | null {
-  const parsed = keptPricesSchema.safeParse(storedObject(stored)[KEPT_PRICES_KEY])
-  return parsed.success && parsed.data.list > parsed.data.sale ? parsed.data : null
-}
-
 /** The stored override, read leniently: anything unreadable is no override. */
 export function listingOverrideOf(stored: unknown): ListingOverride {
-  const own = Object.fromEntries(
-    Object.entries(storedObject(stored)).filter(([key]) => key !== KEPT_PRICES_KEY)
-  )
-  const parsed = listingOverrideSchema.safeParse(own)
+  const parsed = listingOverrideSchema.safeParse(stored ?? {})
   return parsed.success ? parsed.data : {}
 }
 
@@ -85,20 +53,9 @@ export interface ListingTerms {
   buffer: number
   /** A sale price the shop set for this listing (kuruş): no rule applies to it. */
   fixedSale: number | null
-  /**
-   * The marketplace's struck-through price kept by the import (kuruş),
-   * while the fixed sale price is still the one read with it; null
-   * otherwise (the rule and the ten-day cap decide the list price).
-   */
-  keptList: number | null
 }
 
-export function termsOf(
-  settings: ListingSettings,
-  override: ListingOverride,
-  kept: KeptPrices | null = null
-): ListingTerms {
-  const fixedSale = override.sale_price ?? null
+export function termsOf(settings: ListingSettings, override: ListingOverride): ListingTerms {
   return {
     rule: {
       percent: override.price_percent ?? settings.price_percent,
@@ -106,11 +63,7 @@ export function termsOf(
       rounding: override.price_rounding ?? settings.price_rounding,
     },
     buffer: override.stock_buffer ?? settings.stock_buffer,
-    fixedSale,
-    keptList:
-      kept !== null && fixedSale !== null && kept.sale === fixedSale && kept.list > fixedSale
-        ? kept.list
-        : null,
+    fixedSale: override.sale_price ?? null,
   }
 }
 

@@ -1913,6 +1913,22 @@
           "enumItems": [],
           "mappedType": "boolean"
         },
+        "marketplace_prices": {
+          "name": "marketplace_prices",
+          "type": "jsonb",
+          "unsigned": false,
+          "autoincrement": false,
+          "primary": false,
+          "nullable": true,
+          "unique": false,
+          "length": null,
+          "precision": null,
+          "scale": null,
+          "default": null,
+          "comment": null,
+          "enumItems": [],
+          "mappedType": "json"
+        },
         "raw_last_sent_price": {
           "name": "raw_last_sent_price",
           "type": "jsonb",

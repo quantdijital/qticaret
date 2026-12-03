@@ -46,6 +46,9 @@ export const ISSUE_CODES = [
   "import_failed",
   "import_conflict",
   "import_image_failed",
+  // A variant of a product the channel's import made whose listing there could not be linked:
+  // never created as a second listing by a content send (PR #690 review O3)
+  "listing_unlinked",
   "unknown",
 ] as const
 export type IssueCode = (typeof ISSUE_CODES)[number]
@@ -68,6 +71,22 @@ export const STOCK_OWNED_CODES: readonly IssueCode[] = [
 export const CONTENT_CLOSABLE_CODES: readonly IssueCode[] = ISSUE_CODES.filter(
   (code) => !STOCK_OWNED_CODES.includes(code)
 )
+
+/**
+ * What a content send closes on a line whose pre-send check passed
+ * (PR #690 review O4): the content codes, and of the stock sync's codes
+ * the ones that very check raises too (`listing-build.ts`): the stock
+ * tracked; a lira price only on a create (an update does not check it,
+ * so its open `no_try_price` stays the stock sync's). Never the price
+ * range or the ten-day cap.
+ */
+export function buildCloses(op: "create" | "update"): readonly IssueCode[] {
+  return [
+    ...CONTENT_CLOSABLE_CODES,
+    "inventory_untracked",
+    ...(op === "create" ? (["no_try_price"] as const) : []),
+  ]
+}
 
 export interface MarketplaceIssue {
   code: IssueCode

@@ -2,20 +2,20 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
 import type { MarketplaceIssue } from "../../lib/marketplaces/issues"
-import { CONTENT_CLOSABLE_CODES, issueOf } from "../../lib/marketplaces/issues"
+import { buildCloses, CONTENT_CLOSABLE_CODES, issueOf } from "../../lib/marketplaces/issues"
+import type { IssueCode } from "../../lib/marketplaces/issues"
 import { batches, statusAfterRead, titleDigest } from "../../lib/marketplaces/listing"
 import type { ListingPayload } from "../../lib/marketplaces/listing"
 import { buildListing } from "../../lib/marketplaces/listing-build"
-import type { ProductSnapshot, VariantSnapshot } from "../../lib/marketplaces/listing-build"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import type { IssueInput } from "../../modules/marketplace/sql-core"
 import { openAdapter } from "./adapters"
 import { assertRunnable, noteCallFailed, noteCallWorked } from "./core"
 import { reportIssues } from "./issues"
-import { loadSnapshots } from "./listings-data"
-import { buildContextOf, listingRows, marketplaceOf, underListingsLock } from "./listings-context"
-import type { ListingRow } from "./listings-context"
+import { buildContextOf, marketplaceOf, underListingsLock } from "./listings-context"
+import { LISTING_UNLINKED, linesOf } from "./listings-push-lines"
+import type { Line } from "./listings-push-lines"
 import { remoteViewOf } from "./listings-reconcile"
 import {
   assertStillOpen,
@@ -60,12 +60,6 @@ interface Writer {
   rules: NonNullable<MarketplaceAdapter["listingRules"]>
 }
 
-interface Line {
-  product: ProductSnapshot
-  variant: VariantSnapshot
-  row: ListingRow
-}
-
 /**
  * Lists the products' variants on the channel (T-P3, pazaryeri.md §6
  * `pushListingsWorkflow`), under the channel's listings key, the channel
@@ -100,46 +94,6 @@ export async function pushListings(
   )
 }
 
-async function linesOf(
-  container: Container,
-  channel: MarketplaceChannelName,
-  input: PushInput
-): Promise<Line[]> {
-  const products = await loadSnapshots(container, input.product_ids)
-  const wanted = input.variant_ids ? new Set(input.variant_ids) : null
-  const variants = products.flatMap((product) =>
-    product.variants
-      .filter((variant) => !wanted || wanted.has(variant.id))
-      .map((variant) => ({ product, variant }))
-  )
-  const ids = variants.map(({ variant }) => variant.id)
-  const known = new Map(
-    (await listingRows(container, channel, { variant_id: ids })).map((row) => [row.variant_id, row])
-  )
-  const missing = variants.filter(({ variant }) => !known.has(variant.id))
-  if (missing.length > 0) {
-    await marketplaceOf(container).createMarketplaceListings(
-      missing.map(({ product, variant }) => ({
-        channel,
-        market: DEFAULT_MARKET,
-        product_id: product.id,
-        variant_id: variant.id,
-        barcode: variant.barcode,
-        status: "draft" as const,
-      }))
-    )
-    for (const row of await listingRows(container, channel, {
-      variant_id: missing.map(({ variant }) => variant.id),
-    })) {
-      known.set(row.variant_id, row)
-    }
-  }
-  return variants.flatMap(({ product, variant }) => {
-    const row = known.get(variant.id)
-    return row ? [{ product, variant, row }] : []
-  })
-}
-
 async function pushLocked(
   container: Container,
   channel: MarketplaceChannelName,
@@ -148,7 +102,7 @@ async function pushLocked(
   now: Date
 ): Promise<PushSummary> {
   const marketplace = marketplaceOf(container)
-  const lines = await linesOf(container, channel, input)
+  const { lines, unlinked } = await linesOf(container, channel, input)
   const overrides = lines.flatMap(({ row }) => row.remote_category_override ?? [])
   const shared = await buildContextOf(container, channel, overrides)
   const summary: PushSummary = {
@@ -159,8 +113,14 @@ async function pushLocked(
     deferred: 0,
     held: lines.filter((line) => heldByImport(line.row)).length,
   }
-  const invalid: IssueInput[] = []
+  // No new listing beside the seller's own one it could not be linked to (review O3)
+  summary.invalid += unlinked.length
+  const invalid: IssueInput[] = unlinked.map((line) =>
+    listingIssue(line, "listing_invalid", LISTING_UNLINKED)
+  )
   const ready: { line: Line; payload: ListingPayload; hash: string }[] = []
+  // The codes each line's own pre-send check cleared (review O4)
+  const passed = new Map<string, readonly IssueCode[]>()
   const updates: Record<string, unknown>[] = []
   const started = Date.now()
   const budget = input.budgetMs ?? PUSH_BUDGET_MS
@@ -197,6 +157,7 @@ async function pushLocked(
       updates.push({ id: line.row.id, issues: built.issues, barcode: line.variant.barcode })
       continue
     }
+    passed.set(line.variant.id, buildCloses(op))
     if (op === "update" && !input.force && built.hash === line.row.content_hash) {
       summary.unchanged++
       updates.push({ id: line.row.id, content_dirty_at: null })
@@ -295,7 +256,11 @@ async function pushLocked(
     }
     await marketplace.resolveIssues(
       channel,
-      { subject_type: "listing", subject_id: line.variant.id, codes: CONTENT_CLOSABLE_CODES },
+      {
+        subject_type: "listing",
+        subject_id: line.variant.id,
+        codes: passed.get(line.variant.id) ?? CONTENT_CLOSABLE_CODES,
+      },
       now
     )
   }

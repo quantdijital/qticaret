@@ -14,7 +14,14 @@ import { planImport } from "../../catalog/import/plan"
 import { setContentBaseline } from "../listings-changes"
 import { importReferences } from "../../catalog/import/references"
 import { attachImages } from "./images"
-import { ItemFailure, keptSalePrice, kurus, payloadOf, remoteStateOf } from "./outcome"
+import {
+  ItemFailure,
+  keptSalePrice,
+  kurus,
+  listPriceNotKept,
+  payloadOf,
+  remoteStateOf,
+} from "./outcome"
 import type { ItemOutcome } from "./outcome"
 import type { ItemRow } from "./runs"
 import { itemVariants } from "./runs"
@@ -120,6 +127,12 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
   const adopted = variants.flatMap((variant, rank) => (variant.listing_key ? [rank] : []))
   if (!stocked && adopted.length > 0) {
     warnings.add("stock_mismatch")
+  }
+  if (
+    options.keep_marketplace_prices &&
+    variants.some((variant) => variant.listing_key && listPriceNotKept(variant))
+  ) {
+    warnings.add("list_price_not_kept")
   }
   // No key there to link a listing by: the product is ours, the listing stays the marketplace's
   if (adopted.length < variants.length) {

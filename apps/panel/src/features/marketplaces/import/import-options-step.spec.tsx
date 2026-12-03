@@ -122,6 +122,29 @@ describe("ImportOptionsStep", () => {
     )
   })
 
+  it("offers a new scan when the scan is past a day (contract change 6)", async () => {
+    const user = userEvent.setup()
+    postMock.mockResolvedValueOnce(
+      answer(
+        { code: "marketplaces.import_scan_stale", message: "marketplaces.import_scan_stale" },
+        409
+      )
+    )
+    renderStep(true, { ...runOf("ready"), include_archived: true })
+    await user.click(screen.getByRole("button", { name: "Aktarmayı başlat" }))
+    const confirm = await screen.findByRole("alertdialog")
+    await user.click(within(confirm).getByRole("button", { name: "Aktarmayı başlat" }))
+    expect(await screen.findByTestId("import-start-error")).toHaveTextContent(
+      "Tarama eskidi; fiyat ve stoklar değişmiş olabilir. Yeniden tarayın."
+    )
+    postMock.mockResolvedValueOnce(answer({ run: runOf("scanning") }, 202))
+    await user.click(screen.getByRole("button", { name: "Yeniden tara" }))
+    await waitFor(() => {
+      expect(postMock).toHaveBeenCalledTimes(2)
+    })
+    expect(sentBody(postMock.mock.calls[1] ?? [])).toEqual({ include_archived: true })
+  })
+
   it("keeps the start off for a read-only member", () => {
     renderStep(false)
     expect(screen.getByRole("button", { name: "Aktarmayı başlat" })).toBeDisabled()

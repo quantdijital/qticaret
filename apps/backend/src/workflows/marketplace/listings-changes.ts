@@ -9,7 +9,9 @@ import type { MarketplaceChannelName, RemoteId } from "../../lib/marketplaces/ty
 import { listingSettings, marketplaceOf } from "./listings-context"
 import { loadSnapshots } from "./listings-data"
 import { markStockDirty } from "./stock-dirty"
-import { KEPT_PRICES_KEY, keptPricesOf } from "../../lib/marketplaces/stock-price"
+import { logger } from "../../lib/logging"
+import { keptFate } from "../../lib/marketplaces/kept-prices"
+import { turkeyDay } from "../../lib/marketplaces/price-reference"
 import type { ListingOverride } from "../../lib/marketplaces/stock-price"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -254,19 +256,23 @@ export async function setPriceOverride(
   const marketplace = marketplaceOf(container)
   const [row] = await marketplace.listMarketplaceListings(
     { channel, market: DEFAULT_MARKET, variant_id: variantId },
-    { select: ["id", "price_override"], take: 1 }
+    { select: ["id", "marketplace_prices"], take: 1 }
   )
   if (!row) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.listings_none")
   }
   const stored = override && Object.keys(override).length > 0 ? override : null
   // The marketplace's own pair stays only beside the sale price it came with (walk defect 2)
-  const kept = keptPricesOf(row.price_override)
-  const carried = kept && stored?.sale_price === kept.sale ? { [KEPT_PRICES_KEY]: kept } : {}
+  const fate = keptFate(row.marketplace_prices, stored?.sale_price ?? null, turkeyDay(new Date()))
+  const drop = fate === "expired" || fate === "price_changed"
   await marketplace.updateMarketplaceListings({
     id: row.id,
-    price_override: stored ? { ...stored, ...carried } : null,
+    price_override: stored,
+    ...(drop ? { marketplace_prices: null } : {}),
   })
+  if (drop) {
+    logger.info({ event: "marketplaces.kept_list_price_dropped", channel, reason: fate, count: 1 })
+  }
   await markStockDirty(container)
   return stored
 }

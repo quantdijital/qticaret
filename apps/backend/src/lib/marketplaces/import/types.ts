@@ -102,6 +102,17 @@ export type ImportRunStatus = (typeof IMPORT_RUN_STATUSES)[number]
 /** A run doing work: at most one a channel. */
 export const ACTIVE_RUN_STATUSES: readonly ImportRunStatus[] = ["queued", "scanning", "importing"]
 
+/**
+ * A scan older than this is not imported from (PR #690 review O2): its
+ * sale and list prices would be fixed on the adopted listings and pushed
+ * back to the marketplace. 409 `marketplaces.import_scan_stale`; scan again.
+ */
+export const IMPORT_SCAN_MAX_AGE_MS = 24 * 60 * 60 * 1000
+
+/** Whether a run's scan is too old to import from (no scan time reads as too old). */
+export const scanIsStale = (scannedAt: Date | null, now: Date): boolean =>
+  scannedAt === null || now.getTime() - scannedAt.getTime() > IMPORT_SCAN_MAX_AGE_MS
+
 export const IMPORT_DECISIONS = ["create", "link", "skip", "conflict"] as const
 export type ImportDecision = (typeof IMPORT_DECISIONS)[number]
 
@@ -168,6 +179,12 @@ export const IMPORT_WARNINGS = [
    * (stock, price and orders go by that key there).
    */
   "listing_unlinked",
+  /**
+   * The marketplace's struck-through price was over ten times its sale
+   * price: not kept (PR #690 review D5); the channel's rule and the
+   * ten-day cap price the list price.
+   */
+  "list_price_not_kept",
 ] as const
 export type ImportWarning = (typeof IMPORT_WARNINGS)[number]
 

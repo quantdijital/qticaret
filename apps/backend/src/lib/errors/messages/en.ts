@@ -1194,6 +1194,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.invoice_number_first": "Enter the invoice number first, then upload the PDF.",
   "marketplaces.invoice_delivery_unsupported":
     "This marketplace does not take the invoice this way; choose the other option.",
+  "marketplaces.import_scan_stale":
+    "This scan is out of date; prices and stock may have changed. Scan again.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":

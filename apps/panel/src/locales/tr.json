@@ -17527,7 +17527,8 @@
       "unknown": "Bilinmeyen sorun",
       "import_failed": "Ürün aktarılamadı",
       "import_conflict": "Ürün kararınızı bekliyor",
-      "import_image_failed": "Ürün görseli alınamadı"
+      "import_image_failed": "Ürün görseli alınamadı",
+      "listing_unlinked": "İlan bağlanamadı"
     },
     "products": {
       "columns": {
@@ -17632,7 +17633,8 @@
         "general": "Genel sekmesinde hesabı aç"
       },
       "subjectLabel": "Konu",
-      "importStalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Aktarma ekranından kalanları yeniden deneyebilirsiniz."
+      "importStalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Aktarma ekranından kalanları yeniden deneyebilirsiniz.",
+      "listingUnlinked": "Bu varyant pazaryerindeki ilanına bağlanamadı; pazaryerinde barkod/stok kodu ekleyip yeniden tarayın. Yeni ilan açılmaz; stok, fiyat ve içerik gönderilmez."
     },
     "brands": {
       "title": "Marka eşleme",
@@ -17935,6 +17937,7 @@
         "import_scan_failed": "Tarama tamamlanamadı. Biraz sonra yeniden deneyin; sürerse Sorunlar sekmesine bakın.",
         "import_failed": "Aktarım yarıda kaldı. Hatalı ürünleri yeniden deneyebilirsiniz.",
         "import_not_ready": "Bu tarama aktarmaya hazır değil. Sayfayı yenileyin.",
+        "import_scan_stale": "Tarama eskidi; fiyat ve stoklar değişmiş olabilir. Yeniden tarayın.",
         "import_nothing_selected": "Aktarılacak ürün yok. İncele adımında ürün seçin.",
         "import_percent_required": "Yüzde farkı girin.",
         "import_plan_limit": "Paketinizin ürün sınırı aşılıyor.",
@@ -18013,7 +18016,8 @@
         "other": "Bu ürünün bir uyarısı var.",
         "stock_mismatch": "Mağazanızdaki stok pazaryerindekinden az. Eşitleme kararınızı bekliyor; pazaryerindeki ilan değişmedi.",
         "stock_resolved": "Stok kararınız uygulandı; eşitleme başladı.",
-        "listing_unlinked": "Pazaryerinde bazı varyantların barkodu (N11'de stok kodu) yok; ürün açıldı ama bu varyantların ilanı bağlanamadı. Stok ve fiyat onlara gönderilmez.",
+        "listing_unlinked": "Pazaryerinde bazı varyantların barkodu (N11'de stok kodu) yok; ürün açıldı ama bu varyantların ilanı bağlanamadı. Stok, fiyat ve içerik onlara gönderilmez.",
+        "list_price_not_kept": "Pazaryerindeki liste fiyatı satış fiyatının 10 katından fazlaydı; korunmadı. Liste fiyatı kanal kuralına göre gönderilir.",
         "enterPrice": "Fiyat gir",
         "badges": {
           "stock_mismatch": "Stok farkı",
@@ -18021,7 +18025,8 @@
           "stock_skipped": "Stok alınmadı",
           "image_failed": "Görsel eksik",
           "stock_resolved": "Stok eşitlendi",
-          "listing_unlinked": "İlan bağlanmadı"
+          "listing_unlinked": "İlan bağlanmadı",
+          "list_price_not_kept": "Liste fiyatı korunmadı"
         }
       },
       "review": {

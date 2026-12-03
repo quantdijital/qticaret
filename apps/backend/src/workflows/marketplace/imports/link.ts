@@ -8,7 +8,7 @@ import type { ImportWarning } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import { marketplaceOf } from "../listings-context"
 import type { WorkContext } from "./create"
-import { ItemFailure, keptSalePrice, kurus, remoteStateOf } from "./outcome"
+import { ItemFailure, keptSalePrice, kurus, listPriceNotKept, remoteStateOf } from "./outcome"
 import type { ItemOutcome } from "./outcome"
 import { productVariants } from "./ours"
 import type { ItemRow } from "./runs"
@@ -105,6 +105,15 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
   )
   if (hold) {
     warnings.push("stock_mismatch")
+  }
+  if (
+    work.options.keep_marketplace_prices &&
+    pairs.some(({ index }) => {
+      const variant = variants[index]
+      return variant !== undefined && listPriceNotKept(variant)
+    })
+  ) {
+    warnings.push("list_price_not_kept")
   }
   try {
     await linkMarketplaceProductWorkflow(work.container as MedusaContainer).run({

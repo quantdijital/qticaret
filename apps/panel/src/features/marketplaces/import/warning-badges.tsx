@@ -14,6 +14,7 @@ const BADGED: Readonly<Record<string, StatusTone>> = {
   image_failed: "neutral",
   stock_resolved: "success",
   listing_unlinked: "warning",
+  list_price_not_kept: "neutral",
 }
 
 const known = (warning: string) => /^[a-z_]{1,40}$/.test(warning)

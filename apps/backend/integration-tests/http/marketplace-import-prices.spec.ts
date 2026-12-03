@@ -2,6 +2,8 @@ import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { linkSalesChannelsToStockLocationWorkflow } from "@medusajs/medusa/core-flows"
 import { fakeMarketplaceCatalog, startFakeTrendyol } from "@qticaret/testing"
 import type { FakeTrendyol } from "@qticaret/testing"
+import { IMPORT_SCAN_MAX_AGE_MS } from "../../src/lib/marketplaces/import/types"
+import { dayBefore, REFERENCE_DAYS, turkeyDay } from "../../src/lib/marketplaces/price-reference"
 import { NO_LIMITS } from "../../src/modules/control-plane/types"
 import { MARKETPLACE_MODULE } from "../../src/modules/marketplace"
 import type MarketplaceModuleService from "../../src/modules/marketplace/service"
@@ -124,12 +126,15 @@ medusaIntegrationTestRunner({
 
       const [listing] = await marketplace().listMarketplaceListings(
         { channel: "trendyol", remote_key: barcode },
-        { select: ["id", "status", "content_dirty_at", "price_override"] }
+        { select: ["id", "status", "content_dirty_at", "price_override", "marketplace_prices"] }
       )
       expect(listing?.status).toBe("active")
-      expect(listing?.price_override).toEqual({
-        sale_price: 129_950,
-        marketplace_prices: { sale: 129_950, list: 149_900 },
+      // The override stays as an older reader knows it; the pair is its own column (review O1)
+      expect(listing?.price_override).toEqual({ sale_price: 129_950 })
+      expect(listing?.marketplace_prices).toEqual({
+        sale: 129_950,
+        list: 149_900,
+        adopted_on: turkeyDay(new Date()),
       })
       // The import's own pictures and description are no change of ours (defect 1)
       await new Promise((resolve) => setTimeout(resolve, 1500))
@@ -151,6 +156,58 @@ medusaIntegrationTestRunner({
         .filter((each) => each.barcode === barcode)
         .at(-1)
       expect(line).toEqual({ barcode, quantity: 6, salePrice: 1299.5, listPrice: 1499 })
+
+      // REFERENCE_DAYS later the pair is gone for good and the ten-day cap decides (review C1)
+      await marketplace().updateMarketplaceListings({
+        id: listing?.id ?? "",
+        marketplace_prices: {
+          sale: 129_950,
+          list: 149_900,
+          adopted_on: dayBefore(turkeyDay(new Date()), REFERENCE_DAYS),
+        },
+      })
+      await runStockPrice(
+        getContainer(),
+        "trendyol",
+        await openAdapter(getContainer(), "trendyol"),
+        "on"
+      )
+      const later = trendyol.stock.sent
+        .flat()
+        .filter((each) => each.barcode === barcode)
+        .at(-1)
+      // Only 1299.50 was sent in ten days: no discount may be shown
+      expect(later).toEqual({ barcode, quantity: 6, salePrice: 1299.5, listPrice: 1299.5 })
+      const [dropped] = await marketplace().listMarketplaceListings(
+        { id: listing?.id ?? "" },
+        { select: ["marketplace_prices", "price_override"] }
+      )
+      expect(dropped?.marketplace_prices).toBeNull()
+      expect(dropped?.price_override).toEqual({ sale_price: 129_950 })
+    })
+
+    it("refuses to start from a scan older than a day (review O2)", async () => {
+      const p = `ST${String(Date.now()).slice(-6)}`
+      const [first] = fakeMarketplaceCatalog(p)
+      if (!first) throw new Error("no catalog product")
+      trendyol.listings.seedCatalog(
+        [{ ...first, productMainId: `${p}-MAIN` }],
+        new URL(trendyol.url).origin
+      )
+      const scanned = await post("/imports", {})
+      expect(scanned.status).toBe(202)
+      const runId = (scanned.data["run"] as { id: string }).id
+      expect((await settled(runId)).status).toBe("ready")
+      await marketplace().updateMarketplaceImportRuns({
+        id: runId,
+        scanned_at: new Date(Date.now() - IMPORT_SCAN_MAX_AGE_MS - 60_000),
+      })
+      const started = await post(`/imports/${runId}/start`, {})
+      expect([started.status, started.data.message]).toEqual([
+        409,
+        "marketplaces.import_scan_stale",
+      ])
+      expect((await get(`/imports/${runId}`)).data["run"]).toMatchObject({ status: "ready" })
     })
   },
 })

@@ -1194,6 +1194,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.invoice_number_first": "Önce fatura numarasını girin, sonra PDF'i yükleyin.",
   "marketplaces.invoice_delivery_unsupported":
     "Bu pazaryeri faturayı bu yolla almıyor; diğer seçeneği seçin.",
+  "marketplaces.import_scan_stale":
+    "Tarama eskidi; fiyat ve stoklar değişmiş olabilir. Yeniden tarayın.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":

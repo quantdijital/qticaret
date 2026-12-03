@@ -178,6 +178,10 @@ export function IssuesTab({
           {!issue.text && issue.remote_code === "import_stalled" ? (
             <span className="text-[13px] text-muted-foreground">{t(`${I}.importStalled`)}</span>
           ) : null}
+          {/* A variant the content send keeps from opening a second listing (contract change 6) */}
+          {issue.code === "listing_unlinked" ? (
+            <span className="text-[13px] text-muted-foreground">{t(`${I}.listingUnlinked`)}</span>
+          ) : null}
           {/* An import item says why: its error or its conflict, not only "aktarılamadı" */}
           {importIssueReasonKey(issue) ? (
             <span className="text-[13px] text-muted-foreground">

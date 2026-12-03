@@ -1,4 +1,5 @@
 import { REMOTE_PRODUCT_STATES } from "../../../lib/marketplaces/import/types"
+import { listPriceTooHigh } from "../../../lib/marketplaces/kept-prices"
 import type {
   ImportError,
   ImportWarning,
@@ -95,6 +96,16 @@ export const kurus = (value: number | null | undefined): number | null =>
 export const keptSalePrice = (value: number | null | undefined): number | null => {
   const amount = kurus(value)
   return amount !== null && amount >= 1 ? amount : null
+}
+
+/**
+ * The marketplace's struck-through price on a variant whose sale price is
+ * kept, so far above it (over `KEPT_LIST_MAX_RATIO` times) that it is not
+ * kept (review D5): the item says so (`list_price_not_kept`).
+ */
+export const listPriceNotKept = (variant: Pick<ItemVariant, "sale_price" | "list_price">) => {
+  const sale = keptSalePrice(variant.sale_price)
+  return sale !== null && listPriceTooHigh(sale, kurus(variant.list_price))
 }
 
 export const remoteStateOf = (value: string): RemoteProductState =>
