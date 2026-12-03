@@ -138,6 +138,13 @@ export const RATE_LIMIT_PROFILES = {
     perIp: { max: 30, windowMs: MINUTE },
     perIdentityAnyIp: { max: 10, windowMs: MINUTE },
   },
+  // adr/0093 Ek 2026-12-04: a click on a chat action's card (approve, cancel, undo); no model
+  // call, but each approve writes to the shop
+  ai_action: {
+    name: "ai_action",
+    perIp: { max: 60, windowMs: MINUTE },
+    perIdentityAnyIp: { max: 20, windowMs: MINUTE },
+  },
   // adr/0085 K11: a request to buy AI credits, read by the platform's staff: a few an hour
   ai_credit_order: {
     name: "ai_credit_order",

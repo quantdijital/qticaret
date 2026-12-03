@@ -1,3 +1,5 @@
+import type { ActionBlock } from "./actions/types"
+
 /**
  * What a chat message is made of (adr/0093 §3; the panel's contract): a
  * list of blocks the server builds. Text is plain (a blank line is a
@@ -47,7 +49,10 @@ export interface ScreensBlock {
   screens: { key: string; label: string }[]
 }
 
-export type Block = TextBlock | TableBlock | ChartBlock | ScreensBlock
+// adr/0093 Ek 2026-12-04: an approved action's card, built by the server from its stored row
+export type { ActionBlock } from "./actions/types"
+
+export type Block = TextBlock | TableBlock | ChartBlock | ScreensBlock | ActionBlock
 
 /** The most a block holds (the contract's numbers) and a turn shows. */
 export const CHAT_CAPS = {

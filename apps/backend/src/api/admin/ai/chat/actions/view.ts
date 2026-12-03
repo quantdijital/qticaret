@@ -1,0 +1,91 @@
+import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { PANEL_SCREENS } from "../../../../../lib/ai/assistant/screens"
+import {
+  actionBlockOf,
+  actionIdsIn,
+  withActionStates,
+} from "../../../../../lib/ai/chat/actions/block"
+import type { ActionRow } from "../../../../../lib/ai/chat/actions/block"
+import type { Block } from "../../../../../lib/ai/chat/blocks"
+import { AI_CHAT_MODULE } from "../../../../../modules/ai-chat"
+import type AiChatModuleService from "../../../../../modules/ai-chat/service"
+import { chatActionWorkflow } from "../../../../../workflows/ai/chat-actions/workflow"
+import type { ActionOp } from "../../../../../workflows/ai/chat-actions/steps"
+import { actionNotFound } from "../../../../../workflows/ai/chat-actions/steps"
+import { MedusaError } from "@medusajs/framework/utils"
+import { auditContext } from "../../../../http/audit/context"
+import { staffRoleOf } from "../../../../http/staff-guard"
+
+/**
+ * The action routes' shared parts (adr/0093 Ek 2026-12-04): an id that
+ * reads as one of ours, the card as its row stands, and a click run for
+ * the signed-in person with their role read now.
+ */
+
+export const CHAT_ACTION_ID = /^aiact_[0-9A-Za-z]{20,40}$/
+
+export const storeOf = (req: AuthenticatedMedusaRequest) =>
+  req.scope.resolve<AiChatModuleService>(AI_CHAT_MODULE)
+
+export function actionIdOf(req: AuthenticatedMedusaRequest): string {
+  const id = req.params["id"] ?? ""
+  if (!CHAT_ACTION_ID.test(id)) {
+    throw actionNotFound()
+  }
+  return id
+}
+
+export const cardOf = (row: ActionRow) => actionBlockOf(row, PANEL_SCREENS, new Date())
+
+/** The person's own action, or 404 (another's reads as none). */
+export async function ownAction(req: AuthenticatedMedusaRequest): Promise<ActionRow> {
+  const row = await storeOf(req).actionFor(req.auth_context.actor_id, actionIdOf(req))
+  if (row === null) {
+    throw actionNotFound()
+  }
+  return row
+}
+
+/** Brings the cards in these messages' blocks to their rows' state, in one read. */
+export async function actionStates(
+  req: AuthenticatedMedusaRequest,
+  messages: readonly (readonly Block[])[]
+): Promise<(blocks: readonly Block[]) => Block[]> {
+  const ids = [...new Set(messages.flatMap((blocks) => actionIdsIn(blocks)))]
+  if (ids.length === 0) {
+    return (blocks) => [...blocks]
+  }
+  const rows = new Map(
+    (await storeOf(req).actionsFor(req.auth_context.actor_id, ids)).map((row) => [row.id, row])
+  )
+  const now = new Date()
+  return (blocks) => withActionStates(blocks, rows, PANEL_SCREENS, now)
+}
+
+/** A click (confirm, cancel, undo) run and answered. */
+export async function answerClick(
+  req: AuthenticatedMedusaRequest,
+  res: MedusaResponse,
+  op: ActionOp
+): Promise<void> {
+  const id = actionIdOf(req)
+  const role = await staffRoleOf(req)
+  const { result } = await chatActionWorkflow(req.scope).run({
+    input: {
+      user_id: req.auth_context.actor_id,
+      role: role ?? null,
+      action_id: id,
+      op,
+      audit: auditContext(req),
+      route: `POST /admin/ai/chat/actions/:id/${op}`,
+    },
+  })
+  // Nothing written: the card moved since it was shown; it says so and offers to prepare again
+  if (result.error === "ai.action_stale") {
+    throw new MedusaError(MedusaError.Types.CONFLICT, "ai.action_stale")
+  }
+  if (op === "undo" && result.error !== null) {
+    throw new MedusaError(MedusaError.Types.CONFLICT, result.error)
+  }
+  res.json({ action: cardOf(result.row), message: result.message })
+}

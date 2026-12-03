@@ -4,6 +4,8 @@ import { runAssistantLoop } from "../../../lib/ai/assistant/loop"
 import { visibleScreens } from "../../../lib/ai/assistant/screens"
 import type { AssistantLocale } from "../../../lib/ai/assistant/tools"
 import { withAiBreaker } from "../../../lib/ai/breaker"
+import { withActions } from "../../../lib/ai/chat/actions/reply"
+import type { ProposedAction } from "../../../lib/ai/chat/actions/types"
 import { conversationTitle } from "../../../lib/ai/chat/blocks"
 import type { Block } from "../../../lib/ai/chat/blocks"
 import { TurnData } from "../../../lib/ai/chat/datasets"
@@ -79,6 +81,8 @@ export interface ChatRunOutput {
     model_context: ChatReply["context"]
     /** The follow-up questions offered under the reply, gated (`followups.ts`). */
     suggestions: string[]
+    /** The actions its cards propose (adr/0093 Ek 2026-12-04), kept with it. */
+    actions: ProposedAction[]
   } | null
   error: { kind: "provider" | "refused"; key: AiErrorKey; code: string } | null
   model: string
@@ -209,10 +213,19 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
       loop.toolCounts
     )
   }
-  const reply: ChatReply =
-    loop.text === null && !shownOnly
+  const worded: ChatReply =
+    loop.text === null && !shownOnly && turn.actions.length === 0
       ? noChatReply(input.locale)
       : chatReplyOf(loop.text ?? "", turn, screens, input.locale)
+  // adr/0093 Ek 2026-12-04: the turn's action cards, only beside a reply the gate passed
+  const { reply, actions } = withActions(
+    worded,
+    turn,
+    screens,
+    input.locale,
+    input.user_id,
+    new Date()
+  )
   const passed = reply.problems.length === 0
   return new StepResponse<ChatRunOutput>({
     ...base,
@@ -221,6 +234,7 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
       model_context: reply.context,
       // A reply the gate turned down offers nothing to ask next
       suggestions: passed ? turn.suggestions : [],
+      actions,
     },
     error: null,
     calls: callRecords(loop, reply, tally),

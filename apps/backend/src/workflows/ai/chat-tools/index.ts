@@ -6,6 +6,8 @@ import { decide } from "../../../lib/staff/permissions"
 import type { StaffRole } from "../../../lib/staff/permissions"
 import { customersReportTool } from "./customers"
 import { financeReportTool, stockReportTool } from "./finance-stock"
+import { findOrderTool, findProductsTool } from "./find"
+import { proposeActionTool } from "./propose"
 import { salesReportTool } from "./sales"
 import {
   catalogHealthTool,
@@ -33,6 +35,9 @@ export const CHAT_READ_TOOLS: readonly ChatTool[] = [
   catalogHealthTool,
   stockListTool,
   recentOrdersTool,
+  // adr/0093 Ek 2026-12-04: what an action aims at
+  findProductsTool,
+  findOrderTool,
 ]
 
 export const CHAT_TOOLS: readonly ChatTool[] = [
@@ -42,6 +47,8 @@ export const CHAT_TOOLS: readonly ChatTool[] = [
   findScreenTool,
   explainScreenTool,
   suggestFollowupsTool,
+  // adr/0093 Ek 2026-12-04: prepares a card; nothing is written until the person approves it
+  proposeActionTool,
 ]
 
 /**

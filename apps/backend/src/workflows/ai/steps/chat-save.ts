@@ -3,6 +3,7 @@ import type { Block } from "../../../lib/ai/chat/blocks"
 import { AI_CHAT_MODULE } from "../../../modules/ai-chat"
 import type AiChatModuleService from "../../../modules/ai-chat/service"
 import type { ChatConversationRow, ChatMessageRow } from "../../../modules/ai-chat/service"
+import type { NewAction } from "../../../modules/ai-chat/actions-store"
 import { AUDIT_LOG_MODULE } from "../../../modules/audit-log"
 import type AuditLogModuleService from "../../../modules/audit-log/service"
 import type { AuditEntryInput } from "../../../modules/audit-log/service"
@@ -37,7 +38,12 @@ export interface ChatSaveInput {
   title: string
   user: { blocks: Block[]; model_context: unknown }
   /** Null: the turn did not answer and nothing is kept. */
-  assistant: { blocks: Block[]; model_context: unknown; suggestions?: string[] } | null
+  assistant: {
+    blocks: Block[]
+    model_context: unknown
+    suggestions?: string[]
+    actions?: NewAction[]
+  } | null
   sensitive: string[]
   audit: AuditWho
   /** The route the turn came through, as the audit entry names it (`POST /admin/ai/chat/turns…`). */
@@ -119,6 +125,8 @@ export const chatSaveStep = createStep(
         model_context: input.assistant.model_context,
         suggestions: input.assistant.suggestions ?? [],
       },
+      // adr/0093 Ek 2026-12-04: the actions its cards propose, in the same transaction
+      actions: input.assistant.actions ?? [],
     })
     if (turn === null) {
       // Deleted while the model was answering

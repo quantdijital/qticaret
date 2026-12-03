@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto"
 import type { AssistantLocale } from "../assistant/tools/types"
+import type { ProposedAction } from "./actions/types"
 import { CHAT_CAPS } from "./blocks"
 import type { Cell, CellFormat, ChartBlock, Column, Row, TableBlock } from "./blocks"
 
@@ -60,6 +61,8 @@ export class TurnData {
   readonly sensitive = new Set<string>()
   /** The follow-up questions offered under the reply, each through the gate (`followups.ts`). */
   suggestions: string[] = []
+  /** The actions proposed this turn (adr/0093 Ek 2026-12-04), kept with the reply's cards. */
+  readonly actions: ProposedAction[] = []
   private readonly sets = new Map<string, Dataset>()
 
   /** Keeps a dataset for the turn; its ref, or null when the turn holds too many. */
