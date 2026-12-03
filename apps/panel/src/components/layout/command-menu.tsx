@@ -7,12 +7,12 @@ import {
   PackageMinus,
   PackagePlus,
   Palette,
-  Sparkles,
   Truck,
 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import {
   CommandDialog,
   CommandEmpty,
@@ -238,7 +238,7 @@ export function CommandMenu({ open, onOpenChange }: CommandMenuProps) {
                 })
               }}
             >
-              <Sparkles />
+              <AiSparkle />
               <span className="truncate">{t("command.ask", { text: typed })}</span>
             </CommandItem>
           </CommandGroup>

@@ -2,7 +2,7 @@ import { ArrowUp } from "lucide-react"
 import { useEffect, useId, useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
-import { cn } from "@qticaret/admin-ui/lib/utils"
+import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
 import { MESSAGE_MAX } from "../api/types"
@@ -29,6 +29,7 @@ export function ChatComposer({ waiting, onSend, focusKey, initialDraft }: ChatCo
   const [draft, setDraft] = useState(initialDraft ?? "")
   const hintId = useId()
   const box = useRef<HTMLTextAreaElement>(null)
+  const aura = useAiAuraState(waiting)
 
   // The caret is back in the box once the answer lands, as on opening a conversation;
   // not on a touch screen, where it would pull the keyboard up over the reply
@@ -55,13 +56,12 @@ export function ChatComposer({ waiting, onSend, focusKey, initialDraft }: ChatCo
         submit()
       }}
     >
-      {/* One rounded box with the send button inside, lifted a little off the thread */}
-      <div
-        className={cn(
-          "flex items-end gap-2 rounded-2xl border bg-background p-2 pl-1 shadow-sm transition-[box-shadow,border-color]",
-          "focus-within:border-ring/70 focus-within:ring-2 focus-within:ring-ring/15 dark:bg-input/30",
-          waiting && "opacity-70"
-        )}
+      {/* One rounded box with the send button inside, lifted a little off the thread; the AI
+          ring a hairline at rest, the palette with the caret in it, turning while a turn runs */}
+      <AiAura
+        state={aura}
+        lift="card"
+        className="ai-field flex items-end gap-2 rounded-2xl p-2 pl-1"
       >
         <Textarea
           ref={box}
@@ -72,7 +72,7 @@ export function ChatComposer({ waiting, onSend, focusKey, initialDraft }: ChatCo
           aria-label={t("ai.chat.placeholder")}
           aria-describedby={hintId}
           placeholder={t("ai.chat.placeholder")}
-          className="max-h-48 min-h-9 resize-none border-0 bg-transparent py-1.5 text-[15px] shadow-none focus-visible:ring-0 disabled:opacity-100 md:text-[15px] dark:bg-transparent"
+          className="max-h-48 min-h-9 resize-none border-0 bg-transparent py-1.5 text-[15px] shadow-none focus-visible:ring-0 disabled:opacity-60 md:text-[15px] dark:bg-transparent"
           onChange={(event) => {
             setDraft(event.target.value)
           }}
@@ -92,7 +92,7 @@ export function ChatComposer({ waiting, onSend, focusKey, initialDraft }: ChatCo
         >
           <ArrowUp aria-hidden="true" />
         </Button>
-      </div>
+      </AiAura>
       <div className="flex gap-3 px-1 text-xs leading-4 text-muted-foreground">
         {/* No Shift on a phone's keyboard: the hint is for a keyboard only */}
         <p id={hintId} className="flex-1 max-md:sr-only">

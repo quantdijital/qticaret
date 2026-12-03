@@ -1,6 +1,8 @@
 import { MessagesSquare } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { revealStep } from "@qticaret/admin-ui/lib/ai-reveal"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { placeStyle, revealWords, stepStyle } from "@/features/chat/blocks/reveal"
 import { PANEL_MAP } from "@/features/panel-map/map"
 import type { AssistantMessage as Message } from "./api"
 import { replyParts } from "./reply-parts"
@@ -19,9 +21,12 @@ const KNOWN: ReadonlySet<string> = new Set(PANEL_MAP.map((screen) => screen.key)
  */
 export function AssistantMessageView({
   message,
+  reveal = false,
   onOpenInChat,
 }: {
   message: Message
+  /** A reply that just landed: it comes in by sentence (docs/18 §4.4). */
+  reveal?: boolean
   onOpenInChat?: ((question: string) => void) | undefined
 }) {
   const { t } = useTranslation()
@@ -37,16 +42,30 @@ export function AssistantMessageView({
   }
   const parts = replyParts(message.text, message.screens ?? [], (key) => KNOWN.has(key))
   const chat = message.open_in_chat
+  // Within this one render: the places in reading order
+  let next = 0
+  const slot = reveal ? () => next++ : undefined
+  const body = parts.map((part, index) =>
+    part.kind === "text" ? (
+      <span key={index}>{revealWords(part.text, slot)}</span>
+    ) : (
+      // The same box either way: a click that ends the reveal still lands on the link
+      <span
+        key={index}
+        className={slot ? "ai-reveal-block inline-block" : undefined}
+        style={slot ? placeStyle(slot()) : undefined}
+      >
+        <ScreenChip screenKey={part.screen.key} />
+      </span>
+    )
+  )
   return (
-    <div className="text-sm leading-6 whitespace-pre-wrap break-words">
+    <div
+      className="text-sm leading-6 whitespace-pre-wrap break-words"
+      style={reveal ? stepStyle(revealStep(next)) : undefined}
+    >
       <span className="sr-only">{t("ai.assistant.title")}: </span>
-      {parts.map((part, index) =>
-        part.kind === "text" ? (
-          <span key={index}>{part.text}</span>
-        ) : (
-          <ScreenChip key={index} screenKey={part.screen.key} />
-        )
-      )}
+      {body}
       {chat !== undefined && onOpenInChat !== undefined ? (
         <div className="mt-2">
           <Button

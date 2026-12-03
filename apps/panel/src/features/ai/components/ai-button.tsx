@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
-import { Sparkles } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Popover, PopoverContent, PopoverTrigger } from "@qticaret/admin-ui/ui/popover"
 import { aiServicesQuery } from "@/features/ai/api/ai"
@@ -75,6 +76,9 @@ export function AiButton({
   const suggestion = useAiSuggestion(task, entity)
   const [hintGone, setHintGone] = useState(hintClosed)
   const [topUp, setTopUp] = useState(false)
+  // The AI ring (docs/18 §4.4): turning while the suggestion is asked for, one sweep as it lands
+  const working = suggestion.state.status === "loading"
+  const aura = useAiAuraState(working, suggestion.state.status === "suggestion")
 
   if (!view?.allowed) {
     return null
@@ -89,12 +93,12 @@ export function AiButton({
           className="h-7 self-start text-xs"
           aria-label={name}
         >
-          <Sparkles />
+          <AiSparkle twinkle={working} />
           {text}
         </Button>
       ) : (
         <Button type="button" variant="ghost" size={size} aria-label={name} title={name}>
-          <Sparkles />
+          <AiSparkle twinkle={working} />
         </Button>
       )}
     </PopoverTrigger>
@@ -163,48 +167,50 @@ export function AiButton({
     <>
       <Popover open={open} onOpenChange={onOpenChange}>
         {trigger}
-        <PopoverContent
-          align="end"
-          aria-label={name}
-          className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3"
-        >
-          {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
-          {/* On the platform's credits a task dearer than one credit says its price (adr/0085 §5);
+        <AiAura asChild state={aura} fill="popover">
+          <PopoverContent
+            align="end"
+            aria-label={name}
+            className="flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-3"
+          >
+            {note ? <p className="text-xs text-muted-foreground">{note}</p> : null}
+            {/* On the platform's credits a task dearer than one credit says its price (adr/0085 §5);
               a role that may not read the wallet never asks for it (its run-out words come from the error key) */}
-          <AiCreditCost tasks={[task]} service={service} />
-          <AiServicePicker
-            services={usable}
-            value={service}
-            disabled={suggestion.state.status === "loading"}
-            onChange={(id) => {
-              setPicked(id)
-              ask({ service: id, option })
-            }}
-          />
-          <AiSuggestionBox
-            state={suggestion.state}
-            options={offered}
-            option={option}
-            onOption={(next) => {
-              setOption(next)
-              ask({ option: next })
-            }}
-            onUse={(candidate) => void use(candidate)}
-            onUseAll={onUseAll && (() => void takeAll(onUseAll))}
-            onRetry={() => {
-              ask({ option })
-            }}
-            onTryWith={tryWith}
-            onDismiss={() => {
-              onOpenChange(false)
-            }}
-            onTopUp={() => {
-              // The dialog lives beside the layer, which closes: it would take the dialog with it
-              onOpenChange(false)
-              setTopUp(true)
-            }}
-          />
-        </PopoverContent>
+            <AiCreditCost tasks={[task]} service={service} />
+            <AiServicePicker
+              services={usable}
+              value={service}
+              disabled={suggestion.state.status === "loading"}
+              onChange={(id) => {
+                setPicked(id)
+                ask({ service: id, option })
+              }}
+            />
+            <AiSuggestionBox
+              state={suggestion.state}
+              options={offered}
+              option={option}
+              onOption={(next) => {
+                setOption(next)
+                ask({ option: next })
+              }}
+              onUse={(candidate) => void use(candidate)}
+              onUseAll={onUseAll && (() => void takeAll(onUseAll))}
+              onRetry={() => {
+                ask({ option })
+              }}
+              onTryWith={tryWith}
+              onDismiss={() => {
+                onOpenChange(false)
+              }}
+              onTopUp={() => {
+                // The dialog lives beside the layer, which closes: it would take the dialog with it
+                onOpenChange(false)
+                setTopUp(true)
+              }}
+            />
+          </PopoverContent>
+        </AiAura>
       </Popover>
       {topUp ? (
         <AiCreditTopupDialog
