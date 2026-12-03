@@ -129,19 +129,21 @@ export async function reportRun(
 /**
  * A run the recovery job resumed too often (review O3): `failed` with
  * its reason, an issue on the run itself, and the run's own report (its
- * items' issues and the bell). Never throws.
+ * items' issues and the bell). Never throws. `import_scan_stale`: its scan
+ * aged past `IMPORT_SCAN_MAX_AGE_MS` mid-run (verification ORTA-2).
  */
 export async function giveUpRun(
   container: Container,
   channel: MarketplaceChannelName,
   runId: string,
-  at: Date
+  at: Date,
+  reason: "import_stalled" | "import_scan_stale" = "import_stalled"
 ): Promise<void> {
   try {
     await marketplaceOf(container).updateMarketplaceImportRuns({
       id: runId,
       status: "failed",
-      last_error: "marketplaces.import_stalled",
+      last_error: `marketplaces.${reason}`,
       finished_at: at,
     } as never)
     await reportIssues(
@@ -155,7 +157,7 @@ export async function giveUpRun(
           issue: {
             code: "import_failed",
             transient: false,
-            remoteCode: "import_stalled",
+            remoteCode: reason,
             text: "",
             severity: "error",
           },

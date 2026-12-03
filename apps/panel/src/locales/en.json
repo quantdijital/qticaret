@@ -17559,7 +17559,24 @@
       },
       "dirty": "Changed",
       "remoteDiffers": "Differs on marketplace",
+      "stockWaiting": "Waiting for stock choice",
       "lastIssue": "Last issue: {{issue}}"
+    },
+    "issueFields": {
+      "prices": "Price",
+      "price": "Price",
+      "price_rule": "Price rule",
+      "manage_inventory": "Stock tracking",
+      "barcode": "Barcode",
+      "status": "Publishing status",
+      "title": "Title",
+      "description": "Description",
+      "images": "Images",
+      "attributes": "Attributes",
+      "categories": "Category",
+      "brand": "Brand",
+      "origin_country": "Country of origin",
+      "cargo_company_id": "Carrier"
     },
     "issueCodes": {
       "auth": "Keys refused",
@@ -17592,7 +17609,8 @@
       "unknown": "Unknown issue",
       "import_failed": "Product not imported",
       "import_conflict": "Product waiting for your choice",
-      "import_image_failed": "Product image not fetched"
+      "import_image_failed": "Product image not fetched",
+      "listing_unlinked": "Listing not linked"
     },
     "products": {
       "columns": {
@@ -17697,7 +17715,9 @@
         "general": "Open the account on the General tab"
       },
       "subjectLabel": "Subject",
-      "importStalled": "The import made no progress for a long time and was stopped. You can retry the rest on the import screen."
+      "importStalled": "The import made no progress for a long time and was stopped. You can retry the rest on the import screen.",
+      "importScanStale": "The import was stopped because its scan is more than 24 hours old; what was imported stays. Prices and stock may have changed: scan again for the rest.",
+      "listingUnlinked": "This variant is not linked to a listing on the marketplace; no new listing is opened and stock, price and content are not sent. If it has a listing there, add a barcode/stock code on the marketplace and scan again. If it is a variant you added: this product was imported or linked from the marketplace; opening a listing for a new variant is not supported yet."
     },
     "brands": {
       "title": "Brand mapping",
@@ -17816,6 +17836,8 @@
       "variant": "Variant",
       "ourPrice": "Price on the site",
       "sentPrice": "Price sent to the marketplace",
+      "keptListPrice_one": "The marketplace list price is kept ({{price}}, {{count}} more day).",
+      "keptListPrice_other": "The marketplace list price is kept ({{price}}, {{count}} more days).",
       "modeLabel": "How the price is set",
       "modes": {
         "channel": "The channel's price rule",
@@ -18000,6 +18022,7 @@
         "import_scan_failed": "The scan could not finish. Try again shortly; if it persists, see the Issues tab.",
         "import_failed": "The import stopped halfway. You can retry the failed products.",
         "import_not_ready": "This scan is not ready to import. Reload the page.",
+        "import_scan_stale": "This scan is out of date; prices and stock may have changed. Scan again.",
         "import_nothing_selected": "There is nothing to import. Pick products in the Review step.",
         "import_percent_required": "Enter the percentage.",
         "import_plan_limit": "This goes over your plan's product limit.",
@@ -18044,6 +18067,7 @@
         "no_match": "None of its variants is in your store; a new product is created.",
         "all_matched": "All its variants matched one of your products by barcode or stock code; only the listing is linked, your product is unchanged.",
         "already_linked": "These listings are already linked to your products.",
+        "already_imported": "This product was imported before. Listings of variants without a barcode cannot be linked; add a barcode on the marketplace and scan again.",
         "remote_archived": "Archived on the marketplace; you can still import it.",
         "partial_match": "Some variants matched your product, others did not.",
         "cross_product": "Its variants match more than one of your products.",
@@ -18077,13 +18101,17 @@
         "other": "This product has a warning.",
         "stock_mismatch": "Your stock is lower than the marketplace's. Sync waits for your choice; the marketplace listing has not changed.",
         "stock_resolved": "Your stock choice was applied; sync has started.",
+        "listing_unlinked": "Some variants have no barcode on the marketplace (no stock code on N11); the product was created but their listings could not be linked. Stock, price and content are not sent to them.",
+        "list_price_not_kept": "The marketplace's list price was more than 10 times the sale price, so it was not kept. The list price follows the channel's rule.",
         "enterPrice": "Enter a price",
         "badges": {
           "stock_mismatch": "Stock difference",
           "price_missing": "No price",
           "stock_skipped": "No stock imported",
           "image_failed": "Images missing",
-          "stock_resolved": "Stock synced"
+          "stock_resolved": "Stock synced",
+          "listing_unlinked": "Listing not linked",
+          "list_price_not_kept": "List price not kept"
         }
       },
       "review": {
@@ -18104,6 +18132,7 @@
           "conflictHint": "Needs your choice",
           "skip": "To skip",
           "skipHint": "Already linked or archived",
+          "skipChosen": "Skipped by you: {{count}}",
           "waiting": "{{count}} waiting for your choice"
         },
         "untitled": "(Untitled)",
@@ -18231,6 +18260,7 @@
         "created": "Products created",
         "linked": "Products linked",
         "waiting": "Waiting for a choice",
+        "skipped": "Skipped",
         "imageNote": "Some images of {{count}} products could not be fetched. The products were created; you can add images on the product page.",
         "toProducts": "Go to products",
         "reviewWaiting": "Review waiting ({{count}})",

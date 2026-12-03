@@ -26,11 +26,14 @@ export interface ProductListingState {
   remote_category_override: string | null
   /** The last problem's code, for the badge's hover. */
   last_issue: string | null
+  /** Drafts the product import adopted that wait for the shop's stock choice ("Stok kararı bekliyor"). */
+  stock_waiting: number
 }
 
 interface StateRow {
   product_id: string
   status: ListingStatus
+  zero_guard: boolean | null
   content_dirty_at: Date | null
   remote_differs: boolean
   remote_category_override: string | null
@@ -55,6 +58,7 @@ export async function listingStates(
         "remote_differs",
         "remote_category_override",
         "issues",
+        "zero_guard",
       ],
     }
   )) as unknown as StateRow[]
@@ -67,8 +71,12 @@ export async function listingStates(
       remote_differs: false,
       remote_category_override: null,
       last_issue: null,
+      stock_waiting: 0,
     }
     state.statuses[row.status] = (state.statuses[row.status] ?? 0) + 1
+    if (row.status === "draft" && row.zero_guard === true) {
+      state.stock_waiting += 1
+    }
     state.dirty ||= row.content_dirty_at !== null
     state.remote_differs ||= row.remote_differs
     state.remote_category_override ??= row.remote_category_override

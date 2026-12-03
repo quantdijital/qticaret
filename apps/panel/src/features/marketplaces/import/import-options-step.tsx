@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ArrowLeft, CircleAlert, Play } from "lucide-react"
+import { ArrowLeft, CircleAlert, Play, RefreshCw } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
@@ -19,6 +19,7 @@ import {
   failureCode,
   itemCountQuery,
   useStartImport,
+  useStartScan,
 } from "@/features/marketplaces/import/import-api"
 import type { ImportRun, PriceRule } from "@/features/marketplaces/import/import-api"
 import {
@@ -36,6 +37,8 @@ import { errorText } from "@/lib/errors"
 
 const M = "marketplaces.import.options"
 const PLAN_LIMIT = "marketplaces.import_plan_limit"
+/** The scan is past a day (contract change 6): the alert offers to scan again. */
+const SCAN_STALE = "marketplaces.import_scan_stale"
 
 /**
  * Aktar, before it starts: safe defaults shown as plain settings (draft,
@@ -61,6 +64,7 @@ export function ImportOptionsStep({
   const [touched, setTouched] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const start = useStartImport(channel)
+  const rescan = useStartScan(channel)
   // The run's own counts by choice (contract change 3) hold while nothing is imported yet;
   // after an import they count done items too, so the pending ones are read one row each
   const byAction = run.status === "ready" ? run.counts.by_action : undefined
@@ -204,6 +208,23 @@ export function ImportOptionsStep({
             <AlertAction>
               <Button asChild size="sm" variant="outline">
                 <Link to="/settings/subscription">{t(`${M}.seePlan`)}</Link>
+              </Button>
+            </AlertAction>
+          ) : null}
+          {/* A scan past a day: its prices would be fixed on the listings, so it is read again */}
+          {code === SCAN_STALE ? (
+            <AlertAction>
+              <Button
+                size="sm"
+                variant="outline"
+                data-testid="import-rescan"
+                disabled={!writable || rescan.isPending}
+                onClick={() => {
+                  rescan.mutate({ include_archived: run.include_archived ?? false })
+                }}
+              >
+                <RefreshCw />
+                {t("marketplaces.import.scan.again")}
               </Button>
             </AlertAction>
           ) : null}

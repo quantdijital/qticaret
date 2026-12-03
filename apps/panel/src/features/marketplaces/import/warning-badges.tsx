@@ -13,6 +13,8 @@ const BADGED: Readonly<Record<string, StatusTone>> = {
   stock_skipped: "neutral",
   image_failed: "neutral",
   stock_resolved: "success",
+  listing_unlinked: "warning",
+  list_price_not_kept: "neutral",
 }
 
 const known = (warning: string) => /^[a-z_]{1,40}$/.test(warning)
@@ -24,9 +26,19 @@ const sentenceKey = (warning: string) => `${W}.${known(warning) ? warning : "oth
  * An item's warnings as small badges in a table row (the sentence on
  * hover and for screen readers); nothing without one worth a badge.
  */
-export function WarningBadges({ item }: { item: Pick<ImportItem, "warnings"> }) {
+export function WarningBadges({
+  item,
+}: {
+  item: Pick<ImportItem, "warnings"> & Partial<Pick<ImportItem, "variants" | "status">>
+}) {
   const { t } = useTranslation()
-  const shown = item.warnings.filter((warning) => warning in BADGED)
+  // Before the import: a marketplace price of 0 or none is said at review (the product stays a draft)
+  const priceless =
+    item.status !== "done" &&
+    (item.variants ?? []).some((variant) => variant.sale_price === null || variant.sale_price <= 0)
+  const shown = [...new Set([...item.warnings, ...(priceless ? ["price_missing"] : [])])].filter(
+    (warning) => warning in BADGED
+  )
   if (shown.length === 0) {
     return null
   }

@@ -4,7 +4,11 @@ import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { errorSummary, logger } from "../../../lib/logging"
 import { FetchPace } from "../../../lib/migration/fetch-pace"
 import { codeKey, codeSpellings } from "../../../lib/marketplaces/import/matching"
-import { ITEM_ATTEMPTS_MAX, ITEM_CLAIM_STALE_MS } from "../../../lib/marketplaces/import/types"
+import {
+  ITEM_ATTEMPTS_MAX,
+  ITEM_CLAIM_STALE_MS,
+  scanIsStale,
+} from "../../../lib/marketplaces/import/types"
 import type {
   ImportError,
   ImportWarning,
@@ -14,12 +18,13 @@ import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { productAllowance } from "../../../lib/plan-limits"
 import { marketplaceOf } from "../listings-context"
+import { resumeContentBaseline } from "./baseline"
 import { createFromItem } from "./create"
 import type { WorkContext } from "./create"
 import { linkFromItem } from "./link"
 import { ItemFailure } from "./outcome"
 import type { ItemOutcome } from "./outcome"
-import { reportRun } from "./report"
+import { giveUpRun, reportRun } from "./report"
 import { ITEM_FIELDS, itemVariants, optionsOf, readRun, touchRun } from "./runs"
 import type { ItemRow } from "./runs"
 import { newTaxonomy } from "./taxonomy"
@@ -67,8 +72,10 @@ export async function alreadyAdopted(
   const raw = itemVariants(item.variants).flatMap((each) => each.listing_key ?? [])
   const keys = new Set(raw.flatMap((each) => codeKey(each) ?? []))
   if (keys.size === 0) {
-    const made = item.action === "create" ? await madeBefore(work, item) : null
-    return made ? { product_id: made, held: false } : null
+    // A link to the very product an earlier import made of it is that product (walk defect 3)
+    const made = await madeBefore(work, item)
+    const same = item.action === "create" || (made !== null && made === item.target_product_id)
+    return made && same ? { product_id: made, held: false } : null
   }
   const found = await marketplaceOf(work.container).listMarketplaceListings(
     {
@@ -95,9 +102,24 @@ export async function alreadyAdopted(
 async function workItem(work: WorkContext, item: ItemRow): Promise<ItemOutcome> {
   const earlier = await alreadyAdopted(work, item)
   if (earlier) {
+    // Stopped after its product was made, before its baseline: the listings get it now (D2)
+    await resumeContentBaseline(work.container, work.channel, earlier.product_id).catch(
+      (error: unknown) => {
+        logger.warn({
+          event: "marketplaces.import_baseline_failed",
+          channel: work.channel,
+          item: item.id,
+          err: errorSummary(error),
+        })
+      }
+    )
+    const keyless = itemVariants(item.variants).some((each) => codeKey(each.listing_key) === null)
     return {
       product_id: earlier.product_id,
-      warnings: earlier.held ? ["stock_mismatch"] : [],
+      warnings: [
+        ...(earlier.held ? ["stock_mismatch" as const] : []),
+        ...(keyless ? ["listing_unlinked" as const] : []),
+      ],
     }
   }
   return item.action === "create" ? createFromItem(work, item) : linkFromItem(work, item)
@@ -131,10 +153,22 @@ export async function runImport(
   runId: string,
   origin: { job_id: string | null; actor_id: string | null },
   beat: () => Promise<void>
-): Promise<"done" | "cancelled"> {
+): Promise<"done" | "cancelled" | "failed"> {
   const run = await readRun(container, channel, runId)
   if (run.status !== "importing") {
     return run.status === "cancelled" ? "cancelled" : "done"
+  }
+  // A scan aged past the limit (a resumed or very long run) pins no stale prices: the run
+  // stops, the items not reached stay for a new scan, the adopted ones stay (ORTA-2)
+  const stale = async () => {
+    if (!scanIsStale(run.scanned_at, new Date())) {
+      return false
+    }
+    await giveUpRun(container, channel, runId, new Date(), "import_scan_stale")
+    return true
+  }
+  if (await stale()) {
+    return "failed"
   }
   const options = optionsOf(run.options)
   const work: WorkContext = {
@@ -156,6 +190,9 @@ export async function runImport(
       await touchRun(container, runId, { status: "cancelled", finished_at: at })
       await reportRun(container, channel, runId, at)
       return "cancelled"
+    }
+    if (await stale()) {
+      return "failed"
     }
     const claimed = await marketplace.claimImportItem(
       runId,

@@ -55,6 +55,14 @@ export const MarketplaceListing = model
      * the shop chose (review C2: a live listing is never zeroed unasked).
      */
     zero_guard: model.boolean().default(false),
+    /**
+     * The marketplace's own sale and struck-through price (kuruş) the
+     * product import read on an adopted listing, and the day it adopted
+     * them (`{ sale, list, adopted_on }`, PR #690 review C1/O1): the list
+     * price goes unchanged for `REFERENCE_DAYS` while the sale price
+     * stands, then this is cleared for good. Written only by the import.
+     */
+    marketplace_prices: model.json().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "variant_id"], unique: true, where: "deleted_at IS NULL" },

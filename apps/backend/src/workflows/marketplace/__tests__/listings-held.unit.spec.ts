@@ -1,3 +1,4 @@
+import { buildCloses, CONTENT_CLOSABLE_CODES } from "../../../lib/marketplaces/issues"
 import { assertNotHeld, heldByImport } from "../listings-push-checks"
 import { pollBatches } from "../listings-poll"
 import { pushListings } from "../listings-push"
@@ -15,6 +16,7 @@ let rows: Row[] = []
 const listListings = jest.fn<Promise<Row[]>, [Record<string, unknown>, unknown?]>()
 const updateListings = jest.fn<Promise<unknown>, [unknown]>()
 const resolveIssues = jest.fn<Promise<unknown>, unknown[]>()
+const createListings = jest.fn<Promise<unknown[]>, [unknown[]]>(() => Promise.resolve([]))
 
 const matches = (row: Row, filters: Record<string, unknown>) =>
   Object.entries(filters).every(([key, wanted]) => {
@@ -29,7 +31,7 @@ jest.mock("../listings-context", () => ({
       listListings(filters, config),
     // A copy: the push empties its buffer once written
     updateMarketplaceListings: (updates: unknown[]) => updateListings([...updates]),
-    createMarketplaceListings: () => Promise.resolve([]),
+    createMarketplaceListings: (made: unknown[]) => createListings(made),
     resolveIssues: (...args: unknown[]) => resolveIssues(...args),
   }),
   listingRows: (_c: unknown, _ch: unknown, filters: Record<string, unknown>) =>
@@ -81,8 +83,13 @@ jest.mock("../listings-push-checks", () => ({
   duplicateKeys: () => Promise.resolve(new Set<string>()),
 }))
 
+// The products' own marks: none made by an import unless a test says so (review O3)
+let products: { id: string; metadata: Record<string, unknown> | null }[] = []
 const container = {
   resolve: (key: string) => {
+    if (key === "query") {
+      return { graph: () => Promise.resolve({ data: products }) }
+    }
     throw new Error(`unexpected ${key}`)
   },
 }
@@ -111,6 +118,7 @@ const live: Row = {
 beforeEach(() => {
   jest.clearAllMocks()
   rows = [held, live]
+  products = [{ id: "prod_1", metadata: null }]
   listListings.mockImplementation((filters) =>
     Promise.resolve(rows.filter((row) => matches(row, filters)))
   )
@@ -151,9 +159,19 @@ describe("a listing held for the stock choice (review C2)", () => {
     expect(push.mock.calls[0]?.[1].map((item) => item.key)).toEqual(["B2"])
     expect(touched()).not.toContain("mplst_held")
     expect(touched()).toContain("mplst_live")
+    // Of the stock sync's issues only what this update's own check passed closes (walk defect 4, O4)
     expect(resolveIssues.mock.calls.map((call) => call[1])).toEqual([
-      { subject_type: "listing", subject_id: "v2" },
+      { subject_type: "listing", subject_id: "v2", codes: buildCloses("update") },
     ])
+    expect(CONTENT_CLOSABLE_CODES).not.toContain("no_try_price")
+    expect(CONTENT_CLOSABLE_CODES).toContain("rejected")
+    expect(buildCloses("update")).toContain("inventory_untracked")
+    expect(buildCloses("update")).not.toContain("no_try_price")
+    expect(buildCloses("create")).toContain("no_try_price")
+    for (const op of ["create", "update"] as const) {
+      expect(buildCloses(op)).not.toContain("price_out_of_range")
+      expect(buildCloses(op)).not.toContain("price_reference_capped")
+    }
     expect(reportIssues).toHaveBeenCalledWith(container, "trendyol", [], expect.any(Date))
   })
 
@@ -191,5 +209,60 @@ describe("a listing held for the stock choice (review C2)", () => {
       { id: "mplst_live", status: "active", submit_ref: null, issues: null },
     ])
     expect(touched()).not.toContain("mplst_held")
+  })
+})
+
+describe("a variant of an imported product whose listing was not linked (review O3)", () => {
+  beforeEach(() => {
+    products = [{ id: "prod_1", metadata: { marketplace_import: { channel: "trendyol" } } }]
+    rows = [live]
+  })
+
+  it("gets no listing of its own: no row, no create line, a listing_unlinked issue", async () => {
+    const summary = await pushListings(container, "trendyol", { product_ids: ["prod_1"] })
+    expect(summary).toMatchObject({ sent: 1, invalid: 1 })
+    expect(createListings).not.toHaveBeenCalled()
+    expect(push.mock.calls.flatMap((call) => call[1].map((item) => item.key))).toEqual(["B2"])
+    expect(reportIssues).toHaveBeenCalledWith(
+      container,
+      "trendyol",
+      [
+        expect.objectContaining({
+          subject_id: "v1",
+          trigger: "listing_invalid",
+          issue: expect.objectContaining({ code: "listing_unlinked" }) as unknown,
+        }),
+      ],
+      expect.any(Date)
+    )
+    expect(
+      resolveIssues.mock.calls.map((call) => (call[1] as { subject_id: string }).subject_id)
+    ).toEqual(["v2"])
+  })
+
+  it("nor does a row of it made earlier without a key", async () => {
+    rows = [live, { ...held, id: "mplst_old", zero_guard: false, remote_key: null }]
+    await pushListings(container, "trendyol", { product_ids: ["prod_1"], force: true })
+    expect(push.mock.calls.flatMap((call) => call[1].map((item) => item.key))).toEqual(["B2"])
+    expect(touched()).not.toContain("mplst_old")
+  })
+
+  it("is sent as before for a product the import did not make", async () => {
+    products = [{ id: "prod_1", metadata: { marketplace_import: { channel: "n11" } } }]
+    await pushListings(container, "trendyol", { product_ids: ["prod_1"] })
+    expect(createListings).toHaveBeenCalledTimes(1)
+  })
+
+  it("gets none either on a product of ours a link adopted with a keyless variant", async () => {
+    products = [{ id: "prod_1", metadata: { marketplace_link_unlinked: { trendyol: "G1" } } }]
+    await pushListings(container, "trendyol", { product_ids: ["prod_1"] })
+    expect(createListings).not.toHaveBeenCalled()
+    expect(push.mock.calls.flatMap((call) => call[1].map((item) => item.key))).toEqual(["B2"])
+  })
+
+  it("is sent as before when that link mark is another channel's", async () => {
+    products = [{ id: "prod_1", metadata: { marketplace_link_unlinked: { n11: "G1" } } }]
+    await pushListings(container, "trendyol", { product_ids: ["prod_1"] })
+    expect(createListings).toHaveBeenCalledTimes(1)
   })
 })

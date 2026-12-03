@@ -1,12 +1,17 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, MedusaError } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
+import { contentBaseline, isBaseline } from "../../lib/marketplaces/content-baseline"
 import { mergedListingSettings } from "../../lib/marketplaces/listing-settings"
 import type { ListingSettings, ListingSettingsInput } from "../../lib/marketplaces/listing-settings"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName, RemoteId } from "../../lib/marketplaces/types"
 import { listingSettings, marketplaceOf } from "./listings-context"
+import { loadSnapshots } from "./listings-data"
 import { markStockDirty } from "./stock-dirty"
+import { logger } from "../../lib/logging"
+import { keptFate } from "../../lib/marketplaces/kept-prices"
+import { turkeyDay } from "../../lib/marketplaces/price-reference"
 import type { ListingOverride } from "../../lib/marketplaces/stock-price"
 
 type Container = Pick<MedusaContainer, "resolve">
@@ -24,10 +29,19 @@ export async function markProductChanged(
   const marketplace = marketplaceOf(container)
   const rows = await marketplace.listMarketplaceListings(
     { product_id: productId, ...(change === "edited" ? { status: SENT } : {}) },
-    { select: ["id", "status", "content_dirty_at"] }
+    { select: ["id", "status", "content_dirty_at", "content_hash"] }
   )
+  // An adopted listing's content is our product as the import left it: unchanged, no change
+  const current =
+    change === "edited" && rows.some((row) => !row.content_dirty_at && isBaseline(row.content_hash))
+      ? await baselineOf(container, productId)
+      : null
   const updates = rows
-    .filter((row) => (change === "deleted" ? row.status !== "paused" : !row.content_dirty_at))
+    .filter((row) =>
+      change === "deleted"
+        ? row.status !== "paused"
+        : !row.content_dirty_at && !(isBaseline(row.content_hash) && row.content_hash === current)
+    )
     .map((row) =>
       change === "deleted"
         ? { id: row.id, status: "paused" as const }
@@ -36,6 +50,12 @@ export async function markProductChanged(
   if (updates.length > 0) {
     await marketplace.updateMarketplaceListings(updates)
   }
+}
+
+/** Our product's content digest now; null when it is gone. */
+async function baselineOf(container: Container, productId: string): Promise<string | null> {
+  const [product] = await loadSnapshots(container, [productId])
+  return product ? contentBaseline(product) : null
 }
 
 /**
@@ -214,13 +234,23 @@ export async function setPriceOverride(
   const marketplace = marketplaceOf(container)
   const [row] = await marketplace.listMarketplaceListings(
     { channel, market: DEFAULT_MARKET, variant_id: variantId },
-    { select: ["id"], take: 1 }
+    { select: ["id", "marketplace_prices"], take: 1 }
   )
   if (!row) {
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "marketplaces.listings_none")
   }
   const stored = override && Object.keys(override).length > 0 ? override : null
-  await marketplace.updateMarketplaceListings({ id: row.id, price_override: stored })
+  // The marketplace's own pair stays only beside the sale price it came with (walk defect 2)
+  const fate = keptFate(row.marketplace_prices, stored?.sale_price ?? null, turkeyDay(new Date()))
+  const drop = fate === "expired" || fate === "price_changed"
+  await marketplace.updateMarketplaceListings({
+    id: row.id,
+    price_override: stored,
+    ...(drop ? { marketplace_prices: null } : {}),
+  })
+  if (drop) {
+    logger.info({ event: "marketplaces.kept_list_price_dropped", channel, reason: fate, count: 1 })
+  }
   await markStockDirty(container)
   return stored
 }

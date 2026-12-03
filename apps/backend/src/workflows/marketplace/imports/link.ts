@@ -8,8 +8,9 @@ import type { ImportWarning } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import { marketplaceOf } from "../listings-context"
 import type { WorkContext } from "./create"
-import { ItemFailure, keptSalePrice, remoteStateOf } from "./outcome"
+import { ItemFailure, keptSalePrice, kurus, listPriceNotKept, remoteStateOf } from "./outcome"
 import type { ItemOutcome } from "./outcome"
+import { markLinkUnlinked } from "./link-mark"
 import { productVariants } from "./ours"
 import type { ItemRow } from "./runs"
 import { itemVariants } from "./runs"
@@ -73,9 +74,25 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
     keys
   )
   const { pairs, unmatched } = linkPairs(variants, { product_id: targetId, variants: ours }, taken)
-  const warnings: ImportWarning[] = unmatched > 0 ? ["variant_unmatched"] : []
-  if (pairs.length === 0) {
+  // A variant with no listing key there is never paired: said apart from one we did not find
+  const keyless = variants.filter(
+    (variant) => !variant.already_linked && codeKey(variant.listing_key) === null
+  ).length
+  const warnings: ImportWarning[] = [
+    ...(unmatched > keyless ? ["variant_unmatched" as const] : []),
+    ...(keyless > 0 ? ["listing_unlinked" as const] : []),
+  ]
+  if (pairs.length === 0 && !(keyless > 0 && unmatched === keyless)) {
     throw new ItemFailure("variant_unmatched")
+  }
+  // A keyless variant there: the content push opens no new listing for this product's
+  // unlinked variants (O3, linked). Marked first, so a failed mark links nothing.
+  if (keyless > 0) {
+    await markLinkUnlinked(work.container, targetId, work.channel, item.remote_key)
+  }
+  if (pairs.length === 0) {
+    // Nothing to adopt, nothing failed: the item is our product already (walk defect 3)
+    return { product_id: targetId, warnings }
   }
   // Ours below the marketplace's on any variant (0 included): the listings wait (review C2)
   const stock = await ourStock(
@@ -94,6 +111,15 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
   )
   if (hold) {
     warnings.push("stock_mismatch")
+  }
+  if (
+    work.options.keep_marketplace_prices &&
+    pairs.some(({ index }) => {
+      const variant = variants[index]
+      return variant !== undefined && listPriceNotKept(variant)
+    })
+  ) {
+    warnings.push("list_price_not_kept")
   }
   try {
     await linkMarketplaceProductWorkflow(work.container as MedusaContainer).run({
@@ -118,6 +144,7 @@ export async function linkFromItem(work: WorkContext, item: ItemRow): Promise<It
               keep_sale_price: work.options.keep_marketplace_prices
                 ? keptSalePrice(variant.sale_price)
                 : null,
+              keep_list_price: kurus(variant.list_price),
               hold,
             },
           ]

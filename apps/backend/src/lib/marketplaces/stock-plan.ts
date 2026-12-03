@@ -1,4 +1,5 @@
 import type { MarketplaceIssue } from "./issues"
+import { keptListOf } from "./kept-prices"
 import type { ListingSettings } from "./listing-settings"
 import { listPriceOf, referencePrice } from "./price-reference"
 import type { PriceHistoryDay } from "./price-reference"
@@ -25,6 +26,8 @@ export interface PlanInput {
   listing: {
     status: string
     price_override: unknown
+    /** The import's kept marketplace prices (`kept-prices.ts`); absent or null: none. */
+    marketplace_prices?: unknown
     /** Kuruş. */
     last_sent_price: number | null
     /** Units; null before a stock went (or after the marketplace refused the first). */
@@ -107,11 +110,12 @@ export function planListing(input: PlanInput): PlanOutcome {
     return offSale(input, issueOf("inventory_untracked", "manage_inventory"))
   }
   const terms = termsOf(input.settings, listingOverrideOf(listing.price_override))
+  const keptList = keptListOf(listing.marketplace_prices, terms.fixedSale, input.today)
   let sale: number | null
   let desiredList: number | null
   if (terms.fixedSale !== null) {
     sale = terms.fixedSale
-    desiredList = terms.fixedSale
+    desiredList = keptList ?? terms.fixedSale
   } else {
     const current = variant.selling ?? variant.own
     if (current === null) {
@@ -124,7 +128,12 @@ export function planListing(input: PlanInput): PlanOutcome {
     return offSale(input, issueOf("price_out_of_range", "price_rule"))
   }
   const reference = referencePrice(input.history, input.today, listing.last_sent_price, sale)
-  const list = listPriceOf({ sale, desiredList, reference, today: input.today })
+  // The seller's own display on the marketplace, unchanged for REFERENCE_DAYS from the adoption
+  // while its sale price stands (walk defect 2, review C1): we hold no history from before it
+  const list =
+    keptList !== null
+      ? { list: keptList, capped: false }
+      : listPriceOf({ sale, desiredList, reference, today: input.today })
   const stock = input.zero
     ? { quantity: 0, clipped: false }
     : channelQuantity(variant.sellable, terms.buffer, input.maxStock)

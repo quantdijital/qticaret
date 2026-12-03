@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import { ConflictError, ValidationError } from "../../../lib/errors"
 import { errorSummary, logger } from "../../../lib/logging"
-import { ACTIVE_RUN_STATUSES } from "../../../lib/marketplaces/import/types"
+import { ACTIVE_RUN_STATUSES, scanIsStale } from "../../../lib/marketplaces/import/types"
 import type { ImportOptions, ImportRunStatus } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
@@ -130,6 +130,7 @@ export async function startImport(
     if (await activeRun(container, channel, runId)) {
       throw new ConflictError("marketplaces.import_active")
     }
+    assertFreshScan(run)
     if (options.price_rule === "percent" && options.percent === null) {
       throw new ValidationError("marketplaces.import_percent_required", { field: "percent" })
     }
@@ -149,6 +150,17 @@ export async function startImport(
     await begin(container, run, options, requestedBy)
   })
   return readRun(container, channel, runId)
+}
+
+/**
+ * The scan's prices and stock are what the import fixes on the listings it
+ * adopts: a scan past `IMPORT_SCAN_MAX_AGE_MS` is scanned again first
+ * (PR #690 review O2). A retry of a stale run likewise.
+ */
+function assertFreshScan(run: Pick<RunRow, "scanned_at">, now: Date = new Date()): void {
+  if (scanIsStale(run.scanned_at, now)) {
+    throw new ConflictError("marketplaces.import_scan_stale")
+  }
 }
 
 async function begin(
@@ -216,6 +228,10 @@ export async function retryRun(
     }
     if (await activeRun(container, channel, runId)) {
       throw new ConflictError("marketplaces.import_active")
+    }
+    // A run stopped before its scan finished has nothing chosen to retry; the checks below say so
+    if (run.scanned_at !== null) {
+      assertFreshScan(run)
     }
     const marketplace = marketplaceOf(container)
     const failed = await marketplace.listMarketplaceImportItems(

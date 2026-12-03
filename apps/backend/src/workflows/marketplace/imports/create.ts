@@ -11,9 +11,17 @@ import type { ImportOptions, ImportWarning } from "../../../lib/marketplaces/imp
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { setProductCatalogWorkflow } from "../../catalog/set-product-catalog"
 import { planImport } from "../../catalog/import/plan"
+import { productSnapshot, setContentBaseline } from "./baseline"
 import { importReferences } from "../../catalog/import/references"
 import { attachImages } from "./images"
-import { ItemFailure, keptSalePrice, payloadOf, remoteStateOf } from "./outcome"
+import {
+  ItemFailure,
+  keptSalePrice,
+  kurus,
+  listPriceNotKept,
+  payloadOf,
+  remoteStateOf,
+} from "./outcome"
 import type { ItemOutcome } from "./outcome"
 import type { ItemRow } from "./runs"
 import { itemVariants } from "./runs"
@@ -120,6 +128,16 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
   if (!stocked && adopted.length > 0) {
     warnings.add("stock_mismatch")
   }
+  if (
+    options.keep_marketplace_prices &&
+    variants.some((variant) => variant.listing_key && listPriceNotKept(variant))
+  ) {
+    warnings.add("list_price_not_kept")
+  }
+  // No key there to link a listing by: the product is ours, the listing stays the marketplace's
+  if (adopted.length < variants.length) {
+    warnings.add("listing_unlinked")
+  }
   const { plan, problems } = planImport(sheet, refs)
   if (!plan) {
     const keys = problems.map((problem) => problem.key)
@@ -139,6 +157,7 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
     },
   }
   let productId: string
+  let listingIds: string[]
   try {
     const { result } = await importMarketplaceProductWorkflow(container as MedusaContainer).run({
       input: {
@@ -163,6 +182,7 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
                     keep_sale_price: options.keep_marketplace_prices
                       ? keptSalePrice(variant.sale_price)
                       : null,
+                    keep_list_price: kurus(variant.list_price),
                     hold: !stocked,
                   },
                 ]
@@ -172,6 +192,7 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
       },
     })
     productId = result.product_id
+    listingIds = result.listing_ids
   } catch (error) {
     if (isPlanLimitError(error)) {
       throw new ItemFailure("plan_limit", [...warnings])
@@ -185,6 +206,8 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
     throw new ItemFailure("create_failed", [...warnings])
   }
   // The product is made: from here nothing fails the item (a retry would make it twice)
+  // As made, before the import's own pictures and description: the content baseline's base (D1)
+  const made = await productSnapshot(container, productId).catch(() => null)
   try {
     const images = await attachImages(
       container,
@@ -218,6 +241,17 @@ export async function createFromItem(work: WorkContext, item: ItemRow): Promise<
       })
       warnings.add("description_trimmed")
     }
+  }
+  // The marketplace's content made ours is no change of ours (walk defect 1)
+  try {
+    await setContentBaseline(container, productId, listingIds, made)
+  } catch (error) {
+    logger.warn({
+      event: "marketplaces.import_baseline_failed",
+      channel,
+      item: item.id,
+      err: errorSummary(error),
+    })
   }
   return {
     product_id: productId,

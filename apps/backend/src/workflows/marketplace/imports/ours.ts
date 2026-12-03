@@ -2,6 +2,7 @@ import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { codeKey } from "../../../lib/marketplaces/import/matching"
+import type { ImportedGroup } from "../../../lib/marketplaces/import/imported"
 import type { OurCatalog, OurVariant } from "../../../lib/marketplaces/import/matching"
 import type { RemoteProduct } from "../../../lib/marketplaces/import/types"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
@@ -106,15 +107,53 @@ export async function ourVariants(
   return { byBarcode, bySku }
 }
 
+/**
+ * The remote groups an import of this channel made a product of ours from
+ * (`metadata.marketplace_import`, any run): a variant with no listing key
+ * there is never linked, so its group would read as new or to link again.
+ */
+async function importedGroups(
+  container: Container,
+  channel: MarketplaceChannelName
+): Promise<Map<string, ImportedGroup>> {
+  const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
+  const found = await knex.raw<{ rows: { id: string; group_key: string | null }[] }>(
+    `SELECT id, metadata -> 'marketplace_import' ->> 'group_key' AS group_key
+       FROM product
+      WHERE deleted_at IS NULL
+        AND metadata -> 'marketplace_import' ->> 'channel' = ?`,
+    [channel]
+  )
+  const rows = found.rows.flatMap((row) =>
+    row.group_key ? [{ ...row, group_key: row.group_key }] : []
+  )
+  // Each product's variants' option values: a keyless variant added there since is not hidden (D3)
+  const options = new Map<string, Record<string, string>[]>()
+  for (let at = 0; at < rows.length; at += CHUNK) {
+    for (const variant of await productVariants(
+      container,
+      rows.slice(at, at + CHUNK).map((row) => row.id)
+    )) {
+      options.set(variant.product_id, [...(options.get(variant.product_id) ?? []), variant.options])
+    }
+  }
+  return new Map(
+    rows.map((row) => [row.group_key, { product_id: row.id, options: options.get(row.id) ?? [] }])
+  )
+}
+
 /** The channel's listings now: by key, and the variants that have one. */
 export async function channelListings(
   container: Container,
   channel: MarketplaceChannelName
-): Promise<Pick<OurCatalog, "linkedKeys" | "linkedVariants">> {
-  const rows = await marketplaceOf(container).listMarketplaceListings(
-    { channel, market: DEFAULT_MARKET },
-    { select: ["variant_id", "product_id", "remote_key"], take: null }
-  )
+): Promise<Pick<OurCatalog, "linkedKeys" | "linkedVariants" | "importedGroups">> {
+  const [rows, groups] = await Promise.all([
+    marketplaceOf(container).listMarketplaceListings(
+      { channel, market: DEFAULT_MARKET },
+      { select: ["variant_id", "product_id", "remote_key"], take: null }
+    ),
+    importedGroups(container, channel),
+  ])
   const linkedKeys = new Map<string, { variant_id: string; product_id: string }>()
   for (const row of rows) {
     const key = codeKey(row.remote_key)
@@ -122,11 +161,15 @@ export async function channelListings(
       linkedKeys.set(key, { variant_id: row.variant_id, product_id: row.product_id })
     }
   }
-  return { linkedKeys, linkedVariants: new Set(rows.map((row) => row.variant_id)) }
+  return {
+    linkedKeys,
+    linkedVariants: new Set(rows.map((row) => row.variant_id)),
+    importedGroups: groups,
+  }
 }
 
 /** A product's variants with their codes and options (a link to the shop's chosen product). */
-export async function productVariants(container: Container, productId: string) {
+export async function productVariants(container: Container, productId: string | string[]) {
   const { data } = await container.resolve(ContainerRegistrationKeys.QUERY).graph({
     entity: "product_variant",
     fields: [

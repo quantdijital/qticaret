@@ -10,6 +10,9 @@ import {
 import type { WorkflowData } from "@medusajs/framework/workflows-sdk"
 import type { ListingStatus } from "../../../lib/marketplaces/listing"
 import type { RemoteProductState } from "../../../lib/marketplaces/import/types"
+import { keptPairFor } from "../../../lib/marketplaces/kept-prices"
+import type { KeptPrices } from "../../../lib/marketplaces/kept-prices"
+import { turkeyDay } from "../../../lib/marketplaces/price-reference"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../../lib/marketplaces/types"
 import { MARKETPLACE_MODULE } from "../../../modules/marketplace"
@@ -40,6 +43,12 @@ export interface AdoptedListing {
   /** Kuruş: the marketplace's sale price kept on the listing (`keep_marketplace_prices`). */
   keep_sale_price: number | null
   /**
+   * Kuruş: the marketplace's struck-through price read with it, kept only
+   * above the kept sale price (and below ten times it) for
+   * `REFERENCE_DAYS` from the adoption (`kept-prices.ts`, review C1).
+   */
+  keep_list_price?: number | null
+  /**
    * Our stock is not the marketplace's (none imported, or below it on a
    * linked product): the listing waits (draft) until the shop chooses
    * (`stock_mismatch`, review C2).
@@ -52,6 +61,27 @@ export interface AdoptInput {
   product_id: string
   listings: AdoptedListing[]
   at: Date
+}
+
+/**
+ * An adopted listing's own price: the marketplace's sale price as the
+ * listing's fixed price (`price_override`, its schema untouched), and the
+ * pair with the adoption day in its own column when the struck-through
+ * price is above it (`marketplace_prices`, review C1/O1).
+ */
+export function keptPrices(
+  sale: number | null,
+  list: number | null | undefined,
+  at: Date | string
+): { price_override?: { sale_price: number }; marketplace_prices?: KeptPrices } {
+  if (sale === null) {
+    return {}
+  }
+  // A step's input crosses the workflow engine as JSON: the date arrives as its ISO string
+  const pair = keptPairFor(sale, list, turkeyDay(new Date(at)))
+  return pair
+    ? { price_override: { sale_price: sale }, marketplace_prices: pair }
+    : { price_override: { sale_price: sale } }
 }
 
 /** The marketplace's state as our listing status (pazaryeri.md §5's table). */
@@ -115,9 +145,7 @@ export const adoptListingsStep = createStep(
           last_read_at: input.at,
           // Live there with the seller's stock: never zeroed before a stock of ours went once
           zero_guard: true,
-          ...(listing.keep_sale_price === null
-            ? {}
-            : { price_override: { sale_price: listing.keep_sale_price } }),
+          ...keptPrices(listing.keep_sale_price, listing.keep_list_price, input.at),
         },
       ]
     })

@@ -26,7 +26,11 @@ export function ListingBadge({
   if (!badge) {
     return null
   }
-  const word = t(`${L}.statuses.${badge.status}`)
+  // A draft the import adopted waits for the stock choice, not for a send (walk UX)
+  const word =
+    badge.status === "draft" && (state?.stock_waiting ?? 0) > 0
+      ? t(`${L}.stockWaiting`)
+      : t(`${L}.statuses.${badge.status}`)
   const hint = badge.lastIssue
     ? t(`${L}.lastIssue`, {
         issue: t(`marketplaces.issueCodes.${badge.lastIssue}`, { defaultValue: badge.lastIssue }),

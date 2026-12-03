@@ -5,6 +5,7 @@ import type { WorkContext } from "../create"
 import { createFromItem } from "../create"
 import { linkFromItem } from "../link"
 import type { ItemRow } from "../runs"
+import { keptPrices } from "../workflows"
 
 /**
  * PR #683 review C1, C2: a listing the import adopts waits (draft, nothing
@@ -49,6 +50,10 @@ const container = {
   resolve: (key: string) => {
     if (key === Modules.PRODUCT) {
       return { listProducts: () => Promise.resolve([]) }
+    }
+    if (key === "__pg_connection__") {
+      // The link's keyless mark (`link-mark.ts`)
+      return { raw: () => Promise.resolve({ rows: [] }) }
     }
     throw new Error(`unexpected ${key}`)
   },
@@ -199,5 +204,85 @@ describe("a linked product's listings (review C2)", () => {
     const outcome = await linkFromItem(work(), linked())
     expect(adoptedOf(linkRun)[0]?.hold).toBe(false)
     expect(outcome.variants?.[0]).toMatchObject({ our_quantity: null })
+  })
+
+  it("keep the marketplace's list price beside its sale price (walk defect 2)", async () => {
+    ourStock.mockResolvedValue(new Map([["v1", 9]]))
+    await linkFromItem(
+      work(),
+      item({
+        ...linked(),
+        variants: [variant({ sale_price: 129_950, list_price: 149_900 })],
+      })
+    )
+    expect(adoptedOf(linkRun)[0]).toMatchObject({
+      keep_sale_price: 129_950,
+      keep_list_price: 149_900,
+    })
+  })
+
+  it("say so when the list price is too far above to keep (review D5)", async () => {
+    ourStock.mockResolvedValue(new Map([["v1", 9]]))
+    const outcome = await linkFromItem(
+      work(),
+      item({ ...linked(), variants: [variant({ sale_price: 10_000, list_price: 100_001 })] })
+    )
+    expect(outcome.warnings).toContain("list_price_not_kept")
+    const fine = await linkFromItem(
+      work(),
+      item({ ...linked(), variants: [variant({ sale_price: 10_000, list_price: 100_000 })] })
+    )
+    expect(fine.warnings).not.toContain("list_price_not_kept")
+  })
+})
+
+describe("the pair an adopted listing keeps (review C1/O1)", () => {
+  const at = new Date("2026-12-10T21:30:00Z")
+
+  it("goes in its own column with the adoption day, never in the override", () => {
+    expect(keptPrices(129_950, 149_900, at)).toEqual({
+      price_override: { sale_price: 129_950 },
+      // Turkey's day: 00:30 on the 11th there
+      marketplace_prices: { sale: 129_950, list: 149_900, adopted_on: "2026-12-11" },
+    })
+  })
+
+  it("reads the date a workflow step gets as its ISO string", () => {
+    expect(keptPrices(129_950, 149_900, at.toISOString())).toEqual(keptPrices(129_950, 149_900, at))
+  })
+
+  it("is only the sale price with no discount or a list price too high, nothing without one", () => {
+    expect(keptPrices(129_950, null, at)).toEqual({ price_override: { sale_price: 129_950 } })
+    expect(keptPrices(10_000, 100_001, at)).toEqual({ price_override: { sale_price: 10_000 } })
+    expect(keptPrices(null, 149_900, at)).toEqual({})
+  })
+})
+
+describe("a variant without the channel's listing key (walk defect 3)", () => {
+  it("makes the product and says its listing is not linked", async () => {
+    const outcome = await createFromItem(
+      work(),
+      item({ variants: [variant({ listing_key: null, barcode: null })] })
+    )
+    expect(outcome.warnings).toContain("listing_unlinked")
+    expect(adoptedOf(createRun)).toEqual([])
+  })
+
+  it("is done on a link with nothing to adopt, not failed", async () => {
+    productVariants.mockResolvedValue([
+      { variant_id: "v1", product_id: "p1", barcode: null, sku: "S1", options: {} },
+    ])
+    const outcome = await linkFromItem(
+      work(),
+      item({
+        decision: "link",
+        reason_code: "all_matched",
+        action: "link",
+        target_product_id: "p1",
+        variants: [variant({ listing_key: null, barcode: null })],
+      })
+    )
+    expect(outcome).toEqual({ product_id: "p1", warnings: ["listing_unlinked"] })
+    expect(linkRun).not.toHaveBeenCalled()
   })
 })

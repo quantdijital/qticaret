@@ -18,6 +18,7 @@ import {
   ISSUE_STATES,
   ISSUE_SUBJECTS,
   ISSUE_TRIGGERS,
+  issueFieldKey,
   issueFixOf,
 } from "@/features/marketplaces/issue-fix"
 import { importIssueReasonKey } from "@/features/marketplaces/import/import-model"
@@ -168,7 +169,7 @@ export function IssuesTab({
         <div className="flex min-w-0 flex-col gap-1">
           <span className="font-medium">
             {t(`marketplaces.issueCodes.${issue.code}`, { defaultValue: issue.code })}
-            {issue.field ? ` · ${issue.field}` : ""}
+            {issueFieldKey(issue.field) ? ` · ${t(issueFieldKey(issue.field) ?? "")}` : ""}
           </span>
           <span className="text-xs text-muted-foreground">
             {t(`${I}.subjects.${issue.subject_type}`)} · {triggerLabel(issue.trigger_type)}
@@ -176,6 +177,13 @@ export function IssuesTab({
           {/* A whole import run that stalled (contract change 4) has no product title */}
           {!issue.text && issue.remote_code === "import_stalled" ? (
             <span className="text-[13px] text-muted-foreground">{t(`${I}.importStalled`)}</span>
+          ) : null}
+          {!issue.text && issue.remote_code === "import_scan_stale" ? (
+            <span className="text-[13px] text-muted-foreground">{t(`${I}.importScanStale`)}</span>
+          ) : null}
+          {/* A variant the content send keeps from opening a second listing (contract change 6) */}
+          {issue.code === "listing_unlinked" ? (
+            <span className="text-[13px] text-muted-foreground">{t(`${I}.listingUnlinked`)}</span>
           ) : null}
           {/* An import item says why: its error or its conflict, not only "aktarılamadı" */}
           {importIssueReasonKey(issue) ? (

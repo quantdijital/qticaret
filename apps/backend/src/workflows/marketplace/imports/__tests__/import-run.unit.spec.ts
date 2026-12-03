@@ -70,8 +70,13 @@ describe("an item an earlier try made (review D2)", () => {
     expect(await alreadyAdopted(work(), item())).toBeNull()
   })
 
-  it("looks only for a create: a link makes no product", async () => {
-    expect(await alreadyAdopted(work(), item({ action: "link" }))).toBeNull()
-    expect(raw).not.toHaveBeenCalled()
+  it("takes a link only to the very product an earlier import made (walk defect 3)", async () => {
+    raw.mockResolvedValue({ rows: [{ id: "prod_made" }] })
+    expect(
+      await alreadyAdopted(work(), item({ action: "link", target_product_id: "prod_other" }))
+    ).toBeNull()
+    expect(
+      await alreadyAdopted(work(), item({ action: "link", target_product_id: "prod_made" }))
+    ).toEqual({ product_id: "prod_made", held: false })
   })
 })
