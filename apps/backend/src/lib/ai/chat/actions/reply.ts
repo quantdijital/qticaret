@@ -39,6 +39,7 @@ export const proposedRow = (action: ProposedAction, userId: string, now: Date): 
   expires_at: action.expires_at,
   undo_until: null,
   created_at: now,
+  updated_at: now,
 })
 
 export const actionContextLine = (action: Pick<ProposedAction, "kind" | "locale" | "preview">) =>

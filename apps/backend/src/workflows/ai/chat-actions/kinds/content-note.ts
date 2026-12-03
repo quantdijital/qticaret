@@ -128,6 +128,8 @@ export const createDraftAction: ActionKindDef<z.infer<typeof Draft>> = {
         },
       },
     })
+    // Kept at once: a run cut short after this still offers to delete the draft
+    await context.progress?.({ id: result.id })
     return {
       changed: 1,
       failed: 0,

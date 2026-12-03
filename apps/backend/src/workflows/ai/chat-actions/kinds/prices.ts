@@ -16,7 +16,9 @@ import type {
   ActionKindDef,
   ActionPreview,
 } from "../../../../lib/ai/chat/actions/types"
+import type { ShopVatRates } from "../../../../lib/marketplaces/listing-settings"
 import { PRICE_FIELDS } from "../../../catalog/prices"
+import { shopVatRates } from "../../../marketplace/listings-vat"
 import { ProductTarget, resolveProducts } from "../targets"
 import { writeOne } from "./product-bulk"
 import type { WriteTally } from "./product-bulk"
@@ -44,6 +46,7 @@ type Params = z.infer<typeof Params>
 const FIELDS = [
   "id",
   "title",
+  "type_id",
   "variants.id",
   "variants.title",
   ...PRICE_FIELDS,
@@ -167,8 +170,16 @@ function previewOf(
   }
 }
 
-const linesOf = (products: readonly PriceProduct[], params: Params): PriceLine[] =>
-  products.flatMap((product) => priceLines(product, params.change, params.rounding ?? "none"))
+/** The card's lines; each product's KDV rate (its type's, else the default) for the cost check. */
+const linesOf = (products: readonly PriceProduct[], params: Params, vat: ShopVatRates) =>
+  products.flatMap((product) =>
+    priceLines(
+      product,
+      params.change,
+      params.rounding ?? "none",
+      (product.type_id ? vat.byType.get(product.type_id) : undefined) ?? vat.fallback
+    )
+  )
 
 export const updatePricesAction: ActionKindDef<Params> = {
   kind: "products.update_prices",
@@ -186,7 +197,7 @@ export const updatePricesAction: ActionKindDef<Params> = {
       return found
     }
     const products = await readProducts(context, found.ids)
-    const lines = linesOf(products, params)
+    const lines = linesOf(products, params, await shopVatRates(context.container))
     if (!lines.some((line) => line.state === "change")) {
       return {
         ok: false,
@@ -259,6 +270,8 @@ export const updatePricesAction: ActionKindDef<Params> = {
               after: line.after,
             }))
         )
+        // Kept on the row after each product: a run cut short stays undoable for what it wrote
+        await context.progress?.({ lines: undo })
       }
     }
     return {

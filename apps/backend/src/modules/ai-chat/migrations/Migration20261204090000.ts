@@ -17,6 +17,9 @@ export class Migration20261204090000 extends Migration {
       `CREATE INDEX IF NOT EXISTS "IDX_ai_chat_action_conversation_id" ON "ai_chat_action" ("conversation_id") WHERE deleted_at IS NULL;`
     )
     this.addSql(
+      `CREATE INDEX IF NOT EXISTS "IDX_ai_chat_action_message_id" ON "ai_chat_action" ("message_id") WHERE deleted_at IS NULL;`
+    )
+    this.addSql(
       `CREATE INDEX IF NOT EXISTS "IDX_ai_chat_action_user_id_created_at" ON "ai_chat_action" ("user_id", "created_at") WHERE deleted_at IS NULL;`
     )
   }

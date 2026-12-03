@@ -120,7 +120,7 @@ export const stateCells = (each: Planned, locale: AssistantLocale) => ({
 })
 
 /** Per product written: an audit entry as the bulk edit's, naming the action. */
-async function auditProduct(
+export async function auditProduct(
   context: ActionContext,
   kind: string,
   productId: string,

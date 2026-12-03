@@ -597,6 +597,15 @@
           "expression": "CREATE INDEX IF NOT EXISTS \"IDX_ai_chat_action_conversation_id\" ON \"ai_chat_action\" (\"conversation_id\") WHERE deleted_at IS NULL"
         },
         {
+          "keyName": "IDX_ai_chat_action_message_id",
+          "columnNames": [],
+          "composite": false,
+          "constraint": false,
+          "primary": false,
+          "unique": false,
+          "expression": "CREATE INDEX IF NOT EXISTS \"IDX_ai_chat_action_message_id\" ON \"ai_chat_action\" (\"message_id\") WHERE deleted_at IS NULL"
+        },
+        {
           "keyName": "IDX_ai_chat_action_user_id_created_at",
           "columnNames": [],
           "composite": false,

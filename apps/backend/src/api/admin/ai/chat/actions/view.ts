@@ -84,8 +84,7 @@ export async function answerClick(
   if (result.error === "ai.action_stale") {
     throw new MedusaError(MedusaError.Types.CONFLICT, "ai.action_stale")
   }
-  if (op === "undo" && result.error !== null) {
-    throw new MedusaError(MedusaError.Types.CONFLICT, result.error)
-  }
+  // A run that started and failed (an undo too) is answered with its card and reply: the
+  // card carries the error, the reply is in the conversation; a click refused is a 409 above
   res.json({ action: cardOf(result.row), message: result.message })
 }

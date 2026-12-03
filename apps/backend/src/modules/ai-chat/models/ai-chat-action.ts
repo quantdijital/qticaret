@@ -34,5 +34,6 @@ export const AiChatAction = model
   })
   .indexes([
     { on: ["conversation_id"], where: "deleted_at IS NULL" },
+    { on: ["message_id"], where: "deleted_at IS NULL" },
     { on: ["user_id", "created_at"], where: "deleted_at IS NULL" },
   ])

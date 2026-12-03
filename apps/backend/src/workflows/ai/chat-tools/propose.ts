@@ -1,7 +1,11 @@
 import { generateEntityId } from "@medusajs/framework/utils"
 import { z } from "@medusajs/framework/zod"
 import { errorSummary, logger } from "../../../lib/logging"
-import { ACTION_TTL_MS, MAX_PROPOSALS_PER_TURN } from "../../../lib/ai/chat/actions/types"
+import {
+  ACTION_TTL_MS,
+  MAX_PREVIEW_ROWS,
+  MAX_PROPOSALS_PER_TURN,
+} from "../../../lib/ai/chat/actions/types"
 import type { ActionKind, ProposeResult } from "../../../lib/ai/chat/actions/types"
 import type { ToolOutput } from "../../../lib/ai/assistant/tools"
 import type { ChatTool } from "../../../lib/ai/chat/tools/types"
@@ -115,6 +119,14 @@ export const proposeActionTool: ChatTool<z.infer<typeof Input>> = {
         ...(made.hint === undefined ? {} : { hint: made.hint }),
         ...(made.candidates === undefined ? {} : { candidates: made.candidates }),
         ...(made.count === undefined ? {} : { count: made.count }),
+      })
+    }
+    // A preview this wide (many variants) is neither kept nor shown: the person narrows it
+    const rows = made.proposal.preview.table?.rows.length ?? 0
+    if (rows > MAX_PREVIEW_ROWS) {
+      return fail("too_many_rows", {
+        count: rows,
+        hint: `At most ${String(MAX_PREVIEW_ROWS)} rows (variants) in one action; narrow it down, or point to the bulk edit on the products screen.`,
       })
     }
     const id = generateEntityId(undefined, "aiact")

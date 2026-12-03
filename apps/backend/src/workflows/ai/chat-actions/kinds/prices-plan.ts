@@ -5,6 +5,7 @@ import { baseTryOf, nextPrices, pricesOf } from "../../../catalog/prices"
 import type { PriceRow } from "../../../catalog/prices"
 import { nextKurus } from "../../../catalog/bulk-edit/plan"
 import { MAX_AMOUNT } from "../../../catalog/bulk-edit/change"
+import { netOfGross, vatBps } from "../../../../lib/wholesale/money"
 
 /**
  * A price change worked out on the server (adr/0093 Ek 2026-12-04;
@@ -64,6 +65,8 @@ export interface PriceVariant {
 export interface PriceProduct {
   id: string
   title: string
+  /** The product type, whose KDV rate the price carries (adr/0007). */
+  type_id?: string | null
   variants?: PriceVariant[] | null
 }
 
@@ -84,25 +87,37 @@ export interface PriceLine {
 }
 
 const lira = (amount: Kurus): number => Number(toMedusaAmount(amount))
+const liraOf = (amount: Kurus | null): number | null => (amount === null ? null : lira(amount))
 
-/** Every variant's line under the rule; a product with a price out of range is skipped whole. */
+/** A variant's base TRY price in kuruş; null when it has none. */
+const baseKurus = (variant: PriceVariant): Kurus | null => {
+  const base = baseTryOf(pricesOf(variant.prices))
+  return base === undefined ? null : fromMedusaAmount(base.amount, { allowRounding: true })
+}
+
+/**
+ * Every variant's line under the rule; a product with a price out of
+ * range is skipped whole. Prices include KDV (adr/0007) and the unit cost
+ * does not: with the product's KDV rate (percent) known, the new price is
+ * taken net before it is held against the cost.
+ */
 export function priceLines(
   product: PriceProduct,
   rule: PriceRule,
-  rounding: Rounding
+  rounding: Rounding,
+  vatPercent: number | null = null
 ): PriceLine[] {
   const lines: PriceLine[] = []
   for (const variant of product.variants ?? []) {
     const base = baseTryOf(pricesOf(variant.prices))
-    const before =
-      base === undefined ? null : fromMedusaAmount(base.amount, { allowRounding: true })
+    const before = baseKurus(variant)
     const ruled = nextKurus(base?.amount, { action: "price", ...rule })
     const line = {
       product_id: product.id,
       product: product.title,
       variant_id: variant.id,
       variant: variant.title ?? "",
-      before: before === null ? null : lira(before),
+      before: liraOf(before),
     }
     if (ruled === undefined) {
       lines.push({
@@ -121,6 +136,7 @@ export function priceLines(
         ...line,
         variant_id: each.id,
         variant: each.title ?? "",
+        before: liraOf(baseKurus(each)),
         after: null,
         change: null,
         state: "skipped" as const,
@@ -129,6 +145,7 @@ export function priceLines(
       }))
     }
     const cost = variant.variant_extension?.cost ?? null
+    const net = vatPercent === null ? next : netOfGross(next, vatBps(vatPercent))
     lines.push({
       ...line,
       after: lira(next),
@@ -136,7 +153,7 @@ export function priceLines(
         before === null || before === 0 ? null : Math.round(((next - before) / before) * 1000) / 10,
       state: before === next ? "unchanged" : "change",
       note: null,
-      below_cost: cost !== null && cost > 0 && next < cost,
+      below_cost: cost !== null && cost > 0 && net < cost,
     })
   }
   return lines

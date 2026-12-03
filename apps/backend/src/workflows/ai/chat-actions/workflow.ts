@@ -9,6 +9,7 @@ import { PANEL_SCREENS } from "../../../lib/ai/assistant/screens"
 import type { AssistantLocale } from "../../../lib/ai/assistant/tools/types"
 import type { ActionRow } from "../../../lib/ai/chat/actions/block"
 import { ACTION_TITLES } from "../../../lib/ai/chat/actions/texts"
+import { UNDO_TTL_MS } from "../../../lib/ai/chat/actions/types"
 import type { Block } from "../../../lib/ai/chat/blocks"
 import { serverErrorMessage } from "../../../lib/errors/messages"
 import { errorSummary, logger } from "../../../lib/logging"
@@ -59,6 +60,20 @@ const PARTLY: Readonly<Record<AssistantLocale, string>> = {
   en: " {n} records failed or were left as they changed meanwhile.",
 }
 
+const HALFWAY: Readonly<Record<AssistantLocale, string>> = {
+  tr: " Yazılan kayıtlar Geri al ile geri alınabilir.",
+  en: " What was written can be taken back with Undo.",
+}
+
+/** An undo's data as the audit entry names it: ids kept, lists counted. */
+export const undoSummaryOf = (undo: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(
+    Object.entries(undo).map(([key, value]) => [
+      key,
+      Array.isArray(value) ? { count: value.length } : value,
+    ])
+  )
+
 function settleOf(
   input: { claimed: ActionClaimed; ran: ActionRunResult; op: ActionOp },
   now: Date
@@ -70,8 +85,9 @@ function settleOf(
   }
   const undoable = actionDefOf(row.kind)?.undoable ?? false
   if (op === "undo") {
+    // Not taken back: the action is as it was (done, or failed mid-way), with no undo left
     return ran.outcome === null
-      ? { status: "done", error_code: ran.error, undo_until: null, result: row.result }
+      ? { status: claimed.was, error_code: ran.error, undo_until: null, result: row.result }
       : {
           status: "undone",
           result: { ...row.result, undo_outcome: ran.outcome },
@@ -80,7 +96,14 @@ function settleOf(
         }
   }
   if (ran.outcome === null) {
-    return { status: "failed", error_code: ran.error ?? "ai.action_failed", undo_until: null }
+    // Failed mid-way: what it wrote stays undoable for the usual window
+    const partial = undoable && ran.undo !== null
+    return {
+      status: "failed",
+      error_code: ran.error ?? "ai.action_failed",
+      undo_until: partial ? new Date(now.getTime() + UNDO_TTL_MS) : null,
+      ...(partial ? { result: { undo: ran.undo } } : {}),
+    }
   }
   return {
     status: "done",
@@ -109,7 +132,7 @@ function replyOf(
       ? FAILED[locale].replace(
           "{reason}",
           serverErrorMessage(ran.error ?? "ai.action_failed", locale)
-        )
+        ) + (row.status === "failed" && row.undo_until !== null ? HALFWAY[locale] : "")
       : outcome.text +
         (outcome.failed > 0 ? PARTLY[locale].replace("{n}", String(outcome.failed)) : "")
   const screen = PANEL_SCREENS.find((each) => each.key === row.preview.screen)
@@ -175,6 +198,9 @@ export const actionSettleStep = createStep(
               ? {}
               : { changed: input.ran.outcome.changed, failed: input.ran.outcome.failed }),
             ...(input.ran.error === null ? {} : { error: input.ran.error }),
+            // The record made (a draft code, a draft text) and what an undo would take back
+            ...(input.ran.target === null ? {} : { target: input.ran.target }),
+            ...(input.ran.undo === null ? {} : { undo: undoSummaryOf(input.ran.undo) }),
           },
         })
       } catch (error) {
