@@ -1,4 +1,5 @@
 import { model } from "@medusajs/framework/utils"
+import { ISSUE_SUBJECTS } from "../../../lib/marketplaces/issues"
 import { DEFAULT_MARKET } from "../../../lib/marketplaces/types"
 
 /**
@@ -13,7 +14,7 @@ export const MarketplaceIssue = model
     id: model.id({ prefix: "mpiss" }).primaryKey(),
     channel: model.text(),
     market: model.text().default(DEFAULT_MARKET),
-    subject_type: model.enum(["listing", "order", "package", "account", "job", "question"]),
+    subject_type: model.enum([...ISSUE_SUBJECTS]),
     /** Ours where there is one (a variant, an order), else the marketplace's (a package). */
     subject_id: model.text(),
     /** `IssueCode` (lib/marketplaces/issues.ts). */

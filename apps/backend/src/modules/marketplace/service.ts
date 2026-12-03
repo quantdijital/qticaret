@@ -11,6 +11,7 @@ import { MarketplaceBrandMap } from "./models/marketplace-brand-map"
 import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
 import { MarketplaceClaim } from "./models/marketplace-claim"
+import { MarketplaceImportItem, MarketplaceImportRun } from "./models/marketplace-import"
 import { MarketplaceIssue } from "./models/marketplace-issue"
 import { MarketplaceListing } from "./models/marketplace-listing"
 import {
@@ -91,6 +92,8 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceClaim,
   MarketplaceQuestion,
   MarketplaceSettlement,
+  MarketplaceImportRun,
+  MarketplaceImportItem,
 }) {
   /** The channel's catalogue state; nothing read yet reads as never refreshed. */
   @InjectManager()

@@ -29,6 +29,8 @@ export const MARKETPLACE_TRIGGER_LABELS: Readonly<Record<IssueTrigger, string>> 
   sync_stalled: "Eşitleme durdu",
   question_new: "Yeni müşteri sorusu",
   question_answer_rejected: "Soru yanıtı pazaryerince reddedildi",
+  import_failed: "Ürün aktarılamadı ya da seçiminizi bekliyor",
+  import_finished: "Ürün aktarımı bitti",
 }
 
 export const MARKETPLACE_ISSUE_TEXTS: Readonly<Record<string, string>> = {

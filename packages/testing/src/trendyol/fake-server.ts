@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { createServer } from "node:http"
 import type { AddressInfo, Socket } from "node:net"
+import { FAKE_SHOPIFY_PNG } from "../shopify/files"
 import { catalogAnswer, fakeTrendyolCatalog } from "./catalog"
 import type { FakeTrendyolCatalog } from "./catalog"
 import { fakeTrendyolListings, listingsAnswer } from "./listings"
@@ -135,6 +136,16 @@ export async function startFakeTrendyol(
       const authorized = req.headers.authorization === expectedAuth
       requests.push({ method: req.method ?? "", path, userAgent, authorized })
 
+      // The catalogue's pictures (the product import): any `.png`, `missing-…` is not there
+      const picture = /^\/images\/([a-z0-9-]+\.png)$/.exec(path)?.[1]
+      if (req.method === "GET" && picture) {
+        if (picture.startsWith("missing-")) {
+          res.writeHead(404, { "content-type": "text/plain" }).end("yok")
+        } else {
+          res.writeHead(200, { "content-type": "image/png" }).end(FAKE_SHOPIFY_PNG)
+        }
+        return
+      }
       const next = queued.shift()
       if (next) {
         reply(next.status, next.body ?? {}, next.headers)
