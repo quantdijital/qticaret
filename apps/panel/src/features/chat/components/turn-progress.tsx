@@ -1,5 +1,6 @@
-import { Check, LoaderCircle } from "lucide-react"
+import { Check } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import type { ChatStep } from "../api/types"
 import { finishedSteps } from "../steps"
 
@@ -24,12 +25,13 @@ export function TurnProgress({ steps }: { steps: readonly ChatStep[] }) {
           ))}
         </ul>
       ) : null}
+      {/* The AI mark breathing and a light passing over the words (docs/18 §4.6) */}
       <p role="status" className="flex items-center gap-2">
-        <LoaderCircle
-          aria-hidden="true"
-          className="size-4 shrink-0 animate-spin motion-reduce:animate-none"
-        />
-        {current}
+        <AiSparkle twinkle className="size-[18px]" />
+        {/* A new step's words blur in over the last one's */}
+        <span key={current} className="ai-reveal-seg">
+          <span className="ai-shimmer-text">{current}</span>
+        </span>
       </p>
     </div>
   )
