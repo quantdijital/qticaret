@@ -223,6 +223,16 @@ describe("staff roles", () => {
     }
   })
 
+  it("shows the AI usage report, staff named, and starts its file for the owner and admin only", () => {
+    for (const role of ["owner", "admin", "operations", "readonly"] as const) {
+      const manager = role === "owner" || role === "admin"
+      expect(allowed(role, "GET", "/admin/ai/usage/report")).toBe(manager)
+      expect(allowed(role, "POST", "/admin/async-jobs", { jobType: "ai_usage.export" })).toBe(
+        manager
+      )
+    }
+  })
+
   it("keeps the bulk SEO fill the owner's and admin's (adr/0074 §5 madde 7)", () => {
     for (const [method, path] of [
       ["GET", "/admin/ai/seo-fill"],
