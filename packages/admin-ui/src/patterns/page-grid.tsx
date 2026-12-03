@@ -1,8 +1,8 @@
-import { useRef } from "react"
+import { createContext, useContext, useRef } from "react"
 import type { ReactNode } from "react"
 import { useTwoWaySticky } from "../hooks/use-two-way-sticky"
 import { cn } from "../lib/utils"
-import { SPANS } from "../lib/page-spans"
+import { LG_SPANS, SPANS } from "../lib/page-spans"
 import type { Span } from "../lib/page-spans"
 
 /**
@@ -11,16 +11,36 @@ import type { Span } from "../lib/page-spans"
  * on one line. A card that ends short of its neighbour leaves a gap the
  * eye reads as a mistake; `e2e/layout.e2e.ts` measures every page for it.
  */
-export function PageGrid({ className, children }: { className?: string; children: ReactNode }) {
+/** Where the grid's columns start: `xl` (1280 px, the default) or `lg` (1024 px). */
+type From = "xl" | "lg"
+const FromContext = createContext<From>("xl")
+
+/**
+ * `from="lg"` sets the columns from 1024 px (a page whose side column is
+ * short facts: the shop's page, the new-shop wizard); the default keeps
+ * every other page as it was.
+ */
+export function PageGrid({
+  className,
+  from = "xl",
+  children,
+}: {
+  className?: string
+  from?: From
+  children: ReactNode
+}) {
   return (
-    <div
-      className={cn(
-        "grid grid-cols-1 items-stretch gap-[var(--grid-gap)] xl:grid-cols-12",
-        className
-      )}
-    >
-      {children}
-    </div>
+    <FromContext.Provider value={from}>
+      <div
+        className={cn(
+          "grid grid-cols-1 items-stretch gap-[var(--grid-gap)]",
+          from === "lg" ? "lg:grid-cols-12" : "xl:grid-cols-12",
+          className
+        )}
+      >
+        {children}
+      </div>
+    </FromContext.Provider>
   )
 }
 
@@ -55,9 +75,11 @@ export function PageColumn({
 }) {
   const cell = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const from = useContext(FromContext)
   useTwoWaySticky(cell, body, STICKY_ROOM, sticky)
+  const spans = from === "lg" ? LG_SPANS[span] : SPANS[span]
   if (!sticky) {
-    return <div className={cn(COLUMN, SPANS[span], GROW_LAST, className)}>{children}</div>
+    return <div className={cn(COLUMN, spans, GROW_LAST, className)}>{children}</div>
   }
   return (
     <div
@@ -66,7 +88,8 @@ export function PageColumn({
       className={cn(
         COLUMN,
         "xl:block xl:min-h-[var(--sticky-height,auto)] xl:[contain:size]",
-        SPANS[span],
+        // From `lg` the column takes its span; it sticks from `xl` only
+        spans,
         className
       )}
     >

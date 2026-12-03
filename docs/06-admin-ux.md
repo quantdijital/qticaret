@@ -195,3 +195,13 @@ Dashboard, Siparişler (aşama sekmeleri + detay: kargoya ver, teslim edildi, ta
 - [ ] docs/18 §9 listesi: yalnızca token, kara liste yok, tek birincil eylem, üç durum, sözlük, klavye/axe, mobil, açık/koyu
 - [ ] Rol kontrolü hem UI'da hem API'de: API `lib/staff/permissions.ts` (yeni yazma ucu birim testindeki listeye eklenir), UI `useCan`/`needs` (adr/0040)
 - [ ] Playwright duman testi eklendi: yeni ekran `apps/panel/e2e/smoke.e2e.ts` listesinde; çok kullanılan ekransa axe listesinde (docs/07 E2E)
+
+## Üst panel: mağaza sayfası (aşama 2, 2026-12-02)
+
+`apps/control-plane-panel`, `/tenants/$id`. Tasarım dili docs/18 §10.
+
+- **Başlık:** ad, durum rozeti, adres ve açılış tarihi; sağda Mağaza No (kopyala), "Mağaza paneline geç" (sahip, operasyon), askıdaysa "Geri aç", kapalıysa "Yeniden aç" (sahip), "Tehlikeli işlemler" menüsü (askıya al: sahip ve operasyon; kapat, kurulumu kaldır, kalıcı sil: sahip). Altında süren işlem şeridi her sekmede; "Adımlar" yerinde açılır, biten işlem sonucu kapatılana kadar kalır.
+- **Durum paneli** (1024 px'ten iki sütun): solda Durum (kapatma, sağlık: hangi hedef, neden, ne zamandan beri; son işlem: sahip ve operasyon; sürüm ve hedef; son yedek ve yaşı, 48 saatten eskisi uyarı; kurulum listesi n/m ve eksikler), sağda Hesap (plan, ödeme: gecikmişse kırmızı tutar ve gün; destek: yanıt bekleyen ve açık talep; destek erişimi: açıksa kalan dakika, son kim ve ne zaman; firma unvanı ve vergi no; açılış). Üstte hüküm cümlesi. Her satır kendi sekmesine götürür. Veriler: `GET …/usage-health`, `…/subscription`, `…/provisioning` (yalnız sahip, operasyon), yeni `GET /admin/cp/tenants/:id/summary` (tüm personel; mağazanın destek sayıları ve son destek erişimi; okuma kaydedilmez).
+- **Sekmeler** (eski → yeni): Kullanım ve sağlık → Genel; Abonelik, Plan ve limitler, Yapay zekâ kredisi (yalnız sahip), firma kartı → Abonelik; Sürüm ve yedek, Altyapı → Altyapı (çalışmalar ve eylemleri yalnız sahip ve operasyon; diğer roller sürüm ve yedek kartlarını görür, önceki gibi); Destek; Yetkililer, Alan adları → Kişiler ve alan adları; Notlar, Etkinlik → Notlar. Eski `?part=` bağlantıları yeni sekmeye yönlenir.
+- **Altyapı:** üstte son çalışmanın zaman çizgisi, yanında Sürüm yükseltme ve Yedek kartları (başlatılan işlem yanında izlenir); altında Sürüm, İşlemler, Sektör şablonu (1280 px'ten üç eş kart), en altta çalışma geçmişi. Yedek kartında geri yükleme rehberi (ne yapar, kim yapar, ne iletilir); runbook bağlantısı yok.
+

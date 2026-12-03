@@ -29,11 +29,14 @@ export function OperationStrip({
   tenantId,
   shop,
   className,
+  steps,
 }: {
   operation: StripOperation
   tenantId: string
   shop?: string | null | undefined
   className?: string
+  /** On the shop's own page: the steps open under the strip instead of a link away (stage two). */
+  steps?: { open: boolean; onToggle: () => void; controls: string } | undefined
 }) {
   const { t } = useTranslation()
   const now = useNow(true)
@@ -75,15 +78,31 @@ export function OperationStrip({
           .filter(Boolean)
           .join(" · ")}
       </span>
-      <Link
-        to="/tenants/$id"
-        params={{ id: tenantId }}
-        search={{ part: "setup" }}
-        className="inline-flex shrink-0 items-center gap-0.5 font-medium hover:underline"
-      >
-        {t("ops.details")}
-        <ChevronRight aria-hidden="true" className="size-3.5" />
-      </Link>
+      {steps ? (
+        <button
+          type="button"
+          aria-expanded={steps.open}
+          aria-controls={steps.controls}
+          onClick={steps.onToggle}
+          className="inline-flex shrink-0 items-center gap-0.5 rounded-sm font-medium outline-none hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+        >
+          {t(steps.open ? "ops.hideSteps" : "ops.showSteps")}
+          <ChevronRight
+            aria-hidden="true"
+            className={cn("size-3.5 transition-transform", steps.open && "rotate-90")}
+          />
+        </button>
+      ) : (
+        <Link
+          to="/tenants/$id"
+          params={{ id: tenantId }}
+          search={{ part: "setup" }}
+          className="inline-flex shrink-0 items-center gap-0.5 font-medium hover:underline"
+        >
+          {t("ops.details")}
+          <ChevronRight aria-hidden="true" className="size-3.5" />
+        </Link>
+      )}
     </div>
   )
 }

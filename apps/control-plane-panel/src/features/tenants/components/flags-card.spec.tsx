@@ -5,6 +5,7 @@ import "@/lib/i18n"
 import { stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
 import { renderAs } from "@/test/member"
+import { shopPageAnswer } from "@/test/shop-page"
 import { routerState } from "@/test/router-mock"
 import { PRO, SHOP, START } from "@/test/shops"
 import type { TenantDetail } from "@/features/tenants/api"
@@ -21,7 +22,7 @@ const answer =
     if (call.path === "/admin/cp/plans") {
       return { status: 200, body: { plans: [START, PRO], platform_flags: SHOP.platform_flags } }
     }
-    return { status: 200, body: {} }
+    return shopPageAnswer(call) ?? { status: 200, body: {} }
   }
 
 /** The package tab's platform flags and plan document (adr/0061 Ek C9). */

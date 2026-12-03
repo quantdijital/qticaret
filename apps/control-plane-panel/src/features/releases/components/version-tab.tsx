@@ -14,7 +14,7 @@ import { VersionCard } from "./version-card"
 export function VersionTab({ shop }: { shop: TenantDetail }) {
   const me = useMe()
   return (
-    <PageGrid>
+    <PageGrid from="lg">
       <PageColumn span={7}>
         <VersionCard shop={shop} />
       </PageColumn>

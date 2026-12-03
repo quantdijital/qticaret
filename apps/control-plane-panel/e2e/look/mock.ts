@@ -4,6 +4,7 @@ import type { Shop } from "./fleet"
 import { operationsOf, provisioningOf } from "./runs"
 import { dashboardOf, fleetOf, listOf, overviewOf } from "./scenarios"
 import type { Scenario } from "./scenarios"
+import { activityOf, shopSummaryOf, subscriptionOf, supportRowsOf, usageHealthOf } from "./shop"
 
 /**
  * Serves the control plane's answers from the look harness's fixtures
@@ -113,7 +114,19 @@ function detailOf(shop: Shop) {
     notes: [],
     package: PLANS.find((plan) => plan.id === shop.package?.id) ?? null,
     overrides: [],
-    limits: [],
+    limits: (() => {
+      const plan = PLANS.find((each) => each.id === shop.package?.id)
+      if (!plan) return []
+      const keys = [
+        "products",
+        "orders_per_month",
+        "staff",
+        "storage_mb",
+        "llm_credits_per_month",
+        "custom_domains",
+      ] as const
+      return keys.map((key) => ({ key, package: plan.limits[key], value: plan.limits[key] }))
+    })(),
     platform_flags: [],
     features: [],
     feature_overrides: [],
@@ -134,8 +147,8 @@ function detailOf(shop: Shop) {
     },
     backup: shop.backup,
     closure: {
-      closed_at: null,
-      retain_until: null,
+      closed_at: shop.status === "closed" ? shop.status_changed_at : null,
+      retain_until: shop.status === "closed" ? iso(60 * 86_400_000) : null,
       purged_at: null,
       removable: shop.status === "provisioning",
     },
@@ -145,8 +158,19 @@ function detailOf(shop: Shop) {
 const json = (route: Route, body: unknown, status = 200) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) })
 
-export async function mockControlPlane(page: Page, scenario: Scenario): Promise<void> {
+export interface MockOptions {
+  /** The signed-in member's role (default `owner`). */
+  role?: "owner" | "operator" | "finance" | "readonly" | undefined
+}
+
+export async function mockControlPlane(
+  page: Page,
+  scenario: Scenario,
+  options: MockOptions = {}
+): Promise<void> {
   const fleet = fleetOf(scenario)
+  const busy = scenario === "busy"
+  const me = { ...ME, role: options.role ?? ME.role }
   const byId = (id: string) => fleet.find((shop) => shop.id === id)
   // The API's paths only: the dev server's own modules (`/src/features/auth/…`) pass
   const isApi = (url: URL) =>
@@ -155,11 +179,27 @@ export async function mockControlPlane(page: Page, scenario: Scenario): Promise<
     const url = new URL(route.request().url())
     const path = url.pathname
     const method = route.request().method()
-    if (path === "/admin/cp/me") return json(route, { me: ME })
+    if (path === "/admin/cp/me") return json(route, { me })
     if (path === "/admin/cp/dashboard") return json(route, dashboardOf(fleet))
     if (path === "/admin/cp/fleet-overview") return json(route, overviewOf(fleet))
     if (path === "/admin/cp/operations")
       return json(route, operationsOf(fleet, scenario !== "busy"))
+    if (path === "/admin/cp/support-requests" && method === "GET") {
+      const tenantId = url.searchParams.get("tenant_id")
+      const state = url.searchParams.get("state") ?? "open"
+      const rows = supportRowsOf(fleet, busy)
+        .filter((row) => !tenantId || row.tenant.id === tenantId)
+        .filter(
+          (row) =>
+            state === "all" ||
+            (state === "waiting_staff"
+              ? row.state === state
+              : state === "open"
+                ? row.state !== "closed"
+                : row.state === state)
+        )
+      return json(route, { requests: rows, count: rows.length, offset: 0, limit: 50 })
+    }
     if (path === "/admin/cp/support-requests/summary") {
       return json(
         route,
@@ -200,6 +240,9 @@ export async function mockControlPlane(page: Page, scenario: Scenario): Promise<
     if (tenant && shop) {
       const rest = tenant[2] ?? ""
       if (rest === "") return json(route, detailOf(shop))
+      const runsReader = me.role === "owner" || me.role === "operator"
+      if (rest.startsWith("/provisioning") && !runsReader)
+        return json(route, { type: "not_allowed", message: "cp.forbidden" }, 403)
       if (rest === "/provisioning") return json(route, provisioningOf(shop))
       const run = /^\/provisioning\/runs\/(.+)$/.exec(rest)
       if (run) {
@@ -210,7 +253,10 @@ export async function mockControlPlane(page: Page, scenario: Scenario): Promise<
             : { ...state.runs.find((each) => each.id === run[1]), steps: [] }
         return json(route, { run: full })
       }
-      if (rest === "/activity") return json(route, { items: [], next_before: null })
+      if (rest === "/activity") return json(route, activityOf(shop))
+      if (rest === "/usage-health") return json(route, usageHealthOf(shop))
+      if (rest === "/subscription") return json(route, subscriptionOf(shop))
+      if (rest === "/summary") return json(route, shopSummaryOf(shop, busy))
     }
     return json(route, { type: "not_found", message: "cp.not_found" }, 404)
   })

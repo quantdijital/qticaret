@@ -1,4 +1,4 @@
-import { Ban, RotateCcw } from "lucide-react"
+import { RotateCcw } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
@@ -18,7 +18,8 @@ import { isStepUpCancelled } from "@/lib/step-up"
 
 const REASON_MIN = 3
 
-function MoveDialog({
+/** A suspension or its end: a reason, then a step-up; the suspension's submit filled red. */
+export function MoveDialog({
   tenantId,
   move,
   onClose,
@@ -94,35 +95,32 @@ function MoveDialog({
 }
 
 /**
- * "Askıya al" / "Geri aç" on the shop's page (adr/0061 §2, Ek C15): for
- * the owner and the operator, as the route table decides; a reason and a
- * step-up each time. Closing a shop is later (F16.11).
+ * "Geri aç" on a suspended shop's page (adr/0061 §2, Ek C15): for the
+ * owner and the operator, as the route table decides; a reason and a
+ * step-up. "Askıya al" is a risky action: it sits in the page's
+ * "Tehlikeli işlemler" menu (stage two, `DangerMenu`).
  */
 export function StatusActions({ tenantId, status }: { tenantId: string; status: TenantStatus }) {
   const { t } = useTranslation()
   const me = useMe()
   const [open, setOpen] = useState(false)
-  const move = moveOf(status)
-  if (!move || !canManageShops(me?.role)) {
+  if (moveOf(status) !== "resume" || !canManageShops(me?.role)) {
     return null
   }
-  const Icon = move === "suspend" ? Ban : RotateCcw
   return (
     <>
       <Button
-        variant={move === "suspend" ? "outline" : "default"}
-        className={move === "suspend" ? "text-destructive" : undefined}
         onClick={() => {
           setOpen(true)
         }}
       >
-        <Icon aria-hidden="true" />
-        {t(`statusMove.${move}.open`)}
+        <RotateCcw aria-hidden="true" />
+        {t("statusMove.resume.open")}
       </Button>
       {open ? (
         <MoveDialog
           tenantId={tenantId}
-          move={move}
+          move="resume"
           onClose={() => {
             setOpen(false)
           }}
