@@ -17479,6 +17479,22 @@
       "remoteDiffers": "Pazaryerinde farklı",
       "lastIssue": "Son sorun: {{issue}}"
     },
+    "issueFields": {
+      "prices": "Fiyat",
+      "price": "Fiyat",
+      "price_rule": "Fiyat kuralı",
+      "manage_inventory": "Stok takibi",
+      "barcode": "Barkod",
+      "status": "Yayın durumu",
+      "title": "Başlık",
+      "description": "Açıklama",
+      "images": "Görseller",
+      "attributes": "Özellikler",
+      "categories": "Kategori",
+      "brand": "Marka",
+      "origin_country": "Menşei",
+      "cargo_company_id": "Kargo firması"
+    },
     "issueCodes": {
       "auth": "Anahtarlar kabul edilmedi",
       "forbidden": "Erişim reddedildi",

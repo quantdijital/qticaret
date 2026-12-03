@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { MedusaError } from "@medusajs/framework/utils"
 import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
 import type { MarketplaceIssue } from "../../lib/marketplaces/issues"
-import { issueOf } from "../../lib/marketplaces/issues"
+import { CONTENT_CLOSABLE_CODES, issueOf } from "../../lib/marketplaces/issues"
 import { batches, statusAfterRead, titleDigest } from "../../lib/marketplaces/listing"
 import type { ListingPayload } from "../../lib/marketplaces/listing"
 import { buildListing } from "../../lib/marketplaces/listing-build"
@@ -295,7 +295,7 @@ async function pushLocked(
     }
     await marketplace.resolveIssues(
       channel,
-      { subject_type: "listing", subject_id: line.variant.id },
+      { subject_type: "listing", subject_id: line.variant.id, codes: CONTENT_CLOSABLE_CODES },
       now
     )
   }

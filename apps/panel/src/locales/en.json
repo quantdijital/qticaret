@@ -17479,6 +17479,22 @@
       "remoteDiffers": "Differs on marketplace",
       "lastIssue": "Last issue: {{issue}}"
     },
+    "issueFields": {
+      "prices": "Price",
+      "price": "Price",
+      "price_rule": "Price rule",
+      "manage_inventory": "Stock tracking",
+      "barcode": "Barcode",
+      "status": "Publishing status",
+      "title": "Title",
+      "description": "Description",
+      "images": "Images",
+      "attributes": "Attributes",
+      "categories": "Category",
+      "brand": "Brand",
+      "origin_country": "Country of origin",
+      "cargo_company_id": "Carrier"
+    },
     "issueCodes": {
       "auth": "Keys refused",
       "forbidden": "Access denied",

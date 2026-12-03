@@ -18,6 +18,7 @@ import {
   ISSUE_STATES,
   ISSUE_SUBJECTS,
   ISSUE_TRIGGERS,
+  issueFieldKey,
   issueFixOf,
 } from "@/features/marketplaces/issue-fix"
 import { importIssueReasonKey } from "@/features/marketplaces/import/import-model"
@@ -168,7 +169,7 @@ export function IssuesTab({
         <div className="flex min-w-0 flex-col gap-1">
           <span className="font-medium">
             {t(`marketplaces.issueCodes.${issue.code}`, { defaultValue: issue.code })}
-            {issue.field ? ` · ${issue.field}` : ""}
+            {issueFieldKey(issue.field) ? ` · ${t(issueFieldKey(issue.field) ?? "")}` : ""}
           </span>
           <span className="text-xs text-muted-foreground">
             {t(`${I}.subjects.${issue.subject_type}`)} · {triggerLabel(issue.trigger_type)}

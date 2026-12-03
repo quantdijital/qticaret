@@ -50,6 +50,25 @@ export const ISSUE_CODES = [
 ] as const
 export type IssueCode = (typeof ISSUE_CODES)[number]
 
+/**
+ * The stock-price sync's own problems: raised once per cause (the
+ * listing's hash keeps them from coming again) and closed by the sync
+ * when the line goes. A content send or a status read does not close
+ * them (walk defect 4: closed while the cause stood, the issue came and
+ * went instead of staying open once).
+ */
+export const STOCK_OWNED_CODES: readonly IssueCode[] = [
+  "no_try_price",
+  "inventory_untracked",
+  "price_out_of_range",
+  "price_reference_capped",
+]
+
+/** What a listing's content send or status read closes: every code but the stock sync's. */
+export const CONTENT_CLOSABLE_CODES: readonly IssueCode[] = ISSUE_CODES.filter(
+  (code) => !STOCK_OWNED_CODES.includes(code)
+)
+
 export interface MarketplaceIssue {
   code: IssueCode
   /** Whether trying again unchanged may work: the job keeps it queued. */

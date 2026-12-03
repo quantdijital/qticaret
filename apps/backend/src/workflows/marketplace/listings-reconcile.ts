@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { MarketplaceAdapter, RemoteListingState } from "../../lib/marketplaces/adapter"
+import { CONTENT_CLOSABLE_CODES } from "../../lib/marketplaces/issues"
 import type { MarketplaceIssue } from "../../lib/marketplaces/issues"
 import { PENDING_STATUSES, statusAfterRead, titleDigest } from "../../lib/marketplaces/listing"
 import type { ReconcileEvent, RemoteView } from "../../lib/marketplaces/listing"
@@ -121,7 +122,7 @@ export async function applyRemote(
   for (const variant of approved) {
     await marketplaceOf(container).resolveIssues(
       channel,
-      { subject_type: "listing", subject_id: variant },
+      { subject_type: "listing", subject_id: variant, codes: CONTENT_CLOSABLE_CODES },
       now
     )
   }
