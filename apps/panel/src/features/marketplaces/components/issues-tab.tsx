@@ -20,6 +20,7 @@ import {
   ISSUE_TRIGGERS,
   issueFixOf,
 } from "@/features/marketplaces/issue-fix"
+import { importIssueReasonKey } from "@/features/marketplaces/import/import-model"
 import { isRetryable } from "@/features/marketplaces/listing-state"
 import { ISSUES_PAGE_SIZE, issuesQuery, useRetryIssues } from "@/features/marketplaces/listings-api"
 import type { IssuesFilter, MarketplaceIssue } from "@/features/marketplaces/listings-api"
@@ -175,6 +176,12 @@ export function IssuesTab({
           {/* A whole import run that stalled (contract change 4) has no product title */}
           {!issue.text && issue.remote_code === "import_stalled" ? (
             <span className="text-[13px] text-muted-foreground">{t(`${I}.importStalled`)}</span>
+          ) : null}
+          {/* An import item says why: its error or its conflict, not only "aktarılamadı" */}
+          {importIssueReasonKey(issue) ? (
+            <span className="text-[13px] text-muted-foreground">
+              {t(importIssueReasonKey(issue) ?? "")}
+            </span>
           ) : null}
           {issue.text ? (
             <blockquote className="border-l-2 pl-2 text-[13px] break-words whitespace-pre-wrap">

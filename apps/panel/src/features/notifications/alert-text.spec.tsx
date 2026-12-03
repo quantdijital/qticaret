@@ -43,6 +43,12 @@ describe("the bell's account alert for an AI service (adr/0071 §3)", () => {
   it("still shows a service the panel does not know yet, by its id", () => {
     expect(account("acme").title).toBe("acme hesap bilgileri değişti")
   })
+
+  it("names a marketplace's account by its name and leads to its channel page", () => {
+    const { title, link } = account("trendyol")
+    expect(title).toBe("Trendyol hesap bilgileri değişti")
+    expect(link?.to).toBe("/settings/marketplaces/trendyol")
+  })
 })
 
 describe("the bell's contact alert (adr/0047; adr/0076 Ek 2026-11-23)", () => {
