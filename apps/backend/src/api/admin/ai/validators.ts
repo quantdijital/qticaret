@@ -1,4 +1,5 @@
 import { z } from "@medusajs/framework/zod"
+import { AI_USAGE_PERIODS, DAY_PATTERN, customRangeProblem } from "../../../modules/ai/usage-report"
 import { MONTH_PATTERN } from "../../../modules/ai/usage-summary"
 import { AI_ENTITY_TYPES } from "../../../lib/ai/facts"
 import { IMAGE_BACKGROUNDS } from "../../../lib/ai/registry/services"
@@ -213,6 +214,42 @@ export const AdminGetAiUsage = z.object({
   month: z.string().regex(MONTH_PATTERN).optional(),
 })
 export type AdminGetAiUsageType = z.infer<typeof AdminGetAiUsage>
+
+/**
+ * The usage report's period ("Yapay zekâ kullanımı"): this month when left
+ * out; `custom` takes two Turkey days, both in, at most twelve months back
+ * (`customRangeProblem`, checked against the request's own moment).
+ */
+export const AI_USAGE_REPORT_FIELDS = {
+  period: z.enum(AI_USAGE_PERIODS).default("this_month"),
+  from: z.string().regex(DAY_PATTERN).optional(),
+  to: z.string().regex(DAY_PATTERN).optional(),
+}
+
+export const checkUsageRange = (
+  query: { period: string; from?: string | undefined; to?: string | undefined },
+  ctx: z.RefinementCtx
+): void => {
+  if (query.period !== "custom") {
+    if (query.from !== undefined || query.to !== undefined) {
+      ctx.addIssue({ code: "custom", path: ["from"], message: "ai.usage_range_invalid" })
+    }
+    return
+  }
+  const problem =
+    query.from === undefined || query.to === undefined
+      ? "ai.usage_range_invalid"
+      : customRangeProblem(query.from, query.to, new Date())
+  if (problem !== null) {
+    ctx.addIssue({ code: "custom", path: ["from"], message: problem })
+  }
+}
+
+export const AdminGetAiUsageReport = z
+  .object(AI_USAGE_REPORT_FIELDS)
+  .strict()
+  .superRefine(checkUsageRange)
+export type AdminGetAiUsageReportType = z.infer<typeof AdminGetAiUsageReport>
 
 /**
  * A top-up request (adr/0085 K11): the pack's id and nothing else. Credits, an

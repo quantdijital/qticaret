@@ -16689,6 +16689,60 @@
       "platformCredits_one": "{{amount}} credit from the platform's credits was spent this month.",
       "platformCredits_other": "{{amount}} credits from the platform's credits were spent this month."
     },
+    "usageReport": {
+      "title": "AI usage",
+      "notAllowed": "Only the shop owner and admins see AI usage.",
+      "empty": "AI was not used in this period.",
+      "calls": "Uses",
+      "creditsSpent": "Credits spent",
+      "succeeded": "Succeeded",
+      "notUsedTile": "Gave no result",
+      "notUsedHint": "{{refused}} refused, {{failed}} failed",
+      "byTask": "By task",
+      "byStaff": "By staff member",
+      "byDay": "Daily use",
+      "byDayLabel": "Daily AI use and credits spent in the chosen period",
+      "byFunding": "By payment path",
+      "task": "Task",
+      "who": "Who",
+      "credits": "Credits",
+      "tokens": "Tokens (own key)",
+      "notUsed_one": "{{count}} gave no result",
+      "notUsed_other": "{{count}} gave no result",
+      "creditsValue_one": "{{amount}} credit",
+      "creditsValue_other": "{{amount}} credits",
+      "storefront": "Storefront search",
+      "system": "System / bulk job",
+      "formerStaff": "Former staff member",
+      "platform": "Platform credits",
+      "platformLine": "{{calls}} uses · {{credits}} credits",
+      "ownKey": "Your own key",
+      "ownKeyLine": "{{calls}} uses · {{tokens}} tokens",
+      "top_one": "The task that spent the most credits this period: {{names}}.",
+      "top_other": "The {{count}} tasks that spent the most credits this period: {{names}}.",
+      "topItem": "{{name}} ({{credits}} credits)",
+      "tips": {
+        "product_description": "Tip: limiting bulk description writing to products with an empty or weak description saves credits.",
+        "translation": "Tip: translate the products that sell first; leave unpublished records for later.",
+        "image_scene": "Tip: placing in a scene is the dearest task; for most products removing the background is enough.",
+        "assistant": "Tip: every chat question spends credits; asking several things in one message spends less.",
+        "seo_title": "Tip: run the bulk search title fill on empty ones only.",
+        "general": "Tip: running bulk jobs on the records that need them only saves the most credits."
+      },
+      "creditTable": "Credit table",
+      "creditTableHint": "How many credits one run of each task spends; a task that gives no result spends none.",
+      "creditTableShow_one": "Show the credits of {{count}} task",
+      "creditTableShow_other": "Show the credits of {{count}} tasks",
+      "range": {
+        "this_month": "This month",
+        "last_month": "Last month",
+        "last_7_days": "Last 7 days",
+        "hint": "Turkey time; up to 12 months back."
+      },
+      "taskNames": {
+        "assistant": "Chat and assistant"
+      }
+    },
     "suggest": {
       "button": "Suggest with AI",
       "imageNote": "The image is sent to the service to write the suggestion. Keep in mind if it shows a person.",
@@ -16876,7 +16930,8 @@
     },
     "tabs": {
       "services": "Services",
-      "writing": "Writing guidance"
+      "writing": "Writing guidance",
+      "usage": "Usage"
     },
     "guidance": {
       "title": "Writing guidance",
@@ -17018,7 +17073,29 @@
       },
       "chatTurn": "Each question in Chat and the Assistant costs {{credits}} credits.",
       "left": "{{credits}} credits",
-      "leftLabel": "AI credits left: {{credits}}"
+      "leftLabel": "AI credits left: {{credits}}",
+      "low": {
+        "hide": "Hide the warning",
+        "low": {
+          "title": "Your AI credits are running low",
+          "text": "{{left}} credits left (warning line {{threshold}}). When they run out AI features stop.",
+          "bell": "{{left}} credits left (warning line {{threshold}})."
+        },
+        "empty": {
+          "title": "Your AI credits are used up",
+          "text": "Text suggestions, translations, image edits and chat stop until credits are topped up or the next period starts.",
+          "bell": "AI features stop until credits are topped up."
+        }
+      },
+      "alert": {
+        "title": "Tell me when credits run low",
+        "hint": "When the credits left fall below the line, and when they run out, we tell you once: a warning in the panel, a notification and an e-mail to the shop owner. Topping up sets it again.",
+        "threshold": "Warning line",
+        "unit": "credits",
+        "auto": "Automatic ({{value}})",
+        "thresholdHint": "Left empty, the line is the larger of 20% of your monthly credits and 50 credits.",
+        "saved": "Saved."
+      }
     },
     "noCredits": "AI is not available now: platform credits are not open to your shop."
   },

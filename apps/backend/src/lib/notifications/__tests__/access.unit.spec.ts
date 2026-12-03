@@ -87,6 +87,10 @@ const TEMPLATED: Record<string, string[]> = {
   "`booking.${alert}`": unionOf("workflows/booking/confirm-alert.ts", "BookingAlert").map(
     (alert) => `booking.${alert}`
   ),
+  // workflows/ai/credit-alert.ts: the low-credit warning, low and none left
+  "`ai.credits_${level}`": unionOf("workflows/ai/credit-alert.ts", "CreditAlertLevel").map(
+    (level) => `ai.credits_${level}`
+  ),
 }
 
 describe("every alert kind is named, open or closed (adr/0020)", () => {

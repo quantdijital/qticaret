@@ -134,6 +134,7 @@ export const EMAIL_TRANSACTIONAL_TEMPLATES: readonly string[] = Object.freeze([
   "staff_mfa_changed",
   "staff_support_access",
   "staff_support_reply",
+  "staff_ai_credits",
   "staff_email_confirm",
   "staff_account_changed",
   "staff_sign_in_locked",

@@ -13,6 +13,7 @@ import { SalesChartCard } from "@/features/dashboard/components/sales-chart-card
 import { SeoScoreCard } from "@/features/dashboard/components/seo-score-card"
 import { SetupBanner } from "@/features/dashboard/components/setup-banner"
 import { AssistantInvite } from "@/features/assistant/assistant-invite"
+import { AiCreditsLowBanner } from "@/features/ai/components/ai-credits-low-banner"
 import { TasksCard } from "@/features/dashboard/components/tasks-card"
 import { TopProductsCard } from "@/features/dashboard/components/top-products-card"
 import { OtherCurrencies } from "@/features/reports/components/other-currencies"
@@ -37,6 +38,7 @@ export function DashboardPage({ period, onPeriodChange }: DashboardPageProps) {
     <div className="flex flex-col gap-[var(--grid-gap)]">
       <DashboardHeader period={period} onPeriodChange={onPeriodChange} />
       <SetupBanner />
+      <AiCreditsLowBanner />
       <AssistantInvite />
       <KpiRow query={overview} />
       <OtherCurrencies rows={overview.data?.other_currencies} />

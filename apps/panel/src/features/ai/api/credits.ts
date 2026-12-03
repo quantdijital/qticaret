@@ -49,6 +49,11 @@ export const aiCreditsSchema = z.discriminatedUnion("available", [
     tasks: z.record(z.string(), count),
     packs: z.array(packSchema),
     pending_order: orderSchema.nullable(),
+    /** "Kredi azalınca haber ver": the level now and its line; null (or absent) while off. */
+    alert: z
+      .object({ level: z.enum(["ok", "low", "empty"]), threshold: count })
+      .nullable()
+      .optional(),
   }),
 ])
 export type AiCreditsAnswer = z.infer<typeof aiCreditsSchema>

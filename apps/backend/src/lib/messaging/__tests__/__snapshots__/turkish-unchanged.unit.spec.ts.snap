@@ -1910,6 +1910,26 @@ Bu e-posta, Örnek Mağaza yönetim panelindeki hesabınızın güvenliği için
 }
 `;
 
+exports[`Turkish staff.ai_credits renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "99bbdaf77230450301d4a1da39a477f63983fb67784c69a39e39a0199fc210d9",
+    "subject": "Örnek Mağaza: yapay zekâ krediniz azaldı",
+    "text": "Yapay zekâ krediniz azaldı
+
+Örnek Mağaza mağazasının yapay zekâ kredisinden 42 kredi kaldı (uyarı eşiği 100). Kredi bitince yapay zekâ özellikleri ek kredi alınana ya da yeni dönem başlayana kadar durur.
+
+Kredi yüklemek ya da bu uyarıyı kapatmak için yönetim panelinde Ayarlar > Yapay zekâ'yı açın.
+
+—
+
+Bu e-posta, Örnek Mağaza için yapay zekâ kredisi uyarısı açık olduğundan mağaza sahibi olarak size gönderildi. Ayarlar > Yapay zekâ > Kredi azalınca haber ver'den kapatabilirsiniz.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
 exports[`Turkish staff.bank_transfer renders as it did before English came in 1`] = `
 {
   "payment=bank_transfer": {
