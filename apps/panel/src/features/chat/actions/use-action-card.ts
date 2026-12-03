@@ -4,9 +4,10 @@ import { useTranslation } from "react-i18next"
 import { failureCodeOf } from "@/features/ai/failure-text"
 import { getAction, postActionOp } from "../api/actions"
 import type { ActionOp } from "../api/actions"
+import { refreshPlanned } from "../api/planned"
 import { applyAction } from "../api/queries"
 import type { ActionBlock, ChatMessage } from "../api/types"
-import { actionFailureText, undoOpen, viewOf } from "./action-text"
+import { actionFailureText, plannedDue, undoOpen, viewOf } from "./action-text"
 import type { CardView } from "./action-text"
 import { useChatActions } from "./chat-actions-context"
 
@@ -70,20 +71,28 @@ export function useActionCard(block: ActionBlock) {
   const [gaveUp, setGaveUp] = useState(false)
   const [round, setRound] = useState(0)
 
-  const running = !missing && (action.status === "confirmed" || action.status === "undoing")
-  // Ticks while a deadline is on the card: the waiting one's, or "Geri al"'s
+  // Ticks while a deadline is on the card: the waiting one's, "Geri al"'s, or a planned time
   const ticking =
     !missing &&
     (action.status === "proposed" ||
+      action.status === "scheduled" ||
+      action.can_cancel_revert === true ||
       ((action.status === "done" || action.status === "failed") && action.undo_until !== null))
   const now = useClock(ticking ? action.status : null)
   const view: CardView = viewOf(action, now, missing)
+  // A planned run or return whose time came: the server's minute job is on it, the card asks
+  const due = !missing && plannedDue(action, now)
+  const running = !missing && (action.status === "confirmed" || action.status === "undoing" || due)
 
   const land = (next: ActionBlock, message: ChatMessage | null = null) => {
     setLocal(next)
     setGaveUp(false)
     if (conversationId !== null) {
       applyAction(client, conversationId, next, message)
+    }
+    // A planned action's state is on "Planlananlar" too
+    if (next.schedule || action.schedule) {
+      refreshPlanned(client)
     }
   }
 
@@ -134,7 +143,16 @@ export function useActionCard(block: ActionBlock) {
       refresh()
       return
     }
-    setNotice(actionFailureText(t, failure))
+    if (code === "ai.action_schedule_passed") {
+      // Its planned time went by before the click: nothing planned, the request is asked again
+      setLocal({
+        ...action,
+        status: "failed",
+        error: { code, message: t("ai.chat.action.errors.schedulePassed") },
+      })
+      return
+    }
+    setNotice(actionFailureText(t, failure, op))
     if (code === "ai.action_undo_unavailable") {
       refresh()
     }
@@ -209,6 +227,8 @@ export function useActionCard(block: ActionBlock) {
     busy,
     notice,
     gaveUp,
+    /** A planned run or return whose time came: the job is on it. */
+    due,
     undoable: !missing && undoOpen(action, now),
     confirm: () => {
       click("confirm")
@@ -218,6 +238,14 @@ export function useActionCard(block: ActionBlock) {
     },
     undo: () => {
       click("undo")
+    },
+    /** "Şimdi uygula" on a planned card. */
+    runNow: () => {
+      click("run-now")
+    },
+    /** "Geri dönüşü iptal et": the planned return taken off, the change stays. */
+    cancelRevert: () => {
+      click("cancel-revert")
     },
     /** "Durumu yenile": asked once now, and polled again. */
     retryPoll: () => {

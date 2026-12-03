@@ -9,7 +9,8 @@ import { Button } from "@qticaret/admin-ui/ui/button"
 import type { ActionBlock } from "../api/types"
 import { ActionFooter } from "./action-footer"
 import { ActionRowsDialog, ActionRowsTable } from "./action-rows"
-import { TONES } from "./action-text"
+import { ScheduleLine } from "./action-planned"
+import { TONES, hasRun } from "./action-text"
 import type { CardView } from "./action-text"
 import { useActionCard } from "./use-action-card"
 import { useChatActions } from "./chat-actions-context"
@@ -17,22 +18,36 @@ import { useChatActions } from "./chat-actions-context"
 /** Rows the card shows itself; the rest behind "Tümünü gör". */
 export const PREVIEW_ROWS = 5
 
-/** "12 üründen 10'u değişecek, 1'i zaten öyle, 1'i atlanacak": the server's counts in our words. */
-function CountsLine({ counts }: { counts: ActionBlock["counts"] }) {
+/**
+ * "12 kayıttan 10 tanesi değişecek, 1'i zaten öyle, 1'i atlanacak": the
+ * server's counts in our words, in the past once the change ran.
+ */
+function CountsLine({
+  counts,
+  result,
+  ran,
+}: {
+  counts: ActionBlock["counts"]
+  result: ActionBlock["result"]
+  ran: boolean
+}) {
   const { t } = useTranslation()
   if (counts.targets === 0) {
     return null
   }
+  const tense = ran ? "counts.past" : "counts"
+  // Once it ran, what it changed is the outcome's count, not the preview's
+  const changed = ran && result !== null ? result.changed : counts.changed
   const parts = [
-    t("ai.chat.action.counts.changed", {
+    t(`ai.chat.action.${tense}.changed`, {
       targets: formatCount(counts.targets),
-      changed: formatCount(counts.changed),
+      changed: formatCount(changed),
     }),
     ...(counts.unchanged > 0
-      ? [t("ai.chat.action.counts.unchanged", { count: formatCount(counts.unchanged) })]
+      ? [t(`ai.chat.action.${tense}.unchanged`, { count: formatCount(counts.unchanged) })]
       : []),
     ...(counts.skipped > 0
-      ? [t("ai.chat.action.counts.skipped", { count: formatCount(counts.skipped) })]
+      ? [t(`ai.chat.action.${tense}.skipped`, { count: formatCount(counts.skipped) })]
       : []),
   ]
   return <p className="tabular text-sm leading-6 text-muted-foreground">{parts.join(", ")}</p>
@@ -72,7 +87,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
   const titleId = useId()
   const frame = useRef<HTMLDivElement>(null)
   const [all, setAll] = useState(false)
-  const running = view === "confirmed" || view === "undoing"
+  const running = view === "confirmed" || view === "undoing" || card.due
   const settled = useAiAuraState(running)
   const said = useSaidState(view, action.title)
 
@@ -125,7 +140,10 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
           ))}
         </dl>
       ) : null}
-      {table ? <CountsLine counts={action.counts} /> : null}
+      <ScheduleLine card={card} />
+      {table ? (
+        <CountsLine counts={action.counts} result={action.result} ran={hasRun(view)} />
+      ) : null}
       {action.warnings.length > 0 ? (
         <ul aria-label={t("ai.chat.action.warnings")} className="flex flex-col gap-1">
           {action.warnings.map((warning) => (

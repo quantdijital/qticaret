@@ -9,6 +9,7 @@ import { Label } from "@qticaret/admin-ui/ui/label"
 import { useRenameConversation } from "../api/queries"
 import { TITLE_MAX } from "../api/types"
 import type { Conversation } from "../api/types"
+import { PlannedDialog } from "./planned-dialog"
 
 interface DialogProps {
   conversation: Conversation
@@ -63,6 +64,37 @@ export function RenameConversationDialog({ conversation, onClose }: DialogProps)
         </div>
       </DialogBody>
     </FormDialog>
+  )
+}
+
+/**
+ * A delete refused while a plan waits in the conversation (adr/0093 Ek
+ * "Planlı eylemler"): says so, and opens "Planlananlar" to cancel it.
+ */
+export function ConversationHasPlansDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  const { t } = useTranslation()
+  const [planned, setPlanned] = useState(false)
+  return (
+    <>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={onOpenChange}
+        title={t("ai.chat.hasPlansTitle")}
+        description={t("ai.chat.hasPlansText")}
+        confirmLabel={t("ai.chat.hasPlansOpen")}
+        onConfirm={() => {
+          onOpenChange(false)
+          setPlanned(true)
+        }}
+      />
+      <PlannedDialog open={planned} onOpenChange={setPlanned} />
+    </>
   )
 }
 

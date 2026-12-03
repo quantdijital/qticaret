@@ -11,7 +11,8 @@ import { hiddenThisWeek } from "@/features/dashboard/insights/dismissed"
 import { isAskable } from "../questions"
 
 const EXAMPLES = ["sales", "top", "stock", "payments", "returns", "customers"] as const
-const ACTION_EXAMPLES = ["draft", "raise"] as const
+// "schedule": a change planned for a later time and put back by itself (adr/0093 Ek "Planlı eylemler")
+const ACTION_EXAMPLES = ["draft", "raise", "schedule"] as const
 
 // The shop's own questions this week (dashboard "Öne çıkanlar") take the first places
 const FROM_INSIGHTS = 2

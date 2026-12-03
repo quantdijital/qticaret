@@ -64,7 +64,26 @@ export type ActionKind =
   | "orders.add_note"
 
 export type ActionStatus =
-  "proposed" | "confirmed" | "done" | "failed" | "cancelled" | "expired" | "undoing" | "undone"
+  | "proposed"
+  /** Approved to run at its planned time; the server's minute job runs it (adr/0093 Ek "Planlı eylemler"). */
+  | "scheduled"
+  | "confirmed"
+  | "done"
+  | "failed"
+  | "cancelled"
+  | "expired"
+  | "undoing"
+  | "undone"
+
+/** A card's planned times (adr/0093 Ek "Planlı eylemler"); its sentence is the server's. */
+export interface ActionSchedule {
+  /** When it runs; null: on the click. */
+  run_at: string | null
+  /** When it is put back by itself; null: none planned. */
+  revert_at: string | null
+  /** "Cuma 12 Aralık 09:00'da uygulanacak · Pazartesi 15 Aralık 09:00'da eski haline dönecek". */
+  text: string
+}
 
 export interface ActionTable {
   columns: Column[]
@@ -116,6 +135,45 @@ export interface ActionBlock {
    * değişiklik: … Onaylıyor musunuz?"); null: none. Absent from a backend before it.
    */
   second_confirm?: { text: string } | null
+  /** Its planned times; null (or absent from an older backend) when it has none. */
+  schedule?: ActionSchedule | null
+  /** "Şimdi uygula" is offered: a planned action not yet run, the person's own. */
+  can_run_now?: boolean
+  /** "Geri dönüşü iptal et" is offered: done, its planned return still ahead. */
+  can_cancel_revert?: boolean
+}
+
+/**
+ * A row of "Planlananlar" (`GET /admin/ai/chat/scheduled`): one's own
+ * planned actions, or the whole shop's for an owner or an admin.
+ */
+export interface PlannedAction {
+  action_id: string
+  kind: ActionKind
+  title: string
+  summary: string
+  status: ActionStatus
+  schedule_text: string | null
+  run_at: string | null
+  revert_at: string | null
+  ran_at: string | null
+  error: { code: string; message: string } | null
+  mine: boolean
+  /** Another's: who approved it; null for one's own and an orphaned one. */
+  by: string | null
+  /** Its approver is no longer on the team: an owner or an admin sees and may cancel it. */
+  orphaned: boolean
+  /** One's own only: another's conversation is not linked. */
+  conversation_id: string | null
+  can_cancel: boolean
+  can_cancel_revert: boolean
+  can_run_now: boolean
+}
+
+export interface PlannedList {
+  /** "all": an owner or an admin sees the whole shop's. */
+  scope: "own" | "all"
+  actions: PlannedAction[]
 }
 
 export type Block = TextBlock | TableBlock | ChartBlock | ScreensBlock | ActionBlock

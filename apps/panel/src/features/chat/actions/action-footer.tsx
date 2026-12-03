@@ -6,7 +6,8 @@ import { AiWorking } from "@qticaret/admin-ui/ui/ai-working"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { ScreenChip } from "@/features/assistant/screen-chip"
 import type { ActionBlock } from "../api/types"
-import { minutesLeft, secondConfirmText } from "./action-text"
+import { PlannedFoot, RevertPlanned } from "./action-planned"
+import { minutesLeft, runsLater, secondConfirmText } from "./action-text"
 import type { useActionCard } from "./use-action-card"
 
 type Card = ReturnType<typeof useActionCard>
@@ -60,7 +61,8 @@ function Pending({ card }: { card: Card }) {
             }
           }}
         >
-          {t("ai.chat.action.confirm")}
+          {/* A card with a later time is planned by its click, not run */}
+          {t(runsLater(action) ? "ai.chat.action.plan" : "ai.chat.action.confirm")}
         </Button>
         <Button
           type="button"
@@ -80,9 +82,11 @@ function Pending({ card }: { card: Card }) {
       <ConfirmDialog
         open={asking}
         onOpenChange={setAsking}
-        title={t("ai.chat.action.confirmTitle")}
+        title={t(runsLater(action) ? "ai.chat.action.planTitle" : "ai.chat.action.confirmTitle")}
         description={question ?? ""}
-        confirmLabel={t("ai.chat.action.confirmApply")}
+        confirmLabel={t(
+          runsLater(action) ? "ai.chat.action.planApply" : "ai.chat.action.confirmApply"
+        )}
         onConfirm={() => {
           setAsking(false)
           card.confirm()
@@ -103,7 +107,8 @@ function Pending({ card }: { card: Card }) {
 /** Applying or taking back: the AI at work, then the result; past a minute, "Durumu yenile". */
 function Running({ card }: { card: Card }) {
   const { t } = useTranslation()
-  const undoing = card.view === "undoing"
+  // A planned return whose time came reads as taking back
+  const undoing = card.view === "undoing" || (card.due && card.view !== "scheduled")
   if (card.gaveUp) {
     return (
       <div className="flex flex-col items-start gap-2">
@@ -155,10 +160,12 @@ function Undo({ card }: { card: Card }) {
  * sentence) and leaves the change as it is.
  */
 function Done({ card }: { card: Card }) {
+  const { t } = useTranslation()
   const { action } = card
   return (
     <div className="flex flex-col gap-3">
       {action.result?.text ? <p className="text-sm leading-6">{action.result.text}</p> : null}
+      {runsLater(action) ? <p className={NOTE}>{t("ai.chat.action.ranPlanned")}</p> : null}
       {action.error?.message ? (
         <p className="flex items-start gap-2 text-sm leading-6 text-warning-text">
           <CircleAlert aria-hidden="true" className="mt-1 size-4 shrink-0" />
@@ -167,6 +174,7 @@ function Done({ card }: { card: Card }) {
       ) : null}
       <div className="flex flex-wrap items-center gap-2">
         <Undo card={card} />
+        <RevertPlanned card={card} />
         {action.screen ? <ScreenChip screenKey={action.screen.key} className="mx-0" /> : null}
       </div>
     </div>
@@ -190,7 +198,10 @@ export function ActionFooter({
   const undid = action.undo_result?.text ?? ""
   const closed =
     view === "cancelled" ? (
-      <p className={NOTE}>{t("ai.chat.action.cancelled")}</p>
+      // A plan taken off by a manager or when its approver left says why (the server's sentence)
+      <p className={NOTE}>
+        {said || t(runsLater(action) ? "ai.chat.action.planCancelled" : "ai.chat.action.cancelled")}
+      </p>
     ) : view === "missing" ? (
       <p className={NOTE}>{t("ai.chat.action.missing")}</p>
     ) : view === "undone" ? (
@@ -207,16 +218,19 @@ export function ActionFooter({
   return (
     <div className="flex flex-col gap-2">
       {view === "proposed" ? <Pending card={card} /> : null}
-      {view === "confirmed" || view === "undoing" ? <Running card={card} /> : null}
-      {view === "done" ? <Done card={card} /> : null}
+      {view === "scheduled" && !card.due ? <PlannedFoot card={card} /> : null}
+      {view === "confirmed" || view === "undoing" || card.due ? <Running card={card} /> : null}
+      {view === "done" && !card.due ? <Done card={card} /> : null}
       {closed}
-      {again === null ? null : (
+      {again === null || card.due ? null : (
         <div className="flex flex-col items-start gap-2">
           <p className={NOTE}>{again}</p>
           {/* A run that broke off half way keeps what it wrote: its undo stays on offer */}
           <div className="flex flex-wrap items-center gap-2">
             <AskAgain request={request} onAsk={onAsk} />
             {view === "failed" ? <Undo card={card} /> : null}
+            {/* A run that wrote part of it keeps its planned return (contract change 4 §4) */}
+            {view === "failed" ? <RevertPlanned card={card} /> : null}
           </div>
         </div>
       )}
