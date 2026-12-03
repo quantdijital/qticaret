@@ -168,6 +168,7 @@ export function mapBlockTexts(
       case "items":
       case "summary":
       case "details":
+      case "bars":
         return block
     }
   })

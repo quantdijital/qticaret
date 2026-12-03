@@ -172,6 +172,8 @@ export const PLAN_OPEN: readonly Rule[] = [
     "/admin/staff/me/email/cancel",
     "/admin/staff/me/email/confirm",
     "/admin/staff/me/sessions/end-others",
+    // One's own summary e-mail switch: turning it off must work whatever the plan
+    "/admin/staff/me/summary-email",
     "/admin/staff/invites/info",
     "/admin/staff/invites/accept",
     // One's own alerts marked read: the person's own state, while orders still come in
