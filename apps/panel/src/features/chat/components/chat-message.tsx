@@ -1,14 +1,23 @@
+import { Link } from "@tanstack/react-router"
 import { useTranslation } from "react-i18next"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 import { ScreenChip } from "@/features/assistant/screen-chip"
 import { ActionCard } from "../actions/action-card"
-import type { Block, ChatMessage } from "../api/types"
+import type { Block, ChatMessage, ScreensBlock } from "../api/types"
 import { ChartBlockView } from "../blocks/chart-block"
 import { TableBlockView } from "../blocks/table-block"
 import { placeStyle, replyPlan, stepStyle } from "../blocks/reveal"
+import { NoteSuggestionView } from "../blocks/note-suggestion"
 import { TextBlockView } from "../blocks/text-block"
 
-/** A reply's block by its kind; one the page does not know was dropped on reading. */
+/** Screen links, checked at run time: a block from a newer backend may reach here unread. */
+const isScreens = (block: { type: string; screens?: unknown }): block is ScreensBlock =>
+  block.type === "screens" && Array.isArray(block.screens)
+
+/**
+ * A reply's block by its kind; one the page does not know is dropped on
+ * reading, and one that still reaches here draws nothing.
+ */
 export function BlockView({
   block,
   revealFrom,
@@ -34,17 +43,23 @@ export function BlockView({
       />
     ) : block.type === "chart" ? (
       <ChartBlockView block={block} />
-    ) : (
+    ) : block.type === "note_suggestion" ? (
+      <NoteSuggestionView text={block.text} />
+    ) : isScreens(block) ? (
       <div className="flex flex-wrap gap-1.5">
         {block.screens.map((screen) => (
           <ScreenChip key={screen.key} screenKey={screen.key} className="mx-0" />
         ))}
       </div>
-    )
+    ) : null
+  // A block of a kind this panel does not know (a newer backend) draws nothing, never breaks the reply
+  if (card === null) {
+    return null
+  }
   // The same box either way: a click that ends the reveal still lands on the card's own button
   return (
     <div
-      className={cn("min-w-0", revealFrom !== undefined && "ai-reveal-block")}
+      className={cn("min-w-0 empty:hidden", revealFrom !== undefined && "ai-reveal-block")}
       style={revealFrom === undefined ? undefined : placeStyle(revealFrom)}
     >
       {card}
@@ -101,6 +116,15 @@ export function ChatMessageView({
           {...(plan ? { revealFrom: plan.starts[index] ?? 0 } : {})}
         />
       ))}
+      {(message.notes_used ?? 0) > 0 ? (
+        <Link
+          to="/settings/ai"
+          data-notes-used=""
+          className="-mt-2 self-start text-xs leading-5 text-muted-foreground hover:text-foreground hover:underline"
+        >
+          {t("ai.chat.note.used")}
+        </Link>
+      ) : null}
     </article>
   )
 }

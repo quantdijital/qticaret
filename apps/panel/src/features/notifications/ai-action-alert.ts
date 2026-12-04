@@ -9,8 +9,12 @@ interface Words {
   key: string
   Icon: typeof CalendarCheck
   tone: string
-  /** The server's summary of the records leads the description. */
-  summary?: boolean
+  /**
+   * The server's summary of the records, written at proposal time ("…
+   * değişecek"): "lead" opens a reminder of what is still ahead; "plan"
+   * follows an event that already happened as its own "Plan: …" sentence.
+   */
+  summary?: "lead" | "plan"
 }
 
 const DANGER = "bg-destructive-soft text-destructive-text"
@@ -23,12 +27,12 @@ const OWN: Readonly<Record<string, Words>> = {
     key: "ran",
     Icon: CalendarCheck,
     tone: "bg-success-soft text-success-text",
-    summary: true,
+    summary: "plan",
   },
   failed: { key: "failed", Icon: CalendarX2, tone: DANGER },
   reverted: { key: "reverted", Icon: Undo2, tone: INFO },
   revert_failed: { key: "revertFailed", Icon: CalendarX2, tone: DANGER },
-  reminder: { key: "reminder", Icon: CalendarClock, tone: WARNING, summary: true },
+  reminder: { key: "reminder", Icon: CalendarClock, tone: WARNING, summary: "lead" },
   cancelled: { key: "cancelled", Icon: CalendarX2, tone: INFO },
   revert_cancelled: { key: "revertCancelled", Icon: CalendarX2, tone: INFO },
   interrupted: { key: "interrupted", Icon: CircleAlert, tone: WARNING },
@@ -36,10 +40,10 @@ const OWN: Readonly<Record<string, Words>> = {
 
 /** An owner's or an admin's, for a plan whose approver left (`data.kind: "ai_action_team"`). */
 const TEAM: Readonly<Record<string, Words>> = {
-  cancelled: { key: "cancelled", Icon: CalendarX2, tone: INFO, summary: true },
+  cancelled: { key: "cancelled", Icon: CalendarX2, tone: INFO, summary: "plan" },
   reverted: { key: "reverted", Icon: Undo2, tone: INFO },
-  revert_failed: { key: "revertFailed", Icon: CalendarX2, tone: DANGER, summary: true },
-  interrupted: { key: "interrupted", Icon: CircleAlert, tone: WARNING, summary: true },
+  revert_failed: { key: "revertFailed", Icon: CalendarX2, tone: DANGER, summary: "plan" },
+  interrupted: { key: "interrupted", Icon: CircleAlert, tone: WARNING, summary: "plan" },
 }
 
 // The server's conversation ids (`aichat_` and a ULID or the like): anything else opens the chat page
@@ -72,9 +76,14 @@ export function aiActionAlert(t: TFunction, data: Record<string, unknown>) {
     : text(data["title"])
   const base = team ? "notifications.aiActionTeam" : "notifications.aiAction"
   const conversation = team ? "" : text(data["conversation_id"])
+  const summary = words.summary === undefined ? "" : text(data["summary"])
+  const said = t(`${base}.${words.key}.description`)
   return {
     title: t(`${base}.${words.key}.title`, { title }),
-    description: [words.summary ? text(data["summary"]) : "", t(`${base}.${words.key}.description`)]
+    description: (words.summary === "lead"
+      ? [summary, said]
+      : [said, summary === "" ? "" : t("notifications.aiAction.plan", { summary })]
+    )
       .filter(Boolean)
       .join(" "),
     Icon: words.Icon,

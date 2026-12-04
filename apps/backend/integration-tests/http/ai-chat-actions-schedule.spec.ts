@@ -31,6 +31,7 @@ interface ActionCard {
   can_run_now: boolean
   can_cancel_revert: boolean
   error: { code: string } | null
+  ran_by?: "person" | "scheduler"
 }
 
 interface Turn {
@@ -203,6 +204,7 @@ medusaIntegrationTestRunner({
       expect((await read(card.action_id)).data.action).toMatchObject({
         status: "done",
         can_cancel_revert: true,
+        ran_by: "scheduler",
       })
       expect(await alertsFor(owner.userId, "ai.action_ran")).toHaveLength(1)
       // The approver's bell has it; another admin's does not
@@ -299,6 +301,9 @@ medusaIntegrationTestRunner({
 
       expect(now.status).toBe(200)
       expect(now.data.action.status).toBe("done")
+      // The card says the person made it, not the job (browser walk 2026-12-04)
+      expect(now.data.action.ran_by).toBe("person")
+      expect((await read(card.action_id)).data.action.ran_by).toBe("person")
       expect(await priceOf(productId)).toBe(110)
       expect((await click(card.action_id, "run-now")).status).toBe(409)
     })

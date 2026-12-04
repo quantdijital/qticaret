@@ -32,7 +32,31 @@ export const conversationsQuery = () =>
     },
   })
 
-/** A conversation with its messages. */
+/** How often an open conversation with a planned card is read again (browser walk 2026-12-04). */
+export const PLANNED_REFRESH_MS = 60_000
+
+/**
+ * A card whose state the server moves on its own: a plan waiting for its
+ * time, a return still ahead, a run under way. The job may run it, a
+ * manager may cancel it, "Planlananlar" may run it now.
+ */
+export const hasLiveCard = (detail: ConversationDetail | undefined): boolean =>
+  (detail?.messages ?? []).some((message) =>
+    message.blocks.some(
+      (block) =>
+        block.type === "action" &&
+        (block.status === "scheduled" ||
+          block.status === "confirmed" ||
+          block.status === "undoing" ||
+          block.can_cancel_revert === true)
+    )
+  )
+
+/**
+ * A conversation with its messages. Read again every minute while it holds
+ * a live card, so the card follows what happened without a reload; never
+ * while the window is in the background (the query's default).
+ */
 export const conversationQuery = (id: string) =>
   queryOptions({
     queryKey: detailKey(id),
@@ -40,6 +64,8 @@ export const conversationQuery = (id: string) =>
     // A turn writes the answer here itself: no refetch on every visit
     staleTime: 30_000,
     retry: false,
+    refetchInterval: (query) => (hasLiveCard(query.state.data) ? PLANNED_REFRESH_MS : false),
+    refetchIntervalInBackground: false,
   })
 
 /** Every loaded conversation once, the latest first. */
