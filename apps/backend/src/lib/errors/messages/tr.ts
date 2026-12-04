@@ -1873,7 +1873,6 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Tüketici gizli anahtarı cs_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
   "woocommerce.site_redirects":
     "Site bu adresten başka bir adrese yönlendiriyor. Tarayıcınızın adres çubuğunda açılan adresi (www ile ya da www olmadan) yazın.",
-  "woocommerce.address_refused": "Bu adrese bağlanılamaz; sitenin herkese açık adresini yazın.",
   "woocommerce.key_refused":
     "WooCommerce anahtarı kabul etmedi; anahtarın ve gizli anahtarın doğru olduğunu kontrol edin.",
   "woocommerce.key_cannot_read":
@@ -1887,6 +1886,20 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "woocommerce.site_busy":
     "Site istekleri geri çevirmeye devam ediyor; bir süre sonra yeniden deneyin.",
   "woocommerce.unreachable": "Siteye şu an ulaşılamıyor; bir süre sonra yeniden deneyin.",
+  "woocommerce.run_budget_spent":
+    "Taşıma bu çalıştırmada ayrılan süreyi doldurdu; yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.wait_budget_spent":
+    "Site istekleri çok uzun süre bekletti; taşıma durdu, yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.byte_budget_spent":
+    "Siteden bu çalıştırmada okunabilecek veri sınırına ulaşıldı; yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.merchant_invalid":
+    "Bu adreste WooCommerce REST API'ye ulaşılamadı. Sitenin tarayıcıda açılan adresini (www ile ya da www olmadan) yazın; WordPress'te kalıcı bağlantı ayarı \"Düz\" olmamalı.",
+  "woocommerce.secret_invalid":
+    "WooCommerce bu anahtarı kabul etmedi ya da anahtarın okuma izni yok. WooCommerce > Ayarlar > Gelişmiş > REST API'den okuma izinli yeni bir anahtar oluşturun.",
+  "shopify.merchant_invalid":
+    "Bu mağaza uygulamanın kuruluşunda değil. Uygulamayı mağazanın bağlı olduğu kuruluşta oluşturup mağazaya kurun.",
+  "shopify.secret_invalid":
+    "Shopify bu istemci kimliğini ya da istemci gizli anahtarını kabul etmedi. Bilgileri uygulamanın Dev Dashboard sayfasından yeniden kopyalayın.",
   "migration.image_address_refused":
     "Görsel adresi reddedildi: iç ağa ya da izin verilmeyen bir adrese gidiyor.",
   "migration.image_too_large": "Görsel 10 MB'tan büyük; taşınmadı.",

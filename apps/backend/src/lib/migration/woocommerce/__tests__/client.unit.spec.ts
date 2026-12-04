@@ -1,14 +1,9 @@
-import { createServer } from "node:http"
-import type { AddressInfo } from "node:net"
 import { z } from "@medusajs/framework/zod"
 import { startFakeWooCommerce, wooCustomer } from "@qticaret/testing"
 import type { FakeWooCommerce } from "@qticaret/testing"
-import { TransportRefusal } from "../../../clients/transport"
-import type { Transport } from "../../../clients/transport"
+import { safeTransport } from "../../../clients/transport"
 import type { FailureLog } from "../../../clients/failure-log"
 import { ProviderError } from "../../../errors"
-import { isSafeFetchError } from "../../../security"
-import { fetchAsPublic } from "../../../security/safe-fetch/__tests__/helpers"
 import { createWooCommerceApi } from "../client"
 import type { WooCommerceApiOptions } from "../client"
 
@@ -168,88 +163,6 @@ describe("WooCommerce REST API v3 client (adr/0042)", () => {
     )
   })
 
-  it("refuses an http:// site before anything is sent", async () => {
-    let sent = 0
-    const send: Transport = () => {
-      sent += 1
-      return Promise.reject(new Error("sent"))
-    }
-    for (const siteUrl of ["http://shop.example.com", "https://shop.example.com:8443", "ftp://x"]) {
-      expect(
-        await codeOf(() =>
-          Promise.resolve().then(() =>
-            createWooCommerceApi({ ...credentials, siteUrl }, { origin: null, transport: send })
-          )
-        )
-      ).toBe("woocommerce.site_url_invalid")
-    }
-    expect(sent).toBe(0)
-  })
-
-  it.each([
-    "https://127.0.0.1",
-    "https://[::1]",
-    "https://10.1.2.3",
-    "https://192.168.1.10",
-    "https://169.254.169.254",
-    "https://localhost",
-  ])("refuses the private or loopback address %s (safeTransport)", async (siteUrl) => {
-    const client = createWooCommerceApi({ ...credentials, siteUrl }, { ...quiet, origin: null })
-    expect(await codeOf(() => client.get(["orders"], z.unknown()))).toBe(
-      "woocommerce.address_refused"
-    )
-  })
-
-  it("refuses a redirect and never follows it with the key", async () => {
-    // The redirect's target, which must never be asked
-    const target = createServer((_req, res) => {
-      res.end("[]")
-    })
-    await new Promise<void>((resolve) => target.listen(0, "127.0.0.1", resolve))
-    const targetPort = (target.address() as AddressInfo).port
-    fake.redirectTo(`http://127.0.0.1:${String(targetPort)}`)
-    const port = Number(new URL(fake.url).port)
-    // safeTransport's own rules with the local fake taken for a public host
-    const asPublic = fetchAsPublic()
-    const transport: Transport = async (request) => {
-      try {
-        const answer = await asPublic(request.url, {
-          method: request.method,
-          headers: request.headers,
-          timeoutMs: request.timeoutMs,
-          maxResponseBytes: request.maxResponseBytes,
-          redirect: "error",
-          allowedPorts: [port, targetPort],
-        })
-        return { status: answer.status, header: () => null, text: answer.body.toString("utf8") }
-      } catch (error) {
-        if (isSafeFetchError(error) && error.reason === "redirect_not_allowed") {
-          throw new TransportRefusal(`refused: ${error.reason}`, { cause: error })
-        }
-        throw error
-      }
-    }
-    let targetHits = 0
-    target.on("request", () => {
-      targetHits += 1
-    })
-    expect(await codeOf(() => api({ transport }).get(["orders"], z.unknown()))).toBe(
-      "woocommerce.site_redirects"
-    )
-    expect(fake.calls).toHaveLength(1)
-    expect(targetHits).toBe(0)
-    // A 3xx without a place to go is the same fault
-    const bare: Transport = () => Promise.resolve({ status: 302, header: () => null, text: "" })
-    expect(await codeOf(() => api({ transport: bare }).get(["orders"], z.unknown()))).toBe(
-      "woocommerce.site_redirects"
-    )
-    await new Promise<void>((resolve) => {
-      target.close(() => {
-        resolve()
-      })
-    })
-  })
-
   it("keeps the key and secret out of every error, log line and failure note", async () => {
     const errors: unknown[] = []
     const keep = async (work: () => Promise<unknown>) => {
@@ -270,11 +183,13 @@ describe("WooCommerce REST API v3 client (adr/0042)", () => {
     fake.oversize(10 * 1024 * 1024 + 1)
     await keep(() => api().get(["orders"], z.unknown()))
     await keep(() => api().get(["orders"], z.object({ nope: z.string() })))
-    await keep(async () =>
-      createWooCommerceApi(
-        { ...credentials, siteUrl: "https://127.0.0.1" },
-        { ...quiet, origin: null }
-      ).get(["orders"], z.unknown())
+    // A private address, refused by the real transport
+    await keep(() =>
+      createWooCommerceApi(credentials, {
+        ...quiet,
+        origin: "https://127.0.0.1",
+        transport: safeTransport,
+      }).get(["orders"], z.unknown())
     )
     expect(errors).toHaveLength(5)
     const said = [

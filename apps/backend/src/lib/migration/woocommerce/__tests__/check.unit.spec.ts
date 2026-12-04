@@ -1,3 +1,4 @@
+import { z } from "@medusajs/framework/zod"
 import { startFakeWooCommerce } from "@qticaret/testing"
 import type { FakeWooCommerce } from "@qticaret/testing"
 import { createMemoryFailureLog } from "../../../clients/failure-log"
@@ -31,6 +32,17 @@ describe("WooCommerce account check (adr/0027 §4, adr/0042)", () => {
     )
     expect(shop).toEqual({ name: "Bıçak Atölyesi", currency: "TRY", orders: 3, customers: 3 })
     expect(fake.calls.filter((call) => call.query["per_page"] === "1")).toHaveLength(2)
+  })
+
+  it("reads at most 64 KB per answer, where a run's page may take 10 MB (M3)", async () => {
+    const api = createWooCommerceApi(credentials, { origin: fake.url, ...local })
+    fake.oversize(70 * 1024)
+    await expect(readWooCommerceShop(api, AbortSignal.timeout(5_000))).rejects.toMatchObject({
+      providerCode: "woocommerce.page_too_large",
+    })
+    fake.oversize(70 * 1024)
+    const { data } = await api.get(["orders"], z.array(z.unknown()))
+    expect(data).toHaveLength(3)
   })
 
   it("tells the key's faults from the address's, and says nothing when the site is busy", async () => {

@@ -16,6 +16,9 @@ describe("WooCommerce account (adr/0042)", () => {
       "https://example.com/shop"
     )
     expect(wooCommerceSiteUrl("https://example.com/?p=1#top")).toBe("https://example.com")
+    // A Turkish name in its IDNA form, and a second-level public suffix
+    expect(wooCommerceSiteUrl("https://bıçak.com.tr")).toBe("https://xn--bak-2la38a.com.tr")
+    expect(wooCommerceSiteUrl("https://www.magaza.com.tr")).toBe("https://www.magaza.com.tr")
   })
 
   it.each([
@@ -27,6 +30,18 @@ describe("WooCommerce account (adr/0042)", () => {
     "example.com",
     "https://example.com/a b",
     "https://example.com/%00",
+    // M1: no IP literal, single-label or private name; Docker's DNS answers `postgres`
+    "https://postgres",
+    "https://redis/",
+    "https://127.0.0.1",
+    "https://10.0.0.8/shop",
+    "https://[::1]",
+    "https://2130706433",
+    "https://db.internal",
+    "https://nas.local",
+    "https://router.lan",
+    "https://example.123",
+    "https://example.com.",
   ])("refuses %s", (value) => {
     expect(wooCommerceSiteUrl(value)).toBeNull()
   })

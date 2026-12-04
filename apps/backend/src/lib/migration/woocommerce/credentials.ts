@@ -1,3 +1,4 @@
+import { isIP } from "node:net"
 import { isLocalEnv, parseEnv } from "../../env"
 import type { Env } from "../../env"
 import { isHttpsUrl } from "../../security/https-url"
@@ -21,6 +22,42 @@ export interface WooCommerceCredentials {
 export const CONSUMER_KEY = /^ck_[A-Za-z0-9]{20,64}$/
 export const CONSUMER_SECRET = /^cs_[A-Za-z0-9]{20,64}$/
 
+// A host name on the public internet: dotted labels, the last one a TLD's (letters, or IDNA)
+const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/
+const TLD = /^(?:[a-z]{2,63}|xn--[a-z0-9-]{1,59})$/
+// Names only a private network answers (RFC 6761, RFC 8375, common LAN suffixes)
+const PRIVATE_TLDS = new Set([
+  "localhost",
+  "local",
+  "internal",
+  "intranet",
+  "lan",
+  "home",
+  "corp",
+  "arpa",
+  "invalid",
+])
+
+/**
+ * Whether the host can be a public site's: no IP literal, no single-label
+ * name (`postgres`, `redis`: what Docker's DNS answers), no private TLD.
+ * The transport still refuses a private answer for a public-looking name
+ * (security review M1).
+ */
+function publicHostName(host: string): boolean {
+  if (isIP(host.replace(/^\[(.*)\]$/, "$1")) !== 0 || host.length > 253) {
+    return false
+  }
+  const labels = host.split(".")
+  const tld = labels.at(-1) ?? ""
+  return (
+    labels.length >= 2 &&
+    labels.every((label) => LABEL.test(label)) &&
+    TLD.test(tld) &&
+    !PRIVATE_TLDS.has(tld)
+  )
+}
+
 // A WordPress install's own path below the host (`/shop`): plain segments only
 const SUB_PATH = /^(\/[A-Za-z0-9._~-]{1,100}){0,5}$/
 // What the owner may paste after the site's own address: WordPress's admin or REST paths
@@ -30,8 +67,9 @@ const WORDPRESS_TAIL = /\/(wp-admin|wp-json|wp-login\.php|index\.php)(\/.*)?$/i
  * The site's address as stored: https only, the default port, no
  * credentials; the query, the fragment, a trailing slash and a pasted
  * `/wp-admin…` or `/wp-json…` tail dropped. Null for anything else.
- * Whether the host is public is the transport's question, asked at every
- * request (`safeTransport`): a name can point elsewhere tomorrow.
+ * The host must be a public name (`publicHostName`); where it points is
+ * the transport's question, asked at every request (`safeTransport`): a
+ * name can point elsewhere tomorrow.
  */
 export function wooCommerceSiteUrl(value: string): string | null {
   const trimmed = value.trim()
@@ -39,7 +77,7 @@ export function wooCommerceSiteUrl(value: string): string | null {
     return null
   }
   const url = new URL(trimmed)
-  if (url.port !== "" || url.hostname === "") {
+  if (url.port !== "" || !publicHostName(url.hostname)) {
     return null
   }
   const path = url.pathname.replace(WORDPRESS_TAIL, "").replace(/\/+$/, "")

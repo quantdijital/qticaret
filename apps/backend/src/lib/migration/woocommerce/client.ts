@@ -14,8 +14,12 @@ import {
   wooCommerceSiteUrl,
 } from "./credentials"
 import type { WooCommerceCredentials } from "./credentials"
+import { translate, wooCommerceError } from "./errors"
 import { CALL_HEADER, observedTransport } from "./observed"
 import type { Observed } from "./observed"
+
+export { wooCommerceError } from "./errors"
+export type { WooCommerceErrorCode } from "./errors"
 
 /**
  * WooCommerce's REST API v3 (`/wp-json/wc/v3`), read to move a shop here
@@ -28,41 +32,34 @@ import type { Observed } from "./observed"
  * query string. Lists are read a hundred at a time, two calls at once
  * (`FetchPace`); a site that turns calls away is waited out (its
  * `Retry-After` kept) and given up after `HOST_TRIP` refusals in a row.
- * Errors carry i18n keys (`woocommerce.*`), never the site's own words.
+ * A hostile site cannot hold a run: it has a time budget, a budget of
+ * time spent waiting and a budget of bytes, each ending it with its own
+ * key (a later run resumes). Errors carry i18n keys (`errors.ts`).
  */
 
 export const WOOCOMMERCE_PER_PAGE = 100
 export const WOOCOMMERCE_TIMEOUT_MS = 30_000
 export const WOOCOMMERCE_MAX_PAGE_BYTES = 10 * 1024 * 1024
+/** What a panel check reads per call: a currency, one id, the site's name. */
+export const WOOCOMMERCE_CHECK_BYTES = 64 * 1024
 export const WOOCOMMERCE_PARALLEL = 2
 /** A run reads this many pages of one list at most (a million records). */
 export const WOOCOMMERCE_MAX_PAGES = 10_000
+/** How long one run (one pace) may read the site before it stops; a later run resumes. */
+export const WOOCOMMERCE_RUN_BUDGET_MS = 6 * 60 * 60 * 1000
+/** How long one client may spend waiting out refusals in all. */
+export const WOOCOMMERCE_MAX_TOTAL_WAIT_MS = 30 * 60 * 1000
+/** How much one client may read in all. */
+export const WOOCOMMERCE_MAX_RUN_BYTES = 2 * 1024 * 1024 * 1024
 // A site asking for a longer wait than this is given up rather than waited for
 const MAX_WAIT_MS = 5 * 60_000
 // Without a Retry-After: one second, doubled each refusal, to half a minute
 const backoff = (refusals: number) => Math.min(1_000 * 2 ** refusals, 30_000)
-// A run takes as long as the site needs; HOST_TRIP and MAX_WAIT_MS bound a stubborn one
-const PACE_BUDGET_MS = 7 * 24 * 60 * 60 * 1000
 
 const API = ["wp-json", "wc", "v3"] as const
 const SEGMENT = /^[A-Za-z0-9_-]{1,64}$/
 // Names that would carry the key in the address (WooCommerce reads them over https)
 const RESERVED_QUERY = /^(consumer_key|consumer_secret|oauth_.*)$/i
-const REDIRECTS = new Set(["redirect_not_allowed", "too_many_redirects"])
-
-export type WooCommerceErrorCode =
-  | "woocommerce.site_url_invalid"
-  | "woocommerce.site_redirects"
-  | "woocommerce.address_refused"
-  | "woocommerce.key_refused"
-  | "woocommerce.key_cannot_read"
-  | "woocommerce.not_found"
-  | "woocommerce.request_refused"
-  | "woocommerce.page_too_large"
-  | "woocommerce.invalid_response"
-  | "woocommerce.too_many_pages"
-  | "woocommerce.site_busy"
-  | "woocommerce.unreachable"
 
 export interface WooCommerceApiOptions {
   /**
@@ -72,8 +69,16 @@ export interface WooCommerceApiOptions {
   origin?: string | null
   /** Tests: the transport; `safeTransport` for the owner's site, fetch for a fake's. */
   transport?: Transport
-  /** A run's pace, shared with its other reads; two at once by default. */
+  /** A run's pace, shared with its other reads (its own time budget); two at once by default. */
   pace?: FetchPace
+  /** The run's time budget when the client makes its pace (`WOOCOMMERCE_RUN_BUDGET_MS`). */
+  budgetMs?: number
+  /** Time spent waiting out refusals, in all (`WOOCOMMERCE_MAX_TOTAL_WAIT_MS`). */
+  maxWaitMs?: number
+  /** Bytes read, in all (`WOOCOMMERCE_MAX_RUN_BYTES`). */
+  maxBytes?: number
+  /** Tests: one call's timeout (`WOOCOMMERCE_TIMEOUT_MS`). */
+  timeoutMs?: number
   /** Whether refusals (429, 503, a lost connection) are waited out; false: thrown at once. */
   patient?: boolean
   sleep?: (ms: number) => Promise<void>
@@ -85,6 +90,8 @@ export interface WooCommerceApiOptions {
 export interface WooCommerceReadOptions {
   query?: QueryValues
   signal?: AbortSignal
+  /** A smaller answer than a page's 10 MB (`WOOCOMMERCE_CHECK_BYTES` for the panel's check). */
+  maxBytes?: number
 }
 
 export interface WooCommercePage<T> {
@@ -94,47 +101,6 @@ export interface WooCommercePage<T> {
   /** `X-WP-Total` and `X-WP-TotalPages`; null when the site leaves them out. */
   total: number | null
   totalPages: number | null
-}
-
-export const wooCommerceError = (code: WooCommerceErrorCode, retryable = false): ProviderError =>
-  new ProviderError({ provider: WOOCOMMERCE_PROVIDER, providerCode: code, retryable })
-
-/** The shared client's failure as WooCommerce's own key; never its cause or its text. */
-function translate(error: unknown, seen: Observed | undefined): unknown {
-  if (!(error instanceof ProviderError) || error.provider !== WOOCOMMERCE_PROVIDER) {
-    return error
-  }
-  const code = error.providerCode
-  if (code === "url_not_allowed") {
-    return wooCommerceError(
-      seen?.refusal && REDIRECTS.has(seen.refusal)
-        ? "woocommerce.site_redirects"
-        : "woocommerce.address_refused"
-    )
-  }
-  if (code === "aborted" || code.startsWith("woocommerce.")) {
-    return error
-  }
-  const status = /^http_(\d{3})$/.exec(code)?.[1]
-  const known: Record<string, WooCommerceErrorCode> = {
-    "401": "woocommerce.key_refused",
-    "403": "woocommerce.key_cannot_read",
-    "404": "woocommerce.not_found",
-    "410": "woocommerce.not_found",
-    response_too_large: "woocommerce.page_too_large",
-    invalid_response: "woocommerce.invalid_response",
-  }
-  const mapped = known[status ?? code]
-  if (mapped) {
-    return wooCommerceError(mapped)
-  }
-  if (status?.startsWith("3")) {
-    return wooCommerceError("woocommerce.site_redirects")
-  }
-  if (status?.startsWith("4") && status !== "429") {
-    return wooCommerceError("woocommerce.request_refused")
-  }
-  return wooCommerceError("woocommerce.unreachable", true)
 }
 
 const resourcePath = (resource: readonly string[]): string[] => {
@@ -177,7 +143,7 @@ export function createWooCommerceApi(
     baseUrl,
     transport: observed.transport,
     defaultHeaders: { authorization: `Basic ${basic}` },
-    timeoutMs: WOOCOMMERCE_TIMEOUT_MS,
+    timeoutMs: options.timeoutMs ?? WOOCOMMERCE_TIMEOUT_MS,
     maxResponseBytes: WOOCOMMERCE_MAX_PAGE_BYTES,
     // Refusals are waited out below, at the run's pace, not by the client
     retry: { attempts: 1 },
@@ -187,15 +153,25 @@ export function createWooCommerceApi(
     ...(options.failureLog ? { failureLog: options.failureLog } : {}),
   })
   const pace =
-    options.pace ?? new FetchPace(WOOCOMMERCE_PARALLEL, options.now, options.sleep, PACE_BUDGET_MS)
+    options.pace ??
+    new FetchPace(
+      WOOCOMMERCE_PARALLEL,
+      options.now,
+      options.sleep,
+      options.budgetMs ?? WOOCOMMERCE_RUN_BUDGET_MS
+    )
   const patient = options.patient ?? true
+  const maxWaitMs = options.maxWaitMs ?? WOOCOMMERCE_MAX_TOTAL_WAIT_MS
+  const maxBytes = options.maxBytes ?? WOOCOMMERCE_MAX_RUN_BYTES
+  let waited = 0
+  let read = 0
 
-  /** One GET, refusals waited out; the answer and its paging headers. */
+  /** One GET, refusals waited out within the budgets; the answer and its paging headers. */
   async function call<T>(
     path: string | readonly string[],
     logPath: string,
     schema: z.ZodType<T>,
-    { query, signal }: WooCommerceReadOptions
+    { query, signal, maxBytes: answerBytes }: WooCommerceReadOptions
   ): Promise<{ data: T; seen: Observed | undefined }> {
     for (const name of Object.keys(query ?? {})) {
       if (RESERVED_QUERY.test(name)) {
@@ -203,35 +179,51 @@ export function createWooCommerceApi(
       }
     }
     for (let refusals = 0; ; refusals++) {
+      if (pace.expired()) {
+        throw wooCommerceError("woocommerce.run_budget_spent", true)
+      }
       const id = observed.tag()
+      let data: T
+      let seen: Observed | undefined
       try {
-        const data = await pace.run(() =>
+        data = await pace.run(() =>
           http.request({
             path,
             ...(query ? { query } : {}),
             headers: { [CALL_HEADER]: id },
             logPath,
             secrets,
+            ...(answerBytes === undefined ? {} : { maxResponseBytes: answerBytes }),
             ...(signal ? { signal } : {}),
             schema,
           })
         )
-        pace.succeeded(host)
-        return { data, seen: observed.take(id) }
+        seen = observed.take(id)
       } catch (error) {
-        const seen = observed.take(id)
+        const failed = observed.take(id)
         if (!(error instanceof ProviderError) || !error.retryable || !patient || signal?.aborted) {
-          throw translate(error, seen)
+          throw translate(error, failed)
         }
         const wait = error.retryAfterMs ?? backoff(refusals)
         if (wait > MAX_WAIT_MS) {
           throw wooCommerceError("woocommerce.site_busy", true)
         }
+        waited += wait
+        if (waited > maxWaitMs) {
+          throw wooCommerceError("woocommerce.wait_budget_spent", true)
+        }
         pace.refused(wait, host, error.providerCode)
         if (pace.trippedBy(host) !== null || refusals + 1 >= HOST_TRIP) {
           throw wooCommerceError("woocommerce.site_busy", true)
         }
+        continue
       }
+      pace.succeeded(host)
+      read += seen?.bytes ?? 0
+      if (read > maxBytes) {
+        throw wooCommerceError("woocommerce.byte_budget_spent", true)
+      }
+      return { data, seen }
     }
   }
 
@@ -239,10 +231,10 @@ export function createWooCommerceApi(
   async function get<T>(
     resource: readonly string[],
     schema: z.ZodType<T>,
-    read: WooCommerceReadOptions = {}
+    options: WooCommerceReadOptions = {}
   ): Promise<{ data: T; total: number | null; totalPages: number | null }> {
     const path = resourcePath(resource)
-    const { data, seen } = await call(path, logPathOf(path), schema, read)
+    const { data, seen } = await call(path, logPathOf(path), schema, options)
     return { data, total: seen?.total ?? null, totalPages: seen?.totalPages ?? null }
   }
 
@@ -254,7 +246,7 @@ export function createWooCommerceApi(
   async function* pages<T>(
     resource: readonly string[],
     item: z.ZodType<T>,
-    { from = 1, ...read }: WooCommerceReadOptions & { from?: number } = {}
+    { from = 1, ...options }: WooCommerceReadOptions & { from?: number } = {}
   ): AsyncGenerator<WooCommercePage<T>> {
     const path = resourcePath(resource)
     const list = z.array(item).max(WOOCOMMERCE_PER_PAGE)
@@ -262,8 +254,8 @@ export function createWooCommerceApi(
       if (page > WOOCOMMERCE_MAX_PAGES) {
         throw wooCommerceError("woocommerce.too_many_pages")
       }
-      const query = { ...read.query, page, per_page: WOOCOMMERCE_PER_PAGE }
-      const { data, seen } = await call(path, logPathOf(path), list, { ...read, query })
+      const query = { ...options.query, page, per_page: WOOCOMMERCE_PER_PAGE }
+      const { data, seen } = await call(path, logPathOf(path), list, { ...options, query })
       const totalPages = seen?.totalPages ?? null
       yield { page, items: data, total: seen?.total ?? null, totalPages }
       if (data.length < WOOCOMMERCE_PER_PAGE || (totalPages !== null && page >= totalPages)) {
@@ -273,8 +265,8 @@ export function createWooCommerceApi(
   }
 
   /** The WordPress REST index (`/wp-json/`): the site's name and its API namespaces. */
-  async function index<T>(schema: z.ZodType<T>, read: WooCommerceReadOptions = {}): Promise<T> {
-    return (await call("/wp-json/", "/wp-json/", schema, read)).data
+  async function index<T>(schema: z.ZodType<T>, options: WooCommerceReadOptions = {}): Promise<T> {
+    return (await call("/wp-json/", "/wp-json/", schema, options)).data
   }
 
   return { get, pages, index }

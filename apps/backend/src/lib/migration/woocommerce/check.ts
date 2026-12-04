@@ -1,6 +1,6 @@
 import { z } from "@medusajs/framework/zod"
 import { ProviderError } from "../../errors"
-import { createWooCommerceApi } from "./client"
+import { WOOCOMMERCE_CHECK_BYTES, createWooCommerceApi } from "./client"
 import type { WooCommerceApi, WooCommerceApiOptions } from "./client"
 import type { WooCommerceCredentials } from "./credentials"
 
@@ -45,7 +45,8 @@ export async function readWooCommerceShop(
   api: WooCommerceApi,
   signal?: AbortSignal
 ): Promise<WooCommerceShop> {
-  const read = signal ? { signal } : {}
+  // A check reads a few small answers: a big one is refused early (security review M3)
+  const read = { maxBytes: WOOCOMMERCE_CHECK_BYTES, ...(signal ? { signal } : {}) }
   const currency = await api.get(["data", "currencies", "current"], Currency, read)
   const orders = await api.get(["orders"], Ids, { ...read, query: ONE })
   const customers = await api.get(["customers"], Ids, { ...read, query: ONE })
@@ -63,17 +64,19 @@ export async function readWooCommerceShop(
 }
 
 const SECRET_FAULTS = new Set(["woocommerce.key_refused", "woocommerce.key_cannot_read"])
+// A private address is no verdict: it reads as unreachable, as a name that does not resolve
 const SITE_FAULTS = new Set([
   "woocommerce.site_url_invalid",
   "woocommerce.site_redirects",
-  "woocommerce.address_refused",
   "woocommerce.not_found",
 ])
 
 /**
  * The account's verdict: a refused key or one that cannot read is the
- * key's fault; an address that redirects, is not public or has no
- * WooCommerce API is the address's. Anything else says nothing of either
+ * key's fault; an address that is not a site's (`wooCommerceSiteUrl`),
+ * redirects or has no WooCommerce API is the address's. One the transport
+ * will not reach (private, loopback) is thrown as unreachable, as a name
+ * that does not resolve: the verdict must not tell internal names apart. Anything else says nothing of either
  * and is thrown (`unreachable` or `failed` at `checkAccount`).
  */
 export async function checkWooCommerce(
