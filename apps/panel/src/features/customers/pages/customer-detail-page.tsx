@@ -26,6 +26,8 @@ import { ConsentCard } from "@/features/customers/components/consent-card"
 import { CustomerGroupsCard } from "@/features/customers/components/customer-groups-card"
 import { CustomerInfoCard } from "@/features/customers/components/customer-info-card"
 import { CustomerStatsCard } from "@/features/customers/components/customer-stats-card"
+import { LegacyOrdersCard } from "@/features/customers/components/legacy-orders-card"
+import { legacyOrdersQuery } from "@/features/customers/api/legacy-orders"
 import { MessageHistoryCard } from "@/features/customers/components/message-history-card"
 import { PrivacyRequestsCard } from "@/features/customers/components/privacy-requests-card"
 
@@ -89,6 +91,9 @@ function CustomerTabs({ customer }: { customer: CustomerDetail }) {
   const storeCredit = useFeature(GIFT_CARDS_FLAG)
   const orders = useQuery(ordersOf(customer.id))
   const messages = useQuery(messageHistoryQuery({ customerId: customer.id }))
+  // The card's own first page: the tab is drawn only when there is an old order
+  const legacy = useQuery(legacyOrdersQuery(customer.id, 0))
+  const legacyCount = legacy.data?.count ?? 0
   const tabs: PageTab[] = [
     {
       key: "orders",
@@ -96,6 +101,16 @@ function CustomerTabs({ customer }: { customer: CustomerDetail }) {
       count: orders.data?.count,
       content: <OrdersCard customerId={customer.id} />,
     },
+    ...(legacyCount > 0
+      ? [
+          {
+            key: "legacy",
+            label: t("customers.legacy.title"),
+            count: legacyCount,
+            content: <LegacyOrdersCard customerId={customer.id} />,
+          },
+        ]
+      : []),
     {
       key: "messages",
       label: t("customers.messages.title"),
@@ -133,7 +148,8 @@ function CustomerTabs({ customer }: { customer: CustomerDetail }) {
 
 /**
  * One customer (docs/06 "Detay sayfası düzeni"): how to reach and bill
- * them in one card at the top, their numbers under it, then their orders, what they were sent,
+ * them in one card at the top, their numbers under it, then their orders (and, when there are
+ * any, those from the shop's previous platform), what they were sent,
  * their message permissions, groups, KVKK requests and store credit, one
  * tab each.
  */

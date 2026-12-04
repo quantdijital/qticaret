@@ -7504,6 +7504,92 @@
       "note": "e.g. Prefers gift wrapping.",
       "group": "e.g. Loyal customers",
       "segment": "e.g. Bought in the last 90 days"
+    },
+    "legacy": {
+      "title": "From previous platform",
+      "description": "Orders moved from the shop's old site. View only.",
+      "empty": "No orders from the previous platform.",
+      "orderTitle": "Order #{{number}}",
+      "previous": "Previous order",
+      "next": "Next order",
+      "erased": "Erased (KVKK)",
+      "archiveNote": "Archive record moved from the previous platform ({{source}}). Nothing can be done here; refunds, shipping and invoicing do not apply to this order.",
+      "erasedNote": "The customer's personal data was erased (KVKK). Addresses, notes and tracking are not shown; amounts and products remain.",
+      "shortNote": "This order was moved in short form: number, date, status, amount and products.",
+      "columns": {
+        "number": "Order",
+        "date": "Date",
+        "status": "Status",
+        "source": "Source",
+        "items": "Items",
+        "total": "Total"
+      },
+      "status": {
+        "pending_payment": "Awaiting payment",
+        "processing": "Processing",
+        "on_hold": "On hold",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded",
+        "failed": "Failed",
+        "other": "Other"
+      },
+      "source": {
+        "woocommerce": "WooCommerce",
+        "shopify": "Shopify",
+        "wordpress": "WordPress",
+        "bundle": "File",
+        "import": "File"
+      },
+      "lines": {
+        "title_one": "Products ({{count}})",
+        "title_other": "Products ({{count}})",
+        "product": "Product",
+        "quantity": "Qty",
+        "unitPrice": "Unit price",
+        "total": "Amount",
+        "sku": "SKU {{sku}}"
+      },
+      "totals": {
+        "title": "Amounts",
+        "subtotal": "Subtotal",
+        "discount_total": "Discount",
+        "shipping_total": "Shipping",
+        "fee_total": "Fees",
+        "tax_total": "VAT",
+        "refunded_total": "Refunded",
+        "total": "Total",
+        "taxIncluded": "Prices include VAT."
+      },
+      "payment": {
+        "title": "Payment and delivery",
+        "method": "Payment method",
+        "paidAt": "Paid on",
+        "shippingMethod": "Delivery method",
+        "completedAt": "Completed on"
+      },
+      "addresses": "Addresses",
+      "billing": "Billing address",
+      "shipping": "Shipping address",
+      "coupons": "Coupons",
+      "couponNoCode": "Coupon",
+      "refunds": "Refunds",
+      "refund": "Refund",
+      "tracking": "Tracking",
+      "parcel": "Parcel",
+      "invoice": {
+        "title": "Invoice",
+        "number": "Invoice no",
+        "date": "Invoice date",
+        "file": "Document",
+        "open": "Open invoice"
+      },
+      "customerNote": "Customer's note",
+      "notes": {
+        "title": "Order notes",
+        "customer": "Visible to customer",
+        "staff": "Internal"
+      }
     }
   },
   "categories": {
