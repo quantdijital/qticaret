@@ -12,7 +12,7 @@ import type { RunKind } from "./kinds"
 import type { RefreshKind } from "./refresh"
 
 export interface StartMigrationInput {
-  source: "bundle" | "shopify" | "feed" | "customers" | "wordpress"
+  source: "bundle" | "shopify" | "feed" | "customers" | "wordpress" | "woocommerce"
   /** A bundle or WordPress export: the uploaded file, stored private under the migration's prefix. */
   source_file_id: string | null
   /** A feed: its address. */
@@ -21,6 +21,8 @@ export interface StartMigrationInput {
   category_base?: string | null
   /** The one completion of what runs moved before (refresh.ts); the rest is not touched. */
   refresh?: RefreshKind[] | undefined
+  /** A WooCommerce run: orders placed before this day (YYYY-MM-DD) are not read. */
+  since?: string | null
   /** What to move (adr/0042 Ek 2026-11-27); none named, everything. */
   kinds?: RunKind[] | undefined
   mode: "check" | "apply"
@@ -58,6 +60,7 @@ export const startMigrationWorkflow = createWorkflow(
           ...(input.category_base ? { category_base: input.category_base } : {}),
           ...(input.refresh?.length ? { refresh: input.refresh } : {}),
           ...(input.kinds?.length ? { kinds: input.kinds } : {}),
+          ...(input.since ? { since: input.since } : {}),
           mode: input.mode,
           defaults: input.defaults,
         },

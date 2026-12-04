@@ -4,6 +4,10 @@ import { Modules } from "@medusajs/framework/utils"
 import { ValidationError } from "../../lib/errors"
 import { createShopifyApi, shopifyCredentialsOf } from "../../lib/migration/shopify/client"
 import { openShopifySource } from "../../lib/migration/shopify/source"
+import { createWooCommerceApi } from "../../lib/migration/woocommerce/client"
+import { wooCommerceCredentialsOf } from "../../lib/migration/woocommerce/credentials"
+import { openWooCommerceSource } from "../../lib/migration/woocommerce/source"
+import type { WooCommerceNotMoved } from "../../lib/migration/woocommerce/summary"
 import { fakeOrigin, fetchOwnersFile } from "../../lib/migration/fetch"
 import { bundleSource } from "../../lib/migration/sources/bundle"
 import { customerSheetSource } from "../../lib/migration/sources/customer-sheet"
@@ -25,6 +29,7 @@ export type SourceInput =
   | { source: "feed"; feed_url: string }
   | { source: "customers"; source_file_id: string }
   | { source: "wordpress"; source_file_id: string; category_base?: string | null }
+  | { source: "woocommerce"; since?: string | null }
 
 /**
  * The run's source, opened (adr/0042 §1, §9): an uploaded bundle or
@@ -44,6 +49,8 @@ export async function openSource(
   wordpress?: WordpressSummary
   /** What the 2026-11-05 build wrote as short descriptions (summaries.ts); a WordPress export's only. */
   legacy: () => ReadonlyMap<string, SummaryDoc>
+  /** A WooCommerce site's: what it read but did not move, counted as the run goes. */
+  woocommerce?: () => WooCommerceNotMoved
 }> {
   const none = () => new Map<string, SummaryDoc>()
   if (input.source === "bundle" || input.source === "customers") {
@@ -80,6 +87,22 @@ export async function openSource(
       digest: null,
       legacy: none,
     }
+  }
+  if (input.source === "woocommerce") {
+    // The site and its read-only key are the connected account's, never the run's input
+    const account = await container
+      .resolve<IntegrationCredentialsModuleService>(INTEGRATION_CREDENTIALS_MODULE)
+      .read("woocommerce")
+    const credentials = account ? wooCommerceCredentialsOf(account) : null
+    if (!credentials) {
+      throw new ValidationError("migration.woocommerce_not_connected")
+    }
+    const opened = await openWooCommerceSource(
+      createWooCommerceApi(credentials),
+      credentials.siteUrl,
+      { since: input.since ? new Date(input.since) : null }
+    )
+    return { source: opened.source, digest: null, legacy: none, woocommerce: opened.notMoved }
   }
   const account = await container
     .resolve<IntegrationCredentialsModuleService>(INTEGRATION_CREDENTIALS_MODULE)

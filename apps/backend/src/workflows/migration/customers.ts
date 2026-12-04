@@ -172,6 +172,10 @@ export async function migrateCustomers(
             last_name: customer.last_name,
             phone: phoneOf(customer.phone),
             addresses: customer.addresses.map(addressOf),
+            // When they joined the old shop (a sheet's or WooCommerce's registration date)
+            ...(customer.created_at
+              ? { metadata: { member_since: customer.created_at.toISOString() } }
+              : {}),
           })),
         },
       })

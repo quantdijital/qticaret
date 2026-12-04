@@ -14,6 +14,13 @@ import { linkCounts, migrationLinkSheet, settleMigratedLinks } from "../../migra
 import { RUN_KINDS, addedKinds, groupProblems, withDependencies } from "../../migration/kinds"
 import { ANY_SOURCE_REFRESH, REFRESH_KINDS, runRefresh } from "../../migration/refresh"
 import { runMigration } from "../../migration/run"
+import type { PeopleResult } from "../../migration/run-people"
+import {
+  WOOCOMMERCE_KINDS,
+  chosenKinds,
+  pagedRunOf,
+  wooCommerceSummary,
+} from "../../migration/woocommerce-run"
 import type { JobType } from "./types"
 
 /** The name an uploaded migration file is stored under; the job reads no other file. */
@@ -24,6 +31,8 @@ export const CUSTOMER_FILE_PREFIX = "migration-customers-"
 export const WORDPRESS_FILE_PREFIX = "migration-wordpress-"
 /** A product category address base the owner names (`/urun-kategori/`): a path of one segment or none. */
 export const CATEGORY_BASE = /^\/?(?:[a-z0-9-]{1,60}\/?)?$/
+/** What a WooCommerce run moves: its customers (guests with their orders) and orders. */
+export { WOOCOMMERCE_KINDS }
 /** What a run may refresh alone of what runs moved before (refresh.ts). */
 export { REFRESH_KINDS }
 // The completions that write texts: their links to the old site are pointed here after
@@ -85,6 +94,18 @@ const sources = z.discriminatedUnion("source", [
         .refine((id) => id.includes(WORDPRESS_FILE_PREFIX)),
       category_base: z.string().max(64).regex(CATEGORY_BASE).nullable().default(null),
       ...shared,
+    })
+    .strict(),
+  // A WooCommerce site's customers and orders through the connected read-only key (adr/0042):
+  // the site and the key are the account's, never the input's; only what it reads can be chosen
+  z
+    .object({
+      source: z.literal("woocommerce"),
+      ...shared,
+      kinds: z.array(z.enum(WOOCOMMERCE_KINDS)).max(WOOCOMMERCE_KINDS.length).default([]),
+      refresh: z.array(z.enum(REFRESH_KINDS)).max(0).default([]),
+      // Orders placed before this day are not read; none, every order
+      since: z.iso.date().nullable().default(null),
     })
     .strict(),
   // The old site's product feed (F14.3), fetched under the SSRF rules
@@ -168,8 +189,10 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
       return progress(percent)
     }
     try {
-      const { source, digest, wordpress, legacy } = await openSource(container, values, () =>
-        progress(last)
+      const { source, digest, wordpress, legacy, woocommerce } = await openSource(
+        container,
+        values,
+        () => progress(last)
       )
       const record = async (action: string, changes: Record<string, unknown>) => {
         await audit.record({
@@ -184,15 +207,16 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
       }
       // A completion takes one part of what moved and nothing else (refresh.ts)
       const { refresh } = values
+      const kinds = withDependencies(chosenKinds(values))
       if (mode === "apply") {
         await record("started", {
           run_id: run.id,
-          ...(refresh.length > 0 ? { refresh } : { kinds: withDependencies(values.kinds) }),
+          ...(refresh.length > 0 ? { refresh } : { kinds }),
+          ...(values.source === "woocommerce" ? { since: values.since } : {}),
         })
       }
-      const kinds = withDependencies(values.kinds)
       const [only] = refresh
-      const { counts, productRows, problems } = only
+      const outcome = only
         ? await runRefresh(container, source, run.id, mode, only, report, legacy)
         : await runMigration(
             container,
@@ -206,8 +230,13 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
               audit: (action, changes) =>
                 mode === "apply" ? record(action, changes) : Promise.resolve(),
             },
-            kinds
+            kinds,
+            pagedRunOf(values)
           )
+      const { counts, productRows, problems } = outcome
+      const { people } = outcome as { people?: PeopleResult }
+      // A stop the site caused (a budget, busy): what moved stays, a later run continues (cursor.ts)
+      const paused = people?.paused ?? null
       // adr/0042 Ek 2026-11-05: the records' old paths answer at once, the moved texts' links
       // to the old site point here (a refresh rewrote descriptions from the source again)
       // Not the run's to fail: what moved stays, and the content link job can be run later
@@ -229,6 +258,7 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
         await record("finished", {
           run_id: run.id,
           counts,
+          ...(paused ? { paused } : {}),
           ...(links ? { links: linkCounts(links) } : {}),
         })
       }
@@ -243,7 +273,12 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
       for await (const chunk of writeXlsx(sheets)) {
         await file.write(chunk as Buffer)
       }
-      await migration.updateMigrationRuns({ id: run.id, status: "done", finished_at: new Date() })
+      await migration.updateMigrationRuns({
+        id: run.id,
+        status: "done",
+        finished_at: new Date(),
+        ...(paused ? { error_code: "paused" } : {}),
+      })
       // A WordPress run's block: its descriptive attributes and what does not move (the panel's)
       return {
         summary: {
@@ -255,6 +290,9 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
             ? { refresh }
             : { kinds, added_kinds: addedKinds(values.kinds, kinds) }),
           ...(refresh.length === 0 && wordpress ? { wordpress } : {}),
+          ...(woocommerce && values.source === "woocommerce"
+            ? { woocommerce: wooCommerceSummary(woocommerce(), people, values.since) }
+            : {}),
           // adr/0042 Ek 2026-11-27: the problems by reason, for the panel; every row is in the report
           problems: groupProblems(problems).map((group) => ({
             ...group,
