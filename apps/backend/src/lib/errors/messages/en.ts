@@ -1918,6 +1918,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "migration.claim_used": "Your earlier account details were already taken with this invitation.",
   "migration.customer_erased":
     "This customer asked for their data to be erased; they were not moved again.",
+  "migration.order_invalid":
+    "The old order's details could not be read; it was not moved. The rest moved.",
+  "migration.order_too_large":
+    "The old order's details are larger than can be kept; it was not moved. The rest moved.",
+  "migration.order_write_failed": "The old orders could not be saved; run the move again.",
   "migration.product_handle_taken":
     "Another product here holds this handle; the product did not move (nothing is written over). Change the handle at the source or remove the product here.",
   "migration.url_path_reserved":

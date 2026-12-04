@@ -34,7 +34,7 @@ moduleIntegrationTestRunner<MigrationModuleService>({
         order("o1", { full: legacyFull("2025-06-05T15:00:00Z") }),
         order("o2"),
       ])
-      expect(done).toEqual({ added: 2, updated: 0 })
+      expect(done).toMatchObject({ added: 2, updated: 0 })
 
       const full = await rowOf("o1")
       expect(full).toMatchObject({
@@ -70,11 +70,11 @@ moduleIntegrationTestRunner<MigrationModuleService>({
 
       const older = legacyFull("2025-06-04T00:00:00Z", { source_status: "on-hold" })
       const same = legacyFull("2025-06-05T15:00:00Z", { source_status: "on-hold" })
-      expect(await service.upsertLegacyOrders("wc", [order("o3", { full: older })])).toEqual({
+      expect(await service.upsertLegacyOrders("wc", [order("o3", { full: older })])).toMatchObject({
         added: 0,
         updated: 0,
       })
-      expect(await service.upsertLegacyOrders("wc", [order("o3", { full: same })])).toEqual({
+      expect(await service.upsertLegacyOrders("wc", [order("o3", { full: same })])).toMatchObject({
         added: 0,
         updated: 0,
       })
@@ -88,7 +88,7 @@ moduleIntegrationTestRunner<MigrationModuleService>({
         await service.upsertLegacyOrders("wc", [
           order("o3", { full: newer, total: "0", customer_id: "cus_other" }),
         ])
-      ).toEqual({ added: 0, updated: 1 })
+      ).toMatchObject({ added: 0, updated: 1 })
       const row = await rowOf("o3")
       expect(row).toMatchObject({ status_code: "refunded", source_status: "refunded" })
       expect(Number(row?.total)).toBe(0)
@@ -101,7 +101,7 @@ moduleIntegrationTestRunner<MigrationModuleService>({
       await service.upsertLegacyOrders("shopify", [order("s1")])
       expect(
         await service.upsertLegacyOrders("shopify", [order("s1", { status: "refunded" })])
-      ).toEqual({ added: 0, updated: 0 })
+      ).toMatchObject({ added: 0, updated: 0 })
       expect((await rowOf("s1", "shopify"))?.status).toBe("completed")
     })
 
@@ -129,7 +129,7 @@ moduleIntegrationTestRunner<MigrationModuleService>({
           order("o4", { full: newer }),
           order("o5", { full: newer }),
         ])
-      ).toEqual({ added: 0, updated: 0 })
+      ).toMatchObject({ added: 0, updated: 0 })
       const stamps = await service.legacyOrderStamps("wc", ["o4", "o5"])
       expect(stamps.get("o4")?.erased).toBe(true)
       expect(stamps.get("o5")?.erased).toBe(true)
@@ -144,16 +144,42 @@ moduleIntegrationTestRunner<MigrationModuleService>({
       expect((await rowOf("o5"))?.email).toBe(ERASED)
     })
 
-    it("refuses a detail over the caps instead of storing it", async () => {
+    it("refuses a malformed order by itself, never stored, and writes the rest of the batch", async () => {
       const full = legacyFull("2025-06-05T15:00:00Z")
       // 501 lines: the fixture's one, repeated
       const lines = Array.from({ length: 501 }, () => full.detail.lines).flat()
-      await expect(
-        service.upsertLegacyOrders("wc", [
-          order("o6", { full: { ...full, detail: { ...full.detail, lines } } }),
-        ])
-      ).rejects.toThrow()
+      const done = await service.upsertLegacyOrders("wc", [
+        order("o6", { full: { ...full, detail: { ...full.detail, lines } } }),
+        order("o7", { full }),
+        order("o9"),
+      ])
+      expect(done).toEqual({
+        added: 2,
+        updated: 0,
+        refused: [{ source_key: "o6", code: "migration.order_invalid" }],
+      })
       expect(await rowOf("o6")).toBeUndefined()
+      expect(await rowOf("o7")).toBeDefined()
+      expect(await rowOf("o9")).toBeDefined()
+    })
+
+    it("keeps a 13-digit amount with 6 decimals exact", async () => {
+      await service.upsertLegacyOrders("wc", [
+        order("big", {
+          total: "1234567890123.123456",
+          full: legacyFull(null, { subtotal: "1234567890123.123456" }),
+        }),
+      ])
+      const row = (await rowOf("big")) as unknown as Record<string, { value?: string } | null>
+      expect(row["raw_total"]?.value).toBe("1234567890123.123456")
+      expect(row["raw_subtotal"]?.value).toBe("1234567890123.123456")
+    })
+
+    it("keeps erased persons' e-mail digests once and finds them", async () => {
+      await service.rememberErased(["erased:a", "erased:b", "erased:a"])
+      await service.rememberErased(["erased:b"])
+      expect(await service.listErasedContacts({})).toHaveLength(2)
+      expect([...(await service.erasedAmong(["erased:a", "erased:c"]))]).toEqual(["erased:a"])
     })
   },
 })

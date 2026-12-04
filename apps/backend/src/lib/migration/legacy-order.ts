@@ -7,6 +7,7 @@ import { isHttpsUrl } from "../security/https-url"
  * document a customer's and the shop's pages show. Source-neutral: every
  * source that reads whole orders writes this shape; one that does not
  * (Shopify, a file) leaves it out and its rows keep the short form.
+ * The rules over it (fit, check, erase, export) are in `legacy-order-rules.ts`.
  */
 
 /** The fixed statuses an old order is shown with; the source's own word is kept beside it. */
@@ -22,21 +23,38 @@ export const LEGACY_ORDER_STATUSES = [
 ] as const
 export type LegacyOrderStatus = (typeof LEGACY_ORDER_STATUSES)[number]
 
-/** The `detail` document's limits: a larger order is cut to them by `fitLegacyDetail`. */
+/** The long form's limits: a larger detail is cut to them by `fitLegacyDetail`. */
 export const LEGACY_DETAIL_CAPS = {
   text: 2000,
   lines: 500,
   notes: 50,
   /** Shipping, fee, coupon and tax lines, refunds and parcels, each. */
   other: 100,
+  /** A status's or a method's title. */
+  label: 200,
+  /** The whole `detail` document, serialised (UTF-8 bytes). */
+  bytes: 256 * 1024,
 } as const
 
-const text = z.string().max(LEGACY_DETAIL_CAPS.text)
+// C0/C1 controls (tab and line breaks kept) and the bidi marks that can turn text around
+// eslint-disable-next-line no-control-regex
+const UNSAFE = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F‎‏‪-‮⁦-⁩]/g
+
+/** Free text as it may be stored: no control characters, no bidi overrides. */
+export const cleanText = (value: string): string => value.replace(UNSAFE, "")
+
+const textOf = (max: number) => z.string().transform(cleanText).pipe(z.string().max(max))
+const text = textOf(LEGACY_DETAIL_CAPS.text)
 const maybe = text.nullable()
-/** Lira as text, as the old shop showed it ("1299.90", a refund's "-50"). */
-const amount = z.string().regex(/^-?\d{1,13}(\.\d{1,6})?$/)
+/** Lira as text, as the old shop showed it ("1299.90", a refund's "-50"); exact in a bigNumber. */
+export const LEGACY_AMOUNT = /^-?\d{1,13}(\.\d{1,6})?$/
+const amount = z.string().regex(LEGACY_AMOUNT)
 const at = z.iso.datetime({ offset: true })
-/** A link to the old platform: https only, never a script or another scheme. */
+/**
+ * A link to the old platform: https only, never a script or another
+ * scheme. Never fetched by the server; a page that shows it opens it with
+ * `rel="noopener noreferrer"` (storefront and panel, PR 6/7).
+ */
 const link = z.string().refine(isHttpsUrl).nullable()
 const list = <T extends z.ZodType>(item: T, max: number = LEGACY_DETAIL_CAPS.other) =>
   z.array(item).max(max)
@@ -66,7 +84,7 @@ export const legacyOrderDetailSchema = z.object({
   lines: list(
     z.object({
       title: text,
-      /** The variant's options as the old shop wrote them ("Kırmızı / L"). */
+      /** The variant's options as the old shop wrote them ("Kırmızı / L"); may hold a buyer's engraving. */
       variant: maybe,
       sku: maybe,
       quantity: z.number().int().min(0).max(1_000_000),
@@ -79,7 +97,8 @@ export const legacyOrderDetailSchema = z.object({
   ),
   shipping_lines: list(charge),
   fee_lines: list(charge),
-  coupon_lines: list(z.object({ code: text, discount: amount })),
+  /** The code is null once its buyer is erased (a personal code can name them). */
+  coupon_lines: list(z.object({ code: maybe, discount: amount })),
   tax_lines: list(
     z.object({ label: text, rate: z.number().min(0).max(100).nullable(), total: amount })
   ),
@@ -94,32 +113,37 @@ export const legacyOrderDetailSchema = z.object({
 })
 export type LegacyOrderDetail = z.infer<typeof legacyOrderDetailSchema>
 
+const label = textOf(LEGACY_DETAIL_CAPS.label)
+const when = z.date().nullable()
+
 /** The long form's columns (`legacy_order`), from a source that reads whole orders. */
-export interface LegacyOrderFull {
-  status_code: LegacyOrderStatus
+export const legacyOrderFullSchema = z.object({
+  status_code: z.enum(LEGACY_ORDER_STATUSES),
   /** The source's own status, a custom one too. */
-  source_status: string
-  subtotal: string | null
-  discount_total: string | null
-  shipping_total: string | null
-  fee_total: string | null
-  tax_total: string | null
-  refunded_total: string | null
-  prices_include_tax: boolean | null
-  payment_method: string | null
-  shipping_method: string | null
-  customer_note: string | null
-  paid_at: Date | null
-  completed_at: Date | null
+  source_status: label,
+  subtotal: amount.nullable(),
+  discount_total: amount.nullable(),
+  shipping_total: amount.nullable(),
+  fee_total: amount.nullable(),
+  tax_total: amount.nullable(),
+  refunded_total: amount.nullable(),
+  prices_include_tax: z.boolean().nullable(),
+  payment_method: label.nullable(),
+  shipping_method: label.nullable(),
+  customer_note: maybe,
+  paid_at: when,
+  completed_at: when,
   /** When the source last changed it: a later run updates the row only from a newer one. */
-  source_modified_at: Date | null
-  detail: LegacyOrderDetail
-}
+  source_modified_at: when,
+  detail: legacyOrderDetailSchema,
+})
+export type LegacyOrderFull = z.infer<typeof legacyOrderFullSchema>
 
 /**
  * What a customer's copy of their data shows of an old order (KVKK,
- * adr/0041 §6): the short form and the long form's columns, staff notes
- * included (data about them); never the row's keys or erasure mark.
+ * adr/0041 §6): the short form and the long form's columns; never the
+ * row's keys or erasure mark. Staff-only notes are left out of `detail`
+ * (`exportedLegacyDetail`).
  */
 export const LEGACY_ORDER_EXPORT_FIELDS = [
   "number",
@@ -145,84 +169,3 @@ export const LEGACY_ORDER_EXPORT_FIELDS = [
   "completed_at",
   "detail",
 ] as const
-
-/** A kept old order's last source change, and whether its customer was erased here. */
-export interface LegacyOrderStamp {
-  source_modified_at: Date | null
-  erased: boolean
-}
-
-/** What a run does with an old order. */
-export type LegacyWrite = "add" | "update" | "keep"
-
-const time = (value: Date | string | null | undefined): number | null =>
-  value === null || value === undefined ? null : new Date(value).getTime()
-
-/**
- * Not kept: added. Kept: updated only when the source changed it later
- * than the kept row says (a source without change times, Shopify or a
- * file, never updates: add-only, as before), never when its customer was
- * erased here (KVKK: their data does not come back).
- */
-export function legacyWriteOf(
-  kept: LegacyOrderStamp | undefined,
-  incoming: { full?: Pick<LegacyOrderFull, "source_modified_at"> | null | undefined }
-): LegacyWrite {
-  if (!kept) {
-    return "add"
-  }
-  const next = time(incoming.full?.source_modified_at)
-  if (kept.erased || next === null) {
-    return "keep"
-  }
-  const before = time(kept.source_modified_at)
-  return before === null || next > before ? "update" : "keep"
-}
-
-const ARRAY_CAPS: Readonly<Record<string, number>> = {
-  lines: LEGACY_DETAIL_CAPS.lines,
-  notes: LEGACY_DETAIL_CAPS.notes,
-}
-
-const fitted = (value: unknown, key: string | null, cut: { any: boolean }): unknown => {
-  if (typeof value === "string" && value.length > LEGACY_DETAIL_CAPS.text) {
-    cut.any = true
-    return value.slice(0, LEGACY_DETAIL_CAPS.text)
-  }
-  if (Array.isArray(value)) {
-    const max = (key === null ? undefined : ARRAY_CAPS[key]) ?? LEGACY_DETAIL_CAPS.other
-    cut.any ||= value.length > max
-    return value.slice(0, max).map((item) => fitted(item, null, cut))
-  }
-  if (value !== null && typeof value === "object") {
-    return Object.fromEntries(
-      Object.entries(value).map(([name, item]) => [name, fitted(item, name, cut)])
-    )
-  }
-  return value
-}
-
-/**
- * A detail cut to the caps (texts to 2,000 characters, 500 lines, 50
- * notes, 100 of every other list), then checked; `trimmed` says whether
- * anything was cut, for the run's report (nothing is dropped silently).
- * Throws on a shape the schema refuses.
- */
-export function fitLegacyDetail(detail: LegacyOrderDetail): {
-  detail: LegacyOrderDetail
-  trimmed: boolean
-} {
-  const cut = { any: false }
-  const result = legacyOrderDetailSchema.parse(fitted(detail, null, cut))
-  return { detail: result, trimmed: cut.any }
-}
-
-/**
- * What an erased customer's order keeps of its detail (KVKK, adr/0041 §6):
- * the addresses, the notes and the parcels' tracking go; lines, amounts,
- * refunds and the invoice's number stay, as an order's do.
- */
-export const erasedLegacyDetail = <T>(detail: T): T =>
-  detail !== null && typeof detail === "object" && !Array.isArray(detail)
-    ? { ...detail, billing: null, shipping: null, notes: [], tracking: [] }
-    : detail

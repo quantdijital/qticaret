@@ -68,7 +68,10 @@ export const adoptMigratedStep = createStep(
     const reviews = container.resolve<ProductReviewsModuleService>(PRODUCT_REVIEWS_MODULE)
     const messaging = container.resolve<MessagingModuleService>(MESSAGING_MODULE)
     const [legacy, written, consents, own] = await Promise.all([
-      migration.listLegacyOrders({ customer_id: from }, { select: ["id", "customer_id"] }),
+      migration.listLegacyOrders(
+        { customer_id: from },
+        { select: ["id", "customer_id"], take: null }
+      ),
       reviews.listProductReviews(
         { customer_id: from },
         { select: ["id", "customer_id", "product_id"] }
