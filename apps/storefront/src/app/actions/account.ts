@@ -6,7 +6,6 @@ import { z } from "zod"
 import type { ChallengeResult } from "@qticaret/ui"
 import {
   claimCart,
-  claimMigration,
   confirmVerification,
   createCustomer,
   login,
@@ -18,6 +17,7 @@ import {
 } from "@/lib/account/auth"
 import { accountToken } from "@/lib/account/complete"
 import { accountError, safeNext } from "@/lib/account/errors"
+import { CLAIM_NOTICE, claimInvite, inviteOf } from "@/lib/account/invite"
 import {
   claimsOf,
   endSession,
@@ -71,11 +71,16 @@ async function signedIn(token: string, next: string | null): Promise<never> {
   }
   // An invited customer's old shop's orders, reviews and addresses (F14 G6)
   const invite = await takeInvite()
-  if (invite) {
-    await claimMigration(invite, token).catch(() => undefined)
-  }
+  const taken = invite ? await claimInvite(invite, token) : null
   revalidatePath("/", "layout")
-  redirect(safeNext(next) ?? routeTo("account", locale))
+  const account = routeTo("account", locale)
+  // The account page says how an invite's claim went, unless the shopper came for another page
+  redirect(
+    safeNext(next) ??
+      (taken === null
+        ? account
+        : `${account}?davet=${taken ? CLAIM_NOTICE.taken : CLAIM_NOTICE.failed}`)
+  )
 }
 
 const Login = z.object({
@@ -83,6 +88,8 @@ const Login = z.object({
   password: Password,
   challenge: Challenge,
   next: z.string().max(300).optional(),
+  // A migration invite's key from the sign-in link (`?davet=`); one that is not a key is ignored
+  davet: z.string().max(1000).optional(),
 })
 
 export async function loginAction(
@@ -98,6 +105,11 @@ export async function loginAction(
   let answer: Awaited<ReturnType<typeof login>>
   try {
     answer = await login(email, password, gateHeaders(form))
+    // Kept once the login is known: taken when the session starts (now, or after the code)
+    const invite = inviteOf(parsed.data.davet)
+    if (invite) {
+      await rememberInvite(invite)
+    }
     if (answer.kind === "verify") {
       const asking = answer.token
       await underGate("verification", () =>

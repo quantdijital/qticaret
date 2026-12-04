@@ -1,5 +1,8 @@
 import type { Metadata } from "next"
+import { ClaimInvite } from "@/components/ClaimInvite"
+import { currentCustomer } from "@/lib/account/auth"
 import { awayIfSignedIn } from "@/lib/account/guard"
+import { inviteOf } from "@/lib/account/invite"
 import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { authActions } from "@/lib/theme-actions"
@@ -13,12 +16,11 @@ export async function generateMetadata(): Promise<Metadata> {
   return robotsOnly("noindex,nofollow", t("account.register_title"))
 }
 
-const INVITE = /^[\w.-]{1,200}$/
-
 /**
  * `/hesap/kayit` (D8): a new account; the shop's membership text accepted
  * when it has one, its KVKK notice linked when published. `?davet=` is a migration invite (F14 G6): its key goes
- * with the form and the old shop's records come over at first sign-in.
+ * with the form and the old shop's records come over at first sign-in;
+ * signed in already, they come over at once.
  */
 export default async function RegisterPage({
   searchParams,
@@ -26,14 +28,12 @@ export default async function RegisterPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
   const t = await requestT()
+  const invite = inviteOf((await searchParams)["davet"])
+  if (invite && (await currentCustomer())) {
+    return <ClaimInvite invite={invite} working={t("account.invite_claiming")} />
+  }
   await awayIfSignedIn()
-  const [terms, privacy, query] = await Promise.all([
-    membershipTerms(),
-    legalDocument("privacy_notice"),
-    searchParams,
-  ])
-  const invite =
-    typeof query["davet"] === "string" && INVITE.test(query["davet"]) ? query["davet"] : null
+  const [terms, privacy] = await Promise.all([membershipTerms(), legalDocument("privacy_notice")])
   return (
     <theme.AuthPage
       t={t}
