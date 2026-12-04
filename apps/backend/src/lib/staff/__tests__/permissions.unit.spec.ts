@@ -674,6 +674,7 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/support-requests/:id/reopen": false,
   "POST /admin/support-requests/attachments": false,
   "POST /admin/migrations/shopify": false,
+  "POST /admin/migrations/woocommerce": false,
   "POST /admin/migrations/feed": false,
   "POST /admin/migrations/customers": false,
   "POST /admin/migrations/:id/restart": false,

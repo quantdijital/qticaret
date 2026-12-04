@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto"
 import { Modules } from "@medusajs/framework/utils"
-import { z } from "@medusajs/framework/zod"
+import type { z } from "@medusajs/framework/zod"
 import { serverErrorMessage } from "../../../lib/errors/messages"
 import { errorSummary, logger } from "../../../lib/logging"
 import { XLSX_MIME, writeXlsx } from "../../../lib/sheets"
@@ -11,120 +11,34 @@ import type MigrationModuleService from "../../../modules/migration/service"
 import { openSource } from "../../migration/open-source"
 import { reportSheets } from "../../migration/report"
 import { linkCounts, migrationLinkSheet, settleMigratedLinks } from "../../migration/links"
-import { RUN_KINDS, addedKinds, groupProblems, withDependencies } from "../../migration/kinds"
-import { ANY_SOURCE_REFRESH, REFRESH_KINDS, runRefresh } from "../../migration/refresh"
+import { addedKinds, groupProblems, withDependencies } from "../../migration/kinds"
+import { omittedOf } from "../../migration/problems"
+import { REFRESH_KINDS, runRefresh } from "../../migration/refresh"
 import { runMigration } from "../../migration/run"
 import type { PeopleResult } from "../../migration/run-people"
 import {
   WOOCOMMERCE_KINDS,
-  WOOCOMMERCE_RUN_FIELDS,
   chosenKinds,
   pagedRunOf,
   wooCommerceReportRows,
   wooCommerceSummary,
 } from "../../migration/woocommerce-run"
+import { migrationRunInput as input } from "./migration-run-input"
 import type { JobType } from "./types"
 
-/** The name an uploaded migration file is stored under; the job reads no other file. */
-export const MIGRATION_FILE_PREFIX = "migration-bundle-"
-/** The name an uploaded customer sheet is stored under (F14.3). */
-export const CUSTOMER_FILE_PREFIX = "migration-customers-"
-/** The name an uploaded WordPress export is stored under (adr/0042 Ek 2026-11-03). */
-export const WORDPRESS_FILE_PREFIX = "migration-wordpress-"
-/** A product category address base the owner names (`/urun-kategori/`): a path of one segment or none. */
-export const CATEGORY_BASE = /^\/?(?:[a-z0-9-]{1,60}\/?)?$/
+export {
+  CATEGORY_BASE,
+  CUSTOMER_FILE_PREFIX,
+  MIGRATION_FILE_PREFIX,
+  WORDPRESS_FILE_PREFIX,
+} from "./migration-run-input"
+export type { MigrationRunInput } from "./migration-run-input"
 /** What a WooCommerce run moves: its customers (guests with their orders) and orders. */
 export { WOOCOMMERCE_KINDS }
 /** What a run may refresh alone of what runs moved before (refresh.ts). */
 export { REFRESH_KINDS }
 // The completions that write texts: their links to the old site are pointed here after
 const TEXT_REFRESH: ReadonlySet<string> = new Set(["descriptions", "post_images"])
-
-const shared = {
-  mode: z.enum(["check", "apply"]),
-  // The owner's parcel for a product without measurements: grams and cm
-  defaults: z
-    .object({
-      weight: z.number().positive().max(1_000_000),
-      length: z.number().positive().max(10_000),
-      width: z.number().positive().max(10_000),
-      height: z.number().positive().max(10_000),
-    })
-    .strict()
-    .nullable()
-    .default(null),
-  // adr/0042 Ek 2026-11-27: what to move; none named, everything (what they need is added)
-  kinds: z.array(z.enum(RUN_KINDS)).max(RUN_KINDS.length).default([]),
-  // adr/0055, adr/0042 Ek 2026-11-27: only this one completion of what runs moved before
-  refresh: z.array(z.enum(REFRESH_KINDS)).max(1).default([]),
-}
-
-const sources = z.discriminatedUnion("source", [
-  z
-    .object({
-      source: z.literal("bundle"),
-      source_file_id: z
-        .string()
-        .min(1)
-        .max(512)
-        .refine((id) => id.includes(MIGRATION_FILE_PREFIX)),
-      ...shared,
-    })
-    .strict(),
-  // The store and its account are the connected one's (integration-credentials), never the input's
-  z.object({ source: z.literal("shopify"), ...shared }).strict(),
-  // The old platform's customer list (F14.3), a sheet stored as a bundle is
-  z
-    .object({
-      source: z.literal("customers"),
-      source_file_id: z
-        .string()
-        .min(1)
-        .max(512)
-        .refine((id) => id.includes(CUSTOMER_FILE_PREFIX)),
-      ...shared,
-    })
-    .strict(),
-  // A WordPress site's export (WXR): its catalogue, blog and pages, the authors' and commenters' names
-  z
-    .object({
-      source: z.literal("wordpress"),
-      source_file_id: z
-        .string()
-        .min(1)
-        .max(512)
-        .refine((id) => id.includes(WORDPRESS_FILE_PREFIX)),
-      category_base: z.string().max(64).regex(CATEGORY_BASE).nullable().default(null),
-      ...shared,
-    })
-    .strict(),
-  // A WooCommerce site's customers and orders through the connected read-only key (adr/0042):
-  // the site and the key are the account's, never the input's; only what it reads can be chosen
-  z.object({ ...shared, ...WOOCOMMERCE_RUN_FIELDS }).strict(),
-  // The old site's product feed (F14.3), fetched under the SSRF rules
-  z
-    .object({
-      source: z.literal("feed"),
-      feed_url: z.url({ protocol: /^https?$/ }).max(2048),
-      ...shared,
-    })
-    .strict(),
-])
-
-/** A completion other than the products' pictures needs a WordPress export (refresh.ts). */
-const input = sources.superRefine((values, ctx) => {
-  const [only] = values.refresh
-  if (
-    only &&
-    !(ANY_SOURCE_REFRESH as readonly string[]).includes(only) &&
-    values.source !== "wordpress"
-  ) {
-    ctx.addIssue({ code: "custom", path: ["refresh"], message: "migration.refresh_wordpress_only" })
-  }
-})
-
-/** What a `migration.run` job is asked: kept with it, so a run stopped half-way can start again. */
-export type MigrationRunInput = z.infer<typeof input>
 
 /**
  * A shop's old platform moved here, or a dry run of it (F14, adr/0042 §9):
@@ -261,13 +175,18 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
         woocommerce && values.source === "woocommerce"
           ? wooCommerceSummary(woocommerce(), people, values.since)
           : null
+      // Problem rows past the run's cap: counted by reason, not listed (problems.ts)
+      const omitted = omittedOf(problems).reduce((sum, group) => sum + group.count, 0)
       const sheets = reportSheets(
         mode,
         counts,
         productRows,
         problems,
         links ? migrationLinkSheet(links) : null,
-        wooBlock ? wooCommerceReportRows(wooBlock) : []
+        [
+          ...(wooBlock ? wooCommerceReportRows(wooBlock) : []),
+          ...(omitted > 0 ? [["Listelenmeyen not", omitted]] : []),
+        ]
       )
       for await (const chunk of writeXlsx(sheets)) {
         await file.write(chunk as Buffer)
@@ -290,6 +209,7 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
             : { kinds, added_kinds: addedKinds(values.kinds, kinds) }),
           ...(refresh.length === 0 && wordpress ? { wordpress } : {}),
           ...(wooBlock ? { woocommerce: wooBlock } : {}),
+          ...(omitted > 0 ? { problems_omitted: omitted } : {}),
           // adr/0042 Ek 2026-11-27: the problems by reason, for the panel; every row is in the report
           problems: groupProblems(problems).map((group) => ({
             ...group,

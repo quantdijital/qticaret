@@ -47,10 +47,24 @@ export async function writeOrderPage(
   const gone = await migration.erasedAmong(guests.map((guest) => erasedEmailKeyOf(guest.email)))
   const living = guests.filter((guest) => !gone.has(erasedEmailKeyOf(guest.email)))
   const ids = new Map(living.length > 0 ? await run.writeCustomers(living) : [])
-  // The accounts that placed them: what their records became, or their erasure
+  const customers = container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
+  // The accounts that placed them: what their records became (an account-less
+  // customer: a registered account gets old orders only through the claim), or their erasure
   const accounts = [...new Set(items.flatMap((item) => item.order.customer_source_key ?? []))]
-  for (const [key, target] of await migration.targetsOf(sourceId, "customer", accounts)) {
-    if (target.target_id) {
+  const targets = await migration.targetsOf(sourceId, "customer", accounts)
+  const targetIds = [...targets.values()].flatMap((target) => target.target_id ?? [])
+  const accountless = new Set(
+    targetIds.length === 0
+      ? []
+      : (
+          await customers.listCustomers(
+            { id: targetIds, has_account: false },
+            { select: ["id"], take: null }
+          )
+        ).map((row) => row.id)
+  )
+  for (const [key, target] of targets) {
+    if (target.target_id && accountless.has(target.target_id)) {
       ids.set(key, target.target_id)
     }
   }
@@ -63,7 +77,7 @@ export async function writeOrderPage(
       })
       .map((item) => item.order.source_key)
   )
-  // Orders of a customer here by e-mail (one the shop had before the move)
+  // Orders of an account-less customer here by e-mail (one the shop had before the move)
   const emails = [
     ...new Set(
       items.flatMap((item) =>
@@ -72,9 +86,10 @@ export async function writeOrderPage(
     ),
   ].filter((email) => !ids.has(email))
   if (emails.length > 0) {
-    const known = await container
-      .resolve<ICustomerModuleService>(Modules.CUSTOMER)
-      .listCustomers({ email: emails }, { select: ["id", "email"], take: null })
+    const known = await customers.listCustomers(
+      { email: emails, has_account: false },
+      { select: ["id", "email"], take: null }
+    )
     known.forEach((row) => ids.set(emailKey(row.email), row.id))
   }
   // An order the run writes is read whole first (refunds' dates, notes); an unchanged one is not

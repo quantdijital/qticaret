@@ -41,7 +41,7 @@ describe("WooCommerce source", () => {
         failureLog: () => failures,
       }),
       credentials.siteUrl,
-      { since }
+      { since, piiKey: Buffer.alloc(32, 7) }
     )
 
   beforeEach(async () => {

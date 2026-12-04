@@ -1869,6 +1869,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "WooCommerce sitesi Türk lirası dışında bir para birimiyle satıyor; fiyatlar çevrilmeden taşınamaz.",
   "migration.woocommerce_customer_invalid":
     "Sitenin gönderdiği müşteri kaydı okunamadı; müşteri taşınmadı. Diğerleri taşındı.",
+  "migration.customer_write_failed":
+    "Bu müşterinin bilgileri kaydedilemedi; müşteri taşınmadı. Diğerleri taşındı.",
   "shopify.shop_domain_invalid": "Mağaza adresi magaza-adi.myshopify.com biçiminde olmalı.",
   "shopify.client_id_invalid": "İstemci kimliği (Client ID) geçersiz.",
   "woocommerce.site_url_invalid":

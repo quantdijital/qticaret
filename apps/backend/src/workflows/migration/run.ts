@@ -20,6 +20,7 @@ import { emptyCounts } from "./report"
 import type { KindCounts, ReportProblem, RunCounts } from "./report"
 import { migrateReviews } from "./reviews"
 import { moveContent, takesNote } from "./run-content"
+import { ProblemRows } from "./problems"
 import { movePeople } from "./run-people"
 import type { PagedRunOptions, PeopleResult } from "./run-people"
 import { moveProducts } from "./run-products"
@@ -105,7 +106,8 @@ export async function runMigration(
   const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
   const phases = new RunPhases(migration, runId, kinds)
   const counts = {} as RunCounts
-  const problems: ReportProblem[] = []
+  // Capped: past MAX_PROBLEM_ROWS a row is only counted by reason (problems.ts)
+  const problems: ReportProblem[] = new ProblemRows()
   const keep = async (kind: keyof RunCounts, values: Partial<KindCounts>) => {
     counts[kind] = counted(values)
     await migration.count(runId, kind, { ...counts[kind] })

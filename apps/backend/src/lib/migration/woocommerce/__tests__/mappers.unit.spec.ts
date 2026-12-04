@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto"
+import { hashPii } from "@qticaret/server-kit"
 import { WOOCOMMERCE_STORE, wooCustomer, wooOrder } from "@qticaret/testing"
 import { orderOf, statusCodeOf } from "../orders"
 import { trackingOf } from "../order-meta"
@@ -183,17 +184,23 @@ describe("WooCommerce customers and guests", () => {
     ).toBeDefined()
   })
 
-  it("keys a guest by their e-mail's digest, never the address", () => {
+  it("keys a guest by their e-mail's keyed digest, never the address nor a plain hash", () => {
+    const key = Buffer.alloc(32, 7)
     const raw = order(wooOrder(3, 0))
-    const guest = guestOf(raw)
+    const guest = guestOf(raw, key)
     const email = (raw.billing?.email ?? "").toLowerCase()
-    expect(guest?.customer?.source_key).toBe(
+    expect(guest?.customer?.source_key).toBe(`guest:${hashPii(email, key, "migration.guest")}`)
+    // Not recomputable from a list of addresses without the shop's key
+    expect(guest?.customer?.source_key).not.toBe(
       `guest:${createHash("sha256").update(email).digest("hex")}`
     )
+    expect(guestOf(raw, Buffer.alloc(32, 8))?.customer?.source_key).not.toBe(
+      guest?.customer?.source_key
+    )
     expect(guest?.customer?.source_key).not.toContain("@")
-    expect(guestKeyOf(" Ayse@Example.com ")).toBe(guestKeyOf("ayse@example.com"))
+    expect(guestKeyOf(" Ayse@Example.com ", key)).toBe(guestKeyOf("ayse@example.com", key))
     expect(isGuestKey(guest?.customer?.source_key ?? "")).toBe(true)
-    expect(guestOf(order(wooOrder(1, 1)))).toBeNull()
+    expect(guestOf(order(wooOrder(1, 1)), key)).toBeNull()
     expect(orderOf(order(wooOrder(1, 1))).order?.customer_source_key).toBe("1")
   })
 })

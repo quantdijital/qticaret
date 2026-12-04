@@ -1,4 +1,6 @@
 import { z } from "@medusajs/framework/zod"
+import { parseKey } from "@qticaret/server-kit"
+import { parseEnv } from "../../env"
 import { ProviderError, ValidationError } from "../../errors"
 import type { PagedOrder, PeoplePage } from "../paged"
 import type { MigrationSource, SourceCustomer, StepProblem } from "../types"
@@ -48,6 +50,8 @@ const keyOf = (raw: unknown, page: number, index: number): string => {
 export interface WooCommerceSourceOptions {
   /** Orders placed before it are not read (the owner's start date). */
   since?: Date | null
+  /** The key guests are keyed with; the platform's PII key when not given (tests pass their own). */
+  piiKey?: Buffer
 }
 
 export async function openWooCommerceSource(
@@ -59,6 +63,7 @@ export async function openWooCommerceSource(
   if (currency.code !== "TRY") {
     throw new ValidationError("migration.woocommerce_currency")
   }
+  const piiKey = options.piiKey ?? parseKey(parseEnv().PII_HASH_KEY, "PII_HASH_KEY")
   const tally = emptyNotMoved()
   try {
     // Coupons move in a later step: counted here, so the report says so
@@ -177,7 +182,7 @@ export async function openWooCommerceSource(
         }
         tally.subscription_lines += Number(mapped.meta.subscription)
         tally.unknown_meta_orders += Number(mapped.meta.unknown)
-        const guest = guestOf(raw)
+        const guest = guestOf(raw, piiKey)
         tally.foreign_addresses += guest?.foreign ?? 0
         items.push({
           order: mapped.order,

@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { hashPii } from "@qticaret/server-kit"
 import type { SourceAddress, SourceCustomer } from "../types"
 import { gmtDate } from "./records"
 import type { WooAddress, WooCustomer, WooOrder } from "./records"
@@ -130,9 +130,13 @@ export function customerOf(raw: WooCustomer): CustomerOutcome {
 
 const emailKey = (email: string) => email.trim().toLowerCase()
 
-/** A guest buyer's key: their e-mail's digest, never the address itself. */
-export const guestKeyOf = (email: string): string =>
-  `guest:${createHash("sha256").update(emailKey(email)).digest("hex")}`
+/**
+ * A guest buyer's key: their e-mail's keyed digest (the platform's PII key,
+ * as an erased person's), never the address itself nor a digest anyone
+ * could recompute from a list of addresses.
+ */
+export const guestKeyOf = (email: string, key: Buffer): string =>
+  `guest:${hashPii(emailKey(email), key, "migration.guest")}`
 
 /** Whether a source key is a guest buyer's: such a customer has no account and is never invited. */
 export const isGuestKey = (key: string): boolean => key.startsWith("guest:")
@@ -141,7 +145,7 @@ export const isGuestKey = (key: string): boolean => key.startsWith("guest:")
  * The buyer of a guest order (`customer_id: 0`) as an account-less
  * customer, from its billing details; none without an e-mail.
  */
-export function guestOf(order: WooOrder): CustomerOutcome | null {
+export function guestOf(order: WooOrder, key: Buffer): CustomerOutcome | null {
   const email = filled(order.billing?.email)
   if (order.customer_id !== 0 || !email) {
     return null
@@ -149,7 +153,7 @@ export function guestOf(order: WooOrder): CustomerOutcome | null {
   const { addresses, foreign } = addressesOf(order.billing, order.shipping)
   return {
     customer: {
-      source_key: guestKeyOf(email),
+      source_key: guestKeyOf(email, key),
       email,
       first_name: filled(order.billing?.first_name),
       last_name: filled(order.billing?.last_name),

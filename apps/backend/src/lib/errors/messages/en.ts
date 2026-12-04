@@ -1866,6 +1866,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The WooCommerce site sells in a currency other than Turkish lira; prices cannot be moved without converting them.",
   "migration.woocommerce_customer_invalid":
     "A customer record the site sent could not be read; that customer was not moved. The others were.",
+  "migration.customer_write_failed":
+    "This customer's details could not be saved; the customer was not moved. The others were.",
   "shopify.shop_domain_invalid": "The store address takes the form your-store.myshopify.com.",
   "shopify.client_id_invalid": "The client ID is not valid.",
   "woocommerce.site_url_invalid":

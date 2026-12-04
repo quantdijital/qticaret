@@ -1,3 +1,4 @@
+import { omittedOf } from "./problems"
 import type { ReportProblem } from "./report"
 
 /**
@@ -92,6 +93,13 @@ export function groupProblems(problems: readonly ReportProblem[]): ProblemGroup[
     if (SAMPLED_KINDS.has(problem.kind) && group.samples.length < MAX_SAMPLES) {
       group.samples.push(problem.source_key)
     }
+    groups.set(id, group)
+  }
+  // Rows past the run's cap (problems.ts): counted with their reason, never kept
+  for (const omitted of omittedOf(problems)) {
+    const id = `${omitted.kind} ${omitted.key}`
+    const group = groups.get(id) ?? { kind: omitted.kind, key: omitted.key, count: 0, samples: [] }
+    group.count += omitted.count
     groups.set(id, group)
   }
   return [...groups.values()].sort((a, b) => b.count - a.count).slice(0, MAX_GROUPS)

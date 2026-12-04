@@ -1,7 +1,7 @@
 import type { ICustomerModuleService } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
-import { WOOCOMMERCE_STORE, startFakeWooCommerce, wooOrder } from "@qticaret/testing"
+import { WOOCOMMERCE_STORE, startFakeWooCommerce, wooCustomer, wooOrder } from "@qticaret/testing"
 import type { FakeWooCommerce } from "@qticaret/testing"
 import { erasedEmailKeyOf } from "../../src/lib/migration/erased"
 import { MIGRATION_MODULE } from "../../src/modules/migration"
@@ -257,6 +257,106 @@ medusaIntegrationTestRunner({
       )
       expect(summaryOf(counted).woocommerce.not_moved["refused_orders"]).toBe(1)
       expect(await archive()).toHaveLength(3)
+    })
+
+    // Security review of PR #710, H1: erased by e-mail (a live customer, another source) stays erased
+    it("never brings back a person erased here who is still on the site's customer list", async () => {
+      expect((await connect()).status).toBe(200)
+      const email = String(wooCustomer(1)["email"])
+      const [live] = await customers().createCustomers([{ email, first_name: "Ayşe" }])
+      // Erased as a live customer: only their e-mail's digest is left
+      await customers().deleteCustomers([live?.id ?? ""])
+      await migration().rememberErased([erasedEmailKeyOf(email)])
+
+      const moved = await run({ mode: "apply" })
+      expect(moved.status).toBe("succeeded")
+      expect(await customers().listCustomers({ email }, { take: null })).toHaveLength(0)
+      expect(summaryOf(moved).problems).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: "customer", key: "migration.customer_erased", count: 1 }),
+        ])
+      )
+      const items = await migration().listMigrationItems(
+        { source: SOURCE, kind: "customer" },
+        { take: null }
+      )
+      expect(items.some((item) => item.source_key === "1")).toBe(false)
+      expect(items.filter((item) => item.error_code === "migration.customer_erased")).toHaveLength(
+        1
+      )
+      // Never invited: two accounts left of three
+      expect(await migration().queueInvites()).toBe(2)
+      const row = (await archive()).find((each) => each.source_key === "1001")
+      expect(row).toMatchObject({ email: ERASED_ORDER_EMAIL, customer_id: null })
+      expect(JSON.stringify(row)).not.toContain(email)
+    })
+
+    // M1: a record the database or the panel must not take is a problem row, never the batch's end
+    it("cleans control and bidi characters, and refuses an e-mail holding one", async () => {
+      expect((await connect()).status).toBe(200)
+      const list = (site.data.lists["customers"] ??= [])
+      const dirty = wooCustomer(5)
+      const billing = dirty["billing"] as Record<string, string>
+      list.push(
+        {
+          ...dirty,
+          first_name: "Ay\u0000şe",
+          last_name: "\u202EzamlıY",
+          billing: {
+            ...billing,
+            address_1: "Cumhuriyet\u0000 Cad. \u202ENo: 4",
+            company: "A\u2066B",
+          },
+        },
+        { ...wooCustomer(6), email: "ali\u202E@example.com" },
+        { ...wooCustomer(8), email: "veli\u0000@example.com" }
+      )
+      const moved = await run({ mode: "apply" })
+      expect(moved.status).toBe("succeeded")
+      const [clean] = await customers().listCustomers(
+        { email: String(dirty["email"]) },
+        { relations: ["addresses"], take: null }
+      )
+      expect(clean).toMatchObject({ first_name: "Ayşe", last_name: "zamlıY" })
+      expect(clean?.addresses.map((address) => address.address_1)).toContain(
+        "Cumhuriyet Cad. No: 4"
+      )
+      expect(JSON.stringify(clean)).not.toMatch(/[\p{Cc}\p{Cf}]|\\u0000/u)
+      const all = await customers().listCustomers({}, { take: null })
+      expect(all.some((person) => /[\p{Cc}\p{Cf}]/u.test(person.email))).toBe(false)
+      // The two bad e-mails are problem rows; everyone else moved
+      expect(summaryOf(moved).counts["customer"]).toMatchObject({ created: 5 })
+      const refused = summaryOf(moved).problems.filter((group) => group.kind === "customer")
+      expect(refused.reduce((sum, group) => sum + group.count, 0)).toBe(2)
+    })
+
+    // M2: an account registered here is reached by the signed invitation's claim, never by e-mail
+    it("never attaches old orders to an account registered here by e-mail alone", async () => {
+      expect((await connect()).status).toBe(200)
+      const email = String(wooCustomer(1)["email"])
+      const [account] = await customers().createCustomers([
+        { email, first_name: "Ayşe", has_account: true },
+      ])
+      expect((await run({ mode: "apply" })).status).toBe("succeeded")
+
+      const rows = await archive()
+      expect(rows.some((row) => row.customer_id === account?.id)).toBe(false)
+      const [moved] = await customers().listCustomers({ email, has_account: false }, { take: null })
+      expect(moved?.id).toBeDefined()
+      expect(rows.find((row) => row.source_key === "1001")?.customer_id).toBe(moved?.id)
+      // The account keeps only what its owner wrote; the claim (adopt.ts) moves the rest
+      const [kept] = await customers().listCustomers(
+        { id: account?.id ?? "" },
+        { relations: ["addresses"], take: null }
+      )
+      expect(kept?.addresses).toHaveLength(0)
+      // The moved record is invited like any other: the claim is the only way to the account
+      expect(await migration().queueInvites()).toBe(3)
+      const item = (
+        await migration().listMigrationItems({ source: SOURCE, kind: "customer" }, { take: null })
+      ).find((each) => each.source_key === "1")
+      expect(item).toMatchObject({ target_id: moved?.id })
+      expect(item?.invite_queued_at).not.toBeNull()
     })
 
     it("never invites a guest buyer", async () => {
