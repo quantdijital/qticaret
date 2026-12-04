@@ -2319,7 +2319,8 @@
           "account": {
             "password_reset": "Şifre sıfırlama",
             "verify_email": "E-posta doğrulama",
-            "migration_invite": "Taşınan müşteriye hesap daveti"
+            "migration_invite": "Taşınan müşteriye hesap daveti",
+            "migration_invite_sign_in": "Taşınan müşteriye hesap daveti (hesabı olanlar)"
           },
           "payment": {
             "failed": "Ödeme alınamadı"

@@ -46,6 +46,44 @@ Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
 }
 `;
 
+exports[`Turkish account.migration_invite_sign_in keeps the shop's own Turkish words as before 1`] = `
+{
+  "html_sha256": "7638d70938dff6fc697015b6045139d7f5d5997b1cbcf082077706aa2ff598d6",
+  "subject": "Kendi metnimiz Örnek Mağaza subject",
+  "text": "Kendi metnimiz Örnek Mağaza heading
+
+Kendi metnimiz Örnek Mağaza intro
+
+Giriş yap: https://magaza.example/hesap/giris?davet=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`Turkish account.migration_invite_sign_in renders as it did before English came in 1`] = `
+{
+  "sample": {
+    "html_sha256": "2066e8307a1efe464ff4b7a66f77e98ae8e338411c9202bef5239f76bcbb51fd",
+    "subject": "Önceki siparişlerinizi hesabınıza alın",
+    "text": "Mağazamız yeni adresinde
+
+Mağazamız yeni altyapısına taşındı. Önceki siparişlerinizi ve adreslerinizi hesabınıza almak için giriş yapmanız yeterli.
+
+Giriş yap: https://magaza.example/hesap/giris?davet=ornek
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+  },
+}
+`;
+
 exports[`Turkish account.password_reset keeps the shop's own Turkish words as before 1`] = `
 {
   "html_sha256": "12c4133356a7cb371a776bfafb5ef56df9ce79ff17dfa7cca549021f70fc6eb8",
