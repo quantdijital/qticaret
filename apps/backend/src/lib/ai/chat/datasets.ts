@@ -66,6 +66,8 @@ export class TurnData {
   choices: Choice[] = []
   /** The actions proposed this turn (adr/0093 Ek 2026-12-04), kept with the reply's cards. */
   readonly actions: ProposedAction[] = []
+  /** A note offered to keep (adr/0093 Ek 2026-12-06), through the note's gate; null: none. */
+  noteSuggestion: string | null = null
   private readonly sets = new Map<string, Dataset>()
 
   /** Keeps a dataset for the turn; its ref, or null when the turn holds too many. */

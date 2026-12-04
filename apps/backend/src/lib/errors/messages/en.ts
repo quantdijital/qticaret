@@ -1025,6 +1025,15 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.action_feature_off": "The planned change did not run because the AI assistant is off.",
   "ai.chat_conversation_has_plans":
     "This conversation has a planned action. Cancel the plan first or wait for it to finish.",
+  // adr/0093 Ek 2026-12-06: "Mağaza notları"
+  "ai.note_text_invalid": "A note cannot be empty, or hold invisible characters or < > signs.",
+  "ai.note_too_long": "A note can be at most 300 characters.",
+  "ai.note_personal_data":
+    "The note was not saved: it holds something like an e-mail, a phone, an IBAN, a card or an ID number. Notes hold no personal data.",
+  "ai.notes_full": "At most 30 notes can be kept. Delete one before adding another.",
+  "ai.notes_total_full":
+    "All notes together cannot pass 4,000 characters. Shorten the notes or delete one.",
+  "ai.note_not_found": "The note was not found; it may have been deleted.",
   "ai.action_undo_unavailable":
     "This cannot be undone: its time is up, it is not undoable, or the records changed meanwhile.",
   // adr/0093 Ek 2026-12-06: the search texts' fill stopped on the package's monthly AI operations

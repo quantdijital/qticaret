@@ -145,6 +145,12 @@ export const RATE_LIMIT_PROFILES = {
     perIp: { max: 60, windowMs: MINUTE },
     perIdentityAnyIp: { max: 20, windowMs: MINUTE },
   },
+  // adr/0093 Ek 2026-12-06: "Mağaza notları" written (at most 30 notes): no model call
+  ai_note: {
+    name: "ai_note",
+    perIp: { max: 120, windowMs: 10 * MINUTE },
+    perIdentityAnyIp: { max: 60, windowMs: 10 * MINUTE },
+  },
   // adr/0085 K11: a request to buy AI credits, read by the platform's staff: a few an hour
   ai_credit_order: {
     name: "ai_credit_order",

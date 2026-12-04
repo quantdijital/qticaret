@@ -9425,6 +9425,58 @@
       "title": "The {{host}} webhook subscription was turned off",
       "description": "Eight deliveries in a row failed; turn it on again in Settings > External API."
     },
+    "aiAction": {
+      "ran": {
+        "title": "Planned change made: {{title}}",
+        "description": "The outcome is in your chat."
+      },
+      "failed": {
+        "title": "Planned change not made: {{title}}",
+        "description": "Nothing, or only part of it, changed. The reason is in your chat."
+      },
+      "reverted": {
+        "title": "Planned change put back: {{title}}",
+        "description": "The change was taken back at the time you planned."
+      },
+      "revertFailed": {
+        "title": "Planned return not made: {{title}}",
+        "description": "The change stays. The reason is in your chat; fix it on its screen by hand."
+      },
+      "reminder": {
+        "title": "Runs in about an hour: {{title}}",
+        "description": "Cancel it in Chat > Planned if you no longer want it."
+      },
+      "cancelled": {
+        "title": "Your plan was cancelled: {{title}}",
+        "description": "A manager cancelled your planned change; nothing changed."
+      },
+      "revertCancelled": {
+        "title": "Your planned return was cancelled: {{title}}",
+        "description": "A manager cancelled the planned return; the change stays."
+      },
+      "interrupted": {
+        "title": "Planned change broke off: {{title}}",
+        "description": "The server stopped while it ran. Anything written is taken back with Undo or at the planned return."
+      }
+    },
+    "aiActionTeam": {
+      "cancelled": {
+        "title": "Plan cancelled (its approver left the team): {{title}}",
+        "description": "Nothing changed."
+      },
+      "reverted": {
+        "title": "Ownerless plan put back: {{title}}",
+        "description": "Its approver left the team, so the outcome is reported to you."
+      },
+      "revertFailed": {
+        "title": "Planned return not made: {{title}}",
+        "description": "The change (or part of it) stays; fix it on its screen by hand."
+      },
+      "interrupted": {
+        "title": "Planned change broke off: {{title}}",
+        "description": "Anything written can be taken back at the planned return or with Undo."
+      }
+    },
     "einvoiceStopped": {
       "title": "Order #{{order}}'s invoice could not be issued",
       "description": "It will not be tried again on its own; see the invoice card on the order's page."
@@ -16303,6 +16355,9 @@
       "deleteText": "\"{{title}}\" and its messages are deleted for good.",
       "deleteConfirm": "Delete chat",
       "deleteError": "The chat could not be deleted.",
+      "hasPlansTitle": "The chat was not deleted",
+      "hasPlansText": "This conversation has a planned action. Cancel the plan first or wait for it to finish.",
+      "hasPlansOpen": "Open Planned",
       "loadMore": "Show more",
       "listEmpty": "No chats yet.",
       "listError": "Chats could not be loaded.",
@@ -16368,6 +16423,7 @@
         "serverNote": "The system worked out this preview from your shop's data. Nothing changes until you approve.",
         "status": {
           "proposed": "Awaiting approval",
+          "scheduled": "Planned",
           "confirmed": "Applying",
           "undoing": "Undoing",
           "done": "Applied",
@@ -16393,6 +16449,7 @@
         "askAgain": "Ask again",
         "expired": "The approval time ran out; nothing changed. You can ask again.",
         "cancelled": "You cancelled; nothing changed.",
+        "planCancelled": "The plan was cancelled; nothing changed.",
         "stale": "The records changed after the preview; nothing was written. Ask again for fresh data.",
         "failed": "The change could not be applied.",
         "undone": "The change was undone.",
@@ -16400,7 +16457,32 @@
         "counts": {
           "changed": "{{changed}} of {{targets}} records will change",
           "unchanged": "{{count}} already match",
-          "skipped": "{{count}} will be skipped (reason in the table)"
+          "skipped": "{{count}} will be skipped (reason in the table)",
+          "past": {
+            "changed": "{{changed}} of {{targets}} records changed",
+            "unchanged": "{{count}} already matched",
+            "skipped": "{{count}} were skipped (reason in the table)"
+          }
+        },
+        "plan": "Plan",
+        "planTitle": "Plan this change?",
+        "planApply": "Yes, plan it",
+        "runNow": "Apply now",
+        "runNowTitle": "Apply it now?",
+        "runNowText": "It is applied now, without waiting for the planned time. {{summary}}",
+        "runNowConfirm": "Yes, apply now",
+        "cancelPlan": "Cancel the plan",
+        "cancelRevert": "Cancel the return",
+        "ranPlanned": "Planned with your approval; the system applied the change.",
+        "kinds": {
+          "products.update_prices": "Price update",
+          "products.update_stock": "Stock update",
+          "products.set_status": "Publishing status",
+          "products.update_fields": "Product text edit",
+          "products.assign": "Category, tag or brand",
+          "promotions.create_code": "Discount code (draft)",
+          "content.create_draft": "Content draft",
+          "orders.add_note": "Order note"
         },
         "warnings": "Warnings",
         "bodyLabel": "Draft preview",
@@ -16414,7 +16496,8 @@
         "examplesLabel": "Things it can do",
         "examples": {
           "draft": "Move out-of-stock products to draft",
-          "raise": "Raise prices in a category by 10%"
+          "raise": "Raise prices in a category by 10%",
+          "schedule": "Cut prices in a category by 10% on Friday at 09:00 and put them back on Monday at 09:00"
         },
         "examplesHint": "It shows what will change first; nothing changes until you approve. Clicking an example puts it in the box to edit and send.",
         "errors": {
@@ -16426,7 +16509,35 @@
           "notOpen": "This change is no longer open.",
           "undoUnavailable": "Could not undo: the time ran out or the records changed meanwhile.",
           "rateLimited": "Tried too often. Wait a moment and try again.",
-          "generic": "The change could not be made right now. Try again shortly."
+          "generic": "The change could not be made right now. Try again shortly.",
+          "schedulePassed": "The planned time has passed or is too close; nothing was planned. Ask again with a new time.",
+          "scheduleForbidden": "A support session cannot plan a change for a later time.",
+          "cancelRevertForbidden": "Your role no longer allows this kind of change; the shop owner or an admin can cancel the planned return."
+        }
+      },
+      "planned": {
+        "title": "Planned",
+        "buttonCount_one": "Planned, {{count}} upcoming",
+        "buttonCount_other": "Planned, {{count}} upcoming",
+        "textOwn": "Planned changes you approved: upcoming and the last 7 days.",
+        "textAll": "Every planned change in the shop: upcoming and the last 7 days.",
+        "upcoming": "Upcoming",
+        "recent": "Last 7 days",
+        "by": "Approved by {{name}}",
+        "orphaned": "Its approver left the team",
+        "open": "Go to the chat",
+        "empty": "No planned changes. Ask for one in the chat with a time.",
+        "loading": "Loading planned changes",
+        "error": "The planned changes could not be loaded."
+      },
+      "choices": {
+        "label": "This name matches more than one record. Which one did you mean?",
+        "types": {
+          "category": "Category",
+          "collection": "Collection",
+          "tag": "Tag",
+          "brand": "Brand",
+          "product": "Product"
         }
       }
     },
@@ -17097,7 +17208,46 @@
         "saved": "Saved."
       }
     },
-    "noCredits": "AI is not available now: platform credits are not open to your shop."
+    "noCredits": "AI is not available now: platform credits are not open to your shop.",
+    "notes": {
+      "title": "Shop notes",
+      "description": "The AI assistant reads these notes in every conversation. Write your shop's own preferences in short sentences.",
+      "readOnly": "The AI assistant reads these notes in every conversation. The shop owner and admins change them.",
+      "add": "Add note",
+      "addTitle": "Add note",
+      "editTitle": "Edit note",
+      "dialogDescription": "Keep it short and clear: one note, one preference.",
+      "label": "Note",
+      "placeholder": "E.g. Always address customers formally.",
+      "privacy": "Do not write personal data such as a name, e-mail or phone; such a note is not saved.",
+      "required": "Write the note.",
+      "tooLong": "A note can be at most {{max}} characters.",
+      "count": "{{count}}/{{max}}",
+      "counter": "{{count}}/{{max}} notes · {{chars}}/{{total}} characters",
+      "full": "At most {{max}} notes can be kept.",
+      "empty": "No notes yet. Start with an example:",
+      "emptyReadOnly": "No notes yet.",
+      "examples": {
+        "address": "Always address customers formally.",
+        "shipping": "Shipping is free on orders of 150 TL and over.",
+        "discount": "Never suggest a discount above 20%.",
+        "titles": "Product names start with the brand."
+      },
+      "sourcePerson": "Written by you",
+      "sourceAssistant": "Suggested by the assistant",
+      "editedBy": "Last edited by {{name}}",
+      "actionsFor": "Actions for the note \"{{text}}\"",
+      "edit": "Edit",
+      "remove": "Delete",
+      "removeTitle": "Delete this note?",
+      "removeDescription": "The AI assistant will no longer read this note.",
+      "saved": "Note saved.",
+      "removed": "Note deleted.",
+      "use": "Use the notes",
+      "useHint": "When off, the notes are kept but not given to the assistant.",
+      "inTexts": "Use in text writing too",
+      "inTextsHint": "AI-written texts such as product descriptions and SEO texts read the notes too."
+    }
   },
   "sampleCatalog": {
     "badge": "Sample",

@@ -82,7 +82,7 @@ async function settleClaim(req: ChatTurnRequest, conversationId: string | null):
 export async function answerChatTurn(
   req: ChatTurnRequest,
   progressId: string | null
-): Promise<ChatSaved> {
+): Promise<ChatSaved & { notes_used: number }> {
   let ran: Awaited<ReturnType<typeof runChatTurn>>
   try {
     ran = await runChatTurn(req, progressId)
@@ -91,10 +91,14 @@ export async function answerChatTurn(
     throw error
   }
   // Kept and charged from here: a repeat is pointed at it, whatever follows
-  const { turn, customers } = ran
+  const { turn, customers, notes_used } = ran
   await settleClaim(req, turn.conversation.id)
   const [blocks] = await namedBlocks(req, [{ blocks: turn.message.blocks, refs: customers }])
-  return { ...turn, message: { ...turn.message, blocks: blocks ?? turn.message.blocks } }
+  return {
+    ...turn,
+    message: { ...turn.message, blocks: blocks ?? turn.message.blocks },
+    notes_used,
+  }
 }
 
 /** The workflow's run: the turn kept, or its refusal raised. */
@@ -118,5 +122,5 @@ async function runChatTurn(req: ChatTurnRequest, progressId: string | null) {
   if (result.turn === null) {
     throw new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "errors.temporarily_unavailable")
   }
-  return { turn: result.turn, customers: result.customers }
+  return { turn: result.turn, customers: result.customers, notes_used: result.notes_used }
 }

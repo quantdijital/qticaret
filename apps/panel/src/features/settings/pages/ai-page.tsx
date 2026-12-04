@@ -14,6 +14,7 @@ import { AiAcceptanceCard } from "@/features/settings/components/ai-acceptance-c
 import { AiCreditsCard } from "@/features/settings/components/ai-credits-card"
 import { EmailCreditsCard } from "@/features/email-credits/components/email-credits-card"
 import { AiGuidanceTab } from "@/features/settings/components/ai-guidance-tab"
+import { AiNotesCard } from "@/features/settings/components/ai-notes-card"
 import { AiReviewsCard } from "@/features/settings/components/ai-reviews-card"
 import { AiScenesCard } from "@/features/settings/components/ai-scenes-card"
 import { hasOwnTextKey, ownKeysShown } from "@/features/settings/ai-own-key"
@@ -114,6 +115,7 @@ function AiServicesTab() {
           <EmailCreditsCard />
           <AiReviewsCard />
           <AssistantSetting />
+          <AiNotesCard />
           {/* Only the shop's own key runs it (adr/0077 §7): no key granted, nothing to turn on */}
           {ownKeys ? (
             <AiStorefrontSearchCard ownKey={hasOwnTextKey(data.services, ownKeys)} />

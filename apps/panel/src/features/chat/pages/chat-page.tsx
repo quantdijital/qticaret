@@ -17,6 +17,7 @@ import { ChatComposer } from "../components/chat-composer"
 import { ChatEmpty } from "../components/chat-empty"
 import { ChatThread } from "../components/chat-thread"
 import { ConversationList } from "../components/conversation-list"
+import { PlannedButton } from "../components/planned-dialog"
 import { ThreadSkeleton } from "../components/thread-skeleton"
 import { useAskFromAddress } from "../use-ask-from-address"
 import { useChatTurn } from "../use-chat-turn"
@@ -168,6 +169,7 @@ function ChatWorkspace({ ask, onAsked }: Ask) {
           ) : null}
           <h2 className="min-w-0 flex-1 truncate text-sm font-semibold">{title}</h2>
           <AiCreditsLeft />
+          <PlannedButton compact={mobile} />
           {mobile && openId !== null ? (
             <Button
               type="button"

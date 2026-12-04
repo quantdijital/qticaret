@@ -20,6 +20,7 @@ import {
   AdminPostChatTurn,
 } from "../admin/ai/chat/validators"
 import { AdminGetChatActionRows, AdminPostChatAction } from "../admin/ai/chat/actions/validators"
+import { AdminPostShopNote, AdminUpdateShopNote } from "../admin/ai/notes/validators"
 import { AI_ASSISTANT, AI_PLATFORM_CREDITS } from "../../modules/platform-settings/features"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
@@ -256,6 +257,28 @@ export const AI_ROUTES = [
         identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
       }),
       validateAndTransformBody(AdminPostChatAction),
+    ],
+  })),
+  // "Mağaza notları" (adr/0093 Ek 2026-12-06): people only; every role reads, the owner and
+  // admins write (`permission-rules.ts`), each write within its own budget
+  {
+    matcher: "/admin/ai/notes",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor],
+  },
+  ...[
+    { matcher: "/admin/ai/notes", method: "POST" as const, body: AdminPostShopNote },
+    { matcher: "/admin/ai/notes/:id", method: "POST" as const, body: AdminUpdateShopNote },
+    { matcher: "/admin/ai/notes/:id", method: "DELETE" as const, body: null },
+  ].map(({ matcher, method, body }) => ({
+    matcher,
+    methods: [method],
+    middlewares: [
+      requireUserActor,
+      rateLimit(() => RATE_LIMIT_PROFILES.ai_note, {
+        identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+      }),
+      ...(body === null ? [] : [validateAndTransformBody(body)]),
     ],
   })),
 ]

@@ -17,7 +17,12 @@ import { Input } from "@qticaret/admin-ui/ui/input"
 import { conversationsQuery, loadedConversations, useDeleteConversation } from "../api/queries"
 import type { Conversation } from "../api/types"
 import { groupConversations } from "../groups"
-import { DeleteConversationDialog, RenameConversationDialog } from "./conversation-dialogs"
+import { hasPlans } from "../api/planned"
+import {
+  ConversationHasPlansDialog,
+  DeleteConversationDialog,
+  RenameConversationDialog,
+} from "./conversation-dialogs"
 
 interface ConversationListProps {
   openId: string | null
@@ -108,6 +113,7 @@ export function ConversationList({ openId, onOpen, onNew, onDeleting }: Conversa
   const remove = useDeleteConversation()
   const [renaming, setRenaming] = useState<Conversation | null>(null)
   const [deleting, setDeleting] = useState<Conversation | null>(null)
+  const [held, setHeld] = useState(false)
   const conversations = loadedConversations(list.data)
   // By title, among those loaded: nothing is asked of the server
   const [search, setSearch] = useState("")
@@ -211,15 +217,25 @@ export function ConversationList({ openId, onOpen, onNew, onDeleting }: Conversa
             setDeleting(null)
           }}
           onConfirm={() => {
-            onDeleting(deleting.id)
-            remove.mutate(deleting.id, {
-              onError: () => {
+            const id = deleting.id
+            onDeleting(id)
+            remove.mutate(id, {
+              onError: (failure) => {
+                // A plan still waits in it (adr/0093 Ek "Planlı eylemler"): kept, and said why
+                if (hasPlans(failure)) {
+                  setHeld(true)
+                  if (id === openId) {
+                    onOpen(id)
+                  }
+                  return
+                }
                 toast.error(t("ai.chat.deleteError"))
               },
             })
           }}
         />
       ) : null}
+      <ConversationHasPlansDialog open={held} onOpenChange={setHeld} />
     </nav>
   )
 }

@@ -77,6 +77,8 @@ export const assistantTurnWorkflow = createWorkflow(
         service: access.service,
         conversation_id: run.conversation_id,
         error: run.error,
+        // adr/0093 Ek 2026-12-06: the panel's small "notes used" mark
+        notes_used: run.notes_used,
         messages:
           run.reply === null
             ? []

@@ -52,7 +52,21 @@ export interface ScreensBlock {
 // adr/0093 Ek 2026-12-04: an approved action's card, built by the server from its stored row
 export type { ActionBlock } from "./actions/types"
 
-export type Block = TextBlock | TableBlock | ChartBlock | ScreensBlock | ActionBlock
+/**
+ * adr/0093 Ek 2026-12-06: a note the assistant offers to keep among the
+ * shop's notes ("Mağaza notları"). Nothing is kept by the server: the
+ * panel shows the text with "Notlara ekle", and only that click keeps it
+ * (`POST /admin/ai/notes`, `source: "assistant"`). Only in an owner's or
+ * an admin's reply; its text passed the note's own gate (one line, at most
+ * 300 characters, no personal data).
+ */
+export interface NoteSuggestionBlock {
+  type: "note_suggestion"
+  text: string
+}
+
+export type Block =
+  TextBlock | TableBlock | ChartBlock | ScreensBlock | ActionBlock | NoteSuggestionBlock
 
 /** The most a block holds (the contract's numbers) and a turn shows. */
 export const CHAT_CAPS = {
