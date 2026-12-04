@@ -92,6 +92,7 @@ Hangi ekran için hangisi başlatılır (her biri ayrı terminalde, backend'den 
 | Ayarlar > SMS > Netgsm; sipariş ve kargo SMS'leri, toplu SMS | `pnpm dev:netgsm` | `NETGSM_BASE_URL=http://127.0.0.1:9106` |
 | Ayarlar > E-Fatura > Paraşüt; siparişteki fatura kartı | `pnpm dev:parasut` | `PARASUT_BASE_URL=http://127.0.0.1:9108`, `PARASUT_CLIENT_ID`, `PARASUT_CLIENT_SECRET` |
 | Ayarlar > Entegrasyonlar > Shopify; taşıma | `pnpm dev:shopify` | `SHOPIFY_BASE_URL=http://127.0.0.1:9107` |
+| WooCommerce bağlantısı (taşıma; panel ekranı sonraki PR'larda) | `pnpm dev:woocommerce` | `WOOCOMMERCE_BASE_URL=http://127.0.0.1:9115` |
 | Bütün e-postalar (`http://localhost:58025`) | `pnpm db:up` (Mailpit) | `EMAIL_TRANSPORT=mailpit`, `MAILPIT_URL=http://127.0.0.1:58025`, `EMAIL_FROM` |
 
 - Her sahte sunucu başlarken panelde gireceğiniz hesap bilgilerini yazar. Bu değerler sabittir; panel bağlantıyı çalıştırmalar arasında korur. Ayrıntılar `apps/backend/env.example`'da.

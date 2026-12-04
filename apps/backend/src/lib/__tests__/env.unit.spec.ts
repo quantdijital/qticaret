@@ -511,6 +511,7 @@ describe("parseEnv", () => {
     "PARASUT_BASE_URL",
     "BIRFATURA_BASE_URL",
     "SHOPIFY_BASE_URL",
+    "WOOCOMMERCE_BASE_URL",
     "META_GRAPH_BASE_URL",
     "GA4_BASE_URL",
     "TURKIYEAPI_BASE_URL",

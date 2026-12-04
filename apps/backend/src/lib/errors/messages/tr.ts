@@ -1865,6 +1865,41 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Shopify mağazası Türk lirası dışında bir para birimiyle satıyor; fiyatlar çevrilmeden taşınamaz.",
   "shopify.shop_domain_invalid": "Mağaza adresi magaza-adi.myshopify.com biçiminde olmalı.",
   "shopify.client_id_invalid": "İstemci kimliği (Client ID) geçersiz.",
+  "woocommerce.site_url_invalid":
+    "Site adresi https:// ile başlamalı (örneğin https://magazaniz.com); port, kullanıcı adı ya da soru işaretli ek olmadan.",
+  "woocommerce.consumer_key_invalid":
+    "Tüketici anahtarı ck_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
+  "woocommerce.consumer_secret_invalid":
+    "Tüketici gizli anahtarı cs_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
+  "woocommerce.site_redirects":
+    "Site bu adresten başka bir adrese yönlendiriyor. Tarayıcınızın adres çubuğunda açılan adresi (www ile ya da www olmadan) yazın.",
+  "woocommerce.key_refused":
+    "WooCommerce anahtarı kabul etmedi; anahtarın ve gizli anahtarın doğru olduğunu kontrol edin.",
+  "woocommerce.key_cannot_read":
+    "Anahtarın okuma izni yok ya da anahtarı oluşturan kullanıcı mağaza yöneticisi değil. Okuma izniyle yeni bir anahtar oluşturun.",
+  "woocommerce.not_found":
+    'Bu adreste WooCommerce REST API bulunamadı. Adresi ve WordPress\'te kalıcı bağlantı ayarının "Düz" olmadığını kontrol edin.',
+  "woocommerce.request_refused": "WooCommerce isteği reddetti.",
+  "woocommerce.page_too_large": "Site çok büyük bir yanıt gönderdi; taşıma durduruldu.",
+  "woocommerce.invalid_response": "Site WooCommerce'in beklenen yanıtını vermedi.",
+  "woocommerce.too_many_pages": "Liste beklenenden uzun; taşıma durduruldu.",
+  "woocommerce.site_busy":
+    "Site istekleri geri çevirmeye devam ediyor; bir süre sonra yeniden deneyin.",
+  "woocommerce.unreachable": "Siteye şu an ulaşılamıyor; bir süre sonra yeniden deneyin.",
+  "woocommerce.run_budget_spent":
+    "Taşıma bu çalıştırmada ayrılan süreyi doldurdu; yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.wait_budget_spent":
+    "Site istekleri çok uzun süre bekletti; taşıma durdu, yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.byte_budget_spent":
+    "Siteden bu çalıştırmada okunabilecek veri sınırına ulaşıldı; yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.merchant_invalid":
+    "Bu adreste WooCommerce REST API'ye ulaşılamadı. Sitenin tarayıcıda açılan adresini (www ile ya da www olmadan) yazın; WordPress'te kalıcı bağlantı ayarı \"Düz\" olmamalı.",
+  "woocommerce.secret_invalid":
+    "WooCommerce bu anahtarı kabul etmedi ya da anahtarın okuma izni yok. WooCommerce > Ayarlar > Gelişmiş > REST API'den okuma izinli yeni bir anahtar oluşturun.",
+  "shopify.merchant_invalid":
+    "Bu mağaza uygulamanın kuruluşunda değil. Uygulamayı mağazanın bağlı olduğu kuruluşta oluşturup mağazaya kurun.",
+  "shopify.secret_invalid":
+    "Shopify bu istemci kimliğini ya da istemci gizli anahtarını kabul etmedi. Bilgileri uygulamanın Dev Dashboard sayfasından yeniden kopyalayın.",
   "migration.image_address_refused":
     "Görsel adresi reddedildi: iç ağa ya da izin verilmeyen bir adrese gidiyor.",
   "migration.image_too_large": "Görsel 10 MB'tan büyük; taşınmadı.",

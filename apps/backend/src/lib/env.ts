@@ -202,6 +202,8 @@ const envSchema = z.object({
   BIRFATURA_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   // F14 (adr/0042): a fake Shopify for a migration on a developer's machine
   SHOPIFY_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // adr/0042: a fake WooCommerce site (REST API v3) for a migration on a developer's machine
+  WOOCOMMERCE_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   // F10.9: fake Meta Graph and GA4 Measurement Protocol in tests; refused when deployed
   META_GRAPH_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   GA4_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
@@ -450,6 +452,7 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     "PARASUT_BASE_URL",
     "BIRFATURA_BASE_URL",
     "SHOPIFY_BASE_URL",
+    "WOOCOMMERCE_BASE_URL",
     "META_GRAPH_BASE_URL",
     "GA4_BASE_URL",
     "TURKIYEAPI_BASE_URL",
