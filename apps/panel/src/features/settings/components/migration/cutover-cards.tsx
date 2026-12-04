@@ -13,6 +13,8 @@ import {
   useMarkCutover,
   useStartInvites,
 } from "@/features/settings/api/migration"
+import { migrationOverviewQuery } from "@/features/settings/api/migration-overview"
+import { InviteAudience } from "@/features/settings/components/migration/invite-audience"
 import { stepTitle } from "@/features/settings/components/migration/step-title"
 import { errorText } from "@/lib/errors"
 import { formatCount, formatDate } from "@qticaret/admin-ui/lib/format"
@@ -78,6 +80,7 @@ const COUNTS = ["queued", "invited", "waiting", "today"] as const
 export function InvitesCard({ className, step }: { className?: string; step?: number }) {
   const { t } = useTranslation()
   const status = useQuery(inviteStatusQuery())
+  const overview = useQuery(migrationOverviewQuery())
   const start = useStartInvites()
   const [confirming, setConfirming] = useState(false)
   return (
@@ -101,6 +104,8 @@ export function InvitesCard({ className, step }: { className?: string; step?: nu
           className="mt-auto self-start"
           disabled={start.isPending}
           onClick={() => {
+            // Who it goes to, counted again as the owner decides
+            void status.refetch()
             setConfirming(true)
           }}
         >
@@ -121,7 +126,9 @@ export function InvitesCard({ className, step }: { className?: string; step?: nu
             onError: (failure) => toast.error(errorText(t, failure)),
           })
         }}
-      />
+      >
+        <InviteAudience status={status.data} overview={overview.data} />
+      </ConfirmDialog>
     </SectionCard>
   )
 }
