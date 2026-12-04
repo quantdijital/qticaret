@@ -103,9 +103,16 @@ medusaIntegrationTestRunner({
       expect(queued.status).toBe(202)
       const job = await settled(queued.data.async_job.id)
       expect(job.result_summary).toMatchObject({ queued: 2, sent: 2, stopped: null })
+      // The invitations alone, by their idempotency key: signing up also mailed a code
+      const invitesTo = (address: string) =>
+        mail.messages.filter(
+          (message) =>
+            message.to.includes(address) &&
+            (message.headers["X-Qt-Key"] ?? "").startsWith("account.migration_invite:")
+        )
       const sentTo = (address: string) =>
         eventually(
-          () => Promise.resolve(mail.messages.filter((message) => message.to.includes(address))),
+          () => Promise.resolve(invitesTo(address)),
           (messages) => messages.length > 0
         )
       // No account yet: the sign-up page with the claim key; no address in the link
@@ -148,7 +155,8 @@ medusaIntegrationTestRunner({
         queued: 0,
         sent: 0,
       })
-      expect(mail.messages.filter((message) => message.to.includes(AYSE))).toHaveLength(1)
+      expect(invitesTo(AYSE)).toHaveLength(1)
+      expect(invitesTo("zaten@example.com")).toHaveLength(1)
     })
 
     it("gives a moved customer's account what moved only with the invitation's key", async () => {
