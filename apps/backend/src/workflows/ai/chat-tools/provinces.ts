@@ -28,6 +28,11 @@ import { REPORT_CURRENCY } from "../../../lib/reports/currencies"
 const MAX_PROVINCE_CHARS = 40
 const DEFAULT_ROWS = 15
 const MAX_ROWS = 81
+// A province with fewer orders than this is not named to the model (PR #707 review): with a
+// short period and another tool's order numbers, one order could be tied to its province.
+// The table the person sees names it: the data is theirs
+const MIN_NAMED_ORDERS = 3
+const FEW = { tr: "(az siparişli il)", en: "(province with few orders)" } as const
 
 interface ProvinceOrder {
   status: string
@@ -67,7 +72,7 @@ export const ordersByProvinceTool: ChatTool<z.infer<typeof ProvinceInput>> = {
   kind: "read",
   route: "/admin/reports/sales",
   description:
-    "Where the period's orders were shipped, by province (il) only: orders, sales and share per province, the most orders first, with how many orders had no address (digital or pickup). No street, district or buyer.",
+    "Where the period's orders were shipped, by province (il) only: orders, sales and share per province, the most orders first, with how many orders had no address (digital or pickup). No street, district or buyer. A province with fewer than 3 orders is not named to you; the table the person sees names it, so show the table rather than list those.",
   input: ProvinceInput,
   run: async (context, input) => {
     const range = rangeOfInput(input)
@@ -110,7 +115,8 @@ export const ordersByProvinceTool: ChatTool<z.infer<typeof ProvinceInput>> = {
       .sort((a, b) => b.orders - a.orders || b.kurus - a.kurus)
       .slice(0, input.limit)
       .map((row) => ({
-        province: row.province,
+        // Kept and shown as cleaned: nothing that reads as contact data stays in the stored table
+        province: redactPersonalData(row.province),
         orders: row.orders,
         sales: toMedusaAmount(kurus(row.kurus)),
         share: orders ? (row.orders / orders) * 100 : 0,
@@ -146,7 +152,9 @@ export const ordersByProvinceTool: ChatTool<z.infer<typeof ProvinceInput>> = {
         {
           ...dataset,
           masked: {
-            province: dataset.rows.map((row) => redactPersonalData(String(row["province"] ?? ""))),
+            province: listed.map((row) =>
+              row.orders < MIN_NAMED_ORDERS ? FEW[context.locale] : row.province
+            ),
           },
         },
       ]

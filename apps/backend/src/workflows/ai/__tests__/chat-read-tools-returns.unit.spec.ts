@@ -219,31 +219,54 @@ describe("orders_by_province", () => {
       rows: [
         order("İstanbul"),
         order("istanbul ", "50.00"),
+        order("İSTANBUL"),
         order("Ankara"),
         order("ali@example.com"),
         { ...order("İzmir"), status: "canceled" },
         { ...order(null), shipping_address: null },
         ...Array.from({ length: 60 }, (_, index) => order(`İl ${String(index)}`)),
       ],
-      count: 66,
+      count: 67,
     })
     const context = readContext({}, { resultBudget: 400 })
 
     const out = await ordersByProvinceTool.run(context, { period: "30d", limit: 81 })
 
     const text = modelText(out)
-    expect(out.model).toMatchObject({ orders: 65, orders_without_address: 1 })
-    expect(datasetNamed(context, "orders_by_province")?.rows[0]).toMatchObject({
-      province: "İstanbul",
-      orders: 2,
-      sales: 150,
-    })
+    expect(out.model).toMatchObject({ orders: 66, orders_without_address: 1 })
+    const kept = datasetNamed(context, "orders_by_province")?.rows ?? []
+    expect(kept[0]).toMatchObject({ province: "İstanbul", orders: 3, sales: 250 })
     for (const personal of ["example.com", "Moda", "Ali", "Kadıköy"]) {
       expect(text).not.toContain(personal)
     }
+    // PR #707 review: what reads as contact data is not kept in the stored table either
+    expect(JSON.stringify(kept)).not.toContain("example.com")
     // The budget cut the rows the model sees; the panel keeps them all
     const view = (out.model as { datasets: { rows: unknown[]; row_count: number }[] }).datasets[0]
     expect(view?.rows.length).toBeLessThan(view?.row_count ?? 0)
+  })
+
+  it("does not name a province with fewer than three orders to the model (PR #707 review)", async () => {
+    const order = (province: string) => ({
+      status: "completed",
+      currency_code: "try",
+      total: "100.00",
+      shipping_address: { province, city: "Merkez" },
+    })
+    ordersBetween.mockResolvedValue({
+      rows: [order("İstanbul"), order("İstanbul"), order("İstanbul"), order("Ardahan")],
+      count: 4,
+    })
+    const context = readContext({})
+
+    const out = await ordersByProvinceTool.run(context, { period: "30d", limit: 15 })
+
+    const text = modelText(out)
+    expect(text).toContain("İstanbul")
+    expect(text).not.toContain("Ardahan")
+    // The table the person sees names it: the data is theirs
+    const kept = datasetNamed(context, "orders_by_province")?.rows ?? []
+    expect(kept.map((row) => row["province"])).toEqual(["İstanbul", "Ardahan"])
   })
 
   it("falls back to the city when no province was given", () => {
