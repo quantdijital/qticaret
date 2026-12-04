@@ -2,6 +2,7 @@ import type { ICustomerModuleService, MedusaContainer } from "@medusajs/framewor
 import { Modules } from "@medusajs/framework/utils"
 import type { MigrationInviteVars } from "../../../lib/messaging/templates"
 import { claimToken } from "../../../lib/migration/claim"
+import { anyEmailOf } from "../../../lib/migration/customer-record"
 import { MIGRATION_MODULE } from "../../../modules/migration"
 import type MigrationModuleService from "../../../modules/migration/service"
 import { brandOf } from "../brand"
@@ -42,8 +43,9 @@ export async function loadMigrationInvite(
   if (!customer?.email || !item || item.adopted_at || !storefrontUrl) {
     return null
   }
+  // Whatever the case the account's address was written in: the claim compares lower-cased
   const [account] = await customers.listCustomers(
-    { email: customer.email, has_account: true },
+    { ...anyEmailOf([customer.email]), has_account: true },
     { take: 1, select: ["id"] }
   )
   const path = account ? SIGN_IN_PATH : REGISTER_PATH

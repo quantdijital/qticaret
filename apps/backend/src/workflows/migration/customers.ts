@@ -2,7 +2,13 @@ import type { ICustomerModuleService, MedusaContainer } from "@medusajs/framewor
 import { Modules } from "@medusajs/framework/utils"
 import { createCustomersWorkflow } from "@medusajs/medusa/core-flows"
 import { isValidationError } from "../../lib/errors"
-import { customerDataOf, emailKey, phoneOf, usableEmail } from "../../lib/migration/customer-record"
+import {
+  anyEmailOf,
+  customerDataOf,
+  emailKey,
+  phoneOf,
+  usableEmail,
+} from "../../lib/migration/customer-record"
 import { erasedEmailKeyOf, erasedKeyOf } from "../../lib/migration/erased"
 import type { SourceCustomer, StepProblem, StepProgress } from "../../lib/migration/types"
 import { MESSAGING_MODULE } from "../../modules/messaging"
@@ -173,7 +179,7 @@ export async function migrateCustomers(
     const batch = all.slice(start, start + BATCH)
     // Account-less ones only: a registered account is reached through the claim, never by e-mail
     const known = await service.listCustomers(
-      { email: batch.map((customer) => emailKey(customer.email)), has_account: false },
+      { ...anyEmailOf(batch.map((customer) => customer.email)), has_account: false },
       { select: ["id", "email"], take: null }
     )
     for (const row of known) {

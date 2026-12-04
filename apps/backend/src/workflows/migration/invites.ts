@@ -1,5 +1,6 @@
 import type { ICustomerModuleService, MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
+import { anyEmailOf, emailKey } from "../../lib/migration/customer-record"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
@@ -57,17 +58,18 @@ export async function inviteAudience(
         { id: ids, has_account: false },
         { select: ["email"], take: null }
       )
-      const emails = moved.map((row) => row.email)
+      const emails = moved.flatMap((row) => (row.email ? [row.email] : []))
+      // Whatever the case an account's address was written in, as the claim compares
       const accounts =
         emails.length === 0
           ? []
           : await customers.listCustomers(
-              { email: emails, has_account: true },
+              { ...anyEmailOf(emails), has_account: true },
               { select: ["email"], take: null }
             )
-      const held = new Set(accounts.map((row) => row.email))
+      const held = new Set(accounts.map((row) => emailKey(row.email)))
       for (const row of moved) {
-        counts[held.has(row.email) ? "has_account" : "no_account"] += 1
+        counts[row.email && held.has(emailKey(row.email)) ? "has_account" : "no_account"] += 1
       }
     }
     if (items.length < AUDIENCE_PAGE) {

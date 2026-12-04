@@ -1,5 +1,6 @@
 import type { ICustomerModuleService, MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
+import { anyEmailOf } from "../../lib/migration/customer-record"
 import { erasedEmailKeyOf, erasedKeyOf } from "../../lib/migration/erased"
 import { legacyWriteOf } from "../../lib/migration/legacy-order-rules"
 import type { PagedOrder, PagedPeopleSource } from "../../lib/migration/paged"
@@ -87,7 +88,7 @@ export async function writeOrderPage(
   ].filter((email) => !ids.has(email))
   if (emails.length > 0) {
     const known = await customers.listCustomers(
-      { email: emails, has_account: false },
+      { ...anyEmailOf(emails), has_account: false },
       { select: ["id", "email"], take: null }
     )
     known.forEach((row) => ids.set(emailKey(row.email), row.id))

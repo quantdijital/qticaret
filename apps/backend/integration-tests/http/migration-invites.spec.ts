@@ -81,6 +81,9 @@ medusaIntegrationTestRunner({
       // An account opened here before the migration, with the address of a moved customer
       const store = await createStorefront(getContainer())
       const account = await registerCustomer(http, store, AYSE)
+      // Kept as written, in another case than the old shop's (`Ayse.Tasinan@Example.com`):
+      // still the same person to the invitation, its counts and the claim
+      await customers().updateCustomers(account.id, { email: "AYSE.Tasinan@example.COM" })
       await move()
       // Nothing of the old shop reaches the account by its address alone
       expect(await migration().listLegacyOrders({ customer_id: account.id })).toHaveLength(0)

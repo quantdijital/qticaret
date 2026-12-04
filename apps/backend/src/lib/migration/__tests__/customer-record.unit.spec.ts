@@ -1,4 +1,4 @@
-import { cleanField, customerDataOf, phoneOf, usableEmail } from "../customer-record"
+import { anyEmailOf, cleanField, customerDataOf, phoneOf, usableEmail } from "../customer-record"
 import type { SourceCustomer } from "../types"
 
 /** A moved customer as written, whatever the source: no control or bidi characters (security review M1). */
@@ -66,6 +66,12 @@ describe("a moved customer's record", () => {
     expect(usableEmail("ayse@exam\u202Eple.com")).toBe(false)
     expect(usableEmail("ayse\u200B@example.com")).toBe(false)
     expect(usableEmail("ayse@example")).toBe(false)
+  })
+
+  it("matches an address whatever its stored case, ILIKE's own characters taken literally", () => {
+    expect(anyEmailOf(["Elif@Example.com", " elif@example.com", "a_b%c@x.com"])).toEqual({
+      $or: [{ email: { $ilike: "elif@example.com" } }, { email: { $ilike: "a\\_b\\%c@x.com" } }],
+    })
   })
 
   it("keeps a number it cannot read as Turkish as given, cleaned", () => {

@@ -16,6 +16,21 @@ const HIDDEN = /[\p{Cc}\p{Cf}]/u
 
 export const emailKey = (email: string): string => email.trim().toLowerCase()
 
+// ILIKE's own characters, taken literally
+const likeLiteral = (value: string): string => value.replace(/[\\%_]/g, (char) => `\\${char}`)
+
+/**
+ * A customer filter for any of these e-mails whatever their case: the
+ * customer module keeps an address as it was written (`Elif@…`), the
+ * claim compares lower-cased (`migration-claim`), so every match here
+ * does too. Callers key the rows by `emailKey`.
+ */
+export const anyEmailOf = (emails: readonly string[]) => ({
+  $or: [...new Set(emails.map(emailKey))].map((email) => ({
+    email: { $ilike: likeLiteral(email) },
+  })),
+})
+
 /** Whether the platform takes the address as a moved customer's e-mail. */
 export const usableEmail = (email: string): boolean =>
   EMAIL.test(email.trim()) && !HIDDEN.test(email)

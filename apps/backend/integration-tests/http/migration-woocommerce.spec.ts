@@ -359,6 +359,24 @@ medusaIntegrationTestRunner({
       expect(item?.invite_queued_at).not.toBeNull()
     })
 
+    // An address is kept as written (`Elif@…`): an account-less customer here is found whatever its case
+    it("finds an account-less customer here whatever the case of their stored address", async () => {
+      expect((await connect()).status).toBe(200)
+      const email = String(wooCustomer(2)["email"])
+      const shouted = email.toUpperCase()
+      const [existing] = await customers().createCustomers([{ email: shouted, first_name: "Can" }])
+      const moved = await run({ mode: "apply" })
+      expect(summaryOf(moved).counts["customer"]).toMatchObject({ created: 3, found: 1 })
+      // No second record for the same person, and their orders on the one there was
+      const same = (await customers().listCustomers({}, { take: null })).filter(
+        (person) => person.email.toLowerCase() === email
+      )
+      expect(same.map((person) => person.id)).toEqual([existing?.id])
+      expect((await archive()).find((row) => row.source_key === "1002")?.customer_id).toBe(
+        existing?.id
+      )
+    })
+
     it("never invites a guest buyer", async () => {
       expect((await connect()).status).toBe(200)
       expect((await run({ mode: "apply" })).status).toBe("succeeded")
