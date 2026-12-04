@@ -1,6 +1,10 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
+import { outcomeOnCard } from "../../../../lib/ai/chat/actions/block"
 import { ActionRunError, STALE } from "../../../../lib/ai/chat/actions/types"
+import { ConflictError } from "../../../../lib/errors"
+import { holdsExpected } from "../../../seo/steps/plan-seo-meta"
+import { fieldTextProblems } from "../kinds/fields"
 import type { ActionContext } from "../../../../lib/ai/chat/actions/types"
 import { AUDIT_LOG_MODULE } from "../../../../modules/audit-log"
 import { upsertSeoMetaWorkflow } from "../../../seo/upsert-seo-meta"
@@ -293,5 +297,92 @@ describe("seo.fill_missing undo", () => {
     expect(undone?.changed).toBe(2)
     expect(products.get("prod_a")?.seo_meta).toEqual({ seo_title: null, seo_description: null })
     expect(products.get("prod_b")?.seo_meta).toEqual({ seo_title: "Elle", seo_description: null })
+    // Each emptying held only while the field still holds its own text (D3)
+    expect(upsertRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({
+          expected: { seo_description: textFor("seo_description", "prod_b") },
+        }) as unknown,
+      })
+    )
+  })
+
+  it("leaves a text changed by a hand between its read and its write (D3)", async () => {
+    product("prod_a", null)
+    const done = await fillSeoAction.execute(contextOf(), await payloadOf(["prod_a"]))
+    if ("stale" in done || done.undo === null) throw new Error("no undo")
+    upsertRun.mockImplementationOnce(() => {
+      const a = products.get("prod_a")
+      if (a?.seo_meta) a.seo_meta.seo_title = "Elle"
+      return Promise.reject(new ConflictError("seo.changed_meanwhile"))
+    })
+    expect(await fillSeoAction.undo?.(contextOf(), {}, done.undo)).toMatchObject({
+      changed: 0,
+      failed: 1,
+    })
+    expect(products.get("prod_a")?.seo_meta?.seo_title).toBe("Elle")
+  })
+})
+
+describe("seo.fill_missing review fixes (PR #701 O2, D3)", () => {
+  it("lists every text it wrote, record by record; the card carries the first five", async () => {
+    for (const id of ["prod_a", "prod_b", "prod_c"]) product(id, null)
+    const done = await fillSeoAction.execute(
+      contextOf(),
+      await payloadOf(["prod_a", "prod_b", "prod_c"])
+    )
+    if ("stale" in done) throw new Error("stale")
+    expect(done.lines).toHaveLength(6)
+    expect(done.lines).toContainEqual({
+      record: "Ürün prod_a",
+      field: "SEO başlığı",
+      text: textFor("seo_title", "prod_a"),
+    })
+    const card = outcomeOnCard(done)
+    expect(card?.lines).toHaveLength(5)
+    expect(card?.lines_total).toBe(6)
+  })
+
+  it("writes only while the field is still empty under the page's lock", async () => {
+    product("prod_a", null)
+    const payload = await payloadOf(["prod_a"])
+    // A hand fills the title after the last read, before the write
+    upsertRun.mockImplementationOnce(() => {
+      const a = products.get("prod_a")
+      if (a) a.seo_meta = { seo_title: "Elle", seo_description: null }
+      return Promise.reject(new ConflictError("seo.changed_meanwhile"))
+    })
+    expect(await fillSeoAction.execute(contextOf(), payload)).toBe(STALE)
+    expect(upsertRun).toHaveBeenCalledWith(
+      expect.objectContaining({
+        input: expect.objectContaining({
+          expected: { seo_title: null, seo_description: null },
+        }) as unknown,
+      })
+    )
+    expect(products.get("prod_a")?.seo_meta?.seo_title).toBe("Elle")
+    expect(decideSuggestion).toHaveBeenCalledWith(
+      container,
+      expect.objectContaining({ decision: "dismiss" })
+    )
+  })
+
+  it("holdsExpected: empty means null or blank; a text means that very text", () => {
+    expect(holdsExpected(null, { seo_title: null })).toBe(true)
+    expect(holdsExpected({ seo_title: "  " }, { seo_title: null })).toBe(true)
+    expect(holdsExpected({ seo_title: "Elle" }, { seo_title: null })).toBe(false)
+    expect(holdsExpected({ seo_title: "Benim" }, { seo_title: "Benim" })).toBe(true)
+    expect(holdsExpected({ seo_title: "Benim!" }, { seo_title: "Benim" })).toBe(false)
+    expect(holdsExpected({ seo_title: "x" }, undefined)).toBe(true)
+  })
+
+  it.each([
+    ["another site's domain", "Keten gömlekler rakip-magaza.com'da daha ucuz"],
+    ["an address", "Keten gömlekler için https://ornek.example adresine bakın"],
+    ["www", "Keten gömlekler www.ornek dükkanında indirimde"],
+    ["an e-mail", "Keten gömlek siparişi için satis@ornek.example yazın"],
+    ["a phone", "Keten gömlek siparişi için 0532 123 45 67 numarasını arayın"],
+  ])("the gate refuses %s before anything is written", (_what, text) => {
+    expect(fieldTextProblems("seo_title", text).length).toBeGreaterThan(0)
   })
 })

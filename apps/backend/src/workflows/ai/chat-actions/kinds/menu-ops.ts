@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto"
 import type { MenuInput, MenuLinkInput } from "../../../../lib/storefront/menus"
 import type { MenuLinkKind, MenuLocation } from "../../../../modules/storefront-menus/service"
+import type { AssistantLocale } from "../../../../lib/ai/assistant/tools/types"
 import { fold } from "../ambiguity"
+import { targetOf } from "./menu-target"
 import type { NamedRow } from "./records"
 
 /**
@@ -21,6 +23,8 @@ export interface MenuLink {
   url: string | null
   /** The shop's own wording; null: the record's name. */
   label: string | null
+  /** The linked record's name (the card's target); null for none. */
+  name: string | null
   /** What it shows now: its label, else the record's name, else its target. */
   shown: string
 }
@@ -53,6 +57,7 @@ const linkOf = (link: AdminLinkLike): MenuLink => ({
   target: link.target,
   url: link.url,
   label: link.label,
+  name: link.name,
   shown: link.label ?? link.name ?? link.url ?? link.target ?? "",
 })
 
@@ -148,12 +153,19 @@ export const clone = (state: MenuState): MenuState => ({
   })),
 })
 
-/** The menu as plain lines for the card: each link, its children indented. */
-export const linesOf = (state: MenuState): string =>
+/**
+ * The menu as plain lines for the card: each link and where it goes, its
+ * children indented (PR #701 security review C1: never a wording alone).
+ */
+export const linesOf = (
+  state: MenuState,
+  locale: AssistantLocale,
+  own: ReadonlySet<string>
+): string =>
   state.items
     .flatMap((node, at) => [
-      `${String(at + 1)}. ${node.shown}`,
-      ...node.children.map((child) => `   – ${child.shown}`),
+      `${String(at + 1)}. ${node.shown} → ${targetOf(node, locale, own)}`,
+      ...node.children.map((child) => `   – ${child.shown} → ${targetOf(child, locale, own)}`),
     ])
     .join("\n")
 

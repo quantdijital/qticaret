@@ -36,6 +36,8 @@ const COLUMN_WORDS: Readonly<Record<string, Words>> = {
   record: { tr: "Kayıt", en: "Record" },
   fields: { tr: "Boş alanlar", en: "Empty fields" },
   link: { tr: "Bağlantı", en: "Link" },
+  target: { tr: "Hedef", en: "Target" },
+  text: { tr: "Yazılan metin", en: "Written text" },
 }
 
 export const columnOf = (key: string, format: CellFormat, locale: AssistantLocale): Column => ({
@@ -150,6 +152,10 @@ const WARNINGS = {
   no_audience: {
     tr: "Kitle seçilmedi; göndermeden önce taslakta kitleyi seçin.",
     en: "No audience is chosen; pick one in the draft before sending.",
+  },
+  external_link: {
+    tr: "Mağaza dışındaki bir adrese bağlantı eklenir; tablodaki adresi tam olarak kontrol edin.",
+    en: "A link to an address off the shop is added; check the full address in the table.",
   },
   live_now: {
     tr: "Menü değişikliği onaylanınca vitrinde hemen görünür.",

@@ -1,25 +1,35 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { z } from "@medusajs/framework/zod"
-import { columnOf, label, sentence, warning } from "../../../../lib/ai/chat/actions/texts"
+import { sentence } from "../../../../lib/ai/chat/actions/texts"
 import { STALE } from "../../../../lib/ai/chat/actions/types"
-import type { ActionContext, ActionKindDef } from "../../../../lib/ai/chat/actions/types"
+import type {
+  ActionContext,
+  ActionKindDef,
+  ActionOutcome,
+} from "../../../../lib/ai/chat/actions/types"
 import { menuInput } from "../../../../lib/storefront/menus"
 import type { MenuInput } from "../../../../lib/storefront/menus"
 import { existingRecords, isRecordKind } from "../../../storefront/menu-links"
 import { adminMenus } from "../../../storefront/menus-read"
 import { saveStorefrontMenuWorkflow } from "../../../storefront/menus"
+import { applyOps } from "./menu-apply"
+import { LOCATION_WORDS, menuCard } from "./menu-card"
 import { inputOf, linesOf, menuDigest, stateOf } from "./menu-ops"
 import type { MenuState } from "./menu-ops"
-import { MenuOp, applyOps } from "./menu-steps"
+import { RevertPart, revertParts } from "./menu-revert"
+import { MenuOp } from "./menu-steps"
+import { ownHostsOf } from "./menu-target"
 import { auditRecord, pickNamed } from "./records"
 
 /**
  * `menus.edit` (adr/0093 Ek 2026-12-06): a storefront menu's links added,
  * renamed, removed or moved, through the panel's own menu save (its
  * checks: places, limits, every record linked existing). Live once
- * written, so the card shows the menu before and after. Refused when the
- * menu was saved since the card (its content's digest); undo puts the
- * menu as it was while nobody saved it after.
+ * written, so the card shows the menu before and after, every link with
+ * where it goes (`menu-card.ts`). Refused when the menu was saved since
+ * the card (its content's digest). Undo puts the menu back whole while
+ * nobody saved it after; saved since, it undoes each step that still fits
+ * and counts the return partial (`menu-revert.ts`).
  */
 
 const MAX_OPS = 10
@@ -38,14 +48,10 @@ const Payload = z
     menu_id: z.string(),
     digest: z.string(),
     after: z.unknown(),
+    // Older cards carry none: their undo is whole or nothing
+    parts: z.array(RevertPart).default([]),
   })
   .strict()
-
-const LOCATION_WORDS = {
-  main: { tr: "Ana menü", en: "Main menu" },
-  top: { tr: "Üst bağlantılar", en: "Top links" },
-  footer: { tr: "Alt bilgi", en: "Footer" },
-} as const
 
 /** Every menu as the panel reads it, as states. */
 async function menusOf(container: MedusaContainer): Promise<MenuState[]> {
@@ -85,6 +91,51 @@ async function save(container: MedusaContainer, id: string, input: MenuInput) {
   await saveStorefrontMenuWorkflow(container).run({ input: { ...input, id } })
 }
 
+const NOT_BACK = {
+  tr: "Menü o arada değişti; eski hali geri konmadı.",
+  en: "The menu changed meanwhile; it was not put back.",
+}
+
+/** Saved since: each step that still fits is undone; none fitting, nothing is written. */
+async function undoInParts(
+  context: ActionContext,
+  id: string,
+  current: MenuState,
+  parts: readonly RevertPart[]
+): Promise<ActionOutcome> {
+  const reverted = revertParts(current, parts)
+  const input = menuInput.safeParse(inputOf(reverted.after))
+  if (reverted.done === 0 || !input.success) {
+    return { changed: 0, failed: 1, text: sentence(NOT_BACK, context.locale, {}) }
+  }
+  await save(context.container, id, input.data)
+  await auditRecord(
+    context,
+    "menus.edit.undo",
+    { type: "storefront_menu", id },
+    { parts: reverted.done, skipped: reverted.skipped }
+  )
+  return {
+    changed: reverted.done,
+    failed: reverted.skipped,
+    text:
+      reverted.skipped === 0
+        ? sentence(
+            { tr: "Menüdeki değişiklikler geri alındı.", en: "The menu's changes were undone." },
+            context.locale,
+            {}
+          )
+        : sentence(
+            {
+              tr: "Menüdeki {n} değişiklik geri alındı; {f} değişiklik o arada değiştiği için yerinde kaldı.",
+              en: "{n} of the menu's changes were undone; {f} stayed, changed meanwhile.",
+            },
+            context.locale,
+            { n: reverted.done, f: reverted.skipped }
+          ),
+  }
+}
+
 export const editMenuAction: ActionKindDef<Params> = {
   kind: "menus.edit",
   params: Params,
@@ -98,7 +149,8 @@ export const editMenuAction: ActionKindDef<Params> = {
       return found
     }
     const before = found.menu
-    const applied = await applyOps(context.container, before, params.ops, locale)
+    const own = await ownHostsOf(context.container)
+    const applied = await applyOps(context.container, before, params.ops, locale, own)
     if (!applied.ok) {
       return applied
     }
@@ -127,43 +179,14 @@ export const editMenuAction: ActionKindDef<Params> = {
     return {
       ok: true,
       proposal: {
-        payload: { menu_id: before.id, digest: menuDigest(before), after: checked.data },
-        preview: {
-          summary: sentence(
-            {
-              tr: "“{m}” menüsünde {n} değişiklik yapılacak; vitrinde hemen görünür.",
-              en: "{n} changes will be made to the menu “{m}”; they show at once.",
-            },
-            locale,
-            { m: before.title, n: applied.rows.length }
-          ),
-          fields: [
-            {
-              label: label("menu", locale),
-              value: `${before.title} · ${LOCATION_WORDS[before.location][locale]}`,
-            },
-          ],
-          table: {
-            columns: [
-              columnOf("link", "text", locale),
-              columnOf("before", "text", locale),
-              columnOf("after", "text", locale),
-              columnOf("state", "text", locale),
-            ],
-            rows: applied.rows.map((row) => ({ ...row })),
-          },
-          counts: {
-            targets: applied.rows.length,
-            changed: applied.rows.length,
-            unchanged: 0,
-            skipped: 0,
-          },
-          warnings: [warning("live_now", locale)],
-          body: linesOf(applied.after),
-          reversible: true,
-          screen: "menus",
-          target: { type: "menu", id: before.id },
+        // Exactly the menu the card lists: nothing the person did not see is written
+        payload: {
+          menu_id: before.id,
+          digest: menuDigest(before),
+          after: checked.data,
+          parts: applied.parts,
         },
+        preview: menuCard(before, applied, locale, own),
       },
     }
   },
@@ -182,15 +205,17 @@ export const editMenuAction: ActionKindDef<Params> = {
       digest: written === null ? null : menuDigest(written),
       // A list: the audit entry counts it, the undo reads it
       previous: [inputOf(current)],
+      parts: payload.parts,
     }
     await context.progress?.(undo)
+    const own = await ownHostsOf(context.container)
     await auditRecord(
       context,
       "menus.edit",
       { type: "storefront_menu", id: payload.menu_id },
       {
-        before: linesOf(current),
-        after: written === null ? null : linesOf(written),
+        before: linesOf(current, context.locale, own),
+        after: written === null ? null : linesOf(written, context.locale, own),
       }
     )
     return {
@@ -212,26 +237,14 @@ export const editMenuAction: ActionKindDef<Params> = {
       .nullable()
       .parse(undo["digest"] ?? null)
     const [previous] = z.array(z.unknown()).parse(undo["previous"])
+    const parts = z.array(RevertPart).parse(undo["parts"] ?? [])
     const current = await currentOf(context.container, id)
-    // Only a menu nobody saved since goes back
-    if (
-      current === null ||
-      digest === null ||
-      menuDigest(current) !== digest ||
-      previous === undefined
-    ) {
-      return {
-        changed: 0,
-        failed: 1,
-        text: sentence(
-          {
-            tr: "Menü o arada değişti; eski hali geri konmadı.",
-            en: "The menu changed meanwhile; it was not put back.",
-          },
-          context.locale,
-          {}
-        ),
-      }
+    if (current === null) {
+      return { changed: 0, failed: 1, text: sentence(NOT_BACK, context.locale, {}) }
+    }
+    // Saved since by someone: only the steps that still fit go back
+    if (digest === null || menuDigest(current) !== digest || previous === undefined) {
+      return undoInParts(context, id, current, parts)
     }
     await save(context.container, id, menuInput.parse(previous))
     await auditRecord(context, "menus.edit.undo", { type: "storefront_menu", id }, {})

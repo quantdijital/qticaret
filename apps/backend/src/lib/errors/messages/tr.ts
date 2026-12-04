@@ -1512,6 +1512,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu mağazada kargo, yalnız sepet tutarıyla ücretsiz olur; bu kupon kullanılamıyor.",
   "promotions.audience_invalid": "Kodu kimlerin kullanabileceği geçerli değil.",
   "seo.canonical_invalid": "Canonical adres bu sitede bir yol olmalı, örn. /urun/keten-gomlek.",
+  "seo.changed_meanwhile": "SEO alanları bu arada değişti; hiçbir şey yazılmadı.",
   "seo.entity_id_invalid": "Kayıt kimliği geçerli değil.",
   "seo.entity_type_invalid": "Kayıt türü geçerli değil.",
   "seo.entity_type_unknown": "Bu sayfa türü için SEO alanları yok.",

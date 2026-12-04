@@ -13,7 +13,16 @@ export interface ActionCard {
   fields: { label: string; value: string }[]
   table: { rows: Record<string, string | number | null>[]; total_rows: number } | null
   warnings: { code: string; text: string; count?: number }[]
-  result: { changed: number; failed: number; text?: string } | null
+  result: {
+    changed: number
+    failed: number
+    text?: string
+    lines?: { record: string; field: string; text: string }[]
+    lines_total?: number
+  } | null
+  body?: string | null
+  second_confirm?: { text: string } | null
+  external_link?: { host: string } | null
   error: { code: string; message: string } | null
   target: { type: string; id: string } | null
   undo_until: string | null

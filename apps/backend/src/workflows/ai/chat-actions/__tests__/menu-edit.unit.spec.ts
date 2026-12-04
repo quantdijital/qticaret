@@ -4,11 +4,14 @@ import { STALE } from "../../../../lib/ai/chat/actions/types"
 import type { MenuInput } from "../../../../lib/storefront/menus"
 import { AUDIT_LOG_MODULE } from "../../../../modules/audit-log"
 import { CONTENT_MODULE } from "../../../../modules/content"
+import { PLATFORM_SETTINGS_MODULE } from "../../../../modules/platform-settings"
 import { existingRecords } from "../../../storefront/menu-links"
 import { saveStorefrontMenuWorkflow } from "../../../storefront/menus"
 import { adminMenus } from "../../../storefront/menus-read"
 import { nameOf } from "../ambiguity"
+import { secondConfirmOf } from "../../../../lib/ai/chat/actions/block"
 import { editMenuAction } from "../kinds/menu"
+import { isAllowedAddress } from "../kinds/menu-target"
 import type { AdminLinkLike } from "../kinds/menu-ops"
 import { mayRun } from "../registry"
 
@@ -64,9 +67,18 @@ const entries = {
     Promise.resolve([{ id: "cnt_01JPAGEAAAAAAAAAAAAAAAAAA", title: "Hakkımızda" }])
   ),
 }
+const settings = {
+  getSection: jest.fn(() => Promise.resolve({ canonical_host: "www.bicak.example" })),
+}
 const container = {
   resolve: (key: string) =>
-    key === AUDIT_LOG_MODULE ? audit : key === CONTENT_MODULE ? entries : {},
+    key === AUDIT_LOG_MODULE
+      ? audit
+      : key === CONTENT_MODULE
+        ? entries
+        : key === PLATFORM_SETTINGS_MODULE
+          ? settings
+          : {},
 } as unknown as MedusaContainer
 
 const context: ActionContext = {
@@ -165,11 +177,19 @@ describe("menus.edit propose", () => {
       "Taşınacak",
     ])
     expect(made.proposal.preview.body?.split("\n").slice(0, 3)).toEqual([
-      "1. Tüm bıçaklar",
-      "2. home",
-      "3. Mutfak",
+      "1. Tüm bıçaklar → Kategori: Bıçaklar",
+      "2. home → Vitrin sayfası: home",
+      "3. Mutfak → Kategori: Mutfak",
+    ])
+    // Every row names where its link goes (security review C1)
+    expect(made.proposal.preview.table?.rows.map((row) => row["target"])).toEqual([
+      "Kategori: Mutfak",
+      "Kategori: Bıçaklar",
+      "Kategori: Çakılar",
+      "Kategori: Bıçaklar",
     ])
     expect(made.proposal.preview.warnings.map((each) => each.code)).toEqual(["live_now"])
+    expect(made.proposal.preview.external_link).toBeNull()
     expect(saveRun).not.toHaveBeenCalled()
   })
 
@@ -238,11 +258,131 @@ describe("menus.edit run and undo", () => {
       )
     )
     if ("stale" in again || again.undo === null) throw new Error("no undo")
+    // Another link renamed by hand after: the removed one still goes back, the hand's stays (D4)
     const first = menus[0]?.items[0]
     if (first) first.label = "Elle"
     expect(await editMenuAction.undo?.(context, {}, again.undo)).toMatchObject({
-      changed: 0,
-      failed: 1,
+      changed: 1,
+      failed: 0,
     })
+    expect(menus[0]?.items.map((each) => each.label ?? each.target)).toEqual([
+      "home",
+      "Elle",
+      "Kampanya",
+      "Kampanya",
+    ])
+  })
+})
+
+describe("menus.edit address links (security review C1)", () => {
+  it("shows an external address in full, names its host and asks a second time", async () => {
+    const url = "https://kotu-site.example/kampanyalar?ref=menu"
+    const made = await propose({
+      menu: "main",
+      ops: [{ op: "add", link: { kind: "url", url }, label: "Kampanyalar" }],
+    })
+    if (!made.ok) throw new Error(made.error)
+    const { preview, payload } = made.proposal
+    expect(preview.table?.rows[0]).toMatchObject({
+      link: "Kampanyalar",
+      target: `Dış adres: ${url}`,
+    })
+    expect(preview.body).toContain(`Kampanyalar → Dış adres: ${url}`)
+    expect(preview.external_link).toEqual({ host: "kotu-site.example" })
+    expect(preview.summary).toContain("Dış bağlantı: kotu-site.example.")
+    expect(preview.warnings.map((each) => each.code)).toContain("external_link")
+    expect(secondConfirmOf(preview, "tr")?.text).toContain("kotu-site.example")
+    // What runs is exactly the menu the card listed: no address the card did not show
+    const written = JSON.stringify((payload as { after: unknown }).after)
+    expect(written).toContain(url)
+    const urls = written.match(/https:\/\/[^"]+/g) ?? []
+    expect(urls.every((each) => preview.body?.includes(each))).toBe(true)
+  })
+
+  it("long addresses name the host first; the shop's own host and paths are not external", async () => {
+    const long = `https://www.bicak.example/${"a".repeat(70)}`
+    const made = await propose({
+      menu: "main",
+      ops: [
+        { op: "add", link: { kind: "url", url: long }, label: "Uzun" },
+        { op: "add", link: { kind: "url", url: "/indirim" }, label: "İndirim" },
+      ],
+    })
+    if (!made.ok) throw new Error(made.error)
+    expect(made.proposal.preview.table?.rows.map((row) => row["target"])).toEqual([
+      `Adres: www.bicak.example · ${long}`,
+      "Mağaza içi yol: /indirim",
+    ])
+    expect(made.proposal.preview.external_link).toBeNull()
+    expect(secondConfirmOf(made.proposal.preview, "tr")).toBeNull()
+  })
+
+  it.each([
+    "javascript:alert(1)",
+    "data:text/html,<b>x</b>",
+    "//kotu-site.example/x",
+    "https://kisi:parola@kotu-site.example/",
+    "https://kisi@kotu-site.example/",
+    "http://kotu-site.example/",
+    "ftp://kotu-site.example/",
+  ])("refuses %s", async (url) => {
+    expect(
+      await propose({ menu: "main", ops: [{ op: "add", link: { kind: "url", url }, label: "X" }] })
+    ).toMatchObject({ ok: false, error: "address_invalid" })
+    // The panel's own save refuses them too
+    expect(isAllowedAddress(url)).toBe(false)
+  })
+})
+
+describe("menus.edit return in parts (security review D4)", () => {
+  const runOf = async (ops: Record<string, unknown>[]) => {
+    const made = await propose({ menu: "main", ops })
+    if (!made.ok) throw new Error(made.error)
+    const done = await editMenuAction.execute(context, made.proposal.payload)
+    if ("stale" in done || done.undo === null) throw new Error("no undo")
+    return done.undo
+  }
+  const shown = () => menus[0]?.items.map((each) => each.label ?? each.target)
+
+  it("an unrelated link changed by hand: the added link still goes", async () => {
+    const undo = await runOf([
+      { op: "add", link: { kind: "url", url: "/pazar" }, label: "Pazar indirimi", position: 1 },
+    ])
+    const other = menus[0]?.items[2]
+    if (other) other.label = "Elle değişti"
+    expect(await editMenuAction.undo?.(context, {}, undo)).toMatchObject({ changed: 1, failed: 0 })
+    expect(shown()).not.toContain("Pazar indirimi")
+    expect(shown()).toContain("Elle değişti")
+  })
+
+  it("renamed and moved go back where they still fit; one changed by hand is skipped, partial", async () => {
+    const undo = await runOf([
+      { op: "rename", item: "Bıçaklar", label: "Tüm bıçaklar" },
+      { op: "move", item: "home", position: 3 },
+      { op: "add", link: { kind: "url", url: "/yeni" }, label: "Yeni" },
+    ])
+    // The added link renamed by hand: it is no longer what the action added
+    const added = menus[0]?.items.find((each) => each.label === "Yeni")
+    if (added) added.label = "Yeni (elle)"
+    const back = await editMenuAction.undo?.(context, {}, undo)
+    expect(back).toMatchObject({ changed: 2, failed: 1 })
+    expect(back?.text).toContain("yerinde kaldı")
+    expect(shown()?.slice(0, 2)).toEqual(["home", "pcat_1"])
+    expect(shown()).toContain("Yeni (elle)")
+  })
+
+  it("a removed link goes back to its place, at the end when the menu is shorter", async () => {
+    const undo = await runOf([{ op: "remove", item: "smitem_000000000005" }])
+    menus[0]?.items.splice(0, 2)
+    expect(await editMenuAction.undo?.(context, {}, undo)).toMatchObject({ changed: 1, failed: 0 })
+    expect(menus[0]?.items.map((each) => each.url)).toEqual(["/kampanya", "/kampanya-2"])
+  })
+
+  it("nothing fits any more: nothing is written", async () => {
+    const undo = await runOf([{ op: "rename", item: "Bıçaklar", label: "Tüm bıçaklar" }])
+    menus[0]?.items.splice(1, 1)
+    saveRun.mockClear()
+    expect(await editMenuAction.undo?.(context, {}, undo)).toMatchObject({ changed: 0, failed: 1 })
+    expect(saveRun).not.toHaveBeenCalled()
   })
 })

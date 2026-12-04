@@ -1,12 +1,10 @@
-import { z } from "@medusajs/framework/zod"
 import type { SeoFillField } from "../../../../lib/ai/bulk-seo"
-import { SEO_FILL_FIELDS } from "../../../../lib/ai/bulk-seo"
 import { sentence } from "../../../../lib/ai/chat/actions/texts"
 import { ActionRunError, STALE } from "../../../../lib/ai/chat/actions/types"
 import type {
   ActionContext,
-  ActionOutcome,
   ExecOutcome,
+  OutcomeLine,
   Stale,
 } from "../../../../lib/ai/chat/actions/types"
 import { errorSummary, logger } from "../../../../lib/logging"
@@ -16,8 +14,9 @@ import { decideSuggestion } from "../../decide-suggestion"
 import { suggestTextWorkflow } from "../../suggest-text"
 import { fieldTextProblems } from "./fields"
 import { auditRecord } from "./records"
-import { emptyFields, isEmpty, readSeoRecords } from "./seo-fill"
+import { emptyFields, fieldWords, isEmpty, readSeoRecords } from "./seo-fill"
 import type { SeoFillPayload, SeoFillRow, SeoFillType } from "./seo-fill"
+import type { Written } from "./seo-fill-undo"
 
 /**
  * `seo.fill_missing`'s run and undo (adr/0093 Ek 2026-12-06). Each record
@@ -29,7 +28,9 @@ import type { SeoFillPayload, SeoFillRow, SeoFillType } from "./seo-fill"
  * filled during the ask is left as it is. A few records at a time. Out of
  * credits, past the day's limit or with no service, the rest is skipped
  * and the result says so; nothing written at all fails with that reason.
- * Undo empties what it wrote, only where the field still holds its text.
+ * The write holds only while the field is still empty under the page's
+ * lock (PR #701 security review D3), and the result lists every text as
+ * written (O2). Undo: `seo-fill-undo.ts`.
  */
 
 /** Records asked for at once: an approval's click waits for the run. */
@@ -43,22 +44,6 @@ const CREDIT_STOPS: ReadonlySet<string> = new Set([
 ])
 
 const isStop = (key: string): boolean => STOP_KEYS.has(key) || CREDIT_STOPS.has(key)
-
-export interface Written {
-  entity_type: SeoFillType
-  id: string
-  field: SeoFillField
-  value: string
-}
-
-const WrittenList = z.array(
-  z.object({
-    entity_type: z.enum(["product", "category", "page"]),
-    id: z.string(),
-    field: z.enum(SEO_FILL_FIELDS),
-    value: z.string(),
-  })
-)
 
 type AskOutcome = { text: string; suggestion: string | null } | { stop: string } | null
 
@@ -111,6 +96,8 @@ async function settleSuggestion(
 
 interface Tally {
   written: Written[]
+  /** What the result card lists: each text as written, by record (security review O2). */
+  lines: OutcomeLine[]
   records: number
   failed: number
   skipped: number
@@ -147,16 +134,35 @@ async function fillOne(context: ActionContext, type: SeoFillType, row: SeoFillRo
     tally[texts.length === 0 && tally.stopped === null ? "failed" : "skipped"] += 1
     return
   }
-  await upsertSeoMetaWorkflow(context.container).run({
-    input: {
-      entity_type: type,
-      entity_id: row.id,
-      values: Object.fromEntries(writable.map((each) => [each.field, each.text])),
-    },
-  })
+  try {
+    await upsertSeoMetaWorkflow(context.container).run({
+      input: {
+        entity_type: type,
+        entity_id: row.id,
+        values: Object.fromEntries(writable.map((each) => [each.field, each.text])),
+        // Written only while still empty under the page's lock (security review D3)
+        expected: Object.fromEntries(writable.map((each) => [each.field, null])),
+      },
+    })
+  } catch (error) {
+    if (errorKeyOf(error) !== "seo.changed_meanwhile") {
+      throw error
+    }
+    // Filled by a hand between the read and the write: left as it is
+    for (const each of writable) {
+      await settleSuggestion(context, each.suggestion, false)
+    }
+    tally.skipped += 1
+    return
+  }
   for (const each of writable) {
     await settleSuggestion(context, each.suggestion, true)
     tally.written.push({ entity_type: type, id: row.id, field: each.field, value: each.text })
+    tally.lines.push({
+      record: row.name,
+      field: fieldWords([each.field], context.locale),
+      text: each.text,
+    })
   }
   tally.records += 1
   // Kept after each record: a run cut short stays undoable for what it wrote
@@ -186,7 +192,14 @@ export async function runSeoFill(
   context: ActionContext,
   payload: SeoFillPayload
 ): Promise<ExecOutcome | Stale> {
-  const tally: Tally = { written: [], records: 0, failed: 0, skipped: 0, stopped: null }
+  const tally: Tally = {
+    written: [],
+    lines: [],
+    records: 0,
+    failed: 0,
+    skipped: 0,
+    stopped: null,
+  }
   let next = 0
   const worker = async () => {
     while (tally.stopped === null) {
@@ -238,67 +251,7 @@ export async function runSeoFill(
         context.locale,
         { n: tally.records, f: tally.written.length }
       ) + stop,
+    lines: tally.lines,
     undo: { written: tally.written },
-  }
-}
-
-export async function undoSeoFill(
-  context: ActionContext,
-  undo: Record<string, unknown>
-): Promise<ActionOutcome> {
-  const written = WrittenList.parse(undo["written"] ?? [])
-  const byRecord = new Map<string, Written[]>()
-  for (const each of written) {
-    const key = `${each.entity_type}:${each.id}`
-    byRecord.set(key, [...(byRecord.get(key) ?? []), each])
-  }
-  let changed = 0
-  let failed = 0
-  for (const own of byRecord.values()) {
-    const first = own[0]
-    if (first === undefined) {
-      continue
-    }
-    const [now] = await readSeoRecords(context.container, first.entity_type, [first.id])
-    // Only a field still holding the text it wrote is emptied again
-    const still = own.filter((each) => now?.[each.field] === each.value)
-    if (still.length === 0) {
-      failed += 1
-      continue
-    }
-    try {
-      await upsertSeoMetaWorkflow(context.container).run({
-        input: {
-          entity_type: first.entity_type,
-          entity_id: first.id,
-          values: Object.fromEntries(still.map((each) => [each.field, null])),
-        },
-      })
-      changed += 1
-      await context.progress?.({})
-      await auditRecord(
-        context,
-        "seo.fill_missing.undo",
-        { type: `seo_${first.entity_type}`, id: first.id },
-        {
-          fields: still.map((each) => each.field),
-        }
-      )
-    } catch (error) {
-      failed += 1
-      logger.warn({ event: "ai.chat_seo_fill_undo_failed", err: errorSummary(error) })
-    }
-  }
-  return {
-    changed,
-    failed,
-    text: sentence(
-      {
-        tr: "{n} kaydın yazılan SEO metinleri yeniden boşaltıldı.",
-        en: "The SEO texts written on {n} records were emptied again.",
-      },
-      context.locale,
-      { n: changed }
-    ),
   }
 }

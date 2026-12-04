@@ -145,6 +145,33 @@ medusaIntegrationTestRunner({
         expect(await targets()).toEqual(["home"])
       })
 
+      it("shows an external address in full and asks a second time; never a script address (PR #701 C1)", async () => {
+        const url = "https://kotu-site.example/kampanyalar"
+        const card = await chat.proposed(owner.headers, "menus.edit", {
+          menu: "main",
+          ops: [{ op: "add", link: { kind: "url", url }, label: "Kampanyalar" }],
+        })
+
+        expect(card.external_link).toEqual({ host: "kotu-site.example" })
+        expect(card.second_confirm?.text).toContain("kotu-site.example")
+        expect(card.warnings.map((each) => each.code)).toContain("external_link")
+        expect(card.table?.rows[0]?.["target"]).toContain(url)
+        expect(card.body).toContain(url)
+        expect(await targets()).toEqual(["home"])
+
+        // What runs is the address the card showed, nothing else
+        await chat.click(card.action_id, "confirm", owner.headers)
+        const added = (await mainMenu())?.items[1] as (MenuLink & { url?: string }) | undefined
+        expect(added).toMatchObject({ kind: "url", url, label: "Kampanyalar" })
+
+        const { card: none, requests } = await chat.propose(owner.headers, "menus.edit", {
+          menu: "main",
+          ops: [{ op: "add", link: { kind: "url", url: "javascript:alert(1)" }, label: "X" }],
+        })
+        expect(none).toBeUndefined()
+        expect(JSON.stringify(requests[1]?.messages)).toContain("address_invalid")
+      })
+
       it("runs no planned change once the shop is restricted, but still makes a planned return", async () => {
         const later = await chat.proposed(
           owner.headers,

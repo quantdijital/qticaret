@@ -99,14 +99,14 @@ describe("a planned return (review O1)", () => {
     ])
   })
 
-  it("made in part (records moved meanwhile): the team is told too", async () => {
+  it("made in part (records moved meanwhile): the approver and the team are told it was not whole (PR #701 D4)", async () => {
     mockUndo.mockResolvedValueOnce({ text: "Kısmen geri alındı.", changed: 1, failed: 1 })
     const store = fakeStore([toReturn(1)])
 
     await run(store, "revert", { by: "scheduler", role: "admin" })
 
     expect(alerts()).toEqual([
-      ["ai.action_reverted", "user_1"],
+      ["ai.action_revert_failed", "user_1"],
       ["ai.action_team_revert_failed", null],
     ])
   })

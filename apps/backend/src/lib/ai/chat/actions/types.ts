@@ -93,10 +93,27 @@ export interface ActionTable {
   currency?: string
 }
 
+/** One text a run wrote, as its result card lists it (PR #701 security review O2). */
+export interface OutcomeLine {
+  record: string
+  field: string
+  text: string
+}
+
+/** Written lines a result card carries; the rest come from `GET …/rows?part=result`. */
+export const CARD_LINES = 5
+
 export interface ActionOutcome {
   text: string
   changed: number
   failed: number
+  /**
+   * What a run wrote that no person read before (`seo.fill_missing`'s
+   * texts): kept whole with the result, the card carries the first
+   * `CARD_LINES` and `lines_total`.
+   */
+  lines?: OutcomeLine[]
+  lines_total?: number
 }
 
 /** The card (the panel's contract: scratchpad eylem-sozlesme.md). Built by the server only. */
@@ -128,6 +145,12 @@ export interface ActionBlock {
    * more with this server text before it confirms; null for none.
    */
   second_confirm: { text: string } | null
+  /**
+   * A link this action adds off the shop's own hosts (`menus.edit`, PR
+   * #701 security review C1): the panel shows "Dış bağlantı: {host}"
+   * apart; several hosts come comma-joined. Null for none.
+   */
+  external_link: { host: string } | null
   /** Its planned times (adr/0093 Ek "Planlı eylemler"); null when it has none. */
   schedule: ActionSchedule | null
   /** "Şimdi uygula" is offered: a planned action not yet run (its person's own card). */
@@ -156,6 +179,8 @@ export interface ActionPreview {
   target: ActionBlock["target"]
   /** The shop's time zone its planned times are written in (set when it has any). */
   zone?: string
+  /** See `ActionBlock.external_link`; absent for none. */
+  external_link?: ActionBlock["external_link"]
 }
 
 export interface ActionContext {

@@ -137,7 +137,8 @@ export async function tellOutcome(
       await approver(row.status === "done" ? "ran" : "failed")
     } else if (input.op === "revert") {
       const whole = row.status === "undone" && (input.undone?.failed ?? 0) === 0
-      await approver(row.status === "undone" ? "reverted" : "revert_failed")
+      // A partial return (a part no longer fit) is told as not made, to both (PR #701 review D4)
+      await approver(whole ? "reverted" : "revert_failed")
       if (!whole) {
         await notifyTeam(container, row, "revert_failed", error)
       } else if (input.approverGone) {

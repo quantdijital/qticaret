@@ -22,7 +22,7 @@ export const AI_ACTION_ALERTS = {
     "ai.action_revert_failed": {
       title: "Eski haline dönüş yapılamadı: {{title}}",
       description:
-        "Değişiklik yerinde kaldı. Nedeni sohbetinizde yazılı; ilgili ekrandan elle düzeltebilirsiniz.",
+        "Değişiklik (ya da bir kısmı) yerinde kaldı. Nedeni sohbetinizde yazılı; ilgili ekrandan elle düzeltebilirsiniz.",
     },
     "ai.action_reminder": {
       title: "Yaklaşık bir saat sonra uygulanacak: {{title}}",
@@ -74,7 +74,8 @@ export const AI_ACTION_ALERTS = {
     },
     "ai.action_revert_failed": {
       title: "Planned return not made: {{title}}",
-      description: "The change stays. The reason is in your chat; fix it on its screen by hand.",
+      description:
+        "The change (or a part of it) stays. The reason is in your chat; fix it on its screen by hand.",
     },
     "ai.action_reminder": {
       title: "Runs in about an hour: {{title}}",

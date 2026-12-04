@@ -19,7 +19,8 @@ import type {
 import { SEO_ENTITIES } from "../../../seo/entities"
 import { readQuota } from "../../bulk-seo/read"
 import { taskFlagOpen } from "../../connections"
-import { runSeoFill, undoSeoFill } from "./seo-fill-run"
+import { runSeoFill } from "./seo-fill-run"
+import { undoSeoFill } from "./seo-fill-undo"
 
 /**
  * `seo.fill_missing` (adr/0093 Ek 2026-12-06): the EMPTY search title and

@@ -5,7 +5,7 @@ import type { Block } from "../blocks"
 import { DEFAULT_ZONE, scheduleText } from "./schedule"
 import { tensed } from "./tense"
 import { ACTION_TITLES, SECOND_CONFIRM, sentence } from "./texts"
-import { ACTION_STATUSES, CARD_ROWS, STUCK_MS, UNDO_TTL_MS } from "./types"
+import { ACTION_STATUSES, CARD_LINES, CARD_ROWS, STUCK_MS, UNDO_TTL_MS } from "./types"
 import type { ActionBlock, ActionKind, ActionOutcome, ActionPreview, ActionStatus } from "./types"
 
 /**
@@ -96,6 +96,18 @@ export function undoOpenOf(
 export const isActionStatus = (value: unknown): value is ActionStatus =>
   typeof value === "string" && (ACTION_STATUSES as readonly string[]).includes(value)
 
+/** A result as the card carries it: its written lines' first few and their count. */
+export function outcomeOnCard(outcome: ActionOutcome | null): ActionOutcome | null {
+  if (outcome?.lines === undefined) {
+    return outcome
+  }
+  return {
+    ...outcome,
+    lines: outcome.lines.slice(0, CARD_LINES),
+    lines_total: outcome.lines.length,
+  }
+}
+
 export function actionBlockOf(
   row: ActionRow,
   screens: readonly Pick<PanelScreen, "key" | "label">[],
@@ -139,7 +151,7 @@ export function actionBlockOf(
     reversible: preview.reversible,
     expires_at: iso(row.expires_at),
     undo_until: undoUntil === null ? null : iso(undoUntil),
-    result: row.result?.outcome ?? null,
+    result: outcomeOnCard(row.result?.outcome ?? null),
     undo_result: row.result?.undo_outcome ?? null,
     error:
       errorCode === null
@@ -148,6 +160,7 @@ export function actionBlockOf(
     screen: screen === undefined ? null : { key: screen.key, label: screen.label },
     target: row.result?.target ?? preview.target,
     second_confirm: secondConfirmOf(preview, row.locale),
+    external_link: preview.external_link ?? null,
     schedule:
       planned === null
         ? null
@@ -172,7 +185,12 @@ export const revertPending = (
   row.result.undo !== null
 
 /** Warnings that make the panel ask a second time with the server's sentence. */
-const SECOND_CONFIRM_WARNINGS: ReadonlySet<string> = new Set(["large_change", "all_products"])
+const SECOND_CONFIRM_WARNINGS: ReadonlySet<string> = new Set([
+  "large_change",
+  "all_products",
+  // A menu link off the shop (PR #701 security review C1)
+  "external_link",
+])
 
 export function secondConfirmOf(
   preview: Pick<ActionPreview, "summary" | "warnings">,

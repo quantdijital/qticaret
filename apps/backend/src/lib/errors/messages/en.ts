@@ -1511,6 +1511,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "promotions.audience_invalid": "Who may use the code is not valid.",
   "seo.canonical_invalid":
     "The canonical address must be a path on this site, e.g. /urun/keten-gomlek.",
+  "seo.changed_meanwhile": "The SEO fields changed meanwhile; nothing was written.",
   "seo.entity_id_invalid": "The record ID is not valid.",
   "seo.entity_type_invalid": "The record type is not valid.",
   "seo.entity_type_unknown": "This page type has no SEO fields.",

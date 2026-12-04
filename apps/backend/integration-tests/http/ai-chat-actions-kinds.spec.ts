@@ -109,6 +109,18 @@ medusaIntegrationTestRunner({
         expect((await seoOf(a)).seo_title).toBe(TITLE)
         expect((await seoOf(b)).seo_title).toBe(HAND)
         expect((await seoOf(c)).seo_title).toBe(HAND)
+        // The result card lists what was written, record by record (PR #701 review O2)
+        expect(confirmed.data.action.result?.lines).toEqual([
+          expect.objectContaining({ text: TITLE }),
+        ])
+        expect(confirmed.data.action.result?.lines_total).toBe(1)
+        const written = await settle(
+          http.get<{ rows: { text: string }[]; count: number }>(
+            `/admin/ai/chat/actions/${card.action_id}/rows?part=result`,
+            { headers: owner.headers }
+          )
+        )
+        expect(written.data).toMatchObject({ count: 1, rows: [{ text: TITLE }] })
         const entries = await getContainer()
           .resolve<AuditLogModuleService>(AUDIT_LOG_MODULE)
           .listAuditEntries({ resource_type: "ai_chat_action", resource_id: card.action_id })
