@@ -64,7 +64,7 @@ describe("chat read tools (2): roles and inputs", () => {
 
   it("bounds the province list and refuses a half range", async () => {
     expect(ordersByProvinceTool.input.safeParse({ limit: 82 }).success).toBe(false)
-    const out = await ordersByProvinceTool.run(readContext({}), { from: "2026-11-01" })
+    const out = await ordersByProvinceTool.run(readContext({}), { from: "2026-11-01", limit: 15 })
     expect(out.model).toMatchObject({ error: "invalid_range" })
   })
 })
