@@ -217,4 +217,16 @@ describe("Planlananlar", () => {
     expect(calls()).toContain(`POST ${PATH}/run-now`)
     expect(await screen.findByText("Bu işlem artık açık değil.")).toBeInTheDocument()
   })
+
+  it("opens with focus on its close button, never on a row's 'Şimdi uygula'", async () => {
+    serve((_method, url) =>
+      url === LIST ? answer(200, { scope: "own", actions: [row()] }) : undefined
+    )
+    renderWith(<PlannedButton compact={false} />)
+    const dialog = await openDialog()
+    expect(within(dialog).getByRole("button", { name: "Şimdi uygula" })).toBeInTheDocument()
+    await vi.waitFor(() => {
+      expect(document.activeElement).toBe(dialog.querySelector('[data-slot="dialog-close"]'))
+    })
+  })
 })

@@ -59,7 +59,7 @@ export function BlockView({
   // The same box either way: a click that ends the reveal still lands on the card's own button
   return (
     <div
-      className={cn("min-w-0", revealFrom !== undefined && "ai-reveal-block")}
+      className={cn("min-w-0 empty:hidden", revealFrom !== undefined && "ai-reveal-block")}
       style={revealFrom === undefined ? undefined : placeStyle(revealFrom)}
     >
       {card}

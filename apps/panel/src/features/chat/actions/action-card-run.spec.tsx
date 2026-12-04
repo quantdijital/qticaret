@@ -73,6 +73,32 @@ describe("a running action card", () => {
     expect(gets()).toBe(asked + 1)
   })
 
+  it("asks a plan whose time came every 5 s past a minute (the job may be late), not while hidden", async () => {
+    vi.useFakeTimers()
+    const due = block({
+      status: "scheduled",
+      can_run_now: true,
+      schedule: { run_at: new Date(Date.now() - 1_000).toISOString(), revert_at: null, text: "…" },
+    })
+    serve((method, url) =>
+      method === "GET" && url === PATH ? answer(200, { action: due }) : undefined
+    )
+    renderCard(due)
+    await act(() => vi.advanceTimersByTimeAsync(5_000))
+    expect(gets()).toBe(1)
+    // Past the plain card's minute it still asks: the minute job picks it up a little late
+    await act(() => vi.advanceTimersByTimeAsync(65_000))
+    expect(gets()).toBe(14)
+    expect(within(card()).queryByRole("button", { name: "Durumu yenile" })).toBeNull()
+    // A window in the background is not asked for
+    const hidden = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden")
+    await act(() => vi.advanceTimersByTimeAsync(20_000))
+    expect(gets()).toBe(14)
+    hidden.mockRestore()
+    await act(() => vi.advanceTimersByTimeAsync(5_000))
+    expect(gets()).toBe(15)
+  })
+
   it("waits for the first click when the server says one is in progress", async () => {
     serve((method, url) => {
       if (method === "POST") {

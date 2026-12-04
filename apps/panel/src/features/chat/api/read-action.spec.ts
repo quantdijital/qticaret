@@ -35,6 +35,12 @@ describe("an action block read", () => {
     expect(read?.counts).toEqual({ targets: 0, changed: 0, unchanged: 0, skipped: 1 })
   })
 
+  it("keeps who made the run when it is one of the two, else leaves it out", () => {
+    expect(actionOf({ ...block(), ran_by: "scheduler" })?.ran_by).toBe("scheduler")
+    expect(actionOf({ ...block(), ran_by: "person" })?.ran_by).toBe("person")
+    expect(actionOf({ ...block(), ran_by: "admin" })).not.toHaveProperty("ran_by")
+  })
+
   it("is read as a block of a message", () => {
     const card = block()
     const message = messageOf({ id: "m1", role: "assistant", blocks: [card, { type: "x" }] })

@@ -160,6 +160,15 @@ describe("a planned action card once it ran", () => {
     expect(await within(card()).findByRole("button", { name: "Geri al" })).toBeInTheDocument()
   })
 
+  it.each([
+    ["person", "Planlanmıştı; saatini beklemeden siz uyguladınız."],
+    ["scheduler", "Sizin onayınızla planlandı; planlanan saatte uygulandı."],
+  ] as const)("says who made the run (%s)", (ranBy, said) => {
+    renderCard(done({ schedule: plan("Cuma 12 Aralık 09:00'da uygulandı"), ran_by: ranBy }))
+    expect(within(card()).getByText(said)).toBeInTheDocument()
+    expect(within(card()).queryByText(/sistem uyguladı/)).toBeNull()
+  })
+
   it("says clearly when the role no longer allows cancelling the return", async () => {
     serve((method) => (method === "POST" ? refusal(403, "ai.action_forbidden") : undefined))
     renderCard(done({ undo_until: null, schedule: plan("… uygulandı"), can_cancel_revert: true }))
