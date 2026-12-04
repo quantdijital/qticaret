@@ -1,4 +1,5 @@
-import type { MedusaContainer } from "@medusajs/framework/types"
+import type { ICustomerModuleService, MedusaContainer } from "@medusajs/framework/types"
+import { Modules } from "@medusajs/framework/utils"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import { PLATFORM_SETTINGS_MODULE } from "../../modules/platform-settings"
@@ -26,6 +27,52 @@ export async function inviteStatus(container: Container, now: Date = new Date())
     invited: await count({ kind: "customer", invited_at: { $ne: null } }),
     waiting: await count(WAITING),
     today: await count({ kind: "customer", invited_at: { $gte: startOfDay(now) } }),
+  }
+}
+
+const AUDIENCE_PAGE = 500
+
+/**
+ * Who the invitations are for, before the owner queues them: moved
+ * customers (never guests, nor one whose record was already taken) whose
+ * address has no account here (they get the sign-up link) and those whose
+ * address has one (they get the sign-in link, the same key).
+ */
+export async function inviteAudience(
+  container: Container
+): Promise<{ no_account: number; has_account: number }> {
+  const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
+  const customers = container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
+  const counts = { no_account: 0, has_account: 0 }
+  for (let skip = 0; ; skip += AUDIENCE_PAGE) {
+    const items = await migration.listMigrationItems(
+      { kind: "customer", status: "done", target_id: { $ne: null }, adopted_at: null },
+      { select: ["source_key", "target_id"], skip, take: AUDIENCE_PAGE, order: { id: "ASC" } }
+    )
+    const ids = items.flatMap((item) =>
+      item.target_id && !item.source_key.startsWith("guest:") ? [item.target_id] : []
+    )
+    if (ids.length > 0) {
+      const moved = await customers.listCustomers(
+        { id: ids, has_account: false },
+        { select: ["email"], take: null }
+      )
+      const emails = moved.map((row) => row.email)
+      const accounts =
+        emails.length === 0
+          ? []
+          : await customers.listCustomers(
+              { email: emails, has_account: true },
+              { select: ["email"], take: null }
+            )
+      const held = new Set(accounts.map((row) => row.email))
+      for (const row of moved) {
+        counts[held.has(row.email) ? "has_account" : "no_account"] += 1
+      }
+    }
+    if (items.length < AUDIENCE_PAGE) {
+      return counts
+    }
   }
 }
 

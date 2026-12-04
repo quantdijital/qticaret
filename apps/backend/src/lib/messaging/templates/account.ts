@@ -8,9 +8,15 @@ export interface ResetVars {
   resetUrl: string
 }
 
-/** Moved from the shop's old platform (F14.5): the storefront's sign-up page, the address filled in. */
+/**
+ * Moved from the shop's old platform (F14.5): the storefront's page with
+ * the claim key: sign-up, or sign-in for one who already has an account
+ * here (the same key; their old records reach it through the claim).
+ */
 export interface MigrationInviteVars {
   registerUrl: string
+  /** They have an account here already: the link signs in, the words say so. */
+  signIn?: boolean
 }
 
 /** An e-mail address to confirm: a link to the storefront's page, and the code it carries. */
@@ -119,11 +125,24 @@ export const migrationInvite: MessageTemplate<MigrationInviteVars> = {
   editable: MIGRATION,
   ...withBody(
     editedBody(MIGRATION, ["account_invite"], "footer.account", (vars) => ({
-      account_invite: [
-        { kind: "paragraph", text: messageText("migration_invite.orders") },
-        { kind: "button", label: messageText("migration_invite.button"), url: vars.registerUrl },
-        { kind: "note", text: messageText("migration_invite.password") },
-      ],
+      account_invite: vars.signIn
+        ? [
+            { kind: "paragraph", text: messageText("migration_invite.orders_signin") },
+            {
+              kind: "button",
+              label: messageText("migration_invite.button_signin"),
+              url: vars.registerUrl,
+            },
+          ]
+        : [
+            { kind: "paragraph", text: messageText("migration_invite.orders") },
+            {
+              kind: "button",
+              label: messageText("migration_invite.button"),
+              url: vars.registerUrl,
+            },
+            { kind: "note", text: messageText("migration_invite.password") },
+          ],
     }))
   ),
   sample: { registerUrl: "https://magaza.example/hesap/kayit?email=ornek%40example.com" },

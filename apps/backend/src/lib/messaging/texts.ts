@@ -271,6 +271,9 @@ const TR: Readonly<Record<string, string>> = {
   "migration_invite.orders":
     "Hesabınızı aynı e-posta adresiyle açtığınızda önceki siparişleriniz ve adresleriniz hesabınızda görünür.",
   "migration_invite.button": "Hesabımı aç",
+  "migration_invite.orders_signin":
+    "Bu e-posta adresiyle zaten bir hesabınız var. Hesabınıza giriş yapın; önceki siparişleriniz ve adresleriniz hesabınıza taşınsın.",
+  "migration_invite.button_signin": "Giriş yap",
   "migration_invite.password":
     "Güvenliğiniz için eski şifreniz taşınmadı; hesabı açarken yeni bir şifre belirleyeceksiniz.",
   "password_reset.subject": "Şifrenizi yenileyin",

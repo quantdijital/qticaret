@@ -22,6 +22,26 @@ This e-mail was sent about your Örnek Mağaza account.
 }
 `;
 
+exports[`account.migration_invite, classic layout en sign in renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Örnek Mağaza has a new home: open your account</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Your previous orders are waiting for you in the new shop.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Our shop has moved</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Örnek Mağaza has moved to a new platform. As you have shopped with us before, we invite you to open your account here.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">You already have an account with this e-mail address. Sign in, and your previous orders and addresses will be moved to your account.</p><p style="margin:8px 0 24px"><a href="https://magaza.example/hesap/giris?davet=ornek" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Sign in</a></p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">This e-mail was sent about your Örnek Mağaza account.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Örnek Mağaza has a new home: open your account",
+  "text": "Our shop has moved
+
+Örnek Mağaza has moved to a new platform. As you have shopped with us before, we invite you to open your account here.
+
+You already have an account with this e-mail address. Sign in, and your previous orders and addresses will be moved to your account.
+
+Sign in: https://magaza.example/hesap/giris?davet=ornek
+
+—
+
+This e-mail was sent about your Örnek Mağaza account.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
 exports[`account.migration_invite, classic layout keeps the shop's own words as before 1`] = `
 {
   "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Kendi konumuz Örnek Mağaza</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Önceki siparişleriniz yeni mağazada sizi bekliyor.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Merhaba {müşteri_adı}</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Birinci satır<br>İkinci satır Örnek Mağaza</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Hesabınızı aynı e-posta adresiyle açtığınızda önceki siparişleriniz ve adresleriniz hesabınızda görünür.</p><p style="margin:8px 0 24px"><a href="https://magaza.example/hesap/kayit?email=ornek%40example.com" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Hesabımı aç</a></p><p style="font-family:Arial,Helvetica,sans-serif;font-size:13px;line-height:20px;margin:0 0 16px;color:#6b7280">Güvenliğiniz için eski şifreniz taşınmadı; hesabı açarken yeni bir şifre belirleyeceksiniz.</p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza hesabınız için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
@@ -58,6 +78,26 @@ Hesabınızı aynı e-posta adresiyle açtığınızda önceki siparişleriniz v
 Hesabımı aç: https://magaza.example/hesap/kayit?email=ornek%40example.com
 
 Güvenliğiniz için eski şifreniz taşınmadı; hesabı açarken yeni bir şifre belirleyeceksiniz.
+
+—
+
+Bu e-posta, Örnek Mağaza hesabınız için gönderildi.
+
+Örnek Mağaza · destek@magaza.example · +905321234567",
+}
+`;
+
+exports[`account.migration_invite, classic layout tr sign in renders exactly as before 1`] = `
+{
+  "html": "<!doctype html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Örnek Mağaza yenilendi: hesabınızı açın</title></head><body style="margin:0;padding:0;background:#f3f4f6"><div style="display:none;max-height:0;overflow:hidden">Önceki siparişleriniz yeni mağazada sizi bekliyor.</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:8px;overflow:hidden"><tr><td style="background:#2f6feb;padding:16px 24px"><img src="https://cdn.magaza.example/logo.png" alt="Örnek Mağaza" height="32" style="display:block;height:32px;border:0"></td></tr><tr><td style="padding:24px"><h1 style="font-family:Arial,Helvetica,sans-serif;font-size:20px;line-height:28px;margin:0 0 16px;color:#111827">Mağazamız yeni adresinde</h1><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Örnek Mağaza yeni altyapısına taşındı. Daha önce alışveriş yaptığınız için hesabınızı burada açmanızı rica ediyoruz.</p><p style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:22px;margin:0 0 16px;color:#111827">Bu e-posta adresiyle zaten bir hesabınız var. Hesabınıza giriş yapın; önceki siparişleriniz ve adresleriniz hesabınıza taşınsın.</p><p style="margin:8px 0 24px"><a href="https://magaza.example/hesap/giris?davet=ornek" style="font-family:Arial,Helvetica,sans-serif;display:inline-block;background:#2f6feb;color:#ffffff;text-decoration:none;font-size:15px;font-weight:bold;padding:12px 20px;border-radius:6px">Giriş yap</a></p></td></tr><tr><td style="padding:16px 24px;border-top:1px solid #e5e7eb"><p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;line-height:18px;margin:0;color:#6b7280">Bu e-posta, Örnek Mağaza hesabınız için gönderildi.<br>Örnek Mağaza · destek@magaza.example · +905321234567</p></td></tr></table></td></tr></table></body></html>",
+  "subject": "Örnek Mağaza yenilendi: hesabınızı açın",
+  "text": "Mağazamız yeni adresinde
+
+Örnek Mağaza yeni altyapısına taşındı. Daha önce alışveriş yaptığınız için hesabınızı burada açmanızı rica ediyoruz.
+
+Bu e-posta adresiyle zaten bir hesabınız var. Hesabınıza giriş yapın; önceki siparişleriniz ve adresleriniz hesabınıza taşınsın.
+
+Giriş yap: https://magaza.example/hesap/giris?davet=ornek
 
 —
 

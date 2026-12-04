@@ -141,6 +141,9 @@ export const MESSAGE_TEXTS_EN: Readonly<Record<string, string>> = {
   "migration_invite.orders":
     "When you open your account with the same e-mail address, your previous orders and addresses appear in it.",
   "migration_invite.button": "Open my account",
+  "migration_invite.orders_signin":
+    "You already have an account with this e-mail address. Sign in, and your previous orders and addresses will be moved to your account.",
+  "migration_invite.button_signin": "Sign in",
   "migration_invite.password":
     "For your security your old password was not moved; you will set a new one when you open your account.",
   "password_reset.subject": "Reset your password",
