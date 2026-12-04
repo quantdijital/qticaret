@@ -125,8 +125,13 @@ medusaIntegrationTestRunner({
       )
 
       expect(answers.map((answer) => answer.status)).toEqual([404, 404, 404, 404, 404])
-      // The same body for all: nothing tells another's order from none
-      expect(new Set(answers.map((answer) => JSON.stringify(answer.data))).size).toBe(1)
+      // The same body for all: nothing tells another's order from none. Every error body
+      // carries its own `request_id` (error-handler.ts), so the bodies are compared without it
+      const bodies = answers.map((answer) =>
+        JSON.stringify({ ...(answer.data as Record<string, unknown>), request_id: undefined })
+      )
+      expect(new Set(bodies).size).toBe(1)
+      expect(JSON.parse(bodies[0] ?? "{}")).toMatchObject({ message: "legacy_orders.unknown" })
       expect(theirs.status).toBe(200)
     })
 
@@ -210,10 +215,13 @@ medusaIntegrationTestRunner({
       )
       const actions = data.audit_entries.map((entry) => entry.action)
 
+      // The audit layer names the action from the path, every id segment as `:id`
+      // (registry.ts `describeRoute`); the record's resource is the customer (`params.id`),
+      // which is how both entries were found above (`resource_id`)
       expect(actions).toEqual(
         expect.arrayContaining([
           "GET /admin/customers/:id/legacy-orders",
-          "GET /admin/customers/:id/legacy-orders/:order_id",
+          "GET /admin/customers/:id/legacy-orders/:id",
         ])
       )
       expect(data.audit_entries.map((entry) => entry.request_id)).toEqual(

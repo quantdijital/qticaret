@@ -12,6 +12,7 @@ import { isHttpsUrl } from "../security/https-url"
 import { LEGACY_ORDER_STATUSES, legacyOrderDetailSchema } from "./legacy-order"
 import type { LegacyOrderDetail } from "./legacy-order"
 import { erasedLegacyDetail } from "./legacy-order-rules"
+import { amountText, canonicalAmount, currencyDigits } from "./legacy-amount"
 
 /**
  * What the read routes answer of an old order (adr/0042 §4): built field by
@@ -85,25 +86,6 @@ const isoOrNull = (value: unknown): string | null => {
   return Number.isNaN(date.getTime()) ? null : date.toISOString()
 }
 
-/**
- * A bigNumber column as exact text: its raw form first ("1299.90" stays
- * so), else the number. Null for a missing one.
- */
-export function amountText(row: LegacyOrderRow, column: string): string | null {
-  const raw = row[`raw_${column}`] as { value?: unknown } | null | undefined
-  if (raw && (typeof raw.value === "string" || typeof raw.value === "number")) {
-    return String(raw.value)
-  }
-  const value = row[column]
-  if (typeof value === "number" && Number.isFinite(value)) {
-    return String(value)
-  }
-  if (typeof value === "string" && value !== "") {
-    return value
-  }
-  return null
-}
-
 const statusOf = (value: unknown): LegacyOrderStatusCode | null =>
   (LEGACY_ORDER_STATUSES as readonly unknown[]).includes(value)
     ? (value as LegacyOrderStatusCode)
@@ -117,7 +99,7 @@ const shortLine = z.object({
 })
 
 /** The short form's lines (`lines: { lines: [...] }`); an unreadable entry is left out. */
-export function shortLines(value: unknown): LegacyOrderLine[] {
+export function shortLines(value: unknown, digits = 2): LegacyOrderLine[] {
   const list = (value as { lines?: unknown } | null | undefined)?.lines
   if (!Array.isArray(list)) {
     return []
@@ -133,7 +115,7 @@ export function shortLines(value: unknown): LegacyOrderLine[] {
             quantity: line.data.quantity,
             unit_price: null,
             subtotal: null,
-            total: line.data.total,
+            total: canonicalAmount(line.data.total, digits),
             tax: null,
           },
         ]
@@ -173,22 +155,33 @@ const addressOf = (address: DetailAddress | null): LegacyOrderAddress | null =>
         email: address.email,
       }
 
-const lineOf = (line: LegacyOrderDetail["lines"][number]): LegacyOrderLine => ({
-  title: line.title,
-  variant: line.variant,
-  sku: line.sku,
-  quantity: line.quantity,
-  unit_price: line.unit_price,
-  subtotal: line.subtotal,
-  total: line.total,
-  tax: line.tax,
-})
+/** Amounts in one form (`canonicalAmount`), in the order's currency's decimals. */
+interface Money {
+  (value: string): string
+  (value: string | null): string | null
+}
+const moneyIn = (digits: number): Money =>
+  ((value: string | null) => (value === null ? null : canonicalAmount(value, digits))) as Money
+
+const lineOf =
+  (money: Money) =>
+  (line: LegacyOrderDetail["lines"][number]): LegacyOrderLine => ({
+    title: line.title,
+    variant: line.variant,
+    sku: line.sku,
+    quantity: line.quantity,
+    unit_price: money(line.unit_price),
+    subtotal: money(line.subtotal),
+    total: money(line.total),
+    tax: money(line.tax),
+  })
 
 const isErased = (row: LegacyOrderRow) =>
   row["erased_at"] !== null && row["erased_at"] !== undefined
 
 function summaryOf(row: LegacyOrderRow, full: boolean): StoreLegacyOrderSummary {
   const lines = shortLines(row["lines"])
+  const digits = currencyDigits(row["currency_code"])
   return {
     id: String(row["id"]),
     number: String(row["number"]),
@@ -197,7 +190,7 @@ function summaryOf(row: LegacyOrderRow, full: boolean): StoreLegacyOrderSummary 
     status_code: statusOf(row["status_code"]),
     source_status: textOrNull(row["source_status"]) ?? textOrNull(row["status"]),
     currency_code: String(row["currency_code"]),
-    total: amountText(row, "total") ?? "0",
+    total: amountText(row, "total", digits) ?? canonicalAmount("0", digits),
     item_count: lines.reduce((sum, line) => sum + line.quantity, 0),
   }
 }
@@ -230,6 +223,14 @@ export function legacyOrderView(
   // An erased customer's order is shown erased whatever is stored (KVKK): never trust the write
   const detail = erased ? erasedLegacyDetail(row["detail"]) : detailOf(row["detail"])
   const head = summaryOf(row, detail !== null)
+  const digits = currencyDigits(row["currency_code"])
+  const money = moneyIn(digits)
+  const amount = (column: string) => amountText(row, column, digits)
+  const charge = ({ title, total, tax }: { title: string; total: string; tax: string | null }) => ({
+    title,
+    total: money(total),
+    tax: money(tax),
+  })
   const view: StoreLegacyOrder = {
     id: head.id,
     number: head.number,
@@ -240,12 +241,12 @@ export function legacyOrderView(
     currency_code: head.currency_code,
     totals: {
       total: head.total,
-      subtotal: amountText(row, "subtotal"),
-      discount_total: amountText(row, "discount_total"),
-      shipping_total: amountText(row, "shipping_total"),
-      fee_total: amountText(row, "fee_total"),
-      tax_total: amountText(row, "tax_total"),
-      refunded_total: amountText(row, "refunded_total"),
+      subtotal: amount("subtotal"),
+      discount_total: amount("discount_total"),
+      shipping_total: amount("shipping_total"),
+      fee_total: amount("fee_total"),
+      tax_total: amount("tax_total"),
+      refunded_total: amount("refunded_total"),
       prices_include_tax:
         typeof row["prices_include_tax"] === "boolean" ? row["prices_include_tax"] : null,
     },
@@ -256,16 +257,23 @@ export function legacyOrderView(
     completed_at: isoOrNull(row["completed_at"]),
     billing: addressOf(detail?.billing ?? null),
     shipping: addressOf(detail?.shipping ?? null),
-    lines: detail ? detail.lines.map(lineOf) : shortLines(row["lines"]),
-    shipping_lines: (detail?.shipping_lines ?? []).map(({ title, total, tax }) => ({
-      title,
-      total,
-      tax,
+    lines: detail ? detail.lines.map(lineOf(money)) : shortLines(row["lines"], digits),
+    shipping_lines: (detail?.shipping_lines ?? []).map(charge),
+    fee_lines: (detail?.fee_lines ?? []).map(charge),
+    coupon_lines: (detail?.coupon_lines ?? []).map(({ code, discount }) => ({
+      code,
+      discount: money(discount),
     })),
-    fee_lines: (detail?.fee_lines ?? []).map(({ title, total, tax }) => ({ title, total, tax })),
-    coupon_lines: (detail?.coupon_lines ?? []).map(({ code, discount }) => ({ code, discount })),
-    tax_lines: (detail?.tax_lines ?? []).map(({ label, rate, total }) => ({ label, rate, total })),
-    refunds: (detail?.refunds ?? []).map(({ at, total, reason }) => ({ at, total, reason })),
+    tax_lines: (detail?.tax_lines ?? []).map(({ label, rate, total }) => ({
+      label,
+      rate,
+      total: money(total),
+    })),
+    refunds: (detail?.refunds ?? []).map(({ at, total, reason }) => ({
+      at,
+      total: money(total),
+      reason,
+    })),
     tracking: (detail?.tracking ?? []).map(({ carrier, number, url, shipped_at }) => ({
       carrier,
       number,

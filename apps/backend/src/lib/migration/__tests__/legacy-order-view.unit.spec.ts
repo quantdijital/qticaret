@@ -1,4 +1,5 @@
-import { legacyOrderSummary, legacyOrderView, amountText, shortLines } from "../legacy-order-view"
+import { amountText } from "../legacy-amount"
+import { legacyOrderSummary, legacyOrderView, shortLines } from "../legacy-order-view"
 import type { LegacyOrderRow } from "../legacy-order-view"
 import { legacyDetail, legacyFull } from "./legacy-order-fixture"
 
@@ -103,7 +104,7 @@ describe("legacy order view", () => {
       form: "short",
       status_code: null,
       source_status: "fulfilled",
-      totals: { total: "450", subtotal: null, prices_include_tax: null },
+      totals: { total: "450.00", subtotal: null, prices_include_tax: null },
       billing: null,
       tracking: [],
       invoice: null,
@@ -157,7 +158,7 @@ describe("legacy order view", () => {
 
   it("keeps an amount exact and leaves out a line it cannot read", () => {
     expect(amountText({ raw_total: { value: "1299.90" }, total: 1299.9 }, "total")).toBe("1299.90")
-    expect(amountText({ total: 12.5 }, "total")).toBe("12.5")
+    expect(amountText({ total: 12.5 }, "total")).toBe("12.50")
     expect(amountText({ total: null }, "total")).toBeNull()
     expect(shortLines({ lines: [{ title: 1 }, ...SHORT_LINES.lines] })).toHaveLength(1)
     expect(shortLines(null)).toEqual([])
