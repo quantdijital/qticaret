@@ -28,10 +28,38 @@ const Draft = z
   .object({
     kind: z.enum(["post", "page"]),
     title: z.string().trim().min(2).max(120),
-    paragraphs: z.array(z.string().trim().min(1).max(PARAGRAPH_CHARS)).min(1).max(MAX_PARAGRAPHS),
+    // A post's text; a page has none here (its text is its sections', `pageTextRefusal`)
+    paragraphs: z
+      .array(z.string().trim().min(1).max(PARAGRAPH_CHARS))
+      .min(1)
+      .max(MAX_PARAGRAPHS)
+      .optional(),
     excerpt: z.string().trim().min(1).max(300).optional(),
   })
   .strict()
+
+/**
+ * A page's text is written in its sections in the theme editor (adr/0073
+ * Ek 2026-11-19 (2) K2): the content workflow refuses a page's `body`, so
+ * a card never offers one. A post needs its paragraphs. Null when fine.
+ */
+export function pageTextRefusal(
+  kind: "post" | "page",
+  paragraphs: readonly string[] | undefined,
+  creating: boolean
+): { ok: false; error: string; hint: string } | null {
+  if (kind === "page" && paragraphs !== undefined) {
+    return {
+      ok: false,
+      error: "page_text_in_editor",
+      hint: "A page's text is written in its sections in the theme editor; leave paragraphs out (title and excerpt only) and tell the person to write the text there.",
+    }
+  }
+  if (kind === "post" && creating && paragraphs === undefined) {
+    return { ok: false, error: "paragraphs_required", hint: "A post needs its paragraphs." }
+  }
+  return null
+}
 
 /** Paragraphs as the content editor's document: one plain paragraph each. */
 export const docOf = (paragraphs: readonly string[]): ContentDoc => ({
@@ -46,7 +74,7 @@ export function draftProblems(draft: z.infer<typeof Draft>): string | null {
     return `title: ${title.join(", ")}`
   }
   for (const [index, text] of [
-    ...draft.paragraphs,
+    ...(draft.paragraphs ?? []),
     ...(draft.excerpt === undefined ? [] : [draft.excerpt]),
   ].entries()) {
     const problems = suggestionProblems(CHAT_TASK, text)
@@ -68,6 +96,10 @@ export const createDraftAction: ActionKindDef<z.infer<typeof Draft>> = {
   permission: ["POST", "/admin/content"],
   undoable: true,
   propose(context, params) {
+    const refused = pageTextRefusal(params.kind, params.paragraphs, true)
+    if (refused !== null) {
+      return Promise.resolve(refused)
+    }
     const problem = draftProblems(params)
     if (problem !== null) {
       return Promise.resolve({
@@ -77,14 +109,14 @@ export const createDraftAction: ActionKindDef<z.infer<typeof Draft>> = {
       })
     }
     const { locale } = context
-    const body = params.paragraphs.join("\n\n")
+    const body = (params.paragraphs ?? []).join("\n\n")
     return Promise.resolve({
       ok: true,
       proposal: {
         payload: {
           kind: params.kind,
           title: params.title,
-          paragraphs: params.paragraphs,
+          ...(params.paragraphs === undefined ? {} : { paragraphs: params.paragraphs }),
           ...(params.excerpt === undefined ? {} : { excerpt: params.excerpt }),
         },
         preview: {
@@ -123,7 +155,7 @@ export const createDraftAction: ActionKindDef<z.infer<typeof Draft>> = {
         values: {
           title: draft.title,
           status: "draft",
-          body: docOf(draft.paragraphs),
+          ...(draft.paragraphs === undefined ? {} : { body: docOf(draft.paragraphs) }),
           ...(draft.excerpt === undefined ? {} : { excerpt: draft.excerpt }),
         },
       },

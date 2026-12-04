@@ -12,7 +12,19 @@ import { CHAT_TASK } from "../../registry/assistant-tasks"
  * line stands for from a server note.
  */
 
-export type ChoiceType = "category" | "collection" | "tag" | "brand" | "product"
+export type ChoiceType =
+  | "category"
+  | "collection"
+  | "tag"
+  | "brand"
+  | "product"
+  // adr/0093 Ek 2026-12-06: a page or post, a menu or its link, a saved audience
+  | "page"
+  | "post"
+  | "menu"
+  | "menu_item"
+  | "segment"
+  | "customer_group"
 
 export interface Choice {
   type: ChoiceType
@@ -31,6 +43,12 @@ const TYPE_WORDS: Readonly<Record<ChoiceType, Readonly<Record<AssistantLocale, s
   tag: { tr: "Etiket", en: "Tag" },
   brand: { tr: "Marka", en: "Brand" },
   product: { tr: "Ürün", en: "Product" },
+  page: { tr: "Sayfa", en: "Page" },
+  post: { tr: "Blog yazısı", en: "Blog post" },
+  menu: { tr: "Menü", en: "Menu" },
+  menu_item: { tr: "Menü bağlantısı", en: "Menu link" },
+  segment: { tr: "Segment", en: "Segment" },
+  customer_group: { tr: "Müşteri grubu", en: "Customer group" },
 }
 
 export const typeWord = (type: ChoiceType, locale: AssistantLocale): string =>

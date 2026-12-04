@@ -99,14 +99,14 @@ describe("a planned return (review O1)", () => {
     ])
   })
 
-  it("made in part (records moved meanwhile): the team is told too", async () => {
+  it("made in part (records moved meanwhile): the approver and the team are told it was not whole (PR #701 D4)", async () => {
     mockUndo.mockResolvedValueOnce({ text: "Kısmen geri alındı.", changed: 1, failed: 1 })
     const store = fakeStore([toReturn(1)])
 
     await run(store, "revert", { by: "scheduler", role: "admin" })
 
     expect(alerts()).toEqual([
-      ["ai.action_reverted", "user_1"],
+      ["ai.action_revert_failed", "user_1"],
       ["ai.action_team_revert_failed", null],
     ])
   })
@@ -156,6 +156,41 @@ describe("a forward plan in doubt does not run", () => {
 
     expect(mockExecute).not.toHaveBeenCalled()
     expect(result?.row).toMatchObject({ status: "failed", error_code: "ai.action_feature_off" })
+  })
+
+  it("does not run once the shop is restricted or suspended (adr/0061 §5.5)", async () => {
+    const restricted = fakeStore([scheduled()])
+    const suspended = fakeStore([scheduled()])
+
+    const first = await run(restricted, "run", { by: "scheduler", plan: "restricted" })
+    const second = await run(suspended, "run", { by: "scheduler", plan: "suspended" })
+
+    expect(mockExecute).not.toHaveBeenCalled()
+    expect(first.result?.row).toMatchObject({ status: "failed", error_code: "plan.restricted" })
+    expect(second.result?.row).toMatchObject({
+      status: "failed",
+      error_code: "plan.restricted_suspended",
+    })
+  })
+
+  it("runs on an active managed shop", async () => {
+    const store = fakeStore([scheduled()])
+
+    const { result } = await run(store, "run", { by: "scheduler", plan: "active" })
+
+    expect(mockExecute).toHaveBeenCalledTimes(1)
+    expect(result?.row.status).toBe("done")
+  })
+})
+
+describe("a planned return on a restricted shop", () => {
+  it("still puts the change back (#697: a temporary change never stays)", async () => {
+    const store = fakeStore([toReturn(1)])
+
+    const { result } = await run(store, "revert", { by: "scheduler", plan: "suspended" })
+
+    expect(mockUndo).toHaveBeenCalledTimes(1)
+    expect(result?.row.status).toBe("undone")
   })
 })
 

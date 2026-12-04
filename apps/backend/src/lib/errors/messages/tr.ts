@@ -1037,6 +1037,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.note_not_found": "Not bulunamadı; silinmiş olabilir.",
   "ai.action_undo_unavailable":
     "Bu işlem geri alınamıyor: süresi geçti, geri alınamayan bir işlem ya da kayıt o arada değişti.",
+  // adr/0093 Ek 2026-12-06: the search texts' fill stopped on the package's monthly AI operations
+  "ai.action_ai_quota": "Paketinizin bu ayki yapay zekâ işlem hakkı doldu; hiçbir metin yazılmadı.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",
   // Aşama 9: reviews and questions
   "ai.reviews_off":
@@ -1510,6 +1512,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu mağazada kargo, yalnız sepet tutarıyla ücretsiz olur; bu kupon kullanılamıyor.",
   "promotions.audience_invalid": "Kodu kimlerin kullanabileceği geçerli değil.",
   "seo.canonical_invalid": "Canonical adres bu sitede bir yol olmalı, örn. /urun/keten-gomlek.",
+  "seo.changed_meanwhile": "SEO alanları bu arada değişti; hiçbir şey yazılmadı.",
   "seo.entity_id_invalid": "Kayıt kimliği geçerli değil.",
   "seo.entity_type_invalid": "Kayıt türü geçerli değil.",
   "seo.entity_type_unknown": "Bu sayfa türü için SEO alanları yok.",

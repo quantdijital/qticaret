@@ -18,6 +18,10 @@ export const ACTION_TITLES: Readonly<Record<ActionKind, Words>> = {
   "promotions.create_code": { tr: "İndirim kodu (taslak)", en: "Discount code (draft)" },
   "content.create_draft": { tr: "İçerik taslağı", en: "Content draft" },
   "orders.add_note": { tr: "Siparişe not", en: "Order note" },
+  "seo.fill_missing": { tr: "Boş SEO metinlerini doldurma", en: "Fill empty SEO texts" },
+  "campaigns.create_draft": { tr: "Kampanya iletisi (taslak)", en: "Campaign message (draft)" },
+  "menus.edit": { tr: "Menü düzenleme", en: "Menu edit" },
+  "content.update_draft": { tr: "Taslak metni düzenleme", en: "Draft text edit" },
 }
 
 const COLUMN_WORDS: Readonly<Record<string, Words>> = {
@@ -29,6 +33,11 @@ const COLUMN_WORDS: Readonly<Record<string, Words>> = {
   change: { tr: "Değişim", en: "Change" },
   state: { tr: "Durum", en: "State" },
   note: { tr: "Not", en: "Note" },
+  record: { tr: "Kayıt", en: "Record" },
+  fields: { tr: "Boş alanlar", en: "Empty fields" },
+  link: { tr: "Bağlantı", en: "Link" },
+  target: { tr: "Hedef", en: "Target" },
+  text: { tr: "Yazılan metin", en: "Written text" },
 }
 
 export const columnOf = (key: string, format: CellFormat, locale: AssistantLocale): Column => ({
@@ -67,6 +76,17 @@ const LABELS = {
   excerpt: { tr: "Özet", en: "Excerpt" },
   order: { tr: "Sipariş", en: "Order" },
   note: { tr: "Not", en: "Note" },
+  record_kind: { tr: "Kayıt türü", en: "Record kind" },
+  records: { tr: "Kayıt sayısı", en: "Records" },
+  credits: { tr: "Kredi (en çok)", en: "Credits (at most)" },
+  channel: { tr: "Kanal", en: "Channel" },
+  name: { tr: "Ad", en: "Name" },
+  subject: { tr: "Konu", en: "Subject" },
+  preheader: { tr: "Önizleme metni", en: "Preview line" },
+  audience: { tr: "Kitle", en: "Audience" },
+  menu: { tr: "Menü", en: "Menu" },
+  page: { tr: "Sayfa", en: "Page" },
+  address: { tr: "Adres", en: "Address" },
 } as const satisfies Record<string, Words>
 
 export type LabelKey = keyof typeof LABELS
@@ -108,6 +128,42 @@ const WARNINGS = {
   new_tag: {
     tr: "Bu adla bir etiket yok; onaylanınca oluşturulur.",
     en: "No tag has this name; it is made when approved.",
+  },
+  ai_credits: {
+    tr: "Metinler onaydan sonra yapay zekâyla yazılır; her metin kendi kredisini harcar (en çok {n}). Kredi ya da günlük sınır biterse kalanlar atlanır.",
+    en: "The texts are written by AI after approval, each spending its own credit ({n} at most). If the credits or the day's limit run out, the rest are skipped.",
+  },
+  empty_only: {
+    tr: "Yalnız boş alanlar doldurulur; dolu bir alanın üstüne yazılmaz.",
+    en: "Only empty fields are filled; a filled one is never written over.",
+  },
+  quota_short: {
+    tr: "Bugünkü yapay zekâ sınırında {n} metinlik yer kaldı; kalanlar atlanacak.",
+    en: "Today's AI limit leaves room for {n} texts; the rest will be skipped.",
+  },
+  more_left: {
+    tr: "{n} kaydın da boş alanı var; bir işlem en çok 50 kaydı doldurur, kalanlar için yeniden isteyin.",
+    en: "{n} more records have empty fields; one action fills 50 at most, ask again for the rest.",
+  },
+  never_sent: {
+    tr: "Yalnız taslak oluşturulur; gönderilmez, zamanlanmaz. Göndermek için Toplu mesajlar ekranından açın.",
+    en: "Only a draft is created; it is neither sent nor scheduled. Open it on the bulk messages screen to send.",
+  },
+  no_audience: {
+    tr: "Kitle seçilmedi; göndermeden önce taslakta kitleyi seçin.",
+    en: "No audience is chosen; pick one in the draft before sending.",
+  },
+  external_link: {
+    tr: "Mağaza dışındaki bir adrese bağlantı eklenir; tablodaki adresi tam olarak kontrol edin.",
+    en: "A link to an address off the shop is added; check the full address in the table.",
+  },
+  live_now: {
+    tr: "Menü değişikliği onaylanınca vitrinde hemen görünür.",
+    en: "The menu change shows on the storefront as soon as it is approved.",
+  },
+  address_kept: {
+    tr: "Sayfanın adresi değişmez.",
+    en: "The page's address stays as it is.",
   },
 } as const satisfies Record<string, Words>
 

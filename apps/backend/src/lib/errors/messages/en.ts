@@ -1036,6 +1036,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.note_not_found": "The note was not found; it may have been deleted.",
   "ai.action_undo_unavailable":
     "This cannot be undone: its time is up, it is not undoable, or the records changed meanwhile.",
+  // adr/0093 Ek 2026-12-06: the search texts' fill stopped on the package's monthly AI operations
+  "ai.action_ai_quota":
+    "Your package's AI operations for this month are used up; no text was written.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",
   // Aşama 9: reviews and questions
   "ai.reviews_off": "AI on reviews and questions is off. You can turn it on under Settings > AI.",
@@ -1508,6 +1511,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "promotions.audience_invalid": "Who may use the code is not valid.",
   "seo.canonical_invalid":
     "The canonical address must be a path on this site, e.g. /urun/keten-gomlek.",
+  "seo.changed_meanwhile": "The SEO fields changed meanwhile; nothing was written.",
   "seo.entity_id_invalid": "The record ID is not valid.",
   "seo.entity_type_invalid": "The record type is not valid.",
   "seo.entity_type_unknown": "This page type has no SEO fields.",

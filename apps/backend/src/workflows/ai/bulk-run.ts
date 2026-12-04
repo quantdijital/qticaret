@@ -25,7 +25,7 @@ export interface BulkSummary {
 }
 
 // Every later item would fail the same way: stop rather than spend the attempts
-const STOP_KEYS: ReadonlySet<string> = new Set([
+export const STOP_KEYS: ReadonlySet<string> = new Set([
   "plan.limit_reached",
   "ai.daily_limit_reached",
   "ai.no_service",
