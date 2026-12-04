@@ -219,6 +219,8 @@ export function run(
     approverLeft?: boolean
     /** The shop's plan status at run time (unmanaged, open, by default). */
     plan?: "active" | "restricted" | "suspended" | null
+    /** The person answered the card's second question. */
+    confirm_twice?: boolean
   } = {}
 ) {
   const container = createMedusaContainer()
@@ -246,6 +248,7 @@ export function run(
         route: `POST /admin/ai/chat/actions/:id/${op}`,
         ...(who.by === undefined ? {} : { by: who.by }),
         ...(who.manager === undefined ? {} : { manager: who.manager }),
+        ...(who.confirm_twice === undefined ? {} : { confirm_twice: who.confirm_twice }),
       },
       throwOnError: true,
     })

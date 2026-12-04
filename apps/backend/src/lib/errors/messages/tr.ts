@@ -1021,6 +1021,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.action_schedule_passed":
     "Planlanan saat geçti ya da çok yaklaştı; hiçbir şey planlanmadı. İşlemi yeni bir saatle yeniden isteyin.",
   "ai.action_schedule_forbidden": "Destek oturumunda işlem ileri bir saate planlanamaz.",
+  // PR #701 follow-up: a card that asks twice runs only with the second answer
+  "ai.action_second_confirm_required":
+    "Bu değişiklik ikinci kez onay ister; hiçbir şey yapılmadı. Onayı yeniden verin.",
   "ai.action_approver_removed": "Onaylayan kişi ekipten çıkarıldığı için plan iptal edildi.",
   "ai.action_feature_off":
     "Yapay zekâ yardımcısı kapalı olduğu için planlanan işlem çalıştırılmadı.",

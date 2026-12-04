@@ -7,7 +7,19 @@
  * reads the line apart to show its type, name and what tells it apart.
  */
 
-export type ChoiceType = "category" | "collection" | "tag" | "brand" | "product"
+export type ChoiceType =
+  | "category"
+  | "collection"
+  | "tag"
+  | "brand"
+  | "product"
+  // adr/0093 Ek 2026-12-06: a page or post, a menu or its link, a saved audience
+  | "page"
+  | "post"
+  | "menu"
+  | "menu_item"
+  | "segment"
+  | "customer_group"
 
 export interface ChoiceLine {
   type: ChoiceType
@@ -15,22 +27,38 @@ export interface ChoiceLine {
   detail: string
 }
 
-// The server's type words, in both of its languages
+// The server's type words, in both of its languages (backend `actions/choices.ts`)
 const TYPE_WORDS: Readonly<Record<string, ChoiceType>> = {
   Kategori: "category",
   Koleksiyon: "collection",
   Etiket: "tag",
   Marka: "brand",
   Ürün: "product",
+  Sayfa: "page",
+  "Blog yazısı": "post",
+  Menü: "menu",
+  "Menü bağlantısı": "menu_item",
+  Segment: "segment",
+  "Müşteri grubu": "customer_group",
   Category: "category",
   Collection: "collection",
   Tag: "tag",
   Brand: "brand",
   Product: "product",
+  Page: "page",
+  "Blog post": "post",
+  Menu: "menu",
+  "Menu link": "menu_item",
+  "Customer group": "customer_group",
 }
 
-const LINE =
-  /^(Kategori|Koleksiyon|Etiket|Marka|Ürün|Category|Collection|Tag|Brand|Product): (.+)$/u
+// The longer words first, so "Menü bağlantısı" is not read as "Menü"
+const LINE = new RegExp(
+  `^(${Object.keys(TYPE_WORDS)
+    .sort((a, b) => b.length - a.length)
+    .join("|")}): (.+)$`,
+  "u"
+)
 
 /** A choice line read apart; null for a follow-up question. */
 export function choiceOf(line: string): ChoiceLine | null {

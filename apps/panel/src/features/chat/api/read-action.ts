@@ -11,7 +11,9 @@ import {
 import type {
   ActionBlock,
   ActionKind,
+  ActionKindName,
   ActionOutcome,
+  OutcomeLine,
   ActionStatus,
   ActionTable,
   ActionWarning,
@@ -21,8 +23,10 @@ import type {
 
 /**
  * An action card as the server sends it (adr/0093 Ek 2026-12-04), read
- * strictly: a kind or a status the panel does not know, or an id that is
- * not one of ours, drops the card rather than offering a button on it.
+ * strictly: a status the panel does not know, or an id that is not one of
+ * ours, drops the card rather than offering a button on it. A kind it does
+ * not know yet (a newer server's) keeps the card: every word on it is the
+ * server's and every click is checked there; it draws the general parts.
  */
 
 export const KINDS: ReadonlySet<ActionKind> = new Set<ActionKind>([
@@ -34,7 +38,19 @@ export const KINDS: ReadonlySet<ActionKind> = new Set<ActionKind>([
   "promotions.create_code",
   "content.create_draft",
   "orders.add_note",
+  "seo.fill_missing",
+  "campaigns.create_draft",
+  "menus.edit",
+  "content.update_draft",
 ])
+// "menus.edit": a family and a verb, as the server names its kinds
+const KIND_NAME = /^[a-z_]{1,40}\.[a-z_]{1,40}$/
+
+/** A kind as read: the panel's own, a newer one in the server's form, or null. */
+export const kindOf = (value: unknown): ActionKindName | null =>
+  typeof value === "string" && (KINDS.has(value as ActionKind) || KIND_NAME.test(value))
+    ? value
+    : null
 export const STATUSES: ReadonlySet<ActionStatus> = new Set<ActionStatus>([
   "proposed",
   "scheduled",
@@ -46,7 +62,11 @@ export const STATUSES: ReadonlySet<ActionStatus> = new Set<ActionStatus>([
   "undoing",
   "undone",
 ])
-const TARGETS = new Set(["product", "promotion", "content", "order"])
+const TARGETS = new Set(["product", "promotion", "content", "order", "campaign", "menu"])
+// The written texts a card carries at most, and how long each may be
+const MAX_LINES = 20
+const LINE_CHARS = 600
+const HOST_CHARS = 400
 // The server's ids (`aiact_` and a ULID), as its routes take them
 export const ACTION_ID = /^aiact_[0-9A-Za-z]{20,40}$/
 const KEY = /^[a-z_]+(\.[a-z_]+)*$/
@@ -57,15 +77,40 @@ const BODY_CHARS = 2000
 export const timeOf = (value: unknown): string | null =>
   typeof value === "string" && !Number.isNaN(new Date(value).getTime()) ? value : null
 
+const linesOf = (value: unknown): OutcomeLine[] =>
+  listOf(value)
+    .flatMap((each): OutcomeLine[] => {
+      const line = bagOf(each)
+      const text = textOf(line?.["text"]).slice(0, LINE_CHARS)
+      return text === ""
+        ? []
+        : [{ record: textOf(line?.["record"]), field: textOf(line?.["field"]), text }]
+    })
+    .slice(0, MAX_LINES)
+
 function outcomeOf(value: unknown): ActionOutcome | null {
   const outcome = bagOf(value)
-  return outcome
-    ? {
-        text: textOf(outcome["text"]),
-        changed: countOf(outcome["changed"]),
-        failed: countOf(outcome["failed"]),
-      }
-    : null
+  if (!outcome) {
+    return null
+  }
+  const read: ActionOutcome = {
+    text: textOf(outcome["text"]),
+    changed: countOf(outcome["changed"]),
+    failed: countOf(outcome["failed"]),
+  }
+  // The written texts (`seo.fill_missing`): kept when the server sends them, absent otherwise
+  if (Array.isArray(outcome["lines"])) {
+    const lines = linesOf(outcome["lines"])
+    read.lines = lines
+    read.lines_total = Math.max(lines.length, countOf(outcome["lines_total"]))
+  }
+  return read
+}
+
+/** The hosts off the shop a link goes to; null for none. */
+function externalOf(value: unknown): { host: string } | null {
+  const host = textOf(bagOf(value)?.["host"]).trim().slice(0, HOST_CHARS)
+  return host === "" ? null : { host }
 }
 
 const fieldsOf = (value: unknown): ActionBlock["fields"] =>
@@ -133,14 +178,14 @@ function targetOf(value: unknown): ActionBlock["target"] {
 export function actionOf(value: unknown): ActionBlock | null {
   const block = bagOf(value)
   const id = block?.["action_id"]
-  const kind = block?.["kind"]
+  const kind = kindOf(block?.["kind"])
   const status = block?.["status"]
   const expires = timeOf(block?.["expires_at"])
   if (
     !block ||
     typeof id !== "string" ||
     !ACTION_ID.test(id) ||
-    !KINDS.has(kind as ActionKind) ||
+    kind === null ||
     !STATUSES.has(status as ActionStatus) ||
     expires === null
   ) {
@@ -151,7 +196,7 @@ export function actionOf(value: unknown): ActionBlock | null {
   return {
     type: "action",
     action_id: id,
-    kind: kind as ActionKind,
+    kind,
     status: status as ActionStatus,
     title: textOf(block["title"]),
     summary: textOf(block["summary"]),
@@ -173,6 +218,7 @@ export function actionOf(value: unknown): ActionBlock | null {
     error: errorOf(block["error"]),
     screen: screenOf(block["screen"]),
     target: targetOf(block["target"]),
+    ...("external_link" in block ? { external_link: externalOf(block["external_link"]) } : {}),
     ...secondConfirmOf(block),
     ...plannedOf(block),
   }

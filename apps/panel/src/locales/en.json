@@ -16494,10 +16494,33 @@
           "products.assign": "Category, tag or brand",
           "promotions.create_code": "Discount code (draft)",
           "content.create_draft": "Content draft",
-          "orders.add_note": "Order note"
+          "orders.add_note": "Order note",
+          "seo.fill_missing": "Fill missing SEO texts",
+          "campaigns.create_draft": "Campaign draft",
+          "menus.edit": "Menu edit",
+          "content.update_draft": "Draft page edit"
         },
         "warnings": "Warnings",
         "bodyLabel": "Draft preview",
+        "bodyMenu": "The menu after the change",
+        "bodyCampaign": "Message preview",
+        "externalLink": "External link: {{host}} — leaves your shop",
+        "externalAddresses": "External addresses to be added",
+        "openDraft": "Open draft",
+        "openPromotion": "Open discount",
+        "openMenu": "Open menu",
+        "openProduct": "Open product",
+        "openOrder": "Open order",
+        "lines": {
+          "title": "Written texts",
+          "record": "Record",
+          "field": "Field",
+          "text": "Written text",
+          "written_one": "{{n}} text written.",
+          "written_other": "{{n}} texts written.",
+          "skipped_one": "{{n}} record skipped; the reason is in the sentence above.",
+          "skipped_other": "{{n}} records skipped; the reason is in the sentence above."
+        },
         "seeAll": "See all ({{count}})",
         "rowsTitle": "{{title}}: all rows",
         "rowsLoading": "Loading rows",
@@ -16509,6 +16532,8 @@
         "examples": {
           "draft": "Move out-of-stock products to draft",
           "raise": "Raise prices in a category by 10%",
+          "seo": "Fill in the empty SEO titles and descriptions of products",
+          "menu": "Add the Campaigns page to the main menu",
           "schedule": "Cut prices in a category by 10% on Friday at 09:00 and put them back on Monday at 09:00"
         },
         "examplesHint": "It shows what will change first; nothing changes until you approve. Clicking an example puts it in the box to edit and send.",
@@ -16524,7 +16549,17 @@
           "generic": "The change could not be made right now. Try again shortly.",
           "schedulePassed": "The planned time has passed or is too close; nothing was planned. Ask again with a new time.",
           "scheduleForbidden": "A support session cannot plan a change for a later time.",
-          "cancelRevertForbidden": "Your role no longer allows this kind of change; the shop owner or an admin can cancel the planned return."
+          "cancelRevertForbidden": "Your role no longer allows this kind of change; the shop owner or an admin can cancel the planned return.",
+          "secondConfirmRequired": "This change needs a second approval; nothing was done. Press the button again and confirm the question.",
+          "aiQuota": "Your package's AI operations for this month are used up; no text was written.",
+          "featureOff": "This feature is off in the shop; nothing was done.",
+          "planRestricted": "Your shop is restricted because the subscription payment is late; this change cannot be made now. See Settings › Subscription.",
+          "planSuspended": "Your shop is suspended; this change cannot be made now. See Settings › Subscription.",
+          "creditsOut": "You are out of AI credits; no text was written.",
+          "dailyCap": "Today's AI limit has been reached; try again tomorrow.",
+          "changedMeanwhile": "The record changed meanwhile; nothing was written. Ask again with current data.",
+          "pageTextInEditor": "A page's text is edited in the theme editor, in its sections; only its title and excerpt change here.",
+          "addressInvalid": "This link address was not accepted: only secure addresses starting with https can be added."
         }
       },
       "planned": {
@@ -16549,7 +16584,13 @@
           "collection": "Collection",
           "tag": "Tag",
           "brand": "Brand",
-          "product": "Product"
+          "product": "Product",
+          "page": "Page",
+          "post": "Blog post",
+          "menu": "Menu",
+          "menu_item": "Menu link",
+          "segment": "Segment",
+          "customer_group": "Customer group"
         }
       }
     },

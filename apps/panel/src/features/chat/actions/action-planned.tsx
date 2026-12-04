@@ -3,7 +3,8 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
 import { Button } from "@qticaret/admin-ui/ui/button"
-import { timeUntil } from "./action-text"
+import { SecondConfirmDetail } from "./action-extras"
+import { secondConfirmText, timeUntil } from "./action-text"
 import type { useActionCard } from "./use-action-card"
 
 /**
@@ -88,9 +89,14 @@ export function PlannedFoot({ card }: { card: Card }) {
         confirmLabel={t("ai.chat.action.runNowConfirm")}
         onConfirm={() => {
           setAsking(false)
-          card.runNow()
+          // This window is the second question too: the server needs the answer on such a card
+          card.runNow(secondConfirmText(t, action) !== null)
         }}
-      />
+      >
+        {secondConfirmText(t, action) === null ? null : (
+          <SecondConfirmDetail action={action} question={secondConfirmText(t, action)} />
+        )}
+      </ConfirmDialog>
     </div>
   )
 }

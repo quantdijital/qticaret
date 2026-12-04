@@ -56,7 +56,8 @@ export async function applyOps(
       link.value.id = `new:${String(rows.length)}`
       added.push(link.value)
       if (op.parent === undefined) {
-        after.items.splice(indexOf(op.position, after.items.length), 0, {
+        const at = indexOf(op.position, after.items.length)
+        after.items.splice(at, 0, {
           ...link.value,
           children: [],
         })
@@ -67,7 +68,8 @@ export async function applyOps(
           after: word("place", locale, { n: indexOf(op.position, after.items.length - 1) + 1 }),
           state: word("added", locale),
         })
-        parts.push({ op: "added", link: contentOf(link.value), parent: null })
+        // Where it went: its return takes this one out, not a same link elsewhere
+        parts.push({ op: "added", link: contentOf(link.value), parent: null, at })
         continue
       }
       const parent = linkIn(after, op.parent, locale)
@@ -83,7 +85,8 @@ export async function applyOps(
           hint: "A sub-link goes under a top-level link.",
         }
       }
-      node.children.splice(indexOf(op.position, node.children.length), 0, link.value)
+      const at = indexOf(op.position, node.children.length)
+      node.children.splice(at, 0, link.value)
       rows.push({
         link: link.value.shown,
         target: to(link.value),
@@ -94,7 +97,7 @@ export async function applyOps(
         }),
         state: word("added", locale),
       })
-      parts.push({ op: "added", link: contentOf(link.value), parent: contentOf(node) })
+      parts.push({ op: "added", link: contentOf(link.value), parent: contentOf(node), at })
       continue
     }
     const found = linkIn(after, op.item, locale)

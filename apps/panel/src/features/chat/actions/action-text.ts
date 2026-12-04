@@ -131,6 +131,21 @@ const ERRORS: Record<string, string> = {
   "ai.action_undo_unavailable": "undoUnavailable",
   "ai.action_schedule_passed": "schedulePassed",
   "ai.action_schedule_forbidden": "scheduleForbidden",
+  // PR #701 follow-up: a card that asks twice, clicked without its second answer
+  "ai.action_second_confirm_required": "secondConfirmRequired",
+  // adr/0093 Ek 2026-12-06: the newer kinds' stops
+  "ai.action_ai_quota": "aiQuota",
+  "ai.feature_off": "featureOff",
+  "ai.action_feature_off": "featureOff",
+  "plan.restricted": "planRestricted",
+  "plan.restricted_suspended": "planSuspended",
+  "ai.credits_exhausted": "creditsOut",
+  "ai.credits_daily_cap": "dailyCap",
+  "ai.daily_limit_reached": "dailyCap",
+  "seo.changed_meanwhile": "changedMeanwhile",
+  "content.changed_meanwhile": "changedMeanwhile",
+  "content.page_text_in_editor": "pageTextInEditor",
+  address_invalid: "addressInvalid",
 }
 
 /** A failed click in words: our sentence for the key, the wait for a 429, a general line otherwise. */

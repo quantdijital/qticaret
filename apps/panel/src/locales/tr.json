@@ -16494,10 +16494,33 @@
           "products.assign": "Kategori, etiket ya da marka",
           "promotions.create_code": "İndirim kodu (taslak)",
           "content.create_draft": "İçerik taslağı",
-          "orders.add_note": "Siparişe not"
+          "orders.add_note": "Siparişe not",
+          "seo.fill_missing": "Eksik SEO metinlerini doldurma",
+          "campaigns.create_draft": "Kampanya taslağı",
+          "menus.edit": "Menü düzenleme",
+          "content.update_draft": "Taslak sayfa düzenleme"
         },
         "warnings": "Uyarılar",
         "bodyLabel": "Taslak önizlemesi",
+        "bodyMenu": "Menünün yeni hali",
+        "bodyCampaign": "Mesaj önizlemesi",
+        "externalLink": "Dış bağlantı: {{host}} — mağazanızın dışına gider",
+        "externalAddresses": "Eklenecek dış adresler",
+        "openDraft": "Taslağı aç",
+        "openPromotion": "İndirimi aç",
+        "openMenu": "Menüyü aç",
+        "openProduct": "Ürünü aç",
+        "openOrder": "Siparişi aç",
+        "lines": {
+          "title": "Yazılan metinler",
+          "record": "Kayıt",
+          "field": "Alan",
+          "text": "Yazılan metin",
+          "written_one": "{{n}} metin yazıldı.",
+          "written_other": "{{n}} metin yazıldı.",
+          "skipped_one": "{{n}} kayıt atlandı; nedeni yukarıdaki cümlede.",
+          "skipped_other": "{{n}} kayıt atlandı; nedeni yukarıdaki cümlede."
+        },
         "seeAll": "Tümünü gör ({{count}})",
         "rowsTitle": "{{title}}: tüm satırlar",
         "rowsLoading": "Satırlar yükleniyor",
@@ -16509,6 +16532,8 @@
         "examples": {
           "draft": "Stoku biten ürünleri taslağa al",
           "raise": "Bir kategorideki ürünlere %10 zam yap",
+          "seo": "Ürünlerin boş SEO başlıklarını ve açıklamalarını doldur",
+          "menu": "Ana menüye Kampanyalar sayfasını ekle",
           "schedule": "Cuma 09:00'da bir kategorideki ürünlerin fiyatını %10 indir, pazartesi 09:00'da eski haline getir"
         },
         "examplesHint": "Önce ne değişeceğini gösterir; siz onaylamadan hiçbir şey değişmez. Örneğe tıklayınca metin kutuya gelir, düzenleyip gönderin.",
@@ -16524,7 +16549,17 @@
           "generic": "İşlem şu an yapılamadı. Biraz sonra yeniden deneyin.",
           "schedulePassed": "Planlanan saat geçti ya da çok yaklaştı; hiçbir şey planlanmadı. Yeni bir saatle yeniden isteyin.",
           "scheduleForbidden": "Destek oturumunda işlem ileri bir saate planlanamaz.",
-          "cancelRevertForbidden": "Rolünüz artık bu türde değişikliğe izin vermiyor; dönüş planını mağaza sahibi ya da bir yönetici iptal edebilir."
+          "cancelRevertForbidden": "Rolünüz artık bu türde değişikliğe izin vermiyor; dönüş planını mağaza sahibi ya da bir yönetici iptal edebilir.",
+          "secondConfirmRequired": "Bu değişiklik ikinci kez onay ister; hiçbir şey yapılmadı. Düğmeye yeniden basıp çıkan soruyu onaylayın.",
+          "aiQuota": "Paketinizin bu ayki yapay zekâ işlem hakkı doldu; hiçbir metin yazılmadı.",
+          "featureOff": "Bu özellik mağazada kapalı; hiçbir şey yapılmadı.",
+          "planRestricted": "Abonelik ödemesi geciktiği için mağazanız kısıtlı; bu değişiklik şu an yapılamaz. Ayrıntılar Ayarlar › Abonelik'te.",
+          "planSuspended": "Mağazanız askıya alındı; bu değişiklik şu an yapılamaz. Ayrıntılar Ayarlar › Abonelik'te.",
+          "creditsOut": "Yapay zekâ krediniz bitti; hiçbir metin yazılmadı.",
+          "dailyCap": "Bugünkü yapay zekâ sınırına ulaşıldı; yarın yeniden deneyin.",
+          "changedMeanwhile": "Kayıt bu arada değişti; hiçbir şey yazılmadı. Güncel veriyle yeniden isteyin.",
+          "pageTextInEditor": "Sayfanın metni tema düzenleyicide bölümlerde düzenlenir; buradan yalnız başlık ve özet değişir.",
+          "addressInvalid": "Bu bağlantı adresi kabul edilmedi: yalnız https ile başlayan güvenli adresler eklenebilir."
         }
       },
       "planned": {
@@ -16549,7 +16584,13 @@
           "collection": "Koleksiyon",
           "tag": "Etiket",
           "brand": "Marka",
-          "product": "Ürün"
+          "product": "Ürün",
+          "page": "Sayfa",
+          "post": "Blog yazısı",
+          "menu": "Menü",
+          "menu_item": "Menü bağlantısı",
+          "segment": "Segment",
+          "customer_group": "Müşteri grubu"
         }
       }
     },

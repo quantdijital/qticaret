@@ -62,6 +62,18 @@ export type ActionKind =
   | "promotions.create_code"
   | "content.create_draft"
   | "orders.add_note"
+  // adr/0093 Ek 2026-12-06: the four kinds after the first eight
+  | "seo.fill_missing"
+  | "campaigns.create_draft"
+  | "menus.edit"
+  | "content.update_draft"
+
+/**
+ * A card's kind as read: one the panel knows, or a newer server's it does
+ * not yet; that one draws the card's general parts alone (every word on
+ * it is the server's), never dropped.
+ */
+export type ActionKindName = ActionKind | (string & Record<never, never>)
 
 export type ActionStatus =
   | "proposed"
@@ -93,11 +105,24 @@ export interface ActionTable {
   currency?: string
 }
 
+/** A text a run wrote that no one read before (`seo.fill_missing`): record, field, text. */
+export interface OutcomeLine {
+  record: string
+  field: string
+  text: string
+}
+
 export interface ActionOutcome {
   text: string
   changed: number
   failed: number
+  /** The first written texts (`seo.fill_missing`); absent for every other kind. */
+  lines?: OutcomeLine[]
+  /** Every written text; more than `lines`: "Tümünü gör" reads them (`rows?part=result`). */
+  lines_total?: number
 }
+
+export type ActionTargetType = "product" | "promotion" | "content" | "order" | "campaign" | "menu"
 
 export interface ActionWarning {
   code: string
@@ -113,7 +138,7 @@ export interface ActionWarning {
 export interface ActionBlock {
   type: "action"
   action_id: string
-  kind: ActionKind
+  kind: ActionKindName
   status: ActionStatus
   title: string
   summary: string
@@ -129,7 +154,12 @@ export interface ActionBlock {
   undo_result: ActionOutcome | null
   error: { code: string; message: string } | null
   screen: { key: string; label: string } | null
-  target: { type: "product" | "promotion" | "content" | "order"; id: string } | null
+  target: { type: ActionTargetType; id: string } | null
+  /**
+   * The hosts off the shop a link this action adds goes to (`menus.edit`;
+   * several comma-joined): drawn apart above the card. Null or absent: none.
+   */
+  external_link?: { host: string } | null
   /**
    * The server's question asked once more before a wide change ("Bu geniş kapsamlı bir
    * değişiklik: … Onaylıyor musunuz?"); null: none. Absent from a backend before it.
@@ -161,7 +191,7 @@ export interface NoteSuggestionBlock {
  */
 export interface PlannedAction {
   action_id: string
-  kind: ActionKind
+  kind: ActionKindName
   title: string
   summary: string
   status: ActionStatus

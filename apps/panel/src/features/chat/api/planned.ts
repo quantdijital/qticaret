@@ -2,16 +2,17 @@ import { queryOptions } from "@tanstack/react-query"
 import type { QueryClient } from "@tanstack/react-query"
 import { sdk } from "@/lib/sdk"
 import { BASE } from "./chat"
-import { ACTION_ID, KINDS, STATUSES, timeOf } from "./read-action"
+import { ACTION_ID, STATUSES, kindOf, timeOf } from "./read-action"
 import { bagOf, listOf, textOf } from "./read-parts"
-import type { ActionKind, ActionStatus, PlannedAction, PlannedList } from "./types"
+import type { ActionStatus, PlannedAction, PlannedList } from "./types"
 
 /**
  * "Planlananlar" (`GET /admin/ai/chat/scheduled`, adr/0093 Ek "Planlı
  * eylemler"): planned actions still ahead, then those settled in the last
  * week; one's own, or the whole shop's for an owner or an admin. The
  * route answers one list (50 at most), no pages. Read strictly: a row
- * whose id, kind or state the panel does not know is left out.
+ * whose id or state the panel does not know is left out; a newer kind
+ * reads with the server's title.
  */
 
 export const PLANNED_KEY = ["ai-chat", "planned"] as const
@@ -27,13 +28,13 @@ function errorOf(value: unknown): PlannedAction["error"] {
 function plannedOf(value: unknown): PlannedAction | null {
   const row = bagOf(value)
   const id = row?.["action_id"]
-  const kind = row?.["kind"]
+  const kind = kindOf(row?.["kind"])
   const status = row?.["status"]
   if (
     !row ||
     typeof id !== "string" ||
     !ACTION_ID.test(id) ||
-    !KINDS.has(kind as ActionKind) ||
+    kind === null ||
     !STATUSES.has(status as ActionStatus)
   ) {
     return null
@@ -43,7 +44,7 @@ function plannedOf(value: unknown): PlannedAction | null {
   const by = textOf(row["by"])
   return {
     action_id: id,
-    kind: kind as ActionKind,
+    kind,
     title: textOf(row["title"]),
     summary: textOf(row["summary"]),
     status: status as ActionStatus,

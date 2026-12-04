@@ -7,6 +7,8 @@ import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
 import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import type { ActionBlock } from "../api/types"
+import { ExternalLinkStrip } from "./action-extras"
+import { bodyLabelOf, namesBody, wrapsOf } from "./action-kinds"
 import { ActionFooter } from "./action-footer"
 import { ActionRowsDialog, ActionRowsTable } from "./action-rows"
 import { ScheduleLine } from "./action-planned"
@@ -85,6 +87,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
   const card = useActionCard(block)
   const { action, view } = card
   const titleId = useId()
+  const bodyId = useId()
   const frame = useRef<HTMLDivElement>(null)
   const [all, setAll] = useState(false)
   const running = view === "confirmed" || view === "undoing" || card.due
@@ -127,6 +130,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
         </h3>
         <StatusBadge tone={TONES[view]}>{t(`ai.chat.action.status.${view}`)}</StatusBadge>
       </div>
+      <ExternalLinkStrip action={action} />
       {action.summary === "" ? null : (
         <p className="text-[15px] leading-6 text-pretty">{action.summary}</p>
       )}
@@ -146,24 +150,41 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
       ) : null}
       {action.warnings.length > 0 ? (
         <ul aria-label={t("ai.chat.action.warnings")} className="flex flex-col gap-1">
-          {action.warnings.map((warning) => (
-            <li
-              key={warning.code}
-              className="flex items-start gap-2 text-sm leading-6 text-warning-text"
-            >
-              <TriangleAlert aria-hidden="true" className="mt-1 size-4 shrink-0" />
-              {warning.text}
-            </li>
-          ))}
+          {action.warnings.map((warning) =>
+            // The credits an AI run may spend read in the AI's colour, not as a warning
+            warning.code === "ai_credits" ? (
+              <li key={warning.code} className="flex items-start gap-2 text-sm leading-6">
+                <AiSparkle className="mt-1" />
+                {warning.text}
+              </li>
+            ) : (
+              <li
+                key={warning.code}
+                className="flex items-start gap-2 text-sm leading-6 text-warning-text"
+              >
+                <TriangleAlert aria-hidden="true" className="mt-1 size-4 shrink-0" />
+                {warning.text}
+              </li>
+            )
+          )}
         </ul>
       ) : null}
       {action.body === null ? null : (
-        <div
-          tabIndex={0}
-          aria-label={t("ai.chat.action.bodyLabel")}
-          className="max-h-48 overflow-y-auto rounded-md border bg-muted/40 p-3 text-sm leading-6 break-words whitespace-pre-wrap"
-        >
-          {action.body}
+        <div className="flex min-w-0 flex-col gap-1">
+          {namesBody(action.kind) ? (
+            <p id={bodyId} className="text-[13px] font-medium text-muted-foreground">
+              {t(bodyLabelOf(action.kind))}
+            </p>
+          ) : null}
+          <div
+            tabIndex={0}
+            {...(namesBody(action.kind)
+              ? { "aria-labelledby": bodyId }
+              : { "aria-label": t(bodyLabelOf(action.kind)) })}
+            className="max-h-48 overflow-y-auto rounded-md border bg-muted/40 p-3 text-sm leading-6 break-words whitespace-pre-wrap"
+          >
+            {action.body}
+          </div>
         </div>
       )}
       {table ? (
@@ -174,6 +195,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
               columns={table.columns}
               rows={shown}
               currency={table.currency}
+              wrap={wrapsOf(action.kind)}
             />
           </div>
           {table.total_rows > shown.length ? (
@@ -195,6 +217,7 @@ export function ActionCard({ block, request, fresh = false }: ActionCardProps) {
             actionId={action.action_id}
             title={action.title}
             total={table.total_rows}
+            wrap={wrapsOf(action.kind)}
           />
         </div>
       ) : null}

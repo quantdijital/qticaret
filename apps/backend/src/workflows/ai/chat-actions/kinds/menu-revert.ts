@@ -25,7 +25,15 @@ const Content = z
 export type Content = z.infer<typeof Content>
 
 export const RevertPart = z.discriminatedUnion("op", [
-  z.object({ op: z.literal("added"), link: Content, parent: Content.nullable() }).strict(),
+  z
+    .object({
+      op: z.literal("added"),
+      link: Content,
+      parent: Content.nullable(),
+      // Where it was put; absent from a part kept before it (the first same link is taken)
+      at: z.number().int().min(0).optional(),
+    })
+    .strict(),
   z.object({ op: z.literal("renamed"), link: Content, label: z.string().nullable() }).strict(),
   z
     .object({
@@ -79,12 +87,35 @@ function listOf(state: MenuState, parent: Content | null): MenuLink[] | MenuNode
   return state.items.find((node) => same(node, parent))?.children ?? null
 }
 
+/**
+ * The place of the link with this content nearest to where the step put
+ * it (PR #701 follow-up): with two same links in the list (one there
+ * before, or added by hand since), the one the action added goes, not the
+ * first. Equally near: the earlier. No place kept: the first. -1: none.
+ */
+export function nearestSame(
+  list: readonly MenuLink[],
+  content: Content,
+  at: number | undefined
+): number {
+  let best = -1
+  list.forEach((each, index) => {
+    if (!same(each, content)) {
+      return
+    }
+    if (best === -1 || (at !== undefined && Math.abs(index - at) < Math.abs(best - at))) {
+      best = index
+    }
+  })
+  return best
+}
+
 /** Undoes one part on the menu in place; false when it no longer fits. */
 function undoPart(state: MenuState, part: RevertPart): boolean {
   switch (part.op) {
     case "added": {
       const list = listOf(state, part.parent)
-      const at = list?.findIndex((each) => same(each, part.link)) ?? -1
+      const at = list === null ? -1 : nearestSame(list, part.link, part.at)
       const found = list?.[at]
       // A link given sub-links by hand since is left as it is
       if (

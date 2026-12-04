@@ -166,14 +166,14 @@ export function useActionCard(block: ActionBlock) {
     }
   }
 
-  const click = (op: ActionOp) => {
+  const click = (op: ActionOp, twice = false) => {
     if (clicking.current) {
       return
     }
     clicking.current = true
     setBusy(op)
     setNotice(null)
-    postActionOp(id, op)
+    postActionOp(id, op, twice)
       .then(({ action: next, message }) => {
         land(next, message)
       })
@@ -250,8 +250,9 @@ export function useActionCard(block: ActionBlock) {
     /** A planned run or return whose time came: the job is on it. */
     due,
     undoable: !missing && undoOpen(action, now),
-    confirm: () => {
-      click("confirm")
+    /** `twice`: the second question was asked and answered (the server needs it on such a card). */
+    confirm: (twice = false) => {
+      click("confirm", twice)
     },
     cancel: () => {
       click("cancel")
@@ -260,8 +261,8 @@ export function useActionCard(block: ActionBlock) {
       click("undo")
     },
     /** "Şimdi uygula" on a planned card. */
-    runNow: () => {
-      click("run-now")
+    runNow: (twice = false) => {
+      click("run-now", twice)
     },
     /** "Geri dönüşü iptal et": the planned return taken off, the change stays. */
     cancelRevert: () => {
