@@ -1,6 +1,7 @@
 import type { MedusaRequest } from "@medusajs/framework/http"
 import { routePathKeepingCase } from "../request-path"
 import { ADDON_TEMPLATE_RESOURCES } from "./resources/addon-templates"
+import { AI_NOTE_RESOURCES } from "./resources/ai-notes"
 import { ATTRIBUTE_RESOURCES } from "./resources/attributes"
 import { BOOKING_RESOURCES } from "./resources/booking"
 import { BRAND_RESOURCES } from "./resources/brands"
@@ -68,6 +69,8 @@ export const AUDITED_RESOURCES: readonly AuditedResource[] = [
   ...STOREFRONT_DESIGN_RESOURCES,
   ...WHOLESALE_RESOURCES,
   ...WHOLESALE_ACCOUNT_RESOURCES,
+  // adr/0093 Ek 2026-12-06: "Mağaza notları"
+  ...AI_NOTE_RESOURCES,
 ]
 
 export interface ResourceMatch {

@@ -17208,7 +17208,46 @@
         "saved": "Kaydedildi."
       }
     },
-    "noCredits": "Yapay zekâ şu an kullanılamıyor: platform kredisi mağazanıza açık değil."
+    "noCredits": "Yapay zekâ şu an kullanılamıyor: platform kredisi mağazanıza açık değil.",
+    "notes": {
+      "title": "Mağaza notları",
+      "description": "Yapay zekâ yardımcısı her sohbette bu notları okur. Mağazanıza özel tercihleri kısa cümlelerle yazın.",
+      "readOnly": "Yapay zekâ yardımcısı her sohbette bu notları okur. Notları mağaza sahibi ve yöneticiler değiştirir.",
+      "add": "Not ekle",
+      "addTitle": "Not ekle",
+      "editTitle": "Notu düzenle",
+      "dialogDescription": "Kısa ve açık yazın: bir not, bir tercih.",
+      "label": "Not",
+      "placeholder": "Örn. Müşterilere her zaman \"siz\" diye hitap et.",
+      "privacy": "Kişi adı, e-posta, telefon gibi kişisel veri yazmayın; böyle bir not kaydedilmez.",
+      "required": "Notu yazın.",
+      "tooLong": "Not en çok {{max}} karakter olabilir.",
+      "count": "{{count}}/{{max}}",
+      "counter": "{{count}}/{{max}} not · {{chars}}/{{total}} karakter",
+      "full": "En çok {{max}} not tutulabilir.",
+      "empty": "Henüz not yok. Bir örnekle başlayın:",
+      "emptyReadOnly": "Henüz not yok.",
+      "examples": {
+        "address": "Müşterilere her zaman \"siz\" diye hitap et.",
+        "shipping": "150 TL ve üzeri siparişlerde kargo ücretsiz.",
+        "discount": "İndirim önerilerinde %20'yi geçme.",
+        "titles": "Ürün adlarında marka adı başta yazılır."
+      },
+      "sourcePerson": "Siz yazdınız",
+      "sourceAssistant": "Yardımcı önerdi",
+      "editedBy": "Son düzenleyen: {{name}}",
+      "actionsFor": "\"{{text}}\" notu için işlemler",
+      "edit": "Düzenle",
+      "remove": "Sil",
+      "removeTitle": "Not silinsin mi?",
+      "removeDescription": "Yapay zekâ yardımcısı bu notu artık okumaz.",
+      "saved": "Not kaydedildi.",
+      "removed": "Not silindi.",
+      "use": "Notları kullan",
+      "useHint": "Kapalıyken notlar silinmez, yalnız yardımcıya verilmez.",
+      "inTexts": "Metin üretiminde de kullan",
+      "inTextsHint": "Ürün açıklaması, SEO metni gibi yapay zekâyla yazılan metinler de notları okur."
+    }
   },
   "sampleCatalog": {
     "badge": "Örnek",

@@ -18,6 +18,8 @@ import { emitProgress } from "../../../lib/ai/chat/progress"
 import { chatReplyOf, noChatReply } from "../../../lib/ai/chat/reply"
 import type { ChatReply } from "../../../lib/ai/chat/reply"
 import { chatSystem } from "../../../lib/ai/chat/system"
+import { readShopNotes, withShopNotes } from "../../../lib/ai/notes/prompt"
+import { withNoteSuggestion } from "../../../lib/ai/notes/suggestion"
 import type { ChatToolContext } from "../../../lib/ai/chat/tools/types"
 import { textTargetOf, toolConnectorWith } from "../../../lib/ai/connector-of"
 import type { ToolConnector } from "../../../lib/ai/connectors/types"
@@ -92,6 +94,8 @@ export interface ChatRunOutput {
   tool_counts: Record<string, number>
   /** The kinds of personal data the turn's tools read (`customer`), for the audit trail. */
   sensitive: string[]
+  /** How many shop notes the model was given (adr/0093 Ek 2026-12-06); 0: none. */
+  notes_used: number
 }
 
 export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput, { container }) => {
@@ -114,6 +118,8 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
   const screens = visibleScreens(input.role, features)
   const userText = redactPersonalData(input.message)
   const turn = new TurnData()
+  // adr/0093 Ek 2026-12-06: the shop's notes, after the fixed instruction as data
+  const notes = await readShopNotes(container, "assistant")
   const base = {
     conversation_id: input.conversation_id,
     title: conversationTitle(userText),
@@ -123,6 +129,7 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
     },
     assistant: null,
     model: textTargetOf(input.service, "text")?.target.model ?? "",
+    notes_used: notes.count,
   }
   const stopped = (
     error: NonNullable<ChatRunOutput["error"]>,
@@ -171,7 +178,10 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
   }
   const loop = await runAssistantLoop<ChatToolContext>({
     connector,
-    system: chatSystem(input.locale, turkishDay(new Date()), nowLine(zone, new Date())),
+    system: withShopNotes(
+      chatSystem(input.locale, turkishDay(new Date()), nowLine(zone, new Date())),
+      notes
+    ),
     history,
     message: userText,
     tools: chatToolsFor(input.role, features),
@@ -237,7 +247,8 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
   return new StepResponse<ChatRunOutput>({
     ...base,
     assistant: {
-      blocks: reply.blocks,
+      // A note offered, only beside a reply the gate passed and only to who writes the notes
+      blocks: passed ? withNoteSuggestion(reply.blocks, turn, input.role) : reply.blocks,
       model_context: passed ? offered.context : reply.context,
       // A reply the gate turned down offers nothing to ask next
       suggestions: passed ? offered.suggestions : [],

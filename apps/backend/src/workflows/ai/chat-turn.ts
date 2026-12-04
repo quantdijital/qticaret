@@ -87,6 +87,8 @@ export const chatTurnWorkflow = createWorkflow("ai-chat-turn", (input: ChatTurnI
       turn: saved,
       // Whom the reply's aliases stand for: the route puts the names in (`names.ts`)
       customers: run.assistant?.model_context.customers ?? {},
+      // adr/0093 Ek 2026-12-06: the panel's small "notes used" mark
+      notes_used: run.notes_used,
     }))
   )
 })

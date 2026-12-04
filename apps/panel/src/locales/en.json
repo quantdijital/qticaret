@@ -17208,7 +17208,46 @@
         "saved": "Saved."
       }
     },
-    "noCredits": "AI is not available now: platform credits are not open to your shop."
+    "noCredits": "AI is not available now: platform credits are not open to your shop.",
+    "notes": {
+      "title": "Shop notes",
+      "description": "The AI assistant reads these notes in every conversation. Write your shop's own preferences in short sentences.",
+      "readOnly": "The AI assistant reads these notes in every conversation. The shop owner and admins change them.",
+      "add": "Add note",
+      "addTitle": "Add note",
+      "editTitle": "Edit note",
+      "dialogDescription": "Keep it short and clear: one note, one preference.",
+      "label": "Note",
+      "placeholder": "E.g. Always address customers formally.",
+      "privacy": "Do not write personal data such as a name, e-mail or phone; such a note is not saved.",
+      "required": "Write the note.",
+      "tooLong": "A note can be at most {{max}} characters.",
+      "count": "{{count}}/{{max}}",
+      "counter": "{{count}}/{{max}} notes · {{chars}}/{{total}} characters",
+      "full": "At most {{max}} notes can be kept.",
+      "empty": "No notes yet. Start with an example:",
+      "emptyReadOnly": "No notes yet.",
+      "examples": {
+        "address": "Always address customers formally.",
+        "shipping": "Shipping is free on orders of 150 TL and over.",
+        "discount": "Never suggest a discount above 20%.",
+        "titles": "Product names start with the brand."
+      },
+      "sourcePerson": "Written by you",
+      "sourceAssistant": "Suggested by the assistant",
+      "editedBy": "Last edited by {{name}}",
+      "actionsFor": "Actions for the note \"{{text}}\"",
+      "edit": "Edit",
+      "remove": "Delete",
+      "removeTitle": "Delete this note?",
+      "removeDescription": "The AI assistant will no longer read this note.",
+      "saved": "Note saved.",
+      "removed": "Note deleted.",
+      "use": "Use the notes",
+      "useHint": "When off, the notes are kept but not given to the assistant.",
+      "inTexts": "Use in text writing too",
+      "inTextsHint": "AI-written texts such as product descriptions and SEO texts read the notes too."
+    }
   },
   "sampleCatalog": {
     "badge": "Sample",

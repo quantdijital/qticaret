@@ -9,7 +9,8 @@ import {
 import type { ActionRow } from "../../lib/ai/chat/actions/block"
 import { ACTION_COLUMNS, insertAction, managerOf } from "./actions-store"
 import type { NewAction } from "./actions-store"
-import { AiChatScheduleStore, KEPT_ACTION } from "./schedule-store"
+import { AiChatNotesStore } from "./notes-store"
+import { KEPT_ACTION } from "./schedule-store"
 
 export interface ChatConversationRow {
   id: string
@@ -66,7 +67,7 @@ const MESSAGE_COLUMNS = "id, conversation_id, role, blocks, model_context, sugge
  * itself, so a conversation is never reached by its id alone. Rows are
  * deleted for good; nothing here is soft-deleted.
  */
-class AiChatModuleService extends AiChatScheduleStore {
+class AiChatModuleService extends AiChatNotesStore {
   /** The person's conversations, the latest touched first. */
   @InjectManager()
   async listFor(
@@ -301,6 +302,13 @@ class AiChatModuleService extends AiChatScheduleStore {
       [userId]
     )
     await manager.execute(`DELETE FROM ai_chat_conversation WHERE user_id = ?`, [userId])
+    // adr/0093 Ek 2026-12-06: the shop's notes stay (they are the shop's), their author goes
+    await manager.execute(`UPDATE ai_shop_note SET created_by = NULL WHERE created_by = ?`, [
+      userId,
+    ])
+    await manager.execute(`UPDATE ai_shop_note SET updated_by = NULL WHERE updated_by = ?`, [
+      userId,
+    ])
     return { cancelled }
   }
 

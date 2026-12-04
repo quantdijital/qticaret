@@ -721,6 +721,10 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/ai/chat/actions/:id/undo": true,
   "POST /admin/ai/chat/actions/:id/run-now": true,
   "POST /admin/ai/chat/actions/:id/cancel-revert": true,
+  // adr/0093 Ek 2026-12-06: the shop's notes are written by the owner and admins; every role reads
+  "POST /admin/ai/notes": false,
+  "POST /admin/ai/notes/:id": false,
+  "DELETE /admin/ai/notes/:id": false,
   "POST /admin/content/:id": false,
   "DELETE /admin/content/:id": false,
   "POST /admin/content": false,
