@@ -159,8 +159,24 @@ medusaIntegrationTestRunner({
         expect(card.body).toContain(url)
         expect(await targets()).toEqual(["home"])
 
+        // The second question is the server's to ask too: a click without its answer runs nothing
+        const once = await chat.click(card.action_id, "confirm", owner.headers)
+        expect(once.status).toBe(409)
+        expect((once.data as unknown as { message: string }).message).toBe(
+          "ai.action_second_confirm_required"
+        )
+        expect(await targets()).toEqual(["home"])
+        // Only the answer itself: any other field is refused
+        const odd = await chat.click(card.action_id, "confirm", owner.headers, {
+          confirm_twice: "yes",
+        })
+        expect(odd.status).toBe(400)
+
         // What runs is the address the card showed, nothing else
-        await chat.click(card.action_id, "confirm", owner.headers)
+        const twice = await chat.click(card.action_id, "confirm", owner.headers, {
+          confirm_twice: true,
+        })
+        expect(twice.status).toBe(200)
         const added = (await mainMenu())?.items[1] as (MenuLink & { url?: string }) | undefined
         expect(added).toMatchObject({ kind: "url", url, label: "Kampanyalar" })
 
@@ -170,6 +186,31 @@ medusaIntegrationTestRunner({
         })
         expect(none).toBeUndefined()
         expect(JSON.stringify(requests[1]?.messages)).toContain("address_invalid")
+      })
+
+      it("asks the second answer again on Şimdi uygula of a planned off-shop link (PR #701 follow-up)", async () => {
+        const url = "https://kotu-site.example/kis"
+        const later = await chat.proposed(
+          owner.headers,
+          "menus.edit",
+          { menu: "main", ops: [{ op: "add", link: { kind: "url", url }, label: "Kış" }] },
+          { run_at: new Date(Date.now() + HOUR).toISOString() }
+        )
+        expect(later.second_confirm).not.toBeNull()
+        expect((await chat.click(later.action_id, "confirm", owner.headers)).status).toBe(409)
+        const planned = await chat.click(later.action_id, "confirm", owner.headers, {
+          confirm_twice: true,
+        })
+        expect(planned.data.action.status).toBe("scheduled")
+
+        const bare = await chat.click(later.action_id, "run-now", owner.headers)
+        expect(bare.status).toBe(409)
+        expect(await targets()).toEqual(["home"])
+        const now = await chat.click(later.action_id, "run-now", owner.headers, {
+          confirm_twice: true,
+        })
+        expect(now.status).toBe(200)
+        expect(now.data.action.status).toBe("done")
       })
 
       it("runs no planned change once the shop is restricted, but still makes a planned return", async () => {

@@ -83,8 +83,13 @@ export function scriptModel(steps: Step[]): ConverseRequest[] {
 export function chatClient(http: HttpClient) {
   const turn = (headers: Record<string, string>, message: string) =>
     settle(http.post<ChatTurn>("/admin/ai/chat/turns", { message }, { headers }))
-  const click = (id: string, op: "confirm" | "cancel" | "undo", headers: Record<string, string>) =>
-    settle(http.post<ChatClick>(`/admin/ai/chat/actions/${id}/${op}`, {}, { headers }))
+  // `body`: `{ confirm_twice: true }` for a card that asks a second time
+  const click = (
+    id: string,
+    op: "confirm" | "cancel" | "undo" | "run-now",
+    headers: Record<string, string>,
+    body: Record<string, unknown> = {}
+  ) => settle(http.post<ChatClick>(`/admin/ai/chat/actions/${id}/${op}`, body, { headers }))
   const read = (id: string, headers: Record<string, string>) =>
     settle(http.get<{ action: ActionCard }>(`/admin/ai/chat/actions/${id}`, { headers }))
 
