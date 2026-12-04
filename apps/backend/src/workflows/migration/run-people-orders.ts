@@ -115,7 +115,7 @@ export async function writeOrderPage(
     () => Promise.resolve(),
     erased
   )
-  done.problems.forEach(() => paged.told("refused"))
+  paged.told("refused", done.problems.length)
   run.problems.push(...done.problems.map((problem) => ({ ...problem, kind: "order" as const })))
   const times = orders.flatMap((order) =>
     order.full?.source_modified_at ? [order.full.source_modified_at.toISOString()] : []

@@ -63,7 +63,7 @@ export async function lastCursor(
       { select: ["counts"], order: { created_at: "DESC" }, take: LOOK_BACK }
     )
   for (const run of runs) {
-    const parsed = cursorSchema.safeParse((run.counts as Record<string, unknown>)["_cursor"])
+    const parsed = cursorSchema.safeParse(run.counts["_cursor"])
     if (parsed.success && parsed.data.source === sourceId) {
       return parsed.data
     }

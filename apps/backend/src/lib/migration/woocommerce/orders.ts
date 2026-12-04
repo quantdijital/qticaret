@@ -210,7 +210,7 @@ function mapOrder(
     refunded_total: refunds.length > 0 ? sumAmounts(refunds.map((refund) => refund.total)) : null,
     prices_include_tax: raw.prices_include_tax ?? null,
     payment_method: text(raw.payment_method_title)?.slice(0, 200) ?? null,
-    shipping_method: shipping[0]?.title.slice(0, 200) || null,
+    shipping_method: text(shipping[0]?.title)?.slice(0, 200) ?? null,
     customer_note: plain(raw.customer_note)?.slice(0, 2000) ?? null,
     paid_at: gmtDate(raw.date_paid_gmt),
     completed_at: gmtDate(raw.date_completed_gmt),

@@ -1,0 +1,280 @@
+import type { ICustomerModuleService } from "@medusajs/framework/types"
+import { Modules } from "@medusajs/framework/utils"
+import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { WOOCOMMERCE_STORE, startFakeWooCommerce, wooOrder } from "@qticaret/testing"
+import type { FakeWooCommerce } from "@qticaret/testing"
+import { erasedEmailKeyOf } from "../../src/lib/migration/erased"
+import { MIGRATION_MODULE } from "../../src/modules/migration"
+import type MigrationModuleService from "../../src/modules/migration/service"
+import { ERASED_ORDER_EMAIL } from "../../src/workflows/migration/orders"
+import { createAdminUser } from "../helpers/admin"
+import type { HttpClient } from "../helpers/http"
+import { settle } from "../helpers/http"
+import { sheetClient } from "../helpers/sheets"
+import type { SheetJob } from "../helpers/sheets"
+
+jest.setTimeout(600 * 1000)
+
+type Counts = Record<string, Record<string, number>>
+interface Summary {
+  counts: Counts
+  kinds: string[]
+  problems: { kind: string; key: string; count: number; samples: string[] }[]
+  woocommerce: {
+    not_moved: Record<string, number>
+    guests: number
+    orders_after: string | null
+    since: string | null
+    paused: { code: string; message: string } | null
+  }
+}
+
+const key = {
+  consumerKey: `ck_${"7d3a9c1e5b".repeat(4)}`,
+  consumerSecret: `cs_${"2f8e6a4c0d".repeat(4)}`,
+}
+const SOURCE = "woocommerce:bicakatolyesi.com.tr"
+
+/** adr/0042: a WooCommerce site's customers, guests and old orders moved through its read-only key. */
+medusaIntegrationTestRunner({
+  testSuite: ({ api, getContainer }) => {
+    const http = api as HttpClient
+    let site: FakeWooCommerce
+    let owner: Awaited<ReturnType<typeof createAdminUser>>
+    const { settled } = sheetClient(http, getContainer, () => owner.headers)
+    const migration = () => getContainer().resolve<MigrationModuleService>(MIGRATION_MODULE)
+    const customers = () => getContainer().resolve<ICustomerModuleService>(Modules.CUSTOMER)
+
+    const connect = () =>
+      settle(
+        http.post<{ message?: string }>(
+          "/admin/integrations/credentials/woocommerce",
+          {
+            settings: { site_url: "https://bicakatolyesi.com.tr" },
+            secrets: { consumer_key: key.consumerKey, consumer_secret: key.consumerSecret },
+          },
+          { headers: owner.headers }
+        )
+      )
+    const start = (body: Record<string, unknown>, headers = owner.headers) =>
+      settle(
+        http.post<{ async_job: SheetJob; message?: string }>(
+          "/admin/migrations/woocommerce",
+          body,
+          {
+            headers,
+          }
+        )
+      )
+    const run = async (body: Record<string, unknown>) => {
+      const queued = await start(body)
+      expect(queued.status).toBe(202)
+      return settled(queued.data.async_job.id)
+    }
+    const summaryOf = (job: SheetJob) => job.result_summary as unknown as Summary
+    const ordersOf = () => (site.data.lists["orders"] ??= [])
+    const archive = () => migration().listLegacyOrders({ source: SOURCE }, { take: null })
+
+    beforeAll(async () => {
+      site = await startFakeWooCommerce(key)
+      process.env["WOOCOMMERCE_BASE_URL"] = site.url
+    })
+
+    afterAll(async () => {
+      Reflect.deleteProperty(process.env, "WOOCOMMERCE_BASE_URL")
+      await site.close()
+    })
+
+    beforeEach(async () => {
+      owner = await createAdminUser(http, getContainer())
+      // The server reads the same object: its parts are replaced, never the object
+      site.data.lists = structuredClone(WOOCOMMERCE_STORE.lists)
+      site.data.currency = "TRY"
+      site.calls.length = 0
+      site.refuseWhen(null)
+    })
+
+    it("asks for the connection, then checks without writing anything", async () => {
+      const unconnected = await start({ mode: "check" })
+      expect(unconnected.status).toBe(400)
+      expect(unconnected.data.message).toBe("migration.woocommerce_not_connected")
+      // Nothing in the request names a site; an unknown field is refused
+      expect((await start({ mode: "check", site_url: "https://baska.com" })).status).toBe(400)
+      // Applying asks the owner to prove themselves again
+      expect((await start({ mode: "apply" }, owner.plain)).status).toBe(428)
+      expect((await connect()).status).toBe(200)
+
+      const checked = await run({ mode: "check" })
+      expect(checked.status).toBe("succeeded")
+      const summary = summaryOf(checked)
+      expect(summary.kinds).toEqual(["customer", "order"])
+      expect(summary.counts).toMatchObject({
+        customer: { read: 4, created: 4 },
+        order: { read: 3, created: 3 },
+        product: { read: 0 },
+      })
+      expect(summary.woocommerce.not_moved).toMatchObject({
+        staff_accounts: 1,
+        foreign_addresses: 1,
+        coupons: 2,
+        unknown_meta_orders: 1,
+      })
+      expect(await archive()).toHaveLength(0)
+      expect(await customers().listCustomers({}, { take: null })).toHaveLength(0)
+      // A dry run reads no order's notes and keeps no cursor
+      expect(site.calls.some((call) => call.path.endsWith("/notes"))).toBe(false)
+      const [checkRun] = await migration().listMigrationRuns({ mode: "check" }, { take: 1 })
+      expect(checkRun?.counts["_cursor"]).toBeUndefined()
+    })
+
+    it("moves customers, guests and whole orders, then only what changed", async () => {
+      expect((await connect()).status).toBe(200)
+      const first = await run({ mode: "apply" })
+      expect(first.status).toBe("succeeded")
+      expect(summaryOf(first).counts).toMatchObject({
+        customer: { read: 4, created: 4 },
+        order: { read: 3, created: 3, updated: 0 },
+      })
+      expect(summaryOf(first).woocommerce).toMatchObject({ guests: 1, paused: null })
+
+      const people = await customers().listCustomers({}, { take: null })
+      expect(people.map((person) => person.email).sort()).toHaveLength(4)
+      expect(people.some((person) => person.email === "magaza@bicakatolyesi.com.tr")).toBe(false)
+      const first1 = people.find((person) => person.email.endsWith("1@example.com"))
+      expect(first1?.metadata).toMatchObject({ member_since: "2024-01-02T09:30:00.000Z" })
+      expect(first1?.has_account).toBe(false)
+
+      const rows = await archive()
+      const gift = rows.find((row) => row.source_key === "1002")
+      expect(gift).toMatchObject({ status_code: "refunded", payment_method: "Kredi / Banka Kartı" })
+      const detail = gift?.detail as { notes: unknown[]; refunds: unknown[]; tracking: unknown[] }
+      expect(detail.notes).toHaveLength(3)
+      expect(detail.refunds).toEqual([
+        { at: "2024-03-05T09:30:00.000Z", total: "574.95", reason: "Kutusu hasarlı geldi" },
+      ])
+      expect(detail.tracking).toHaveLength(1)
+      // Each order to the customer its account became; the guest's to the guest made
+      const guestItem = (
+        await migration().listMigrationItems({ source: SOURCE, kind: "customer" }, { take: null })
+      ).find((item) => item.source_key.startsWith("guest:"))
+      expect(rows.find((row) => row.source_key === "1003")?.customer_id).toBe(guestItem?.target_id)
+      expect(rows.find((row) => row.source_key === "1001")?.customer_id).toBe(first1?.id)
+      // Nothing of the buyer's visit, the order key or the payment token is kept
+      const written = JSON.stringify(rows)
+      for (const secret of ["88.230.", "Mozilla/5.0", "wc_order_", "c2VjcmV0", "PTR918"]) {
+        expect(written).not.toContain(secret)
+      }
+
+      // The site changes one order; the next run reads only what changed (less a day)
+      const orders = ordersOf()
+      orders[0] = { ...orders[0], status: "refunded", date_modified_gmt: "2026-11-20T08:00:00" }
+      site.calls.length = 0
+      const second = await run({ mode: "apply" })
+      expect(summaryOf(second).counts).toMatchObject({
+        customer: { created: 0, found: 4 },
+        order: { created: 0, updated: 1 },
+      })
+      const query = site.calls.find((call) => call.path.endsWith("/orders"))?.query
+      expect(query?.["modified_after"]).toBe("2024-03-08T09:30:00")
+      expect(summaryOf(second).woocommerce.orders_after).toBe("2024-03-08T09:30:00.000Z")
+      expect((await archive()).find((row) => row.source_key === "1001")?.status_code).toBe(
+        "refunded"
+      )
+      expect(await archive()).toHaveLength(3)
+    })
+
+    it("writes an erased person's order in erased form and makes no guest of them", async () => {
+      expect((await connect()).status).toBe(200)
+      const erased = wooOrder(7, 0)
+      const email = (erased["billing"] as { email: string }).email
+      ordersOf().push(erased)
+      await migration().rememberErased([erasedEmailKeyOf(email)])
+      expect((await run({ mode: "apply" })).status).toBe("succeeded")
+      const row = (await archive()).find((each) => each.source_key === "1007")
+      expect(row).toMatchObject({ email: ERASED_ORDER_EMAIL, customer_id: null })
+      expect(row?.erased_at).not.toBeNull()
+      expect(JSON.stringify(row)).not.toContain(email)
+      expect(await customers().listCustomers({ email }, { take: null })).toHaveLength(0)
+    })
+
+    it("pauses when the site turns it away and continues without doubles", async () => {
+      expect((await connect()).status).toBe(200)
+      const orders = ordersOf()
+      for (let n = 4; n <= 150; n += 1) {
+        orders.push(wooOrder(n, (n % 3) + 1))
+      }
+      site.refuseWhen((call) => call.path.endsWith("/orders") && call.query["page"] === "2")
+      const paused = await run({ mode: "apply" })
+      expect(paused.status).toBe("succeeded")
+      expect(summaryOf(paused).woocommerce.paused?.code).toBe("woocommerce.site_busy")
+      expect(summaryOf(paused).counts["order"]).toMatchObject({ created: 100 })
+      const [stopped] = await migration().listMigrationRuns(
+        { mode: "apply" },
+        { order: { created_at: "DESC" }, take: 1 }
+      )
+      expect(stopped).toMatchObject({ status: "done", error_code: "paused" })
+
+      site.refuseWhen(null)
+      const restarted = await settle(
+        http.post<{ async_job: SheetJob }>(
+          `/admin/migrations/${stopped?.id ?? ""}/restart`,
+          {},
+          { headers: owner.headers }
+        )
+      )
+      expect(restarted.status).toBe(202)
+      const again = await settled(restarted.data.async_job.id)
+      expect(summaryOf(again).woocommerce.paused).toBeNull()
+      expect(summaryOf(again).counts["order"]).toMatchObject({ created: 50 })
+      expect(
+        site.calls.some((call) => call.path.endsWith("/orders") && call.query["page"] === "2")
+      ).toBe(true)
+      expect(await archive()).toHaveLength(150)
+    })
+
+    it("refuses a shop in another currency, and counts a bent order without stopping", async () => {
+      expect((await connect()).status).toBe(200)
+      site.data.currency = "USD"
+      const refused = await run({ mode: "check" })
+      expect(refused.status).toBe("failed")
+      expect(site.calls.at(-1)?.path).toBe("/wp-json/wc/v3/data/currencies/current")
+
+      site.data.currency = "TRY"
+      ordersOf().push({
+        id: 1009,
+        status: "completed",
+        date_created_gmt: "2024-04-01T10:00:00",
+        date_modified_gmt: "2024-04-01T10:00:00",
+        total: "elli lira",
+        currency: "TRY",
+      })
+      const counted = await run({ mode: "apply" })
+      expect(counted.status).toBe("succeeded")
+      expect(summaryOf(counted).problems).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ kind: "order", key: "migration.order_invalid", count: 1 }),
+        ])
+      )
+      expect(summaryOf(counted).woocommerce.not_moved["refused_orders"]).toBe(1)
+      expect(await archive()).toHaveLength(3)
+    })
+
+    it("never invites a guest buyer", async () => {
+      expect((await connect()).status).toBe(200)
+      expect((await run({ mode: "apply" })).status).toBe("succeeded")
+      expect(await migration().queueInvites()).toBe(3)
+      const items = await migration().listMigrationItems(
+        { source: SOURCE, kind: "customer" },
+        { take: null }
+      )
+      const guests = items.filter((item) => item.source_key.startsWith("guest:"))
+      expect(guests).toHaveLength(1)
+      expect(guests.every((item) => item.invite_queued_at === null)).toBe(true)
+      expect(
+        items
+          .filter((item) => !item.source_key.startsWith("guest:"))
+          .every((item) => item.invite_queued_at !== null)
+      ).toBe(true)
+    })
+  },
+})

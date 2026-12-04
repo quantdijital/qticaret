@@ -172,7 +172,9 @@ export async function openWooCommerceSource(
           problems.push({ source_key: String(raw.id), key: mapped.refused })
           continue
         }
-        raw.line_items.forEach((line) => countLine(tally, kinds.get(line.product_id ?? 0)))
+        for (const line of raw.line_items) {
+          countLine(tally, kinds.get(line.product_id ?? 0))
+        }
         tally.subscription_lines += Number(mapped.meta.subscription)
         tally.unknown_meta_orders += Number(mapped.meta.unknown)
         const guest = guestOf(raw)
@@ -207,11 +209,11 @@ export async function openWooCommerceSource(
       paged: {
         customers,
         orders,
-        told: (what) => {
+        told: (what, count = 1) => {
           if (what === "refused") {
-            tally.refused_orders += 1
+            tally.refused_orders += count
           } else {
-            tally.trimmed_orders += 1
+            tally.trimmed_orders += count
           }
         },
       },

@@ -17,8 +17,10 @@ import { runMigration } from "../../migration/run"
 import type { PeopleResult } from "../../migration/run-people"
 import {
   WOOCOMMERCE_KINDS,
+  WOOCOMMERCE_RUN_FIELDS,
   chosenKinds,
   pagedRunOf,
+  wooCommerceReportRows,
   wooCommerceSummary,
 } from "../../migration/woocommerce-run"
 import type { JobType } from "./types"
@@ -98,16 +100,7 @@ const sources = z.discriminatedUnion("source", [
     .strict(),
   // A WooCommerce site's customers and orders through the connected read-only key (adr/0042):
   // the site and the key are the account's, never the input's; only what it reads can be chosen
-  z
-    .object({
-      source: z.literal("woocommerce"),
-      ...shared,
-      kinds: z.array(z.enum(WOOCOMMERCE_KINDS)).max(WOOCOMMERCE_KINDS.length).default([]),
-      refresh: z.array(z.enum(REFRESH_KINDS)).max(0).default([]),
-      // Orders placed before this day are not read; none, every order
-      since: z.iso.date().nullable().default(null),
-    })
-    .strict(),
+  z.object({ ...shared, ...WOOCOMMERCE_RUN_FIELDS }).strict(),
   // The old site's product feed (F14.3), fetched under the SSRF rules
   z
     .object({
@@ -263,12 +256,18 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
         })
       }
       const file = await resultFile(`gecis-rapor-${randomUUID()}.xlsx`, XLSX_MIME)
+      // A WooCommerce run's block: what it read but did not move, its read's bounds, a pause
+      const wooBlock =
+        woocommerce && values.source === "woocommerce"
+          ? wooCommerceSummary(woocommerce(), people, values.since)
+          : null
       const sheets = reportSheets(
         mode,
         counts,
         productRows,
         problems,
-        links ? migrationLinkSheet(links) : null
+        links ? migrationLinkSheet(links) : null,
+        wooBlock ? wooCommerceReportRows(wooBlock) : []
       )
       for await (const chunk of writeXlsx(sheets)) {
         await file.write(chunk as Buffer)
@@ -290,9 +289,7 @@ export const migrationRun: JobType<z.infer<typeof input>> = {
             ? { refresh }
             : { kinds, added_kinds: addedKinds(values.kinds, kinds) }),
           ...(refresh.length === 0 && wordpress ? { wordpress } : {}),
-          ...(woocommerce && values.source === "woocommerce"
-            ? { woocommerce: wooCommerceSummary(woocommerce(), people, values.since) }
-            : {}),
+          ...(wooBlock ? { woocommerce: wooBlock } : {}),
           // adr/0042 Ek 2026-11-27: the problems by reason, for the panel; every row is in the report
           problems: groupProblems(problems).map((group) => ({
             ...group,

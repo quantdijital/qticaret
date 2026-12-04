@@ -38,5 +38,5 @@ export interface PagedPeopleSource {
   /** Orders changed after `after` (none: every order), from page `from`, oldest record first. */
   orders(from: number, after: Date | null): AsyncIterable<PeoplePage<PagedOrder>>
   /** Counts an order the archive refused or trimmed at the write (the source's not-moved tally). */
-  told(what: "refused" | "trimmed"): void
+  told(what: "refused" | "trimmed", count?: number): void
 }
