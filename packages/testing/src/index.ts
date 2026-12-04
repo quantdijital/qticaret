@@ -165,6 +165,14 @@ export type {
   FakeShopifyNode,
 } from "./shopify/fake-server"
 export { merchantFeed } from "./shopify/feed"
+export { startFakeWooCommerce } from "./woocommerce/fake-server"
+export type {
+  FakeWooCommerce,
+  FakeWooCommerceCall,
+  FakeWooCommerceData,
+  FakeWooCommerceKey,
+} from "./woocommerce/fake-server"
+export { WOOCOMMERCE_STORE, wooCustomer, wooOrder } from "./woocommerce/store"
 export { startFakeTurkiyeApi } from "./turkiyeapi/fake-server"
 export type { FakeTurkiyeApi } from "./turkiyeapi/fake-server"
 export { FAKE_IDS as TURKIYEAPI_IDS, fakeTurkiyeApiDataset } from "./turkiyeapi/dataset"

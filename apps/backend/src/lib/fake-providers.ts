@@ -21,6 +21,7 @@ export const FAKE_PROVIDER_ADDRESSES = {
   PARASUT_BASE_URL: "Paraşüt",
   BIRFATURA_BASE_URL: "BirFatura",
   SHOPIFY_BASE_URL: "Shopify",
+  WOOCOMMERCE_BASE_URL: "WooCommerce",
   RESEND_BASE_URL: "Resend",
   APPLE_AUTH_BASE_URL: "Apple",
   GOOGLE_BASE_URL: "Google",

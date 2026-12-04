@@ -14,6 +14,7 @@
     "dev:paytr": "pnpm --filter backend dev:paytr",
     "dev:parasut": "pnpm --filter backend dev:parasut",
     "dev:shopify": "pnpm --filter backend dev:shopify",
+    "dev:woocommerce": "pnpm --filter backend dev:woocommerce",
     "dev:aras": "pnpm --filter backend dev:aras",
     "dev:netgsm": "pnpm --filter backend dev:netgsm",
     "dev:trendyol": "pnpm --filter backend dev:trendyol",

@@ -1862,6 +1862,27 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The Shopify store sells in a currency other than lira; prices are never converted.",
   "shopify.shop_domain_invalid": "The store address takes the form your-store.myshopify.com.",
   "shopify.client_id_invalid": "The client ID is not valid.",
+  "woocommerce.site_url_invalid":
+    "The site address starts with https:// (for example https://yourshop.com), without a port, a user name or a query.",
+  "woocommerce.consumer_key_invalid":
+    "The consumer key starts with ck_; paste it as WooCommerce gave it.",
+  "woocommerce.consumer_secret_invalid":
+    "The consumer secret starts with cs_; paste it as WooCommerce gave it.",
+  "woocommerce.site_redirects":
+    "The site redirects this address elsewhere. Enter the address your browser ends up on (with or without www).",
+  "woocommerce.address_refused":
+    "This address cannot be reached from here; enter the site's public address.",
+  "woocommerce.key_refused": "WooCommerce refused the key; check the consumer key and secret.",
+  "woocommerce.key_cannot_read":
+    "The key has no read permission, or the user who made it is not a shop manager. Create a key with read permission.",
+  "woocommerce.not_found":
+    'No WooCommerce REST API at this address. Check the address and that WordPress permalinks are not set to "Plain".',
+  "woocommerce.request_refused": "WooCommerce refused the request.",
+  "woocommerce.page_too_large": "The site sent too large an answer; the move stopped.",
+  "woocommerce.invalid_response": "The site did not answer as WooCommerce does.",
+  "woocommerce.too_many_pages": "The list is longer than expected; the move stopped.",
+  "woocommerce.site_busy": "The site keeps turning requests away; try again later.",
+  "woocommerce.unreachable": "The site cannot be reached right now; try again later.",
   "migration.image_address_refused":
     "The picture's address was refused: it leads inside the network or somewhere not allowed.",
   "migration.image_too_large": "The picture is over 10 MB; it did not move.",

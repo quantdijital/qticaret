@@ -18,6 +18,7 @@ const PROVIDER_NAMES: Readonly<Record<string, string>> = {
   parasut: "Paraşüt",
   paytr: "PayTR",
   shopify: "Shopify",
+  woocommerce: "WooCommerce",
   turkiyeapi: "TürkiyeAPI",
   trendyol: "Trendyol",
   n11: "N11",

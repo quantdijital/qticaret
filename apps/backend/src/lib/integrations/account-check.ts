@@ -14,6 +14,8 @@ import { conversionsApi, metaAccountOf } from "../conversions/client"
 import { googleApi } from "../google/client"
 import { googleClientOf } from "../google/oauth"
 import { checkShopify, shopifyCredentialsOf } from "../migration/shopify/client"
+import { checkWooCommerce } from "../migration/woocommerce/check"
+import { wooCommerceCredentialsOf } from "../migration/woocommerce/credentials"
 import { checkSmtp } from "../messaging/email/smtp-check"
 import { aiAccountChecker } from "../ai/account-check"
 import { trendyolApi, trendyolCredentialsOf } from "../marketplaces/trendyol"
@@ -170,6 +172,13 @@ const CHECKERS = {
     const credentials = shopifyCredentialsOf(account)
     return credentials ? checkShopify(credentials, signal) : "secret_invalid"
   },
+  // adr/0042: the shop's currency and a record each of its orders and customers, nothing
+  // changed. `secret_invalid`: the key refused or without read permission; `merchant_invalid`:
+  // an address that redirects, is not public or has no WooCommerce API
+  woocommerce: async (account, signal) => {
+    const credentials = wooCommerceCredentialsOf(account)
+    return credentials ? checkWooCommerce(credentials, signal) : "secret_invalid"
+  },
   // adr/0036 Ek 2026-11-10: a sign-in, nothing sent. `secret_invalid`: the login refused;
   // `merchant_invalid`: no TLS the server and we agree on
   smtp: (account, signal) => checkSmtp(account, signal),
@@ -232,6 +241,7 @@ export const CHECK_FIELDS = {
   ga4: { merchant_invalid: "settings.measurement_id", secret_invalid: "secrets.api_secret" },
   // Another organization's store is the domain's; a refused token, the secret
   shopify: { merchant_invalid: "settings.shop_domain", secret_invalid: "secrets.client_secret" },
+  woocommerce: { merchant_invalid: "settings.site_url", secret_invalid: "secrets.consumer_secret" },
   smtp: { merchant_invalid: "settings.security", secret_invalid: "secrets.password" },
   birfatura: { merchant_invalid: "secrets.token", secret_invalid: "secrets.token" },
   // One key: whatever an AI service refuses is the key
