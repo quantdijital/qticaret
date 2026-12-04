@@ -113,12 +113,6 @@ export const returnsReportTool: ChatTool<z.infer<typeof RangeInput>> = {
       (sum, row) => sum + (row.status === "refunded" ? (row.refund_amount ?? 0) : 0),
       0
     )
-    const units = new Map<string, number>()
-    for (const row of requests) {
-      for (const line of linesOf(row.items)) {
-        units.set(line.line_item_id, (units.get(line.line_item_id) ?? 0) + line.quantity)
-      }
-    }
     const orderIds = [...new Set(requests.map((row) => row.order_id))]
     const { data } = orderIds.length
       ? await context.scope.resolve(ContainerRegistrationKeys.QUERY).graph({
@@ -127,22 +121,32 @@ export const returnsReportTool: ChatTool<z.infer<typeof RangeInput>> = {
           filters: { id: orderIds },
         })
       : { data: [] }
-    const products = new Map<string, { title: string; units: number; requests: number }>()
+    const lineProducts = new Map<string, { key: string; title: string }>()
     for (const order of data as unknown as OrderLines[]) {
       for (const item of order.items ?? []) {
-        const returned = item ? units.get(item.id) : undefined
-        if (!item || returned === undefined) {
+        if (item) {
+          lineProducts.set(item.id, {
+            key: item.product_id ?? item.product_title ?? item.id,
+            title: item.product_title ?? "",
+          })
+        }
+      }
+    }
+    const products = new Map<string, { title: string; units: number; requests: number }>()
+    for (const row of requests) {
+      const touched = new Set<string>()
+      for (const line of linesOf(row.items)) {
+        const product = lineProducts.get(line.line_item_id)
+        if (!product) {
           continue
         }
-        const key = item.product_id ?? item.product_title ?? item.id
-        const entry = products.get(key) ?? {
-          title: item.product_title ?? "",
-          units: 0,
-          requests: 0,
+        const entry = products.get(product.key) ?? { title: product.title, units: 0, requests: 0 }
+        entry.units += line.quantity
+        if (!touched.has(product.key)) {
+          touched.add(product.key)
+          entry.requests += 1
         }
-        entry.units += returned
-        entry.requests += 1
-        products.set(key, entry)
+        products.set(product.key, entry)
       }
     }
     const { locale } = context
