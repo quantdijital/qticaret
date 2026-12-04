@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next"
 import { useAccountActions } from "@/features/settings/account-actions"
 import type { MigrationJob } from "@/features/settings/api/migration"
 import type { RunSummary } from "@/features/settings/api/migration-overview"
-import { WOOCOMMERCE_PROVIDER } from "@/features/settings/api/migration-woocommerce"
+import { WOOCOMMERCE_PROVIDER, wooTiles } from "@/features/settings/api/migration-woocommerce"
 import type { WooReport } from "@/features/settings/api/migration-woocommerce"
 import { providerAccountsQuery } from "@/features/settings/api/payments"
 import { WooKeyRemoval } from "@/features/settings/components/migration/woo-key-removal"
@@ -12,31 +12,6 @@ import { formatCount, formatDate } from "@qticaret/admin-ui/lib/format"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 
 const W = "settings.migration.woocommerce.result"
-
-type Tile =
-  "customersCreated" | "customersFound" | "guests" | "ordersAdded" | "ordersUpdated" | "problems"
-
-/** The result's numbers: people, then orders when the run took them, then the problems. */
-export function wooTiles(summary: RunSummary, report: WooReport): [Tile, number][] {
-  const of = (kind: string, field: string) => summary.counts[kind]?.[field] ?? 0
-  const problems = ["customer", "order"].reduce(
-    (sum, kind) => sum + of(kind, "skipped") + of(kind, "failed"),
-    0
-  )
-  const orders = (summary.kinds ?? ["customer", "order"]).includes("order")
-  return [
-    ["customersCreated", of("customer", "created")],
-    ["customersFound", of("customer", "found")],
-    ["guests", report.guests],
-    ...(orders
-      ? ([
-          ["ordersAdded", of("order", "created")],
-          ["ordersUpdated", of("order", "updated")],
-        ] as [Tile, number][])
-      : []),
-    ["problems", problems],
-  ]
-}
 
 interface WooResultProps {
   job: MigrationJob

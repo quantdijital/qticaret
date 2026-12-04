@@ -1,5 +1,6 @@
 import { useTranslation } from "react-i18next"
 import type { MigrationSourceKind } from "@/features/settings/api/migration"
+import { sourceSpan } from "@/features/settings/components/migration/wizard/state"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 
 const W = "settings.migration.wizard.sources"
@@ -11,19 +12,6 @@ const SOURCES: readonly MigrationSourceKind[] = [
   "feed",
   "customers",
 ]
-
-/**
- * A card's width so the last row has no hole: two a row on a tablet (an
- * odd last one takes the row), three a row from 1024 px (a grid of six
- * columns: a last row of two takes half each, a last one alone the row).
- */
-export function sourceSpan(index: number, total: number): string {
-  const tablet = index === total - 1 && total % 2 === 1 ? "sm:col-span-2" : ""
-  const left = total % 3
-  const inLastRow = left > 0 && index >= total - left
-  const desktop = !inLastRow ? "lg:col-span-2" : left === 1 ? "lg:col-span-6" : "lg:col-span-3"
-  return [tablet, desktop].filter(Boolean).join(" ")
-}
 
 interface SourceStepProps {
   value: MigrationSourceKind

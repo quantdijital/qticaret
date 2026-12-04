@@ -181,7 +181,7 @@ export function ResultStep({ job, file, onRestarted = () => undefined }: ResultS
       ) : null}
       <div className="flex flex-wrap gap-2">
         <JobDownloadButton job={job} label={t(`${R}.report`)} />
-        {applied ? (
+        {applied && !woo ? (
           <Button asChild variant="outline">
             <a href={URL_EXPORT_PATH} download>
               <Download />

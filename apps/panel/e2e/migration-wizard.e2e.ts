@@ -33,6 +33,22 @@ test.describe("migration", () => {
     await guard.assertHealthy()
   })
 
+  test("asks a WooCommerce site's key and what to bring, sending nothing", async ({
+    page,
+    guard,
+  }) => {
+    await page.goto("/settings/migration/new")
+    await page.getByRole("radio", { name: /WooCommerce bağlantısı/ }).click()
+    await page.getByRole("button", { name: "İleri" }).click()
+    await expect(page.getByRole("radio", { name: /Müşteriler ve siparişler/ })).toBeChecked()
+    await expect(page.getByLabel("Bu tarihten önceki siparişleri getirme")).toBeVisible()
+    await page.getByRole("radio", { name: /Yalnız müşteriler/ }).click()
+    await expect(page.getByLabel("Bu tarihten önceki siparişleri getirme")).toBeHidden()
+    // A shop that saved its key sees one line instead of the form
+    await expect(page.getByText(/bağlı · anahtar kayıtlı|Site adresi/).first()).toBeVisible()
+    await guard.assertHealthy()
+  })
+
   test("keeps the old addresses on their own page", async ({ page, guard }) => {
     await page.goto("/settings/migration/addresses")
     await expect(

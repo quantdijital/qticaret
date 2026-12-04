@@ -7,7 +7,7 @@ import { formatCount } from "@qticaret/admin-ui/lib/format"
 const I = "settings.migration.invites.audience"
 
 /** The sources the moved customers came from, each named once, in the panel's words. */
-export function audienceSources(overview: MigrationOverview | undefined): string[] {
+function audienceSources(overview: MigrationOverview | undefined): string[] {
   const kinds = new Set((overview?.sources ?? []).map(sourceKindOf))
   return [...kinds]
 }

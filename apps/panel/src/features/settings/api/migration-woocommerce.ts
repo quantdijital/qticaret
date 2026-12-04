@@ -1,6 +1,6 @@
 import { z } from "zod"
 import type { MigrationMode } from "@/features/settings/api/migration"
-import type { RunKindName } from "@/features/settings/api/migration-overview"
+import type { RunKindName, RunSummary } from "@/features/settings/api/migration-overview"
 
 /**
  * A WooCommerce site connected with a read-only REST key as a migration
@@ -28,6 +28,15 @@ export interface WooConnectionValues {
 
 const W = "settings.migration.woocommerce.errors"
 
+// `URL.parse` is too new for some of the browsers the panel serves
+function urlOf(value: string): URL | null {
+  try {
+    return new URL(value)
+  } catch {
+    return null
+  }
+}
+
 /**
  * What keeps the connection from being saved, by field, as i18n keys:
  * the address https (the server stores its origin and sub-path, and
@@ -37,14 +46,8 @@ export function connectionProblems(
   values: WooConnectionValues
 ): Partial<Record<keyof WooConnectionValues, string>> {
   const problems: Partial<Record<keyof WooConnectionValues, string>> = {}
-  const site = values.siteUrl.trim()
-  let url: URL | null = null
-  try {
-    url = new URL(site)
-  } catch {
-    url = null
-  }
-  if (!url || url.protocol !== "https:" || url.username !== "" || url.password !== "") {
+  const url = urlOf(values.siteUrl.trim())
+  if (url?.protocol !== "https:" || url.username !== "" || url.password !== "") {
     problems.siteUrl = `${W}.siteUrl`
   }
   if (!CONSUMER_KEY.test(values.consumerKey.trim())) {
@@ -97,7 +100,8 @@ export type WooNotMovedKind = (typeof WOO_NOT_MOVED_KINDS)[number]
 const count = z.number().int().min(0)
 const reportSchema = z.object({
   woocommerce: z.object({
-    not_moved: z.partialRecord(z.enum(WOO_NOT_MOVED_KINDS), count).catch({}),
+    // A kind the panel does not know yet is left out, never the whole block
+    not_moved: z.record(z.string(), z.unknown()).catch({}),
     guests: count.catch(0),
     orders_after: z.string().nullable().catch(null),
     since: z.string().nullable().catch(null),
@@ -124,13 +128,43 @@ export function wooReportOf(summary: unknown): WooReport | null {
   }
   const own = parsed.woocommerce
   return {
-    notMoved: own.not_moved,
+    notMoved: Object.fromEntries(
+      WOO_NOT_MOVED_KINDS.flatMap((kind) => {
+        const value = count.safeParse(own.not_moved[kind]).data
+        return value === undefined ? [] : [[kind, value]]
+      })
+    ),
     guests: own.guests,
     ordersAfter: own.orders_after,
     since: own.since,
     paused: own.paused,
     problemsOmitted: parsed.problems_omitted ?? 0,
   }
+}
+
+export type WooTile =
+  "customersCreated" | "customersFound" | "guests" | "ordersAdded" | "ordersUpdated" | "problems"
+
+/** The result's numbers: people, then orders when the run took them, then the problems. */
+export function wooTiles(summary: RunSummary, report: WooReport): [WooTile, number][] {
+  const of = (kind: string, field: string) => summary.counts[kind]?.[field] ?? 0
+  const problems = ["customer", "order"].reduce(
+    (sum, kind) => sum + of(kind, "skipped") + of(kind, "failed"),
+    0
+  )
+  const orders = (summary.kinds ?? ["customer", "order"]).includes("order")
+  return [
+    ["customersCreated", of("customer", "created")],
+    ["customersFound", of("customer", "found")],
+    ["guests", report.guests],
+    ...(orders
+      ? ([
+          ["ordersAdded", of("order", "created")],
+          ["ordersUpdated", of("order", "updated")],
+        ] as [WooTile, number][])
+      : []),
+    ["problems", problems],
+  ]
 }
 
 /** The kinds that did not move with a count above zero. */

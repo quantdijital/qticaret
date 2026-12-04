@@ -180,7 +180,7 @@ export function WooCommerceConnection() {
         </Button>
         {saved ? (
           <Button
-            variant="outline"
+            variant="cancel"
             onClick={() => {
               setValues(EMPTY)
               setShown(false)
