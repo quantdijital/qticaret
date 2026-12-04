@@ -9,7 +9,8 @@ import {
 
 /** adr/0079 Ek 2026-12-03: the side assistant reads with the chat's own tools and role rule. */
 describe("side assistant tools by role", () => {
-  const none = new Set<string>()
+  // The flags some read tools need (a marketplace channel): on, so the role rule alone decides
+  const sold = new Set(CHAT_READ_TOOLS.flatMap((tool) => tool.anyFlag ?? []))
 
   it("has the chat's read tools, the screen tools and offer_chat; no table, chart or follow-ups", () => {
     const ids = ASSISTANT_DATA_TOOLS.map((tool) => tool.id)
@@ -34,8 +35,8 @@ describe("side assistant tools by role", () => {
   it.each(STAFF_ROLES)(
     "gives %s exactly the read tools its role may GET, as the chat does",
     (role) => {
-      const ids = assistantToolsFor(role, none).map((tool) => tool.id)
-      const chat = chatToolsFor(role, none).map((tool) => tool.id)
+      const ids = assistantToolsFor(role, sold).map((tool) => tool.id)
+      const chat = chatToolsFor(role, sold).map((tool) => tool.id)
 
       for (const tool of CHAT_READ_TOOLS) {
         const allowed = decide(role, "GET", tool.route ?? "").allowed
@@ -49,8 +50,8 @@ describe("side assistant tools by role", () => {
   )
 
   it("keeps a read tool out when the role may not read its route", () => {
-    const readonly = assistantToolsFor("readonly", none).map((tool) => tool.id)
-    const owner = assistantToolsFor("owner", none).map((tool) => tool.id)
+    const readonly = assistantToolsFor("readonly", sold).map((tool) => tool.id)
+    const owner = assistantToolsFor("owner", sold).map((tool) => tool.id)
 
     expect(owner.length).toBeGreaterThanOrEqual(readonly.length)
     expect(owner).toEqual(expect.arrayContaining(CHAT_READ_TOOLS.map((tool) => tool.id)))

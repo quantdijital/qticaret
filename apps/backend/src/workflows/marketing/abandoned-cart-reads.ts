@@ -29,8 +29,8 @@ const ROW_LINES = 3
 // Carts with lines and a way to reach their shopper, not an order, not a
 // payment link's (the team made those; found in the links' own tables, the carts kept
 // and each link's latest, not by the cart's metadata), untouched for an hour but within
-// the window, whose shopper has placed no order since. Values bound.
-const WHERE = `
+// the window, whose shopper has placed no order since. Values bound: the window's end, then its start.
+export const ABANDONED_CARTS_WHERE = `
   FROM cart c
   LEFT JOIN cart_address a ON a.id = c.shipping_address_id AND a.deleted_at IS NULL
  WHERE c.deleted_at IS NULL
@@ -212,9 +212,12 @@ export async function listAbandonedCarts(
     new Date(now.getTime() - ABANDONED_WINDOW_DAYS * DAY_MS),
   ]
   const [counted, paged] = await Promise.all([
-    knex.raw<{ rows: { count: number }[] }>(`SELECT count(*)::int AS count ${WHERE}`, window),
+    knex.raw<{ rows: { count: number }[] }>(
+      `SELECT count(*)::int AS count ${ABANDONED_CARTS_WHERE}`,
+      window
+    ),
     knex.raw<{ rows: { id: string }[] }>(
-      `SELECT c.id ${WHERE} ORDER BY c.updated_at DESC, c.id LIMIT ? OFFSET ?`,
+      `SELECT c.id ${ABANDONED_CARTS_WHERE} ORDER BY c.updated_at DESC, c.id LIMIT ? OFFSET ?`,
       [...window, page.limit, page.offset]
     ),
   ])
