@@ -1,5 +1,7 @@
 import { z } from "zod"
 import type { MigrationSourceKind, StartMigration } from "@/features/settings/api/migration"
+import { kindsOfBring } from "@/features/settings/api/migration-woocommerce"
+import type { WooBring } from "@/features/settings/api/migration-woocommerce"
 import { CATEGORY_BASE } from "@/features/settings/api/migration-wordpress"
 import type { RunKindName } from "@/features/settings/api/migration-overview"
 import { NO_PARCEL, readParcel } from "@/features/settings/components/migration/parcel"
@@ -17,6 +19,10 @@ export interface WizardDraft {
   url: string
   categoryBase: string
   parcel: ParcelText
+  /** WooCommerce: the customers alone, or with their orders. */
+  bring: WooBring
+  /** WooCommerce: orders placed before this day are not read (YYYY-MM-DD); empty: every order. */
+  since: string
 }
 
 export const emptyDraft = (source: MigrationSourceKind = "wordpress"): WizardDraft => ({
@@ -25,10 +31,26 @@ export const emptyDraft = (source: MigrationSourceKind = "wordpress"): WizardDra
   url: "",
   categoryBase: "",
   parcel: NO_PARCEL,
+  bring: "both",
+  since: "",
 })
 
 const FILE_SOURCES = new Set<MigrationSourceKind>(["wordpress", "customers", "bundle"])
 const url = z.url({ protocol: /^https?$/ })
+const day = z.iso.date()
+
+/** The start date's problem, as an i18n key: a real day, not after today; empty is none. */
+export function sinceProblem(since: string, today: Date = new Date()): string | null {
+  const value = since.trim()
+  if (value === "") {
+    return null
+  }
+  // The owner's own day (Swedish writes a date as YYYY-MM-DD)
+  const own = today.toLocaleDateString("sv-SE")
+  return day.safeParse(value).success && value <= own
+    ? null
+    : "settings.migration.woocommerce.errors.since"
+}
 
 /** What keeps the file step from going on, as an i18n key; null: ready. */
 export function draftProblem(draft: WizardDraft): string | null {
@@ -43,6 +65,9 @@ export function draftProblem(draft: WizardDraft): string | null {
     }
   } else if (FILE_SOURCES.has(draft.source) && !draft.file) {
     return "settings.migration.wizard.fileRequired"
+  }
+  if (draft.source === "woocommerce") {
+    return draft.bring === "both" ? sinceProblem(draft.since) : null
   }
   if (draft.source === "feed" && !url.safeParse(draft.url.trim()).success) {
     return "settings.migration.wizard.urlRequired"
@@ -59,6 +84,17 @@ export function startOf(
   mode: "check" | "apply",
   kinds: readonly RunKindName[] = []
 ): StartMigration {
+  if (draft.source === "woocommerce") {
+    const since = draft.bring === "both" ? draft.since.trim() : ""
+    return {
+      kind: "woocommerce",
+      mode,
+      parcel: null,
+      // The preview reads what the owner chose; the transfer, what they kept ticked
+      kinds: mode === "check" || kinds.length === 0 ? kindsOfBring(draft.bring) : kinds,
+      ...(since ? { since } : {}),
+    }
+  }
   const parcel = draft.source === "customers" ? null : readParcel(draft.parcel)
   return {
     kind: draft.source,

@@ -23,6 +23,9 @@ const TONES: Readonly<Record<MigrationRun["status"], StatusTone>> = {
 const halfWay = (run: MigrationRun) =>
   run.status === "failed" && (run.error_code === "interrupted" || run.error_code === "restarted")
 
+// A WooCommerce run the site paused (a budget spent, busy): it goes on from where it stopped
+const paused = (run: MigrationRun) => run.status === "done" && run.error_code === "paused"
+
 // The runs a glance takes in; older ones are on the jobs page
 const SHOWN = 5
 
@@ -86,7 +89,7 @@ export function RecentRuns({ onStarted, busy = false, hideTitle = false }: Recen
                 </p>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                {run.error_code === "interrupted" ? (
+                {run.error_code === "interrupted" || paused(run) ? (
                   <Button
                     size="sm"
                     variant="outline"
@@ -103,8 +106,14 @@ export function RecentRuns({ onStarted, busy = false, hideTitle = false }: Recen
                     {t(`${R}.restart`)}
                   </Button>
                 ) : null}
-                <StatusBadge tone={halfWay(run) ? "warning" : TONES[run.status]}>
-                  {t(halfWay(run) ? `${R}.statuses.interrupted` : `${R}.statuses.${run.status}`)}
+                <StatusBadge tone={halfWay(run) || paused(run) ? "warning" : TONES[run.status]}>
+                  {t(
+                    paused(run)
+                      ? `${R}.statuses.paused`
+                      : halfWay(run)
+                        ? `${R}.statuses.interrupted`
+                        : `${R}.statuses.${run.status}`
+                  )}
                 </StatusBadge>
               </div>
             </li>

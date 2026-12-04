@@ -15,8 +15,11 @@ import { sourceKindOf } from "@/features/settings/components/migration/source-ki
 import { useStartCompletion } from "@/features/settings/components/migration/use-completion"
 import { fixOf } from "@/features/settings/components/migration/wizard/kinds"
 import { ProblemList } from "@/features/settings/components/migration/wizard/problem-list"
+import { WooResult } from "@/features/settings/components/migration/wizard/woo-result"
+import { wooReportOf } from "@/features/settings/api/migration-woocommerce"
 import { errorText } from "@/lib/errors"
 import { formatCount, formatDateTime } from "@qticaret/admin-ui/lib/format"
+import { cn } from "@qticaret/admin-ui/lib/utils"
 
 const R = "settings.migration.wizard.result"
 // The kinds a result shows as tiles, when something of them was added
@@ -28,6 +31,8 @@ interface ResultStepProps {
   job: MigrationJob
   /** The export the wizard holds: a retry does not ask for it again. */
   file: File | null
+  /** A paused WooCommerce run continued: its new job, for the wizard to follow. */
+  onRestarted?: (job: MigrationJob) => void
 }
 
 /**
@@ -35,7 +40,7 @@ interface ResultStepProps {
  * the owner, each reason once with its fix ("Yeniden dene" starts the
  * completion), the steps that come next, and the report and the 301 list.
  */
-export function ResultStep({ job, file }: ResultStepProps) {
+export function ResultStep({ job, file, onRestarted = () => undefined }: ResultStepProps) {
   const { t } = useTranslation()
   const summary = runSummaryOf(job)
   const input = (job.input ?? {}) as { source?: string }
@@ -49,6 +54,11 @@ export function ResultStep({ job, file }: ResultStepProps) {
     return null
   }
   const applied = summary.mode === "apply"
+  const woo = kind === "woocommerce" ? wooReportOf(job.result_summary) : null
+  // A WooCommerce run brings people and orders: no old addresses to decide on
+  const next = woo
+    ? (["domain", "invites"] as const)
+    : (["addresses", "domain", "invites"] as const)
   const tiles = TILES.filter(
     (each) => (summary.counts[each]?.["created"] ?? 0) + (summary.counts[each]?.["marked"] ?? 0) > 0
   )
@@ -100,11 +110,17 @@ export function ResultStep({ job, file }: ResultStepProps) {
     <div className="flex flex-col gap-5">
       <p className="flex items-center gap-2 text-sm font-medium">
         <CircleCheck className="size-4 shrink-0 text-success-text" aria-hidden="true" />
-        {applied
-          ? t(`${R}.finished`, { date: formatDateTime(job.finished_at ?? job.created_at) })
-          : t(`${R}.previewed`)}
+        {woo?.paused
+          ? t("settings.migration.woocommerce.result.pausedAt", {
+              date: formatDateTime(job.finished_at ?? job.created_at),
+            })
+          : applied
+            ? t(`${R}.finished`, { date: formatDateTime(job.finished_at ?? job.created_at) })
+            : t(`${R}.previewed`)}
       </p>
-      {tiles.length > 0 ? (
+      {woo ? (
+        <WooResult job={job} summary={summary} report={woo} onRestarted={onRestarted} />
+      ) : tiles.length > 0 ? (
         <ul className="grid grid-cols-2 items-stretch gap-3 md:grid-cols-4 [&>li:last-child:nth-child(odd)]:col-span-2 md:[&>li:last-child:nth-child(odd)]:col-span-1">
           {tiles.map((each) => (
             <li
@@ -139,17 +155,18 @@ export function ResultStep({ job, file }: ResultStepProps) {
       {applied ? (
         <section className="flex flex-col gap-2">
           <h3 className="text-sm font-medium">{t(`${R}.next`)}</h3>
-          <ol className="grid items-stretch gap-3 md:grid-cols-3">
-            {(
-              [
-                ["addresses", "/settings/migration/addresses"],
-                ["domain", "/settings/migration"],
-                ["invites", "/settings/migration"],
-              ] as const
-            ).map(([step, to], index) => (
+          <ol
+            className={cn(
+              "grid items-stretch gap-3",
+              next.length === 3 ? "md:grid-cols-3" : "md:grid-cols-2"
+            )}
+          >
+            {next.map((step, index) => (
               <li key={step} className="h-full">
                 <Link
-                  to={to}
+                  to={
+                    step === "addresses" ? "/settings/migration/addresses" : "/settings/migration"
+                  }
                   className="flex h-full items-center gap-3 rounded-lg border bg-card px-4 py-3 text-sm shadow-card hover:bg-muted/50"
                 >
                   <span className="grid size-6 shrink-0 place-items-center rounded-full bg-muted text-[13px] font-medium">
