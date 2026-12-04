@@ -2,6 +2,7 @@ import { z } from "zod"
 import type {
   AdminLegacyOrder,
   AdminLegacyOrderSummary,
+  LegacyOrderAddress,
   LegacyOrderLine,
   LegacyOrderStatusCode,
   StoreLegacyOrder,
@@ -10,6 +11,7 @@ import type {
 import { isHttpsUrl } from "../security/https-url"
 import { LEGACY_ORDER_STATUSES, legacyOrderDetailSchema } from "./legacy-order"
 import type { LegacyOrderDetail } from "./legacy-order"
+import { erasedLegacyDetail } from "./legacy-order-rules"
 
 /**
  * What the read routes answer of an old order (adr/0042 §4): built field by
@@ -151,6 +153,37 @@ export function detailOf(value: unknown): LegacyOrderDetail | null {
 const link = (value: string | null): string | null =>
   value !== null && isHttpsUrl(value) ? value : null
 
+type DetailAddress = NonNullable<LegacyOrderDetail["billing"]>
+
+/** An address field by field: one added to the schema later stays out until named here. */
+const addressOf = (address: DetailAddress | null): LegacyOrderAddress | null =>
+  address === null
+    ? null
+    : {
+        first_name: address.first_name,
+        last_name: address.last_name,
+        company: address.company,
+        address_1: address.address_1,
+        address_2: address.address_2,
+        city: address.city,
+        province: address.province,
+        postal_code: address.postal_code,
+        country_code: address.country_code,
+        phone: address.phone,
+        email: address.email,
+      }
+
+const lineOf = (line: LegacyOrderDetail["lines"][number]): LegacyOrderLine => ({
+  title: line.title,
+  variant: line.variant,
+  sku: line.sku,
+  quantity: line.quantity,
+  unit_price: line.unit_price,
+  subtotal: line.subtotal,
+  total: line.total,
+  tax: line.tax,
+})
+
 const isErased = (row: LegacyOrderRow) =>
   row["erased_at"] !== null && row["erased_at"] !== undefined
 
@@ -193,7 +226,9 @@ export function legacyOrderView(
   row: LegacyOrderRow,
   audience: LegacyOrderAudience
 ): StoreLegacyOrder | AdminLegacyOrder {
-  const detail = detailOf(row["detail"])
+  const erased = isErased(row)
+  // An erased customer's order is shown erased whatever is stored (KVKK): never trust the write
+  const detail = erased ? erasedLegacyDetail(row["detail"]) : detailOf(row["detail"])
   const head = summaryOf(row, detail !== null)
   const view: StoreLegacyOrder = {
     id: head.id,
@@ -216,12 +251,12 @@ export function legacyOrderView(
     },
     payment_method: textOrNull(row["payment_method"]),
     shipping_method: textOrNull(row["shipping_method"]),
-    customer_note: textOrNull(row["customer_note"]),
+    customer_note: erased ? null : textOrNull(row["customer_note"]),
     paid_at: isoOrNull(row["paid_at"]),
     completed_at: isoOrNull(row["completed_at"]),
-    billing: detail?.billing ? { ...detail.billing } : null,
-    shipping: detail?.shipping ? { ...detail.shipping } : null,
-    lines: detail ? detail.lines.map((line) => ({ ...line })) : shortLines(row["lines"]),
+    billing: addressOf(detail?.billing ?? null),
+    shipping: addressOf(detail?.shipping ?? null),
+    lines: detail ? detail.lines.map(lineOf) : shortLines(row["lines"]),
     shipping_lines: (detail?.shipping_lines ?? []).map(({ title, total, tax }) => ({
       title,
       total,

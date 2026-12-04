@@ -162,4 +162,36 @@ describe("legacy order view", () => {
     expect(shortLines({ lines: [{ title: 1 }, ...SHORT_LINES.lines] })).toHaveLength(1)
     expect(shortLines(null)).toEqual([])
   })
+
+  it("shows an erased order erased even when its stored detail was not scrubbed (M2)", () => {
+    // `erased_at` set, the detail and the note left as they were
+    const view = legacyOrderView(fullRow({ erased_at: new Date() }), "admin")
+
+    expect(view).toMatchObject({
+      erased: true,
+      customer_note: null,
+      billing: null,
+      shipping: null,
+      notes: [],
+      tracking: [],
+      coupon_lines: [{ code: null, discount: "50.00" }],
+      refunds: [{ reason: null, total: "-50.00" }],
+      invoice: { number: "ESK2025000001", url: null },
+    })
+    expect(view.lines[0]).toMatchObject({ title: "Döküm Tava", variant: null, total: "1299.90" })
+  })
+
+  it("names every address and line field: a stored extra one never reaches an answer (L1)", () => {
+    const detail = legacyDetail()
+    const stored = {
+      ...detail,
+      billing: { ...detail.billing, tc_kimlik: "12345678901" },
+      lines: detail.lines.map((line) => ({ ...line, cost: "900.00" })),
+    }
+    const view = legacyOrderView(fullRow({ detail: stored }), "store")
+
+    expect(view.form).toBe("full")
+    expect(view.billing).not.toHaveProperty("tc_kimlik")
+    expect(view.lines[0]).not.toHaveProperty("cost")
+  })
 })

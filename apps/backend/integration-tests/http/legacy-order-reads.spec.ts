@@ -199,6 +199,32 @@ medusaIntegrationTestRunner({
       expect(theirs.status).toBe(404)
     })
 
+    it("records each panel read in the audit log, and keeps it out of caches (M1, L5)", async () => {
+      const owner = (await createAdminUser(http, getContainer())).headers
+      const base = `/admin/customers/${ayse.id}/legacy-orders`
+      const list = await http.get(base, { headers: owner })
+      const one = await http.get(`${base}/${ids["w-old"] ?? ""}`, { headers: owner })
+      const { data } = await http.get<{ audit_entries: { action: string; request_id: string }[] }>(
+        `/admin/audit-log?resource_id=${ayse.id}&kind=sensitive_read`,
+        { headers: owner }
+      )
+      const actions = data.audit_entries.map((entry) => entry.action)
+
+      expect(actions).toEqual(
+        expect.arrayContaining([
+          "GET /admin/customers/:id/legacy-orders",
+          "GET /admin/customers/:id/legacy-orders/:order_id",
+        ])
+      )
+      expect(data.audit_entries.map((entry) => entry.request_id)).toEqual(
+        expect.arrayContaining([list.headers["x-request-id"], one.headers["x-request-id"]])
+      )
+      expect([list.headers["cache-control"], one.headers["cache-control"]]).toEqual([
+        "no-store",
+        "no-store",
+      ])
+    })
+
     it("lets every staff role read it, and nobody without a role", async () => {
       const readonly = await createAdminUser(http, getContainer(), "readonly")
       const leaver = await createAdminUser(http, getContainer(), "admin")

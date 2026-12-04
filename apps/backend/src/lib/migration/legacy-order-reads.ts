@@ -13,7 +13,8 @@ import type { LegacyOrderRow } from "./legacy-order-view"
  * leaves erased rows out (`erased_at: null`).
  */
 export interface LegacyOrderScope {
-  customer_id: string
+  /** Checked here for both audiences: a missing one is never "no filter". */
+  customer_id: string | null | undefined
   /** Erased rows too (the panel shows them labelled). */
   with_erased: boolean
 }
@@ -22,10 +23,17 @@ export interface LegacyOrderScope {
 export const LEGACY_ORDER_ID = /^lord_[0-9A-Za-z]{1,64}$/
 export const CUSTOMER_ID = /^cus_[0-9A-Za-z]{1,64}$/
 
-const filtersOf = (scope: LegacyOrderScope): Record<string, unknown> => ({
-  customer_id: scope.customer_id,
-  ...(scope.with_erased ? {} : { erased_at: null }),
-})
+/**
+ * The query's filter, failing closed: a customer id that is missing, empty
+ * or not a customer's answers the one 404 before any query is made.
+ */
+export function legacyOrderFilters(scope: LegacyOrderScope): Record<string, unknown> {
+  const customerId = scope.customer_id
+  if (typeof customerId !== "string" || !CUSTOMER_ID.test(customerId)) {
+    throw legacyOrderNotFound()
+  }
+  return { customer_id: customerId, ...(scope.with_erased ? {} : { erased_at: null }) }
+}
 
 const migration = (container: MedusaContainer) =>
   container.resolve<MigrationModuleService>(MIGRATION_MODULE)
@@ -36,12 +44,15 @@ export async function legacyOrderPage(
   scope: LegacyOrderScope,
   page: { limit: number; offset: number }
 ): Promise<{ rows: LegacyOrderRow[]; count: number }> {
-  const [rows, count] = await migration(container).listAndCountLegacyOrders(filtersOf(scope), {
-    select: [...LEGACY_ORDER_LIST_FIELDS],
-    order: { placed_at: "DESC", id: "DESC" },
-    skip: page.offset,
-    take: page.limit,
-  })
+  const [rows, count] = await migration(container).listAndCountLegacyOrders(
+    legacyOrderFilters(scope),
+    {
+      select: [...LEGACY_ORDER_LIST_FIELDS],
+      order: { placed_at: "DESC", id: "DESC" },
+      skip: page.offset,
+      take: page.limit,
+    }
+  )
   return { rows: rows as unknown as LegacyOrderRow[], count }
 }
 
@@ -62,7 +73,7 @@ export async function legacyOrderOf(
     throw legacyOrderNotFound()
   }
   const [row] = await migration(container).listLegacyOrders(
-    { ...filtersOf(scope), id },
+    { ...legacyOrderFilters(scope), id },
     { select: [...LEGACY_ORDER_DETAIL_FIELDS], take: 1 }
   )
   if (!row) {
