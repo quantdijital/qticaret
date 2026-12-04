@@ -20,6 +20,7 @@ const fetchMock = vi.hoisted(() => vi.fn())
 const can = vi.hoisted(() => ({ settings: true }))
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("@/features/auth/api/staff", () => ({ useCan: () => can.settings }))
+vi.mock("@/features/auth/api/me", () => ({ useCurrentUser: () => ({ id: "user_1" }) }))
 vi.mock("@tanstack/react-router", () => ({
   Link: ({ to, children, className }: { to: string; children: ReactNode; className?: string }) => (
     <a href={to} className={className}>

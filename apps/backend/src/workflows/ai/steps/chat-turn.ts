@@ -19,7 +19,7 @@ import { chatReplyOf, noChatReply } from "../../../lib/ai/chat/reply"
 import type { ChatReply } from "../../../lib/ai/chat/reply"
 import { chatSystem } from "../../../lib/ai/chat/system"
 import { readShopNotes, withShopNotes } from "../../../lib/ai/notes/prompt"
-import { withNoteSuggestion } from "../../../lib/ai/notes/suggestion"
+import { turnReadShop, withNoteSuggestion } from "../../../lib/ai/notes/suggestion"
 import type { ChatToolContext } from "../../../lib/ai/chat/tools/types"
 import { textTargetOf, toolConnectorWith } from "../../../lib/ai/connector-of"
 import type { ToolConnector } from "../../../lib/ai/connectors/types"
@@ -176,6 +176,7 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
     user_id: input.user_id,
     zone,
   }
+  const tools = chatToolsFor(input.role, features)
   const loop = await runAssistantLoop<ChatToolContext>({
     connector,
     system: withShopNotes(
@@ -184,7 +185,7 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
     ),
     history,
     message: userText,
-    tools: chatToolsFor(input.role, features),
+    tools,
     context,
     limits: CHAT_LOOP_LIMITS,
     claim: async () => {
@@ -247,8 +248,11 @@ export const chatRunStep = createStep("ai-chat-run", async (input: ChatRunInput,
   return new StepResponse<ChatRunOutput>({
     ...base,
     assistant: {
-      // A note offered, only beside a reply the gate passed and only to who writes the notes
-      blocks: passed ? withNoteSuggestion(reply.blocks, turn, input.role) : reply.blocks,
+      // A note offered, only beside a reply the gate passed, only to who writes the notes,
+      // and never on a turn that read the shop's records
+      blocks: passed
+        ? withNoteSuggestion(reply.blocks, turn, input.role, turnReadShop(tools, loop.toolCounts))
+        : reply.blocks,
       model_context: passed ? offered.context : reply.context,
       // A reply the gate turned down offers nothing to ask next
       suggestions: passed ? offered.suggestions : [],

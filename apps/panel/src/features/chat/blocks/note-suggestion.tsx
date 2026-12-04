@@ -5,6 +5,7 @@ import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
+import { useCurrentUser } from "@/features/auth/api/me"
 import { useCan } from "@/features/auth/api/staff"
 import { aiNotesQuery, useShopNoteWrite } from "@/features/settings/api/ai-notes"
 import { errorText } from "@/lib/errors"
@@ -13,14 +14,16 @@ const N = "ai.chat.note"
 
 /** The texts turned down here ("Hayır"), kept in the browser: the card stays away on a reload. */
 const DECLINED_KEY = "qticaret.ai.note-declined"
+// One list per person (PR #703 review): on a shared browser one's "Hayır" is not another's
+const declinedKey = (userId: string): string => `${DECLINED_KEY}.${userId}`
 const DECLINED_MAX = 50
 
 const same = (a: string, b: string): boolean =>
   a.replace(/\s+/g, " ").trim() === b.replace(/\s+/g, " ").trim()
 
-function declinedTexts(): string[] {
+function declinedTexts(userId: string): string[] {
   try {
-    const kept: unknown = JSON.parse(window.localStorage.getItem(DECLINED_KEY) ?? "[]")
+    const kept: unknown = JSON.parse(window.localStorage.getItem(declinedKey(userId)) ?? "[]")
     return Array.isArray(kept)
       ? kept.filter((each): each is string => typeof each === "string")
       : []
@@ -29,10 +32,10 @@ function declinedTexts(): string[] {
   }
 }
 
-function decline(text: string): void {
+function decline(userId: string, text: string): void {
   try {
-    const kept = [text, ...declinedTexts().filter((each) => !same(each, text))]
-    window.localStorage.setItem(DECLINED_KEY, JSON.stringify(kept.slice(0, DECLINED_MAX)))
+    const kept = [text, ...declinedTexts(userId).filter((each) => !same(each, text))]
+    window.localStorage.setItem(declinedKey(userId), JSON.stringify(kept.slice(0, DECLINED_MAX)))
   } catch {
     // A browser that keeps nothing: the card goes for this visit only
   }
@@ -52,7 +55,9 @@ export function NoteSuggestionView({ text }: { text: string }) {
   const mayWrite = useCan("settings")
   const notes = useQuery({ ...aiNotesQuery(), enabled: mayWrite })
   const { add } = useShopNoteWrite()
-  const [declined, setDeclined] = useState(() => declinedTexts().some((each) => same(each, text)))
+  const userId = useCurrentUser()?.id ?? ""
+  const [declinedHere, setDeclined] = useState(false)
+  const declined = declinedHere || declinedTexts(userId).some((each) => same(each, text))
   const [savedHere, setSavedHere] = useState(false)
   const [failure, setFailure] = useState<string | null>(null)
 
@@ -113,7 +118,7 @@ export function NoteSuggestionView({ text }: { text: string }) {
               variant="cancel"
               disabled={add.isPending}
               onClick={() => {
-                decline(text)
+                decline(userId, text)
                 setDeclined(true)
               }}
             >
