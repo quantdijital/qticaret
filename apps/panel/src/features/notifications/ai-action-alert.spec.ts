@@ -22,7 +22,10 @@ describe('a planned chat action in the bell (adr/0093 Ek "Planlı eylemler")', (
   it("says it ran, with its summary, and opens its conversation", () => {
     const alert = aiActionAlert(tr, data("ran"))
     expect(alert?.title).toBe("Planlı işlem uygulandı: Fiyat güncelleme")
-    expect(alert?.description).toBe("6 ürünün fiyatı %10 azalacak. Sonuç sohbetinizde yazılı.")
+    // What happened first; the summary, written at proposal time, as the plan it was
+    expect(alert?.description).toBe(
+      "Sonuç sohbetinizde yazılı. Plan: 6 ürünün fiyatı %10 azalacak."
+    )
     expect(alert?.Icon).toBe(CalendarCheck)
     expect(alert?.link).toEqual({
       to: "/chat/$conversationId",
@@ -66,6 +69,22 @@ describe('a planned chat action in the bell (adr/0093 Ek "Planlı eylemler")', (
     expect(alert?.title).toBe(title)
     expect(alert?.Icon).toBe(Icon)
     expect(alert?.link).toEqual({ to: "/chat", search: {}, params: {} })
+  })
+
+  it("keeps the reminder's summary ahead, and gives the team's events the plan after", () => {
+    expect(aiActionAlert(tr, data("reminder"))?.description).toBe(
+      "6 ürünün fiyatı %10 azalacak. İstemiyorsanız Sohbet > Planlananlar'dan iptal edin."
+    )
+    const team = aiActionAlert(en, {
+      kind: "ai_action_team",
+      event: "cancelled",
+      action_kind: "products.update_prices",
+      summary: "Prices of 6 products will change.",
+    })
+    expect(team?.description).toBe("Nothing changed. Plan: Prices of 6 products will change.")
+    expect(aiActionAlert(tr, data("ran", { summary: "" }))?.description).toBe(
+      "Sonuç sohbetinizde yazılı."
+    )
   })
 
   it("leaves a team event it does not know", () => {

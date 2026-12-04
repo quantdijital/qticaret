@@ -2,13 +2,15 @@
  * A planned chat action's alerts (adr/0093 Ek "Planlı eylemler"), in the
  * shop's language for Medusa's own feed; the panel words them from their
  * data. `{{title}}` is the action's kind, `{{summary}}` the server's
- * summary of the records it touches.
+ * summary of the records it touches, written at proposal time: a reminder
+ * leads with it (still ahead); an event that happened gives it after, as
+ * its own "Plan: …" sentence (browser walk 2026-12-04).
  */
 export const AI_ACTION_ALERTS = {
   tr: {
     "ai.action_ran": {
       title: "Planlı işlem uygulandı: {{title}}",
-      description: "{{summary}} Sonuç, sohbetinizde yazılı.",
+      description: "Sonuç sohbetinizde yazılı. Plan: {{summary}}",
     },
     "ai.action_failed": {
       title: "Planlı işlem uygulanamadı: {{title}}",
@@ -43,7 +45,7 @@ export const AI_ACTION_ALERTS = {
     },
     "ai.action_team_cancelled": {
       title: "Plan iptal edildi (onaylayan ekipten çıktı): {{title}}",
-      description: "{{summary}} Hiçbir şey değişmedi.",
+      description: "Hiçbir şey değişmedi. Plan: {{summary}}",
     },
     "ai.action_team_reverted": {
       title: "Sahipsiz plan eski haline döndü: {{title}}",
@@ -52,17 +54,18 @@ export const AI_ACTION_ALERTS = {
     "ai.action_team_revert_failed": {
       title: "Eski haline dönüş yapılamadı: {{title}}",
       description:
-        "{{summary}} Değişiklik (ya da bir kısmı) yerinde kaldı; ilgili ekrandan elle düzeltin.",
+        "Değişiklik (ya da bir kısmı) yerinde kaldı; ilgili ekrandan elle düzeltin. Plan: {{summary}}",
     },
     "ai.action_team_interrupted": {
       title: "Planlı işlem yarıda kaldı: {{title}}",
-      description: "{{summary}} Yazılan kısım planlanan dönüşte ya da Geri al ile geri alınabilir.",
+      description:
+        "Yazılan kısım planlanan dönüşte ya da Geri al ile geri alınabilir. Plan: {{summary}}",
     },
   },
   en: {
     "ai.action_ran": {
       title: "Planned change made: {{title}}",
-      description: "{{summary}} The outcome is in your chat.",
+      description: "The outcome is in your chat. Plan: {{summary}}",
     },
     "ai.action_failed": {
       title: "Planned change not made: {{title}}",
@@ -96,7 +99,7 @@ export const AI_ACTION_ALERTS = {
     },
     "ai.action_team_cancelled": {
       title: "Plan cancelled (its approver left): {{title}}",
-      description: "{{summary}} Nothing changed.",
+      description: "Nothing changed. Plan: {{summary}}",
     },
     "ai.action_team_reverted": {
       title: "A plan without its approver was put back: {{title}}",
@@ -104,12 +107,13 @@ export const AI_ACTION_ALERTS = {
     },
     "ai.action_team_revert_failed": {
       title: "Planned return not made: {{title}}",
-      description: "{{summary}} The change (or part of it) stays; fix it on its screen by hand.",
+      description:
+        "The change (or part of it) stays; fix it on its screen by hand. Plan: {{summary}}",
     },
     "ai.action_team_interrupted": {
       title: "Planned change cut short: {{title}}",
       description:
-        "{{summary}} What was written can be taken back at the planned return or with Undo.",
+        "What was written can be taken back at the planned return or with Undo. Plan: {{summary}}",
     },
   },
 } as const

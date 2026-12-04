@@ -31,6 +31,8 @@ export interface ActionRow {
     undo?: Record<string, unknown> | null
     undo_outcome?: ActionOutcome
     target?: ActionBlock["target"]
+    /** Who made the run (browser walk 2026-12-04): its own "Şimdi uygula", or the job at its time. */
+    ran_by?: ActionRanBy
   } | null
   error_code: string | null
   expires_at: Date | string
@@ -45,6 +47,15 @@ export interface ActionRow {
   /** Moves with every state change and every product a click writes: its sign of life. */
   updated_at: Date | string
 }
+
+/** The person's click ("Şimdi uygula", or approving one that runs now) or the job at its time. */
+export type ActionRanBy = "person" | "scheduler"
+
+/**
+ * The card as sent: `ran_by` once it has run and the row says who made
+ * the run (a row kept before it carries none and the card leaves it out).
+ */
+export type ActionCard = ActionBlock & { ran_by?: ActionRanBy }
 
 const iso = (value: Date | string): string => new Date(value).toISOString()
 
@@ -112,8 +123,9 @@ export function actionBlockOf(
   row: ActionRow,
   screens: readonly Pick<PanelScreen, "key" | "label">[],
   now: Date
-): ActionBlock {
+): ActionCard {
   const status = statusNow(row, now)
+  const ranBy = row.result?.ran_by
   const preview = row.preview
   const screen =
     preview.screen === null ? undefined : screens.find((each) => each.key === preview.screen)
@@ -171,6 +183,7 @@ export function actionBlockOf(
           },
     can_run_now: status === "scheduled",
     can_cancel_revert: revertPending(row, status),
+    ...(ranBy === "person" || ranBy === "scheduler" ? { ran_by: ranBy } : {}),
   }
 }
 

@@ -9426,6 +9426,7 @@
       "description": "Eight deliveries in a row failed; turn it on again in Settings > External API."
     },
     "aiAction": {
+      "plan": "Plan: {{summary}}",
       "ran": {
         "title": "Planned change made: {{title}}",
         "description": "The outcome is in your chat."
@@ -16418,6 +16419,15 @@
       "openInChat": "Open in the chat page",
       "toBottom": "Jump to the latest",
       "loading": "Loading the chat",
+      "note": {
+        "label": "Suggested shop note",
+        "question": "Add this to your shop notes?",
+        "save": "Save",
+        "decline": "No",
+        "saved": "Note saved",
+        "open": "Open notes",
+        "used": "Your shop notes were used"
+      },
       "action": {
         "said": "{{title}}: {{status}}",
         "serverNote": "The system worked out this preview from your shop's data. Nothing changes until you approve.",
@@ -16474,6 +16484,8 @@
         "cancelPlan": "Cancel the plan",
         "cancelRevert": "Cancel the return",
         "ranPlanned": "Planned with your approval; the system applied the change.",
+        "ranByPerson": "It was planned; you applied it without waiting.",
+        "ranByScheduler": "Planned with your approval; applied at the planned time.",
         "kinds": {
           "products.update_prices": "Price update",
           "products.update_stock": "Stock update",

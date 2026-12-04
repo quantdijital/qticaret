@@ -63,10 +63,12 @@ const REVERT_FAILED: Readonly<Record<AssistantLocale, string>> = {
 }
 
 export function settleOf(
-  input: { claimed: ActionClaimed; ran: ActionRunResult; op: ActionOp },
+  input: { claimed: ActionClaimed; ran: ActionRunResult; op: ActionOp; by?: ActionBy },
   now: Date
 ): ActionSettle | null {
   const { claimed, ran, op } = input
+  // Kept with what it wrote: the card says who made the run (no column; browser walk 2026-12-04)
+  const ranBy = input.by ?? "person"
   const row = claimed.row
   if (claimed.repeat || runsNothing(op, row)) {
     return null
@@ -99,7 +101,7 @@ export function settleOf(
       status: "failed",
       error_code: ran.error ?? "ai.action_failed",
       undo_until: partial && !returns ? new Date(now.getTime() + UNDO_TTL_MS) : null,
-      ...(partial ? { result: { undo: ran.undo } } : {}),
+      ...(partial ? { result: { undo: ran.undo, ran_by: ranBy } } : {}),
       ...(returns ? {} : { revert_at: null }),
     }
   }
@@ -112,6 +114,7 @@ export function settleOf(
       outcome: ran.outcome,
       undo: ran.undo,
       ...(ran.target === null ? {} : { target: ran.target }),
+      ran_by: ranBy,
     },
     undo_until: returns ? null : undoUntil(undoable, ran.outcome, now),
     ran_at: now,

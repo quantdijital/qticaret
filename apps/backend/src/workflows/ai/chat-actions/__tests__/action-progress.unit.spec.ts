@@ -53,7 +53,7 @@ describe("a confirm that fails mid-way", () => {
     expect(store.saveProgress).toHaveBeenCalledWith(ACTION_ID, { lines: [LINE] })
     expect(result?.row.status).toBe("failed")
     expect(result?.row.error_code).toBe("ai.action_failed")
-    expect(result?.row.result).toEqual({ undo: { lines: [LINE] } })
+    expect(result?.row.result).toEqual({ undo: { lines: [LINE] }, ran_by: "person" })
     expect(result?.row.undo_until).not.toBeNull()
     expect(result?.message?.blocks[0]).toMatchObject({
       type: "text",

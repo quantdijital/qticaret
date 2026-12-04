@@ -63,6 +63,16 @@ export function PlannedDialog({
       )}
       size="lg"
       pane
+      onOpenAutoFocus={(event) => {
+        // Never on a row's "Şimdi uygula" (an Enter by mistake): on the close button
+        const close = (event.currentTarget as HTMLElement | null)?.querySelector<HTMLElement>(
+          '[data-slot="dialog-close"]'
+        )
+        if (close) {
+          event.preventDefault()
+          close.focus()
+        }
+      }}
     >
       <DialogBody list>
         {list.isPending ? (

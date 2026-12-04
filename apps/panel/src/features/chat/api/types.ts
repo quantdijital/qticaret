@@ -141,6 +141,18 @@ export interface ActionBlock {
   can_run_now?: boolean
   /** "Geri dönüşü iptal et" is offered: done, its planned return still ahead. */
   can_cancel_revert?: boolean
+  /** Who made the run: the person's own click or the job at its time; absent when not known. */
+  ran_by?: "person" | "scheduler"
+}
+
+/**
+ * A lasting rule the reply offers to keep as a shop note (adr/0093 Ek
+ * 2026-12-06): the server's checked sentence, sent to an owner or an admin
+ * alone. Nothing is kept until the person saves it.
+ */
+export interface NoteSuggestionBlock {
+  type: "note_suggestion"
+  text: string
 }
 
 /**
@@ -176,7 +188,8 @@ export interface PlannedList {
   actions: PlannedAction[]
 }
 
-export type Block = TextBlock | TableBlock | ChartBlock | ScreensBlock | ActionBlock
+export type Block =
+  TextBlock | TableBlock | ChartBlock | ScreensBlock | ActionBlock | NoteSuggestionBlock
 
 export interface ChatMessage {
   id: string
@@ -185,6 +198,11 @@ export interface ChatMessage {
   blocks: Block[]
   /** A reply's follow-up questions, offered as buttons under the last one; left out when none. */
   suggestions?: string[]
+  /**
+   * The shop notes the reply was given (a turn's answer only; not kept with
+   * the message): above 0, a quiet line says they were used.
+   */
+  notes_used?: number
 }
 
 /**
