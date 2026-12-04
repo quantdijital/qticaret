@@ -49,6 +49,7 @@ import { RESIDENCY_ROUTES } from "./http/residency-routes"
 import { EXPORT_LIMIT_ROUTES } from "./http/export-limit-routes"
 import { BANK_TRANSFER_ROUTES } from "./http/bank-transfer-routes"
 import { CUSTOMER_ROUTES } from "./http/customer-routes"
+import { LEGACY_ORDER_ROUTES } from "./http/legacy-order-routes"
 import { CUSTOMER_SEGMENT_ROUTES } from "./http/customer-segment-routes"
 import { WHOLESALE_ROUTES } from "./http/wholesale-routes"
 import { WHOLESALE_STORE_ROUTES } from "./http/wholesale-store-routes"
@@ -425,6 +426,8 @@ export default defineMiddlewares({
     ...SIGN_IN_EPOCH_ROUTES,
     // 2026-11-06: customers edited and guests added by staff, carts left behind
     ...CUSTOMER_ROUTES,
+    // adr/0042 §4: orders from the old platform, read only
+    ...LEGACY_ORDER_ROUTES,
     ...ABANDONED_CART_ROUTES,
     ...CUSTOMER_SEGMENT_ROUTES,
     // ADR-0068: wholesale levels, and the guards on Medusa's own group and price list routes
