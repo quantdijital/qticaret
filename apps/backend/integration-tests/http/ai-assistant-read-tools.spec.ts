@@ -12,6 +12,7 @@ import { connectFake, pushPlan } from "../helpers/ai"
 import { managedForThisFile } from "../helpers/control-plane"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
+import { loadTrAddressFixture } from "../helpers/tr-address"
 import { stockShop, stockedProduct } from "../helpers/stock"
 
 jest.setTimeout(120 * 1000)
@@ -28,10 +29,12 @@ const ADDRESS = {
   first_name: "Ayşe",
   last_name: "Yılmaz",
   address_1: "Demo Sokak 1",
-  province: "İzmir",
-  city: "Karşıyaka",
+  province: "İstanbul",
+  city: "Kadıköy",
   phone: "05321112233",
 }
+// A province with fewer orders than the tool names (MIN_NAMED_ORDERS): its name stays out
+const FEW_ADDRESS = { ...ADDRESS, province: "Ankara", city: "Çankaya" }
 
 /**
  * adr/0093 Ek 2026-12-07: the second set of read tools end to end on the
@@ -86,12 +89,14 @@ medusaIntegrationTestRunner({
     it("reads provinces, waiting shipments and returns without a buyer's data", async () => {
       const shop = await stockShop(getContainer())
       const { variantId } = await stockedProduct(getContainer(), shop, "okuma-kupa", 50)
-      for (let index = 0; index < 2; index += 1) {
+      // The provinces and districts the checkout's address check knows (CI's table is empty)
+      await loadTrAddressFixture(getContainer())
+      for (const address of [ADDRESS, ADDRESS, ADDRESS, FEW_ADDRESS, FEW_ADDRESS]) {
         await placeOrder(getContainer(), {
           ...shop,
           items: [{ variant_id: variantId, quantity: 1 }],
           email: "ayse@example.com",
-          address: ADDRESS,
+          address,
         })
       }
       const requests = script([
@@ -103,7 +108,7 @@ medusaIntegrationTestRunner({
           ],
           usage: USAGE,
         }),
-        () => ({ text: "Son 7 günde siparişlerin hepsi İzmir'e gitti.", usage: USAGE }),
+        () => ({ text: "Son 7 günde siparişlerin çoğu İstanbul'a gitti.", usage: USAGE }),
       ])
 
       const answer = await turn(owner.headers, { message: "siparişler hangi illere gidiyor" })
@@ -111,8 +116,11 @@ medusaIntegrationTestRunner({
       expect(answer.status).toBe(200)
       expect(requests).toHaveLength(2)
       const provinces = toolResult(requests[1], "orders_by_province")
-      expect(provinces).toContain("İzmir")
-      expect(provinces).toMatch(/"orders":2/)
+      // Five orders in all; İstanbul (3) is named, Ankara (2) goes as the mask only
+      expect(provinces).toMatch(/"orders":5/)
+      expect(provinces).toContain("İstanbul")
+      expect(provinces).toContain("(az siparişli il)")
+      expect(provinces).not.toContain("Ankara")
       expect(toolResult(requests[1], "shipping_wait")).toContain("longest_waiting_orders")
       expect(toolResult(requests[1], "return_reasons")).toMatch(/"current":0/)
       const sent = JSON.stringify(requests.map((request) => request.messages))
@@ -122,7 +130,9 @@ medusaIntegrationTestRunner({
         "ayse@example.com",
         "05321112233",
         "Demo Sokak",
-        "Karşıyaka",
+        "Kadıköy",
+        "Çankaya",
+        "Ankara",
       ]) {
         expect(sent).not.toContain(personal)
       }
