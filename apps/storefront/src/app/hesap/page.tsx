@@ -1,5 +1,6 @@
 import type { Metadata } from "next"
 import { requireCustomer } from "@/lib/account/guard"
+import { CLAIM_NOTICE } from "@/lib/account/invite"
 import { requestT } from "@/lib/i18n/request"
 import { robotsOnly } from "@/lib/seo/metadata"
 import { accountActions } from "@/lib/theme-actions"
@@ -15,7 +16,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
 /**
  * `/hesap` (D8): the signed-in customer's latest orders; with none yet,
- * the shop's categories to start from.
+ * the shop's categories to start from. `?davet=` says how a migration
+ * invite's claim went (`tasindi`, `olmadi`).
  */
 export default async function AccountHome({
   searchParams,
@@ -36,7 +38,14 @@ export default async function AccountHome({
       view={accountView("overview", customer, t, {
         orders,
         categories,
-        notice: query["hosgeldin"] === "1" ? t("account.notice_welcome") : null,
+        notice:
+          query["hosgeldin"] === "1"
+            ? t("account.notice_welcome")
+            : query["davet"] === CLAIM_NOTICE.taken
+              ? t("account.notice_invite_claimed")
+              : query["davet"] === CLAIM_NOTICE.failed
+                ? t("account.notice_invite_failed")
+                : null,
       })}
     />
   )

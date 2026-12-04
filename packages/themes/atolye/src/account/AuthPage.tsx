@@ -12,6 +12,7 @@ import { cn } from "@qticaret/ui/lib/utils"
 import { Container } from "../parts/Container"
 import { placeholderWords } from "../parts/placeholders"
 import { AuthForm, type AuthFormWords } from "./AuthForm"
+import { withInvite } from "./invite-link"
 import { LookupPage } from "./LookupPage"
 import { routeTo } from "@qticaret/ui/routes"
 import { localeOf } from "@qticaret/ui/lib/locale"
@@ -83,6 +84,7 @@ const formWords = (t: Translate, mode: AuthMode): AuthFormWords => ({
   errors: Object.fromEntries(ERRORS.map((key) => [key, t(key)])),
   fallback: t(FALLBACK[mode]),
   placeholders: placeholderWords(t),
+  inviteSignIn: t("account.invite_sign_in"),
 })
 
 /** What an account does, on the graphite side from 1024 px and under the form on a phone. */
@@ -115,12 +117,14 @@ function OtherWay({ view, t }: { view: AuthPageView; t: Translate }) {
   const quiet = "gf-btn gf-btn--quiet w-full"
   if (view.mode === "login" || view.mode === "register") {
     const login = view.mode === "login"
+    // A migration invite's key goes along to the other form (F14 G6)
+    const other = withInvite(login ? view.links.register : view.links.login, view.invite)
     return (
       <div className="flex flex-col gap-3 border-t border-rule pt-6">
         <h2 className="text-md font-extrabold tracking-[-0.01em]">
           {t(login ? "account.no_account" : "account.have_account")}
         </h2>
-        <a href={login ? view.links.register : view.links.login} className={quiet}>
+        <a href={other} className={quiet}>
           {t(login ? "account.register_link" : "account.login_link")}
         </a>
         {login && (
