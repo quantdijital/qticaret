@@ -7,7 +7,6 @@ import { normalizeTrPhone } from "../../lib/tr/phone"
 import type {
   SourceAddress,
   SourceCustomer,
-  SourceOrder,
   StepProblem,
   StepProgress,
 } from "../../lib/migration/types"
@@ -17,6 +16,9 @@ import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 
 type Container = Pick<MedusaContainer, "resolve">
+
+// Old orders live in ./orders; kept importable from here (run.ts)
+export { migrateOrders } from "./orders"
 
 // A plain e-mail shape: the platform's own forms are stricter, a migration only weeds out junk
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,24}$/
@@ -216,51 +218,4 @@ export async function migrateCustomers(
       ...gone.map((key) => ({ source_key: erasedKeyOf(key), key: "migration.customer_erased" })),
     ],
   }
-}
-
-/**
- * The source's orders as orders of the old platform (adr/0042 §4), each
- * to its customer by e-mail; never live orders here. Kept once: a run
- * again adds only the ones it had not kept. How many were added (would
- * be, in a dry run).
- */
-export async function migrateOrders(
-  container: Container,
-  source: string,
-  orders: readonly SourceOrder[],
-  customerIds: ReadonlyMap<string, string>,
-  apply: boolean,
-  progress: StepProgress
-): Promise<{ read: number; added: number }> {
-  const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
-  let added = 0
-  for (let start = 0; start < orders.length; start += BATCH) {
-    const batch = orders.slice(start, start + BATCH)
-    const kept = await migration.keptLegacyOrders(
-      source,
-      batch.map((order) => order.source_key)
-    )
-    const fresh = batch.filter((order) => !kept.has(order.source_key))
-    added += fresh.length
-    if (apply && fresh.length > 0) {
-      await migration.addLegacyOrders(
-        source,
-        fresh.map((order) => ({
-          source_key: order.source_key,
-          number: order.number,
-          placed_at: order.created_at,
-          currency_code: order.currency,
-          total: order.total,
-          status: order.status,
-          customer_id: order.customer_email
-            ? (customerIds.get(emailKey(order.customer_email)) ?? null)
-            : null,
-          email: order.customer_email ? emailKey(order.customer_email) : null,
-          lines: order.lines,
-        }))
-      )
-    }
-    await progress(Math.min(start + BATCH, orders.length), orders.length)
-  }
-  return { read: orders.length, added }
 }

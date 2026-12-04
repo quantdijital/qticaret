@@ -13,15 +13,13 @@ import { LEGAL_MODULE } from "../../../modules/legal"
 import type LegalModuleService from "../../../modules/legal/service"
 import { MESSAGING_MODULE } from "../../../modules/messaging"
 import type MessagingModuleService from "../../../modules/messaging/service"
-import { erasedKeyOf } from "../../../lib/migration/erased"
 import { eraseCartTravelers } from "../../booking/traveler-retention"
 import { eraseCampaignRecipients } from "../../campaigns/customer-data"
 import { eraseContactMessages } from "../../contact/customer-data"
 import { eraseAutomationSends } from "../../marketing/automations/customer-data"
 import { removeReviewPhotos } from "../../customers/review-photos"
 import { erasePaymentLinks } from "../../payment-links/retention"
-import { MIGRATION_MODULE } from "../../../modules/migration"
-import type MigrationModuleService from "../../../modules/migration/service"
+import { eraseLegacyOrders } from "./legacy-orders"
 import { eraseEngagements } from "../../email-metrics/customer-data"
 import { PRODUCT_QA_MODULE } from "../../../modules/product-qa"
 import type ProductQaModuleService from "../../../modules/product-qa/service"
@@ -147,45 +145,6 @@ async function eraseContributions(container: Container, customerId: string) {
   ])
   await alerts.deleteStockAlerts(waiting.map((row) => row.id))
   await saved.deleteWishlistItems(kept.map((row) => row.id))
-}
-
-/**
- * Their orders from the shop's old platform (F14, adr/0042 §4), by their
- * account or an e-mail of theirs (a guest's there): the e-mail goes;
- * amounts and lines stay, as an order's do.
- */
-async function eraseLegacyOrders(container: Container, customerId: string, addresses: string[]) {
-  const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
-  const [byCustomer, byAddress] = await Promise.all([
-    migration.listLegacyOrders({ customer_id: customerId }, { select: ["id"] }),
-    addresses.length
-      ? migration.listLegacyOrders(
-          { email: addresses.map((address) => address.trim().toLowerCase()) },
-          { select: ["id"] }
-        )
-      : [],
-  ])
-  const ids = [...new Set([...byCustomer, ...byAddress].map((row) => row.id))]
-  if (ids.length > 0) {
-    await migration.updateLegacyOrders(ids.map((id) => ({ id, email: erasedEmail(customerId) })))
-  }
-  // The migration's record of them keeps a digest of their key: a run again leaves them erased
-  const moved = await migration.listMigrationItems(
-    { kind: "customer", target_id: customerId },
-    { select: ["id", "source_key"] }
-  )
-  if (moved.length > 0) {
-    await migration.updateMigrationItems(
-      moved.map((item) => ({
-        id: item.id,
-        source_key: erasedKeyOf(item.source_key),
-        target_id: null,
-        status: "skipped" as const,
-        error_code: "migration.customer_erased",
-        old_url: null,
-      }))
-    )
-  }
 }
 
 /** Copies of the customer's data made for an earlier request: their files go now, not in a week. */

@@ -17,6 +17,8 @@ import { PRODUCT_QA_MODULE } from "../../modules/product-qa"
 import type ProductQaModuleService from "../../modules/product-qa/service"
 import { PRODUCT_REVIEWS_MODULE } from "../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../modules/product-reviews/service"
+import { LEGACY_ORDER_EXPORT_FIELDS } from "../../lib/migration/legacy-order"
+import { exportedLegacyDetail } from "../../lib/migration/legacy-order-rules"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import { RETURN_REQUESTS_MODULE } from "../../modules/return-requests"
@@ -157,15 +159,15 @@ export async function customerData(container: Container, customerId: string) {
         filters: { receiver_id: customerId },
       })
       .then(({ data }) => data as Record<string, unknown>[]),
-    // Theirs by the account, and by their address (a guest's on the old platform)
-    container
-      .resolve<MigrationModuleService>(MIGRATION_MODULE)
-      .listLegacyOrders(
-        typeof customer["email"] === "string" && customer["email"] !== ""
-          ? { $or: [byCustomer, { email: customer["email"].trim().toLowerCase() }] }
-          : byCustomer,
-        { select: ["number", "placed_at", "currency_code", "total", "status", "email", "lines"] }
-      ),
+    // Theirs by the account, and by their address where bound to nobody (a guest's on the old platform)
+    container.resolve<MigrationModuleService>(MIGRATION_MODULE).listLegacyOrders(
+      typeof customer["email"] === "string" && customer["email"] !== ""
+        ? {
+            $or: [byCustomer, { email: customer["email"].trim().toLowerCase(), customer_id: null }],
+          }
+        : byCustomer,
+      { select: [...LEGACY_ORDER_EXPORT_FIELDS], take: null }
+    ),
   ])
   const email = typeof customer["email"] === "string" ? customer["email"] : ""
   // A booking request may carry a phone only (adr/0076 Ek 2026-11-23): the profile's phone finds it
@@ -196,7 +198,12 @@ export async function customerData(container: Container, customerId: string) {
       ...order,
       items: exportedItems(order["items"]),
     })),
-    önceki_platform_siparişleri: legacy.map((order) => ({ ...order, lines: order.lines["lines"] })),
+    // Staff-only notes stay out (owner's decision 2026-12-04); erasure clears them
+    önceki_platform_siparişleri: legacy.map((order) => ({
+      ...order,
+      lines: order.lines["lines"],
+      detail: exportedLegacyDetail(order.detail),
+    })),
     ileti_izinleri: consents,
     sözleşme_onayları: legalConsents.map((consent) => ({
       sipariş: consent.order_id,

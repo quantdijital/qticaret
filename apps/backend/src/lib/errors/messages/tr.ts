@@ -1917,6 +1917,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu davet başka bir e-posta adresine gönderilmiş; davetin geldiği adresle giriş yapın.",
   "migration.claim_used": "Bu davetle önceki hesap bilgileriniz zaten alındı.",
   "migration.customer_erased": "Bu müşteri bilgilerinin silinmesini istedi; yeniden taşınmadı.",
+  "migration.order_invalid":
+    "Eski siparişin ayrıntıları okunamadı; sipariş taşınmadı. Diğerleri taşındı.",
+  "migration.order_too_large":
+    "Eski siparişin ayrıntıları saklanabilecek boyuttan büyük; sipariş taşınmadı. Diğerleri taşındı.",
+  "migration.order_write_failed": "Eski siparişler kaydedilemedi; taşımayı yeniden çalıştırın.",
   "migration.product_handle_taken":
     "Bu tanıtıcı sitede başka bir ürüne ait; ürün taşınmadı (üzerine yazılmaz). Tanıtıcıyı kaynakta değiştirin ya da buradaki ürünü kaldırın.",
   "migration.url_path_reserved":

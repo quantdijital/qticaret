@@ -82,13 +82,16 @@ moduleIntegrationTestRunner<MigrationModuleService>({
       expect(found.get("c1")).toEqual({ target_id: "cus_1", status: "failed" })
     })
 
-    it("keeps an old order once, and refuses one kept meanwhile by its key", async () => {
-      await service.addLegacyOrders("bundle", [order("o1"), order("o2")])
-      const kept = await service.keptLegacyOrders("bundle", ["o1", "o2", "o3"])
-      expect([...kept].sort()).toEqual(["o1", "o2"])
+    it("keeps an old order once: met again without a change time, it is left as kept", async () => {
+      await service.upsertLegacyOrders("bundle", [order("o1"), order("o2")])
+      const kept = await service.legacyOrderStamps("bundle", ["o1", "o2", "o3"])
+      expect([...kept.keys()].sort()).toEqual(["o1", "o2"])
 
-      await expect(service.addLegacyOrders("bundle", [order("o1")])).rejects.toThrow()
-      await service.addLegacyOrders("other", [order("o1")])
+      expect(
+        await service.upsertLegacyOrders("bundle", [order("o1", { status: "refunded" })])
+      ).toEqual({ added: 0, updated: 0, refused: [] })
+      await service.upsertLegacyOrders("other", [order("o1")])
+      expect(await service.listLegacyOrders({ source_key: "o1" })).toHaveLength(2)
 
       const [row] = await service.listLegacyOrders({ source: "bundle", source_key: "o1" })
       expect(row).toMatchObject({ number: "#o1", currency_code: "try", status: "fulfilled" })

@@ -12,12 +12,19 @@ import { MigrationFile } from "./models/migration-file"
 import { MigrationItem } from "./models/migration-item"
 import { MigrationRun } from "./models/migration-run"
 import { MigrationUrl } from "./models/migration-url"
+import { ErasedContact } from "./models/erased-contact"
+import { stampsOf, upsertLegacyRows } from "./legacy-orders"
+import type { Executor, KeptLegacyOrder, LegacyUpsertResult } from "./legacy-orders"
+import { addUrlsWith } from "./urls"
+import { talliesOf } from "./tallies"
 import type {
   InventoryUrl,
   ItemStatus,
   ItemTallies,
   KeptFile,
   LegacyOrderInput,
+  LegacyOrderStamp,
+  LegacyWrite,
   RememberedItem,
   RunPhase,
 } from "./types"
@@ -28,20 +35,18 @@ export type {
   ItemTallies,
   KeptFile,
   LegacyOrderInput,
+  LegacyOrderStamp,
+  LegacyUpsertResult,
+  LegacyWrite,
   RememberedItem,
   RunPhase,
 }
 
-// Kinds whose old addresses become 301s (entities.ts); constants, written into the SQL
-const ADDRESSED_KINDS =
-  "'product', 'category', 'brand', 'page', 'post', 'post_category', 'post_tag'"
-
-interface Executor {
-  execute: (sql: string, params: unknown[]) => Promise<unknown>
-}
-
 // Records written in one statement at most
 const CHUNK = 200
+
+type CreateRows = Parameters<MigrationModuleService["createLegacyOrders"]>[0] & unknown[]
+type UpdateRows = Parameters<MigrationModuleService["updateLegacyOrders"]>[0] & unknown[]
 
 /** A shop's data moved from its old platform (F14, adr/0042 §3, §4). */
 class MigrationModuleService extends MedusaService({
@@ -51,6 +56,7 @@ class MigrationModuleService extends MedusaService({
   MigrationUrl,
   MigrationCutover,
   MigrationFile,
+  ErasedContact,
 }) {
   /** What a source's records became here, by their keys: the ones a run met before. */
   async targetsOf(source: string, kind: string, keys: readonly string[]) {
@@ -143,53 +149,13 @@ class MigrationModuleService extends MedusaService({
     return added
   }
 
-  /**
-   * Adds old addresses to the inventory (F14.7); one met again gains the
-   * new origin, the larger click count and the record a later run tied it
-   * to. The owner's decision is never touched.
-   */
+  /** Adds old addresses to the inventory (F14.7; `addUrlsWith`). */
   @InjectTransactionManager()
   async addUrls(
     urls: readonly InventoryUrl[],
     @MedusaContext() sharedContext: Context = {}
   ): Promise<void> {
-    const manager = sharedContext.transactionManager as Executor
-    // One statement may not touch a row twice: an address met twice is one, its clicks the larger
-    const merged = new Map<string, InventoryUrl>()
-    for (const url of urls) {
-      const seen = merged.get(url.address)
-      merged.set(url.address, {
-        ...url,
-        clicks: Math.max(seen?.clicks ?? 0, url.clicks ?? 0),
-        entity_type: url.entity_type ?? seen?.entity_type ?? null,
-        entity_id: url.entity_id ?? seen?.entity_id ?? null,
-      })
-    }
-    const lines = [...merged.values()]
-    for (let start = 0; start < lines.length; start += CHUNK) {
-      const chunk = lines.slice(start, start + CHUNK)
-      await manager.execute(
-        `INSERT INTO migration_url
-           (id, address, path, query, origins, clicks, entity_type, entity_id, created_at, updated_at)
-         VALUES ${chunk.map(() => "(?, ?, ?, ?, ARRAY[?]::text[], ?, ?, ?, now(), now())").join(", ")}
-         ON CONFLICT (address) WHERE deleted_at IS NULL DO UPDATE
-           SET origins = ARRAY(SELECT DISTINCT unnest(migration_url.origins || EXCLUDED.origins)),
-               clicks = GREATEST(migration_url.clicks, EXCLUDED.clicks),
-               entity_type = COALESCE(EXCLUDED.entity_type, migration_url.entity_type),
-               entity_id = COALESCE(EXCLUDED.entity_id, migration_url.entity_id),
-               updated_at = now()`,
-        chunk.flatMap((url) => [
-          generateEntityId(undefined, "murl"),
-          url.address,
-          url.path,
-          url.query,
-          url.origin,
-          url.clicks ?? 0,
-          url.entity_type ?? null,
-          url.entity_id ?? null,
-        ])
-      )
-    }
+    await addUrlsWith(sharedContext.transactionManager as Executor, urls)
   }
 
   /**
@@ -235,76 +201,82 @@ class MigrationModuleService extends MedusaService({
     )
   }
 
-  /** What moved, counted (adr/0042 Ek 2026-11-27); a picture's key starts with its record's. */
+  /** What moved, counted (adr/0042 Ek 2026-11-27): the migration page's overview. */
   @InjectManager()
   async tallies(@MedusaContext() sharedContext: Context = {}): Promise<ItemTallies> {
-    const manager = sharedContext.manager as Executor
-    const items = (await manager.execute(
-      `SELECT kind, status, count(*)::int AS count FROM migration_item
-       WHERE deleted_at IS NULL GROUP BY kind, status`,
-      []
-    )) as ItemTallies["items"]
-    const unpictured = (await manager.execute(
-      `SELECT owner.kind, count(DISTINCT owner.id)::int AS count
-       FROM migration_item picture
-       JOIN migration_item owner ON owner.source = picture.source
-         AND owner.kind IN ('product', 'post') AND owner.status = 'done'
-         AND owner.source_key = split_part(picture.source_key, ' ', 1)
-         AND owner.deleted_at IS NULL
-       WHERE picture.kind = 'image' AND picture.status <> 'done' AND picture.deleted_at IS NULL
-       GROUP BY owner.kind`,
-      []
-    )) as ItemTallies["unpictured"]
-    const [unaddressed] = (await manager.execute(
-      `SELECT count(*)::int AS count FROM migration_item item
-       WHERE item.deleted_at IS NULL AND item.status = 'done' AND item.old_url IS NOT NULL
-         AND item.target_id IS NOT NULL AND item.kind IN (${ADDRESSED_KINDS})
-         AND NOT EXISTS (SELECT 1 FROM migration_url url
-           WHERE url.deleted_at IS NULL AND url.entity_id = item.target_id)`,
-      []
-    )) as { count: number }[]
-    const sources = (await manager.execute(
-      `SELECT DISTINCT source FROM migration_item WHERE deleted_at IS NULL ORDER BY source`,
-      []
-    )) as { source: string }[]
-    return {
-      items,
-      unpictured,
-      unaddressed: unaddressed?.count ?? 0,
-      sources: sources.map((row) => row.source),
-    }
-  }
-
-  /** Which of a source's orders a run kept before, by their keys. */
-  async keptLegacyOrders(source: string, keys: readonly string[]): Promise<Set<string>> {
-    const kept = new Set<string>()
-    for (let start = 0; start < keys.length; start += CHUNK) {
-      const rows = await this.listLegacyOrders(
-        { source, source_key: keys.slice(start, start + CHUNK) },
-        { select: ["source_key"], take: CHUNK }
-      )
-      for (const row of rows) {
-        kept.add(row.source_key)
-      }
-    }
-    return kept
+    return talliesOf(sharedContext.manager as Executor)
   }
 
   /**
-   * Orders from the old platform, ones not kept yet (`keptLegacyOrders`);
-   * one kept meanwhile is refused by its key, never kept twice.
+   * A source's kept orders, by their keys: when the source last changed
+   * each, and whether its customer was erased here.
    */
-  async addLegacyOrders(source: string, orders: readonly LegacyOrderInput[]): Promise<void> {
-    if (orders.length > 0) {
-      await this.createLegacyOrders(
-        orders.map((order) => ({
-          source,
-          ...order,
-          total: Number(order.total),
-          lines: { lines: order.lines },
-        }))
+  @InjectManager()
+  async legacyOrderStamps(
+    source: string,
+    keys: readonly string[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<Map<string, KeptLegacyOrder>> {
+    return stampsOf(sharedContext.manager as Executor, source, keys, false)
+  }
+
+  /**
+   * Orders from the old platform (adr/0042 §4), `upsertLegacyRows`: one
+   * not kept yet is added; a kept one is brought up to date only from a
+   * newer source change, never when its customer was erased here; a
+   * malformed one is refused by itself (`refused`, codes only). A source
+   * without change times only adds, as before.
+   */
+  @InjectTransactionManager()
+  async upsertLegacyOrders(
+    source: string,
+    orders: readonly LegacyOrderInput[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<LegacyUpsertResult> {
+    return upsertLegacyRows(
+      sharedContext.transactionManager as Executor,
+      // Amounts go as checked text, kept exact: the bigNumber takes a string at run time,
+      // though the generated input type names only number
+      {
+        create: (rows) => this.createLegacyOrders(rows as unknown as CreateRows, sharedContext),
+        update: (rows) => this.updateLegacyOrders(rows as unknown as UpdateRows, sharedContext),
+      },
+      source,
+      orders
+    )
+  }
+
+  /** Keeps the digests of an erased person's e-mails (`erasedEmailKeyOf`); one kept stays one. */
+  @InjectTransactionManager()
+  async rememberErased(
+    digests: readonly string[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    const unique = [...new Set(digests)]
+    for (let start = 0; start < unique.length; start += CHUNK) {
+      const chunk = unique.slice(start, start + CHUNK)
+      await (sharedContext.transactionManager as Executor).execute(
+        `INSERT INTO migration_erased_contact (id, digest, created_at, updated_at)
+         VALUES ${chunk.map(() => "(?, ?, now(), now())").join(", ")}
+         ON CONFLICT (digest) WHERE deleted_at IS NULL DO NOTHING`,
+        chunk.flatMap((digest) => [generateEntityId(undefined, "merc"), digest])
       )
     }
+  }
+
+  /** Which of these e-mail digests belong to a person erased here. */
+  async erasedAmong(digests: readonly string[]): Promise<Set<string>> {
+    const found = new Set<string>()
+    for (let start = 0; start < digests.length; start += CHUNK) {
+      const rows = await this.listErasedContacts(
+        { digest: digests.slice(start, start + CHUNK) },
+        { select: ["digest"], take: null }
+      )
+      for (const row of rows) {
+        found.add(row.digest)
+      }
+    }
+    return found
   }
 }
 

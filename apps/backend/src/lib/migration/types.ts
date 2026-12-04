@@ -1,5 +1,8 @@
 import type { SummaryDoc } from "../catalog/summary"
 import type { ContentDoc } from "../content/doc"
+import type { LegacyOrderFull } from "./legacy-order"
+
+export type { LegacyOrderDetail, LegacyOrderFull, LegacyOrderStatus } from "./legacy-order"
 
 /**
  * A shop's data as a migration source gives it (F14, adr/0042 §1): every
@@ -154,6 +157,8 @@ export interface SourceOrder {
   status: string
   customer_email: string | null
   lines: { title: string; sku: string | null; quantity: number; total: string }[]
+  /** The whole order, from a source that reads it (adr/0042 §4); left out, the short form only. */
+  full?: LegacyOrderFull | undefined
 }
 
 export interface SourceReview {
