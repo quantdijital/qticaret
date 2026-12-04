@@ -4,6 +4,7 @@ import type {
   ExecOutcome,
   Stale,
 } from "../../../../lib/ai/chat/actions/types"
+import { isConflictError } from "../../../../lib/errors"
 import type * as Registry from "../registry"
 import { SECOND_CONFIRM_REQUIRED, needsSecondConfirm } from "../claim"
 import { ACTION_ID, MINUTE, fakeStore, rowOf, run } from "./action-fakes"
@@ -78,8 +79,8 @@ describe("approving a card that asks twice", () => {
 
     const { error } = await run(store, "confirm")
 
-    expect(error?.message).toBe(SECOND_CONFIRM_REQUIRED)
-    expect((error as { type?: string } | null)?.type).toBe("conflict")
+    expect(isConflictError(error)).toBe(true)
+    expect((error as { safeMessage?: string } | null)?.safeMessage).toBe(SECOND_CONFIRM_REQUIRED)
     expect(mockExecute).not.toHaveBeenCalled()
     expect(store.byId.get(ACTION_ID)?.status).toBe("proposed")
   })
@@ -99,7 +100,9 @@ describe("approving a card that asks twice", () => {
     const store = fakeStore([asking("all_products", due)])
 
     const bare = await run(store, "run")
-    expect(bare.error?.message).toBe(SECOND_CONFIRM_REQUIRED)
+    expect((bare.error as { safeMessage?: string } | null)?.safeMessage).toBe(
+      SECOND_CONFIRM_REQUIRED
+    )
     expect(mockExecute).not.toHaveBeenCalled()
 
     const job = await run(store, "run", { by: "scheduler" })

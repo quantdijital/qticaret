@@ -10,6 +10,7 @@ import {
 } from "../../../lib/ai/chat/actions/block"
 import type { ActionRow } from "../../../lib/ai/chat/actions/block"
 import { STUCK_MS } from "../../../lib/ai/chat/actions/types"
+import { ConflictError } from "../../../lib/errors"
 import type { ActionStatus } from "../../../lib/ai/chat/actions/types"
 import { isSupportActor } from "../../../lib/support-access/session"
 import type { StaffRole } from "../../../lib/staff/permissions"
@@ -238,7 +239,8 @@ export const actionClaimStep = createStep(
       throw conflict(refusal)
     }
     if (needsSecondConfirm(row, input)) {
-      throw conflict(SECOND_CONFIRM_REQUIRED)
+      // Our own conflict keeps its key (Medusa's CONFLICT answer would replace it)
+      throw new ConflictError(SECOND_CONFIRM_REQUIRED)
     }
     const was = row.status
     const claimed = await take(store, input, row, now)
