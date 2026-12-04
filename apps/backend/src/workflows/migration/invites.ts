@@ -34,6 +34,40 @@ export async function inviteStatus(container: Container, now: Date = new Date())
 const AUDIENCE_PAGE = 500
 
 /**
+ * Of these moved customers (account-less records), how many there are and
+ * which ones' address has an account here, whatever the case it was
+ * written in (the claim compares lower-cased): they get the sign-in
+ * invitation.
+ */
+async function withAccounts(
+  customers: ICustomerModuleService,
+  ids: readonly string[]
+): Promise<{ moved: number; holders: Set<string> }> {
+  if (ids.length === 0) {
+    return { moved: 0, holders: new Set() }
+  }
+  const moved = await customers.listCustomers(
+    { id: [...ids], has_account: false },
+    { select: ["id", "email"], take: null }
+  )
+  const emails = moved.flatMap((row) => (row.email ? [row.email] : []))
+  const accounts =
+    emails.length === 0
+      ? []
+      : await customers.listCustomers(
+          { ...anyEmailOf(emails), has_account: true },
+          { select: ["email"], take: null }
+        )
+  const held = new Set(accounts.map((row) => emailKey(row.email)))
+  return {
+    moved: moved.length,
+    holders: new Set(
+      moved.flatMap((row) => (row.email && held.has(emailKey(row.email)) ? [row.id] : []))
+    ),
+  }
+}
+
+/**
  * Who the invitations are for, before the owner queues them: moved
  * customers (never guests, nor one whose record was already taken) whose
  * address has no account here (they get the sign-up link) and those whose
@@ -53,25 +87,9 @@ export async function inviteAudience(
     const ids = items.flatMap((item) =>
       item.target_id && !item.source_key.startsWith("guest:") ? [item.target_id] : []
     )
-    if (ids.length > 0) {
-      const moved = await customers.listCustomers(
-        { id: ids, has_account: false },
-        { select: ["email"], take: null }
-      )
-      const emails = moved.flatMap((row) => (row.email ? [row.email] : []))
-      // Whatever the case an account's address was written in, as the claim compares
-      const accounts =
-        emails.length === 0
-          ? []
-          : await customers.listCustomers(
-              { ...anyEmailOf(emails), has_account: true },
-              { select: ["email"], take: null }
-            )
-      const held = new Set(accounts.map((row) => emailKey(row.email)))
-      for (const row of moved) {
-        counts[row.email && held.has(emailKey(row.email)) ? "has_account" : "no_account"] += 1
-      }
-    }
+    const { moved, holders } = await withAccounts(customers, ids)
+    counts.has_account += holders.size
+    counts.no_account += moved - holders.size
     if (items.length < AUDIENCE_PAGE) {
       return counts
     }
@@ -109,13 +127,20 @@ export async function sendInvites(
     take: allowance,
     order: { id: "ASC" },
   })
+  // An address with an account here gets the sign-in invitation, decided as it goes
+  const { holders } = await withAccounts(
+    container.resolve<ICustomerModuleService>(Modules.CUSTOMER),
+    items.flatMap((item) => item.target_id ?? [])
+  )
   const done: string[] = []
   let sent = 0
   let stopped: InviteStop = null
   for (const item of items) {
     const { result } = await sendMessageWorkflow(container as MedusaContainer).run({
       input: {
-        template: "account.migration_invite",
+        template: holders.has(item.target_id ?? "")
+          ? "account.migration_invite_sign_in"
+          : "account.migration_invite",
         resource_id: item.target_id ?? "",
         key: "migration",
       },

@@ -141,11 +141,14 @@ export const MESSAGE_TEXTS_EN: Readonly<Record<string, string>> = {
   "migration_invite.orders":
     "When you open your account with the same e-mail address, your previous orders and addresses appear in it.",
   "migration_invite.button": "Open my account",
-  "migration_invite.orders_signin":
-    "You already have an account with this e-mail address. Sign in, and your previous orders and addresses will be moved to your account.",
-  "migration_invite.button_signin": "Sign in",
   "migration_invite.password":
     "For your security your old password was not moved; you will set a new one when you open your account.",
+  "migration_invite_sign_in.subject": "Bring your previous orders to your account",
+  "migration_invite_sign_in.preheader": "Signing in is all it takes.",
+  "migration_invite_sign_in.heading": "Our shop has moved",
+  "migration_invite_sign_in.intro":
+    "Our shop has moved to a new platform. To bring your previous orders and addresses to your account, simply sign in.",
+  "migration_invite_sign_in.button": "Sign in",
   "password_reset.subject": "Reset your password",
   "password_reset.preheader": "A password reset link for your {{shop}} account.",
   "password_reset.heading": "Password reset request",

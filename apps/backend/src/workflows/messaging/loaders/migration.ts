@@ -1,8 +1,10 @@
 import type { ICustomerModuleService, MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
-import type { MigrationInviteVars } from "../../../lib/messaging/templates"
+import type {
+  MigrationInviteSignInVars,
+  MigrationInviteVars,
+} from "../../../lib/messaging/templates"
 import { claimToken } from "../../../lib/migration/claim"
-import { anyEmailOf } from "../../../lib/migration/customer-record"
 import { MIGRATION_MODULE } from "../../../modules/migration"
 import type MigrationModuleService from "../../../modules/migration/service"
 import { brandOf } from "../brand"
@@ -16,23 +18,22 @@ export const REGISTER_PATH = "/hesap/kayit"
 export const SIGN_IN_PATH = "/hesap/giris"
 
 /**
- * A moved customer's invitation (F14.5): to their own address, with the
- * key that lets the account they open (or have opened) take what moved;
- * none once the record was taken. One whose address has an account here
- * already (opened before the move or since) is sent to sign in with the
- * same key, never to a sign-up form their address would be refused on.
- * No address in the link. The link needs the storefront's address:
- * without a domain nothing is sent.
+ * A moved customer's invitation (F14.5): to their own address, a link to
+ * the storefront's `path` with the key that lets the account they open
+ * (or have opened) take what moved; none once the record was taken. No
+ * address in the link. The link needs the storefront's address: without
+ * a domain nothing is sent. Which of the two invitations a customer gets
+ * (sign-up, or sign-in for an address with an account here) is decided
+ * as they are sent (`sendInvites`).
  */
-export async function loadMigrationInvite(
+async function loadInvite(
   container: Container,
-  customerId: string
-): Promise<Loaded<MigrationInviteVars> | null> {
-  const customers = container.resolve<ICustomerModuleService>(Modules.CUSTOMER)
-  const [customer] = await customers.listCustomers(
-    { id: customerId, has_account: false },
-    { take: 1 }
-  )
+  customerId: string,
+  path: string
+): Promise<{ url: string; email: string; id: string } | null> {
+  const [customer] = await container
+    .resolve<ICustomerModuleService>(Modules.CUSTOMER)
+    .listCustomers({ id: customerId, has_account: false }, { take: 1 })
   const [item] = await container
     .resolve<MigrationModuleService>(MIGRATION_MODULE)
     .listMigrationItems(
@@ -43,19 +44,41 @@ export async function loadMigrationInvite(
   if (!customer?.email || !item || item.adopted_at || !storefrontUrl) {
     return null
   }
-  // Whatever the case the account's address was written in: the claim compares lower-cased
-  const [account] = await customers.listCustomers(
-    { ...anyEmailOf([customer.email]), has_account: true },
-    { take: 1, select: ["id"] }
-  )
-  const path = account ? SIGN_IN_PATH : REGISTER_PATH
   return {
-    vars: {
-      registerUrl: `${storefrontUrl}${path}?${new URLSearchParams({ davet: claimToken(customer.id) }).toString()}`,
-      ...(account ? { signIn: true } : {}),
-    },
-    recipients: { email: customer.email },
-    receiverId: customer.id,
-    resourceType: "customer",
+    url: `${storefrontUrl}${path}?${new URLSearchParams({ davet: claimToken(customer.id) }).toString()}`,
+    email: customer.email,
+    id: customer.id,
   }
+}
+
+/** "Hesabınızı açın": the sign-up page with the key. */
+export async function loadMigrationInvite(
+  container: Container,
+  customerId: string
+): Promise<Loaded<MigrationInviteVars> | null> {
+  const invite = await loadInvite(container, customerId, REGISTER_PATH)
+  return invite
+    ? {
+        vars: { registerUrl: invite.url },
+        recipients: { email: invite.email },
+        receiverId: invite.id,
+        resourceType: "customer",
+      }
+    : null
+}
+
+/** "Önceki siparişlerinizi hesabınıza alın": the sign-in page with the same key. */
+export async function loadMigrationInviteSignIn(
+  container: Container,
+  customerId: string
+): Promise<Loaded<MigrationInviteSignInVars> | null> {
+  const invite = await loadInvite(container, customerId, SIGN_IN_PATH)
+  return invite
+    ? {
+        vars: { signInUrl: invite.url },
+        recipients: { email: invite.email },
+        receiverId: invite.id,
+        resourceType: "customer",
+      }
+    : null
 }

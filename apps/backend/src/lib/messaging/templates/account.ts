@@ -8,15 +8,18 @@ export interface ResetVars {
   resetUrl: string
 }
 
-/**
- * Moved from the shop's old platform (F14.5): the storefront's page with
- * the claim key: sign-up, or sign-in for one who already has an account
- * here (the same key; their old records reach it through the claim).
- */
+/** Moved from the shop's old platform (F14.5): the storefront's sign-up page, the address filled in. */
 export interface MigrationInviteVars {
   registerUrl: string
-  /** They have an account here already: the link signs in, the words say so. */
-  signIn?: boolean
+}
+
+/**
+ * Moved from the shop's old platform, with an account here already: the
+ * storefront's sign-in page with the claim key (their old records reach
+ * the account through the claim).
+ */
+export interface MigrationInviteSignInVars {
+  signInUrl: string
 }
 
 /** An e-mail address to confirm: a link to the storefront's page, and the code it carries. */
@@ -49,6 +52,7 @@ const accountSpec = <V>(key: string, required: boolean): EditSpec<V> => ({
 const RESET = accountSpec<ResetVars>("password_reset", true)
 const VERIFY = accountSpec<VerifyVars>("verify_email", true)
 const MIGRATION = accountSpec<MigrationInviteVars>("migration_invite", false)
+const MIGRATION_SIGN_IN = accountSpec<MigrationInviteSignInVars>("migration_invite_sign_in", false)
 
 /** "Şifrenizi yenileyin": the storefront's reset page, good for 15 minutes. */
 export const passwordReset: MessageTemplate<ResetVars> = {
@@ -125,25 +129,40 @@ export const migrationInvite: MessageTemplate<MigrationInviteVars> = {
   editable: MIGRATION,
   ...withBody(
     editedBody(MIGRATION, ["account_invite"], "footer.account", (vars) => ({
-      account_invite: vars.signIn
-        ? [
-            { kind: "paragraph", text: messageText("migration_invite.orders_signin") },
-            {
-              kind: "button",
-              label: messageText("migration_invite.button_signin"),
-              url: vars.registerUrl,
-            },
-          ]
-        : [
-            { kind: "paragraph", text: messageText("migration_invite.orders") },
-            {
-              kind: "button",
-              label: messageText("migration_invite.button"),
-              url: vars.registerUrl,
-            },
-            { kind: "note", text: messageText("migration_invite.password") },
-          ],
+      account_invite: [
+        { kind: "paragraph", text: messageText("migration_invite.orders") },
+        { kind: "button", label: messageText("migration_invite.button"), url: vars.registerUrl },
+        { kind: "note", text: messageText("migration_invite.password") },
+      ],
     }))
   ),
   sample: { registerUrl: "https://magaza.example/hesap/kayit?email=ornek%40example.com" },
+}
+
+/**
+ * "Önceki siparişlerinizi hesabınıza alın" (F14.5, PR #710 security
+ * review M2): a moved customer whose address has an account here already.
+ * Their old orders never reach the account by the address alone: they
+ * sign in with the invitation's key and the claim moves them. Its own
+ * subject and intro, editable apart from the sign-up invitation's, so
+ * neither one says the other's words.
+ */
+export const migrationInviteSignIn: MessageTemplate<MigrationInviteSignInVars> = {
+  name: "account.migration_invite_sign_in",
+  kind: "transactional",
+  channels: ["email"],
+  retry: true,
+  editable: MIGRATION_SIGN_IN,
+  ...withBody(
+    editedBody(MIGRATION_SIGN_IN, ["account_invite"], "footer.account", (vars) => ({
+      account_invite: [
+        {
+          kind: "button",
+          label: messageText("migration_invite_sign_in.button"),
+          url: vars.signInUrl,
+        },
+      ],
+    }))
+  ),
+  sample: { signInUrl: "https://magaza.example/hesap/giris?davet=ornek" },
 }

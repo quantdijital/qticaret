@@ -101,6 +101,12 @@ medusaIntegrationTestRunner({
         kind: "transactional",
         channels: ["email"],
       })
+      // …and one whose address has an account here already, to sign in and claim (PR #710)
+      expect(list.data.templates).toContainEqual({
+        name: "account.migration_invite_sign_in",
+        kind: "transactional",
+        channels: ["email"],
+      })
       // The buyer's invoice is ready (F8)
       expect(list.data.templates).toContainEqual({
         name: "order.invoiced",

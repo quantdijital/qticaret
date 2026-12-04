@@ -10,7 +10,7 @@ import { loadCartReminder } from "./cart-reminder"
 import { loadConsentRequest } from "./consent"
 import { loadGiftCardMessage } from "./gift-card"
 import { loadInvoiceMessage } from "./invoice"
-import { loadMigrationInvite } from "./migration"
+import { loadMigrationInvite, loadMigrationInviteSignIn } from "./migration"
 import { loadOrderLink, loadOrderMessage } from "./order"
 import { loadOrderNoteMessage } from "./order-note"
 import { loadParcelMessage } from "./parcel"
@@ -72,6 +72,7 @@ export const MESSAGE_LOADERS: { readonly [N in MessageTemplateName]: Loader<N> }
   "account.password_reset": loadPasswordReset,
   "account.verify_email": loadVerification,
   "account.migration_invite": (container, id) => loadMigrationInvite(container, id),
+  "account.migration_invite_sign_in": (container, id) => loadMigrationInviteSignIn(container, id),
   "payment.failed": (container, id) => loadPaymentFailed(container, id),
   "gift_card.issued": loadGiftCardMessage,
   "marketing.announcement": loadAnnouncement,

@@ -104,11 +104,12 @@ medusaIntegrationTestRunner({
       const job = await settled(queued.data.async_job.id)
       expect(job.result_summary).toMatchObject({ queued: 2, sent: 2, stopped: null })
       // The invitations alone, by their idempotency key: signing up also mailed a code
+      const INVITES = ["account.migration_invite:", "account.migration_invite_sign_in:"]
       const invitesTo = (address: string) =>
         mail.messages.filter(
           (message) =>
             message.to.includes(address) &&
-            (message.headers["X-Qt-Key"] ?? "").startsWith("account.migration_invite:")
+            INVITES.some((prefix) => (message.headers["X-Qt-Key"] ?? "").startsWith(prefix))
         )
       const sentTo = (address: string) =>
         eventually(
@@ -118,14 +119,20 @@ medusaIntegrationTestRunner({
       // No account yet: the sign-up page with the claim key; no address in the link
       const fresh = await sentTo("zaten@example.com")
       expect(fresh).toHaveLength(1)
+      expect(fresh[0]?.headers["X-Qt-Template"]).toBe("account.migration_invite")
       expect(fresh[0]?.html).toContain("https://magaza.example.com/hesap/kayit?davet=")
       expect(fresh[0]?.html).not.toContain(encodeURIComponent("zaten@example.com"))
       // An account already: the sign-in page with the same kind of key, its own words
       const holder = await sentTo(AYSE)
       expect(holder).toHaveLength(1)
+      expect(holder[0]?.headers["X-Qt-Template"]).toBe("account.migration_invite_sign_in")
+      expect(holder[0]?.subject).toBe("Önceki siparişlerinizi hesabınıza alın")
       expect(holder[0]?.html).toContain("https://magaza.example.com/hesap/giris?davet=")
       expect(holder[0]?.html).not.toContain("/hesap/kayit")
-      expect(holder[0]?.html).toContain("zaten bir hesabınız var")
+      expect(holder[0]?.html).toContain("almak için giriş yapmanız yeterli")
+      // None of the sign-up invitation's words: no "open your account here", no new password
+      expect(holder[0]?.html).not.toContain("hesabınızı burada açmanızı")
+      expect(holder[0]?.html).not.toContain("yeni bir şifre")
       expect(holder[0]?.html).not.toContain(encodeURIComponent(AYSE))
       expect((await status()).data.invites).toMatchObject({ queued: 2, invited: 2, waiting: 0 })
 
