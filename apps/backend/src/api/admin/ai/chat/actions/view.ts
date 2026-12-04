@@ -12,7 +12,7 @@ import type AiChatModuleService from "../../../../../modules/ai-chat/service"
 import { chatActionWorkflow } from "../../../../../workflows/ai/chat-actions/workflow"
 import type { ActionOp } from "../../../../../workflows/ai/chat-actions/steps"
 import { actionNotFound } from "../../../../../workflows/ai/chat-actions/steps"
-import { MedusaError } from "@medusajs/framework/utils"
+import { ConflictError } from "../../../../../lib/errors"
 import { auditContext } from "../../../../http/audit/context"
 import { staffRoleOf } from "../../../../http/staff-guard"
 import type { StaffRole } from "../../../../../lib/staff/permissions"
@@ -89,7 +89,8 @@ export async function answerClick(
   })
   // Nothing written: the card moved since it was shown; it says so and offers to prepare again
   if (result.error === "ai.action_stale") {
-    throw new MedusaError(MedusaError.Types.CONFLICT, "ai.action_stale")
+    // Its key reaches the panel (a MedusaError CONFLICT would answer with a fixed line)
+    throw new ConflictError("ai.action_stale")
   }
   // A run that started and failed (an undo too) is answered with its card and reply: the
   // card carries the error, the reply is in the conversation; a click refused is a 409 above.

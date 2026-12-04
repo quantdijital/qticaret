@@ -59,7 +59,9 @@ export interface ActionClaimed {
 /** An undo takes a done action, or a failed one that kept what it wrote. */
 const UNDO_FROM: readonly ActionStatus[] = ["done", "failed"]
 
-const conflict = (key: string) => new MedusaError(MedusaError.Types.CONFLICT, key)
+// Not a MedusaError: its CONFLICT answer replaces the message with a fixed "retry" line, and
+// the panel reads the key (`ai.action_stale`, `ai.action_in_progress`…) to say what happened
+const conflict = (key: string) => new ConflictError(key)
 export const actionNotFound = () =>
   new MedusaError(MedusaError.Types.NOT_FOUND, "ai.action_not_found")
 
