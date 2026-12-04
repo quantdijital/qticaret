@@ -14,9 +14,10 @@ import {
   TableRow,
 } from "@qticaret/admin-ui/ui/table"
 import { DialogBody } from "@qticaret/admin-ui/ui/dialog"
-import { ROWS_PAGE, getActionRows } from "../api/actions"
+import { ROWS_PAGE, getActionResultRows, getActionRows } from "../api/actions"
 import type { Column, Row } from "../api/types"
 import { formatCell, isNumeric } from "../blocks/format"
+import { LINE_WRAP, isExternalTarget } from "./action-kinds"
 
 /**
  * A card's rows: every cell the server's, drawn in its column's format.
@@ -28,13 +29,18 @@ import { formatCell, isNumeric } from "../blocks/format"
 const changes = (row: Row): boolean =>
   "before" in row && "after" in row && (row["before"] ?? null) !== (row["after"] ?? null)
 
-function cellClass(column: Column, row: Row): string {
+function cellClass(column: Column, row: Row, wrap: ReadonlySet<string> | undefined): string {
   const numeric = isNumeric(column.format)
+  // A long cell of such a column wraps, never cut: a link's whole address stays on the card
+  const wraps =
+    wrap?.has(column.key) === true && "min-w-40 whitespace-normal [overflow-wrap:anywhere]"
+  const off = column.key === "target" && isExternalTarget(row[column.key])
+  const own = cn(numeric && "tabular text-right", wraps, off && "font-medium text-warning-text")
   if (!changes(row)) {
-    return cn(numeric && "tabular text-right")
+    return own
   }
   return cn(
-    numeric && "tabular text-right",
+    own,
     column.key === "before" && "text-muted-foreground line-through decoration-muted-foreground/60",
     column.key === "after" && "font-semibold text-foreground"
   )
@@ -45,9 +51,11 @@ interface ActionRowsTableProps {
   columns: Column[]
   rows: Row[]
   currency?: string | undefined
+  /** The columns whose long cells wrap instead of running on (a kind's own; none by default). */
+  wrap?: ReadonlySet<string> | undefined
 }
 
-export function ActionRowsTable({ label, columns, rows, currency }: ActionRowsTableProps) {
+export function ActionRowsTable({ label, columns, rows, currency, wrap }: ActionRowsTableProps) {
   const { t } = useTranslation()
   return (
     <Table aria-label={label}>
@@ -82,7 +90,7 @@ export function ActionRowsTable({ label, columns, rows, currency }: ActionRowsTa
             className={cn(!changes(row) && "before" in row && "text-muted-foreground")}
           >
             {columns.map((column) => (
-              <TableCell key={column.key} className={cn("px-3", cellClass(column, row))}>
+              <TableCell key={column.key} className={cn("px-3", cellClass(column, row, wrap))}>
                 {formatCell(row[column.key] ?? null, column.format, currency)}
               </TableCell>
             ))}
@@ -100,6 +108,10 @@ interface ActionRowsDialogProps {
   title: string
   /** The rows the card holds in all, as it says; the route's count wins once read. */
   total: number
+  /** "result": the texts its run wrote (`rows?part=result`); the preview's rows otherwise. */
+  part?: "table" | "result"
+  /** The columns whose long cells wrap. */
+  wrap?: ReadonlySet<string> | undefined
 }
 
 /** "Tümünü gör": every row of the card, a page of 50 at a time from the rows route. */
@@ -109,12 +121,17 @@ export function ActionRowsDialog({
   actionId,
   title,
   total,
+  part = "table",
+  wrap,
 }: ActionRowsDialogProps) {
   const { t } = useTranslation()
   const [page, setPage] = useState(0)
   const rows = useQuery({
-    queryKey: ["ai-chat", "action-rows", actionId, page],
-    queryFn: () => getActionRows(actionId, page * ROWS_PAGE),
+    queryKey: ["ai-chat", "action-rows", actionId, part, page],
+    queryFn: () =>
+      part === "result"
+        ? getActionResultRows(actionId, page * ROWS_PAGE)
+        : getActionRows(actionId, page * ROWS_PAGE),
     enabled: open,
     staleTime: 60_000,
     placeholderData: keepPreviousData,
@@ -148,6 +165,7 @@ export function ActionRowsDialog({
               columns={rows.data.columns}
               rows={rows.data.rows}
               currency={rows.data.currency}
+              wrap={part === "result" ? LINE_WRAP : wrap}
             />
             {count > ROWS_PAGE ? (
               <Pagination

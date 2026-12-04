@@ -16,6 +16,7 @@ import { MedusaError } from "@medusajs/framework/utils"
 import { auditContext } from "../../../../http/audit/context"
 import { staffRoleOf } from "../../../../http/staff-guard"
 import type { StaffRole } from "../../../../../lib/staff/permissions"
+import type { AdminPostChatActionType } from "./validators"
 
 /**
  * The action routes' shared parts (adr/0093 Ek 2026-12-04): an id that
@@ -72,12 +73,14 @@ export async function answerClick(
   const id = actionIdOf(req)
   const role = await staffRoleOf(req)
   const userId = req.auth_context.actor_id
+  const body = (req.validatedBody ?? {}) as AdminPostChatActionType
   const { result } = await chatActionWorkflow(req.scope).run({
     input: {
       user_id: userId,
       role: role ?? null,
       action_id: id,
       op,
+      confirm_twice: body.confirm_twice === true,
       audit: auditContext(req),
       route: `POST /admin/ai/chat/actions/:id/${ROUTE_OPS[op]}`,
       // An owner or admin may take another's plan off from the list ("Planlananlar"), never run it

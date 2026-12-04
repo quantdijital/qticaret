@@ -12,7 +12,8 @@ import { isAskable } from "../questions"
 
 const EXAMPLES = ["sales", "top", "stock", "payments", "returns", "customers"] as const
 // "schedule": a change planned for a later time and put back by itself (adr/0093 Ek "Planlı eylemler")
-const ACTION_EXAMPLES = ["draft", "raise", "schedule"] as const
+// "seo", "menu": the kinds of adr/0093 Ek 2026-12-06 (the long "schedule" closes the grid)
+const ACTION_EXAMPLES = ["draft", "raise", "seo", "menu", "schedule"] as const
 
 // The shop's own questions this week (dashboard "Öne çıkanlar") take the first places
 const FROM_INSIGHTS = 2
@@ -61,7 +62,13 @@ function ActionExamples({ onDraft, from }: { onDraft: (text: string) => void; fr
               onDraft(t(`ai.chat.action.examples.${which}`))
             }}
             style={{ "--ai-i": from + index + 2 } as CSSProperties}
-            className={CHIP}
+            // An odd last one spans the row, so the grid closes even
+            className={cn(
+              CHIP,
+              index === ACTION_EXAMPLES.length - 1 &&
+                ACTION_EXAMPLES.length % 2 === 1 &&
+                "sm:col-span-2"
+            )}
           >
             <PencilLine aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ai-text" />
             <span className="flex-1">{t(`ai.chat.action.examples.${which}`)}</span>

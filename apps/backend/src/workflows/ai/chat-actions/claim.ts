@@ -3,6 +3,7 @@ import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import {
   isStuck,
   revertPending,
+  secondConfirmOf,
   statusNow,
   undoOpenOf,
   undoUntilOf,
@@ -42,6 +43,8 @@ export interface ActionClaimInput {
   by: ActionBy
   /** An owner or admin cancelling another's planned action from the list. */
   manager: boolean
+  /** The person answered the card's second question; absent: they did not. */
+  confirm_twice?: boolean
 }
 
 export interface ActionClaimed {
@@ -102,6 +105,24 @@ export function refusalOf(
     ? "ai.action_schedule_passed"
     : null
 }
+
+export const SECOND_CONFIRM_REQUIRED = "ai.action_second_confirm_required"
+
+/**
+ * A card that asks a second time (a wide change, a link off the shop: its
+ * `second_confirm`) runs on a person's click only with that answer given
+ * (PR #701 follow-up): the panel asking is not enough, the route asks too.
+ * Approve and "Şimdi uygula" need it; the minute job does not ask again,
+ * the answer was given when it was planned.
+ */
+export const needsSecondConfirm = (
+  row: Pick<ActionRow, "preview" | "locale">,
+  input: Pick<ActionClaimInput, "op" | "by" | "confirm_twice">
+): boolean =>
+  input.by === "person" &&
+  (input.op === "confirm" || input.op === "run") &&
+  input.confirm_twice !== true &&
+  secondConfirmOf(row.preview, row.locale) !== null
 
 /** The row the op reaches: the person's own; by its id for the job and a manager's cancel. */
 async function readFor(store: AiChatModuleService, input: ActionClaimInput) {
@@ -215,6 +236,9 @@ export const actionClaimStep = createStep(
     const refusal = refusalOf(row, input.op, now)
     if (refusal !== null) {
       throw conflict(refusal)
+    }
+    if (needsSecondConfirm(row, input)) {
+      throw conflict(SECOND_CONFIRM_REQUIRED)
     }
     const was = row.status
     const claimed = await take(store, input, row, now)

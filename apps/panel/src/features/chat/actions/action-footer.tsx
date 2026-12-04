@@ -6,6 +6,7 @@ import { AiWorking } from "@qticaret/admin-ui/ui/ai-working"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { ScreenChip } from "@/features/assistant/screen-chip"
 import type { ActionBlock } from "../api/types"
+import { OutcomeLines, PlanRestricted, SecondConfirmDetail, TargetLink } from "./action-extras"
 import { PlannedFoot, RevertPlanned } from "./action-planned"
 import { minutesLeft, runsLater, secondConfirmText } from "./action-text"
 import type { useActionCard } from "./use-action-card"
@@ -13,7 +14,11 @@ import type { useActionCard } from "./use-action-card"
 type Card = ReturnType<typeof useActionCard>
 
 // The draft kinds take back by deleting the draft: their button says so
-const DRAFTS = new Set<ActionBlock["kind"]>(["promotions.create_code", "content.create_draft"])
+const DRAFTS = new Set<ActionBlock["kind"]>([
+  "promotions.create_code",
+  "content.create_draft",
+  "campaigns.create_draft",
+])
 
 const NOTE = "text-sm leading-6 text-muted-foreground"
 
@@ -89,16 +94,11 @@ function Pending({ card }: { card: Card }) {
         )}
         onConfirm={() => {
           setAsking(false)
-          card.confirm()
+          // The second answer goes with the click: the server refuses such a card without it
+          card.confirm(true)
         }}
       >
-        {action.warnings.length > 0 ? (
-          <ul className="flex flex-col gap-1 text-sm text-warning-text">
-            {action.warnings.map((warning) => (
-              <li key={warning.code}>{warning.text}</li>
-            ))}
-          </ul>
-        ) : null}
+        <SecondConfirmDetail action={action} />
       </ConfirmDialog>
     </div>
   )
@@ -165,6 +165,7 @@ function Done({ card }: { card: Card }) {
   return (
     <div className="flex flex-col gap-3">
       {action.result?.text ? <p className="text-sm leading-6">{action.result.text}</p> : null}
+      <OutcomeLines action={action} />
       {runsLater(action) ? (
         <p className={NOTE}>
           {t(
@@ -182,9 +183,11 @@ function Done({ card }: { card: Card }) {
           {action.error.message}
         </p>
       ) : null}
+      <PlanRestricted action={action} />
       <div className="flex flex-wrap items-center gap-2">
         <Undo card={card} />
         <RevertPlanned card={card} />
+        <TargetLink action={action} />
         {action.screen ? <ScreenChip screenKey={action.screen.key} className="mx-0" /> : null}
       </div>
     </div>
@@ -235,6 +238,8 @@ export function ActionFooter({
       {again === null || card.due ? null : (
         <div className="flex flex-col items-start gap-2">
           <p className={NOTE}>{again}</p>
+          {view === "failed" ? <OutcomeLines action={action} /> : null}
+          <PlanRestricted action={action} />
           {/* A run that broke off half way keeps what it wrote: its undo stays on offer */}
           <div className="flex flex-wrap items-center gap-2">
             <AskAgain request={request} onAsk={onAsk} />

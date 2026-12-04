@@ -35,7 +35,8 @@ export function PlannedRow({ item, onLeave }: { item: PlannedAction; onLeave: ()
     clicking.current = true
     setBusy(op)
     setNotice(null)
-    postActionOp(item.action_id, op)
+    // "Şimdi uygula" is asked in its own window (with the plan's summary): that is the second answer
+    postActionOp(item.action_id, op, op === "run-now")
       .then(({ action, message }) => {
         // Its card in the conversation reads the same, and the outcome lands under it
         if (item.conversation_id !== null) {

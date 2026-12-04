@@ -61,7 +61,17 @@ export async function getActionRows(id: string, offset: number): Promise<ActionR
   return rowsPageOf(await read(`${path(id)}/rows?offset=${offset}&limit=${ROWS_PAGE}`))
 }
 
-/** `POST …/actions/:id/{confirm,cancel,undo,run-now,cancel-revert}`: one click, its body empty. */
-export async function postActionOp(id: string, op: ActionOp): Promise<ActionAnswer> {
-  return answerOf(await postAi(`${path(id)}/${op}`, {}))
+/**
+ * `POST …/actions/:id/{confirm,cancel,undo,run-now,cancel-revert}`: one
+ * click, nothing of the change in its body. `twice`: the person answered
+ * the card's second question (a wide change, a link off the shop); the
+ * server refuses such a card's confirm and run-now without it.
+ */
+export async function postActionOp(id: string, op: ActionOp, twice = false): Promise<ActionAnswer> {
+  return answerOf(await postAi(`${path(id)}/${op}`, twice ? { confirm_twice: true } : {}))
+}
+
+/** `GET …/actions/:id/rows?part=result`: a page of the texts a run wrote (`seo.fill_missing`). */
+export async function getActionResultRows(id: string, offset: number): Promise<ActionRowsPage> {
+  return rowsPageOf(await read(`${path(id)}/rows?part=result&offset=${offset}&limit=${ROWS_PAGE}`))
 }

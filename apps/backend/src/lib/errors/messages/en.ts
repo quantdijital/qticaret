@@ -1021,6 +1021,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.action_schedule_passed":
     "Its planned time has passed or is too near; nothing was planned. Ask for it again with a new time.",
   "ai.action_schedule_forbidden": "A support session cannot plan a change for later.",
+  // PR #701 follow-up: a card that asks twice runs only with the second answer
+  "ai.action_second_confirm_required":
+    "This change needs a second approval; nothing was done. Approve it again.",
   "ai.action_approver_removed": "The plan was cancelled because its approver left the team.",
   "ai.action_feature_off": "The planned change did not run because the AI assistant is off.",
   "ai.chat_conversation_has_plans":

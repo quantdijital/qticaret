@@ -41,6 +41,8 @@ export interface ChatActionInput {
   by?: ActionBy
   /** An owner or admin reaching another's planned action from the list (cancel only). */
   manager?: boolean
+  /** The person answered the card's second question (confirm and "Şimdi uygula" need it). */
+  confirm_twice?: boolean
 }
 
 export interface ChatActionOutput {
@@ -156,6 +158,7 @@ export const chatActionWorkflow = createWorkflow("ai-chat-action", (input: ChatA
       op: input.op,
       by: input.by ?? ("person" as const),
       manager: input.manager ?? false,
+      confirm_twice: input.confirm_twice ?? false,
     }))
   )
   const ran = actionRunStep(
