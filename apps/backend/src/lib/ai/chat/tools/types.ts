@@ -28,6 +28,8 @@ export interface ChatToolContext extends ToolContext {
 export type ChatTool<Input = unknown> = AssistantTool<Input, ChatToolContext> & {
   /** `GET` on this panel route decides who may run the tool. */
   route?: string
+  /** At least one of these tenant flags must be on (a marketplace tool: any channel sold). */
+  anyFlag?: readonly string[]
 }
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/

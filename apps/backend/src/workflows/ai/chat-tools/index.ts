@@ -10,8 +10,16 @@ import type { StaffRole } from "../../../lib/staff/permissions"
 import { customersReportTool } from "./customers"
 import { financeReportTool, stockReportTool } from "./finance-stock"
 import { findOrderTool, findProductsTool } from "./find"
+import { abandonedCartsTool } from "./carts"
+import { marketplaceStatusTool } from "./marketplaces"
+import { promotionsListTool } from "./promotions"
 import { proposeActionTool } from "./propose"
+import { ordersByProvinceTool } from "./provinces"
+import { returnsReportTool } from "./returns"
+import { reviewsSummaryTool } from "./reviews"
 import { salesReportTool } from "./sales"
+import { seoSummaryTool } from "./seo"
+import { shippingDelaysTool } from "./shipping"
 import {
   catalogHealthTool,
   pendingTasksTool,
@@ -41,6 +49,15 @@ export const CHAT_READ_TOOLS: readonly ChatTool[] = [
   // adr/0093 Ek 2026-12-04: what an action aims at
   findProductsTool,
   findOrderTool,
+  // adr/0093 Ek 2026-12-07: read tools (2)
+  returnsReportTool,
+  abandonedCartsTool,
+  reviewsSummaryTool,
+  promotionsListTool,
+  shippingDelaysTool,
+  ordersByProvinceTool,
+  marketplaceStatusTool,
+  seoSummaryTool,
 ]
 
 export const CHAT_TOOLS: readonly ChatTool[] = [
@@ -91,6 +108,7 @@ export function chatToolsFor(
     (tool) =>
       (tool.roles === undefined || tool.roles.includes(role)) &&
       (tool.flag === undefined || enabledFeatures.has(tool.flag)) &&
+      (tool.anyFlag === undefined || tool.anyFlag.some((flag) => enabledFeatures.has(flag))) &&
       (tool.route === undefined || decide(role, "GET", tool.route).allowed)
   )
 }
