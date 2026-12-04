@@ -64,3 +64,5 @@ packages/ui/src/__tests__/gate.spec.ts:generic-api-key:138
 11fd7a93eae27cc39e92aa293725a8b730cfc76f:apps/backend/src/scripts/__tests__/storefront-key.unit.spec.ts:generic-api-key:32
 11fd7a93eae27cc39e92aa293725a8b730cfc76f:apps/backend/src/scripts/__tests__/storefront-key.unit.spec.ts:generic-api-key:36
 11fd7a93eae27cc39e92aa293725a8b730cfc76f:packages/types/src/__tests__/control-plane/tenant-commands.test.ts:generic-api-key:91
+# storefront invite sign-in spec: a made-up invite claim fixture (base64 JSON + ".imza-01"); now built from parts
+b4f8ca204992208734756f6188dba2fe82e0f4b8:apps/storefront/src/app/actions/__tests__/account-invite.spec.ts:generic-api-key:55

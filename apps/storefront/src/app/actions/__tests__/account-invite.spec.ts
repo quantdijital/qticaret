@@ -52,7 +52,8 @@ const { claimInviteAction } = await import("../invite")
 
 const INITIAL = { ok: false, error: null, challenge: null }
 const NAMED = JSON.stringify({ actor_id: "cus_1" })
-const KEY = "eyJ0YXNpbmFuIjoiY3VzXzEifQ.imza-01"
+// A made-up invite in the backend's shape (moved record . expiry . signature), built here
+const INVITE = ["cus_ornek", "1801576534249", "ab".repeat(32)].join(".")
 const formOf = (fields: Record<string, string>) => {
   const form = new FormData()
   for (const [name, value] of Object.entries(fields)) {
@@ -83,29 +84,29 @@ describe("a migration invite on the sign-in page", () => {
     auth.login.mockResolvedValue({ kind: "signed_in", token: NAMED })
     auth.claimMigration.mockResolvedValue({ claimed: { orders: 1 } })
 
-    await expect(redirected(loginAction(INITIAL, formOf({ ...LOGIN, davet: KEY })))).resolves.toBe(
-      "/hesap?davet=tasindi"
-    )
-    expect(session.rememberInvite).toHaveBeenCalledWith(KEY)
-    expect(auth.claimMigration).toHaveBeenCalledWith(KEY, NAMED)
+    await expect(
+      redirected(loginAction(INITIAL, formOf({ ...LOGIN, davet: INVITE })))
+    ).resolves.toBe("/hesap?davet=tasindi")
+    expect(session.rememberInvite).toHaveBeenCalledWith(INVITE)
+    expect(auth.claimMigration).toHaveBeenCalledWith(INVITE, NAMED)
   })
 
   it("says on the account page when the key took nothing (used, expired, another's)", async () => {
     auth.login.mockResolvedValue({ kind: "signed_in", token: NAMED })
     auth.claimMigration.mockRejectedValue(new StoreApiError(409, "migration.claim_used", null))
 
-    await expect(redirected(loginAction(INITIAL, formOf({ ...LOGIN, davet: KEY })))).resolves.toBe(
-      "/hesap?davet=olmadi"
-    )
+    await expect(
+      redirected(loginAction(INITIAL, formOf({ ...LOGIN, davet: INVITE })))
+    ).resolves.toBe("/hesap?davet=olmadi")
   })
 
   it("keeps the key until the code confirms an unverified address", async () => {
     auth.login.mockResolvedValue({ kind: "verify", token: NAMED })
 
-    await expect(redirected(loginAction(INITIAL, formOf({ ...LOGIN, davet: KEY })))).resolves.toBe(
-      "/hesap/dogrula?gonderildi=1"
-    )
-    expect(session.rememberInvite).toHaveBeenCalledWith(KEY)
+    await expect(
+      redirected(loginAction(INITIAL, formOf({ ...LOGIN, davet: INVITE })))
+    ).resolves.toBe("/hesap/dogrula?gonderildi=1")
+    expect(session.rememberInvite).toHaveBeenCalledWith(INVITE)
     expect(auth.claimMigration).not.toHaveBeenCalled()
   })
 
@@ -124,7 +125,7 @@ describe("a migration invite on the sign-in page", () => {
   it("keeps nothing when the sign-in is refused", async () => {
     auth.login.mockRejectedValue(new StoreApiError(401, "Invalid email or password", null))
 
-    await expect(loginAction(INITIAL, formOf({ ...LOGIN, davet: KEY }))).resolves.toMatchObject({
+    await expect(loginAction(INITIAL, formOf({ ...LOGIN, davet: INVITE }))).resolves.toMatchObject({
       ok: false,
     })
     expect(session.rememberInvite).not.toHaveBeenCalled()
@@ -140,22 +141,22 @@ describe("a migration invite opened while signed in", () => {
     session.sessionToken.mockResolvedValue(NAMED)
     auth.claimMigration.mockResolvedValue({ claimed: { orders: 1 } })
 
-    await expect(redirected(claimInviteAction(KEY))).resolves.toBe("/hesap?davet=tasindi")
-    expect(auth.claimMigration).toHaveBeenCalledWith(KEY, NAMED)
+    await expect(redirected(claimInviteAction(INVITE))).resolves.toBe("/hesap?davet=tasindi")
+    expect(auth.claimMigration).toHaveBeenCalledWith(INVITE, NAMED)
   })
 
   it("says it did not work when the backend refuses the key", async () => {
     session.sessionToken.mockResolvedValue(NAMED)
     auth.claimMigration.mockRejectedValue(new StoreApiError(400, "migration.claim_not_yours", null))
 
-    await expect(redirected(claimInviteAction(KEY))).resolves.toBe("/hesap?davet=olmadi")
+    await expect(redirected(claimInviteAction(INVITE))).resolves.toBe("/hesap?davet=olmadi")
   })
 
   it("claims nothing for what is not a key, or without a session", async () => {
     session.sessionToken.mockResolvedValue(NAMED)
     await expect(redirected(claimInviteAction("../hesap?x=1"))).resolves.toBe("/hesap")
     session.sessionToken.mockResolvedValue(null)
-    await expect(redirected(claimInviteAction(KEY))).resolves.toBe("/hesap")
+    await expect(redirected(claimInviteAction(INVITE))).resolves.toBe("/hesap")
     expect(auth.claimMigration).not.toHaveBeenCalled()
   })
 })
