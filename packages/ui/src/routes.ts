@@ -77,6 +77,11 @@ export const ROUTES = {
   accountRecover: { tr: "/hesap/sifre-sifirla", en: "/en/account/recover" },
   accountReset: { tr: "/hesap/sifre-yenile", en: "/en/account/reset" },
   accountOrders: { tr: "/hesap/siparisler", en: "/en/account/orders" },
+  // An order from the shop's previous site, read only (adr/0042 §4)
+  accountLegacyOrder: {
+    tr: "/hesap/siparisler/onceki/:id",
+    en: "/en/account/orders/previous/:id",
+  },
   accountFavorites: { tr: "/hesap/favoriler", en: "/en/account/favorites" },
   accountAddresses: { tr: "/hesap/adresler", en: "/en/account/addresses" },
   accountProfile: { tr: "/hesap/bilgiler", en: "/en/account/profile" },

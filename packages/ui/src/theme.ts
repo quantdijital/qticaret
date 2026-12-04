@@ -13,6 +13,7 @@ import type {
   PaymentFramePageView,
   PlaceOrderResult,
 } from "./checkout-views"
+import type { LegacyOrderPageView } from "./legacy-order-views"
 import type { PaymentLinkPageView } from "./payment-link-views"
 import type { PopupSetup } from "./popup-views"
 import type { SaveTravelers } from "./traveler-views"
@@ -307,6 +308,11 @@ export interface StorefrontTheme {
   AuthPage: ComponentType<Page<AuthPageView> & { actions: AuthActions }>
   /** The signed-in customer's pages: overview, orders, details (D8). */
   AccountPage: ComponentType<Page<AccountPageView> & { actions: AccountActions }>
+  /**
+   * One order from the shop's previous site (adr/0042 §4), read only, under
+   * the account. None: the page is a 404 (the list still links nowhere else).
+   */
+  LegacyOrderPage?: ComponentType<Page<LegacyOrderPageView>>
   /** A 404; with `view`, the shop's categories to go on to (adr/0046 Ek 2026-11-05). */
   NotFoundPage: ComponentType<{ t: Translate; view?: NotFoundPageView }>
   /**
