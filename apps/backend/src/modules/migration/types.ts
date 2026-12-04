@@ -1,5 +1,8 @@
 import type { ITEM_STATUSES } from "./models/migration-item"
 import type { URL_ORIGINS } from "./models/migration-url"
+import type { LegacyOrderFull } from "../../lib/migration/legacy-order"
+
+export type { LegacyOrderStamp, LegacyWrite } from "../../lib/migration/legacy-order"
 
 /** The migration module's shapes (F14, adr/0042). */
 
@@ -23,6 +26,8 @@ export interface LegacyOrderInput {
   customer_id: string | null
   email: string | null
   lines: { title: string; sku: string | null; quantity: number; total: string }[]
+  /** The long form (adr/0042 §4), from a source that reads whole orders; absent: short form only. */
+  full?: LegacyOrderFull | null | undefined
 }
 
 /** An old file and the media asset it became (adr/0059). */

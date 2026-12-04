@@ -14,6 +14,7 @@ import type LegalModuleService from "../../../modules/legal/service"
 import { MESSAGING_MODULE } from "../../../modules/messaging"
 import type MessagingModuleService from "../../../modules/messaging/service"
 import { erasedKeyOf } from "../../../lib/migration/erased"
+import { erasedLegacyDetail } from "../../../lib/migration/legacy-order"
 import { eraseCartTravelers } from "../../booking/traveler-retention"
 import { eraseCampaignRecipients } from "../../campaigns/customer-data"
 import { eraseContactMessages } from "../../contact/customer-data"
@@ -151,23 +152,36 @@ async function eraseContributions(container: Container, customerId: string) {
 
 /**
  * Their orders from the shop's old platform (F14, adr/0042 §4), by their
- * account or an e-mail of theirs (a guest's there): the e-mail goes;
- * amounts and lines stay, as an order's do.
+ * account or an e-mail of theirs (a guest's there): the e-mail, their
+ * note, the detail's addresses, notes and tracking go, and the row is
+ * marked erased (a migration run never fills it again); amounts and lines
+ * stay, as an order's do.
  */
 async function eraseLegacyOrders(container: Container, customerId: string, addresses: string[]) {
   const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
+  const select = ["id", "detail", "erased_at"]
   const [byCustomer, byAddress] = await Promise.all([
-    migration.listLegacyOrders({ customer_id: customerId }, { select: ["id"] }),
+    migration.listLegacyOrders({ customer_id: customerId }, { select }),
     addresses.length
       ? migration.listLegacyOrders(
           { email: addresses.map((address) => address.trim().toLowerCase()) },
-          { select: ["id"] }
+          { select }
         )
       : [],
   ])
-  const ids = [...new Set([...byCustomer, ...byAddress].map((row) => row.id))]
-  if (ids.length > 0) {
-    await migration.updateLegacyOrders(ids.map((id) => ({ id, email: erasedEmail(customerId) })))
+  const rows = [...new Map([...byCustomer, ...byAddress].map((row) => [row.id, row])).values()]
+  if (rows.length > 0) {
+    const now = new Date()
+    await migration.updateLegacyOrders(
+      rows.map((row) => ({
+        id: row.id,
+        email: erasedEmail(customerId),
+        customer_note: null,
+        detail: erasedLegacyDetail(row.detail),
+        // Run again, it keeps the first erasure's time
+        erased_at: row.erased_at ?? now,
+      }))
+    )
   }
   // The migration's record of them keeps a digest of their key: a run again leaves them erased
   const moved = await migration.listMigrationItems(

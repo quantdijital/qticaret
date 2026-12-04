@@ -12,12 +12,18 @@ import { MigrationFile } from "./models/migration-file"
 import { MigrationItem } from "./models/migration-item"
 import { MigrationRun } from "./models/migration-run"
 import { MigrationUrl } from "./models/migration-url"
+import { legacyWriteOf } from "../../lib/migration/legacy-order"
+import { legacyRowOf, stampsOf } from "./legacy-orders"
+import type { Executor, KeptLegacyOrder } from "./legacy-orders"
+import { talliesOf } from "./tallies"
 import type {
   InventoryUrl,
   ItemStatus,
   ItemTallies,
   KeptFile,
   LegacyOrderInput,
+  LegacyOrderStamp,
+  LegacyWrite,
   RememberedItem,
   RunPhase,
 } from "./types"
@@ -28,16 +34,10 @@ export type {
   ItemTallies,
   KeptFile,
   LegacyOrderInput,
+  LegacyOrderStamp,
+  LegacyWrite,
   RememberedItem,
   RunPhase,
-}
-
-// Kinds whose old addresses become 301s (entities.ts); constants, written into the SQL
-const ADDRESSED_KINDS =
-  "'product', 'category', 'brand', 'page', 'post', 'post_category', 'post_tag'"
-
-interface Executor {
-  execute: (sql: string, params: unknown[]) => Promise<unknown>
 }
 
 // Records written in one statement at most
@@ -235,75 +235,80 @@ class MigrationModuleService extends MedusaService({
     )
   }
 
-  /** What moved, counted (adr/0042 Ek 2026-11-27); a picture's key starts with its record's. */
+  /** What moved, counted (adr/0042 Ek 2026-11-27): the migration page's overview. */
   @InjectManager()
   async tallies(@MedusaContext() sharedContext: Context = {}): Promise<ItemTallies> {
-    const manager = sharedContext.manager as Executor
-    const items = (await manager.execute(
-      `SELECT kind, status, count(*)::int AS count FROM migration_item
-       WHERE deleted_at IS NULL GROUP BY kind, status`,
-      []
-    )) as ItemTallies["items"]
-    const unpictured = (await manager.execute(
-      `SELECT owner.kind, count(DISTINCT owner.id)::int AS count
-       FROM migration_item picture
-       JOIN migration_item owner ON owner.source = picture.source
-         AND owner.kind IN ('product', 'post') AND owner.status = 'done'
-         AND owner.source_key = split_part(picture.source_key, ' ', 1)
-         AND owner.deleted_at IS NULL
-       WHERE picture.kind = 'image' AND picture.status <> 'done' AND picture.deleted_at IS NULL
-       GROUP BY owner.kind`,
-      []
-    )) as ItemTallies["unpictured"]
-    const [unaddressed] = (await manager.execute(
-      `SELECT count(*)::int AS count FROM migration_item item
-       WHERE item.deleted_at IS NULL AND item.status = 'done' AND item.old_url IS NOT NULL
-         AND item.target_id IS NOT NULL AND item.kind IN (${ADDRESSED_KINDS})
-         AND NOT EXISTS (SELECT 1 FROM migration_url url
-           WHERE url.deleted_at IS NULL AND url.entity_id = item.target_id)`,
-      []
-    )) as { count: number }[]
-    const sources = (await manager.execute(
-      `SELECT DISTINCT source FROM migration_item WHERE deleted_at IS NULL ORDER BY source`,
-      []
-    )) as { source: string }[]
-    return {
-      items,
-      unpictured,
-      unaddressed: unaddressed?.count ?? 0,
-      sources: sources.map((row) => row.source),
-    }
-  }
-
-  /** Which of a source's orders a run kept before, by their keys. */
-  async keptLegacyOrders(source: string, keys: readonly string[]): Promise<Set<string>> {
-    const kept = new Set<string>()
-    for (let start = 0; start < keys.length; start += CHUNK) {
-      const rows = await this.listLegacyOrders(
-        { source, source_key: keys.slice(start, start + CHUNK) },
-        { select: ["source_key"], take: CHUNK }
-      )
-      for (const row of rows) {
-        kept.add(row.source_key)
-      }
-    }
-    return kept
+    return talliesOf(sharedContext.manager as Executor)
   }
 
   /**
-   * Orders from the old platform, ones not kept yet (`keptLegacyOrders`);
-   * one kept meanwhile is refused by its key, never kept twice.
+   * A source's kept orders, by their keys: when the source last changed
+   * each, and whether its customer was erased here.
    */
+  @InjectManager()
+  async legacyOrderStamps(
+    source: string,
+    keys: readonly string[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<Map<string, KeptLegacyOrder>> {
+    return stampsOf(sharedContext.manager as Executor, source, keys, false)
+  }
+
+  /**
+   * Orders from the old platform (adr/0042 §4): one not kept yet is added;
+   * a kept one is brought up to date only from a newer source change
+   * (`legacyWriteOf`), never when its customer was erased here. The kept
+   * rows are locked while they are decided, so an erasure meanwhile waits.
+   * One kept meanwhile by another run is refused by its key, never kept
+   * twice. A source without change times only adds, as before.
+   */
+  @InjectTransactionManager()
+  async upsertLegacyOrders(
+    source: string,
+    orders: readonly LegacyOrderInput[],
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ added: number; updated: number }> {
+    const manager = sharedContext.transactionManager as Executor
+    // A key met twice in one call is one order: its last
+    const unique = [...new Map(orders.map((order) => [order.source_key, order])).values()]
+    let added = 0
+    let updated = 0
+    for (let start = 0; start < unique.length; start += CHUNK) {
+      const chunk = unique.slice(start, start + CHUNK)
+      const keys = chunk.map((order) => order.source_key)
+      const kept = await stampsOf(manager, source, keys, true)
+      const fresh = chunk.filter((order) => !kept.has(order.source_key))
+      const stale = chunk.flatMap((order) => {
+        const row = kept.get(order.source_key)
+        return row && legacyWriteOf(row, order) === "update" ? [{ row, order }] : []
+      })
+      if (fresh.length > 0) {
+        await this.createLegacyOrders(
+          fresh.map((order) => ({ source, ...legacyRowOf(order) })),
+          sharedContext
+        )
+      }
+      if (stale.length > 0) {
+        await this.updateLegacyOrders(
+          stale.map(({ row, order }) => ({
+            ...legacyRowOf(order),
+            id: row.id,
+            // A customer the shop tied it to here (an account merge) keeps it
+            customer_id: row.customer_id ?? order.customer_id,
+          })),
+          sharedContext
+        )
+      }
+      added += fresh.length
+      updated += stale.length
+    }
+    return { added, updated }
+  }
+
+  /** Orders from the old platform, none kept yet; one kept already is refused by its key. */
   async addLegacyOrders(source: string, orders: readonly LegacyOrderInput[]): Promise<void> {
     if (orders.length > 0) {
-      await this.createLegacyOrders(
-        orders.map((order) => ({
-          source,
-          ...order,
-          total: Number(order.total),
-          lines: { lines: order.lines },
-        }))
-      )
+      await this.createLegacyOrders(orders.map((order) => ({ source, ...legacyRowOf(order) })))
     }
   }
 }

@@ -84,8 +84,8 @@ moduleIntegrationTestRunner<MigrationModuleService>({
 
     it("keeps an old order once, and refuses one kept meanwhile by its key", async () => {
       await service.addLegacyOrders("bundle", [order("o1"), order("o2")])
-      const kept = await service.keptLegacyOrders("bundle", ["o1", "o2", "o3"])
-      expect([...kept].sort()).toEqual(["o1", "o2"])
+      const kept = await service.legacyOrderStamps("bundle", ["o1", "o2", "o3"])
+      expect([...kept.keys()].sort()).toEqual(["o1", "o2"])
 
       await expect(service.addLegacyOrders("bundle", [order("o1")])).rejects.toThrow()
       await service.addLegacyOrders("other", [order("o1")])

@@ -15,6 +15,7 @@ import { MESSAGING_MODULE } from "../../modules/messaging"
 import type MessagingModuleService from "../../modules/messaging/service"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
+import { legacyWriteOf } from "../../lib/migration/legacy-order"
 
 type Container = Pick<MedusaContainer, "resolve">
 
@@ -221,8 +222,11 @@ export async function migrateCustomers(
 /**
  * The source's orders as orders of the old platform (adr/0042 §4), each
  * to its customer by e-mail; never live orders here. Kept once: a run
- * again adds only the ones it had not kept. How many were added (would
- * be, in a dry run).
+ * again adds the ones it had not kept and brings a kept one up to date
+ * only when the source changed it since (a source that reads whole
+ * orders; others only add); an order whose customer was erased here is
+ * never filled again. How many were added and updated (would be, in a
+ * dry run).
  */
 export async function migrateOrders(
   container: Container,
@@ -231,36 +235,42 @@ export async function migrateOrders(
   customerIds: ReadonlyMap<string, string>,
   apply: boolean,
   progress: StepProgress
-): Promise<{ read: number; added: number }> {
+): Promise<{ read: number; added: number; updated: number }> {
   const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
   let added = 0
+  let updated = 0
   for (let start = 0; start < orders.length; start += BATCH) {
-    const batch = orders.slice(start, start + BATCH)
-    const kept = await migration.keptLegacyOrders(
+    const batch = orders.slice(start, start + BATCH).map((order) => ({
+      source_key: order.source_key,
+      number: order.number,
+      placed_at: order.created_at,
+      currency_code: order.currency,
+      total: order.total,
+      status: order.status,
+      customer_id: order.customer_email
+        ? (customerIds.get(emailKey(order.customer_email)) ?? null)
+        : null,
+      email: order.customer_email ? emailKey(order.customer_email) : null,
+      lines: order.lines,
+      full: order.full ?? null,
+    }))
+    const kept = await migration.legacyOrderStamps(
       source,
       batch.map((order) => order.source_key)
     )
-    const fresh = batch.filter((order) => !kept.has(order.source_key))
-    added += fresh.length
-    if (apply && fresh.length > 0) {
-      await migration.addLegacyOrders(
-        source,
-        fresh.map((order) => ({
-          source_key: order.source_key,
-          number: order.number,
-          placed_at: order.created_at,
-          currency_code: order.currency,
-          total: order.total,
-          status: order.status,
-          customer_id: order.customer_email
-            ? (customerIds.get(emailKey(order.customer_email)) ?? null)
-            : null,
-          email: order.customer_email ? emailKey(order.customer_email) : null,
-          lines: order.lines,
-        }))
-      )
+    const writes = batch.filter(
+      (order) => legacyWriteOf(kept.get(order.source_key), order) !== "keep"
+    )
+    if (!apply) {
+      added += writes.filter((order) => !kept.has(order.source_key)).length
+      updated += writes.filter((order) => kept.has(order.source_key)).length
+    } else if (writes.length > 0) {
+      // Decided again under lock: a row erased or changed meanwhile is left as it is
+      const done = await migration.upsertLegacyOrders(source, writes)
+      added += done.added
+      updated += done.updated
     }
     await progress(Math.min(start + BATCH, orders.length), orders.length)
   }
-  return { read: orders.length, added }
+  return { read: orders.length, added, updated }
 }

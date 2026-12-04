@@ -17,6 +17,7 @@ import { PRODUCT_QA_MODULE } from "../../modules/product-qa"
 import type ProductQaModuleService from "../../modules/product-qa/service"
 import { PRODUCT_REVIEWS_MODULE } from "../../modules/product-reviews"
 import type ProductReviewsModuleService from "../../modules/product-reviews/service"
+import { LEGACY_ORDER_EXPORT_FIELDS } from "../../lib/migration/legacy-order"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import { RETURN_REQUESTS_MODULE } from "../../modules/return-requests"
@@ -164,7 +165,7 @@ export async function customerData(container: Container, customerId: string) {
         typeof customer["email"] === "string" && customer["email"] !== ""
           ? { $or: [byCustomer, { email: customer["email"].trim().toLowerCase() }] }
           : byCustomer,
-        { select: ["number", "placed_at", "currency_code", "total", "status", "email", "lines"] }
+        { select: [...LEGACY_ORDER_EXPORT_FIELDS] }
       ),
   ])
   const email = typeof customer["email"] === "string" ? customer["email"] : ""
