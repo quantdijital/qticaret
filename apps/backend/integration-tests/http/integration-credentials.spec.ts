@@ -148,6 +148,12 @@ medusaIntegrationTestRunner({
           state: "not_configured",
           secrets: { client_secret: false },
         }),
+        // adr/0042: the WooCommerce site a migration reads, with a read-only key
+        expect.objectContaining({
+          provider: "woocommerce",
+          state: "not_configured",
+          secrets: { consumer_key: false, consumer_secret: false },
+        }),
         // adr/0092 §6: the shop's own Trendyol account
         expect.objectContaining({
           provider: "trendyol",
