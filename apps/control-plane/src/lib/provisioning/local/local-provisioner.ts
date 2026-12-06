@@ -101,7 +101,7 @@ export class LocalProvisioner implements TenantProvisioner {
   /**
    * What a shop's process gets: its own env, its own storefront (Ek
    * 2026-11-29: set here, so a shop whose store was written before has it
-   * too), a path and a home, the compiled packages' condition. The running
+   * too) and its own address, a path and a home, the compiled packages' condition. The running
    * shop gets the runtime URL (the pooler's, when one is named); a command
    * the direct URL with the role's timeouts off for its own session
    * (database-urls.ts), which the running shop never gets.
@@ -115,6 +115,9 @@ export class LocalProvisioner implements TenantProvisioner {
         : { ...directDatabaseEnv(env), ...(this.options.split ? SPLIT_COMMAND_ENV : {}) }),
       STORE_CORS: storefront,
       STOREFRONT_ORIGIN: storefront,
+      // Its own address in its files' URLs (env-file.ts), set here too so a
+      // shop whose store was written without it gets it at its next start
+      BACKEND_URL: `http://localhost:${String(t.port)}`,
       PATH: process.env["PATH"] ?? "/usr/bin:/bin",
       HOME: process.env["HOME"] ?? layout.dir,
       // The compiled backend loads the shared packages' dist (Ek C10), no ts-node needed

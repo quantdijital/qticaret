@@ -6,6 +6,7 @@ import type {
   SourcePostTerm,
   StepProgress,
 } from "../../lib/migration/types"
+import { errorSummary, logger } from "../../lib/logging"
 import { CONTENT_MODULE } from "../../modules/content"
 import type ContentModuleService from "../../modules/content/service"
 import { MIGRATION_MODULE } from "../../modules/migration"
@@ -241,9 +242,10 @@ async function writeEntry(
       cover = { id: asset.id, url: asset.url, alt: content.cover.alt }
     } catch (error) {
       if (!(error instanceof ImageRefused)) {
-        throw error
+        // The cover's failure, named in the report; the post moves without it
+        logger.warn({ event: "migration.post_cover_failed", err: errorSummary(error) })
       }
-      problems.push(error.key)
+      problems.push(error instanceof ImageRefused ? error.key : "migration.image_not_accepted")
     }
   }
   let id: string

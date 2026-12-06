@@ -48,6 +48,9 @@ export function composeEnv(
     STOREFRONT_ORIGIN: localStorefrontOrigin(t.port),
     ADMIN_CORS: own,
     AUTH_CORS: own,
+    // Its own address in every stored file's URL (medusa-config.ts' local file
+    // provider) and in its payment callbacks: never the main shop's localhost:9000
+    BACKEND_URL: own,
     ...managedShopEnv(t, secrets, settings.control_plane_url),
     // A developer's sign-ups never reach the outside breach list (backend env.example)
     PASSWORD_BREACH_CHECK: "off",

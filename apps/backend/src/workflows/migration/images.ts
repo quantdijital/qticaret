@@ -2,13 +2,14 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
 import { isPlanLimitError, isValidationError } from "../../lib/errors"
+import { errorSummary, logger } from "../../lib/logging"
 import { assertStorageFits } from "../../lib/plan-limits"
 import { sanitizeImage, suggestedAlts } from "../../lib/media"
 import { fakeOrigin } from "../../lib/migration/fetch"
 import type { SourceProduct, StepProblem, StepProgress } from "../../lib/migration/types"
 import { FetchPace, PACE_MAX } from "../../lib/migration/fetch-pace"
 import { ImageRefused, downloadImage } from "../../lib/migration/image-fetch"
-import { UPLOAD_MEDIA_TYPES, storedName, validateUpload } from "../../lib/security/upload"
+import { UPLOAD_MEDIA_TYPES, uniqueStoredName, validateUpload } from "../../lib/security/upload"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import type { RememberedItem } from "../../modules/migration/service"
@@ -76,7 +77,8 @@ export async function storeImage(
   await withinStorage(() => assertStorageFits(container, clean.buffer.length))
   const file = await storePublicFile(
     container as MedusaContainer,
-    storedName(name, type),
+    // A name of its own: a run stores several pictures at once (uniqueStoredName)
+    uniqueStoredName(name, type),
     UPLOAD_MEDIA_TYPES[type.type].mime,
     clean.buffer
   )
@@ -85,7 +87,8 @@ export async function storeImage(
       registerMediaWorkflow(container as MedusaContainer).run({
         input: { file_ids: [file.id], versions },
       }),
-    // Another write took the last megabytes meanwhile: the stored file goes again
+    // Not registered (another write took the last megabytes meanwhile, or the
+    // library refused it): the stored file goes again, no file left unowned
     () => removeFiles(container as MedusaContainer, [file.id])
   )
   const asset = result[0]
@@ -95,15 +98,15 @@ export async function storeImage(
   return asset
 }
 
-/** A plan storage refusal as the picture's own (`migration.image_plan_limit`). */
+/** A plan storage refusal as the picture's own (`migration.image_plan_limit`); `undo` on any failure. */
 async function withinStorage<T>(work: () => Promise<T>, undo?: () => Promise<unknown>): Promise<T> {
   try {
     return await work()
   } catch (error) {
+    await undo?.()
     if (!isPlanLimitError(error)) {
       throw error
     }
-    await undo?.()
     throw new ImageRefused("migration.image_plan_limit")
   }
 }
@@ -182,7 +185,9 @@ export async function migrateImages(
         if (error instanceof ImageRefused) {
           return { url, key: error.key }
         }
-        throw error
+        // An unexpected failure is the picture's, named in the report; the run goes on
+        logger.warn({ event: "migration.product_image_failed", err: errorSummary(error) })
+        return { url, key: "migration.image_not_accepted" }
       }
     })
     const stored = outcomes.flatMap((outcome) => ("asset" in outcome ? [outcome] : []))
