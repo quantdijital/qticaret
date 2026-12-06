@@ -838,6 +838,7 @@
       "lockedBadge": "Platform",
       "notInPackage": "Not in your package; upgrade your package to turn it on.",
       "notInPackageBadge": "Not in your package",
+      "ownerOnly": "Only the shop owner can turn this on or off.",
       "requires": "Works only while “{{name}}” is on too.",
       "groups": {
         "catalog": {

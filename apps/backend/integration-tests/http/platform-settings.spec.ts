@@ -181,6 +181,31 @@ medusaIntegrationTestRunner({
       expect(on.status).toBe(200)
     })
 
+    it("keeps the package's AI features the owner's to switch (adr/0085 Ek 2026-12-06)", async () => {
+      // Unmanaged, both are granted: credits by default, own keys as the shop's only AI
+      const staff = await createAdminUser(http, getContainer(), "admin")
+      const byStaff = (key: string) =>
+        settle(http.post(`/admin/features/${key}`, { enabled: false }, { headers: staff.headers }))
+
+      expect((await byStaff("ai.platform_credits")).status).toBe(403)
+      expect((await byStaff("ai.own_keys")).status).toBe(403)
+      // Other package features stay every admin's, like tenant flags
+      expect((await byStaff("catalog.product_videos")).status).toBe(200)
+      expect(
+        (
+          await settle(
+            http.post(
+              "/admin/features/catalog.product_videos",
+              { enabled: true },
+              { headers: staff.headers }
+            )
+          )
+        ).status
+      ).toBe(200)
+      expect((await setFlag("ai.platform_credits", false)).status).toBe(200)
+      expect((await setFlag("ai.platform_credits", true)).status).toBe(200)
+    })
+
     it("saves part of a section over its values and records each field that changed", async () => {
       const before = await http.get<{ version: number; values: Record<string, unknown> }>(
         "/admin/platform-settings/seo",

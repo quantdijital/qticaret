@@ -16,14 +16,36 @@ export interface FeatureState {
   granted?: boolean
 }
 
-/** Why a flag's switch is locked: the platform's word, or not in the package; null: the shop's. */
-export type FeatureLock = "platform" | "not_in_package" | null
+/**
+ * Flags only the owner switches (backend `permission-rules.ts` OWNER_ONLY):
+ * the AI ones that send words out, spend the shop's credits or connect
+ * paid services (adr/0071 §10, adr/0077 §7, adr/0079 §8, adr/0085 Ek 2026-12-06).
+ */
+export const OWNER_ONLY_FLAGS: readonly string[] = [
+  "ai.reviews",
+  "ai.assistant",
+  "ai.storefront_search",
+  "ai.platform_credits",
+  "ai.own_keys",
+]
 
-export function featureLock(feature: Pick<FeatureState, "owner" | "granted">): FeatureLock {
+/**
+ * Why a flag's switch is locked: the platform's word, not in the package,
+ * or the owner's alone while someone else is signed in; null: theirs to switch.
+ */
+export type FeatureLock = "platform" | "not_in_package" | "owner_only" | null
+
+export function featureLock(
+  feature: Pick<FeatureState, "key" | "owner" | "granted">,
+  isOwner = true
+): FeatureLock {
   if (feature.owner === "platform") {
     return "platform"
   }
-  return feature.owner === "package" && feature.granted !== true ? "not_in_package" : null
+  if (feature.owner === "package" && feature.granted !== true) {
+    return "not_in_package"
+  }
+  return !isOwner && OWNER_ONLY_FLAGS.includes(feature.key) ? "owner_only" : null
 }
 
 const FEATURES_KEY = ["settings", "features"] as const

@@ -838,6 +838,7 @@
       "lockedBadge": "Platformda",
       "notInPackage": "Paketinizde yok; açmak için paketinizi yükseltin.",
       "notInPackageBadge": "Paketinizde yok",
+      "ownerOnly": "Bunu yalnız mağaza sahibi açıp kapatabilir.",
       "requires": "Çalışması için “{{name}}” özelliğinin de açık olması gerekir.",
       "groups": {
         "catalog": {

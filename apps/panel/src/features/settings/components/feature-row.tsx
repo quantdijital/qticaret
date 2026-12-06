@@ -3,16 +3,31 @@ import { useTranslation } from "react-i18next"
 import { HiddenHint, InfoTip } from "@qticaret/admin-ui/patterns/info-tip"
 import { Badge } from "@qticaret/admin-ui/ui/badge"
 import { Switch } from "@qticaret/admin-ui/ui/switch"
-import type { FeatureState } from "@/features/settings/api/features"
+import { useStaff } from "@/features/auth/api/staff"
+import type { FeatureLock, FeatureState } from "@/features/settings/api/features"
 import { featureLock } from "@/features/settings/api/features"
 import { useFeatureText } from "@/features/settings/feature-text"
 
+type Locked = Exclude<FeatureLock, null>
+
+const BADGES = {
+  platform: "settings.features.lockedBadge",
+  not_in_package: "settings.features.notInPackageBadge",
+} as const
+
+const REASONS: Record<Locked, string> = {
+  platform: "settings.features.locked",
+  not_in_package: "settings.features.notInPackage",
+  owner_only: "settings.features.ownerOnly",
+}
+
 /**
  * One flag on Settings > Features: name, one line and a switch. The full
- * description opens behind the (i); a platform flag, and a package flag the
- * package does not grant, stays visible with its reason and a locked switch
- * (a granted package flag is the shop's to switch, adr/0085 Ek 2026-12-06); a flag that needs another one says so while
- * that one is off (a warning, not a block).
+ * description opens behind the (i). A platform flag, a package flag the
+ * package does not grant, and an owner-only flag for anyone else stay
+ * visible with their reason and a locked switch (a granted package flag is
+ * the shop's to switch, adr/0085 Ek 2026-12-06); a flag that needs another
+ * one says so while that one is off (a warning, not a block).
  */
 export function FeatureRow({
   feature,
@@ -28,7 +43,7 @@ export function FeatureRow({
 }) {
   const { t } = useTranslation()
   const text = useFeatureText()(feature.key)
-  const lock = featureLock(feature)
+  const lock = featureLock(feature, useStaff()?.role === "owner")
   const locked = lock !== null
   const id = `feature-${feature.key}`
   const hintId = `${id}-hint`
@@ -42,24 +57,15 @@ export function FeatureRow({
           {text.description ? (
             <InfoTip name={text.label} hint={text.description} hintId={hintId} />
           ) : null}
-          {lock === "platform" ? (
+          {lock === "platform" || lock === "not_in_package" ? (
             <Badge variant="secondary">
               <Lock aria-hidden="true" />
-              {t("settings.features.lockedBadge")}
-            </Badge>
-          ) : lock === "not_in_package" ? (
-            <Badge variant="secondary">
-              <Lock aria-hidden="true" />
-              {t("settings.features.notInPackageBadge")}
+              {t(BADGES[lock])}
             </Badge>
           ) : null}
         </span>
         <span className="text-[13px] leading-5 text-muted-foreground">
-          {lock === "platform"
-            ? `${text.summary} ${t("settings.features.locked")}`
-            : lock === "not_in_package"
-              ? `${text.summary} ${t("settings.features.notInPackage")}`
-              : text.summary}
+          {lock ? `${text.summary} ${t(REASONS[lock])}` : text.summary}
         </span>
         {requires ? (
           <span className="flex items-start gap-1.5 text-[13px] leading-5 text-warning-text">

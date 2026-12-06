@@ -110,6 +110,10 @@ export const OWNER_ONLY: readonly Rule[] = [
   { methods: WRITES, path: "/admin/features/ai.assistant" },
   // Shoppers' search sentences sent to the AI service (adr/0077 §7)
   { methods: WRITES, path: "/admin/features/ai.storefront_search" },
+  // Package AI features the shop switches (adr/0085 Ek 2026-12-06): the platform's credits
+  // spend the shop's money, its own keys connect paid services
+  { methods: WRITES, path: "/admin/features/ai.platform_credits" },
+  { methods: WRITES, path: "/admin/features/ai.own_keys" },
   // A request to buy the platform's AI credits, a payment the shop owes (adr/0085 §3, K11)
   { methods: WRITES, path: "/admin/ai/credits/orders" },
   // The same for a marketing e-mail pack (docs/27 M2)

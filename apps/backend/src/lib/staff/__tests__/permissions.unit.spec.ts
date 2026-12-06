@@ -98,6 +98,10 @@ describe("staff roles", () => {
     ["POST", "/admin/features/ai%2ereviews"],
     ["POST", "/admin/features/ai.assistant"],
     ["POST", "/admin/features/ai.storefront_search"],
+    // adr/0085 Ek 2026-12-06: the package's AI features spend money or connect paid services
+    ["POST", "/admin/features/ai.platform_credits"],
+    ["POST", "/admin/features/ai%2eplatform_credits"],
+    ["POST", "/admin/features/ai.own_keys"],
     ["POST", "/admin/google/connect"],
     ["DELETE", "/admin/google"],
     ["POST", "/admin/users/user_1"],
