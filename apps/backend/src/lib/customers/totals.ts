@@ -8,7 +8,7 @@ import type { Kurus, MedusaAmount } from "../money"
  * way the sales report counts sales, so the two never disagree: orders
  * that are not drafts, archived or canceled, at their total, in lira.
  * The customer's orders on the shop's old platform (`legacy_order`,
- * adr/0042 §4) count too, the sales among them (`LEGACY_NOT_SALES`).
+ * adr/0042 §4) count too, the sales among them (`LEGACY_SALES`).
  * Pure: the reader gathers the rows.
  */
 
@@ -19,22 +19,40 @@ export const TOTALS_CURRENCY = "try"
 export const NOT_SALES = ["draft", "archived", "canceled"] as const
 
 /**
- * An old order that was no sale (`status_code`): never paid, cancelled,
- * failed or refunded whole. A partly refunded one counts, less the refund.
+ * The old orders that count as a sale (`status_code`), an allowlist: paid
+ * and kept, as this shop's own orders count only money taken (segments,
+ * security review 2026-12-06). On hold, a custom status, unpaid,
+ * cancelled, failed or refunded whole: not counted. A partly refunded one
+ * counts, less the refund.
  */
-export const LEGACY_NOT_SALES = ["pending_payment", "cancelled", "refunded", "failed"] as const
+export const LEGACY_SALES = ["processing", "completed"] as const
 
 /**
  * The same for an order kept in the short form only (Shopify, a file; no
- * `status_code`): the status words the sources write for those states.
+ * `status_code`, no refund amount): the status words the importers write
+ * for a paid, shipped or completed order (shopify/people.ts). Partly paid,
+ * authorised only or partly refunded: not counted.
  */
-export const LEGACY_NOT_SALE_WORDS = [
-  "Ödeme bekleniyor",
-  "İptal edildi",
-  "İade edildi",
-  "Başarısız",
-  "Süresi doldu",
-] as const
+export const LEGACY_SALE_WORDS = ["Ödendi", "Gönderildi", "Tamamlandı"] as const
+
+// Turkish letters folded by hand before `lower`: the dotted and dotless i read as one `i`,
+// the other capitals lowered, so no database locale (C included) changes the answer
+const FOLD_FROM = "İIıÖÜÇŞĞ"
+const FOLD_TO = "iiiöüçşğ"
+
+/**
+ * A status word compared without case: "TAMAMLANDI", "tamamlandı" and
+ * "Tamamlandı" read alike. The SQL side folds the same (`legacyWordSql`).
+ */
+export const legacyWordKey = (word: string): string =>
+  word
+    .trim()
+    .replace(/[İIıÖÜÇŞĞ]/g, (char) => FOLD_TO[FOLD_FROM.indexOf(char)] ?? char)
+    .toLowerCase()
+
+/** `legacyWordKey` in SQL over a column (a constant name, never input). */
+export const legacyWordSql = (column: string): string =>
+  `lower(translate(btrim(${column}), '${FOLD_FROM}', '${FOLD_TO}'))`
 
 /** One customer's old orders that were sales, in `TOTALS_CURRENCY`, added up by the archive. */
 export interface LegacyTotals {

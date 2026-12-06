@@ -1,10 +1,15 @@
 import {
-  LEGACY_NOT_SALES,
-  LEGACY_NOT_SALE_WORDS,
+  LEGACY_SALES,
+  LEGACY_SALE_WORDS,
   TOTALS_CURRENCY,
+  legacyWordKey,
+  legacyWordSql,
 } from "../../lib/customers/totals"
 import type { LegacyTotals } from "../../lib/customers/totals"
 import type { Executor } from "./legacy-orders"
+
+// The short form's sale words as the SQL compares them (`legacyWordSql`)
+const SALE_WORDS = LEGACY_SALE_WORDS.map(legacyWordKey)
 
 // Customers asked in one statement at most
 const CHUNK = 200
@@ -36,10 +41,10 @@ async function totalsWhere(
        AND (email IS NULL OR email NOT LIKE 'anonim-%@kvkk.invalid')
        AND lower(currency_code) = ?
        AND (CASE WHEN status_code IS NULL
-             THEN status NOT IN (${marks(LEGACY_NOT_SALE_WORDS.length)})
-             ELSE status_code NOT IN (${marks(LEGACY_NOT_SALES.length)}) END)
+             THEN ${legacyWordSql("status")} IN (${marks(SALE_WORDS.length)})
+             ELSE status_code IN (${marks(LEGACY_SALES.length)}) END)
      GROUP BY customer_id`,
-    [...values, TOTALS_CURRENCY, ...LEGACY_NOT_SALE_WORDS, ...LEGACY_NOT_SALES]
+    [...values, TOTALS_CURRENCY, ...SALE_WORDS, ...LEGACY_SALES]
   )) as TotalsRow[]
   for (const row of rows) {
     found.set(row.customer_id, {
@@ -53,9 +58,9 @@ async function totalsWhere(
 /**
  * Each customer's old orders that were sales (adr/0042 §4), added up in
  * grouped statements: in the shop's currency only, never an erased (KVKK)
- * or deleted row, never one that was no sale (`LEGACY_NOT_SALES`, or for a
- * short-form row its status word); a partly refunded one at its total less
- * the refund. `customerIds` null: every customer's, in one statement (the
+ * or deleted row, only one that was a sale (allowlists: `LEGACY_SALES`,
+ * or for a short-form row its status word, `LEGACY_SALE_WORDS`, without
+ * case); a partly refunded one at its total less the refund. `customerIds` null: every customer's, in one statement (the
  * segments' read). A customer without any is left out.
  */
 export async function legacyTotalsOf(

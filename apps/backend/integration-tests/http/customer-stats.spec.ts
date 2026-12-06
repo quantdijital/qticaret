@@ -172,12 +172,19 @@ medusaIntegrationTestRunner({
           full: erasedLegacyFull(full()),
           erased_at: new Date(),
         }),
+        // On hold (a transfer awaited, say): not a sale until paid
+        old("w-8", "321.00", "2025-05-03T09:00:00Z", {
+          full: full({ status_code: "on_hold" }),
+        }),
         // Another currency: never added to lira
         old("w-7", "50.00", "2025-05-02T09:00:00Z", { currency_code: "eur", full: full() }),
       ])
       await migration().upsertLegacyOrders("shopify", [
-        old("#1001", "200.00", "2025-02-01T09:00:00Z", { status: "Ödendi" }),
+        // A sale word in capitals: compared without case
+        old("#1001", "200.00", "2025-02-01T09:00:00Z", { status: "ÖDENDİ" }),
         old("#1002", "650.00", "2025-04-04T09:00:00Z", { status: "İptal edildi" }),
+        // Authorised only: no money taken
+        old("#1003", "70.00", "2025-04-05T09:00:00Z", { status: "Ödeme onaylandı" }),
       ])
 
       const answer = await get<Stats>(`/admin/customer-stats?ids=${customerId}`)

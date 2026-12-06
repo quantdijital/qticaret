@@ -1,4 +1,4 @@
-import { LEGACY_NOT_SALES, LEGACY_NOT_SALE_WORDS } from "../../../lib/customers/totals"
+import { LEGACY_SALES, LEGACY_SALE_WORDS, legacyWordKey } from "../../../lib/customers/totals"
 import { legacyTotalsOf } from "../legacy-totals"
 import type { Executor } from "../legacy-orders"
 
@@ -28,22 +28,57 @@ describe("legacyTotalsOf", () => {
     expect(calls[0]?.sql).toMatch(/erased_at IS NULL/)
     expect(calls[0]?.sql).toMatch(/deleted_at IS NULL/)
     expect(calls[0]?.sql).toMatch(/refunded_total/)
+    // Rows erased before `erased_at` existed carry the erased e-mail
+    expect(calls[0]?.sql).toContain("email NOT LIKE 'anonim-%@kvkk.invalid'")
+    expect(calls[0]?.sql).toMatch(/status_code IN \(\?, \?\)/)
+    expect(calls[0]?.sql).toContain("lower(translate(btrim(status), 'İIıÖÜÇŞĞ', 'iiiöüçşğ'))")
     expect(calls[0]?.params).toEqual([
       "cus_1",
       "cus_2",
       "try",
-      ...LEGACY_NOT_SALE_WORDS,
-      ...LEGACY_NOT_SALES,
+      "ödendi",
+      "gönderildi",
+      "tamamlandi",
+      "processing",
+      "completed",
     ])
     expect([...totals.entries()]).toEqual([
       ["cus_1", { orders: 2, spent: "1250.50", last_at: last }],
     ])
   })
 
-  it("leaves out unpaid, cancelled, failed and wholly refunded orders", () => {
-    expect([...LEGACY_NOT_SALES].sort()).toEqual(
-      ["cancelled", "failed", "pending_payment", "refunded"].sort()
-    )
+  it("counts only paid and kept orders: an allowlist of statuses", () => {
+    const counted = (code: string) => (LEGACY_SALES as readonly string[]).includes(code)
+
+    expect(counted("processing")).toBe(true)
+    expect(counted("completed")).toBe(true)
+    for (const code of ["on_hold", "other", "pending_payment", "cancelled", "failed", "refunded"]) {
+      expect(counted(code)).toBe(false)
+    }
+  })
+
+  it("counts a short-form order only by a sale word, case aside", () => {
+    const sales = new Set(LEGACY_SALE_WORDS.map(legacyWordKey))
+    const counted = (word: string) => sales.has(legacyWordKey(word))
+
+    for (const word of ["Ödendi", "ÖDENDİ", " ödendi ", "Gönderildi", "GÖNDERİLDİ"]) {
+      expect(counted(word)).toBe(true)
+    }
+    for (const word of ["Tamamlandı", "TAMAMLANDI", "tamamlandi", "TAMAMLANDİ"]) {
+      expect(counted(word)).toBe(true)
+    }
+    const notSales = [
+      "Ödeme onaylandı",
+      "Kısmen ödendi",
+      "Kısmen iade edildi",
+      "Ödeme bekleniyor",
+      "İptal edildi",
+      "Kargoda bekliyor",
+      "",
+    ]
+    for (const word of notSales) {
+      expect(counted(word)).toBe(false)
+    }
   })
 
   it("asks for every customer's in one statement when no ids are given", async () => {
