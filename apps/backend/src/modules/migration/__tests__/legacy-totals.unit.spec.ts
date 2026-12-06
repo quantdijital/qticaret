@@ -46,6 +46,19 @@ describe("legacyTotalsOf", () => {
     )
   })
 
+  it("asks for every customer's in one statement when no ids are given", async () => {
+    const { executor, calls } = recording(() => [
+      { customer_id: "cus_7", orders: 1, spent: null, last_at: null },
+    ])
+
+    const totals = await legacyTotalsOf(executor, null)
+
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.sql).toMatch(/customer_id IS NOT NULL/)
+    expect(calls[0]?.params[0]).toBe("try")
+    expect(totals.get("cus_7")).toEqual({ orders: 1, spent: "0", last_at: null })
+  })
+
   it("asks in batches past 200 customers", async () => {
     const { executor, calls } = recording(() => [])
     const ids = Array.from({ length: 250 }, (_, index) => `cus_${String(index)}`)

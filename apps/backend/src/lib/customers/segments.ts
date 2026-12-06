@@ -1,4 +1,6 @@
 import { z } from "@medusajs/framework/zod"
+import { fromMedusaAmount } from "../money"
+import type { LegacyTotals } from "./totals"
 
 /**
  * A segment's rules (F10.3, adr/0037 §6): who belongs to it, from what the
@@ -61,3 +63,27 @@ export const needsOrders = (rules: SegmentRules): boolean =>
   rules.min_orders !== undefined ||
   rules.ordered_within_days !== undefined ||
   rules.not_ordered_for_days !== undefined
+
+/**
+ * Adds each customer's sales on the shop's old platform (`legacy_order`,
+ * counted as the customer list counts them: `LegacyTotals`) to their
+ * facts: a moved shop's history reaches the spending, order and recency
+ * rules. A customer not among `facts` is left out.
+ */
+export function addLegacyFacts(
+  facts: ReadonlyMap<string, CustomerFacts>,
+  legacy: ReadonlyMap<string, LegacyTotals>
+): void {
+  for (const [id, old] of legacy) {
+    const entry = facts.get(id)
+    if (!entry || old.orders <= 0) {
+      continue
+    }
+    entry.orders += old.orders
+    entry.spent += fromMedusaAmount(old.spent, { allowRounding: true })
+    const at = old.last_at === null ? null : new Date(old.last_at)
+    if (at && !Number.isNaN(at.getTime()) && (!entry.lastOrderAt || at > entry.lastOrderAt)) {
+      entry.lastOrderAt = at
+    }
+  }
+}

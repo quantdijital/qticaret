@@ -242,15 +242,11 @@ class MigrationModuleService extends MedusaService({
     return stampsOf(sharedContext.manager as Executor, source, keys, false)
   }
 
-  /** Each customer's old orders that were sales, added up (`legacyTotalsOf`); none: left out. */
+  /** Old-platform sales by customer (`legacyTotalsOf`); null ids: every customer's. */
   @InjectManager()
-  async legacyTotalsByCustomer(
-    customerIds: readonly string[],
-    @MedusaContext() sharedContext: Context = {}
-  ) {
-    return legacyTotalsOf(sharedContext.manager as Executor, customerIds)
+  async legacyTotalsByCustomer(ids: readonly string[] | null, @MedusaContext() ctx: Context = {}) {
+    return legacyTotalsOf(ctx.manager as Executor, ids)
   }
-
   /**
    * Orders from the old platform (adr/0042 §4), `upsertLegacyRows`: one
    * not kept yet is added; a kept one is brought up to date only from a
