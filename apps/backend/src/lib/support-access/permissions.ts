@@ -122,6 +122,9 @@ export const SUPPORT_DENIED: readonly Rule[] = [
   { methods: WRITES, path: "/admin/features/ai.reviews" },
   { methods: WRITES, path: "/admin/features/ai.assistant" },
   { methods: WRITES, path: "/admin/features/ai.storefront_search" },
+  // The shop's money spent on AI, paid AI services connected (adr/0085 Ek 2026-12-06)
+  { methods: WRITES, path: "/admin/features/ai.platform_credits" },
+  { methods: WRITES, path: "/admin/features/ai.own_keys" },
   // Who did what, the runs' inner records, the raw feed
   { methods: "*", path: "/admin/audit-log*" },
   { methods: "*", path: "/admin/workflows-executions*" },

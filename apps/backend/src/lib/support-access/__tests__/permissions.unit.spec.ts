@@ -55,6 +55,10 @@ describe("decideSupport (adr/0061 Ek Destek erişimi, Karar 5)", () => {
     ["GET", "/admin/invoices/inv_1/pdf"],
     ["POST", "/admin/migrations"],
     ["POST", "/admin/features/ai.assistant"],
+    // The shop's money on AI and paid AI services (adr/0085 Ek 2026-12-06)
+    ["POST", "/admin/features/ai.platform_credits"],
+    ["POST", "/admin/features/ai%2eplatform_credits"],
+    ["POST", "/admin/features/ai.own_keys"],
     // The trail, the switch itself
     ["GET", "/admin/audit-log"],
     ["GET", "/admin/support-access"],
