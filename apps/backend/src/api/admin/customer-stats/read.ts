@@ -2,6 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { NOT_SALES, TOTALS_CURRENCY, customerTotals } from "../../../lib/customers/totals"
 import type { CustomerTotals, TotalsOrder } from "../../../lib/customers/totals"
+import { MIGRATION_MODULE } from "../../../modules/migration"
+import type MigrationModuleService from "../../../modules/migration/service"
 
 // A list page's customers rarely have more; past this the numbers cover the newest and say so
 export const MAX_STATS_ORDERS = 5000
@@ -43,8 +45,10 @@ export interface CustomerStatsAnswer {
 
 /**
  * The customers' order totals (CU1, O4): all their sales read together,
- * newest first, a page at a time, never one customer after another. No
- * names, e-mails or addresses leave, only the city.
+ * newest first, a page at a time, never one customer after another, and
+ * their sales on the shop's old platform added up in one grouped read
+ * (`legacyTotalsByCustomer`). No names, e-mails or addresses leave, only
+ * the city.
  */
 export async function readCustomerStats(
   scope: MedusaContainer,
@@ -79,8 +83,11 @@ export async function readCustomerStats(
       break
     }
   }
+  const legacy = await scope
+    .resolve<MigrationModuleService>(MIGRATION_MODULE)
+    .legacyTotalsByCustomer(ids)
   return {
-    stats: customerTotals(ids, orders, await ownCities(scope, ids)),
+    stats: customerTotals(ids, orders, await ownCities(scope, ids), legacy),
     currency_code: TOTALS_CURRENCY,
     capped: count > orders.length,
   }

@@ -10,6 +10,11 @@ import type { StockShop } from "../helpers/stock"
 import { createStorefront } from "../helpers/storefront"
 import type { Storefront } from "../helpers/storefront"
 import { loadTrAddressFixture } from "../helpers/tr-address"
+import type { LegacyOrderFull } from "../../src/lib/migration/legacy-order"
+import { erasedLegacyFull } from "../../src/lib/migration/legacy-order-rules"
+import { legacyFull } from "../../src/lib/migration/__tests__/legacy-order-fixture"
+import { MIGRATION_MODULE } from "../../src/modules/migration"
+import type MigrationModuleService from "../../src/modules/migration/service"
 
 jest.setTimeout(180 * 1000)
 
@@ -21,6 +26,7 @@ interface Stats {
     average: string
     last_order_at: string | null
     city: string | null
+    legacy_orders: number
   }[]
   currency_code: string
   capped: boolean
@@ -40,6 +46,7 @@ interface Origin {
 medusaIntegrationTestRunner({
   testSuite: ({ api, getContainer }) => {
     const http = api as HttpClient
+    const migration = () => getContainer().resolve<MigrationModuleService>(MIGRATION_MODULE)
     let shop: StockShop
     let storefront: Storefront
     let admin: { headers: Record<string, string> }
@@ -120,6 +127,77 @@ medusaIntegrationTestRunner({
       expect(answer.data.stats[0]?.last_order_at).not.toBeNull()
     })
 
+    it("adds the customer's sales on the old platform, leaving the non-sales out", async () => {
+      const { variantId } = await stockedProduct(
+        getContainer(),
+        shop,
+        `eski-${String(Date.now())}`,
+        20,
+        100
+      )
+      const email = `eski-${String(Date.now())}@example.com`
+      const here = await orderOf(await order(variantId, 1, email))
+      const customerId = here.customer_id
+      const old = (key: string, total: string, placed: string, more: object = {}) => ({
+        source_key: key,
+        number: key,
+        placed_at: new Date(placed),
+        currency_code: "try",
+        total,
+        status: "Tamamlandı",
+        customer_id: customerId,
+        email,
+        lines: [{ title: "Döküm Tava", sku: null, quantity: 1, total }],
+        ...more,
+      })
+      const full = (changes: Partial<LegacyOrderFull> = {}) =>
+        legacyFull(null, { refunded_total: null, ...changes })
+      await migration().upsertLegacyOrders("woocommerce", [
+        old("w-1", "1000.00", "2025-01-01T09:00:00Z", { full: full() }),
+        // Partly refunded: counted less the refund
+        old("w-2", "500.00", "2025-03-01T09:00:00Z", {
+          full: full({ status_code: "processing", refunded_total: "100.00" }),
+        }),
+        old("w-3", "999.00", "2025-04-01T09:00:00Z", {
+          full: full({ status_code: "cancelled" }),
+        }),
+        old("w-4", "777.00", "2025-04-02T09:00:00Z", {
+          full: full({ status_code: "pending_payment" }),
+        }),
+        old("w-5", "888.00", "2025-04-03T09:00:00Z", {
+          full: full({ status_code: "refunded" }),
+        }),
+        // Erased here (KVKK): never counted
+        old("w-6", "300.00", "2025-05-01T09:00:00Z", {
+          full: erasedLegacyFull(full()),
+          erased_at: new Date(),
+        }),
+        // Another currency: never added to lira
+        old("w-7", "50.00", "2025-05-02T09:00:00Z", { currency_code: "eur", full: full() }),
+      ])
+      await migration().upsertLegacyOrders("shopify", [
+        old("#1001", "200.00", "2025-02-01T09:00:00Z", { status: "Ödendi" }),
+        old("#1002", "650.00", "2025-04-04T09:00:00Z", { status: "İptal edildi" }),
+      ])
+
+      const answer = await get<Stats>(`/admin/customer-stats?ids=${customerId}`)
+      const spent = Number(here.total) + 1000 + 400 + 200
+
+      expect(answer.status).toBe(200)
+      const [stats] = answer.data.stats
+      expect(answer.data.stats).toHaveLength(1)
+      expect(stats).toMatchObject({
+        customer_id: customerId,
+        orders: 4,
+        spent: spent.toFixed(2),
+        average: (Math.round((spent * 100) / 4) / 100).toFixed(2),
+        city: "İstanbul",
+        legacy_orders: 3,
+      })
+      // This shop's order is the newest
+      expect(new Date(stats?.last_order_at ?? 0).getFullYear()).toBeGreaterThan(2025)
+    })
+
     it("answers zeros for a customer without orders; refuses bad ids and strangers", async () => {
       // A read-only teammate reads it, as the customers list
       const reader = await createAdminUser(http, getContainer(), "readonly")
@@ -146,6 +224,7 @@ medusaIntegrationTestRunner({
           average: "0.00",
           last_order_at: null,
           city: null,
+          legacy_orders: 0,
         },
       ])
       expect(bad.status).toBe(400)

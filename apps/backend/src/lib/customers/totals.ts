@@ -7,6 +7,8 @@ import type { Kurus, MedusaAmount } from "../money"
  * average basket, the last order and the city it went to. Counted the
  * way the sales report counts sales, so the two never disagree: orders
  * that are not drafts, archived or canceled, at their total, in lira.
+ * The customer's orders on the shop's old platform (`legacy_order`,
+ * adr/0042 §4) count too, the sales among them (`LEGACY_NOT_SALES`).
  * Pure: the reader gathers the rows.
  */
 
@@ -15,6 +17,32 @@ export const TOTALS_CURRENCY = "try"
 
 /** Not sales, as the reports read them (dashboard/orders.ts NOT_ORDERS + canceled). */
 export const NOT_SALES = ["draft", "archived", "canceled"] as const
+
+/**
+ * An old order that was no sale (`status_code`): never paid, cancelled,
+ * failed or refunded whole. A partly refunded one counts, less the refund.
+ */
+export const LEGACY_NOT_SALES = ["pending_payment", "cancelled", "refunded", "failed"] as const
+
+/**
+ * The same for an order kept in the short form only (Shopify, a file; no
+ * `status_code`): the status words the sources write for those states.
+ */
+export const LEGACY_NOT_SALE_WORDS = [
+  "Ödeme bekleniyor",
+  "İptal edildi",
+  "İade edildi",
+  "Başarısız",
+  "Süresi doldu",
+] as const
+
+/** One customer's old orders that were sales, in `TOTALS_CURRENCY`, added up by the archive. */
+export interface LegacyTotals {
+  orders: number
+  /** Their totals less refunds, lira as decimal text ("1250.5"). */
+  spent: MedusaAmount
+  last_at: string | Date | null
+}
 
 export interface TotalsOrder {
   customer_id?: string | null
@@ -35,6 +63,8 @@ export interface CustomerTotals {
   last_order_at: string | null
   /** The last order's city (il), else the customer's own address's; null when none told. */
   city: string | null
+  /** How many of `orders` were placed on the old platform (already in `orders`). */
+  legacy_orders: number
 }
 
 interface Tally {
@@ -61,12 +91,15 @@ const isSale = (order: TotalsOrder): boolean =>
 
 /**
  * Each asked customer's totals, in the order asked; a customer without
- * orders reads zeros (and their own address's city, when given).
+ * orders reads zeros (and their own address's city, when given). Their
+ * old orders (`legacy`) add to the count, the spend and the last order;
+ * the city stays this shop's (an old order's address is not read here).
  */
 export function customerTotals(
   customerIds: readonly string[],
   orders: readonly TotalsOrder[],
-  ownCities: ReadonlyMap<string, string | null> = new Map()
+  ownCities: ReadonlyMap<string, string | null> = new Map(),
+  legacy: ReadonlyMap<string, LegacyTotals> = new Map()
 ): CustomerTotals[] {
   const tallies = new Map<string, Tally>(
     customerIds.map((id) => [id, { orders: 0, spent: ZERO_KURUS, lastAt: null, city: null }])
@@ -88,6 +121,16 @@ export function customerTotals(
   }
   return customerIds.map((id) => {
     const tally = tallies.get(id) ?? { orders: 0, spent: ZERO_KURUS, lastAt: null, city: null }
+    const old = legacy.get(id)
+    const legacyOrders = old && old.orders > 0 ? old.orders : 0
+    if (old && legacyOrders > 0) {
+      tally.orders += legacyOrders
+      tally.spent = addKurus(tally.spent, kurusOf(old.spent))
+      const at = old.last_at === null ? null : new Date(old.last_at)
+      if (at && !Number.isNaN(at.getTime()) && (!tally.lastAt || at > tally.lastAt)) {
+        tally.lastAt = at
+      }
+    }
     const average = tally.orders === 0 ? ZERO_KURUS : kurus(Math.round(tally.spent / tally.orders))
     return {
       customer_id: id,
@@ -96,6 +139,7 @@ export function customerTotals(
       average: toMedusaAmount(average),
       last_order_at: tally.lastAt?.toISOString() ?? null,
       city: tally.city ?? ownCities.get(id) ?? null,
+      legacy_orders: legacyOrders,
     }
   })
 }
