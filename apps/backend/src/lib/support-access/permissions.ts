@@ -125,6 +125,9 @@ export const SUPPORT_DENIED: readonly Rule[] = [
   // The shop's money spent on AI, paid AI services connected (adr/0085 Ek 2026-12-06)
   { methods: WRITES, path: "/admin/features/ai.platform_credits" },
   { methods: WRITES, path: "/admin/features/ai.own_keys" },
+  // A marketplace channel stopped or started stops or starts the shop's sales there
+  { methods: WRITES, path: "/admin/features/marketplaces.trendyol" },
+  { methods: WRITES, path: "/admin/features/marketplaces.n11" },
   // Who did what, the runs' inner records, the raw feed
   { methods: "*", path: "/admin/audit-log*" },
   { methods: "*", path: "/admin/workflows-executions*" },

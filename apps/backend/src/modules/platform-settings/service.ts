@@ -229,6 +229,8 @@ class PlatformSettingsModuleService extends PlatformFlagStore {
     }
     const switchDefault = definition.owner === "package" ? true : definition.default
     if (definition.owner === "package") {
+      // Only for a clear 403: the grant is enforced on every read (`effectiveValue`), so a
+      // switch stored past this check (a grant removed in between) still reads off
       const platform = managedOnly(await this.readPlatformFlags())
       if (!effectiveValue(definition, { overrides: {}, platform }, key).granted) {
         throw new MedusaError(MedusaError.Types.FORBIDDEN, "features.not_in_package")

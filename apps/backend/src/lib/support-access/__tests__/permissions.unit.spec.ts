@@ -59,6 +59,11 @@ describe("decideSupport (adr/0061 Ek Destek erişimi, Karar 5)", () => {
     ["POST", "/admin/features/ai.platform_credits"],
     ["POST", "/admin/features/ai%2eplatform_credits"],
     ["POST", "/admin/features/ai.own_keys"],
+    // The shop's marketplace channels
+    ["POST", "/admin/features/marketplaces.trendyol"],
+    ["POST", "/admin/features/marketplaces%2etrendyol"],
+    ["POST", "/admin/features/marketplaces.n11"],
+    ["POST", "/admin/features/marketplaces%2en11"],
     // The trail, the switch itself
     ["GET", "/admin/audit-log"],
     ["GET", "/admin/support-access"],
