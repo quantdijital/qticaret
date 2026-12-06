@@ -53,6 +53,8 @@ describe("the local shop's env (Ek C10)", () => {
       ADMIN_CORS: "http://localhost:9231",
       // Its own address in its files' URLs, never the main shop's localhost:9000
       BACKEND_URL: "http://localhost:9231",
+      // Its own panel in its staff's links, never the main shop's 5173
+      PANEL_URL: "http://localhost:10231",
       // Its own storefront beside it, never the main development shop's localhost:8000
       STORE_CORS: "http://localhost:11231",
       STOREFRONT_ORIGIN: "http://localhost:11231",

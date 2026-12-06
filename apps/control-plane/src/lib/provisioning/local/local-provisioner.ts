@@ -26,7 +26,7 @@ import type { ShopLayout } from "./layout"
 import { startCompanions, stopCompanions } from "./companions"
 import { healthOf, isPortFree } from "./process"
 import { SPLIT_COMMAND_ENV, pairState, pairUp, startPair, stopPair } from "./shop-processes"
-import { localStorefrontOrigin } from "./storefront"
+import { localPanelOrigin, localStorefrontOrigin } from "./storefront"
 
 export interface LocalProvisionerOptions {
   nodeEnv: string | undefined
@@ -115,9 +115,11 @@ export class LocalProvisioner implements TenantProvisioner {
         : { ...directDatabaseEnv(env), ...(this.options.split ? SPLIT_COMMAND_ENV : {}) }),
       STORE_CORS: storefront,
       STOREFRONT_ORIGIN: storefront,
-      // Its own address in its files' URLs (env-file.ts), set here too so a
-      // shop whose store was written without it gets it at its next start
+      // Its own address in its files' URLs and its own panel in its staff's
+      // links (env-file.ts), set here too so a shop whose store was written
+      // without them gets them at its next start
       BACKEND_URL: `http://localhost:${String(t.port)}`,
+      PANEL_URL: localPanelOrigin(t.port),
       PATH: process.env["PATH"] ?? "/usr/bin:/bin",
       HOME: process.env["HOME"] ?? layout.dir,
       // The compiled backend loads the shared packages' dist (Ek C10), no ts-node needed
