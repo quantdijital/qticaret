@@ -27,6 +27,10 @@ export const localStorefrontPort = (port: number): number => port + LOCAL_STOREF
 export const localStorefrontOrigin = (port: number): string =>
   `http://localhost:${String(localStorefrontPort(port))}`
 
+/** The shop's own panel's origin on this machine (its backend's port + 1000). */
+export const localPanelOrigin = (port: number): string =>
+  `http://localhost:${String(port + PANEL_OFFSET)}`
+
 /** The argv its storefront runs with; also what its pid's command line must end with. */
 export const storefrontArgs = (layout: ShopLayout, storefrontPort: number): string[] => [
   layout.storefrontNext,
@@ -80,7 +84,7 @@ export function storefrontEnv(
     STOREFRONT_ORIGIN: localStorefrontOrigin(port),
     STOREFRONT_PUBLISHABLE_KEY: "",
     STOREFRONT_IP_SECRET: shop["STOREFRONT_IP_SECRET"] ?? "",
-    PANEL_ORIGIN: `http://localhost:${String(port + PANEL_OFFSET)}`,
+    PANEL_ORIGIN: localPanelOrigin(port),
     STOREFRONT_DIST_DIR: own.distDir,
     STOREFRONT_TSCONFIG: own.tsconfig,
   }

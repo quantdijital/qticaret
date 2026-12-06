@@ -1933,6 +1933,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Eski site görsel yerine beklenmeyen bir yanıt verdi; taşınmadı. Ürüne elle ekleyebilirsiniz.",
   "migration.image_not_accepted":
     "Dosya kabul edilen bir görsel değil (JPEG, PNG, WebP, AVIF) ya da okunamadı.",
+  "migration.image_store_failed":
+    "Görsel bizim taraftaki bir sorun yüzünden kaydedilemedi; taşınmadı. Taşımayı yeniden çalıştırın.",
   "migration.url_path_taken": "Bu eski adres sitede başka bir kayda ait; yönlendirilmedi.",
   "migration.url_rules_refused":
     "Yönlendirme kuralları yazılamadı; kararları gözden geçirip yeniden uygulayın.",

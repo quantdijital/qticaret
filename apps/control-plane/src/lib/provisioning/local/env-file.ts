@@ -5,7 +5,7 @@ import { managedShopEnv } from "../shop-env"
 import { databaseUrl } from "./database-urls"
 import { databaseNameOf } from "./layout"
 import { readPrivateFile, writePrivateFile } from "./private-files"
-import { localStorefrontOrigin } from "./storefront"
+import { localPanelOrigin, localStorefrontOrigin } from "./storefront"
 
 /**
  * The local shop's secret store (adr/0061 §4.3, §6.3, Ek C10): one env
@@ -48,6 +48,11 @@ export function composeEnv(
     STOREFRONT_ORIGIN: localStorefrontOrigin(t.port),
     ADMIN_CORS: own,
     AUTH_CORS: own,
+    // Its own address in every stored file's URL (medusa-config.ts' local file
+    // provider) and in its payment callbacks: never the main shop's localhost:9000
+    BACKEND_URL: own,
+    // Its own panel (port + 1000) in the links its staff open, never the main shop's 5173
+    PANEL_URL: localPanelOrigin(t.port),
     ...managedShopEnv(t, secrets, settings.control_plane_url),
     // A developer's sign-ups never reach the outside breach list (backend env.example)
     PASSWORD_BREACH_CHECK: "off",

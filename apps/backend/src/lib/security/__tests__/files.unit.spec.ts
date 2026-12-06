@@ -1,6 +1,6 @@
 import { escapeCsvCell, toCsv } from "../csv"
 import { readImageInfo } from "../upload/image-header"
-import { storedName, validateUpload } from "../upload/validate-upload"
+import { storedName, uniqueStoredName, validateUpload } from "../upload/validate-upload"
 import { parseXmlSafely } from "../xml"
 import { PNG_1X1, avifHeader, jpegHeader, pngHeader, webpVp8, webpVp8l, webpVp8x } from "./fixtures"
 
@@ -78,6 +78,19 @@ describe("storedName", () => {
     ["a name with no letters left", "%%%.png", png, "file.png"],
   ])("stores %s by what its bytes are", (_label, name, accepted, expected) => {
     expect(storedName(name, accepted)).toBe(expected)
+  })
+})
+
+describe("uniqueStoredName", () => {
+  const webp = { type: "webp", width: 1, height: 1 } as const
+
+  it("keeps the slug and the type's extension, a random mark between them", () => {
+    expect(uniqueStoredName("../Şef Bıçağı.JPG", webp)).toMatch(/^sef-bicagi-[0-9a-f]{6}\.webp$/)
+  })
+
+  it("names two pictures of one name apart", () => {
+    const names = new Set(Array.from({ length: 50 }, () => uniqueStoredName("kutu.webp", webp)))
+    expect(names.size).toBe(50)
   })
 })
 
