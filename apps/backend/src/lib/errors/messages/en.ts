@@ -285,6 +285,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "errors.too_many_requests": "Too many attempts. Wait a moment and try again.",
   "errors.users_only": "Only signed-in admin users can do this.",
   "features.disabled": "This feature is turned off.",
+  "features.not_in_package":
+    "This feature is not in your package; upgrade your package to turn it on.",
   "features.platform_owned": "This feature is managed by the platform.",
   "features.unknown": "There is no such feature.",
   "gift_cards.code_prefix":

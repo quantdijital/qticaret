@@ -6,24 +6,49 @@ import {
   MedusaService,
 } from "@medusajs/framework/utils"
 import { controlPlaneConfig } from "../../lib/control-plane/config"
-import { AI_OWN_KEYS, featureDefinition, featureRegistry } from "./features"
+import { AI_OWN_KEYS, featureDefinition, featureRegistry, isPlanFlag } from "./features"
 import type { FeatureDefinition } from "./features"
 import { FeatureOverride } from "./models/feature-override"
 import { PlatformFlag } from "./models/platform-flag"
 import { SettingsSection } from "./models/settings-section"
 import type { Snapshot } from "./types"
 
-// Own keys only: tenant overrides only for tenant flags; a platform flag
-// takes the plan document's value while the shop is managed (adr/0061 Ek
-// C9), its default otherwise
+/** A flag's value in force, and what it is made of. */
+export interface EffectiveValue {
+  enabled: boolean
+  /** A stored value counted: the shop's switch (`tenant`, `package`), the plan's (`platform`). */
+  overridden: boolean
+  /** Whether the plan lets it be on: a `package` flag's grant; true for `tenant`. */
+  granted: boolean
+}
+
+// Own keys only. A tenant flag is the shop's override or its default; a
+// platform flag the plan document's value while the shop is managed (adr/0061
+// Ek C9, `platform` already through `managedOnly`), its default otherwise; a
+// package flag is its grant (the same) AND the shop's own switch, on unless
+// the shop turned it off (adr/0085 Ek 2026-12-06)
 export function effectiveValue(
   definition: FeatureDefinition,
   { overrides, platform }: Pick<Snapshot, "overrides" | "platform">,
   key: string
-): { enabled: boolean; overridden: boolean } {
-  const values = definition.owner === "tenant" ? overrides : platform
-  const override = Object.hasOwn(values, key) ? values[key] : undefined
-  return { enabled: override ?? definition.default, overridden: override !== undefined }
+): EffectiveValue {
+  const stored = (values: Record<string, boolean>) =>
+    Object.hasOwn(values, key) ? values[key] : undefined
+  if (definition.owner === "tenant") {
+    const choice = stored(overrides)
+    return {
+      enabled: choice ?? definition.default,
+      overridden: choice !== undefined,
+      granted: true,
+    }
+  }
+  const planned = stored(platform)
+  const granted = planned ?? definition.default
+  if (definition.owner === "platform") {
+    return { enabled: granted, overridden: planned !== undefined, granted }
+  }
+  const choice = stored(overrides)
+  return { enabled: granted && (choice ?? true), overridden: choice !== undefined, granted }
 }
 
 /**
@@ -41,7 +66,7 @@ export function devPlatformFlags(
   }
   const flags: Record<string, boolean> = {}
   for (const key of raw.split(",")) {
-    if (featureDefinition(key)?.owner === "platform") {
+    if (isPlanFlag(featureDefinition(key))) {
       flags[key] = true
     }
   }
@@ -77,7 +102,7 @@ export interface PlatformFlagSync {
   written: boolean
   /** The stored values and serial before, for a compensation to put back. */
   previous: { values: Record<string, boolean>; serial: number }
-  /** Keys not in this shop's registry as `owner: platform`: left alone (a newer control plane). */
+  /** Keys not in this shop's registry as a plan flag (`platform`, `package`): left alone (a newer control plane). */
   ignored: string[]
 }
 
@@ -94,10 +119,10 @@ interface FlagRow {
 
 const LOCK = "platform_flag:sync"
 
-/** This shop's `owner: platform` keys and their defaults. */
+/** This shop's plan flags (`platform`, `package` grants) and their defaults. */
 const platformKeys = () =>
   Object.entries(featureRegistry())
-    .filter(([, definition]) => definition.owner === "platform")
+    .filter(([, definition]) => isPlanFlag(definition))
     .map(([key, definition]) => ({ key, default: definition.default }))
 
 /**
@@ -107,7 +132,9 @@ const platformKeys = () =>
  * under one advisory lock. A sync never writes a smaller serial than the
  * stored one (C9 review M1): two applies racing end with the newer
  * document's flags. `PlatformSettingsModuleService` (service.ts) reads
- * them, while the shop is managed.
+ * them, while the shop is managed. A sync writes the grants of `package`
+ * flags here and never the shop's own switch (`platform_feature_override`):
+ * the shop's choice outlives every document (adr/0085 Ek 2026-12-06).
  */
 export class PlatformFlagStore extends MedusaService({
   SettingsSection,
@@ -175,9 +202,7 @@ export class PlatformFlagStore extends MedusaService({
     serial: number,
     @MedusaContext() sharedContext: Context = {}
   ): Promise<PlatformFlagSync> {
-    const ignored = Object.keys(values).filter(
-      (key) => featureDefinition(key)?.owner !== "platform"
-    )
+    const ignored = Object.keys(values).filter((key) => !isPlanFlag(featureDefinition(key)))
     const { rows, serial: stored } = await this.lockedRows_(sharedContext)
     const previous = {
       values: Object.fromEntries(rows.map((row) => [row.key, row.enabled])),

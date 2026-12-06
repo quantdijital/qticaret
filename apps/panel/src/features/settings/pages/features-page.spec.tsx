@@ -12,7 +12,21 @@ vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 const FLAGS: FeatureState[] = [
   { key: "catalog.non_physical", default: false, owner: "tenant", enabled: false },
   { key: "catalog.booking", default: false, owner: "tenant", enabled: true },
-  { key: "catalog.product_videos", default: true, owner: "platform", enabled: true },
+  {
+    key: "catalog.product_videos",
+    default: true,
+    owner: "package",
+    granted: true,
+    enabled: true,
+  },
+  {
+    key: "marketplaces.trendyol",
+    default: false,
+    owner: "package",
+    granted: false,
+    enabled: false,
+  },
+  { key: "sales.international_ready", default: false, owner: "platform", enabled: false },
   { key: "payments.cash_on_delivery", default: false, owner: "tenant", enabled: false },
   { key: "seo.publish_gate", default: false, owner: "tenant", enabled: false },
   { key: "ai.reviews", default: false, owner: "tenant", enabled: false },
@@ -71,14 +85,39 @@ describe("FeaturesPage", () => {
     expect(screen.getByRole("button", { name: "Bilgi: Kapıda ödeme" })).toBeInTheDocument()
   })
 
-  it("a plan flag stays visible, locked, with its reason", async () => {
+  it("a platform flag stays visible, locked, with its reason", async () => {
+    serve()
+    renderPage()
+    const ready = await screen.findByRole("switch", { name: "Yurt dışı satış izni" })
+    expect(ready).toBeDisabled()
+    const row = ready.closest("li") as HTMLElement
+    expect(within(row).getByText("Platformda")).toBeInTheDocument()
+    expect(within(row).getByText(/buradan değiştirilemez/)).toBeInTheDocument()
+  })
+
+  it("a package feature not in the package stays locked and says so (adr/0085 Ek 2026-12-06)", async () => {
+    serve()
+    renderPage()
+    const trendyol = await screen.findByRole("switch", { name: "Trendyol pazaryeri" })
+    expect(trendyol).toBeDisabled()
+    const row = trendyol.closest("li") as HTMLElement
+    expect(within(row).getByText("Paketinizde yok")).toBeInTheDocument()
+    expect(within(row).getByText(/paketinizi yükseltin/)).toBeInTheDocument()
+  })
+
+  it("a granted package feature is the shop's to switch off", async () => {
     serve()
     renderPage()
     const videos = await screen.findByRole("switch", { name: "Ürün videoları" })
-    expect(videos).toBeDisabled()
-    const row = videos.closest("li") as HTMLElement
-    expect(within(row).getByText("Paketinizde")).toBeInTheDocument()
-    expect(within(row).getByText(/buradan değiştirilemez/)).toBeInTheDocument()
+    expect(videos).toBeEnabled()
+    expect(within(videos.closest("li") as HTMLElement).queryByText(/Paketinizde/)).toBeNull()
+    fireEvent.click(videos)
+    await waitFor(() => {
+      expect(fetchMock).toHaveBeenCalledWith("/admin/features/catalog.product_videos", {
+        method: "POST",
+        body: { enabled: false },
+      })
+    })
   })
 
   it("warns when a flag needs one that is off", async () => {

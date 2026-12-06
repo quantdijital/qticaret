@@ -832,10 +832,12 @@
       "subtitle": "Features you can turn on or off for your shop.",
       "list": "Features",
       "empty": "No features to switch yet. Features such as cash on delivery will show up here as they arrive.",
-      "locked": "Comes with your plan; cannot be changed here.",
+      "locked": "Managed by the platform; cannot be changed here.",
       "search": "Search features",
       "noMatch": "No feature matches your search.",
-      "lockedBadge": "In your plan",
+      "lockedBadge": "Platform",
+      "notInPackage": "Not in your package; upgrade your package to turn it on.",
+      "notInPackageBadge": "Not in your package",
       "requires": "Works only while “{{name}}” is on too.",
       "groups": {
         "catalog": {

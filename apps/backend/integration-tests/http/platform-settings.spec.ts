@@ -150,6 +150,37 @@ medusaIntegrationTestRunner({
       expect(notBoolean.status).toBe(400)
     })
 
+    it("lets the shop switch a package feature its plan grants, never one it does not (adr/0085 Ek 2026-12-06)", async () => {
+      const listed = async () =>
+        (
+          await http.get<{
+            features: { key: string; owner: string; granted: boolean; enabled: boolean }[]
+          }>("/admin/features", { headers: admin.headers })
+        ).data.features
+      // Unmanaged, the grant is the default: product videos granted, n11 not
+      const off = await setFlag("catalog.product_videos", false)
+      const afterOff = (await listed()).find(({ key }) => key === "catalog.product_videos")
+      const entry = (await auditEntries("catalog.product_videos"))[0]
+      const notGranted = await setFlag("marketplaces.n11", true)
+      const acknowledgement = await setFlag("sales.international_ready", true)
+      const on = await setFlag("catalog.product_videos", true)
+
+      expect(off.status).toBe(200)
+      expect(afterOff).toMatchObject({ owner: "package", granted: true, enabled: false })
+      expect(entry).toMatchObject({
+        action: "POST /admin/features/:key",
+        changes: { diff: { enabled: { before: true, after: false } } },
+      })
+      expect(notGranted.status).toBe(403)
+      expect((await listed()).find(({ key }) => key === "marketplaces.n11")).toMatchObject({
+        owner: "package",
+        granted: false,
+        enabled: false,
+      })
+      expect(acknowledgement.status).toBe(403)
+      expect(on.status).toBe(200)
+    })
+
     it("saves part of a section over its values and records each field that changed", async () => {
       const before = await http.get<{ version: number; values: Record<string, unknown> }>(
         "/admin/platform-settings/seo",

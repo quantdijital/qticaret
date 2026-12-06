@@ -1,8 +1,10 @@
 import { FEATURE_FLAG_KEY } from "./registry"
 
 /**
- * The `owner: platform` feature flags (adr/0012, adr/0061 Ek C9): the flags
- * a package sets and the plan document carries. The shop's registry
+ * The feature flags the plan document carries (adr/0012, adr/0061 Ek C9):
+ * the shop's `owner: platform` flags (the platform's word) and `owner:
+ * package` ones, whose value here is the grant; a granted package feature
+ * the shop then turns on or off itself (adr/0085 Ek 2026-12-06). The shop's registry
  * (`apps/backend` platform-settings `features.ts`) is the one that applies
  * them; a backend unit test holds this list and that registry to the same
  * keys and defaults, so the control plane can never offer a flag the shop

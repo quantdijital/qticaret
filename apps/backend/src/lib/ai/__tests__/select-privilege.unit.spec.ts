@@ -29,9 +29,9 @@ describe("the platform's credits by default, the own key a privilege", () => {
   it("the shop's registry: credits on, own keys off unless the platform says otherwise", () => {
     expect(featureDefinition(AI_PLATFORM_CREDITS)).toMatchObject({
       default: true,
-      owner: "platform",
+      owner: "package",
     })
-    expect(featureDefinition(AI_OWN_KEYS)).toMatchObject({ default: false, owner: "platform" })
+    expect(featureDefinition(AI_OWN_KEYS)).toMatchObject({ default: false, owner: "package" })
   })
 
   it.each([
