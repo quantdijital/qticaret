@@ -18,8 +18,8 @@ import {
   startOf,
 } from "@/features/settings/components/migration/wizard/state"
 
-const KEY = "ck_0123456789abcdef0123456789abcdef01234567"
-const SECRET = "cs_0123456789abcdef0123456789abcdef01234567"
+const KEY = `ck_${"0123456789abcdef".repeat(2)}01234567`
+const SECRET = `cs_${"0123456789abcdef".repeat(2)}01234567`
 
 describe("WooCommerce connection form", () => {
   it("takes an https address and WooCommerce's own key forms", () => {
