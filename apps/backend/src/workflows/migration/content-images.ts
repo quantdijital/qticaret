@@ -3,6 +3,7 @@ import type { ContentDoc } from "../../lib/content"
 import { errorSummary, logger } from "../../lib/logging"
 import { imageSources, swapImages } from "../../lib/migration/body-images"
 import { fakeOrigin } from "../../lib/migration/fetch"
+import { reportedAddress } from "../../lib/migration/report-address"
 import { FetchPace } from "../../lib/migration/fetch-pace"
 import type { StepProblem } from "../../lib/migration/types"
 import { MEDIA_MODULE } from "../../modules/media"
@@ -128,7 +129,11 @@ export class BodyImages {
         fetched.add(outcome.url)
         items.push({ source_key, target_id: outcome.asset.id, status: "done" })
       } else {
-        problems.push({ source_key, key: outcome.key })
+        // The report's row without the address' credentials or query (the remembered key keeps them)
+        problems.push({
+          source_key: bodyImageKey(entryKey, reportedAddress(outcome.url)),
+          key: outcome.key,
+        })
         items.push({ source_key, target_id: null, status: "skipped", error_code: outcome.key })
       }
     }

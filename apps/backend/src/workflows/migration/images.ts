@@ -1,20 +1,21 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
-import { isPlanLimitError, isValidationError } from "../../lib/errors"
-import { errorSummary, logger } from "../../lib/logging"
+import { isValidationError } from "../../lib/errors"
 import { assertStorageFits } from "../../lib/plan-limits"
 import { sanitizeImage, suggestedAlts } from "../../lib/media"
 import { fakeOrigin } from "../../lib/migration/fetch"
 import type { SourceProduct, StepProblem, StepProgress } from "../../lib/migration/types"
 import { FetchPace, PACE_MAX } from "../../lib/migration/fetch-pace"
 import { ImageRefused, downloadImage } from "../../lib/migration/image-fetch"
+import { reportedAddress } from "../../lib/migration/report-address"
 import { UPLOAD_MEDIA_TYPES, uniqueStoredName, validateUpload } from "../../lib/security/upload"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import type { RememberedItem } from "../../modules/migration/service"
 import { removeFiles, storePublicFile } from "../media/files"
 import { registerMediaWorkflow, setProductAltsWorkflow } from "../media/workflows"
+import { storeFailed, withinStorage } from "./image-failures"
 import { THUMBNAIL_KIND, standInKeyOf, thumbnailChange } from "./thumbnail"
 import { keepImageTies, tieVariantImages } from "./variant-images"
 import type { ImageWithTies } from "./variant-images"
@@ -98,19 +99,6 @@ export async function storeImage(
   return asset
 }
 
-/** A plan storage refusal as the picture's own (`migration.image_plan_limit`); `undo` on any failure. */
-async function withinStorage<T>(work: () => Promise<T>, undo?: () => Promise<unknown>): Promise<T> {
-  try {
-    return await work()
-  } catch (error) {
-    await undo?.()
-    if (!isPlanLimitError(error)) {
-      throw error
-    }
-    throw new ImageRefused("migration.image_plan_limit")
-  }
-}
-
 type Outcome =
   { url: string; asset: Awaited<ReturnType<typeof storeImage>> } | { url: string; key: string }
 
@@ -185,9 +173,10 @@ export async function migrateImages(
         if (error instanceof ImageRefused) {
           return { url, key: error.key }
         }
-        // An unexpected failure is the picture's, named in the report; the run goes on
-        logger.warn({ event: "migration.product_image_failed", err: errorSummary(error) })
-        return { url, key: "migration.image_not_accepted" }
+        return {
+          url,
+          key: storeFailed("migration.product_image_failed", product.source_key, error),
+        }
       }
     })
     const stored = outcomes.flatMap((outcome) => ("asset" in outcome ? [outcome] : []))
@@ -281,7 +270,11 @@ export async function migrateImages(
     for (const outcome of outcomes) {
       if ("key" in outcome) {
         counts.skipped += 1
-        problems.push({ source_key: keyOf(product, outcome.url), key: outcome.key })
+        // The report's row without the address' credentials or query (the remembered key keeps them)
+        problems.push({
+          source_key: keyOf(product, reportedAddress(outcome.url)),
+          key: outcome.key,
+        })
       }
     }
     await progress(index + 1, products.length)

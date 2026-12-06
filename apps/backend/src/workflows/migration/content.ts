@@ -6,7 +6,6 @@ import type {
   SourcePostTerm,
   StepProgress,
 } from "../../lib/migration/types"
-import { errorSummary, logger } from "../../lib/logging"
 import { CONTENT_MODULE } from "../../modules/content"
 import type ContentModuleService from "../../modules/content/service"
 import { MIGRATION_MODULE } from "../../modules/migration"
@@ -19,6 +18,7 @@ import { fakeOrigin } from "../../lib/migration/fetch"
 import type { FetchPace } from "../../lib/migration/fetch-pace"
 import { BodyImages } from "./content-images"
 import { importPage } from "./content-page"
+import { storeFailed } from "./image-failures"
 import { ImageRefused, storeImage } from "./images"
 import { migratePostTerms, refusalOf, writeSeo } from "./post-terms"
 import type { TermCounts } from "./post-terms"
@@ -241,11 +241,12 @@ async function writeEntry(
       const asset = await storeImage(container, content.cover.url, undefined, { versions: true })
       cover = { id: asset.id, url: asset.url, alt: content.cover.alt }
     } catch (error) {
-      if (!(error instanceof ImageRefused)) {
-        // The cover's failure, named in the report; the post moves without it
-        logger.warn({ event: "migration.post_cover_failed", err: errorSummary(error) })
-      }
-      problems.push(error instanceof ImageRefused ? error.key : "migration.image_not_accepted")
+      // The cover's failure, named in the report; the post moves without it
+      problems.push(
+        error instanceof ImageRefused
+          ? error.key
+          : storeFailed("migration.post_cover_failed", `${kind} ${content.handle}`, error)
+      )
     }
   }
   let id: string
