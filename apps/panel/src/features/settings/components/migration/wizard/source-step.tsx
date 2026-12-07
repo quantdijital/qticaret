@@ -1,10 +1,17 @@
 import { useTranslation } from "react-i18next"
 import type { MigrationSourceKind } from "@/features/settings/api/migration"
+import { sourceSpan } from "@/features/settings/components/migration/wizard/state"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 
 const W = "settings.migration.wizard.sources"
 // The team's bundle shows only from its own link (`?kaynak=paket`)
-const SOURCES: readonly MigrationSourceKind[] = ["wordpress", "shopify", "feed", "customers"]
+const SOURCES: readonly MigrationSourceKind[] = [
+  "wordpress",
+  "woocommerce",
+  "shopify",
+  "feed",
+  "customers",
+]
 
 interface SourceStepProps {
   value: MigrationSourceKind
@@ -20,9 +27,9 @@ export function SourceStep({ value, withBundle, onChange }: SourceStepProps) {
     <div
       role="radiogroup"
       aria-label={t("settings.migration.wizard.steps.source.description")}
-      className="grid items-stretch gap-3 sm:grid-cols-2 xl:grid-cols-4"
+      className="grid items-stretch gap-3 sm:grid-cols-2 lg:grid-cols-6"
     >
-      {sources.map((source) => {
+      {sources.map((source, index) => {
         const checked = value === source
         return (
           <button
@@ -33,6 +40,7 @@ export function SourceStep({ value, withBundle, onChange }: SourceStepProps) {
             data-testid={`migration-source-${source}`}
             className={cn(
               "flex h-full flex-col gap-1 rounded-lg border bg-card px-4 py-3.5 text-left shadow-card transition-colors",
+              sourceSpan(index, sources.length),
               "outline-none focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-ring",
               checked ? "border-primary bg-primary/5" : "hover:bg-muted/50"
             )}

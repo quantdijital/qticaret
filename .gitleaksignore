@@ -66,3 +66,12 @@ packages/ui/src/__tests__/gate.spec.ts:generic-api-key:138
 11fd7a93eae27cc39e92aa293725a8b730cfc76f:packages/types/src/__tests__/control-plane/tenant-commands.test.ts:generic-api-key:91
 # storefront invite sign-in spec: a made-up invite claim fixture (base64 JSON + ".imza-01"); now built from parts
 b4f8ca204992208734756f6188dba2fe82e0f4b8:apps/storefront/src/app/actions/__tests__/account-invite.spec.ts:generic-api-key:55
+# migration wizard specs: made-up WooCommerce ck_/cs_ key fixtures on deniz/woo-4-sihirbaz; now built from parts
+2030361971d801f5fba747b3bc4ba3c017135ace:apps/panel/src/features/settings/components/migration/wizard/woo-state.spec.ts:generic-api-key:21
+2030361971d801f5fba747b3bc4ba3c017135ace:apps/panel/src/features/settings/components/migration/wizard/woo-state.spec.ts:generic-api-key:22
+2030361971d801f5fba747b3bc4ba3c017135ace:apps/panel/src/features/settings/components/migration/woo-connection.spec.tsx:generic-api-key:18
+2030361971d801f5fba747b3bc4ba3c017135ace:apps/panel/src/features/settings/components/migration/woo-connection.spec.tsx:generic-api-key:19
+# platform-settings spec on deniz/paket-ozellik-magaza-anahtari: a feature flag name compared in a lookup, not a secret
+9cdfd1ba2d56b2bf623157f80cc0dbca16d6165b:apps/backend/integration-tests/http/platform-settings.spec.ts:generic-api-key:175
+# the comment line above, as first written in 7fc09e7, quoted the matched lookup itself
+7fc09e73133499bbe8f3de2d3697881f14db5a41:.gitleaksignore:generic-api-key:74

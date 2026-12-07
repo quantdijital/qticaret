@@ -789,6 +789,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "staff.reset_self": "Kendi iki adımlı doğrulamanızı Ayarlar > Güvenlik'ten kapatın.",
   "staff.reauth_required": "Bu değişiklik için kimliğinizi yeniden doğrulayın.",
   "staff.reauth_failed": "Doğrulama kodu ya da şifre doğru değil.",
+  "staff.reauth_code_required":
+    "Bu işlem için doğrulama uygulamanızdaki kodu girin; şifre kabul edilmez.",
   "staff.mfa_code_used": "Bu kod kullanıldı; uygulamadaki yeni kodu girin.",
   "staff.reauth_locked": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
   // adr/0091 Ek 2026-12-02 §4.3: the sign-in lockout per address
@@ -1866,6 +1868,14 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Shopify mağazası bağlı değil; önce Ayarlar > Entegrasyonlar'dan bağlayın.",
   "migration.shopify_currency":
     "Shopify mağazası Türk lirası dışında bir para birimiyle satıyor; fiyatlar çevrilmeden taşınamaz.",
+  "migration.woocommerce_not_connected":
+    "WooCommerce sitesi bağlı değil; önce Ayarlar > Entegrasyonlar'dan bağlayın.",
+  "migration.woocommerce_currency":
+    "WooCommerce sitesi Türk lirası dışında bir para birimiyle satıyor; fiyatlar çevrilmeden taşınamaz.",
+  "migration.woocommerce_customer_invalid":
+    "Sitenin gönderdiği müşteri kaydı okunamadı; müşteri taşınmadı. Diğerleri taşındı.",
+  "migration.customer_write_failed":
+    "Bu müşterinin bilgileri kaydedilemedi; müşteri taşınmadı. Diğerleri taşındı.",
   "shopify.shop_domain_invalid": "Mağaza adresi magaza-adi.myshopify.com biçiminde olmalı.",
   "shopify.client_id_invalid": "İstemci kimliği (Client ID) geçersiz.",
   "woocommerce.site_url_invalid":
@@ -1925,6 +1935,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Eski site görsel yerine beklenmeyen bir yanıt verdi; taşınmadı. Ürüne elle ekleyebilirsiniz.",
   "migration.image_not_accepted":
     "Dosya kabul edilen bir görsel değil (JPEG, PNG, WebP, AVIF) ya da okunamadı.",
+  "migration.image_store_failed":
+    "Görsel bizim taraftaki bir sorun yüzünden kaydedilemedi; taşınmadı. Taşımayı yeniden çalıştırın.",
   "migration.url_path_taken": "Bu eski adres sitede başka bir kayda ait; yönlendirilmedi.",
   "migration.url_rules_refused":
     "Yönlendirme kuralları yazılamadı; kararları gözden geçirip yeniden uygulayın.",

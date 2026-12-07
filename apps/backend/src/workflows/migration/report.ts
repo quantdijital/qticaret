@@ -215,7 +215,9 @@ export function reportSheets(
   counts: RunCounts,
   productRows: readonly SheetCell[][],
   problems: readonly ReportProblem[],
-  links: { summary: SheetCell[][]; sheet: SheetSpec } | null = null
+  links: { summary: SheetCell[][]; sheet: SheetSpec } | null = null,
+  /** A source's own summary lines (WooCommerce: what it read but did not move). */
+  extra: readonly SheetCell[][] = []
 ): SheetSpec[] {
   return [
     {
@@ -228,6 +230,7 @@ export function reportSheets(
         ...documentRows(mode, counts),
         ...factsRows(mode, counts),
         ...(links?.summary ?? []),
+        ...extra,
       ],
     },
     ...(links ? [links.sheet] : []),

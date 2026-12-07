@@ -9,6 +9,7 @@ import type {
   PlaceOrderResult,
 } from "./checkout-views"
 import type { ProductCardView } from "./product-views"
+import type { AccountLegacyOrdersView } from "./legacy-order-views"
 import type { FormAction } from "./theme"
 import type { ImageView, LinkView, PaginationView } from "./views"
 
@@ -97,6 +98,12 @@ export interface AccountPageView {
   orders: AccountOrderView[]
   /** The orders' pages (orders section). */
   pagination: PaginationView | null
+  /**
+   * The orders from the shop's previous site, read only (orders section,
+   * adr/0042 §4), drawn under the current ones; absent or null: none, no
+   * section.
+   */
+  legacyOrders?: AccountLegacyOrdersView | null
   /**
    * The customer's saved addresses, in lines (addresses section).
    * `foreign`: a foreign address's values, for its edit form, on a page

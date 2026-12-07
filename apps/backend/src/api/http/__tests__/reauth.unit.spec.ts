@@ -111,8 +111,9 @@ describe("requireReauth", () => {
     expect((await code(CODE)).status).toBe(428)
   })
 
-  it("refuses the password of someone with 2FA", async () => {
-    expect((await run(request(byPassword(PASSWORD), true))).status).toBe(428)
+  it("takes the password of someone with 2FA too (adr/0040 Ek 2026-12-07)", async () => {
+    expect((await run(request(byPassword(PASSWORD), true))).status).toBe(0)
+    expect((await run(request(byPassword("yanlis"), true))).status).toBe(428)
   })
 })
 

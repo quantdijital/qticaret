@@ -128,6 +128,39 @@ describe("parseEnv", () => {
     )
   })
 
+  it("sends a local shop's staff to its own panel, beside its own backend", () => {
+    const local = {
+      BACKEND_URL: "http://localhost:9200",
+      PANEL_URL: "http://localhost:10200",
+      NODE_ENV: "development",
+    } as const
+    expect(panelUrl(local)).toBe("http://localhost:10200")
+    expect(panelUrl({ ...local, NODE_ENV: "test" })).toBe("http://localhost:10200")
+    // Without it, today's choice: the backend's address once BACKEND_URL is set
+    expect(panelUrl({ ...local, PANEL_URL: undefined })).toBe("http://localhost:9200")
+    expect(parseEnv({ ...validEnv, ...local }).PANEL_URL).toBe(local.PANEL_URL)
+    expect(parseEnv({ ...validEnv, ...local, PANEL_URL: "http://127.0.0.1:10200" }).PANEL_URL).toBe(
+      "http://127.0.0.1:10200"
+    )
+  })
+
+  it.each([
+    ["another host", "http://panel.example.com:10200", "PANEL_URL: must be localhost"],
+    ["no port", "http://localhost", "PANEL_URL: must be localhost"],
+    ["a path", "http://localhost:10200/app", "PANEL_URL: must be an origin"],
+    ["a query", "http://localhost:10200/?x=1", "PANEL_URL: must be an origin"],
+    ["credentials", "http://u:p@localhost:10200", "PANEL_URL: must be an origin"],
+    ["another scheme", "ftp://localhost:10200", "PANEL_URL:"],
+  ])("refuses a PANEL_URL with %s", (_label, value, message) => {
+    expect(errorOf({ ...validEnv, NODE_ENV: "development", PANEL_URL: value })).toContain(message)
+  })
+
+  it.each(["production", "staging", undefined])("refuses PANEL_URL when NODE_ENV is %s", (env) => {
+    expect(errorOf({ ...validEnv, NODE_ENV: env, PANEL_URL: "http://localhost:10200" })).toContain(
+      "PANEL_URL: is allowed on development and test only"
+    )
+  })
+
   it("takes the storefront's origin bare, over TLS once deployed, localhost:8000 by default locally", () => {
     const deployed = {
       ...validEnv,

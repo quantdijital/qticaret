@@ -193,11 +193,27 @@ export function MigrationWizardPage() {
             }}
           />
         ) : current === KINDS ? (
-          <KindsStep job={preview.data} chosen={chosen} onChange={setTicked} />
+          <KindsStep
+            job={preview.data}
+            chosen={chosen}
+            onChange={setTicked}
+            onRestarted={(job) => {
+              setPreviewId(job.id)
+              setTicked(null)
+            }}
+          />
         ) : current === TRANSFER ? (
           <TransferStep job={run.data} kinds={[...chosen]} />
         ) : run.data?.status === "succeeded" ? (
-          <ResultStep job={run.data} file={draft.file} />
+          <ResultStep
+            job={run.data}
+            file={draft.file}
+            onRestarted={(job) => {
+              // The paused run goes on from where it stopped: followed as a transfer again
+              setRunId(job.id)
+              setAt(TRANSFER)
+            }}
+          />
         ) : (
           <TransferStep job={run.data} kinds={[...chosen]} />
         )}

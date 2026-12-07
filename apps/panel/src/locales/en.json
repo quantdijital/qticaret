@@ -2319,7 +2319,8 @@
           "account": {
             "password_reset": "Password reset",
             "verify_email": "E-mail verification",
-            "migration_invite": "Moved customer's account invitation"
+            "migration_invite": "Moved customer's account invitation",
+            "migration_invite_sign_in": "Moved customer's account invitation (has an account)"
           },
           "payment": {
             "failed": "Payment failed"
@@ -3655,7 +3656,8 @@
           "wordpress": "WordPress / WooCommerce",
           "feed": "Product feed (Ticimax, ikas, IdeaSoft, T-Soft)",
           "customers": "Customer list (Excel or CSV)",
-          "bundle": "Migration file prepared by our team"
+          "bundle": "Migration file prepared by our team",
+          "woocommerce": "WooCommerce connection"
         },
         "hints": {
           "shopify": "Your shop is on Shopify: products, collections, customers, orders and pages are read through your app.",
@@ -3742,7 +3744,8 @@
           "running": "Running",
           "done": "Done",
           "failed": "Stopped",
-          "interrupted": "Stopped half-way"
+          "interrupted": "Stopped half-way",
+          "paused": "Paused"
         },
         "summary": "{{products}} products, {{customers}} customers",
         "restart": "Continue where it stopped",
@@ -3850,6 +3853,13 @@
           "invited": "Sent",
           "waiting": "Waiting",
           "today": "Today"
+        },
+        "audience": {
+          "total": "Total",
+          "noAccount": "Sign-up invitation",
+          "hasAccount": "Sign-in invitation",
+          "sources": "Source: {{sources}}",
+          "signInNote": "The sign-in invitation goes to those whose e-mail already has an account here; it opens no new account."
         }
       },
       "stepTitle": "{{step}}. {{title}}",
@@ -3963,6 +3973,14 @@
             "keeps": "your redirect and removed (410) decisions.",
             "submit": "Build redirects",
             "done": "{{reserved}} addresses redirected to their new page"
+          },
+          "woocommerce": {
+            "title": "Take the difference (WooCommerce)",
+            "text": "Run it on the cutover day, just before moving the domain: brings customers and orders added or changed on the old site since the last run, reading only the difference.",
+            "changes": "customers added and orders added or changed since the last run.",
+            "keeps": "customer records moved before and the products; open orders are finished on the old site.",
+            "submit": "Take the difference",
+            "done": "{{customers}} new customers · {{orders}} orders added or updated"
           }
         }
       },
@@ -4006,7 +4024,11 @@
         "sources": {
           "wordpress": {
             "title": "WordPress / WooCommerce",
-            "text": "You upload the site's export file."
+            "text": "Products, categories, posts and pages: with the site's export file."
+          },
+          "woocommerce": {
+            "title": "WooCommerce connection",
+            "text": "Customers, guest buyers and past orders; for products and content, the WordPress file."
           },
           "shopify": {
             "title": "Shopify",
@@ -4053,7 +4075,8 @@
           "problemsTitle": "Will not move",
           "moreInReport": "All of them are in the report.",
           "notMoved": "Not moved",
-          "attributes": "{{count}} attributes match no template and will not move: {{names}}. Set up a template under Settings › Attributes to write them."
+          "attributes": "{{count}} attributes match no template and will not move: {{names}}. Set up a template under Settings › Attributes to write them.",
+          "updated": "{{count}} to update"
         },
         "start": "Start the transfer",
         "transfer": {
@@ -4084,6 +4107,111 @@
           "csv": "Download the redirect list (CSV)",
           "retryStarted": "Started; you can follow it on the Migration page."
         }
+      },
+      "woocommerce": {
+        "intro": "In WooCommerce, create a REST API key with read permission only and enter its details here. Once saved, the key is never shown again.",
+        "help": {
+          "title": "How do I get the key?",
+          "menu": "In the WordPress admin, open WooCommerce › Settings › Advanced › REST API.",
+          "add": "Click \"Add key\" and write \"Migration\" as the description.",
+          "permission": "Permissions: Read. Give no other permission.",
+          "copy": "Click \"Generate API key\"; copy the consumer key starting with ck_ and the consumer secret starting with cs_."
+        },
+        "fields": {
+          "siteUrl": "Site address",
+          "consumerKey": "Consumer key",
+          "consumerSecret": "Consumer secret"
+        },
+        "errors": {
+          "siteUrl": "Enter the site address starting with https://.",
+          "consumerKey": "The consumer key starts with ck_; paste it as WooCommerce gave it.",
+          "consumerSecret": "The consumer secret starts with cs_; paste it as WooCommerce gave it.",
+          "since": "Pick a date that is not after today."
+        },
+        "save": "Save and test",
+        "cancel": "Cancel",
+        "test": "Test the connection",
+        "reconnect": "Connect again",
+        "states": {
+          "connected": "{{site}} connected · key saved",
+          "unverified": "{{site}} saved; the site did not answer now, test it later.",
+          "rejected": "{{site}}: the site did not accept the key; connect again."
+        },
+        "checks": {
+          "merchant_invalid": "WooCommerce could not be reached at this address. If the site redirects to another address, enter that one.",
+          "secret_invalid": "WooCommerce did not accept the key. Check that it was made with Read permission and copied correctly.",
+          "unconfirmed": "{{name}} refused nothing but could not confirm the details."
+        },
+        "bring": {
+          "label": "What should we bring?",
+          "both": {
+            "title": "Customers and orders",
+            "text": "Customers, guest buyers and past orders."
+          },
+          "customer": {
+            "title": "Customers only",
+            "text": "Customers with an account; no orders."
+          }
+        },
+        "since": {
+          "label": "Do not bring orders placed before this date",
+          "hint": "Left empty, every order comes."
+        },
+        "rule": "Customers moved before are left as they are; of the orders, only new and changed ones are written. Finish open orders on the old site.",
+        "guests": "{{count}} guest buyers (come without an account, get no invitation)",
+        "notMoved": {
+          "title": "Not moved",
+          "kinds": {
+            "coupons": "coupons",
+            "staff_accounts": "shop manager accounts",
+            "foreign_addresses": "addresses abroad",
+            "subscription_lines": "subscription lines",
+            "booking_lines": "booking lines",
+            "downloadable_lines": "downloadable product lines",
+            "virtual_lines": "virtual product lines",
+            "unknown_meta_orders": "orders with unknown tracking or invoice details",
+            "trimmed_orders": "orders with shortened details",
+            "refused_orders": "unreadable orders",
+            "unreadable_customers": "unreadable customer records"
+          },
+          "why": {
+            "coupons": "Set them up again on the Promotions screen.",
+            "staff_accounts": "Admin accounts do not move as customers.",
+            "foreign_addresses": "Only addresses in Türkiye are kept; the customer still comes.",
+            "subscription_lines": "This platform has no subscriptions.",
+            "booking_lines": "This platform has no bookings.",
+            "downloadable_lines": "Files do not move; send them to the customer if needed.",
+            "virtual_lines": "Products without shipping; counted for your information.",
+            "unknown_meta_orders": "Not from a known plugin; details in the report.",
+            "trimmed_orders": "Very long lines, notes or texts were cut to the limit.",
+            "refused_orders": "The site sent no readable record; numbers in the report.",
+            "unreadable_customers": "The site sent broken records; in the report."
+          }
+        },
+        "problemsOmitted": "{{count}} more problems; all of them are in the report.",
+        "paused": {
+          "title": "The transfer paused:",
+          "kept": "What moved stays; you can continue from where it stopped.",
+          "resume": "Continue from where it stopped",
+          "resumed": "The transfer continues from where it stopped."
+        },
+        "result": {
+          "pausedAt": "The transfer paused · {{date}}",
+          "since": "Orders placed before {{date}} were not read.",
+          "tiles": {
+            "customersCreated": "New customers",
+            "customersFound": "Already here",
+            "guests": "Guest buyers",
+            "ordersAdded": "Orders added",
+            "ordersUpdated": "Orders updated",
+            "problems": "Problems"
+          }
+        },
+        "removeKey": "Delete the key",
+        "removeTitle": "WooCommerce key",
+        "removeOffer": "If the move is done, delete the key; once the old site closes, its domain may pass to someone else.",
+        "removeConfirmTitle": "Delete the WooCommerce key?",
+        "removeConfirmText": "The key is deleted from this panel; to take the difference again you will need to connect again. Revoke the key in WooCommerce too (Settings › Advanced › REST API)."
       }
     },
     "maintenance": {
@@ -7504,6 +7632,92 @@
       "note": "e.g. Prefers gift wrapping.",
       "group": "e.g. Loyal customers",
       "segment": "e.g. Bought in the last 90 days"
+    },
+    "legacy": {
+      "title": "From previous platform",
+      "description": "Orders moved from the shop's old site. View only.",
+      "empty": "No orders from the previous platform.",
+      "orderTitle": "Order #{{number}}",
+      "previous": "Previous order",
+      "next": "Next order",
+      "erased": "Erased (KVKK)",
+      "archiveNote": "Archive record moved from the previous platform ({{source}}). Nothing can be done here; refunds, shipping and invoicing do not apply to this order.",
+      "erasedNote": "The customer's personal data was erased (KVKK). Addresses, notes and tracking are not shown; amounts and products remain.",
+      "shortNote": "This order was moved in short form: number, date, status, amount and products.",
+      "columns": {
+        "number": "Order",
+        "date": "Date",
+        "status": "Status",
+        "source": "Source",
+        "items": "Items",
+        "total": "Total"
+      },
+      "status": {
+        "pending_payment": "Awaiting payment",
+        "processing": "Processing",
+        "on_hold": "On hold",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded",
+        "failed": "Failed",
+        "other": "Other"
+      },
+      "source": {
+        "woocommerce": "WooCommerce",
+        "shopify": "Shopify",
+        "wordpress": "WordPress",
+        "bundle": "File",
+        "import": "File"
+      },
+      "lines": {
+        "title_one": "Products ({{count}})",
+        "title_other": "Products ({{count}})",
+        "product": "Product",
+        "quantity": "Qty",
+        "unitPrice": "Unit price",
+        "total": "Amount",
+        "sku": "SKU {{sku}}"
+      },
+      "totals": {
+        "title": "Amounts",
+        "subtotal": "Subtotal",
+        "discount_total": "Discount",
+        "shipping_total": "Shipping",
+        "fee_total": "Fees",
+        "tax_total": "VAT",
+        "refunded_total": "Refunded",
+        "total": "Total",
+        "taxIncluded": "Prices include VAT."
+      },
+      "payment": {
+        "title": "Payment and delivery",
+        "method": "Payment method",
+        "paidAt": "Paid on",
+        "shippingMethod": "Delivery method",
+        "completedAt": "Completed on"
+      },
+      "addresses": "Addresses",
+      "billing": "Billing address",
+      "shipping": "Shipping address",
+      "coupons": "Coupons",
+      "couponNoCode": "Coupon",
+      "refunds": "Refunds",
+      "refund": "Refund",
+      "tracking": "Tracking",
+      "parcel": "Parcel",
+      "invoice": {
+        "title": "Invoice",
+        "number": "Invoice no",
+        "date": "Invoice date",
+        "file": "Document",
+        "open": "Open invoice"
+      },
+      "customerNote": "Customer's note",
+      "notes": {
+        "title": "Order notes",
+        "customer": "Visible to customer",
+        "staff": "Internal"
+      }
     }
   },
   "categories": {
@@ -10402,6 +10616,11 @@
     "title": "Prove it is you",
     "withCode": "Enter the code from your authenticator app to go on.",
     "withPassword": "Enter your password to go on.",
+    "codeOnly": "This change takes the code from your authenticator app only, not your password.",
+    "byCode": "App code",
+    "byPassword": "Password",
+    "codePlaceholder": "123456",
+    "recoveryPlaceholder": "ABCD-1234",
     "failed": "The code is not right; try again.",
     "failedPassword": "The password is not right; try again.",
     "confirm": "Verify",

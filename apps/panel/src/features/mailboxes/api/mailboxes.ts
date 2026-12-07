@@ -2,7 +2,7 @@ import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query
 import { z } from "zod"
 import { mailboxViewReadSchema } from "@qticaret/types/control-plane"
 import type { MailboxView } from "@qticaret/types/control-plane"
-import { withReauth } from "@/lib/reauth"
+import { withStrictReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 
 /**
@@ -54,7 +54,7 @@ export function useMailboxChange() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: async (change: MailboxChange): Promise<string | null> => {
-      const answer = await withReauth((extra) =>
+      const answer = await withStrictReauth((extra) =>
         sdk.client.fetch<unknown>("/admin/messaging/mailboxes", {
           method: "POST",
           body: change,

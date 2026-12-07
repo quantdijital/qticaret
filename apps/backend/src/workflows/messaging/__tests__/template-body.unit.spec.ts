@@ -75,6 +75,7 @@ describe("bodyTemplate", () => {
       "return.refused",
       "return.canceled",
       "account.migration_invite",
+      "account.migration_invite_sign_in",
       "payment.failed",
       "gift_card.issued",
       "stock.back_in_stock",
@@ -154,6 +155,7 @@ describe("designedEmail", () => {
   it.each([
     ["order.note", "siparis/order_ornek?token=ornek"],
     ["account.migration_invite", "hesap/kayit"],
+    ["account.migration_invite_sign_in", "hesap/giris?davet="],
     ["return.approved", "48213"],
     ["gift_card.issued", "GIFT-ABCD-EFGH-JKLM-NPQR"],
     ["booking.confirmed", "Kapadokya turu"],

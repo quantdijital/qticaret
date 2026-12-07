@@ -1,5 +1,9 @@
 import { z } from "@medusajs/framework/zod"
-import { CATEGORY_BASE, REFRESH_KINDS } from "../../../workflows/async-job/types/migration-run"
+import {
+  CATEGORY_BASE,
+  REFRESH_KINDS,
+  WOOCOMMERCE_KINDS,
+} from "../../../workflows/async-job/types/migration-run"
 import { RUN_KINDS } from "../../../workflows/migration/kinds"
 import { ANY_SOURCE_REFRESH } from "../../../workflows/migration/refresh"
 import { URL_FILTERS } from "../../../workflows/migration/urls-read"
@@ -65,6 +69,21 @@ export const AdminPostShopifyMigration = z
   })
   .strict()
 export type AdminPostShopifyMigrationType = z.infer<typeof AdminPostShopifyMigration>
+
+/**
+ * `POST /admin/migrations/woocommerce`: the connected site's customers and
+ * orders, checked or applied. `kinds`: `customer`, `order` (orders bring
+ * their customers); none, both. `since` (YYYY-MM-DD): orders placed before
+ * it are not read.
+ */
+export const AdminPostWooCommerceMigration = z
+  .object({
+    mode: z.enum(["check", "apply"]).default("check"),
+    kinds: z.array(z.enum(WOOCOMMERCE_KINDS)).max(WOOCOMMERCE_KINDS.length).optional(),
+    since: z.iso.date().optional(),
+  })
+  .strict()
+export type AdminPostWooCommerceMigrationType = z.infer<typeof AdminPostWooCommerceMigration>
 
 export const AdminGetMigrations = z
   .object({

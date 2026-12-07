@@ -114,6 +114,7 @@ export const EMAIL_TRANSACTIONAL_TEMPLATES: readonly string[] = Object.freeze([
   "account_password_reset",
   "account_verify_email",
   "account_migration_invite",
+  "account_migration_invite_sign_in",
   "payment_failed",
   "gift_card_issued",
   "consent_confirm",

@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
-import { withReauth } from "@/lib/reauth"
+import { withStrictReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 
 /** The events a subscription can take (F11.7); their texts under `settings.api.webhooks.events`. */
@@ -68,7 +68,7 @@ export function useSubscribeWebhook() {
   return useMutation({
     gcTime: 0,
     mutationFn: (body: { url: string; events: WebhookEvent[] }) =>
-      withReauth((extra) =>
+      withStrictReauth((extra) =>
         sdk.client.fetch<{ subscription: WebhookSubscription; secret: string }>("/admin/webhooks", {
           method: "POST",
           body,
@@ -89,7 +89,7 @@ export function useRotateWebhookSecret() {
   return useMutation({
     gcTime: 0,
     mutationFn: (id: string) =>
-      withReauth((extra) =>
+      withStrictReauth((extra) =>
         sdk.client.fetch<{ id: string; secret: string }>(
           `/admin/webhooks/${encodeURIComponent(id)}/rotate-secret`,
           { method: "POST", body: {}, ...extra }

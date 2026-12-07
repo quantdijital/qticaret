@@ -42,6 +42,7 @@ const TR = {
   accountRecover: "/hesap/sifre-sifirla",
   accountReset: "/hesap/sifre-yenile",
   accountOrders: "/hesap/siparisler",
+  accountLegacyOrder: "/hesap/siparisler/onceki/:id",
   accountFavorites: "/hesap/favoriler",
   accountAddresses: "/hesap/adresler",
   accountProfile: "/hesap/bilgiler",

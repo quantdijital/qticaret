@@ -51,9 +51,11 @@ function inputOf(
     lines: order.lines,
   }
   if (!erased) {
+    // The account that placed it first (its own key), else the order's e-mail
+    const byKey = order.customer_source_key ? customerIds.get(order.customer_source_key) : undefined
     return {
       ...base,
-      customer_id: email ? (customerIds.get(email) ?? null) : null,
+      customer_id: byKey ?? (email ? (customerIds.get(email) ?? null) : null),
       email,
       full: order.full ?? null,
     }
@@ -83,7 +85,9 @@ export async function migrateOrders(
   orders: readonly SourceOrder[],
   customerIds: ReadonlyMap<string, string>,
   apply: boolean,
-  progress: StepProgress
+  progress: StepProgress,
+  /** Orders (by source key) whose account was erased here: written in erased form too. */
+  erasedOrders: ReadonlySet<string> = new Set()
 ): Promise<OrderCounts & { problems: StepProblem[] }> {
   const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
   const counts: OrderCounts = { read: orders.length, added: 0, updated: 0, erased: 0 }
@@ -99,7 +103,9 @@ export async function migrateOrders(
     const gone = await migration.erasedAmong([...digests.values()])
     const batch = slice.map((order) => {
       const digest = digests.get(order.source_key)
-      return inputOf(order, customerIds, digest !== undefined && gone.has(digest), now)
+      const erased =
+        erasedOrders.has(order.source_key) || (digest !== undefined && gone.has(digest))
+      return inputOf(order, customerIds, erased, now)
     })
     const kept = await migration.legacyOrderStamps(
       source,

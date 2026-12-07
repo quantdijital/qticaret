@@ -4,7 +4,7 @@ import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { AdminPostMailbox } from "../admin/messaging/mailboxes/validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
-import { requireReauth } from "./reauth"
+import { requireStrictReauth } from "./reauth"
 
 /**
  * docs/27 M7: what opens, closes, empties or adds a mailbox on the shop's
@@ -41,7 +41,7 @@ export const MAILBOX_ROUTES = [
         identity: (req) => (req as Partial<AuthenticatedMedusaRequest>).auth_context?.actor_id,
       }),
       validateAndTransformBody(AdminPostMailbox),
-      requireReauth((req) => mailboxNeedsReauth(req.validatedBody)),
+      requireStrictReauth((req) => mailboxNeedsReauth(req.validatedBody)),
     ],
   },
 ]

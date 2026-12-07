@@ -13,6 +13,15 @@ export interface MigrationInviteVars {
   registerUrl: string
 }
 
+/**
+ * Moved from the shop's old platform, with an account here already: the
+ * storefront's sign-in page with the claim key (their old records reach
+ * the account through the claim).
+ */
+export interface MigrationInviteSignInVars {
+  signInUrl: string
+}
+
 /** An e-mail address to confirm: a link to the storefront's page, and the code it carries. */
 export interface VerifyVars {
   code: string
@@ -43,6 +52,7 @@ const accountSpec = <V>(key: string, required: boolean): EditSpec<V> => ({
 const RESET = accountSpec<ResetVars>("password_reset", true)
 const VERIFY = accountSpec<VerifyVars>("verify_email", true)
 const MIGRATION = accountSpec<MigrationInviteVars>("migration_invite", false)
+const MIGRATION_SIGN_IN = accountSpec<MigrationInviteSignInVars>("migration_invite_sign_in", false)
 
 /** "Şifrenizi yenileyin": the storefront's reset page, good for 15 minutes. */
 export const passwordReset: MessageTemplate<ResetVars> = {
@@ -127,4 +137,32 @@ export const migrationInvite: MessageTemplate<MigrationInviteVars> = {
     }))
   ),
   sample: { registerUrl: "https://magaza.example/hesap/kayit?email=ornek%40example.com" },
+}
+
+/**
+ * "Önceki siparişlerinizi hesabınıza alın" (F14.5, PR #710 security
+ * review M2): a moved customer whose address has an account here already.
+ * Their old orders never reach the account by the address alone: they
+ * sign in with the invitation's key and the claim moves them. Its own
+ * subject and intro, editable apart from the sign-up invitation's, so
+ * neither one says the other's words.
+ */
+export const migrationInviteSignIn: MessageTemplate<MigrationInviteSignInVars> = {
+  name: "account.migration_invite_sign_in",
+  kind: "transactional",
+  channels: ["email"],
+  retry: true,
+  editable: MIGRATION_SIGN_IN,
+  ...withBody(
+    editedBody(MIGRATION_SIGN_IN, ["account_invite"], "footer.account", (vars) => ({
+      account_invite: [
+        {
+          kind: "button",
+          label: messageText("migration_invite_sign_in.button"),
+          url: vars.signInUrl,
+        },
+      ],
+    }))
+  ),
+  sample: { signInUrl: "https://magaza.example/hesap/giris?davet=ornek" },
 }

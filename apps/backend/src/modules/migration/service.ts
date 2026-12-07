@@ -15,6 +15,7 @@ import { MigrationUrl } from "./models/migration-url"
 import { ErasedContact } from "./models/erased-contact"
 import { stampsOf, upsertLegacyRows } from "./legacy-orders"
 import type { Executor, KeptLegacyOrder, LegacyUpsertResult } from "./legacy-orders"
+import { legacyTotalsOf } from "./legacy-totals"
 import { addUrlsWith } from "./urls"
 import { talliesOf } from "./tallies"
 import type {
@@ -160,7 +161,9 @@ class MigrationModuleService extends MedusaService({
 
   /**
    * Queues every moved customer not queued before for the invitation to
-   * open their account (F14.5); how many joined the queue.
+   * open their account (F14.5); how many joined the queue. A guest buyer
+   * (`guest:` key, an account-less customer made from their orders) is
+   * never invited: they never opened an account on the old site either.
    */
   @InjectTransactionManager()
   async queueInvites(@MedusaContext() sharedContext: Context = {}): Promise<number> {
@@ -168,6 +171,7 @@ class MigrationModuleService extends MedusaService({
     const rows = (await manager.execute(
       `UPDATE migration_item SET invite_queued_at = now(), updated_at = now()
        WHERE kind = 'customer' AND status = 'done' AND target_id IS NOT NULL
+         AND source_key NOT LIKE 'guest:%'
          AND invite_queued_at IS NULL AND deleted_at IS NULL
        RETURNING id`,
       []
@@ -201,6 +205,24 @@ class MigrationModuleService extends MedusaService({
     )
   }
 
+  /**
+   * Where a paged source's run has read to (`_cursor`, beside its counts):
+   * the next run resumes from it, or reads only what changed since.
+   */
+  @InjectTransactionManager()
+  async keepCursor(
+    runId: string,
+    cursor: Record<string, unknown>,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await (sharedContext.transactionManager as Executor).execute(
+      `UPDATE migration_run
+       SET counts = jsonb_set(COALESCE(counts, '{}'::jsonb), '{_cursor}', ?::jsonb), updated_at = now()
+       WHERE id = ?`,
+      [JSON.stringify(cursor), runId]
+    )
+  }
+
   /** What moved, counted (adr/0042 Ek 2026-11-27): the migration page's overview. */
   @InjectManager()
   async tallies(@MedusaContext() sharedContext: Context = {}): Promise<ItemTallies> {
@@ -220,6 +242,11 @@ class MigrationModuleService extends MedusaService({
     return stampsOf(sharedContext.manager as Executor, source, keys, false)
   }
 
+  /** Old-platform sales by customer (`legacyTotalsOf`); null ids: every customer's. */
+  @InjectManager()
+  async legacyTotalsByCustomer(ids: readonly string[] | null, @MedusaContext() ctx: Context = {}) {
+    return legacyTotalsOf(ctx.manager as Executor, ids)
+  }
   /**
    * Orders from the old platform (adr/0042 §4), `upsertLegacyRows`: one
    * not kept yet is added; a kept one is brought up to date only from a

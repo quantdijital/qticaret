@@ -147,7 +147,7 @@ export function CompletionsCard({ overview }: { overview: MigrationOverview | un
         </div>
       ) : (
         <ul className="flex flex-col divide-y border-t">
-          {rowsFor(source).map((row) => (
+          {rowsFor(source, overview).map((row) => (
             <Row
               key={row.key}
               row={row}

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { ReauthCancelled, setReauthAsker, withReauth } from "./reauth"
+import { ReauthCancelled, setReauthAsker, withReauth, withStrictReauth } from "./reauth"
 import type { ReauthAsk } from "./reauth"
 
 const refused = (status: number) => Object.assign(new Error("refused"), { status })
@@ -33,6 +33,21 @@ describe("withReauth (adr/0040 §3)", () => {
     expect(call).toHaveBeenLastCalledWith({
       headers: { "x-reauth-method": "totp", "x-reauth-secret": "123456" },
     })
+  })
+
+  it("tells the dialog when only a code will do", async () => {
+    const asks: ReauthAsk[] = []
+    setReauthAsker((ask) => {
+      asks.push(ask)
+      ask.answer({ method: "totp", secret: "123456" })
+    })
+    const call = () => vi.fn().mockRejectedValueOnce(refused(428)).mockResolvedValueOnce("ok")
+
+    await withReauth(call())
+    await withReauth(call(), { strict: true })
+    await withStrictReauth(call())
+
+    expect(asks.map((ask) => ask.strict)).toEqual([false, true, true])
   })
 
   it("gives up when the person closes the dialog, and passes other failures on", async () => {

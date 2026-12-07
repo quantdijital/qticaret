@@ -83,7 +83,7 @@ describe("approving a planned card", () => {
 
     const { error } = await run(store, "confirm")
 
-    expect(error?.message).toBe("ai.action_schedule_passed")
+    expect(error?.message).toBe("conflict: ai.action_schedule_passed")
     expect(store.byId.get(rowOf().id)?.status).toBe("proposed")
   })
 
@@ -154,7 +154,7 @@ describe("the job at a planned action's time", () => {
 
     const { error } = await run(store, "run", { by: "scheduler" })
 
-    expect(error?.message).toBe("ai.action_in_progress")
+    expect(error?.message).toBe("conflict: ai.action_in_progress")
     expect(mockExecute).not.toHaveBeenCalled()
     expect(store.byId.get(rowOf().id)?.status).toBe("scheduled")
   })

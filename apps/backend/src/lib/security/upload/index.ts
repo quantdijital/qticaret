@@ -4,6 +4,7 @@ export {
   DEFAULT_UPLOAD_LIMITS,
   UPLOAD_MEDIA_TYPES,
   storedName,
+  uniqueStoredName,
   validateLibraryUpload,
   validateUpload,
 } from "./validate-upload"

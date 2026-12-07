@@ -1,6 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { errorSummary, logger } from "../../lib/logging"
 import { fakeOrigin } from "../../lib/migration/fetch"
+import { reportedAddress } from "../../lib/migration/report-address"
 import type {
   SourceCategory,
   SourceProduct,
@@ -138,10 +139,12 @@ export async function setCategoryCovers(
   for (const [index, { category, url, alt }] of covers.entries()) {
     await options.progress?.(index, covers.length)
     const key = keyOf(category, url)
+    // The report's rows without the address' credentials or query (the remembered key keeps them)
+    const reported = keyOf(category, reportedAddress(url))
     const target = targetOf(category)
     if (target === null || (apply && target === "new")) {
       counts.failed += 1
-      problems.push({ source_key: key, key: "migration.category_cover_no_category" })
+      problems.push({ source_key: reported, key: "migration.category_cover_no_category" })
       continue
     }
     if (remembered.get(key)?.status === "done" || (target !== "new" && pictured.has(target))) {
@@ -188,7 +191,7 @@ export async function setCategoryCovers(
         logger.warn({ event: "migration.category_cover_failed", err: errorSummary(error) })
       }
       problems.push({
-        source_key: key,
+        source_key: reported,
         key: error instanceof ImageRefused ? error.key : "migration.category_cover_refused",
       })
     }

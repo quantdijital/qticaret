@@ -1,6 +1,7 @@
 import { createServer } from "node:http"
 import type { ServerResponse } from "node:http"
 import type { AddressInfo, Socket } from "node:net"
+import { SUB_LIST, filtered } from "./query"
 import { WOOCOMMERCE_STORE } from "./store"
 
 /**
@@ -40,8 +41,16 @@ export interface FakeWooCommerce {
   calls: FakeWooCommerceCall[]
   /** The key's user is no shop manager: every read is `woocommerce_rest_cannot_view` (403). */
   cannotView: (value: boolean) => void
-  /** The next `count` calls answer 429 with `Retry-After: seconds`. */
-  rateLimit: (count: number, seconds?: number) => void
+  /**
+   * The next `count` calls answer 429 with `Retry-After: seconds`; after
+   * `after` calls answered first (a site that starts refusing half-way).
+   */
+  rateLimit: (count: number, seconds?: number, after?: number) => void
+  /**
+   * Every call the test names answers 429 (`Retry-After: 0`) until cleared
+   * with null: a site that turns a run away half-way, at a page of its choosing.
+   */
+  refuseWhen: (test: ((call: FakeWooCommerceCall) => boolean) | null) => void
   /** Every call is redirected there (a www/apex move); null stops it. */
   redirectTo: (location: string | null) => void
   /** The next list answer is padded past `bytes`. */
@@ -81,6 +90,8 @@ export async function startFakeWooCommerce(
   const sockets = new Set<Socket>()
   let forbidden = false
   let limited = 0
+  let limitAfter = 0
+  let refusing: ((call: FakeWooCommerceCall) => boolean) | null = null
   let retryAfter = 1
   let redirect: string | null = null
   let padding = 0
@@ -160,7 +171,14 @@ export async function startFakeWooCommerce(
       )
       return
     }
-    if (limited > 0) {
+    const call = calls.at(-1)
+    if (refusing && call && refusing(call)) {
+      json(res, 429, error("too_many_requests", "Too many requests.", 429), { "retry-after": "0" })
+      return
+    }
+    if (limited > 0 && limitAfter > 0) {
+      limitAfter -= 1
+    } else if (limited > 0) {
       limited -= 1
       json(res, 429, error("too_many_requests", "Too many requests.", 429), {
         "retry-after": String(retryAfter),
@@ -180,8 +198,8 @@ export async function startFakeWooCommerce(
       json(res, 200, { code: data.currency, name: "Türk lirası", symbol: "&#8378;" })
       return
     }
-    const list = data.lists[route]
-    if (!list) {
+    const stored = data.lists[route] ?? (SUB_LIST.test(route) ? [] : undefined)
+    if (!stored) {
       json(
         res,
         404,
@@ -195,6 +213,7 @@ export async function startFakeWooCommerce(
       json(res, 400, error("rest_invalid_param", "Invalid parameter(s): per_page", 400))
       return
     }
+    const list = filtered(route, stored, query)
     const totalPages = Math.ceil(list.length / perPage)
     const fields = query["_fields"]?.split(",")
     const items = list
@@ -230,9 +249,13 @@ export async function startFakeWooCommerce(
     cannotView: (value) => {
       forbidden = value
     },
-    rateLimit: (count, seconds = 1) => {
+    rateLimit: (count, seconds = 1, after = 0) => {
       limited = count
       retryAfter = seconds
+      limitAfter = after
+    },
+    refuseWhen: (test) => {
+      refusing = test
     },
     redirectTo: (location) => {
       redirect = location

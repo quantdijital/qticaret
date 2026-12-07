@@ -55,8 +55,12 @@ const interruptedRunStep = createStep(
     if (!run) {
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "migration.run_unknown")
     }
+    // Stopped half-way (a crash), or paused by the site it reads (a budget, busy: cursor.ts)
+    const stopped =
+      (run.status === "failed" && run.error_code === "interrupted") ||
+      (run.status === "done" && run.error_code === "paused")
     const [job] =
-      run.status === "failed" && run.error_code === "interrupted" && run.job_id
+      stopped && run.job_id
         ? await container
             .resolve<AsyncJobModuleService>(ASYNC_JOB_MODULE)
             .listAsyncJobs({ id: run.job_id, type: "migration.run" }, { take: 1 })
@@ -65,7 +69,7 @@ const interruptedRunStep = createStep(
     if (!stored.success) {
       throw new ConflictError("migration.run_not_interrupted")
     }
-    return new StepResponse(stored.data)
+    return new StepResponse({ ...stored.data, previous: run.error_code ?? "interrupted" })
   }
 )
 
@@ -107,21 +111,21 @@ const copySourceStep = createStep(
   }
 )
 
-/** The stopped run marked as started again, so it is not started twice; undone back to `interrupted`. */
+/** The stopped run marked as started again, so it is not started twice; undone back to what it was. */
 const markRestartedStep = createStep(
   "migration-restart-mark",
-  async (runId: string, { container }) => {
+  async (input: { runId: string; previous: string }, { container }) => {
     await container.resolve<MigrationModuleService>(MIGRATION_MODULE).updateMigrationRuns({
-      selector: { id: runId, error_code: "interrupted" },
+      selector: { id: input.runId, error_code: input.previous },
       data: { error_code: "restarted" },
     })
-    return new StepResponse(undefined, runId)
+    return new StepResponse(undefined, input)
   },
-  async (runId, { container }) => {
-    if (runId) {
+  async (input, { container }) => {
+    if (input) {
       await container.resolve<MigrationModuleService>(MIGRATION_MODULE).updateMigrationRuns({
-        selector: { id: runId, error_code: "restarted" },
-        data: { error_code: "interrupted" },
+        selector: { id: input.runId, error_code: "restarted" },
+        data: { error_code: input.previous },
       })
     }
   }
@@ -144,9 +148,12 @@ const dropOldSourceStep = createStep(
 )
 
 /**
- * A run that stopped half-way (its job `interrupted`: a crash, a restart)
- * started again as it was asked (F14, adr/0042 §9): the same source, mode
- * and parcel, from the same stored file. A run met again makes nothing
+ * A run that stopped half-way (its job `interrupted`: a crash, a restart),
+ * or a WooCommerce run the site paused (`paused`: a budget spent, a busy
+ * site), started again as it was asked (F14, adr/0042 §9): the same
+ * source, mode and parcel, from the same stored file; a connection's run
+ * (Shopify, WooCommerce) from the connected account, a WooCommerce one
+ * continuing from the page its cursor reached. A run met again makes nothing
  * twice: every record is kept against its source key. The stopped run is
  * marked `restarted`, so it is started again once.
  */
@@ -165,6 +172,8 @@ export const restartMigrationWorkflow = createWorkflow(
           requested_by: input.requested_by,
           ...("feed_url" in stored ? { feed_url: stored.feed_url } : {}),
           ...("category_base" in stored ? { category_base: stored.category_base } : {}),
+          // A WooCommerce run continues from where it stopped (its cursor), with the same start date
+          ...("since" in stored && stored.since ? { since: stored.since } : {}),
           ...("refresh" in stored && stored.refresh.length > 0 ? { refresh: stored.refresh } : {}),
           // What the owner chose to move, kept: a restart never takes more (customers left out stay out)
           ...("kinds" in stored && stored.kinds.length > 0 ? { kinds: stored.kinds } : {}),
@@ -172,7 +181,12 @@ export const restartMigrationWorkflow = createWorkflow(
         return start
       }),
     })
-    markRestartedStep(input.run_id)
+    markRestartedStep(
+      transform({ stored, input }, ({ stored, input }) => ({
+        runId: input.run_id,
+        previous: stored.previous,
+      }))
+    )
     dropOldSourceStep(stored)
     return new WorkflowResponse(job)
   }

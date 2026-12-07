@@ -112,11 +112,17 @@ function useAccountMutation<T>(call: (input: T) => Promise<AccountAnswer>) {
   })
 }
 
+// Payment, mail and SMS accounts ask the app's code (strict, adr/0040 Ek 2026-12-07, review M1)
+const STRICT_PROVIDERS: readonly string[] = ["paytr", "iyzico", "smtp", "netgsm"]
+const proofFor = (provider: string) => ({ strict: STRICT_PROVIDERS.includes(provider) })
+
 /** Saves after the provider accepted the details; refused ones come back as a 400 with the reason. */
 export const useSaveAccount = (provider: string) =>
   useAccountMutation((body: AccountSave) =>
-    withReauth((extra) =>
-      sdk.client.fetch<AccountAnswer>(accountUrl(provider), { method: "POST", body, ...extra })
+    withReauth(
+      (extra) =>
+        sdk.client.fetch<AccountAnswer>(accountUrl(provider), { method: "POST", body, ...extra }),
+      proofFor(provider)
     )
   )
 
@@ -128,11 +134,13 @@ export const useCheckAccount = (provider: string) =>
 
 export const useRemoveAccount = (provider: string) =>
   useAccountMutation(async () => ({
-    ...(await withReauth((extra) =>
-      sdk.client.fetch<{ account: ProviderAccount }>(accountUrl(provider), {
-        method: "DELETE",
-        ...extra,
-      })
+    ...(await withReauth(
+      (extra) =>
+        sdk.client.fetch<{ account: ProviderAccount }>(accountUrl(provider), {
+          method: "DELETE",
+          ...extra,
+        }),
+      proofFor(provider)
     )),
     check: null,
   }))
