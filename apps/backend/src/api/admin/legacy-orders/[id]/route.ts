@@ -18,7 +18,8 @@ import type { AdminLegacyOrderResponse } from "../../../../lib/migration/legacy-
  */
 export async function GET(
   req: AuthenticatedMedusaRequest,
-  res: MedusaResponse<AdminLegacyOrderResponse>
+  // Untyped as `recordSensitiveRead` takes it; the answer is typed below
+  res: MedusaResponse
 ): Promise<void> {
   const orderId = req.params["id"] ?? ""
   const row = await legacyOrderById(req.scope, orderId)
@@ -33,5 +34,6 @@ export async function GET(
     return
   }
   res.setHeader("Cache-Control", "no-store")
-  res.json({ legacy_order: legacyOrderView(row, "admin") })
+  const body: AdminLegacyOrderResponse = { legacy_order: legacyOrderView(row, "admin") }
+  res.json(body)
 }
