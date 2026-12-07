@@ -290,6 +290,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "errors.too_many_requests": "Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.",
   "errors.users_only": "Bu işlemi yalnızca oturum açmış yöneticiler yapabilir.",
   "features.disabled": "Bu özellik kapalı.",
+  "features.not_in_package": "Bu özellik paketinizde yok; açmak için paketinizi yükseltin.",
   "features.platform_owned": "Bu özellik platform tarafından yönetilir.",
   "features.unknown": "Böyle bir özellik yok.",
   "gift_cards.code_prefix":

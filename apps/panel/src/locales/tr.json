@@ -832,10 +832,13 @@
       "subtitle": "Mağazanıza göre açıp kapatabileceğiniz özellikler.",
       "list": "Özellikler",
       "empty": "Şu an açıp kapatılabilecek bir özellik yok. Kapıda ödeme gibi özellikler eklendikçe burada görünecek.",
-      "locked": "Paketinizle birlikte gelir; buradan değiştirilemez.",
+      "locked": "Platform tarafından yönetilir; buradan değiştirilemez.",
       "search": "Özellik ara",
       "noMatch": "Aramanızla eşleşen özellik yok.",
-      "lockedBadge": "Paketinizde",
+      "lockedBadge": "Platformda",
+      "notInPackage": "Paketinizde yok; açmak için paketinizi yükseltin.",
+      "notInPackageBadge": "Paketinizde yok",
+      "ownerOnly": "Bunu yalnız mağaza sahibi açıp kapatabilir.",
       "requires": "Çalışması için “{{name}}” özelliğinin de açık olması gerekir.",
       "groups": {
         "catalog": {

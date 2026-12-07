@@ -30,6 +30,8 @@ export interface FeatureState extends FeatureDefinition {
   key: string
   enabled: boolean
   overridden: boolean
+  /** Whether the plan lets the shop turn it on: a `package` flag's grant (adr/0085 Ek 2026-12-06). */
+  granted: boolean
 }
 
 export interface FeatureChange {

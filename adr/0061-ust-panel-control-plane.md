@@ -614,6 +614,7 @@ Sıra bağımlılığa göredir; her görev tek kodlama ajanının bir oturumuna
   - `cp-plan-pushes` ve `cp-plan-reconcile` işleri Medusa'nın kilit modülüyle tek çalışmadır: kilit tutuluyorsa o dakika atlanır.
   - `nonce` deposunun Redis hataları ilk isteğin kapanışıyla değil, sürecin kaydedicisiyle yazılır.
 - **Migration'lar:** mağaza `control-plane` `Migration20261111041954` (`confirmed_at` boş olabilir), `platform-settings` `Migration20261111041955` (`platform_flag.serial`). Adlar tekil, yeniden `db:generate` "Skipped".
+- **Ek (2026-12-06):** `platform_flags` artık iki tür bayrak taşır: `owner: "platform"` (platformun sözü, mağaza değiştiremez) ve `owner: "package"` (paketin **izni**; izin varken mağaza Ayarlar › Özellikler'den açıp kapatır, yürürlükteki değer izin VE mağazanın anahtarıdır). Belge biçimi ve senkron değişmedi; senkron mağazanın anahtarına dokunmaz. Ayrıntı: adr/0085 Ek (2026-12-06).
 
 ## Ek: C10 uygulaması (2026-11-11)
 

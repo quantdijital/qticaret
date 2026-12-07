@@ -28,9 +28,11 @@ describe("retired feature flags", () => {
       platform: { "content.ai_drafts": true },
     }
     for (const [key, definition] of Object.entries(featureRegistry({ NODE_ENV: "production" }))) {
+      // A package flag's grant is its default, and the shop's switch is on until turned off
       expect(effectiveValue(definition, stored, key)).toEqual({
         enabled: definition.default,
         overridden: false,
+        granted: definition.owner === "tenant" ? true : definition.default,
       })
     }
   })

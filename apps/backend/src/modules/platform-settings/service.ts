@@ -11,7 +11,7 @@ import { ValidationError, uniqueViolationKeys } from "../../lib/errors"
 import { logger } from "../../lib/logging"
 import { createRedisClient } from "../../lib/redis"
 import type Redis from "ioredis"
-import { featureDefinition, featureRegistry } from "./features"
+import { featureDefinition, featureRegistry, isShopSwitched } from "./features"
 import { PlatformFlagStore, effectiveValue, managedOnly } from "./service-platform-flags"
 import type { PlatformFlagSync } from "./service-platform-flags"
 import { restoreStoredSection, writeSection } from "./section-write"
@@ -173,9 +173,9 @@ class PlatformSettingsModuleService extends PlatformFlagStore {
 
   /**
    * Whether the flag is on. A key the registry does not know is off, and
-   * logged. A platform flag ignores any tenant override: a flag that moved
-   * from tenant to platform (a plan feature, F17) keeps no old tenant choice;
-   * it takes the plan document's value while the shop is managed (Ek C9).
+   * logged. A platform flag ignores any stored override and takes the plan
+   * document's value while managed (Ek C9); a package flag is its grant AND
+   * the shop's switch (`effectiveValue`, adr/0085 Ek 2026-12-06).
    */
   async isFeatureEnabled(key: string): Promise<boolean> {
     const definition = featureDefinition(key)
@@ -213,16 +213,30 @@ class PlatformSettingsModuleService extends PlatformFlagStore {
     }))
   }
 
-  /** Turns a tenant flag on or off; a value equal to the default removes the override. */
+  /**
+   * Turns a tenant flag, or a granted package flag, on or off; a value equal
+   * to the switch's default (a tenant flag's default, on for a package flag)
+   * removes the override. A platform flag is refused, and so is a package
+   * flag the plan does not grant (adr/0085 Ek 2026-12-06).
+   */
   async setFeature(key: string, enabled: boolean, actorId: string | null): Promise<FeatureChange> {
     const definition = featureDefinition(key)
     if (!definition) {
       throw new MedusaError(MedusaError.Types.NOT_FOUND, "features.unknown")
     }
-    if (definition.owner !== "tenant") {
+    if (!isShopSwitched(definition)) {
       throw new MedusaError(MedusaError.Types.FORBIDDEN, "features.platform_owned")
     }
-    const override = enabled === definition.default ? null : enabled
+    const switchDefault = definition.owner === "package" ? true : definition.default
+    if (definition.owner === "package") {
+      // Only for a clear 403: the grant is enforced on every read (`effectiveValue`), so a
+      // switch stored past this check (a grant removed in between) still reads off
+      const platform = managedOnly(await this.readPlatformFlags())
+      if (!effectiveValue(definition, { overrides: {}, platform }, key).granted) {
+        throw new MedusaError(MedusaError.Types.FORBIDDEN, "features.not_in_package")
+      }
+    }
+    const override = enabled === switchDefault ? null : enabled
     let previous: boolean | null
     try {
       previous = await this.writeOverride_(key, override, actorId)
@@ -234,14 +248,14 @@ class PlatformSettingsModuleService extends PlatformFlagStore {
       previous = await this.writeOverride_(key, override, actorId)
     }
     await this.cache.invalidate()
-    return { before: previous ?? definition.default, after: enabled, previousOverride: previous }
+    return { before: previous ?? switchDefault, after: enabled, previousOverride: previous }
   }
 
   /**
    * The plan document's platform flags stored with its serial (adr/0061
    * Ek C9; the document's workflow, never the panel). A smaller serial than
    * the stored one writes nothing (review M1). Keys this shop does not have
-   * as `owner: platform` are left out and named back.
+   * as a plan flag (`platform`, `package`) are left out and named back.
    */
   async syncPlatformFlags(
     values: Readonly<Record<string, boolean>>,
@@ -264,9 +278,9 @@ class PlatformSettingsModuleService extends PlatformFlagStore {
     }
   }
 
-  /** Puts a tenant flag's override back as it was (workflow compensation). */
+  /** Puts a tenant or package flag's override back as it was (workflow compensation). */
   async restoreFeature(key: string, previousOverride: boolean | null): Promise<void> {
-    if (featureDefinition(key)?.owner !== "tenant") {
+    if (!isShopSwitched(featureDefinition(key))) {
       return
     }
     await this.writeOverride_(key, previousOverride, null)

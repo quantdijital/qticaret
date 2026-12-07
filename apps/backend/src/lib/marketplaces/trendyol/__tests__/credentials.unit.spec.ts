@@ -34,7 +34,7 @@ describe("Trendyol account (adr/0092 §6, §7)", () => {
     expect(marketplaceFlagOf("__proto__")).toBeUndefined()
     expect(featureDefinition(MARKETPLACES_TRENDYOL)).toMatchObject({
       default: false,
-      owner: "platform",
+      owner: "package",
     })
     expect(CHECK_FIELDS.trendyol).toEqual({
       merchant_invalid: "settings.seller_id",
