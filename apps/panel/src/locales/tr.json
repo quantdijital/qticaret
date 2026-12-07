@@ -7505,6 +7505,92 @@
       "note": "Örn. Hediye paketi tercih ediyor.",
       "group": "Örn. Sadık müşteriler",
       "segment": "Örn. Son 90 günde alışveriş yapanlar"
+    },
+    "legacy": {
+      "title": "Önceki platformdan",
+      "description": "Mağazanın eski sitesinden aktarılan siparişler. Yalnız görüntülenir.",
+      "empty": "Önceki platformdan sipariş yok.",
+      "orderTitle": "Sipariş #{{number}}",
+      "previous": "Önceki sipariş",
+      "next": "Sonraki sipariş",
+      "erased": "Silindi (KVKK)",
+      "archiveNote": "Önceki platformdan ({{source}}) aktarılan arşiv kaydı. Burada işlem yapılmaz; iade, kargo ve fatura bu siparişte yoktur.",
+      "erasedNote": "Müşterinin kişisel verileri silindi (KVKK). Adres, not ve kargo bilgisi gösterilmez; tutarlar ve ürünler kalır.",
+      "shortNote": "Bu sipariş kısa biçimde aktarıldı: numara, tarih, durum, tutar ve ürünler.",
+      "columns": {
+        "number": "Sipariş",
+        "date": "Tarih",
+        "status": "Durum",
+        "source": "Kaynak",
+        "items": "Ürün adedi",
+        "total": "Toplam"
+      },
+      "status": {
+        "pending_payment": "Ödeme bekleniyor",
+        "processing": "Hazırlanıyor",
+        "on_hold": "Beklemede",
+        "completed": "Tamamlandı",
+        "cancelled": "İptal edildi",
+        "refunded": "İade edildi",
+        "failed": "Başarısız",
+        "other": "Diğer"
+      },
+      "source": {
+        "woocommerce": "WooCommerce",
+        "shopify": "Shopify",
+        "wordpress": "WordPress",
+        "bundle": "Dosya",
+        "import": "Dosya"
+      },
+      "lines": {
+        "title_one": "Ürünler ({{count}})",
+        "title_other": "Ürünler ({{count}})",
+        "product": "Ürün",
+        "quantity": "Adet",
+        "unitPrice": "Birim fiyat",
+        "total": "Tutar",
+        "sku": "Stok kodu {{sku}}"
+      },
+      "totals": {
+        "title": "Tutarlar",
+        "subtotal": "Ara toplam",
+        "discount_total": "İndirim",
+        "shipping_total": "Kargo",
+        "fee_total": "Ek ücretler",
+        "tax_total": "KDV",
+        "refunded_total": "İade edilen",
+        "total": "Toplam",
+        "taxIncluded": "Fiyatlara KDV dahil."
+      },
+      "payment": {
+        "title": "Ödeme ve teslimat",
+        "method": "Ödeme yöntemi",
+        "paidAt": "Ödeme tarihi",
+        "shippingMethod": "Teslimat yöntemi",
+        "completedAt": "Tamamlanma tarihi"
+      },
+      "addresses": "Adresler",
+      "billing": "Fatura adresi",
+      "shipping": "Teslimat adresi",
+      "coupons": "Kuponlar",
+      "couponNoCode": "Kupon",
+      "refunds": "İadeler",
+      "refund": "İade",
+      "tracking": "Kargo takibi",
+      "parcel": "Gönderi",
+      "invoice": {
+        "title": "Fatura",
+        "number": "Fatura no",
+        "date": "Fatura tarihi",
+        "file": "Belge",
+        "open": "Faturayı aç"
+      },
+      "customerNote": "Müşterinin notu",
+      "notes": {
+        "title": "Sipariş notları",
+        "customer": "Müşteriye görünen",
+        "staff": "Mağaza içi"
+      }
     }
   },
   "categories": {
