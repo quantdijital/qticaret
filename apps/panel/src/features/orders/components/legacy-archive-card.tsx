@@ -27,6 +27,9 @@ import { errorText } from "@/lib/errors"
 
 const A = "orders.archive"
 
+/** The shortest search the server takes (`AdminGetLegacyOrders`). */
+const LEGACY_SEARCH_MIN = 2
+
 /** The name shown for who placed it: a guest's billing name, nobody when erased. */
 function useCustomerLabel(order: AdminLegacyOrderArchiveRow): string {
   const { t } = useTranslation()
@@ -167,7 +170,10 @@ export function LegacyArchiveCard({
   onPage: (page: number) => void
 }) {
   const { t } = useTranslation()
-  const list = useQuery(legacyArchiveQuery(q, page))
+  const typed = q.trim().length
+  // The server takes two characters at least: one waits for the next, unasked
+  const tooShort = typed > 0 && typed < LEGACY_SEARCH_MIN
+  const list = useQuery({ ...legacyArchiveQuery(q, page), enabled: !tooShort })
   const walk = useRecordWalk(list.data?.legacy_orders, (order) => order.id)
   const columns = useColumns(walk.show)
   return (
@@ -175,7 +181,11 @@ export function LegacyArchiveCard({
       <div className="px-5 pb-3">
         <SearchInput value={q} onChange={onSearch} placeholder={t(`${A}.search`)} />
       </div>
-      {list.isError ? (
+      {tooShort ? (
+        <p className="px-5 pb-5 text-sm text-muted-foreground">
+          {t(`${A}.searchTooShort`, { count: LEGACY_SEARCH_MIN })}
+        </p>
+      ) : list.isError ? (
         <div className="px-5 pb-5">
           <ErrorState text={errorText(t, list.error)} onRetry={() => void list.refetch()} />
         </div>

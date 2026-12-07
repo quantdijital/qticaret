@@ -6848,6 +6848,7 @@
       "search": "Sipariş no, müşteri adı ya da e-posta",
       "empty": "Önceki platformdan sipariş yok.",
       "noMatch": "Aramaya uyan sipariş yok.",
+      "searchTooShort": "Aramak için en az {{count}} karakter yazın.",
       "guest": "Misafir",
       "erasedCustomer": "Silinmiş müşteri",
       "columns": {

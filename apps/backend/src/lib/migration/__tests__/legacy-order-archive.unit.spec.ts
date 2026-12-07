@@ -1,5 +1,10 @@
 import { AdminGetLegacyOrders } from "../../../api/admin/legacy-orders/validators"
-import { archivePage, archiveWhere, likeText } from "../../../modules/migration/legacy-search"
+import {
+  ARCHIVE_STATEMENT_TIMEOUT,
+  archivePage,
+  archiveWhere,
+  likeText,
+} from "../../../modules/migration/legacy-search"
 import { archiveCustomerOf, legacyArchivePage, legacyOrderById } from "../legacy-order-archive"
 
 /** adr/0042 §4: the panel's read of the whole archive (Siparişler > Önceki platform). */
@@ -36,6 +41,7 @@ describe("the archive's search", () => {
   it("pages newest first by id and counts the same filter", async () => {
     const execute = jest
       .fn()
+      .mockResolvedValueOnce([])
       .mockResolvedValueOnce([{ count: "3" }])
       .mockResolvedValueOnce([{ id: "lord_2", billing_name: "Ayşe Yılmaz" }, { id: "lord_1" }])
     const page = await archivePage({ execute }, { q: "1001" }, { limit: 2, offset: 4 })
@@ -46,7 +52,12 @@ describe("the archive's search", () => {
         { id: "lord_1", billing_name: null },
       ],
     })
-    const [listSql, listParams] = execute.mock.calls[1] as [string, unknown[]]
+    // The time limit first, for this transaction only, with no request value in it
+    expect(execute.mock.calls[0]).toEqual([
+      `SET LOCAL statement_timeout = '${ARCHIVE_STATEMENT_TIMEOUT}'`,
+      [],
+    ])
+    const [listSql, listParams] = execute.mock.calls[2] as [string, unknown[]]
     expect(listSql).toContain("ORDER BY placed_at DESC, id DESC LIMIT ? OFFSET ?")
     expect(listSql).toContain("CASE WHEN erased_at IS NULL THEN")
     expect(listParams.slice(-2)).toEqual([2, 4])
@@ -160,5 +171,12 @@ describe("the archive's query", () => {
     expect(AdminGetLegacyOrders.safeParse({ fields: "*email" }).success).toBe(false)
     expect(AdminGetLegacyOrders.safeParse({ customer_id: "cus_1" }).success).toBe(false)
     expect(AdminGetLegacyOrders.safeParse({ q: "x".repeat(101) }).success).toBe(false)
+    // Two characters at least (one would match nearly every row); empty is no search
+    expect(AdminGetLegacyOrders.safeParse({ q: "a" }).success).toBe(false)
+    expect(AdminGetLegacyOrders.safeParse({ q: " a " }).success).toBe(false)
+    expect(AdminGetLegacyOrders.safeParse({ q: "ab" }).success).toBe(true)
+    expect(AdminGetLegacyOrders.safeParse({ q: "" }).success).toBe(true)
+    // The audit-skip contract: ids alone, nothing wider
+    expect(AdminGetLegacyOrders.safeParse({ fields: "id,number" }).success).toBe(false)
   })
 })

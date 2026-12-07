@@ -2,6 +2,9 @@ import { z } from "@medusajs/framework/zod"
 import { LEGACY_ORDER_STATUSES } from "../../../lib/migration/legacy-order"
 import { LEGACY_ORDER_PAGE_MAX } from "../../store/customers/me/legacy-orders/validators"
 
+/** The shortest search the archive takes (the panel waits for it too). */
+export const LEGACY_SEARCH_MIN = 2
+
 /**
  * The whole archive's page (adr/0042 §4, Siparişler > Önceki platform):
  * paging, a search (the order's number, a customer's name or e-mail, a
@@ -15,8 +18,19 @@ export const AdminGetLegacyOrders = z
   .object({
     limit: z.coerce.number().int().min(1).max(LEGACY_ORDER_PAGE_MAX).default(20),
     offset: z.coerce.number().int().min(0).max(100_000).default(0),
-    q: z.string().trim().max(100).optional(),
+    // Two characters at least: one would match nearly every row's detail (empty is no search)
+    q: z
+      .string()
+      .trim()
+      .max(100)
+      .refine((text) => text === "" || text.length >= LEGACY_SEARCH_MIN, {
+        message: "legacy_orders.search_too_short",
+      })
+      .optional(),
     status: z.enum(LEGACY_ORDER_STATUSES).optional(),
+    // The audit-skip contract (`SENSITIVE_READS` safe fields `["id"]`): a read asking for
+    // these fields alone is not recorded, so the answer must name nobody. Never widen it
+    // to a field that shows a person, and never apply `q` under it.
     fields: z.literal("id").optional(),
   })
   .strict()

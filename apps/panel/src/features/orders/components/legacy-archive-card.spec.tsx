@@ -127,6 +127,14 @@ describe("LegacyArchiveCard", () => {
     })
   })
 
+  it("waits for a second character before searching, and says so", async () => {
+    renderCard({ q: "a" })
+
+    expect(await screen.findByText("Aramak için en az 2 karakter yazın.")).toBeInTheDocument()
+    expect(fetchMock).not.toHaveBeenCalled()
+    expect(screen.queryByRole("table")).toBeNull()
+  })
+
   it("opens a row in the read-only window by the order's id alone", async () => {
     const user = userEvent.setup()
     renderCard()

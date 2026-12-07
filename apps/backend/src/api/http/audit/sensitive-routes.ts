@@ -16,9 +16,9 @@ export const SENSITIVE_READS: readonly [string, string, boolean, (readonly strin
   ["/admin/customers/:id/legacy-orders", "customer", false],
   ["/admin/customers/:id/legacy-orders/:order_id", "customer", false],
   // The whole archive (Siparişler > Önceki platform): its customers by name; the tab's
-  // check asks for the ids alone (`fields=id`), which name nobody
+  // check asks for the ids alone (`fields=id`), which name nobody. One order
+  // (`/admin/legacy-orders/:id`) is recorded by its route, against its customer
   ["/admin/legacy-orders", "legacy_order", true, ["id"]],
-  ["/admin/legacy-orders/:id", "legacy_order", false],
   // CU1: customers' order totals carry the city their orders went to
   ["/admin/customer-stats", "customer", true],
   // R1: the top spenders by name

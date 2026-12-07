@@ -6848,6 +6848,7 @@
       "search": "Order no., customer name or e-mail",
       "empty": "No orders from the previous platform.",
       "noMatch": "No orders match the search.",
+      "searchTooShort": "Type at least {{count}} characters to search.",
       "guest": "Guest",
       "erasedCustomer": "Erased customer",
       "columns": {

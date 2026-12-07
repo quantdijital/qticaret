@@ -163,6 +163,8 @@ export async function legacyArchiveIds(
 /**
  * One old order by its id alone, a guest's or an erased one's too (the
  * panel shows it erased); an id that is not one answers the one 404.
+ * Its `customer_id` is read for the audit record only: the view never
+ * answers it.
  */
 export async function legacyOrderById(container: Container, id: string): Promise<LegacyOrderRow> {
   if (!LEGACY_ORDER_ID.test(id)) {
@@ -170,7 +172,7 @@ export async function legacyOrderById(container: Container, id: string): Promise
   }
   const [row] = await migration(container).listLegacyOrders(
     { id },
-    { select: [...LEGACY_ORDER_DETAIL_FIELDS], take: 1 }
+    { select: [...LEGACY_ORDER_DETAIL_FIELDS, "customer_id"], take: 1 }
   )
   if (!row) {
     throw legacyOrderNotFound()

@@ -57,7 +57,13 @@ export async function recordSensitiveRead(
   req: MedusaRequest,
   res: MedusaResponse,
   resourceType: string,
-  list: boolean
+  list: boolean,
+  /**
+   * Whose data it was, when the route knows it only from what it read (an
+   * old order's customer): the record is then found by that resource, as
+   * a KVKK "who saw my data" lookup asks. `details` are ids only.
+   */
+  subject?: { resourceId: string; details?: Record<string, string> }
 ): Promise<boolean> {
   const { action, resourceId } = describeRoute(req.method, auditPath(req))
   // Bound with `methods`, so Express has matched and decoded the parameters
@@ -67,8 +73,8 @@ export async function recordSensitiveRead(
       kind: "sensitive_read",
       action,
       resource_type: resourceType,
-      resource_id: list ? null : (params?.["id"] ?? resourceId),
-      changes: readDetails(req, list),
+      resource_id: subject ? subject.resourceId : list ? null : (params?.["id"] ?? resourceId),
+      changes: { ...readDetails(req, list), ...subject?.details },
       ...auditContext(req),
     })
     return true

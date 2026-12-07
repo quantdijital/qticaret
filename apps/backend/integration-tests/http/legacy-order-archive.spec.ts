@@ -136,6 +136,8 @@ medusaIntegrationTestRunner({
         "w-1001",
       ])
       expect((await read("/admin/legacy-orders?status=shipped")).status).toBe(400)
+      // One character would match nearly every row: refused (security review L1)
+      expect((await read("/admin/legacy-orders?q=a")).status).toBe(400)
     })
 
     it("answers the ids alone without a record, and audits the full read", async () => {
@@ -158,6 +160,31 @@ medusaIntegrationTestRunner({
       const requests = data.audit_entries.map((entry) => entry.request_id)
       expect(requests).toContain(full.headers["x-request-id"])
       expect(requests).not.toContain(ids.headers["x-request-id"])
+    })
+
+    it("records one order's read against its customer, a guest's against the order", async () => {
+      const hers = await read(`/admin/legacy-orders/${ids["w-1001"] ?? ""}`)
+      const guest = await read(`/admin/legacy-orders/${ids["w-1003"] ?? ""}`)
+      interface Entries {
+        audit_entries: { request_id: string; changes: Record<string, unknown> | null }[]
+      }
+      // A KVKK "who saw my data" lookup asks by the customer (security review INFO-1)
+      const byCustomer = await http.get<Entries>(
+        `/admin/audit-log?kind=sensitive_read&resource_type=customer&resource_id=${ayse.id}`,
+        { headers: owner }
+      )
+      const byOrder = await http.get<Entries>(
+        `/admin/audit-log?kind=sensitive_read&resource_type=legacy_order&resource_id=${ids["w-1003"] ?? ""}`,
+        { headers: owner }
+      )
+
+      const herEntry = byCustomer.data.audit_entries.find(
+        (entry) => entry.request_id === hers.headers["x-request-id"]
+      )
+      expect(herEntry?.changes).toMatchObject({ legacy_order_id: ids["w-1001"] })
+      expect(byOrder.data.audit_entries.map((entry) => entry.request_id)).toContain(
+        guest.headers["x-request-id"]
+      )
     })
 
     it("opens one order by its id alone, a guest's and an erased one's too", async () => {

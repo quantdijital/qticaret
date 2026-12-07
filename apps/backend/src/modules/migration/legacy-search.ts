@@ -56,25 +56,37 @@ export function archiveWhere(filter: LegacyArchiveFilter): { sql: string; params
   return { sql: parts.join(" AND "), params }
 }
 
-/** One page, newest first; equal dates by id, so pages never overlap or skip. */
+/**
+ * How long one archive query may run: a search scans the detail's billing
+ * names (no index on them), so a large archive cannot hold a connection.
+ * Set for the caller's transaction only (`SET LOCAL`); past it Postgres
+ * cancels the query and the read answers an error.
+ */
+export const ARCHIVE_STATEMENT_TIMEOUT = "5s"
+
+/**
+ * One page, newest first; equal dates by id, so pages never overlap or
+ * skip. `manager` must be in a transaction, which bounds the time limit.
+ */
 export async function archivePage(
   manager: Executor,
   filter: LegacyArchiveFilter,
   page: { limit: number; offset: number }
 ): Promise<{ hits: LegacyArchiveHit[]; count: number }> {
   const where = archiveWhere(filter)
-  const [counted, rows] = await Promise.all([
-    manager.execute(
-      `SELECT COUNT(*)::int AS count FROM legacy_order WHERE ${where.sql}`,
-      where.params
-    ) as Promise<{ count: number | string }[]>,
-    manager.execute(
-      `SELECT id, CASE WHEN erased_at IS NULL THEN ${BILLING_NAME} END AS billing_name
-       FROM legacy_order WHERE ${where.sql}
-       ORDER BY placed_at DESC, id DESC LIMIT ? OFFSET ?`,
-      [...where.params, page.limit, page.offset]
-    ) as Promise<{ id: string; billing_name: string | null }[]>,
-  ])
+  // A constant, never a request's value: SET takes no bound parameter
+  await manager.execute(`SET LOCAL statement_timeout = '${ARCHIVE_STATEMENT_TIMEOUT}'`, [])
+  // One after the other: a transaction is one connection
+  const counted = (await manager.execute(
+    `SELECT COUNT(*)::int AS count FROM legacy_order WHERE ${where.sql}`,
+    where.params
+  )) as { count: number | string }[]
+  const rows = (await manager.execute(
+    `SELECT id, CASE WHEN erased_at IS NULL THEN ${BILLING_NAME} END AS billing_name
+     FROM legacy_order WHERE ${where.sql}
+     ORDER BY placed_at DESC, id DESC LIMIT ? OFFSET ?`,
+    [...where.params, page.limit, page.offset]
+  )) as { id: string; billing_name: string | null }[]
   return {
     hits: rows.map((row) => ({ id: row.id, billing_name: row.billing_name ?? null })),
     count: Number(counted[0]?.count ?? 0),

@@ -222,14 +222,18 @@ class MigrationModuleService extends MedusaService({
     return stampsOf(sharedContext.manager as Executor, source, keys, false)
   }
 
-  /** The archive's page across every customer (`archivePage`): ids in order, and the count. */
-  @InjectManager()
+  /**
+   * The archive's page across every customer (`archivePage`): ids in order,
+   * and the count. In its own transaction, so its time limit
+   * (`SET LOCAL statement_timeout`) ends with it.
+   */
+  @InjectTransactionManager()
   async legacyArchivePage(
     filter: LegacyArchiveFilter,
     page: { limit: number; offset: number },
     @MedusaContext() sharedContext: Context = {}
   ): Promise<{ hits: LegacyArchiveHit[]; count: number }> {
-    return archivePage(sharedContext.manager as Executor, filter, page)
+    return archivePage(sharedContext.transactionManager as Executor, filter, page)
   }
 
   /**
