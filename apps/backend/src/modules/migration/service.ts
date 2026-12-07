@@ -15,6 +15,8 @@ import { MigrationUrl } from "./models/migration-url"
 import { ErasedContact } from "./models/erased-contact"
 import { stampsOf, upsertLegacyRows } from "./legacy-orders"
 import type { Executor, KeptLegacyOrder, LegacyUpsertResult } from "./legacy-orders"
+import { archivePage } from "./legacy-search"
+import type { LegacyArchiveFilter, LegacyArchiveHit } from "./legacy-search"
 import { legacyTotalsOf } from "./legacy-totals"
 import { addUrlsWith } from "./urls"
 import { talliesOf } from "./tallies"
@@ -247,6 +249,17 @@ class MigrationModuleService extends MedusaService({
   async legacyTotalsByCustomer(ids: readonly string[] | null, @MedusaContext() ctx: Context = {}) {
     return legacyTotalsOf(ctx.manager as Executor, ids)
   }
+
+  /** The whole archive's page (`archivePage`); a transaction bounds its `SET LOCAL` time limit. */
+  @InjectTransactionManager()
+  async legacyArchivePage(
+    filter: LegacyArchiveFilter,
+    page: { limit: number; offset: number },
+    @MedusaContext() ctx: Context = {}
+  ): Promise<{ hits: LegacyArchiveHit[]; count: number }> {
+    return archivePage(ctx.transactionManager as Executor, filter, page)
+  }
+
   /**
    * Orders from the old platform (adr/0042 §4), `upsertLegacyRows`: one
    * not kept yet is added; a kept one is brought up to date only from a

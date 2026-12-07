@@ -94,6 +94,8 @@ exports[`every admin route decided for a support session reaches only the listed
   "GET /admin/landings",
   "GET /admin/landings/:id",
   "GET /admin/landings/facets",
+  "GET /admin/legacy-orders",
+  "GET /admin/legacy-orders/:id",
   "GET /admin/locales",
   "GET /admin/locales/:code",
   "GET /admin/media",

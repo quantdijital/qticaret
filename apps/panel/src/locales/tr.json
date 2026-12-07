@@ -6968,6 +6968,24 @@
     "wholesaleMatches_one": "Aramanız {{count}} toptan siparişini de buldu; toptan siparişler burada listelenmez.",
     "wholesaleMatches_other": "Aramanız {{count}} toptan siparişini de buldu; toptan siparişler burada listelenmez.",
     "wholesaleMatchesLink": "Toptancılar > Siparişler'de gör",
+    "viewTabs": {
+      "label": "Sipariş görünümü",
+      "current": "Mağaza siparişleri",
+      "legacy": "Önceki platform"
+    },
+    "archive": {
+      "title": "Önceki platformdan siparişler",
+      "description": "Mağazanın eski sitesinden aktarılan tüm siparişler. Yalnız görüntülenir: kargo, iade ve fatura işlemi yapılmaz.",
+      "search": "Sipariş no, müşteri adı ya da e-posta",
+      "empty": "Önceki platformdan sipariş yok.",
+      "noMatch": "Aramaya uyan sipariş yok.",
+      "searchTooShort": "Aramak için en az {{count}} karakter yazın.",
+      "guest": "Misafir",
+      "erasedCustomer": "Silinmiş müşteri",
+      "columns": {
+        "customer": "Müşteri"
+      }
+    },
     "bookings": {
       "title": "Rezervasyonlar",
       "cancelled": "İptal edildi",

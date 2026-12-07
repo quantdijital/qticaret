@@ -60,4 +60,6 @@ export const LegacyOrder = model
     { on: ["source", "source_key"], unique: true, where: "deleted_at IS NULL" },
     { on: ["customer_id"] },
     { on: ["customer_id", "placed_at"] },
+    // The panel's whole archive, newest first (`placed_at DESC, id DESC`, read backwards)
+    { on: ["placed_at", "id"] },
   ])
