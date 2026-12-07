@@ -10,7 +10,8 @@ type ProductSource = "wordpress" | "shopify" | "feed"
 /**
  * Starts a completion (adr/0042 Ek 2026-11-27): a refresh run from where
  * the products came from (applied: the dialog was the owner's word; it
- * proves itself again), the texts' links job, or the 301s made again.
+ * proves itself again), a WooCommerce site's difference, the texts' links
+ * job, or the 301s made again.
  */
 export function useStartCompletion(source: ProductSource | null) {
   const migration = useStartMigration()
@@ -25,6 +26,10 @@ export function useStartCompletion(source: ProductSource | null) {
     }
     if (key === "new") {
       throw new Error("a new run opens the wizard")
+    }
+    if (key === "woocommerce") {
+      // Customers and orders, only what changed on the site since the last run (cursor.ts)
+      return migration.mutateAsync({ kind: "woocommerce", mode: "apply", parcel: null })
     }
     return migration.mutateAsync({
       kind: source ?? "wordpress",

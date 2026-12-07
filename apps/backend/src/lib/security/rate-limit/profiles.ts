@@ -328,6 +328,13 @@ export const RATE_LIMIT_PROFILES = {
     perIp: { max: 30, windowMs: 15 * MINUTE },
     perIdentityAnyIp: { max: 10, windowMs: 15 * MINUTE },
   },
+  // Personal data shown in full (a customer's tax id, a traveler's ID number): per
+  // member from any address; the step-up window lets them through, this bounds how
+  // many a stolen session could read (adr/0040 Ek 2026-12-07, review L4)
+  pii_reveal: {
+    name: "pii_reveal",
+    perIdentityAnyIp: { max: 20, windowMs: 15 * MINUTE },
+  },
   // A new sign-in address asked for: each mails a stranger's inbox in the shop's name
   staff_email_request: {
     name: "staff_email_request",

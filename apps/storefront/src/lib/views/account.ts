@@ -19,6 +19,7 @@ import { dateFormat, localeOf } from "@qticaret/ui/lib/locale"
 
 export { customerFavorites, startingCategories } from "./account-favorites"
 export { customerOrders } from "./account-orders"
+export { LEGACY_STEP, customerLegacyOrder, customerLegacyOrders } from "./account-legacy-orders"
 
 /** The sign-in pages' links in a language. */
 export const authLinks = (locale: RouteLocale = ROUTE_DEFAULT_LOCALE) => ({
@@ -106,6 +107,7 @@ export function accountView(
       | "newAddress"
       | "foreignAddress"
       | "categories"
+      | "legacyOrders"
     >
   > & {
     marketing?: { email: boolean; sms: boolean }
@@ -132,6 +134,7 @@ export function accountView(
     billing: rest.billing ?? null,
     pagination: rest.pagination ?? null,
     ...(rest.categories ? { categories: rest.categories } : {}),
+    ...(rest.legacyOrders ? { legacyOrders: rest.legacyOrders } : {}),
     profile: {
       first_name: customer.first_name ?? "",
       last_name: customer.last_name ?? "",

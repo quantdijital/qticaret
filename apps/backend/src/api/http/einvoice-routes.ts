@@ -4,7 +4,7 @@ import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import { AdminPostParasutConnection } from "../admin/einvoice/parasut/validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
-import { requireReauth } from "./reauth"
+import { requireReauth, requireStrictReauth } from "./reauth"
 
 // Calls to Paraşüt from the panel: the provider checks' small budget per staff member
 const parasutCalls = rateLimit(() => RATE_LIMIT_PROFILES.provider_check, {
@@ -22,7 +22,8 @@ export const EINVOICE_ROUTES = [
     methods: ["POST" as const],
     middlewares: [
       parasutCalls,
-      requireReauth(),
+      // Strict: invoices and customer data pointed at another account (review, M2)
+      requireStrictReauth(),
       validateAndTransformBody(AdminPostParasutConnection),
     ],
   },
@@ -41,6 +42,6 @@ export const EINVOICE_ROUTES = [
   {
     matcher: "/admin/einvoice/birfatura/token",
     methods: ["POST" as const],
-    middlewares: [requireReauth()],
+    middlewares: [requireStrictReauth()],
   },
 ]

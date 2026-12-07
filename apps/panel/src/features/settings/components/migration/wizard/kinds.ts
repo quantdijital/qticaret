@@ -16,6 +16,11 @@ export function kindsFound(job: MigrationJob | undefined): RunKindName[] {
   const found = RUN_KIND_NAMES.filter(
     (kind) => kind !== "url" && (summary.counts[kind]?.["read"] ?? 0) > 0
   )
+  // A WooCommerce run moves people and orders: no pages, so no 301s of its own
+  const source = (job?.input as { source?: unknown } | null | undefined)?.source
+  if (source === "woocommerce") {
+    return found.filter((kind) => kind === "customer" || kind === "order")
+  }
   return found.length > 0 ? [...found, "url"] : []
 }
 

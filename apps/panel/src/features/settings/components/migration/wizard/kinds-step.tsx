@@ -8,6 +8,8 @@ import { neededBy, runSummaryOf } from "@/features/settings/api/migration-overvi
 import type { RunKindName } from "@/features/settings/api/migration-overview"
 import { kindsFound, withoutKind } from "@/features/settings/components/migration/wizard/kinds"
 import { ProblemList } from "@/features/settings/components/migration/wizard/problem-list"
+import { WooNotMoved, WooPaused } from "@/features/settings/components/migration/wizard/woo-report"
+import { wooReportOf } from "@/features/settings/api/migration-woocommerce"
 import { formatCount } from "@qticaret/admin-ui/lib/format"
 
 const K = "settings.migration.wizard.kinds"
@@ -17,6 +19,8 @@ interface KindsStepProps {
   job: MigrationJob | undefined
   chosen: ReadonlySet<RunKindName>
   onChange: (chosen: Set<RunKindName>) => void
+  /** A paused WooCommerce preview continued: its new job. */
+  onRestarted?: (job: MigrationJob) => void
 }
 
 /**
@@ -25,7 +29,12 @@ interface KindsStepProps {
  * would not move; a box per kind, what a ticked kind needs locked on.
  * What does not move at all (coupons, menus) is said once, below.
  */
-export function KindsStep({ job, chosen, onChange }: KindsStepProps) {
+export function KindsStep({
+  job,
+  chosen,
+  onChange,
+  onRestarted = () => undefined,
+}: KindsStepProps) {
   const { t } = useTranslation()
   if (!job || job.status === "queued" || job.status === "running") {
     const progress = Math.round(job?.progress ?? 0)
@@ -56,9 +65,20 @@ export function KindsStep({ job, chosen, onChange }: KindsStepProps) {
   const report = wordpressReportOf(job.result_summary)
   const notMoved = NOT_MOVED_KINDS.filter((kind) => (report.not_moved?.[kind] ?? 0) > 0)
   const attributes = report.attributes ?? []
+  const woo = wooReportOf(job.result_summary)
+  const runId = (job.result_summary as { run_id?: unknown } | null | undefined)?.run_id
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-[13px] text-muted-foreground">{t("settings.migration.overview.rule")}</p>
+      {woo ? (
+        <WooPaused
+          report={woo}
+          runId={typeof runId === "string" ? runId : null}
+          onRestarted={onRestarted}
+        />
+      ) : null}
+      <p className="text-[13px] text-muted-foreground">
+        {t(woo ? "settings.migration.woocommerce.rule" : "settings.migration.overview.rule")}
+      </p>
       <ul
         className="flex flex-col divide-y rounded-lg border bg-card shadow-card"
         data-testid="migration-kinds"
@@ -97,6 +117,13 @@ export function KindsStep({ job, chosen, onChange }: KindsStepProps) {
                           t(`${K}.created`, { count: own["created"] ?? 0 }),
                           ...((own["found"] ?? 0) > 0
                             ? [t(`${K}.found`, { count: own["found"] ?? 0 })]
+                            : []),
+                          // WooCommerce orders changed since a run before; its guest buyers
+                          ...((own["updated"] ?? 0) > 0
+                            ? [t(`${K}.updated`, { count: own["updated"] ?? 0 })]
+                            : []),
+                          ...(woo && kind === "customer" && woo.guests > 0
+                            ? [t("settings.migration.woocommerce.guests", { count: woo.guests })]
                             : []),
                           // Reviews: the old platform's own verified-purchase flag (F14)
                           ...(["verified", "marked"] as const)
@@ -142,6 +169,7 @@ export function KindsStep({ job, chosen, onChange }: KindsStepProps) {
           </span>
         </p>
       ) : null}
+      {woo ? <WooNotMoved report={woo} /> : null}
     </div>
   )
 }

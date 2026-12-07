@@ -14,6 +14,7 @@ import { ReviewsPage } from "./content/ReviewsPage"
 import { CookiePreferencesPage } from "./CookiePreferencesPage"
 import { GiftCardBalancePage } from "./GiftCardBalancePage"
 import { PaymentFramePage } from "./checkout/PaymentFramePage"
+import { LegacyOrderPage } from "./order/LegacyOrderPage"
 import { OrderPage } from "./order/OrderPage"
 import { HomePage } from "./HomePage"
 import { Layout } from "./Layout"
@@ -47,6 +48,7 @@ export const atolyeTheme: StorefrontTheme = {
   OrderPage,
   AuthPage,
   AccountPage,
+  LegacyOrderPage,
   ListingPage,
   CategoriesPage,
   ProductPage,

@@ -17,6 +17,8 @@ import {
 import { parseEnv } from "../../lib/env"
 import { errorSummary, logger } from "../../lib/logging"
 import { sharedRateLimitStore } from "./rate-limit"
+import { markReauth } from "./reauth-mark"
+import { openWindow, windowOpen } from "./reauth-window"
 import { rejectRequest } from "./reject"
 
 const METHODS = ["totp", "recovery_code", "password"] as const
@@ -57,19 +59,27 @@ async function firstUse(identity: string, code: string): Promise<boolean> {
   return firstCodeUse(sharedRateLimitStore(), keyed(`${identity}\n${code}`))
 }
 
-/** Whether the proof is the person's: their app's code (once), a recovery code, or their password. */
+/** A proof's verdict: right, wrong, or a password where only a code will do (not counted). */
+type Verdict = "proved" | "wrong" | "code_required"
+
+/**
+ * Whether the proof is the person's: their app's code (once), a recovery
+ * code, or their password. The password counts with 2FA on too (adr/0040
+ * Ek 2026-12-07), but not for a `strict` change: there only a code does.
+ */
 async function proves(
   req: MedusaRequest,
   identity: string,
   method: Method,
-  secret: string
-): Promise<boolean> {
+  secret: string,
+  strict: boolean
+): Promise<Verdict> {
   const auth = req.scope.resolve(Modules.AUTH)
   const factor = await hasFactor(req, identity)
   if (method === "password") {
-    // With 2FA on, the code: a password alone is what a stolen session's owner may know
-    if (factor) {
-      return false
+    // A password alone is what a stolen session's owner may know: not for the strict changes
+    if (factor && strict) {
+      return "code_required"
     }
     const users = req.scope.resolve(Modules.USER)
     const [user] = await users.listUsers(
@@ -77,23 +87,23 @@ async function proves(
       { select: ["email"], take: 1 }
     )
     if (!user) {
-      return false
+      return "wrong"
     }
     const result = await auth
       .authenticate("emailpass", { body: { email: user.email, password: secret } })
       .catch(() => null)
-    return result?.success === true && result.authIdentity?.id === identity
+    return result?.success === true && result.authIdentity?.id === identity ? "proved" : "wrong"
   }
   if (!factor) {
-    return false
+    return "wrong"
   }
   if (method === "totp") {
     // Only the app's six digits: another spelling of a code must not slip past the reuse check
     if (!TOTP_CODE.test(secret)) {
-      return false
+      return "wrong"
     }
     if (!(await firstUse(identity, secret))) {
-      return false
+      return "wrong"
     }
   }
   try {
@@ -104,9 +114,9 @@ async function proves(
       code: secret,
       auth_identity_id: identity,
     })
-    return true
+    return "proved"
   } catch {
-    return false
+    return "wrong"
   }
 }
 
@@ -143,22 +153,42 @@ export async function countWrongProof(identity: string): Promise<void> {
   await countWrongProofIn(sharedRateLimitStore(), keyed(identity))
 }
 
+export interface ReauthOptions {
+  /**
+   * A fresh proof every time, never the window; with 2FA on only its code
+   * or a recovery code, never the password (adr/0040 Ek 2026-12-07).
+   */
+  strict?: boolean
+}
+
 /**
  * Proving oneself again, in the request itself (F12.6, adr/0040 §3, the
  * "second verification" of adr/0027): the shop's accounts, a new API key,
  * an owner made or unmade, 2FA turned off, the full tax id. The proof
- * comes in headers (`X-Reauth-Method`: totp, recovery_code or password,
- * only without 2FA; `X-Reauth-Secret`, percent-encoded), never in the
- * body. Ten wrong proofs in a quarter of an hour, or thirty in a day, stop
- * the person's proofs for the rest of it (429). Without one, or
- * with a wrong one, the answer is 428 (`staff.reauth_required`,
- * `staff.reauth_failed`), which the panel turns into its code dialog.
- * `when` narrows it to the changes that need it.
+ * comes in headers (`X-Reauth-Method`: totp, recovery_code or password;
+ * `X-Reauth-Secret`, percent-encoded), never in the body. Ten wrong
+ * proofs in a quarter of an hour, or thirty in a day, stop the person's
+ * proofs for the rest of it (429). Without one, or with a wrong one, the
+ * answer is 428 (`staff.reauth_required`, `staff.reauth_failed`;
+ * `staff.reauth_code_required` for a password where only a code will
+ * do), which the panel turns into its dialog. `when` narrows it to the
+ * changes that need it.
+ *
+ * adr/0040 Ek 2026-12-07: a proof opens a quarter-hour window for the
+ * panel session it came from (`reauth-window.ts`), in which that session
+ * is not asked again, and the password counts with 2FA on too. A `strict`
+ * change ignores the window and, with 2FA on, takes only a code.
  */
-export function requireReauth(when?: When) {
+export function requireReauth(when?: When, options: ReauthOptions = {}) {
+  const strict = options.strict === true
   return async (req: MedusaRequest, res: MedusaResponse, next: MedusaNextFunction) => {
     const identity = authOf(req)?.auth_identity_id
     if (authOf(req)?.actor_type !== "user" || !identity || (when && !(await when(req)))) {
+      next()
+      return
+    }
+    if (!strict && (await windowOpen(req))) {
+      markReauth(req, "window")
       next()
       return
     }
@@ -175,22 +205,36 @@ export function requireReauth(when?: When) {
       return
     }
     const secret = secretOf(method, raw)
-    const ok =
-      secret !== null &&
-      secret !== "" &&
-      (METHODS as readonly string[]).includes(method) &&
-      (await proves(req, identity, method as Method, secret).catch((error: unknown) => {
-        logger.warn({ event: "staff.reauth_error", err: errorSummary(error) })
-        return false
-      }))
-    if (!ok) {
+    // Read before the proof is checked: a change that closes the member's
+    // windows while it is checked leaves it opening nothing (review L3)
+    const provedAt = Date.now()
+    const verdict: Verdict =
+      secret !== null && secret !== "" && (METHODS as readonly string[]).includes(method)
+        ? await proves(req, identity, method as Method, secret, strict).catch(
+            (error: unknown): Verdict => {
+              logger.warn({ event: "staff.reauth_error", err: errorSummary(error) })
+              return "wrong"
+            }
+          )
+        : "wrong"
+    if (verdict === "code_required") {
+      // The password was not tried: nothing to count
+      reject(req, res, 428, "reauth_code_required")
+      return
+    }
+    if (verdict === "wrong") {
       await countWrongProof(identity)
       reject(req, res, 428, "reauth_failed")
       return
     }
+    await openWindow(req, provedAt)
+    markReauth(req, "proof")
     next()
   }
 }
+
+/** `requireReauth` for the strict changes: a fresh proof each time, with 2FA on its code. */
+export const requireStrictReauth = (when?: When) => requireReauth(when, { strict: true })
 
 /**
  * `POST /auth/mfa/challenges/:id/verify`, a sign-in's second step, takes an

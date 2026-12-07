@@ -789,6 +789,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "staff.reset_self": "Kendi iki adımlı doğrulamanızı Ayarlar > Güvenlik'ten kapatın.",
   "staff.reauth_required": "Bu değişiklik için kimliğinizi yeniden doğrulayın.",
   "staff.reauth_failed": "Doğrulama kodu ya da şifre doğru değil.",
+  "staff.reauth_code_required":
+    "Bu işlem için doğrulama uygulamanızdaki kodu girin; şifre kabul edilmez.",
   "staff.mfa_code_used": "Bu kod kullanıldı; uygulamadaki yeni kodu girin.",
   "staff.reauth_locked": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
   // adr/0091 Ek 2026-12-02 §4.3: the sign-in lockout per address

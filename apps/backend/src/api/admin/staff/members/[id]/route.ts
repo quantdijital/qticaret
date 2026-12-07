@@ -4,6 +4,7 @@ import { ValidationError } from "../../../../../lib/errors"
 import { STAFF_ROLES_MODULE } from "../../../../../modules/staff-roles"
 import type StaffRolesModuleService from "../../../../../modules/staff-roles/service"
 import { removeStaffMemberWorkflow } from "../../../../../workflows/staff/remove-member"
+import { endReauthWindows } from "../../../../http/reauth-window"
 import type { AdminPostStaffRoleType } from "../../validators"
 
 async function memberOf(req: AuthenticatedMedusaRequest): Promise<string> {
@@ -26,6 +27,8 @@ export async function POST(
   await req.scope
     .resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE)
     .setRole(id, req.validatedBody.role, req.auth_context.actor_id)
+  // A new role: a step-up window opened under the old one ends (adr/0040 Ek 2026-12-07)
+  await endReauthWindows(id)
   res.json({ member: { id, role: req.validatedBody.role } })
 }
 
@@ -36,5 +39,6 @@ export async function DELETE(req: AuthenticatedMedusaRequest, res: MedusaRespons
     throw new ValidationError("staff.remove_self")
   }
   await removeStaffMemberWorkflow(req.scope).run({ input: { user_id: id } })
+  await endReauthWindows(id)
   res.json({ id, deleted: true })
 }

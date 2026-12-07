@@ -13,7 +13,8 @@ import {
 import { requireUserActor } from "./actor"
 import { proveOwnPassword } from "./own-password"
 import { rateLimit } from "./rate-limit"
-import { callerHasFactor, requireReauth } from "./reauth"
+import { callerHasFactor, requireStrictReauth } from "./reauth"
+import { endSessionWindow } from "./reauth-window"
 import { noteSessionEnd, noteSessionStart } from "./staff-sessions"
 
 const callerOf = (req: MedusaRequest) =>
@@ -29,7 +30,8 @@ const confirmTries = rateLimit(() => RATE_LIMIT_PROFILES.staff_email_confirm, {
 })
 
 // With 2FA on, its code too (adr/0040 §3): a password alone is what a stolen session may know
-const secondFactor = requireReauth(callerHasFactor)
+// Strict (adr/0040 Ek 2026-12-07): the password is already asked, the window may be a password's
+const secondFactor = requireStrictReauth(callerHasFactor)
 
 const noQuery = validateAndTransformQuery(AdminGetDashboardNoQuery, {})
 
@@ -89,16 +91,20 @@ export const STAFF_ACCOUNT_ROUTES = [
       validateAndTransformBody(AdminPostStaffEmailConfirm),
     ],
   },
-  // Signing out elsewhere asks the proof too: a stolen session must not lock its owner out
+  // Signing out elsewhere asks a fresh proof (strict, review L5): a stolen session must not lock its owner out
   {
     matcher: "/admin/staff/me/sessions/end-others",
     methods: ["POST" as const],
     middlewares: [
       requireUserActor,
       validateAndTransformBody(AdminPostStaffEndSessions),
-      requireReauth(),
+      requireStrictReauth(),
     ],
   },
   { matcher: "/auth/session", methods: ["POST" as const], middlewares: [noteSessionStart] },
-  { matcher: "/auth/session", methods: ["DELETE" as const], middlewares: [noteSessionEnd] },
+  {
+    matcher: "/auth/session",
+    methods: ["DELETE" as const],
+    middlewares: [endSessionWindow, noteSessionEnd],
+  },
 ]
