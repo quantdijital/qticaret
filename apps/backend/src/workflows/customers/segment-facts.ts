@@ -1,12 +1,14 @@
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { createStep } from "@medusajs/framework/workflows-sdk"
-import { needsOrders } from "../../lib/customers/segments"
+import { addLegacyFacts, needsOrders } from "../../lib/customers/segments"
 import type { CustomerFacts, SegmentRules } from "../../lib/customers/segments"
 import { logger } from "../../lib/logging"
 import { fromMedusaAmount } from "../../lib/money"
 import type { MedusaAmount } from "../../lib/money"
 import { MESSAGING_MODULE } from "../../modules/messaging"
 import type MessagingModuleService from "../../modules/messaging/service"
+import { MIGRATION_MODULE } from "../../modules/migration"
+import type MigrationModuleService from "../../modules/migration/service"
 
 // What a segment's rules are checked against: every customer, their sales and consent
 
@@ -108,6 +110,11 @@ export async function customerFacts(
         entry.lastOrderAt = at
       }
     }
+    // The old platform's sales too (adr/0042 §4), as the customer list counts them
+    addLegacyFacts(
+      facts,
+      await container.resolve<MigrationModuleService>(MIGRATION_MODULE).legacyTotalsByCustomer(null)
+    )
   }
   if (rules.email_consent !== undefined) {
     const consents = await container

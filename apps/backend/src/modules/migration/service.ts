@@ -15,6 +15,7 @@ import { MigrationUrl } from "./models/migration-url"
 import { ErasedContact } from "./models/erased-contact"
 import { stampsOf, upsertLegacyRows } from "./legacy-orders"
 import type { Executor, KeptLegacyOrder, LegacyUpsertResult } from "./legacy-orders"
+import { legacyTotalsOf } from "./legacy-totals"
 import { addUrlsWith } from "./urls"
 import { talliesOf } from "./tallies"
 import type {
@@ -241,6 +242,11 @@ class MigrationModuleService extends MedusaService({
     return stampsOf(sharedContext.manager as Executor, source, keys, false)
   }
 
+  /** Old-platform sales by customer (`legacyTotalsOf`); null ids: every customer's. */
+  @InjectManager()
+  async legacyTotalsByCustomer(ids: readonly string[] | null, @MedusaContext() ctx: Context = {}) {
+    return legacyTotalsOf(ctx.manager as Executor, ids)
+  }
   /**
    * Orders from the old platform (adr/0042 §4), `upsertLegacyRows`: one
    * not kept yet is added; a kept one is brought up to date only from a
