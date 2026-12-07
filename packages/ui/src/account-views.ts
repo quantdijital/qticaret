@@ -36,7 +36,7 @@ export interface AuthPageView {
   terms: ContractView | null
   /** Where to go after signing in (a path on the shop). */
   next: string | null
-  /** register: a migration invite's key from the link (`?davet=`), sent along. */
+  /** register, login: a migration invite's key from the link (`?davet=`), sent along. */
   invite: string | null
   /**
    * lookup: the shop's carriers' own tracking pages (adr/0046 Ek
@@ -55,7 +55,7 @@ export interface AuthPageView {
 export type AuthAction = (state: ChallengeResult, form: FormData) => Promise<ChallengeResult>
 
 export interface AuthActions {
-  /** Fields: `email`, `password`, `next`, `challenge`. */
+  /** Fields: `email`, `password`, `next`, `challenge`, and `davet` with an invite. */
   login: AuthAction
   /** Fields: `first_name`, `last_name`, `email`, `phone`, `password`, `accept`, `challenge`. */
   register: AuthAction
