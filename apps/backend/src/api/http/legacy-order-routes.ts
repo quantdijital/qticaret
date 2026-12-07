@@ -1,4 +1,5 @@
 import { authenticate, validateAndTransformQuery } from "@medusajs/framework/http"
+import { AdminGetLegacyOrder, AdminGetLegacyOrders } from "../admin/legacy-orders/validators"
 import { GetLegacyOrder, GetLegacyOrders } from "../store/customers/me/legacy-orders/validators"
 import { requireUserActor } from "./actor"
 
@@ -34,5 +35,16 @@ export const LEGACY_ORDER_ROUTES = [
     matcher: "/admin/customers/:id/legacy-orders/:order_id",
     methods: ["GET" as const],
     middlewares: [requireUserActor, validateAndTransformQuery(GetLegacyOrder, {})],
+  },
+  // The whole archive (Siparişler > Önceki platform): the same staff, the same view
+  {
+    matcher: "/admin/legacy-orders",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor, validateAndTransformQuery(AdminGetLegacyOrders, {})],
+  },
+  {
+    matcher: "/admin/legacy-orders/:id",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor, validateAndTransformQuery(AdminGetLegacyOrder, {})],
   },
 ]

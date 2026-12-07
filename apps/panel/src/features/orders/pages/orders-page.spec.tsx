@@ -12,6 +12,7 @@ const fetchMock = vi.hoisted(() => vi.fn())
 const navigate = vi.hoisted(() => vi.fn())
 const can = vi.hoisted(() => ({ orderExport: true }))
 const search = vi.hoisted((): { current: OrderListSearch } => ({ current: {} }))
+const archive = vi.hoisted((): { current: unknown } => ({ current: null }))
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: fetchMock } } }))
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }))
@@ -58,32 +59,35 @@ describe("OrdersPage", () => {
     navigate.mockReset()
     can.orderExport = true
     search.current = {}
+    archive.current = { legacy_orders: [], count: 0, limit: 1, offset: 0 }
     fetchMock.mockImplementation((path: string) =>
       Promise.resolve(
-        path === "/admin/order-board/export"
-          ? { async_job: { id: "job_1", status: "queued" } }
-          : path === "/admin/shipping-setup/carriers"
-            ? { carriers: ["aras", "yurtici", "surat"] }
-            : path.startsWith("/admin/async-jobs/")
-              ? { async_job: { id: "job_1", status: "failed", error_message: null } }
-              : {
-                  orders: [
-                    row({ addons: { lines: 1, non_withdrawable: true } }),
-                    row({ id: "order_2", display_id: 1043 }),
-                  ],
-                  count: 2,
-                  counts: {
-                    all: 2,
-                    awaiting_payment: 0,
-                    to_ship: 2,
-                    shipped: 0,
-                    delivered: 0,
-                    canceled: 0,
-                  },
-                  offset: 0,
-                  limit: 20,
-                  limited: false,
-                }
+        path === "/admin/legacy-orders"
+          ? archive.current
+          : path === "/admin/order-board/export"
+            ? { async_job: { id: "job_1", status: "queued" } }
+            : path === "/admin/shipping-setup/carriers"
+              ? { carriers: ["aras", "yurtici", "surat"] }
+              : path.startsWith("/admin/async-jobs/")
+                ? { async_job: { id: "job_1", status: "failed", error_message: null } }
+                : {
+                    orders: [
+                      row({ addons: { lines: 1, non_withdrawable: true } }),
+                      row({ id: "order_2", display_id: 1043 }),
+                    ],
+                    count: 2,
+                    counts: {
+                      all: 2,
+                      awaiting_payment: 0,
+                      to_ship: 2,
+                      shipped: 0,
+                      delivered: 0,
+                      canceled: 0,
+                    },
+                    offset: 0,
+                    limit: 20,
+                    limited: false,
+                  }
       )
     )
   })
@@ -243,6 +247,64 @@ describe("OrdersPage", () => {
     // The retail list asks for the server's default: no segment named
     expect(fetchMock).toHaveBeenCalledWith("/admin/order-board", {
       query: { stage: "all", q: "1050", offset: 0 },
+    })
+  })
+
+  describe("the previous platform's orders (adr/0042 §4)", () => {
+    const old = {
+      id: "lord_01A",
+      number: "10482",
+      placed_at: "2025-03-14T09:30:00Z",
+      form: "full",
+      status_code: "completed",
+      source_status: "completed",
+      currency_code: "try",
+      total: "2599.80",
+      item_count: 3,
+      source: "woocommerce",
+      erased: false,
+      customer: { id: "cus_1", name: "Ayşe Kaya", email: "ayse@example.com" },
+    }
+
+    it("draws no switch while the archive is empty, asking only its count", async () => {
+      renderPage()
+
+      await screen.findByText("#1042")
+      expect(fetchMock).toHaveBeenCalledWith("/admin/legacy-orders", {
+        query: { fields: "id", limit: 1 },
+      })
+      expect(screen.queryByRole("tab", { name: /Önceki platform/ })).toBeNull()
+    })
+
+    it("offers the archive beside the shop's orders, with how many it holds", async () => {
+      archive.current = { legacy_orders: [old], count: 94, limit: 1, offset: 0 }
+      renderPage()
+
+      const tab = await screen.findByRole("tab", { name: "Önceki platform 94" })
+      expect(screen.getByRole("tab", { name: "Mağaza siparişleri" })).toHaveAttribute(
+        "aria-selected",
+        "true"
+      )
+      await userEvent.click(tab)
+      expect(navigate).toHaveBeenLastCalledWith({ to: "/orders", search: { part: "legacy" } })
+    })
+
+    it("lists the archive read-only when it is the open view, searched by the address's q", async () => {
+      archive.current = { legacy_orders: [old], count: 1, limit: 20, offset: 0 }
+      search.current = { part: "legacy", q: "Ayşe" }
+      renderPage()
+
+      expect(await screen.findByText("#10482")).toBeInTheDocument()
+      expect(fetchMock).toHaveBeenCalledWith("/admin/legacy-orders", {
+        query: { limit: 20, offset: 0, q: "Ayşe" },
+      })
+      expect(screen.getByPlaceholderText("Sipariş no, müşteri adı ya da e-posta")).toHaveValue(
+        "Ayşe"
+      )
+      // An archive: no board, no export, nothing to pick
+      expect(fetchMock).not.toHaveBeenCalledWith("/admin/order-board", expect.anything())
+      expect(screen.queryByRole("button", { name: "Dışa aktar" })).toBeNull()
+      expect(screen.queryByRole("checkbox")).toBeNull()
     })
   })
 })

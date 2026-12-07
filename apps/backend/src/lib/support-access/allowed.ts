@@ -106,6 +106,8 @@ export const SUPPORT_ALLOWED: readonly Rule[] = [
   // Orders and customers, read only
   ...reads("/admin/orders", "/admin/orders/:id", "/admin/order-board*"),
   ...reads("/admin/customers*", "/admin/customer-stats*", "/admin/customer-groups*"),
+  // The old platform's orders, as on a customer's page (adr/0042 §4)
+  ...reads("/admin/legacy-orders*"),
   // What the panel draws itself with
   ...reads(
     "/admin/home*",

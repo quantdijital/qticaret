@@ -174,7 +174,8 @@ export function LegacyOrderDialog({
   steps,
   onClose,
 }: {
-  customerId: string
+  /** The customer whose page lists it; null for the Orders page's whole archive. */
+  customerId: string | null
   /** The list's row; null while closed. */
   order: AdminLegacyOrderSummary | null
   steps: RecordSteps

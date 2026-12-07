@@ -6837,6 +6837,23 @@
     "wholesaleMatches_one": "Your search also found {{count}} wholesale order; wholesale orders are not listed here.",
     "wholesaleMatches_other": "Your search also found {{count}} wholesale orders; wholesale orders are not listed here.",
     "wholesaleMatchesLink": "See them in Wholesalers > Orders",
+    "viewTabs": {
+      "label": "Order view",
+      "current": "Shop orders",
+      "legacy": "Previous platform"
+    },
+    "archive": {
+      "title": "Orders from the previous platform",
+      "description": "Every order moved in from the shop's old site. View only: no shipping, returns or invoices.",
+      "search": "Order no., customer name or e-mail",
+      "empty": "No orders from the previous platform.",
+      "noMatch": "No orders match the search.",
+      "guest": "Guest",
+      "erasedCustomer": "Erased customer",
+      "columns": {
+        "customer": "Customer"
+      }
+    },
     "bookings": {
       "title": "Bookings",
       "cancelled": "Cancelled",

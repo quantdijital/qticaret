@@ -15,6 +15,8 @@ import { MigrationUrl } from "./models/migration-url"
 import { ErasedContact } from "./models/erased-contact"
 import { stampsOf, upsertLegacyRows } from "./legacy-orders"
 import type { Executor, KeptLegacyOrder, LegacyUpsertResult } from "./legacy-orders"
+import { archivePage } from "./legacy-search"
+import type { LegacyArchiveFilter, LegacyArchiveHit } from "./legacy-search"
 import { addUrlsWith } from "./urls"
 import { talliesOf } from "./tallies"
 import type {
@@ -218,6 +220,16 @@ class MigrationModuleService extends MedusaService({
     @MedusaContext() sharedContext: Context = {}
   ): Promise<Map<string, KeptLegacyOrder>> {
     return stampsOf(sharedContext.manager as Executor, source, keys, false)
+  }
+
+  /** The archive's page across every customer (`archivePage`): ids in order, and the count. */
+  @InjectManager()
+  async legacyArchivePage(
+    filter: LegacyArchiveFilter,
+    page: { limit: number; offset: number },
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<{ hits: LegacyArchiveHit[]; count: number }> {
+    return archivePage(sharedContext.manager as Executor, filter, page)
   }
 
   /**

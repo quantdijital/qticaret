@@ -178,3 +178,24 @@ export interface StoreLegacyOrderResponse {
 export interface AdminLegacyOrderResponse {
   legacy_order: AdminLegacyOrder
 }
+
+/**
+ * Who placed an archive row (`GET /admin/legacy-orders`): the customer it is
+ * bound to (`id`, their name and e-mail), else a guest's billing name with no
+ * `id`. An erased one (KVKK) names nobody: `name` and `email` are null.
+ */
+export interface AdminLegacyOrderCustomer {
+  id: string | null
+  name: string | null
+  email: string | null
+}
+
+/** A row of the whole archive, across customers (the panel's Siparişler > Önceki platform). */
+export type AdminLegacyOrderArchiveRow = AdminLegacyOrderSummary & {
+  customer: AdminLegacyOrderCustomer
+}
+
+export type AdminLegacyOrderArchiveResponse = LegacyOrderPage<AdminLegacyOrderArchiveRow>
+
+/** `GET /admin/legacy-orders?fields=id`: the ids and the archive's size, nobody in it. */
+export type AdminLegacyOrderIdsResponse = LegacyOrderPage<{ id: string }>
