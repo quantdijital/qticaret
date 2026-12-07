@@ -157,9 +157,11 @@ medusaIntegrationTestRunner({
             features: { key: string; owner: string; granted: boolean; enabled: boolean }[]
           }>("/admin/features", { headers: admin.headers })
         ).data.features
+      const byKey = async (wanted: string) =>
+        (await listed()).find((feature) => feature.key === wanted)
       // Unmanaged, the grant is the default: product videos granted, n11 not
       const off = await setFlag("catalog.product_videos", false)
-      const afterOff = (await listed()).find(({ key }) => key === "catalog.product_videos")
+      const afterOff = await byKey("catalog.product_videos")
       const entry = (await auditEntries("catalog.product_videos"))[0]
       const notGranted = await setFlag("marketplaces.n11", true)
       const acknowledgement = await setFlag("sales.international_ready", true)
@@ -172,7 +174,7 @@ medusaIntegrationTestRunner({
         changes: { diff: { enabled: { before: true, after: false } } },
       })
       expect(notGranted.status).toBe(403)
-      expect((await listed()).find(({ key }) => key === "marketplaces.n11")).toMatchObject({
+      expect(await byKey("marketplaces.n11")).toMatchObject({
         owner: "package",
         granted: false,
         enabled: false,
