@@ -22,7 +22,8 @@ export const EINVOICE_ROUTES = [
     methods: ["POST" as const],
     middlewares: [
       parasutCalls,
-      requireReauth(),
+      // Strict: invoices and customer data pointed at another account (review, M2)
+      requireStrictReauth(),
       validateAndTransformBody(AdminPostParasutConnection),
     ],
   },

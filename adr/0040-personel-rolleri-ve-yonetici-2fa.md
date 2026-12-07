@@ -129,7 +129,7 @@ Sahip kararı (2026-12-07): her hassas istekte yeniden doğrulama, 2FA açıkken
 3. **Katı işlemler (`requireStrictReauth`)** her seferinde taze kanıt ister: pencere geçmez; 2FA açıkken yalnız uygulama kodu ya da kurtarma kodu, şifre değil (şifre denenmeden ve yanlış sayılmadan 428 `staff.reauth_code_required`); 2FA yoksa şifre. Liste (`api/http/reauth-routes.ts`, `staff-account-routes.ts`):
    - ödeme, e-posta ve SMS sağlayıcısı hesapları (PayTR, iyzico, SMTP, Netgsm: `POST`/`DELETE /admin/integrations/credentials/:provider`; `STRICT_CREDENTIAL_PROVIDERS`); diğer sağlayıcılar (kargo, yapay zekâ, pazaryeri, göç) sıradan. E-posta ve SMS hesabını tutan, mağaza adına müşterilere (kodlar ve şifre bağlantıları dahil) yazar (güvenlik incelemesi M1);
    - e-posta yönlendirme açma/değiştirme ve posta kutusu açma/yönlendirme (yeniden doğrulama isteyen değişiklikleri; M1);
-   - web kancası açma, adresini değiştirme ve imza sırrını yenileme; ekibe davet ve davetin yeniden gönderimi; BirFatura bağlantı anahtarı üretme (M2);
+   - web kancası açma, adresini değiştirme ve imza sırrını yenileme; ekibe davet ve davetin yeniden gönderimi; BirFatura bağlantı anahtarı üretme; Paraşüt bağlama (faturalar ve müşteri verisi başka hesaba yönelir; bağlantıyı kesmek sıradan) (M2);
    - "diğer oturumları kapat" (L5);
    - havale/EFT hesapları (`platform-settings/bank_transfer`);
    - ekip 2FA zorunluluğunu kapatma, kendi 2FA'sını kapatma, bir kişinin 2FA'sını sıfırlama;

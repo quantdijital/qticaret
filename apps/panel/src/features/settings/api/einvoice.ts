@@ -73,7 +73,7 @@ export function useConnectParasut() {
   const client = useQueryClient()
   return useMutation({
     mutationFn: (body: { company_id: string; code: string }) =>
-      withReauth((extra) =>
+      withStrictReauth((extra) =>
         sdk.client.fetch<{ parasut: ParasutStatus }>(URL, { method: "POST", body, ...extra })
       ),
     onSuccess: (answer) => {

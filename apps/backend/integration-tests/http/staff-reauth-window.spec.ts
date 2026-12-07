@@ -70,10 +70,21 @@ medusaIntegrationTestRunner({
       const mail = await settle(
         http.delete<Answer>("/admin/integrations/credentials/smtp", { headers: here })
       )
+      // Paraşüt connected: the step-up comes before the body is read
+      const parasut = await post(
+        "/admin/einvoice/parasut",
+        { company_id: "123456", code: "yetki-kodu" },
+        here
+      )
 
-      expect([key.status, hooked.status, invite.status, others.status, mail.status]).toEqual([
-        428, 428, 428, 428, 428,
-      ])
+      expect([
+        key.status,
+        hooked.status,
+        invite.status,
+        others.status,
+        mail.status,
+        parasut.status,
+      ]).toEqual([428, 428, 428, 428, 428, 428])
     })
 
     it("takes the password with 2FA on for the ordinary changes, only a code for the strict", async () => {
