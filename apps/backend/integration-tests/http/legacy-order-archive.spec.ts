@@ -127,7 +127,8 @@ medusaIntegrationTestRunner({
       expect(await numbers("q=misafir%40example.com")).toEqual(["w-1003"])
       expect(await numbers("q=Kaya")).toEqual(["w-1003", "w-1002", "w-1001"])
       expect(await numbers("q=w-1004")).toEqual(["w-1004"])
-      expect(await numbers("q=%25")).toEqual([])
+      // "w%": the wildcard taken as itself (one character alone is refused, below)
+      expect(await numbers("q=w%25")).toEqual([])
       // The short-form one has no fixed status; the erased one is found by its number
       expect(await numbers("status=completed&q=w-")).toEqual([
         "w-1004",
