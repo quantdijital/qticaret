@@ -1,4 +1,4 @@
-import { migrationInvite, passwordReset, verifyEmail } from "./account"
+import { migrationInvite, migrationInviteSignIn, passwordReset, verifyEmail } from "./account"
 import {
   bookingCancelled,
   bookingConfirmed,
@@ -51,7 +51,12 @@ import { staffAiCredits } from "./staff-ai-credits"
 import { staffStockShort } from "./staff-stock-short"
 import { staffSummary } from "./staff-summary"
 
-export type { MigrationInviteVars, ResetVars, VerifyVars } from "./account"
+export type {
+  MigrationInviteSignInVars,
+  MigrationInviteVars,
+  ResetVars,
+  VerifyVars,
+} from "./account"
 export type { AnnouncementVars } from "./marketing"
 export type {
   BookingCancelVars,
@@ -130,6 +135,8 @@ export const MESSAGE_TEMPLATES = {
   "account.verify_email": verifyEmail,
   // F14.5 (adr/0042 §6): a moved customer asked to open their account here
   "account.migration_invite": migrationInvite,
+  // PR #710 (M2): the same invitation for an address with an account here, to sign in and claim
+  "account.migration_invite_sign_in": migrationInviteSignIn,
   "payment.failed": paymentFailed,
   // adr/0025 Ek 2026-11-03: a sold gift card, to its recipient
   "gift_card.issued": giftCardIssued,

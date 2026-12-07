@@ -1863,6 +1863,14 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "No Shopify store is connected; connect it under Settings > Integrations first.",
   "migration.shopify_currency":
     "The Shopify store sells in a currency other than lira; prices are never converted.",
+  "migration.woocommerce_not_connected":
+    "No WooCommerce site is connected; connect it first under Settings > Integrations.",
+  "migration.woocommerce_currency":
+    "The WooCommerce site sells in a currency other than Turkish lira; prices cannot be moved without converting them.",
+  "migration.woocommerce_customer_invalid":
+    "A customer record the site sent could not be read; that customer was not moved. The others were.",
+  "migration.customer_write_failed":
+    "This customer's details could not be saved; the customer was not moved. The others were.",
   "shopify.shop_domain_invalid": "The store address takes the form your-store.myshopify.com.",
   "shopify.client_id_invalid": "The client ID is not valid.",
   "woocommerce.site_url_invalid":
@@ -1920,6 +1928,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "migration.image_unreachable_status":
     "The old site answered with something other than the picture; it did not move. You can add it by hand.",
   "migration.image_not_accepted": "Not an accepted picture (JPEG, PNG, WebP, AVIF), or unreadable.",
+  "migration.image_store_failed":
+    "The picture could not be saved here because of a problem on our side; it did not move. Run the migration again.",
   "migration.url_path_taken":
     "This old address belongs to another record here; it was not redirected.",
   "migration.url_rules_refused":

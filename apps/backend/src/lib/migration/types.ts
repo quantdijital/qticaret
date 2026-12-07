@@ -1,8 +1,10 @@
 import type { SummaryDoc } from "../catalog/summary"
 import type { ContentDoc } from "../content/doc"
 import type { LegacyOrderFull } from "./legacy-order"
+import type { PagedPeopleSource } from "./paged"
 
 export type { LegacyOrderDetail, LegacyOrderFull, LegacyOrderStatus } from "./legacy-order"
+export type { PagedOrder, PagedPeopleSource, PeoplePage } from "./paged"
 
 /**
  * A shop's data as a migration source gives it (F14, adr/0042 §1): every
@@ -156,6 +158,12 @@ export interface SourceOrder {
   total: string
   status: string
   customer_email: string | null
+  /**
+   * The source key of the customer account that placed it, when the source
+   * names one (WooCommerce's `customer_id`): the order goes to the customer
+   * that record became, whatever e-mail the order itself carries.
+   */
+  customer_source_key?: string | undefined
   lines: { title: string; sku: string | null; quantity: number; total: string }[]
   /** The whole order, from a source that reads it (adr/0042 §4); left out, the short form only. */
   full?: LegacyOrderFull | undefined
@@ -275,6 +283,13 @@ export interface MigrationSource {
   posts?(): AsyncIterable<SourcePost>
   /** Records the source left out as it read them, and why: the report's notes. */
   notes?(): readonly (StepProblem & { kind: MigrationKind })[]
+  /**
+   * Customers and orders read a page at a time and written as read, never
+   * held whole (a connection whose orders come whole, WooCommerce): the run
+   * takes these instead of `customers()` and `orders()`, resuming from the
+   * page it reached.
+   */
+  paged?: PagedPeopleSource
 }
 
 /**

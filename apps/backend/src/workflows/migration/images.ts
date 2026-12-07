@@ -1,19 +1,21 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import { updateProductsWorkflow } from "@medusajs/medusa/core-flows"
-import { isPlanLimitError, isValidationError } from "../../lib/errors"
+import { isValidationError } from "../../lib/errors"
 import { assertStorageFits } from "../../lib/plan-limits"
 import { sanitizeImage, suggestedAlts } from "../../lib/media"
 import { fakeOrigin } from "../../lib/migration/fetch"
 import type { SourceProduct, StepProblem, StepProgress } from "../../lib/migration/types"
 import { FetchPace, PACE_MAX } from "../../lib/migration/fetch-pace"
 import { ImageRefused, downloadImage } from "../../lib/migration/image-fetch"
-import { UPLOAD_MEDIA_TYPES, storedName, validateUpload } from "../../lib/security/upload"
+import { reportedAddress } from "../../lib/migration/report-address"
+import { UPLOAD_MEDIA_TYPES, uniqueStoredName, validateUpload } from "../../lib/security/upload"
 import { MIGRATION_MODULE } from "../../modules/migration"
 import type MigrationModuleService from "../../modules/migration/service"
 import type { RememberedItem } from "../../modules/migration/service"
 import { removeFiles, storePublicFile } from "../media/files"
 import { registerMediaWorkflow, setProductAltsWorkflow } from "../media/workflows"
+import { storeFailed, withinStorage } from "./image-failures"
 import { THUMBNAIL_KIND, standInKeyOf, thumbnailChange } from "./thumbnail"
 import { keepImageTies, tieVariantImages } from "./variant-images"
 import type { ImageWithTies } from "./variant-images"
@@ -76,7 +78,8 @@ export async function storeImage(
   await withinStorage(() => assertStorageFits(container, clean.buffer.length))
   const file = await storePublicFile(
     container as MedusaContainer,
-    storedName(name, type),
+    // A name of its own: a run stores several pictures at once (uniqueStoredName)
+    uniqueStoredName(name, type),
     UPLOAD_MEDIA_TYPES[type.type].mime,
     clean.buffer
   )
@@ -85,7 +88,8 @@ export async function storeImage(
       registerMediaWorkflow(container as MedusaContainer).run({
         input: { file_ids: [file.id], versions },
       }),
-    // Another write took the last megabytes meanwhile: the stored file goes again
+    // Not registered (another write took the last megabytes meanwhile, or the
+    // library refused it): the stored file goes again, no file left unowned
     () => removeFiles(container as MedusaContainer, [file.id])
   )
   const asset = result[0]
@@ -93,19 +97,6 @@ export async function storeImage(
     throw new ImageRefused("migration.image_not_accepted")
   }
   return asset
-}
-
-/** A plan storage refusal as the picture's own (`migration.image_plan_limit`). */
-async function withinStorage<T>(work: () => Promise<T>, undo?: () => Promise<unknown>): Promise<T> {
-  try {
-    return await work()
-  } catch (error) {
-    if (!isPlanLimitError(error)) {
-      throw error
-    }
-    await undo?.()
-    throw new ImageRefused("migration.image_plan_limit")
-  }
 }
 
 type Outcome =
@@ -182,7 +173,10 @@ export async function migrateImages(
         if (error instanceof ImageRefused) {
           return { url, key: error.key }
         }
-        throw error
+        return {
+          url,
+          key: storeFailed("migration.product_image_failed", product.source_key, error),
+        }
       }
     })
     const stored = outcomes.flatMap((outcome) => ("asset" in outcome ? [outcome] : []))
@@ -276,7 +270,11 @@ export async function migrateImages(
     for (const outcome of outcomes) {
       if ("key" in outcome) {
         counts.skipped += 1
-        problems.push({ source_key: keyOf(product, outcome.url), key: outcome.key })
+        // The report's row without the address' credentials or query (the remembered key keeps them)
+        problems.push({
+          source_key: keyOf(product, reportedAddress(outcome.url)),
+          key: outcome.key,
+        })
       }
     }
     await progress(index + 1, products.length)

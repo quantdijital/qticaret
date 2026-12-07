@@ -1,5 +1,7 @@
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { MIGRATION_MODULE } from "../../src/modules/migration"
+import type MigrationModuleService from "../../src/modules/migration/service"
 import { placeOrder } from "../../src/scripts/seed/orders/place"
 import { createAdminUser } from "../helpers/admin"
 import { registerCustomer } from "../helpers/customer"
@@ -142,6 +144,40 @@ medusaIntegrationTestRunner({
       expect(members).not.toContain(newcomer.id)
       expect(removed.status).toBe(200)
       expect(groups).toHaveLength(0)
+    })
+
+    it("counts a moved customer's sales on the old platform, not its cancelled ones", async () => {
+      const old = (key: string, status: string) => ({
+        source_key: `${newcomer.id}-${key}`,
+        number: key,
+        placed_at: new Date("2025-06-01T09:00:00Z"),
+        currency_code: "try",
+        total: "400.00",
+        status,
+        customer_id: newcomer.id,
+        email: newcomer.email,
+        lines: [{ title: "Kupa", sku: null, quantity: 1, total: "400.00" }],
+      })
+      await getContainer()
+        .resolve<MigrationModuleService>(MIGRATION_MODULE)
+        .upsertLegacyOrders("shopify", [
+          old("#1", "Ödendi"),
+          old("#2", "Gönderildi"),
+          old("#3", "İptal edildi"),
+        ])
+      const twice = await post<SegmentBody>("/admin/customer-segments", {
+        name: `Eski müşteri ${String(Date.now())}`,
+        rules: { min_orders: 2, min_total_spent: 800_00 },
+      })
+      const thrice = await post<SegmentBody>("/admin/customer-segments", {
+        name: `Eski müşteri 3 ${String(Date.now())}`,
+        rules: { min_orders: 3 },
+      })
+
+      expect(await membersOf(twice.data.segment?.customer_group_id ?? "")).toContain(newcomer.id)
+      expect(await membersOf(thrice.data.segment?.customer_group_id ?? "")).not.toContain(
+        newcomer.id
+      )
     })
 
     it("refuses a segment without rules, and anyone but staff", async () => {

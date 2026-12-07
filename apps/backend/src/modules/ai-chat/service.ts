@@ -3,10 +3,10 @@ import {
   InjectManager,
   InjectTransactionManager,
   MedusaContext,
-  MedusaError,
   generateEntityId,
 } from "@medusajs/framework/utils"
 import type { ActionRow } from "../../lib/ai/chat/actions/block"
+import { ConflictError } from "../../lib/errors"
 import { ACTION_COLUMNS, insertAction, managerOf } from "./actions-store"
 import type { NewAction } from "./actions-store"
 import { AiChatNotesStore } from "./notes-store"
@@ -254,7 +254,7 @@ class AiChatModuleService extends AiChatNotesStore {
       [id, userId]
     )
     if (pending.length > 0) {
-      throw new MedusaError(MedusaError.Types.CONFLICT, "ai.chat_conversation_has_plans")
+      throw new ConflictError("ai.chat_conversation_has_plans")
     }
     const rows = await manager.execute<{ id: string }[]>(
       `DELETE FROM ai_chat_conversation WHERE id = ? AND user_id = ? RETURNING id`,

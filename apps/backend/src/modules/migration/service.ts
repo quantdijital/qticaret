@@ -17,6 +17,7 @@ import { stampsOf, upsertLegacyRows } from "./legacy-orders"
 import type { Executor, KeptLegacyOrder, LegacyUpsertResult } from "./legacy-orders"
 import { archivePage } from "./legacy-search"
 import type { LegacyArchiveFilter, LegacyArchiveHit } from "./legacy-search"
+import { legacyTotalsOf } from "./legacy-totals"
 import { addUrlsWith } from "./urls"
 import { talliesOf } from "./tallies"
 import type {
@@ -162,7 +163,9 @@ class MigrationModuleService extends MedusaService({
 
   /**
    * Queues every moved customer not queued before for the invitation to
-   * open their account (F14.5); how many joined the queue.
+   * open their account (F14.5); how many joined the queue. A guest buyer
+   * (`guest:` key, an account-less customer made from their orders) is
+   * never invited: they never opened an account on the old site either.
    */
   @InjectTransactionManager()
   async queueInvites(@MedusaContext() sharedContext: Context = {}): Promise<number> {
@@ -170,6 +173,7 @@ class MigrationModuleService extends MedusaService({
     const rows = (await manager.execute(
       `UPDATE migration_item SET invite_queued_at = now(), updated_at = now()
        WHERE kind = 'customer' AND status = 'done' AND target_id IS NOT NULL
+         AND source_key NOT LIKE 'guest:%'
          AND invite_queued_at IS NULL AND deleted_at IS NULL
        RETURNING id`,
       []
@@ -203,6 +207,24 @@ class MigrationModuleService extends MedusaService({
     )
   }
 
+  /**
+   * Where a paged source's run has read to (`_cursor`, beside its counts):
+   * the next run resumes from it, or reads only what changed since.
+   */
+  @InjectTransactionManager()
+  async keepCursor(
+    runId: string,
+    cursor: Record<string, unknown>,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<void> {
+    await (sharedContext.transactionManager as Executor).execute(
+      `UPDATE migration_run
+       SET counts = jsonb_set(COALESCE(counts, '{}'::jsonb), '{_cursor}', ?::jsonb), updated_at = now()
+       WHERE id = ?`,
+      [JSON.stringify(cursor), runId]
+    )
+  }
+
   /** What moved, counted (adr/0042 Ek 2026-11-27): the migration page's overview. */
   @InjectManager()
   async tallies(@MedusaContext() sharedContext: Context = {}): Promise<ItemTallies> {
@@ -222,18 +244,20 @@ class MigrationModuleService extends MedusaService({
     return stampsOf(sharedContext.manager as Executor, source, keys, false)
   }
 
-  /**
-   * The archive's page across every customer (`archivePage`): ids in order,
-   * and the count. In its own transaction, so its time limit
-   * (`SET LOCAL statement_timeout`) ends with it.
-   */
+  /** Old-platform sales by customer (`legacyTotalsOf`); null ids: every customer's. */
+  @InjectManager()
+  async legacyTotalsByCustomer(ids: readonly string[] | null, @MedusaContext() ctx: Context = {}) {
+    return legacyTotalsOf(ctx.manager as Executor, ids)
+  }
+
+  /** The whole archive's page (`archivePage`); a transaction bounds its `SET LOCAL` time limit. */
   @InjectTransactionManager()
   async legacyArchivePage(
     filter: LegacyArchiveFilter,
     page: { limit: number; offset: number },
-    @MedusaContext() sharedContext: Context = {}
+    @MedusaContext() ctx: Context = {}
   ): Promise<{ hits: LegacyArchiveHit[]; count: number }> {
-    return archivePage(sharedContext.transactionManager as Executor, filter, page)
+    return archivePage(ctx.transactionManager as Executor, filter, page)
   }
 
   /**

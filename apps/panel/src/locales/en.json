@@ -2319,7 +2319,8 @@
           "account": {
             "password_reset": "Password reset",
             "verify_email": "E-mail verification",
-            "migration_invite": "Moved customer's account invitation"
+            "migration_invite": "Moved customer's account invitation",
+            "migration_invite_sign_in": "Moved customer's account invitation (has an account)"
           },
           "payment": {
             "failed": "Payment failed"

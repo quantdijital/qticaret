@@ -34,6 +34,7 @@ describe("customer totals", () => {
       average: "133.50",
       last_order_at: "2026-11-20T10:00:00.000Z",
       city: "Ankara",
+      legacy_orders: 0,
     })
   })
 
@@ -67,6 +68,7 @@ describe("customer totals", () => {
         average: "0.00",
         last_order_at: null,
         city: null,
+        legacy_orders: 0,
       },
       {
         customer_id: "cus_2",
@@ -75,8 +77,59 @@ describe("customer totals", () => {
         average: "0.00",
         last_order_at: null,
         city: "Bursa",
+        legacy_orders: 0,
       },
     ])
+  })
+
+  it("adds the old platform's sales to the count, spend, average and last order", () => {
+    const [both, onlyOld, none] = customerTotals(
+      ["cus_1", "cus_2", "cus_3"],
+      [order({ total: "100.00", created_at: "2026-11-01T10:00:00Z" })],
+      new Map([["cus_2", "Bursa"]]),
+      new Map([
+        ["cus_1", { orders: 2, spent: "300.5", last_at: new Date("2025-05-01T09:00:00Z") }],
+        ["cus_2", { orders: 3, spent: "450.333", last_at: "2025-06-01T09:00:00Z" }],
+      ])
+    )
+
+    expect(both).toEqual({
+      customer_id: "cus_1",
+      orders: 3,
+      spent: "400.50",
+      average: "133.50",
+      // This shop's order is the newer: its date and city stay
+      last_order_at: "2026-11-01T10:00:00.000Z",
+      city: "İzmir",
+      legacy_orders: 2,
+    })
+    expect(onlyOld).toEqual({
+      customer_id: "cus_2",
+      orders: 3,
+      spent: "450.33",
+      average: "150.11",
+      last_order_at: "2025-06-01T09:00:00.000Z",
+      city: "Bursa",
+      legacy_orders: 3,
+    })
+    expect(none).toMatchObject({ orders: 0, legacy_orders: 0, last_order_at: null })
+  })
+
+  it("takes an old order's date when it is the newer", () => {
+    const [totals] = customerTotals(
+      ["cus_1"],
+      [order({ created_at: "2026-11-01T10:00:00Z" })],
+      new Map(),
+      new Map([["cus_1", { orders: 1, spent: "50", last_at: "2026-11-30T10:00:00Z" }]])
+    )
+
+    expect(totals).toMatchObject({
+      orders: 2,
+      spent: "150.00",
+      last_order_at: "2026-11-30T10:00:00.000Z",
+      city: "İzmir",
+      legacy_orders: 1,
+    })
   })
 
   it("takes an older order's city when the last one names none", () => {

@@ -2,12 +2,17 @@ import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/frame
 import { ASYNC_JOB_MODULE } from "../../../../modules/async-job"
 import type AsyncJobModuleService from "../../../../modules/async-job/service"
 import { enqueueAsyncJobWorkflow } from "../../../../workflows/async-job/enqueue-async-job"
-import { inviteStatus } from "../../../../workflows/migration/invites"
+import { inviteAudience, inviteStatus } from "../../../../workflows/migration/invites"
 import { serializeJob } from "../../async-jobs/serialize"
 
-/** `GET /admin/migrations/invites` (F14.5): how far the invitations have gone. */
+/**
+ * `GET /admin/migrations/invites` (F14.5): how far the invitations have
+ * gone, and who they are for (`no_account`: the sign-up link;
+ * `has_account`: already an account here, the sign-in link).
+ */
 export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse): Promise<void> {
-  res.json({ invites: await inviteStatus(req.scope) })
+  const [status, audience] = await Promise.all([inviteStatus(req.scope), inviteAudience(req.scope)])
+  res.json({ invites: { ...status, ...audience } })
 }
 
 /**

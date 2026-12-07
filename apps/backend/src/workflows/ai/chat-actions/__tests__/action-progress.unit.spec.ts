@@ -137,7 +137,7 @@ describe("a run with no sign of life", () => {
 
     const { error } = await run(store, "confirm")
 
-    expect(error?.message).toBe("ai.action_not_open")
+    expect(error?.message).toBe("conflict: ai.action_not_open")
     expect(store.byId.get(ACTION_ID)?.status).toBe("failed")
     expect(store.byId.get(ACTION_ID)?.error_code).toBe("ai.action_interrupted")
     expect(mockExecute).not.toHaveBeenCalled()
@@ -148,7 +148,7 @@ describe("a run with no sign of life", () => {
 
     const { error } = await run(store, "undo")
 
-    expect(error?.message).toBe("ai.action_undo_unavailable")
+    expect(error?.message).toBe("conflict: ai.action_undo_unavailable")
     expect(mockUndo).not.toHaveBeenCalled()
   })
 
@@ -159,7 +159,7 @@ describe("a run with no sign of life", () => {
 
     const { error } = await run(store, "undo")
 
-    expect(error?.message).toBe("ai.action_undo_unavailable")
+    expect(error?.message).toBe("conflict: ai.action_undo_unavailable")
     expect(store.failStuck).not.toHaveBeenCalled()
   })
 })

@@ -273,6 +273,12 @@ const TR: Readonly<Record<string, string>> = {
   "migration_invite.button": "Hesabımı aç",
   "migration_invite.password":
     "Güvenliğiniz için eski şifreniz taşınmadı; hesabı açarken yeni bir şifre belirleyeceksiniz.",
+  "migration_invite_sign_in.subject": "Önceki siparişlerinizi hesabınıza alın",
+  "migration_invite_sign_in.preheader": "Giriş yapmanız yeterli.",
+  "migration_invite_sign_in.heading": "Mağazamız yeni adresinde",
+  "migration_invite_sign_in.intro":
+    "Mağazamız yeni altyapısına taşındı. Önceki siparişlerinizi ve adreslerinizi hesabınıza almak için giriş yapmanız yeterli.",
+  "migration_invite_sign_in.button": "Giriş yap",
   "password_reset.subject": "Şifrenizi yenileyin",
   "password_reset.preheader": "{{shop}} hesabınız için şifre yenileme bağlantısı.",
   "password_reset.heading": "Şifre yenileme isteği",

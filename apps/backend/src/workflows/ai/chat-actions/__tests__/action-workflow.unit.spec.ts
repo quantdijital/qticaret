@@ -95,7 +95,7 @@ describe("confirming a chat action", () => {
 
     const { error } = await run(store, "confirm")
 
-    expect(error?.message).toBe("ai.action_expired")
+    expect(error?.message).toBe("conflict: ai.action_expired")
     expect(mockExecute).not.toHaveBeenCalled()
   })
 
@@ -117,15 +117,15 @@ describe("confirming a chat action", () => {
 
     const { error } = await run(store, "confirm")
 
-    expect(error?.message).toBe("ai.action_in_progress")
+    expect(error?.message).toBe("conflict: ai.action_in_progress")
     expect(mockExecute).not.toHaveBeenCalled()
   })
 
   it("refuses one that is already running, cancelled or failed", async () => {
     for (const [status, key] of [
-      ["confirmed", "ai.action_in_progress"],
-      ["cancelled", "ai.action_not_open"],
-      ["failed", "ai.action_not_open"],
+      ["confirmed", "conflict: ai.action_in_progress"],
+      ["cancelled", "conflict: ai.action_not_open"],
+      ["failed", "conflict: ai.action_not_open"],
     ] as const) {
       const store = fakeStore([rowOf({ status })])
       const { error } = await run(store, "confirm")
@@ -187,7 +187,7 @@ describe("cancelling and undoing a chat action", () => {
 
     const { error } = await run(store, "undo")
 
-    expect(error?.message).toBe("ai.action_undo_unavailable")
+    expect(error?.message).toBe("conflict: ai.action_undo_unavailable")
     expect(mockUndo).not.toHaveBeenCalled()
   })
 
