@@ -7,7 +7,9 @@ import {
   ParcelFields,
 } from "@/features/settings/components/migration/run-controls"
 import { ShopifyConnection } from "@/features/settings/components/migration/shopify-connection"
+import { WooCommerceConnection } from "@/features/settings/components/migration/woo-connection"
 import type { WizardDraft } from "@/features/settings/components/migration/wizard/state"
+import { WooOptions } from "@/features/settings/components/migration/wizard/woo-options"
 
 const R = "settings.migration.run"
 const W = "settings.migration.wordpress"
@@ -38,6 +40,12 @@ export function FileStep({ draft, problem, onChange }: FileStepProps) {
   return (
     <div className="flex max-w-3xl flex-col gap-4 rounded-lg border bg-card px-5 py-5 shadow-card">
       {source === "shopify" ? <ShopifyConnection /> : null}
+      {source === "woocommerce" ? (
+        <>
+          <WooCommerceConnection />
+          <WooOptions draft={draft} problem={problem} onChange={set} />
+        </>
+      ) : null}
       {source === "feed" ? (
         <Field
           label={t(`${R}.feedUrl`)}
@@ -83,7 +91,7 @@ export function FileStep({ draft, problem, onChange }: FileStepProps) {
           {t("settings.migration.wizard.fileKept")}
         </p>
       ) : null}
-      {source !== "customers" ? (
+      {source !== "customers" && source !== "woocommerce" ? (
         <AdvancedOptions
           attention={
             problem !== null && (problem.endsWith("categoryBase") || problem.endsWith("parcel"))

@@ -1,6 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import { z } from "zod"
 import type { AsyncJob } from "@/features/settings/api/activity"
+import { wooRunBody } from "@/features/settings/api/migration-woocommerce"
 import { wordpressUploadPath, wxrContentType } from "@/features/settings/api/migration-wordpress"
 import type { RefreshKind, RunKindName } from "@/features/settings/api/migration-overview"
 import { withReauth } from "@/lib/reauth"
@@ -8,7 +9,8 @@ import { sdk } from "@/lib/sdk"
 
 /** Moving the shop in from its old platform (F14, adr/0042): what the panel reads and starts. */
 
-export type MigrationSourceKind = "shopify" | "wordpress" | "feed" | "customers" | "bundle"
+export type MigrationSourceKind =
+  "shopify" | "wordpress" | "woocommerce" | "feed" | "customers" | "bundle"
 export type MigrationMode = "check" | "apply"
 /** A migration job; its input as the server shows it (the source, no file key). */
 export type MigrationJob = AsyncJob & {
@@ -142,6 +144,8 @@ export interface StartMigration {
   refresh?: RefreshKind | null
   /** What to move (none: everything); the server adds what each kind needs. */
   kinds?: readonly RunKindName[]
+  /** WooCommerce: orders placed before this day (YYYY-MM-DD) are not read. */
+  since?: string
 }
 
 /** Starts a check or a run from the chosen source; applying asks the owner to prove it again. */
@@ -172,6 +176,15 @@ export function useStartMigration() {
             input.file ?? new File([], "bos"),
             extra.headers
           )
+        }
+        if (input.kind === "woocommerce") {
+          return (
+            await sdk.client.fetch<{ async_job: MigrationJob }>("/admin/migrations/woocommerce", {
+              method: "POST",
+              body: wooRunBody(input.mode, input.kinds, input.since),
+              ...extra,
+            })
+          ).async_job
         }
         const body = {
           mode: input.mode,
@@ -249,6 +262,10 @@ export interface InviteStatus {
   invited: number
   waiting: number
   today: number
+  /** Moved customers with no account here: the sign-up invitation. */
+  no_account?: number
+  /** Moved customers whose address has an account here: the sign-in invitation. */
+  has_account?: number
 }
 
 export const inviteStatusQuery = () =>

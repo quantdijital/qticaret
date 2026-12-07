@@ -3656,7 +3656,8 @@
           "wordpress": "WordPress / WooCommerce",
           "feed": "Ürün akışı (Ticimax, ikas, IdeaSoft, T-Soft)",
           "customers": "Müşteri listesi (Excel ya da CSV)",
-          "bundle": "Ekibimizin hazırladığı geçiş dosyası"
+          "bundle": "Ekibimizin hazırladığı geçiş dosyası",
+          "woocommerce": "WooCommerce bağlantısı"
         },
         "hints": {
           "shopify": "Mağazanız Shopify'da: bağlı uygulamanızla ürünler, koleksiyonlar, müşteriler, siparişler ve sayfalar okunur.",
@@ -3743,7 +3744,8 @@
           "running": "Sürüyor",
           "done": "Bitti",
           "failed": "Durdu",
-          "interrupted": "Yarıda kaldı"
+          "interrupted": "Yarıda kaldı",
+          "paused": "Duraklatıldı"
         },
         "summary": "{{products}} ürün, {{customers}} müşteri",
         "restart": "Kaldığı yerden sürdür",
@@ -3851,6 +3853,13 @@
           "invited": "Gönderildi",
           "waiting": "Bekleyen",
           "today": "Bugün"
+        },
+        "audience": {
+          "total": "Toplam",
+          "noAccount": "Hesap açma daveti",
+          "hasAccount": "Giriş daveti",
+          "sources": "Kaynak: {{sources}}",
+          "signInNote": "Giriş daveti, e-postası burada zaten bir hesaba bağlı olanlara gider; yeni hesap açtırmaz."
         }
       },
       "stepTitle": "{{step}}. {{title}}",
@@ -3964,6 +3973,14 @@
             "keeps": "sizin verdiğiniz yönlendirme ve kaldırıldı (410) kararları.",
             "submit": "Yönlendirmeleri oluştur",
             "done": "{{reserved}} adres yeni sayfasına yönlendirildi"
+          },
+          "woocommerce": {
+            "title": "Farkı al (WooCommerce)",
+            "text": "Geçiş günü, alan adını taşımadan hemen önce çalıştırın: eski sitede son aktarımdan sonra eklenen ya da değişen müşteri ve siparişleri getirir, yalnız farkı okur.",
+            "changes": "son aktarımdan sonra eklenen müşteriler ile eklenen ya da değişen siparişler.",
+            "keeps": "daha önce taşınan müşteri kayıtları ve ürünler; açık siparişler eski sitede tamamlanır.",
+            "submit": "Farkı al",
+            "done": "{{customers}} yeni müşteri · {{orders}} sipariş eklendi ya da güncellendi"
           }
         }
       },
@@ -4007,7 +4024,11 @@
         "sources": {
           "wordpress": {
             "title": "WordPress / WooCommerce",
-            "text": "Sitenin dışa aktarma dosyasını yüklersiniz."
+            "text": "Ürünler, kategoriler, yazılar ve sayfalar: sitenin dışa aktarma dosyasıyla."
+          },
+          "woocommerce": {
+            "title": "WooCommerce bağlantısı",
+            "text": "Müşteriler, üye olmadan alışveriş yapanlar ve geçmiş siparişler; ürün ve içerik için WordPress dosyası."
           },
           "shopify": {
             "title": "Shopify",
@@ -4054,7 +4075,8 @@
           "problemsTitle": "Aktarılamayacaklar",
           "moreInReport": "Tümü raporda.",
           "notMoved": "Taşınmayanlar",
-          "attributes": "{{count}} özellik bir şablonla eşleşmediği için taşınmayacak: {{names}}. Ayarlar › Özellikler'de şablon kurunca yazılabilir."
+          "attributes": "{{count}} özellik bir şablonla eşleşmediği için taşınmayacak: {{names}}. Ayarlar › Özellikler'de şablon kurunca yazılabilir.",
+          "updated": "{{count}} güncellenecek"
         },
         "start": "Aktarmayı başlat",
         "transfer": {
@@ -4085,6 +4107,111 @@
           "csv": "Yönlendirme listesini indir (CSV)",
           "retryStarted": "İşlem başladı; ilerlemesini Taşıma sayfasında görebilirsiniz."
         }
+      },
+      "woocommerce": {
+        "intro": "WooCommerce'te yalnız okuma izni olan bir REST API anahtarı açın ve bilgilerini buraya girin. Anahtar kaydedildikten sonra bir daha gösterilmez.",
+        "help": {
+          "title": "Anahtarı nasıl alırım?",
+          "menu": "WordPress yönetiminde WooCommerce › Ayarlar › Gelişmiş › REST API'yi açın.",
+          "add": "\"Anahtar ekle\"ye basın, açıklamaya \"Taşıma\" yazın.",
+          "permission": "İzinler: Okuma. Başka izin vermeyin.",
+          "copy": "\"API anahtarı oluştur\"a basın; ck_ ile başlayan tüketici anahtarını ve cs_ ile başlayan gizli anahtarı kopyalayın."
+        },
+        "fields": {
+          "siteUrl": "Site adresi",
+          "consumerKey": "Tüketici anahtarı",
+          "consumerSecret": "Tüketici gizli anahtarı"
+        },
+        "errors": {
+          "siteUrl": "https:// ile başlayan site adresini girin.",
+          "consumerKey": "Tüketici anahtarı ck_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
+          "consumerSecret": "Tüketici gizli anahtarı cs_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
+          "since": "Bugünden ileri olmayan bir tarih seçin."
+        },
+        "save": "Kaydet ve sına",
+        "cancel": "Vazgeç",
+        "test": "Bağlantıyı sına",
+        "reconnect": "Yeniden bağla",
+        "states": {
+          "connected": "{{site}} bağlı · anahtar kayıtlı",
+          "unverified": "{{site}} kayıtlı; site şu an yanıt vermedi, sonra sınayın.",
+          "rejected": "{{site}}: site anahtarı kabul etmedi; yeniden bağlayın."
+        },
+        "checks": {
+          "merchant_invalid": "Bu adreste WooCommerce'e ulaşılamadı. Adresi, site başka bir adrese yönlendiriyorsa o adresi girin.",
+          "secret_invalid": "WooCommerce anahtarı kabul etmedi. Anahtarın Okuma izniyle açıldığını ve doğru kopyalandığını kontrol edin.",
+          "unconfirmed": "{{name}} bilgileri reddetmedi ama doğrulayamadı."
+        },
+        "bring": {
+          "label": "Neleri getirelim?",
+          "both": {
+            "title": "Müşteriler ve siparişler",
+            "text": "Müşteriler, üye olmadan alışveriş yapanlar ve geçmiş siparişler."
+          },
+          "customer": {
+            "title": "Yalnız müşteriler",
+            "text": "Hesabı olan müşteriler; siparişler gelmez."
+          }
+        },
+        "since": {
+          "label": "Bu tarihten önceki siparişleri getirme",
+          "hint": "Boş bırakırsanız bütün siparişler gelir."
+        },
+        "rule": "Daha önce taşınan müşterilere dokunulmaz; siparişlerden yalnız yeni ve değişenler yazılır. Açık siparişleri eski sitede tamamlayın.",
+        "guests": "{{count}} üye olmadan alışveriş yapan (hesapsız gelir, davet gitmez)",
+        "notMoved": {
+          "title": "Taşınmayanlar",
+          "kinds": {
+            "coupons": "kupon",
+            "staff_accounts": "mağaza yöneticisi hesabı",
+            "foreign_addresses": "yurt dışı adres",
+            "subscription_lines": "abonelik satırı",
+            "booking_lines": "rezervasyon satırı",
+            "downloadable_lines": "indirilebilir ürün satırı",
+            "virtual_lines": "sanal ürün satırı",
+            "unknown_meta_orders": "tanınmayan kargo ya da fatura bilgili sipariş",
+            "trimmed_orders": "ayrıntısı kısaltılan sipariş",
+            "refused_orders": "okunamayan sipariş",
+            "unreadable_customers": "okunamayan müşteri kaydı"
+          },
+          "why": {
+            "coupons": "Kampanyalar ekranından yeniden kurulur.",
+            "staff_accounts": "Yönetici hesapları müşteri olarak taşınmaz.",
+            "foreign_addresses": "Yalnız Türkiye adresleri tutulur; müşteri yine gelir.",
+            "subscription_lines": "Bu altyapıda abonelik yok.",
+            "booking_lines": "Bu altyapıda rezervasyon yok.",
+            "downloadable_lines": "Dosyalar taşınmaz; gerekirse müşteriye ayrıca gönderin.",
+            "virtual_lines": "Kargosuz ürün; bilgi için sayıldı.",
+            "unknown_meta_orders": "Bilinen bir eklentinin değil; ayrıntısı raporda.",
+            "trimmed_orders": "Çok uzun satır, not ya da metin sınıra göre kısaltıldı.",
+            "refused_orders": "Site okunabilir bir kayıt göndermedi; numaraları raporda.",
+            "unreadable_customers": "Site bozuk kayıt gönderdi; raporda."
+          }
+        },
+        "problemsOmitted": "{{count}} sorun daha var; hepsi raporda.",
+        "paused": {
+          "title": "Aktarım duraklatıldı:",
+          "kept": "Taşınanlar yerinde; kaldığı yerden sürdürebilirsiniz.",
+          "resume": "Kaldığı yerden sürdür",
+          "resumed": "Aktarım kaldığı yerden sürüyor."
+        },
+        "result": {
+          "pausedAt": "Aktarım duraklatıldı · {{date}}",
+          "since": "{{date}} öncesinde verilen siparişler okunmadı.",
+          "tiles": {
+            "customersCreated": "Yeni müşteri",
+            "customersFound": "Zaten vardı",
+            "guests": "Üye olmadan alışveriş yapan",
+            "ordersAdded": "Eklenen sipariş",
+            "ordersUpdated": "Güncellenen sipariş",
+            "problems": "Sorun"
+          }
+        },
+        "removeKey": "Anahtarı sil",
+        "removeTitle": "WooCommerce anahtarı",
+        "removeOffer": "Taşıma bittiyse anahtarı silin; eski site kapanınca alan adı başkasına geçebilir.",
+        "removeConfirmTitle": "WooCommerce anahtarı silinsin mi?",
+        "removeConfirmText": "Anahtar bu panelden silinir; farkı yeniden almak için yeniden bağlamanız gerekir. WooCommerce'te de anahtarı iptal edin (Ayarlar › Gelişmiş › REST API)."
       }
     },
     "maintenance": {
