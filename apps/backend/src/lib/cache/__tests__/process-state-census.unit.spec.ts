@@ -40,6 +40,7 @@ const NEED_NOT_FORGET: ReadonlyMap<string, string> = new Map([
   ["api/http/fraud-routes.ts", ENV],
   ["api/http/mail-domain.ts", `${ENV} (off under NODE_ENV=test)`],
   ["api/http/reauth.ts", ENV],
+  ["api/http/reauth-window.ts", ENV],
   ["api/http/search-terms.ts", ENV],
   ["api/http/security-headers.ts", ENV],
   ["api/http/staff-guard.ts", ENV],

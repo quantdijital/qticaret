@@ -35,6 +35,20 @@ describe("withReauth (adr/0040 §3)", () => {
     })
   })
 
+  it("tells the dialog when only a code will do", async () => {
+    const asks: ReauthAsk[] = []
+    setReauthAsker((ask) => {
+      asks.push(ask)
+      ask.answer({ method: "totp", secret: "123456" })
+    })
+    const call = () => vi.fn().mockRejectedValueOnce(refused(428)).mockResolvedValueOnce("ok")
+
+    await withReauth(call())
+    await withReauth(call(), { strict: true })
+
+    expect(asks.map((ask) => ask.strict)).toEqual([false, true])
+  })
+
   it("gives up when the person closes the dialog, and passes other failures on", async () => {
     setReauthAsker((ask) => {
       ask.answer(null)

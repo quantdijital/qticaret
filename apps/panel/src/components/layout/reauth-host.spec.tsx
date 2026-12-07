@@ -12,14 +12,14 @@ vi.mock("@/features/auth/api/staff", () => ({ useStaff: () => staff }))
 const asked = Object.assign(new Error("reauth"), { status: 428 })
 
 /** A change that needs a proof: refused until its headers carry the expected one. */
-function sensitive(expected: Record<string, string>) {
+function sensitive(expected: Record<string, string>, strict = false) {
   const call = vi.fn((extra: { headers?: Record<string, string> }) =>
     extra.headers?.["x-reauth-secret"] === expected["x-reauth-secret"] &&
     extra.headers?.["x-reauth-method"] === expected["x-reauth-method"]
       ? Promise.resolve("done")
       : Promise.reject(asked)
   )
-  return { call, result: withReauth(call) }
+  return { call, result: withReauth(call, { strict }) }
 }
 
 describe("ReauthHost", () => {
@@ -78,5 +78,40 @@ describe("ReauthHost", () => {
 
     expect(await outcome).toMatchObject({ cancelled: true })
     expect(call).toHaveBeenCalledTimes(1)
+  })
+
+  it("lets one with 2FA give their password instead, for an ordinary change", async () => {
+    staff.mfa.enabled = true
+    const user = userEvent.setup()
+    render(<ReauthHost />)
+    const { result } = sensitive({
+      "x-reauth-method": "password",
+      "x-reauth-secret": encodeURIComponent("dogru sifre "),
+    })
+
+    await user.click(await screen.findByRole("tab", { name: "Şifre" }))
+    const field = screen.getByLabelText("Şifre")
+    await user.type(field, "dogru sifre ")
+    await user.click(screen.getByRole("button", { name: "Doğrula" }))
+
+    expect(field).toHaveAttribute("type", "password")
+    expect(field).toHaveAttribute("autocomplete", "current-password")
+    await expect(result).resolves.toBe("done")
+  })
+
+  it("asks only the code for a strict change, and says why", async () => {
+    staff.mfa.enabled = true
+    const user = userEvent.setup()
+    render(<ReauthHost />)
+    const { result } = sensitive({ "x-reauth-method": "totp", "x-reauth-secret": "123456" }, true)
+
+    const field = await screen.findByLabelText("Doğrulama kodu")
+    expect(screen.queryByRole("tab")).not.toBeInTheDocument()
+    expect(screen.getByText(/şifre kabul edilmez/)).toBeInTheDocument()
+    expect(field).toHaveAttribute("placeholder", "123456")
+    await user.type(field, "123456")
+    await user.click(screen.getByRole("button", { name: "Doğrula" }))
+
+    await expect(result).resolves.toBe("done")
   })
 })

@@ -65,25 +65,32 @@ function useTeamMutation<Input, Output>(call: (input: Input) => Promise<Output>)
   })
 }
 
-// An owner made or unmade, a member's 2FA reset: the owner proves themselves again
+// An owner made or unmade, a member's 2FA reset: the owner proves themselves
+// again, with the app's code where 2FA is on (strict, adr/0040 Ek 2026-12-07)
+const STRICT = { strict: true }
+
 export const useChangeRole = () =>
   useTeamMutation(({ id, role }: { id: string; role: StaffRole }) =>
-    withReauth((extra) =>
-      sdk.client.fetch(`/admin/staff/members/${encodeURIComponent(id)}`, {
-        method: "POST",
-        body: { role },
-        ...extra,
-      })
+    withReauth(
+      (extra) =>
+        sdk.client.fetch(`/admin/staff/members/${encodeURIComponent(id)}`, {
+          method: "POST",
+          body: { role },
+          ...extra,
+        }),
+      STRICT
     )
   )
 
 export const useRemoveMember = () =>
   useTeamMutation((id: string) =>
-    withReauth((extra) =>
-      sdk.client.fetch(`/admin/staff/members/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        ...extra,
-      })
+    withReauth(
+      (extra) =>
+        sdk.client.fetch(`/admin/staff/members/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          ...extra,
+        }),
+      STRICT
     )
   )
 
@@ -114,11 +121,13 @@ export const useWithdrawInvite = () =>
 /** A member's 2FA turned off by the owner: their phone lost (they set it up again). */
 export const useResetMemberMfa = () =>
   useTeamMutation((id: string) =>
-    withReauth((extra) =>
-      sdk.client.fetch(`/admin/staff/members/${encodeURIComponent(id)}/reset-mfa`, {
-        method: "POST",
-        body: {},
-        ...extra,
-      })
+    withReauth(
+      (extra) =>
+        sdk.client.fetch(`/admin/staff/members/${encodeURIComponent(id)}/reset-mfa`, {
+          method: "POST",
+          body: {},
+          ...extra,
+        }),
+      STRICT
     )
   )

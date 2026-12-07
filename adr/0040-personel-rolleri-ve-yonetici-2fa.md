@@ -113,3 +113,24 @@ Medusa 2.21.2'de doğrulananlar (v2.21.2 kaynağı ve docs.medusajs.com; Context
 - **Rota tablosunun bakımı:** Medusa'nın yeni çekirdek uçları `admin` için açık, `operations` ve `readonly` için kapalı gelir. Her Medusa yükseltmesinde tablo gözden geçirilir (yükseltme kontrol listesine). Birim testi her personel uç kalıbının tabloda bir kararı olduğunu doğrular.
 - **QR kodu:** `uqr` 0.1.3 (bağımlılıksız; kullanıcı onayı 2026-10-29). Kurulum ekranı QR'ın yanında sırrı elle girilecek biçimde de gösterir.
 - **Medusa RBAC'e geçiş:** Medusa RBAC belgelenip kararlı hale gelince geçiş yeniden değerlendirilir (2.22 yükseltmesi ya da F17).
+
+## Ek (2026-12-07): Yeniden doğrulama penceresi, şifre ve katı işlemler
+Sahip kararı (2026-12-07): her hassas istekte yeniden doğrulama, 2FA açıkken yalnız kodla ve tek kullanımlık kodlarla arka arkaya işlemlerde yeni kod beklemekle çok yorucuydu. §3 şöyle değişir:
+
+1. **Pencere (sudo kipi), 15 dakika.** Başarılı bir kanıttan sonra aynı panel oturumu 15 dakika boyunca sıradan hassas işlemler için yeniden sorulmaz.
+   - **Bağ:** pencere oturuma bağlıdır: Medusa'nın oturum çerezinin (express-session) kimliği, istek oturumun kendi kişisi adına yapılıyorsa (`currentStaffSession`: oturumdaki `actor_id` = istekteki `actor_id`, yanında `Authorization` başlığı yok). Bearer token'la (ya da çerezin yanında başka bir kimlik bilgisiyle) gelen istekte pencere yoktur, her seferinde kanıt istenir: Medusa'nın token'larında oturum ya da `jti` yok, token'a pencere bağlamak token'ı çalanın da penceresi olurdu.
+   - **Depo:** Redis'te mağazanın ad alanında, kişi başına bir hash (`qt:staff:<ns>:reauth-window:<user_id>`), alan oturum kimliğinin anahtarlı özeti (`hashPii`, ham kimlik saklanmaz), değer bitiş zamanı. Redis yoksa süreç belleği. Okunamazsa pencere yok sayılır (kanıt istenir).
+   - **Süre:** kanıt anından sabit 15 dakika; kullanmak uzatmaz. Yeni bir kanıt (ör. katı bir işlemin kodu) pencereyi o andan yeniden açar.
+   - **Kapanma:** çıkışta (`DELETE /auth/session`) o oturumunki; kendi şifresini değiştirince (`/admin/staff/me/password`) ve şifre sıfırlama bağlantısıyla şifre değişince, kendi 2FA'sını kurunca ya da kapatınca, sahip kişinin 2FA'sını sıfırlayınca, rolü değişince ve ekipten çıkarılınca kişinin bütün pencereleri. "Diğer oturumları kapat" ve şifre değişikliği oturumları zaten bitirir ya da yeniler; eski kimliğin penceresi yeni kimlikte geçmez.
+   - **Denetim:** kanıt eskisi gibi işlemin kendisiyle birlikte kaydedilir; pencereyle geçen istek ayrıca kayıt yazmaz, işlemin kendi denetim kaydı yazılmaya devam eder.
+2. **Şifre 2FA açıkken de kanıttır** (sıradan işlemler için). Panel penceresi 2FA açıkken "Uygulama kodu" ve "Şifre" sekmeleri sunar.
+3. **Katı işlemler (`requireStrictReauth`)** her seferinde taze kanıt ister: pencere geçmez; 2FA açıkken yalnız uygulama kodu ya da kurtarma kodu, şifre değil (şifre denenmeden ve yanlış sayılmadan 428 `staff.reauth_code_required`); 2FA yoksa şifre. Liste (`api/http/reauth-routes.ts`, `staff-account-routes.ts`):
+   - ödeme sağlayıcısı hesapları (PayTR, iyzico: `POST`/`DELETE /admin/integrations/credentials/:provider`); diğer sağlayıcılar (kargo, SMS, e-posta, yapay zekâ, pazaryeri, göç) sıradan;
+   - havale/EFT hesapları (`platform-settings/bank_transfer`);
+   - ekip 2FA zorunluluğunu kapatma, kendi 2FA'sını kapatma, bir kişinin 2FA'sını sıfırlama;
+   - sahip yapma, sahibin rolünü değiştirme ya da onu çıkarma (sahiplik devri bu yolla yapılır);
+   - API anahtarı oluşturma;
+   - yeni kurtarma kodu üretme ve 2FA etkeni onaylama: şifre artık kanıt olduğu için, şifreyi bilen çalınmış oturum kendi kurtarma kodlarını ya da kendi uygulamasını ekleyip katı işlemleri de geçebilirdi. Kurulumda henüz etken olmadığından kanıt eskisi gibi şifredir;
+   - kendi şifresini ve giriş adresini değiştirme (2FA açıkken; mevcut şifre zaten formda istenir, ikinci kanıtın şifre ya da şifreyle açılmış pencere olması 2FA'yı boşa çıkarırdı).
+4. **Değişmeyenler:** başlıklar (gövde değil), yanlış kanıt sayacı (15 dakikada 10, günde 30; dakikada 10 kanıt), TOTP kodunun tek kullanımı, sabit zamanlı karşılaştırmalar (Medusa'nın `emailpass` ve MFA doğrulaması).
+5. **Panel:** `withReauth(call, { strict })`: çağrı önce kanıtsız yapılır, pencere açıksa sunucu geçirir; 428 gelirse pencere açılır. Katı çağrılarda pencere yalnız kod alanını ve tek satırlık açıklamayı gösterir. SDK hata gövdesinden yalnız cümleyi taşıdığı için katılık sunucunun yanıtından okunamaz; katı çağrılar panelde işaretlidir, sunucu yine kendisi karar verir.

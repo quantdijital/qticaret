@@ -60,27 +60,34 @@ export const useUpdateProfile = () =>
     sdk.client.fetch<MyProfile>("/admin/staff/me/profile", { method: "POST", body })
   )
 
+// The current password is typed in the form: the proof asked beside it is the code (strict)
+const CODE_ONLY = { strict: true }
+
 /** The password, with the current one; with 2FA on, its code is asked too (adr/0040 §3). */
 export const useChangePassword = () =>
   useAccountMutation((body: { current_password: string; new_password: string }) =>
-    withReauth((extra) =>
-      sdk.client.fetch<{ changed: boolean; sessions_ended: number }>("/admin/staff/me/password", {
-        method: "POST",
-        body,
-        ...extra,
-      })
+    withReauth(
+      (extra) =>
+        sdk.client.fetch<{ changed: boolean; sessions_ended: number }>("/admin/staff/me/password", {
+          method: "POST",
+          body,
+          ...extra,
+        }),
+      CODE_ONLY
     )
   )
 
 /** A new sign-in address: nothing changes until the link sent there is opened. */
 export const useRequestEmailChange = () =>
   useAccountMutation((body: { email: string; current_password: string }) =>
-    withReauth((extra) =>
-      sdk.client.fetch<{ sent: boolean; expires_at: string }>("/admin/staff/me/email", {
-        method: "POST",
-        body,
-        ...extra,
-      })
+    withReauth(
+      (extra) =>
+        sdk.client.fetch<{ sent: boolean; expires_at: string }>("/admin/staff/me/email", {
+          method: "POST",
+          body,
+          ...extra,
+        }),
+      CODE_ONLY
     )
   )
 
