@@ -6,6 +6,7 @@ import { Hub, SideNav } from "./AccountNav"
 import { Addresses } from "./Addresses"
 import { Favorites } from "./Favorites"
 import { LatestOrder } from "./LatestOrder"
+import { LegacyOrders } from "./LegacyOrders"
 import { NoOrders, OrderRow } from "./Orders"
 import { Profile } from "./Profile"
 import { StartAisles } from "./StartAisles"
@@ -85,12 +86,16 @@ function Overview({ view, t, actions }: Page) {
   )
 }
 
-/** Every order, ten a page; none yet: the way to the shop and its categories. */
+/**
+ * Every order, ten a page; none yet: the way to the shop and its
+ * categories. Under them the previous site's orders, when there are any.
+ */
 function Orders({ view, t }: Page) {
   if (view.orders.length === 0) {
     return (
       <>
         <NoOrders t={t} />
+        <LegacyOrders legacy={view.legacyOrders} t={t} />
         <StartAisles
           id="siparis-kategoriler"
           title={t("home.shop_categories")}
@@ -107,6 +112,7 @@ function Orders({ view, t }: Page) {
         ))}
       </ul>
       {view.pagination && <Pager pagination={view.pagination} t={t} />}
+      <LegacyOrders legacy={view.legacyOrders} t={t} />
     </>
   )
 }
