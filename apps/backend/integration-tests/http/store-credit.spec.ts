@@ -1,5 +1,6 @@
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { createAdminUser } from "../helpers/admin"
+import { settleCheckoutRecords } from "../helpers/checkout-records"
 import { registerCustomer } from "../helpers/customer"
 import type { TestCustomer } from "../helpers/customer"
 import { cardAccount, checkout, shippedCart } from "../helpers/gift-cards"
@@ -186,6 +187,8 @@ medusaIntegrationTestRunner({
         })
       )
       expect(credits.reduce((sum, credit) => sum + credit, 0)).toBe(debits)
+      // A checkout record Medusa's engine left unfinished is closed (helpers/checkout-records.ts)
+      await settleCheckoutRecords(getContainer())
     })
   },
 })

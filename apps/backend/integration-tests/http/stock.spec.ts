@@ -1,6 +1,8 @@
 import { Modules } from "@medusajs/framework/utils"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
+import { isStockRefusal } from "../../src/lib/stock/refusals"
 import { createAdminUser } from "../helpers/admin"
+import { settleCheckoutRecords } from "../helpers/checkout-records"
 import type { HttpClient } from "../helpers/http"
 import { settle } from "../helpers/http"
 import { firstLineOf, orderOne, stockShop, stockedProduct } from "../helpers/stock"
@@ -37,9 +39,26 @@ medusaIntegrationTestRunner({
       const { variantId, itemId } = await product("son-kupa", 1)
       const results = await Promise.allSettled([order(variantId), order(variantId)])
       expect(results.filter((result) => result.status === "fulfilled")).toHaveLength(1)
-      expect(results.filter((result) => result.status === "rejected")).toHaveLength(1)
-      // One reservation and never more than the shelf holds
+      // The other is told the shelf is empty, not refused for anything else
+      const refusals = results.flatMap((result) =>
+        result.status === "rejected" ? [result.reason as unknown] : []
+      )
+      expect(refusals).toHaveLength(1)
+      expect(isStockRefusal(refusals[0])).toBe(true)
+      // One order, one reservation and never more than the shelf holds: the
+      // refused checkout's order was taken back
+      const container = getContainer()
+      expect(
+        await container.resolve(Modules.ORDER).listOrders({}, { select: ["id"] })
+      ).toHaveLength(1)
+      expect(
+        await container
+          .resolve(Modules.INVENTORY)
+          .listReservationItems({ inventory_item_id: itemId }, { select: ["id"] })
+      ).toHaveLength(1)
       expect(await level(itemId)).toEqual({ stocked: 1, reserved: 1 })
+      // A checkout record Medusa's engine left unfinished is closed (helpers/checkout-records.ts)
+      await settleCheckoutRecords(container)
     })
 
     it("gives the reservation back when an order is canceled", async () => {
