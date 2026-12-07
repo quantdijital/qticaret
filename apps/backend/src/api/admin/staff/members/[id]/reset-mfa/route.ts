@@ -3,6 +3,7 @@ import { MedusaError, Modules } from "@medusajs/framework/utils"
 import { ValidationError } from "../../../../../../lib/errors"
 import { resetStaffMfaWorkflow } from "../../../../../../workflows/staff/mfa"
 import { tellMfaChanged } from "../../../../../http/mfa-notice"
+import { endReauthWindows } from "../../../../../http/reauth-window"
 
 /**
  * POST /admin/staff/members/:id/reset-mfa (owner; F12.6, adr/0040): a
@@ -21,6 +22,8 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
     throw new MedusaError(MedusaError.Types.NOT_FOUND, "staff.unknown")
   }
   const { result } = await resetStaffMfaWorkflow(req.scope).run({ input: { email: user.email } })
+  // Their 2FA is off: a step-up window opened with it ends (adr/0040 Ek 2026-12-07)
+  await endReauthWindows(id)
   if (result > 0) {
     tellMfaChanged(req.scope, id, "reset")
   }

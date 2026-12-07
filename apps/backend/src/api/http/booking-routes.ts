@@ -14,6 +14,7 @@ import { AdminPostRevealTaxId } from "../admin/customers/[id]/billing-profile/re
 import { Program } from "../../lib/booking/program"
 import { validateBodyByLocale } from "./translation-body"
 import { AdminTranslateProgram } from "./translation-validators-listing"
+import { piiReveals } from "./pii-reveal-limit"
 import { requireReauth } from "./reauth"
 import { requireFeature } from "./require-feature"
 
@@ -85,6 +86,7 @@ export const BOOKING_ROUTES = [
     middlewares: [
       requireFeature(CATALOG_BOOKING),
       requireReauth(),
+      piiReveals,
       validateAndTransformBody(AdminPostRevealTaxId),
     ],
   },
