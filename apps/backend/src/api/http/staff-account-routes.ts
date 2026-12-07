@@ -13,7 +13,7 @@ import {
 import { requireUserActor } from "./actor"
 import { proveOwnPassword } from "./own-password"
 import { rateLimit } from "./rate-limit"
-import { callerHasFactor, requireReauth, requireStrictReauth } from "./reauth"
+import { callerHasFactor, requireStrictReauth } from "./reauth"
 import { endSessionWindow } from "./reauth-window"
 import { noteSessionEnd, noteSessionStart } from "./staff-sessions"
 
@@ -91,14 +91,14 @@ export const STAFF_ACCOUNT_ROUTES = [
       validateAndTransformBody(AdminPostStaffEmailConfirm),
     ],
   },
-  // Signing out elsewhere asks the proof too: a stolen session must not lock its owner out
+  // Signing out elsewhere asks a fresh proof (strict, review L5): a stolen session must not lock its owner out
   {
     matcher: "/admin/staff/me/sessions/end-others",
     methods: ["POST" as const],
     middlewares: [
       requireUserActor,
       validateAndTransformBody(AdminPostStaffEndSessions),
-      requireReauth(),
+      requireStrictReauth(),
     ],
   },
   { matcher: "/auth/session", methods: ["POST" as const], middlewares: [noteSessionStart] },

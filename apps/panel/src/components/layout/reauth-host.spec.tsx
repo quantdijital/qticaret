@@ -99,6 +99,28 @@ describe("ReauthHost", () => {
     await expect(result).resolves.toBe("done")
   })
 
+  it("opens each ask on the app's code, though the last one used the password", async () => {
+    staff.mfa.enabled = true
+    const user = userEvent.setup()
+    render(<ReauthHost />)
+    const first = sensitive({ "x-reauth-method": "password", "x-reauth-secret": "dogru" })
+    await user.click(await screen.findByRole("tab", { name: "Şifre" }))
+    await user.type(screen.getByLabelText("Şifre"), "dogru")
+    await user.click(screen.getByRole("button", { name: "Doğrula" }))
+    await expect(first.result).resolves.toBe("done")
+
+    const second = sensitive({ "x-reauth-method": "totp", "x-reauth-secret": "123456" })
+
+    expect(await screen.findByLabelText("Doğrulama kodu")).toBeInTheDocument()
+    expect(screen.getByRole("tab", { name: "Uygulama kodu" })).toHaveAttribute(
+      "aria-selected",
+      "true"
+    )
+    await user.type(screen.getByLabelText("Doğrulama kodu"), "123456")
+    await user.click(screen.getByRole("button", { name: "Doğrula" }))
+    await expect(second.result).resolves.toBe("done")
+  })
+
   it("asks only the code for a strict change, and says why", async () => {
     staff.mfa.enabled = true
     const user = userEvent.setup()

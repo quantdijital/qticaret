@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import type { StaffRole } from "@/features/auth/api/staff"
 import { responseFailure } from "@/lib/errors"
-import { withReauth } from "@/lib/reauth"
+import { withReauth, withStrictReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 
 /** `GET /admin/staff/me/profile` (the owner, 2026-11-06): the signed-in member's own account. */
@@ -94,7 +94,7 @@ export const useRequestEmailChange = () =>
 /** Signing out everywhere but here: the proof is asked. */
 export const useEndOtherSessions = () =>
   useAccountMutation(() =>
-    withReauth((extra) =>
+    withStrictReauth((extra) =>
       sdk.client.fetch<{ ended: number }>("/admin/staff/me/sessions/end-others", {
         method: "POST",
         body: {},

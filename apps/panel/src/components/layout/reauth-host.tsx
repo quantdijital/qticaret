@@ -40,6 +40,8 @@ export function ReauthHost() {
   useEffect(() => {
     setReauthAsker((next) => {
       setSecret("")
+      // Each ask opens on the app's code, whatever the last one used (review INFO)
+      setWay("code")
       setAsk(next)
     })
     return () => {

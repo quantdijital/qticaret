@@ -3,7 +3,7 @@ import { toast } from "sonner"
 import { z } from "zod"
 import { errorText } from "@/lib/errors"
 import { i18next } from "@/lib/i18n"
-import { isReauthCancelled, withReauth } from "@/lib/reauth"
+import { isReauthCancelled, withStrictReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 
 /**
@@ -85,7 +85,7 @@ export function useForwardingChange(done?: (change: ForwardingChange) => void) {
   return useMutation({
     mutationFn: async (change: ForwardingChange) =>
       emailForwardingSchema.parse(
-        await withReauth((extra) =>
+        await withStrictReauth((extra) =>
           sdk.client.fetch("/admin/messaging/email-forwarding", {
             method: "POST",
             body: change,

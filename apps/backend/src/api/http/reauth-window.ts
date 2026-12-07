@@ -7,7 +7,7 @@ import type {
 import { hashPii, parseKey } from "@qticaret/server-kit"
 import { parseEnv } from "../../lib/env"
 import { errorSummary, logger } from "../../lib/logging"
-import { REAUTH_WINDOW_MS, reauthWindowStore } from "../../lib/staff/reauth-window"
+import { reauthWindowStore } from "../../lib/staff/reauth-window"
 import type { ReauthWindowStore } from "../../lib/staff/reauth-window"
 import { currentStaffSession } from "./staff-sessions"
 
@@ -48,8 +48,13 @@ export async function windowOpen(
     return false
   }
   try {
-    const until = await (store ?? reauthWindowStore()).until(binding.userId, binding.session)
-    return until !== null && until > now
+    const windows = store ?? reauthWindowStore()
+    const [entry, epoch] = await Promise.all([
+      windows.entry(binding.userId, binding.session),
+      windows.epoch(binding.userId),
+    ])
+    // A proof begun at or before the member's windows were all closed opens nothing (L3)
+    return entry !== null && entry.until > now && (epoch === null || entry.provedAt > epoch)
   } catch (error) {
     // Unreadable: the proof is asked, as without a window
     logger.warn({ event: "staff.reauth_window_unreadable", err: errorSummary(error) })
@@ -57,18 +62,22 @@ export async function windowOpen(
   }
 }
 
-/** Opens the session's window from now, after a proof; nothing for a request without one. */
+/**
+ * Opens the session's window for a proof that started at `provedAt` (read
+ * before the proof was checked), for a quarter hour from then; nothing
+ * for a request without a session.
+ */
 export async function openWindow(
   req: MedusaRequest,
-  store?: ReauthWindowStore,
-  now: number = Date.now()
+  provedAt: number,
+  store?: ReauthWindowStore
 ): Promise<void> {
   const binding = windowBindingOf(req)
   if (!binding) {
     return
   }
   await (store ?? reauthWindowStore())
-    .grant(binding.userId, binding.session, now + REAUTH_WINDOW_MS)
+    .grant(binding.userId, binding.session, provedAt)
     .catch((error: unknown) => {
       logger.warn({ event: "staff.reauth_window_unsaved", err: errorSummary(error) })
     })

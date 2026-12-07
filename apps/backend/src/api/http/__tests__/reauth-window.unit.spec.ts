@@ -4,6 +4,7 @@ import { logger } from "../../../lib/logging"
 import { createMemoryStore } from "../../../lib/security/rate-limit"
 import { REAUTH_WINDOW_MS, createMemoryReauthWindowStore } from "../../../lib/staff/reauth-window"
 import { requireReauth, requireStrictReauth } from "../reauth"
+import { reauthNote } from "../reauth-mark"
 import { endReauthWindows, endSessionWindow, windowBindingOf } from "../reauth-window"
 import { fakeRequest, fakeResponse } from "./fakes"
 
@@ -27,17 +28,20 @@ interface Fake {
   factor?: boolean
   sid?: string | null
   user?: string
+  /** Runs while the password is being checked: a change made meanwhile. */
+  duringProof?: () => Promise<void>
 }
 
-function request({ headers = {}, factor = false, sid = "sess_1", user = "user_1" }: Fake) {
+function request(fake: Fake) {
+  const { headers = {}, factor = false, sid = "sess_1", user = "user_1", duringProof } = fake
   const auth = {
     listAuthMfa: () => Promise.resolve(factor ? [{ id: "mfa_1" }] : []),
-    authenticate: (_provider: string, { body }: { body: { password: string } }) =>
-      Promise.resolve(
-        body.password === PASSWORD
-          ? { success: true, authIdentity: { id: `authid_${user}` } }
-          : { success: false }
-      ),
+    authenticate: async (_provider: string, { body }: { body: { password: string } }) => {
+      await duringProof?.()
+      return body.password === PASSWORD
+        ? { success: true, authIdentity: { id: `authid_${user}` } }
+        : { success: false }
+    },
     createAuthMfaChallenge: () => Promise.resolve({ id: "chal_1" }),
     verifyAuthMfaChallenge: ({ code }: { code: string }) =>
       code === CODE || code === RECOVERY
@@ -140,6 +144,47 @@ describe("the step-up window (adr/0040 Ek 2026-12-07)", () => {
     await endReauthWindows("user_1")
     expect((await run(request({}))).status).toBe(428)
     expect((await run(request({ sid: "sess_2" }))).status).toBe(428)
+  })
+})
+
+describe("a proof in flight while the member's windows close (review L3)", () => {
+  it("passes its own request but opens no window", async () => {
+    const proved = await run(
+      request({
+        headers: byPassword(),
+        duringProof: async () => {
+          now += 10
+          await endReauthWindows("user_1")
+          now += 10
+        },
+      })
+    )
+
+    expect(proved.status).toBe(0)
+    expect((await run(request({}))).status).toBe(428)
+  })
+
+  it("leaves a proof begun after the closing its window", async () => {
+    await endReauthWindows("user_1")
+    now += 1
+    await run(request({ headers: byPassword() }))
+
+    expect((await run(request({}))).status).toBe(0)
+  })
+})
+
+describe("how the request passed, for its audit entry (review L4)", () => {
+  it("is a proof, then the window; nothing where none was asked", async () => {
+    const proved = request({ headers: byPassword() })
+    await run(proved)
+    const covered = request({})
+    await run(covered)
+    const refused = request({})
+    await run(refused, true)
+
+    expect(reauthNote(proved)).toEqual({ reauth: "proof" })
+    expect(reauthNote(covered)).toEqual({ reauth: "window" })
+    expect(reauthNote(refused)).toEqual({})
   })
 })
 

@@ -1,5 +1,5 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { withReauth } from "@/lib/reauth"
+import { withReauth, withStrictReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 
 /** Who issues the shop's invoices (F8, adr/0034 §1; BirFatura pulls them, adr/0072). */
@@ -132,7 +132,7 @@ export function useMakeBirfaturaToken() {
   return useMutation({
     gcTime: 0,
     mutationFn: () =>
-      withReauth((extra) =>
+      withStrictReauth((extra) =>
         sdk.client.fetch<{ token: string; birfatura: BirfaturaStatus }>(`${BIRFATURA_URL}/token`, {
           method: "POST",
           body: {},

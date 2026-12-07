@@ -1,7 +1,7 @@
 import { queryOptions, useMutation, useQueryClient } from "@tanstack/react-query"
 import type { StaffRole } from "@/features/auth/api/staff"
 import { PLAN_KEY } from "@/features/settings/api/plan"
-import { withReauth } from "@/lib/reauth"
+import { withReauth, withStrictReauth } from "@/lib/reauth"
 import { sdk } from "@/lib/sdk"
 
 export type InvitableRole = Exclude<StaffRole, "owner">
@@ -97,14 +97,14 @@ export const useRemoveMember = () =>
 /** Someone new on the team: asked to prove oneself again (adr/0040 §3). */
 export const useInvite = () =>
   useTeamMutation((body: { email: string; role: InvitableRole }) =>
-    withReauth((extra) =>
+    withStrictReauth((extra) =>
       sdk.client.fetch<MadeInvite>("/admin/staff/invites", { method: "POST", body, ...extra })
     )
   )
 
 export const useResendInvite = () =>
   useTeamMutation((id: string) =>
-    withReauth((extra) =>
+    withStrictReauth((extra) =>
       sdk.client.fetch<MadeInvite>(`/admin/staff/invites/${encodeURIComponent(id)}/resend`, {
         method: "POST",
         body: {},

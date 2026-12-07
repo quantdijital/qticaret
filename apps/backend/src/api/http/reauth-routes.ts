@@ -5,6 +5,7 @@ import type StaffRolesModuleService from "../../modules/staff-roles/service"
 import { requireReauth, requireStrictReauth, signInCodeOnce } from "./reauth"
 import { endOwnWindows } from "./reauth-window"
 import { noteMfaChange } from "./mfa-notice"
+import { piiReveals } from "./pii-reveal-limit"
 
 const param = (req: MedusaRequest, name: string) =>
   (req.params as Record<string, string | undefined>)[name] ?? ""
@@ -14,11 +15,16 @@ const body = (req: MedusaRequest) => (req.body ?? {}) as Record<string, unknown>
 const isOwner = async (req: MedusaRequest, userId: string) =>
   (await req.scope.resolve<StaffRolesModuleService>(STAFF_ROLES_MODULE).roleOf(userId)) === "owner"
 
-/** The accounts money is taken through: their keys are a strict change (adr/0040 Ek 2026-12-07). */
-export const PAYMENT_CREDENTIAL_PROVIDERS: readonly string[] = ["paytr", "iyzico"]
+/**
+ * Accounts whose keys are a strict change (adr/0040 Ek 2026-12-07): the
+ * ones money is taken through, and the shop's own mail and SMS senders
+ * (whoever holds them writes to shoppers in the shop's name, codes and
+ * password links included; security review 2026-12-07 M1).
+ */
+export const STRICT_CREDENTIAL_PROVIDERS: readonly string[] = ["paytr", "iyzico", "smtp", "netgsm"]
 
-const paymentAccount = (req: MedusaRequest) =>
-  PAYMENT_CREDENTIAL_PROVIDERS.includes(param(req, "provider"))
+const strictAccount = (req: MedusaRequest) =>
+  STRICT_CREDENTIAL_PROVIDERS.includes(param(req, "provider"))
 
 const ownerChange = async (req: MedusaRequest) =>
   body(req)["role"] === "owner" || (await isOwner(req, param(req, "id")))
@@ -29,38 +35,37 @@ const ownerChange = async (req: MedusaRequest) =>
  * session could use to reach the shop's money or data, or to keep its hold. The route's
  * section and member come from Express's own parameters: decoded, as the
  * route reads them. adr/0040 Ek 2026-12-07: one proof covers the session's
- * next quarter hour; the strict ones (`requireStrictReauth`: payment
- * accounts and the bank account, a new API key, an owner made or unmade,
- * 2FA turned off or its codes made anew) ask a fresh code every time.
+ * next quarter hour; the strict ones (`requireStrictReauth`: payment, mail
+ * and SMS accounts, the bank account, a new API key, webhooks' addresses
+ * and secrets, invitations, an owner made or unmade, 2FA turned off or its
+ * codes made anew) ask a fresh proof every time, with 2FA on its code.
  */
 export const REAUTH_ROUTES = [
   // The shop's provider accounts: details, merchant number, test mode, or gone.
-  // A payment provider's keys are strict: where the shop's money goes
+  // Payment, mail and SMS accounts are strict: the shop's money and its voice
   {
     matcher: "/admin/integrations/credentials/:provider",
     methods: ["POST" as const, "DELETE" as const],
-    middlewares: [
-      requireReauth((req) => !paymentAccount(req)),
-      requireStrictReauth(paymentAccount),
-    ],
+    middlewares: [requireReauth((req) => !strictAccount(req)), requireStrictReauth(strictAccount)],
   },
   // A new key reaches the shop's data from outside; so does a hook's address
+  // and its signing secret (all strict, security review 2026-12-07 M2)
   {
     matcher: "/admin/api-access",
     methods: ["POST" as const],
     middlewares: [requireStrictReauth()],
   },
-  { matcher: "/admin/webhooks", methods: ["POST" as const], middlewares: [requireReauth()] },
+  { matcher: "/admin/webhooks", methods: ["POST" as const], middlewares: [requireStrictReauth()] },
   // A new signing secret: whoever holds it can sign as the shop
   {
     matcher: "/admin/webhooks/:id/rotate-secret",
     methods: ["POST" as const],
-    middlewares: [requireReauth()],
+    middlewares: [requireStrictReauth()],
   },
   {
     matcher: "/admin/webhooks/:id",
     methods: ["POST" as const],
-    middlewares: [requireReauth((req) => body(req)["url"] !== undefined)],
+    middlewares: [requireStrictReauth((req) => body(req)["url"] !== undefined)],
   },
   // Where shoppers' transfers go; the team's 2FA turned off: both strict
   {
@@ -75,11 +80,11 @@ export const REAUTH_ROUTES = [
     ],
   },
   // Someone new on the team: their access outlives the session that asked.
-  // A resend hands out a fresh link too, an expired invitation's included
+  // A resend hands out a fresh link too, an expired invitation's included (strict, M2)
   ...["/admin/staff/invites", "/admin/staff/invites/:id/resend"].map((matcher) => ({
     matcher,
     methods: ["POST" as const],
-    middlewares: [requireReauth()],
+    middlewares: [requireStrictReauth()],
   })),
   // An owner made or unmade, an owner taken off (strict), a member's 2FA reset (strict: 2FA off)
   {
@@ -97,11 +102,12 @@ export const REAUTH_ROUTES = [
     methods: ["POST" as const],
     middlewares: [requireStrictReauth()],
   },
-  // A customer's full tax id
+  // A customer's full tax id: ordinary (the window covers it), but a bounded
+  // number per member (security review 2026-12-07 L4)
   {
     matcher: "/admin/customers/:id/billing-profile/reveal",
     methods: ["POST" as const],
-    middlewares: [requireReauth()],
+    middlewares: [requireReauth(), piiReveals],
   },
   // One's own 2FA set up: without it, a stolen session would enrol its own
   // app and prove itself with that app's codes ever after. There is no

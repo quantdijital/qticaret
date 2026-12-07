@@ -112,9 +112,9 @@ function useAccountMutation<T>(call: (input: T) => Promise<AccountAnswer>) {
   })
 }
 
-// The accounts money is taken through: their keys ask the app's code (strict, adr/0040 Ek 2026-12-07)
-const PAYMENT_PROVIDERS: readonly string[] = ["paytr", "iyzico"]
-const proofFor = (provider: string) => ({ strict: PAYMENT_PROVIDERS.includes(provider) })
+// Payment, mail and SMS accounts ask the app's code (strict, adr/0040 Ek 2026-12-07, review M1)
+const STRICT_PROVIDERS: readonly string[] = ["paytr", "iyzico", "smtp", "netgsm"]
+const proofFor = (provider: string) => ({ strict: STRICT_PROVIDERS.includes(provider) })
 
 /** Saves after the provider accepted the details; refused ones come back as a 400 with the reason. */
 export const useSaveAccount = (provider: string) =>

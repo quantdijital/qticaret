@@ -17,6 +17,7 @@ import {
 import { parseEnv } from "../../lib/env"
 import { errorSummary, logger } from "../../lib/logging"
 import { sharedRateLimitStore } from "./rate-limit"
+import { markReauth } from "./reauth-mark"
 import { openWindow, windowOpen } from "./reauth-window"
 import { rejectRequest } from "./reject"
 
@@ -187,6 +188,7 @@ export function requireReauth(when?: When, options: ReauthOptions = {}) {
       return
     }
     if (!strict && (await windowOpen(req))) {
+      markReauth(req, "window")
       next()
       return
     }
@@ -203,6 +205,9 @@ export function requireReauth(when?: When, options: ReauthOptions = {}) {
       return
     }
     const secret = secretOf(method, raw)
+    // Read before the proof is checked: a change that closes the member's
+    // windows while it is checked leaves it opening nothing (review L3)
+    const provedAt = Date.now()
     const verdict: Verdict =
       secret !== null && secret !== "" && (METHODS as readonly string[]).includes(method)
         ? await proves(req, identity, method as Method, secret, strict).catch(
@@ -222,7 +227,8 @@ export function requireReauth(when?: When, options: ReauthOptions = {}) {
       reject(req, res, 428, "reauth_failed")
       return
     }
-    await openWindow(req)
+    await openWindow(req, provedAt)
+    markReauth(req, "proof")
     next()
   }
 }

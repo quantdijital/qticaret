@@ -92,5 +92,10 @@ export async function withReauth<T>(
   }
 }
 
+/** `withReauth` for a strict change: with 2FA on, the dialog asks the code only. */
+export const withStrictReauth = <T>(
+  call: (extra: { headers?: Record<string, string> }) => Promise<T>
+): Promise<T> => withReauth(call, { strict: true })
+
 export const isReauthCancelled = (error: unknown): boolean =>
   (error as { cancelled?: unknown } | null)?.cancelled === true

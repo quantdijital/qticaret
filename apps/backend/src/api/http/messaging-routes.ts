@@ -18,7 +18,7 @@ import {
 } from "../admin/messaging/suppressions/validators"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
-import { requireReauth } from "./reauth"
+import { requireStrictReauth } from "./reauth"
 
 /**
  * docs/27 M6 (review O6): what sends the shop's mail somewhere new asks the
@@ -92,7 +92,7 @@ export const MESSAGING_ROUTES = [
       requireUserActor,
       perStaff(),
       validateAndTransformBody(AdminPostEmailForwarding),
-      requireReauth((req) => forwardingNeedsReauth(req.validatedBody)),
+      requireStrictReauth((req) => forwardingNeedsReauth(req.validatedBody)),
     ],
   },
   // docs/27 M5: the automations' opens and clicks, numbers only

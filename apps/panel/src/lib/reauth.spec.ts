@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { ReauthCancelled, setReauthAsker, withReauth } from "./reauth"
+import { ReauthCancelled, setReauthAsker, withReauth, withStrictReauth } from "./reauth"
 import type { ReauthAsk } from "./reauth"
 
 const refused = (status: number) => Object.assign(new Error("refused"), { status })
@@ -45,8 +45,9 @@ describe("withReauth (adr/0040 §3)", () => {
 
     await withReauth(call())
     await withReauth(call(), { strict: true })
+    await withStrictReauth(call())
 
-    expect(asks.map((ask) => ask.strict)).toEqual([false, true])
+    expect(asks.map((ask) => ask.strict)).toEqual([false, true, true])
   })
 
   it("gives up when the person closes the dialog, and passes other failures on", async () => {
