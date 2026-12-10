@@ -97,7 +97,7 @@ SHOTS.push(
     scenario: "busy",
     act: async (page) => {
       await page.getByRole("button", { name: "Plan değiştir" }).click({ timeout: 5000 })
-      await page.getByRole("radio").last().click({ timeout: 5000 })
+      await page.getByRole("radio", { name: /Profesyonel/ }).click({ timeout: 5000 })
     },
   },
   {

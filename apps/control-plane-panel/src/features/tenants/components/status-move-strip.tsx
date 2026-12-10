@@ -47,12 +47,7 @@ export function StatusMoveStrip({
   return (
     <InlineConfirm
       title={t(`statusMove.${move}.title`, { name })}
-      text={
-        <>
-          <p>{t(`statusMove.${move}.text`)}</p>
-          <p className="mt-1">{t("statusMove.reasonHelp")}</p>
-        </>
-      }
+      text={t(`statusMove.${move}.text`)}
       tone={move === "suspend" ? "destructive" : "default"}
       reasonPlaceholder={t(
         move === "suspend" ? "common.placeholder.suspendReason" : "common.placeholder.resumeReason"

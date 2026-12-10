@@ -14,6 +14,7 @@ import type { ChargeMode } from "./charge-action-form"
 /** The facts a row does not already show: days, list price, how it was settled. */
 function chargeFacts(t: TFunction, charge: Charge): [string, ReactNode][] {
   const rows: [string, ReactNode][] = [
+    [t("billing.charge.due"), formatDate(charge.due_on)],
     [t("billing.charge.graceEnds"), formatDate(charge.grace_ends_on)],
   ]
   if (charge.amount !== charge.list_amount) {

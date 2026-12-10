@@ -113,6 +113,8 @@ function ChargesCard({ tenantId, detail }: { tenantId: string; detail: Subscript
     {
       key: "due",
       header: t("billing.charge.due"),
+      // Narrow cards keep the toggle in view; the open row says the day too
+      className: "hidden xl:table-cell",
       cell: (row) => formatDate(row.due_on),
     },
     {
