@@ -1,6 +1,7 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { MedusaError } from "@medusajs/framework/utils"
 import { parseEnv } from "../../../../../../lib/env"
+import { shopDomainsOf } from "../../../../../../lib/tenants/domain-env"
 import { customHostnameProblem, normalizeHostname } from "../../../../../../lib/tenants/hostname"
 import { addDomainWorkflow } from "../../../../../../workflows/tenants/tenant-domains"
 import { noteAuditChanges } from "../../../../../http/audit"
@@ -10,7 +11,8 @@ import type { PostDomainType } from "../../validators"
 /**
  * POST /admin/cp/tenants/:id/domains (owner, operator): the shop's own
  * domain recorded, its DNS check pending (F16.7). A name under the
- * platform's domain is the platform's to give (`cp.domain_platform`).
+ * platform's domain or the storefront domain is the platform's to give
+ * (`cp.domain_platform`).
  */
 export async function POST(
   req: AuthenticatedMedusaRequest<PostDomainType>,
@@ -18,7 +20,7 @@ export async function POST(
 ): Promise<void> {
   const tenant = await tenantParam(req)
   const hostname = normalizeHostname(req.validatedBody.hostname)
-  const problem = customHostnameProblem(hostname, parseEnv().PLATFORM_DOMAIN)
+  const problem = customHostnameProblem(hostname, shopDomainsOf(parseEnv()))
   if (problem) {
     throw new MedusaError(MedusaError.Types.INVALID_DATA, problem)
   }

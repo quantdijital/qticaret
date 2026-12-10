@@ -1,24 +1,40 @@
-# A shop's panel: https://<shop-no>.panel.${QT_DOMAIN} (adr/0091 §3.1). The
-# one panel build for every shop at the root, the shop's backend for the
-# backend's paths (apps/panel/vite.config.ts BACKEND_PATHS, plus /hooks
-# and security.txt, docs/25 A4). The backend is found by name through
-# Docker's DNS, so a new shop needs no reload; an unknown or stopped shop
-# gets the "mağaza bulunamadı" page.
+# Every <name>.${QT_DOMAIN} the fixed platform hosts (cp., files., panel.:
+# exact names, they win over this wildcard) do not claim (adr/0091,
+# addendum 2026-12-02 §1, §4.4). The first label decides ($qt_site, 00-http):
+#
+# - <code>.${QT_DOMAIN}: the shop's panel. The one panel build for every
+#   shop at the root, the shop's backend for the backend's paths
+#   (apps/panel/vite.config.ts BACKEND_PATHS, plus /hooks and security.txt,
+#   docs/25 A4) at <code>.k.${QT_TENANT_ZONE}.
+# - <code>-vitrin.${QT_DOMAIN}: the shop's fallback storefront while no
+#   storefront domain is set (<code>.v.${QT_TENANT_ZONE}); once one is set,
+#   301 to <code>.<storefront domain> (50-storefront.conf). A bound primary
+#   own domain takes it first (301 there).
+#
+# One server, not two wildcards: both forms share *.${QT_DOMAIN}. Names are
+# resolved through Docker's DNS, so a new shop needs no reload; an unknown
+# or stopped shop gets the "mağaza bulunamadı" page. Any other first label
+# (not a shop code, a deeper name) is closed (444).
 server {
     listen 443 ssl;
     http2 on;
-    server_name *.panel.${QT_DOMAIN};
+    server_name *.${QT_DOMAIN};
     include /etc/nginx/qt/tls-platform.conf;
 
-    # Only <shop-no>.panel.<domain> itself: no deeper name, no other number form
-    if ($host != "${qt_panel_shop}.panel.${QT_DOMAIN}") {
+    # Only <code>.<domain> or <code>-vitrin.<domain> itself, the code checked by its pattern
+    if ($host != "${qt_platform_host}") {
         return 444;
+    }
+    # The fallback storefront: every path there is the storefront's (/_qt_vitrin/
+    # below; the storefront gets the request as sent, $request_uri)
+    if ($qt_vitrin_code != "") {
+        rewrite ^ /_qt_vitrin$uri last;
     }
     if ($qt_tricky_path) {
         return 400;
     }
-    set $qt_backend "s${qt_panel_shop}.${QT_TENANT_ZONE}:9000";
-    set $qt_panel_csp "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://files.${QT_DOMAIN}; font-src 'self' data:; connect-src 'self' https://files.${QT_DOMAIN}; frame-src 'self' blob: https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://${qt_panel_shop}.shop.${QT_DOMAIN} ${qt_panel_primary_src}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
+    set $qt_backend "${qt_code}.k.${QT_TENANT_ZONE}:9000";
+    set $qt_panel_csp "default-src 'self'; script-src 'self' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' blob: https://files.${QT_DOMAIN}; font-src 'self' data:; connect-src 'self' https://files.${QT_DOMAIN}; frame-src 'self' blob: https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com https://${qt_fallback_store_host} ${qt_panel_primary_src}; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 
     root /srv/web/panel;
     limit_req zone=qt_req burst=200 nodelay;
@@ -91,6 +107,19 @@ server {
         proxy_set_header Content-Length "";
         proxy_connect_timeout 3s;
         proxy_read_timeout 5s;
+    }
+    # <code>-vitrin.<domain> (rewritten here above): its primary own domain,
+    # else the storefront domain's name once set, else the storefront itself
+    location ^~ /_qt_vitrin/ {
+        internal;
+        if ($qt_vitrin_primary != "") {
+            return 301 https://$qt_vitrin_primary$request_uri;
+        }
+        if ($qt_storefront_domain_set) {
+            return 301 https://${qt_vitrin_code}.${QT_STOREFRONT_DOMAIN}$request_uri;
+        }
+        set $qt_storefront "${qt_vitrin_code}.v.${QT_TENANT_ZONE}:8000";
+        include /etc/nginx/qt/storefront-pass.conf;
     }
     location @qt_shop_missing {
         root /etc/nginx/qt-errors;

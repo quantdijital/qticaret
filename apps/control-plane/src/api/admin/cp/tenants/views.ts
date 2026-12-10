@@ -10,6 +10,8 @@ import { omit } from "../../../../lib/omit"
 import { latestBackupViews } from "../../../../lib/provisioning/backups"
 import { removalProblem } from "../../../../lib/tenants/closure"
 import { closureEvidence } from "../../../../lib/tenants/closure-evidence"
+import { parseEnv } from "../../../../lib/env"
+import { panelHostname } from "../../../../lib/tenants/hostname"
 import { maskEmail, maskPhone } from "../../../../lib/tenants/mask"
 import { maskedTckn } from "../../../../lib/tenants/tckn"
 import type { CompanyRecord, NoteRecord, TenantRecord } from "../../../../modules/tenants/types"
@@ -111,6 +113,8 @@ export async function tenantDetail(
       id: tenant.id,
       slug: tenant.slug,
       shop_no: tenant.shop_no,
+      // Where its owner signs in (adr/0091 addendum 2026-12-02 §1), shown beside the number
+      panel_hostname: panelHostname(tenant.slug, parseEnv().PLATFORM_DOMAIN),
       name: tenant.name,
       status: tenant.status,
       status_changed_at: tenant.status_changed_at,

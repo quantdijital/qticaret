@@ -137,6 +137,18 @@ describe("storeRequest stays on the backend", () => {
     )
   })
 
+  it("lets the customer's old orders through: the list and one order (adr/0042 §4)", () => {
+    expect(storeUrl("/store/customers/me/legacy-orders", { limit: 10, offset: 0 }).href).toBe(
+      "http://backend.test/store/customers/me/legacy-orders?limit=10&offset=0"
+    )
+    expect(storeUrl("/store/customers/me/legacy-orders/lord_01ABC").pathname).toBe(
+      "/store/customers/me/legacy-orders/lord_01ABC"
+    )
+    expect(() => storeUrl("/store/customers/me/legacy-orders/..%2F..%2Fadmin")).toThrow(
+      StorePathError
+    )
+  })
+
   it("refuses an encoded slug with ../ (its slashes arrive as %2F) and sends nothing", async () => {
     const fetch = sent()
     const slug = "../../admin/users?all=1#x"

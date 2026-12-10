@@ -23,8 +23,8 @@ export const MAIL_MESSAGES_TR = {
   "owner_invite.action": "Hesabınızı oluşturmak için bağlantıyı açın:",
   "owner_invite.expiry":
     "Bağlantı yalnızca bir kez kullanılır. Süresi dolarsa platform ekibinden yeni bağlantı isteyin.",
-  "owner_invite.shop_no":
-    "Mağaza No'nuz: {shop_no}. Yönetim paneline daha sonra girerken önce bu numarayı, sonra e-posta adresinizi ve şifrenizi yazarsınız.",
+  "owner_invite.panel":
+    "Yönetim panelinizin adresi: {panel}. Hesabınızı oluşturduktan sonra panele her zaman bu adresten, e-posta adresiniz ve şifrenizle girersiniz; adresi yer imlerinize ekleyin.",
   "owner_invite.ignore": "Bu e-postayı beklemiyorsanız yok sayın.",
   "billing_reminder.subject.before": "{shop} aboneliği: ödeme günü {date}",
   "billing_reminder.subject.due": "{shop} aboneliği: ödeme günü bugün",
@@ -65,6 +65,12 @@ export const MAIL_MESSAGES_TR = {
   "forward_code.expiry": "Kod 24 saat geçerlidir.",
   "forward_code.ignore":
     "Bu isteği siz yapmadıysanız e-postayı yok sayın; kod girilmedikçe bu adrese hiçbir e-posta yönlendirilmez.",
+  "sign_in_locked.subject": "Quant Ticaret üst paneli: hesabınıza giriş deneniyor",
+  "sign_in_locked.intro":
+    "Üst panel hesabınıza {at} itibarıyla çok sayıda hatalı şifreyle giriş denendi. Bu yüzden hesabınıza giriş {minutes} dakika durduruldu; süre dolunca yeniden giriş yapabilirsiniz. Açık oturumlarınız etkilenmez.",
+  "sign_in_locked.if_you": "Bu denemeleri siz yaptıysanız bir şey yapmanız gerekmez.",
+  "sign_in_locked.not_you":
+    "Siz yapmadıysanız şifrenizi yenileyin, iki adımlı doğrulamanızı kontrol edin ve platform sahibine haber verin.",
   "role.owner": "sahip",
   "role.operator": "operatör",
   "role.finance": "finans",

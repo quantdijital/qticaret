@@ -44,12 +44,15 @@ export function useCreateApiKey() {
   return useMutation({
     gcTime: 0,
     mutationFn: (body: { title: string; scopes: ApiScope[] }) =>
-      withReauth((extra) =>
-        sdk.client.fetch<{ key: ApiKeyRow; token: string }>("/admin/api-access", {
-          method: "POST",
-          body,
-          ...extra,
-        })
+      // A new key is a strict change: the app's code where 2FA is on (adr/0040 Ek 2026-12-07)
+      withReauth(
+        (extra) =>
+          sdk.client.fetch<{ key: ApiKeyRow; token: string }>("/admin/api-access", {
+            method: "POST",
+            body,
+            ...extra,
+          }),
+        { strict: true }
       ),
     onSuccess: () => client.invalidateQueries({ queryKey: KEY }),
   })

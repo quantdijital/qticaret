@@ -1,5 +1,6 @@
-import { Check, Sparkles, X } from "lucide-react"
+import { Check, X } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
 import type { AiAttributeValue } from "@/features/ai/attribute-values"
@@ -28,7 +29,7 @@ export function AttributesAiButton({ ai }: { ai: AttributesAi }) {
         }
       }}
     >
-      <Sparkles />
+      <AiSparkle />
       {t("attributes.ai.fill")}
     </Button>
   )
@@ -143,7 +144,7 @@ export function AttributeSuggestion({
       className="mt-1.5 flex flex-wrap items-center gap-2 rounded-md border border-dashed bg-muted/40 px-2.5 py-1.5 text-xs"
       data-slot="ai-attribute-suggestion"
     >
-      <Sparkles className="size-3.5 text-muted-foreground" aria-hidden />
+      <AiSparkle className="size-3.5" />
       <span className="min-w-0 flex-1 break-words">
         {t("attributes.ai.suggested", { value: suggestionText(t, definition, value) })}
       </span>

@@ -44,7 +44,7 @@ describe("Settings › Yapay zekâ › Yardımcı (adr/0079 §8)", () => {
   it("cannot be turned on without a service whose tool calling is verified, and says so", () => {
     renderSetting([])
     expect(screen.getByRole("switch", { name: "Yardımcı" })).toBeDisabled()
-    expect(screen.getByText(/Yapay zekâyı bağla/)).toBeInTheDocument()
+    expect(screen.getByText(/sohbeti çalıştırabilecek/)).toBeInTheDocument()
   })
 
   it("asks first, saying what it does, where the words go and how long they stay", async () => {

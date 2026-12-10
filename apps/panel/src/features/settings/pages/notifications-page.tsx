@@ -9,6 +9,7 @@ import { SenderDomainCard } from "@/features/settings/components/sender-domain-c
 import { SmtpCard } from "@/features/settings/components/smtp-card"
 import { MailboxesCard } from "@/features/mailboxes/components/mailboxes-card"
 import { StaffAlertsCard } from "@/features/settings/components/staff-alerts-card"
+import { SummaryEmailCard } from "@/features/settings/components/summary-email-card"
 import { SuppressionsCard } from "@/features/settings/components/suppressions-card"
 import { TemplatePreviewCard } from "@/features/settings/components/template-preview-card"
 
@@ -51,6 +52,7 @@ export function NotificationsPage() {
             content: (
               <>
                 <StaffAlertsCard />
+                <SummaryEmailCard />
                 <TemplatePreviewCard />
               </>
             ),

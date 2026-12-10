@@ -101,6 +101,12 @@ export interface PlanSummary {
    * never from this shop's own settings or env.
    */
   payment_instruction: string | null
+  /**
+   * The shop's Mağaza No as the signed plan document gives it: the support
+   * number shown in Settings (adr/0091 addendum 2026-12-02 §6); null while
+   * the shop has none (unmanaged, an older document).
+   */
+  shop_no: string | null
 }
 
 export async function readPlanSummary(
@@ -162,5 +168,6 @@ export async function readPlanSummary(
         } as BillingStanding)
       : null,
     payment_instruction,
+    shop_no: state.shop_no,
   }
 }

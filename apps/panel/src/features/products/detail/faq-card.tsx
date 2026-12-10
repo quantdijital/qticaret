@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
-import { Plus, Sparkles } from "lucide-react"
+import { Plus } from "lucide-react"
 import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { toast } from "sonner"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -250,7 +251,7 @@ export function FaqCard({ productId }: { productId: string }) {
                   }
                 }}
               >
-                <Sparkles />
+                <AiSparkle />
                 {t("products.faq.draft")}
               </Button>
             ) : null}

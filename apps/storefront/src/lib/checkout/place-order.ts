@@ -163,6 +163,8 @@ const KNOWN = new Set([
   "cart.email_required",
   "payments.cart_changed",
   "promotions.one_code",
+  // A code limited in uses whose last one went while this checkout ran: taken off in the cart
+  "promotions.limit_reached",
   // A code no longer this buyer's at the checkout (K1/K2): the code comes off in the cart
   "promotions.first_order_only",
   "promotions.customer_group_only",

@@ -17,6 +17,8 @@ export const settingsView = (settings: AiCreditPlatformSettings) => ({
   packs: settings.packs,
   routing: settings.routing,
   email_packs: settings.emailPacks,
+  credit_value_micros: settings.creditValueMicros,
+  default_monthly_allowance: settings.defaultMonthlyAllowance,
   updated_at: settings.updatedAt,
   updated_by: settings.updatedBy,
 })
@@ -75,5 +77,7 @@ export function settingsChanges(before: AiCreditPlatformSettings, after: AiCredi
     settings.emailPacks.map(({ id, credits, amount, active }) => ({ id, credits, amount, active }))
   note("email_packs", emailPacks(before), emailPacks(after))
   note("routing", before.routing, after.routing)
+  note("credit_value_micros", before.creditValueMicros, after.creditValueMicros)
+  note("default_monthly_allowance", before.defaultMonthlyAllowance, after.defaultMonthlyAllowance)
   return changes
 }

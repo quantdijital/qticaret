@@ -150,6 +150,64 @@ medusaIntegrationTestRunner({
       expect(notBoolean.status).toBe(400)
     })
 
+    it("lets the shop switch a package feature its plan grants, never one it does not (adr/0085 Ek 2026-12-06)", async () => {
+      const listed = async () =>
+        (
+          await http.get<{
+            features: { key: string; owner: string; granted: boolean; enabled: boolean }[]
+          }>("/admin/features", { headers: admin.headers })
+        ).data.features
+      const byKey = async (wanted: string) =>
+        (await listed()).find((feature) => feature.key === wanted)
+      // Unmanaged, the grant is the default: product videos granted, n11 not
+      const off = await setFlag("catalog.product_videos", false)
+      const afterOff = await byKey("catalog.product_videos")
+      const entry = (await auditEntries("catalog.product_videos"))[0]
+      const notGranted = await setFlag("marketplaces.n11", true)
+      const acknowledgement = await setFlag("sales.international_ready", true)
+      const on = await setFlag("catalog.product_videos", true)
+
+      expect(off.status).toBe(200)
+      expect(afterOff).toMatchObject({ owner: "package", granted: true, enabled: false })
+      expect(entry).toMatchObject({
+        action: "POST /admin/features/:key",
+        changes: { diff: { enabled: { before: true, after: false } } },
+      })
+      expect(notGranted.status).toBe(403)
+      expect(await byKey("marketplaces.n11")).toMatchObject({
+        owner: "package",
+        granted: false,
+        enabled: false,
+      })
+      expect(acknowledgement.status).toBe(403)
+      expect(on.status).toBe(200)
+    })
+
+    it("keeps the package's AI features the owner's to switch (adr/0085 Ek 2026-12-06)", async () => {
+      // Unmanaged, both are granted: credits by default, own keys as the shop's only AI
+      const staff = await createAdminUser(http, getContainer(), "admin")
+      const byStaff = (key: string) =>
+        settle(http.post(`/admin/features/${key}`, { enabled: false }, { headers: staff.headers }))
+
+      expect((await byStaff("ai.platform_credits")).status).toBe(403)
+      expect((await byStaff("ai.own_keys")).status).toBe(403)
+      // Other package features stay every admin's, like tenant flags
+      expect((await byStaff("catalog.product_videos")).status).toBe(200)
+      expect(
+        (
+          await settle(
+            http.post(
+              "/admin/features/catalog.product_videos",
+              { enabled: true },
+              { headers: staff.headers }
+            )
+          )
+        ).status
+      ).toBe(200)
+      expect((await setFlag("ai.platform_credits", false)).status).toBe(200)
+      expect((await setFlag("ai.platform_credits", true)).status).toBe(200)
+    })
+
     it("saves part of a section over its values and records each field that changed", async () => {
       const before = await http.get<{ version: number; values: Record<string, unknown> }>(
         "/admin/platform-settings/seo",

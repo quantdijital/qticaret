@@ -221,6 +221,37 @@ function cutOff(res: MedusaResponse): void {
   }
 }
 
+/**
+ * An error as the body its response would have had, logged as the
+ * handler logs it: for a response that is already streaming (the chat
+ * page's live turn, adr/0093 Ek 2026-12-03), which sends it as an event.
+ */
+export function streamedErrorOf(
+  error: unknown,
+  req: MedusaRequest,
+  requestId: string
+): ErrorBody & { http_status: number; request_id: string; retry_after?: number } {
+  try {
+    const resolved = resolveError(error, req.path)
+    logError(error, resolved, req, requestId)
+    return {
+      ...forDashboard(req, resolved.body),
+      http_status: resolved.status,
+      request_id: requestId,
+      // What the plain route sends as `Retry-After`: a header the stream has already sent
+      ...(resolved.retryAfterSeconds === undefined
+        ? {}
+        : { retry_after: resolved.retryAfterSeconds }),
+    }
+  } catch (handlerError) {
+    logger.error(
+      { event: "http.error_handler_failed", request_id: requestId, err: handlerError },
+      "error handler failed"
+    )
+    return { ...INTERNAL_ERROR_BODY, http_status: 500, request_id: requestId }
+  }
+}
+
 function answer(error: unknown, req: MedusaRequest, res: MedusaResponse, requestId: string): void {
   try {
     const resolved = resolveError(error, req.path)

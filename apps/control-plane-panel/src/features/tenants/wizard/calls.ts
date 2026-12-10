@@ -30,7 +30,7 @@ export const setupCalls: SetupCalls = {
 
 export interface AvailabilityAnswer {
   platform_domain: string
-  slug?: { value: string; hostname: string; problem: string | null }
+  slug?: { value: string; hostname: string; problem: string | null; lookalike: string | null }
   hostname?: { value: string; problem: string | null }
 }
 

@@ -3,6 +3,9 @@ import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
 import { dayBefore, HISTORY_KEEP_DAYS, turkeyDay } from "../../lib/marketplaces/price-reference"
 import { planListing } from "../../lib/marketplaces/stock-plan"
 import { issueHash, refusedHash, STOCK_STATUSES } from "../../lib/marketplaces/stock-price"
+
+/** `issueHash`'s prefix: the hash a listing keeps while a problem of the sync's stops it. */
+const ISSUE_HASH_PREFIX = issueHash("")
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
 import type { IssueInput } from "../../modules/marketplace/sql-core"
@@ -10,6 +13,9 @@ import { reportIssues } from "./issues"
 import { listingSettings, marketplaceOf } from "./listings-context"
 import { ensureSalesChannel } from "./orders-channel"
 import { historyOf, stockListingsPage, variantFacts } from "./stock-data"
+import { closeLeftStockIssues, closeQuietStockIssues } from "./stock-issues-close"
+import { dropKeptPrices, keptDropOf } from "./stock-kept"
+import type { KeptDrop } from "./stock-kept"
 import { sendLines } from "./stock-send"
 import type { Outgoing } from "./stock-send"
 
@@ -63,7 +69,9 @@ export async function syncStockPrice(
   const marketplace = marketplaceOf(container)
   const outgoing: Outgoing[] = []
   const issues: IssueInput[] = []
-  const marks: { id: string; stock_price_hash: string }[] = []
+  const marks: { id: string; stock_price_hash: string | null }[] = []
+  const drops: KeptDrop[] = []
+  const quiet: string[] = []
   let after: string | null = null
   for (;;) {
     const page = await stockListingsPage(container, channel, STOCK_STATUSES, after, PAGE)
@@ -94,8 +102,17 @@ export async function syncStockPrice(
         currency,
         zero: options.zero === true,
       })
+      const drop = keptDropOf(listing, today)
+      if (drop) {
+        drops.push(drop)
+      }
       if (!plan.ok) {
         if (!plan.issue) {
+          // Nothing to send and nothing wrong: what the sync raised for it before is over (O4)
+          quiet.push(listing.variant_id)
+          if (listing.stock_price_hash?.startsWith(ISSUE_HASH_PREFIX)) {
+            marks.push({ id: listing.id, stock_price_hash: null })
+          }
           continue
         }
         result.invalid++
@@ -149,7 +166,10 @@ export async function syncStockPrice(
   if (marks.length > 0) {
     await marketplace.updateMarketplaceListings(marks)
   }
+  await dropKeptPrices(container, channel, drops)
   await reportIssues(container, channel, issues, at)
+  await closeQuietStockIssues(container, channel, quiet, at)
+  await closeLeftStockIssues(container, channel, at)
   const sent = await sendLines(
     {
       container,

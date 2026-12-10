@@ -264,11 +264,14 @@ export class TenantsRecords extends MedusaService({
     )
   }
 
-  /** Whether a shop (not removed) has the slug. */
+  /** Whether any shop has or had the slug, a deleted one too: a code is never handed on. */
   @InjectManager()
   async slugTaken(slug: string, @MedusaContext() sharedContext: Context = {}): Promise<boolean> {
-    const [same] = await this.listTenants({ slug }, { take: 1, select: ["id"] }, sharedContext)
-    return same !== undefined
+    const executor = (sharedContext.transactionManager ?? sharedContext.manager) as Executor
+    const rows = (await executor.execute("SELECT 1 FROM tenant WHERE slug = ? LIMIT 1", [
+      slug,
+    ])) as unknown[]
+    return rows.length > 0
   }
 
   /** Whether any shop answers on the host already. */

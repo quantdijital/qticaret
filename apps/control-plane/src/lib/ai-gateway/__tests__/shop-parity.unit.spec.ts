@@ -36,7 +36,9 @@ const shop = <T>(path: string): T =>
   require(join(__dirname, "../../../../../backend/src/lib/ai", path)) as T
 
 const { aiTasks } = shop<{ aiTasks: (env: string) => readonly ShopTask[] }>("registry/tasks")
-const { ASSISTANT_TASK } = shop<{ ASSISTANT_TASK: ShopTask }>("registry/assistant-tasks")
+const { ASSISTANT_TASK, CHAT_TASK } = shop<{ ASSISTANT_TASK: ShopTask; CHAT_TASK: ShopTask }>(
+  "registry/assistant-tasks"
+)
 const { maxTokensOf } = shop<{ maxTokensOf: (task: ShopTask) => number }>("run-text")
 const { aiServices } = shop<{ aiServices: (env: string) => readonly ShopService[] }>(
   "registry/services"
@@ -48,7 +50,9 @@ const { notTakenByService } = shop<{
 const targets = AI_SERVICE_TARGETS as Readonly<Record<string, AiServiceTarget>>
 
 describe("the gateway against the shop's registry (adr/0085 K2)", () => {
-  const tasks = [...aiTasks("production"), ASSISTANT_TASK]
+  // The chat page (adr/0093) runs under the assistant's id and asks for the larger budget of
+  // the two: the row is the chat's, and the side assistant's smaller ask passes under it
+  const tasks = [...aiTasks("production"), CHAT_TASK]
 
   it("has a limit row for every credit task and no other", () => {
     expect(Object.keys(AI_TASK_LIMITS).sort()).toEqual([...AI_CREDIT_TASKS].sort())
@@ -64,6 +68,9 @@ describe("the gateway against the shop's registry (adr/0085 K2)", () => {
         expect([task.id, limit]).toEqual([task.id, maxTokensOf(task)])
       }
     }
+    expect(maxTokensOf(ASSISTANT_TASK)).toBeLessThanOrEqual(
+      AI_TASK_LIMITS.assistant.maxOutputTokens ?? 0
+    )
   })
 
   it("writes the shop's output field and prices for each service", () => {

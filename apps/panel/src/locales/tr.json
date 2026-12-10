@@ -97,7 +97,8 @@
     "media": "Medya kütüphanesi",
     "collections": "Koleksiyonlar",
     "looks": "Görünümler",
-    "pages": "Sayfalar"
+    "pages": "Sayfalar",
+    "chat": "Sohbet"
   },
   "login": {
     "title": "Giriş yap",
@@ -232,6 +233,43 @@
       "previous": "Önceki dönem",
       "empty": "Bu dönemde satış yok. Siparişler geldikçe grafik burada oluşur.",
       "table": "Grafiğin verisi"
+    },
+    "insights": {
+      "title": "Öne çıkanlar",
+      "description": "Son 7 günde değişen ve göze çarpanlar",
+      "ask": "Sohbette sor",
+      "hide": "Bu hafta gösterme",
+      "open": {
+        "report": "Rapora bak",
+        "product": "Ürüne bak"
+      },
+      "severity": {
+        "warn": "Dikkat",
+        "good": "İyi haber",
+        "info": "Bilgi"
+      },
+      "rows": {
+        "sales_up": "Ciro son {{days}} günde {{change}} arttı: {{previous}} → {{current}}.",
+        "sales_down": "Ciro son {{days}} günde {{change}} düştü: {{previous}} → {{current}}.",
+        "orders_up": "Sipariş sayısı son {{days}} günde {{change}} arttı: {{previous}} → {{current}}.",
+        "orders_down": "Sipariş sayısı son {{days}} günde {{change}} azaldı: {{previous}} → {{current}}.",
+        "basket_up": "Ortalama sepet son {{days}} günde {{change}} büyüdü: {{previous}} → {{current}}.",
+        "basket_down": "Ortalama sepet son {{days}} günde {{change}} küçüldü: {{previous}} → {{current}}.",
+        "product_surge": "{{title}} satışları son {{days}} günde {{change}} arttı: {{previous}} → {{current}}.",
+        "product_drop": "{{title}} satışları son {{days}} günde {{change}} düştü: {{previous}} → {{current}}.",
+        "stock_cover_one": "{{product}} bu satış hızıyla yaklaşık {{count}} günde tükenir: stokta {{available}} adet, günde ortalama {{perDay}} satılıyor.",
+        "stock_cover_other": "{{product}} bu satış hızıyla yaklaşık {{count}} günde tükenir: stokta {{available}} adet, günde ortalama {{perDay}} satılıyor.",
+        "idle_stock_one": "{{days}} gündür satılmayan stok: {{count}} kalem, {{value}}; stok değerinin {{share}} kadarı.",
+        "idle_stock_other": "{{days}} gündür satılmayan stok: {{count}} kalem, {{value}}; stok değerinin {{share}} kadarı.",
+        "returns_up_one": "Son {{days}} günde {{count}} iade talebi geldi: sipariş başına {{rate}}, önceki {{weeks}} haftada {{norm}}.",
+        "returns_up_other": "Son {{days}} günde {{count}} iade talebi geldi: sipariş başına {{rate}}, önceki {{weeks}} haftada {{norm}}.",
+        "search_zero_one": "Son {{days}} günde {{count}} arama sonuç bulamadı. En çok aranan: {{terms}}.",
+        "search_zero_other": "Son {{days}} günde {{count}} arama sonuç bulamadı. En çok arananlar: {{terms}}.",
+        "payment_shift": "Siparişlerde {{name}} payı değişti: {{previous}} → {{share}}.",
+        "source_shift": "{{name}} kaynaklı siparişlerin payı değişti: {{previous}} → {{share}}.",
+        "returning_up": "Tekrar alışveriş yapan müşterilerin payı arttı: {{previous}} → {{share}}.",
+        "new_buyers_up": "İlk kez alışveriş yapan müşterilerin payı arttı: {{previous}} → {{share}}."
+      }
     },
     "tasks": {
       "title": "Bekleyen işler",
@@ -794,10 +832,13 @@
       "subtitle": "Mağazanıza göre açıp kapatabileceğiniz özellikler.",
       "list": "Özellikler",
       "empty": "Şu an açıp kapatılabilecek bir özellik yok. Kapıda ödeme gibi özellikler eklendikçe burada görünecek.",
-      "locked": "Paketinizle birlikte gelir; buradan değiştirilemez.",
+      "locked": "Platform tarafından yönetilir; buradan değiştirilemez.",
       "search": "Özellik ara",
       "noMatch": "Aramanızla eşleşen özellik yok.",
-      "lockedBadge": "Paketinizde",
+      "lockedBadge": "Platformda",
+      "notInPackage": "Paketinizde yok; açmak için paketinizi yükseltin.",
+      "notInPackageBadge": "Paketinizde yok",
+      "ownerOnly": "Bunu yalnız mağaza sahibi açıp kapatabilir.",
       "requires": "Çalışması için “{{name}}” özelliğinin de açık olması gerekir.",
       "groups": {
         "catalog": {
@@ -843,8 +884,8 @@
           },
           "own_keys": {
             "label": "Kendi yapay zekâ anahtarınız",
-            "summary": "Yapay zekâ servislerine mağazanın kendi anahtarıyla bağlanılır.",
-            "description": "Yapay zekâ servislerine mağazanın kendi hesabının anahtarıyla bağlanılır; kullanım ücretini servis doğrudan mağazaya yansıtır. Bağlantılar Ayarlar > Yapay zekâ'da."
+            "summary": "Platformun izin verdiği mağaza yapay zekâya kendi anahtarıyla bağlanır.",
+            "description": "Platformun izin verdiği mağaza yapay zekâ servislerine kendi hesabının anahtarıyla bağlanır; kullanım ücretini servis doğrudan mağazaya yansıtır. Bağlantılar Ayarlar > Yapay zekâ'da."
           },
           "platform_credits": {
             "label": "Platform kredisi",
@@ -2203,6 +2244,47 @@
           }
         }
       },
+      "summary": {
+        "title": "Özet e-postası",
+        "description": "Her sabah dünün (ya da geçen haftanın) siparişleri, cirosu ve bekleyen işler kısa bir e-postayla gelsin. Yapay zekâ kullanmaz, kredi harcamaz.",
+        "mode": "Gönderim",
+        "modeHint": "Kapalıyken kimseye gitmez.",
+        "modes": {
+          "off": "Kapalı",
+          "daily": "Günlük",
+          "weekly": "Haftalık",
+          "both": "Günlük ve haftalık"
+        },
+        "hour": "Saat",
+        "hourHint": "Türkiye saatiyle.",
+        "weekday": "Haftalık özet günü",
+        "weekdays": {
+          "1": "Pazartesi",
+          "2": "Salı",
+          "3": "Çarşamba",
+          "4": "Perşembe",
+          "5": "Cuma",
+          "6": "Cumartesi",
+          "7": "Pazar"
+        },
+        "skipEmpty": "Boş günlerde gönderme",
+        "skipEmptyHint": "Sipariş ve bekleyen iş yoksa e-posta gitmez.",
+        "recipients": "Mağaza sahipleri özeti kendiliğinden alır; ekipten isteyen Ayarlar > Güvenlik > Hesabım'dan açar. Herkes yalnız rolünün görebildiği bölümleri görür; e-postada müşteri bilgisi yer almaz.",
+        "saved": "Özet ayarları kaydedildi.",
+        "sample": "Şimdi bir örnek gönder",
+        "sampleSent": "Örnek özet e-posta adresinize gönderildi.",
+        "mineTitle": "Özet e-postam",
+        "mineDescription": "Mağazanın günlük ya da haftalık özetini e-postayla alın.",
+        "mineSwitch": "Özeti bana gönder",
+        "mineSaved": "Özet tercihiniz kaydedildi.",
+        "shopOff": "Mağazada özet e-postası şu an kapalı; sahibi Ayarlar > Mesajlar > Ekip'ten açabilir.",
+        "shopOn": "{{mode}} gönderiliyor, saat {{hour}}.",
+        "locale": "Özetin dili",
+        "locales": {
+          "tr": "Türkçe",
+          "en": "English"
+        }
+      },
       "templates": {
         "title": "Ekibe giden iletiler",
         "description": "Ekibinize giden uyarıların nasıl göründüğü. Örnek değerlerle, mağazanızın adı, logosu ve rengiyle gösterilir; hiçbir şey gönderilmez.",
@@ -2240,7 +2322,8 @@
           "account": {
             "password_reset": "Şifre sıfırlama",
             "verify_email": "E-posta doğrulama",
-            "migration_invite": "Taşınan müşteriye hesap daveti"
+            "migration_invite": "Taşınan müşteriye hesap daveti",
+            "migration_invite_sign_in": "Taşınan müşteriye hesap daveti (hesabı olanlar)"
           },
           "payment": {
             "failed": "Ödeme alınamadı"
@@ -2262,8 +2345,10 @@
             "mfa_changed": "Ekip: iki adımlı doğrulama değişti",
             "email_confirm": "Ekip: yeni e-posta onayı",
             "account_changed": "Ekip: şifre ya da e-posta değişti",
+            "sign_in_locked": "Ekip: hatalı girişler nedeniyle giriş durduruldu",
             "smtp_rejections": "Ekip: e-posta sunucusu alıcıları reddediyor",
-            "support_access": "Ekip: platform desteği giriş yaptı"
+            "support_access": "Ekip: platform desteği giriş yaptı",
+            "summary": "Ekip: günlük ve haftalık özet"
           },
           "stock": {
             "alert_confirm": "Stok bildirimi onayı",
@@ -2741,7 +2826,11 @@
             "merchant_invalid": "Meta bu piksel numarasını tanımıyor ya da anahtar bu piksele erişemiyor.",
             "secret_invalid": "Meta bu erişim anahtarını kabul etmedi."
           },
-          "rejected": "Meta kayıtlı anahtarı artık kabul etmiyor; olaylar gönderilemiyor. Yeni bir anahtar girin."
+          "rejected": "Meta kayıtlı anahtarı artık kabul etmiyor; olaylar gönderilemiyor. Yeni bir anahtar girin.",
+          "ownDomain": {
+            "title": "Meta pikseli için kendi alan adınızı bağlayın",
+            "description": "Piksel, mağazanız kendi alan adından açılınca çalışmaya başlar."
+          }
         },
         "ga4": {
           "keys": {
@@ -3570,7 +3659,8 @@
           "wordpress": "WordPress / WooCommerce",
           "feed": "Ürün akışı (Ticimax, ikas, IdeaSoft, T-Soft)",
           "customers": "Müşteri listesi (Excel ya da CSV)",
-          "bundle": "Ekibimizin hazırladığı geçiş dosyası"
+          "bundle": "Ekibimizin hazırladığı geçiş dosyası",
+          "woocommerce": "WooCommerce bağlantısı"
         },
         "hints": {
           "shopify": "Mağazanız Shopify'da: bağlı uygulamanızla ürünler, koleksiyonlar, müşteriler, siparişler ve sayfalar okunur.",
@@ -3657,7 +3747,8 @@
           "running": "Sürüyor",
           "done": "Bitti",
           "failed": "Durdu",
-          "interrupted": "Yarıda kaldı"
+          "interrupted": "Yarıda kaldı",
+          "paused": "Duraklatıldı"
         },
         "summary": "{{products}} ürün, {{customers}} müşteri",
         "restart": "Kaldığı yerden sürdür",
@@ -3765,6 +3856,13 @@
           "invited": "Gönderildi",
           "waiting": "Bekleyen",
           "today": "Bugün"
+        },
+        "audience": {
+          "total": "Toplam",
+          "noAccount": "Hesap açma daveti",
+          "hasAccount": "Giriş daveti",
+          "sources": "Kaynak: {{sources}}",
+          "signInNote": "Giriş daveti, e-postası burada zaten bir hesaba bağlı olanlara gider; yeni hesap açtırmaz."
         }
       },
       "stepTitle": "{{step}}. {{title}}",
@@ -3878,6 +3976,14 @@
             "keeps": "sizin verdiğiniz yönlendirme ve kaldırıldı (410) kararları.",
             "submit": "Yönlendirmeleri oluştur",
             "done": "{{reserved}} adres yeni sayfasına yönlendirildi"
+          },
+          "woocommerce": {
+            "title": "Farkı al (WooCommerce)",
+            "text": "Geçiş günü, alan adını taşımadan hemen önce çalıştırın: eski sitede son aktarımdan sonra eklenen ya da değişen müşteri ve siparişleri getirir, yalnız farkı okur.",
+            "changes": "son aktarımdan sonra eklenen müşteriler ile eklenen ya da değişen siparişler.",
+            "keeps": "daha önce taşınan müşteri kayıtları ve ürünler; açık siparişler eski sitede tamamlanır.",
+            "submit": "Farkı al",
+            "done": "{{customers}} yeni müşteri · {{orders}} sipariş eklendi ya da güncellendi"
           }
         }
       },
@@ -3921,7 +4027,11 @@
         "sources": {
           "wordpress": {
             "title": "WordPress / WooCommerce",
-            "text": "Sitenin dışa aktarma dosyasını yüklersiniz."
+            "text": "Ürünler, kategoriler, yazılar ve sayfalar: sitenin dışa aktarma dosyasıyla."
+          },
+          "woocommerce": {
+            "title": "WooCommerce bağlantısı",
+            "text": "Müşteriler, üye olmadan alışveriş yapanlar ve geçmiş siparişler; ürün ve içerik için WordPress dosyası."
           },
           "shopify": {
             "title": "Shopify",
@@ -3968,7 +4078,8 @@
           "problemsTitle": "Aktarılamayacaklar",
           "moreInReport": "Tümü raporda.",
           "notMoved": "Taşınmayanlar",
-          "attributes": "{{count}} özellik bir şablonla eşleşmediği için taşınmayacak: {{names}}. Ayarlar › Özellikler'de şablon kurunca yazılabilir."
+          "attributes": "{{count}} özellik bir şablonla eşleşmediği için taşınmayacak: {{names}}. Ayarlar › Özellikler'de şablon kurunca yazılabilir.",
+          "updated": "{{count}} güncellenecek"
         },
         "start": "Aktarmayı başlat",
         "transfer": {
@@ -3999,6 +4110,111 @@
           "csv": "Yönlendirme listesini indir (CSV)",
           "retryStarted": "İşlem başladı; ilerlemesini Taşıma sayfasında görebilirsiniz."
         }
+      },
+      "woocommerce": {
+        "intro": "WooCommerce'te yalnız okuma izni olan bir REST API anahtarı açın ve bilgilerini buraya girin. Anahtar kaydedildikten sonra bir daha gösterilmez.",
+        "help": {
+          "title": "Anahtarı nasıl alırım?",
+          "menu": "WordPress yönetiminde WooCommerce › Ayarlar › Gelişmiş › REST API'yi açın.",
+          "add": "\"Anahtar ekle\"ye basın, açıklamaya \"Taşıma\" yazın.",
+          "permission": "İzinler: Okuma. Başka izin vermeyin.",
+          "copy": "\"API anahtarı oluştur\"a basın; ck_ ile başlayan tüketici anahtarını ve cs_ ile başlayan gizli anahtarı kopyalayın."
+        },
+        "fields": {
+          "siteUrl": "Site adresi",
+          "consumerKey": "Tüketici anahtarı",
+          "consumerSecret": "Tüketici gizli anahtarı"
+        },
+        "errors": {
+          "siteUrl": "https:// ile başlayan site adresini girin.",
+          "consumerKey": "Tüketici anahtarı ck_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
+          "consumerSecret": "Tüketici gizli anahtarı cs_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
+          "since": "Bugünden ileri olmayan bir tarih seçin."
+        },
+        "save": "Kaydet ve sına",
+        "cancel": "Vazgeç",
+        "test": "Bağlantıyı sına",
+        "reconnect": "Yeniden bağla",
+        "states": {
+          "connected": "{{site}} bağlı · anahtar kayıtlı",
+          "unverified": "{{site}} kayıtlı; site şu an yanıt vermedi, sonra sınayın.",
+          "rejected": "{{site}}: site anahtarı kabul etmedi; yeniden bağlayın."
+        },
+        "checks": {
+          "merchant_invalid": "Bu adreste WooCommerce'e ulaşılamadı. Adresi, site başka bir adrese yönlendiriyorsa o adresi girin.",
+          "secret_invalid": "WooCommerce anahtarı kabul etmedi. Anahtarın Okuma izniyle açıldığını ve doğru kopyalandığını kontrol edin.",
+          "unconfirmed": "{{name}} bilgileri reddetmedi ama doğrulayamadı."
+        },
+        "bring": {
+          "label": "Neleri getirelim?",
+          "both": {
+            "title": "Müşteriler ve siparişler",
+            "text": "Müşteriler, üye olmadan alışveriş yapanlar ve geçmiş siparişler."
+          },
+          "customer": {
+            "title": "Yalnız müşteriler",
+            "text": "Hesabı olan müşteriler; siparişler gelmez."
+          }
+        },
+        "since": {
+          "label": "Bu tarihten önceki siparişleri getirme",
+          "hint": "Boş bırakırsanız bütün siparişler gelir."
+        },
+        "rule": "Daha önce taşınan müşterilere dokunulmaz; siparişlerden yalnız yeni ve değişenler yazılır. Açık siparişleri eski sitede tamamlayın.",
+        "guests": "{{count}} üye olmadan alışveriş yapan (hesapsız gelir, davet gitmez)",
+        "notMoved": {
+          "title": "Taşınmayanlar",
+          "kinds": {
+            "coupons": "kupon",
+            "staff_accounts": "mağaza yöneticisi hesabı",
+            "foreign_addresses": "yurt dışı adres",
+            "subscription_lines": "abonelik satırı",
+            "booking_lines": "rezervasyon satırı",
+            "downloadable_lines": "indirilebilir ürün satırı",
+            "virtual_lines": "sanal ürün satırı",
+            "unknown_meta_orders": "tanınmayan kargo ya da fatura bilgili sipariş",
+            "trimmed_orders": "ayrıntısı kısaltılan sipariş",
+            "refused_orders": "okunamayan sipariş",
+            "unreadable_customers": "okunamayan müşteri kaydı"
+          },
+          "why": {
+            "coupons": "Kampanyalar ekranından yeniden kurulur.",
+            "staff_accounts": "Yönetici hesapları müşteri olarak taşınmaz.",
+            "foreign_addresses": "Yalnız Türkiye adresleri tutulur; müşteri yine gelir.",
+            "subscription_lines": "Bu altyapıda abonelik yok.",
+            "booking_lines": "Bu altyapıda rezervasyon yok.",
+            "downloadable_lines": "Dosyalar taşınmaz; gerekirse müşteriye ayrıca gönderin.",
+            "virtual_lines": "Kargosuz ürün; bilgi için sayıldı.",
+            "unknown_meta_orders": "Bilinen bir eklentinin değil; ayrıntısı raporda.",
+            "trimmed_orders": "Çok uzun satır, not ya da metin sınıra göre kısaltıldı.",
+            "refused_orders": "Site okunabilir bir kayıt göndermedi; numaraları raporda.",
+            "unreadable_customers": "Site bozuk kayıt gönderdi; raporda."
+          }
+        },
+        "problemsOmitted": "{{count}} sorun daha var; hepsi raporda.",
+        "paused": {
+          "title": "Aktarım duraklatıldı:",
+          "kept": "Taşınanlar yerinde; kaldığı yerden sürdürebilirsiniz.",
+          "resume": "Kaldığı yerden sürdür",
+          "resumed": "Aktarım kaldığı yerden sürüyor."
+        },
+        "result": {
+          "pausedAt": "Aktarım duraklatıldı · {{date}}",
+          "since": "{{date}} öncesinde verilen siparişler okunmadı.",
+          "tiles": {
+            "customersCreated": "Yeni müşteri",
+            "customersFound": "Zaten vardı",
+            "guests": "Üye olmadan alışveriş yapan",
+            "ordersAdded": "Eklenen sipariş",
+            "ordersUpdated": "Güncellenen sipariş",
+            "problems": "Sorun"
+          }
+        },
+        "removeKey": "Anahtarı sil",
+        "removeTitle": "WooCommerce anahtarı",
+        "removeOffer": "Taşıma bittiyse anahtarı silin; eski site kapanınca alan adı başkasına geçebilir.",
+        "removeConfirmTitle": "WooCommerce anahtarı silinsin mi?",
+        "removeConfirmText": "Anahtar bu panelden silinir; farkı yeniden almak için yeniden bağlamanız gerekir. WooCommerce'te de anahtarı iptal edin (Ayarlar › Gelişmiş › REST API)."
       }
     },
     "maintenance": {
@@ -5199,7 +5415,7 @@
     "layout": {
       "customize": "Sayfayı düzenle",
       "title": "Ürün sayfasını düzenle",
-      "description": "Bölümleri gizleyin ya da sürükleyerek sıralayın. Düzen tüm ekip için geçerlidir; gizlenen bölümün bilgileri silinmez.",
+      "description": "Bölümleri gizleyin ya da sürükleyerek sıralayın; gizlenen bölümün bilgileri silinmez.",
       "main": "Ana sütun",
       "tabs": "Ürün verileri sekmeleri",
       "side": "Yan sütun",
@@ -5210,19 +5426,24 @@
       "moveDown": "{{name}}: aşağı taşı",
       "reset": "Varsayılana dön",
       "saved": "Sayfa düzeni kaydedildi.",
+      "savedMine": "Sayfa düzeniniz kaydedildi; yalnız siz böyle görürsünüz.",
+      "personalNote": "Bu sayfayı kendi düzeninizle görüyorsunuz; ekip mağazanın düzenini görür.",
+      "backToShop": "Mağaza düzenine dön",
+      "backedToShop": "Mağazanın sayfa düzenine dönüldü.",
+      "scope": {
+        "label": "Bu düzen",
+        "mine": "Yalnız benim için",
+        "shop": "Tüm mağaza için",
+        "mineHint": "Yalnız sizin sayfanız değişir, bu tarayıcıda saklanır.",
+        "shopHint": "Ekipteki herkesin sayfası değişir.",
+        "shopDropsMine": "Ekipteki herkesin sayfası değişir; kendi düzeniniz kalkar.",
+        "shopReason": "Mağazanın düzenini ayarları değiştirebilenler kaydeder."
+      },
       "hiddenLine": "Gizli bölümler: {{names}}",
       "showHidden": "Göster",
       "shownAttention": "Gizlenen bölüm: ilgilenilmesi gereken bir şey olduğu için gösteriliyor.",
       "shownRevealed": "Gizlenen bölüm: bu ziyaret için gösteriliyor.",
       "back": "Ürünlere dön",
-      "view": {
-        "button": "Görünüm",
-        "title": "Sayfada görmek istedikleriniz",
-        "description": "Yalnız sizin için saklanır; gizlenen bölümün bilgileri silinmez.",
-        "shopHidden": "Mağazanın sayfa düzeninde gizli",
-        "unused": "Bu ürün türünde kullanılmıyor",
-        "reset": "Varsayılana dön"
-      },
       "parts": {
         "general": "Genel bilgiler",
         "variants": "Varyantlar",
@@ -6747,6 +6968,24 @@
     "wholesaleMatches_one": "Aramanız {{count}} toptan siparişini de buldu; toptan siparişler burada listelenmez.",
     "wholesaleMatches_other": "Aramanız {{count}} toptan siparişini de buldu; toptan siparişler burada listelenmez.",
     "wholesaleMatchesLink": "Toptancılar > Siparişler'de gör",
+    "viewTabs": {
+      "label": "Sipariş görünümü",
+      "current": "Mağaza siparişleri",
+      "legacy": "Önceki platform"
+    },
+    "archive": {
+      "title": "Önceki platformdan siparişler",
+      "description": "Mağazanın eski sitesinden aktarılan tüm siparişler. Yalnız görüntülenir: kargo, iade ve fatura işlemi yapılmaz.",
+      "search": "Sipariş no, müşteri adı ya da e-posta",
+      "empty": "Önceki platformdan sipariş yok.",
+      "noMatch": "Aramaya uyan sipariş yok.",
+      "searchTooShort": "Aramak için en az {{count}} karakter yazın.",
+      "guest": "Misafir",
+      "erasedCustomer": "Silinmiş müşteri",
+      "columns": {
+        "customer": "Müşteri"
+      }
+    },
     "bookings": {
       "title": "Rezervasyonlar",
       "cancelled": "İptal edildi",
@@ -7414,6 +7653,92 @@
       "note": "Örn. Hediye paketi tercih ediyor.",
       "group": "Örn. Sadık müşteriler",
       "segment": "Örn. Son 90 günde alışveriş yapanlar"
+    },
+    "legacy": {
+      "title": "Önceki platformdan",
+      "description": "Mağazanın eski sitesinden aktarılan siparişler. Yalnız görüntülenir.",
+      "empty": "Önceki platformdan sipariş yok.",
+      "orderTitle": "Sipariş #{{number}}",
+      "previous": "Önceki sipariş",
+      "next": "Sonraki sipariş",
+      "erased": "Silindi (KVKK)",
+      "archiveNote": "Önceki platformdan ({{source}}) aktarılan arşiv kaydı. Burada işlem yapılmaz; iade, kargo ve fatura bu siparişte yoktur.",
+      "erasedNote": "Müşterinin kişisel verileri silindi (KVKK). Adres, not ve kargo bilgisi gösterilmez; tutarlar ve ürünler kalır.",
+      "shortNote": "Bu sipariş kısa biçimde aktarıldı: numara, tarih, durum, tutar ve ürünler.",
+      "columns": {
+        "number": "Sipariş",
+        "date": "Tarih",
+        "status": "Durum",
+        "source": "Kaynak",
+        "items": "Ürün adedi",
+        "total": "Toplam"
+      },
+      "status": {
+        "pending_payment": "Ödeme bekleniyor",
+        "processing": "Hazırlanıyor",
+        "on_hold": "Beklemede",
+        "completed": "Tamamlandı",
+        "cancelled": "İptal edildi",
+        "refunded": "İade edildi",
+        "failed": "Başarısız",
+        "other": "Diğer"
+      },
+      "source": {
+        "woocommerce": "WooCommerce",
+        "shopify": "Shopify",
+        "wordpress": "WordPress",
+        "bundle": "Dosya",
+        "import": "Dosya"
+      },
+      "lines": {
+        "title_one": "Ürünler ({{count}})",
+        "title_other": "Ürünler ({{count}})",
+        "product": "Ürün",
+        "quantity": "Adet",
+        "unitPrice": "Birim fiyat",
+        "total": "Tutar",
+        "sku": "Stok kodu {{sku}}"
+      },
+      "totals": {
+        "title": "Tutarlar",
+        "subtotal": "Ara toplam",
+        "discount_total": "İndirim",
+        "shipping_total": "Kargo",
+        "fee_total": "Ek ücretler",
+        "tax_total": "KDV",
+        "refunded_total": "İade edilen",
+        "total": "Toplam",
+        "taxIncluded": "Fiyatlara KDV dahil."
+      },
+      "payment": {
+        "title": "Ödeme ve teslimat",
+        "method": "Ödeme yöntemi",
+        "paidAt": "Ödeme tarihi",
+        "shippingMethod": "Teslimat yöntemi",
+        "completedAt": "Tamamlanma tarihi"
+      },
+      "addresses": "Adresler",
+      "billing": "Fatura adresi",
+      "shipping": "Teslimat adresi",
+      "coupons": "Kuponlar",
+      "couponNoCode": "Kupon",
+      "refunds": "İadeler",
+      "refund": "İade",
+      "tracking": "Kargo takibi",
+      "parcel": "Gönderi",
+      "invoice": {
+        "title": "Fatura",
+        "number": "Fatura no",
+        "date": "Fatura tarihi",
+        "file": "Belge",
+        "open": "Faturayı aç"
+      },
+      "customerNote": "Müşterinin notu",
+      "notes": {
+        "title": "Sipariş notları",
+        "customer": "Müşteriye görünen",
+        "staff": "Mağaza içi"
+      }
     }
   },
   "categories": {
@@ -9335,6 +9660,59 @@
       "title": "{{host}} webhook aboneliği kapatıldı",
       "description": "Arka arkaya 8 teslim başarısız oldu; Ayarlar > Dış API'den açabilirsiniz."
     },
+    "aiAction": {
+      "plan": "Plan: {{summary}}",
+      "ran": {
+        "title": "Planlı işlem uygulandı: {{title}}",
+        "description": "Sonuç sohbetinizde yazılı."
+      },
+      "failed": {
+        "title": "Planlı işlem uygulanamadı: {{title}}",
+        "description": "Hiçbir şey değişmedi ya da yalnız bir kısmı değişti. Nedeni sohbetinizde yazılı."
+      },
+      "reverted": {
+        "title": "Planlı işlem eski haline döndü: {{title}}",
+        "description": "Planladığınız saatte değişiklik geri alındı."
+      },
+      "revertFailed": {
+        "title": "Eski haline dönüş yapılamadı: {{title}}",
+        "description": "Değişiklik yerinde kaldı. Nedeni sohbetinizde yazılı; ilgili ekrandan elle düzeltebilirsiniz."
+      },
+      "reminder": {
+        "title": "Yaklaşık bir saat sonra uygulanacak: {{title}}",
+        "description": "İstemiyorsanız Sohbet > Planlananlar'dan iptal edin."
+      },
+      "cancelled": {
+        "title": "Planınız iptal edildi: {{title}}",
+        "description": "Bir yönetici planlı işleminizi iptal etti; hiçbir şey değişmedi."
+      },
+      "revertCancelled": {
+        "title": "Dönüş planınız iptal edildi: {{title}}",
+        "description": "Bir yönetici eski haline dönüş planını iptal etti; değişiklik yerinde kalır."
+      },
+      "interrupted": {
+        "title": "Planlı işlem yarıda kaldı: {{title}}",
+        "description": "Sunucu çalışma sırasında durdu. Yazılan kısım varsa Geri al ile ya da planlanan dönüşte geri alınır."
+      }
+    },
+    "aiActionTeam": {
+      "cancelled": {
+        "title": "Plan iptal edildi (onaylayan ekipten çıktı): {{title}}",
+        "description": "Hiçbir şey değişmedi."
+      },
+      "reverted": {
+        "title": "Sahipsiz plan eski haline döndü: {{title}}",
+        "description": "Onaylayan ekipten çıktığı için sonucu size bildiriliyor."
+      },
+      "revertFailed": {
+        "title": "Eski haline dönüş yapılamadı: {{title}}",
+        "description": "Değişiklik (ya da bir kısmı) yerinde kaldı; ilgili ekrandan elle düzeltin."
+      },
+      "interrupted": {
+        "title": "Planlı işlem yarıda kaldı: {{title}}",
+        "description": "Yazılan kısım planlanan dönüşte ya da Geri al ile geri alınabilir."
+      }
+    },
     "einvoiceStopped": {
       "title": "#{{order}} siparişinin faturası kesilemedi",
       "description": "Kendiliğinden yeniden denenmeyecek; sipariş sayfasındaki fatura kartından bakın."
@@ -9498,7 +9876,11 @@
       "other": "{{channel}} sorunu",
       "description": "Ayrıntısı ve pazaryerinin açıklaması Sorunlar sekmesinde.",
       "question_new": "{{channel}}: {{count}} yeni müşteri sorusu",
-      "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi"
+      "question_answer_rejected": "{{channel}}: soru yanıtı reddedildi",
+      "import_failed": "{{channel}}: {{count}} üründe aktarım sorunu var",
+      "import_finished": "{{channel}}: {{count}} ürün aktarıldı",
+      "importFinishedDescription": "{{failed}} hatalı, {{waiting}} ürün kararınızı bekliyor.",
+      "importStockWaiting": "{{count}} üründe stok farkı kararınızı bekliyor."
     }
   },
   "content": {
@@ -10255,6 +10637,11 @@
     "title": "Kimliğinizi doğrulayın",
     "withCode": "Bu işlem için doğrulama uygulamanızdaki kodu girin.",
     "withPassword": "Bu işlem için şifrenizi girin.",
+    "codeOnly": "Bu işlem yalnız doğrulama uygulamanızdaki kodla onaylanır; şifre kabul edilmez.",
+    "byCode": "Uygulama kodu",
+    "byPassword": "Şifre",
+    "codePlaceholder": "123456",
+    "recoveryPlaceholder": "ABCD-1234",
     "failed": "Kod doğru değil; yeniden deneyin.",
     "failedPassword": "Şifre doğru değil; yeniden deneyin.",
     "confirm": "Doğrula",
@@ -16188,20 +16575,280 @@
     }
   },
   "ai": {
+    "chat": {
+      "title": "Sohbet",
+      "newChat": "Yeni sohbet",
+      "list": "Sohbetler",
+      "openList": "Sohbetleri aç",
+      "groups": {
+        "today": "Bugün",
+        "week": "Son 7 gün",
+        "older": "Daha eski"
+      },
+      "itemMenu": "{{title}}: işlemler",
+      "rename": "Yeniden adlandır",
+      "renameTitle": "Sohbeti yeniden adlandır",
+      "renameField": "Başlık",
+      "renameExample": "Kasım satış özeti",
+      "renameError": "Başlık kaydedilemedi.",
+      "delete": "Sil",
+      "deleteTitle": "Sohbet silinsin mi?",
+      "deleteText": "\"{{title}}\" ve mesajları kalıcı olarak silinir.",
+      "deleteConfirm": "Sohbeti sil",
+      "deleteError": "Sohbet silinemedi.",
+      "hasPlansTitle": "Sohbet silinemedi",
+      "hasPlansText": "Bu sohbette planlanmış bir eylem var. Önce planı iptal edin ya da bitmesini bekleyin.",
+      "hasPlansOpen": "Planlananları aç",
+      "loadMore": "Daha fazla göster",
+      "listEmpty": "Henüz sohbet yok.",
+      "listError": "Sohbetler yüklenemedi.",
+      "loadError": "Sohbet yüklenemedi.",
+      "notFound": "Bu sohbet bulunamadı.",
+      "off": "Sohbet bu mağazada kapalı.",
+      "greeting": "Mağazanız hakkında sorun",
+      "greetingText": "Satış, ürün, stok ve müşteri verinize bakıp cevaplar.",
+      "examplesLabel": "Örnek sorular",
+      "examples": {
+        "sales": "Son 30 günde satışlarım nasıl gitti?",
+        "top": "En çok satan 10 ürünüm hangileri?",
+        "stock": "Stoku azalan ürünler neler?",
+        "payments": "Bu ay hangi ödeme yöntemi daha çok kullanıldı?",
+        "returns": "İade oranım nedir?",
+        "customers": "Bu ay kaç yeni müşteri geldi?"
+      },
+      "asks": {
+        "sales_up": "Son 7 günde cirom neden arttı, hangi ürünler etkiledi?",
+        "sales_down": "Son 7 günde cirom neden düştü, hangi ürünler etkiledi?",
+        "orders_up": "Son 7 günde sipariş sayım neden arttı?",
+        "orders_down": "Son 7 günde sipariş sayım neden azaldı?",
+        "basket_up": "Son 7 günde ortalama sepetim neden büyüdü?",
+        "basket_down": "Son 7 günde ortalama sepetim neden küçüldü?",
+        "product_surge": "Son 7 günde satışı en çok artan ürünler hangileri, önceki haftayla karşılaştır.",
+        "product_drop": "Son 7 günde satışı en çok düşen ürünler hangileri, önceki haftayla karşılaştır.",
+        "stock_cover": "Çok satan ürünlerimden hangilerinin stoku yakında biter?",
+        "idle_stock": "Uzun süredir satılmayan stoklarım hangileri, değeri ne kadar?",
+        "returns_up": "Son günlerde iade talepleri neden arttı, hangi ürünlerde?",
+        "search_zero": "Son 7 günde sonuç bulamayan aramalar hangileri, ne eklemeliyim?",
+        "payment_shift": "Son 7 günde ödeme yöntemlerinin payı nasıl değişti?",
+        "source_shift": "Son 7 günde siparişlerim hangi kaynaklardan geldi, önceki haftayla karşılaştır.",
+        "buyers_shift": "Son 7 günde yeni ve tekrar alan müşterilerimin payı nasıl değişti?"
+      },
+      "placeholder": "Mağazanız hakkında bir soru yazın",
+      "send": "Gönder",
+      "hint": "Enter gönderir, Shift+Enter alt satıra geçer.",
+      "thinking": "Düşünüyor…",
+      "stepsDone": "Tamamlanan adımlar",
+      "followups": "Sonraki sorular",
+      "you": "Siz",
+      "assistant": "Yardımcı",
+      "log": "Mesajlar",
+      "retry": "Yeniden dene",
+      "timeout": "Cevap zamanında gelmedi. Yeniden deneyin.",
+      "retryAfter": "{{seconds}} saniye sonra deneyebilirsiniz.",
+      "full": "Bu konuşma doldu, yeni sohbet başlatın.",
+      "copy": "Kopyala",
+      "copied": "Kopyalandı",
+      "regenerate": "Yeniden üret",
+      "search": "Sohbetlerde ara",
+      "searchEmpty": "Eşleşen sohbet yok.",
+      "csv": "CSV indir",
+      "showTable": "Tabloyu göster",
+      "hideTable": "Tabloyu gizle",
+      "chartLabel": "Grafik: {{title}}",
+      "tableEmpty": "Kayıt yok.",
+      "openInChat": "Sohbet sayfasında aç",
+      "toBottom": "En alta in",
+      "loading": "Sohbet yükleniyor",
+      "note": {
+        "label": "Mağaza notu önerisi",
+        "question": "Bunu mağaza notlarına ekleyeyim mi?",
+        "save": "Kaydet",
+        "decline": "Hayır",
+        "saved": "Not kaydedildi",
+        "open": "Notları aç",
+        "used": "Mağaza notlarınız kullanıldı"
+      },
+      "action": {
+        "said": "{{title}}: {{status}}",
+        "serverNote": "Bu önizlemeyi sistem mağaza verisinden hesapladı. Siz onaylamadan hiçbir şey değişmez.",
+        "status": {
+          "proposed": "Onay bekliyor",
+          "scheduled": "Planlandı",
+          "confirmed": "Uygulanıyor",
+          "undoing": "Geri alınıyor",
+          "done": "Uygulandı",
+          "undone": "Geri alındı",
+          "cancelled": "Vazgeçildi",
+          "expired": "Süresi doldu",
+          "failed": "Uygulanamadı",
+          "stale": "Kayıtlar değişti",
+          "missing": "Bulunamadı"
+        },
+        "confirm": "Onayla",
+        "cancel": "Vazgeç",
+        "undo": "Geri al",
+        "deleteDraft": "Taslağı sil",
+        "expiresIn": "{{count}} dk içinde onaylanmalı",
+        "expiresSoon": "Onay için 1 dakikadan az kaldı",
+        "undoIn": "{{count}} dk içinde geri alabilirsiniz",
+        "undoSoon": "Geri almak için 1 dakikadan az kaldı",
+        "running": "Uygulanıyor…",
+        "undoing": "Geri alınıyor…",
+        "slow": "İşlem hâlâ sürüyor. Durumu birazdan yenileyebilirsiniz.",
+        "refresh": "Durumu yenile",
+        "askAgain": "Yeniden iste",
+        "expired": "Onay süresi doldu; hiçbir şey değişmedi. İsterseniz yeniden isteyin.",
+        "cancelled": "Vazgeçtiniz; hiçbir şey değişmedi.",
+        "planCancelled": "Plan iptal edildi; hiçbir şey değişmedi.",
+        "stale": "Önizlemeden sonra kayıtlar değişti; hiçbir şey yazılmadı. Güncel veriyle yeniden isteyin.",
+        "failed": "İşlem uygulanamadı.",
+        "undone": "Değişiklik geri alındı.",
+        "missing": "Bu işlem bulunamadı.",
+        "counts": {
+          "changed": "{{targets}} kayıttan {{changed}} tanesi değişecek",
+          "unchanged": "{{count}} tanesi zaten öyle",
+          "skipped": "{{count}} tanesi atlanacak (nedeni tabloda)",
+          "past": {
+            "changed": "{{targets}} kayıttan {{changed}} tanesi değişti",
+            "unchanged": "{{count}} tanesi zaten öyleydi",
+            "skipped": "{{count}} tanesi atlandı (nedeni tabloda)"
+          }
+        },
+        "plan": "Planla",
+        "planTitle": "Bu değişiklik planlansın mı?",
+        "planApply": "Evet, planla",
+        "runNow": "Şimdi uygula",
+        "runNowTitle": "Şimdi uygulansın mı?",
+        "runNowText": "Planlanan saat beklenmeden şimdi uygulanır. {{summary}}",
+        "runNowConfirm": "Evet, şimdi uygula",
+        "cancelPlan": "Planı iptal et",
+        "cancelRevert": "Geri dönüşü iptal et",
+        "ranPlanned": "Sizin onayınızla planlandı; değişikliği sistem uyguladı.",
+        "ranByPerson": "Planlanmıştı; saatini beklemeden siz uyguladınız.",
+        "ranByScheduler": "Sizin onayınızla planlandı; planlanan saatte uygulandı.",
+        "kinds": {
+          "products.update_prices": "Fiyat güncelleme",
+          "products.update_stock": "Stok güncelleme",
+          "products.set_status": "Yayın durumu",
+          "products.update_fields": "Ürün metni düzenleme",
+          "products.assign": "Kategori, etiket ya da marka",
+          "promotions.create_code": "İndirim kodu (taslak)",
+          "content.create_draft": "İçerik taslağı",
+          "orders.add_note": "Siparişe not",
+          "seo.fill_missing": "Eksik SEO metinlerini doldurma",
+          "campaigns.create_draft": "Kampanya taslağı",
+          "menus.edit": "Menü düzenleme",
+          "content.update_draft": "Taslak sayfa düzenleme"
+        },
+        "warnings": "Uyarılar",
+        "bodyLabel": "Taslak önizlemesi",
+        "bodyMenu": "Menünün yeni hali",
+        "bodyCampaign": "Mesaj önizlemesi",
+        "externalLink": "Dış bağlantı: {{host}} — mağazanızın dışına gider",
+        "externalAddresses": "Eklenecek dış adresler",
+        "openDraft": "Taslağı aç",
+        "openPromotion": "İndirimi aç",
+        "openMenu": "Menüyü aç",
+        "openProduct": "Ürünü aç",
+        "openOrder": "Siparişi aç",
+        "lines": {
+          "title": "Yazılan metinler",
+          "record": "Kayıt",
+          "field": "Alan",
+          "text": "Yazılan metin",
+          "written_one": "{{n}} metin yazıldı.",
+          "written_other": "{{n}} metin yazıldı.",
+          "skipped_one": "{{n}} kayıt atlandı; nedeni yukarıdaki cümlede.",
+          "skipped_other": "{{n}} kayıt atlandı; nedeni yukarıdaki cümlede."
+        },
+        "seeAll": "Tümünü gör ({{count}})",
+        "rowsTitle": "{{title}}: tüm satırlar",
+        "rowsLoading": "Satırlar yükleniyor",
+        "rowsError": "Satırlar yüklenemedi.",
+        "confirmTitle": "Bu değişiklik uygulansın mı?",
+        "confirmQuestion": "{{summary}} Onaylıyor musunuz?",
+        "confirmApply": "Evet, uygula",
+        "examplesLabel": "Yapabileceği işler",
+        "examples": {
+          "draft": "Stoku biten ürünleri taslağa al",
+          "raise": "Bir kategorideki ürünlere %10 zam yap",
+          "seo": "Ürünlerin boş SEO başlıklarını ve açıklamalarını doldur",
+          "menu": "Ana menüye Kampanyalar sayfasını ekle",
+          "schedule": "Cuma 09:00'da bir kategorideki ürünlerin fiyatını %10 indir, pazartesi 09:00'da eski haline getir"
+        },
+        "examplesHint": "Önce ne değişeceğini gösterir; siz onaylamadan hiçbir şey değişmez. Örneğe tıklayınca metin kutuya gelir, düzenleyip gönderin.",
+        "errors": {
+          "forbidden": "Rolünüz bu değişikliği yapmaya yetmiyor.",
+          "notFound": "Bu işlem bulunamadı.",
+          "inProgress": "İşlem zaten sürüyor.",
+          "expired": "Onay süresi doldu.",
+          "stale": "Önizlemeden sonra kayıtlar değişti; hiçbir şey yazılmadı.",
+          "notOpen": "Bu işlem artık açık değil.",
+          "undoUnavailable": "Geri alınamadı: süre doldu ya da kayıtlar o arada değişti.",
+          "rateLimited": "Çok sık denendi. Biraz bekleyip yeniden deneyin.",
+          "generic": "İşlem şu an yapılamadı. Biraz sonra yeniden deneyin.",
+          "schedulePassed": "Planlanan saat geçti ya da çok yaklaştı; hiçbir şey planlanmadı. Yeni bir saatle yeniden isteyin.",
+          "scheduleForbidden": "Destek oturumunda işlem ileri bir saate planlanamaz.",
+          "cancelRevertForbidden": "Rolünüz artık bu türde değişikliğe izin vermiyor; dönüş planını mağaza sahibi ya da bir yönetici iptal edebilir.",
+          "secondConfirmRequired": "Bu değişiklik ikinci kez onay ister; hiçbir şey yapılmadı. Düğmeye yeniden basıp çıkan soruyu onaylayın.",
+          "aiQuota": "Paketinizin bu ayki yapay zekâ işlem hakkı doldu; hiçbir metin yazılmadı.",
+          "featureOff": "Bu özellik mağazada kapalı; hiçbir şey yapılmadı.",
+          "planRestricted": "Abonelik ödemesi geciktiği için mağazanız kısıtlı; bu değişiklik şu an yapılamaz. Ayrıntılar Ayarlar › Abonelik'te.",
+          "planSuspended": "Mağazanız askıya alındı; bu değişiklik şu an yapılamaz. Ayrıntılar Ayarlar › Abonelik'te.",
+          "creditsOut": "Yapay zekâ krediniz bitti; hiçbir metin yazılmadı.",
+          "dailyCap": "Bugünkü yapay zekâ sınırına ulaşıldı; yarın yeniden deneyin.",
+          "changedMeanwhile": "Kayıt bu arada değişti; hiçbir şey yazılmadı. Güncel veriyle yeniden isteyin.",
+          "pageTextInEditor": "Sayfanın metni tema düzenleyicide bölümlerde düzenlenir; buradan yalnız başlık ve özet değişir.",
+          "addressInvalid": "Bu bağlantı adresi kabul edilmedi: yalnız https ile başlayan güvenli adresler eklenebilir."
+        }
+      },
+      "planned": {
+        "title": "Planlananlar",
+        "buttonCount_one": "Planlananlar, {{count}} yaklaşan",
+        "buttonCount_other": "Planlananlar, {{count}} yaklaşan",
+        "textOwn": "Onayladığınız planlı değişiklikler: yaklaşanlar ve son 7 gün.",
+        "textAll": "Mağazadaki bütün planlı değişiklikler: yaklaşanlar ve son 7 gün.",
+        "upcoming": "Yaklaşan",
+        "recent": "Son 7 gün",
+        "by": "Onaylayan: {{name}}",
+        "orphaned": "Onaylayan ekipten çıkarıldı",
+        "open": "Sohbete git",
+        "empty": "Planlanmış bir değişiklik yok. Sohbette bir saat vererek isteyebilirsiniz.",
+        "loading": "Planlananlar yükleniyor",
+        "error": "Planlananlar yüklenemedi."
+      },
+      "choices": {
+        "label": "Bu ad birden çok kayda uyuyor. Hangisini kastettiniz?",
+        "types": {
+          "category": "Kategori",
+          "collection": "Koleksiyon",
+          "tag": "Etiket",
+          "brand": "Marka",
+          "product": "Ürün",
+          "page": "Sayfa",
+          "post": "Blog yazısı",
+          "menu": "Menü",
+          "menu_item": "Menü bağlantısı",
+          "segment": "Segment",
+          "customer_group": "Müşteri grubu"
+        }
+      }
+    },
     "assistant": {
       "title": "Yardımcı",
       "open": "Yardımcı",
       "close": "Yardımcıyı kapat",
       "newChat": "Yeni sohbet",
       "resize": "Yardımcının genişliği",
-      "placeholder": "Ne yapmak istiyorsunuz?",
+      "placeholder": "Ne yapmak ya da öğrenmek istiyorsunuz?",
       "send": "Gönder",
       "hint": "Müşteri adı, telefon gibi kişisel bilgi yazmayın; sipariş numarasıyla sorun.",
       "thinking": "Bakıyorum…",
-      "emptyTitle": "Panelde aradığınızı sorun",
-      "emptyText": "Ne yapmak istediğinizi yazın; yardımcı işin yapıldığı ekranı gösterir.",
+      "emptyTitle": "Panelde aradığınızı ya da mağazanızın verisini sorun",
+      "emptyText": "Ne yapmak istediğinizi yazın, yardımcı işin yapıldığı ekranı gösterir; satış, sipariş, stok gibi bir soruyu kısaca cevaplar. Tablo ya da grafik gereken soruyu sohbet sayfasında açar.",
       "examplesLabel": "Örnek sorular",
       "go": "Götür: {{name}}",
+      "openInChat": "Sohbette aç",
       "you": "Siz",
       "log": "Sohbet",
       "examples": {
@@ -16211,12 +16858,12 @@
           "three": "Yeni ürünü nasıl eklerim?"
         },
         "orders": {
-          "one": "Kargoya verilecek siparişler nerede?",
+          "one": "Bugün kaç sipariş geldi?",
           "two": "İade talepleri nerede?",
           "three": "Fatura sağlayıcısını nereden bağlarım?"
         },
         "products": {
-          "one": "Stoğu azalan ürünleri nerede görürüm?",
+          "one": "Stoğu bitmek üzere olan ürün var mı?",
           "two": "Ürünlere toplu indirim nasıl yapılır?",
           "three": "Ürünün arama başlığını nereden düzenlerim?"
         },
@@ -16226,7 +16873,7 @@
           "three": "Kapıda ödemeyi nereden açarım?"
         },
         "reports": {
-          "one": "En çok satan ürünler hangi raporda?",
+          "one": "Son 30 günde satışlar nasıl gitti?",
           "two": "Stok raporu nerede?",
           "three": "Raporu Excel olarak nasıl indiririm?"
         }
@@ -16240,21 +16887,32 @@
       },
       "setting": {
         "title": "Yardımcı",
-        "description": "Panelin sağında açılan yardımcı: ne yapmak istediğinizi yazınca işin yapıldığı ekranı gösterir. Kısayolu ⌘J / Ctrl+J.",
-        "detail": "Personelin yazdığı metin mağazanın bağlı yapay zekâ servisine gider. Sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir.",
+        "description": "Panelin sağında açılan yardımcı: ne yapmak istediğinizi yazınca işin yapıldığı ekranı gösterir, satış, sipariş, stok gibi kısa soruları mağazanın verisinden cevaplar. Kısayolu ⌘J / Ctrl+J.",
+        "detail": "Personelin yazdığı metin ve sorulan raporların özeti (müşteri adı olmadan) yapay zekâ servisine gider. Sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir.",
         "ownerOnly": "Personelin yazdığı metin dış servise gittiği için bu ayarı yalnız mağaza sahibi açıp kapatabilir.",
-        "connect": "Yapay zekâyı bağla: yukarıdaki listeden araç çağırmayı destekleyen bir servis bağlayınca açılabilir.",
+        "connect": "Şu an sohbeti çalıştırabilecek bir yapay zekâ servisi yok; Ayarlar > Yapay zekâ'ya bakın.",
         "confirmTitle": "Yardımcı açılsın mı?",
         "confirmDescription": "Açmadan önce yardımcının ne yaptığını ve metnin nereye gittiğini okuyun.",
         "confirmWhat": "Ne yapar: personelin sorusuna göre paneldeki ilgili ekranı gösterir. Kendiliğinden hiçbir şeyi değiştirmez.",
-        "confirmWhere": "Metin nereye gider: personelin yazdığı metin mağazanın bağlı yapay zekâ servisine, mağazanın o servisle sözleşmesiyle gider; servis yurt dışında olabilir. Müşteri adı, telefon gibi kişisel bilgi yazılmamalıdır.",
+        "confirmWhere": "Metin nereye gider: personelin yazdığı metin yapay zekâ servisine gider (platform kredisinde platformun anlaştığı servis); servis yurt dışında olabilir. Müşteri adı, telefon gibi kişisel bilgi yazılmamalıdır.",
         "confirmKeep": "Saklama: sohbet en çok 24 saat tutulur; Yeni sohbet ya da oturumu kapatınca hemen silinir. Yazılan metin veritabanına ve kayıtlara yazılmaz.",
         "confirmAction": "Yardımcıyı aç"
+      },
+      "offer": {
+        "title": "Yapay zekâ sohbeti",
+        "text": "Mağazanızın satışlarını, siparişlerini ve ürünlerini sorarsınız; cevap metin, tablo ya da grafik olarak gelir. Yardımcı da aradığınız ekranı açar. Yazılan soru yapay zekâ servisine gider, bu yüzden müşteri adı gibi kişisel bilgi yazmayın.",
+        "credits": "Her soru platform kredisinden düşer; ayrıntılar Ayarlar > Yapay zekâ'da.",
+        "enable": "Yapay zekâyı aç",
+        "settings": "Ayarlar",
+        "blocked": "Şu an sohbeti çalıştırabilecek bir yapay zekâ servisi yok.",
+        "close": "Kapat",
+        "enabled": "Yapay zekâ sohbeti açıldı.",
+        "notOn": "Sohbet açık değil; mağaza sahibi açabilir."
       }
     },
     "title": "Yapay zekâ",
-    "description": "Kendi anahtarınızla bağladığınız servisler ürün metni ve görsel taslakları hazırlar.",
-    "notInPlan": "Paketiniz kendi anahtarınızla yapay zekâ kullanmayı kapsamıyor. Kayıtlı anahtarlar silinmez, paketiniz değişince yeniden çalışır.",
+    "description": "Ürün metinlerini ve görsel taslaklarını yapay zekâ hazırlar; platform kredisiyle çalışır.",
+    "notInPlan": "Kendi anahtarınızla kullanım mağazanıza açık değil; kayıtlı anahtarlar kullanılmıyor, isterseniz silebilirsiniz.",
     "capabilities": {
       "text": "Metin yazma",
       "vision": "Görseli anlama",
@@ -16435,6 +17093,60 @@
       "platformCredits_one": "Bu ay platform kredisinden {{amount}} kredi harcandı.",
       "platformCredits_other": "Bu ay platform kredisinden {{amount}} kredi harcandı."
     },
+    "usageReport": {
+      "title": "Yapay zekâ kullanımı",
+      "notAllowed": "Yapay zekâ kullanımını yalnız mağaza sahibi ve yöneticiler görür.",
+      "empty": "Bu dönemde yapay zekâ kullanılmadı.",
+      "calls": "Kullanım",
+      "creditsSpent": "Harcanan kredi",
+      "succeeded": "Başarılı",
+      "notUsedTile": "Sonuç vermeyen",
+      "notUsedHint": "{{refused}} reddedildi, {{failed}} hata verdi",
+      "byTask": "İşe göre",
+      "byStaff": "Çalışana göre",
+      "byDay": "Günlük kullanım",
+      "byDayLabel": "Seçilen dönemde günlük yapay zekâ kullanımı ve harcanan kredi",
+      "byFunding": "Ödeme yoluna göre",
+      "task": "İş",
+      "who": "Kim",
+      "credits": "Kredi",
+      "tokens": "Token (kendi anahtar)",
+      "notUsed_one": "{{count}} tanesi sonuç vermedi",
+      "notUsed_other": "{{count}} tanesi sonuç vermedi",
+      "creditsValue_one": "{{amount}} kredi",
+      "creditsValue_other": "{{amount}} kredi",
+      "storefront": "Vitrin araması",
+      "system": "Sistem / toplu iş",
+      "formerStaff": "Ayrılmış çalışan",
+      "platform": "Platform kredisi",
+      "platformLine": "{{calls}} kullanım · {{credits}} kredi",
+      "ownKey": "Kendi anahtarınız",
+      "ownKeyLine": "{{calls}} kullanım · {{tokens}} token",
+      "top_one": "Bu dönem en çok kredi harcayan iş: {{names}}.",
+      "top_other": "Bu dönem en çok kredi harcayan {{count}} iş: {{names}}.",
+      "topItem": "{{name}} ({{credits}} kredi)",
+      "tips": {
+        "product_description": "İpucu: toplu açıklama üretimini yalnız açıklaması boş ya da zayıf ürünlerle sınırlamak krediyi korur.",
+        "translation": "İpucu: çeviriyi önce satan ürünlere yaptırın; yayımlanmayan kayıtları sonraya bırakın.",
+        "image_scene": "İpucu: sahneye yerleştirme en pahalı iştir; çoğu ürün için arka plan silme yeterli olabilir.",
+        "assistant": "İpucu: sohbette her soru kredi harcar; birkaç soruyu tek mesajda sormak daha az harcar.",
+        "seo_title": "İpucu: arama başlıklarını toplu doldurmayı yalnız boş olanlarla çalıştırın.",
+        "general": "İpucu: toplu işleri yalnız gereken kayıtlarla çalıştırmak krediyi en çok koruyan yoldur."
+      },
+      "creditTable": "Kredi tablosu",
+      "creditTableHint": "Her işin bir kez çalışması kaç kredi harcar; sonuç vermeyen iş kredi harcamaz.",
+      "creditTableShow_one": "{{count}} işin kredisini göster",
+      "creditTableShow_other": "{{count}} işin kredisini göster",
+      "range": {
+        "this_month": "Bu ay",
+        "last_month": "Geçen ay",
+        "last_7_days": "Son 7 gün",
+        "hint": "Türkiye saatiyle; en çok 12 ay geriye."
+      },
+      "taskNames": {
+        "assistant": "Sohbet ve yardımcı"
+      }
+    },
     "suggest": {
       "button": "Yapay zekâ ile öner",
       "imageNote": "Görsel, önerinin yazılması için servise gönderilir. Görselde kişi varsa bunu göz önünde bulundurun.",
@@ -16462,7 +17174,7 @@
     "errors": {
       "no_service": "Bu işi yapabilen bağlı bir yapay zekâ servisi yok.",
       "service_unavailable": "Seçilen servis artık bu işi yapamıyor. Listeden başka bir servis seçin.",
-      "own_keys_not_in_plan": "Paketiniz kendi anahtarınızla yapay zekâ kullanmayı kapsamıyor.",
+      "own_keys_not_in_plan": "Kendi yapay zekâ anahtarınızı bağlamak mağazanıza açık değil; yapay zekâ platform kredisiyle çalışır.",
       "key_rejected": "{{name}} anahtarı kabul etmedi. Anahtarı Ayarlar › Yapay zekâ'dan değiştirin.",
       "provider_balance": "{{name}} hesabında bakiye ya da kota kalmamış.",
       "provider_busy": "{{name}} şu an yoğun. Biraz sonra yeniden deneyin.",
@@ -16622,7 +17334,8 @@
     },
     "tabs": {
       "services": "Servisler",
-      "writing": "Yazım yönergesi"
+      "writing": "Yazım yönergesi",
+      "usage": "Kullanım"
     },
     "guidance": {
       "title": "Yazım yönergesi",
@@ -16731,7 +17444,7 @@
     },
     "credits": {
       "title": "Platform kredisi",
-      "description": "Yapay zekâ işleri kendi anahtarınız olmadan, bu krediyle çalışır.",
+      "description": "Yapay zekâ işleri bu krediyle çalışır; paketiniz her ay kredi verir.",
       "plan": "Bu ay {{remaining}} kredi kaldı",
       "planRenews": "{{date}} tarihinde yenilenir",
       "planUsedUp": "Bu ayın kredisi bitti; {{date}} tarihinde yenilenir.",
@@ -16761,7 +17474,72 @@
         "packCredits": "{{credits}} kredi",
         "submit": "Talep gönder",
         "refresh": "Listeyi yenile"
+      },
+      "chatTurn": "Sohbette ve Yardımcı'da her soru {{credits}} kredi.",
+      "left": "{{credits}} kredi",
+      "leftLabel": "Kalan yapay zekâ kredisi: {{credits}}",
+      "low": {
+        "hide": "Uyarıyı gizle",
+        "low": {
+          "title": "Yapay zekâ krediniz azaldı",
+          "text": "{{left}} kredi kaldı (uyarı eşiği {{threshold}}). Kredi bitince yapay zekâ özellikleri durur.",
+          "bell": "{{left}} kredi kaldı (uyarı eşiği {{threshold}})."
+        },
+        "empty": {
+          "title": "Yapay zekâ krediniz bitti",
+          "text": "Metin önerileri, çeviriler, görsel düzenleme ve sohbet ek kredi alınana ya da yeni dönem başlayana kadar çalışmaz.",
+          "bell": "Yapay zekâ özellikleri kredi yüklenene kadar çalışmaz."
+        }
+      },
+      "alert": {
+        "title": "Kredi azalınca haber ver",
+        "hint": "Kalan kredi eşiğin altına inince ve kredi bitince size bir kez haber veririz: panelde uyarı, bildirim ve mağaza sahibine e-posta. Kredi yüklenince yeniden kurulur.",
+        "threshold": "Uyarı eşiği",
+        "unit": "kredi",
+        "auto": "Otomatik ({{value}})",
+        "thresholdHint": "Boş bırakırsanız eşik, aylık kredinizin %20'si ya da 50 krediden büyük olanıdır.",
+        "saved": "Kaydedildi."
       }
+    },
+    "noCredits": "Yapay zekâ şu an kullanılamıyor: platform kredisi mağazanıza açık değil.",
+    "notes": {
+      "title": "Mağaza notları",
+      "description": "Yapay zekâ yardımcısı her sohbette bu notları okur. Mağazanıza özel tercihleri kısa cümlelerle yazın.",
+      "readOnly": "Yapay zekâ yardımcısı her sohbette bu notları okur. Notları mağaza sahibi ve yöneticiler değiştirir.",
+      "add": "Not ekle",
+      "addTitle": "Not ekle",
+      "editTitle": "Notu düzenle",
+      "dialogDescription": "Kısa ve açık yazın: bir not, bir tercih.",
+      "label": "Not",
+      "placeholder": "Örn. Müşterilere her zaman \"siz\" diye hitap et.",
+      "privacy": "Kişi adı, e-posta, telefon gibi kişisel veri yazmayın; böyle bir not kaydedilmez.",
+      "required": "Notu yazın.",
+      "tooLong": "Not en çok {{max}} karakter olabilir.",
+      "count": "{{count}}/{{max}}",
+      "counter": "{{count}}/{{max}} not · {{chars}}/{{total}} karakter",
+      "full": "En çok {{max}} not tutulabilir.",
+      "empty": "Henüz not yok. Bir örnekle başlayın:",
+      "emptyReadOnly": "Henüz not yok.",
+      "examples": {
+        "address": "Müşterilere her zaman \"siz\" diye hitap et.",
+        "shipping": "150 TL ve üzeri siparişlerde kargo ücretsiz.",
+        "discount": "İndirim önerilerinde %20'yi geçme.",
+        "titles": "Ürün adlarında marka adı başta yazılır."
+      },
+      "sourcePerson": "Siz yazdınız",
+      "sourceAssistant": "Yardımcı önerdi",
+      "editedBy": "Son düzenleyen: {{name}}",
+      "actionsFor": "\"{{text}}\" notu için işlemler",
+      "edit": "Düzenle",
+      "remove": "Sil",
+      "removeTitle": "Not silinsin mi?",
+      "removeDescription": "Yapay zekâ yardımcısı bu notu artık okumaz.",
+      "saved": "Not kaydedildi.",
+      "removed": "Not silindi.",
+      "use": "Notları kullan",
+      "useHint": "Kapalıyken notlar silinmez, yalnız yardımcıya verilmez.",
+      "inTexts": "Metin üretiminde de kullan",
+      "inTextsHint": "Ürün açıklaması, SEO metni gibi yapay zekâyla yazılan metinler de notları okur."
     }
   },
   "sampleCatalog": {
@@ -17035,13 +17813,16 @@
       "description": "Platform ekibinin yanıtını Ayarlar > Destek'te okuyun."
     }
   },
-  "shopNo": {
-    "label": "Mağaza No",
-    "hint": "Panele girişte bu numarayı yazarsınız.",
-    "copy": "Mağaza No'yu kopyala",
-    "copied": "Mağaza No kopyalandı.",
-    "copyFailed": "Kopyalanamadı; numarayı seçip kopyalayın.",
-    "line": "Mağaza No: {{no}}"
+  "supportNo": {
+    "label": "Destek numarası",
+    "hint": "Destekle konuşurken bu numarayı söyleyin.",
+    "copy": "Destek numarasını kopyala",
+    "copied": "Destek numarası kopyalandı.",
+    "copyFailed": "Kopyalanamadı; değeri seçip kopyalayın.",
+    "address": "Panel adresi",
+    "addressHint": "Panelinize her zaman bu adresten girersiniz; yer imlerinize ekleyin.",
+    "addressCopy": "Panel adresini kopyala",
+    "addressCopied": "Panel adresi kopyalandı."
   },
   "emailMetrics": {
     "rate": "Oran: {{rate}}",
@@ -17340,7 +18121,24 @@
       },
       "dirty": "Değişiklik var",
       "remoteDiffers": "Pazaryerinde farklı",
+      "stockWaiting": "Stok kararı bekliyor",
       "lastIssue": "Son sorun: {{issue}}"
+    },
+    "issueFields": {
+      "prices": "Fiyat",
+      "price": "Fiyat",
+      "price_rule": "Fiyat kuralı",
+      "manage_inventory": "Stok takibi",
+      "barcode": "Barkod",
+      "status": "Yayın durumu",
+      "title": "Başlık",
+      "description": "Açıklama",
+      "images": "Görseller",
+      "attributes": "Özellikler",
+      "categories": "Kategori",
+      "brand": "Marka",
+      "origin_country": "Menşei",
+      "cargo_company_id": "Kargo firması"
     },
     "issueCodes": {
       "auth": "Anahtarlar kabul edilmedi",
@@ -17370,7 +18168,11 @@
       "oversold": "Stoktan fazla satış",
       "no_try_price": "TL fiyatı yok",
       "price_reference_capped": "İndirim öncesi fiyat sınırlandı",
-      "unknown": "Bilinmeyen sorun"
+      "unknown": "Bilinmeyen sorun",
+      "import_failed": "Ürün aktarılamadı",
+      "import_conflict": "Ürün kararınızı bekliyor",
+      "import_image_failed": "Ürün görseli alınamadı",
+      "listing_unlinked": "İlan bağlanamadı"
     },
     "products": {
       "columns": {
@@ -17423,7 +18225,8 @@
         "package": "Paket",
         "account": "Hesap",
         "job": "Eşitleme",
-        "question": "Soru"
+        "question": "Soru",
+        "import": "Ürün aktarımı"
       },
       "triggers": {
         "listing_rejected": "İlan reddedildi",
@@ -17447,7 +18250,9 @@
         "import_gap": "Sipariş penceresi kaçtı",
         "sync_stalled": "Eşitleme durdu",
         "question_new": "Yeni müşteri sorusu",
-        "question_answer_rejected": "Soru yanıtı reddedildi"
+        "question_answer_rejected": "Soru yanıtı reddedildi",
+        "import_failed": "Ürün aktarılamadı",
+        "import_finished": "Ürün aktarımı bitti"
       },
       "remoteText": "Pazaryerinin açıklaması",
       "firstSeen": "İlk: {{date}}",
@@ -17471,7 +18276,10 @@
         "mapping": "Eşleme sekmesini aç",
         "general": "Genel sekmesinde hesabı aç"
       },
-      "subjectLabel": "Konu"
+      "subjectLabel": "Konu",
+      "importStalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Aktarma ekranından kalanları yeniden deneyebilirsiniz.",
+      "importScanStale": "Tarama 24 saatten eskidiği için aktarım durduruldu; aktarılanlar duruyor. Fiyat ve stoklar değişmiş olabilir: kalanlar için yeniden tarayın.",
+      "listingUnlinked": "Bu varyant pazaryerinde bir ilana bağlı değil; yeni ilan açılmaz, stok, fiyat ve içerik gönderilmez. Pazaryerinde ilanı varsa orada barkod/stok kodu ekleyip yeniden tarayın. Yeni eklediğiniz bir varyantsa: bu ürün pazaryerinden aktarıldı ya da bağlandı; yeni varyant için ilan açma henüz desteklenmiyor."
     },
     "brands": {
       "title": "Marka eşleme",
@@ -17590,6 +18398,8 @@
       "variant": "Varyant",
       "ourPrice": "Sitedeki fiyat",
       "sentPrice": "Pazaryerine giden fiyat",
+      "keptListPrice_one": "Pazaryerindeki liste fiyatı korunuyor ({{price}}, {{count}} gün daha).",
+      "keptListPrice_other": "Pazaryerindeki liste fiyatı korunuyor ({{price}}, {{count}} gün daha).",
       "modeLabel": "Fiyat nasıl belirlensin",
       "modes": {
         "channel": "Kanalın fiyat kuralı",
@@ -17734,6 +18544,363 @@
       "notPaid": "Bekliyor",
       "empty": "Bu dönemde hakediş satırı yok.",
       "moreOrders": "{{count}} siparişten ilk {{shown}} tanesi gösteriliyor."
+    },
+    "import": {
+      "title": "Pazaryerinden ürün çek",
+      "description": "{{name}} mağazanızdaki ürünleri kataloğunuza alın. Siz onaylamadan hiçbir şey yazılmaz.",
+      "back": "{{name}} sayfasına dön",
+      "readOnly": "Ürün çekmeyi yalnız mağaza sahibi ve yöneticiler başlatabilir; siz durumu görebilirsiniz.",
+      "notConnected": "{{name}} hesabınız bağlı değil. Ürün çekmek için önce Genel sekmesinde hesabınızı bağlayın.",
+      "openAccount": "Hesabı bağla",
+      "steps": {
+        "scan": "Tara",
+        "review": "İncele",
+        "import": "Aktar"
+      },
+      "scan": {
+        "title": "Ürünlerinizi tarayın",
+        "hint": "{{name}} mağazanızdaki ürünler okunur ve kataloğunuzla karşılaştırılır.",
+        "points": {
+          "read": "{{name}} mağazanızdaki bütün ürünler okunur.",
+          "sort": "Her ürün için ne olacağı belirlenir: yeni ürün açılır, var olan ürününüze bağlanır, atlanır ya da kararınızı bekler.",
+          "nothingWritten": "Siz inceleyip onaylamadan kataloğunuza hiçbir şey yazılmaz."
+        },
+        "archived": "Arşivdeki ürünleri de tara",
+        "archivedHint": "Pazaryerinde arşive kaldırdığınız ürünler de listeye gelir.",
+        "start": "Taramayı başlat",
+        "again": "Yeniden tara",
+        "cancelled": "Önceki tarama durduruldu.",
+        "runningTitle": "Ürünleriniz okunuyor",
+        "runningHint": "Bu sırada kataloğunuza hiçbir şey yazılmaz; sayfadan ayrılabilirsiniz.",
+        "queued": "Sırada, birazdan başlar…",
+        "progress": "{{pages}} sayfa okundu · {{products}} ürün, {{variants}} varyant bulundu",
+        "stop": "Durdur",
+        "stopping": "Durduruluyor…"
+      },
+      "serverErrors": {
+        "import_active": "Bu pazaryeri için bir tarama ya da aktarım zaten sürüyor.",
+        "not_connected": "{{name}} hesabı bağlı değil; önce Genel sekmesinde bağlayın.",
+        "channel_suspended": "{{name}} bağlantısı askıda ya da yetki hatası veriyor. Genel sekmesinde hesabı kontrol edin.",
+        "import_scan_failed": "Tarama tamamlanamadı. Biraz sonra yeniden deneyin; sürerse Sorunlar sekmesine bakın.",
+        "import_failed": "Aktarım yarıda kaldı. Hatalı ürünleri yeniden deneyebilirsiniz.",
+        "import_not_ready": "Bu tarama aktarmaya hazır değil. Sayfayı yenileyin.",
+        "import_scan_stale": "Tarama eskidi; fiyat ve stoklar değişmiş olabilir. Yeniden tarayın.",
+        "import_nothing_selected": "Aktarılacak ürün yok. İncele adımında ürün seçin.",
+        "import_percent_required": "Yüzde farkı girin.",
+        "import_plan_limit": "Paketinizin ürün sınırı aşılıyor.",
+        "import_not_found": "Bu tarama bulunamadı.",
+        "import_finished": "Bu tarama zaten bitmiş.",
+        "import_not_editable": "Bu ürünün kararı artık değiştirilemez.",
+        "import_not_retryable": "Bu aktarım şu anda yeniden denenemez.",
+        "import_nothing_failed": "Yeniden denenecek hatalı ürün yok.",
+        "unknown": "Bir şey ters gitti. Biraz sonra yeniden deneyin.",
+        "import_stalled": "Aktarım uzun süre ilerlemedi ve durduruldu. Kalanları yeniden deneyebilirsiniz.",
+        "import_stock_not_held": "Bu ürünlerin stoku artık beklemiyor; liste yenilendi.",
+        "import_no_location": "Pazaryerindeki stoku yazacak depo bulunamadı.",
+        "imports_busy": "Şu anda başka bir aktarma işlemi sürüyor. Biraz sonra yeniden deneyin."
+      },
+      "decisions": {
+        "create": "Yeni ürün",
+        "link": "Bağlanacak",
+        "skip": "Atlanacak",
+        "conflict": "Çakışma"
+      },
+      "remoteStates": {
+        "on_sale": "Satışta",
+        "off_sale": "Satışta değil",
+        "pending": "Onay bekliyor",
+        "rejected": "Reddedildi",
+        "archived": "Arşivde",
+        "locked": "Kilitli",
+        "unknown": "Bilinmiyor"
+      },
+      "outcome": {
+        "done": {
+          "create": "Ürün açıldı",
+          "link": "Ürününüze bağlandı"
+        },
+        "create": "Yeni ürün olarak açılacak",
+        "link": "Var olan ürününüze bağlanacak",
+        "linkChosen": "Seçtiğiniz ürüne bağlanacak",
+        "skip": "Atlanacak",
+        "waiting": "Karar bekliyor"
+      },
+      "reasons": {
+        "no_match": "Hiçbir varyantı mağazanızda yok; yeni ürün olarak açılır.",
+        "all_matched": "Bütün varyantları barkod ya da stok koduyla bir ürününüzle eşleşti; yalnız ilan bağlanır, ürününüz değişmez.",
+        "already_linked": "Bu ilanlar zaten ürünlerinize bağlı.",
+        "already_imported": "Bu ürün daha önce aktarıldı. Barkodu olmayan varyantların ilanı bağlanamaz; pazaryerinde barkod ekleyip yeniden tarayın.",
+        "remote_archived": "Pazaryerinde arşivde; isterseniz yine de aktarabilirsiniz.",
+        "partial_match": "Bazı varyantlar ürününüzle eşleşti, bazıları eşleşmedi.",
+        "cross_product": "Varyantları mağazanızda birden çok farklı ürüne denk geliyor.",
+        "duplicate_barcode": "Aynı barkod pazaryerinde birden çok varyantta ya da üründe kullanılmış.",
+        "missing_identifiers": "Barkod da stok kodu da yok; hangi ürününüz olduğu anlaşılamıyor.",
+        "sku_taken": "Stok kodu mağazanızda başka bir ürünün stok kodu (SKU) olarak kayıtlı; barkod eşleşmedi.",
+        "invalid_data": "Fiyat, adet ya da başlık geçersiz (eksi değer, sınır dışı ya da boş başlık).",
+        "unknown": "Sınıflanamadı; ayrıntıya bakın."
+      },
+      "itemErrors": {
+        "plan_limit": "Paketinizin ürün sınırına ulaşıldı.",
+        "handle_taken": "Bu ürün adresi (handle) başka bir üründe kullanılıyor.",
+        "create_failed": "Ürün açılamadı.",
+        "link_taken": "İlan bu arada başka bir varyanta bağlandı.",
+        "target_not_found": "Seçilen ürün artık yok.",
+        "variant_unmatched": "Seçilen üründe hiçbir varyant eşleşmedi.",
+        "invalid_price": "Fiyat kuralı geçersiz bir fiyat verdi.",
+        "remote_missing": "Aktarma sırasında ürün pazaryerinden okunamadı.",
+        "attempts_exhausted": "Birkaç kez denendi, olmadı.",
+        "unknown": "Bilinmeyen bir hata oluştu."
+      },
+      "warnings": {
+        "image_failed": "Bazı görseller alınamadı; ürün eksik görselle açıldı.",
+        "category_created": "Kategori yoktu; pazaryerindeki adıyla açıldı.",
+        "brand_created": "Marka yoktu; pazaryerindeki adıyla açıldı.",
+        "variant_unmatched": "Bazı pazaryeri varyantları ürününüzde eşleşmedi; bunlar bağlanmadı.",
+        "price_missing": "Fiyat yoktu ya da 0'dı. Ürün, fiyat girilene kadar taslak kalır.",
+        "stock_skipped": "Stok adetleri alınmadı: ayar kapalıydı ya da stoku yazacak depo yoktu.",
+        "description_trimmed": "Açıklama sınırı aştığı için kısaltıldı.",
+        "codes_dropped": "Ürünlerinizde zaten kullanılan barkod ve stok kodları yeni üründe boş bırakıldı.",
+        "other": "Bu ürünün bir uyarısı var.",
+        "stock_mismatch": "Mağazanızdaki stok pazaryerindekinden az. Eşitleme kararınızı bekliyor; pazaryerindeki ilan değişmedi.",
+        "stock_resolved": "Stok kararınız uygulandı; eşitleme başladı.",
+        "listing_unlinked": "Pazaryerinde bazı varyantların barkodu (N11'de stok kodu) yok; ürün açıldı ama bu varyantların ilanı bağlanamadı. Stok, fiyat ve içerik onlara gönderilmez.",
+        "list_price_not_kept": "Pazaryerindeki liste fiyatı satış fiyatının 10 katından fazlaydı; korunmadı. Liste fiyatı kanal kuralına göre gönderilir.",
+        "enterPrice": "Fiyat gir",
+        "badges": {
+          "stock_mismatch": "Stok farkı",
+          "price_missing": "Fiyat yok",
+          "stock_skipped": "Stok alınmadı",
+          "image_failed": "Görsel eksik",
+          "stock_resolved": "Stok eşitlendi",
+          "listing_unlinked": "İlan bağlanmadı",
+          "list_price_not_kept": "Liste fiyatı korunmadı"
+        }
+      },
+      "review": {
+        "columns": {
+          "product": "Ürün",
+          "variants": "Varyant",
+          "remote": "Pazaryerinde",
+          "decision": "Tarama",
+          "outcome": "Ne olacak",
+          "action": "İşlem"
+        },
+        "cards": {
+          "create": "Yeni ürün",
+          "createHint": "Mağazanızda yok; yeni ürün açılır",
+          "link": "Zaten var, bağlanacak",
+          "linkHint": "Ürününüz değişmez; ilan bağlanır",
+          "conflict": "Çakışma",
+          "conflictHint": "Kararınız gerekiyor",
+          "skip": "Atlanacak",
+          "skipHint": "Zaten bağlı ya da arşivde",
+          "skipChosen": "Sizin atladıklarınız: {{count}}",
+          "waiting": "{{count}} ürün karar bekliyor"
+        },
+        "untitled": "(Başlıksız)",
+        "resolve": "Çöz",
+        "change": "Değiştir",
+        "resolveFor": "Çöz: {{title}}",
+        "detail": "Ayrıntı",
+        "detailFor": "Ayrıntı: {{title}}",
+        "waiting": "{{count}} ürün karar bekliyor. Bunlar aktarılmaz; diğerlerini şimdi aktarabilir, bunlara sonra dönebilirsiniz.",
+        "showWaiting": "Bekleyenleri göster",
+        "search": "Başlık, barkod ya da stok kodu",
+        "skipSelected": "Atla ({{count}})",
+        "importSelected": "Aktar ({{count}})",
+        "importSelectedHint": "Seçilenleri aktarır: taramada eşleşenler bağlanır, diğerleri yeni ürün olarak açılır.",
+        "decided": {
+          "import": "{{formatted}} ürün aktarılacak olarak işaretlendi.",
+          "skip": "{{formatted}} ürün atlanacak.",
+          "left": "{{count}} ürün zaten bağlı olduğu için değişmedi."
+        },
+        "empty": "Bu süzgece uyan ürün yok.",
+        "readyCount": "{{count}} ürün aktarılmaya hazır.",
+        "nothingReady": "Aktarılacak ürün yok. Ürün seçip Aktar deyin ya da çakışmaları çözün.",
+        "next": "Aktarma ayarlarına geç"
+      },
+      "item": {
+        "decision": "Tarama",
+        "outcome": "Ne olacak",
+        "remoteState": "Pazaryerinde",
+        "category": "Kategori",
+        "images": "Görsel",
+        "ourProduct": "Ürününüz",
+        "openProduct": "Ürünü aç",
+        "alreadyLinked": "Zaten bağlı",
+        "noMatch": "Eşleşme yok",
+        "matchedBy": {
+          "barcode": "Barkodla eşleşti",
+          "sku": "Stok koduyla eşleşti"
+        },
+        "vat": "KDV %{{rate}}",
+        "columns": {
+          "barcode": "Barkod",
+          "stockCode": "Stok kodu",
+          "options": "Seçenekler",
+          "price": "Satış fiyatı",
+          "stock": "Stok",
+          "match": "Mağazanızda"
+        },
+        "ourStock": "Mağazanızda: {{count}}"
+      },
+      "conflict": {
+        "title": "Çakışmayı çöz",
+        "choiceLabel": "Ne yapılsın",
+        "link": "Ürünüme bağla",
+        "linkHint": "Varyantlar barkod, stok kodu ve seçenek değerleriyle eşlenir; eşleşmeyen varyant bağlanmaz.",
+        "suggested": "Eşleşenler:",
+        "target": "Bağlanacak ürün",
+        "targetPlaceholder": "Ürün adıyla arayın",
+        "noProducts": "Ürün bulunamadı.",
+        "create": "Yeni ürün olarak aç",
+        "createHint": "Ayrı bir ürün açılır; ürünlerinizde zaten kullanılan barkod ve stok kodları yeni üründe boş bırakılır.",
+        "skip": "Atla",
+        "skipHint": "Bu ürün aktarılmaz; pazaryerindeki ilanına dokunulmaz.",
+        "submit": "Kaydet",
+        "saved": {
+          "link": "Ürün seçtiğiniz ürüne bağlanacak.",
+          "create": "Ürün yeni ürün olarak açılacak.",
+          "skip": "Ürün atlanacak."
+        }
+      },
+      "options": {
+        "title": "Aktarma ayarları",
+        "description": "Güvenli varsayılanlar seçili; değiştirmeniz gerekmez.",
+        "draft": "Taslak olarak aç",
+        "draftHint": "Yeni ürünler vitrinde görünmez, kontrol edip siz yayımlarsınız. Kapatırsanız hemen yayımlanır.",
+        "stock": "Stok adetlerini al",
+        "stockHint": "Pazaryerindeki adetler varsayılan deponuza yazılır.",
+        "keepPrices": "Pazaryeri fiyatlarını koru",
+        "keepPricesHint": "Ürünlerin {{name}} ilanları bugünkü satış fiyatıyla kalır; kapatırsanız kanalın fiyat kuralı uygulanır.",
+        "price": "Mağaza fiyatı",
+        "priceHint": "Yeni açılan ürünlerin sitenizdeki fiyatı. Bağlanan ürünlerinizin fiyatı değişmez.",
+        "rules": {
+          "same": "Pazaryeriyle aynı",
+          "sameHint": "Pazaryerindeki satış fiyatı",
+          "percent": "Yüzde farkla",
+          "percentHint": "Eksi değer daha ucuz, artı değer daha pahalı",
+          "none": "Fiyat yazma",
+          "noneHint": "Ürünler fiyatsız açılır, fiyatı siz girersiniz"
+        },
+        "percentPlaceholder": "Örn. -10",
+        "percentErrors": {
+          "required": "Yüzde farkı girin.",
+          "range": "{{min}} ile {{max}} arasında bir sayı girin."
+        },
+        "example": "Pazaryerinde {{remote}} olan ürün mağazanızda {{ours}} olur.",
+        "exampleNone": "Yeni ürünler fiyatsız açılır.",
+        "exampleWaiting": "Yüzdeyi yazınca örnek fiyat burada görünür.",
+        "planLimit": "Paketinizin ürün sınırı aşılıyor: {{count}} yeni ürün açılacaktı. Bir kısmını atlayın ya da ürününüze bağlayın; paketinizi de büyütebilirsiniz.",
+        "seePlan": "Paketimi gör",
+        "back": "İncelemeye dön",
+        "start": "Aktarmayı başlat",
+        "confirmTitle": "Aktarma başlasın mı",
+        "confirmDraft": "Yeni ürünler taslak olarak açılır; vitrinde siz yayımlayınca görünür.",
+        "confirmPublished": "Yeni ürünler hemen yayımlanır.",
+        "confirm": "Aktarmayı başlat",
+        "summary": {
+          "create": "{{formatted}} yeni ürün açılacak",
+          "link": "{{formatted}} ürün var olan ürününüze bağlanacak",
+          "skip": "{{formatted}} ürün atlanacak",
+          "waiting": "{{count}} ürün karar bekliyor; aktarılmayacak"
+        },
+        "stockRule": "Bağlanan ilanlarda stok farkı varsa eşitleme sizin kararınızı bekler."
+      },
+      "progress": {
+        "barLabel": "Aktarım",
+        "done": "Aktarıldı",
+        "failed": "Hatalı",
+        "pending": "Sırada",
+        "runningTitle": "Ürünler aktarılıyor",
+        "runningHint": "Sayfadan ayrılabilirsiniz; bitince zil bildirimi gelir.",
+        "counter": "{{done}} / {{total}} ürün işlendi",
+        "stop": "Durdur",
+        "stopping": "Durduruluyor…",
+        "stopHint": "Aktarılanlar kalır; sıradakiler aktarılmaz.",
+        "cancelled": "Aktarım durduruldu. Aktarılan ürünler kaldı; sıradakileri sürdürebilirsiniz.",
+        "created": "Açılan ürün",
+        "linked": "Bağlanan ürün",
+        "waiting": "Karar bekleyen",
+        "skipped": "Atlanan",
+        "imageNote": "{{count}} ürünün bazı görselleri alınamadı. Ürünler açıldı; görselleri ürün sayfasından ekleyebilirsiniz.",
+        "toProducts": "Ürünlere git",
+        "reviewWaiting": "Bekleyenleri incele ({{count}})",
+        "rescan": "Yeniden tara",
+        "issuesPointer": "Hatalı ve karar bekleyen ürünler Sorunlar sekmesinde de listelenir.",
+        "issuesLink": "Sorunlar sekmesini aç",
+        "resume": "Kalanları aktar ({{count}})"
+      },
+      "failed": {
+        "title": "Aktarılamayanlar ({{count}})",
+        "hint": "Neden aktarılamadığı her ürünün altında yazar.",
+        "columns": {
+          "product": "Ürün",
+          "attempts": "Deneme",
+          "action": "İşlem"
+        },
+        "retry": "Yeniden dene",
+        "retryFor": "Yeniden dene: {{title}}",
+        "retryAll": "Tümünü yeniden dene ({{count}})",
+        "retried": "Hatalı ürünler yeniden sıraya alındı.",
+        "planLimit": "Paketinizin ürün sınırı dolduğu için açılamayan ürünler var.",
+        "seePlan": "Paketimi gör",
+        "empty": "Hatalı ürün yok."
+      },
+      "entry": {
+        "action": "Pazaryerinden ürün çek",
+        "hint": "{{name}} mağazanızdaki ürünleri kataloğunuza alabilirsiniz.",
+        "inviteTitle": "{{name}} mağazanızdaki ürünleri buraya alın",
+        "inviteText": "Ürünleriniz okunur, kataloğunuzla karşılaştırılır ve size bir liste sunulur. Siz onaylamadan hiçbir şey yazılmaz.",
+        "runTitle": "Pazaryerinden ürün çekme",
+        "scanning": "Tarama sürüyor: şimdiye kadar {{formatted}} ürün bulundu.",
+        "ready": "{{formatted}} ürün bulundu, incelemenizi bekliyor.",
+        "importing": "Aktarım sürüyor: {{done}} / {{total}}.",
+        "done": "Son aktarım: {{created}} ürün açıldı, {{linked}} ürün bağlandı, {{failed}} hatalı, {{waiting}} karar bekliyor.",
+        "failed": "Son aktarım yarıda kaldı.",
+        "continue": "Devam et",
+        "open": "Aç"
+      },
+      "scanNotes": {
+        "truncated": "Katalog kısmen okundu: tarama 50.000 varyant sınırında durdu.",
+        "skipped": "Pazaryerinin yanıtında {{count}} satır okunamadı; bunlar listede yok."
+      },
+      "stock": {
+        "waiting": "{{count}} üründe stok farkı var. Eşitleme bekletiliyor; pazaryerindeki ilanlarınız değişmedi.",
+        "open": "Stok farkını incele",
+        "title": "Stok farkı",
+        "description": "Bu ürünlerin {{name}} ilanları bekletiliyor. Hangi adedin geçerli olacağını seçin.",
+        "columns": {
+          "product": "Ürün",
+          "action": "Seçim"
+        },
+        "quantities": "Mağazanızda: {{ours}} · Pazaryerinde: {{theirs}}",
+        "moreVariants": "+{{count}} varyant daha",
+        "recommended": "(önerilen)",
+        "useMarketplace": "Pazaryerindeki stoku al",
+        "useMarketplaceHint": "Pazaryerindeki adet mağaza deponuza yazılır, sonra eşitleme başlar. Pazaryerindeki ilan değişmez.",
+        "useMarketplaceFor": "Pazaryerindeki stoku al: {{title}}",
+        "useMarketplaceSelected": "Pazaryerindeki stoku al ({{count}})",
+        "useOurs": "Mağaza stokunu gönder",
+        "useOursHint": "Pazaryerindeki ilanın stoku mağazanızdaki adet olur.",
+        "useOursFor": "Mağaza stokunu gönder: {{title}}",
+        "useOursSelected": "Mağaza stokunu gönder ({{count}})",
+        "zeroTitle": "Mağaza stoku gönderilsin mi",
+        "zeroText": "Seçtiklerinizden {{count}} üründe mağaza stoku 0. Gönderirseniz bu ilanlar {{name}} üzerinde stoksuz kalır ve satılamaz.",
+        "zeroConfirm": "Stoku gönder",
+        "noLocation": "Pazaryerindeki stoku yazacak depo bulunamadı. Depolar sayfasında bir depo ekleyin ve {{name}} satış kanalına bağlı olduğunu kontrol edin; ya da mağaza stokunu gönderin.",
+        "openLocations": "Depoları aç",
+        "kitNote": "{{count}} ürün set (birden çok parçadan oluşan) ürün olduğu için değişmedi. Stokunu ürün sayfasından girin.",
+        "done": {
+          "marketplace": "{{count}} ürünün stoku pazaryerinden alındı; eşitleme başladı.",
+          "ours": "{{count}} ürünün mağaza stoku gönderiliyor."
+        },
+        "empty": "Stok farkı bekleyen ürün yok."
+      }
     }
+  },
+  "signInLockout": {
+    "message_one": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin.",
+    "message_other": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin."
   }
 }

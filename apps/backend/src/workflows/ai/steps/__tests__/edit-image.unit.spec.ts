@@ -66,6 +66,8 @@ function container() {
     [SECTOR_PACKS_MODULE]: asValue({ listSectorPackApplications: () => Promise.resolve([]) }),
     // The shop's own scenes (`ai_scenes`): one saved, the packs' shown
     [PLATFORM_SETTINGS_MODULE]: asValue({
+      // The shop holds the own-key privilege (asked again at the call, transport-for.ts)
+      isFeatureEnabled: () => Promise.resolve(true),
       readSection: () =>
         Promise.resolve({
           values: {

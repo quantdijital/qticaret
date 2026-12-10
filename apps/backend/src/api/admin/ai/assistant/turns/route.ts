@@ -1,4 +1,5 @@
 import type { AuthenticatedMedusaRequest, MedusaResponse } from "@medusajs/framework/http"
+import { auditContext } from "../../../../http/audit/context"
 import { assistantTurnWorkflow } from "../../../../../workflows/ai/assistant-turn"
 import { turnError } from "../../../../../workflows/ai/steps/assistant-turn"
 import type { AdminPostAssistantTurnType } from "../validators"
@@ -24,10 +25,15 @@ export async function POST(
       locale: body.locale ?? "tr",
       screen: body.screen ?? null,
       service: body.service ?? null,
+      audit: auditContext(req),
     },
   })
   if (result.error !== null) {
     throw turnError(result.service, result.error)
   }
-  res.json({ conversation_id: result.conversation_id, messages: result.messages })
+  res.json({
+    conversation_id: result.conversation_id,
+    messages: result.messages,
+    notes_used: result.notes_used,
+  })
 }

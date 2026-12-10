@@ -26,6 +26,15 @@ import { TURNSTILE_ENV, checkTurnstileEnv } from "./security/turnstile/env"
 
 export { EnvValidationError, isLocalEnv, isLoopbackUrl }
 
+// A panel's dev server on this machine: `http://localhost:10200`, never another host
+const isLocalPanelOrigin = (value: string): boolean => {
+  if (!URL.canParse(value)) {
+    return false
+  }
+  const url = new URL(value)
+  return (url.hostname === "localhost" || url.hostname === "127.0.0.1") && url.port !== ""
+}
+
 // A program's absolute path, one line: run without a shell, never a command line
 const programPath = z
   .string()
@@ -102,6 +111,14 @@ const envSchema = z.object({
   // The backend's own public address: iyzico sends the shopper back to it
   // (`/hooks/iyzico/callback`). Required once deployed; locally localhost:9000
   BACKEND_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // A local shop's own panel (the control plane's local provisioner: backend
+  // port + 1000), for the links staff open; development and test only.
+  // Deployed, the panel shares the backend's origin (adr/0022)
+  PANEL_URL: z
+    .url({ protocol: /^https?$/ })
+    .refine(isBareOrigin, "must be an origin: scheme, host and port only")
+    .refine(isLocalPanelOrigin, "must be localhost or 127.0.0.1 with a port")
+    .optional(),
   // Fake PayTR and iyzico servers in development and tests; the real addresses are fixed in code
   PAYTR_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   IYZICO_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
@@ -130,6 +147,13 @@ const envSchema = z.object({
   RESEND_API_KEY: z
     .string()
     .regex(/^re_[A-Za-z0-9_]{8,200}$/, "must be a Resend API key (re_…)")
+    .optional(),
+  // Platform flags turned on in an unmanaged development run (comma-separated
+  // keys, e.g. marketplaces.trendyol): plan features a developer can see
+  // without a control plane. Refused off development and test
+  DEV_PLATFORM_FLAGS: z
+    .string()
+    .regex(/^[a-z0-9_.]+(,[a-z0-9_.]+)*$/, "must be comma-separated flag keys")
     .optional(),
   // Mailpit's web address (its HTTP send endpoint), and a fake Resend in tests
   MAILPIT_URL: z.url({ protocol: /^https?$/ }).optional(),
@@ -195,6 +219,8 @@ const envSchema = z.object({
   BIRFATURA_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   // F14 (adr/0042): a fake Shopify for a migration on a developer's machine
   SHOPIFY_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // adr/0042: a fake WooCommerce site (REST API v3) for a migration on a developer's machine
+  WOOCOMMERCE_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   // F10.9: fake Meta Graph and GA4 Measurement Protocol in tests; refused when deployed
   META_GRAPH_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
   GA4_BASE_URL: z.url({ protocol: /^https?$/ }).optional(),
@@ -443,11 +469,14 @@ const deployedEnvSchema = envSchema.superRefine((env, ctx) => {
     "PARASUT_BASE_URL",
     "BIRFATURA_BASE_URL",
     "SHOPIFY_BASE_URL",
+    "WOOCOMMERCE_BASE_URL",
     "META_GRAPH_BASE_URL",
     "GA4_BASE_URL",
     "TURKIYEAPI_BASE_URL",
     "TRENDYOL_BASE_URL",
     "N11_BASE_URL",
+    "DEV_PLATFORM_FLAGS",
+    "PANEL_URL",
   ] as const) {
     if (env[name] !== undefined && !isLocalEnv(env)) {
       ctx.addIssue({
@@ -563,7 +592,16 @@ export function sharedFileOrigins(
   ]
 }
 
-/** The panel's origin, for links staff open (an invitation). */
-export function panelUrl(env: Pick<Env, "BACKEND_URL" | "NODE_ENV"> = parseEnv()): string {
+/**
+ * The panel's origin, for links staff open (an invitation): a local shop's
+ * own panel when named (`PANEL_URL`, development and test only), else the
+ * dev server locally, the backend's host once deployed.
+ */
+export function panelUrl(
+  env: Pick<Env, "BACKEND_URL" | "NODE_ENV"> & Partial<Pick<Env, "PANEL_URL">> = parseEnv()
+): string {
+  if (isLocalEnv(env) && env.PANEL_URL) {
+    return new URL(env.PANEL_URL).origin
+  }
   return isLocalEnv(env) && !env.BACKEND_URL ? LOCAL_PANEL_URL : backendUrl(env)
 }

@@ -192,7 +192,7 @@ export function contentHash(
 export const titleDigest = (title: string): string =>
   createHash("sha256").update(title.trim()).digest("hex").slice(0, 32)
 
-function stableJson(value: unknown): string {
+export function stableJson(value: unknown): string {
   if (Array.isArray(value)) {
     return `[${value.map(stableJson).join(",")}]`
   }

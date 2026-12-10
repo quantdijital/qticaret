@@ -105,8 +105,9 @@ export function challengeOver(scope: ChallengeScope, limit: SoftLimit) {
  * Past `limit` sign-in attempts for one address (from anywhere), a
  * challenge first. Each attempt is counted before it runs, so attempts
  * sent at once cannot all slip under the limit (security review
- * 2026-10-31). Only a challenge follows, never a lock: anyone may type
- * someone's address, nobody may lock its owner out. A shopper's and a
+ * 2026-10-31). Here only a challenge follows; the lockout per address
+ * (adr/0091 Ek 2026-12-02 §4.3, `sign-in-lock.ts`) runs right after it on
+ * both emailpass sign-ins, which check the same login. A shopper's and a
  * staff member's sign-ins are apart (`scope`), each counted and asked
  * on its own.
  */

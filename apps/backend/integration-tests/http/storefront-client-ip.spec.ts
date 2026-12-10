@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto"
 import { medusaIntegrationTestRunner } from "@medusajs/test-utils"
 import { resetClientIpSecret } from "../../src/api/http/client-ip"
+import { signInLockClock } from "../../src/api/http/sign-in-lock"
 import { BASE_BITS } from "../../src/lib/security/challenge"
 import { CLIENT_IP_HEADERS, signClientIp } from "../../src/lib/security/client-ip"
 import { freshChallenge } from "../helpers/challenge"
@@ -55,8 +56,12 @@ medusaIntegrationTestRunner({
       // Another shopper behind the same storefront is not held back
       expect((await attempt(signedAs("203.0.113.11"))).status).toBe(401)
       // A signature made without the secret is ignored: the connection's own
-      // address counts, which has no failures yet
+      // address counts, which has no failures yet. The e-mail's eleventh failure
+      // (from anywhere) set its one-minute sign-in lock (adr/0091 Ek 2026-12-02
+      // §4.3): past it, the address limits alone answer
+      jest.spyOn(signInLockClock, "now").mockReturnValue(Date.now() + 61_000)
       expect((await attempt(signedAs(shopper, `${SECRET}-forged`))).status).toBe(401)
+      jest.restoreAllMocks()
     })
   },
 })

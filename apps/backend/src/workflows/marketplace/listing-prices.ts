@@ -2,6 +2,8 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys } from "@medusajs/framework/utils"
 import type { ListingStatus } from "../../lib/marketplaces/listing"
 import type { ListingSettings } from "../../lib/marketplaces/listing-settings"
+import { keptDaysLeft, keptListOf, keptPricesOf } from "../../lib/marketplaces/kept-prices"
+import { turkeyDay } from "../../lib/marketplaces/price-reference"
 import { applyPriceRule, listingOverrideOf, termsOf } from "../../lib/marketplaces/stock-price"
 import type { ListingOverride } from "../../lib/marketplaces/stock-price"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
@@ -35,6 +37,26 @@ export interface ListingPrice {
   price: number | null
   /** Kuruş: the sale price last sent. */
   last_sent_price: number | null
+  /**
+   * Kuruş: the marketplace's struck-through price the import kept, sent
+   * beside `price` while that is the marketplace's own sale price; null otherwise.
+   */
+  marketplace_list_price: number | null
+  /** Days the kept struck-through price still goes unchanged (review D4); null with none. */
+  marketplace_list_days_left: number | null
+}
+
+/** The import's kept struck-through price as the price window shows it, while it applies. */
+function keptShown(
+  stored: unknown,
+  fixedSale: number | null,
+  today: string
+): Pick<ListingPrice, "marketplace_list_price" | "marketplace_list_days_left"> {
+  const list = keptListOf(stored, fixedSale, today)
+  const kept = keptPricesOf(stored)
+  return list !== null && kept
+    ? { marketplace_list_price: list, marketplace_list_days_left: keptDaysLeft(kept, today) }
+    : { marketplace_list_price: null, marketplace_list_days_left: null }
 }
 
 interface VariantRow {
@@ -77,7 +99,7 @@ export async function productListingPrices(
   const rows = await marketplaceOf(container).listMarketplaceListings(
     { channel, market: DEFAULT_MARKET, product_id: productId },
     {
-      select: ["variant_id", "status", "price_override", "last_sent_price"],
+      select: ["variant_id", "status", "price_override", "marketplace_prices", "last_sent_price"],
       order: { created_at: "ASC" },
     }
   )
@@ -102,6 +124,7 @@ export async function productListingPrices(
     }),
     sellingPrices(container as MedusaContainer, ids, "try"),
   ])
+  const today = turkeyDay(new Date())
   const variants = new Map((data as VariantRow[]).map((row) => [row.id, row]))
   const sellingById = new Map(
     selling.map((row) => [row.id, kurus(row.calculated_price?.calculated_amount)])
@@ -122,6 +145,7 @@ export async function productListingPrices(
       base_price: base,
       price: listingPriceOf(settings, row.price_override, base),
       last_sent_price: storedKurus(row.last_sent_price),
+      ...keptShown(row.marketplace_prices, override.sale_price ?? null, today),
     }
   })
 }

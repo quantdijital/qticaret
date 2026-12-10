@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
 import { useEffect } from "react"
-import { ArrowDown, ChevronRight, Loader2, Sparkles } from "lucide-react"
+import { ArrowDown, ChevronRight } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { toast } from "sonner"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
 import { StatusBadge } from "@qticaret/admin-ui/patterns/status-badge"
@@ -109,7 +110,7 @@ function IssueFixButton({
             })
           }}
         >
-          {apply.isPending ? <Loader2 className="animate-spin" /> : <Sparkles />}
+          <AiSparkle twinkle={apply.isPending} />
           {t(`seo.advisor.fixes.${issue.fix.action}`)}
         </Button>
       ) : target ? (

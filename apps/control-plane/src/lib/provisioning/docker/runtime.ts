@@ -185,7 +185,8 @@ export async function startShop(
   shop: DockerShop,
   layout: ShopLayout,
   env: Record<string, string>,
-  alias: string
+  /** The HTTP process's names on the platform network (`s<no>.<zone>`, `<code>.k.<zone>`). */
+  aliases: readonly string[]
 ): Promise<void> {
   try {
     // Leftovers of an earlier start: stopped with their grace first (review L1)
@@ -200,7 +201,7 @@ export async function startShop(
         image: rt.image,
         network: rt.network,
         // The worker answers no HTTP: no address
-        alias: role === "worker" ? null : alias,
+        aliases: role === "worker" ? [] : aliases,
         shopNetwork: shop.network,
         // The storefront reaches the process answering HTTP there, never the worker
         ...(role === "worker" ? {} : { webNetwork: webNetworkOf(shop) }),

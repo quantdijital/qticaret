@@ -60,6 +60,11 @@ export interface PlanSummary {
   features?: PackageFeature[]
   billing: BillingSummary | null
   payment_instruction: string | null
+  /**
+   * The shop's Mağaza No, shown in Settings as its support number (adr/0091
+   * addendum 2026-12-02 §6); null while it has none, absent from an older backend.
+   */
+  shop_no?: string | null
 }
 
 export const PLAN_KEY = ["plan"] as const

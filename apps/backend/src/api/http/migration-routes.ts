@@ -10,6 +10,7 @@ import {
   AdminPostMigrationSitemap,
   AdminPostMigrationUrlDecision,
   AdminPostShopifyMigration,
+  AdminPostWooCommerceMigration,
 } from "../admin/migrations/validators"
 import type {
   AdminPostMigrationQueryType,
@@ -66,6 +67,16 @@ export const MIGRATION_ROUTES = [
     middlewares: [
       requireUserActor,
       validateAndTransformBody(AdminPostShopifyMigration),
+      requireReauth(applyingStore),
+    ],
+  },
+  // adr/0042: the connected WooCommerce site, named by nothing sent
+  {
+    matcher: "/admin/migrations/woocommerce",
+    methods: ["POST" as const],
+    middlewares: [
+      requireUserActor,
+      validateAndTransformBody(AdminPostWooCommerceMigration),
       requireReauth(applyingStore),
     ],
   },

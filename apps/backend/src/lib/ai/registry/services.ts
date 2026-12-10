@@ -70,6 +70,12 @@ export interface ToolCallSupport {
   source: readonly string[]
   /** `tool_choice: "auto"` is documented: sent; else left out (the service's default). */
   toolChoice: boolean
+  /**
+   * The service signs each call it asks for (`extra_content.google.thought_signature`)
+   * and refuses the next request when the call comes back without it: sent back as it
+   * was given. Left out: a call's signature is never sent.
+   */
+  thoughtSignature?: true
 }
 
 export interface FakeTarget {
@@ -399,6 +405,13 @@ const GEMINI: AiService = {
        * /websites/ai_google_dev_gemini-api): the compatibility endpoint takes `tools` and
        * `tool_choice` (`auto`) and answers `tool_calls`, as OpenAI's chat completions do.
        * The native API's `validated` mode is not used (one shared way, adr/0071 karar 2).
+       *
+       * Thought signatures, seen 2026-12-02 on the real endpoint with this model: each
+       * `tool_calls` item carries `extra_content.google.thought_signature`; the next
+       * request with the call but not its signature is refused, 400 INVALID_ARGUMENT
+       * "Function call is missing a thought_signature in functionCall parts" (the
+       * message names https://aistudio.google.com/docs/thought-signatures). Sent back
+       * with the call as it was given (`thoughtSignature`).
        */
       toolCalls: {
         verified: true,
@@ -408,6 +421,7 @@ const GEMINI: AiService = {
           "https://ai.google.dev/gemini-api/docs/function-calling",
         ],
         toolChoice: true,
+        thoughtSignature: true,
       },
     },
     vision: {

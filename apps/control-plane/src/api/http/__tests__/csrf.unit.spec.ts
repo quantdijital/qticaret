@@ -1,6 +1,8 @@
 import type { MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
-import { SESSION_COOKIE } from "../../../lib/session-cookie"
+import { sessionCookie } from "../../../lib/session-cookie"
 import { csrfProtection } from "../csrf"
+
+const SESSION_COOKIE = sessionCookie()
 
 jest.mock("../../../lib/env", () => ({
   parseEnv: () => ({ ADMIN_CORS: "http://localhost:5174", AUTH_CORS: "http://localhost:5174" }),
@@ -40,6 +42,13 @@ describe("csrfProtection and the staff session cookie (Ek C6)", () => {
     expect(SESSION_COOKIE).not.toBe("connect.sid")
   })
 
+  it("is __Host- prefixed once deployed (adr/0091 Ek 2026-12-02), plain on a local http setup", () => {
+    expect(sessionCookie({ NODE_ENV: "test" })).toBe("qt_cp.sid")
+    expect(sessionCookie({ NODE_ENV: "development" })).toBe("qt_cp.sid")
+    expect(sessionCookie({ NODE_ENV: "production" })).toBe("__Host-qt_cp.sid")
+    expect(sessionCookie({ NODE_ENV: "staging" })).toBe("__Host-qt_cp.sid")
+  })
+
   it("refuses a cookie mutation from another origin", () => {
     const result = run(
       request({ cookie: `${SESSION_COOKIE}=s%3Aabc`, origin: "https://evil.test" })
@@ -55,6 +64,19 @@ describe("csrfProtection and the staff session cookie (Ek C6)", () => {
     )
 
     expect(result.next).toHaveBeenCalled()
+  })
+
+  it("checks the __Host- cookie once deployed, as Medusa then reads only that one", () => {
+    const before = process.env["NODE_ENV"]
+    process.env["NODE_ENV"] = "production"
+    try {
+      const result = run(
+        request({ cookie: "__Host-qt_cp.sid=s%3Aabc", origin: "https://evil.test" })
+      )
+      expect(result.state.status).toBe(403)
+    } finally {
+      process.env["NODE_ENV"] = before
+    }
   })
 
   it("leaves a request with only another app's cookie alone: no session of ours rides on it", () => {

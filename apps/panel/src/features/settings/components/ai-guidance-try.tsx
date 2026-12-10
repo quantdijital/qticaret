@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query"
-import { Sparkles } from "lucide-react"
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Field } from "@qticaret/admin-ui/patterns/form-section"
 import { SearchPicker } from "@qticaret/admin-ui/patterns/search-picker"
 import type { PickerOption } from "@qticaret/admin-ui/patterns/search-picker"
@@ -119,7 +119,7 @@ export function AiGuidanceTry({
               run.mutate()
             }}
           >
-            <Sparkles aria-hidden="true" />
+            <AiSparkle />
             {run.isPending ? t(`${C}.running`) : t(`${C}.run`)}
           </Button>
         </div>

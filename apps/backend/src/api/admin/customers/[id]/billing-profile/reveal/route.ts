@@ -4,6 +4,7 @@ import { errorSummary, logger } from "../../../../../../lib/logging"
 import { BILLING_PROFILE_MODULE } from "../../../../../../modules/billing-profile"
 import type BillingProfileModuleService from "../../../../../../modules/billing-profile/service"
 import { auditContext, auditService } from "../../../../../http/audit/context"
+import { reauthNote } from "../../../../../http/reauth-mark"
 import { rejectRequest } from "../../../../../http/reject"
 
 /**
@@ -31,7 +32,7 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
       action: "POST /admin/customers/:id/billing-profile/reveal",
       resource_type: "customer",
       resource_id: customerId,
-      changes: { field: "tax_id", kind: profile.tax_id_kind },
+      changes: { field: "tax_id", kind: profile.tax_id_kind, ...reauthNote(req) },
       ...auditContext(req),
     })
   } catch (error) {

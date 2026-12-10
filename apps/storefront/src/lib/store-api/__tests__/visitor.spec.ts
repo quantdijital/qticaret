@@ -35,6 +35,27 @@ describe("visitorIp", () => {
   })
 })
 
+describe("visitorIp behind the platform's nginx (hops 0)", () => {
+  // nginx writes X-Forwarded-For as $remote_addr alone (proxy-common.conf):
+  // the exact form production sends, whatever the visitor sent before it
+  it("reads the one address nginx wrote", () => {
+    expect(visitorIp(new Headers({ "x-forwarded-for": "203.0.113.9" }), 0)).toBe("203.0.113.9")
+    expect(visitorIp(new Headers({ "x-forwarded-for": "2001:db8::7" }), 0)).toBe("2001:db8::7")
+  })
+
+  it("two visitors are two addresses, never the shared 'unknown'", () => {
+    const one = visitorIp(new Headers({ "x-forwarded-for": "198.51.100.4" }), 0)
+    const two = visitorIp(new Headers({ "x-forwarded-for": "198.51.100.5" }), 0)
+    expect(one).toBe("198.51.100.4")
+    expect(two).toBe("198.51.100.5")
+    expect(signedVisitorHeaders("k".repeat(32), one)[CLIENT_IP_HEADERS.ip]).toBe("198.51.100.4")
+  })
+
+  it("the old setting (1) reads nothing from that form: every shopper would be 'unknown'", () => {
+    expect(visitorIp(new Headers({ "x-forwarded-for": "203.0.113.9" }), 1)).toBeNull()
+  })
+})
+
 describe("signedVisitorHeaders", () => {
   it("signs the address with the time, or sends nothing without a secret", () => {
     const signed = signedVisitorHeaders("s".repeat(32), "203.0.113.9", 1_700_000_000)

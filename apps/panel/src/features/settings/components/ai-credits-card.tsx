@@ -83,6 +83,12 @@ export function AiCreditsCard() {
         {owner && pending === null && wallet.packs.length === 0 ? (
           <p className="text-muted-foreground">{t(`${C}.noPacks`)}</p>
         ) : null}
+        {/* A chat turn's price, said once here and not under every message (2026-12-03) */}
+        {wallet.tasks["assistant"] === undefined ? null : (
+          <p className="text-muted-foreground">
+            {t(`${C}.chatTurn`, { credits: formatCount(wallet.tasks["assistant"]) })}
+          </p>
+        )}
         <TaskCosts tasks={wallet.tasks} />
       </div>
       {topUp ? (

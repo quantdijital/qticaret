@@ -53,6 +53,9 @@ export const OWN: readonly Rule[] = [
   { methods: ["POST"], path: "/admin/staff/me/email/confirm" },
   { methods: ["GET"], path: "/admin/staff/me/sessions" },
   { methods: ["POST"], path: "/admin/staff/me/sessions/end-others" },
+  // The summary e-mail (Özet e-postası): one's own switch, and a sample to oneself
+  { methods: ["GET", "POST"], path: "/admin/staff/me/summary-email" },
+  { methods: ["POST"], path: "/admin/staff/me/summary-email/test" },
 ]
 
 /**
@@ -107,6 +110,10 @@ export const OWNER_ONLY: readonly Rule[] = [
   { methods: WRITES, path: "/admin/features/ai.assistant" },
   // Shoppers' search sentences sent to the AI service (adr/0077 §7)
   { methods: WRITES, path: "/admin/features/ai.storefront_search" },
+  // Package AI features the shop switches (adr/0085 Ek 2026-12-06): the platform's credits
+  // spend the shop's money, its own keys connect paid services
+  { methods: WRITES, path: "/admin/features/ai.platform_credits" },
+  { methods: WRITES, path: "/admin/features/ai.own_keys" },
   // A request to buy the platform's AI credits, a payment the shop owes (adr/0085 §3, K11)
   { methods: WRITES, path: "/admin/ai/credits/orders" },
   // The same for a marketing e-mail pack (docs/27 M2)
@@ -187,7 +194,8 @@ export const PRIVATE: readonly Rule[] = [
   // A marketplace's settlement statement (T-P9): the shop's revenue and commission, money as the plan
   { methods: "*", path: "/admin/marketplaces/:channel/settlements*" },
   // The AI core's use and estimated cost (adr/0071 §6): owner and admin; the services list is everyone's
-  { methods: "*", path: "/admin/ai/usage" },
+  // and its report by task, day and staff member, named ("Yapay zekâ kullanımı")
+  { methods: "*", path: "/admin/ai/usage*" },
   // How often each task's suggestions are taken (adr/0074 §4): beside the usage, the same roles
   { methods: "*", path: "/admin/ai/acceptance" },
   // The platform's credits: the wallet, the packs, the open top-up (adr/0085 §3); a top-up
@@ -252,6 +260,20 @@ const voucherCheck: Rule = { methods: ["POST"], path: "/admin/booking-vouchers/c
 const ASSISTANT: readonly Rule[] = [
   { methods: ["POST"], path: "/admin/ai/assistant/turns" },
   { methods: ["DELETE"], path: "/admin/ai/assistant/conversations/:id" },
+  // The chat page (adr/0093): a turn, and one's own conversation renamed or deleted; its
+  // read tools are narrowed by role (`chatToolsFor`)
+  { methods: ["POST"], path: "/admin/ai/chat/turns" },
+  { methods: ["POST"], path: "/admin/ai/chat/turns/stream" },
+  { methods: ["PATCH", "DELETE"], path: "/admin/ai/chat/conversations/:id" },
+  // adr/0093 Ek 2026-12-04: a click on one's own action card; the action's own panel route
+  // is asked again inside (`mayRun`), so a role runs only what it may run in the panel
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/confirm" },
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/cancel" },
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/undo" },
+  // Ek "Planlı eylemler": "Şimdi uygula" and a planned return taken off; the claim asks the
+  // action's own route again (run) and lets a manager reach another's plan (cancel)
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/run-now" },
+  { methods: ["POST"], path: "/admin/ai/chat/actions/:id/cancel-revert" },
 ]
 
 /** What `operations` writes: the day's orders, parcels, returns, stock and moderation. */

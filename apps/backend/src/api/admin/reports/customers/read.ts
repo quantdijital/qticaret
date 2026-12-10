@@ -16,7 +16,7 @@ const PAGE = 1000
 // New customers read per report; past this the counts cover the first and say so
 const MAX_NEW_CUSTOMERS = 50_000
 // Buyers asked about at once whether they bought before the period
-const BUYER_BATCH = 500
+export const BUYER_BATCH = 500
 
 async function pagedRows(
   scope: MedusaContainer,
@@ -45,7 +45,7 @@ async function pagedRows(
 }
 
 /** The buyers among `ids` who had a sale before `before`. */
-async function boughtBefore(
+export async function boughtBefore(
   scope: MedusaContainer,
   ids: readonly string[],
   before: Date
@@ -88,7 +88,7 @@ export type CustomersReportAnswer = Omit<CustomersReport, "top"> & {
 }
 
 /** The top customers' names as the customer list shows them; nothing else of theirs. */
-async function namesOf(scope: MedusaContainer, ids: readonly string[]) {
+export async function customerNamesOf(scope: MedusaContainer, ids: readonly string[]) {
   if (ids.length === 0) {
     return new Map<string, string | null>()
   }
@@ -151,7 +151,7 @@ export async function readCustomersReport(
     sales.rows,
     await boughtBefore(scope, buyerIds, window.from)
   )
-  const names = await namesOf(
+  const names = await customerNamesOf(
     scope,
     report.top.map((row) => row.customer_id)
   )

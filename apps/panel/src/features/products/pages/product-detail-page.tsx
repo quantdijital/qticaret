@@ -31,8 +31,6 @@ import { HiddenLine, PartSlot } from "@/features/products/layout/part-slot"
 import { useGoToCommands } from "@/features/products/layout/use-go-to-commands"
 import { usePageLayout } from "@/features/products/layout/use-page-layout"
 import { useSideBySide } from "@/features/products/layout/use-side-by-side"
-import { ViewMenu } from "@/features/products/layout/view-menu"
-import { useViewPrefs, viewOff } from "@/features/products/layout/view-prefs"
 import { productCatalogQuery } from "@/features/products/api/product-edit"
 import { LanguageScope } from "@/features/translations/components/language-bar"
 import { TranslationSection } from "@/features/translations/components/translation-section"
@@ -65,8 +63,8 @@ function DetailSkeleton() {
  * scroll with its facts, the SEO advisor and its categories, edited in
  * place. Every form saves on its own and with the page's one "Kaydet" in
  * the header, held under the top bar as the section bar under it. The
- * shop lays the page out for its team ("Sayfayı düzenle"): each column's
- * order and the parts it hides.
+ * page is laid out in "Sayfayı düzenle" (each column's order and the parts
+ * it hides), for the person alone or for the whole shop.
  */
 export function ProductDetailPage() {
   const { t } = useTranslation()
@@ -105,14 +103,10 @@ function ProductPage({
   const draws = usePartDraws(product.id)
   const data = useDataCard(product)
   const unused = usePartUnused(product.id)
-  // The person's own view over the shop's layout ("Görünüm")
-  const [view, setView] = useViewPrefs()
-  const page = usePageLayout(attention, draws, { simple: data.simple, open: data.open }, (key) =>
-    viewOff(view, key, unused(key)) ? (unused(key) ? "type" : "person") : null
-  )
+  const page = usePageLayout(attention, draws, { simple: data.simple, open: data.open }, unused)
   const marks = usePartMarks(product)
   const wide = useSideBySide()
-  // The layout is the shop's: whoever may change its settings arranges it
+  // Anyone arranges the page for themselves; whoever may change the settings, for the shop
   const canArrange = useCan("settings")
   const sample = isSampleProduct(product)
   // docs/24 C6: the English form over the Turkish, which is read only there
@@ -123,11 +117,11 @@ function ProductPage({
     return why === "off" ? undefined : why
   }
   useGoToCommands({
-    // What the person keeps off is named hidden too
+    // A part this kind of product does not use is named hidden too
     layout: {
       ...page.layout,
       hidden: [...page.layout.main, ...page.layout.side, ...TAB_KEYS].filter(
-        (key) => page.layout.hidden.includes(key) || viewOff(view, key, unused(key))
+        (key) => page.layout.hidden.includes(key) || unused(key)
       ),
     },
     draws,
@@ -171,23 +165,9 @@ function ProductPage({
                 <ProductActions
                   product={product}
                   save={<HeaderSaveActions />}
-                  view={
-                    <ViewMenu
-                      layout={page.layout}
-                      draws={draws}
-                      unused={unused}
-                      simple={data.simple}
-                      prefs={view}
-                      onPrefs={setView}
-                    />
-                  }
-                  onCustomize={
-                    canArrange
-                      ? () => {
-                          page.setDraft(page.saved)
-                        }
-                      : undefined
-                  }
+                  onCustomize={() => {
+                    page.setDraft(page.saved)
+                  }}
                 />
               }
             />
@@ -235,7 +215,14 @@ function ProductPage({
                 })}
               />
             </LanguageScope>
-            <LayoutSheet saved={page.saved} draft={page.draft} onDraft={page.setDraft} />
+            <LayoutSheet
+              saved={page.saved}
+              draft={page.draft}
+              onDraft={page.setDraft}
+              personal={page.personal}
+              onPersonal={page.setPersonal}
+              canShop={canArrange}
+            />
           </div>
         </SectionDefaults>
       </FieldHints>

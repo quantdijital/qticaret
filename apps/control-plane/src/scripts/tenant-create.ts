@@ -4,7 +4,8 @@ import { parseEnv } from "../lib/env"
 import { followRun } from "../lib/provisioning/progress"
 import { ProvisioningError } from "../lib/provisioning/provisioner"
 import { startRun } from "../lib/provisioning/runs"
-import { platformHostname } from "../lib/tenants/hostname"
+import { shopDomainsOf } from "../lib/tenants/domain-env"
+import { storefrontHostname } from "../lib/tenants/hostname"
 import { slugProblem } from "../lib/tenants/slug"
 import { CP_AUDIT_MODULE } from "../modules/cp-audit"
 import type CpAuditModuleService from "../modules/cp-audit/service"
@@ -101,7 +102,7 @@ async function ensureRecord(container: MedusaContainer, input: Input): Promise<s
     input: {
       slug: input.slug,
       name: input.name,
-      hostname: platformHostname(input.slug, parseEnv().PLATFORM_DOMAIN),
+      hostname: storefrontHostname(input.slug, shopDomainsOf(parseEnv())),
       created_by: null,
       package_id: await packageIdOf(container, input.package),
       sector_pack: input["sector-pack"] ?? null,

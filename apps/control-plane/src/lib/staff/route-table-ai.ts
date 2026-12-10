@@ -48,6 +48,16 @@ export const AI_ROUTES: RouteRule[] = [
   { method: "GET", path: WALLET, access: OWNER, resource: TENANT },
   { method: "POST", path: `${WALLET}/adjust`, access: OWNER, stepUp: true, resource: TENANT },
   { method: "POST", path: `${WALLET}/daily-cap`, access: OWNER, stepUp: true, resource: TENANT },
+  // docs/23: a month's usage statement; its CSV leaves the control plane as a file, so recorded
+  { method: "GET", path: `${WALLET}/statement`, access: OWNER, resource: TENANT },
+  {
+    method: "GET",
+    path: `${WALLET}/statement/export`,
+    access: OWNER,
+    resource: TENANT,
+    auditRead: true,
+  },
+  { method: "GET", path: "/admin/cp/ai/usage", access: OWNER },
   { method: "GET", path: "/admin/cp/ai/orders", access: OWNER },
   {
     method: "POST",

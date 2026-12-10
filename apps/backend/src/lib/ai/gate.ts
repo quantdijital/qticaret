@@ -38,6 +38,9 @@ const HEADING = /^#{1,6}\s+/
 // tested before the link and personal data patterns, whose cost grows with such a run
 export const MAX_UNBROKEN_RUN = 60
 const UNBROKEN = new RegExp(`\\S{${String(MAX_UNBROKEN_RUN + 1)}}`)
+
+/** Whether the text holds a run of characters with no space longer than a word can be. */
+export const hasUnbrokenRun = (text: string): boolean => UNBROKEN.test(text)
 // `NAME_MASK` as sent, or as a model may rewrite its ellipsis
 const MASK_LEFT = /\[\s*(?:…|\.{3})\s*\]/
 // Quotes a model wraps a whole answer in

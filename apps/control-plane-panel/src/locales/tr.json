@@ -396,6 +396,7 @@
     "detail": {
       "title": "Mağaza",
       "line": "{{address}} · {{date}} tarihinde açıldı",
+      "linePanel": "{{address}} · panel {{panel}} · {{date}} tarihinde açıldı",
       "tabs": "Mağaza bölümleri"
     },
     "attention": {
@@ -435,6 +436,7 @@
     "status": "Durum",
     "package": "Plan",
     "address": "Adres",
+    "panelAddress": "Panel adresi",
     "nextPayment": "Sonraki ödeme",
     "created": "Açılış",
     "createdBy": "Açan"
@@ -1145,7 +1147,7 @@
     },
     "names": {
       "catalog_product_videos": "Ürün videoları",
-      "ai_own_keys": "Yapay zekâ: kendi anahtarıyla (BYOK)",
+      "ai_own_keys": "Yapay zekâ: kendi anahtarı (ayrıcalık, BYOK)",
       "ai_platform_credits": "Yapay zekâ: platform kredisi",
       "sales_international_ready": "Yurt dışı satış: hukuki ön koşullar tamam",
       "exchange_rates_accept_rate_jump": "Döviz kuru: reddedilen kuru kabul et",
@@ -1237,14 +1239,17 @@
     "address": {
       "title": "Platform adresi",
       "text": "Mağazanın veritabanı ve alt alan adı bu adla açılır; sonradan değişmez.",
-      "result": "Mağazanın adresi",
+      "result": "Panel adresi",
+      "storefront": "Yedek vitrin adresi",
+      "storefrontHelp": "Kendi alan adı bağlanana kadar vitrin bu adreste açılır.",
       "checking": "Adres denetleniyor…",
       "free": "Bu adres kullanılabilir.",
       "customTitle": "Kendi alan adı",
       "customText": "İsteğe bağlı. Doğrulama bekler olarak eklenir; DNS ayarı yapılınca doğrulanır.",
       "custom": "Alan adı",
       "customHelp": "Örneğin magazam.com; boş bırakılabilir.",
-      "domainFree": "Bu alan adı başka bir mağazada yok."
+      "domainFree": "Bu alan adı başka bir mağazada yok.",
+      "lookalike": "Bu kod {{code}} ile karışabilir; yine de kullanılabilir."
     },
     "sector": {
       "title": "Sektör şablonu",
@@ -2318,13 +2323,14 @@
   },
   "shopEntry": {
     "title": "Mağaza paneline giriş",
-    "subtitle": "Mağaza No'nuzu yazın; mağazanızın giriş sayfası açılır.",
-    "label": "Mağaza No",
-    "placeholder": "Örn. 482913",
-    "hint": "Mağaza No, mağazanız kurulduğunda gelen e-postada ve panelinizde Ayarlar › Mağaza profili'nde yazar.",
+    "subtitle": "Panelinize kendi adresinizden girersiniz. Adresinizi hatırlamıyorsanız mağaza kodunuzu yazın; giriş sayfanız açılır.",
+    "label": "Mağaza kodu",
+    "placeholder": "Örn. bicak-atolyesi",
+    "hint": "Mağaza kodu, panel adresinizin ilk kısmıdır. Mağazanız kurulduğunda gelen e-postada yazar.",
     "submit": "Devam et",
-    "invalid": "Mağaza No 6 ya da 7 haneli bir sayıdır; 0 ile başlamaz.",
-    "not_found": "Bu numarayla açık bir mağaza bulunamadı. Numarayı kontrol edin.",
+    "invalid": "Mağaza kodu 3–30 karakterdir: küçük harf, rakam ve tire; harfle başlar, tireyle bitmez.",
+    "reserved": "Bu bir mağaza kodu olamaz. Kurulum e-postanızdaki adresi kontrol edin.",
+    "not_found": "Bu kodla açık bir mağaza bulunamadı. Kodu kontrol edin.",
     "busy": "Çok fazla deneme yapıldı. Birkaç dakika sonra yeniden deneyin.",
     "failed": "Şu an bağlanılamıyor. Biraz sonra yeniden deneyin."
   },
@@ -2595,5 +2601,9 @@
       "title": "Ne iletilir",
       "text": "Mağaza No, hangi yedeğe dönüleceği (tarih ve saat), neden gerektiği ve mağaza sahibine haber verilip verilmediği."
     }
+  },
+  "signInLockout": {
+    "message_one": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin.",
+    "message_other": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin."
   }
 }

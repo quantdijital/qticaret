@@ -18,8 +18,10 @@ import {
   ISSUE_STATES,
   ISSUE_SUBJECTS,
   ISSUE_TRIGGERS,
+  issueFieldKey,
   issueFixOf,
 } from "@/features/marketplaces/issue-fix"
+import { importIssueReasonKey } from "@/features/marketplaces/import/import-model"
 import { isRetryable } from "@/features/marketplaces/listing-state"
 import { ISSUES_PAGE_SIZE, issuesQuery, useRetryIssues } from "@/features/marketplaces/listings-api"
 import type { IssuesFilter, MarketplaceIssue } from "@/features/marketplaces/listings-api"
@@ -30,7 +32,7 @@ const I = "marketplaces.issues"
 type Subject = (typeof ISSUE_SUBJECTS)[number]
 
 /** "Düzelt": the product's page, or this page's Eşleme or Genel tab. */
-function FixLink({ issue }: { issue: MarketplaceIssue }) {
+function FixLink({ issue, channel }: { issue: MarketplaceIssue; channel: MarketplaceChannel }) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const fix = issueFixOf(issue)
@@ -42,6 +44,16 @@ function FixLink({ issue }: { issue: MarketplaceIssue }) {
     return (
       <Button asChild size="sm" variant="outline">
         <Link to="/products/$id" params={{ id: fix.productId }}>
+          {icon}
+          {t(`${I}.fix`)}
+        </Link>
+      </Button>
+    )
+  }
+  if (fix.kind === "import") {
+    return (
+      <Button asChild size="sm" variant="outline">
+        <Link to="/settings/marketplaces/$channel/import" params={{ channel }}>
           {icon}
           {t(`${I}.fix`)}
         </Link>
@@ -157,11 +169,28 @@ export function IssuesTab({
         <div className="flex min-w-0 flex-col gap-1">
           <span className="font-medium">
             {t(`marketplaces.issueCodes.${issue.code}`, { defaultValue: issue.code })}
-            {issue.field ? ` · ${issue.field}` : ""}
+            {issueFieldKey(issue.field) ? ` · ${t(issueFieldKey(issue.field) ?? "")}` : ""}
           </span>
           <span className="text-xs text-muted-foreground">
             {t(`${I}.subjects.${issue.subject_type}`)} · {triggerLabel(issue.trigger_type)}
           </span>
+          {/* A whole import run that stalled (contract change 4) has no product title */}
+          {!issue.text && issue.remote_code === "import_stalled" ? (
+            <span className="text-[13px] text-muted-foreground">{t(`${I}.importStalled`)}</span>
+          ) : null}
+          {!issue.text && issue.remote_code === "import_scan_stale" ? (
+            <span className="text-[13px] text-muted-foreground">{t(`${I}.importScanStale`)}</span>
+          ) : null}
+          {/* A variant the content send keeps from opening a second listing (contract change 6) */}
+          {issue.code === "listing_unlinked" ? (
+            <span className="text-[13px] text-muted-foreground">{t(`${I}.listingUnlinked`)}</span>
+          ) : null}
+          {/* An import item says why: its error or its conflict, not only "aktarılamadı" */}
+          {importIssueReasonKey(issue) ? (
+            <span className="text-[13px] text-muted-foreground">
+              {t(importIssueReasonKey(issue) ?? "")}
+            </span>
+          ) : null}
           {issue.text ? (
             <blockquote className="border-l-2 pl-2 text-[13px] break-words whitespace-pre-wrap">
               <span className="sr-only">{t(`${I}.remoteText`)}: </span>
@@ -195,7 +224,7 @@ export function IssuesTab({
       align: "right",
       cell: (issue) => (
         <div className="flex flex-wrap items-center justify-end gap-2">
-          <FixLink issue={issue} />
+          <FixLink issue={issue} channel={channel} />
           {isRetryable(issue) ? (
             <Button
               type="button"

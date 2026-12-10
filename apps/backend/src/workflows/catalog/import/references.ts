@@ -1,3 +1,4 @@
+import type { Knex } from "@medusajs/framework/mikro-orm/knex"
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 import { chunksOf } from "../../../lib/catalog"
@@ -82,16 +83,28 @@ async function templatesOf(container: MedusaContainer, handles: string[]) {
   )
 }
 
+/**
+ * The products holding these SKUs, by the SKU in lower case: compared in
+ * any case and trimmed (PR #683 review O2: "AbC-1" is "abc-1"'s, never a
+ * second product's).
+ */
 async function skusOf(container: MedusaContainer, skus: string[]) {
   const held = new Map<string, string>()
+  const knex = container.resolve<Knex>(ContainerRegistrationKeys.PG_CONNECTION)
   for (const chunk of chunksOf(skus)) {
-    const variants = await container
-      .resolve(Modules.PRODUCT)
-      .listProductVariants({ sku: chunk }, { select: ["sku"], relations: ["product"] })
-    for (const variant of variants) {
-      if (variant.sku && variant.product) {
-        held.set(variant.sku.toLowerCase(), variant.product.handle)
-      }
+    const keys = [...new Set(chunk.map((sku) => sku.trim().toLowerCase()).filter(Boolean))]
+    if (keys.length === 0) {
+      continue
+    }
+    const found = await knex.raw<{ rows: { sku: string; handle: string }[] }>(
+      `SELECT v.sku, p.handle FROM product_variant v
+         JOIN product p ON p.id = v.product_id AND p.deleted_at IS NULL
+        WHERE v.deleted_at IS NULL
+          AND lower(btrim(v.sku)) = ANY(ARRAY(SELECT jsonb_array_elements_text(?::jsonb)))`,
+      [JSON.stringify(keys)]
+    )
+    for (const row of found.rows) {
+      held.set(row.sku.trim().toLowerCase(), row.handle)
     }
   }
   return held

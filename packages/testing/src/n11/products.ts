@@ -7,6 +7,9 @@
  * task is processed at once; a test may mark a SKU to fail (`failSku`).
  */
 
+import { catalogVariants } from "../marketplace-catalog"
+import type { FakeCatalogProduct } from "../marketplace-catalog"
+
 export interface FakeN11Product {
   stockCode: string
   n11ProductId: number
@@ -19,6 +22,8 @@ export interface FakeN11Product {
   categoryId: number | null
   attributes: unknown[]
   shipmentTemplate: string | null
+  /** The import's read (adr/0092 Ek 2026-12-03): the rest of the product query's line. */
+  details?: Record<string, unknown>
 }
 
 export interface FakeN11TaskLine {
@@ -190,6 +195,54 @@ export function n11TaskDetail(state: FakeN11Products, body: unknown): [number, u
   ]
 }
 
+let seeded = 70_000
+
+/** The seller's catalogue as N11 SKUs (the product import), pictures on `origin`; keyed by stock code. */
+export function seedN11Catalog(
+  state: FakeN11Products,
+  products: readonly FakeCatalogProduct[],
+  origin: string
+): void {
+  for (const [product, variant] of catalogVariants(products)) {
+    // N11's key is the stock code: a SKU without one is not listed there
+    if (!variant.stockCode) {
+      continue
+    }
+    state.products.set(variant.stockCode, {
+      stockCode: variant.stockCode,
+      n11ProductId: seeded++,
+      productMainId: product.productMainId,
+      title: product.title,
+      status:
+        product.state === "on_sale"
+          ? "Active"
+          : product.state === "archived"
+            ? "Deleted"
+            : product.state === "rejected"
+              ? "CatalogRejected"
+              : "InApproval",
+      quantity: variant.quantity,
+      salePrice: variant.salePrice,
+      listPrice: variant.listPrice,
+      categoryId: product.categoryId,
+      attributes: [
+        { id: 1, name: "Marka", value: product.brand },
+        ...(variant.size ? [{ id: 3001, name: "Beden", value: variant.size }] : []),
+        ...(variant.color ? [{ id: 3002, name: "Renk", value: variant.color }] : []),
+        ...product.attributes.map((each, index) => ({ id: 4000 + index, ...each })),
+      ],
+      shipmentTemplate: null,
+      details: {
+        ...(variant.barcode ? { barcode: variant.barcode } : {}),
+        description: product.description,
+        vatRate: product.vatRate,
+        categoryName: product.categoryName,
+        images: product.images.map((path) => ({ url: `${origin}${path}` })),
+      },
+    })
+  }
+}
+
 export function n11ProductQuery(
   state: FakeN11Products,
   query: Record<string, string>
@@ -209,7 +262,9 @@ export function n11ProductQuery(
   return [
     200,
     {
-      content: rows.slice(page * size, (page + 1) * size),
+      content: rows
+        .slice(page * size, (page + 1) * size)
+        .map(({ details, ...row }) => ({ ...row, ...details })),
       totalPages: Math.ceil(rows.length / size),
       totalElements: rows.length,
     },

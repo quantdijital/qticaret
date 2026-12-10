@@ -1,3 +1,4 @@
+import { clearHandedQuestion } from "@/features/chat/prefill"
 import { isConversationId, messageOf } from "./api"
 import type { AssistantMessage } from "./api"
 
@@ -71,13 +72,17 @@ export function saveSession(session: AssistantSession, userId: string | null): v
   }
 }
 
-/** Any end of the session: the tab forgets the conversation (the server drops it too, §6). */
+/**
+ * Any end of the session: the tab forgets the conversation (the server
+ * drops it too, §6) and a question handed to the chat page.
+ */
 export function clearSession(): void {
   try {
     window.sessionStorage.removeItem(SESSION_KEY)
   } catch {
     // Nothing kept to clear
   }
+  clearHandedQuestion()
 }
 
 export const clampWidth = (width: number): number =>

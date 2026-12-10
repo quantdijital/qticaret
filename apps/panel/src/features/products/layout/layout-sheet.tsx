@@ -1,4 +1,5 @@
 import { Loader2, RotateCcw } from "lucide-react"
+import { useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
 import { useDiscardGuard } from "@qticaret/admin-ui/patterns/use-discard-guard"
@@ -16,6 +17,8 @@ import { useSaveProductLayout } from "./api"
 import { LayoutList } from "./layout-list"
 import { DEFAULT_LAYOUT, TAB_KEYS, sameLayout } from "./parts"
 import { PresetPicker, ShortcutsHint } from "./preset-picker"
+import { ScopePicker } from "./scope-picker"
+import type { LayoutScope } from "./scope-picker"
 import type { PartKey, ProductLayout } from "./parts"
 
 const L = "products.layout"
@@ -23,27 +26,52 @@ const L = "products.layout"
 /**
  * "Sayfayı düzenle" (docs/06 "Ürün sayfası"): the product page's parts,
  * each column in its order, to hide or move; the page behind follows the
- * draft as it changes. "Kaydet" keeps it for the whole team; closing
- * without saving asks first when something changed, then puts the page
- * back as it was.
+ * draft as it changes. "Kaydet" keeps it for the person alone ("Yalnız
+ * benim için", in this browser) or for the whole shop ("Tüm mağaza için",
+ * for whoever may change its settings; the person's own layout then goes,
+ * so they see what they saved). Their own layout, while they keep one, is
+ * said at the top with the way back to the shop's. Closing without saving
+ * asks first when something changed, then puts the page back as it was.
  */
 export function LayoutSheet({
   saved,
   draft,
   onDraft,
+  personal,
+  onPersonal,
+  canShop,
 }: {
+  /** The layout the person sees: their own, else the shop's. */
   saved: ProductLayout
   /** Null: closed. */
   draft: ProductLayout | null
   onDraft: (draft: ProductLayout | null) => void
+  /** Keeps a layout of their own. */
+  personal: boolean
+  /** Keeps (or with null drops) the person's own layout. */
+  onPersonal: (layout: ProductLayout | null) => void
+  /** May change the shop's settings, so its layout. */
+  canShop: boolean
 }) {
   const { t } = useTranslation()
   const save = useSaveProductLayout()
+  // Chosen in this opening; until then the layout they are seeing
+  const [chosen, setChosen] = useState<LayoutScope | null>(null)
+  const scope: LayoutScope = canShop ? (chosen ?? (personal ? "mine" : "shop")) : "mine"
   const changed = draft !== null && !sameLayout(draft, saved)
   const { guard, confirm } = useDiscardGuard(changed)
+  const done = () => {
+    setChosen(null)
+    onDraft(null)
+  }
   const close = () => {
+    guard(done)
+  }
+  const backToShop = () => {
     guard(() => {
-      onDraft(null)
+      onPersonal(null)
+      toast.success(t(`${L}.backedToShop`))
+      done()
     })
   }
   const layout = draft ?? saved
@@ -75,6 +103,14 @@ export function LayoutSheet({
             data-scroll-area="y"
             className="flex flex-1 flex-col gap-6 overflow-y-auto px-6 pb-6"
           >
+            {personal ? (
+              <div className="flex items-center justify-between gap-3 rounded-md border bg-muted/40 px-3 py-2">
+                <p className="text-[13px] text-muted-foreground">{t(`${L}.personalNote`)}</p>
+                <Button type="button" variant="outline" size="sm" onClick={backToShop}>
+                  {t(`${L}.backToShop`)}
+                </Button>
+              </div>
+            ) : null}
             <PresetPicker layout={layout} onDraft={onDraft} />
             <LayoutList
               title={t(`${L}.main`)}
@@ -98,6 +134,9 @@ export function LayoutSheet({
             />
             <ShortcutsHint />
           </div>
+          <div className="border-t px-6 py-4">
+            <ScopePicker scope={scope} onScope={setChosen} canShop={canShop} personal={personal} />
+          </div>
           <SheetFooter className="mt-0 flex-row items-center justify-between gap-2 border-t">
             <Button
               type="button"
@@ -120,10 +159,18 @@ export function LayoutSheet({
                 size="sm"
                 disabled={save.isPending}
                 onClick={() => {
+                  if (scope === "mine") {
+                    onPersonal(layout)
+                    toast.success(t(`${L}.savedMine`))
+                    done()
+                    return
+                  }
                   save.saveLayout(layout, {
                     onSuccess: () => {
+                      // Saved for everyone: the person sees it too
+                      onPersonal(null)
                       toast.success(t(`${L}.saved`))
-                      onDraft(null)
+                      done()
                     },
                     onError: (failure) => toast.error(errorText(t, failure)),
                   })

@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import { ValidationError } from "../../errors"
 import { SVG_MAX_BYTES, looksLikeSvg } from "../../media/svg"
 import { toSlug } from "../../seo"
@@ -71,6 +72,20 @@ export const UPLOAD_MEDIA_TYPES: Record<ImageType | "svg", { extension: string; 
 export function storedName(originalName: string, accepted: LibraryUpload): string {
   const base = (originalName.split(/[\\/]/).pop() ?? "").replace(/\.[^.]*$/, "")
   return `${toSlug(base, 80) || "file"}.${UPLOAD_MEDIA_TYPES[accepted.type].extension}`
+}
+
+/**
+ * `storedName` with a short random mark before the extension
+ * (`sef-bicagi-3f9a1c.png`), for pictures stored side by side: Medusa's
+ * local provider keys a file `<Date.now()>-<name>`, so two pictures of one
+ * name stored in the same millisecond took the same key and URL, and the
+ * media library refused the second (its `url` is unique). Two different
+ * old-site pictures can share a name (other folders, a long name cut at 80).
+ */
+export function uniqueStoredName(originalName: string, accepted: LibraryUpload): string {
+  const name = storedName(originalName, accepted)
+  const dot = name.lastIndexOf(".")
+  return `${name.slice(0, dot)}-${randomBytes(3).toString("hex")}${name.slice(dot)}`
 }
 
 /** The accepted type, or a `ValidationError` with an `upload.*` key. */

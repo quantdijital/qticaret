@@ -13,7 +13,8 @@ import { isStockRefusal } from "../stock/refusals"
  *   ready, an add-on pick no longer sold or the add-ons switched off, a
  *   wholesale cart not at its customer's prices now or short of its minimum,
  *   ADR-0068 slice 4, a dated line whose hold ended or whose departure no
- *   longer sells, adr/0076). It never will be placed: the money is given back.
+ *   longer sells, adr/0076; a code with no use left, ours or Medusa's count).
+ *   It never will be placed: the money is given back.
  * - `retry`: anything else (a lock, the database, the provider unreachable)
  *   is tried again: money is given back only when the order surely cannot
  *   be placed.
@@ -35,6 +36,10 @@ const BOOKING_NOT_FOUND = /^booking\.[a-z_]+$/
 
 const textOf = (value: unknown): string => (typeof value === "string" ? value : "")
 
+// Medusa's own count of a code's uses or its campaign's budget (`registerUsage`, 2.22.7): a
+// code with no use left (a per-buyer budget, which the hook does not count) never will be placed
+const MEDUSA_USAGE_REFUSAL = /^Promotion usage exceeds the (budget )?limit\.$/
+
 /** The kind of an error a completion handed back, plain object or Error alike. */
 export function completionFailureOf(error: unknown): CompletionFailure {
   if (isRetryable(error)) {
@@ -46,6 +51,12 @@ export function completionFailureOf(error: unknown): CompletionFailure {
   >
   const rule = textOf(fields["safeMessage"])
   if (CART_RULES.test(rule) || CART_RULE_KEYS.has(rule)) {
+    return "refund"
+  }
+  if (
+    fields["type"] === MedusaError.Types.NOT_ALLOWED &&
+    MEDUSA_USAGE_REFUSAL.test(textOf(fields["message"]))
+  ) {
     return "refund"
   }
   // A departure gone or no longer sold (`booking.slot_unknown`) is a Medusa NOT_FOUND, its key

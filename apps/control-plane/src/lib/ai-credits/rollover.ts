@@ -33,10 +33,14 @@ export async function monthlyGrantOf(
   const grant = effectiveLimits(plan?.limits ?? null, overrides, now).find(
     (each) => each.key === key
   )?.value
-  return typeof grant === "number" && Number.isSafeInteger(grant) && grant > 0
+  return grantOfValue(grant)
+}
+
+/** A grant's stored value as a month gives it: a whole count up to `GRANT_LIMIT_MAX`, else none. */
+export const grantOfValue = (grant: unknown): number =>
+  typeof grant === "number" && Number.isSafeInteger(grant) && grant > 0
     ? Math.min(grant, GRANT_LIMIT_MAX)
     : 0
-}
 
 /**
  * A wallet change run with the month made current (§1: the roll is lazy,

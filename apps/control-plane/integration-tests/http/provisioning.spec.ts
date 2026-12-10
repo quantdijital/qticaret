@@ -205,11 +205,14 @@ medusaIntegrationTestRunner({
       const link = `http://localhost:${String((first.port ?? 0) + 1000)}/invite#token=${token}`
       expect(mailed.filter((each) => each.to === made.email)).toHaveLength(1)
       expect(mailed.find((each) => each.to === made.email)?.text).toContain(link)
-      // With the shop's Mağaza No (owner decision 2026-11-29)
+      // With the shop's panel address, never its Mağaza No (adr/0091 addendum 2026-12-02 §6)
       const { shop_no } = await tenants().tenantOf(made.id)
-      expect(mailed.find((each) => each.to === made.email)?.text).toContain(
-        `Mağaza No'nuz: ${shop_no}.`
+      const text = mailed.find((each) => each.to === made.email)?.text ?? ""
+      expect(text).toContain(
+        `Yönetim panelinizin adresi: http://localhost:${String((first.port ?? 0) + 1000)}.`
       )
+      expect(text).not.toContain(shop_no)
+      expect(text).not.toContain("Mağaza No")
 
       // Nowhere at rest, in the run's answer or in the logs: the secrets, the link, the address
       const secrets = Object.values(fake?.secrets ?? {}).flatMap(formsOf)

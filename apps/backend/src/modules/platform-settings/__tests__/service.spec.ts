@@ -177,6 +177,43 @@ moduleIntegrationTestRunner<PlatformSettingsModuleService>({
         expect(await service.listFeatureOverrides({ key: "content.ai_drafts" })).toHaveLength(1)
       })
 
+      it("lets the shop switch a granted package flag, and refuses one not granted", async () => {
+        // Unmanaged: the grant is the default (product videos on, n11 off)
+        const off = await service.setFeature("catalog.product_videos", false, "user_1")
+        expect(off).toEqual({ before: true, after: false, previousOverride: null })
+        expect(await service.isFeatureEnabled("catalog.product_videos")).toBe(false)
+        expect(
+          (await service.listFeatures()).find(({ key }) => key === "catalog.product_videos")
+        ).toMatchObject({ owner: "package", granted: true, enabled: false, overridden: true })
+
+        expect(await reasonOf(service.setFeature("marketplaces.n11", true, null))).toBe(
+          "features.not_in_package"
+        )
+        expect(await reasonOf(service.setFeature("sales.international_ready", true, null))).toBe(
+          "features.platform_owned"
+        )
+
+        // Back on is the switch's default: the override goes
+        await service.setFeature("catalog.product_videos", true, "user_1")
+        expect(await service.listFeatureOverrides({ key: "catalog.product_videos" })).toHaveLength(
+          0
+        )
+      })
+
+      it("keeps the shop's switch through a plan document's sync (adr/0085 Ek 2026-12-06)", async () => {
+        await service.setFeature("catalog.product_videos", false, "user_1")
+        await service.syncPlatformFlags({ "catalog.product_videos": true }, 7)
+        await service.syncPlatformFlags({ "catalog.product_videos": true }, 8)
+
+        expect(await service.readPlatformFlags()).toMatchObject({ "catalog.product_videos": true })
+        expect(await service.listFeatureOverrides({ key: "catalog.product_videos" })).toEqual([
+          expect.objectContaining({ enabled: false }),
+        ])
+        expect(await service.isFeatureEnabled("catalog.product_videos")).toBe(false)
+        await service.restoreFeature("catalog.product_videos", null)
+        expect(await service.isFeatureEnabled("catalog.product_videos")).toBe(true)
+      })
+
       it("restores an override as it was", async () => {
         const change = await service.setFeature("test.sample", true, null)
         await service.restoreFeature("test.sample", change.previousOverride)

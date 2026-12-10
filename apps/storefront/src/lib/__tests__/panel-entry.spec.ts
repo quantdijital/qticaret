@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { isStorefrontOpenPath } from "../maintenance/rules"
-import { panelEntryTarget, shopNoOf } from "../panel-entry"
+import { panelEntryTarget } from "../panel-entry"
 import { isSystemPath } from "../seo/paths"
 
 const navigation = vi.hoisted(() => ({
@@ -13,57 +13,48 @@ const navigation = vi.hoisted(() => ({
 }))
 vi.mock("next/navigation", () => navigation)
 
-const ENTRY = "https://panel.example.com/shop-entry"
-
-const answer = (body: unknown, status = 200) =>
-  vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status })))
+const PANEL = "https://atolye.platform.example"
 
 afterEach(() => {
   vi.unstubAllEnvs()
+  vi.unstubAllGlobals()
   vi.resetModules()
 })
 
-describe("the panel shortcut (/yonetim, /admin)", () => {
-  it("sends to the configured entry with the shop's number", () => {
-    expect(panelEntryTarget(ENTRY, "482913")).toBe(`${ENTRY}?no=482913`)
-    expect(panelEntryTarget(ENTRY, null)).toBe(ENTRY)
-    // A number of any other shape is left out, never passed on
-    expect(panelEntryTarget(ENTRY, '48291"><x')).toBe(ENTRY)
-    expect(panelEntryTarget(undefined, "482913")).toBeNull()
+const base = () => {
+  vi.stubEnv("MEDUSA_BACKEND_URL", "http://localhost:9000")
+  vi.stubEnv("STOREFRONT_ORIGIN", "http://localhost:8000")
+}
+
+describe("the panel shortcut (/yonetim, /admin; adr/0091 addendum 2026-12-02)", () => {
+  it("sends to the shop's own panel, the configured origin only", () => {
+    expect(panelEntryTarget([PANEL])).toBe(`${PANEL}/`)
+    expect(panelEntryTarget([])).toBeNull()
   })
 
-  it("reads the number from the backend's public sign-in settings", async () => {
-    const fetcher = answer({ turnstile: {}, shop_no: "482913" })
-    expect(await shopNoOf("http://localhost:9000", fetcher)).toBe("482913")
-    // Kept five minutes (Next's data cache): a bot on /admin does not reach the backend each time
-    expect(fetcher).toHaveBeenCalledWith(
-      "http://localhost:9000/admin/public-config",
-      expect.objectContaining({ next: { revalidate: 300 } })
-    )
-    expect(await shopNoOf("http://x", answer({ shop_no: null }))).toBeNull()
-    expect(await shopNoOf("http://x", answer({ shop_no: "0123" }))).toBeNull()
-    expect(await shopNoOf("http://x", answer({}, 500))).toBeNull()
-    expect(
-      await shopNoOf(
-        "http://x",
-        vi.fn(async () => Promise.reject(new Error("down")))
-      )
-    ).toBeNull()
+  it("goes straight to PANEL_ORIGIN, asking the backend nothing", async () => {
+    base()
+    vi.stubEnv("NODE_ENV", "test")
+    // A path on the setting is dropped: only its origin is a target
+    vi.stubEnv("PANEL_ORIGIN", `${PANEL}/elsewhere?x=1`)
+    const fetcher = vi.fn()
+    vi.stubGlobal("fetch", fetcher)
+    const set = await import("../panel-entry")
+    expect(() => set.goToPanelEntry()).toThrow(`NEXT_REDIRECT ${PANEL}/`)
+    expect(fetcher).not.toHaveBeenCalled()
   })
 
-  it("is a 404 while no entry is configured, a redirect once it is", async () => {
-    vi.stubEnv("MEDUSA_BACKEND_URL", "http://localhost:9000")
-    vi.stubEnv("STOREFRONT_ORIGIN", "http://localhost:8000")
-    vi.stubEnv("PANEL_ENTRY_URL", "")
+  it("is a 404 deployed without a panel, the dev panel in development", async () => {
+    base()
+    vi.stubEnv("NODE_ENV", "test")
+    vi.stubEnv("PANEL_ORIGIN", "")
     const unset = await import("../panel-entry")
-    await expect(unset.goToPanelEntry()).rejects.toThrow("NEXT_NOT_FOUND")
+    expect(() => unset.goToPanelEntry()).toThrow("NEXT_NOT_FOUND")
 
     vi.resetModules()
-    vi.stubEnv("PANEL_ENTRY_URL", ENTRY)
-    vi.stubGlobal("fetch", answer({ shop_no: "731204" }))
-    const set = await import("../panel-entry")
-    await expect(set.goToPanelEntry()).rejects.toThrow(`NEXT_REDIRECT ${ENTRY}?no=731204`)
-    vi.unstubAllGlobals()
+    vi.stubEnv("NODE_ENV", "development")
+    const dev = await import("../panel-entry")
+    expect(() => dev.goToPanelEntry()).toThrow("NEXT_REDIRECT http://localhost:5173/")
   })
 
   it("is the storefront's own address, open while the shop is dark", () => {

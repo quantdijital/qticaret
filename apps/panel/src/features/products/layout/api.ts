@@ -19,17 +19,20 @@ export function useProductLayout(): ProductLayout {
   return data ? layoutOf((data.values as Partial<PanelLayoutSettings>).product) : DEFAULT_LAYOUT
 }
 
-/** Saves the layout; the default is saved as empty lists, so a part added later lands in place. */
+/** A layout as kept: the default as empty lists, so a part added later lands in place. */
+export const storedOf = (layout: ProductLayout): StoredLayout =>
+  sameLayout(layout, DEFAULT_LAYOUT)
+    ? { main: [], side: [], hidden: [], open: [] }
+    : { main: layout.main, side: layout.side, hidden: layout.hidden, open: layout.open }
+
+/** Saves the shop's layout. */
 export function useSaveProductLayout() {
   const save = useSaveSection<PanelLayoutSettings>(SECTION)
   const saveLayout = (
     layout: ProductLayout,
     options: { onSuccess: () => void; onError: (failure: unknown) => void }
   ) => {
-    const product: StoredLayout = sameLayout(layout, DEFAULT_LAYOUT)
-      ? { main: [], side: [], hidden: [], open: [] }
-      : { main: layout.main, side: layout.side, hidden: layout.hidden, open: layout.open }
-    save.mutate({ product }, options)
+    save.mutate({ product: storedOf(layout) }, options)
   }
   return { isPending: save.isPending, saveLayout }
 }

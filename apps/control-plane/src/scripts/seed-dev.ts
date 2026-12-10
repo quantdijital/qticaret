@@ -4,7 +4,8 @@ import { isValidVkn } from "@qticaret/server-kit"
 import type { TenantStatus } from "@qticaret/types/control-plane"
 import { parseEnv } from "../lib/env"
 import { localOnlyProblem } from "../lib/local-only"
-import { platformHostname } from "../lib/tenants/hostname"
+import { shopDomainsOf } from "../lib/tenants/domain-env"
+import { storefrontHostname } from "../lib/tenants/hostname"
 import { CP_AUDIT_MODULE } from "../modules/cp-audit"
 import type CpAuditModuleService from "../modules/cp-audit/service"
 import type { CompanyFields, ContactFields } from "../modules/tenants/types"
@@ -42,6 +43,8 @@ const PACKAGES: CreatePackageInput[] = [
       custom_domains: 1,
       email_marketing_monthly: 5_000,
       mailboxes_included: 3,
+      // adr/0085 Ek 2026-12-03: AI runs on the platform's credits by default (docs/23)
+      ai_free_credits_per_month: 500,
     },
   },
   {
@@ -60,6 +63,7 @@ const PACKAGES: CreatePackageInput[] = [
       custom_domains: 3,
       email_marketing_monthly: 20_000,
       mailboxes_included: 3,
+      ai_free_credits_per_month: 1_500,
     },
   },
 ]
@@ -151,7 +155,7 @@ async function seedShop(container: MedusaContainer, shop: ShopSeed, packageId: s
     input: {
       slug: shop.slug,
       name: shop.name,
-      hostname: platformHostname(shop.slug, parseEnv().PLATFORM_DOMAIN),
+      hostname: storefrontHostname(shop.slug, shopDomainsOf(parseEnv())),
       created_by: null,
       package_id: packageId,
     },

@@ -112,6 +112,8 @@ describe("every admin write route has a plan decision", () => {
       "content.link_rewrite",
       // Writes the marketplace category cache: a new sale is closed
       "marketplaces.catalog",
+      // Writes products and listing rows from the marketplace: as the import
+      "marketplaces.import",
       // Writes listings on the marketplace: a new sale is closed
       "marketplaces.listings",
       "migration.addresses",
@@ -175,6 +177,8 @@ describe("the plan guard's allow-list", () => {
     "DELETE /admin/wholesale/accounts/:id",
     // adr/0079 §6: an assistant conversation dropped, the person's words forgotten
     "DELETE /admin/ai/assistant/conversations/:id",
+    // adr/0093 §5: a chat conversation deleted, the person's words forgotten
+    "DELETE /admin/ai/chat/conversations/:id",
   ])("keeps %s open", (route) => {
     expect(decisionOf(route)).toEqual({ allowed: true, reason: "open" })
   })
@@ -230,6 +234,10 @@ describe("the plan guard's allow-list", () => {
     "POST /admin/wholesale/tiers",
     // adr/0079 §8: an assistant turn spends credits as any AI task
     "POST /admin/ai/assistant/turns",
+    // adr/0093: a chat turn spends credits the same; a rename is a write like any
+    "POST /admin/ai/chat/turns",
+    "POST /admin/ai/chat/turns/stream",
+    "PATCH /admin/ai/chat/conversations/:id",
   ])("closes %s", (route) => {
     expect(decisionOf(route)).toEqual({ allowed: false, reason: "closed" })
   })

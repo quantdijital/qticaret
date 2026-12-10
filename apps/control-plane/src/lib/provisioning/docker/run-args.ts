@@ -122,8 +122,12 @@ export interface BackendRun {
   image: string
   /** The platform network (Postgres, the shared Redis, the control plane). */
   network: string
-  /** Its address there (`s<no>.<zone>`): the server's and the shared process's only. */
-  alias: string | null
+  /**
+   * Its addresses there (`s<no>.<zone>`, `<code>.k.<zone>`; the storefront's
+   * `-web` and `.v.` ones): the server's and the shared process's only, none
+   * for the worker.
+   */
+  aliases: readonly string[]
   /** The shop's own network (its events Redis). */
   shopNetwork: string
   /** The storefront's network (`webNetworkOf`): the process answering HTTP only. */
@@ -140,7 +144,7 @@ export interface BackendRun {
  */
 export function backendRunArgs(run: BackendRun): string[] {
   checkName(run.name, run.network, run.shopNetwork, ...(run.webNetwork ? [run.webNetwork] : []))
-  if (run.alias !== null && (!ALIAS.test(run.alias) || run.alias.length > 253)) {
+  if (run.aliases.some((alias) => !ALIAS.test(alias) || alias.length > 253)) {
     invalid()
   }
   return [
@@ -153,7 +157,7 @@ export function backendRunArgs(run: BackendRun): string[] {
     "--restart",
     "unless-stopped",
     "--network",
-    run.alias === null ? `name=${run.network}` : `name=${run.network},alias=${run.alias}`,
+    [`name=${run.network}`, ...run.aliases.map((alias) => `alias=${alias}`)].join(","),
     "--network",
     `name=${run.shopNetwork}`,
     ...(run.webNetwork ? ["--network", `name=${run.webNetwork}`] : []),

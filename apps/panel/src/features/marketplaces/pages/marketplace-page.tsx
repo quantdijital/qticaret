@@ -24,6 +24,7 @@ import { ChannelPauseCard } from "@/features/marketplaces/components/channel-pau
 import { ChannelSwitch } from "@/features/marketplaces/components/channel-switch"
 import { N11AccountForm } from "@/features/marketplaces/components/n11-account-form"
 import { ProductsTab } from "@/features/marketplaces/components/products-tab"
+import { ImportEntry } from "@/features/marketplaces/import/import-entry"
 import { QuestionsTab } from "@/features/marketplaces/components/questions-tab"
 import { SettlementsTab } from "@/features/marketplaces/components/settlements-tab"
 import { StatusLine } from "@/features/marketplaces/components/status-line"
@@ -173,7 +174,12 @@ export function MarketplacePage({ channel }: { channel: MarketplaceChannel }) {
           {
             key: "products",
             label: t(`${T}.products`),
-            content: <ProductsTab channel={channel} writable={page.listings} />,
+            content: (
+              <div className="flex flex-col gap-4">
+                <ImportEntry channel={channel} />
+                <ProductsTab channel={channel} writable={page.listings} />
+              </div>
+            ),
           },
           ...(page.finance
             ? [

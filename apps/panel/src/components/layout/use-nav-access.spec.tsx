@@ -31,6 +31,30 @@ function accessFor({ role, flag }: { role?: "owner" | "operations"; flag?: boole
 }
 
 describe("the menu's items behind a flag and a capability", () => {
+  it("offers Sohbet to the owner with the AI chat off, to anyone else only once it is on", () => {
+    const chat = navItem("chat")
+    const client = (role: "owner" | "operations", flag: boolean | undefined) => {
+      const query = new QueryClient({
+        defaultOptions: { queries: { retry: false, staleTime: Infinity } },
+      })
+      query.setQueryData(STAFF_KEY, staff(role))
+      if (flag !== undefined) {
+        query.setQueryData(featuresQuery().queryKey, [
+          { key: "ai.assistant", default: false, owner: "tenant", enabled: flag },
+        ])
+      }
+      const wrapper = ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={query}>{children}</QueryClientProvider>
+      )
+      return renderHook(() => useNavAccess(), { wrapper }).result.current
+    }
+    expect(client("owner", false)(chat)).toBe(true)
+    expect(client("operations", false)(chat)).toBe(false)
+    expect(client("operations", true)(chat)).toBe(true)
+    // The flags unread: nothing offered on a guess
+    expect(client("owner", undefined)(chat)).toBe(false)
+  })
+
   const bulk = navItem("bulkMessages")
 
   it("offers Toplu mesaj to the owner while the shop has it on", () => {

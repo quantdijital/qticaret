@@ -9,6 +9,7 @@ import type { PlaceholderWords } from "../parts/placeholders"
 import { useChallengeForm } from "../frame/useChallengeForm"
 import type { FormGate } from "../frame/useChallengeForm"
 import { FIELD_OF_AUTH_ERROR, firstAuthProblem, type AuthField } from "./auth-check"
+import { withInvite } from "./invite-link"
 import { PasswordField } from "./PasswordField"
 
 /**
@@ -49,6 +50,8 @@ export interface AuthFormWords {
   errors: Record<string, string>
   fallback: string
   placeholders: PlaceholderWords
+  /** register with an invite, the address taken: the sign-in link's words (the same key along). */
+  inviteSignIn?: string
 }
 
 /**
@@ -172,6 +175,18 @@ export function AuthForm({
           defaultValue={view.email ?? undefined}
         />
       )}
+      {mode === "register" &&
+        view.invite &&
+        words.inviteSignIn &&
+        problem?.error === "account.email_taken" && (
+          // An invited customer who has an account here already: sign in, the key along
+          <a
+            href={withInvite(view.links.login, view.invite)}
+            className="gf-link self-start text-sm"
+          >
+            {words.inviteSignIn}
+          </a>
+        )}
       {mode === "reset" && view.email && (
         // The account the link is for, for the browser's password manager; not sent
         <TextField

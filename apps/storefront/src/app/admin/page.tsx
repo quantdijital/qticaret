@@ -1,9 +1,9 @@
 import { goToPanelEntry } from "@/lib/panel-entry"
 
-// Read per request: the entry's address and the shop's number are not built in
+// Read per request: the panel's address is the server's setting, not built in
 export const dynamic = "force-dynamic"
 
-/** The panel shortcut (owner decision 2026-11-29): on to the platform's panel entry, else a 404. */
-export default async function PanelShortcut(): Promise<never> {
-  return await goToPanelEntry()
+/** The panel shortcut (adr/0091 addendum 2026-12-02): on to the shop's own panel, else a 404. */
+export default function PanelShortcut(): never {
+  return goToPanelEntry()
 }

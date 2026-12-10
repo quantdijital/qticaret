@@ -1,5 +1,5 @@
-import { Sparkles } from "lucide-react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { cn } from "@qticaret/admin-ui/lib/utils"
 
 export interface AiEditedBadgeProps {
@@ -27,18 +27,18 @@ export function AiEditedBadge({ look = "full", className }: AiEditedBadgeProps) 
           className
         )}
       >
-        <Sparkles className="size-3.5" aria-hidden="true" />
+        <AiSparkle className="size-3.5" />
       </span>
     )
   }
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium whitespace-nowrap",
+        "inline-flex items-center gap-1 rounded-full bg-ai-wash px-2 py-0.5 text-[11px] font-medium whitespace-nowrap text-ai-text",
         className
       )}
     >
-      <Sparkles className="size-3" aria-hidden="true" />
+      <AiSparkle className="size-3" />
       {words}
     </span>
   )

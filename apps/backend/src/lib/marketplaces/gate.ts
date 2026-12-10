@@ -29,6 +29,8 @@ export type ChannelWork =
   | "webhook"
   | "questions"
   | "settlements"
+  /** The product import (adr/0092 Ek 2026-12-03): reads the marketplace, writes our catalogue. */
+  | "import"
 
 export type GateRefusal = "instance_unbound" | "not_connected" | "paused" | "suspended_auth"
 
@@ -49,6 +51,8 @@ const RUNS_WHEN_PAUSED: ReadonlySet<ChannelWork> = new Set([
   // Reads and the shop's answers to its buyers (T-P9): a paused channel still sells what it sold
   "questions",
   "settlements",
+  // Reads only on the marketplace; the shop brings its own products in
+  "import",
 ])
 
 /**

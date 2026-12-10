@@ -15,7 +15,14 @@ export const ALERT_GROUPS = {
   stock: ["stock."],
   invoices: ["einvoice.", "accounting."],
   messages: ["contact_message.", "messaging.", "campaigns."],
-  system: ["webhooks.", "integration_credentials.", "migration.", "support_access.", "support."],
+  system: [
+    "webhooks.",
+    "integration_credentials.",
+    "migration.",
+    "support_access.",
+    "support.",
+    "ai.",
+  ],
   marketplaces: ["marketplaces."],
 } as const satisfies Record<string, readonly string[]>
 
@@ -92,12 +99,24 @@ const kinds = (visible: readonly string[] | null): Filter[] =>
   visible === null ? [] : [{ trigger_type: [...visible] }]
 
 /**
- * The feed as one role sees it (`access.ts` `visibleTriggers`): every row
- * the list, the bell's count and marking read may touch.
+ * The shop's alerts (no receiver) and the reader's own (adr/0093 Ek
+ * "Planlı eylemler": a planned action's outcome is its approver's alone);
+ * with no reader, the shop's only. Fail closed: another's never shows.
  */
-export function visibleFeed(visible: readonly string[] | null): Filter {
-  const only = kinds(visible)
-  return only.length > 0 ? { channel: "feed", $and: only } : { channel: "feed" }
+const mine = (reader: string | null): Filter => ({
+  $or: [{ receiver_id: null }, ...(reader === null ? [] : [{ receiver_id: reader }])],
+})
+
+/**
+ * The feed as one person sees it (`access.ts` `visibleTriggers` for their
+ * role, and their own alerts): every row the list, the bell's count and
+ * marking read may touch.
+ */
+export function visibleFeed(
+  visible: readonly string[] | null,
+  reader: string | null = null
+): Filter {
+  return { channel: "feed", $and: [...kinds(visible), mine(reader)] }
 }
 
 const unreadFilter = (state: ReadState, floor: Date | null): Filter[] => [
@@ -126,6 +145,8 @@ export function feedFilters(input: {
   floor: Date | null
   /** The kinds the person's role gets (`access.ts` `visibleTriggers`); null: all. */
   visible: readonly string[] | null
+  /** Who reads: their own alerts beside the shop's; absent or null, the shop's only. */
+  reader?: string | null
 }): Filter | null {
   // No kind at all (a user without a role): nothing to ask the database for
   if (input.visible?.length === 0) {
@@ -137,7 +158,7 @@ export function feedFilters(input: {
       $or: ALERT_GROUPS[input.group].map((prefix) => ({ trigger_type: { $like: `${prefix}%` } })),
     })
   }
-  parts.push(...kinds(input.visible))
+  parts.push(...kinds(input.visible), mine(input.reader ?? null))
   if (input.state === "unread") {
     parts.push(...unreadFilter(input.readState, input.floor))
   } else if (input.state === "read") {

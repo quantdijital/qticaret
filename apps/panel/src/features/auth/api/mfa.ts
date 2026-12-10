@@ -94,7 +94,8 @@ export function useRecoveryCodes() {
     mutationFn: (setupCode?: string): Promise<string[]> =>
       setupCode
         ? recoveryCodes(reauthHeaders({ method: "totp", secret: setupCode }))
-        : withReauth((extra) => recoveryCodes(extra.headers)),
+        : // Strict: never the password (adr/0040 Ek 2026-12-07)
+          withReauth((extra) => recoveryCodes(extra.headers), { strict: true }),
   })
 }
 

@@ -2,6 +2,11 @@
 
 > Yalnız Oğuzhan'ın oturumlarının notları; en yeni en üstte. Ortak durum `PROGRESS.md`'de.
 
+## 2026-12-03: pano "Öne çıkanlar" (kurallı içgörüler, kredisiz)
+
+- **Dal:** `oguzhan/pano-icgoruler`. `GET /admin/dashboard/insights`: `lib/insights/` saf kurallar (ciro, sipariş, sepet, ürün artış/düşüş, tükenecek çok satan, bekleyen stok, iade oranı normun üstünde, sonuçsuz aramalar, ödeme yöntemi / trafik kaynağı payı, tekrar alan müşteri payı), eşikler `thresholds.ts`; her kural rolün okuyabildiği rapora bağlı; mağaza başına 15 dk. Panelde KPI altında kart, "Sohbette sor" `/chat?q=<anahtar>` (kapalı liste, bir kez), "Bu hafta gösterme" localStorage; sohbetin ilk iki örnek sorusu içgörülerden.
+- **Açık:** eşiklerin gerçek mağaza verisiyle ayarı; tükenecek çok satan kuralı entegrasyon testinde tetiklenmiyor (yalnız birim testi).
+
 ## 2026-12-07: pazaryeri düşük bulgular (T-P4, T-P7a, T-P8, N11)
 
 - **Dal:** `oguzhan/pazaryeri-dusukler`. İade kararı 30 dk içinde yeniden gönderilmez (`decision_sent_at`, migration `20261207120000`); eşleşmemiş siparişin onaylı iadesi `unbound` bekler, sipariş gelince kaydedilir (30 günde bırakılır); iade kaydı yalnız sistem sağlayıcılı siparişte; tarihsiz Trendyol iadesi atlanır + sorun; satıcı iptali Invoiced'dan önce; İadeler listesinde ürün adı; stok paket sonuçları bölünmeden okunur; N11 `UnPicked`; yöntemsiz eski pazaryeri siparişi sistem seçeneğiyle kargoya verilir.

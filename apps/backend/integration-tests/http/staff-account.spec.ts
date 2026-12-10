@@ -197,7 +197,10 @@ medusaIntegrationTestRunner({
       const right = await withCode().post("/admin/staff/me/password", body)
 
       expect([bare.status, keyOf(bare.data)]).toEqual([428, "staff.reauth_required"])
-      expect([byPassword.status, keyOf(byPassword.data)]).toEqual([428, "staff.reauth_failed"])
+      expect([byPassword.status, keyOf(byPassword.data)]).toEqual([
+        428,
+        "staff.reauth_code_required",
+      ])
       expect([wrongPassword.status, keyOf(wrongPassword.data)]).toEqual([
         400,
         "staff.password_wrong",

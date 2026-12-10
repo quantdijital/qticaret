@@ -119,4 +119,24 @@ describe("completionFailureOf (adr/0026 Ek 2026-11-06)", () => {
       expect(completionFailureOf(error)).toBe("retry")
     }
   })
+
+  it("gives back a paid cart whose code has no use left, by our count or Medusa's", () => {
+    const refusals = [
+      new ValidationError("promotions.limit_reached", { field: "promo_codes" }),
+      new MedusaError(MedusaError.Types.NOT_ALLOWED, "Promotion usage exceeds the limit."),
+      new MedusaError(MedusaError.Types.NOT_ALLOWED, "Promotion usage exceeds the budget limit."),
+    ]
+    for (const refusal of refusals) {
+      expect(completionFailureOf(refusal)).toBe("refund")
+      expect(completionFailureOf(plain(refusal))).toBe("refund")
+    }
+    // Busy with another checkout of the code: tried again, never given back
+    expect(completionFailureOf(new RetryableError("promotions.code_busy"))).toBe("retry")
+    // The words under another type are not Medusa's count
+    expect(
+      completionFailureOf(
+        new MedusaError(MedusaError.Types.UNEXPECTED_STATE, "Promotion usage exceeds the limit.")
+      )
+    ).toBe("retry")
+  })
 })

@@ -43,8 +43,8 @@ export const CP_RATE_LIMIT_PROFILES = {
   },
   // An invitation's page and its acceptance, before any account: the link is the credential
   invite_public: { name: "cp_invite_public", perIp: { max: 20, windowMs: HOUR } },
-  // The panel entry (owner decision 2026-11-29): a Mağaza No looked up, per address. An owner
-  // types theirs a few times at most; walking the numbers stops here
+  // The local redirect page's lookup (adr/0091 addendum 2026-12-02; development and test only):
+  // a shop code looked up, per address. An owner types theirs a few times at most
   shop_entry: { name: "cp_shop_entry", perIp: { max: 20, windowMs: 15 * MINUTE } },
   // Per address, before the signature: only what no signature vouched for (D4, tenant-api-address.ts)
   tenant_api: { name: "cp_tenant_api", perIp: { max: 300, windowMs: MINUTE } },
@@ -70,6 +70,11 @@ export const CP_RATE_LIMIT_PROFILES = {
   ai_provider_check: {
     name: "cp_ai_provider_check",
     perIdentityAnyIp: { max: 6, windowMs: MINUTE },
+  },
+  // docs/23: the AI usage statement, its CSV and the fleet's month, each a month of aggregates
+  ai_usage_report: {
+    name: "cp_ai_usage_report",
+    perIdentityAnyIp: { max: 60, windowMs: MINUTE },
   },
   // A sole proprietor's TCKN shown: per staff member from every address (C7 review L1)
   tckn_reveal: { name: "cp_tckn_reveal", perIdentityAnyIp: { max: 20, windowMs: HOUR } },

@@ -17,6 +17,20 @@ const origins = z.string().transform((value, ctx) => {
   return parsed.flatMap((url) => (url ? [url.origin] : []))
 })
 
+const DOMAIN = /^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z][a-z0-9-]*$/
+
+const domains = z.string().transform((value, ctx) => {
+  const listed = value
+    .toLowerCase()
+    .split(/[\s,]+/)
+    .filter((each) => each !== "")
+  if (listed.some((each) => !DOMAIN.test(each))) {
+    ctx.addIssue({ code: "custom", message: "must be domain names" })
+    return z.NEVER
+  }
+  return listed
+})
+
 const schema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).optional(),
   MEDUSA_BACKEND_URL: origin,
@@ -26,8 +40,9 @@ const schema = z.object({
     .regex(/^pk_[A-Za-z0-9]{8,200}$/, "must be a publishable key (pk_…)")
     .optional(),
   STOREFRONT_IP_SECRET: z.string().min(32, "must be at least 32 characters").optional(),
-  // adr/0046 §5: proxies in front of the storefront that append to
-  // X-Forwarded-For; the shopper's address is the entry before theirs
+  // adr/0046 §5: how many X-Forwarded-For entries, from the right, our own
+  // proxies wrote after the shopper's address. 0 behind the platform's
+  // nginx, which writes the header as that address alone
   STOREFRONT_TRUSTED_PROXY_HOPS: z.coerce.number().int().min(0).max(5).optional(),
   // D7: where a card provider's hosted form may be framed from (CSP frame-src),
   // space- or comma-separated origins; PayTR's when unset
@@ -38,9 +53,11 @@ const schema = z.object({
   // adr/0049: the panel whose theme editor frames the storefront's preview
   // pages (CSP frame-ancestors on /onizleme only); the dev panel when unset
   PANEL_ORIGIN: origin.optional(),
-  // The platform's panel entry (owner decision 2026-11-29): `/yonetim` and `/admin` send the
-  // shop's owner there, the shop's Mağaza No filled in; unset, both are a 404
-  PANEL_ENTRY_URL: z.url({ protocol: /^https?$/ }).optional(),
+  // adr/0091 addendum 2026-12-02 §4.1: the platform's domains (its own and the fallback
+  // storefronts' one), space- or comma-separated. On a host under one (a fallback storefront,
+  // whose siblings are other shops) the tags keep their cookies on the host; elsewhere (the
+  // shop's own domain) as before. Unset: no host is a fallback one
+  PLATFORM_DOMAINS: domains.optional(),
 })
 
 export type StorefrontEnv = z.infer<typeof schema>
@@ -84,11 +101,6 @@ export function parseStorefrontEnv(
     if (env.PANEL_ORIGIN?.startsWith("http:")) {
       throw new StorefrontEnvError(
         "Invalid storefront configuration:\n  - PANEL_ORIGIN: must be https in production"
-      )
-    }
-    if (env.PANEL_ENTRY_URL?.startsWith("http:")) {
-      throw new StorefrontEnvError(
-        "Invalid storefront configuration:\n  - PANEL_ENTRY_URL: must be https in production"
       )
     }
   }

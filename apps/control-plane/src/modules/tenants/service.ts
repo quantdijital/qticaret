@@ -5,6 +5,7 @@ import {
   MedusaContext,
   MedusaError,
 } from "@medusajs/framework/utils"
+import { shopCodeLookalikeKey } from "@qticaret/types/control-plane"
 import type { TenantStatus } from "@qticaret/types/control-plane"
 import { MAX_CONTACTS } from "../../lib/tenants/kinds"
 import { omit } from "../../lib/omit"
@@ -48,6 +49,26 @@ export interface ContactChange {
  * fails.
  */
 class TenantsModuleService extends TenantsRecords {
+  /**
+   * Another shop's code, a deleted shop's too, that reads the same as this
+   * one (adr/0091, addendum 2026-12-02 §4.2: hyphens dropped, `0` as `o`,
+   * `1` as `l`; the SQL mirrors `shopCodeLookalikeKey`), or null. The
+   * operator is warned, never stopped.
+   */
+  @InjectManager()
+  async slugLookalike(
+    slug: string,
+    @MedusaContext() sharedContext: Context = {}
+  ): Promise<string | null> {
+    const rows = (await (sharedContext.manager as Executor).execute(
+      `SELECT slug FROM tenant
+        WHERE slug <> ? AND translate(replace(slug, '-', ''), '01', 'ol') = ?
+        ORDER BY created_at LIMIT 1`,
+      [slug, shopCodeLookalikeKey(slug)]
+    )) as { slug: string }[]
+    return rows[0]?.slug ?? null
+  }
+
   /**
    * A move taken back by its workflow's compensation (Ek C15): the status
    * as it was and the move's row gone, only while the shop is still where

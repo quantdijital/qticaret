@@ -29,6 +29,10 @@ export interface StockListing {
   /** Units, the stock last sent. */
   last_sent_stock: number | null
   price_override: unknown
+  /** Adopted by the product import: no 0 before a stock went once (`awaitsFirstStock`). */
+  zero_guard: boolean
+  /** The import's kept marketplace prices (`kept-prices.ts`); null: none. */
+  marketplace_prices: unknown
 }
 
 export interface VariantFacts {
@@ -93,6 +97,8 @@ export async function stockListingsPage(
         "last_sent_price",
         "last_sent_stock",
         "price_override",
+        "zero_guard",
+        "marketplace_prices",
       ],
       order: { id: "ASC" },
       take,
@@ -107,6 +113,8 @@ export async function stockListingsPage(
     last_sent_price: storedKurus(row.last_sent_price),
     last_sent_stock: row.last_sent_stock ?? null,
     price_override: row.price_override,
+    zero_guard: row.zero_guard,
+    marketplace_prices: row.marketplace_prices ?? null,
   }))
 }
 

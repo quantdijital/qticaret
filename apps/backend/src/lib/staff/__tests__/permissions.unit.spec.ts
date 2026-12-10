@@ -98,6 +98,10 @@ describe("staff roles", () => {
     ["POST", "/admin/features/ai%2ereviews"],
     ["POST", "/admin/features/ai.assistant"],
     ["POST", "/admin/features/ai.storefront_search"],
+    // adr/0085 Ek 2026-12-06: the package's AI features spend money or connect paid services
+    ["POST", "/admin/features/ai.platform_credits"],
+    ["POST", "/admin/features/ai%2eplatform_credits"],
+    ["POST", "/admin/features/ai.own_keys"],
     ["POST", "/admin/google/connect"],
     ["DELETE", "/admin/google"],
     ["POST", "/admin/users/user_1"],
@@ -165,6 +169,18 @@ describe("staff roles", () => {
       expect(allowed(role, "POST", "/admin/ai/assistant/turns")).toBe(true)
       expect(allowed(role, "GET", "/admin/ai/assistant/conversations/aiconv_1")).toBe(true)
       expect(allowed(role, "DELETE", "/admin/ai/assistant/conversations/aiconv_1")).toBe(true)
+      // adr/0093: the chat page too
+      expect(allowed(role, "POST", "/admin/ai/chat/turns")).toBe(true)
+      expect(allowed(role, "POST", "/admin/ai/chat/turns/stream")).toBe(true)
+      expect(
+        allowed(role, "GET", "/admin/ai/chat/turns/6f1c2a5e-8d4b-4c3a-9e2f-1a2b3c4d5e6f")
+      ).toBe(true)
+      expect(allowed(role, "GET", "/admin/ai/chat/conversations")).toBe(true)
+      expect(allowed(role, "PATCH", "/admin/ai/chat/conversations/aichat_1")).toBe(true)
+      expect(allowed(role, "DELETE", "/admin/ai/chat/conversations/aichat_1")).toBe(true)
+      // adr/0093 Ek 2026-12-04: the click route is every role's; what it runs is asked again
+      expect(allowed(role, "POST", "/admin/ai/chat/actions/aiact_1/confirm")).toBe(true)
+      expect(allowed(role, "GET", "/admin/ai/chat/actions/aiact_1")).toBe(true)
       expect(allowed(role, "POST", "/admin/features/ai.assistant")).toBe(role === "owner")
     }
   })
@@ -208,6 +224,16 @@ describe("staff roles", () => {
     for (const role of ["owner", "admin", "operations", "readonly"] as const) {
       expect(allowed(role, "GET", "/admin/ai/credits")).toBe(role === "owner" || role === "admin")
       expect(allowed(role, "POST", "/admin/ai/credits/orders")).toBe(role === "owner")
+    }
+  })
+
+  it("shows the AI usage report, staff named, and starts its file for the owner and admin only", () => {
+    for (const role of ["owner", "admin", "operations", "readonly"] as const) {
+      const manager = role === "owner" || role === "admin"
+      expect(allowed(role, "GET", "/admin/ai/usage/report")).toBe(manager)
+      expect(allowed(role, "POST", "/admin/async-jobs", { jobType: "ai_usage.export" })).toBe(
+        manager
+      )
     }
   })
 
@@ -327,6 +353,8 @@ describe("staff roles", () => {
         "/admin/staff/me/email/cancel",
         "/admin/staff/me/email/confirm",
         "/admin/staff/me/sessions/end-others",
+        "/admin/staff/me/summary-email",
+        "/admin/staff/me/summary-email/test",
       ]) {
         expect(allowed(role, "POST", path)).toBe(true)
       }
@@ -650,6 +678,7 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/support-requests/:id/reopen": false,
   "POST /admin/support-requests/attachments": false,
   "POST /admin/migrations/shopify": false,
+  "POST /admin/migrations/woocommerce": false,
   "POST /admin/migrations/feed": false,
   "POST /admin/migrations/customers": false,
   "POST /admin/migrations/:id/restart": false,
@@ -686,6 +715,21 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   // adr/0079 §8: the panel assistant, every role; its tools are narrowed by role
   "POST /admin/ai/assistant/turns": true,
   "DELETE /admin/ai/assistant/conversations/:id": true,
+  // adr/0093: the chat page, every role; its read tools are narrowed by role
+  "POST /admin/ai/chat/turns": true,
+  "POST /admin/ai/chat/turns/stream": true,
+  "PATCH /admin/ai/chat/conversations/:id": true,
+  "DELETE /admin/ai/chat/conversations/:id": true,
+  // adr/0093 Ek 2026-12-04: a click on one's own card; the action's panel route is asked inside
+  "POST /admin/ai/chat/actions/:id/confirm": true,
+  "POST /admin/ai/chat/actions/:id/cancel": true,
+  "POST /admin/ai/chat/actions/:id/undo": true,
+  "POST /admin/ai/chat/actions/:id/run-now": true,
+  "POST /admin/ai/chat/actions/:id/cancel-revert": true,
+  // adr/0093 Ek 2026-12-06: the shop's notes are written by the owner and admins; every role reads
+  "POST /admin/ai/notes": false,
+  "POST /admin/ai/notes/:id": false,
+  "DELETE /admin/ai/notes/:id": false,
   "POST /admin/content/:id": false,
   "DELETE /admin/content/:id": false,
   "POST /admin/content": false,
@@ -762,6 +806,13 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/marketplaces/:channel/questions/:id/answer": false,
   "DELETE /admin/marketplaces/:channel/questions/:id": false,
   "POST /admin/marketplaces/:channel/settlements/refresh": false,
+  // adr/0092 Ek 2026-12-03: the product import, owner and admin
+  "POST /admin/marketplaces/:channel/imports": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/items": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/start": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/cancel": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/retry": false,
+  "POST /admin/marketplaces/:channel/imports/:run_id/stock": false,
   "POST /admin/google/merchant": false,
   "POST /admin/google/merchant/sync": false,
   "DELETE /admin/google": false,
@@ -928,6 +979,9 @@ const OPERATIONS_WRITE_ROUTES: Record<string, boolean> = {
   "POST /admin/staff/me/email/cancel": true,
   "POST /admin/staff/me/email/confirm": true,
   "POST /admin/staff/me/sessions/end-others": true,
+  // One's own summary e-mail and a sample of it to oneself
+  "POST /admin/staff/me/summary-email": true,
+  "POST /admin/staff/me/summary-email/test": true,
   "POST /admin/stock-items/:id/watch": true,
   "POST /admin/warehouses/:id/default": false,
   "POST /admin/warehouses/:id": false,

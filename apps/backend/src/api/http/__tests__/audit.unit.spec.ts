@@ -11,6 +11,7 @@ import {
   diffSnapshots,
   matchAuditedResource,
 } from "../audit"
+import { recordSensitiveRead } from "../audit/sensitive-read"
 import { requireUserActor } from "../actor"
 import { fakeResponse } from "./fakes"
 
@@ -534,6 +535,31 @@ describe("auditSensitiveRead", () => {
     expect(next).not.toHaveBeenCalled()
     expect(response.status()).toBe(503)
     expect(response.body()).toMatchObject({ message: "errors.temporarily_unavailable" })
+  })
+})
+
+describe("recordSensitiveRead", () => {
+  it("records a read against whose data it was, when the route names them", async () => {
+    const { req, record } = fakes({
+      path: "/admin/legacy-orders/lord_01A",
+      method: "GET",
+      params: { id: "lord_01A" },
+    })
+
+    const recorded = await recordSensitiveRead(req, fakeResponse().res, "customer", false, {
+      resourceId: "cus_01A",
+      details: { legacy_order_id: "lord_01A" },
+    })
+
+    expect(recorded).toBe(true)
+    expect(record).toHaveBeenCalledWith(
+      expect.objectContaining({
+        kind: "sensitive_read",
+        resource_type: "customer",
+        resource_id: "cus_01A",
+        changes: expect.objectContaining({ legacy_order_id: "lord_01A" }) as unknown,
+      })
+    )
   })
 })
 

@@ -8,6 +8,7 @@ import type { HttpClient, HttpResponse } from "../helpers/http"
 import { settle } from "../helpers/http"
 import type { Storefront } from "../helpers/storefront"
 import { createStorefront } from "../helpers/storefront"
+import { sessionCookie as sessionCookieName } from "../../src/lib/session-cookie"
 
 jest.setTimeout(120 * 1000)
 
@@ -29,7 +30,7 @@ const expectSecurityHeaders = (response: HttpResponse<unknown>) => {
 function sessionCookie(response: HttpResponse<unknown>): string {
   const header = response.headers["set-cookie"]
   const cookies = Array.isArray(header) ? header : header ? [header] : []
-  const cookie = cookies.find((value) => value.startsWith("connect.sid="))
+  const cookie = cookies.find((value) => value.startsWith(`${sessionCookieName()}=`))
   if (!cookie) {
     throw new Error("no session cookie was set")
   }

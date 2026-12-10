@@ -1,5 +1,6 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import type { MarketplaceAdapter } from "../../lib/marketplaces/adapter"
+import { CONTENT_CLOSABLE_CODES } from "../../lib/marketplaces/issues"
 import { BATCH_RESULT_TTL_MS, outcomeOf, statusAfterOutcome } from "../../lib/marketplaces/listing"
 import { DEFAULT_MARKET } from "../../lib/marketplaces/types"
 import type { MarketplaceChannelName } from "../../lib/marketplaces/types"
@@ -96,7 +97,11 @@ export async function pollBatches(
     await marketplace.updateMarketplaceListings(updates as never)
   }
   for (const variant of took) {
-    await marketplace.resolveIssues(channel, { subject_type: "listing", subject_id: variant }, now)
+    await marketplace.resolveIssues(
+      channel,
+      { subject_type: "listing", subject_id: variant, codes: CONTENT_CLOSABLE_CODES },
+      now
+    )
   }
   await reportIssues(container, channel, issues, now)
   return summary

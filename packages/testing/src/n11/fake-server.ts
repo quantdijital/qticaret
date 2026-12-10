@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto"
 import { createServer } from "node:http"
 import type { AddressInfo, Socket } from "node:net"
+import { FAKE_SHOPIFY_PNG } from "../shopify/files"
 import { fakeN11Catalog, n11CatalogAnswer } from "./catalog"
 import type { FakeN11Catalog } from "./catalog"
 import { fakeN11Products, n11ProductQuery, n11TaskAnswer, n11TaskDetail } from "./products"
@@ -224,6 +225,16 @@ export async function startFakeN11(
         req.headers[names.secret.toLowerCase()] === account.appSecret
       requests.push({ method: req.method ?? "", path: url.pathname, query, authorized })
 
+      // The catalogue's pictures (the product import): any `.png`, `missing-…` is not there
+      const picture = /^\/images\/([a-z0-9-]+\.png)$/.exec(url.pathname)?.[1]
+      if (req.method === "GET" && picture) {
+        if (picture.startsWith("missing-")) {
+          res.writeHead(404, { "content-type": "text/plain" }).end("yok")
+        } else {
+          res.writeHead(200, { "content-type": "image/png" }).end(FAKE_SHOPIFY_PNG)
+        }
+        return
+      }
       const next = queued.shift()
       if (next) {
         reply(next.status, next.body ?? {}, next.headers)

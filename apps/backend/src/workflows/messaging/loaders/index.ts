@@ -10,7 +10,7 @@ import { loadCartReminder } from "./cart-reminder"
 import { loadConsentRequest } from "./consent"
 import { loadGiftCardMessage } from "./gift-card"
 import { loadInvoiceMessage } from "./invoice"
-import { loadMigrationInvite } from "./migration"
+import { loadMigrationInvite, loadMigrationInviteSignIn } from "./migration"
 import { loadOrderLink, loadOrderMessage } from "./order"
 import { loadOrderNoteMessage } from "./order-note"
 import { loadParcelMessage } from "./parcel"
@@ -25,13 +25,19 @@ import {
   loadStaffPasswordReset,
   loadStaffStock,
 } from "./staff"
-import { loadStaffAccountChanged, loadStaffEmailConfirm } from "./staff-account"
+import {
+  loadStaffAccountChanged,
+  loadStaffEmailConfirm,
+  loadStaffSignInLocked,
+} from "./staff-account"
 import { loadStaffPaymentIssue } from "./payment-issue"
 import { loadStaffMarketplaceIssues } from "./marketplace-issues"
 import { loadStaffSmtpRejections } from "./smtp-rejections"
 import { loadStaffSupportAccess } from "./support-access"
 import { loadStaffSupportReply } from "./support-reply"
+import { loadStaffAiCredits } from "./ai-credits"
 import { loadStaffStockShort } from "./stock-short"
+import { loadStaffSummary } from "./summary"
 import { loadStockAlert } from "./stock"
 import type { Loaded } from "./types"
 
@@ -66,6 +72,7 @@ export const MESSAGE_LOADERS: { readonly [N in MessageTemplateName]: Loader<N> }
   "account.password_reset": loadPasswordReset,
   "account.verify_email": loadVerification,
   "account.migration_invite": (container, id) => loadMigrationInvite(container, id),
+  "account.migration_invite_sign_in": (container, id) => loadMigrationInviteSignIn(container, id),
   "payment.failed": (container, id) => loadPaymentFailed(container, id),
   "gift_card.issued": loadGiftCardMessage,
   "marketing.announcement": loadAnnouncement,
@@ -88,6 +95,7 @@ export const MESSAGE_LOADERS: { readonly [N in MessageTemplateName]: Loader<N> }
   "staff.bank_transfer": (container, id) => loadStaffOrder(container, id),
   "staff.low_stock": loadStaffStock,
   "staff.stock_short": (container, id) => loadStaffStockShort(container, id),
+  "staff.summary": (container, id) => loadStaffSummary(container, id),
   "staff.payment_issue": loadStaffPaymentIssue,
   "staff.marketplace_issues": loadStaffMarketplaceIssues,
   "staff.smtp_rejections": loadStaffSmtpRejections,
@@ -98,8 +106,10 @@ export const MESSAGE_LOADERS: { readonly [N in MessageTemplateName]: Loader<N> }
   "staff.mfa_changed": loadStaffMfaChanged,
   "staff.support_access": loadStaffSupportAccess,
   "staff.support_reply": loadStaffSupportReply,
+  "staff.ai_credits": loadStaffAiCredits,
   "staff.email_confirm": loadStaffEmailConfirm,
   "staff.account_changed": loadStaffAccountChanged,
+  "staff.sign_in_locked": loadStaffSignInLocked,
   // adr/0050: the campaign in `extra.campaign_id`, the recipient's record as the resource
   "marketing.campaign": loadCampaignMessage,
   // adr/0051 §7: the link's token from its sealed copy, so a retry carries no secret

@@ -70,7 +70,7 @@ export function rejectRequest(
   req: MedusaRequest,
   res: MedusaResponse,
   status: number,
-  body: { type: string; message: string },
+  body: { type: string; message: string; retry_after?: number },
   reason: string
 ): void {
   const requestId = ensureRequestId(req, res)

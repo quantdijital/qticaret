@@ -18,6 +18,7 @@ import { MessageSkip } from "./models/message-skip"
 import { MessageSuppression } from "./models/message-suppression"
 import { MessageTemplateText } from "./models/message-template-text"
 import { SenderDomain } from "./models/sender-domain"
+import { StaffSummaryPref } from "./models/staff-summary-pref"
 import type {
   ConsentChannel,
   ConsentEvidence,
@@ -61,6 +62,7 @@ export class ConsentRecords extends MedusaService({
   MessageSuppression,
   MessageTemplateText,
   SenderDomain,
+  StaffSummaryPref,
 }) {
   protected readonly hashKey: Buffer
   private readonly encryptionKey: Buffer

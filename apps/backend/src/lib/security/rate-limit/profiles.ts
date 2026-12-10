@@ -3,9 +3,10 @@
  * checkout, installment queries, coupons, SMS, webhooks). Each profile has
  * up to two limits: per client IP (an IPv6 client by its /64), and per IP
  * and identity (an e-mail, a cart, a phone number). One address cannot spray
- * many accounts, nor guess one account quickly. Guessing from many addresses
- * at once (a botnet) needs a limit per identity across addresses, which comes
- * with account lockout and its notice (docs/04 "artan gecikme + kilit").
+ * many accounts, nor guess one account quickly. Guessing a staff login from
+ * many addresses at once (a botnet) meets the lockout per identity across
+ * addresses and its notice (lib/staff/sign-in-lock.ts, @qticaret/server-kit
+ * `sign-in-lock`; adr/0091 Ek 2026-12-02 §4.3, docs/04).
  */
 
 import type { RateLimitProfile } from "@qticaret/server-kit"
@@ -136,6 +137,19 @@ export const RATE_LIMIT_PROFILES = {
     name: "ai_assistant",
     perIp: { max: 30, windowMs: MINUTE },
     perIdentityAnyIp: { max: 10, windowMs: MINUTE },
+  },
+  // adr/0093 Ek 2026-12-04: a click on a chat action's card (approve, cancel, undo); no model
+  // call, but each approve writes to the shop
+  ai_action: {
+    name: "ai_action",
+    perIp: { max: 60, windowMs: MINUTE },
+    perIdentityAnyIp: { max: 20, windowMs: MINUTE },
+  },
+  // adr/0093 Ek 2026-12-06: "Mağaza notları" written (at most 30 notes): no model call
+  ai_note: {
+    name: "ai_note",
+    perIp: { max: 120, windowMs: 10 * MINUTE },
+    perIdentityAnyIp: { max: 60, windowMs: 10 * MINUTE },
   },
   // adr/0085 K11: a request to buy AI credits, read by the platform's staff: a few an hour
   ai_credit_order: {
@@ -314,10 +328,22 @@ export const RATE_LIMIT_PROFILES = {
     perIp: { max: 30, windowMs: 15 * MINUTE },
     perIdentityAnyIp: { max: 10, windowMs: 15 * MINUTE },
   },
+  // Personal data shown in full (a customer's tax id, a traveler's ID number): per
+  // member from any address; the step-up window lets them through, this bounds how
+  // many a stolen session could read (adr/0040 Ek 2026-12-07, review L4)
+  pii_reveal: {
+    name: "pii_reveal",
+    perIdentityAnyIp: { max: 20, windowMs: 15 * MINUTE },
+  },
   // A new sign-in address asked for: each mails a stranger's inbox in the shop's name
   staff_email_request: {
     name: "staff_email_request",
     perIdentityAnyIp: { max: 5, windowMs: 24 * HOUR },
+  },
+  // A sample summary e-mail to oneself: each reads the shop's numbers and sends a mail
+  summary_sample: {
+    name: "summary_sample",
+    perIdentityAnyIp: { max: 3, windowMs: 15 * MINUTE },
   },
   // The link to a new address confirmed, by the member signed in
   staff_email_confirm: {

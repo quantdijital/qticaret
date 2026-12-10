@@ -57,13 +57,26 @@ Shopify için ayrıntı: `docs/entegrasyonlar/shopify.md`; WordPress için `docs
 ## Kesim günü
 
 1. Eski platformda yeni sipariş ve yeni üye almayı durdurun (bakım modu ya da duyuru). Dondurma süresi kısa tutulur (birkaç saat).
-2. Ana uygulamadan bu yana eski platformda açılan yeni ürünleri, müşterileri ve siparişleri almak için taşımayı **bir kez daha uygulayın**: yalnızca yeni kayıtlar yazılır (taşınmış ürünlere dokunulmaz).
+2. Ana uygulamadan bu yana eski platformda eklenen kayıtları almak için taşımayı **bir kez daha uygulayın**: yalnızca yeni kayıtlar yazılır (taşınmış ürünlere dokunulmaz). Ne geldiği kaynağa göre değişir:
+   - **WordPress dosyası:** yeni ürünler, kategoriler, markalar, yorumlar, yazılar ve sayfalar. Müşteri ve sipariş getirmez: dışa aktarma dosyasında yoktur.
+   - **Müşteri listesi:** yeni müşteriler (güncel dışa aktarma dosyası yeniden yüklenir). Sipariş getirmez.
+   - **Ürün akışı:** yalnızca yeni ürünler.
+   - **Shopify:** yeni ürünler, müşteriler ve geçmiş siparişler (salt okunur arşiv olarak, aşağıda).
+   - **Geçiş paketi:** ekip yeni bir paket hazırladıysa, paketteki yeni kayıtlar (müşteri ve sipariş dahil).
 3. Eski adresleri bir kez daha **uygulayın**; **Kesime hazır** olduğunu görün.
 4. Alan adının DNS kaydını yeni siteye yöneltin (TTL'i bir gün önceden 300 saniyeye indirin). SSL sertifikasının yeni sitede hazır olduğunu doğrulayın.
 5. Yeni sitede birkaç eski adresi tarayıcıda açın: 301 ile doğru sayfaya gitmeli.
 6. Panelde **Kesim yapıldı**'ya basın: 30 günlük 404 izlemesi başlar.
 7. Search Console'da yeni site haritasını gönderin; alan adı değiştiyse "Adres değişikliği" aracını kullanın.
 8. Hazırsanız **Davetleri başlat**: taşınan müşterilere hesap açma e-postası gider (günlük e-posta sınırının yarısı kadar, her gün; siparişler kalan payı kullanır). Davet, 60 gün geçerli kişisel bir anahtar taşır: müşteri bu bağlantıyla hesabını açınca (ya da açık hesabıyla girince) eski siparişleri, adresleri ve yorumları hesabına geçer. Anahtarsız giriş taşınan veriyi almaz (güvenlik).
+
+## Kesim anındaki açık siparişler
+
+- Ödemesi alınmış ama kargoya verilmemiş siparişler ve bekleyen iadeler **eski sitede** bitirilir: kargo, fatura ve para iadesi orada yapılır.
+- Eski site dondurma saatinde yeni siparişe kapanır (Kesim günü, 1. adım). Yönetim paneli en az 30 gün açık kalır ("Geri dönüş"); açık işler bu sürede orada kapatılır.
+- Yarım kalmış hiçbir sipariş yeni sisteme canlı sipariş olarak taşınmaz.
+- Geçmiş siparişler yalnızca salt okunur arşiv olarak taşınır. Müşteri davetle hesabını açınca onları görür; yeni sistemde kargo, fatura ya da iade işlemi görmezler.
+- WordPress + WooCommerce mağazasında bugün geçmiş siparişler de taşınmaz (Kesim günü, 2. adım). Müşterileri ve geçmiş siparişleri getiren salt okunur bir WooCommerce bağlantısı yapılıyor (plan 2026-12-04). Birleşene kadar buradaki sınırlar geçerlidir.
 
 ## Kesimden sonra (30 gün)
 

@@ -1,6 +1,7 @@
 import type { MedusaNextFunction, MedusaRequest, MedusaResponse } from "@medusajs/framework/http"
 import { errorSummary, logger } from "../../../lib/logging"
 import type { AuditEntryInput } from "../../../modules/audit-log/service"
+import { reauthNote } from "../reauth-mark"
 import { auditContext, auditService } from "./context"
 import { diffSnapshots } from "./diff"
 import { AUDIT_CHANGE, AUDIT_RESOURCE_ID, AUDIT_RESULT, auditChangeOf } from "./notes"
@@ -90,6 +91,8 @@ async function writeEntry({ req, res, match, before, entry: sent, fields }: Pend
   let changes: Record<string, unknown> = {
     fields,
     ...(notes.result !== undefined ? { result: notes.result } : {}),
+    // Behind a step-up: with a proof of its own or inside the window (adr/0040 Ek 2026-12-07)
+    ...reauthNote(req),
   }
   const diff = await diffOf(req, match, before, notes.change)
   if (diff) {

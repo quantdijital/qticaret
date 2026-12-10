@@ -38,7 +38,7 @@ export const FEATURE_GROUPS = [
       // docs/24 D1: the platform's, shown so the shop sees why foreign sales wait
       "sales.international_ready",
       "exchange_rates.accept_rate_jump",
-      // adr/0092: the package's, shown so the shop sees whether it may connect Trendyol
+      // adr/0092: the package grants them, the shop switches them (adr/0085 Ek 2026-12-06)
       "marketplaces.trendyol",
       "marketplaces.n11",
     ],

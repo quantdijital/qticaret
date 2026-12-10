@@ -42,7 +42,14 @@ export const BELL_SIZE = 20
 export async function readerOf(
   container: Container,
   userId: string
-): Promise<{ state: ReadState; floor: Date | null; visible: string[] | null; stored: unknown }> {
+): Promise<{
+  state: ReadState
+  floor: Date | null
+  visible: string[] | null
+  stored: unknown
+  /** Whose own alerts they read beside the shop's; null for a support session. */
+  reader: string | null
+}> {
   if (isSupportActor(userId)) {
     // A platform support session (adr/0061 Ek "Destek erişimi"): no user record to keep what
     // it read, an admin's kinds of alert, and never the role table's first-owner rule
@@ -51,6 +58,7 @@ export async function readerOf(
       floor: null,
       visible: visibleTriggers("admin"),
       stored: undefined,
+      reader: null,
     }
   }
   const [user, role] = await Promise.all([
@@ -66,6 +74,7 @@ export async function readerOf(
     visible: visibleTriggers(role),
     // The state as kept, for a mark to put back if it fails
     stored: user.metadata?.[READ_STATE_KEY],
+    reader: userId,
   }
 }
 
@@ -137,7 +146,12 @@ async function page(
   input: { state: AlertState; group: AlertGroup | null; offset: number; limit: number }
 ) {
   const service = container.resolve(Modules.NOTIFICATION)
-  const seen = { readState: reader.state, floor: reader.floor, visible: reader.visible }
+  const seen = {
+    readState: reader.state,
+    floor: reader.floor,
+    visible: reader.visible,
+    reader: reader.reader,
+  }
   const filters = feedFilters({ ...seen, state: input.state, group: input.group })
   const unreadFilters = feedFilters({ ...seen, state: "unread", group: null })
   const [[rows, count], [, unread]] = await Promise.all([

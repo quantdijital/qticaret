@@ -25,6 +25,7 @@ import { MFA_OFF_LOGIN_ROUTES } from "./http/mfa-off-login"
 import { REAUTH_ROUTES } from "./http/reauth-routes"
 import { STAFF_ROUTES } from "./http/staff-routes"
 import { STAFF_ACCOUNT_ROUTES } from "./http/staff-account-routes"
+import { SUMMARY_EMAIL_ROUTES } from "./http/summary-email-routes"
 import { WEBHOOK_ROUTES } from "./http/webhook-routes"
 import { AdminPostProductAttributes } from "./admin/products/[id]/attributes/validators"
 import { AdminPostDescriptionFactsPreview } from "./admin/description-facts/preview/validators"
@@ -48,6 +49,7 @@ import { RESIDENCY_ROUTES } from "./http/residency-routes"
 import { EXPORT_LIMIT_ROUTES } from "./http/export-limit-routes"
 import { BANK_TRANSFER_ROUTES } from "./http/bank-transfer-routes"
 import { CUSTOMER_ROUTES } from "./http/customer-routes"
+import { LEGACY_ORDER_ROUTES } from "./http/legacy-order-routes"
 import { CUSTOMER_SEGMENT_ROUTES } from "./http/customer-segment-routes"
 import { WHOLESALE_ROUTES } from "./http/wholesale-routes"
 import { WHOLESALE_STORE_ROUTES } from "./http/wholesale-store-routes"
@@ -395,6 +397,7 @@ export default defineMiddlewares({
     ...WEBHOOK_ROUTES,
     ...STAFF_ROUTES,
     ...STAFF_ACCOUNT_ROUTES,
+    ...SUMMARY_EMAIL_ROUTES,
     ...REAUTH_ROUTES,
     // Locally with ADMIN_MFA=off: a login with a factor set up asks no code
     ...MFA_OFF_LOGIN_ROUTES,
@@ -423,6 +426,8 @@ export default defineMiddlewares({
     ...SIGN_IN_EPOCH_ROUTES,
     // 2026-11-06: customers edited and guests added by staff, carts left behind
     ...CUSTOMER_ROUTES,
+    // adr/0042 §4: orders from the old platform, read only
+    ...LEGACY_ORDER_ROUTES,
     ...ABANDONED_CART_ROUTES,
     ...CUSTOMER_SEGMENT_ROUTES,
     // ADR-0068: wholesale levels, and the guards on Medusa's own group and price list routes

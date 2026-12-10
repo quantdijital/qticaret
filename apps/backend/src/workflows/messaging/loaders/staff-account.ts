@@ -2,7 +2,11 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { Modules } from "@medusajs/framework/utils"
 import { parseKey } from "@qticaret/server-kit"
 import { maskRecipient, normalizeRecipient } from "../../../lib/messaging/recipients"
-import type { StaffAccountVars, StaffEmailConfirmVars } from "../../../lib/messaging/templates"
+import type {
+  StaffAccountVars,
+  StaffEmailConfirmVars,
+  StaffSignInLockedVars,
+} from "../../../lib/messaging/templates"
 import { parseEnv } from "../../../lib/env"
 import { emailChangeLink, parseEmailChange, sealEmailChange } from "../../../lib/staff/account"
 import { staffAccountStore } from "../../../lib/staff/account-store"
@@ -67,6 +71,37 @@ export async function loadStaffAccountChanged(
           address: to ? maskRecipient("email", to) : null,
         },
         recipients: { email },
+        receiverId: null,
+        resourceType: "user",
+      }
+    : null
+}
+
+// What the lock hands over: the shop's date and time, and whole minutes
+const LOCKED_AT = /^\d{2}\.\d{2}\.\d{4} \d{2}:\d{2}$/
+const LOCK_MINUTES = /^\d{1,3}$/
+
+/**
+ * A staff login locked after failed sign-ins (adr/0091 Ek 2026-12-02 §4.3):
+ * to the member's own login address, read when it goes.
+ */
+export async function loadStaffSignInLocked(
+  container: Container,
+  userId: string,
+  extra: Readonly<Record<string, string>>
+): Promise<Loaded<StaffSignInLockedVars> | null> {
+  const at = extra["at"] ?? ""
+  const minutes = extra["minutes"] ?? ""
+  if (!LOCKED_AT.test(at) || !LOCK_MINUTES.test(minutes)) {
+    return null
+  }
+  const [user] = await container
+    .resolve(Modules.USER)
+    .listUsers({ id: userId }, { select: ["email"], take: 1 })
+  return user?.email
+    ? {
+        vars: { at, minutes: Number(minutes) },
+        recipients: { email: user.email },
         receiverId: null,
         resourceType: "user",
       }

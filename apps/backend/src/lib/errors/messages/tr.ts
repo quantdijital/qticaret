@@ -290,6 +290,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "errors.too_many_requests": "Çok fazla deneme yapıldı. Biraz bekleyip tekrar deneyin.",
   "errors.users_only": "Bu işlemi yalnızca oturum açmış yöneticiler yapabilir.",
   "features.disabled": "Bu özellik kapalı.",
+  "features.not_in_package": "Bu özellik paketinizde yok; açmak için paketinizi yükseltin.",
   "features.platform_owned": "Bu özellik platform tarafından yönetilir.",
   "features.unknown": "Böyle bir özellik yok.",
   "gift_cards.code_prefix":
@@ -770,6 +771,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "webhook.url_internal": "Adres mağazanın iç ağına ya da yerel bir sunucuya gidemez.",
   "webhook.url_invalid": "Adres geçersiz.",
   "webhook.url_port": "Adres yalnızca 443 numaralı bağlantı noktasını kullanabilir.",
+  "summary_email.nothing_to_save": "Kaydedilecek bir değişiklik yok.",
+  "summary_email.not_sent": "Örnek özet gönderilemedi; e-posta ayarlarını kontrol edin.",
   "staff.no_role": "Hesabınızın bu mağazada bir rolü yok; mağaza sahibine başvurun.",
   "staff.unknown": "Ekip üyesi bulunamadı.",
   "staff.remove_self": "Kendinizi ekipten çıkaramazsınız.",
@@ -787,8 +790,12 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "staff.reset_self": "Kendi iki adımlı doğrulamanızı Ayarlar > Güvenlik'ten kapatın.",
   "staff.reauth_required": "Bu değişiklik için kimliğinizi yeniden doğrulayın.",
   "staff.reauth_failed": "Doğrulama kodu ya da şifre doğru değil.",
+  "staff.reauth_code_required":
+    "Bu işlem için doğrulama uygulamanızdaki kodu girin; şifre kabul edilmez.",
   "staff.mfa_code_used": "Bu kod kullanıldı; uygulamadaki yeni kodu girin.",
   "staff.reauth_locked": "Çok fazla deneme yapıldı; biraz sonra yeniden deneyin.",
+  // adr/0091 Ek 2026-12-02 §4.3: the sign-in lockout per address
+  "staff.sign_in_lockout": "Çok fazla hatalı deneme. {{minutes}} dakika sonra yeniden deneyin.",
   "staff.forbidden": "Rolünüz bu işlem için yetkili değil.",
   "staff.last_owner": "Mağazanın son sahibi rolünü bırakamaz; önce başka birini sahip yapın.",
   "api_key.delete_active": "Etkin anahtar silinemez; önce iptal edin.",
@@ -879,7 +886,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.service_unavailable":
     "Seçilen servis bağlı değil ya da bu işi yapamıyor. Listeden başka bir servis seçin.",
   "ai.own_keys_not_in_plan":
-    "Paketiniz kendi servis anahtarınızla (BYOK) yapay zekâ kullanımını kapsamıyor.",
+    "Kendi yapay zekâ anahtarınızı bağlamak mağazanıza açık değil; yapay zekâ platform kredisiyle çalışır.",
   "ai.key_rejected":
     "Servis anahtarı (API key) kabul etmedi. Ayarlar > Yapay zekâ sayfasından anahtarı kontrol edin.",
   "ai.provider_balance":
@@ -902,6 +909,9 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.credits_order_open":
     "Bekleyen bir kredi yükleme talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "ai.credits_pack_unknown": "Bu kredi paketi artık sunulmuyor. Listeden başka bir paket seçin.",
+  "ai.usage_range_invalid":
+    "Tarih aralığı geçersiz: başlangıç bitişten sonra olamaz, bitiş bugünü geçemez.",
+  "ai.usage_range_too_old": "Kullanım en fazla 12 ay geriye kadar gösterilir.",
   "email_credits.order_open":
     "Bekleyen bir e-posta paketi talebiniz var. Sonuçlanınca yenisini açabilirsiniz.",
   "email_credits.pack_unknown":
@@ -995,6 +1005,46 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "ai.assistant_daily_limit":
     "Yardımcının bugünkü kullanım sınırına ulaşıldı. Yarın yeniden deneyin.",
   "ai.assistant_conversation_gone": "Bu sohbet artık yok; yeni bir sohbet başlatın.",
+  "ai.chat_conversation_full": "Bu sohbet çok uzadı. Devam etmek için yeni bir sohbet başlatın.",
+  "ai.chat_turn_in_progress": "Bu mesaj zaten gönderildi; cevabı sohbette görünecek.",
+  // adr/0093 Ek 2026-12-04: the chat's approved actions
+  "ai.action_not_found": "Bu işlem bulunamadı.",
+  "ai.action_expired": "Bu işlemin onay süresi doldu. Yeniden hazırlatabilirsiniz.",
+  "ai.action_not_open": "Bu işlem artık onay beklemiyor.",
+  "ai.action_in_progress": "Bu işlem şu anda uygulanıyor.",
+  "ai.action_stale":
+    "Kayıtlar önizlemeden sonra değişti; hiçbir şey uygulanmadı. İşlemi yeniden hazırlatın.",
+  "ai.action_forbidden": "Rolünüz bu işlemi yapmaya yetmiyor.",
+  "ai.action_failed": "İşlem uygulanırken bir hata oluştu; hiçbir kayıt ya da bir kısmı değişmedi.",
+  "ai.action_interrupted": "İşlem yarıda kaldı; yazılanlar Geri al ile geri alınabilir.",
+  "ai.action_forbidden_at_run":
+    "Planlanan saatte çalıştırılmadı: onaylayan kişi artık ekipte değil ya da rolü bu değişikliğe izin vermiyor.",
+  "ai.action_missed":
+    "Planlanan saat kaçırıldı (sunucu o sırada kapalıydı); geç uygulanmadı. Gerekirse yeniden isteyin.",
+  "ai.action_schedule_passed":
+    "Planlanan saat geçti ya da çok yaklaştı; hiçbir şey planlanmadı. İşlemi yeni bir saatle yeniden isteyin.",
+  "ai.action_schedule_forbidden": "Destek oturumunda işlem ileri bir saate planlanamaz.",
+  // PR #701 follow-up: a card that asks twice runs only with the second answer
+  "ai.action_second_confirm_required":
+    "Bu değişiklik ikinci kez onay ister; hiçbir şey yapılmadı. Onayı yeniden verin.",
+  "ai.action_approver_removed": "Onaylayan kişi ekipten çıkarıldığı için plan iptal edildi.",
+  "ai.action_feature_off":
+    "Yapay zekâ yardımcısı kapalı olduğu için planlanan işlem çalıştırılmadı.",
+  "ai.chat_conversation_has_plans":
+    "Bu sohbette planlanmış bir eylem var. Önce planı iptal edin ya da bitmesini bekleyin.",
+  // adr/0093 Ek 2026-12-06: "Mağaza notları"
+  "ai.note_text_invalid": "Not boş olamaz; görünmeyen karakter ya da < > işareti içeremez.",
+  "ai.note_too_long": "Bir not en çok 300 karakter olabilir.",
+  "ai.note_personal_data":
+    "Not kaydedilmedi: e-posta, telefon, IBAN, kart ya da kimlik numarasına benzeyen bir bilgi var. Notlara kişisel veri yazılmaz.",
+  "ai.notes_full": "En çok 30 not tutulabilir. Yeni not için önce birini silin.",
+  "ai.notes_total_full":
+    "Notların toplamı 4.000 karakteri geçemez. Notları kısaltın ya da birini silin.",
+  "ai.note_not_found": "Not bulunamadı; silinmiş olabilir.",
+  "ai.action_undo_unavailable":
+    "Bu işlem geri alınamıyor: süresi geçti, geri alınamayan bir işlem ya da kayıt o arada değişti.",
+  // adr/0093 Ek 2026-12-06: the search texts' fill stopped on the package's monthly AI operations
+  "ai.action_ai_quota": "Paketinizin bu ayki yapay zekâ işlem hakkı doldu; hiçbir metin yazılmadı.",
   "ai.faq_use_faq_route": "SSS taslağı, seçilen sorular eklenerek kabul edilir.",
   // Aşama 9: reviews and questions
   "ai.reviews_off":
@@ -1137,6 +1187,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.listings_running":
     "Bu kanala ürün gönderimi sürüyor. Bitince durum sekmede kendiliğinden güncellenir.",
   "marketplaces.listings_none": "Göndermek için en az bir ürün seçin.",
+  "marketplaces.listing_waits_stock_choice":
+    "Bu ilan stok kararınızı bekliyor. Önce stok farkını çözün.",
   "marketplaces.vat_rate_unknown": "KDV oranı 0, 1, 10 ya da 20 olmalı.",
   "marketplaces.retry_not_supported":
     "Bu sorun yeniden denenemez; kaynağını düzeltince kendiliğinden kapanır.",
@@ -1188,6 +1240,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "marketplaces.invoice_number_first": "Önce fatura numarasını girin, sonra PDF'i yükleyin.",
   "marketplaces.invoice_delivery_unsupported":
     "Bu pazaryeri faturayı bu yolla almıyor; diğer seçeneği seçin.",
+  "marketplaces.import_scan_stale":
+    "Tarama eskidi; fiyat ve stoklar değişmiş olabilir. Yeniden tarayın.",
   "ptt.barcode_range_too_large":
     "Bir milyondan fazla numaralık aralık PTT'nin verdiği türden değil. İki numarayı da kontrol edin.",
   "ptt.barcode_range_overlaps":
@@ -1450,6 +1504,10 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
   "promotions.one_code":
     "Sepette tek bir indirim kodu kullanılabilir; önce eklediğiniz kodu çıkarın.",
   "promotions.wholesale_no_code": "Toptan siparişlerde indirim kodu kullanılamaz.",
+  "promotions.limit_reached":
+    "Bu indirim kodunun kullanım hakkı doldu. Kodu sepetten kaldırıp yeniden deneyin.",
+  "promotions.code_busy":
+    "Bu indirim kodu şu an başka bir siparişte kullanılıyor; birkaç saniye sonra yeniden deneyin.",
   "promotions.customer_group_login": "Bu kod üyelere özel; kullanmak için hesabınıza giriş yapın.",
   "promotions.customer_group_only":
     "Bu kod yalnızca belirli müşterilere özel; hesabınız için geçerli değil.",
@@ -1460,6 +1518,7 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu mağazada kargo, yalnız sepet tutarıyla ücretsiz olur; bu kupon kullanılamıyor.",
   "promotions.audience_invalid": "Kodu kimlerin kullanabileceği geçerli değil.",
   "seo.canonical_invalid": "Canonical adres bu sitede bir yol olmalı, örn. /urun/keten-gomlek.",
+  "seo.changed_meanwhile": "SEO alanları bu arada değişti; hiçbir şey yazılmadı.",
   "seo.entity_id_invalid": "Kayıt kimliği geçerli değil.",
   "seo.entity_type_invalid": "Kayıt türü geçerli değil.",
   "seo.entity_type_unknown": "Bu sayfa türü için SEO alanları yok.",
@@ -1810,8 +1869,51 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Shopify mağazası bağlı değil; önce Ayarlar > Entegrasyonlar'dan bağlayın.",
   "migration.shopify_currency":
     "Shopify mağazası Türk lirası dışında bir para birimiyle satıyor; fiyatlar çevrilmeden taşınamaz.",
+  "migration.woocommerce_not_connected":
+    "WooCommerce sitesi bağlı değil; önce Ayarlar > Entegrasyonlar'dan bağlayın.",
+  "migration.woocommerce_currency":
+    "WooCommerce sitesi Türk lirası dışında bir para birimiyle satıyor; fiyatlar çevrilmeden taşınamaz.",
+  "migration.woocommerce_customer_invalid":
+    "Sitenin gönderdiği müşteri kaydı okunamadı; müşteri taşınmadı. Diğerleri taşındı.",
+  "migration.customer_write_failed":
+    "Bu müşterinin bilgileri kaydedilemedi; müşteri taşınmadı. Diğerleri taşındı.",
   "shopify.shop_domain_invalid": "Mağaza adresi magaza-adi.myshopify.com biçiminde olmalı.",
   "shopify.client_id_invalid": "İstemci kimliği (Client ID) geçersiz.",
+  "woocommerce.site_url_invalid":
+    "Site adresi https:// ile başlamalı (örneğin https://magazaniz.com); port, kullanıcı adı ya da soru işaretli ek olmadan.",
+  "woocommerce.consumer_key_invalid":
+    "Tüketici anahtarı ck_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
+  "woocommerce.consumer_secret_invalid":
+    "Tüketici gizli anahtarı cs_ ile başlar; WooCommerce'in verdiği gibi yapıştırın.",
+  "woocommerce.site_redirects":
+    "Site bu adresten başka bir adrese yönlendiriyor. Tarayıcınızın adres çubuğunda açılan adresi (www ile ya da www olmadan) yazın.",
+  "woocommerce.key_refused":
+    "WooCommerce anahtarı kabul etmedi; anahtarın ve gizli anahtarın doğru olduğunu kontrol edin.",
+  "woocommerce.key_cannot_read":
+    "Anahtarın okuma izni yok ya da anahtarı oluşturan kullanıcı mağaza yöneticisi değil. Okuma izniyle yeni bir anahtar oluşturun.",
+  "woocommerce.not_found":
+    'Bu adreste WooCommerce REST API bulunamadı. Adresi ve WordPress\'te kalıcı bağlantı ayarının "Düz" olmadığını kontrol edin.',
+  "woocommerce.request_refused": "WooCommerce isteği reddetti.",
+  "woocommerce.page_too_large": "Site çok büyük bir yanıt gönderdi; taşıma durduruldu.",
+  "woocommerce.invalid_response": "Site WooCommerce'in beklenen yanıtını vermedi.",
+  "woocommerce.too_many_pages": "Liste beklenenden uzun; taşıma durduruldu.",
+  "woocommerce.site_busy":
+    "Site istekleri geri çevirmeye devam ediyor; bir süre sonra yeniden deneyin.",
+  "woocommerce.unreachable": "Siteye şu an ulaşılamıyor; bir süre sonra yeniden deneyin.",
+  "woocommerce.run_budget_spent":
+    "Taşıma bu çalıştırmada ayrılan süreyi doldurdu; yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.wait_budget_spent":
+    "Site istekleri çok uzun süre bekletti; taşıma durdu, yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.byte_budget_spent":
+    "Siteden bu çalıştırmada okunabilecek veri sınırına ulaşıldı; yeniden başlatınca kaldığı yerden devam eder.",
+  "woocommerce.merchant_invalid":
+    "Bu adreste WooCommerce REST API'ye ulaşılamadı. Sitenin tarayıcıda açılan adresini (www ile ya da www olmadan) yazın; WordPress'te kalıcı bağlantı ayarı \"Düz\" olmamalı.",
+  "woocommerce.secret_invalid":
+    "WooCommerce bu anahtarı kabul etmedi ya da anahtarın okuma izni yok. WooCommerce > Ayarlar > Gelişmiş > REST API'den okuma izinli yeni bir anahtar oluşturun.",
+  "shopify.merchant_invalid":
+    "Bu mağaza uygulamanın kuruluşunda değil. Uygulamayı mağazanın bağlı olduğu kuruluşta oluşturup mağazaya kurun.",
+  "shopify.secret_invalid":
+    "Shopify bu istemci kimliğini ya da istemci gizli anahtarını kabul etmedi. Bilgileri uygulamanın Dev Dashboard sayfasından yeniden kopyalayın.",
   "migration.image_address_refused":
     "Görsel adresi reddedildi: iç ağa ya da izin verilmeyen bir adrese gidiyor.",
   "migration.image_too_large": "Görsel 10 MB'tan büyük; taşınmadı.",
@@ -1834,6 +1936,8 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Eski site görsel yerine beklenmeyen bir yanıt verdi; taşınmadı. Ürüne elle ekleyebilirsiniz.",
   "migration.image_not_accepted":
     "Dosya kabul edilen bir görsel değil (JPEG, PNG, WebP, AVIF) ya da okunamadı.",
+  "migration.image_store_failed":
+    "Görsel bizim taraftaki bir sorun yüzünden kaydedilemedi; taşınmadı. Taşımayı yeniden çalıştırın.",
   "migration.url_path_taken": "Bu eski adres sitede başka bir kayda ait; yönlendirilmedi.",
   "migration.url_rules_refused":
     "Yönlendirme kuralları yazılamadı; kararları gözden geçirip yeniden uygulayın.",
@@ -1864,6 +1968,11 @@ export const SERVER_ERROR_MESSAGES_TR: Readonly<Record<string, string>> = {
     "Bu davet başka bir e-posta adresine gönderilmiş; davetin geldiği adresle giriş yapın.",
   "migration.claim_used": "Bu davetle önceki hesap bilgileriniz zaten alındı.",
   "migration.customer_erased": "Bu müşteri bilgilerinin silinmesini istedi; yeniden taşınmadı.",
+  "migration.order_invalid":
+    "Eski siparişin ayrıntıları okunamadı; sipariş taşınmadı. Diğerleri taşındı.",
+  "migration.order_too_large":
+    "Eski siparişin ayrıntıları saklanabilecek boyuttan büyük; sipariş taşınmadı. Diğerleri taşındı.",
+  "migration.order_write_failed": "Eski siparişler kaydedilemedi; taşımayı yeniden çalıştırın.",
   "migration.product_handle_taken":
     "Bu tanıtıcı sitede başka bir ürüne ait; ürün taşınmadı (üzerine yazılmaz). Tanıtıcıyı kaynakta değiştirin ya da buradaki ürünü kaldırın.",
   "migration.url_path_reserved":

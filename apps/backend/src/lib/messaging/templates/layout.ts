@@ -1,5 +1,7 @@
 import { escapeXml } from "../../clients/xml"
 import { currentMessageLocale } from "../locale"
+import { barsHtml, barsText } from "./layout-bars"
+import type { EmailBar } from "./layout-bars"
 import type { Brand, EmailContent } from "./types"
 
 /**
@@ -26,6 +28,8 @@ export type EmailBlock =
   | { kind: "summary"; rows: { label: string; value: string; strong?: boolean }[] }
   | { kind: "details"; title: string; lines: string[] }
   | { kind: "note"; text: string }
+  // The summary e-mail's days, as table cells (layout-bars.ts)
+  | { kind: "bars"; rows: EmailBar[] }
   // A campaign's body (adr/0050 §4), from its content document
   | { kind: "heading"; text: string }
   | { kind: "rich"; runs: EmailRun[] }
@@ -212,6 +216,8 @@ export function blockHtml(block: EmailBlock, color: string): string {
             `<tr><td style="${FONT}font-size:14px;padding:4px 0;color:${row.strong ? "#111827" : MUTED};${row.strong ? "font-weight:bold;" : ""}">${e(row.label)}</td><td style="${FONT}font-size:14px;padding:4px 0;text-align:right;color:#111827;${row.strong ? "font-weight:bold;" : ""}">${e(row.value)}</td></tr>`
         )
         .join("")}</table>`
+    case "bars":
+      return barsHtml(block.rows, color)
     case "details":
       return `<div style="${FONT}font-size:14px;line-height:21px;margin:0 0 16px;padding:12px 16px;background:#f9fafb;border-radius:6px;color:#111827"><strong>${e(block.title)}</strong><br>${block.lines.map(e).join("<br>")}</div>`
   }
@@ -239,6 +245,8 @@ export function blockText(block: EmailBlock): string {
         .join("\n")
     case "summary":
       return block.rows.map((row) => `${row.label}: ${row.value}`).join("\n")
+    case "bars":
+      return barsText(block.rows)
     case "details":
       return [block.title, ...block.lines].join("\n")
   }

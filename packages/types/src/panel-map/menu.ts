@@ -16,6 +16,21 @@ export const MENU_ENTRIES = [
     },
   },
   {
+    // The full-page chat about the shop's own data, while the shop has the assistant on
+    key: "chat",
+    path: "/chat",
+    feature: "ai.assistant",
+    label: "nav.chat",
+    keywords: {
+      tr: ["sohbet", "yapay zekâ", "soru sor", "asistan", "konuşma"],
+      en: ["chat", "ai", "ask", "assistant", "conversation"],
+    },
+    help: {
+      tr: "Mağazanızın verisi hakkında soru sorarsınız; cevap metin, tablo ya da grafik olarak gelir. Eski sohbetler solda durur.",
+      en: "Ask about your shop's data; answers come as text, tables or charts. Past chats stay on the left.",
+    },
+  },
+  {
     key: "reports",
     path: "/reports",
     label: "nav.reports",

@@ -28,6 +28,9 @@ vi.mock("@/features/settings/components/team-mfa-card", () => ({
 vi.mock("@/features/settings/components/my-profile-card", () => ({ MyProfileCard: () => null }))
 vi.mock("@/features/settings/components/my-sign-in-card", () => ({ MySignInCard: () => null }))
 vi.mock("@/features/settings/components/my-mfa-card", () => ({ MyMfaCard: () => null }))
+vi.mock("@/features/settings/components/my-summary-email-card", () => ({
+  MySummaryEmailCard: () => <p>my summary email</p>,
+}))
 vi.mock("@/features/settings/components/fraud-rules-card", () => ({ FraudRulesCard: () => null }))
 vi.mock("@/features/settings/components/fraud-blocks-card", () => ({
   FraudBlocksCard: () => null,
@@ -54,4 +57,17 @@ describe("SecurityPage's Ekip tab (the owner, 2026-11-23)", () => {
     expect(screen.queryByText("team members")).toBeNull()
     expect(screen.getByText("team 2fa")).toBeInTheDocument()
   })
+})
+
+describe("SecurityPage's Hesabım tab", () => {
+  it.each([[[]], [["team", "security", "fraud"]]])(
+    "holds one's own summary e-mail switch whatever the role (%j)",
+    (can: string[]) => {
+      search.current = { part: "account" }
+      staff.can = new Set(can)
+      render(<SecurityPage />)
+
+      expect(screen.getByText("my summary email")).toBeInTheDocument()
+    }
+  )
 })

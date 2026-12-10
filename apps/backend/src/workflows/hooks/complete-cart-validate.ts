@@ -31,6 +31,8 @@ import {
 import type { LinkClaim } from "../payment-links/cart-guard"
 import { assertFreeShippingConditionHolds } from "../promotions/free-shipping-condition"
 import { assertRestrictedCodesHold } from "../promotions/restricted-codes"
+import { claimCodeUsage, releaseCodeUsage } from "../promotions/usage-claim"
+import type { UsageClaim } from "../promotions/usage-claim"
 import { assertWholesaleCartCompletes } from "../wholesale/checkout"
 import { overlapsPlacement } from "./completion-overlap"
 import type { HookCart } from "./completion-overlap"
@@ -84,7 +86,7 @@ completeCartWorkflow.hooks.validate(
         // Tried again: the next run answers with that order (review N1); never a refusal
         throw new RetryableError("errors.busy")
       }
-      return new StepResponse<undefined, LinkClaim | null>(undefined, null)
+      return new StepResponse<undefined, Held>(undefined, NOTHING_HELD)
     }
     // A sample product is never sold, whatever way its line came (owner, 2026-11-28)
     await refuseSampleCartLines(container, cart.id)
@@ -143,15 +145,47 @@ completeCartWorkflow.hooks.validate(
     }
     // A code for some customer groups or a first order only is still the buyer's (K1/K2)
     await assertRestrictedCodesHold(container, cart.id)
+    // A code with a limit of uses or a campaign budget: checkouts using it go one at a time
+    // to their order, and one past the limit is refused here, before its order and its
+    // payment's authorization (a race let a refused one leave an order, CI 2026-12-02).
+    // Let go by `order.placed` once placed, by the compensation below if the checkout fails
+    const codes = await claimCodeUsage(container, cart.id)
     // Of two carts of one link completing at once one holds it, the other is refused here:
     // before its order and its payment's authorization. Nothing throws after this
-    const claim = linkId ? await claimLinkForCart(container, linkId, cart.id) : null
-    return new StepResponse<undefined, LinkClaim | null>(undefined, claim)
+    let link: LinkClaim | null
+    try {
+      link = linkId ? await claimLinkForCart(container, linkId, cart.id) : null
+    } catch (error) {
+      await releaseCodeUsage(container, codes)
+      throw error
+    }
+    return new StepResponse<undefined, Held>(undefined, { link, codes })
   },
-  async (claim, { container }) => {
-    await releaseLinkClaim(container, claim)
+  async (held, { container }) => {
+    const { link, codes } = heldOf(held)
+    await releaseCodeUsage(container, codes)
+    await releaseLinkClaim(container, link)
   }
 )
+
+/** What a checkout holds until its order is placed or it fails. */
+interface Held {
+  link: LinkClaim | null
+  codes: UsageClaim | null
+}
+const NOTHING_HELD: Held = { link: null, codes: null }
+
+/** A run started before codes were held saved the link's claim alone; anything else holds nothing. */
+function heldOf(saved: unknown): Held {
+  if (typeof saved !== "object" || saved === null) {
+    return NOTHING_HELD
+  }
+  if ("link_id" in saved) {
+    return { link: saved as LinkClaim, codes: null }
+  }
+  const { link = null, codes = null } = saved as Partial<Held>
+  return { link, codes: codes && Array.isArray(codes.keys) ? codes : null }
+}
 
 /**
  * The cart pays at the door with exactly the fee it should, and carries no

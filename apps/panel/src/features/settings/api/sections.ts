@@ -311,7 +311,18 @@ export interface NotificationSettings {
   sms_daily_limit: number
   /** E-mails the shop sends a day at most (F10 M9): a guard on bounces from made-up addresses. */
   email_daily_limit: number
+  /** The summary e-mail to the owners and the staff who ask for it; off by default. */
+  summary_mode: SummaryMode
+  /** Its hour, Turkey time (0–23). */
+  summary_hour: number
+  /** The weekly one's day, ISO (1 Monday … 7 Sunday). */
+  summary_weekday: number
+  /** A day without orders or waiting work sends nothing. */
+  summary_skip_empty: boolean
 }
+
+export const SUMMARY_MODES = ["off", "daily", "weekly", "both"] as const
+export type SummaryMode = (typeof SUMMARY_MODES)[number]
 
 /** Settings > Marketing (F10). */
 export interface MarketingSettings {
@@ -442,18 +453,24 @@ export const sectionQuery = <T>(section: string) =>
     staleTime: 5 * 60_000,
   })
 
+// Where the server asks a strict proof, when it asks one (api/http/reauth-routes.ts)
+const STRICT_SECTIONS: readonly string[] = ["bank_transfer", "security"]
+
 /** Saves the fields sent over the stored ones; the answer replaces the cache. */
 export function useSaveSection<T>(section: string) {
   const client = useQueryClient()
   return useMutation({
-    // The owner's sections (bank account, 2FA requirement) ask to prove oneself again
+    // The owner's sections (bank account, 2FA requirement) ask to prove oneself
+    // again, with the app's code where 2FA is on (strict, adr/0040 Ek 2026-12-07)
     mutationFn: (values: Partial<T>) =>
-      withReauth((extra) =>
-        sdk.client.fetch<SectionResponse<T>>(sectionUrl(section), {
-          method: "POST",
-          body: values,
-          ...extra,
-        })
+      withReauth(
+        (extra) =>
+          sdk.client.fetch<SectionResponse<T>>(sectionUrl(section), {
+            method: "POST",
+            body: values,
+            ...extra,
+          }),
+        { strict: STRICT_SECTIONS.includes(section) }
       ),
     onSuccess: (saved) => {
       client.setQueryData(["settings", section], saved)

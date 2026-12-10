@@ -10,6 +10,7 @@ import {
 import { productFaqFacts } from "../../../lib/ai/facts/product-faq"
 import { productPickFacts, sentWhole } from "../../../lib/ai/facts/product-picks"
 import { craftText, guidanceText, readGuidance, takesGuidance } from "../../../lib/ai/guidance"
+import { guidanceWithNotes } from "../../../lib/ai/notes/prompt"
 import type { AiGuidanceSettings } from "../../../modules/platform-settings/sections/ai-guidance"
 import { systemOf } from "../../../lib/ai/instructions"
 import type { AttributeAllowed } from "../../../lib/ai/product-attributes"
@@ -73,7 +74,9 @@ async function guidanceOf(
   }
   if (source?.use !== "given") {
     const stored = await readGuidance(container)
-    return { guidance: guidanceText(stored, task.id), craft: craftText(stored, task.id) }
+    // adr/0093 Ek 2026-12-06: the shop's notes after it, while "in texts" is on
+    const guidance = await guidanceWithNotes(container, guidanceText(stored, task.id))
+    return { guidance, craft: craftText(stored, task.id) }
   }
   const given = source.settings
   const entry = Object.hasOwn(given.tasks, task.id) ? given.tasks[task.id] : undefined

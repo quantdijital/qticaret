@@ -2,13 +2,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useId, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { toast } from "sonner"
-import { ConfirmDialog } from "@qticaret/admin-ui/patterns/confirm-dialog"
 import { HiddenHint, InfoTip } from "@qticaret/admin-ui/patterns/info-tip"
 import { Switch } from "@qticaret/admin-ui/ui/switch"
 import { AI_KEY, aiServicesQuery } from "@/features/ai/api/ai"
 import { useStaff } from "@/features/auth/api/staff"
 import { useFeatureState, useSetFeature } from "@/features/settings/api/features"
 import { errorText } from "@/lib/errors"
+import { AssistantEnableConfirm } from "./assistant-enable-confirm"
 import { AI_ASSISTANT_FLAG } from "./assistant-state"
 
 const S = "ai.assistant.setting"
@@ -84,22 +84,13 @@ export function AssistantSetting() {
           }
         }}
       />
-      <ConfirmDialog
+      <AssistantEnableConfirm
         open={asking}
         onOpenChange={setAsking}
-        title={t(`${S}.confirmTitle`)}
-        description={t(`${S}.confirmDescription`)}
-        confirmLabel={t(`${S}.confirmAction`)}
         onConfirm={() => {
           set(true)
         }}
-      >
-        <ul className="flex list-disc flex-col gap-2 pl-5 text-sm leading-5">
-          <li>{t(`${S}.confirmWhat`)}</li>
-          <li>{t(`${S}.confirmWhere`)}</li>
-          <li>{t(`${S}.confirmKeep`)}</li>
-        </ul>
-      </ConfirmDialog>
+      />
     </section>
   )
 }

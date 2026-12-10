@@ -5,6 +5,7 @@ import { z } from "@medusajs/framework/zod"
 import { aiCreditsStatus } from "../../lib/control-plane/ai-credits"
 import { aiGatewayEndpoint } from "../../lib/control-plane/ai-gateway"
 import { aiFlagsOf } from "./connections"
+import { creditAlertView } from "./credit-alert"
 
 /**
  * `GET /admin/ai/credits` (adr/0085 §3, §4): the platform's credits as the
@@ -58,6 +59,14 @@ export const aiCreditsViewSchema = z.discriminatedUnion("available", [
     tasks: z.record(z.string(), count),
     packs: z.array(packView),
     pending_order: aiCreditOrderViewSchema.nullable(),
+    /**
+     * "Kredi azalınca haber ver": the level now (`ok`, `low`, `empty`) and
+     * the threshold it is held to; null while the owner turned it off.
+     */
+    alert: z
+      .strictObject({ level: z.enum(["ok", "low", "empty"]), threshold: count })
+      .nullable()
+      .optional(),
   }),
 ])
 export type AiCreditsView = z.infer<typeof aiCreditsViewSchema>
@@ -118,5 +127,10 @@ export async function aiCreditsView(
   if (flags.platformCredits !== true || aiGatewayEndpoint() === null) {
     return UNAVAILABLE
   }
-  return creditsViewOf(await aiCreditsStatus())
+  const status = await aiCreditsStatus()
+  const view = creditsViewOf(status)
+  if (!view.available || !status.available) {
+    return view
+  }
+  return { ...view, alert: await creditAlertView(container, status.balance) }
 }

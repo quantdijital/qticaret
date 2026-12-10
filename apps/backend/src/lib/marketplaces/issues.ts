@@ -42,9 +42,51 @@ export const ISSUE_CODES = [
   "no_try_price",
   // T-P4: the struck-through price cut to the channel's ten-day lowest
   "price_reference_capped",
+  // The product import (adr/0092 Ek 2026-12-03): an item not made, one waiting for the shop, a picture
+  "import_failed",
+  "import_conflict",
+  "import_image_failed",
+  // A variant of a product the channel's import made whose listing there could not be linked:
+  // never created as a second listing by a content send (PR #690 review O3)
+  "listing_unlinked",
   "unknown",
 ] as const
 export type IssueCode = (typeof ISSUE_CODES)[number]
+
+/**
+ * The stock-price sync's own problems: raised once per cause (the
+ * listing's hash keeps them from coming again) and closed by the sync
+ * when the line goes. A content send or a status read does not close
+ * them (walk defect 4: closed while the cause stood, the issue came and
+ * went instead of staying open once).
+ */
+export const STOCK_OWNED_CODES: readonly IssueCode[] = [
+  "no_try_price",
+  "inventory_untracked",
+  "price_out_of_range",
+  "price_reference_capped",
+]
+
+/** What a listing's content send or status read closes: every code but the stock sync's. */
+export const CONTENT_CLOSABLE_CODES: readonly IssueCode[] = ISSUE_CODES.filter(
+  (code) => !STOCK_OWNED_CODES.includes(code)
+)
+
+/**
+ * What a content send closes on a line whose pre-send check passed
+ * (PR #690 review O4): the content codes, and of the stock sync's codes
+ * the ones that very check raises too (`listing-build.ts`): the stock
+ * tracked; a lira price only on a create (an update does not check it,
+ * so its open `no_try_price` stays the stock sync's). Never the price
+ * range or the ten-day cap.
+ */
+export function buildCloses(op: "create" | "update"): readonly IssueCode[] {
+  return [
+    ...CONTENT_CLOSABLE_CODES,
+    "inventory_untracked",
+    ...(op === "create" ? (["no_try_price"] as const) : []),
+  ]
+}
 
 export interface MarketplaceIssue {
   code: IssueCode
@@ -139,6 +181,10 @@ export const ISSUE_TRIGGERS = [
   "question_new",
   /** The marketplace refused our answer after its review (T-P9). */
   "question_answer_rejected",
+  /** A product import's item not made or waiting for the shop (adr/0092 Ek 2026-12-03). */
+  "import_failed",
+  /** A product import finished: the bell, once a run; no issue row. */
+  "import_finished",
 ] as const
 export type IssueTrigger = (typeof ISSUE_TRIGGERS)[number]
 
@@ -153,7 +199,16 @@ export const ALWAYS_INSTANT: ReadonlySet<IssueTrigger> = new Set([
   "oversold",
 ])
 
-export const ISSUE_SUBJECTS = ["listing", "order", "package", "account", "job", "question"] as const
+export const ISSUE_SUBJECTS = [
+  "listing",
+  "order",
+  "package",
+  "account",
+  "job",
+  "question",
+  // A product import's item (adr/0092 Ek 2026-12-03)
+  "import",
+] as const
 export type IssueSubject = (typeof ISSUE_SUBJECTS)[number]
 
 const HOUR_MS = 60 * 60 * 1000

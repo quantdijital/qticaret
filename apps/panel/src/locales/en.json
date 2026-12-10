@@ -97,7 +97,8 @@
     "media": "Media library",
     "collections": "Collections",
     "looks": "Looks",
-    "pages": "Pages"
+    "pages": "Pages",
+    "chat": "Chat"
   },
   "login": {
     "title": "Sign in",
@@ -232,6 +233,43 @@
       "previous": "Previous period",
       "empty": "No sales in this period yet. The chart builds up as orders come in.",
       "table": "Chart data"
+    },
+    "insights": {
+      "title": "Highlights",
+      "description": "What changed or stands out in the last 7 days",
+      "ask": "Ask in chat",
+      "hide": "Hide this week",
+      "open": {
+        "report": "Open report",
+        "product": "Open product"
+      },
+      "severity": {
+        "warn": "Attention",
+        "good": "Good news",
+        "info": "Note"
+      },
+      "rows": {
+        "sales_up": "Revenue rose {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "sales_down": "Revenue fell {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "orders_up": "Orders rose {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "orders_down": "Orders fell {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "basket_up": "The average basket grew {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "basket_down": "The average basket shrank {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "product_surge": "Sales of {{title}} rose {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "product_drop": "Sales of {{title}} fell {{change}} in the last {{days}} days: {{previous}} → {{current}}.",
+        "stock_cover_one": "At this pace {{product}} runs out in about {{count}} day: {{available}} in stock, about {{perDay}} sold a day.",
+        "stock_cover_other": "At this pace {{product}} runs out in about {{count}} days: {{available}} in stock, about {{perDay}} sold a day.",
+        "idle_stock_one": "Stock unsold for {{days}} days: {{count}} item worth {{value}}, {{share}} of the stock's value.",
+        "idle_stock_other": "Stock unsold for {{days}} days: {{count}} items worth {{value}}, {{share}} of the stock's value.",
+        "returns_up_one": "{{count}} return request in the last {{days}} days: {{rate}} per order, against {{norm}} in the {{weeks}} weeks before.",
+        "returns_up_other": "{{count}} return requests in the last {{days}} days: {{rate}} per order, against {{norm}} in the {{weeks}} weeks before.",
+        "search_zero_one": "{{count}} search found nothing in the last {{days}} days. Most searched: {{terms}}.",
+        "search_zero_other": "{{count}} searches found nothing in the last {{days}} days. Most searched: {{terms}}.",
+        "payment_shift": "{{name}}'s share of orders changed: {{previous}} → {{share}}.",
+        "source_shift": "The share of orders from {{name}} changed: {{previous}} → {{share}}.",
+        "returning_up": "The share of returning customers rose: {{previous}} → {{share}}.",
+        "new_buyers_up": "The share of first-time customers rose: {{previous}} → {{share}}."
+      }
     },
     "tasks": {
       "title": "Waiting for you",
@@ -794,10 +832,13 @@
       "subtitle": "Features you can turn on or off for your shop.",
       "list": "Features",
       "empty": "No features to switch yet. Features such as cash on delivery will show up here as they arrive.",
-      "locked": "Comes with your plan; cannot be changed here.",
+      "locked": "Managed by the platform; cannot be changed here.",
       "search": "Search features",
       "noMatch": "No feature matches your search.",
-      "lockedBadge": "In your plan",
+      "lockedBadge": "Platform",
+      "notInPackage": "Not in your package; upgrade your package to turn it on.",
+      "notInPackageBadge": "Not in your package",
+      "ownerOnly": "Only the shop owner can turn this on or off.",
       "requires": "Works only while “{{name}}” is on too.",
       "groups": {
         "catalog": {
@@ -843,8 +884,8 @@
           },
           "own_keys": {
             "label": "Your own AI key",
-            "summary": "AI services are connected with the shop's own key.",
-            "description": "AI services are connected with the key of the shop's own account; the service bills the shop directly. Connections are under Settings > AI."
+            "summary": "A shop the platform allows connects AI with its own key.",
+            "description": "A shop the platform allows connects AI services with its own account's key; the service bills the shop directly. Connections are under Settings > AI."
           },
           "platform_credits": {
             "label": "Platform credits",
@@ -2203,6 +2244,47 @@
           }
         }
       },
+      "summary": {
+        "title": "Summary e-mail",
+        "description": "Get yesterday's (or last week's) orders, revenue and what is waiting in a short e-mail every morning. It uses no AI and spends no credits.",
+        "mode": "Sending",
+        "modeHint": "While off, it goes to no one.",
+        "modes": {
+          "off": "Off",
+          "daily": "Daily",
+          "weekly": "Weekly",
+          "both": "Daily and weekly"
+        },
+        "hour": "Time",
+        "hourHint": "Turkey time.",
+        "weekday": "Weekly summary day",
+        "weekdays": {
+          "1": "Monday",
+          "2": "Tuesday",
+          "3": "Wednesday",
+          "4": "Thursday",
+          "5": "Friday",
+          "6": "Saturday",
+          "7": "Sunday"
+        },
+        "skipEmpty": "Skip quiet days",
+        "skipEmptyHint": "No e-mail when there are no orders and nothing is waiting.",
+        "recipients": "Shop owners get the summary by default; other members turn it on under Settings > Security > My account. Everyone sees only the parts their role can read; the e-mail carries no customer details.",
+        "saved": "Summary settings saved.",
+        "sample": "Send a sample now",
+        "sampleSent": "A sample summary was sent to your e-mail address.",
+        "mineTitle": "My summary e-mail",
+        "mineDescription": "Get the shop's daily or weekly summary by e-mail.",
+        "mineSwitch": "Send me the summary",
+        "mineSaved": "Your summary preference was saved.",
+        "shopOff": "The summary e-mail is off for the shop; the owner can turn it on under Settings > Messages > Staff.",
+        "shopOn": "{{mode}}, at {{hour}}.",
+        "locale": "Summary language",
+        "locales": {
+          "tr": "Türkçe",
+          "en": "English"
+        }
+      },
       "templates": {
         "title": "Messages to your team",
         "description": "How the alerts your team gets look, with sample values in your shop's name, logo and colour; nothing is sent.",
@@ -2240,7 +2322,8 @@
           "account": {
             "password_reset": "Password reset",
             "verify_email": "E-mail verification",
-            "migration_invite": "Moved customer's account invitation"
+            "migration_invite": "Moved customer's account invitation",
+            "migration_invite_sign_in": "Moved customer's account invitation (has an account)"
           },
           "payment": {
             "failed": "Payment failed"
@@ -2262,8 +2345,10 @@
             "mfa_changed": "Team: two-step verification changed",
             "email_confirm": "Team: new e-mail confirmation",
             "account_changed": "Team: password or e-mail changed",
+            "sign_in_locked": "Team: sign-in paused after failed attempts",
             "smtp_rejections": "Team: mail server refusing recipients",
-            "support_access": "Team: platform support signed in"
+            "support_access": "Team: platform support signed in",
+            "summary": "Staff: daily and weekly summary"
           },
           "stock": {
             "alert_confirm": "Stock alert confirmation",
@@ -2741,7 +2826,11 @@
             "merchant_invalid": "Meta does not know this pixel, or the token cannot reach it.",
             "secret_invalid": "Meta did not accept this access token."
           },
-          "rejected": "Meta no longer accepts the stored token; events cannot be sent. Enter a new one."
+          "rejected": "Meta no longer accepts the stored token; events cannot be sent. Enter a new one.",
+          "ownDomain": {
+            "title": "Connect your own domain for the Meta pixel",
+            "description": "The pixel starts working once your shop opens on its own domain."
+          }
         },
         "ga4": {
           "keys": {
@@ -3570,7 +3659,8 @@
           "wordpress": "WordPress / WooCommerce",
           "feed": "Product feed (Ticimax, ikas, IdeaSoft, T-Soft)",
           "customers": "Customer list (Excel or CSV)",
-          "bundle": "Migration file prepared by our team"
+          "bundle": "Migration file prepared by our team",
+          "woocommerce": "WooCommerce connection"
         },
         "hints": {
           "shopify": "Your shop is on Shopify: products, collections, customers, orders and pages are read through your app.",
@@ -3657,7 +3747,8 @@
           "running": "Running",
           "done": "Done",
           "failed": "Stopped",
-          "interrupted": "Stopped half-way"
+          "interrupted": "Stopped half-way",
+          "paused": "Paused"
         },
         "summary": "{{products}} products, {{customers}} customers",
         "restart": "Continue where it stopped",
@@ -3765,6 +3856,13 @@
           "invited": "Sent",
           "waiting": "Waiting",
           "today": "Today"
+        },
+        "audience": {
+          "total": "Total",
+          "noAccount": "Sign-up invitation",
+          "hasAccount": "Sign-in invitation",
+          "sources": "Source: {{sources}}",
+          "signInNote": "The sign-in invitation goes to those whose e-mail already has an account here; it opens no new account."
         }
       },
       "stepTitle": "{{step}}. {{title}}",
@@ -3878,6 +3976,14 @@
             "keeps": "your redirect and removed (410) decisions.",
             "submit": "Build redirects",
             "done": "{{reserved}} addresses redirected to their new page"
+          },
+          "woocommerce": {
+            "title": "Take the difference (WooCommerce)",
+            "text": "Run it on the cutover day, just before moving the domain: brings customers and orders added or changed on the old site since the last run, reading only the difference.",
+            "changes": "customers added and orders added or changed since the last run.",
+            "keeps": "customer records moved before and the products; open orders are finished on the old site.",
+            "submit": "Take the difference",
+            "done": "{{customers}} new customers · {{orders}} orders added or updated"
           }
         }
       },
@@ -3921,7 +4027,11 @@
         "sources": {
           "wordpress": {
             "title": "WordPress / WooCommerce",
-            "text": "You upload the site's export file."
+            "text": "Products, categories, posts and pages: with the site's export file."
+          },
+          "woocommerce": {
+            "title": "WooCommerce connection",
+            "text": "Customers, guest buyers and past orders; for products and content, the WordPress file."
           },
           "shopify": {
             "title": "Shopify",
@@ -3968,7 +4078,8 @@
           "problemsTitle": "Will not move",
           "moreInReport": "All of them are in the report.",
           "notMoved": "Not moved",
-          "attributes": "{{count}} attributes match no template and will not move: {{names}}. Set up a template under Settings › Attributes to write them."
+          "attributes": "{{count}} attributes match no template and will not move: {{names}}. Set up a template under Settings › Attributes to write them.",
+          "updated": "{{count}} to update"
         },
         "start": "Start the transfer",
         "transfer": {
@@ -3999,6 +4110,111 @@
           "csv": "Download the redirect list (CSV)",
           "retryStarted": "Started; you can follow it on the Migration page."
         }
+      },
+      "woocommerce": {
+        "intro": "In WooCommerce, create a REST API key with read permission only and enter its details here. Once saved, the key is never shown again.",
+        "help": {
+          "title": "How do I get the key?",
+          "menu": "In the WordPress admin, open WooCommerce › Settings › Advanced › REST API.",
+          "add": "Click \"Add key\" and write \"Migration\" as the description.",
+          "permission": "Permissions: Read. Give no other permission.",
+          "copy": "Click \"Generate API key\"; copy the consumer key starting with ck_ and the consumer secret starting with cs_."
+        },
+        "fields": {
+          "siteUrl": "Site address",
+          "consumerKey": "Consumer key",
+          "consumerSecret": "Consumer secret"
+        },
+        "errors": {
+          "siteUrl": "Enter the site address starting with https://.",
+          "consumerKey": "The consumer key starts with ck_; paste it as WooCommerce gave it.",
+          "consumerSecret": "The consumer secret starts with cs_; paste it as WooCommerce gave it.",
+          "since": "Pick a date that is not after today."
+        },
+        "save": "Save and test",
+        "cancel": "Cancel",
+        "test": "Test the connection",
+        "reconnect": "Connect again",
+        "states": {
+          "connected": "{{site}} connected · key saved",
+          "unverified": "{{site}} saved; the site did not answer now, test it later.",
+          "rejected": "{{site}}: the site did not accept the key; connect again."
+        },
+        "checks": {
+          "merchant_invalid": "WooCommerce could not be reached at this address. If the site redirects to another address, enter that one.",
+          "secret_invalid": "WooCommerce did not accept the key. Check that it was made with Read permission and copied correctly.",
+          "unconfirmed": "{{name}} refused nothing but could not confirm the details."
+        },
+        "bring": {
+          "label": "What should we bring?",
+          "both": {
+            "title": "Customers and orders",
+            "text": "Customers, guest buyers and past orders."
+          },
+          "customer": {
+            "title": "Customers only",
+            "text": "Customers with an account; no orders."
+          }
+        },
+        "since": {
+          "label": "Do not bring orders placed before this date",
+          "hint": "Left empty, every order comes."
+        },
+        "rule": "Customers moved before are left as they are; of the orders, only new and changed ones are written. Finish open orders on the old site.",
+        "guests": "{{count}} guest buyers (come without an account, get no invitation)",
+        "notMoved": {
+          "title": "Not moved",
+          "kinds": {
+            "coupons": "coupons",
+            "staff_accounts": "shop manager accounts",
+            "foreign_addresses": "addresses abroad",
+            "subscription_lines": "subscription lines",
+            "booking_lines": "booking lines",
+            "downloadable_lines": "downloadable product lines",
+            "virtual_lines": "virtual product lines",
+            "unknown_meta_orders": "orders with unknown tracking or invoice details",
+            "trimmed_orders": "orders with shortened details",
+            "refused_orders": "unreadable orders",
+            "unreadable_customers": "unreadable customer records"
+          },
+          "why": {
+            "coupons": "Set them up again on the Promotions screen.",
+            "staff_accounts": "Admin accounts do not move as customers.",
+            "foreign_addresses": "Only addresses in Türkiye are kept; the customer still comes.",
+            "subscription_lines": "This platform has no subscriptions.",
+            "booking_lines": "This platform has no bookings.",
+            "downloadable_lines": "Files do not move; send them to the customer if needed.",
+            "virtual_lines": "Products without shipping; counted for your information.",
+            "unknown_meta_orders": "Not from a known plugin; details in the report.",
+            "trimmed_orders": "Very long lines, notes or texts were cut to the limit.",
+            "refused_orders": "The site sent no readable record; numbers in the report.",
+            "unreadable_customers": "The site sent broken records; in the report."
+          }
+        },
+        "problemsOmitted": "{{count}} more problems; all of them are in the report.",
+        "paused": {
+          "title": "The transfer paused:",
+          "kept": "What moved stays; you can continue from where it stopped.",
+          "resume": "Continue from where it stopped",
+          "resumed": "The transfer continues from where it stopped."
+        },
+        "result": {
+          "pausedAt": "The transfer paused · {{date}}",
+          "since": "Orders placed before {{date}} were not read.",
+          "tiles": {
+            "customersCreated": "New customers",
+            "customersFound": "Already here",
+            "guests": "Guest buyers",
+            "ordersAdded": "Orders added",
+            "ordersUpdated": "Orders updated",
+            "problems": "Problems"
+          }
+        },
+        "removeKey": "Delete the key",
+        "removeTitle": "WooCommerce key",
+        "removeOffer": "If the move is done, delete the key; once the old site closes, its domain may pass to someone else.",
+        "removeConfirmTitle": "Delete the WooCommerce key?",
+        "removeConfirmText": "The key is deleted from this panel; to take the difference again you will need to connect again. Revoke the key in WooCommerce too (Settings › Advanced › REST API)."
       }
     },
     "maintenance": {
@@ -5199,7 +5415,7 @@
     "layout": {
       "customize": "Customise page",
       "title": "Customise the product page",
-      "description": "Hide sections or drag them into order. The layout applies to the whole team; a hidden section keeps its data.",
+      "description": "Hide sections or drag them into order; a hidden section keeps its data.",
       "main": "Main column",
       "tabs": "Product data tabs",
       "side": "Side column",
@@ -5210,19 +5426,24 @@
       "moveDown": "Move {{name}} down",
       "reset": "Back to default",
       "saved": "Page layout saved.",
+      "savedMine": "Your page layout is saved; only you see it this way.",
+      "personalNote": "You see this page in your own layout; the team sees the shop's.",
+      "backToShop": "Back to the shop's layout",
+      "backedToShop": "Back to the shop's page layout.",
+      "scope": {
+        "label": "This layout",
+        "mine": "Just for me",
+        "shop": "For the whole shop",
+        "mineHint": "Only your page changes; kept in this browser.",
+        "shopHint": "Everyone on the team sees the change.",
+        "shopDropsMine": "Everyone on the team sees the change; your own layout goes.",
+        "shopReason": "People who may change the shop's settings save its layout."
+      },
       "hiddenLine": "Hidden sections: {{names}}",
       "showHidden": "Show",
       "shownAttention": "Hidden section: shown because something in it needs attention.",
       "shownRevealed": "Hidden section: shown for this visit.",
       "back": "Back to products",
-      "view": {
-        "button": "View",
-        "title": "What you want to see on the page",
-        "description": "Kept for you alone; a hidden section's data is not deleted.",
-        "shopHidden": "Hidden in the shop's page layout",
-        "unused": "Not used for this kind of product",
-        "reset": "Back to default"
-      },
       "parts": {
         "general": "General",
         "variants": "Variants",
@@ -6747,6 +6968,24 @@
     "wholesaleMatches_one": "Your search also found {{count}} wholesale order; wholesale orders are not listed here.",
     "wholesaleMatches_other": "Your search also found {{count}} wholesale orders; wholesale orders are not listed here.",
     "wholesaleMatchesLink": "See them in Wholesalers > Orders",
+    "viewTabs": {
+      "label": "Order view",
+      "current": "Shop orders",
+      "legacy": "Previous platform"
+    },
+    "archive": {
+      "title": "Orders from the previous platform",
+      "description": "Every order moved in from the shop's old site. View only: no shipping, returns or invoices.",
+      "search": "Order no., customer name or e-mail",
+      "empty": "No orders from the previous platform.",
+      "noMatch": "No orders match the search.",
+      "searchTooShort": "Type at least {{count}} characters to search.",
+      "guest": "Guest",
+      "erasedCustomer": "Erased customer",
+      "columns": {
+        "customer": "Customer"
+      }
+    },
     "bookings": {
       "title": "Bookings",
       "cancelled": "Cancelled",
@@ -7414,6 +7653,92 @@
       "note": "e.g. Prefers gift wrapping.",
       "group": "e.g. Loyal customers",
       "segment": "e.g. Bought in the last 90 days"
+    },
+    "legacy": {
+      "title": "From previous platform",
+      "description": "Orders moved from the shop's old site. View only.",
+      "empty": "No orders from the previous platform.",
+      "orderTitle": "Order #{{number}}",
+      "previous": "Previous order",
+      "next": "Next order",
+      "erased": "Erased (KVKK)",
+      "archiveNote": "Archive record moved from the previous platform ({{source}}). Nothing can be done here; refunds, shipping and invoicing do not apply to this order.",
+      "erasedNote": "The customer's personal data was erased (KVKK). Addresses, notes and tracking are not shown; amounts and products remain.",
+      "shortNote": "This order was moved in short form: number, date, status, amount and products.",
+      "columns": {
+        "number": "Order",
+        "date": "Date",
+        "status": "Status",
+        "source": "Source",
+        "items": "Items",
+        "total": "Total"
+      },
+      "status": {
+        "pending_payment": "Awaiting payment",
+        "processing": "Processing",
+        "on_hold": "On hold",
+        "completed": "Completed",
+        "cancelled": "Cancelled",
+        "refunded": "Refunded",
+        "failed": "Failed",
+        "other": "Other"
+      },
+      "source": {
+        "woocommerce": "WooCommerce",
+        "shopify": "Shopify",
+        "wordpress": "WordPress",
+        "bundle": "File",
+        "import": "File"
+      },
+      "lines": {
+        "title_one": "Products ({{count}})",
+        "title_other": "Products ({{count}})",
+        "product": "Product",
+        "quantity": "Qty",
+        "unitPrice": "Unit price",
+        "total": "Amount",
+        "sku": "SKU {{sku}}"
+      },
+      "totals": {
+        "title": "Amounts",
+        "subtotal": "Subtotal",
+        "discount_total": "Discount",
+        "shipping_total": "Shipping",
+        "fee_total": "Fees",
+        "tax_total": "VAT",
+        "refunded_total": "Refunded",
+        "total": "Total",
+        "taxIncluded": "Prices include VAT."
+      },
+      "payment": {
+        "title": "Payment and delivery",
+        "method": "Payment method",
+        "paidAt": "Paid on",
+        "shippingMethod": "Delivery method",
+        "completedAt": "Completed on"
+      },
+      "addresses": "Addresses",
+      "billing": "Billing address",
+      "shipping": "Shipping address",
+      "coupons": "Coupons",
+      "couponNoCode": "Coupon",
+      "refunds": "Refunds",
+      "refund": "Refund",
+      "tracking": "Tracking",
+      "parcel": "Parcel",
+      "invoice": {
+        "title": "Invoice",
+        "number": "Invoice no",
+        "date": "Invoice date",
+        "file": "Document",
+        "open": "Open invoice"
+      },
+      "customerNote": "Customer's note",
+      "notes": {
+        "title": "Order notes",
+        "customer": "Visible to customer",
+        "staff": "Internal"
+      }
     }
   },
   "categories": {
@@ -9335,6 +9660,59 @@
       "title": "The {{host}} webhook subscription was turned off",
       "description": "Eight deliveries in a row failed; turn it on again in Settings > External API."
     },
+    "aiAction": {
+      "plan": "Plan: {{summary}}",
+      "ran": {
+        "title": "Planned change made: {{title}}",
+        "description": "The outcome is in your chat."
+      },
+      "failed": {
+        "title": "Planned change not made: {{title}}",
+        "description": "Nothing, or only part of it, changed. The reason is in your chat."
+      },
+      "reverted": {
+        "title": "Planned change put back: {{title}}",
+        "description": "The change was taken back at the time you planned."
+      },
+      "revertFailed": {
+        "title": "Planned return not made: {{title}}",
+        "description": "The change stays. The reason is in your chat; fix it on its screen by hand."
+      },
+      "reminder": {
+        "title": "Runs in about an hour: {{title}}",
+        "description": "Cancel it in Chat > Planned if you no longer want it."
+      },
+      "cancelled": {
+        "title": "Your plan was cancelled: {{title}}",
+        "description": "A manager cancelled your planned change; nothing changed."
+      },
+      "revertCancelled": {
+        "title": "Your planned return was cancelled: {{title}}",
+        "description": "A manager cancelled the planned return; the change stays."
+      },
+      "interrupted": {
+        "title": "Planned change broke off: {{title}}",
+        "description": "The server stopped while it ran. Anything written is taken back with Undo or at the planned return."
+      }
+    },
+    "aiActionTeam": {
+      "cancelled": {
+        "title": "Plan cancelled (its approver left the team): {{title}}",
+        "description": "Nothing changed."
+      },
+      "reverted": {
+        "title": "Ownerless plan put back: {{title}}",
+        "description": "Its approver left the team, so the outcome is reported to you."
+      },
+      "revertFailed": {
+        "title": "Planned return not made: {{title}}",
+        "description": "The change (or part of it) stays; fix it on its screen by hand."
+      },
+      "interrupted": {
+        "title": "Planned change broke off: {{title}}",
+        "description": "Anything written can be taken back at the planned return or with Undo."
+      }
+    },
     "einvoiceStopped": {
       "title": "Order #{{order}}'s invoice could not be issued",
       "description": "It will not be tried again on its own; see the invoice card on the order's page."
@@ -9498,7 +9876,11 @@
       "other": "{{channel}} issue",
       "description": "Details and the marketplace's message are on the Issues tab.",
       "question_new": "{{channel}}: {{count}} new customer questions",
-      "question_answer_rejected": "{{channel}}: an answer was rejected"
+      "question_answer_rejected": "{{channel}}: an answer was rejected",
+      "import_failed": "{{channel}}: {{count}} products have an import problem",
+      "import_finished": "{{channel}}: {{count}} products imported",
+      "importFinishedDescription": "{{failed}} failed, {{waiting}} waiting for your choice.",
+      "importStockWaiting": "{{count}} products have a stock difference waiting for your choice."
     }
   },
   "content": {
@@ -10255,6 +10637,11 @@
     "title": "Prove it is you",
     "withCode": "Enter the code from your authenticator app to go on.",
     "withPassword": "Enter your password to go on.",
+    "codeOnly": "This change takes the code from your authenticator app only, not your password.",
+    "byCode": "App code",
+    "byPassword": "Password",
+    "codePlaceholder": "123456",
+    "recoveryPlaceholder": "ABCD-1234",
     "failed": "The code is not right; try again.",
     "failedPassword": "The password is not right; try again.",
     "confirm": "Verify",
@@ -16188,20 +16575,280 @@
     }
   },
   "ai": {
+    "chat": {
+      "title": "Chat",
+      "newChat": "New chat",
+      "list": "Chats",
+      "openList": "Open chats",
+      "groups": {
+        "today": "Today",
+        "week": "Last 7 days",
+        "older": "Older"
+      },
+      "itemMenu": "{{title}}: actions",
+      "rename": "Rename",
+      "renameTitle": "Rename chat",
+      "renameField": "Title",
+      "renameExample": "November sales summary",
+      "renameError": "The title could not be saved.",
+      "delete": "Delete",
+      "deleteTitle": "Delete this chat?",
+      "deleteText": "\"{{title}}\" and its messages are deleted for good.",
+      "deleteConfirm": "Delete chat",
+      "deleteError": "The chat could not be deleted.",
+      "hasPlansTitle": "The chat was not deleted",
+      "hasPlansText": "This conversation has a planned action. Cancel the plan first or wait for it to finish.",
+      "hasPlansOpen": "Open Planned",
+      "loadMore": "Show more",
+      "listEmpty": "No chats yet.",
+      "listError": "Chats could not be loaded.",
+      "loadError": "The chat could not be loaded.",
+      "notFound": "This chat was not found.",
+      "off": "Chat is off for this shop.",
+      "greeting": "Ask about your shop",
+      "greetingText": "It reads your sales, product, stock and customer data and answers.",
+      "examplesLabel": "Example questions",
+      "examples": {
+        "sales": "How did my sales go in the last 30 days?",
+        "top": "Which are my 10 best-selling products?",
+        "stock": "Which products are running low on stock?",
+        "payments": "Which payment method was used most this month?",
+        "returns": "What is my return rate?",
+        "customers": "How many new customers came this month?"
+      },
+      "asks": {
+        "sales_up": "Why did my revenue rise in the last 7 days, and which products drove it?",
+        "sales_down": "Why did my revenue fall in the last 7 days, and which products drove it?",
+        "orders_up": "Why did my order count rise in the last 7 days?",
+        "orders_down": "Why did my order count fall in the last 7 days?",
+        "basket_up": "Why did my average basket grow in the last 7 days?",
+        "basket_down": "Why did my average basket shrink in the last 7 days?",
+        "product_surge": "Which products' sales rose most in the last 7 days, against the week before?",
+        "product_drop": "Which products' sales fell most in the last 7 days, against the week before?",
+        "stock_cover": "Which of my best sellers will run out of stock soon?",
+        "idle_stock": "Which of my stock has not sold for a long time, and what is it worth?",
+        "returns_up": "Why have return requests risen lately, and on which products?",
+        "search_zero": "Which searches found nothing in the last 7 days, and what should I add?",
+        "payment_shift": "How did the payment methods' shares change in the last 7 days?",
+        "source_shift": "Where did my orders come from in the last 7 days, against the week before?",
+        "buyers_shift": "How did the share of new and returning customers change in the last 7 days?"
+      },
+      "placeholder": "Ask a question about your shop",
+      "send": "Send",
+      "hint": "Enter sends, Shift+Enter starts a new line.",
+      "thinking": "Thinking…",
+      "stepsDone": "Steps done",
+      "followups": "Follow-up questions",
+      "you": "You",
+      "assistant": "Assistant",
+      "log": "Messages",
+      "retry": "Try again",
+      "timeout": "The answer did not come in time. Try again.",
+      "retryAfter": "You can try again in {{seconds}} seconds.",
+      "full": "This chat is full; start a new one.",
+      "copy": "Copy",
+      "copied": "Copied",
+      "regenerate": "Regenerate",
+      "search": "Search chats",
+      "searchEmpty": "No matching chats.",
+      "csv": "Download CSV",
+      "showTable": "Show table",
+      "hideTable": "Hide table",
+      "chartLabel": "Chart: {{title}}",
+      "tableEmpty": "No records.",
+      "openInChat": "Open in the chat page",
+      "toBottom": "Jump to the latest",
+      "loading": "Loading the chat",
+      "note": {
+        "label": "Suggested shop note",
+        "question": "Add this to your shop notes?",
+        "save": "Save",
+        "decline": "No",
+        "saved": "Note saved",
+        "open": "Open notes",
+        "used": "Your shop notes were used"
+      },
+      "action": {
+        "said": "{{title}}: {{status}}",
+        "serverNote": "The system worked out this preview from your shop's data. Nothing changes until you approve.",
+        "status": {
+          "proposed": "Awaiting approval",
+          "scheduled": "Planned",
+          "confirmed": "Applying",
+          "undoing": "Undoing",
+          "done": "Applied",
+          "undone": "Undone",
+          "cancelled": "Cancelled",
+          "expired": "Expired",
+          "failed": "Not applied",
+          "stale": "Records changed",
+          "missing": "Not found"
+        },
+        "confirm": "Approve",
+        "cancel": "Cancel",
+        "undo": "Undo",
+        "deleteDraft": "Delete draft",
+        "expiresIn": "Approve within {{count}} min",
+        "expiresSoon": "Less than a minute left to approve",
+        "undoIn": "You can undo within {{count}} min",
+        "undoSoon": "Less than a minute left to undo",
+        "running": "Applying…",
+        "undoing": "Undoing…",
+        "slow": "Still in progress. You can refresh the status in a moment.",
+        "refresh": "Refresh status",
+        "askAgain": "Ask again",
+        "expired": "The approval time ran out; nothing changed. You can ask again.",
+        "cancelled": "You cancelled; nothing changed.",
+        "planCancelled": "The plan was cancelled; nothing changed.",
+        "stale": "The records changed after the preview; nothing was written. Ask again for fresh data.",
+        "failed": "The change could not be applied.",
+        "undone": "The change was undone.",
+        "missing": "This change was not found.",
+        "counts": {
+          "changed": "{{changed}} of {{targets}} records will change",
+          "unchanged": "{{count}} already match",
+          "skipped": "{{count}} will be skipped (reason in the table)",
+          "past": {
+            "changed": "{{changed}} of {{targets}} records changed",
+            "unchanged": "{{count}} already matched",
+            "skipped": "{{count}} were skipped (reason in the table)"
+          }
+        },
+        "plan": "Plan",
+        "planTitle": "Plan this change?",
+        "planApply": "Yes, plan it",
+        "runNow": "Apply now",
+        "runNowTitle": "Apply it now?",
+        "runNowText": "It is applied now, without waiting for the planned time. {{summary}}",
+        "runNowConfirm": "Yes, apply now",
+        "cancelPlan": "Cancel the plan",
+        "cancelRevert": "Cancel the return",
+        "ranPlanned": "Planned with your approval; the system applied the change.",
+        "ranByPerson": "It was planned; you applied it without waiting.",
+        "ranByScheduler": "Planned with your approval; applied at the planned time.",
+        "kinds": {
+          "products.update_prices": "Price update",
+          "products.update_stock": "Stock update",
+          "products.set_status": "Publishing status",
+          "products.update_fields": "Product text edit",
+          "products.assign": "Category, tag or brand",
+          "promotions.create_code": "Discount code (draft)",
+          "content.create_draft": "Content draft",
+          "orders.add_note": "Order note",
+          "seo.fill_missing": "Fill missing SEO texts",
+          "campaigns.create_draft": "Campaign draft",
+          "menus.edit": "Menu edit",
+          "content.update_draft": "Draft page edit"
+        },
+        "warnings": "Warnings",
+        "bodyLabel": "Draft preview",
+        "bodyMenu": "The menu after the change",
+        "bodyCampaign": "Message preview",
+        "externalLink": "External link: {{host}} — leaves your shop",
+        "externalAddresses": "External addresses to be added",
+        "openDraft": "Open draft",
+        "openPromotion": "Open discount",
+        "openMenu": "Open menu",
+        "openProduct": "Open product",
+        "openOrder": "Open order",
+        "lines": {
+          "title": "Written texts",
+          "record": "Record",
+          "field": "Field",
+          "text": "Written text",
+          "written_one": "{{n}} text written.",
+          "written_other": "{{n}} texts written.",
+          "skipped_one": "{{n}} record skipped; the reason is in the sentence above.",
+          "skipped_other": "{{n}} records skipped; the reason is in the sentence above."
+        },
+        "seeAll": "See all ({{count}})",
+        "rowsTitle": "{{title}}: all rows",
+        "rowsLoading": "Loading rows",
+        "rowsError": "The rows could not be loaded.",
+        "confirmTitle": "Apply this change?",
+        "confirmQuestion": "{{summary}} Do you approve?",
+        "confirmApply": "Yes, apply",
+        "examplesLabel": "Things it can do",
+        "examples": {
+          "draft": "Move out-of-stock products to draft",
+          "raise": "Raise prices in a category by 10%",
+          "seo": "Fill in the empty SEO titles and descriptions of products",
+          "menu": "Add the Campaigns page to the main menu",
+          "schedule": "Cut prices in a category by 10% on Friday at 09:00 and put them back on Monday at 09:00"
+        },
+        "examplesHint": "It shows what will change first; nothing changes until you approve. Clicking an example puts it in the box to edit and send.",
+        "errors": {
+          "forbidden": "Your role cannot make this change.",
+          "notFound": "This change was not found.",
+          "inProgress": "The change is already in progress.",
+          "expired": "The approval time ran out.",
+          "stale": "The records changed after the preview; nothing was written.",
+          "notOpen": "This change is no longer open.",
+          "undoUnavailable": "Could not undo: the time ran out or the records changed meanwhile.",
+          "rateLimited": "Tried too often. Wait a moment and try again.",
+          "generic": "The change could not be made right now. Try again shortly.",
+          "schedulePassed": "The planned time has passed or is too close; nothing was planned. Ask again with a new time.",
+          "scheduleForbidden": "A support session cannot plan a change for a later time.",
+          "cancelRevertForbidden": "Your role no longer allows this kind of change; the shop owner or an admin can cancel the planned return.",
+          "secondConfirmRequired": "This change needs a second approval; nothing was done. Press the button again and confirm the question.",
+          "aiQuota": "Your package's AI operations for this month are used up; no text was written.",
+          "featureOff": "This feature is off in the shop; nothing was done.",
+          "planRestricted": "Your shop is restricted because the subscription payment is late; this change cannot be made now. See Settings › Subscription.",
+          "planSuspended": "Your shop is suspended; this change cannot be made now. See Settings › Subscription.",
+          "creditsOut": "You are out of AI credits; no text was written.",
+          "dailyCap": "Today's AI limit has been reached; try again tomorrow.",
+          "changedMeanwhile": "The record changed meanwhile; nothing was written. Ask again with current data.",
+          "pageTextInEditor": "A page's text is edited in the theme editor, in its sections; only its title and excerpt change here.",
+          "addressInvalid": "This link address was not accepted: only secure addresses starting with https can be added."
+        }
+      },
+      "planned": {
+        "title": "Planned",
+        "buttonCount_one": "Planned, {{count}} upcoming",
+        "buttonCount_other": "Planned, {{count}} upcoming",
+        "textOwn": "Planned changes you approved: upcoming and the last 7 days.",
+        "textAll": "Every planned change in the shop: upcoming and the last 7 days.",
+        "upcoming": "Upcoming",
+        "recent": "Last 7 days",
+        "by": "Approved by {{name}}",
+        "orphaned": "Its approver left the team",
+        "open": "Go to the chat",
+        "empty": "No planned changes. Ask for one in the chat with a time.",
+        "loading": "Loading planned changes",
+        "error": "The planned changes could not be loaded."
+      },
+      "choices": {
+        "label": "This name matches more than one record. Which one did you mean?",
+        "types": {
+          "category": "Category",
+          "collection": "Collection",
+          "tag": "Tag",
+          "brand": "Brand",
+          "product": "Product",
+          "page": "Page",
+          "post": "Blog post",
+          "menu": "Menu",
+          "menu_item": "Menu link",
+          "segment": "Segment",
+          "customer_group": "Customer group"
+        }
+      }
+    },
     "assistant": {
       "title": "Assistant",
       "open": "Assistant",
       "close": "Close the assistant",
       "newChat": "New chat",
       "resize": "Width of the assistant",
-      "placeholder": "What do you want to do?",
+      "placeholder": "What do you want to do or know?",
       "send": "Send",
       "hint": "Do not type personal details such as a customer's name or phone; ask by order number.",
       "thinking": "Looking…",
-      "emptyTitle": "Ask what you are looking for in the panel",
-      "emptyText": "Write what you want to do; the assistant shows the screen where it is done.",
+      "emptyTitle": "Ask what you are looking for in the panel, or about your shop's data",
+      "emptyText": "Write what you want to do and the assistant shows the screen where it is done; a question about sales, orders or stock gets a short answer. A question that needs a table or a chart opens in the chat page.",
       "examplesLabel": "Example questions",
       "go": "Go to: {{name}}",
+      "openInChat": "Open in chat",
       "you": "You",
       "log": "Conversation",
       "examples": {
@@ -16211,12 +16858,12 @@
           "three": "How do I add a new product?"
         },
         "orders": {
-          "one": "Where are the orders to ship?",
+          "one": "How many orders came in today?",
           "two": "Where are the return requests?",
           "three": "Where do I connect the invoice provider?"
         },
         "products": {
-          "one": "Where do I see the products running low?",
+          "one": "Is any product about to run out of stock?",
           "two": "How do I put several products on sale?",
           "three": "Where do I edit a product's search title?"
         },
@@ -16226,7 +16873,7 @@
           "three": "Where do I turn on cash on delivery?"
         },
         "reports": {
-          "one": "Which report shows the best sellers?",
+          "one": "How did sales go in the last 30 days?",
           "two": "Where is the stock report?",
           "three": "How do I download a report as Excel?"
         }
@@ -16240,21 +16887,32 @@
       },
       "setting": {
         "title": "Assistant",
-        "description": "An assistant that opens on the right of the panel: write what you want to do and it shows the screen where it is done. Shortcut ⌘J / Ctrl+J.",
-        "detail": "What staff write goes to the shop's connected AI service. A conversation is kept for 24 hours at most; New chat or signing out deletes it at once.",
+        "description": "An assistant that opens on the right of the panel: write what you want to do and it shows the screen where it is done; it answers short questions about sales, orders or stock from the shop's data. Shortcut ⌘J / Ctrl+J.",
+        "detail": "What staff write, and a summary of the reports asked about (without customers' names), goes to the AI service. A conversation is kept for 24 hours at most; New chat or signing out deletes it at once.",
         "ownerOnly": "What staff write goes to an outside service, so only the shop's owner can turn this on or off.",
-        "connect": "Connect AI: it can be turned on once a service that supports tool calling is connected in the list above.",
+        "connect": "No AI service can run the chat right now; see Settings > AI.",
         "confirmTitle": "Turn on the assistant?",
         "confirmDescription": "Before turning it on, read what the assistant does and where the text goes.",
         "confirmWhat": "What it does: it shows the panel's screen for a staff member's question. It changes nothing by itself.",
-        "confirmWhere": "Where the text goes: what staff write goes to the shop's connected AI service under the shop's own agreement with it; the service may be abroad. Personal details such as a customer's name or phone should not be typed.",
+        "confirmWhere": "Where the text goes: what staff write goes to the AI service (on platform credits, the service the platform contracts); it may be abroad. Do not write personal data such as a customer's name or phone.",
         "confirmKeep": "Keeping: a conversation is kept for 24 hours at most; New chat or signing out deletes it at once. What is typed is not written to the database or the logs.",
         "confirmAction": "Turn on the assistant"
+      },
+      "offer": {
+        "title": "AI chat",
+        "text": "Ask about your shop's sales, orders and products; answers come as text, tables or charts. The Assistant also opens the screen you look for. Questions go to the AI service, so do not write personal data such as a customer's name.",
+        "credits": "Each question uses platform credits; details are under Settings > AI.",
+        "enable": "Turn on AI",
+        "settings": "Settings",
+        "blocked": "No AI service can run the chat right now.",
+        "close": "Close",
+        "enabled": "AI chat is on.",
+        "notOn": "Chat is not on; the store owner can turn it on."
       }
     },
     "title": "AI",
-    "description": "Services you connect with your own key draft product texts and images.",
-    "notInPlan": "Your plan does not include using AI with your own key. Stored keys are kept and work again once your plan changes.",
+    "description": "AI drafts product texts and images; it runs on platform credits.",
+    "notInPlan": "Using your own key is not open to your shop; stored keys are not used, and you can remove them.",
     "capabilities": {
       "text": "Writing text",
       "vision": "Understanding images",
@@ -16435,6 +17093,60 @@
       "platformCredits_one": "{{amount}} credit from the platform's credits was spent this month.",
       "platformCredits_other": "{{amount}} credits from the platform's credits were spent this month."
     },
+    "usageReport": {
+      "title": "AI usage",
+      "notAllowed": "Only the shop owner and admins see AI usage.",
+      "empty": "AI was not used in this period.",
+      "calls": "Uses",
+      "creditsSpent": "Credits spent",
+      "succeeded": "Succeeded",
+      "notUsedTile": "Gave no result",
+      "notUsedHint": "{{refused}} refused, {{failed}} failed",
+      "byTask": "By task",
+      "byStaff": "By staff member",
+      "byDay": "Daily use",
+      "byDayLabel": "Daily AI use and credits spent in the chosen period",
+      "byFunding": "By payment path",
+      "task": "Task",
+      "who": "Who",
+      "credits": "Credits",
+      "tokens": "Tokens (own key)",
+      "notUsed_one": "{{count}} gave no result",
+      "notUsed_other": "{{count}} gave no result",
+      "creditsValue_one": "{{amount}} credit",
+      "creditsValue_other": "{{amount}} credits",
+      "storefront": "Storefront search",
+      "system": "System / bulk job",
+      "formerStaff": "Former staff member",
+      "platform": "Platform credits",
+      "platformLine": "{{calls}} uses · {{credits}} credits",
+      "ownKey": "Your own key",
+      "ownKeyLine": "{{calls}} uses · {{tokens}} tokens",
+      "top_one": "The task that spent the most credits this period: {{names}}.",
+      "top_other": "The {{count}} tasks that spent the most credits this period: {{names}}.",
+      "topItem": "{{name}} ({{credits}} credits)",
+      "tips": {
+        "product_description": "Tip: limiting bulk description writing to products with an empty or weak description saves credits.",
+        "translation": "Tip: translate the products that sell first; leave unpublished records for later.",
+        "image_scene": "Tip: placing in a scene is the dearest task; for most products removing the background is enough.",
+        "assistant": "Tip: every chat question spends credits; asking several things in one message spends less.",
+        "seo_title": "Tip: run the bulk search title fill on empty ones only.",
+        "general": "Tip: running bulk jobs on the records that need them only saves the most credits."
+      },
+      "creditTable": "Credit table",
+      "creditTableHint": "How many credits one run of each task spends; a task that gives no result spends none.",
+      "creditTableShow_one": "Show the credits of {{count}} task",
+      "creditTableShow_other": "Show the credits of {{count}} tasks",
+      "range": {
+        "this_month": "This month",
+        "last_month": "Last month",
+        "last_7_days": "Last 7 days",
+        "hint": "Turkey time; up to 12 months back."
+      },
+      "taskNames": {
+        "assistant": "Chat and assistant"
+      }
+    },
     "suggest": {
       "button": "Suggest with AI",
       "imageNote": "The image is sent to the service to write the suggestion. Keep in mind if it shows a person.",
@@ -16462,7 +17174,7 @@
     "errors": {
       "no_service": "No connected AI service can do this.",
       "service_unavailable": "The chosen service can no longer do this. Pick another one from the list.",
-      "own_keys_not_in_plan": "Your plan does not include AI with your own key.",
+      "own_keys_not_in_plan": "Connecting your own AI key is not open to your shop; AI runs on platform credits.",
       "key_rejected": "{{name}} did not accept the key. Change it under Settings › AI.",
       "provider_balance": "The {{name}} account has no balance or quota left.",
       "provider_busy": "{{name}} is busy right now. Try again shortly.",
@@ -16622,7 +17334,8 @@
     },
     "tabs": {
       "services": "Services",
-      "writing": "Writing guidance"
+      "writing": "Writing guidance",
+      "usage": "Usage"
     },
     "guidance": {
       "title": "Writing guidance",
@@ -16731,7 +17444,7 @@
     },
     "credits": {
       "title": "Platform credits",
-      "description": "AI work runs on these credits, with no key of your own.",
+      "description": "AI work runs on these credits; your plan gives credits every month.",
       "plan": "{{remaining}} credits left this month",
       "planRenews": "Renews on {{date}}",
       "planUsedUp": "This month's credits are used up; they renew on {{date}}.",
@@ -16761,7 +17474,72 @@
         "packCredits": "{{credits}} credits",
         "submit": "Send request",
         "refresh": "Refresh the list"
+      },
+      "chatTurn": "Each question in Chat and the Assistant costs {{credits}} credits.",
+      "left": "{{credits}} credits",
+      "leftLabel": "AI credits left: {{credits}}",
+      "low": {
+        "hide": "Hide the warning",
+        "low": {
+          "title": "Your AI credits are running low",
+          "text": "{{left}} credits left (warning line {{threshold}}). When they run out AI features stop.",
+          "bell": "{{left}} credits left (warning line {{threshold}})."
+        },
+        "empty": {
+          "title": "Your AI credits are used up",
+          "text": "Text suggestions, translations, image edits and chat stop until credits are topped up or the next period starts.",
+          "bell": "AI features stop until credits are topped up."
+        }
+      },
+      "alert": {
+        "title": "Tell me when credits run low",
+        "hint": "When the credits left fall below the line, and when they run out, we tell you once: a warning in the panel, a notification and an e-mail to the shop owner. Topping up sets it again.",
+        "threshold": "Warning line",
+        "unit": "credits",
+        "auto": "Automatic ({{value}})",
+        "thresholdHint": "Left empty, the line is the larger of 20% of your monthly credits and 50 credits.",
+        "saved": "Saved."
       }
+    },
+    "noCredits": "AI is not available now: platform credits are not open to your shop.",
+    "notes": {
+      "title": "Shop notes",
+      "description": "The AI assistant reads these notes in every conversation. Write your shop's own preferences in short sentences.",
+      "readOnly": "The AI assistant reads these notes in every conversation. The shop owner and admins change them.",
+      "add": "Add note",
+      "addTitle": "Add note",
+      "editTitle": "Edit note",
+      "dialogDescription": "Keep it short and clear: one note, one preference.",
+      "label": "Note",
+      "placeholder": "E.g. Always address customers formally.",
+      "privacy": "Do not write personal data such as a name, e-mail or phone; such a note is not saved.",
+      "required": "Write the note.",
+      "tooLong": "A note can be at most {{max}} characters.",
+      "count": "{{count}}/{{max}}",
+      "counter": "{{count}}/{{max}} notes · {{chars}}/{{total}} characters",
+      "full": "At most {{max}} notes can be kept.",
+      "empty": "No notes yet. Start with an example:",
+      "emptyReadOnly": "No notes yet.",
+      "examples": {
+        "address": "Always address customers formally.",
+        "shipping": "Shipping is free on orders of 150 TL and over.",
+        "discount": "Never suggest a discount above 20%.",
+        "titles": "Product names start with the brand."
+      },
+      "sourcePerson": "Written by you",
+      "sourceAssistant": "Suggested by the assistant",
+      "editedBy": "Last edited by {{name}}",
+      "actionsFor": "Actions for the note \"{{text}}\"",
+      "edit": "Edit",
+      "remove": "Delete",
+      "removeTitle": "Delete this note?",
+      "removeDescription": "The AI assistant will no longer read this note.",
+      "saved": "Note saved.",
+      "removed": "Note deleted.",
+      "use": "Use the notes",
+      "useHint": "When off, the notes are kept but not given to the assistant.",
+      "inTexts": "Use in text writing too",
+      "inTextsHint": "AI-written texts such as product descriptions and SEO texts read the notes too."
     }
   },
   "sampleCatalog": {
@@ -17035,13 +17813,16 @@
       "description": "Read the platform team's reply under Settings > Support."
     }
   },
-  "shopNo": {
-    "label": "Shop No",
-    "hint": "You type this number when you sign in to the panel.",
-    "copy": "Copy the Shop No",
-    "copied": "Shop No copied.",
-    "copyFailed": "Could not copy; select the number and copy it.",
-    "line": "Shop No: {{no}}"
+  "supportNo": {
+    "label": "Support number",
+    "hint": "Give this number when you talk to support.",
+    "copy": "Copy the support number",
+    "copied": "Support number copied.",
+    "copyFailed": "Could not copy; select the value and copy it.",
+    "address": "Panel address",
+    "addressHint": "You always sign in to your panel at this address; bookmark it.",
+    "addressCopy": "Copy the panel address",
+    "addressCopied": "Panel address copied."
   },
   "emailMetrics": {
     "rate": "Rate: {{rate}}",
@@ -17340,7 +18121,24 @@
       },
       "dirty": "Changed",
       "remoteDiffers": "Differs on marketplace",
+      "stockWaiting": "Waiting for stock choice",
       "lastIssue": "Last issue: {{issue}}"
+    },
+    "issueFields": {
+      "prices": "Price",
+      "price": "Price",
+      "price_rule": "Price rule",
+      "manage_inventory": "Stock tracking",
+      "barcode": "Barcode",
+      "status": "Publishing status",
+      "title": "Title",
+      "description": "Description",
+      "images": "Images",
+      "attributes": "Attributes",
+      "categories": "Category",
+      "brand": "Brand",
+      "origin_country": "Country of origin",
+      "cargo_company_id": "Carrier"
     },
     "issueCodes": {
       "auth": "Keys refused",
@@ -17370,7 +18168,11 @@
       "oversold": "Oversold",
       "no_try_price": "No TRY price",
       "price_reference_capped": "Price before discount capped",
-      "unknown": "Unknown issue"
+      "unknown": "Unknown issue",
+      "import_failed": "Product not imported",
+      "import_conflict": "Product waiting for your choice",
+      "import_image_failed": "Product image not fetched",
+      "listing_unlinked": "Listing not linked"
     },
     "products": {
       "columns": {
@@ -17423,7 +18225,8 @@
         "package": "Package",
         "account": "Account",
         "job": "Sync",
-        "question": "Question"
+        "question": "Question",
+        "import": "Product import"
       },
       "triggers": {
         "listing_rejected": "Listing rejected",
@@ -17447,7 +18250,9 @@
         "import_gap": "Order window missed",
         "sync_stalled": "Sync stalled",
         "question_new": "New customer question",
-        "question_answer_rejected": "Answer rejected"
+        "question_answer_rejected": "Answer rejected",
+        "import_failed": "Product not imported",
+        "import_finished": "Product import finished"
       },
       "remoteText": "Marketplace's message",
       "firstSeen": "First: {{date}}",
@@ -17471,7 +18276,10 @@
         "mapping": "Open the Mapping tab",
         "general": "Open the account on the General tab"
       },
-      "subjectLabel": "Subject"
+      "subjectLabel": "Subject",
+      "importStalled": "The import made no progress for a long time and was stopped. You can retry the rest on the import screen.",
+      "importScanStale": "The import was stopped because its scan is more than 24 hours old; what was imported stays. Prices and stock may have changed: scan again for the rest.",
+      "listingUnlinked": "This variant is not linked to a listing on the marketplace; no new listing is opened and stock, price and content are not sent. If it has a listing there, add a barcode/stock code on the marketplace and scan again. If it is a variant you added: this product was imported or linked from the marketplace; opening a listing for a new variant is not supported yet."
     },
     "brands": {
       "title": "Brand mapping",
@@ -17590,6 +18398,8 @@
       "variant": "Variant",
       "ourPrice": "Price on the site",
       "sentPrice": "Price sent to the marketplace",
+      "keptListPrice_one": "The marketplace list price is kept ({{price}}, {{count}} more day).",
+      "keptListPrice_other": "The marketplace list price is kept ({{price}}, {{count}} more days).",
       "modeLabel": "How the price is set",
       "modes": {
         "channel": "The channel's price rule",
@@ -17734,6 +18544,363 @@
       "notPaid": "Pending",
       "empty": "No settlement rows in this period.",
       "moreOrders": "Showing the first {{shown}} of {{count}} orders."
+    },
+    "import": {
+      "title": "Import products from the marketplace",
+      "description": "Bring the products of your {{name}} store into your catalogue. Nothing is written until you approve.",
+      "back": "Back to {{name}}",
+      "readOnly": "Only the owner and admins can import products; you can follow the progress.",
+      "notConnected": "Your {{name}} account is not connected. Connect it on the General tab first.",
+      "openAccount": "Connect the account",
+      "steps": {
+        "scan": "Scan",
+        "review": "Review",
+        "import": "Import"
+      },
+      "scan": {
+        "title": "Scan your products",
+        "hint": "The products of your {{name}} store are read and compared with your catalogue.",
+        "points": {
+          "read": "Every product in your {{name}} store is read.",
+          "sort": "Each product gets a plan: a new product, a link to one of yours, skipped, or waiting for your choice.",
+          "nothingWritten": "Nothing is written to your catalogue until you review and approve."
+        },
+        "archived": "Scan archived products too",
+        "archivedHint": "Products you archived on the marketplace are listed as well.",
+        "start": "Start scanning",
+        "again": "Scan again",
+        "cancelled": "The previous scan was stopped.",
+        "runningTitle": "Reading your products",
+        "runningHint": "Nothing is written to your catalogue meanwhile; you can leave this page.",
+        "queued": "Queued, starting shortly…",
+        "progress": "{{pages}} pages read · {{products}} products, {{variants}} variants found",
+        "stop": "Stop",
+        "stopping": "Stopping…"
+      },
+      "serverErrors": {
+        "import_active": "A scan or an import is already running for this marketplace.",
+        "not_connected": "The {{name}} account is not connected; connect it on the General tab first.",
+        "channel_suspended": "The {{name}} connection is suspended or refused. Check the account on the General tab.",
+        "import_scan_failed": "The scan could not finish. Try again shortly; if it persists, see the Issues tab.",
+        "import_failed": "The import stopped halfway. You can retry the failed products.",
+        "import_not_ready": "This scan is not ready to import. Reload the page.",
+        "import_scan_stale": "This scan is out of date; prices and stock may have changed. Scan again.",
+        "import_nothing_selected": "There is nothing to import. Pick products in the Review step.",
+        "import_percent_required": "Enter the percentage.",
+        "import_plan_limit": "This goes over your plan's product limit.",
+        "import_not_found": "This scan was not found.",
+        "import_finished": "This scan has already finished.",
+        "import_not_editable": "This product's choice can no longer be changed.",
+        "import_not_retryable": "This import cannot be retried right now.",
+        "import_nothing_failed": "There are no failed products to retry.",
+        "unknown": "Something went wrong. Try again shortly.",
+        "import_stalled": "The import made no progress for a long time and was stopped. You can retry the rest.",
+        "import_stock_not_held": "These products no longer wait for stock; the list was refreshed.",
+        "import_no_location": "No warehouse was found to write the marketplace's stock to.",
+        "imports_busy": "Another import task is running. Try again shortly."
+      },
+      "decisions": {
+        "create": "New product",
+        "link": "To link",
+        "skip": "To skip",
+        "conflict": "Conflict"
+      },
+      "remoteStates": {
+        "on_sale": "On sale",
+        "off_sale": "Not on sale",
+        "pending": "Awaiting approval",
+        "rejected": "Rejected",
+        "archived": "Archived",
+        "locked": "Locked",
+        "unknown": "Unknown"
+      },
+      "outcome": {
+        "done": {
+          "create": "Product created",
+          "link": "Linked to your product"
+        },
+        "create": "Will be created as a new product",
+        "link": "Will be linked to your existing product",
+        "linkChosen": "Will be linked to the product you chose",
+        "skip": "Will be skipped",
+        "waiting": "Waiting for your choice"
+      },
+      "reasons": {
+        "no_match": "None of its variants is in your store; a new product is created.",
+        "all_matched": "All its variants matched one of your products by barcode or stock code; only the listing is linked, your product is unchanged.",
+        "already_linked": "These listings are already linked to your products.",
+        "already_imported": "This product was imported before. Listings of variants without a barcode cannot be linked; add a barcode on the marketplace and scan again.",
+        "remote_archived": "Archived on the marketplace; you can still import it.",
+        "partial_match": "Some variants matched your product, others did not.",
+        "cross_product": "Its variants match more than one of your products.",
+        "duplicate_barcode": "The same barcode is used on several variants or products on the marketplace.",
+        "missing_identifiers": "It has neither a barcode nor a stock code, so it cannot be matched.",
+        "sku_taken": "Its stock code is another product's SKU in your store; the barcode did not match.",
+        "invalid_data": "The price, quantity or title is invalid (negative, out of range or an empty title).",
+        "unknown": "Could not be classified; see the details."
+      },
+      "itemErrors": {
+        "plan_limit": "Your plan's product limit was reached.",
+        "handle_taken": "This product address (handle) is used by another product.",
+        "create_failed": "The product could not be created.",
+        "link_taken": "The listing was linked to another variant meanwhile.",
+        "target_not_found": "The chosen product no longer exists.",
+        "variant_unmatched": "No variant of the chosen product matched.",
+        "invalid_price": "The price rule gave an invalid price.",
+        "remote_missing": "The product could not be read from the marketplace during the import.",
+        "attempts_exhausted": "Tried several times without success.",
+        "unknown": "An unknown error occurred."
+      },
+      "warnings": {
+        "image_failed": "Some images could not be fetched; the product was created with fewer images.",
+        "category_created": "The category did not exist; it was created with the marketplace's name.",
+        "brand_created": "The brand did not exist; it was created with the marketplace's name.",
+        "variant_unmatched": "Some marketplace variants did not match your product and were not linked.",
+        "price_missing": "There was no price, or it was 0. The product stays a draft until a price is entered.",
+        "stock_skipped": "Stock quantities were not imported: the setting was off or there was no warehouse to write them to.",
+        "description_trimmed": "The description was shortened to fit the limit.",
+        "codes_dropped": "Barcodes and stock codes already used by your products were left empty on the new product.",
+        "other": "This product has a warning.",
+        "stock_mismatch": "Your stock is lower than the marketplace's. Sync waits for your choice; the marketplace listing has not changed.",
+        "stock_resolved": "Your stock choice was applied; sync has started.",
+        "listing_unlinked": "Some variants have no barcode on the marketplace (no stock code on N11); the product was created but their listings could not be linked. Stock, price and content are not sent to them.",
+        "list_price_not_kept": "The marketplace's list price was more than 10 times the sale price, so it was not kept. The list price follows the channel's rule.",
+        "enterPrice": "Enter a price",
+        "badges": {
+          "stock_mismatch": "Stock difference",
+          "price_missing": "No price",
+          "stock_skipped": "No stock imported",
+          "image_failed": "Images missing",
+          "stock_resolved": "Stock synced",
+          "listing_unlinked": "Listing not linked",
+          "list_price_not_kept": "List price not kept"
+        }
+      },
+      "review": {
+        "columns": {
+          "product": "Product",
+          "variants": "Variants",
+          "remote": "On the marketplace",
+          "decision": "Scan",
+          "outcome": "What happens",
+          "action": "Action"
+        },
+        "cards": {
+          "create": "New product",
+          "createHint": "Not in your store; a new product is created",
+          "link": "Already there, to link",
+          "linkHint": "Your product is unchanged; the listing is linked",
+          "conflict": "Conflict",
+          "conflictHint": "Needs your choice",
+          "skip": "To skip",
+          "skipHint": "Already linked or archived",
+          "skipChosen": "Skipped by you: {{count}}",
+          "waiting": "{{count}} waiting for your choice"
+        },
+        "untitled": "(Untitled)",
+        "resolve": "Resolve",
+        "change": "Change",
+        "resolveFor": "Resolve: {{title}}",
+        "detail": "Details",
+        "detailFor": "Details: {{title}}",
+        "waiting": "{{count}} products are waiting for your choice. They are not imported; you can import the rest now and come back to them later.",
+        "showWaiting": "Show waiting",
+        "search": "Title, barcode or stock code",
+        "skipSelected": "Skip ({{count}})",
+        "importSelected": "Import ({{count}})",
+        "importSelectedHint": "Imports the selected: matched ones are linked, the others created as new products.",
+        "decided": {
+          "import": "{{formatted}} products marked for import.",
+          "skip": "{{formatted}} products will be skipped.",
+          "left": "{{count}} products were already linked and left as they are."
+        },
+        "empty": "No products match this filter.",
+        "readyCount": "{{count}} products are ready to import.",
+        "nothingReady": "Nothing to import. Select products and choose Import, or resolve the conflicts.",
+        "next": "Go to import settings"
+      },
+      "item": {
+        "decision": "Scan",
+        "outcome": "What happens",
+        "remoteState": "On the marketplace",
+        "category": "Category",
+        "images": "Images",
+        "ourProduct": "Your product",
+        "openProduct": "Open the product",
+        "alreadyLinked": "Already linked",
+        "noMatch": "No match",
+        "matchedBy": {
+          "barcode": "Matched by barcode",
+          "sku": "Matched by stock code"
+        },
+        "vat": "VAT {{rate}}%",
+        "columns": {
+          "barcode": "Barcode",
+          "stockCode": "Stock code",
+          "options": "Options",
+          "price": "Sale price",
+          "stock": "Stock",
+          "match": "In your store"
+        },
+        "ourStock": "In your store: {{count}}"
+      },
+      "conflict": {
+        "title": "Resolve the conflict",
+        "choiceLabel": "What to do",
+        "link": "Link to my product",
+        "linkHint": "Variants are matched by barcode, stock code and option values; a variant without a match is not linked.",
+        "suggested": "Matches:",
+        "target": "Product to link",
+        "targetPlaceholder": "Search by product name",
+        "noProducts": "No products found.",
+        "create": "Create as a new product",
+        "createHint": "A separate product is created; barcodes and stock codes already used by your products are left empty on it.",
+        "skip": "Skip",
+        "skipHint": "This product is not imported; its listing is left alone.",
+        "submit": "Save",
+        "saved": {
+          "link": "The product will be linked to the one you chose.",
+          "create": "The product will be created as a new product.",
+          "skip": "The product will be skipped."
+        }
+      },
+      "options": {
+        "title": "Import settings",
+        "description": "Safe defaults are selected; you need not change anything.",
+        "draft": "Create as drafts",
+        "draftHint": "New products stay off the storefront until you publish them. Turned off, they are published right away.",
+        "stock": "Import stock quantities",
+        "stockHint": "The marketplace quantities are written to your default location.",
+        "keepPrices": "Keep the marketplace prices",
+        "keepPricesHint": "The products' {{name}} listings keep today's sale price; turned off, the channel's price rule applies.",
+        "price": "Store price",
+        "priceHint": "The price of new products on your site. Linked products keep their price.",
+        "rules": {
+          "same": "Same as the marketplace",
+          "sameHint": "The marketplace sale price",
+          "percent": "With a percentage",
+          "percentHint": "Negative is cheaper, positive is dearer",
+          "none": "Do not write a price",
+          "noneHint": "Products are created without a price; you enter it"
+        },
+        "percentPlaceholder": "E.g. -10",
+        "percentErrors": {
+          "required": "Enter the percentage.",
+          "range": "Enter a number between {{min}} and {{max}}."
+        },
+        "example": "A product at {{remote}} on the marketplace costs {{ours}} in your store.",
+        "exampleNone": "New products are created without a price.",
+        "exampleWaiting": "Type the percentage to see an example price here.",
+        "planLimit": "This goes over your plan's product limit: {{count}} new products would be created. Skip some or link them to your products; you can also upgrade your plan.",
+        "seePlan": "See my plan",
+        "back": "Back to review",
+        "start": "Start importing",
+        "confirmTitle": "Start the import?",
+        "confirmDraft": "New products are created as drafts; they show on the storefront once you publish them.",
+        "confirmPublished": "New products are published right away.",
+        "confirm": "Start importing",
+        "summary": {
+          "create": "{{formatted}} new products will be created",
+          "link": "{{formatted}} products will be linked to your existing products",
+          "skip": "{{formatted}} products will be skipped",
+          "waiting": "{{count}} products are waiting for your choice and will not be imported"
+        },
+        "stockRule": "If a linked listing's stock differs, sync waits for your choice."
+      },
+      "progress": {
+        "barLabel": "Import",
+        "done": "Imported",
+        "failed": "Failed",
+        "pending": "Queued",
+        "runningTitle": "Importing products",
+        "runningHint": "You can leave this page; the bell tells you when it is done.",
+        "counter": "{{done}} / {{total}} products processed",
+        "stop": "Stop",
+        "stopping": "Stopping…",
+        "stopHint": "Imported products stay; queued ones are not imported.",
+        "cancelled": "The import was stopped. Imported products stay; you can resume the queued ones.",
+        "created": "Products created",
+        "linked": "Products linked",
+        "waiting": "Waiting for a choice",
+        "skipped": "Skipped",
+        "imageNote": "Some images of {{count}} products could not be fetched. The products were created; you can add images on the product page.",
+        "toProducts": "Go to products",
+        "reviewWaiting": "Review waiting ({{count}})",
+        "rescan": "Scan again",
+        "issuesPointer": "Failed and waiting products are also listed on the Issues tab.",
+        "issuesLink": "Open the Issues tab",
+        "resume": "Import the rest ({{count}})"
+      },
+      "failed": {
+        "title": "Not imported ({{count}})",
+        "hint": "Each product says why it was not imported.",
+        "columns": {
+          "product": "Product",
+          "attempts": "Attempts",
+          "action": "Action"
+        },
+        "retry": "Retry",
+        "retryFor": "Retry: {{title}}",
+        "retryAll": "Retry all ({{count}})",
+        "retried": "The failed products were queued again.",
+        "planLimit": "Some products were not created because your plan's product limit was reached.",
+        "seePlan": "See my plan",
+        "empty": "No failed products."
+      },
+      "entry": {
+        "action": "Import from the marketplace",
+        "hint": "You can bring the products of your {{name}} store into your catalogue.",
+        "inviteTitle": "Bring your {{name}} products here",
+        "inviteText": "Your products are read, compared with your catalogue and listed for you. Nothing is written until you approve.",
+        "runTitle": "Product import from the marketplace",
+        "scanning": "Scanning: {{formatted}} products found so far.",
+        "ready": "{{formatted}} products found, waiting for your review.",
+        "importing": "Importing: {{done}} / {{total}}.",
+        "done": "Last import: {{created}} created, {{linked}} linked, {{failed}} failed, {{waiting}} waiting for a choice.",
+        "failed": "The last import stopped halfway.",
+        "continue": "Continue",
+        "open": "Open"
+      },
+      "scanNotes": {
+        "truncated": "The catalogue was read in part: the scan stopped at the 50,000-variant limit.",
+        "skipped": "{{count}} rows of the marketplace's answer could not be read; they are not listed."
+      },
+      "stock": {
+        "waiting": "{{count}} products have a stock difference. Sync is on hold; your marketplace listings have not changed.",
+        "open": "Review stock differences",
+        "title": "Stock difference",
+        "description": "These products' {{name}} listings are on hold. Choose which quantity stands.",
+        "columns": {
+          "product": "Product",
+          "action": "Choice"
+        },
+        "quantities": "In your store: {{ours}} · On the marketplace: {{theirs}}",
+        "moreVariants": "+{{count}} more variants",
+        "recommended": "(recommended)",
+        "useMarketplace": "Use the marketplace stock",
+        "useMarketplaceHint": "The marketplace quantity is written to your store's warehouse, then sync starts. The marketplace listing does not change.",
+        "useMarketplaceFor": "Use the marketplace stock: {{title}}",
+        "useMarketplaceSelected": "Use the marketplace stock ({{count}})",
+        "useOurs": "Send the store stock",
+        "useOursHint": "The marketplace listing's stock becomes your store's quantity.",
+        "useOursFor": "Send the store stock: {{title}}",
+        "useOursSelected": "Send the store stock ({{count}})",
+        "zeroTitle": "Send the store stock?",
+        "zeroText": "{{count}} of the selected products have 0 in your store. If you send it, these listings go out of stock on {{name}} and cannot be sold.",
+        "zeroConfirm": "Send stock",
+        "noLocation": "No warehouse was found to write the marketplace's stock to. Add a warehouse on the Warehouses page and check it is linked to the {{name}} sales channel, or send the store stock.",
+        "openLocations": "Open warehouses",
+        "kitNote": "{{count}} products are bundles (made of several items) and were not changed. Enter their stock on the product page.",
+        "done": {
+          "marketplace": "Took the marketplace stock for {{count}} products; sync has started.",
+          "ours": "Sending the store stock for {{count}} products."
+        },
+        "empty": "No products wait for a stock choice."
+      }
     }
+  },
+  "signInLockout": {
+    "message_one": "Too many failed attempts. Try again in {{count}} minute.",
+    "message_other": "Too many failed attempts. Try again in {{count}} minutes."
   }
 }

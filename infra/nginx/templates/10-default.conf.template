@@ -28,8 +28,9 @@ server {
     }
 }
 
-# https for a name no other server claims: a bound own domain (storefront,
-# 50-storefront.conf) or nothing. The certificate is the asked-for name's
+# https for a name no other server claims: a bound own domain (its
+# storefront at its numbered alias, domains.map: domain → Mağaza No) or
+# nothing. The certificate is the asked-for name's
 # own file; a name without one fails the handshake, an unbound name with a
 # file still gets 444.
 server {

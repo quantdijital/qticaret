@@ -19,7 +19,7 @@ const FLAG = "test.platform_sample"
 // adr/0069: the first business flag, on by default
 const VIDEOS = "catalog.product_videos"
 const AI_OWN_KEYS = "ai.own_keys"
-// adr/0085: AI with the platform's credits, off by default
+// adr/0085 Ek 2026-12-03: own keys a privilege (off), the platform's credits the default (on)
 const AI_PLATFORM_CREDITS = "ai.platform_credits"
 // docs/24 D1: foreign sales and an accepted rate jump, off until the platform admin says so
 const INTERNATIONAL_READY = "sales.international_ready"
@@ -140,8 +140,8 @@ medusaIntegrationTestRunner({
       // adr/0069: the product videos flag is listed first, at its default
       expect(detail.features).toEqual([
         expect.objectContaining({ key: VIDEOS, value: true }),
-        expect.objectContaining({ key: AI_OWN_KEYS, value: true }),
-        expect.objectContaining({ key: AI_PLATFORM_CREDITS, value: false }),
+        expect.objectContaining({ key: AI_OWN_KEYS, value: false }),
+        expect.objectContaining({ key: AI_PLATFORM_CREDITS, value: true }),
         expect.objectContaining({ key: INTERNATIONAL_READY, value: false }),
         expect.objectContaining({ key: ACCEPT_RATE_JUMP, value: false }),
         expect.objectContaining({ key: TRENDYOL, value: false }),
@@ -150,8 +150,8 @@ medusaIntegrationTestRunner({
       ])
       expect(detail.platform_flags).toEqual([
         { key: VIDEOS, default: true },
-        { key: AI_OWN_KEYS, default: true },
-        { key: AI_PLATFORM_CREDITS, default: false },
+        { key: AI_OWN_KEYS, default: false },
+        { key: AI_PLATFORM_CREDITS, default: true },
         { key: INTERNATIONAL_READY, default: false },
         { key: ACCEPT_RATE_JUMP, default: false },
         { key: TRENDYOL, default: false },
@@ -163,6 +163,18 @@ medusaIntegrationTestRunner({
       expect((await call.delete(`${path}/${FLAG}`, operator)).status).toBe(404)
       expect((await call.delete(`${path}/catalog.addons`, owner)).status).toBe(404)
       expect((await latest(tenant.id))?.document.platform_flags[FLAG]).toBe(false)
+    })
+
+    it("grants one shop its own AI keys, a privilege off by default (adr/0085 Ek 2026-12-03)", async () => {
+      const { tenant } = await shopOnPackage({})
+      const path = `/admin/cp/tenants/${tenant.id}/feature-overrides`
+      const body = { key: AI_OWN_KEYS, enabled: true, reason: "Seçilmiş mağaza" }
+
+      expect((await call.post(path, body, readonly)).status).toBe(403)
+      expect((await call.post(path, body, operator)).status).toBe(200)
+      expect((await latest(tenant.id))?.document.platform_flags[AI_OWN_KEYS]).toBe(true)
+      expect((await call.delete(`${path}/${AI_OWN_KEYS}`, operator)).status).toBe(200)
+      expect((await latest(tenant.id))?.document.platform_flags[AI_OWN_KEYS]).toBe(false)
     })
 
     it("refuses a package flag the shared list does not have", async () => {

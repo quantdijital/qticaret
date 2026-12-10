@@ -105,6 +105,8 @@ const VARIANTS: Record<string, [string, Vars][]> = {
     ["code only", { ...verify, verifyUrl: null, expiresAt: null }],
   ],
   "account.migration_invite": [["sample", sample("account.migration_invite")]],
+  // An account here already: the sign-in page, the same key, its own words (PR #710 security review M2)
+  "account.migration_invite_sign_in": [["sample", sample("account.migration_invite_sign_in")]],
   "stock.alert_confirm": [["sample", sample("stock.alert_confirm")]],
   "stock.back_in_stock": [
     ["sample", sample("stock.back_in_stock")],

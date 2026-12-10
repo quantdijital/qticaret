@@ -89,10 +89,18 @@ export function TenantPage() {
               <DangerMenu shop={shop} />
             </div>
           }
-          description={t("tenants.detail.line", {
-            address: primary,
-            date: formatDate(shop.tenant.created_at),
-          })}
+          description={
+            shop.tenant.panel_hostname
+              ? t("tenants.detail.linePanel", {
+                  address: primary,
+                  panel: shop.tenant.panel_hostname,
+                  date: formatDate(shop.tenant.created_at),
+                })
+              : t("tenants.detail.line", {
+                  address: primary,
+                  date: formatDate(shop.tenant.created_at),
+                })
+          }
           back={back}
         />
         <ShopOperation tenantId={shop.tenant.id} />

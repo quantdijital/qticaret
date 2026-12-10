@@ -2,6 +2,7 @@ import "server-only"
 import { cache } from "react"
 import { currentWholesale } from "../account/wholesale"
 import { cookieConsent } from "../legal/cookies"
+import { storefrontEnv } from "../env"
 import { siteSeo } from "../store-api/requests"
 import type { AllowedTags } from "./client"
 import { allowedTags, measureConsentOf } from "./consent"
@@ -32,7 +33,12 @@ export const analyticsTags = cache(async (): Promise<AllowedTags> => {
   ])
   const measure = measureConsentOf(consent)
   const tags = allowedTags(trackingIdsOf(site?.tracking), measure)
-  return { ...tags, adSignals: measure.marketing, amounts }
+  return {
+    ...tags,
+    adSignals: measure.marketing,
+    amounts,
+    platformDomains: storefrontEnv().PLATFORM_DOMAINS ?? [],
+  }
 })
 
 /** Whether this request's visitor's events carry amounts: a page's word for `TrackEvents`. */

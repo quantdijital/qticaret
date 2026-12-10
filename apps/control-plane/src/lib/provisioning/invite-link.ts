@@ -14,9 +14,9 @@ import type { ProvisionTarget, TenantProvisioner } from "./provisioner"
  *   its backend port + 1000 (`PANEL_PORT=<port + 1000>
  *   PANEL_BACKEND_URL=http://localhost:<port> pnpm --filter panel dev`); the
  *   development panel on 5173 talks to the main shop and could not accept it
- * - Docker: `https://<shop no>.panel.<platform domain>` (adr/0091 §3: one
- *   panel host per shop, signed into with its Mağaza No), the platform's one
- *   domain setting (`PLATFORM_DOMAIN`), as the shop's own `BACKEND_URL`
+ * - Docker: `https://<code>.<platform domain>` (adr/0091 addendum 2026-12-02
+ *   §1: one panel host per shop, its code the slug), the platform's domain
+ *   setting (`PLATFORM_DOMAIN`), as the shop's own `BACKEND_URL`
  */
 
 export const LOCAL_PANEL_OFFSET = 1000
@@ -33,9 +33,9 @@ export function shopPanelOrigin(
   if (target.shop_no === undefined) {
     throw new ProvisioningError("provisioning.no_panel_host")
   }
-  // The same origin the shop was given (docker/shop-env.ts): its number checked there
+  // The same origin the shop was given (docker/shop-env.ts): its number and code checked there
   return panelOrigin(
-    dockerShopOf({ tenant_id: target.tenant_id, shop_no: target.shop_no }),
+    dockerShopOf({ tenant_id: target.tenant_id, shop_no: target.shop_no, slug: target.slug }),
     platformDomain()
   )
 }

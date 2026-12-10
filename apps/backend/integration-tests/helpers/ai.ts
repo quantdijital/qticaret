@@ -6,7 +6,7 @@ import { AI_MODULE } from "../../src/modules/ai"
 import type AiModuleService from "../../src/modules/ai/service"
 import { CONTENT_DRAFTS_MODULE } from "../../src/modules/content-drafts"
 import type ContentDraftsModuleService from "../../src/modules/content-drafts/service"
-import { AI_OWN_KEYS } from "../../src/modules/platform-settings/features"
+import { AI_OWN_KEYS, AI_PLATFORM_CREDITS } from "../../src/modules/platform-settings/features"
 import { doc, signed } from "./control-plane"
 import type { HttpClient } from "./http"
 import { settle } from "./http"
@@ -43,7 +43,10 @@ export async function pushPlan(
   http: HttpClient,
   ownKeys: boolean,
   limits: Partial<PlanLimits> = {},
-  /** Other platform flags the package sets (e.g. `ai.platform_credits`). */
+  /**
+   * Other platform flags the package sets (e.g. `ai.platform_credits`); the
+   * credits stay off unless named, so a spec about the own key sees it alone
+   */
   flags: Record<string, boolean> = {}
 ): Promise<void> {
   const all = { ...NO_LIMITS }
@@ -53,7 +56,7 @@ export async function pushPlan(
       signed(
         doc(nextSerial(), {
           limits: { ...all, ...limits },
-          platform_flags: { ...flags, [AI_OWN_KEYS]: ownKeys },
+          platform_flags: { [AI_PLATFORM_CREDITS]: false, ...flags, [AI_OWN_KEYS]: ownKeys },
         })
       )
     )

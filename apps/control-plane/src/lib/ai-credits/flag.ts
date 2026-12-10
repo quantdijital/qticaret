@@ -10,7 +10,8 @@ export const PLATFORM_CREDITS_FLAG = "ai.platform_credits"
 /**
  * The shop's `ai.platform_credits` as its plan document says it, whatever
  * its status: its own exception while it holds, else its package's, else
- * the list's default (off). A shop on no package has no document: off.
+ * the list's default (on since adr/0085 Ek 2026-12-03). A shop on no
+ * package has no document: off.
  * The gateway adds the status (`platformCreditsOn`); the owner's wallet
  * screen shows the two apart (P3d).
  */

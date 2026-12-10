@@ -1,6 +1,5 @@
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Link, useNavigate, useSearch } from "@tanstack/react-router"
-import { useQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { useForm } from "react-hook-form"
 import { useTranslation } from "react-i18next"
@@ -13,9 +12,10 @@ import type { MfaChallenge } from "@/features/auth/api/me"
 import { AuthHeading, AuthShell } from "@/features/auth/components/auth-shell"
 import { CodeStep } from "@/features/auth/components/code-step"
 import { PasswordInput } from "@/features/auth/components/password-input"
-import { publicConfigQuery, useStaffTurnstile } from "@/features/auth/components/staff-turnstile"
+import { useStaffTurnstile } from "@/features/auth/components/staff-turnstile"
 import { isTurnstileRefusal } from "@/features/auth/api/gated-post"
 import { errorText, isUnauthorized } from "@/lib/errors"
+import { lockoutText } from "@/features/auth/sign-in-lockout"
 
 const schema = z.object({
   email: z.email({ message: "login.required" }),
@@ -31,8 +31,6 @@ export function LoginPage() {
   const turnstile = useStaffTurnstile("staff_login")
   const login = useLogin(turnstile.gate)
   const [challenge, setChallenge] = useState<MfaChallenge | null>(null)
-  // The shop's Mağaza No under the box (owner decision 2026-11-29): which shop this is
-  const shopNo = useQuery(publicConfigQuery()).data?.shop_no ?? null
   const done = () => void navigate({ to: redirect ?? "/" })
   const form = useForm<Form>({
     resolver: zodResolver(schema),
@@ -52,25 +50,19 @@ export function LoginPage() {
     })
   })
   const failure = login.error
-    ? isUnauthorized(login.error)
-      ? t("login.failed")
-      : isTurnstileRefusal(login.error)
-        ? t("login.turnstile.failed")
-        : errorText(t, login.error)
+    ? (lockoutText(t, login.error) ??
+      (isUnauthorized(login.error)
+        ? t("login.failed")
+        : isTurnstileRefusal(login.error)
+          ? t("login.turnstile.failed")
+          : errorText(t, login.error)))
     : null
 
   return (
     <AuthShell
       after={
         challenge ? null : (
-          <div className="flex flex-col gap-1 text-center text-[13px] text-muted-foreground">
-            <p>{t("login.noAccount")}</p>
-            {shopNo ? (
-              <p data-testid="login-shop-no" className="tabular-nums">
-                {t("shopNo.line", { no: shopNo })}
-              </p>
-            ) : null}
-          </div>
+          <p className="text-center text-[13px] text-muted-foreground">{t("login.noAccount")}</p>
         )
       }
     >

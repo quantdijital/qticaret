@@ -23,6 +23,7 @@ const PROVIDER_NAMES: Readonly<Record<CredentialProviderName, string>> = {
   meta: "Meta",
   ga4: "Google Analytics 4",
   shopify: "Shopify",
+  woocommerce: "WooCommerce",
   birfatura: "BirFatura",
   smtp: "SMTP",
   deepseek: "DeepSeek",

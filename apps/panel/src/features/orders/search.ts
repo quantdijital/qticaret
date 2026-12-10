@@ -59,6 +59,8 @@ export const orderListSearchSchema = z.object({
   to: day,
   customer: z.string().trim().min(1).max(64).optional().catch(undefined),
   page: z.coerce.number().int().min(1).max(10_000).optional().catch(undefined),
+  /** Siparişler > Önceki platform: the old platform's archive (its own `q` and `page`). */
+  part: z.enum(["legacy"]).optional().catch(undefined),
 })
 
 export type OrderListSearch = z.infer<typeof orderListSearchSchema>
@@ -99,6 +101,7 @@ export const cleanSearch = (search: OrderListSearch): OrderListSearch => {
     to: search.to,
     customer: search.customer === "" ? undefined : search.customer,
     page: search.page && search.page > 1 ? search.page : undefined,
+    part: search.part,
   }
 }
 

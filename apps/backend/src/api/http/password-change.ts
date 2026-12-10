@@ -10,6 +10,7 @@ import { clearUnconfirmedDetailsWorkflow } from "../../workflows/account/clear-u
 import { bearerTokenOf, claimsOf } from "./bearer"
 import { rejectRequest } from "./reject"
 import { forgetPasswordChange } from "./password-epoch-cache"
+import { reauthWindowStore } from "../../lib/staff/reauth-window"
 
 /**
  * A changed password ends what was signed in before it (F15.1, F14
@@ -70,6 +71,15 @@ export function notePasswordChange(
       })
       // Before the clearing below, so a failure there cannot keep an old sign-in alive
       forgetPasswordChange(identity.id)
+      // A staff member's step-up windows end with the old password (adr/0040 Ek 2026-12-07)
+      const userId = identity.app_metadata?.["user_id"]
+      if (typeof userId === "string" && userId !== "") {
+        await reauthWindowStore()
+          .endAll(userId)
+          .catch((error: unknown) => {
+            logger.warn({ event: "staff.reauth_window_end_failed", err: errorSummary(error) })
+          })
+      }
       // An account its login never confirmed: what was typed into it is not the owner's
       const customerId = identity.app_metadata?.["customer_id"]
       if (typeof customerId === "string" && customerId !== "") {

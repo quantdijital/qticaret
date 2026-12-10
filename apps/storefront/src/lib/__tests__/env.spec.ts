@@ -43,3 +43,22 @@ describe("the panel that frames previews (adr/0049)", () => {
     ).toContain("frame-ancestors 'self' https://p.ornek.com")
   })
 })
+
+describe("the platform's domains (adr/0091 addendum 2026-12-02 §4.1)", () => {
+  it("reads a list of domain names, lower-cased; unset, none", () => {
+    expect(
+      parseStorefrontEnv({ ...BASE, PLATFORM_DOMAINS: "Platform.example, vitrin.example" })
+        .PLATFORM_DOMAINS
+    ).toEqual(["platform.example", "vitrin.example"])
+    expect(parseStorefrontEnv(BASE).PLATFORM_DOMAINS).toBeUndefined()
+  })
+
+  it.each(["https://platform.example", "localhost", "platform.example/x"])(
+    "refuses %j",
+    (value) => {
+      expect(() => parseStorefrontEnv({ ...BASE, PLATFORM_DOMAINS: value })).toThrow(
+        /PLATFORM_DOMAINS: must be domain names/
+      )
+    }
+  )
+})

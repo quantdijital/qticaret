@@ -8,6 +8,7 @@ import { n11Fulfillment } from "./fulfillment"
 import { N11_LISTING_RULES, n11Listings } from "./listings"
 import { fetchN11Orders, getN11Order, getN11OrderPackages } from "./orders"
 import { n11StockPrice } from "./stock-price"
+import { readN11Products } from "./products"
 import { pollN11Task } from "./tasks"
 
 /**
@@ -76,6 +77,7 @@ export function createN11Adapter(
     pushListings: (_market, items) => listings.push(items),
     pollListings: (_market, ref) => pollN11Task(api, credentials, ref),
     readListings: (_market, query) => listings.read(query),
+    readRemoteProducts: (_market, query) => readN11Products(api, credentials, query),
     pushStockPrice: (_market, items) => stockPrice.push(items),
     pollStockPrice: (_market, ref) => pollN11Task(api, credentials, ref),
     fetchOrders: (_market, window) => fetchN11Orders(api, credentials, window),

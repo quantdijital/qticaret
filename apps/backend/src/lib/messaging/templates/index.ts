@@ -1,4 +1,4 @@
-import { migrationInvite, passwordReset, verifyEmail } from "./account"
+import { migrationInvite, migrationInviteSignIn, passwordReset, verifyEmail } from "./account"
 import {
   bookingCancelled,
   bookingConfirmed,
@@ -41,15 +41,22 @@ import {
   staffPasswordReset,
   staffSeoDigest,
 } from "./staff"
-import { staffAccountChanged, staffEmailConfirm } from "./staff-account"
+import { staffAccountChanged, staffEmailConfirm, staffSignInLocked } from "./staff-account"
 import { staffPaymentIssue } from "./staff-payment-issue"
 import { staffMarketplaceIssues } from "./staff-marketplace-issues"
 import { staffSmtpRejections } from "./staff-smtp-rejections"
 import { staffSupportAccess } from "./staff-support-access"
 import { staffSupportReply } from "./staff-support-reply"
+import { staffAiCredits } from "./staff-ai-credits"
 import { staffStockShort } from "./staff-stock-short"
+import { staffSummary } from "./staff-summary"
 
-export type { MigrationInviteVars, ResetVars, VerifyVars } from "./account"
+export type {
+  MigrationInviteSignInVars,
+  MigrationInviteVars,
+  ResetVars,
+  VerifyVars,
+} from "./account"
 export type { AnnouncementVars } from "./marketing"
 export type {
   BookingCancelVars,
@@ -90,10 +97,15 @@ export type {
   StaffSeoVars,
   StaffStockVars,
 } from "./staff"
-export type { StaffAccountVars, StaffEmailConfirmVars } from "./staff-account"
+export type {
+  StaffAccountVars,
+  StaffEmailConfirmVars,
+  StaffSignInLockedVars,
+} from "./staff-account"
 export type { StaffPaymentIssueVars } from "./staff-payment-issue"
 export type { StaffMarketplaceIssuesVars } from "./staff-marketplace-issues"
 export type { StaffStockShortVars } from "./staff-stock-short"
+export type { StaffSummaryVars } from "./staff-summary"
 export type { StaffSupportAccessVars } from "./staff-support-access"
 export type { Brand, EmailContent, EmailContext, MessageKind, MessageTemplate } from "./types"
 
@@ -123,6 +135,8 @@ export const MESSAGE_TEMPLATES = {
   "account.verify_email": verifyEmail,
   // F14.5 (adr/0042 §6): a moved customer asked to open their account here
   "account.migration_invite": migrationInvite,
+  // PR #710 (M2): the same invitation for an address with an account here, to sign in and claim
+  "account.migration_invite_sign_in": migrationInviteSignIn,
   "payment.failed": paymentFailed,
   // adr/0025 Ek 2026-11-03: a sold gift card, to its recipient
   "gift_card.issued": giftCardIssued,
@@ -141,6 +155,7 @@ export const MESSAGE_TEMPLATES = {
   "staff.low_stock": staffLowStock,
   // adr/0026 Ek 2026-11-06: a paid order placed short of stock
   "staff.stock_short": staffStockShort,
+  "staff.summary": staffSummary,
   // Security review 2026-11-09: a paid cart stuck, refunded before its order, a raise lowered back
   "staff.payment_issue": staffPaymentIssue,
   // docs/entegrasyonlar/pazaryeri-standardi.md §3: a channel's trouble, grouped by the hour or a day
@@ -157,9 +172,13 @@ export const MESSAGE_TEMPLATES = {
   "staff.support_access": staffSupportAccess,
   // adr/0061 Ek "Destek talepleri": the platform's support answered a request
   "staff.support_reply": staffSupportReply,
+  // "Kredi azalınca haber ver": the platform's AI credits low or gone, to each owner
+  "staff.ai_credits": staffAiCredits,
   // The owner, 2026-11-06: a staff member's own address confirmed, their password or address changed
   "staff.email_confirm": staffEmailConfirm,
   "staff.account_changed": staffAccountChanged,
+  // adr/0091 Ek 2026-12-02 §4.3: a staff login locked after failed sign-ins
+  "staff.sign_in_locked": staffSignInLocked,
   // adr/0050: a bulk e-mail or SMS, to one consented recipient
   "marketing.campaign": campaignMessage,
   // adr/0051 §7: a payment link staff made, to the customer who asked for the order

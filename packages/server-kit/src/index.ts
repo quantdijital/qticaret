@@ -86,6 +86,28 @@ export {
   scopedProofsLocked,
 } from "./security/proofs"
 export { STEP_UP_TTL_MS, checkStepUpProof, issueStepUpProof, stepUpKey } from "./security/step-up"
+export {
+  SIGN_IN_LOCK_POLICY,
+  applyAttempt,
+  createMemorySignInLockStore,
+  createRedisSignInLockStore,
+  lockFor,
+  withSignInLockFallback,
+} from "./security/sign-in-lock"
+export type {
+  LockRedisClient,
+  SignInAttempt,
+  SignInLockPolicy,
+  SignInLockState,
+  SignInLockStore,
+} from "./security/sign-in-lock"
+export { signInEmailOf, signInLockGuard } from "./security/sign-in-lock-guard"
+export type {
+  FinishingResponse,
+  LockedEvent,
+  SignInIdentity,
+  SignInLockGuardOptions,
+} from "./security/sign-in-lock-guard"
 export type { StepUpCheck } from "./security/step-up"
 export { REDACTED, isSensitiveKey, redactDeep, redactText } from "./logging/redact"
 export { errorSummary } from "./logging/error-summary"
@@ -97,6 +119,16 @@ export { raceAbort, systemResolver } from "./http/resolver"
 export type { Resolver } from "./http/resolver"
 export { authIdentityField, authRouteKind } from "./http/auth-routes"
 export type { AuthRouteKind } from "./http/auth-routes"
+export {
+  HOST_COOKIE_PREFIX,
+  assertSessionCookie,
+  hasCookie,
+  regenerateSession,
+  rotateSessionAtSignIn,
+  sessionCookieName,
+  sessionCookieProblem,
+} from "./http/session-cookie"
+export type { SessionCookieConfig } from "./http/session-cookie"
 export { HSTS_HEADER, REQUEST_ID_HEADER, SECURITY_HEADERS, isValidRequestId } from "./http/headers"
 export { INTERNAL_ERROR_BODY, classifyDbMessage } from "./http/error-body"
 export type { DbErrorKind } from "./http/error-body"
@@ -123,6 +155,7 @@ export { createRedisClient } from "./redis/client"
 export { tenantNamespace } from "./redis/namespace"
 export { TAX_ID_KINDS, detectTaxIdKind, isValidTckn, isValidVkn, maskTaxId } from "./tr/tax-id"
 export type { TaxIdKind } from "./tr/tax-id"
+export { istanbulDateTime } from "./tr/date-time"
 export {
   EnvValidationError,
   NODE_ENVS,

@@ -1,7 +1,7 @@
 import type { MedusaContainer } from "@medusajs/framework/types"
 import { StepResponse, createStep } from "@medusajs/framework/workflows-sdk"
 import { publicUploadUrl } from "../../files/public-upload"
-import { ValidationError } from "../../../lib/errors"
+import { ConflictError, ValidationError } from "../../../lib/errors"
 import { refuseSvgImages } from "../../../lib/media/svg-use"
 import { seoTextHash } from "../../../lib/seo"
 import { CATALOG_LOCALE } from "../../../lib/seo/locales"
@@ -23,6 +23,27 @@ interface UpsertSeoMetaBase {
   values: { [K in keyof SeoValues]?: SeoValues[K] | undefined }
   /** The state asked for a language row (adr/0089 §4). */
   translation_status?: TranslationStatus
+  /**
+   * Each named field must hold this value as the page's lock is held (null:
+   * empty), else nothing is written (`seo.changed_meanwhile`): a write
+   * meant only for an empty field, or an undo only for its own text, never
+   * overwrites a hand's save in between (PR #701 security review D3).
+   */
+  expected?: Partial<Record<"seo_title" | "seo_description", string | null>>
+}
+
+const blank = (value: string | null | undefined): boolean =>
+  value === null || value === undefined || value.trim() === ""
+
+/** Whether the stored row still holds what the caller expects. */
+export function holdsExpected(
+  stored: Partial<Pick<SeoValues, "seo_title" | "seo_description">> | null,
+  expected: UpsertSeoMetaBase["expected"]
+): boolean {
+  return Object.entries(expected ?? {}).every(([field, want]) => {
+    const now = stored?.[field as "seo_title" | "seo_description"] ?? null
+    return want === null ? blank(now) : now === want
+  })
 }
 
 /**
@@ -107,6 +128,10 @@ export const planSeoMetaStep = createStep(
       input.entity_id,
       locale
     )
+    // Read under the page's lock (the workflow takes it first): a save in between is seen
+    if (!holdsExpected(stored, input.expected)) {
+      throw new ConflictError("seo.changed_meanwhile")
+    }
     if (changed.og_image_override) {
       await assertOwnFile(container, changed.og_image_override)
     }

@@ -3,6 +3,7 @@ import { sealForRequest } from "../../../../../lib/staff/account"
 import { changeStaffPasswordWorkflow } from "../../../../../workflows/staff/account"
 import { newPasswordBinding } from "../../../../../workflows/staff/account-steps"
 import { provedLoginOf } from "../../../../http/own-password"
+import { endReauthWindows } from "../../../../http/reauth-window"
 import { endOtherSessions, renewSession } from "../../../../http/staff-sessions"
 import type { AdminPostStaffPasswordType } from "../../validators"
 
@@ -27,6 +28,8 @@ export async function POST(
       sealed_password: sealForRequest(req.validatedBody.new_password, newPasswordBinding(userId)),
     },
   })
+  // A step-up window opened before the change ends with it (adr/0040 Ek 2026-12-07)
+  await endReauthWindows(userId)
   const ended = await endOtherSessions(req, userId)
   await renewSession(req, userId)
   res.json({ changed: true, sessions_ended: ended })

@@ -20,6 +20,9 @@ import { emptyCounts } from "./report"
 import type { KindCounts, ReportProblem, RunCounts } from "./report"
 import { migrateReviews } from "./reviews"
 import { moveContent, takesNote } from "./run-content"
+import { ProblemRows } from "./problems"
+import { movePeople } from "./run-people"
+import type { PagedRunOptions, PeopleResult } from "./run-people"
 import { moveProducts } from "./run-products"
 import { RunPhases, weighted } from "./run-phase"
 import { inventoryFromItems } from "./urls"
@@ -88,14 +91,23 @@ export async function runMigration(
   mode: "check" | "apply",
   defaults: PackageDefaults | null,
   hooks: MigrationHooks,
-  kinds: readonly RunKind[] = RUN_KINDS
-): Promise<{ counts: RunCounts; productRows: SheetCell[][]; problems: ReportProblem[] }> {
+  kinds: readonly RunKind[] = RUN_KINDS,
+  /** A paged source's run: the run's own source name (its cursor's) and the owner's start date. */
+  pagedRun: PagedRunOptions | null = null
+): Promise<{
+  counts: RunCounts
+  productRows: SheetCell[][]
+  problems: ReportProblem[]
+  /** A paged source's customers and orders: their counts and whether the run paused. */
+  people?: PeopleResult
+}> {
   const apply = mode === "apply"
   const takes = (kind: RunKind) => kinds.includes(kind)
   const migration = container.resolve<MigrationModuleService>(MIGRATION_MODULE)
   const phases = new RunPhases(migration, runId, kinds)
   const counts = {} as RunCounts
-  const problems: ReportProblem[] = []
+  // Capped: past MAX_PROBLEM_ROWS a row is only counted by reason (problems.ts)
+  const problems: ReportProblem[] = new ProblemRows()
   const keep = async (kind: keyof RunCounts, values: Partial<KindCounts>) => {
     counts[kind] = counted(values)
     await migration.count(runId, kind, { ...counts[kind] })
@@ -186,37 +198,19 @@ export async function runMigration(
     await migration.count(runId, "category", { ...covers.counts })
   }
 
-  const customers = await migrateCustomers(
-    container,
-    source.id,
-    runId,
-    takes("customer") ? await listOf(source.customers(), beat("customer")) : [],
-    apply,
-    step("customer", "customer")
-  )
-  if (takes("customer")) {
-    problems.push(
-      ...customers.problems.map((problem) => ({ ...problem, kind: "customer" as const }))
-    )
-    await keep("customer", customers.counts)
-    await keep("consent", { read: customers.counts.consents, created: customers.counts.consents })
-  }
-
-  if (takes("order")) {
-    const orders = await migrateOrders(
-      container,
-      source.id,
-      await listOf(source.orders(), beat("order")),
-      customers.ids,
-      apply,
-      step("order", "order")
-    )
-    await keep("order", {
-      read: orders.read,
-      created: orders.added,
-      found: orders.read - orders.added,
-    })
-  }
+  // A paged source (WooCommerce) writes its customers and orders as it reads them
+  const people = source.paged
+    ? await movePeople(container, source, {
+        runId,
+        apply,
+        takes,
+        keep,
+        problems,
+        progress: { customer: step("customer", "customer"), order: step("order", "order") },
+        options: pagedRun ?? { runSource: "woocommerce", since: null },
+      })
+    : null
+  const customerIds = people ? new Map<string, string>() : await moveCustomersAndOrders()
 
   if (takes("review")) {
     const reviews = await migrateReviews(
@@ -224,7 +218,7 @@ export async function runMigration(
       source.id,
       await listOf(source.reviews(), beat("review")),
       new Set(products.map((product) => product.source_key)),
-      customers.ids,
+      customerIds,
       apply,
       step("review", "review"),
       hooks.audit
@@ -257,5 +251,41 @@ export async function runMigration(
   for (const kind of [...MIGRATION_KINDS, "consent", "attribute"] as const) {
     own[kind] ??= emptyCounts()
   }
-  return { counts, productRows, problems }
+  return { counts, productRows, problems, ...(people ? { people } : {}) }
+
+  /** The customers and their old orders of a source that gives them as lists (every other source). */
+  async function moveCustomersAndOrders(): Promise<Map<string, string>> {
+    const customers = await migrateCustomers(
+      container,
+      source.id,
+      runId,
+      takes("customer") ? await listOf(source.customers(), beat("customer")) : [],
+      apply,
+      step("customer", "customer")
+    )
+    if (takes("customer")) {
+      problems.push(
+        ...customers.problems.map((problem) => ({ ...problem, kind: "customer" as const }))
+      )
+      await keep("customer", customers.counts)
+      await keep("consent", { read: customers.counts.consents, created: customers.counts.consents })
+    }
+
+    if (takes("order")) {
+      const orders = await migrateOrders(
+        container,
+        source.id,
+        await listOf(source.orders(), beat("order")),
+        customers.ids,
+        apply,
+        step("order", "order")
+      )
+      await keep("order", {
+        read: orders.read,
+        created: orders.added,
+        found: orders.read - orders.added,
+      })
+    }
+    return customers.ids
+  }
 }

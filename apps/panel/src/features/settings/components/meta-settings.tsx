@@ -11,6 +11,7 @@ import {
   AccountFooter,
   SecretField,
 } from "@/features/settings/components/account-form"
+import { MetaDomainNote } from "@/features/settings/components/meta-domain-note"
 import { metaFormSchema, metaFormValues, metaSaveBody } from "@/features/settings/conversions"
 import type { MetaFormValues } from "@/features/settings/conversions"
 import { nothingStored } from "@/features/settings/payments"
@@ -52,6 +53,7 @@ export function MetaSettings({
     >
       <LeaveGuard when={isDirty && !actions.save.isPending} />
       <AccountAlert provider="meta" state={state} keyConfigured={keyConfigured} ns={N} />
+      <MetaDomainNote />
       <FormSection title={t(`${S}.keys.title`)} description={t(`${S}.keys.description`)}>
         <fieldset disabled={locked} className="flex min-w-0 flex-col gap-5">
           <div className="grid gap-5 sm:grid-cols-2">

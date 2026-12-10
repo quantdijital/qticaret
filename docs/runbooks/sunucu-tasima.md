@@ -68,7 +68,7 @@ Beklenen kesinti: birimlerin boyutu ÷ iki sunucu arasındaki hız + ~5 dk. İlk
 ## Doğrulama listesi
 
 - [ ] `$C ps`: bütün servisler `healthy`; `qt-docker-user --print` kuralları gösteriyor.
-- [ ] Her mağaza: `https://<no>.panel.<domain>/health` 200; panelde giriş; son sipariş listede.
+- [ ] Her mağaza: `https://<kod>.<domain>/health` 200; panelde giriş; son sipariş listede; yedek vitrin adı (`<kod>.<vitrin-alan-adı>` ya da `<kod>-vitrin.<domain>`) açılıyor. Kapsayıcılar yeni sunucuda provisioner'ın başlatmasıyla açılır; numaralı ve kodlu takma adlar (`s<no>.<bölge>`, `<kod>.k.<bölge>`, `s<no>-web.<bölge>`, `<kod>.v.<bölge>`) onunla gelir.
 - [ ] Vitrin ana sayfası ve bir ürün sayfası; bir görsel `files.<domain>`'den geliyor.
 - [ ] Panelde bir görsel yükleme (depoya yazma) çalışıyor.
 - [ ] Üst panel: mağazaların sürümü ve son itme/çekme durumu; `cp-plan-reconcile` hatasız.

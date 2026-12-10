@@ -1,13 +1,21 @@
 /**
  * Feature flags (adr/0012). Code reads flags, never sector names; each phase
  * adds its own (`payments.cash_on_delivery` F6, `seo.publish_gate` F3.13...). A flag
- * a tenant changes in the admin is `owner: "tenant"`; one that provisioning
- * sets (plans, F17) is `owner: "platform"` and read-only in the admin.
+ * a tenant changes in the admin is `owner: "tenant"`. The plan document
+ * (adr/0061 Ek C9) carries the other two: `owner: "platform"`, the
+ * platform's own word (an acknowledgement), read-only in the admin; and
+ * `owner: "package"`, a feature the package grants and the shop then turns
+ * on or off itself (adr/0085 Ek 2026-12-06): in force only while both are on.
  */
 
-export type FeatureOwner = "tenant" | "platform"
+export type FeatureOwner = "tenant" | "platform" | "package"
 
 export interface FeatureDefinition {
+  /**
+   * The value without a stored one: the tenant's choice for `tenant`, the
+   * plan's word for `platform` and the grant for `package` (whose shop
+   * switch is on until the shop turns it off).
+   */
   default: boolean
   owner: FeatureOwner
   /** i18n keys for the admin, under `qticaret.features.` (src/admin/i18n). */
@@ -271,19 +279,19 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
   // the video routes are missing and the storefront shows none, records and files stay
   [PRODUCT_VIDEOS]: {
     default: true,
-    owner: "platform",
+    owner: "package",
     labelKey: "qticaret.features.catalog_product_videos.label",
     descriptionKey: "qticaret.features.catalog_product_videos.description",
   },
-  // adr/0071 §6: a package's feature, on by default; off, AI services can be neither
-  // connected nor checked, and stored keys stay but are not used
+  // adr/0071 §6, adr/0085 Ek 2026-12-03: a privilege the platform grants a shop (its package
+  // or its own exception), off by default; off, AI services can be neither connected nor
+  // checked, and stored keys stay but are not used
   [AI_OWN_KEYS]: {
-    default: true,
-    owner: "platform",
+    default: false,
+    owner: "package",
     labelKey: "qticaret.features.ai_own_keys.label",
     descriptionKey: "qticaret.features.ai_own_keys.description",
   },
-  // adr/0085: a package's feature, off by default; no key of the shop's needed
   // docs/24 D1: off until the platform admin acknowledges the legal preconditions
   [INTERNATIONAL_SALES_READY]: {
     default: false,
@@ -298,23 +306,25 @@ export const FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.free
     labelKey: "qticaret.features.exchange_rates_accept_rate_jump.label",
     descriptionKey: "qticaret.features.exchange_rates_accept_rate_jump.description",
   },
+  // adr/0085 Ek 2026-12-03: the default way AI is paid, on unless a package turns it off;
+  // usable only once a control plane is configured and its status says so
   [AI_PLATFORM_CREDITS]: {
-    default: false,
-    owner: "platform",
+    default: true,
+    owner: "package",
     labelKey: "qticaret.features.ai_platform_credits.label",
     descriptionKey: "qticaret.features.ai_platform_credits.description",
   },
   // adr/0092 §7: the Büyüme package's; off by default
   [MARKETPLACES_TRENDYOL]: {
     default: false,
-    owner: "platform",
+    owner: "package",
     labelKey: "qticaret.features.marketplaces_trendyol.label",
     descriptionKey: "qticaret.features.marketplaces_trendyol.description",
   },
   // adr/0092: sold per shop on its own, like Trendyol; off by default
   [MARKETPLACES_N11]: {
     default: false,
-    owner: "platform",
+    owner: "package",
     labelKey: "qticaret.features.marketplaces_n11.label",
     descriptionKey: "qticaret.features.marketplaces_n11.description",
   },
@@ -362,6 +372,17 @@ const TEST_FEATURES: Readonly<Record<string, FeatureDefinition>> = Object.freeze
     descriptionKey: "qticaret.features.test_platform_sample.description",
   },
 })
+
+/**
+ * Whether the plan document sets the flag: a `platform` flag's value or a
+ * `package` flag's grant, the keys `PLATFORM_FLAGS` (`@qticaret/types`) carries.
+ */
+export const isPlanFlag = (definition: FeatureDefinition | undefined): boolean =>
+  definition !== undefined && definition.owner !== "tenant"
+
+/** Whether the shop's own switch counts for the flag (`tenant`, `package`). */
+export const isShopSwitched = (definition: FeatureDefinition | undefined): boolean =>
+  definition !== undefined && definition.owner !== "platform"
 
 export function featureRegistry(
   env: NodeJS.ProcessEnv = process.env

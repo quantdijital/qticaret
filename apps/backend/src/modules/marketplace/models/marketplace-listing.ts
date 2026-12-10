@@ -49,6 +49,20 @@ export const MarketplaceListing = model
     /** What stood before the awaited batch (kuruş, units): put back if the batch refuses the line. */
     stock_prev_stock: model.number().nullable(),
     stock_prev_price: model.bigNumber().nullable(),
+    /**
+     * Adopted from the marketplace by the product import (adr/0092 Ek
+     * 2026-12-03): no 0 stock goes to it before a stock was sent once or
+     * the shop chose (review C2: a live listing is never zeroed unasked).
+     */
+    zero_guard: model.boolean().default(false),
+    /**
+     * The marketplace's own sale and struck-through price (kuruş) the
+     * product import read on an adopted listing, and the day it adopted
+     * them (`{ sale, list, adopted_on }`, PR #690 review C1/O1): the list
+     * price goes unchanged for `REFERENCE_DAYS` while the sale price
+     * stands, then this is cleared for good. Written only by the import.
+     */
+    marketplace_prices: model.json().nullable(),
   })
   .indexes([
     { on: ["channel", "market", "variant_id"], unique: true, where: "deleted_at IS NULL" },

@@ -25,6 +25,9 @@ coverage/
 # Local file provider uploads (dev and test)
 apps/backend/static/
 
+# AI chat quality reports (`pnpm --filter backend ai:eval`): answers from the shop's data
+apps/backend/.ai-eval/
+
 # Bundles of HTTP integration spec files, written per run (QT_IT_BUNDLE)
 apps/backend/integration-tests/.bundles/
 

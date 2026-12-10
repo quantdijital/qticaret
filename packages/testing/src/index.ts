@@ -136,7 +136,9 @@ export type {
 } from "./n11/fake-server"
 export { FAKE_N11_BRAND, FAKE_N11_COLOR, FAKE_N11_SIZE, fakeN11Catalog } from "./n11/catalog"
 export type { FakeN11Attribute, FakeN11Catalog, FakeN11Category } from "./n11/catalog"
-export { fakeN11Products } from "./n11/products"
+export { fakeN11Products, seedN11Catalog } from "./n11/products"
+export { catalogVariants, fakeMarketplaceCatalog } from "./marketplace-catalog"
+export type { FakeCatalogProduct, FakeCatalogVariant } from "./marketplace-catalog"
 export type { FakeN11Product, FakeN11Products, FakeN11Task, FakeN11TaskLine } from "./n11/products"
 export { fakeAppleAccount, startFakeApple } from "./apple/fake-server"
 export type { FakeApple, FakeAppleAccount, FakeAppleSignIn } from "./apple/fake-server"
@@ -163,6 +165,14 @@ export type {
   FakeShopifyNode,
 } from "./shopify/fake-server"
 export { merchantFeed } from "./shopify/feed"
+export { startFakeWooCommerce } from "./woocommerce/fake-server"
+export type {
+  FakeWooCommerce,
+  FakeWooCommerceCall,
+  FakeWooCommerceData,
+  FakeWooCommerceKey,
+} from "./woocommerce/fake-server"
+export { WOOCOMMERCE_STORE, wooCustomer, wooOrder } from "./woocommerce/store"
 export { startFakeTurkiyeApi } from "./turkiyeapi/fake-server"
 export type { FakeTurkiyeApi } from "./turkiyeapi/fake-server"
 export { FAKE_IDS as TURKIYEAPI_IDS, fakeTurkiyeApiDataset } from "./turkiyeapi/dataset"

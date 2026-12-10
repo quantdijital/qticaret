@@ -75,32 +75,86 @@ medusaIntegrationTestRunner({
       mail.messages.length = 0
     })
 
-    it("asks each moved customer once, none who has an account, linking the sign-up page", async () => {
-      // An account opened before the migration: it needs no invitation
-      await customers().createCustomers({ email: "zaten@example.com", has_account: true })
+    // Security review of PR #710 (M2): an account here is reached only through the signed key's
+    // claim, so its owner is invited too, to sign in, never to a sign-up form their address fails on
+    it("asks each moved customer once: sign-up without an account, sign-in and the claim with one", async () => {
+      // An account opened here before the migration, with the address of a moved customer
+      const store = await createStorefront(getContainer())
+      const account = await registerCustomer(http, store, AYSE)
+      // Kept as written, in another case than the old shop's (`Ayse.Tasinan@Example.com`):
+      // still the same person to the invitation, its counts and the claim
+      await customers().updateCustomers(account.id, { email: "AYSE.Tasinan@example.COM" })
       await move()
+      // Nothing of the old shop reaches the account by its address alone
+      expect(await migration().listLegacyOrders({ customer_id: account.id })).toHaveLength(0)
+      const status = () =>
+        http.get<{ invites: Record<string, number> }>("/admin/migrations/invites", {
+          headers: owner.headers,
+        })
+      // Who the invitations are for, before the owner queues them
+      expect((await status()).data.invites).toMatchObject({
+        queued: 0,
+        no_account: 1,
+        has_account: 1,
+      })
 
       expect((await post("/admin/migrations/invites", {}, owner.plain)).status).toBe(428)
       const queued = await post<{ async_job: SheetJob }>("/admin/migrations/invites", {})
       expect(queued.status).toBe(202)
       const job = await settled(queued.data.async_job.id)
-      expect(job.result_summary).toMatchObject({ queued: 2, sent: 1, stopped: null })
-      const sent = await eventually(
-        () => Promise.resolve(mail.messages.filter((message) => message.to.includes(AYSE))),
-        (messages) => messages.length > 0
+      expect(job.result_summary).toMatchObject({ queued: 2, sent: 2, stopped: null })
+      // The invitations alone, by their idempotency key: signing up also mailed a code
+      const INVITES = ["account.migration_invite:", "account.migration_invite_sign_in:"]
+      const invitesTo = (address: string) =>
+        mail.messages.filter(
+          (message) =>
+            message.to.includes(address) &&
+            INVITES.some((prefix) => (message.headers["X-Qt-Key"] ?? "").startsWith(prefix))
+        )
+      const sentTo = (address: string) =>
+        eventually(
+          () => Promise.resolve(invitesTo(address)),
+          (messages) => messages.length > 0
+        )
+      // No account yet: the sign-up page with the claim key; no address in the link
+      const fresh = await sentTo("zaten@example.com")
+      expect(fresh).toHaveLength(1)
+      expect(fresh[0]?.headers["X-Qt-Template"]).toBe("account.migration_invite")
+      expect(fresh[0]?.html).toContain("https://magaza.example.com/hesap/kayit?davet=")
+      expect(fresh[0]?.html).not.toContain(encodeURIComponent("zaten@example.com"))
+      // An account already: the sign-in page with the same kind of key, its own words
+      const holder = await sentTo(AYSE)
+      expect(holder).toHaveLength(1)
+      expect(holder[0]?.headers["X-Qt-Template"]).toBe("account.migration_invite_sign_in")
+      expect(holder[0]?.subject).toBe("Önceki siparişlerinizi hesabınıza alın")
+      expect(holder[0]?.html).toContain("https://magaza.example.com/hesap/giris?davet=")
+      expect(holder[0]?.html).not.toContain("/hesap/kayit")
+      expect(holder[0]?.html).toContain("almak için giriş yapmanız yeterli")
+      // None of the sign-up invitation's words: no "open your account here", no new password
+      expect(holder[0]?.html).not.toContain("hesabınızı burada açmanızı")
+      expect(holder[0]?.html).not.toContain("yeni bir şifre")
+      expect(holder[0]?.html).not.toContain(encodeURIComponent(AYSE))
+      expect((await status()).data.invites).toMatchObject({ queued: 2, invited: 2, waiting: 0 })
+
+      // Signed in, the key claims: the old orders and address reach the account
+      const token = decodeURIComponent(/davet=([^"&<\s]+)/.exec(holder[0]?.html ?? "")?.[1] ?? "")
+      expect(token).not.toBe("")
+      const taken = await post<{ claimed?: Record<string, number> }>(
+        "/store/customers/me/migration-claim",
+        { token },
+        account.headers
       )
-      expect(sent).toHaveLength(1)
-      // The sign-up page with the claim key; no address in the link
-      expect(sent[0]?.html).toContain("https://magaza.example.com/hesap/kayit?davet=")
-      expect(sent[0]?.html).not.toContain(encodeURIComponent(AYSE))
-      expect(mail.messages.some((message) => message.to.includes("zaten@example.com"))).toBe(false)
-      const status = await http.get<{ invites: Record<string, number> }>(
-        "/admin/migrations/invites",
-        {
-          headers: owner.headers,
-        }
+      expect(taken.status).toBe(200)
+      expect(taken.data.claimed).toMatchObject({ orders: 1, addresses: 1 })
+      const orders = await migration().listLegacyOrders({ customer_id: account.id })
+      expect(orders.map((order) => order.number)).toEqual(["1001"])
+      const [mine] = await customers().listCustomers(
+        { id: account.id },
+        { relations: ["addresses"], take: null }
       )
-      expect(status.data.invites).toMatchObject({ queued: 2, invited: 2, waiting: 0 })
+      expect(mine?.addresses.map((address) => address.address_1)).toEqual(["Atatürk Cd. 1"])
+      // Taken: no longer among who the invitations are for
+      expect((await status()).data.invites).toMatchObject({ no_account: 1, has_account: 0 })
 
       // Started again: nobody new, nobody twice
       const again = await post<{ async_job: SheetJob }>("/admin/migrations/invites", {})
@@ -108,7 +162,8 @@ medusaIntegrationTestRunner({
         queued: 0,
         sent: 0,
       })
-      expect(mail.messages.filter((message) => message.to.includes(AYSE))).toHaveLength(1)
+      expect(invitesTo(AYSE)).toHaveLength(1)
+      expect(invitesTo("zaten@example.com")).toHaveLength(1)
     })
 
     it("gives a moved customer's account what moved only with the invitation's key", async () => {

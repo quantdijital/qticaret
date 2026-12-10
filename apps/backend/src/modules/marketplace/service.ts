@@ -11,6 +11,7 @@ import { MarketplaceBrandMap } from "./models/marketplace-brand-map"
 import { MarketplaceCategoryMap } from "./models/marketplace-category-map"
 import { MarketplaceChannel } from "./models/marketplace-channel"
 import { MarketplaceClaim } from "./models/marketplace-claim"
+import { MarketplaceImportItem, MarketplaceImportRun } from "./models/marketplace-import"
 import { MarketplaceIssue } from "./models/marketplace-issue"
 import { MarketplaceListing } from "./models/marketplace-listing"
 import {
@@ -25,6 +26,8 @@ import { MarketplaceSyncRun } from "./models/marketplace-sync-run"
 import * as core from "./sql-core"
 import { moveClaim, requestPackageCancel } from "./sql-claims"
 import { releaseStockBatch } from "./sql-listings"
+import { claimImportItem, importCounts, importItemsWithWarning } from "./sql-imports"
+import type { ClaimedItem, ImportCountsRow } from "./sql-imports"
 import { claimOrderImport, noteOrderAttempt, ordersToRetry } from "./sql-orders"
 import type { ClaimedOrder, RetryRow } from "./sql-orders"
 import type { ChannelGate, IssueInput, RecordedIssue } from "./sql-core"
@@ -91,6 +94,8 @@ class MarketplaceModuleService extends MedusaService({
   MarketplaceClaim,
   MarketplaceQuestion,
   MarketplaceSettlement,
+  MarketplaceImportRun,
+  MarketplaceImportItem,
 }) {
   /** The channel's catalogue state; nothing read yet reads as never refreshed. */
   @InjectManager()
@@ -319,6 +324,33 @@ class MarketplaceModuleService extends MedusaService({
     @MedusaContext() ctx: Context = {}
   ): Promise<void> {
     await core.noteSync(ctx.transactionManager as Executor, { ...run, market: MARKET }, outcome, at)
+  }
+
+  /** The product import's next item, claimed for one job (adr/0092 Ek 2026-12-03); null when none. */
+  @InjectTransactionManager()
+  async claimImportItem(
+    runId: string,
+    staleBefore: Date,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<ClaimedItem | null> {
+    return claimImportItem(ctx.transactionManager as Executor, runId, staleBefore)
+  }
+
+  /** A product import run's counts, from its items. */
+  @InjectManager()
+  async importCounts(runId: string, @MedusaContext() ctx: Context = {}): Promise<ImportCountsRow> {
+    return importCounts(ctx.manager as Executor, runId)
+  }
+
+  /** A run's items with a warning, by id (the items list's filter). */
+  @InjectManager()
+  async importItemsWithWarning(
+    runId: string,
+    warning: string,
+    cap: number,
+    @MedusaContext() ctx: Context = {}
+  ): Promise<string[]> {
+    return importItemsWithWarning(ctx.manager as Executor, runId, warning, cap)
   }
 
   /** One run's claim on an order row's import (`importing`): the row now, null when not ours. */

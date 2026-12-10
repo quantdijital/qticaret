@@ -79,6 +79,12 @@ export interface BuildContext {
   settings: { vat_rate: number; cargo_company_id: RemoteId | null }
   /** The key the listing was sent under; a different barcode now is `key_changed`. */
   frozenKey: string | null
+  /**
+   * The group the listing is under on the marketplace: a listing adopted
+   * from the seller (adr/0092 Ek 2026-12-03) keeps the seller's own
+   * productMainId on an update; a new one is grouped by our product id.
+   */
+  frozenGroupId?: string | null
   op: "create" | "update"
   now: Date
 }
@@ -176,6 +182,12 @@ function imageIssues(images: readonly ImageSnapshot[], rules: ListingRules): Mar
   return issues
 }
 
+/** The adopted listing's own group on an update; else our product's id. */
+const groupOf = (productId: string, ctx: BuildContext): string => {
+  const frozen = ctx.op === "update" ? (ctx.frozenGroupId?.trim() ?? "") : ""
+  return frozen === "" ? productId : frozen
+}
+
 export function buildListing(
   product: ProductSnapshot,
   variant: VariantSnapshot,
@@ -245,7 +257,7 @@ export function buildListing(
   const sku = variant.sku?.trim() ?? ""
   const content: Omit<ListingPayload, "op" | "images" | "salePrice" | "listPrice" | "quantity"> = {
     key,
-    groupId: product.id,
+    groupId: groupOf(product.id, ctx),
     stockCode: sku === "" ? variant.id : sku,
     title,
     description: product.description,

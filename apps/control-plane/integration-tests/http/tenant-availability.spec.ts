@@ -9,7 +9,7 @@ jest.setTimeout(240 * 1000)
 
 interface Availability {
   platform_domain: string
-  slug?: { value: string; hostname: string; problem: string | null }
+  slug?: { value: string; hostname: string; problem: string | null; lookalike: string | null }
   hostname?: { value: string; problem: string | null }
 }
 
@@ -54,13 +54,13 @@ medusaIntegrationTestRunner({
       expect((await check(`slug=${freshSlug()}`, member)).status).toBe(status)
     })
 
-    it("says a free slug is free, with its subdomain, and is not cached", async () => {
+    it("says a free slug is free, with its storefront host, and is not cached", async () => {
       const slug = freshSlug("kalem")
       const answer = await check(`slug=${slug}`)
 
       expect(answer.body).toEqual({
         platform_domain: "localhost",
-        slug: { value: slug, hostname: `${slug}.localhost`, problem: null },
+        slug: { value: slug, hostname: `${slug}-vitrin.localhost`, problem: null, lookalike: null },
       })
       expect(answer.headers["cache-control"]).toBe("no-store")
     })
@@ -74,6 +74,8 @@ medusaIntegrationTestRunner({
         [
           "slug=ab",
           "slug=www",
+          "slug=files",
+          "slug=kalem-vitrin",
           `slug=${slug}`,
           "hostname=kalem",
           "hostname=kalem.localhost",
@@ -86,6 +88,8 @@ medusaIntegrationTestRunner({
         [
           "cp.slug_invalid",
           "cp.slug_reserved",
+          "cp.slug_reserved",
+          "cp.slug_reserved",
           "cp.slug_taken",
           "cp.domain_invalid",
           "cp.domain_invalid",
@@ -93,7 +97,25 @@ medusaIntegrationTestRunner({
           null,
         ]
       )
-      expect(answers[5]?.body.hostname?.value).toBe("kalemevi.com")
+      expect(answers[7]?.body.hostname?.value).toBe("kalemevi.com")
+    })
+
+    it("counts a deleted shop's slug as taken, and warns of a look-alike", async () => {
+      const gone = await makeTenant(http, owner)
+      const kept = await makeTenant(http, owner)
+      await getContainer()
+        .resolve<TenantsModuleService>(TENANTS_MODULE)
+        .softDeleteTenants([gone.id])
+      // `magaza-<hex>` without its hyphen: the same code to the eye
+      const alike = kept.slug.replace("-", "")
+
+      const deleted = await check(`slug=${gone.slug}`)
+      const warned = await check(`slug=${alike}`)
+      const deletedAlike = await check(`slug=${gone.slug.replace("-", "")}`)
+
+      expect(deleted.body.slug).toMatchObject({ problem: "cp.slug_taken", lookalike: null })
+      expect(warned.body.slug).toMatchObject({ value: alike, problem: null, lookalike: kept.slug })
+      expect(deletedAlike.body.slug).toMatchObject({ problem: null, lookalike: gone.slug })
     })
 
     it("answers both at once, and the platform's domain with neither", async () => {

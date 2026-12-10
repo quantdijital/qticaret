@@ -2,7 +2,7 @@ import type { MedusaContainer } from "@medusajs/framework/types"
 import { ProvisioningError } from "../../lib/provisioning/provisioner"
 import type { ProvisionTarget, TenantCommand } from "../../lib/provisioning/provisioner"
 import { provisioner } from "../../lib/provisioning/provider"
-import { RESERVED_SLUGS, SLUG_PATTERN } from "../../lib/tenants/slug"
+import { slugProblem } from "../../lib/tenants/slug"
 import { publishedKeys } from "../../lib/vault/signing"
 import { issueTenantSecrets } from "../../lib/vault/tenant-secrets"
 import { fleetIn, plansIn, provisioningIn, tenantsIn, vaultIn } from "../modules"
@@ -38,7 +38,7 @@ const targetAt = (where: Where): ProvisionTarget => ({ ...where, public_keys: ""
  */
 export const allocateStep = provisionStep("allocate", async (input, container) => {
   const tenant = await tenantsIn(container).tenantOf(input.tenant_id)
-  if (!SLUG_PATTERN.test(tenant.slug) || RESERVED_SLUGS.has(tenant.slug)) {
+  if (slugProblem(tenant.slug) !== null) {
     throw new ProvisioningError("provisioning.slug_invalid")
   }
   if (tenant.status !== "provisioning" && tenant.status !== "active") {

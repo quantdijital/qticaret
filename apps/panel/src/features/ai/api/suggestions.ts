@@ -71,6 +71,10 @@ export interface AiFailure extends Error {
   service: string | null
   /** The usable services but the failed one; empty: nothing else to offer. */
   alternatives: string[]
+  /** Seconds to wait before trying again: a chat refusal's `retry_after` or `Retry-After`. */
+  retryAfter?: number
+  /** A chat turn sent before and answered (`ai.chat_turn_in_progress`): its conversation. */
+  conversationId?: string
 }
 
 export interface AiSuggestionRequest {
@@ -97,30 +101,51 @@ const nameOf = (value: unknown): string | null =>
   typeof value === "string" && NAME.test(value) ? value : null
 
 /** A POST to the AI core's routes; a failure keeps the key and the services to try (`AiFailure`). */
-export async function postAi(path: string, body: unknown): Promise<unknown> {
+export async function postAi(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
   const response = await fetch(path, {
     method: "POST",
     credentials: "same-origin",
     headers: { "content-type": "application/json", accept: "application/json" },
     body: JSON.stringify(body),
+    ...(signal === undefined ? {} : { signal }),
   })
   const data = (await response.json().catch(() => null)) as Record<string, unknown> | null
   if (response.ok) {
     return data
   }
-  const said = typeof data?.["message"] === "string" ? data["message"] : response.statusText
+  throw aiFailureOf(response.status, data, response.statusText)
+}
+
+// A conversation's id as the backend makes it (`aichat_` and a ULID)
+const CONVERSATION_ID = /^aichat_[0-9A-Za-z]{20,40}$/
+
+/**
+ * An error body of the AI core's routes as an `AiFailure`: from a response, or from
+ * the chat's streamed `error` event, which carries the same body.
+ */
+export function aiFailureOf(
+  status: number,
+  data: Record<string, unknown> | null,
+  fallback = ""
+): AiFailure {
+  const said = typeof data?.["message"] === "string" ? data["message"] : fallback
   // The dashboard client gets the sentence in `message` and the key in `code` (adr/0021);
   // a refusal answered by the route itself has the key in `message`
   const key = [data?.["code"], data?.["message"]].find(
     (each): each is string => typeof each === "string" && KEY.test(each)
   )
-  const failure: AiFailure = Object.assign(new Error(said), {
-    status: response.status,
+  const wait = data?.["retry_after"]
+  const conversation = data?.["conversation_id"]
+  return Object.assign(new Error(said), {
+    status,
     code: key ?? null,
     service: nameOf(data?.["service"]) ?? nameOf(data?.["provider"]),
     alternatives: namesOf(data?.["alternatives"]),
+    ...(typeof wait === "number" && Number.isInteger(wait) && wait > 0 ? { retryAfter: wait } : {}),
+    ...(typeof conversation === "string" && CONVERSATION_ID.test(conversation)
+      ? { conversationId: conversation }
+      : {}),
   })
-  throw failure
 }
 
 const suggestionOf = (data: unknown): Record<string, unknown> => {

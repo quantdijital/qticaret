@@ -76,8 +76,8 @@ medusaIntegrationTestRunner({
       expect(store.data.turnstile).toEqual({ site_key: TURNSTILE_TEST_SITE_KEY })
       expect([panel.status, panel.data]).toEqual([
         200,
-        // Unmanaged (no plan document): no Mağaza No
-        { turnstile: { site_key: TURNSTILE_TEST_SITE_KEY }, shop_no: null },
+        // Nothing of the shop: its Mağaza No is read signed in (adr/0091 addendum §6)
+        { turnstile: { site_key: TURNSTILE_TEST_SITE_KEY } },
       ])
       expect(JSON.stringify(panel.data)).not.toContain("1x0000000000000000000000000000000AA")
     })

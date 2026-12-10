@@ -35,6 +35,24 @@ describe("the theme's sign-in pages", () => {
     expect(html).toContain('href="/siparis"')
   })
 
+  it("carries a migration invite's key with the sign-in and to the other form, only when given", () => {
+    const login = renderPage(atolyeTheme, "AuthPage", {
+      view: authView("login", { invite: "davet-1" }),
+      actions: auth,
+    })
+    expect(login).toContain('name="davet" value="davet-1"')
+    expect(login).toContain('href="/hesap/kayit?davet=davet-1"')
+    const register = renderPage(atolyeTheme, "AuthPage", {
+      view: authView("register", { invite: "davet-1" }),
+      actions: auth,
+    })
+    expect(register).toContain('href="/hesap/giris?davet=davet-1"')
+    // Without an invite, the links are as they were
+    const plain = renderPage(atolyeTheme, "AuthPage", { view: authView("login"), actions: auth })
+    expect(plain).not.toContain("davet")
+    expect(plain).toContain('href="/hesap/kayit"')
+  })
+
   it("registers with the action's fields, the membership text to accept and the KVKK notice", () => {
     const html = renderPage(atolyeTheme, "AuthPage", {
       view: authView("register", {

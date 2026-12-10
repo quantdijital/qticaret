@@ -64,7 +64,18 @@ function inject(src: string, nonce: string | undefined): void {
 
 const grant = (yes: boolean) => (yes ? "granted" : "denied")
 
-export function startGa4(id: string, adSignals: boolean, nonce: string | undefined): void {
+/**
+ * GA4 started for this visitor. `hostOnly` (a fallback storefront, adr/0091
+ * addendum §4.1): `cookie_domain: "none"`, so `_ga` stays on this host and
+ * never reaches the platform's other hosts (other shops, the panels); on
+ * the shop's own domain gtag's default (the registrable domain) as before.
+ */
+export function startGa4(
+  id: string,
+  adSignals: boolean,
+  nonce: string | undefined,
+  { hostOnly = false }: { hostOnly?: boolean } = {}
+): void {
   window.dataLayer = window.dataLayer ?? []
   if (!window.gtag) {
     window.gtag = function gtag() {
@@ -90,7 +101,10 @@ export function startGa4(id: string, adSignals: boolean, nonce: string | undefin
   if (loaded.ga4 !== id) {
     window.gtag("js", new Date())
     // Page views are ours, one per route (the router changes pages without a load)
-    window.gtag("config", id, { send_page_view: false })
+    window.gtag("config", id, {
+      send_page_view: false,
+      ...(hostOnly ? { cookie_domain: "none" } : {}),
+    })
     inject(`${GTAG}?id=${encodeURIComponent(id)}`, nonce)
     loaded.ga4 = id
   }
@@ -124,13 +138,16 @@ export function startMeta(id: string, nonce: string | undefined): void {
   }
 }
 
-/** A tag's own cookies, gone once its consent is withdrawn (on this host and the shop's domain). */
-function forgetCookies(names: RegExp): void {
+/**
+ * A tag's own cookies, gone once its consent is withdrawn (on this host and
+ * the shop's domain). `hostOnly` (a fallback storefront): on this host
+ * alone, never the platform's domain, whose cookies are other shops'.
+ */
+function forgetCookies(names: RegExp, hostOnly = false): void {
   const parts = window.location.hostname.split(".")
-  const domains = [
-    "",
-    ...parts.slice(0, -1).map((_, index) => `; domain=.${parts.slice(index).join(".")}`),
-  ]
+  const domains = hostOnly
+    ? [""]
+    : ["", ...parts.slice(0, -1).map((_, index) => `; domain=.${parts.slice(index).join(".")}`)]
   for (const pair of document.cookie.split(";")) {
     const name = pair.split("=")[0]?.trim() ?? ""
     if (names.test(name)) {
@@ -141,7 +158,7 @@ function forgetCookies(names: RegExp): void {
   }
 }
 
-export function stopGa4(id: string): void {
+export function stopGa4(id: string, { hostOnly = false }: { hostOnly?: boolean } = {}): void {
   window.gtag?.("consent", "update", {
     analytics_storage: "denied",
     ad_storage: "denied",
@@ -149,7 +166,7 @@ export function stopGa4(id: string): void {
     ad_personalization: "denied",
   })
   ;(window as unknown as Record<string, unknown>)[`ga-disable-${id}`] = true
-  forgetCookies(/^_ga(?:_|$)/)
+  forgetCookies(/^_ga(?:_|$)/, hostOnly)
 }
 
 export function stopMeta(): void {

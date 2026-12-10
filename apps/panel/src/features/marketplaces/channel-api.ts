@@ -63,6 +63,10 @@ export interface ListingPrice {
   /** Kuruş: what the server sends under the rule in force. */
   price: number | null
   last_sent_price: number | null
+  /** Kuruş: the marketplace's list price the import kept (contract change 6); absent from an older server. */
+  marketplace_list_price?: number | null
+  /** Days it is still kept. */
+  marketplace_list_days_left?: number | null
 }
 
 export const listingPricesQuery = (channel: MarketplaceChannel, productId: string) =>

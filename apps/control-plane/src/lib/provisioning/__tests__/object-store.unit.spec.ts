@@ -13,7 +13,11 @@ import type { ObjectStoreHttp } from "../docker/object-store"
 import { shopObjectStoreEnv } from "../docker/shop-env"
 import { signRequest, signingKey } from "../docker/sigv4"
 
-const A = dockerShopOf({ tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V", shop_no: "482913" })
+const A = dockerShopOf({
+  tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V",
+  shop_no: "482913",
+  slug: "atolye",
+})
 const SECRET = "b".repeat(64)
 // Obviously fake: the control plane's admin key and secret as the URL's user and password
 const ADMIN = "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com"

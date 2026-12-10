@@ -44,6 +44,8 @@ export interface CustomerStats {
   average: string
   last_order_at: string | null
   city: string | null
+  /** How many of `orders` were placed on the shop's old platform (already counted in). */
+  legacy_orders?: number
 }
 
 export interface CustomerStatsAnswer {

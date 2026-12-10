@@ -285,6 +285,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "errors.too_many_requests": "Too many attempts. Wait a moment and try again.",
   "errors.users_only": "Only signed-in admin users can do this.",
   "features.disabled": "This feature is turned off.",
+  "features.not_in_package":
+    "This feature is not in your package; upgrade your package to turn it on.",
   "features.platform_owned": "This feature is managed by the platform.",
   "features.unknown": "There is no such feature.",
   "gift_cards.code_prefix":
@@ -760,6 +762,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "The address cannot point inside the shop's network or to a local server.",
   "webhook.url_invalid": "The address is not valid.",
   "webhook.url_port": "The address can use port 443 only.",
+  "summary_email.nothing_to_save": "There is nothing to save.",
+  "summary_email.not_sent": "The sample summary could not be sent; check the e-mail settings.",
   "staff.no_role": "Your account has no role in this shop; ask the shop's owner.",
   "staff.unknown": "No such team member.",
   "staff.remove_self": "You cannot remove yourself from the team.",
@@ -776,8 +780,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "staff.reset_self": "Turn your own two-step verification off from Settings > Security.",
   "staff.reauth_required": "Prove it is you again for this change.",
   "staff.reauth_failed": "The code or password is not right.",
+  "staff.reauth_code_required":
+    "This change takes the code from your authenticator app, not the password.",
   "staff.mfa_code_used": "This code was used; enter the app's next code.",
   "staff.reauth_locked": "Too many tries; try again a little later.",
+  "staff.sign_in_lockout": "Too many failed attempts. Try again in {{minutes}} min.",
   "staff.forbidden": "Your role does not allow this.",
   "staff.last_owner":
     "The shop's last owner cannot give up the role; make someone else owner first.",
@@ -872,7 +879,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.service_unavailable":
     "The chosen service is not connected or cannot do this. Pick another service from the list.",
   "ai.own_keys_not_in_plan":
-    "Your plan does not include using AI with your own service key (BYOK).",
+    "Connecting your own AI key is not open to your shop; AI runs on platform credits.",
   "ai.key_rejected": "The service did not accept the API key. Check the key under Settings > AI.",
   "ai.provider_balance":
     "Your account at the service has no balance or quota left. Check your account in the service's own dashboard.",
@@ -896,6 +903,9 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.credits_order_open":
     "You already have a credit top-up request waiting. You can open a new one once it is settled.",
   "ai.credits_pack_unknown": "This credit pack is no longer offered. Pick another from the list.",
+  "ai.usage_range_invalid":
+    "The date range is not valid: the start cannot be after the end, nor the end after today.",
+  "ai.usage_range_too_old": "Usage is shown for up to 12 months back.",
   "email_credits.order_open":
     "You already have an e-mail pack request waiting. You can open a new one once it is settled.",
   "email_credits.pack_unknown":
@@ -994,6 +1004,48 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "ai.assistant_daily_limit":
     "The assistant's limit for today has been reached. Try again tomorrow.",
   "ai.assistant_conversation_gone": "This conversation is gone; start a new one.",
+  "ai.chat_conversation_full": "This conversation has grown too long. Start a new one to go on.",
+  "ai.chat_turn_in_progress":
+    "This message was already sent; its answer will show in the conversation.",
+  // adr/0093 Ek 2026-12-04: the chat's approved actions
+  "ai.action_not_found": "This action was not found.",
+  "ai.action_expired": "This action waited too long for approval. Ask for it again.",
+  "ai.action_not_open": "This action no longer waits for approval.",
+  "ai.action_in_progress": "This action is being applied right now.",
+  "ai.action_stale":
+    "The records changed after the preview; nothing was applied. Ask for it again.",
+  "ai.action_forbidden": "Your role cannot make this change.",
+  "ai.action_failed": "Something went wrong while applying it; none or only some records changed.",
+  "ai.action_interrupted":
+    "The action stopped half way; what was written can be taken back with Undo.",
+  "ai.action_forbidden_at_run":
+    "Not run at its time: the person who approved it is no longer on the team, or their role no longer allows this change.",
+  "ai.action_missed":
+    "Its time was missed (the server was down then); it was not run late. Ask for it again if needed.",
+  "ai.action_schedule_passed":
+    "Its planned time has passed or is too near; nothing was planned. Ask for it again with a new time.",
+  "ai.action_schedule_forbidden": "A support session cannot plan a change for later.",
+  // PR #701 follow-up: a card that asks twice runs only with the second answer
+  "ai.action_second_confirm_required":
+    "This change needs a second approval; nothing was done. Approve it again.",
+  "ai.action_approver_removed": "The plan was cancelled because its approver left the team.",
+  "ai.action_feature_off": "The planned change did not run because the AI assistant is off.",
+  "ai.chat_conversation_has_plans":
+    "This conversation has a planned action. Cancel the plan first or wait for it to finish.",
+  // adr/0093 Ek 2026-12-06: "Mağaza notları"
+  "ai.note_text_invalid": "A note cannot be empty, or hold invisible characters or < > signs.",
+  "ai.note_too_long": "A note can be at most 300 characters.",
+  "ai.note_personal_data":
+    "The note was not saved: it holds something like an e-mail, a phone, an IBAN, a card or an ID number. Notes hold no personal data.",
+  "ai.notes_full": "At most 30 notes can be kept. Delete one before adding another.",
+  "ai.notes_total_full":
+    "All notes together cannot pass 4,000 characters. Shorten the notes or delete one.",
+  "ai.note_not_found": "The note was not found; it may have been deleted.",
+  "ai.action_undo_unavailable":
+    "This cannot be undone: its time is up, it is not undoable, or the records changed meanwhile.",
+  // adr/0093 Ek 2026-12-06: the search texts' fill stopped on the package's monthly AI operations
+  "ai.action_ai_quota":
+    "Your package's AI operations for this month are used up; no text was written.",
   "ai.faq_use_faq_route": "A FAQ draft is accepted by adding the selected questions.",
   // Aşama 9: reviews and questions
   "ai.reviews_off": "AI on reviews and questions is off. You can turn it on under Settings > AI.",
@@ -1137,6 +1189,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.listings_running":
     "Products are being sent to this channel. The tab updates itself when it is done.",
   "marketplaces.listings_none": "Choose at least one product to send.",
+  "marketplaces.listing_waits_stock_choice":
+    "This listing waits for your stock choice. Settle the stock difference first.",
   "marketplaces.vat_rate_unknown": "The VAT rate must be 0, 1, 10 or 20.",
   "marketplaces.retry_not_supported":
     "This issue cannot be tried again; it closes itself once its cause is fixed.",
@@ -1188,6 +1242,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "marketplaces.invoice_number_first": "Enter the invoice number first, then upload the PDF.",
   "marketplaces.invoice_delivery_unsupported":
     "This marketplace does not take the invoice this way; choose the other option.",
+  "marketplaces.import_scan_stale":
+    "This scan is out of date; prices and stock may have changed. Scan again.",
   "ptt.barcode_range_too_large":
     "A range of more than a million numbers is not what PTT hands out. Check both numbers.",
   "ptt.barcode_range_overlaps":
@@ -1447,6 +1503,10 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "Single-use codes can only be made from a standard promotion with a code.",
   "promotions.one_code": "A cart takes one discount code; remove the one you added first.",
   "promotions.wholesale_no_code": "Discount codes cannot be used on wholesale orders.",
+  "promotions.limit_reached":
+    "This discount code has no uses left. Remove it from your cart and try again.",
+  "promotions.code_busy":
+    "This discount code is being used by another order; try again in a few seconds.",
   "promotions.customer_group_login": "This code is for members; log in to your account to use it.",
   "promotions.customer_group_only":
     "This code is for certain customers only; it is not valid for your account.",
@@ -1458,6 +1518,7 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "promotions.audience_invalid": "Who may use the code is not valid.",
   "seo.canonical_invalid":
     "The canonical address must be a path on this site, e.g. /urun/keten-gomlek.",
+  "seo.changed_meanwhile": "The SEO fields changed meanwhile; nothing was written.",
   "seo.entity_id_invalid": "The record ID is not valid.",
   "seo.entity_type_invalid": "The record type is not valid.",
   "seo.entity_type_unknown": "This page type has no SEO fields.",
@@ -1806,8 +1867,49 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
     "No Shopify store is connected; connect it under Settings > Integrations first.",
   "migration.shopify_currency":
     "The Shopify store sells in a currency other than lira; prices are never converted.",
+  "migration.woocommerce_not_connected":
+    "No WooCommerce site is connected; connect it first under Settings > Integrations.",
+  "migration.woocommerce_currency":
+    "The WooCommerce site sells in a currency other than Turkish lira; prices cannot be moved without converting them.",
+  "migration.woocommerce_customer_invalid":
+    "A customer record the site sent could not be read; that customer was not moved. The others were.",
+  "migration.customer_write_failed":
+    "This customer's details could not be saved; the customer was not moved. The others were.",
   "shopify.shop_domain_invalid": "The store address takes the form your-store.myshopify.com.",
   "shopify.client_id_invalid": "The client ID is not valid.",
+  "woocommerce.site_url_invalid":
+    "The site address starts with https:// (for example https://yourshop.com), without a port, a user name or a query.",
+  "woocommerce.consumer_key_invalid":
+    "The consumer key starts with ck_; paste it as WooCommerce gave it.",
+  "woocommerce.consumer_secret_invalid":
+    "The consumer secret starts with cs_; paste it as WooCommerce gave it.",
+  "woocommerce.site_redirects":
+    "The site redirects this address elsewhere. Enter the address your browser ends up on (with or without www).",
+  "woocommerce.key_refused": "WooCommerce refused the key; check the consumer key and secret.",
+  "woocommerce.key_cannot_read":
+    "The key has no read permission, or the user who made it is not a shop manager. Create a key with read permission.",
+  "woocommerce.not_found":
+    'No WooCommerce REST API at this address. Check the address and that WordPress permalinks are not set to "Plain".',
+  "woocommerce.request_refused": "WooCommerce refused the request.",
+  "woocommerce.page_too_large": "The site sent too large an answer; the move stopped.",
+  "woocommerce.invalid_response": "The site did not answer as WooCommerce does.",
+  "woocommerce.too_many_pages": "The list is longer than expected; the move stopped.",
+  "woocommerce.site_busy": "The site keeps turning requests away; try again later.",
+  "woocommerce.unreachable": "The site cannot be reached right now; try again later.",
+  "woocommerce.run_budget_spent":
+    "The move used up this run's time; start it again and it continues where it stopped.",
+  "woocommerce.wait_budget_spent":
+    "The site kept requests waiting too long; the move stopped. Start it again and it continues where it stopped.",
+  "woocommerce.byte_budget_spent":
+    "This run read as much from the site as it may; start it again and it continues where it stopped.",
+  "woocommerce.merchant_invalid":
+    'No WooCommerce REST API at this address. Enter the address your browser opens for the site (with or without www); WordPress permalinks must not be set to "Plain".',
+  "woocommerce.secret_invalid":
+    "WooCommerce refused this key, or the key cannot read. Create a key with read permission under WooCommerce > Settings > Advanced > REST API.",
+  "shopify.merchant_invalid":
+    "This store is not in the app's organization. Create the app in the organization the store belongs to and install it on the store.",
+  "shopify.secret_invalid":
+    "Shopify refused the client ID or client secret. Copy them again from the app's page in the Dev Dashboard.",
   "migration.image_address_refused":
     "The picture's address was refused: it leads inside the network or somewhere not allowed.",
   "migration.image_too_large": "The picture is over 10 MB; it did not move.",
@@ -1830,6 +1932,8 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "migration.image_unreachable_status":
     "The old site answered with something other than the picture; it did not move. You can add it by hand.",
   "migration.image_not_accepted": "Not an accepted picture (JPEG, PNG, WebP, AVIF), or unreadable.",
+  "migration.image_store_failed":
+    "The picture could not be saved here because of a problem on our side; it did not move. Run the migration again.",
   "migration.url_path_taken":
     "This old address belongs to another record here; it was not redirected.",
   "migration.url_rules_refused":
@@ -1864,6 +1968,11 @@ export const SERVER_ERROR_MESSAGES_EN: Readonly<Record<string, string>> = {
   "migration.claim_used": "Your earlier account details were already taken with this invitation.",
   "migration.customer_erased":
     "This customer asked for their data to be erased; they were not moved again.",
+  "migration.order_invalid":
+    "The old order's details could not be read; it was not moved. The rest moved.",
+  "migration.order_too_large":
+    "The old order's details are larger than can be kept; it was not moved. The rest moved.",
+  "migration.order_write_failed": "The old orders could not be saved; run the move again.",
   "migration.product_handle_taken":
     "Another product here holds this handle; the product did not move (nothing is written over). Change the handle at the source or remove the product here.",
   "migration.url_path_reserved":

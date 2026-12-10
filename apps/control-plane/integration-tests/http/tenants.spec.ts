@@ -72,7 +72,7 @@ medusaIntegrationTestRunner({
       }
     )
 
-    it("makes it provisioning, on its platform subdomain, with its first status row", async () => {
+    it("makes it provisioning, on its fallback storefront host, with its first status row", async () => {
       const { id, slug } = await makeTenant(http, operator)
       const shop = await detail(id)
       const list = await call.get(`/admin/cp/tenants?status=provisioning&q=${slug}`, owner)
@@ -81,7 +81,7 @@ medusaIntegrationTestRunner({
       expect(shop.tenant).toMatchObject({ status: "provisioning", slug })
       expect(shop.domains).toEqual([
         expect.objectContaining({
-          hostname: `${slug}.localhost`,
+          hostname: `${slug}-vitrin.localhost`,
           kind: "platform_subdomain",
           verification: "verified",
           is_primary: true,
@@ -89,7 +89,7 @@ medusaIntegrationTestRunner({
       ])
       expect(list.data).toMatchObject({
         count: 1,
-        tenants: [{ id, primary_hostname: `${slug}.localhost` }],
+        tenants: [{ id, primary_hostname: `${slug}-vitrin.localhost` }],
       })
       expect(
         (list.data as { counts: Record<string, number> }).counts["provisioning"]
@@ -104,6 +104,8 @@ medusaIntegrationTestRunner({
     it.each([
       [{ name: "A", slug: "ab" }, "cp.slug_invalid"],
       [{ name: "A", slug: "www" }, "cp.slug_reserved"],
+      [{ name: "A", slug: "files" }, "cp.slug_reserved"],
+      [{ name: "A", slug: "kirtasiye-vitrin" }, "cp.slug_reserved"],
       [{ name: "", slug: "kirtasiye" }, "name"],
       [{ name: "A", slug: "kirtasiye", status: "active" }, "status"],
     ])("refuses a record %j (400)", async (body, key) => {
@@ -134,6 +136,31 @@ medusaIntegrationTestRunner({
       expect((await call.get(`/admin/cp/tenants?q=${other}`, owner)).data).toMatchObject({
         count: 0,
       })
+    })
+
+    it("never hands on a deleted shop's slug; a look-alike is still made", async () => {
+      const gone = await makeTenant(http, owner)
+      await getContainer()
+        .resolve<TenantsModuleService>(TENANTS_MODULE)
+        .softDeleteTenants([gone.id])
+      const headers = await proved(http, owner)
+
+      const again = await call.post(
+        "/admin/cp/tenants",
+        { name: "B", slug: gone.slug },
+        owner,
+        headers
+      )
+      const alike = await call.post(
+        "/admin/cp/tenants",
+        { name: "B", slug: gone.slug.replace("-", "") },
+        owner,
+        headers
+      )
+
+      expect(again.status).toBe(422)
+      expect(again.data).toMatchObject({ message: "cp.slug_taken" })
+      expect(alike.status).toBe(200)
     })
 
     it("keeps the company's VKN checked, a TCKN for sole proprietors only, and gives finance the company", async () => {

@@ -47,7 +47,11 @@ medusaIntegrationTestRunner({
       // docs/27 M4: four ready-made marketing automations
       // adr/0061 Ek "Destek talepleri": the owners told platform support answered
       // pazaryeri-standardi §3: the staff told of a marketplace channel's issues
-      expect(list.data.templates).toHaveLength(47)
+      // adr/0091 Ek 2026-12-02 §4.3: a staff member told their login was locked
+      // "Kredi azalınca haber ver": the owners told the AI credits ran low or out
+      // docs/27 §4 (2026-12-03): the staff's daily and weekly summary
+      // PR #710 (M2): the moved customer's invitation for an address with an account, to sign in
+      expect(list.data.templates).toHaveLength(51)
       const names = list.data.templates.map((template) => template.name)
       expect(names).not.toContain("account.wholesale_invite")
       expect(names).not.toContain("account.wholesale_enabled")
@@ -95,6 +99,12 @@ medusaIntegrationTestRunner({
       // A moved customer asked to open their account (F14.5)
       expect(list.data.templates).toContainEqual({
         name: "account.migration_invite",
+        kind: "transactional",
+        channels: ["email"],
+      })
+      // …and one whose address has an account here already, to sign in and claim (PR #710)
+      expect(list.data.templates).toContainEqual({
+        name: "account.migration_invite_sign_in",
         kind: "transactional",
         channels: ["email"],
       })

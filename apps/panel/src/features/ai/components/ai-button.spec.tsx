@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import "@/lib/i18n"
 import type { AiServicesAnswer } from "@/features/ai/api/ai"
+import { AI_HINT_KEY, closeHint } from "@/features/ai/hint-state"
 import { AiButton } from "./ai-button"
 
 const sdkFetch = vi.hoisted(() => vi.fn())
@@ -199,7 +200,8 @@ describe("AiConnectHint behind the same button", () => {
     await user.click(screen.getByRole("button", { name: "İpucunu kapat" }))
     expect(screen.queryByRole("link", { name: "Bağla" })).not.toBeInTheDocument()
     expect(screen.queryByRole("button", { name: "Yapay zekâ ile öner" })).not.toBeInTheDocument()
-    expect(window.localStorage.getItem("qt.panel.ai.hint.dismissed")).toBe("1")
+    // The time it was closed: hidden for seven days, not for good
+    expect(Number(window.localStorage.getItem(AI_HINT_KEY))).toBeGreaterThan(Date.now() - 60_000)
   })
 
   it("tells anyone else the store owner can connect, with no link", async () => {
@@ -210,12 +212,37 @@ describe("AiConnectHint behind the same button", () => {
     expect(screen.queryByRole("link")).not.toBeInTheDocument()
   })
 
-  it("is not drawn when it was closed before", async () => {
-    window.localStorage.setItem("qt.panel.ai.hint.dismissed", "1")
+  it("is not drawn when it was closed in the last seven days", async () => {
+    closeHint(Date.now() - 6 * 24 * 60 * 60 * 1000)
     setup(services([]))
     await waitFor(() => {
       expect(sdkFetch).toHaveBeenCalled()
     })
     expect(screen.queryByRole("button")).not.toBeInTheDocument()
+  })
+
+  it("never hides a button a service can run, the tip closed or not", async () => {
+    closeHint()
+    setup(services(["platform"]))
+    expect(await screen.findByRole("button", { name: "Yapay zekâ ile öner" })).toBeInTheDocument()
+  })
+
+  it.each([
+    [
+      "eight days ago",
+      () => {
+        closeHint(Date.now() - 8 * 24 * 60 * 60 * 1000)
+      },
+    ],
+    [
+      "for good, before closing expired",
+      () => {
+        window.localStorage.setItem(AI_HINT_KEY, "1")
+      },
+    ],
+  ])("comes back when it was closed %s", async (_, close) => {
+    close()
+    setup(services([]))
+    expect(await screen.findByRole("button", { name: "Yapay zekâ ile öner" })).toBeInTheDocument()
   })
 })

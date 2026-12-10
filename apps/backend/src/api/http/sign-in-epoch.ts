@@ -5,6 +5,7 @@ import { claimsOf } from "./bearer"
 import { heldPasswordChange, holdPasswordChange } from "./password-epoch-cache"
 import { PASSWORD_CHANGED_AT } from "./password-change"
 import { rejectRequest } from "./reject"
+import { rotateSession } from "./session-rotation"
 
 /**
  * A changed password ends every sign-in made before it (ADR-0068 Ek
@@ -160,5 +161,10 @@ export function noteSessionSignIn(
 
 export const SIGN_IN_EPOCH_ROUTES = [
   { matcher: "/store/*", middlewares: [signInAfterPasswordChange] },
-  { matcher: "/auth/session", methods: ["POST" as const], middlewares: [noteSessionSignIn] },
+  // adr/0091 Ek 2026-12-02: the session's id is renewed first, then the sign-in noted on it
+  {
+    matcher: "/auth/session",
+    methods: ["POST" as const],
+    middlewares: [rotateSession, noteSessionSignIn],
+  },
 ]

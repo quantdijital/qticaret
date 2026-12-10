@@ -14,14 +14,23 @@ import { cliBaseEnv, cliRunEnv } from "../docker/docker-cli"
 import { DockerProvisioner, releaseOfLabels } from "../docker/docker-provisioner"
 import {
   aliasOf,
+  codeAliasOf,
+  codeWebAliasOf,
   commandContainerName,
+  containerName,
   dockerShopOf,
   imageRefProblem,
   labelsOf,
   networkNameProblem,
   zoneProblem,
 } from "../docker/names"
-import { composeDockerStore, dockerDatabaseUrl, mergeShopEnv } from "../docker/shop-env"
+import {
+  composeDockerStore,
+  dockerDatabaseUrl,
+  mergeShopEnv,
+  panelOrigin,
+  storefrontOrigin,
+} from "../docker/shop-env"
 import { ProvisioningError } from "../provisioner"
 import { generateRuntimeSecrets } from "../../vault/tenant-secrets"
 
@@ -39,7 +48,8 @@ const settings = {
   pg_host: "postgres:5432",
   pg_tls: false,
   control_plane_url: "http://control-plane:9100",
-  public_domain: "quantticaret.com",
+  public_domain: "platform.example",
+  storefront_domain: null,
   redis_admin_url: "redis://qt-provisioner:adminpw@redis:6379",
 }
 
@@ -53,7 +63,7 @@ const codeOf = (run: () => unknown): string => {
 }
 
 describe("the Docker provisioner's names (F16.4)", () => {
-  it("names everything by the shop's number, never its slug", () => {
+  it("names everything by the shop's number; its code only its by-code aliases", () => {
     const shop = dockerShopOf(target)
     expect(shop).toEqual({
       tenant_id: TENANT,
@@ -61,9 +71,24 @@ describe("the Docker provisioner's names (F16.4)", () => {
       database: "qt_tenant_s482913",
       network: "qt-s482913",
       host: "s482913",
+      code: "atolye-bicak",
     })
     expect(aliasOf(shop, "tenants.internal")).toBe("s482913.tenants.internal")
-    expect(JSON.stringify(shop)).not.toContain("atolye")
+    // A label of their own under the zone (adr/0091 addendum §4.4)
+    expect(codeAliasOf(shop, "tenants.internal")).toBe("atolye-bicak.k.tenants.internal")
+    expect(codeWebAliasOf(shop, "tenants.internal")).toBe("atolye-bicak.v.tenants.internal")
+    expect(codeOf(() => codeAliasOf(shop, "evil.com"))).toBe("provisioning.docker_name_invalid")
+    expect(codeOf(() => codeWebAliasOf(shop, "evil.com"))).toBe("provisioning.docker_name_invalid")
+    // A code shaped like a number's label still never meets that shop's alias
+    const coded = dockerShopOf({ ...target, slug: "s100001" })
+    expect(codeAliasOf(coded, "tenants.internal")).toBe("s100001.k.tenants.internal")
+    expect(codeAliasOf(coded, "tenants.internal")).not.toBe(
+      aliasOf(dockerShopOf({ ...target, shop_no: "100001" }), "tenants.internal")
+    )
+    // Every internal name: the number's, never the code's
+    for (const name of [shop.database, shop.network, shop.host, containerName(shop, "web")]) {
+      expect(name).not.toContain("atolye")
+    }
     expect(commandContainerName(shop, "0a1b2c3d4e5f")).toBe("qt-s482913-cmd-0a1b2c3d4e5f")
     expect(labelsOf(shop, "command")).toEqual({
       "com.quantticaret.managed-by": "qt-control-plane",
@@ -74,7 +99,7 @@ describe("the Docker provisioner's names (F16.4)", () => {
   })
 
   it.each([
-    [{ tenant_id: TENANT }, "provisioning.shop_no_invalid"],
+    [{ tenant_id: TENANT, slug: "atolye" }, "provisioning.shop_no_invalid"],
     [{ ...target, shop_no: "012345" }, "provisioning.shop_no_invalid"],
     [{ ...target, shop_no: "48291" }, "provisioning.shop_no_invalid"],
     [{ ...target, shop_no: "482913;rm" }, "provisioning.shop_no_invalid"],
@@ -82,6 +107,15 @@ describe("the Docker provisioner's names (F16.4)", () => {
     [{ ...target, tenant_id: "ten_01abc" }, "provisioning.tenant_id_invalid"],
     [{ ...target, tenant_id: `${TENANT}x` }, "provisioning.tenant_id_invalid"],
     [{ ...target, tenant_id: "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0v" }, "provisioning.tenant_id_invalid"],
+    [{ ...target, slug: "ab" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "Atolye" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "atolye.evil" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "atolye--bicak" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "atolye-" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "atolye\n" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "atolye-vitrin" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "files" }, "provisioning.slug_invalid"],
+    [{ ...target, slug: "panel" }, "provisioning.slug_invalid"],
   ])("refuses %j", (bad, code) => {
     expect(codeOf(() => dockerShopOf(bad))).toBe(code)
   })
@@ -123,9 +157,11 @@ describe("the Docker shop's env (F16.4)", () => {
     expect(store).toMatchObject({
       NODE_ENV: "production",
       DATABASE_URL: `postgres://qt_tenant_s482913:${secrets.values.DATABASE_PASSWORD}@postgres:5432/qt_tenant_s482913`,
-      BACKEND_URL: "https://482913.panel.quantticaret.com",
-      ADMIN_CORS: "https://482913.panel.quantticaret.com",
-      STORE_CORS: "https://482913.shop.quantticaret.com",
+      BACKEND_URL: "https://atolye-bicak.platform.example",
+      ADMIN_CORS: "https://atolye-bicak.platform.example",
+      AUTH_CORS: "https://atolye-bicak.platform.example",
+      STORE_CORS: "https://atolye-bicak-vitrin.platform.example",
+      STOREFRONT_ORIGIN: "https://atolye-bicak-vitrin.platform.example",
       TENANT_ID: TENANT,
       TENANT_SIGNING_KEY: secrets.values.TENANT_SIGNING_KEY,
       CONTROL_PLANE_URL: "http://control-plane:9100",
@@ -140,9 +176,39 @@ describe("the Docker shop's env (F16.4)", () => {
     expect(Object.values(store).join("\n")).not.toContain("adminpw")
   })
 
+  it("puts the panel at <code>.<platform> and the fallback storefront by the storefront domain", () => {
+    const shop = dockerShopOf(target)
+    expect(panelOrigin(shop, "platform.example")).toBe("https://atolye-bicak.platform.example")
+    // No storefront domain yet: the interim name under the platform's
+    expect(storefrontOrigin(shop, "platform.example", null)).toBe(
+      "https://atolye-bicak-vitrin.platform.example"
+    )
+    // Set: a name under its own registered domain
+    expect(storefrontOrigin(shop, "platform.example", "vitrin.example")).toBe(
+      "https://atolye-bicak.vitrin.example"
+    )
+    const withDomain = composeDockerStore(target, shop, secrets.values, {
+      ...settings,
+      storefront_domain: "vitrin.example",
+    })
+    expect(withDomain).toMatchObject({
+      BACKEND_URL: "https://atolye-bicak.platform.example",
+      ADMIN_CORS: "https://atolye-bicak.platform.example",
+      AUTH_CORS: "https://atolye-bicak.platform.example",
+      STORE_CORS: "https://atolye-bicak.vitrin.example",
+      STOREFRONT_ORIGIN: "https://atolye-bicak.vitrin.example",
+    })
+    for (const bad of ["", "vitrin", "vitrin.example/x", "Vitrin.example", "-x.example"]) {
+      expect(codeOf(() => storefrontOrigin(shop, "platform.example", bad))).toBe(
+        "provisioning.docker_settings_invalid"
+      )
+    }
+    expect(codeOf(() => panelOrigin(shop, "platform"))).toBe("provisioning.docker_settings_invalid")
+  })
+
   it("takes the platform's shared settings, never over what the store or the CLI owns", () => {
-    expect(mergeShopEnv(store, { S3_ENDPOINT: "https://files.quantticaret.com" })).toEqual({
-      S3_ENDPOINT: "https://files.quantticaret.com",
+    expect(mergeShopEnv(store, { S3_ENDPOINT: "https://files.platform.example" })).toEqual({
+      S3_ENDPOINT: "https://files.platform.example",
       ...store,
     })
     for (const name of [
@@ -353,7 +419,7 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
   let roleCalls: string[]
   const options = (stateDir: string, dockerBin: string) => ({
     shopRoles: fakeShopRoles(roleCalls),
-    s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
+    s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.platform.example",
     objectStoreHttp: fakeObjectStoreHttp(s3Calls),
     adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
     redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
@@ -371,7 +437,8 @@ describe("the Docker provisioner with a stand-in docker CLI (F16.4)", () => {
     network: "qt-platform",
     stateDir,
     zone: "tenants.internal",
-    publicDomain: "quantticaret.com",
+    publicDomain: "platform.example",
+    storefrontDomain: null,
     controlPlaneUrl: "http://control-plane:9100",
     sharedEnvFile: null,
     pgTls: false,

@@ -12,7 +12,13 @@ import { fakeShopRoles } from "./shop-roles-fake"
 jest.setTimeout(30_000)
 
 const TENANT = "ten_01JQ8Z5X7K3M4N5P6Q7R8S9T0V"
-const target = { tenant_id: TENANT, slug: "x", shop_no: "482913", port: 9231, public_keys: "k" }
+const target = {
+  tenant_id: TENANT,
+  slug: "atolye",
+  shop_no: "482913",
+  port: 9231,
+  public_keys: "k",
+}
 // Stand-in ids and digests: hex of one repeated letter, no real image's
 const id = (c: string) => `sha256:${c.repeat(64)}`
 const DIGEST = "d".repeat(64)
@@ -69,7 +75,7 @@ describe("a Docker shop's images with a stand-in docker CLI (F16)", () => {
     new DockerProvisioner({
       adminUrl: "postgres://qt_provisioner:pw@postgres:5432/postgres",
       redisAdminUrl: "redis://qt-provisioner:adminpw@redis:6379",
-      s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.quantticaret.com",
+      s3AdminUrl: "https://FAKEADMINKEY:fake-admin-secret@files.platform.example",
       objectStoreHttp: fakeObjectStoreHttp(),
       shopRoles: fakeShopRoles(roleCalls),
       redisAdmin: () => ({
@@ -85,7 +91,8 @@ describe("a Docker shop's images with a stand-in docker CLI (F16)", () => {
       network: "qt-platform",
       stateDir: join(dir, "state"),
       zone: "tenants.internal",
-      publicDomain: "quantticaret.com",
+      publicDomain: "platform.example",
+      storefrontDomain: null,
       controlPlaneUrl: "http://control-plane:9100",
       sharedEnvFile: null,
       pgTls: true,

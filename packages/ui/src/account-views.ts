@@ -9,6 +9,7 @@ import type {
   PlaceOrderResult,
 } from "./checkout-views"
 import type { ProductCardView } from "./product-views"
+import type { AccountLegacyOrdersView } from "./legacy-order-views"
 import type { FormAction } from "./theme"
 import type { ImageView, LinkView, PaginationView } from "./views"
 
@@ -35,7 +36,7 @@ export interface AuthPageView {
   terms: ContractView | null
   /** Where to go after signing in (a path on the shop). */
   next: string | null
-  /** register: a migration invite's key from the link (`?davet=`), sent along. */
+  /** register, login: a migration invite's key from the link (`?davet=`), sent along. */
   invite: string | null
   /**
    * lookup: the shop's carriers' own tracking pages (adr/0046 Ek
@@ -54,7 +55,7 @@ export interface AuthPageView {
 export type AuthAction = (state: ChallengeResult, form: FormData) => Promise<ChallengeResult>
 
 export interface AuthActions {
-  /** Fields: `email`, `password`, `next`, `challenge`. */
+  /** Fields: `email`, `password`, `next`, `challenge`, and `davet` with an invite. */
   login: AuthAction
   /** Fields: `first_name`, `last_name`, `email`, `phone`, `password`, `accept`, `challenge`. */
   register: AuthAction
@@ -97,6 +98,12 @@ export interface AccountPageView {
   orders: AccountOrderView[]
   /** The orders' pages (orders section). */
   pagination: PaginationView | null
+  /**
+   * The orders from the shop's previous site, read only (orders section,
+   * adr/0042 §4), drawn under the current ones; absent or null: none, no
+   * section.
+   */
+  legacyOrders?: AccountLegacyOrdersView | null
   /**
    * The customer's saved addresses, in lines (addresses section).
    * `foreign`: a foreign address's values, for its edit form, on a page

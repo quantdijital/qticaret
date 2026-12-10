@@ -116,6 +116,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           meta={preview ? null : tags.meta}
           adSignals={tags.adSignals}
           amounts={tags.amounts}
+          platformDomains={tags.platformDomains ?? []}
           nonce={nonce}
           cart={cart}
         />

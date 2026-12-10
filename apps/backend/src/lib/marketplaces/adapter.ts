@@ -1,3 +1,4 @@
+import type { RemoteProductPage, RemoteProductQuery } from "./import/types"
 import type { ClaimDecision, ClaimRejectReason, RemoteClaim, SellerCancelReason } from "./claims"
 import type { MarketplaceIssue } from "./issues"
 import type { BatchPoll, ListingPayload, SubmitResult } from "./listing"
@@ -263,6 +264,12 @@ export interface MarketplaceReader {
       beat?: () => Promise<void>
     }
   ): Promise<Page<RemoteListingState>>
+  /**
+   * The seller's own products, a page of variant rows at a time, for the
+   * import into our catalogue (adr/0092 Ek 2026-12-03); grouped by the
+   * shared code (`groupRows`).
+   */
+  readRemoteProducts?(market: MarketRef, query: RemoteProductQuery): Promise<RemoteProductPage>
   /**
    * The orders CHANGED in the window (not only those created in it: an old
    * order's cancel must show). `truncated` when the marketplace's ceiling

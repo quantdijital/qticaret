@@ -28,7 +28,9 @@ import { authIdentity, authProfile, rateLimit } from "./http/rate-limit"
 import { gateRegistration } from "./http/register-gate"
 import { noteSessionEnd, noteSessionStart } from "./http/sessions"
 import { readRawBody } from "./http/raw-body"
+import { rotateSession } from "./http/session-rotation"
 import { guardSecondStep, noteSignInChallenge } from "./http/sign-in-code"
+import { guardCpSignIn } from "./http/sign-in-lock"
 import { guardCpStaff } from "./http/staff-guard"
 import { guardTenantApi, tenantCallerOf } from "./http/tenant-api"
 import { releaseVerifiedAddressSlot, tenantApiAddressLimit } from "./http/tenant-api-address"
@@ -53,11 +55,12 @@ export default defineMiddlewares({
       methods: ["POST"],
       middlewares: [rateLimit(authProfile, { identity: authIdentity })],
     },
-    // C4: staff sign-in, recorded (L6); a 2FA challenge noted to its login (M4)
+    // C4: staff sign-in, recorded (L6); adr/0091 Ek 2026-12-02 §4.3: the lockout per
+    // address before the password is read; a 2FA challenge noted to its login (M4)
     {
       matcher: "/auth/user/emailpass",
       methods: ["POST"],
-      middlewares: [auditAuth("cp.auth.sign_in"), noteSignInChallenge],
+      middlewares: [auditAuth("cp.auth.sign_in"), guardCpSignIn, noteSignInChallenge],
     },
     // C4 (L1): a login only for an invitation's own address
     {
@@ -66,11 +69,12 @@ export default defineMiddlewares({
       middlewares: [auditAuth("cp.auth.register"), gateRegistration],
     },
     // C4: a staff member's sessions are noted as they open and close; the
-    // index is what makes one count
+    // index is what makes one count. adr/0091 Ek 2026-12-02: a sign-in opens
+    // its session on a fresh id
     {
       matcher: "/auth/session",
       methods: ["POST"],
-      middlewares: [auditAuth("cp.auth.session_open"), noteSessionStart],
+      middlewares: [auditAuth("cp.auth.session_open"), rotateSession, noteSessionStart],
     },
     {
       matcher: "/auth/session",
@@ -196,7 +200,7 @@ export default defineMiddlewares({
       bodyParser: { sizeLimit: 300 * 1024 },
       middlewares: [rateLimit(() => CP_RATE_LIMIT_PROFILES.tenant_api)],
     },
-    // The panel entry (owner decision 2026-11-29): per address, before any read
+    // The local redirect page's lookup (adr/0091 addendum): per address, before any read
     {
       matcher: `${SHOP_ENTRY_PATH}/*`,
       methods: ["GET"],

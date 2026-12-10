@@ -66,7 +66,7 @@ export function StorePage() {
   })
   return (
     <div className="flex flex-col gap-6">
-      {/* The shop's Mağaza No beside the title: read-only, copied with one press */}
+      {/* The support number and the panel address beside the title: read-only, copied with one press */}
       <PageHeader
         title={t(`${S}.title`)}
         description={t(`${S}.subtitle`)}

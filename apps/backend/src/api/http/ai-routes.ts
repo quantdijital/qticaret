@@ -5,6 +5,7 @@ import { RATE_LIMIT_PROFILES } from "../../lib/security/rate-limit"
 import {
   AdminGetAiSuggestions,
   AdminGetAiUsage,
+  AdminGetAiUsageReport,
   AdminPostAiCreditOrder,
   AdminPostAiAccept,
   AdminPostAiFaq,
@@ -13,6 +14,13 @@ import {
 } from "../admin/ai/validators"
 import { AdminPostSeoFill } from "../admin/ai/seo-fill/validators"
 import { AdminPostAssistantTurn } from "../admin/ai/assistant/validators"
+import {
+  AdminGetChatConversations,
+  AdminPatchChatConversation,
+  AdminPostChatTurn,
+} from "../admin/ai/chat/validators"
+import { AdminGetChatActionRows, AdminPostChatAction } from "../admin/ai/chat/actions/validators"
+import { AdminPostShopNote, AdminUpdateShopNote } from "../admin/ai/notes/validators"
 import { AI_ASSISTANT, AI_PLATFORM_CREDITS } from "../../modules/platform-settings/features"
 import { requireUserActor } from "./actor"
 import { rateLimit } from "./rate-limit"
@@ -40,6 +48,16 @@ export function aiSuggestionProfile(req: MedusaRequest) {
     ? RATE_LIMIT_PROFILES.ai_text
     : RATE_LIMIT_PROFILES.ai_media
 }
+
+/** A chat turn's guards, plain or streamed (adr/0093): one list, so the two cannot drift. */
+const CHAT_TURN_MIDDLEWARES = [
+  requireFeature(AI_ASSISTANT),
+  requireUserActor,
+  rateLimit(() => RATE_LIMIT_PROFILES.ai_assistant, {
+    identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+  }),
+  validateAndTransformBody(AdminPostChatTurn),
+]
 
 export const AI_ROUTES = [
   {
@@ -70,6 +88,12 @@ export const AI_ROUTES = [
     matcher: "/admin/ai/usage",
     methods: ["GET" as const],
     middlewares: [requireUserActor, validateAndTransformQuery(AdminGetAiUsage, {})],
+  },
+  // "Yapay zekâ kullanımı": a period's sums, added up in the database (admin_default's limit)
+  {
+    matcher: "/admin/ai/usage/report",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor, validateAndTransformQuery(AdminGetAiUsageReport, {})],
   },
   {
     matcher: "/admin/ai/suggestions",
@@ -170,4 +194,91 @@ export const AI_ROUTES = [
     methods: ["GET" as const, "DELETE" as const],
     middlewares: [requireFeature(AI_ASSISTANT), requireUserActor],
   },
+  // The chat page (adr/0093): the assistant's flag, people only, a turn within the
+  // assistant's budget; one's own conversations listed, read, renamed and deleted. The
+  // turn with its live steps (Ek 2026-12-03) has the plain turn's guards, the same list
+  ...["/admin/ai/chat/turns", "/admin/ai/chat/turns/stream"].map((matcher) => ({
+    matcher,
+    methods: ["POST" as const],
+    middlewares: CHAT_TURN_MIDDLEWARES,
+  })),
+  // Where one's own turn stands, polled while a repeated one runs (Ek 2026-12-03)
+  {
+    matcher: "/admin/ai/chat/turns/:turn_id",
+    methods: ["GET" as const],
+    middlewares: [requireFeature(AI_ASSISTANT), requireUserActor],
+  },
+  {
+    matcher: "/admin/ai/chat/conversations",
+    methods: ["GET" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      validateAndTransformQuery(AdminGetChatConversations, {}),
+    ],
+  },
+  {
+    matcher: "/admin/ai/chat/conversations/:id",
+    methods: ["GET" as const, "DELETE" as const],
+    middlewares: [requireFeature(AI_ASSISTANT), requireUserActor],
+  },
+  {
+    matcher: "/admin/ai/chat/conversations/:id",
+    methods: ["PATCH" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      validateAndTransformBody(AdminPatchChatConversation),
+    ],
+  },
+  // The chat's approved actions (adr/0093 Ek 2026-12-04): one's own card read (and its
+  // rows); a click within its own budget, its body empty: what runs is the stored payload
+  ...[
+    "/admin/ai/chat/actions/:id",
+    "/admin/ai/chat/actions/:id/rows",
+    // adr/0093 Ek "Planlı eylemler": the planned list (one's own; a manager's, the shop's)
+    "/admin/ai/chat/scheduled",
+  ].map((matcher) => ({
+    matcher,
+    methods: ["GET" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      ...(matcher.endsWith("/rows") ? [validateAndTransformQuery(AdminGetChatActionRows, {})] : []),
+    ],
+  })),
+  ...["confirm", "cancel", "undo", "run-now", "cancel-revert"].map((click) => ({
+    matcher: `/admin/ai/chat/actions/:id/${click}`,
+    methods: ["POST" as const],
+    middlewares: [
+      requireFeature(AI_ASSISTANT),
+      requireUserActor,
+      rateLimit(() => RATE_LIMIT_PROFILES.ai_action, {
+        identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+      }),
+      validateAndTransformBody(AdminPostChatAction),
+    ],
+  })),
+  // "Mağaza notları" (adr/0093 Ek 2026-12-06): people only; every role reads, the owner and
+  // admins write (`permission-rules.ts`), each write within its own budget
+  {
+    matcher: "/admin/ai/notes",
+    methods: ["GET" as const],
+    middlewares: [requireUserActor],
+  },
+  ...[
+    { matcher: "/admin/ai/notes", method: "POST" as const, body: AdminPostShopNote },
+    { matcher: "/admin/ai/notes/:id", method: "POST" as const, body: AdminUpdateShopNote },
+    { matcher: "/admin/ai/notes/:id", method: "DELETE" as const, body: null },
+  ].map(({ matcher, method, body }) => ({
+    matcher,
+    methods: [method],
+    middlewares: [
+      requireUserActor,
+      rateLimit(() => RATE_LIMIT_PROFILES.ai_note, {
+        identity: (req) => (req as AuthenticatedMedusaRequest).auth_context.actor_id,
+      }),
+      ...(body === null ? [] : [validateAndTransformBody(body)]),
+    ],
+  })),
 ]

@@ -28,6 +28,43 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
+describe("GA4's cookies on a fallback storefront (adr/0091 addendum 2026-12-02 §4.1)", () => {
+  const tags = { ga4: "G-ABC123", meta: null, adSignals: false, amounts: true }
+  const platformDomains = ["platform.example", "vitrin.example"]
+  const config = (win: Record<string, unknown>) =>
+    layer(win).find((call) => call[0] === "config")?.[2]
+
+  it.each([
+    "https://atolye-vitrin.platform.example/urun/gomlek",
+    "https://atolye.vitrin.example/urun/gomlek",
+  ])("keeps them on the host at %s", (href) => {
+    const { win } = fakeBrowser(href)
+    client.configureAnalytics({ ...tags, platformDomains }, undefined)
+    expect(config(win)).toEqual({ send_page_view: false, cookie_domain: "none" })
+  })
+
+  it("leaves the shop's own domain as it was", () => {
+    const { win } = fakeBrowser("https://www.atolye-bicak.example/urun/gomlek")
+    client.configureAnalytics({ ...tags, platformDomains }, undefined)
+    expect(config(win)).toEqual({ send_page_view: false })
+  })
+
+  it("forgets them on the host alone once withdrawn, never on the platform's domain", () => {
+    const { written } = fakeBrowser("https://atolye-vitrin.platform.example/")
+    client.configureAnalytics({ ...tags, platformDomains }, undefined)
+    client.configureAnalytics({ ...tags, ga4: null, platformDomains }, undefined)
+    expect(written).toContain("_ga=; max-age=0; path=/")
+    expect(written.some((each) => each.startsWith("_ga") && each.includes("domain="))).toBe(false)
+  })
+
+  it("knows a host under a domain from one that only ends like it", () => {
+    expect(client.cookieHostOnly("a.platform.example", ["platform.example"])).toBe(true)
+    expect(client.cookieHostOnly("A.Platform.Example.", ["platform.example"])).toBe(true)
+    expect(client.cookieHostOnly("notplatform.example", ["platform.example"])).toBe(false)
+    expect(client.cookieHostOnly("a.platform.example", [])).toBe(false)
+  })
+})
+
 describe("the tags in the browser", () => {
   it("loads nothing and sends nothing without an allowed tag", () => {
     const { scripts, win } = fakeBrowser()

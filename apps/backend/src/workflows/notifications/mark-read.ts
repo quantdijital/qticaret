@@ -45,7 +45,7 @@ export const markAlertsReadStep = createStep(
       return new StepResponse({ state: reader.state }, null)
     }
     // `id` and the operators are every model's; Medusa's filter type names neither
-    const visible = visibleFeed(reader.visible) as Record<string, unknown>
+    const visible = visibleFeed(reader.visible, reader.reader) as Record<string, unknown>
     let next: ReadState
     if (input.all) {
       const [newest] = await notifications.listNotifications(visible, {

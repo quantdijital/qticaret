@@ -1,4 +1,5 @@
 import { listingSettingsOf } from "../../../lib/marketplaces/listing-settings"
+import { dayBefore, turkeyDay } from "../../../lib/marketplaces/price-reference"
 import { listingPriceOf, productListingPrices } from "../listing-prices"
 
 /** The price window's read (T-P4): the server's price, as the stock run would send it. */
@@ -45,7 +46,18 @@ it("reads a product's listings with our price, the rule's price and the override
       price_override: { price_percent: 20 },
       last_sent_price: "12000",
     },
-    { variant_id: "variant_2", status: "draft", price_override: null, last_sent_price: null },
+    {
+      variant_id: "variant_2",
+      status: "draft",
+      price_override: { sale_price: 129_950 },
+      // Adopted two days ago: kept eight more days (review C1/D4)
+      marketplace_prices: {
+        sale: 129_950,
+        list: 149_900,
+        adopted_on: dayBefore(turkeyDay(new Date()), 2),
+      },
+      last_sent_price: null,
+    },
   ])
   graph.mockResolvedValue({
     data: [
@@ -73,16 +85,21 @@ it("reads a product's listings with our price, the rule's price and the override
       base_price: 9_000,
       price: 10_800,
       last_sent_price: 12_000,
+      marketplace_list_price: null,
+      marketplace_list_days_left: null,
     },
     {
       variant_id: "variant_2",
       title: "Büyük",
       sku: null,
       status: "draft",
-      price_override: null,
+      // The kept pair is the import's own column, never in the override the panel sends back
+      price_override: { sale_price: 129_950 },
       base_price: null,
-      price: null,
+      price: 129_950,
       last_sent_price: null,
+      marketplace_list_price: 149_900,
+      marketplace_list_days_left: 8,
     },
   ])
 })

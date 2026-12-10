@@ -81,6 +81,7 @@ describe("customer export rows (CU2)", () => {
         average: "75.25",
         last_order_at: "2026-11-02T10:00:00.000Z",
         city: "İstanbul",
+        legacy_orders: 0,
       }
     )
     expect(row).toEqual([

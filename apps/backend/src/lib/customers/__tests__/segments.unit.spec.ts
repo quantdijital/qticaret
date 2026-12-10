@@ -1,4 +1,4 @@
-import { inSegment, needsOrders, segmentRules } from "../segments"
+import { addLegacyFacts, inSegment, needsOrders, segmentRules } from "../segments"
 import type { CustomerFacts } from "../segments"
 
 const now = new Date("2026-10-28T12:00:00Z")
@@ -53,5 +53,31 @@ describe("customer segments", () => {
   it("reads orders only for rules about them", () => {
     expect(needsOrders({ registered: true, email_consent: true })).toBe(false)
     expect(needsOrders({ min_orders: 1 })).toBe(true)
+  })
+
+  it("adds the old platform's sales to the spending, order and recency facts", () => {
+    const moved = facts({ spent: 0, orders: 0, lastOrderAt: null })
+    const both = facts({ id: "cus_2", spent: 10_000, orders: 1, lastOrderAt: daysAgo(5) })
+    const all = new Map([
+      [moved.id, moved],
+      [both.id, both],
+    ])
+
+    addLegacyFacts(
+      all,
+      new Map([
+        ["cus_1", { orders: 3, spent: "1500.505", last_at: daysAgo(400) }],
+        ["cus_2", { orders: 1, spent: "50", last_at: daysAgo(90).toISOString() }],
+        // Not a customer here any more: nothing to add to
+        ["cus_9", { orders: 2, spent: "999", last_at: daysAgo(1) }],
+      ])
+    )
+
+    expect(moved).toMatchObject({ orders: 3, spent: 150_051, lastOrderAt: daysAgo(400) })
+    // This shop's order is the newer: its date stays
+    expect(both).toMatchObject({ orders: 2, spent: 15_000, lastOrderAt: daysAgo(5) })
+    expect(all.size).toBe(2)
+    expect(inSegment({ min_orders: 3, min_total_spent: 150_000 }, moved, now)).toBe(true)
+    expect(inSegment({ not_ordered_for_days: 365 }, moved, now)).toBe(true)
   })
 })

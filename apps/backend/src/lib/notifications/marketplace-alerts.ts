@@ -27,6 +27,8 @@ const EN_LABELS: Readonly<Record<IssueTrigger, string>> = {
   sync_stalled: "Sync stopped",
   question_new: "New customer question",
   question_answer_rejected: "Answer to a question rejected by the marketplace",
+  import_failed: "Products not imported or waiting for your choice",
+  import_finished: "Product import finished",
 }
 
 const textsOf = (labels: Readonly<Record<IssueTrigger, string>>, description: string) =>

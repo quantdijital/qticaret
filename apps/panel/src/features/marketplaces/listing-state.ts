@@ -78,9 +78,15 @@ export function syncTone(sync: SyncStatus): StatusTone {
 export const canSend = (status: ChannelStatus | undefined): boolean =>
   status?.state === "active" && status.bound !== "elsewhere"
 
-/** Only a listing's open issue is sent again by hand; the other jobs retry on their own. */
+/**
+ * Only a listing's open issue is sent again by hand, and an import's item
+ * that failed (queued again; a waiting conflict is decided, not retried);
+ * the other jobs retry on their own.
+ */
 export const isRetryable = (issue: MarketplaceIssue): boolean =>
-  issue.subject_type === "listing" && issue.resolved_at === null
+  issue.resolved_at === null &&
+  (issue.subject_type === "listing" ||
+    (issue.subject_type === "import" && issue.code === "import_failed"))
 
 /** A page's products whose content changed since it was sent, or never sent yet (deferred). */
 export const waitingIds = (

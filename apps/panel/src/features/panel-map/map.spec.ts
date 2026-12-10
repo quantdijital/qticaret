@@ -3,6 +3,7 @@ import { join, relative } from "node:path"
 import { describe, expect, it } from "vitest"
 import { ALL_NAV_ITEMS } from "@/components/layout/navigation"
 import type { Capability } from "@/features/auth/api/staff"
+import { AI_ASSISTANT_FLAG } from "@/features/assistant/assistant-state"
 import { BULK_MESSAGES_FLAG } from "@/features/bulk-messages/api/types"
 import { COLLECTIONS_FLAG } from "@/features/collections/paths"
 import { GIFT_CARDS_FLAG } from "@/features/gift-cards/api/gift-cards"
@@ -86,6 +87,7 @@ const CAPABILITIES = {
 } satisfies Record<Capability, true>
 
 const FLAGS = new Set([
+  AI_ASSISTANT_FLAG,
   BULK_MESSAGES_FLAG,
   COLLECTIONS_FLAG,
   GIFT_CARDS_FLAG,

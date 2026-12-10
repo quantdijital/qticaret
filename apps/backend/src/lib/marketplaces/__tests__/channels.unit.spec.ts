@@ -9,7 +9,7 @@ describe("each marketplace channel's own platform flag", () => {
     for (const channel of MARKETPLACE_CHANNELS) {
       const flag = channelFlag(channel)
       expect(flag).toBe(`marketplaces.${channel}`)
-      expect(featureDefinition(flag)).toMatchObject({ default: false, owner: "platform" })
+      expect(featureDefinition(flag)).toMatchObject({ default: false, owner: "package" })
       expect(PLATFORM_FLAGS.find((each) => each.key === flag)).toMatchObject({ default: false })
     }
   })

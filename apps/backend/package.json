@@ -11,6 +11,7 @@
     "dev:paytr": "ts-node ../../packages/testing/src/dev/paytr.ts",
     "dev:parasut": "ts-node ../../packages/testing/src/dev/parasut.ts",
     "dev:shopify": "ts-node ../../packages/testing/src/dev/shopify.ts",
+    "dev:woocommerce": "ts-node ../../packages/testing/src/dev/woocommerce.ts",
     "dev:aras": "ts-node ../../packages/testing/src/dev/aras.ts",
     "dev:netgsm": "ts-node ../../packages/testing/src/dev/netgsm.ts",
     "dev:trendyol": "ts-node ../../packages/testing/src/dev/trendyol.ts",
@@ -55,7 +56,8 @@
     "test": "pnpm test:unit",
     "test:unit": "TEST_TYPE=unit NODE_OPTIONS=--experimental-vm-modules jest --silent ${TEST_UNIT_WORKERS:+--maxWorkers=}${TEST_UNIT_WORKERS:---runInBand} --forceExit --passWithNoTests",
     "test:integration:http": "TEST_TYPE=integration:http NODE_OPTIONS=--experimental-vm-modules jest --silent=false --maxWorkers=${JEST_WORKERS:-1} --forceExit",
-    "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --maxWorkers=1 --forceExit --passWithNoTests"
+    "test:integration:modules": "TEST_TYPE=integration:modules NODE_OPTIONS=--experimental-vm-modules jest --silent=false --maxWorkers=1 --forceExit --passWithNoTests",
+    "ai:eval": "medusa exec ./src/scripts/ai-eval/run-ai-eval.ts"
   },
   "dependencies": {
     "@medusajs/admin-shared": "2.22.7",

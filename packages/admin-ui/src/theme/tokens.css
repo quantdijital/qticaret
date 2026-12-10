@@ -99,6 +99,27 @@
   --dialog-max-height: 85dvh;
   --overlay: oklch(0.145 0.006 262 / 40%);
   --shadow-overlay: 0 12px 32px -8px oklch(0.145 0.006 262 / 22%);
+
+  /* AI identity (docs/18 §4.4): one fixed palette wherever AI works, whatever the shop's brand.
+     Blue next to the default brand, through violet and rose to a warm amber; the first three
+     carry a small mark (3:1 on the card), `--ai-text` carries words (4.5:1) */
+  --ai-1: oklch(0.58 0.19 262);
+  --ai-2: oklch(0.56 0.22 295);
+  --ai-3: oklch(0.6 0.21 350);
+  --ai-4: oklch(0.74 0.15 55);
+  --ai-text: oklch(0.5 0.21 295);
+  --ai-wash: oklch(0.56 0.22 295 / 0.07);
+  --ai-glow-a: oklch(0.58 0.19 262 / 0.42);
+  --ai-glow-b: oklch(0.6 0.21 350 / 0.36);
+  /* A calm (idle) ring: the palette folded this far into the border's colour */
+  --ai-hairline: 45%;
+  /* AI motion: slow enough to read as calm, never a flash (under 3 Hz) */
+  --duration-ai-spin: 4.5s;
+  --duration-ai-sweep: 1.6s;
+  --duration-ai-reveal: 560ms;
+  --duration-ai-twinkle: 1.8s;
+  --duration-ai-shimmer: 2.4s;
+  --ease-ai: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .dark {
@@ -159,4 +180,14 @@
 
   --overlay: oklch(0 0 0 / 60%);
   --shadow-overlay: 0 12px 32px -8px oklch(0 0 0 / 50%);
+
+  --ai-1: oklch(0.72 0.15 262);
+  --ai-2: oklch(0.72 0.17 295);
+  --ai-3: oklch(0.75 0.16 350);
+  --ai-4: oklch(0.83 0.12 60);
+  --ai-text: oklch(0.82 0.11 295);
+  --ai-wash: oklch(0.72 0.17 295 / 0.1);
+  --ai-glow-a: oklch(0.72 0.15 262 / 0.45);
+  --ai-glow-b: oklch(0.75 0.16 350 / 0.38);
+  --ai-hairline: 55%;
 }

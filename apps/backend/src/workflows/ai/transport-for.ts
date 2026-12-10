@@ -12,6 +12,7 @@ import { INTEGRATION_CREDENTIALS_MODULE } from "../../modules/integration-creden
 import { isCredentialProvider } from "../../modules/integration-credentials/providers"
 import type IntegrationCredentialsModuleService from "../../modules/integration-credentials/service"
 import { aiFlagsOf } from "./connections"
+import { checkAiCredits } from "./credit-alert"
 
 type Resolver = Pick<MedusaContainer, "resolve">
 
@@ -96,9 +97,11 @@ async function platformRoute(request: TransportRequest, container: Resolver): Pr
       capability: request.capability,
       service: service.id,
       operation: request.operation,
-      // Each answer's wallet left updates the kept status; nothing is kept on the transport
+      // Each answer's wallet left updates the kept status; nothing is kept on the transport.
+      // The low-credit warning reads that kept status: no poll of its own, never awaited
       onCharge: (charge) => {
         noteAiCharge(charge)
+        void checkAiCredits(container)
         request.onCharge?.(charge)
       },
     }),
@@ -118,6 +121,15 @@ export async function transportFor(
       service: request.service,
       key: "ai.service_unavailable",
       code: "not_registered",
+    })
+  }
+  // Own keys are a privilege (adr/0085 Ek 2026-12-03): asked again at the call, as the
+  // platform's flag above, so a run that began before the platform took it back stops here
+  if (!(await aiFlagsOf(container)).ownKeys) {
+    throw aiProviderError({
+      service: request.service,
+      key: "ai.own_keys_not_in_plan",
+      code: "flag_off",
     })
   }
   const apiKey = await apiKeyOf(container, service.credentialProvider)

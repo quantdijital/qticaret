@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query"
-import { Check, Plus, Sparkles } from "lucide-react"
+import { Check, Plus } from "lucide-react"
 import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
 import { Badge } from "@qticaret/admin-ui/ui/badge"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Skeleton } from "@qticaret/admin-ui/ui/skeleton"
@@ -99,7 +100,7 @@ export function AiPicks({ task, entity, label, onPick, has }: AiPicksProps) {
         }
       }}
     >
-      <Sparkles />
+      <AiSparkle />
       {t("ai.picks.button")}
     </Button>
   )

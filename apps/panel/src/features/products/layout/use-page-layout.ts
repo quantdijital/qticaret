@@ -2,6 +2,7 @@ import { useState } from "react"
 import { flushSync } from "react-dom"
 import { revealSection } from "@qticaret/admin-ui/hooks/use-section-open"
 import { useProductLayout } from "./api"
+import { usePersonalLayout } from "./personal-layout"
 import { TAB_KEYS, isTab, partOfTarget } from "./parts"
 import { goToPart, partBox } from "./use-active-part"
 import type { PartKey, ProductLayout, TabPart } from "./parts"
@@ -27,12 +28,13 @@ const later = (run: () => void, present: boolean) => {
 }
 
 /**
- * The product page's layout as drawn now: the shop's, or the draft being
- * arranged in "Sayfayı düzenle" (the page follows it as it changes). A
- * hidden part keeps its data and is still reached: the advisor's "Alana
- * git" to it shows it for this visit, as does "Göster" under the page,
- * and a part that needs the person (`attention`) is shown anyway. A tab of
- * the data card is a part too: gone to, the card opens it first.
+ * The product page's layout as drawn now: the person's own if they keep one
+ * ("Yalnız benim için"), else the shop's, or the draft being arranged in
+ * "Sayfayı düzenle" (the page follows it as it changes). A hidden part keeps
+ * its data and is still reached: the advisor's "Alana git" to it shows it
+ * for this visit, as does "Göster" under the page, and a part that needs the
+ * person (`attention`) is shown anyway. A tab of the data card is a part
+ * too: gone to, the card opens it first.
  */
 export function usePageLayout(
   attention: (key: PartKey) => boolean,
@@ -40,14 +42,15 @@ export function usePageLayout(
   draws: (key: PartKey) => boolean = () => true,
   tabs?: DataTabs,
   /**
-   * What the person keeps off over the shop's layout ("Görünüm"): `person`,
-   * hidden by them (named under the page, shown anyway when it needs them);
-   * `type`, not used by this kind of product and not turned on (not named,
-   * not brought up by a finding). Either is still reached by "Alana git".
+   * Not used by this kind of product (a dated tour's stock): off whatever
+   * the layout says, not named under the page, not brought up by a finding;
+   * still reached by "Alana git".
    */
-  own: (key: PartKey) => "person" | "type" | null = () => null
+  unused: (key: PartKey) => boolean = () => false
 ) {
-  const saved = useProductLayout()
+  const shop = useProductLayout()
+  const [personal, setPersonal] = usePersonalLayout()
+  const saved = personal ?? shop
   const [draft, setDraft] = useState<ProductLayout | null>(null)
   const [revealed, setRevealed] = useState<ReadonlySet<PartKey>>(new Set())
   const layout = draft ?? saved
@@ -55,20 +58,19 @@ export function usePageLayout(
 
   /** Null: drawn as laid out; otherwise hidden but drawn, and why; "off": not drawn. */
   const shownWhy = (key: PartKey): ShownWhy | "off" | null => {
-    const mine = own(key)
-    if (!hidden.has(key) && mine === null) {
+    if (!hidden.has(key) && !unused(key)) {
       return null
     }
     if (revealed.has(key)) {
       return "revealed"
     }
     // A part its kind does not use is not brought up by a finding (a tour's barcode)
-    return attention(key) && (hidden.has(key) || mine === "person") ? "attention" : "off"
+    return attention(key) && hidden.has(key) && !unused(key) ? "attention" : "off"
   }
 
   /** The parts hidden and not drawn, in page order, for the line under the page. */
   const away = [...layout.main, ...layout.side, ...TAB_KEYS].filter(
-    (key) => shownWhy(key) === "off" && draws(key) && (hidden.has(key) || own(key) === "person")
+    (key) => shownWhy(key) === "off" && draws(key) && hidden.has(key) && !unused(key)
   )
 
   const showAll = () => {
@@ -116,5 +118,18 @@ export function usePageLayout(
     )
   }
 
-  return { saved, layout, draft, setDraft, shownWhy, away, showAll, goTo, goToKey }
+  return {
+    saved,
+    shop,
+    personal: personal !== null,
+    setPersonal,
+    layout,
+    draft,
+    setDraft,
+    shownWhy,
+    away,
+    showAll,
+    goTo,
+    goToKey,
+  }
 }

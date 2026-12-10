@@ -17,6 +17,9 @@ const navigate = vi.hoisted(() => vi.fn(() => Promise.resolve()))
 const location = vi.hoisted(() => ({ pathname: "/products/x", search: {} }))
 
 vi.mock("@/lib/sdk", () => ({ sdk: { client: { fetch: sdkFetch } } }))
+// The top bar's button asks the role: staff other than the owner, who get no enable offer
+// with the flag off (the owner's offer: assistant-offer.spec.tsx); known here, no request
+vi.mock("@/features/auth/api/staff", () => ({ useStaff: () => ({ role: "admin" }) }))
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => navigate,
   useRouterState: ({ select }: { select: (state: unknown) => unknown }) => select({ location }),
@@ -196,6 +199,19 @@ describe("the panel assistant", () => {
     renderAssistant()
     await ask("kargo")
     expect(await screen.findByText(/bugünkü kullanım sınırına ulaşıldı/)).toBeInTheDocument()
+    expect(screen.getByRole("textbox")).toHaveValue("kargo")
+  })
+
+  it("stops waiting for a turn never answered: says so and gives the words back", async () => {
+    fetchMock.mockImplementation((_url: string, init: RequestInit) => {
+      // The wait is bounded: the request carries a signal that ends it
+      expect(init.signal).toBeInstanceOf(AbortSignal)
+      return Promise.reject(new DOMException("The operation timed out.", "TimeoutError"))
+    })
+    renderAssistant()
+    await ask("kargo")
+    expect(await screen.findByText(/zamanında yanıt vermedi/)).toBeInTheDocument()
+    expect(screen.queryByText("Bakıyorum…")).toBeNull()
     expect(screen.getByRole("textbox")).toHaveValue("kargo")
   })
 

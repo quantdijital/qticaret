@@ -9,7 +9,8 @@ import { parasutProvider } from "../provider"
 
 const client = { clientId: "test-parasut", clientSecret: randomBytes(16).toString("hex") }
 const user = { username: "test@example.com", password: randomBytes(16).toString("hex") }
-const fast = { timeoutMs: 1000, retry: { baseDelayMs: 1 }, sleep: () => Promise.resolve() }
+// A loaded CI runner answered the local fake past one second (TimeoutError); nothing here hangs
+const fast = { timeoutMs: 10_000, retry: { baseDelayMs: 1 }, sleep: () => Promise.resolve() }
 
 const draft = (changes: Partial<InvoiceDraft["buyer"]> = {}): InvoiceDraft => ({
   order: { id: "order_1", number: "1042", date: "2026-10-30" },

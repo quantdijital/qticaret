@@ -4,6 +4,7 @@ import { errorSummary, logger } from "../../../../../lib/logging"
 import { BOOKING_MODULE } from "../../../../../modules/booking"
 import type BookingModuleService from "../../../../../modules/booking/service"
 import { auditContext, auditService } from "../../../../http/audit/context"
+import { reauthNote } from "../../../../http/reauth-mark"
 import { rejectRequest } from "../../../../http/reject"
 
 /**
@@ -30,7 +31,12 @@ export async function POST(req: AuthenticatedMedusaRequest, res: MedusaResponse)
       action: "POST /admin/booking-travelers/:id/reveal",
       resource_type: "booking_traveler",
       resource_id: traveler.id,
-      changes: { field: "document_no", booking_id: traveler.booking_id, slot_id: traveler.slot_id },
+      changes: {
+        field: "document_no",
+        booking_id: traveler.booking_id,
+        slot_id: traveler.slot_id,
+        ...reauthNote(req),
+      },
       ...auditContext(req),
     })
   } catch (error) {

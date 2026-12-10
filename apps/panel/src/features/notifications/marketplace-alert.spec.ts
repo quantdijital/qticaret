@@ -37,4 +37,59 @@ describe("a marketplace issue in the bell (standard §3)", () => {
       marketplaceIssueAlert(t, { kind: "marketplace_issue", channel: "amazon", trigger: "x" })
     ).toBeNull()
   })
+
+  it("opens a product import's run, its words its own", () => {
+    const alert = marketplaceIssueAlert(t, {
+      kind: "marketplace_issue",
+      channel: "n11",
+      trigger: "import_finished",
+      count: 120,
+      failed: 0,
+      waiting: 4,
+    })
+    expect(alert?.title).toBe("N11: 120 ürün aktarıldı")
+    expect(alert?.description).toBe("0 hatalı, 4 ürün kararınızı bekliyor.")
+    expect(alert?.link).toEqual({
+      to: "/settings/marketplaces/$channel/import",
+      search: {},
+      params: { channel: "n11" },
+    })
+  })
+
+  it("words the finished import the server rings as its own kind, leading to the run", () => {
+    const alert = marketplaceIssueAlert(t, {
+      kind: "marketplace_import",
+      channel: "trendyol",
+      trigger: "import_finished",
+      count: 24,
+      failed: 0,
+      waiting: 0,
+      stock_waiting: 2,
+    })
+    expect(alert?.title).toBe("Trendyol: 24 ürün aktarıldı")
+    expect(alert?.description).toBe(
+      "0 hatalı, 0 ürün kararınızı bekliyor. 2 üründe stok farkı kararınızı bekliyor."
+    )
+    expect(alert?.link).toEqual({
+      to: "/settings/marketplaces/$channel/import",
+      search: {},
+      params: { channel: "trendyol" },
+    })
+  })
+
+  it("adds the listings that wait for a stock choice and stays amber", () => {
+    const alert = marketplaceIssueAlert(t, {
+      kind: "marketplace_issue",
+      channel: "trendyol",
+      trigger: "import_finished",
+      count: 10,
+      failed: 0,
+      waiting: 0,
+      stock_waiting: 3,
+    })
+    expect(alert?.description).toBe(
+      "0 hatalı, 0 ürün kararınızı bekliyor. 3 üründe stok farkı kararınızı bekliyor."
+    )
+    expect(alert?.tone).toContain("warning")
+  })
 })

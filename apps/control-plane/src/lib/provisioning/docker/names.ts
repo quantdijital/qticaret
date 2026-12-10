@@ -1,14 +1,15 @@
-import { SHOP_NO_PATTERN, tenantIdSchema } from "@qticaret/types/control-plane"
+import { SHOP_NO_PATTERN, shopCodeProblem, tenantIdSchema } from "@qticaret/types/control-plane"
 import { ProvisioningError } from "../provisioner"
 import type { ProvisionTarget } from "../provisioner"
 
 /**
  * Every name the Docker provisioner gives Docker or Postgres (F16.4,
- * adr/0091 §2). Built from the shop's Mağaza No and its id only, both
- * checked against strict patterns here: never from its slug (the owner
- * can change it) or any other text the shop chose. The number is the
- * shop's for good (never changed or reused), so a container, network,
- * database or store made for it never comes to mean another shop.
+ * adr/0091 §2). Built from the shop's Mağaza No and its id, both checked
+ * against strict patterns here; the shop's code (its slug, adr/0091
+ * addendum 2026-12-02 §4.4: chosen once, never changed or reused) names
+ * only its two public-facing aliases. The number is the shop's for good
+ * too, so a container, network, database or store made for it never comes
+ * to mean another shop.
  *
  * - containers `qt-s<no>-<role>` (`shared`, `server`, `worker`, `redis`,
  *   `web`: its storefront), one-off commands `qt-s<no>-cmd-<random>`
@@ -16,7 +17,12 @@ import type { ProvisionTarget } from "../provisioner"
  * - the backend's alias `s<no>.<zone>` on the platform network, the
  *   address the control plane reaches it at (`CP_TENANT_API_HOSTS`)
  * - the storefront's alias `s<no>-web.<zone>` there, the address nginx
- *   expects (infra/nginx/templates/50-storefront.conf.template)
+ *   reaches a shop's own domain at (infra/nginx 10-default)
+ * - by code, beside them: the backend's `<code>.k.<zone>` and the
+ *   storefront's `<code>.v.<zone>`, the names nginx builds from the host
+ *   (`<code>.<platform>`, the fallback storefront's host). A label of their
+ *   own under the zone: a flat `<code>.<zone>` would meet another shop's
+ *   `s<no>` (`s123456` is a valid code), `<code>-web` a shop coded so
  * - database and role `qt_tenant_s<no>` (the local provisioner's pattern;
  *   local and Docker shops never share a Postgres)
  *
@@ -46,6 +52,8 @@ export interface DockerShop {
   network: string
   /** `s<no>`: the backend's host label under the zone. */
   host: string
+  /** The shop's code (its slug): its panel's and storefront's public names. */
+  code: string
 }
 
 // Medusa's ids: `ten_` and a ULID. Docker and DNS names are lower case, so only
@@ -53,14 +61,21 @@ export interface DockerShop {
 const TENANT_ID = /^ten_[0-9A-Z]{26}$/
 const DATABASE = /^qt_tenant_s[1-9][0-9]{5,6}$/
 
-/** The shop's names; refused unless its number and id are well formed. */
-export function dockerShopOf(t: Pick<ProvisionTarget, "tenant_id" | "shop_no">): DockerShop {
+/** The shop's names; refused unless its number, id and code are well formed. */
+export function dockerShopOf(
+  t: Pick<ProvisionTarget, "tenant_id" | "shop_no" | "slug">
+): DockerShop {
   if (!tenantIdSchema.safeParse(t.tenant_id).success || !TENANT_ID.test(t.tenant_id)) {
     throw new ProvisioningError("provisioning.tenant_id_invalid")
   }
   const no = t.shop_no
   if (no === undefined || !SHOP_NO_PATTERN.test(no)) {
     throw new ProvisioningError("provisioning.shop_no_invalid")
+  }
+  // The code's own rules (pattern, reserved platform names, no `-vitrin` ending): a
+  // reserved one would make a platform host (`files.`, `panel.`) the shop's origin
+  if (shopCodeProblem(t.slug) !== null) {
+    throw new ProvisioningError("provisioning.slug_invalid")
   }
   const database = `qt_tenant_s${no}`
   if (!DATABASE.test(database)) {
@@ -72,6 +87,7 @@ export function dockerShopOf(t: Pick<ProvisionTarget, "tenant_id" | "shop_no">):
     database,
     network: `qt-s${no}`,
     host: `s${no}`,
+    code: t.slug,
   }
 }
 
@@ -125,12 +141,28 @@ export function aliasOf(shop: DockerShop, zone: string): string {
  */
 export const webNetworkOf = (shop: DockerShop): string => `${shop.network}-web`
 
-/** The storefront's alias on the platform network: `s<no>-web.<zone>` (nginx's upstream). */
+/** The storefront's alias on the platform network: `s<no>-web.<zone>` (a custom domain's upstream). */
 export function webAliasOf(shop: DockerShop, zone: string): string {
   if (zoneProblem(zone)) {
     throw new ProvisioningError("provisioning.docker_name_invalid")
   }
   return `${shop.host}-web.${zone}`
+}
+
+/** The backend's alias by code: `<code>.k.<zone>` (nginx's upstream for `<code>.<platform>`). */
+export function codeAliasOf(shop: DockerShop, zone: string): string {
+  if (zoneProblem(zone)) {
+    throw new ProvisioningError("provisioning.docker_name_invalid")
+  }
+  return `${shop.code}.k.${zone}`
+}
+
+/** The storefront's alias by code: `<code>.v.<zone>` (nginx's upstream for its fallback host). */
+export function codeWebAliasOf(shop: DockerShop, zone: string): string {
+  if (zoneProblem(zone)) {
+    throw new ProvisioningError("provisioning.docker_name_invalid")
+  }
+  return `${shop.code}.v.${zone}`
 }
 
 // Docker's own rule for container and network names

@@ -36,6 +36,8 @@ const NO_QUERY_READS = [
   "/admin/dashboard/pending",
   "/admin/dashboard/recent-orders",
   "/admin/dashboard/catalog-health",
+  // What changed or stands out this week, counts and amounts only (no model call)
+  "/admin/dashboard/insights",
   "/admin/category-counts",
   "/admin/order-board/:id",
   "/admin/orders/:id/money",

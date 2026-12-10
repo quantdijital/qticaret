@@ -44,7 +44,8 @@ export const mailWarning = (error: unknown): string => {
  * The shop's owner invitation (adr/0061 §6.2, Ek C10): its first `owner`
  * contact's address goes to `tenant:invite-owner`; the token the shop
  * prints is checked, the link built from the shop panel's known origin
- * (review M1), mailed with the control plane's own sender, then dropped.
+ * (review M1), mailed with that origin as the panel's address (adr/0091
+ * addendum §6) with the control plane's own sender, then dropped.
  * Nothing of it is stored or logged (the run keeps only whether it went).
  * Each call is a new token; the shop voids the old one.
  */
@@ -75,11 +76,10 @@ export async function sendOwnerInvite(
     return notSent("provisioning.owner_address_taken")
   }
   let link: string
+  let panel: string
   try {
-    link = ownerInviteLink(
-      shopPanelOrigin(which.kind, target, () => parseEnv().PLATFORM_DOMAIN),
-      result.token
-    )
+    panel = shopPanelOrigin(which.kind, target, () => parseEnv().PLATFORM_DOMAIN)
+    link = ownerInviteLink(panel, result.token)
   } catch (error) {
     return notSent(error instanceof ProvisioningError ? error.code : "provisioning.invite_failed")
   }
@@ -88,7 +88,7 @@ export async function sendOwnerInvite(
     return notSent("provisioning.mail_off")
   }
   try {
-    await transport.send(ownerInviteEmail(owner.email, tenant.name, link, tenant.shop_no))
+    await transport.send(ownerInviteEmail(owner.email, tenant.name, link, panel))
   } catch (error) {
     container
       .resolve(ContainerRegistrationKeys.LOGGER)

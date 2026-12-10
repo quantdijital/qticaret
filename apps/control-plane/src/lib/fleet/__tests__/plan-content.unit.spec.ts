@@ -13,9 +13,9 @@ const NOW = new Date("2026-11-11T09:00:00Z")
 const FLAG = "test.platform_sample"
 // adr/0069: the first business flag, on by default
 const VIDEOS = "catalog.product_videos"
-// adr/0071 §6: AI with the shop's own key, on by default
+// adr/0071 §6, adr/0085 Ek 2026-12-03: AI with the shop's own key, a privilege (off by default)
 const AI_OWN_KEYS = "ai.own_keys"
-// adr/0085: AI with the platform's credits, off by default
+// adr/0085 Ek 2026-12-03: AI with the platform's credits, the default way (on)
 const AI_PLATFORM_CREDITS = "ai.platform_credits"
 // docs/24 D1: selling abroad and accepting a rate jump, both off by default
 const INTERNATIONAL = "sales.international_ready"
@@ -62,8 +62,8 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
     expect("ai_free_credits_per_month" in content.limits).toBe(false)
     expect(content.platform_flags).toEqual({
       [VIDEOS]: true,
-      [AI_OWN_KEYS]: true,
-      [AI_PLATFORM_CREDITS]: false,
+      [AI_OWN_KEYS]: false,
+      [AI_PLATFORM_CREDITS]: true,
       [INTERNATIONAL]: false,
       [RATE_JUMP]: false,
       [TRENDYOL]: false,
@@ -117,13 +117,13 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
   it("names only the flags in force under the environment", () => {
     expect(effectiveFlags({ [FLAG]: false, "gone.flag": true }, [], NOW, "production")).toEqual([
       { key: VIDEOS, default: true, package: undefined, override: undefined, value: true },
-      { key: AI_OWN_KEYS, default: true, package: undefined, override: undefined, value: true },
+      { key: AI_OWN_KEYS, default: false, package: undefined, override: undefined, value: false },
       {
         key: AI_PLATFORM_CREDITS,
-        default: false,
+        default: true,
         package: undefined,
         override: undefined,
-        value: false,
+        value: true,
       },
       offByDefault(INTERNATIONAL),
       offByDefault(RATE_JUMP),
@@ -132,13 +132,13 @@ describe("a shop's plan document content (adr/0061 Ek C9)", () => {
     ])
     expect(effectiveFlags({ [VIDEOS]: false }, [], NOW, "test")).toEqual([
       { key: VIDEOS, default: true, package: false, override: undefined, value: false },
-      { key: AI_OWN_KEYS, default: true, package: undefined, override: undefined, value: true },
+      { key: AI_OWN_KEYS, default: false, package: undefined, override: undefined, value: false },
       {
         key: AI_PLATFORM_CREDITS,
-        default: false,
+        default: true,
         package: undefined,
         override: undefined,
-        value: false,
+        value: true,
       },
       offByDefault(INTERNATIONAL),
       offByDefault(RATE_JUMP),

@@ -49,6 +49,8 @@ export interface ChannelStatus {
 export interface ProductListingState {
   product_id: string
   statuses: Partial<Record<ListingStatus, number>>
+  /** Drafts the import adopted that wait for the stock choice (absent from an older server). */
+  stock_waiting?: number
   /** Our content changed since it was sent ("değişiklik var → gönder"). */
   dirty: boolean
   /** The marketplace's title differs from ours ("pazaryerinde farklı"). */
@@ -70,7 +72,7 @@ export interface MarketplaceProductRow {
 
 export interface MarketplaceIssue {
   id: string
-  subject_type: "listing" | "order" | "package" | "account" | "job" | "question"
+  subject_type: "listing" | "order" | "package" | "account" | "job" | "question" | "import"
   subject_id: string
   code: string
   trigger_type: string

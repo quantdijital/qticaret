@@ -2,12 +2,20 @@ import type { Context } from "@medusajs/framework/types"
 import { InjectManager, MedusaContext, MedusaError } from "@medusajs/framework/utils"
 import { rowsOf } from "./sql"
 import type { Executor } from "./sql"
-import { AiCreditReads } from "./service-reads"
+import { AiCreditUsage } from "./service-usage"
 
 export { StaleWallet } from "./sql"
 export type { AiCreditOrderRow, CreditProduct, OrderPayment } from "./service-orders"
 export type { AiCreditSettingRow, AiCreditSettingValues } from "./service-settings"
 export type { AiCreditEntryView, Page } from "./service-reads"
+export type {
+  CreditMoveRow,
+  FleetUsageRow,
+  LedgerSums,
+  SpendPace,
+  UsageGroupRow,
+  UsageWindow,
+} from "./service-usage"
 
 /** A shop's ledger and wallet that do not agree (the reconcile job's finding). */
 export interface LedgerMismatch {
@@ -30,7 +38,7 @@ function refuseWrite(): never {
  * service-orders.ts, service-settings.ts), each one transaction with conditional statements;
  * the generated writers are closed.
  */
-class AiCreditsModuleService extends AiCreditReads {
+class AiCreditsModuleService extends AiCreditUsage {
   /**
    * Every shop whose ledger does not add up to its wallet, bucket by
    * bucket. One statement, so one snapshot: a change commits its wallet and

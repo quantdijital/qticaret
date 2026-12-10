@@ -7,6 +7,8 @@ import type { Kurus, MedusaAmount } from "../money"
  * average basket, the last order and the city it went to. Counted the
  * way the sales report counts sales, so the two never disagree: orders
  * that are not drafts, archived or canceled, at their total, in lira.
+ * The customer's orders on the shop's old platform (`legacy_order`,
+ * adr/0042 §4) count too, the sales among them (`LEGACY_SALES`).
  * Pure: the reader gathers the rows.
  */
 
@@ -15,6 +17,50 @@ export const TOTALS_CURRENCY = "try"
 
 /** Not sales, as the reports read them (dashboard/orders.ts NOT_ORDERS + canceled). */
 export const NOT_SALES = ["draft", "archived", "canceled"] as const
+
+/**
+ * The old orders that count as a sale (`status_code`), an allowlist: paid
+ * and kept, as this shop's own orders count only money taken (segments,
+ * security review 2026-12-06). On hold, a custom status, unpaid,
+ * cancelled, failed or refunded whole: not counted. A partly refunded one
+ * counts, less the refund.
+ */
+export const LEGACY_SALES = ["processing", "completed"] as const
+
+/**
+ * The same for an order kept in the short form only (Shopify, a file; no
+ * `status_code`, no refund amount): the status words the importers write
+ * for a paid, shipped or completed order (shopify/people.ts). Partly paid,
+ * authorised only or partly refunded: not counted.
+ */
+export const LEGACY_SALE_WORDS = ["Ödendi", "Gönderildi", "Tamamlandı"] as const
+
+// Turkish letters folded by hand before `lower`: the dotted and dotless i read as one `i`,
+// the other capitals lowered, so no database locale (C included) changes the answer
+const FOLD_FROM = "İIıÖÜÇŞĞ"
+const FOLD_TO = "iiiöüçşğ"
+
+/**
+ * A status word compared without case: "TAMAMLANDI", "tamamlandı" and
+ * "Tamamlandı" read alike. The SQL side folds the same (`legacyWordSql`).
+ */
+export const legacyWordKey = (word: string): string =>
+  word
+    .trim()
+    .replace(/[İIıÖÜÇŞĞ]/g, (char) => FOLD_TO[FOLD_FROM.indexOf(char)] ?? char)
+    .toLowerCase()
+
+/** `legacyWordKey` in SQL over a column (a constant name, never input). */
+export const legacyWordSql = (column: string): string =>
+  `lower(translate(btrim(${column}), '${FOLD_FROM}', '${FOLD_TO}'))`
+
+/** One customer's old orders that were sales, in `TOTALS_CURRENCY`, added up by the archive. */
+export interface LegacyTotals {
+  orders: number
+  /** Their totals less refunds, lira as decimal text ("1250.5"). */
+  spent: MedusaAmount
+  last_at: string | Date | null
+}
 
 export interface TotalsOrder {
   customer_id?: string | null
@@ -35,6 +81,8 @@ export interface CustomerTotals {
   last_order_at: string | null
   /** The last order's city (il), else the customer's own address's; null when none told. */
   city: string | null
+  /** How many of `orders` were placed on the old platform (already in `orders`). */
+  legacy_orders: number
 }
 
 interface Tally {
@@ -61,12 +109,15 @@ const isSale = (order: TotalsOrder): boolean =>
 
 /**
  * Each asked customer's totals, in the order asked; a customer without
- * orders reads zeros (and their own address's city, when given).
+ * orders reads zeros (and their own address's city, when given). Their
+ * old orders (`legacy`) add to the count, the spend and the last order;
+ * the city stays this shop's (an old order's address is not read here).
  */
 export function customerTotals(
   customerIds: readonly string[],
   orders: readonly TotalsOrder[],
-  ownCities: ReadonlyMap<string, string | null> = new Map()
+  ownCities: ReadonlyMap<string, string | null> = new Map(),
+  legacy: ReadonlyMap<string, LegacyTotals> = new Map()
 ): CustomerTotals[] {
   const tallies = new Map<string, Tally>(
     customerIds.map((id) => [id, { orders: 0, spent: ZERO_KURUS, lastAt: null, city: null }])
@@ -88,6 +139,16 @@ export function customerTotals(
   }
   return customerIds.map((id) => {
     const tally = tallies.get(id) ?? { orders: 0, spent: ZERO_KURUS, lastAt: null, city: null }
+    const old = legacy.get(id)
+    const legacyOrders = old && old.orders > 0 ? old.orders : 0
+    if (old && legacyOrders > 0) {
+      tally.orders += legacyOrders
+      tally.spent = addKurus(tally.spent, kurusOf(old.spent))
+      const at = old.last_at === null ? null : new Date(old.last_at)
+      if (at && !Number.isNaN(at.getTime()) && (!tally.lastAt || at > tally.lastAt)) {
+        tally.lastAt = at
+      }
+    }
     const average = tally.orders === 0 ? ZERO_KURUS : kurus(Math.round(tally.spent / tally.orders))
     return {
       customer_id: id,
@@ -96,6 +157,7 @@ export function customerTotals(
       average: toMedusaAmount(average),
       last_order_at: tally.lastAt?.toISOString() ?? null,
       city: tally.city ?? ownCities.get(id) ?? null,
+      legacy_orders: legacyOrders,
     }
   })
 }

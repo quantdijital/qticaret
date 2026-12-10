@@ -1,9 +1,16 @@
-import { ArrowUp, MessageSquarePlus, Sparkles, X } from "lucide-react"
+import { useNavigate } from "@tanstack/react-router"
+import { ArrowUp, MessageSquarePlus, MessagesSquare, X } from "lucide-react"
 import { useEffect, useId, useRef } from "react"
 import type { ReactNode } from "react"
 import { useTranslation } from "react-i18next"
+import { AiSparkle } from "@qticaret/admin-ui/ui/ai-sparkle"
+import { useAiReveal, useFreshFrom } from "@qticaret/admin-ui/hooks/use-ai-reveal"
+import { AiAura, useAiAuraState } from "@qticaret/admin-ui/ui/ai-aura"
+import { AiWorking } from "@qticaret/admin-ui/ui/ai-working"
 import { Button } from "@qticaret/admin-ui/ui/button"
 import { Textarea } from "@qticaret/admin-ui/ui/textarea"
+import { useCurrentUser } from "@/features/auth/api/me"
+import { handOffQuestion } from "@/features/chat/prefill"
 import { AssistantMessageView } from "./assistant-message"
 import { useAssistant } from "./assistant-state"
 import { assistantFailureText } from "./failure-text"
@@ -27,11 +34,21 @@ interface AssistantChatProps {
 export function AssistantChat({ titleId, title }: AssistantChatProps) {
   const { t } = useTranslation()
   const assistant = useAssistant()
+  const navigate = useNavigate()
+  const userId = useCurrentUser()?.id ?? null
   const { messages, pending, error, draft, setDraft, send } = assistant
   const hintId = useId()
   const end = useRef<HTMLDivElement>(null)
   const box = useRef<HTMLTextAreaElement>(null)
   const set = exampleSetOf(assistant.screen)
+  // The AI's look (docs/18 §4.4): the box's ring turns while a reply is on its way, and a
+  // reply that lands while the panel is open comes in by sentence (one from before never does)
+  const aura = useAiAuraState(pending, !error)
+  const freshFrom = useFreshFrom(messages.length, undefined)
+  const newest = messages.length - 1
+  const revealing = useAiReveal(
+    newest >= freshFrom && messages[newest]?.role === "assistant" ? String(newest) : null
+  )
 
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" })
@@ -45,20 +62,41 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
     send(draft)
   }
 
+  // "Sohbette aç": the question waits in the chat page's box; the person sends it
+  const openInChat = (question: string) => {
+    handOffQuestion(question, userId)
+    assistant.setOpen(false)
+    void navigate({ to: "/chat" })
+  }
+
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-[var(--layout-topbar-height)] shrink-0 items-center gap-1 border-b px-3">
-        <Sparkles aria-hidden="true" className="size-4 text-primary-text" />
+        <AiSparkle className="size-4" />
         {title ?? (
           <h2 id={titleId} className="flex-1 text-[15px] font-semibold">
             {t("ai.assistant.title")}
           </h2>
         )}
+        {/* The full-page chat about the shop's data: the same flag, a page of its own */}
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="ml-auto"
+          aria-label={t("ai.chat.openInChat")}
+          title={t("ai.chat.openInChat")}
+          onClick={() => {
+            assistant.setOpen(false)
+            void navigate({ to: "/chat" })
+          }}
+        >
+          <MessagesSquare aria-hidden="true" />
+        </Button>
         <Button
           type="button"
           variant="ghost"
           size="sm"
-          className="ml-auto"
           disabled={messages.length === 0 && !pending}
           onClick={assistant.reset}
         >
@@ -105,7 +143,7 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
                     type="button"
                     variant="outline"
                     size="sm"
-                    className="h-auto max-w-full py-1.5 text-left whitespace-normal"
+                    className="ai-chip h-auto max-w-full py-1.5 text-left whitespace-normal"
                     onClick={() => {
                       send(question)
                     }}
@@ -118,11 +156,16 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
           </div>
         ) : null}
         {messages.map((message, index) => (
-          <AssistantMessageView key={index} message={message} />
+          <AssistantMessageView
+            key={index}
+            message={message}
+            reveal={revealing && index === newest}
+            onOpenInChat={openInChat}
+          />
         ))}
         {pending ? (
-          <p className="text-sm text-muted-foreground" role="status">
-            {t("ai.assistant.thinking")}
+          <p role="status">
+            <AiWorking className="text-muted-foreground">{t("ai.assistant.thinking")}</AiWorking>
           </p>
         ) : null}
         {error && !pending ? (
@@ -139,26 +182,28 @@ export function AssistantChat({ titleId, title }: AssistantChatProps) {
         }}
       >
         <div className="flex items-end gap-2">
-          <Textarea
-            ref={box}
-            value={draft}
-            rows={2}
-            maxLength={2000}
-            aria-label={t("ai.assistant.placeholder")}
-            aria-describedby={hintId}
-            placeholder={t("ai.assistant.placeholder")}
-            className="max-h-40 min-h-10 resize-none"
-            onChange={(event) => {
-              setDraft(event.target.value)
-            }}
-            onKeyDown={(event) => {
-              // Enter sends, Shift+Enter breaks the line
-              if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                event.preventDefault()
-                submit()
-              }
-            }}
-          />
+          <AiAura asChild state={aura} lift="none">
+            <Textarea
+              ref={box}
+              value={draft}
+              rows={2}
+              maxLength={2000}
+              aria-label={t("ai.assistant.placeholder")}
+              aria-describedby={hintId}
+              placeholder={t("ai.assistant.placeholder")}
+              className="ai-field max-h-40 min-h-10 resize-none focus-visible:ring-0"
+              onChange={(event) => {
+                setDraft(event.target.value)
+              }}
+              onKeyDown={(event) => {
+                // Enter sends, Shift+Enter breaks the line
+                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
+                  event.preventDefault()
+                  submit()
+                }
+              }}
+            />
+          </AiAura>
           <Button
             type="submit"
             size="icon"

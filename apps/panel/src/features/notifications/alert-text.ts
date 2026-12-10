@@ -12,6 +12,12 @@ import { useTranslation } from "react-i18next"
 import { serviceName } from "@/features/ai/failure-text"
 import { isAiService } from "@/features/ai/services"
 import { isContactSubject } from "@/features/customers/api/contact-messages"
+import {
+  CHANNEL_NAMES,
+  CHANNEL_PATHS,
+  isMarketplaceChannel,
+} from "@/features/marketplaces/channels"
+import { aiActionAlert } from "@/features/notifications/ai-action-alert"
 import { marketplaceIssueAlert } from "@/features/notifications/marketplace-alert"
 import { paymentIssueAlert } from "@/features/notifications/payment-issue-alert"
 import { returnRefundAlert } from "@/features/notifications/return-alert"
@@ -21,6 +27,7 @@ import { orderAlert } from "@/features/notifications/order-alert"
 import { paymentLinkAlert } from "@/features/payment-links/components/link-alert"
 import { isConnectable } from "@/features/settings/payment-methods"
 import { supportReplyAlert } from "@/features/support-desk/support-alert"
+import { aiCreditsAlert } from "@/features/ai/credits-alert"
 import { formatDate } from "@qticaret/admin-ui/lib/format"
 
 const text = (value: unknown): string => (typeof value === "string" ? value : "")
@@ -40,7 +47,9 @@ export function useAlertText(data: Record<string, unknown>) {
     orderAlert(t, data) ??
     lowStockAlert(t, data) ??
     supportReplyAlert(t, data) ??
-    marketplaceIssueAlert(t, data)
+    aiCreditsAlert(t, data) ??
+    marketplaceIssueAlert(t, data) ??
+    aiActionAlert(t, data)
   if (alert) {
     return alert
   }
@@ -52,11 +61,15 @@ export function useAlertText(data: Record<string, unknown>) {
     const provider = text(data["provider"])
     // An AI service's account is one too (adr/0071 §3); its name and page are the AI settings'
     const ai = isAiService(provider)
+    // A marketplace's account too: its own name and channel page
+    const market = isMarketplaceChannel(provider) ? provider : null
     return {
       title: t("notifications.providerAccount.title", {
         provider: ai
           ? serviceName(t, provider)
-          : t(`settings.payments.methods.${provider}.name`, { defaultValue: provider }),
+          : market
+            ? CHANNEL_NAMES[market]
+            : t(`settings.payments.methods.${provider}.name`, { defaultValue: provider }),
       }),
       description: [
         changes.map((change) => t(`notifications.providerAccount.changes.${change}`)).join(", "),
@@ -69,9 +82,11 @@ export function useAlertText(data: Record<string, unknown>) {
       // Straight to the provider's page; one the panel does not know opens the list
       link: ai
         ? { to: "/settings/ai" as const, search: {}, params: {} }
-        : isConnectable(provider)
-          ? { to: "/settings/payments/$provider" as const, search: {}, params: { provider } }
-          : { to: "/settings/payments" as const, search: {}, params: {} },
+        : market
+          ? { to: CHANNEL_PATHS[market], search: {}, params: {} }
+          : isConnectable(provider)
+            ? { to: "/settings/payments/$provider" as const, search: {}, params: { provider } }
+            : { to: "/settings/payments" as const, search: {}, params: {} },
     }
   }
   if (data["kind"] === "webhook_disabled") {
