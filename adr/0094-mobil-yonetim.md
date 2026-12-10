@@ -1,0 +1,64 @@
+# ADR-0094: Mobil yönetim: panel PWA, personel push bildirimi, uygulama kabuğu
+
+- **Durum:** Önerildi (2026-12-11; sahip isteği aynı gün)
+- **Tarih:** 2026-12-11
+- **İlgili:** adr/0022 (kendi panelimiz, §4 aynı köken), adr/0091 (canlı mimari ve panel girişi: mağaza başına köken, çerezli oturum), adr/0040 (personel rolleri, 2FA, step-up), adr/0004 (Store API kimlik doğrulama; mobil token açık maddeleri), adr/0036 (bildirim altyapısı), adr/0020 (düşük stok uyarısı)
+- **Dayanak:** sahip (2026-12-11): mağaza sahipleri için mobil yönetim; müşteri uygulaması şimdilik değil. Telefonda istenenler: sipariş bildirimi, sipariş işleme, ürün/stok/fiyat, özet ve müşteri. App Store ve Google Play'de de görünsün. Hazır Medusa mobil uygulamaları incelendi (Medusify, Medusa-Admin-Flutter, bloomsynth); sahip hiçbirini beğenmedi.
+
+## Bağlam
+
+- Panel telefona uyuyor: her sayfa 390 px'te denetlendi (docs/06), `phone`/`layout-overflow`/`dialogs`/`scroll` e2e testleri kilitliyor; menü çekmece, pencereler alttan açılan sayfa.
+- Panel telefona kurulmuyor: manifest, service worker, ana ekran ikonu yok.
+- Yeni sipariş gelince telefona haber yok: zil 60 sn'de bir yoklar (`features/notifications/api.ts`), personel e-postası mağaza geneli anahtarla gider. Sipariş iptali ve iade talebi için personel uyarısı hiç yok.
+- Medusa için olgun bir mobil yönetim uygulaması yok (araştırma 2026-12-11): Medusa-Admin-Flutter 15 aydır güncellenmiyor ve beta; Medusify üç haftalık ve tek kişilik. İkisi de yalnız Medusa'nın kendi uçlarını bilir; bizim özel modüllerimiz (kargo, fatura, PayTR, pazaryeri, yapay zekâ) onlarda yok.
+- Rakipler satıcıya tek, ortak bir yönetim uygulaması veriyor (Shopify, ikas, Ticimax, IdeaSoft; IdeaSoft en ucuz paketinde bile).
+- `docs/entegrasyonlar/entegrator-ozellikleri.md` "ayrı mobil uygulama yapma, duyarlı panel + push yeter" demişti. Bu ADR'nin 1. aşaması o notla aynı yönde; 2. aşaması sahip isteğiyle onu genişletir.
+
+## Karar
+
+1. **Temel kendi panelimizdir.** Hazır mobil uygulama benimsenmez, çatallanmaz. Mobil deneyim `apps/panel`'in üstüne kurulur; her özel modül ve Türkçe arayüz ilk günden içindedir.
+
+2. **1. aşama: panel PWA ve personel push bildirimi.**
+   - Panel telefona kurulabilir olur: mağazaya özel manifest (mağaza adı, `brand_color`, ikonlar) herkese açık `public-config` deseninden bir uçla verilir; tek statik derleme tüm mağazalara hizmet ettiği için manifest statik dosya olamaz. İkon için marka görsellerinden 192 ve 512 px türev üretilir; yoksa platform ikonu.
+   - Service worker yalnız `push` ve `notificationclick` işler. **Fetch önbelleği yoktur**: eski panelin kurulu cihazda kalması riskine girilmez; çevrimdışı çalışma hedef değildir.
+   - Bildirim izni yalnız kullanıcı düğmeye bastığında istenir (iOS şartı). iPhone'da push yalnız Ana Ekrana eklenmiş panelde çalışır (iOS 16.4+); panel bunu söyler.
+
+3. **Push, zil uyarısının ikinci kanalıdır.** Zile (feed) yazılan her uyarı, o uyarıyı görme hakkı olan ve cihazında o grubu açık tutan personelin cihazlarına da gider. Ayrı bir uyarı kataloğu kurulmaz.
+   - **Tek bağlantı noktası:** `lib/notifications` altında `createFeedAlerts()`; zil kaydını oluşturur ve yalnız yeni oluşan kayıtlar için push işini başlatır. Bütün zil yazıcıları ona geçer; bir koruma testi `channel: "feed"`'in başka yerde yazılmasını engeller.
+   - **Gerekçe (doğrulandı, Medusa 2.22.7):** `createNotifications` özel yöntemdir, olay toplayıcıyı kullanmaz; `notification.notification.created` pratikte yayınlanmaz. `feed` sağlayıcısının `send()`'ine çalışma anında kaydın tamamı geçer ama tip yalnız `to/channel/template/data`'dır; belgesiz davranışa yaslanılmaz.
+   - **Tekrar yok:** aynı `idempotency_key` ikinci kayıt oluşturmaz ve dönen listede yer almaz; push da bir kez gider.
+   - **Alıcı:** `receiver_id` varsa o kişi; yoksa rolü o `trigger_type`'ı gören (`visibleTriggers(role)`, `lib/notifications/access.ts`) ve cihazında o grubu (`ALERT_GROUPS`) açık tutan personel.
+
+4. **Cihaz kaydı kişiseldir ve kısa yaşar.** Yeni modül `staff-push`, tablo `staff_push_device`: `user_id`, `kind` (`web`; 2. aşamada `fcm`), `endpoint` (benzersiz), abonelik anahtarları (şifreli), cihaz etiketi, cihaz başına açık gruplar (varsayılan: rolün gördüğü tüm gruplar), `last_seen_at`, `failure_count`.
+   - Uçlar `/admin/staff/me/push-devices` altında, `OWN` listesinde (kişi yalnız kendi cihazlarını görür ve değiştirir); deneme bildirimi ucu dahil.
+   - Push servisi 404/410 dönerse kayıt silinir; geçici hatalar sayılır, eşik aşılınca silinir. 90 gün görülmeyen cihaz gecelik saklama işinde silinir. Personel ekipten çıkarılınca (`staff-remove-member`) cihazları silinir. Çıkış yapan cihaz kendi kaydını siler.
+   - KVKK envanteri §4'e satır eklenir.
+
+5. **Push yükünde müşteri kişisel verisi yoktur.** Başlık, kısa metin ve panel içi adres: "Yeni sipariş #1234 · 1.250 ₺" gibi. Müşteri adı, adresi, telefonu yazılmaz. Metinler `lib/notifications/messages.ts` kataloğundan gelir. (Web push yükü uçtan uca şifrelidir; yine de kilit ekranında görünür.)
+
+6. **Gönderim.** `web-push` paketi, platform geneli tek VAPID anahtar çifti (`STAFF_PUSH_VAPID_PUBLIC_KEY`, `STAFF_PUSH_VAPID_PRIVATE_KEY`, `STAFF_PUSH_VAPID_SUBJECT`); üst panel mağaza ortamına geçirir. Anahtar yoksa push kapalıdır, panel bunu "bu sunucuda kapalı" diye gösterir. Gönderim iş akışı adımındadır; push geri alınamaz, bu yüzden adımın compensation'ı yalnız durum kaydını geri alır (gönderilmiş bildirimi geri çağırmaz).
+
+7. **Yeni personel uyarıları:** `orders.canceled` (sipariş iptal edildi) ve `returns.requested` (iade talebi geldi); bugün yalnız müşteriye mesaj gidiyordu. İkisi de herkesin gördüğü uyarılar listesine girer.
+
+8. **Telefon ekranları alan alan iyileşir** (ayrı PR'lar): sipariş (detayda alta yapışık sıradaki adım çubuğu, kargo penceresi), ürün/stok/fiyat (telefonda hızlı düzenleme; aramaya EAN/barkod), özet ve müşteri. Değişiklikler `apps/panel` içinde kalır; ortak `packages/admin-ui` desenleri bu işte değişmez.
+
+9. **2. aşama: App Store ve Google Play.** Ayrı ek ile karara bağlanır; buradaki yön:
+   - Capacitor kabuğu. Uzak adresi açan kabuk (`server.url`, `allowNavigation`) elendi: Capacitor belgeleri ikisi için "not intended for use in production" diyor; Apple 4.2 ("yeniden paketlenmiş web sitesi") riski de en yüksek yol.
+   - Gerçekçi yol: panel kodu uygulamaya gömülür (Vite SPA). Bu, personel için bearer girişini gerektirir ve adr/0022 §4, adr/0040 (step-up penceresi yalnız çerezli oturumda) ve adr/0091'in (mağaza başına köken, çerez) varsayımlarını aşar. Gerekenler: merkezi API istemcisi (bugün ~600 `sdk.client.fetch` ve ~25 ham `fetch` aynı kökeni varsayar), kısa ömürlü erişim + dönen yenileme + iptal (adr/0004'ün açık maddeleri), bearer için step-up tasarımı, mağaza seçimi, CORS'a uygulama kökeni, Turnstile/PoW yolu. Auth alanı olduğu için Deniz ile ortak karar ve `security-reviewer` şarttır.
+   - Yerel özellikler (4.2'ye karşı ve işe yarar): FCM/APNs push (`staff_push_device.kind = "fcm"`, aynı modül), kamerayla barkod, Face ID kilidi.
+   - Tek uygulama, platformun geliştirici hesabından; mağaza sahibi girişte mağazasını seçer (Apple 4.2.6 bu modele izin verir).
+
+## Kapsam dışı
+
+- Müşteri (alışveriş) mobil uygulaması: F19'daki yeri değişmez (docs/03).
+- Çevrimdışı panel, arka planda veri eşitleme.
+- Mağaza başına markalı yönetim uygulaması.
+- Panelde müşteriyle canlı yazışma (bugün iletişim mesajlarına `mailto:` ile cevap verilir).
+
+## Sonuçlar
+
+- Mağaza sahibi yeni siparişi, iptali, iadeyi ve düşük stoğu telefonda anında görür; bildirime dokununca ilgili sayfa açılır.
+- Zil uyarısı eklemek isteyen her iş `createFeedAlerts()` kullanır; push kendiliğinden gelir.
+- Yeni kişisel veri (cihaz abonelikleri) envantere girer, saklama süresi bellidir.
+- `web-push` bağımlılığı ve üç yeni ortam değişkeni.
+- 2. aşama, auth modelinde gerçek bir değişiklik ister; 1. aşamanın parçaları (cihaz modülü, bildirim katalogu, telefon ekranları) olduğu gibi yeniden kullanılır.
