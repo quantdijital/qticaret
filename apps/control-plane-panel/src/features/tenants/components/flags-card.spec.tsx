@@ -52,11 +52,17 @@ describe("TenantPage: platform flags and the plan document (C9)", () => {
     const sent = stubApi(answer(SHOP))
     renderAs(<TenantPage />, "operator")
 
+    // The row opens in place, no dialog
     await userEvent.click(await screen.findByText("Örnek platform özelliği"))
-    const dialog = await screen.findByRole("dialog", { name: "Örnek platform özelliği" })
-    expect(within(dialog).getByRole("checkbox", { name: "Açık" })).toBeChecked()
-    await userEvent.type(within(dialog).getByLabelText("Gerekçe"), "Deneme için açıldı")
-    await userEvent.click(within(dialog).getByRole("button", { name: "Kaydet" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(
+      screen.getByRole("button", { name: "Örnek platform özelliği ayrıntısını kapat" })
+    ).toHaveAttribute("aria-expanded", "true")
+    expect(
+      screen.getByRole("checkbox", { name: "Örnek platform özelliği bu mağazada açık" })
+    ).toBeChecked()
+    await userEvent.type(screen.getByLabelText("Gerekçe"), "Deneme için açıldı")
+    await userEvent.click(screen.getByRole("button", { name: "İstisnayı kaydet" }))
 
     await waitFor(() => {
       expect(sent.find((call) => call.path.endsWith("/feature-overrides"))?.body).toEqual({

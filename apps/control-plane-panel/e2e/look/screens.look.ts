@@ -46,15 +46,16 @@ const SHOTS: Shot[] = [
     },
   },
   {
-    name: "dialog-suspend",
+    name: "strip-suspend",
     path: "/tenants/ten_mylarte",
     scenario: "busy",
     viewport: true,
     act: async (page) => {
-      // Stage two: risky actions sit in the header's "Tehlikeli işlemler" menu
+      // Stage two: risky actions sit in the header's "Tehlikeli işlemler" menu; the
+      // suspension is asked in a strip under the header (docs/18 §7), no dialog
       await page.getByRole("button", { name: "Tehlikeli işlemler" }).click({ timeout: 5000 })
       await page.getByRole("menuitem", { name: "Askıya al" }).click({ timeout: 5000 })
-      await page.getByRole("dialog").waitFor({ timeout: 5000 })
+      await page.getByRole("region", { name: /askıya alınıyor$/ }).waitFor({ timeout: 5000 })
     },
   },
 ]
@@ -81,6 +82,38 @@ SHOTS.push(
     viewport: true,
     act: async (page) => {
       await page.getByRole("button", { name: "Tehlikeli işlemler" }).click({ timeout: 5000 })
+    },
+  },
+  // In-place editing (docs/18 §11): a charge open in its row from the address, the plan
+  // changed where it is read, a limit's exception in its row, the command palette
+  {
+    name: "plan-charge-open",
+    path: "/tenants/ten_mavikumas?part=plan&charge=chg_mavikumas_3",
+    scenario: "busy",
+  },
+  {
+    name: "plan-change",
+    path: "/tenants/ten_mavikumas?part=plan",
+    scenario: "busy",
+    act: async (page) => {
+      await page.getByRole("button", { name: "Plan değiştir" }).click({ timeout: 5000 })
+      await page.getByRole("radio").last().click({ timeout: 5000 })
+    },
+  },
+  {
+    name: "plan-limit-open",
+    path: "/tenants/ten_mavikumas?part=plan&limit=staff",
+    scenario: "busy",
+  },
+  {
+    name: "palette",
+    path: "/tenants",
+    scenario: "busy",
+    viewport: true,
+    act: async (page) => {
+      await page.getByRole("button", { name: /Mağaza ara/ }).click({ timeout: 5000 })
+      await page.getByRole("combobox").fill("ma")
+      await page.getByRole("option").first().waitFor({ timeout: 5000 })
     },
   }
 )

@@ -472,7 +472,8 @@
       "tax_number": "The tax number is not valid: 10 digits, the last one a check digit.",
       "tckn": "The TC identity number is not valid: 11 digits, no leading 0, the last two check digits.",
       "postal_code": "A postal code has 5 digits."
-    }
+    },
+    "close": "Stop editing"
   },
   "contacts": {
     "title": "Contacts",
@@ -594,7 +595,15 @@
       "override": "Exception",
       "applies": "Applies"
     },
-    "until": "{{reason}} · until {{date}}"
+    "until": "{{reason}} · until {{date}}",
+    "save": "Change the plan",
+    "changed": "The plan is now {{name}}. A new plan document is on its way to the shop.",
+    "diff": {
+      "label": "Limits that change",
+      "same": "No limit changes.",
+      "to": "new value",
+      "overridesStay": "The shop's exceptions stay."
+    }
   },
   "override": {
     "text": "Plan value: {{value}}. The exception takes its place.",
@@ -604,7 +613,10 @@
     "untilHelp": "Leave empty for no end.",
     "remove": "Remove exception",
     "saved": "Exception saved.",
-    "removed": "Exception removed."
+    "removed": "Exception removed.",
+    "save": "Save the exception",
+    "savedName": "Exception for {{name}} saved.",
+    "removedName": "Exception for {{name}} removed; the plan's value applies."
   },
   "limits": {
     "keys": {
@@ -649,17 +661,21 @@
     "reasonHelp": "Shown in the shop's history. 3 to 500 characters.",
     "suspend": {
       "open": "Suspend",
-      "title": "Suspend the shop",
+      "title": "Suspending {{name}}",
       "text": "The storefront closes to visitors and takes no new orders; the shop's panel becomes read only. Existing orders' operations, payment returns, robots.txt and the sitemap keep working. No data is deleted.",
       "submit": "Suspend",
-      "done": "The shop is suspended."
+      "done": "{{name}} is suspended. The plan document may already have gone to the shop; undoing reopens the shop and sends a new one.",
+      "undoReason": "Suspension undone at once",
+      "undone": "{{name}} is open again."
     },
     "resume": {
       "open": "Reopen",
-      "title": "End the suspension",
+      "title": "Reopening {{name}}",
       "text": "The shop returns to where it stood before the suspension: restricted if it was, active otherwise. The storefront opens again.",
       "submit": "Reopen",
-      "done": "The shop's suspension has ended."
+      "done": "{{name}} is open again. The plan document may already have gone to the shop.",
+      "undoReason": "Reopening undone at once",
+      "undone": "{{name}} is suspended again."
     }
   },
   "activity": {
@@ -1154,7 +1170,8 @@
       "marketplaces_trendyol": "Marketplace: Trendyol",
       "marketplaces_n11": "Marketplace: n11",
       "test_platform_sample": "Sample platform feature"
-    }
+    },
+    "enabledFor": "{{name}} on for this shop"
   },
   "planDocument": {
     "title": "Plan document",
@@ -1650,19 +1667,23 @@
       "grace": "Grace",
       "graceDays": "{{count}} days (the plan's)",
       "graceOwn": "{{count}} days (this shop's own: {{reason}})",
-      "invoicing": "E-invoice"
+      "invoicing": "E-invoice",
+      "graceOwnDays": "{{count}} days (this shop's own)"
     },
     "grace": {
       "open": "Change the grace",
       "title": "Grace",
       "text": "The plan gives {{days}} days of grace. A shop's own grace comes with a reason; once saved, the shop's status follows it at once.",
       "own": "This shop's own grace",
-      "days": "Grace",
-      "done": "Grace saved."
+      "days": "Number of days",
+      "done": "Grace saved.",
+      "save": "Save the grace",
+      "doneOwn": "Grace is now {{count}} days; the shop's status follows it.",
+      "donePlan": "Grace is back to the plan's {{count}} days."
     },
     "charges": {
       "title": "Charges",
-      "text": "Each period's payment, newest first. A row opens its details and actions.",
+      "text": "Each period's payment, newest first. A row opens in place; j and k move to the next and previous row.",
       "empty": "No charges yet."
     },
     "charge": {
@@ -1690,28 +1711,32 @@
         "title": "Mark as paid",
         "text": "{{period}}, {{amount}}. A shop restricted for it opens at once.",
         "submit": "Mark as paid",
-        "done": "Payment recorded."
+        "done": "Payment recorded.",
+        "doneFor": "{{period}} payment marked paid."
       },
       "waive": {
         "open": "Waive",
         "title": "Waive the payment",
         "text": "{{period}}, {{amount}} will not be collected. The reason is kept.",
         "submit": "Waive",
-        "done": "Payment waived."
+        "done": "Payment waived.",
+        "doneFor": "{{period}} payment waived."
       },
       "amount": {
         "open": "Correct the amount",
         "title": "Correct the amount",
         "text": "{{period}}, now {{amount}}. No proration; the reason is kept.",
         "submit": "Save the amount",
-        "done": "Amount corrected."
+        "done": "Amount corrected.",
+        "doneFor": "{{period}} amount corrected."
       },
       "void": {
         "open": "Void the charge",
         "title": "Void the charge",
         "text": "{{period}}, {{amount}}. For a charge made by mistake: the shop never owed it.",
         "submit": "Void the charge",
-        "done": "Charge voided."
+        "done": "Charge voided.",
+        "doneFor": "{{period}} payment record voided."
       }
     },
     "reminders": {
@@ -2605,5 +2630,28 @@
   "signInLockout": {
     "message_one": "Too many failed attempts. Try again in {{count}} minute.",
     "message_other": "Too many failed attempts. Try again in {{count}} minutes."
+  },
+  "palette": {
+    "open": "Find a shop",
+    "title": "Find a shop or go to a page",
+    "description": "Find a shop by its name, address or Mağaza No; Enter goes.",
+    "placeholder": "Shop name, address or Mağaza No",
+    "searching": "Searching",
+    "empty": "No shop or page matches “{{query}}”.",
+    "groups": {
+      "recent": "Looked at last",
+      "shops": "Shops",
+      "shop": "{{name}}",
+      "go": "Go to",
+      "do": "Do"
+    },
+    "do": {
+      "newShop": "Open a new shop",
+      "views": {
+        "unhealthy": "Show the shops in poor health",
+        "overdue": "Show the shops with overdue payments",
+        "setup_incomplete": "Show the shops with setup open"
+      }
+    }
   }
 }

@@ -1,31 +1,32 @@
-import { useState } from "react"
 import { useTranslation } from "react-i18next"
-import type { LimitKey } from "@qticaret/types/control-plane"
+import { formatDate } from "@qticaret/admin-ui/lib/format"
+import { useOpenRow } from "@qticaret/admin-ui/hooks/use-open-row"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
 import type { Column } from "@qticaret/admin-ui/patterns/data-table"
+import { ResultLine, useResult } from "@qticaret/admin-ui/patterns/result-line"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
-import { Button } from "@qticaret/admin-ui/ui/button"
-import { formatDate } from "@qticaret/admin-ui/lib/format"
 import { useMe } from "@/features/auth/api"
 import { limitText, priceText } from "@/features/packages/format"
 import type { EffectiveLimit, TenantDetail } from "@/features/tenants/api"
 import { canManageShops } from "@/features/tenants/permissions"
-import { OverrideDialog } from "./override-dialog"
-import { PlanDialog } from "./plan-dialog"
+import { guarded } from "@/lib/undo"
+import { OverrideEditor } from "./override-editor"
 
 /**
- * The shop's package and what it may use (adr/0061 §2): each registry
- * limit with the package's value, the shop's own exception (its reason
- * and end beneath) and what applies. Owner and operator change the
- * package and open a limit's row to give or remove an exception.
+ * The shop's limits (adr/0061 §2): each registry limit with the plan's
+ * value, the shop's own exception (its reason and end beneath) and what
+ * applies. Owner and operator open a limit's row in place (`?limit=`) to
+ * give, change or remove an exception; the result line under the card
+ * says what changed with its undo. The plan itself is changed in the
+ * Abonelik card beside it.
  */
 export function PlanCard({ shop }: { shop: TenantDetail }) {
   const { t } = useTranslation()
   const me = useMe()
   const writable = canManageShops(me?.role)
-  const [choosing, setChoosing] = useState(false)
-  const [limit, setLimit] = useState<LimitKey | null>(null)
-  const overrideOf = (key: LimitKey) => shop.overrides.find((each) => each.key === key)
+  const [open, setOpen] = useOpenRow("limit")
+  const done = useResult()
+  const overrideOf = (key: string) => shop.overrides.find((each) => each.key === key)
   const columns: Column<EffectiveLimit>[] = [
     {
       key: "limit",
@@ -83,19 +84,6 @@ export function PlanCard({ shop }: { shop: TenantDetail }) {
           ? t("plan.on", { name: shop.package.name, price: priceText(t, shop.package) })
           : t("plan.noPackage")
       }
-      action={
-        writable ? (
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => {
-              setChoosing(true)
-            }}
-          >
-            {t(shop.package ? "plan.change" : "plan.assign")}
-          </Button>
-        ) : undefined
-      }
       flush
     >
       <DataTable
@@ -104,36 +92,37 @@ export function PlanCard({ shop }: { shop: TenantDetail }) {
         rowKey={(row) => row.key}
         {...(writable
           ? {
-              onRowClick: (row: EffectiveLimit) => {
-                setLimit(row.key)
+              expansion: {
+                open,
+                onOpenChange: setOpen,
+                rowLabel: (row: EffectiveLimit) => t(`limits.keys.${row.key}`),
+                render: (row: EffectiveLimit) => (
+                  <OverrideEditor
+                    // A fresh draft for each row opened
+                    key={row.key}
+                    tenantId={shop.tenant.id}
+                    limit={row}
+                    override={overrideOf(row.key) ?? null}
+                    onClose={() => {
+                      setOpen(null)
+                    }}
+                    onDone={(result) => {
+                      done.show(guarded(t, result))
+                    }}
+                  />
+                ),
               },
             }
           : {})}
         empty={t("plan.noPackage")}
       />
-      {writable ? (
-        <>
-          {choosing ? (
-            <PlanDialog
-              tenantId={shop.tenant.id}
-              current={shop.package?.id ?? null}
-              onClose={() => {
-                setChoosing(false)
-              }}
-            />
-          ) : null}
-          {limit ? (
-            <OverrideDialog
-              tenantId={shop.tenant.id}
-              limit={shop.limits.find((each) => each.key === limit) ?? { key: limit, value: null }}
-              override={overrideOf(limit) ?? null}
-              onClose={() => {
-                setLimit(null)
-              }}
-            />
-          ) : null}
-        </>
-      ) : null}
+      <ResultLine
+        className="px-5 pb-4"
+        result={done.result}
+        undoing={done.undoing}
+        onUndo={done.undo}
+        onClear={done.clear}
+      />
     </SectionCard>
   )
 }

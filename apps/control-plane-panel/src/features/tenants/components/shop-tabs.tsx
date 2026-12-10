@@ -49,7 +49,7 @@ export function ShopTabs({ shop }: { shop: TenantDetail }) {
       aliases: ["subscription", "ai-credits"],
       content: (
         <>
-          <SubscriptionTab tenantId={shop.tenant.id} />
+          <SubscriptionTab shop={shop} />
           <PlanCard shop={shop} />
           <FlagsCard shop={shop} />
           {shop.plan_document ? <DocumentCard state={shop.plan_document} /> : null}

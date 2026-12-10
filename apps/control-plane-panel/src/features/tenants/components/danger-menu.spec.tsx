@@ -65,7 +65,7 @@ const header = (shop: TenantDetail, role: Parameters<typeof renderAs>[1] = "owne
   renderAs(
     <>
       <ReopenAction shop={shop} />
-      <DangerMenu shop={shop} />
+      <DangerMenu shop={shop} onSuspend={vi.fn()} />
       <StepUpHost />
     </>,
     role

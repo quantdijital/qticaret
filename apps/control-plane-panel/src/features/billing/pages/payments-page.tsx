@@ -39,7 +39,8 @@ export function PaymentsPage() {
     void navigate({
       to: "/tenants/$id",
       params: { id: row.tenant.id },
-      search: { part: "subscription" },
+      // The charge opens in place on the shop's Abonelik tab
+      search: { part: "subscription", charge: row.id },
     })
   }
   const paid = view === "paid"

@@ -219,3 +219,7 @@ Dashboard, Siparişler (aşama sekmeleri + detay: kargoya ver, teslim edildi, ta
 - **Sekmeler** (eski → yeni): Kullanım ve sağlık → Genel; Abonelik, Plan ve limitler, Yapay zekâ kredisi (yalnız sahip), firma kartı → Abonelik; Sürüm ve yedek, Altyapı → Altyapı (çalışmalar ve eylemleri yalnız sahip ve operasyon; diğer roller sürüm ve yedek kartlarını görür, önceki gibi); Destek; Yetkililer, Alan adları → Kişiler ve alan adları; Notlar, Etkinlik → Notlar. Eski `?part=` bağlantıları yeni sekmeye yönlenir.
 - **Altyapı:** üstte son çalışmanın zaman çizgisi, yanında Sürüm yükseltme ve Yedek kartları (başlatılan işlem yanında izlenir); altında Sürüm, İşlemler, Sektör şablonu (1280 px'ten üç eş kart), en altta çalışma geçmişi. Yedek kartında geri yükleme rehberi (ne yapar, kim yapar, ne iletilir); runbook bağlantısı yok.
 
+
+## Üst panel: yerinde düzenleme (2026-12-10, taslak)
+
+Sahip "her şey modal modal" çalışmayı istemiyor. Üst panelde bir kayıt üzerinde çalışırken kayıt görünür kalır: değer okunduğu yerde değişir (plan, ek süre), liste satırı yerinde açılır (ödeme kaydı, limit ve özellik istisnası; açık satır adreste), çok alanlı bölüm kendi kartında forma döner (firma), geri alınması zor adım başlatıldığı yerde bir şeritte sorulur (askıya al, geri aç). Sonuç kartın altında, varsa "Geri al" ile, zaman aşımı olmadan söylenir. Üst çubukta "Mağaza ara ⌘K" paleti mağazayı adı, adresi ya da Mağaza No ile bulur; `/` listenin aramasına gider. Pencerede kalan dokuz durum ve desenler: docs/18 §11. İlk uygulama Abonelik sekmesi (PR 1, sahip onayına prototip).

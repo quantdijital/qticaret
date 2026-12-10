@@ -28,7 +28,9 @@ for (const path of SCREENS) {
   })
 }
 
-test("a shop's page and its dialogs have no serious accessibility issue", async ({ page }) => {
+test("a shop's page, its in-place editing and its dialogs have no serious accessibility issue", async ({
+  page,
+}) => {
   await page.goto("/tenants")
   await expect(pageHeading(page)).toHaveText("Mağazalar")
   await page.waitForLoadState("networkidle")
@@ -36,23 +38,37 @@ test("a shop's page and its dialogs have no serious accessibility issue", async 
   // A machine without any shop yet has no page to check (`cp:seed-dev` makes some)
   test.skip((await first.count()) === 0, "no shop on this machine")
   await first.click()
-  await expect(page.getByRole("tab", { name: /^Yetkililer/ })).toBeVisible()
+  await expect(page.getByRole("tab", { name: /^Kişiler/ })).toBeVisible()
   // Each mode from a fresh load, as every other screen: no colour caught mid-transition
-  await check(page, new URL(page.url()).pathname)
-  // Ek C9: the package tab, with its flags and plan document cards
-  await check(page, `${new URL(page.url()).pathname}?part=plan`)
+  const path = new URL(page.url()).pathname
+  await check(page, path)
+  // The Abonelik tab: charges, plan, limits, flags, company
+  await check(page, `${path}?part=plan`)
   // Ek C13: the usage and health tab
-  await check(page, `${new URL(page.url()).pathname}?part=usage`)
-  for (const [tab, opener, dialogName] of [
-    [/^Yetkililer/, /^(Yetkili ekle)$/, "Yetkili ekle"],
-    [/^Paket ve limitler/, /^(Paketi değiştir|Paket ata)$/, "Paket"],
-  ] as const) {
-    await page.getByRole("tab", { name: tab }).click()
-    await page.getByRole("button", { name: opener }).first().click()
-    await expect(page.getByRole("dialog", { name: dialogName })).toBeVisible()
-    expect(await seriousIssues(page)).toEqual([])
-    await page.getByRole("button", { name: "Vazgeç" }).click()
-  }
+  await check(page, `${path}?part=usage`)
+  // A contact keeps its dialog (docs/18 §7, the dialogs kept)
+  await page.getByRole("tab", { name: /^Kişiler/ }).click()
+  await page
+    .getByRole("button", { name: /^Yetkili ekle$/ })
+    .first()
+    .click()
+  await expect(page.getByRole("dialog", { name: "Yetkili ekle" })).toBeVisible()
+  expect(await seriousIssues(page)).toEqual([])
+  await page.getByRole("button", { name: "Vazgeç" }).click()
+  // The plan changes in place, and a limit's row opens in place (no dialog)
+  await page.getByRole("tab", { name: /^Abonelik/ }).click()
+  await page.getByRole("button", { name: "Plan değiştir" }).click()
+  await expect(page.getByRole("button", { name: "Planı değiştir" })).toBeVisible()
+  expect(await seriousIssues(page)).toEqual([])
+  await page.getByRole("button", { name: "Vazgeç" }).click()
+  await page.getByRole("button", { name: /^Personel ayrıntısını aç$/ }).click()
+  await expect(page.getByRole("button", { name: "İstisnayı kaydet" })).toBeVisible()
+  expect(await seriousIssues(page)).toEqual([])
+  // The command palette
+  await page.keyboard.press("ControlOrMeta+k")
+  await expect(page.getByRole("dialog", { name: "Mağaza ara ya da bir sayfaya git" })).toBeVisible()
+  expect(await seriousIssues(page)).toEqual([])
+  await page.keyboard.press("Escape")
 })
 
 test("the package dialog has no serious accessibility issue", async ({ page }) => {

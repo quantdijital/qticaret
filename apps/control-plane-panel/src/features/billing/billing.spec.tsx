@@ -11,6 +11,8 @@ import { refusal, stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
 import { renderAs } from "@/test/member"
 import { routerState } from "@/test/router-mock"
+import { PRO, SHOP } from "@/test/shops"
+import type { TenantDetail } from "@/features/tenants/api"
 
 vi.mock("@tanstack/react-router", () => import("@/test/router-mock"))
 
@@ -116,10 +118,17 @@ function controlPlane(answer: Answer | null = null) {
   }
 }
 
+// The shop as its page holds it (the plan comes from there): on Profesyonel
+const SHOP_ON_PRO: TenantDetail = {
+  ...SHOP,
+  tenant: { ...SHOP.tenant, id: "ten_mylarte", name: "My L'arte" },
+  package: PRO,
+}
+
 const tab = (role: Parameters<typeof renderAs>[1]) =>
   renderAs(
     <>
-      <SubscriptionTab tenantId="ten_mylarte" />
+      <SubscriptionTab shop={SHOP_ON_PRO} />
       <StepUpHost />
     </>,
     role
@@ -130,10 +139,20 @@ async function proveWithCode() {
   await userEvent.click(screen.getByRole("button", { name: "Doğrula" }))
 }
 
+/** A charge's row opened in place by its toggle. */
+async function openCharge(period: RegExp) {
+  await userEvent.click(
+    await screen.findByRole("button", {
+      name: new RegExp(`${period.source}.*ayrıntısını aç`),
+    })
+  )
+}
+
 describe("a shop's Abonelik tab (adr/0061 §7, Ek C16)", () => {
   beforeEach(() => {
     forgetStepUp()
     routerState.search = {}
+    routerState.navigate.mockReset()
   })
   afterEach(() => {
     vi.unstubAllGlobals()
@@ -153,23 +172,34 @@ describe("a shop's Abonelik tab (adr/0061 §7, Ek C16)", () => {
     expect(
       screen.getByText("Gönderilmedi · faturalama ya da sahip yetkilisi yok")
     ).toBeInTheDocument()
-    // Reading only: no grace change, no actions in a charge's window
-    expect(screen.queryByRole("button", { name: "Ek süreyi değiştir" })).toBeNull()
-    await userEvent.click(screen.getByRole("button", { name: /^1 Ara 2026/ }))
-    const dialog = await screen.findByRole("dialog")
-    expect(within(dialog).queryByRole("button", { name: "Ödendi" })).toBeNull()
+    // Reading only: no plan or grace change, no actions in a charge's row
+    expect(screen.queryByRole("button", { name: "Ek süre değiştir" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Plan değiştir" })).toBeNull()
+    await openCharge(/^1 Ara 2026/)
+    expect(screen.getByText("Ek süre bitişi")).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Ödendi" })).toBeNull()
+    expect(screen.queryByRole("dialog")).toBeNull()
+    // The open row is in the address
+    expect(routerState.navigate).toHaveBeenCalledWith(expect.objectContaining({ replace: true }))
   })
 
-  it("lets finance mark a charge paid behind the step-up, with day, method and reference", async () => {
+  it("opens the charge the address names", async () => {
+    routerState.search = { charge: "chg_kasim" }
+    stubApi(controlPlane())
+    tab("readonly")
+
+    expect(await screen.findByText("EFT 0042")).toBeInTheDocument()
+  })
+
+  it("lets finance mark a charge paid in its row, behind the step-up, with day, method and reference", async () => {
     const sent = stubApi(controlPlane())
     tab("finance")
 
-    await userEvent.click(await screen.findByRole("button", { name: /^1 Ara 2026/ }))
-    const facts = await screen.findByRole("dialog")
+    await openCharge(/^1 Ara 2026/)
     // Voiding is the owner's alone
-    expect(within(facts).queryByRole("button", { name: "Kaydı iptal et" })).toBeNull()
-    await userEvent.click(within(facts).getByRole("button", { name: "Ödendi" }))
-    const form = await screen.findByRole("dialog", { name: "Ödendi olarak işaretle" })
+    expect(screen.queryByRole("button", { name: "Kaydı iptal et" })).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "Ödendi" }))
+    const form = screen.getByRole("region", { name: "Ödendi olarak işaretle" })
     await userEvent.click(within(form).getByLabelText("Kart (elle)"))
     await userEvent.type(within(form).getByLabelText("Dekont / referans"), "POS 7781")
     await userEvent.click(within(form).getByRole("button", { name: "Ödendi olarak işaretle" }))
@@ -184,17 +214,21 @@ describe("a shop's Abonelik tab (adr/0061 §7, Ek C16)", () => {
         reference: "POS 7781",
       })
     })
+    // Said in words that name it; no undo the control plane cannot keep
+    expect(
+      await screen.findByText(/1 Ara 2026.* ödemesi ödendi olarak işaretlendi\./)
+    ).toBeInTheDocument()
+    expect(screen.queryByRole("button", { name: "Geri al" })).toBeNull()
   })
 
   it("corrects an amount in lira, sent as kuruş with the reason; says a refusal", async () => {
     const sent = stubApi(controlPlane(refusal(409, "cp.charge_not_open", "conflict")))
     tab("owner")
 
-    await userEvent.click(await screen.findByRole("button", { name: /^1 Ara 2026/ }))
-    const facts = await screen.findByRole("dialog")
-    expect(within(facts).getByRole("button", { name: "Kaydı iptal et" })).toBeInTheDocument()
-    await userEvent.click(within(facts).getByRole("button", { name: "Tutarı düzelt" }))
-    const form = await screen.findByRole("dialog", { name: "Tutarı düzelt" })
+    await openCharge(/^1 Ara 2026/)
+    expect(screen.getByRole("button", { name: "Kaydı iptal et" })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Tutarı düzelt" }))
+    const form = screen.getByRole("region", { name: "Tutarı düzelt" })
     const amount = within(form).getByLabelText("Yeni tutar")
     await userEvent.clear(amount)
     await userEvent.type(amount, "1.200,50")
@@ -208,7 +242,10 @@ describe("a shop's Abonelik tab (adr/0061 §7, Ek C16)", () => {
       "Bu ödeme kaydı artık açık değil"
     )
     const corrected = sent.filter((call) => call.path === `${BASE}/charges/chg_aralik/amount`)
-    expect(corrected.at(-1)?.body).toEqual({ amount: 120_050, reason: "Sözleşmedeki indirim" })
+    expect(corrected.at(-1)?.body).toEqual({
+      amount: 120_050,
+      reason: "Sözleşmedeki indirim",
+    })
   })
 
   it("never offers a correction to nothing, and says a free charge was waived (review M2)", async () => {
@@ -238,21 +275,17 @@ describe("a shop's Abonelik tab (adr/0061 §7, Ek C16)", () => {
     )
     tab("finance")
 
-    await userEvent.click(await screen.findByRole("button", { name: /^1 Oca 2027/ }))
-    const free = await screen.findByRole("dialog")
+    await openCharge(/^1 Oca 2027/)
     expect(
-      within(free).getByText("Tutar sıfır: kayıt açılırken kendiliğinden bağışlandı.")
+      screen.getByText("Tutar sıfır: kayıt açılırken kendiliğinden bağışlandı.")
     ).toBeInTheDocument()
-    expect(within(free).queryByRole("button", { name: "Tutarı düzelt" })).toBeNull()
-    await userEvent.keyboard("{Escape}")
-    await waitFor(() => {
-      expect(screen.queryByRole("dialog")).toBeNull()
-    })
+    expect(screen.queryByRole("button", { name: "Tutarı düzelt" })).toBeNull()
 
-    await userEvent.click(screen.getByRole("button", { name: /^1 Ara 2026/ }))
-    const facts = await screen.findByRole("dialog")
-    await userEvent.click(within(facts).getByRole("button", { name: "Tutarı düzelt" }))
-    const form = await screen.findByRole("dialog", { name: "Tutarı düzelt" })
+    // Opening another row closes this one
+    await openCharge(/^1 Ara 2026/)
+    expect(screen.queryByText("Tutar sıfır: kayıt açılırken kendiliğinden bağışlandı.")).toBeNull()
+    await userEvent.click(screen.getByRole("button", { name: "Tutarı düzelt" }))
+    const form = screen.getByRole("region", { name: "Tutarı düzelt" })
     const amount = within(form).getByLabelText("Yeni tutar")
     await userEvent.clear(amount)
     await userEvent.type(amount, "0")
@@ -261,25 +294,33 @@ describe("a shop's Abonelik tab (adr/0061 §7, Ek C16)", () => {
     expect(within(form).getByText(/Borcu tamamen kaldırmak için Bağışla/)).toBeInTheDocument()
   })
 
-  it("gives the shop its own grace days with a reason", async () => {
+  it("gives the shop its own grace days in place, with a reason and an undo", async () => {
     const sent = stubApi(controlPlane())
     tab("finance")
 
-    await userEvent.click(await screen.findByRole("button", { name: "Ek süreyi değiştir" }))
-    const form = await screen.findByRole("dialog", { name: "Ek süre" })
-    await userEvent.click(within(form).getByLabelText("Bu mağazaya özel ek süre"))
-    const days = within(form).getByLabelText("Ek süre")
+    await userEvent.click(await screen.findByRole("button", { name: "Ek süre değiştir" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    await userEvent.click(screen.getByLabelText("Bu mağazaya özel ek süre"))
+    const days = screen.getByLabelText("Gün sayısı")
     await userEvent.clear(days)
     await userEvent.type(days, "21")
-    await userEvent.type(within(form).getByLabelText("Gerekçe"), "Bayram tatili")
-    await userEvent.click(within(form).getByRole("button", { name: "Kaydet" }))
+    await userEvent.type(screen.getByLabelText("Gerekçe"), "Bayram tatili")
+    await userEvent.click(screen.getByRole("button", { name: "Ek süreyi kaydet" }))
     await proveWithCode()
 
+    const grace = () =>
+      sent.filter((call) => call.path === `${BASE}/subscription` && call.method === "POST")
     await waitFor(() => {
-      const grace = sent.filter(
-        (call) => call.path === `${BASE}/subscription` && call.method === "POST"
-      )
-      expect(grace.at(-1)?.body).toEqual({ grace_days: 21, reason: "Bayram tatili" })
+      expect(grace().at(-1)?.body).toEqual({
+        grace_days: 21,
+        reason: "Bayram tatili",
+      })
+    })
+    expect(await screen.findByText(/Ek süre 21 gün oldu/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole("button", { name: "Geri al" }))
+    // Back to the plan's grace, as it was
+    await waitFor(() => {
+      expect(grace().at(-1)?.body).toEqual({ grace_days: null })
     })
   })
 })
@@ -356,7 +397,7 @@ describe("Ödemeler (adr/0061 §7, Ek C16)", () => {
     expect(routerState.navigate).toHaveBeenCalledWith({
       to: "/tenants/$id",
       params: { id: "ten_mylarte" },
-      search: { part: "subscription" },
+      search: { part: "subscription", charge: "chg_aralik" },
     })
   })
 

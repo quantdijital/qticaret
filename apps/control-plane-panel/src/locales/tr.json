@@ -472,7 +472,8 @@
       "tax_number": "Vergi kimlik no geçerli değil: 10 rakam, son hanesi denetim hanesi.",
       "tckn": "TC kimlik no geçerli değil: 11 rakam, 0 ile başlamaz, son iki hanesi denetim hanesi.",
       "postal_code": "Posta kodu 5 rakamdır."
-    }
+    },
+    "close": "Düzenlemeden çık"
   },
   "contacts": {
     "title": "Yetkililer",
@@ -594,7 +595,15 @@
       "override": "İstisna",
       "applies": "Uygulanan"
     },
-    "until": "{{reason}} · {{date}} tarihine kadar"
+    "until": "{{reason}} · {{date}} tarihine kadar",
+    "save": "Planı değiştir",
+    "changed": "Plan {{name}} oldu. Yeni plan belgesi mağazaya gidiyor.",
+    "diff": {
+      "label": "Değişen limitler",
+      "same": "Limitler değişmiyor.",
+      "to": "yeni değer",
+      "overridesStay": "Mağazanın istisnaları yerinde kalır."
+    }
   },
   "override": {
     "text": "Plandaki değer: {{value}}. İstisna planın değerinin yerine geçer.",
@@ -604,7 +613,10 @@
     "untilHelp": "Boş bırakılırsa süresiz.",
     "remove": "İstisnayı kaldır",
     "saved": "İstisna kaydedildi.",
-    "removed": "İstisna kaldırıldı."
+    "removed": "İstisna kaldırıldı.",
+    "save": "İstisnayı kaydet",
+    "savedName": "{{name}} için istisna kaydedildi.",
+    "removedName": "{{name}} istisnası kaldırıldı; planın değeri geçerli."
   },
   "limits": {
     "keys": {
@@ -649,17 +661,21 @@
     "reasonHelp": "Mağazanın geçmişinde görünür. En az 3, en çok 500 karakter.",
     "suspend": {
       "open": "Askıya al",
-      "title": "Mağazayı askıya al",
+      "title": "{{name}} askıya alınıyor",
       "text": "Vitrin ziyaretçilere kapanır ve yeni sipariş alınmaz; mağaza paneli salt okunur olur. Mevcut siparişlerin işlemleri, ödeme dönüşleri, robots.txt ve site haritası çalışmaya devam eder. Veri silinmez.",
       "submit": "Askıya al",
-      "done": "Mağaza askıya alındı."
+      "done": "{{name}} askıya alındı. Plan belgesi mağazaya gönderilmiş olabilir; geri alırsanız mağaza yeniden açılır ve yeni belge gider.",
+      "undoReason": "Askıya alma hemen geri alındı",
+      "undone": "{{name}} yeniden açıldı."
     },
     "resume": {
       "open": "Geri aç",
-      "title": "Askıyı kaldır",
+      "title": "{{name}} yeniden açılıyor",
       "text": "Mağaza askıya alınmadan önceki durumuna döner: kısıtlıydıysa kısıtlı, değilse etkin. Vitrin yeniden açılır.",
       "submit": "Geri aç",
-      "done": "Mağazanın askısı kaldırıldı."
+      "done": "{{name}} yeniden açıldı. Plan belgesi mağazaya gönderilmiş olabilir.",
+      "undoReason": "Geri açma hemen geri alındı",
+      "undone": "{{name}} yeniden askıya alındı."
     }
   },
   "activity": {
@@ -1154,7 +1170,8 @@
       "marketplaces_trendyol": "Pazaryeri: Trendyol",
       "marketplaces_n11": "Pazaryeri: n11",
       "test_platform_sample": "Örnek platform özelliği"
-    }
+    },
+    "enabledFor": "{{name}} bu mağazada açık"
   },
   "planDocument": {
     "title": "Plan belgesi",
@@ -1650,19 +1667,23 @@
       "grace": "Ek süre",
       "graceDays": "{{count}} gün (planın)",
       "graceOwn": "{{count}} gün (mağazaya özel: {{reason}})",
-      "invoicing": "E-fatura"
+      "invoicing": "E-fatura",
+      "graceOwnDays": "{{count}} gün (mağazaya özel)"
     },
     "grace": {
       "open": "Ek süreyi değiştir",
       "title": "Ek süre",
       "text": "Planın ek süresi {{days}} gün. Mağazaya özel ek süre gerekçeyle verilir; kaydedince mağazanın durumu yeni ek süreye göre hemen güncellenir.",
       "own": "Bu mağazaya özel ek süre",
-      "days": "Ek süre",
-      "done": "Ek süre kaydedildi."
+      "days": "Gün sayısı",
+      "done": "Ek süre kaydedildi.",
+      "save": "Ek süreyi kaydet",
+      "doneOwn": "Ek süre {{count}} gün oldu; mağazanın durumu buna göre güncellendi.",
+      "donePlan": "Ek süre planın {{count}} gününe döndü."
     },
     "charges": {
       "title": "Ödeme kayıtları",
-      "text": "Her dönemin ödemesi, en yenisi üstte. Satıra tıklayınca ayrıntılar ve işlemler açılır.",
+      "text": "Her dönemin ödemesi, en yenisi üstte. Satır yerinde açılır; j ve k ile sonraki ve önceki satıra geçilir.",
       "empty": "Henüz ödeme kaydı yok."
     },
     "charge": {
@@ -1690,28 +1711,32 @@
         "title": "Ödendi olarak işaretle",
         "text": "{{period}} dönemi, {{amount}}. Mağaza bu ödeme yüzünden kısıtlıysa hemen açılır.",
         "submit": "Ödendi olarak işaretle",
-        "done": "Ödeme kaydedildi."
+        "done": "Ödeme kaydedildi.",
+        "doneFor": "{{period}} ödemesi ödendi olarak işaretlendi."
       },
       "waive": {
         "open": "Bağışla",
         "title": "Ödemeyi bağışla",
         "text": "{{period}} dönemi, {{amount}} alınmayacak. Gerekçe kayıtta kalır.",
         "submit": "Bağışla",
-        "done": "Ödeme bağışlandı."
+        "done": "Ödeme bağışlandı.",
+        "doneFor": "{{period}} ödemesi bağışlandı."
       },
       "amount": {
         "open": "Tutarı düzelt",
         "title": "Tutarı düzelt",
         "text": "{{period}} dönemi, şu anki tutar {{amount}}. Kıst hesap yapılmaz; gerekçe kayıtta kalır.",
         "submit": "Tutarı kaydet",
-        "done": "Tutar düzeltildi."
+        "done": "Tutar düzeltildi.",
+        "doneFor": "{{period}} tutarı düzeltildi."
       },
       "void": {
         "open": "Kaydı iptal et",
         "title": "Ödeme kaydını iptal et",
         "text": "{{period}} dönemi, {{amount}}. Yanlışlıkla açılmış bir kayıt içindir; mağaza bu tutarı hiç borçlanmamış sayılır.",
         "submit": "Kaydı iptal et",
-        "done": "Ödeme kaydı iptal edildi."
+        "done": "Ödeme kaydı iptal edildi.",
+        "doneFor": "{{period}} ödeme kaydı iptal edildi."
       }
     },
     "reminders": {
@@ -2605,5 +2630,28 @@
   "signInLockout": {
     "message_one": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin.",
     "message_other": "Çok fazla hatalı deneme. {{count}} dakika sonra yeniden deneyin."
+  },
+  "palette": {
+    "open": "Mağaza ara",
+    "title": "Mağaza ara ya da bir sayfaya git",
+    "description": "Mağazayı adıyla, adresiyle ya da Mağaza No ile bulun; Enter ile gidin.",
+    "placeholder": "Mağaza adı, adresi ya da Mağaza No",
+    "searching": "Aranıyor",
+    "empty": "“{{query}}” ile eşleşen mağaza ya da sayfa yok.",
+    "groups": {
+      "recent": "Son bakılanlar",
+      "shops": "Mağazalar",
+      "shop": "{{name}}",
+      "go": "Git",
+      "do": "Yap"
+    },
+    "do": {
+      "newShop": "Yeni mağaza aç",
+      "views": {
+        "unhealthy": "Sağlığı bozuk mağazaları göster",
+        "overdue": "Ödemesi gecikmiş mağazaları göster",
+        "setup_incomplete": "Kurulumu eksik mağazaları göster"
+      }
+    }
   }
 }

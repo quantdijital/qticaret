@@ -1,6 +1,6 @@
 import { Ban, ChevronDown, Power, Trash2 } from "lucide-react"
 import type { LucideIcon } from "lucide-react"
-import { useState } from "react"
+import { useRef, useState } from "react"
 import { useTranslation } from "react-i18next"
 import { formatDate } from "@qticaret/admin-ui/lib/format"
 import { Button } from "@qticaret/admin-ui/ui/button"
@@ -19,9 +19,9 @@ import { closureView } from "@/features/tenants/closure"
 import { canManageShops } from "@/features/tenants/permissions"
 import { moveOf } from "@/features/tenants/status-move"
 import { ClosureDialog } from "./closure-dialog"
-import { MoveDialog } from "./status-actions"
 
 type Risky = "suspend" | Exclude<ClosureAction, "reopen">
+type Closing = Exclude<Risky, "suspend">
 
 const ICONS: Record<Risky, LucideIcon> = {
   suspend: Ban,
@@ -34,16 +34,20 @@ const ICONS: Record<Risky, LucideIcon> = {
  * The shop page's one place for what is hard to undo (stage two, docs/18
  * §10): suspend (owner, operator), close, remove the setup, delete for
  * good (the owner's; closure.ts decides which the shop's state allows).
- * One menu in the header, the same words everywhere, each opening its
- * red, reasoned, stepped-up dialog. An action the state holds back is
- * shown disabled with why. Nothing to offer: no menu.
+ * One menu in the header, the same words everywhere. "Askıya al" opens
+ * the reason strip under the header (`onSuspend`); the closing steps,
+ * with the address to type, keep their red, stepped-up dialog (docs/18
+ * §7, one of the dialogs kept). An action the state holds back is shown
+ * disabled with why. Nothing to offer: no menu.
  */
-export function DangerMenu({ shop }: { shop: TenantDetail }) {
+export function DangerMenu({ shop, onSuspend }: { shop: TenantDetail; onSuspend: () => void }) {
   const { t } = useTranslation()
   const me = useMe()
   const owner = me?.role === "owner"
   const runs = useShopRuns(shop.tenant.id, owner)
-  const [open, setOpen] = useState<Risky | null>(null)
+  const [open, setOpen] = useState<Closing | null>(null)
+  // The strip takes the focus (its reason): the menu does not put it back on its button
+  const toStrip = useRef(false)
   const items: { action: Risky; enabled: boolean }[] = []
   if (canManageShops(me?.role) && moveOf(shop.tenant.status) === "suspend") {
     items.push({ action: "suspend", enabled: true })
@@ -67,7 +71,16 @@ export function DangerMenu({ shop }: { shop: TenantDetail }) {
             <ChevronDown aria-hidden="true" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="w-72">
+        <DropdownMenuContent
+          align="end"
+          className="w-72"
+          onCloseAutoFocus={(event) => {
+            if (toStrip.current) {
+              toStrip.current = false
+              event.preventDefault()
+            }
+          }}
+        >
           <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">
             {t("danger.text")}
           </DropdownMenuLabel>
@@ -79,7 +92,12 @@ export function DangerMenu({ shop }: { shop: TenantDetail }) {
                 variant="destructive"
                 disabled={!enabled}
                 onSelect={() => {
-                  setOpen(action)
+                  if (action === "suspend") {
+                    toStrip.current = true
+                    onSuspend()
+                  } else {
+                    setOpen(action)
+                  }
                 }}
               >
                 <Icon aria-hidden="true" />
@@ -98,15 +116,7 @@ export function DangerMenu({ shop }: { shop: TenantDetail }) {
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
-      {open === "suspend" ? (
-        <MoveDialog
-          tenantId={shop.tenant.id}
-          move="suspend"
-          onClose={() => {
-            setOpen(null)
-          }}
-        />
-      ) : open ? (
+      {open ? (
         <ClosureDialog
           tenantId={shop.tenant.id}
           slug={shop.tenant.slug}

@@ -1,26 +1,30 @@
-import { useState } from "react"
 import { useTranslation } from "react-i18next"
+import { formatDate } from "@qticaret/admin-ui/lib/format"
+import { useOpenRow } from "@qticaret/admin-ui/hooks/use-open-row"
 import { DataTable } from "@qticaret/admin-ui/patterns/data-table"
 import type { Column } from "@qticaret/admin-ui/patterns/data-table"
+import { ResultLine, useResult } from "@qticaret/admin-ui/patterns/result-line"
 import { SectionCard } from "@qticaret/admin-ui/patterns/section-card"
-import { formatDate } from "@qticaret/admin-ui/lib/format"
 import { useMe } from "@/features/auth/api"
 import { flagName, flagText } from "@/features/packages/format"
 import type { EffectiveFlag, TenantDetail } from "@/features/tenants/api"
 import { canManageShops } from "@/features/tenants/permissions"
-import { FeatureOverrideDialog } from "./feature-override-dialog"
+import { guarded } from "@/lib/undo"
+import { FeatureOverrideEditor } from "./feature-override-editor"
 
 /**
  * The shop's platform flags (adr/0061 Ek C9), beside its limits: each with
  * the package's value, the shop's own exception (its reason and end
  * beneath) and what its plan document carries. Owner and operator open a
- * row to give or remove an exception. None in force: the card says so.
+ * row in place (`?flag=`) to give or remove an exception; the result line
+ * says what changed with its undo. None in force: the card says so.
  */
 export function FlagsCard({ shop }: { shop: TenantDetail }) {
   const { t } = useTranslation()
   const me = useMe()
   const writable = canManageShops(me?.role) && shop.package !== null
-  const [open, setOpen] = useState<string | null>(null)
+  const [open, setOpen] = useOpenRow("flag")
+  const done = useResult()
   const overrideOf = (key: string) => shop.feature_overrides.find((each) => each.key === key)
   const columns: Column<EffectiveFlag>[] = [
     {
@@ -61,7 +65,6 @@ export function FlagsCard({ shop }: { shop: TenantDetail }) {
       cell: (row) => <span className="font-medium">{flagText(t, row.value)}</span>,
     },
   ]
-  const flag = open ? shop.features.find((each) => each.key === open) : undefined
   return (
     <SectionCard title={t("flags.title")} description={t("flags.shopText")} flush>
       <DataTable
@@ -70,23 +73,36 @@ export function FlagsCard({ shop }: { shop: TenantDetail }) {
         rowKey={(row) => row.key}
         {...(writable
           ? {
-              onRowClick: (row: EffectiveFlag) => {
-                setOpen(row.key)
+              expansion: {
+                open,
+                onOpenChange: setOpen,
+                rowLabel: (row: EffectiveFlag) => flagName(t, row.key),
+                render: (row: EffectiveFlag) => (
+                  <FeatureOverrideEditor
+                    key={row.key}
+                    tenantId={shop.tenant.id}
+                    flag={row}
+                    override={overrideOf(row.key) ?? null}
+                    onClose={() => {
+                      setOpen(null)
+                    }}
+                    onDone={(result) => {
+                      done.show(guarded(t, result))
+                    }}
+                  />
+                ),
               },
             }
           : {})}
         empty={t("flags.none")}
       />
-      {writable && flag ? (
-        <FeatureOverrideDialog
-          tenantId={shop.tenant.id}
-          flag={flag}
-          override={overrideOf(flag.key) ?? null}
-          onClose={() => {
-            setOpen(null)
-          }}
-        />
-      ) : null}
+      <ResultLine
+        className="px-5 pb-4"
+        result={done.result}
+        undoing={done.undoing}
+        onUndo={done.undo}
+        onClear={done.clear}
+      />
     </SectionCard>
   )
 }

@@ -90,5 +90,24 @@
     "image": "Görsel",
     "open": "Görseli büyüt: {{name}}",
     "dropHere": "Görselleri buraya bırakın"
+  },
+  "inline": {
+    "change": "Değiştir",
+    "changeName": "{{name}} değiştir",
+    "cancel": "Vazgeç",
+    "reason": "Gerekçe",
+    "reasonHelp": "En az {{count}} karakter; kayda geçer.",
+    "until": "Bitiş günü",
+    "untilHelp": "Boş kalırsa süresiz.",
+    "untilPlaceholder": "gg.aa.yyyy"
+  },
+  "undo": {
+    "undo": "Geri al",
+    "undoing": "Geri alınıyor",
+    "dismiss": "Bu satırı kapat"
+  },
+  "rows": {
+    "open": "{{name}} ayrıntısını aç",
+    "close": "{{name}} ayrıntısını kapat"
   }
 }
