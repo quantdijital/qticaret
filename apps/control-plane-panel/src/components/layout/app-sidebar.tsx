@@ -122,7 +122,7 @@ export function AppSidebar({
         : {})}
     >
       <SidebarHeader className="h-[var(--layout-topbar-height)] justify-center px-3">
-        <BrandMark />
+        <BrandMark folds />
       </SidebarHeader>
       <SidebarContent className="gap-0 px-1 pt-2">
         <nav aria-label={t("nav.label")} className="contents">

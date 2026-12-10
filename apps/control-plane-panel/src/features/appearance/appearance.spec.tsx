@@ -26,6 +26,7 @@ import { stubApi } from "@/test/api"
 import type { Answer, Sent } from "@/test/api"
 import { memberAs, renderAs } from "@/test/member"
 import { AppearanceSync } from "./components/appearance-sync"
+import { BrandMark } from "./components/brand-mark"
 import { AppearanceForm } from "./components/appearance-form"
 import { logoFor } from "./shown"
 
@@ -198,6 +199,31 @@ describe("the sign-in pages and the tab", () => {
     expect(urls({ sidebar: "light", logo_light_id: "a", logo_dark_id: "b" })).toBe("L:a")
     expect(urls({ sidebar: "light", logo_dark_id: "b" })).toBe("D:b")
     expect(urls({ sidebar: "brand" })).toBeNull()
+  })
+
+  it("folds the menu's mark to the tab icon, else to the letter", () => {
+    const icon = (root: HTMLElement) => root.querySelector('[data-brand="icon"]')
+    const letter = (root: HTMLElement) => root.querySelector('[data-brand="letter"]')
+    act(() => {
+      setPlatformAppearance({
+        ...CP_APPEARANCE_DEFAULTS,
+        logo_dark_id: "cpimg_01LOGO",
+        favicon_id: "cpimg_01ICON",
+      })
+    })
+    const { container, unmount } = renderAs(<BrandMark folds />, "owner")
+    expect(icon(container)).toHaveAttribute("src", "/admin/cp/appearance/images/cpimg_01ICON")
+    expect(icon(container)).toHaveClass("hidden", "group-data-[collapsible=icon]:block")
+    expect(letter(container)).toHaveClass("hidden")
+    expect(letter(container)).not.toHaveClass("group-data-[collapsible=icon]:flex")
+    unmount()
+
+    act(() => {
+      setPlatformAppearance({ ...CP_APPEARANCE_DEFAULTS, logo_dark_id: "cpimg_01LOGO" })
+    })
+    const folded = renderAs(<BrandMark folds />, "owner").container
+    expect(icon(folded)).toBeNull()
+    expect(letter(folded)).toHaveClass("hidden", "group-data-[collapsible=icon]:flex")
   })
 })
 
