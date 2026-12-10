@@ -27,21 +27,19 @@ export async function GET(req: AuthenticatedMedusaRequest, res: MedusaResponse):
   const tenant = await tenantParam(req)
   const [support, [grant]] = await Promise.all([
     supportDeskIn(req.scope).staffSummary(tenant.id),
-    req.scope
-      .resolve<CpAuditModuleService>(CP_AUDIT_MODULE)
-      .listCpAuditEntries(
-        {
-          resource_type: "tenant",
-          resource_id: tenant.id,
-          action: GRANT_ACTION,
-          outcome: { $lt: 400 },
-        },
-        {
-          select: ["id", "actor_id", "changes", "created_at"],
-          order: { created_at: "DESC" },
-          take: 1,
-        }
-      ),
+    req.scope.resolve<CpAuditModuleService>(CP_AUDIT_MODULE).listCpAuditEntries(
+      {
+        resource_type: "tenant",
+        resource_id: tenant.id,
+        action: GRANT_ACTION,
+        outcome: { $lt: 400 },
+      },
+      {
+        select: ["id", "actor_id", "changes", "created_at"],
+        order: { created_at: "DESC" },
+        take: 1,
+      }
+    ),
   ])
   const names = grant ? await staffNames(req, [grant.actor_id]) : {}
   const minutes = grant ? minutesOf(grant.changes) : null
